@@ -1,12 +1,37 @@
 import base64
+import os
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import threading
+import time
 import unittest
+from pathlib import Path
 
+from src.connections import BUSY_TIMEOUT_MS, ConnectionProvider
 from src.database import DatabaseManager
 from src.storage import ChatStorage
 from src.writer import OrderedWriter
+
+# Each process holds a write transaction for a moment, many times over.
+WRITER = '''
+import os, sys, time
+sys.path.insert(0, sys.argv[1])
+from src.connections import ConnectionProvider
+path, tag, folder = sys.argv[2:5]
+open(os.path.join(folder, tag + '.ready'), 'w').close()
+deadline = time.monotonic() + 20
+while not os.path.exists(os.path.join(folder, 'go')):
+    if time.monotonic() > deadline:
+        sys.exit('never started')
+    time.sleep(0.005)
+with ConnectionProvider(path).connection() as conn:
+    for n in range(150):
+        conn.execute('INSERT INTO rows(tag, n) VALUES (?, ?)', (tag, n))
+        time.sleep(0.002)
+        conn.commit()
+'''
 
 
 class StorageTests(unittest.TestCase):
@@ -113,6 +138,42 @@ class StorageTests(unittest.TestCase):
             pass
         with self.assertRaises(sqlite3.ProgrammingError):
             transient.execute('SELECT 1')
+
+
+class BusyTimeoutTests(unittest.TestCase):
+    def test_two_processes_writing_at_once_both_succeed(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = os.path.join(folder.name, 'busy.db')
+        provider = ConnectionProvider(path)
+        self.addCleanup(provider.close)
+        with provider.connection() as conn:
+            self.assertEqual(conn.execute('PRAGMA busy_timeout').fetchone()[0], BUSY_TIMEOUT_MS)
+            conn.execute('CREATE TABLE rows(tag TEXT, n INTEGER)')
+            conn.commit()
+        root = str(Path(__file__).resolve().parents[1])
+        writers = [subprocess.Popen([sys.executable, '-c', WRITER, root, path, tag, folder.name],
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                   for tag in ('a', 'b')]
+        def stop(writer):
+            if writer.poll() is None:
+                writer.kill()
+            writer.communicate(timeout=5)
+        for writer in writers:
+            self.addCleanup(stop, writer)
+        # Start both together, so that their transactions overlap.
+        deadline = time.monotonic() + 20
+        while not all(os.path.exists(os.path.join(folder.name, tag + '.ready')) for tag in 'ab'):
+            if time.monotonic() > deadline or any(w.poll() is not None for w in writers):
+                self.fail('A writer did not start')
+            time.sleep(0.005)
+        open(os.path.join(folder.name, 'go'), 'w').close()
+        for writer in writers:
+            _, errors = writer.communicate(timeout=30)
+            self.assertEqual(writer.returncode, 0, errors)
+        with provider.connection() as conn:
+            counts = dict(conn.execute('SELECT tag, count(DISTINCT n) FROM rows GROUP BY tag').fetchall())
+        self.assertEqual(counts, {'a': 150, 'b': 150})
 
 
 class WriterTests(unittest.TestCase):
