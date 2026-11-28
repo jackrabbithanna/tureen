@@ -1610,6 +1610,10 @@ msgstr "Einstellungen haben keinen Teil namens {part}."
 msgid "{key} can only be set in Preferences."
 msgstr "{key} kann nur in den Einstellungen festgelegt werden."
 
+#: src/engine/engine.py
+msgid "This model is not allowed."
+msgstr "Dieses Modell ist nicht erlaubt."
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "{key} is the same for every profile."

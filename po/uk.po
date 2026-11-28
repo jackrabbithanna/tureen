@@ -1586,6 +1586,10 @@ msgstr "Налаштування не мають частини з назвою 
 msgid "{key} can only be set in Preferences."
 msgstr "{key} можна задати лише в Параметрах."
 
+#: src/engine/engine.py
+msgid "This model is not allowed."
+msgstr "Ця модель не дозволена."
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "{key} is the same for every profile."

@@ -1,0 +1,2059 @@
+"""The engine: runs started, written, followed, steered, answered, stopped and closed, through the real store and
+runtime, with the scripted kind for tests. No host and no display; every wait has a deadline."""
+import itertools
+import json
+import os
+import random
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+import uuid
+from pathlib import Path
+from unittest.mock import patch
+
+from gi.repository import Gio, GLib
+
+import engine_kind as kit
+import walkthroughs as walks
+from engine_kind import (WAIT, Deaf, Emit, EmitWithImage, Gate, Reader, normal, raises, returns, safe_point,
+                         until)
+from src.artifact_store import artifact_url
+from src.engine import engine as engine_module
+from src.engine.engine import Engine
+from src.engine import events as ev
+from src.engine import records as rec
+from src.engine.errors import (ContentTypeNotSupportedError, EngineError, InvalidParamsError, TaskGenerationMismatchError,
+                               TaskNotCancelableError, TaskNotFoundError, UnsupportedOperationError, from_error)
+from src.engine.feed import MainLoopReader, key_of
+from src.engine.ordering import StreamOrder
+from src import run_store as run_store_module
+from src.run_derived import derive_run
+from src.run_store import RunFinished, replay
+from src.runtime import Runtime
+
+ROOT = Path(__file__).resolve().parents[1]
+HOSTS = (('a41d', 'Local'), ('b52e', 'OpenRouter'))
+TOOL = {'kind': 'tool', 'name': 'echo'}
+
+
+def user(text='Go', context_id=None, message_id=None, parts=None):
+    return rec.message(message_id or str(uuid.uuid4()), rec.ROLE_USER, parts or [rec.text_part(text)],
+                       context_id=context_id)
+
+
+def engine_threads(before=()):
+    """The engine's threads alive now that were not alive at `before` (other tests' runtimes may leave theirs)."""
+    return [thread.name for thread in threading.enumerate()
+            if thread.name.startswith('TureenEngine') and thread not in before]
+
+
+class EngineCase(unittest.TestCase):
+    """A runtime over a temporary folder, with the scripted kind under every name, and the means to drive it."""
+
+    leave_out: tuple = ()
+
+    def setUp(self):
+        self.before = set(threading.enumerate())
+        temp = tempfile.TemporaryDirectory(prefix='tureen-engine-')
+        self.addCleanup(temp.cleanup)
+        self.folder = temp.name
+        self.kinds = {kind.name: kind for kind in kit.kinds(self.leave_out)}
+        self.runtime = self.open()
+
+    def open(self):
+        runtime = Runtime(self.folder, kinds=self.kinds.values()).start()
+        self.addCleanup(runtime.stop)
+        self.engine = runtime.engine
+        self.db = runtime.context.storage.db
+        for host_id, name in HOSTS:
+            if self.db.chats.get_host(host_id) is None:
+                self.db.chats.add_host(host_id, name, 'http://127.0.0.1:9', False)
+        return runtime
+
+    def restart(self):
+        self.runtime.stop()
+        self.runtime = self.open()
+        return self.runtime
+
+    def start(self, stretches, record=None, text='Go', context_id=None, kind=None, parts=None):
+        """Start a run of the scripted kind in a new session; returns the task."""
+        context_id = context_id or str(uuid.uuid4())
+        record = record or TOOL
+        self.kinds[kind or record['kind']].script(context_id, stretches)
+        return self.engine.send(rec.send_params(user(text, context_id, parts=parts), record))
+
+    def task(self, task_id):
+        return self.engine.get_task({'id': task_id})
+
+    def state(self, task_id):
+        return self.task(task_id)['status']['state']
+
+    def reach(self, task_id, *states):
+        return until(lambda: self.state(task_id) in states and self.task(task_id),
+                     message=f'The run did not reach {states}; it is {self.state(task_id)}')
+
+    def stored(self, task_id):
+        return [(row['sequence'], row['event']) for row in self.db.runs.read_events(task_id)]
+
+    def types(self, task_id):
+        return [event['type'] for _s, event in self.stored(task_id)]
+
+    def changes(self, task_id):
+        return [item for _g, _a, item in self.db.runs.read_changes(task_id)]
+
+    def assertWellFormed(self, task_id):
+        """The log passes the schema and the writer's rules from its first event, and ends a stretch."""
+        row = self.db.runs.get_run(task_id)
+        stretches, messages = self.db.runs.used_ids(row['session_id'], except_run=task_id)
+        order = StreamOrder(row['session_id'], stretches, messages)
+        events = [event for _s, event in self.stored(task_id)]
+        order.check_all(events)
+        if events:
+            self.assertIn(events[-1]['type'], (ev.RUN_FINISHED, ev.RUN_ERROR))
+        numbers = [sequence for sequence, _e in self.stored(task_id)]
+        self.assertEqual(numbers, list(range(1, len(numbers) + 1)))
+        return events
+
+
+def play(case, walk, gates=None, between_sends=None):
+    """Play a walk through the engine: start it, answer it as the walk does, follow it from the start.
+
+    Returns the task id and a reader that joined before the kind wrote anything.
+    """
+    swap: dict = {}
+    script = kit.script_from(walk, gates={**(gates or {}), (0, 0): (first := Gate())}, swap=swap)
+    if walk.name.startswith('4.'):
+        for actions in script:
+            for index, action in enumerate(actions):
+                if isinstance(action, Emit) and 'tureen:artifact/' in json.dumps(action.event):
+                    actions[index] = EmitWithImage(action.event, swap)
+    start = walk.sent[0]
+    case.kinds[walk.request['kind']].script(walk.thread_id, script)
+    task = case.engine.send(start)
+    first.wait_reached()
+    reader = Reader(case.engine, task['id'])
+    first.open()
+    for index, params in enumerate(kit.sends(walk, task['id'])):
+        # Walk 7's second answer is the notification's, sent against the generation the window's moved past.
+        refused = index > 0 and walk.name.startswith('7.')
+        if refused:
+            with case.assertRaises(TaskGenerationMismatchError):
+                case.engine.send(params)
+            continue
+        case.reach(task['id'], *rec.WAITING)
+        if between_sends:
+            between_sends(index, task['id'])
+        case.engine.send(answering(case, task['id'], params))
+    case.reach(task['id'], *rec.TERMINAL)
+    reader.wait()
+    return task['id'], reader
+
+
+def answering(case, task_id, params):
+    """An answer as a client sends it: naming the interrupts the run asked, which the walk names as it wrote them."""
+    asked = case.stored(task_id)[-1][1]['outcome'].get('interrupts', [])
+    for part in params['message']['parts']:
+        if part.get('mediaType') == rec.RESUME:
+            for entry, item in zip(part['data'], asked):
+                entry['interruptId'] = item['id']
+    return params
+
+
+class WalkThroughTests(EngineCase):
+    """Every walk-through's sequence, played through the engine, is the walk's: events, log, replay, rows, changes."""
+
+    def check_walk(self, walk, task_id, reader):
+        self.assertEqual(normal(reader.events()), normal(walk.events), walk.name)
+        events = self.assertWellFormed(task_id)
+        for event in events:
+            self.assertNotIn(None, event.values())
+        self.assertEqual(normal(self.stored(task_id)), normal(walk.stored_events()))
+        rows = self.db.runs.read_events(task_id)
+        replayed = replay(rows)
+        self.assertEqual(normal([e for s, e in replayed if s is not None]),
+                         normal([e for s, e in walk.events if s is not None]))
+        self.assertEqual(normal(kit.texts_of(replayed)), normal(kit.texts_of(walk.events)))
+        self.assertEqual(normal(self.changes(task_id)), normal(walk.changes))
+        self.assertEqual(normal(reader.texts), normal(kit.texts_of(walk.events)))
+        # The derived rows are what the walk's own log derives.
+        texts = kit.texts_of(walk.events)
+        joined = []
+        for sequence, event in walk.stored_events():
+            content = None
+            if event['type'] in ev.CONTENT:
+                content = texts.get((event['type'], key_of(event)))
+            joined.append((event['type'], event, content))
+        derived = derive_run(walk.task_id, walk.request, joined, 0, [])
+        expected = [(m.role, m.name, m.content, m.tool_calls, m.tool_call_id) for m in derived.messages]
+        found = [(m['role'], m['name'], m['content'], m['tool_calls'], m['tool_call_id'])
+                 for m in self.db.runs.context_messages(walk.thread_id)]
+        self.assertEqual(normal(found), normal(expected), walk.name)
+
+    def test_every_walk_played_through_the_engine_is_the_walk(self):
+        pause_gate = Gate()
+
+        def pause_when_asked(walk):
+            return {(0, 1): pause_gate} if walk.name.startswith('6.') else None
+
+        for walk in walks.all_walks(artifact_url):
+            if walk.name.startswith(('8.', '9.')):
+                continue
+            with self.subTest(walk=walk.name):
+                walk = kit.fresh(walk)
+                if walk.name.startswith('6.'):
+                    pause_gate = Gate()
+                    threading.Thread(target=self._pause_at, args=(pause_gate, walk), daemon=True).start()
+                task_id, reader = play(self, walk, gates=pause_when_asked(walk))
+                self.check_walk(walk, task_id, reader)
+
+    def _pause_at(self, gate, walk):
+        gate.wait_reached()
+        task = self.engine.list_tasks({'contextId': walk.thread_id})['tasks'][0]
+        self.engine.pause({'taskId': task['id']})
+        gate.open()
+
+
+class LateJoinerTests(EngineCase):
+    """Walk-through 8: readers from the start, mid-message, after the end, and one dropped that rejoins by number."""
+
+    def test_every_reader_ends_with_the_same_events_and_text(self):
+        whole = kit.fresh(walks.chat_turn())
+        late = walks.late_joiner()
+        midway = Gate()
+        # The walk's reply is three pieces; the gate holds it after the first two.
+        script = kit.script_from(whole)
+        pieces = [i for i, a in enumerate(script[0]) if isinstance(a, Emit) and a.event['type'] == ev.TEXT_MESSAGE_CONTENT]
+        script[0].insert(pieces[2], midway)
+        script[0].insert(0, first := Gate())
+        self.kinds['chat'].script(whole.thread_id, script)
+        task = self.engine.send(whole.sent[0])
+        first.wait_reached()
+        from_start = Reader(self.engine, task['id'])
+        first.open()
+        midway.wait_reached()
+        joined = Reader(self.engine, task['id'])
+        held = Gate()
+        self.engine.queue_limit = 2
+        dropped = Reader(self.engine, task['id'], block=held)
+        self.engine.queue_limit = engine_module.QUEUE_LIMIT
+        held.wait_reached()
+        midway.open()
+        self.reach(task['id'], rec.COMPLETED)
+        held.open()
+        dropped.wait('slow')
+        self.assertLess(len(dropped.stored), len(whole.stored_events()))
+        dropped.rejoin().wait()
+        after_end = Reader(self.engine, task['id']).wait()
+        for reader in (from_start, joined):
+            reader.wait()
+        self.assertEqual(normal(from_start.events()), normal(whole.events))
+        # The late joiner: the stored events up to the message's start, the text so far once, then live.
+        upto = [item for item in joined.events()][:len(late.events)]
+        self.assertEqual(normal(upto), normal(late.events))
+        stored = self.stored(task['id'])
+        for reader in (from_start, joined, dropped, after_end):
+            self.assertEqual(reader.stored, stored)
+            self.assertEqual(reader.texts, kit.texts_of(whole.events))
+        for reader in (from_start, joined, after_end):
+            self.assertEqual(kit.between(reader.events()), kit.between(whole.events))
+        # Joined after the message's start: the same two lines after it.
+        start = next(s for s, e in stored if e['type'] == ev.TEXT_MESSAGE_START)
+        again = Reader(self.engine, task['id'], after=start).wait()
+        message_id = stored[start - 1][1]['messageId']
+        self.assertEqual(again.events(), [(None, ev.text_message_content(message_id, 'Sunlight is scattered by the air.'))]
+                         + [(s, e) for s, e in stored if s > start])
+
+
+
+def asking(*interrupts):
+    """An action that ends the stretch with interrupts made by the context: (reason, message[, call]) each."""
+    return returns(lambda context: context.ask([context.interrupt(*item) for item in interrupts]))
+
+
+def finishing(context):
+    return context.finish()
+
+
+def answer(task_id, entries, generation=None, message_id=None):
+    return rec.send_params(rec.resume_message(message_id or str(uuid.uuid4()), task_id, entries),
+                           if_generation_match=generation)
+
+
+CRASH = """
+import sys, threading, uuid
+sys.path[:0] = [sys.argv[1], sys.argv[1] + '/tests']
+import engine_kind as kit
+from src.engine import events as ev
+from src.engine import records as rec
+from src.runtime import Runtime
+
+kind = kit.ScriptedKind('tool')
+
+def write(context):
+    context.emit(ev.text_message_start('m-crash'))
+    context.emit(ev.text_message_content('m-crash', 'Half a'))
+    context.emit(ev.tool_call_start('c-crash', 'echo', 'm-crash'))
+    print('working', flush=True)
+
+runtime = Runtime(sys.argv[2], kinds=[kind]).start()
+context_id = str(uuid.uuid4())
+kind.script(context_id, [[write, kit.Gate()]])
+message = rec.message(str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part('Go')], context_id=context_id)
+task = runtime.engine.send(rec.send_params(message, {'kind': 'tool', 'name': 'echo'}))
+print(task['id'], flush=True)
+threading.Event().wait(60)
+"""
+
+
+class RestartTests(EngineCase):
+    """Walk-through 9: the daemon restarts while a run waits, and when one was working."""
+
+    def test_a_run_waiting_when_the_daemon_stops_is_answered_after_it_starts_again(self):
+        walk = kit.fresh(walks.restart_while_waiting())
+        self.kinds['agent'].script(walk.thread_id, kit.script_from(walk))
+        task_id = self.engine.send(walk.sent[0])['id']
+        self.reach(task_id, rec.AUTH_REQUIRED)
+        early = Reader(self.engine, task_id)
+        until(lambda: len(early.stored) == 7)
+        self.restart()
+        early.wait('stopped')
+        seen = self.task(task_id)
+        for key in ('createdAt', 'updatedAt'):
+            del seen[key]
+        self.assertEqual(normal(seen), normal(walk.task_seen))
+        reader = Reader(self.engine, task_id, after=7)
+        time.sleep(0.05)
+        self.assertEqual(reader.items, [])  # nothing yet; the stream is open
+        self.assertFalse(reader.closed.is_set())
+        self.engine.send(answering(self, task_id, kit.sends(walk, task_id)[0]))
+        self.reach(task_id, rec.COMPLETED)
+        reader.wait()
+        self.assertEqual(normal(reader.events()), normal(walk.after(7)))
+        self.assertEqual(normal(self.changes(task_id)), normal(walk.changes))
+        self.assertEqual(normal(self.stored(task_id)), normal(walk.stored_events()))
+        self.assertWellFormed(task_id)
+
+    def test_an_interrupt_expires_after_a_restart_too(self):
+        self.db.settings.set('approval.wait_seconds', 1)
+        resumed = []
+        task_id = self.start([[asking((ev.QUESTION, 'Which one?'))],
+                              [lambda context: resumed.append(context.resume), finishing]])['id']
+        self.reach(task_id, rec.INPUT_REQUIRED)
+        asked = self.stored(task_id)[-1][1]['outcome']['interrupts'][0]
+        self.assertIn('expiresAt', asked)
+        self.restart()
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(resumed, [[ev.resume_entry(asked['id'], ev.CANCELLED)]])
+        self.assertWellFormed(task_id)
+
+    def test_a_run_working_when_the_daemon_dies_is_closed_as_failed_by_the_restart(self):
+        temp = tempfile.TemporaryDirectory(prefix='tureen-crash-')
+        self.addCleanup(temp.cleanup)
+        errors = open(Path(temp.name) / 'errors.txt', 'w+')
+        self.addCleanup(errors.close)
+        process = subprocess.Popen([sys.executable, '-c', CRASH, str(ROOT), temp.name], cwd=ROOT,
+                                   stdout=subprocess.PIPE, stderr=errors, text=True)
+        guard = threading.Timer(60, process.kill)
+        guard.start()
+        try:
+            said = set()
+            for line in process.stdout:  # the migration says what it does on the way
+                said.add(line.strip())
+                if 'working' in said and any(kit.UUID.fullmatch(item) for item in said):
+                    break
+            errors.seek(0)
+            self.assertIn('working', said, errors.read())
+            task_id = next(item for item in said if kit.UUID.fullmatch(item))
+        finally:
+            process.kill()
+            process.wait(10)
+            guard.cancel()
+            process.stdout.close()
+        runtime = Runtime(temp.name, kinds=[kit.ScriptedKind('tool')]).start()
+        self.addCleanup(runtime.stop)
+        db = runtime.context.storage.db
+        task = runtime.engine.get_task({'id': task_id})
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        events = [row['event'] for row in db.runs.read_events(task_id)]
+        StreamOrder(task['contextId']).check_all(events)
+        self.assertEqual([e['type'] for e in events], [ev.RUN_STARTED, ev.TEXT_MESSAGE_START, ev.TOOL_CALL_START,
+                                                       ev.TOOL_CALL_END, ev.TOOL_CALL_RESULT, ev.RUN_ERROR])
+        self.assertEqual(events[-1]['code'], 'interrupted')
+
+
+class StartTests(EngineCase):
+    def raw_params(self, record, message=None):
+        return {'message': message or user(), 'configuration': {'returnImmediately': True},
+                'metadata': {rec.EXT: record}}
+
+    def runs(self):
+        return self.db.runs.list_runs()[1]
+
+    def test_a_malformed_record_is_refused_and_no_task_is_made(self):
+        for record in ({'kind': 'tool'}, {'kind': 'tool', 'name': 'echo', 'colour': 'blue'},
+                       {'kind': 'tool', 'name': 'echo', 'settings': {}}, {'kind': 'nothing'}):
+            with self.subTest(record=record), self.assertRaises(InvalidParamsError):
+                self.engine.send(self.raw_params(record))
+        with self.assertRaises(InvalidParamsError):
+            self.engine.send({'message': user()})
+        self.assertEqual(self.runs(), 0)
+
+    def test_a_message_id_already_used_is_refused(self):
+        message_id = str(uuid.uuid4())
+        self.kinds['tool'].script(context := str(uuid.uuid4()), [[finishing]])
+        task = self.engine.send(rec.send_params(user(context_id=context, message_id=message_id), TOOL))
+        self.reach(task['id'], rec.COMPLETED)
+        with self.assertRaises(InvalidParamsError):
+            self.engine.send(rec.send_params(user(message_id=message_id), TOOL))
+        self.assertEqual(self.runs(), 1)
+
+    def test_a_busy_session_is_refused_and_no_task_is_made(self):
+        gate = Gate()
+        context = str(uuid.uuid4())
+        first = self.start([[gate]], context_id=context)
+        gate.wait_reached()
+        with self.assertRaises(UnsupportedOperationError) as raised:
+            self.engine.send(rec.send_params(user(context_id=context), TOOL))
+        self.assertEqual(raised.exception.code, -32004)
+        self.assertEqual(self.engine.list_tasks({'contextId': context})['totalSize'], 1)
+        gate.open()
+        self.reach(first['id'], rec.COMPLETED)
+
+    def test_a_request_that_is_well_formed_but_not_allowed_makes_a_rejected_task(self):
+        notices = []
+        self.engine.listen(notices.append)
+        for record, said in ((rec.request_record('chat', target=rec.target('nowhere', 'm')), 'This model is not allowed.'),
+                             ({**TOOL, 'overrides': {'approval.wait_seconds': 5}}, None)):
+            with self.subTest(record=record):
+                task = self.engine.send(rec.send_params(user(), record))
+                self.assertEqual(task['status']['state'], rec.REJECTED)
+                self.assertEqual(task['generation'], '3')
+                message = task['status']['message']['parts'][0]['text']
+                if said:
+                    self.assertEqual(message, said)
+                self.assertEqual(self.stored(task['id']), [])
+                self.assertEqual(self.reach(task['id'], rec.REJECTED)['id'], task['id'])
+        until(lambda: len(notices) == 4)
+        self.assertEqual(set(notices[0]), {'contextId', 'taskId'})
+
+    def test_settings_are_resolved_into_the_record_and_kept_when_they_change(self):
+        seen = []
+        task_id = self.start([[lambda c: seen.append(dict(c.settings)), asking((ev.QUESTION, 'More?'))],
+                              [lambda c: seen.append(dict(c.settings)), finishing]])['id']
+        self.reach(task_id, rec.INPUT_REQUIRED)
+        self.db.settings.set('limits.max_turns', 7)
+        asked = self.stored(task_id)[-1][1]['outcome']['interrupts']
+        self.engine.send(answer(task_id, [ev.resume_entry(asked[0]['id'])]))
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual([values['limits.max_turns'] for values in seen], [12, 12])
+        kept = self.db.runs.get_run(task_id)['request']['settings']
+        self.assertEqual(kept['limits.max_turns'], {'value': 12, 'layer': 'default'})
+        _task, echoed = ev.read_forwarded(self.stored(task_id)[0][1]['input'])
+        self.assertEqual(echoed['settings'], kept)
+        self.assertEqual(self.db.settings.resolve('limits.max_turns', 'tab').value, 7)
+
+    def test_raw_parts_are_stored_as_artifacts_and_echoed_as_urls(self):
+        picture = b'\x89PNG\r\n\x1a\n' + b'a picture'
+        parts = [rec.text_part('What is this?'), rec.raw_part(picture, 'image/png', 'photo.png')]
+        task_id = self.start([[finishing]], parts=parts)['id']
+        self.reach(task_id, rec.COMPLETED)
+        taken = next(item['messageUpdate']['message'] for item in self.changes(task_id) if 'messageUpdate' in item)
+        url = taken['parts'][1]['url']
+        self.assertEqual({k: v for k, v in taken['parts'][1].items() if k != 'url'},
+                         {'mediaType': 'image/png', 'filename': 'photo.png'})
+        artifact_id = url.removeprefix('tureen:artifact/')
+        self.assertEqual(self.db.artifacts.get(artifact_id)['run_id'], task_id)
+        self.assertEqual(self.db.artifacts.read(artifact_id), picture)
+        given = self.stored(task_id)[0][1]['input']['messages'][0]['content']
+        self.assertEqual(given[1]['source'], {'type': 'url', 'value': url, 'mimeType': 'image/png'})
+        everything = json.dumps([self.stored(task_id), self.changes(task_id)])
+        self.assertNotIn('"raw"', everything)
+
+
+class UnregisteredKindTests(EngineCase):
+    leave_out = ('recipe',)
+
+    def test_a_kind_nobody_registered_is_refused_and_no_task_is_made(self):
+        with self.assertRaises(InvalidParamsError):
+            self.engine.send(rec.send_params(user(), rec.request_record('recipe', recipe='weekly')))
+        self.assertEqual(self.db.runs.list_runs()[1], 0)
+        with self.assertRaises(ValueError):
+            self.engine.register(kit.ScriptedKind('nothing'))
+
+
+class SteerTests(EngineCase):
+    def steer(self, task_id, text='And one more thing', generation=None, message_id=None, parts=None):
+        message = rec.message(message_id or str(uuid.uuid4()), rec.ROLE_USER, parts or [rec.text_part(text)],
+                              task_id=task_id)
+        return self.engine.send(rec.send_params(message, if_generation_match=generation)), message
+
+    def test_a_message_raises_the_generation_on_arrival_and_is_logged_where_it_is_taken(self):
+        gate = Gate()
+        taken = []
+        task_id = self.start([[gate, lambda c: taken.extend(c.steering()), finishing]])['id']
+        gate.wait_reached()
+        before = int(self.task(task_id)['generation'])
+        task, message = self.steer(task_id, generation=before)
+        self.assertEqual(int(task['generation']), before + 1)
+        self.assertEqual(self.changes(task_id)[before]['messageUpdate']['message'], message)
+        self.assertEqual(self.types(task_id), [ev.RUN_STARTED])
+        gate.open()
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(taken, [message])
+        events = self.assertWellFormed(task_id)
+        self.assertEqual([e['type'] for e in events],
+                         [ev.RUN_STARTED, ev.TEXT_MESSAGE_START, ev.TEXT_MESSAGE_END, ev.RUN_FINISHED])
+        self.assertEqual((events[1]['messageId'], events[1]['role']), (message['messageId'], 'user'))
+        row = self.db.runs.read_events(task_id)[1]
+        self.assertEqual(row['content'], 'And one more thing')
+        users = [m for m in self.db.runs.context_messages(self.task(task_id)['contextId']) if m['role'] == 'user']
+        self.assertEqual(users[-1]['content'], 'And one more thing')
+
+    def test_a_message_never_taken_up_stays_on_the_outside_view_only(self):
+        gate = Gate()
+        task_id = self.start([[gate, finishing]])['id']
+        gate.wait_reached()
+        _task, message = self.steer(task_id)
+        gate.open()
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(self.types(task_id), [ev.RUN_STARTED, ev.RUN_FINISHED])
+        self.assertIn(message, [item['messageUpdate']['message'] for item in self.changes(task_id)
+                                if 'messageUpdate' in item])
+
+    def test_refusals_change_nothing(self):
+        gate = Gate()
+        task_id = self.start([[gate, asking((ev.QUESTION, 'Which?'))], [finishing]])['id']
+        gate.wait_reached()
+        generation = self.task(task_id)['generation']
+        with self.assertRaises(ContentTypeNotSupportedError):
+            self.steer(task_id, parts=[rec.data_part({'a': 1})])
+        with self.assertRaises(TaskGenerationMismatchError):
+            self.steer(task_id, generation=int(generation) - 1)
+        with self.assertRaises(TaskNotFoundError):
+            self.steer(str(uuid.uuid4()))
+        self.assertEqual(self.task(task_id)['generation'], generation)
+        gate.open()
+        self.reach(task_id, rec.INPUT_REQUIRED)
+        with self.assertRaises(InvalidParamsError):
+            self.steer(task_id)
+        self.engine.cancel_task({'id': task_id})
+        with self.assertRaises(UnsupportedOperationError):
+            self.steer(task_id)
+
+
+class AnswerTests(EngineCase):
+    def waiting(self, *interrupts, then=(finishing,)):
+        task_id = self.start([[asking(*interrupts)], list(then)])['id']
+        task = self.reach(task_id, *rec.WAITING)
+        return task_id, task, self.stored(task_id)[-1][1]['outcome']['interrupts']
+
+    def test_a_stale_generation_is_refused_and_nothing_changes(self):
+        task_id, task, asked = self.waiting((ev.QUESTION, 'Which?'))
+        events, changes = self.stored(task_id), self.changes(task_id)
+        with self.assertRaises(TaskGenerationMismatchError) as raised:
+            self.engine.send(answer(task_id, [ev.resume_entry(asked[0]['id'])], int(task['generation']) - 1))
+        self.assertEqual(raised.exception.code, -32010)
+        self.assertEqual((self.stored(task_id), self.changes(task_id)), (events, changes))
+        self.assertEqual(self.task(task_id), task)
+
+    def test_two_answers_racing_exactly_one_wins(self):
+        for matched in (True, False):
+            with self.subTest(matched=matched):
+                task_id, task, asked = self.waiting((ev.QUESTION, 'Which?'))
+                generation = int(task['generation']) if matched else None
+                barrier, outcomes = threading.Barrier(2), []
+
+                def send(option):
+                    barrier.wait(WAIT)
+                    try:
+                        self.engine.send(answer(task_id, [ev.resume_entry(asked[0]['id'], payload=option)], generation))
+                        outcomes.append('won')
+                    except (TaskGenerationMismatchError, UnsupportedOperationError) as error:
+                        outcomes.append(type(error).__name__)
+                threads = [threading.Thread(target=send, args=(option,)) for option in ('yes', 'no')]
+                for thread in threads:
+                    thread.start()
+                for thread in threads:
+                    thread.join(WAIT)
+                self.reach(task_id, rec.COMPLETED)
+                self.assertEqual(sorted(outcomes)[-1], 'won')
+                self.assertEqual(outcomes.count('won'), 1, outcomes)
+                self.assertEqual(self.types(task_id).count(ev.RUN_STARTED), 2)
+
+    def test_every_open_interrupt_must_be_answered_once_and_as_its_schema_says(self):
+        options = [ev.permission_option('allow_once', 'Allow once', ev.ALLOW_ONCE)]
+        task_id, task, asked = self.waiting((ev.QUESTION, 'Which?'), (ev.QUESTION, 'And?'))
+        generation = int(task['generation'])
+        for entries in ([ev.resume_entry(asked[0]['id'])],
+                        [ev.resume_entry(asked[0]['id']), ev.resume_entry('elsewhere')],
+                        [ev.resume_entry(asked[0]['id']), ev.resume_entry(asked[0]['id'])]):
+            with self.subTest(entries=entries), self.assertRaises(InvalidParamsError):
+                self.engine.send(answer(task_id, entries, generation))
+        with self.assertRaises(InvalidParamsError):
+            self.engine.send(rec.send_params(rec.tool_results_message(str(uuid.uuid4()), task_id, [
+                ev.tool_message(str(uuid.uuid4()), 'c1', 'Done')])))
+        self.assertEqual(self.task(task_id)['generation'], str(generation))
+        self.engine.cancel_task({'id': task_id})
+        approve = [[lambda c: (c.tool_call('shell', {'command': 'ls'}, call_id='c1'), None)[1],
+                    returns(lambda c: c.ask([c.interrupt(ev.APPROVAL, 'Run ls?', 'c1', ev.approval_schema(options),
+                                                         options)]))], [finishing]]
+        task_id = self.start(approve)['id']
+        task = self.reach(task_id, rec.AUTH_REQUIRED)
+        asked = self.stored(task_id)[-1][1]['outcome']['interrupts']
+        self.assertEqual(task['status']['message']['parts'][0]['text'], 'Run ls?')
+        with self.assertRaises(InvalidParamsError):
+            self.engine.send(answer(task_id, [ev.resume_entry(asked[0]['id'], payload={'optionId': 'maybe'})]))
+        self.engine.send(answer(task_id, [ev.resume_entry(asked[0]['id'], payload={'optionId': 'allow_once'})]))
+        self.reach(task_id, rec.COMPLETED)
+
+    def test_tool_calls_the_user_answers_by_hand(self):
+        def call(context):
+            message = context.text()
+            message.end()
+            context.tool_call('get_weather', {'city': 'Leeds'}, parent=message.id, call_id='c1')
+            return context.pending(['c1'])
+        given = []
+        task_id = self.start([[call], [lambda c: given.append(c.tool_results), finishing]])['id']
+        self.reach(task_id, rec.INPUT_REQUIRED)
+        self.assertEqual(self.stored(task_id)[-1][1]['outcome'], ev.success(['c1']))
+        for params in (rec.send_params(rec.tool_results_message(str(uuid.uuid4()), task_id, [
+                ev.tool_message(str(uuid.uuid4()), 'c2', 'No')])), answer(task_id, [ev.resume_entry('x')])):
+            with self.subTest(params=params), self.assertRaises(InvalidParamsError):
+                self.engine.send(params)
+        result = ev.tool_message(str(uuid.uuid4()), 'c1', '14°C, rain')
+        self.engine.send(rec.send_params(rec.tool_results_message(str(uuid.uuid4()), task_id, [result])))
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(given, [[result]])
+        events = self.assertWellFormed(task_id)
+        restated = events[events.index(next(e for e in events[1:] if e['type'] == ev.RUN_STARTED)) + 1]
+        self.assertEqual(restated, ev.tool_call_result(result['id'], 'c1', '14°C, rain'))
+
+    def test_an_interrupt_nobody_answers_is_abandoned_when_it_expires(self):
+        self.db.settings.set('approval.wait_seconds', 1)
+        resumed = []
+
+        def refuse(context):
+            resumed.append(context.resume)
+            for entry in context.resume:
+                if entry['status'] == ev.CANCELLED:
+                    context.tool_result('c1', 'Nobody answered, so the command was not run.')
+            return context.finish()
+        approve = [[lambda c: (c.tool_call('shell', {'command': 'ls'}, call_id='c1'), None)[1],
+                    asking((ev.APPROVAL, 'Run ls?', 'c1'))], [refuse]]
+        started = time.monotonic()
+        task_id = self.start(approve)['id']
+        self.reach(task_id, rec.AUTH_REQUIRED)
+        self.reach(task_id, rec.COMPLETED)
+        self.assertGreater(time.monotonic() - started, 0.9)
+        self.assertEqual([entry['status'] for entry in resumed[0]], [ev.CANCELLED])
+        events = self.assertWellFormed(task_id)
+        self.assertEqual(events[-3]['resume'] if 'resume' in events[-3] else events[-3]['input']['resume'], resumed[0])
+        self.assertEqual(events[-2]['content'], 'Nobody answered, so the command was not run.')
+
+
+class StopTests(EngineCase):
+    """Cancel, pause, and stopping the engine."""
+
+    def test_cancel_mid_message_takes_effect_at_once_through_the_hook(self):
+        for hook in ('function', 'cancellable'):
+            with self.subTest(hook=hook):
+                cancellable, written = Gio.Cancellable(), threading.Event()
+
+                def write(context):
+                    message = context.text()
+                    message.write('Half a')
+                    if hook == 'cancellable':
+                        context.on_cancel(cancellable)
+                        written.set()  # the piece is passed and the hook is in place: now the test cancels
+                        until(cancellable.is_cancelled, message='The cancellable was not cancelled')
+                    else:
+                        written.set()  # a hook added after the cancel is called at once
+                        Gate()(context)
+                    message.write(' sentence')
+                gate = Gate()
+                task_id = self.start([[gate, write, finishing]])['id']
+                gate.open()
+                self.assertTrue(written.wait(WAIT))
+                began = time.monotonic()
+                task = self.engine.cancel_task({'id': task_id})
+                self.assertLess(time.monotonic() - began, 10.0)  # at once, not when the kind gets round to it
+                self.assertEqual(task['status']['state'], rec.CANCELED)
+                events = self.assertWellFormed(task_id)
+                self.assertEqual([e['type'] for e in events],
+                                 [ev.RUN_STARTED, ev.TEXT_MESSAGE_START, ev.TEXT_MESSAGE_END, ev.RUN_FINISHED])
+                self.assertEqual(events[-1]['outcome'], ev.cancelled())
+                self.assertEqual(self.db.runs.read_events(task_id)[1]['content'], 'Half a')
+                until(lambda: self.engine.idle)
+                self.assertEqual(len(self.stored(task_id)), 4)
+                with self.assertRaises(TaskNotCancelableError):
+                    self.engine.cancel_task({'id': task_id})
+
+    def test_cancel_mid_tool_call_closes_the_call_with_a_result(self):
+        gate = Gate()
+
+        def call(context):
+            context.emit(ev.tool_call_start('c1', 'shell'))
+            context.emit(ev.tool_call_args('c1', '{"command": '))
+            gate(context)
+        task_id = self.start([[call, finishing]])['id']
+        gate.wait_reached()
+        self.engine.cancel_task({'id': task_id})
+        events = self.assertWellFormed(task_id)
+        self.assertEqual([e['type'] for e in events], [ev.RUN_STARTED, ev.TOOL_CALL_START, ev.TOOL_CALL_END,
+                                                       ev.TOOL_CALL_RESULT, ev.RUN_FINISHED])
+        self.assertEqual(events[3]['content'], 'Stopped')
+        self.assertEqual(self.db.runs.read_events(task_id)[1]['content'], '{"command": ')
+
+    def test_a_kind_that_ignores_its_stop_is_closed_anyway_and_what_it_writes_after_is_dropped(self):
+        deaf, wrote = Deaf(), []
+
+        def late(context):
+            try:
+                context.emit(ev.text_message_start(str(uuid.uuid4())))
+            except kit_stopped() as stopped:
+                wrote.append(stopped)
+                raise
+        task_id = self.start([[deaf, late, finishing]])['id']
+        deaf.wait_reached()
+        self.engine.cancel_task({'id': task_id})
+        self.assertEqual(self.types(task_id), [ev.RUN_STARTED, ev.RUN_FINISHED])
+        deaf.open()
+        until(lambda: wrote and self.engine.idle)
+        self.assertEqual(self.types(task_id), [ev.RUN_STARTED, ev.RUN_FINISHED])
+        self.assertEqual(self.state(task_id), rec.CANCELED)
+
+    def test_cancel_a_waiting_run(self):
+        task_id = self.start([[asking((ev.QUESTION, 'Which?'))], [finishing]])['id']
+        self.reach(task_id, rec.INPUT_REQUIRED)
+        self.engine.cancel_task({'id': task_id})
+        events = self.assertWellFormed(task_id)
+        self.assertEqual([e['type'] for e in events][-2:], [ev.RUN_STARTED, ev.RUN_FINISHED])
+        self.assertEqual([entry['status'] for entry in events[-2]['input']['resume']], [ev.CANCELLED])
+        self.assertEqual(self.state(task_id), rec.CANCELED)
+        with self.assertRaises(TaskNotFoundError):
+            self.engine.cancel_task({'id': str(uuid.uuid4())})
+
+    def test_pause_at_a_safe_point_and_carry_on(self):
+        gate = Gate()
+
+        def turn(number):
+            def action(context):
+                with context.step(f'turn-{number}'):
+                    with context.text(name='A') as message:
+                        message.write(f'Turn {number}.')
+            return action
+        task_id = self.start([[turn(1), gate, turn(2), safe_point, turn(3), safe_point, finishing],
+                              [turn(4), finishing]])['id']
+        gate.wait_reached()
+        self.assertEqual(self.engine.pause({'taskId': task_id}), {})
+        gate.open()
+        task = self.reach(task_id, rec.INPUT_REQUIRED)
+        self.assertEqual(task['status']['message']['parts'][0]['text'], 'Paused')
+        asked = self.stored(task_id)[-1][1]['outcome']['interrupts']
+        self.assertEqual([item['reason'] for item in asked], [ev.PAUSED])
+        self.assertEqual([e['stepName'] for _s, e in self.stored(task_id) if e['type'] == ev.STEP_STARTED],
+                         ['turn-1', 'turn-2'])
+        with self.assertRaises(UnsupportedOperationError):
+            self.engine.pause({'taskId': task_id})
+        self.engine.send(answer(task_id, [ev.resume_entry(asked[0]['id'])], int(task['generation'])))
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual([e['stepName'] for _s, e in self.stored(task_id) if e['type'] == ev.STEP_STARTED],
+                         ['turn-1', 'turn-2', 'turn-4'])
+        self.assertWellFormed(task_id)
+
+    def test_stop_with_runs_working_and_waiting_ends_everything_and_a_second_start_is_clean(self):
+        working, gate = None, Gate()
+        working = self.start([[gate, finishing]])['id']
+        waiting = self.start([[asking((ev.QUESTION, 'Which?'))], [finishing]])['id']
+        gate.wait_reached()
+        self.reach(waiting, rec.INPUT_REQUIRED)
+        readers = [Reader(self.engine, working), Reader(self.engine, waiting)]
+        began = time.monotonic()
+        self.runtime.stop()
+        self.assertLess(time.monotonic() - began, engine_module.STOP_SECONDS)
+        self.assertEqual(engine_threads(self.before), [])
+        self.assertEqual(readers[0].wait().reasons, ['finished'])
+        self.assertEqual(readers[1].wait('stopped').reasons, ['stopped'])
+        runtime = self.open()
+        self.assertEqual(self.state(working), rec.CANCELED)
+        self.assertWellFormed(working)
+        self.assertEqual(self.state(waiting), rec.INPUT_REQUIRED)
+        asked = self.stored(waiting)[-1][1]['outcome']['interrupts']
+        self.engine.send(answer(waiting, [ev.resume_entry(asked[0]['id'])]))
+        self.reach(waiting, rec.COMPLETED)
+        runtime.stop()
+        self.assertEqual(engine_threads(self.before), [])
+
+    def test_stop_is_bounded_when_a_kind_ignores_it(self):
+        deaf = Deaf()
+        task_id = self.start([[deaf, finishing]])['id']
+        deaf.wait_reached()
+        with patch.object(engine_module, 'STOP_SECONDS', 0.2):
+            began = time.monotonic()
+            self.runtime.stop()
+            self.assertLess(time.monotonic() - began, 2.0)
+        deaf.open()
+        until(lambda: engine_threads(self.before) == [])
+        self.open()
+        self.assertEqual(self.state(task_id), rec.CANCELED)
+
+
+def kit_stopped():
+    from src.engine.run import Stopped
+    return Stopped
+
+
+class FailureTests(EngineCase):
+    def test_a_kind_that_raises_fails_cleanly_and_the_engine_goes_on(self):
+        def broken(context):
+            context.emit(ev.tool_call_start('c1', 'shell'))
+            with context.text() as message:
+                message.write('Partly')
+                raise RuntimeError('The host went away')
+        task_id = self.start([[broken]])['id']
+        task = self.reach(task_id, rec.FAILED)
+        self.assertEqual(task['status']['message']['parts'][0]['text'], 'The host went away')
+        events = self.assertWellFormed(task_id)
+        self.assertEqual([e['type'] for e in events], [ev.RUN_STARTED, ev.TOOL_CALL_START, ev.TEXT_MESSAGE_START,
+                                                       ev.TOOL_CALL_END, ev.TOOL_CALL_RESULT, ev.RUN_ERROR])
+        self.assertEqual(events[-1]['message'], 'The host went away')
+        self.assertEqual(self.db.runs.read_events(task_id)[2]['content'], 'Partly')
+        self.assertIsNone(self.runtime.context.storage.writer.error)
+        after = self.start([[finishing]])['id']
+        self.reach(after, rec.COMPLETED)
+
+    def test_a_kind_that_writes_out_of_order_or_invalid_events_fails_the_run(self):
+        for event in ({'type': ev.TEXT_MESSAGE_END, 'messageId': 'never-opened'}, {'type': ev.TEXT_MESSAGE_START},
+                      {'type': 'STATE_SNAPSHOT', 'snapshot': {}}):
+            for caught in (False, True):
+                with self.subTest(event=event, caught=caught):
+                    def write(context, event=event, caught=caught):
+                        try:
+                            context.emit(event)
+                        except ValueError:
+                            if not caught:
+                                raise
+                        return context.finish()
+                    task_id = self.start([[write]])['id']
+                    task = self.reach(task_id, rec.FAILED)
+                    self.assertEqual(task['status']['message']['parts'][0]['text'], 'Error occurred.')
+                    events = self.assertWellFormed(task_id)
+                    self.assertEqual(events[-1]['type'], ev.RUN_ERROR)
+        self.assertIsNone(self.runtime.context.storage.writer.error)
+        self.reach(self.start([[finishing]])['id'], rec.COMPLETED)
+
+    def test_an_outcome_that_breaks_the_rules_fails_the_run(self):
+        def unanswered(context):
+            context.tool_call('shell', {'command': 'ls'}, call_id='c1')
+            return context.finish()  # the call has no result and is not left to the user
+        task_id = self.start([[unanswered]])['id']
+        self.reach(task_id, rec.FAILED)
+        events = self.assertWellFormed(task_id)
+        self.assertEqual([e['type'] for e in events][-2:], [ev.TOOL_CALL_RESULT, ev.RUN_ERROR])
+
+
+class FollowTests(EngineCase):
+    """Readers: the hand-over from the log to the live feed, slow readers, failing readers, the end of a stream."""
+
+    def burst(self, messages=20, pieces=15, gate=None):
+        def write(context):
+            for number in range(messages):
+                if number % 5 == 0:
+                    context.emit(ev.step_started(f'step-{number}'))
+                with context.text() as message:
+                    for piece in range(pieces):
+                        message.write(f'{number}.{piece} ')
+                if number % 5 == 4:
+                    context.emit(ev.step_finished(f'step-{number - 4}'))
+        return [[gate, write, finishing] if gate else [write, finishing]]
+
+    def whole(self, task_id):
+        rows = self.db.runs.read_events(task_id)
+        texts = {(row['type'], key_of(row['event'])): row['content'] for row in rows
+                 if row['type'] in ev.CONTENT and row['content']}
+        return [(row['sequence'], row['event']) for row in rows], texts
+
+    def test_no_gap_and_no_repeat_across_the_hand_over_under_load(self):
+        chance = random.Random(22)
+        started = time.monotonic()
+        for iteration in range(6):
+            gate = Gate()
+            task_id = self.start(self.burst(gate=gate))['id']
+            gate.wait_reached()
+            first = Reader(self.engine, task_id)
+            readers = [first]
+            gate.open()
+            while self.state(task_id) == rec.WORKING and len(readers) < 30:
+                time.sleep(chance.random() * 0.004)
+                seen = list(first.stored)
+                after = chance.choice([None, 0] + [s for s, _e in seen[-5:]])
+                readers.append(Reader(self.engine, task_id, after=after))
+            self.reach(task_id, rec.COMPLETED)
+            stored, texts = self.whole(task_id)
+            for reader in readers:
+                reader.wait()
+                skipped = reader.stored[0][0] - 1 if reader.stored else len(stored)
+                self.assertEqual(reader.stored, stored[skipped:], f'iteration {iteration}')
+                for key, text in reader.texts.items():
+                    self.assertEqual(text, texts[key])
+            self.assertEqual(first.texts, texts)
+            self.assertGreater(len(readers), 3)
+        self.assertLess(time.monotonic() - started, 60)
+
+    def test_a_slow_reader_is_dropped_and_the_run_is_not_held_up(self):
+        timings = {}
+        for name in ('alone', 'slow'):
+            gate, held = Gate(), Gate()
+            task_id = self.start(self.burst(messages=10, pieces=60, gate=gate))['id']
+            gate.wait_reached()
+            if name == 'slow':
+                self.engine.queue_limit = 50
+                slow = Reader(self.engine, task_id, block=held)
+                self.engine.queue_limit = engine_module.QUEUE_LIMIT
+            began = time.monotonic()
+            gate.open()
+            self.reach(task_id, rec.COMPLETED)
+            timings[name] = time.monotonic() - began
+        self.assertFalse(held.opened.is_set())  # the run finished while the reader was still held
+        held.open()
+        slow.wait('slow')
+        slow.rejoin().wait()
+        stored, texts = self.whole(task_id)
+        self.assertEqual(slow.stored, stored)
+        self.assertEqual(slow.texts, texts)
+        # What it means, not how long it took: shown, not asserted.
+        sys.stderr.write(f"\nslow reader: run took {timings['slow']:.3f} s with it, {timings['alone']:.3f} s alone\n")
+
+    def test_a_reader_that_raises_is_closed_and_nothing_else_is_touched(self):
+        gate = Gate()
+        task_id = self.start(self.burst(messages=3, gate=gate))['id']
+        gate.wait_reached()
+        failing, good = Reader(self.engine, task_id, raises_at=2), Reader(self.engine, task_id)
+        gate.open()
+        self.reach(task_id, rec.COMPLETED)
+        failing.wait('error')
+        good.wait()
+        self.assertEqual(good.stored, self.whole(task_id)[0])
+
+    def test_unsubscribe_ends_the_stream_and_nothing_more_comes(self):
+        gate, later = Gate(), Gate()
+        task_id = self.start([[gate, lambda c: (c.emit(ev.step_started('one')), None)[1], later,
+                               lambda c: (c.emit(ev.step_finished('one')), None)[1], finishing]])['id']
+        gate.wait_reached()
+        reader = Reader(self.engine, task_id)
+        gate.open()
+        later.wait_reached()
+        until(lambda: len(reader.stored) == 2)
+        self.engine.unsubscribe(reader.subscription)
+        reader.wait('unsubscribed')
+        later.open()
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(len(reader.stored), 2)
+
+    def test_the_stream_stays_open_across_a_wait_and_ends_after_the_last_event(self):
+        task_id = self.start([[asking((ev.QUESTION, 'Which?'))], [finishing]])['id']
+        reader = Reader(self.engine, task_id)
+        self.reach(task_id, rec.INPUT_REQUIRED)
+        until(lambda: reader.stored and reader.stored[-1][1]['type'] == ev.RUN_FINISHED)
+        self.assertFalse(reader.closed.wait(0.05))
+        asked = self.stored(task_id)[-1][1]['outcome']['interrupts']
+        self.engine.send(answer(task_id, [ev.resume_entry(asked[0]['id'])]))
+        reader.wait()
+        self.assertEqual(reader.stored, self.stored(task_id))
+        self.assertEqual(reader.items[-1]['event']['type'], ev.RUN_FINISHED)
+        with self.assertRaises(InvalidParamsError):
+            self.engine.subscribe_events({'taskId': task_id, 'lastSeenSequence': 99}, print)
+        with self.assertRaises(TaskNotFoundError):
+            self.engine.subscribe_events({'taskId': str(uuid.uuid4())}, print)
+
+    def test_subscribe_to_task_by_generation(self):
+        gate = Gate()
+        task_id = self.start([[gate, asking((ev.QUESTION, 'Which?'))], [finishing]])['id']
+        gate.wait_reached()
+        items, closed = [], threading.Event()
+        whole, after = [], []
+        self.engine.subscribe_task({'id': task_id}, whole.append, lambda record: closed.set())
+        self.engine.subscribe_task({'id': task_id, 'lastSeenGeneration': '1'}, after.append)
+        until(lambda: whole)
+        self.assertEqual(whole[0]['update']['task']['status']['state'], rec.WORKING)
+        self.assertEqual(whole[0]['update']['task']['generation'], '3')
+        gate.open()
+        task = self.reach(task_id, rec.INPUT_REQUIRED)
+        asked = self.stored(task_id)[-1][1]['outcome']['interrupts']
+        self.assertFalse(closed.wait(0.05))  # a waiting state does not end it
+        self.engine.send(answer(task_id, [ev.resume_entry(asked[0]['id'])], int(task['generation'])))
+        self.reach(task_id, rec.COMPLETED)
+        self.assertTrue(closed.wait(WAIT))
+        changes = self.changes(task_id)
+        until(lambda: len(after) == len(changes) - 1)
+        self.assertEqual([item['update'] for item in after], changes[1:])
+        self.assertEqual([item['update'] for item in whole[1:]], changes[3:])
+        items = []
+        self.engine.subscribe_task({'id': task_id}, items.append)
+        until(lambda: items)
+        self.assertEqual(items[0]['update']['task'], self.task(task_id))
+
+    def test_a_notice_when_a_run_is_added_or_its_state_changes(self):
+        notices = []
+        self.engine.listen(notices.append)
+        task = self.start([[finishing]])
+        self.reach(task['id'], rec.COMPLETED)
+        expected = {'contextId': task['contextId'], 'taskId': task['id']}
+        until(lambda: len(notices) == 3)  # added (submitted), working, completed
+        self.assertEqual(notices, [expected] * 3)
+
+    def test_the_main_loop_reader_delivers_on_the_main_loop_in_order(self):
+        task_id = self.start(self.burst(messages=4))['id']
+        self.reach(task_id, rec.COMPLETED)
+        got, threads, ended = [], set(), []
+
+        def deliver(item):
+            got.append(item)
+            threads.add(threading.current_thread())
+        reader = MainLoopReader(deliver, ended.append)
+        self.engine.subscribe_events({'taskId': task_id}, reader.deliver, reader.closed)
+        context = GLib.MainContext.default()
+        until(lambda: (context.iteration(False), ended)[1])
+        self.assertEqual(threads, {threading.main_thread()})
+        self.assertEqual([(item['sequence'], item['event']) for item in got if 'sequence' in item],
+                         self.whole(task_id)[0])
+        self.assertEqual(ended[0]['reason'], 'finished')
+
+
+class PoolTests(EngineCase):
+    def test_the_next_run_waits_submitted_for_a_worker(self):
+        gates = [Gate() for _n in range(engine_module.MAX_RUNNING + 1)]
+        tasks = [self.start([[gate, finishing]])['id'] for gate in gates]
+        for gate in gates[:-1]:
+            gate.wait_reached()
+        self.assertFalse(gates[-1].reached.wait(0.1))
+        self.assertEqual(self.state(tasks[-1]), rec.SUBMITTED)
+        self.assertEqual(self.types(tasks[-1]), [])
+        gates[0].open()
+        gates[-1].wait_reached()
+        self.assertEqual(self.state(tasks[-1]), rec.WORKING)
+        for gate in gates:
+            gate.open()
+        for task_id in tasks:
+            self.reach(task_id, rec.COMPLETED)
+
+    def test_a_run_cancelled_while_it_waits_for_a_worker(self):
+        gates = [Gate() for _n in range(engine_module.MAX_RUNNING)]
+        tasks = [self.start([[gate, finishing]])['id'] for gate in gates]
+        for gate in gates:
+            gate.wait_reached()
+        queued = self.start([[finishing]], text='Later')['id']
+        self.engine.cancel_task({'id': queued})
+        events = self.assertWellFormed(queued)
+        self.assertEqual([e['type'] for e in events], [ev.RUN_STARTED, ev.RUN_FINISHED])
+        self.assertEqual(events[0]['input']['messages'][0]['content'], [ev.text_part('Later')])
+        for gate in gates:
+            gate.open()
+        for task_id in tasks:
+            self.reach(task_id, rec.COMPLETED)
+        until(lambda: self.engine.idle)
+        self.assertEqual(self.state(queued), rec.CANCELED)
+
+
+class InterfaceTests(EngineCase):
+    """The calls carry plain records only: every argument, result and item survives JSON, as on the socket."""
+
+    def test_walk_through_seven_round_trips_through_json(self):
+        self.engine.round_trip = True
+        walk = kit.fresh(walks.approval())
+        task_id, reader = play(self, walk)
+        WalkThroughTests.check_walk(self, walk, task_id, reader)
+        task = self.engine.get_task({'id': task_id})
+        self.assertEqual(json.loads(json.dumps(task)), task)
+        listed = self.engine.list_tasks({'contextId': walk.thread_id})
+        self.assertEqual(listed['tasks'], [task])
+        try:
+            self.engine.send(json.loads(json.dumps(kit.sends(walk, task_id)[-1])))
+        except UnsupportedOperationError as error:
+            wired = json.loads(json.dumps(error.to_error()))
+            again = from_error(wired)
+            self.assertIs(type(again), UnsupportedOperationError)
+            self.assertEqual((again.code, again.message), (-32004, error.message))
+        else:
+            self.fail('A finished run took a message')
+
+    def test_listing_tasks_by_session_and_state_in_pages(self):
+        context = str(uuid.uuid4())
+        done = []
+        for number in range(3):
+            task = self.start([[finishing]], context_id=context, text=f'Turn {number}')
+            self.reach(task['id'], rec.COMPLETED)
+            done.append(task['id'])
+        waiting = self.start([[asking((ev.QUESTION, 'Which?'))], [finishing]])['id']
+        self.reach(waiting, rec.INPUT_REQUIRED)
+        first = self.engine.list_tasks({'contextId': context, 'pageSize': 2})
+        self.assertEqual([t['id'] for t in first['tasks']], done[::-1][:2])
+        self.assertEqual(first['totalSize'], 3)
+        rest = self.engine.list_tasks({'contextId': context, 'pageSize': 2, 'pageToken': first['nextPageToken']})
+        self.assertEqual([t['id'] for t in rest['tasks']], done[:1])
+        self.assertEqual(rest['nextPageToken'], '')
+        self.assertEqual([t['id'] for t in self.engine.list_tasks({'status': rec.INPUT_REQUIRED})['tasks']], [waiting])
+        for params in ({'status': 'DONE'}, {'pageSize': 1000}, {'colour': 'blue'}, {'pageToken': 'x'}):
+            with self.subTest(params=params), self.assertRaises(InvalidParamsError):
+                self.engine.list_tasks(params)
+        with self.assertRaises(TaskNotFoundError) as raised:
+            self.engine.get_task({'id': str(uuid.uuid4())})
+        self.assertEqual(raised.exception.to_error()['code'], -32001)
+
+
+
+# Faults the storage makes, and hooks that force one order of two threads.
+
+def refusing(store, name, when, times=1):
+    """Patch `store.name` to raise, `times` times, for the calls `when` picks; the rest go through."""
+    original = getattr(store, name)
+    left = [times]
+
+    def wrapper(*args, **kwargs):
+        if left[0] and when(*args, **kwargs):
+            left[0] -= 1
+            raise OSError('The disk is full (a test)')
+        return original(*args, **kwargs)
+    return patch.object(store, name, wrapper)
+
+
+def event_is(kind):
+    return lambda _run_id, _stretch, event, *args, **kwargs: event['type'] == kind
+
+
+class Hold:
+    """A hook that stops a thread at one point until the test lets it go: `reached`, then `release`."""
+
+    def __init__(self, when=lambda *args, **kwargs: True):
+        self.reached, self.released, self.when = threading.Event(), threading.Event(), when
+
+    def wrap(self, function):
+        def held(*args, **kwargs):
+            if self.when(*args, **kwargs) and not self.released.is_set():
+                self.reached.set()
+                if not self.released.wait(WAIT):
+                    raise AssertionError('The hold was never released')
+            return function(*args, **kwargs)
+        return held
+
+    def wait(self):
+        if not self.reached.wait(WAIT):
+            raise AssertionError('The hold was not reached')
+
+    def release(self):
+        self.released.set()
+
+
+def in_thread(function, *args, name='TestCaller'):
+    """Run `function` on a thread of its own; returns the thread and a list that gets its result or exception."""
+    outcome: list = []
+
+    def run():
+        try:
+            outcome.append(function(*args))
+        except BaseException as exc:
+            outcome.append(exc)
+    thread = threading.Thread(target=run, name=name)
+    thread.start()
+    return thread, outcome
+
+
+def joined(thread, outcome):
+    thread.join(WAIT)
+    if thread.is_alive():
+        raise AssertionError('The call did not return')
+    return outcome[0]
+
+
+def noting(function, event, thread=None):
+    """`function`, setting `event` as it is called (on the thread named `thread`, when given)."""
+    def noted(*args, **kwargs):
+        if thread is None or threading.current_thread().name == thread:
+            event.set()
+        return function(*args, **kwargs)
+    return noted
+
+
+def artifact_files(db):
+    found = []
+    for folder, _dirs, files in os.walk(db.artifacts.folder):
+        found += [os.path.join(folder, name) for name in files]
+    return sorted(found)
+
+
+class Fatal(BaseException):
+    """Not an Exception: what a kind that calls sys.exit, say, raises."""
+
+
+class ClosingTests(EngineCase):
+    """A stretch's last event and the run's state are committed together, or not at all."""
+
+    def test_an_artifact_change_that_fails_leaves_no_finished_event_behind(self):
+        def done(context):
+            return context.finish([context.artifact([rec.text_part('The answer')])])
+        runs = self.db.runs
+        with refusing(runs, '_change', lambda _conn, _run, change, _at: 'artifactUpdate' in change.record):
+            task_id = self.start([[done]])['id']
+            self.reach(task_id, rec.FAILED)
+        events = self.assertWellFormed(task_id)
+        self.assertEqual([e['type'] for e in events], [ev.RUN_STARTED, ev.RUN_ERROR])
+        self.assertEqual(self.task(task_id).get('artifacts', []), [])
+        self.assertFalse(any('artifactUpdate' in item for item in self.changes(task_id)))
+
+    def test_every_closing_path_commits_its_last_event_and_its_state_together(self):
+        runs = self.db.runs
+        alone, together = [], []
+        record_change, append_event = runs.record_change, runs.append_event
+
+        def spy_change(run_id, change, *args, **kwargs):
+            alone.append((run_id, change.state))
+            return record_change(run_id, change, *args, **kwargs)
+
+        def spy_event(run_id, stretch, event, *args, changes=(), **kwargs):
+            together.append((run_id, event['type'], [change.state for change in changes]))
+            return append_event(run_id, stretch, event, *args, changes=changes, **kwargs)
+        with patch.object(runs, 'record_change', spy_change), patch.object(runs, 'append_event', spy_event):
+            finished = self.start([[returns(lambda c: c.finish([c.artifact([rec.text_part('A')])]))]])['id']
+            failed = self.start([[returns(lambda c: c.fail('No'))]])['id']
+            raised = self.start([[raises(RuntimeError('Broken'))]])['id']
+            asked = self.start([[asking((ev.QUESTION, 'Which?'))], [finishing]])['id']
+            pending = self.start([[lambda c: (c.tool_call('f', {}, call_id='c1'), None)[1],
+                                   returns(lambda c: c.pending(['c1']))]])['id']
+            gate = Gate()
+            cancelled = self.start([[gate, finishing]])['id']
+            for task_id, state in ((finished, rec.COMPLETED), (failed, rec.FAILED), (raised, rec.FAILED),
+                                   (asked, rec.INPUT_REQUIRED), (pending, rec.INPUT_REQUIRED)):
+                self.reach(task_id, state)
+            gate.wait_reached()
+            self.engine.cancel_task({'id': cancelled})
+            self.engine.cancel_task({'id': asked})
+            until(lambda: self.engine.idle)
+        self.assertLessEqual({state for _run, state in alone}, {None})  # a change alone never moves the state
+        for task_id in (finished, failed, raised, asked, pending, cancelled):
+            last = [entry for entry in together if entry[0] == task_id][-1]
+            with self.subTest(task=task_id):
+                self.assertIn(last[1], (ev.RUN_FINISHED, ev.RUN_ERROR))
+                self.assertEqual(last[2][-1], self.state(task_id))
+        self.assertEqual([entry[2] for entry in together if entry[0] == finished][-1], [None, rec.COMPLETED])
+
+
+class ClosingWatcherTests(EngineCase):
+    def test_a_watcher_sees_each_change_of_a_closing_event_with_its_generation_in_order(self):
+        gate = Gate()
+
+        def done(context):
+            return context.finish([context.artifact([rec.text_part('One')]), context.artifact([rec.text_part('Two')])])
+        task_id = self.start([[gate, done]])['id']
+        gate.wait_reached()
+        seen = int(self.task(task_id)['generation'])
+        watched, ended = [], threading.Event()
+        self.engine.subscribe_task({'id': task_id, 'lastSeenGeneration': str(seen)}, watched.append,
+                                   lambda record: ended.set())
+        gate.open()
+        self.reach(task_id, rec.COMPLETED)
+        self.assertTrue(ended.wait(WAIT))
+        stored = [(generation, item) for generation, _at, item in self.db.runs.read_changes(task_id) if generation > seen]
+        self.assertEqual([(rec.item_generation(item['update']), item['update']) for item in watched], stored)
+        self.assertEqual([next(iter(item)) for _g, item in stored], ['artifactUpdate', 'artifactUpdate', 'statusUpdate'])
+        self.assertEqual([g for g, _i in stored], list(range(seen + 1, seen + 4)))
+
+
+class StorageFaultTests(EngineCase):
+    """A write the storage refuses leaves the order as the log has it, and the run closed or still usable."""
+
+    def test_a_write_refused_mid_message_then_a_cancel_leaves_a_well_formed_log(self):
+        gate, refused = Gate(), []
+
+        def write(context):
+            message = context.text()
+            message.write('Half a')
+            try:
+                context.emit(ev.tool_call_start('c1', 'shell'))
+            except EngineError as error:
+                refused.append(error)
+            gate(context)
+        with refusing(self.db.runs, 'append_event', event_is(ev.TOOL_CALL_START)):
+            task_id = self.start([[write, finishing]])['id']
+            gate.wait_reached()
+        self.assertEqual(refused[0].code, -32603)
+        self.engine.cancel_task({'id': task_id})
+        events = self.assertWellFormed(task_id)
+        self.assertEqual([e['type'] for e in events],
+                         [ev.RUN_STARTED, ev.TEXT_MESSAGE_START, ev.TEXT_MESSAGE_END, ev.RUN_FINISHED])
+        self.assertEqual(self.state(task_id), rec.CANCELED)
+
+    def test_an_answer_whose_stretch_cannot_be_stored_changes_nothing_and_can_be_sent_again(self):
+        task_id = self.start([[asking((ev.QUESTION, 'Which?'))], [finishing]])['id']
+        task = self.reach(task_id, rec.INPUT_REQUIRED)
+        asked = self.stored(task_id)[-1][1]['outcome']['interrupts']
+        before = (self.stored(task_id), self.changes(task_id))
+        params = answer(task_id, [ev.resume_entry(asked[0]['id'])], int(task['generation']))
+        with refusing(self.db.runs, 'append_event', event_is(ev.RUN_STARTED)):
+            with self.assertRaises(EngineError) as raised:
+                self.engine.send(params)
+        self.assertEqual(raised.exception.code, -32603)
+        self.assertEqual((self.stored(task_id), self.changes(task_id)), before)
+        self.assertEqual(self.task(task_id), task)
+        self.engine.send(params)
+        self.reach(task_id, rec.COMPLETED)
+        self.assertWellFormed(task_id)
+
+    def test_a_cancel_that_cannot_be_written_closes_the_run_as_failed(self):
+        gate = Gate()
+        task_id = self.start([[gate, finishing]])['id']
+        gate.wait_reached()
+        reader = Reader(self.engine, task_id)
+        with refusing(self.db.runs, 'append_event', event_is(ev.RUN_FINISHED)):
+            with self.assertRaises(EngineError):
+                self.engine.cancel_task({'id': task_id})
+        self.assertEqual(self.state(task_id), rec.FAILED)
+        reader.wait()
+        self.assertEqual(self.assertWellFormed(task_id)[-1]['type'], ev.RUN_ERROR)
+        until(lambda: self.engine.idle)
+        self.assertEqual(self.state(task_id), rec.FAILED)
+
+    def test_a_stalled_writer_is_refused_at_once_stop_is_bounded_and_nothing_half_made_appears(self):
+        gate = Gate()
+        task_id = self.start([[gate, finishing]])['id']
+        gate.wait_reached()
+        reader = Reader(self.engine, task_id)
+        until(lambda: reader.stored)
+        writer = self.runtime.context.storage.writer
+        tries = []
+
+        def foreign():  # another store's job that fails once, as a full disk would
+            tries.append(1)
+            if len(tries) == 1:
+                raise OSError('The disk is full (a test)')
+        writer.submit(foreign)
+        until(lambda: writer.error is not None)
+        runs_before = self.db.runs.list_runs()[1]
+        picture = rec.raw_part(b'\x89PNG\r\n\x1a\n' + b'a picture', 'image/png', 'photo.png')
+        for call, params in ((self.engine.send, rec.send_params(user(parts=[rec.text_part('Hi'), picture]), TOOL)),
+                             (self.engine.cancel_task, {'id': task_id})):
+            began = time.monotonic()
+            with self.subTest(call=call.__name__), self.assertRaises(EngineError) as raised:
+                call(params)
+            self.assertLess(time.monotonic() - began, 10.0)  # refused at once, not after a long wait
+            self.assertEqual(raised.exception.code, -32603)
+        reader.wait('unclosed')
+        began = time.monotonic()
+        self.assertEqual(self.engine.stop(), [])
+        self.assertLess(time.monotonic() - began, engine_module.STOP_SECONDS + 10.0)
+        self.assertEqual(engine_threads(self.before), [])
+        writer.retry()
+        until(lambda: writer.idle)
+        self.assertEqual(len(tries), 2)
+        self.assertEqual(self.db.runs.list_runs()[1], runs_before)  # the refused start never committed
+        self.assertEqual(self.db.runs.get_run(task_id)['state'], rec.WORKING)  # left to the restart rule
+        self.restart()
+        self.assertEqual(self.state(task_id), rec.FAILED)
+        self.assertEqual(self.assertWellFormed(task_id)[-1]['code'], 'interrupted')
+
+    def test_a_start_queued_behind_a_job_that_fails_is_abandoned_and_never_runs(self):
+        writer = self.runtime.context.storage.writer
+        started, fail, tries = threading.Event(), threading.Event(), []
+
+        def foreign():  # another store's long job, which then fails once
+            tries.append(1)
+            if len(tries) == 1:
+                started.set()
+                fail.wait(WAIT)
+                raise OSError('The disk is full (a test)')
+        writer.submit(foreign)
+        self.assertTrue(started.wait(WAIT))
+        files_before, runs_before = artifact_files(self.db), self.db.runs.list_runs()[1]
+        picture = rec.raw_part(b'\x89PNG\r\n\x1a\n' + b'a picture', 'image/png', 'photo.png')
+        sending = in_thread(self.engine.send, rec.send_params(user(parts=[rec.text_part('Hi'), picture]), TOOL))
+        until(lambda: len(writer._jobs) >= 2)  # the start's job is queued behind the foreign one
+        self.assertEqual(len(artifact_files(self.db)), len(files_before) + 1)  # its file is written
+        fail.set()
+        refused = joined(*sending)
+        self.assertIsInstance(refused, EngineError)
+        self.assertEqual(refused.code, -32603)
+        self.assertEqual(artifact_files(self.db), files_before)  # the file is gone again
+        writer.retry()
+        until(lambda: writer.idle)
+        self.assertEqual(len(tries), 2)
+        self.assertEqual(self.db.runs.list_runs()[1], runs_before)  # the abandoned job did nothing
+        self.assertEqual(artifact_files(self.db), files_before)
+
+
+class RaceTests(EngineCase):
+    """Two threads at one run. Each order is forced: the first holds the run's lock in a hook, the second is
+    noted as called, then the first goes on. And each pair once more truly at the same time, many times."""
+
+    def test_a_cancel_right_after_the_run_is_stored_finds_the_one_run(self):
+        made = []
+        construct = engine_module._Run.__init__
+
+        def counting(run, engine, row, *args, **kwargs):
+            made.append(row['id'])
+            construct(run, engine, row, *args, **kwargs)
+        enqueue = self.engine._enqueue
+
+        def cancel_first(run):  # between the row's commit and the queue
+            joined(*in_thread(self.engine.cancel_task, {'id': run.task_id}))
+            return enqueue(run)
+        with patch.object(engine_module._Run, '__init__', counting):
+            with patch.object(self.engine, '_enqueue', cancel_first):
+                for number in range(10):
+                    task_id = self.start([[finishing]], text=f'Question {number}')['id']
+                    with self.subTest(number=number):
+                        self.assertEqual(self.reach(task_id, rec.CANCELED)['id'], task_id)
+                        events = self.assertWellFormed(task_id)
+                        self.assertEqual(events[0]['input']['messages'][0]['content'],
+                                         [ev.text_part(f'Question {number}')])
+            # The window the registration closes: the row is committed and the start still holds the run's lock.
+            write = Engine.write
+            for number in range(5):
+                committed, cancelling = Hold(lambda *args, **kwargs: threading.current_thread().name == 'TestStarter'), threading.Event()
+
+                def written(engine, *args, **kwargs):
+                    value = write(engine, *args, **kwargs)
+                    committed.wrap(lambda: None)()
+                    return value
+                context = str(uuid.uuid4())
+                self.kinds['tool'].script(context, [[finishing]])
+                with patch.object(Engine, 'write', written), \
+                        patch.object(engine_module._Run, 'cancel', noting(engine_module._Run.cancel, cancelling)):
+                    starting = in_thread(self.engine.send, rec.send_params(user(f'Held {number}', context), TOOL),
+                                         name='TestStarter')
+                    committed.wait()
+                    row = self.db.runs.list_runs(context)[0][0]
+                    stopping = in_thread(self.engine.cancel_task, {'id': row['id']}, name='TestCanceller')
+                    self.assertTrue(cancelling.wait(WAIT))
+                    committed.release()
+                    self.assertEqual(joined(*starting)['id'], row['id'])
+                    self.assertEqual(joined(*stopping)['status']['state'], rec.CANCELED)
+                with self.subTest(held=number):
+                    events = self.assertWellFormed(row['id'])
+                    self.assertEqual(events[0]['input']['messages'][0]['content'], [ev.text_part(f'Held {number}')])
+                    self.assertEqual(self.state(row['id']), rec.CANCELED)
+            for number in range(20):  # and racing, with no hook: cancelled as soon as the row is there
+                context = str(uuid.uuid4())
+                self.kinds['tool'].script(context, [[finishing]])
+                params = rec.send_params(user(f'Race {number}', context), TOOL)
+                thread, outcome = in_thread(self.engine.send, params)
+                row = until(lambda: self.db.runs.list_runs(context)[0])[0]
+                try:
+                    self.engine.cancel_task({'id': row['id']})
+                except TaskNotCancelableError:
+                    pass
+                self.assertEqual(joined(thread, outcome)['id'], row['id'])
+                with self.subTest(race=number):
+                    self.assertIn(self.reach(row['id'], rec.CANCELED, rec.COMPLETED)['status']['state'],
+                                  (rec.CANCELED, rec.COMPLETED))
+                    events = self.assertWellFormed(row['id'])
+                    self.assertEqual(events[0]['input']['messages'][0]['content'], [ev.text_part(f'Race {number}')])
+        until(lambda: self.engine.idle)
+        self.assertEqual(len(made), len(set(made)))  # one run in memory for each task
+
+    def test_a_pause_asked_as_the_stretch_ends_does_not_reach_the_next_stretch(self):
+        gate, ended, steps = Gate(), threading.Event(), []
+        task_id = self.start([[gate, asking((ev.QUESTION, 'Which?'))],
+                              [lambda c: steps.append('second'), safe_point, finishing]])['id']
+        gate.wait_reached()
+        end, ask_pause = engine_module._Run.end, engine_module._Run.ask_pause
+
+        def ending(run, outcome):
+            end(run, outcome)
+            ended.set()
+
+        def asking_late(run):  # the pause was looked at; the stretch ends before it is taken
+            gate.open()
+            ended.wait(WAIT)
+            return ask_pause(run)
+        with patch.object(engine_module._Run, 'end', ending), patch.object(engine_module._Run, 'ask_pause', asking_late):
+            with self.assertRaises(UnsupportedOperationError):
+                self.engine.pause({'taskId': task_id})
+        task = self.reach(task_id, rec.INPUT_REQUIRED)
+        asked = self.stored(task_id)[-1][1]['outcome']['interrupts']
+        self.engine.send(answer(task_id, [ev.resume_entry(asked[0]['id'])], int(task['generation'])))
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(steps, ['second'])
+
+    def one_closing(self, task_id):
+        events = self.assertWellFormed(task_id)
+        closing = [e for e in events if e['type'] in (ev.RUN_FINISHED, ev.RUN_ERROR)]
+        self.assertEqual(len(closing), 1)
+        return closing[0]
+
+    def test_cancel_and_the_kind_finishing(self):
+        for first in ('cancel', 'finish'):
+            with self.subTest(first=first):
+                cancelling = threading.Event()
+                # cancel first: the kind has returned and not yet taken the lock; finish first: its ending holds it.
+                hold, where = Hold(), 'end' if first == 'cancel' else '_end'
+                with patch.object(engine_module._Run, where, hold.wrap(getattr(engine_module._Run, where))), \
+                        patch.object(engine_module._Run, 'cancel', noting(engine_module._Run.cancel, cancelling)):
+                    task_id = self.start([[finishing]])['id']
+                    hold.wait()
+                    thread, outcome = in_thread(self.engine.cancel_task, {'id': task_id})
+                    if first == 'cancel':
+                        self.assertEqual(joined(thread, outcome)['status']['state'], rec.CANCELED)
+                        hold.release()
+                    else:
+                        self.assertTrue(cancelling.wait(WAIT))  # the cancel is under way while the ending holds the lock
+                        hold.release()
+                        self.assertIsInstance(joined(thread, outcome), TaskNotCancelableError)
+                until(lambda: self.engine.idle)
+                closing = self.one_closing(task_id)
+                if first == 'cancel':
+                    self.assertEqual((self.state(task_id), closing['outcome']), (rec.CANCELED, ev.cancelled()))
+                else:
+                    self.assertEqual((self.state(task_id), closing['outcome']), (rec.COMPLETED, ev.success()))
+
+    def test_cancel_and_the_kind_finishing_at_the_same_time(self):
+        seen = set()
+        for number in range(20):
+            barrier = threading.Barrier(2)
+
+            def together(context, barrier=barrier):
+                barrier.wait(WAIT)
+                return context.finish()
+            task_id = self.start([[together]])['id']
+            barrier.wait(WAIT)
+            try:
+                self.engine.cancel_task({'id': task_id})
+            except TaskNotCancelableError:
+                pass
+            state = self.reach(task_id, rec.CANCELED, rec.COMPLETED)['status']['state']
+            seen.add(state)
+            with self.subTest(number=number):
+                self.one_closing(task_id)
+        until(lambda: self.engine.idle)
+        sys.stderr.write(f'\ncancel and finish at once: ended {sorted(seen)}\n')
+
+    def answerable(self, then):
+        task_id = self.start([[asking((ev.QUESTION, 'Which?'))], then])['id']
+        task = self.reach(task_id, rec.INPUT_REQUIRED)
+        asked = self.stored(task_id)[-1][1]['outcome']['interrupts']
+        return task_id, answer(task_id, [ev.resume_entry(asked[0]['id'])], int(task['generation']))
+
+    def test_cancel_and_an_answer(self):
+        for first in ('answer', 'cancel'):
+            with self.subTest(first=first):
+                task_id, params = self.answerable([Gate(), finishing])
+                called = threading.Event()
+                if first == 'answer':  # the answer is checked, under the run's lock
+                    hold = Hold()
+                    with patch.object(Engine, '_check_answers', hold.wrap(Engine._check_answers)), \
+                            patch.object(engine_module._Run, 'cancel', noting(engine_module._Run.cancel, called)):
+                        answering_call = in_thread(self.engine.send, params)
+                        hold.wait()
+                        cancelling = in_thread(self.engine.cancel_task, {'id': task_id}, name='TestCanceller')
+                        self.assertTrue(called.wait(WAIT))
+                        hold.release()
+                        self.assertEqual(joined(*answering_call)['id'], task_id)
+                        joined(*cancelling)
+                else:                  # the cancel closes the stretch, under the run's lock
+                    hold = Hold(lambda run, mode, *args: mode == 'cancel')
+                    with patch.object(engine_module._Run, '_close_open', hold.wrap(engine_module._Run._close_open)), \
+                            patch.object(Engine, '_answer', noting(Engine._answer, called)):
+                        cancelling = in_thread(self.engine.cancel_task, {'id': task_id}, name='TestCanceller')
+                        hold.wait()
+                        answering_call = in_thread(self.engine.send, params)
+                        self.assertTrue(called.wait(WAIT))
+                        hold.release()
+                        joined(*cancelling)
+                        # Refused: by the state when it read the row after the cancel, by the generation when before.
+                        self.assertIsInstance(joined(*answering_call),
+                                              (UnsupportedOperationError, TaskGenerationMismatchError))
+                until(lambda: self.engine.idle)
+                self.assertEqual(self.state(task_id), rec.CANCELED)
+                events = self.assertWellFormed(task_id)
+                started = [e for e in events if e['type'] == ev.RUN_STARTED]
+                self.assertEqual(len(started), 2)
+                status = ev.RESOLVED if first == 'answer' else ev.CANCELLED
+                self.assertEqual([entry['status'] for entry in started[1]['input']['resume']], [status])
+
+    def test_cancel_and_an_answer_at_the_same_time(self):
+        for number in range(20):
+            task_id, params = self.answerable([finishing])
+            barrier = threading.Barrier(2)
+
+            def at_once(call, argument):
+                barrier.wait(WAIT)
+                return call(argument)
+            answering_call = in_thread(at_once, self.engine.send, params)
+            cancelling = in_thread(at_once, self.engine.cancel_task, {'id': task_id}, name='TestCanceller')
+            answered, cancelled = joined(*answering_call), joined(*cancelling)
+            with self.subTest(number=number):
+                state = self.reach(task_id, rec.CANCELED, rec.COMPLETED)['status']['state']
+                if isinstance(answered, EngineError):  # the cancel came first: the generation, or the state, refuses it
+                    self.assertIsInstance(answered, (TaskGenerationMismatchError, UnsupportedOperationError))
+                    self.assertEqual(state, rec.CANCELED)
+                if isinstance(cancelled, EngineError):  # the answered stretch finished first
+                    self.assertIsInstance(cancelled, TaskNotCancelableError)
+                    self.assertEqual(state, rec.COMPLETED)
+                self.one_closing_or_waits(task_id)
+        until(lambda: self.engine.idle)
+
+    def one_closing_or_waits(self, task_id):
+        events = self.assertWellFormed(task_id)
+        last = [e for e in events if e['type'] in (ev.RUN_FINISHED, ev.RUN_ERROR)][-1]
+        self.assertIn(last['outcome'], (ev.cancelled(), ev.success()))
+
+    def test_an_interrupt_expiring_and_an_answer(self):
+        # A long wait, and the expiry fired by hand: the order is the test's, not the clock's.
+        for first in ('answer', 'expiry'):
+            with self.subTest(first=first):
+                resumed, refused = [], Gate()
+                then = [lambda c: resumed.append(c.resume)] + ([refused] if first == 'expiry' else []) + [finishing]
+                task_id, params = self.answerable(then)
+                closing = self.stored(task_id)[-1][0]
+                called = threading.Event()
+                if first == 'answer':  # the answer holds the run's lock when the expiry comes
+                    hold = Hold()
+                    with patch.object(Engine, '_check_answers', hold.wrap(Engine._check_answers)):
+                        answering_call = in_thread(self.engine.send, params)
+                        hold.wait()
+                        expiring = in_thread(noting(self.engine._expire, called), task_id, closing, name='TestExpiry')
+                        self.assertTrue(called.wait(WAIT))
+                        hold.release()
+                        self.assertEqual(joined(*answering_call)['id'], task_id)
+                        joined(*expiring)
+                else:                  # the expiry opens the stretch, under the run's lock
+                    hold = Hold(lambda *args, **kwargs: threading.current_thread().name == 'TestExpiry')
+                    with patch.object(engine_module._Run, 'open_stretch', hold.wrap(engine_module._Run.open_stretch)), \
+                            patch.object(Engine, '_answer', noting(Engine._answer, called)):
+                        expiring = in_thread(self.engine._expire, task_id, closing, name='TestExpiry')
+                        hold.wait()
+                        answering_call = in_thread(self.engine.send, params)
+                        self.assertTrue(called.wait(WAIT))
+                        hold.release()
+                        joined(*expiring)
+                        # The expiry moved the task on: the answer, sent against the generation it saw, is refused.
+                        self.assertIsInstance(joined(*answering_call), TaskGenerationMismatchError)
+                    refused.open()  # the second stretch was held until the answer was refused
+                self.reach(task_id, rec.COMPLETED)
+                status = ev.RESOLVED if first == 'answer' else ev.CANCELLED
+                self.assertEqual([[entry['status'] for entry in given] for given in resumed], [[status]])
+                self.assertEqual(self.types(task_id).count(ev.RUN_STARTED), 2)
+                self.assertWellFormed(task_id)
+
+
+class StopRaceTests(EngineCase):
+    def test_an_answer_racing_the_engine_stop_leaves_the_run_waiting(self):
+        task_id = self.start([[asking((ev.QUESTION, 'Which?'))], [finishing]])['id']
+        task = self.reach(task_id, rec.INPUT_REQUIRED)
+        asked = self.stored(task_id)[-1][1]['outcome']['interrupts']
+        params = answer(task_id, [ev.resume_entry(asked[0]['id'])], int(task['generation']))
+        hold = Hold()
+        with patch.object(Engine, '_check_answers', hold.wrap(Engine._check_answers)):
+            answering_call = in_thread(self.engine.send, params)
+            hold.wait()  # the answer has passed every check before this one, and holds the run's lock
+            stopping = in_thread(self.engine.stop)
+            until(lambda: self.engine.stopped)
+            hold.release()
+            self.assertIsInstance(joined(*answering_call), UnsupportedOperationError)
+            self.assertEqual(joined(*stopping), [])
+        self.assertEqual(self.state(task_id), rec.INPUT_REQUIRED)
+        self.restart()
+        self.assertEqual(self.state(task_id), rec.INPUT_REQUIRED)
+        self.engine.send(params)
+        self.reach(task_id, rec.COMPLETED)
+        self.assertWellFormed(task_id)
+
+    def test_reading_a_run_back_from_its_log_does_not_hold_up_the_storage(self):
+        task_id = self.start([[asking((ev.QUESTION, 'Which?'))], [finishing]])['id']
+        self.reach(task_id, rec.INPUT_REQUIRED)
+        self.restart()  # the waiting run is no longer in memory: a cancel reads it back from the log
+        hold = Hold(lambda *args: threading.current_thread().name == 'TestCaller')
+        with patch.object(engine_module._Run, '_rebuild', hold.wrap(engine_module._Run._rebuild)):
+            cancelling = in_thread(self.engine.cancel_task, {'id': task_id})
+            hold.wait()
+            other = self.start([[finishing]])['id']  # its writes tell the listeners, under the engine's lock
+            self.reach(other, rec.COMPLETED)
+            hold.release()
+            self.assertEqual(joined(*cancelling)['status']['state'], rec.CANCELED)
+        self.assertWellFormed(task_id)
+
+
+class AcceptTests(EngineCase):
+    """Accepting a request is one transaction: a failure at any step inside it leaves the database as it was."""
+
+    TABLES = ('sessions', 'runs', 'run_changes', 'artifacts', 'title_search')
+
+    def counts(self):
+        with self.db.runs._get_conn() as conn:
+            return {table: conn.execute(f'SELECT count(*) FROM {table}').fetchone()[0] for table in self.TABLES}
+
+    def after(self, name, when=lambda *args, **kwargs: True):
+        """Fail just after `name` has done its part, inside the transaction."""
+        target = self.db.runs.artifacts if name == 'add' else self.db.runs
+        original = getattr(target, name)
+
+        def failing(*args, **kwargs):
+            result = original(*args, **kwargs)
+            if when(*args, **kwargs):
+                raise OSError(f'The disk is full after {name} (a test)')
+            return result
+        return patch.object(target, name, failing)
+
+    def before_first_change(self, context):
+        """Fail as the first change of a run in `context` is stamped: the run's row is in, its change not yet.
+        Only that stamp fails; any other, from any thread, goes through."""
+        stamp = run_store_module.records.stamp
+
+        def failing(change, generation, *args, **kwargs):
+            if generation == 1 and change.get('task', {}).get('contextId') == context:
+                raise OSError('The disk is full after the run (a test)')
+            return stamp(change, generation, *args, **kwargs)
+        return patch.object(run_store_module.records, 'stamp', failing)
+
+    def steps(self, context, rejected=False):
+        state = rec.REJECTED if rejected else None
+        return {'session': self.after('_insert_session'),
+                'run': self.before_first_change(context),
+                'message change': self.after('_change', lambda _c, _r, change, _a: 'messageUpdate' in change.record),
+                'last change': self.after('_change', lambda _c, _r, change, _a: change.state == state
+                                          and 'messageUpdate' not in change.record),
+                'artifact row': self.after('add')}
+
+    def check_each_step(self, record, rejected):
+        picture = rec.raw_part(b'\x89PNG\r\n\x1a\n' + b'a picture', 'image/png', 'photo.png')
+        writer = self.runtime.context.storage.writer
+        for existing in (False, True):
+            for step in self.steps(None, rejected):
+                if (step == 'session' and existing) or (step == 'last change' and not rejected):
+                    continue
+                with self.subTest(step=step, existing_session=existing):
+                    until(lambda: self.engine.idle and writer.idle)  # nothing of the last subtest still to write
+                    context = str(uuid.uuid4())
+                    fault = self.steps(context, rejected)[step]
+                    if existing:
+                        self.db.runs.create_session(context, 'tool', 'Kept')
+                    for name in ('tool', record['kind']):
+                        self.kinds[name].script(context, [[finishing]])
+                    before, files = self.counts(), artifact_files(self.db)
+                    params = rec.send_params(user(context_id=context, parts=[rec.text_part('Hi'), picture]), record)
+                    with fault, self.assertRaises(EngineError) as raised:
+                        self.engine.send(params)
+                    self.assertEqual(raised.exception.code, -32603)
+                    self.assertEqual(self.counts(), before)
+                    self.assertEqual(artifact_files(self.db), files)  # the attachment's file is gone
+                    task = self.engine.send(rec.send_params(user(context_id=context), TOOL))
+                    self.reach(task['id'], rec.COMPLETED)
+                    self.assertWellFormed(task['id'])
+
+    def test_a_failure_at_any_step_of_accepting_a_request_leaves_nothing(self):
+        self.check_each_step(TOOL, rejected=False)
+
+    def test_a_failure_at_any_step_of_rejecting_a_request_leaves_nothing(self):
+        self.check_each_step(rec.request_record('chat', target=rec.target('nowhere', 'm')), rejected=True)
+
+    def test_a_rejected_request_is_stored_whole_in_one_transaction(self):
+        before = self.counts()
+        task = self.engine.send(rec.send_params(user(), rec.request_record('chat', target=rec.target('nowhere', 'm'))))
+        self.assertEqual(task['status']['state'], rec.REJECTED)
+        after = self.counts()
+        self.assertEqual({table: after[table] - before[table] for table in self.TABLES},
+                         {'sessions': 1, 'runs': 1, 'run_changes': 3, 'artifacts': 0, 'title_search': 1})
+
+
+def after_call(function, hold):
+    """`function`, then the hold (when its `when` says so)."""
+    def called(*args, **kwargs):
+        value = function(*args, **kwargs)
+        hold.wrap(lambda: None)()
+        return value
+    return called
+
+
+def on_thread(name):
+    return lambda *args, **kwargs: threading.current_thread().name == name
+
+
+class PieceTests(EngineCase):
+    def test_every_piece_a_reader_was_sent_is_in_the_text_kept_when_a_cancel_closes_the_message(self):
+        for number in range(20):
+            started = threading.Event()
+
+            def write(context):
+                message = context.text()
+                for piece in itertools.count():
+                    message.write(f'{piece} ')
+                    if piece == 3:
+                        started.set()
+            gate = Gate()
+            task_id = self.start([[gate, write]])['id']
+            gate.wait_reached()
+            reader = Reader(self.engine, task_id)
+            gate.open()
+            self.assertTrue(started.wait(WAIT))
+            self.engine.cancel_task({'id': task_id})
+            reader.wait()
+            rows = self.db.runs.read_events(task_id)
+            start = next(row for row in rows if row['type'] == ev.TEXT_MESSAGE_START)
+            with self.subTest(number=number):
+                self.assertEqual(reader.texts[(ev.TEXT_MESSAGE_START, start['event']['messageId'])], start['content'])
+                self.assertWellFormed(task_id)
+
+
+class ToolsFailureTests(EngineCase):
+    """A kind that cannot say what tools it offers: the run fails cleanly, or its closing stretch does without."""
+
+    def broken(self, thread=None):
+        def tools(record):
+            if thread is None or threading.current_thread().name.startswith(thread):
+                raise RuntimeError('The kind cannot say what tools it has')
+            return None
+        return patch.object(self.kinds['tool'], 'tools', tools)
+
+    def waiting(self):
+        task_id = self.start([[asking((ev.QUESTION, 'Which?'))], [finishing]])['id']
+        task = self.reach(task_id, rec.INPUT_REQUIRED)
+        asked = self.stored(task_id)[-1][1]['outcome']['interrupts']
+        return task_id, answer(task_id, [ev.resume_entry(asked[0]['id'])], int(task['generation']))
+
+    def test_the_run_it_was_to_start_fails(self):
+        with self.broken():
+            task_id = self.start([[finishing]])['id']
+            self.reach(task_id, rec.FAILED)
+        self.assertEqual(self.types(task_id), [ev.RUN_ERROR])
+        self.assertWellFormed(task_id)
+
+    def test_a_stretch_an_answer_opened_fails_on_the_worker(self):
+        task_id, params = self.waiting()
+        with self.broken(thread='TureenEngineRun'):
+            self.engine.send(params)
+            self.reach(task_id, rec.FAILED)
+        self.assertEqual(self.types(task_id)[-2:], [ev.RUN_STARTED, ev.RUN_ERROR])
+        self.assertWellFormed(task_id)
+
+    def test_an_answer_fails_the_run_cleanly(self):
+        task_id, params = self.waiting()
+        with self.broken():
+            self.assertEqual(self.engine.send(params)['status']['state'], rec.FAILED)
+        self.assertEqual(self.types(task_id)[-1], ev.RUN_ERROR)
+        self.assertWellFormed(task_id)
+
+    def test_an_expiry_fails_the_run_cleanly(self):
+        task_id, _params = self.waiting()
+        with self.broken():
+            self.engine._expire(task_id, self.stored(task_id)[-1][0])
+        self.assertEqual(self.state(task_id), rec.FAILED)
+        self.assertWellFormed(task_id)
+
+    def test_a_cancel_closes_the_run_without_them(self):
+        task_id, _params = self.waiting()
+        with self.broken():
+            self.assertEqual(self.engine.cancel_task({'id': task_id})['status']['state'], rec.CANCELED)
+        self.assertEqual(self.types(task_id)[-2:], [ev.RUN_STARTED, ev.RUN_FINISHED])
+        self.assertWellFormed(task_id)
+
+
+class ExpiryRetryTests(EngineCase):
+    def waiting(self, resumed):
+        task_id = self.start([[asking((ev.QUESTION, 'Which?'))], [lambda c: resumed.append(c.resume), finishing]])['id']
+        task = self.reach(task_id, rec.INPUT_REQUIRED)
+        asked = self.stored(task_id)[-1][1]['outcome']['interrupts']
+        params = answer(task_id, [ev.resume_entry(asked[0]['id'])], int(task['generation']))
+        return task_id, params, self.stored(task_id)[-1][0]
+
+    def test_an_expiry_that_cannot_be_written_leaves_the_run_answerable(self):
+        resumed = []
+        task_id, params, closing = self.waiting(resumed)
+        with patch.object(engine_module, 'EXPIRY_RETRY_SECONDS', 60), \
+                refusing(self.db.runs, 'append_event', event_is(ev.RUN_STARTED)):
+            self.engine._expire(task_id, closing)
+        self.assertIsNone(self.engine._runs[task_id].fault)
+        self.assertEqual(self.state(task_id), rec.INPUT_REQUIRED)
+        self.engine.send(params)
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual([[entry['status'] for entry in given] for given in resumed], [[ev.RESOLVED]])
+        self.assertWellFormed(task_id)
+
+    def test_an_expiry_that_cannot_be_written_is_tried_again(self):
+        resumed = []
+        task_id, _params, closing = self.waiting(resumed)
+        with patch.object(engine_module, 'EXPIRY_RETRY_SECONDS', 0.05), \
+                refusing(self.db.runs, 'append_event', event_is(ev.RUN_STARTED)):
+            self.engine._expire(task_id, closing)
+            self.assertEqual(self.state(task_id), rec.INPUT_REQUIRED)
+            self.reach(task_id, rec.COMPLETED)
+        self.assertEqual([[entry['status'] for entry in given] for given in resumed], [[ev.CANCELLED]])
+        self.assertWellFormed(task_id)
+
+
+class BusyWriterTests(EngineCase):
+    """A writer that is healthy and busy with another store's long job: writes wait, a stop does not."""
+
+    def hold_writer(self):
+        started, release = threading.Event(), threading.Event()
+
+        def long_job():  # a rebuild, a sweep
+            started.set()
+            release.wait(WAIT * 3)
+        self.runtime.context.storage.writer.submit(long_job)
+        self.assertTrue(started.wait(WAIT))
+        self.addCleanup(release.set)
+        return release
+
+    def test_an_ordinary_write_waits_for_as_long_as_the_writer_is_busy(self):
+        gate = Gate()
+        task_id = self.start([[gate, finishing]])['id']
+        gate.wait_reached()
+        release = self.hold_writer()
+        thread, outcome = in_thread(self.engine.cancel_task, {'id': task_id})
+        thread.join(0.5)
+        self.assertTrue(thread.is_alive())  # waiting, not refused
+        release.set()
+        self.assertEqual(joined(thread, outcome)['status']['state'], rec.CANCELED)
+        self.assertWellFormed(task_id)
+
+    def test_stop_with_a_busy_writer_is_bounded_and_a_restart_closes_the_runs(self):
+        gate = Gate()
+        task_id = self.start([[gate, finishing]])['id']
+        gate.wait_reached()
+        reader = Reader(self.engine, task_id)
+        until(lambda: reader.stored)
+        release = self.hold_writer()
+        with patch.object(engine_module, 'STOP_SECONDS', 1.0):
+            began = time.monotonic()
+            self.assertEqual(self.engine.stop(), [])
+            self.assertLess(time.monotonic() - began, 1.0 + engine_module.JOIN_GRACE_SECONDS + 8.0)
+        reader.wait('unclosed')
+        release.set()
+        writer = self.runtime.context.storage.writer
+        until(lambda: writer.idle)
+        self.assertEqual(self.db.runs.get_run(task_id)['state'], rec.WORKING)  # the abandoned close never ran
+        self.restart()
+        self.assertEqual(self.state(task_id), rec.FAILED)
+        self.assertEqual(self.assertWellFormed(task_id)[-1]['code'], 'interrupted')
+
+
+class StoppingStreamTests(EngineCase):
+    """A stream asked for just as the engine stops is closed, not left open."""
+
+    def held_after_the_check(self):
+        hold = Hold(on_thread('TestCaller'))
+        return hold, patch.object(Engine, '_check_open', after_call(Engine._check_open, hold))
+
+    def test_a_subscription(self):
+        task_id = self.start([[asking((ev.QUESTION, 'Which?'))], [finishing]])['id']
+        self.reach(task_id, rec.INPUT_REQUIRED)
+        hold, held = self.held_after_the_check()
+        closed = []
+        with held:
+            subscribing = in_thread(self.engine.subscribe_events, {'taskId': task_id}, lambda item: None, closed.append)
+            hold.wait()
+            self.engine.stop()
+            hold.release()
+            joined(*subscribing)
+        until(lambda: closed)
+        self.assertEqual(closed[0]['reason'], 'stopped')
+        until(lambda: engine_threads(self.before) == [])
+
+    def test_a_listener(self):
+        hold, held = self.held_after_the_check()
+        with held:
+            listening = in_thread(self.engine.listen, lambda item: None)
+            hold.wait()
+            self.engine.stop()
+            hold.release()
+            joined(*listening)
+        until(lambda: engine_threads(self.before) == [])
+
+
+class StaleReadTests(EngineCase):
+    """A run read back from its log while another thread's run ends it is not kept, and its reader is not stranded."""
+
+    def waiting(self):
+        task_id = self.start([[asking((ev.QUESTION, 'Which?'))], [finishing]])['id']
+        task = self.reach(task_id, rec.INPUT_REQUIRED)
+        asked = self.stored(task_id)[-1][1]['outcome']['interrupts']
+        return task_id, answer(task_id, [ev.resume_entry(asked[0]['id'])], int(task['generation']))
+
+    def test_a_feed_made_from_a_row_the_run_has_moved_past(self):
+        task_id, _params = self.waiting()
+        self.restart()  # the waiting run is no longer in memory
+        hold = Hold(on_thread('TestCaller'))
+        with patch.object(engine_module, 'Feed', hold.wrap(engine_module.Feed)):
+            joining = in_thread(Reader, self.engine, task_id)
+            hold.wait()  # the subscriber has read the row, waiting, and not yet kept its feed
+            self.engine.cancel_task({'id': task_id})  # another thread's run ends it, and its feed is dropped
+            hold.release()
+            reader = joined(*joining)
+        reader.wait()
+        self.assertEqual(reader.stored, self.stored(task_id))
+        self.assertNotIn(task_id, self.engine._feeds)
+
+    def test_a_run_made_from_a_row_the_run_has_moved_past(self):
+        task_id, params = self.waiting()
+        self.restart()
+        hold = Hold(on_thread('TestCaller'))
+        with patch.object(engine_module._Run, '__init__', after_call(engine_module._Run.__init__, hold)):
+            cancelling = in_thread(self.engine.cancel_task, {'id': task_id})
+            hold.wait()  # the cancel has made its run from the log, not yet kept it
+            self.engine.send(params)  # another run, made on this thread, answers; the run finishes
+            self.reach(task_id, rec.COMPLETED)
+            until(lambda: self.engine.idle)
+            hold.release()
+            self.assertIsInstance(joined(*cancelling), TaskNotCancelableError)
+        self.assertNotIn(task_id, self.engine._runs)
+        self.assertEqual(self.assertWellFormed(task_id)[-1]['outcome'], ev.success())
+
+    def test_a_run_the_store_says_is_finished_is_marked_so_and_forgotten(self):
+        task_id, _params = self.waiting()
+        live = self.engine._runs[task_id]
+        row = self.db.runs.get_run(task_id)
+        stale = engine_module._Run(self.engine, row, self.kinds['tool'], live.feed)
+        with self.engine._lock:
+            self.engine._runs[task_id] = stale
+        self.assertEqual(live.cancel(), 'cancelled')  # the store has it finished; the stale run does not know
+        with self.assertRaises(RunFinished):
+            stale.cancel()
+        self.assertTrue(stale.terminal)
+        self.assertNotIn(task_id, self.engine._runs)
+
+
+class HygieneTests(EngineCase):
+    def test_following_finished_runs_keeps_nothing(self):
+        done = []
+        for _number in range(3):
+            task_id = self.start([[finishing]])['id']
+            self.reach(task_id, rec.COMPLETED)
+            done.append(task_id)
+        until(lambda: self.engine.idle)
+        kept = len(self.engine._feeds)
+        for _round in range(20):
+            for task_id in done:
+                Reader(self.engine, task_id).wait()
+                ended = threading.Event()
+                self.engine.subscribe_task({'id': task_id}, lambda item: None, lambda record: ended.set())
+                self.assertTrue(ended.wait(WAIT))
+        self.assertEqual(len(self.engine._feeds), kept)
+        self.assertEqual(kept, 0)
+
+    def test_a_kind_that_raises_what_is_not_an_exception_fails_and_the_workers_go_on(self):
+        tasks = [self.start([[raises(Fatal('Gone'))]])['id'] for _n in range(engine_module.MAX_RUNNING + 1)]
+        for task_id in tasks:
+            self.assertEqual(self.reach(task_id, rec.FAILED)['status']['message']['parts'][0]['text'], 'Gone')
+            self.assertWellFormed(task_id)
+        workers = [name for name in engine_threads(self.before) if name.startswith('TureenEngineRun')]
+        self.assertEqual(len(workers), engine_module.MAX_RUNNING)
+        self.reach(self.start([[finishing]])['id'], rec.COMPLETED)
+
+    def test_a_queued_run_counts_as_busy(self):
+        gates = [Gate() for _n in range(engine_module.MAX_RUNNING)]
+        tasks = [self.start([[gate, finishing]])['id'] for gate in gates]
+        for gate in gates:
+            gate.wait_reached()
+        queued = self.start([[finishing]])['id']
+        self.assertEqual(self.engine._busy, engine_module.MAX_RUNNING + 1)  # the queued one counts already
+        self.assertFalse(self.engine.idle)
+        for gate in gates:
+            gate.open()
+        for task_id in tasks + [queued]:
+            self.reach(task_id, rec.COMPLETED)
+        until(lambda: self.engine.idle)
+
+
+if __name__ == '__main__':
+    unittest.main()

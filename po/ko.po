@@ -1502,6 +1502,10 @@ msgstr "설정에 {part}(이)라는 부분이 없습니다."
 msgid "{key} can only be set in Preferences."
 msgstr "{key}은(는) 기본 설정에서만 설정할 수 있습니다."
 
+#: src/engine/engine.py
+msgid "This model is not allowed."
+msgstr "이 모델은 허용되지 않습니다."
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "{key} is the same for every profile."

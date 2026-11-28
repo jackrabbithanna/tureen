@@ -6,16 +6,20 @@ from typing import Optional
 from gi.repository import GLib
 
 from .app_context import AppContext
+from .engine.engine import Engine
 
 
 class Runtime:
     """The one place a process opens the context and its stores, and closes them again."""
 
-    def __init__(self, storage_dir=None, progress=None, credentials=None):
+    def __init__(self, storage_dir=None, progress=None, credentials=None, kinds=()):
         self.storage_dir = storage_dir
         self.progress = progress
         self.credentials = credentials
+        # The kinds of run the engine can start; they are known before it re-arms the waiting runs.
+        self.kinds = tuple(kinds)
         self._context: Optional[AppContext] = None
+        self._engine: Optional[Engine] = None
         self._started = False
         self._ready = False
         self._stopped = False
@@ -29,6 +33,13 @@ class Runtime:
             raise RuntimeError('The runtime has not started')
         return self._context
 
+    @property
+    def engine(self) -> Engine:
+        """Runs and their events, once started."""
+        if not self._ready or self._engine is None:
+            raise RuntimeError('The runtime has not started')
+        return self._engine
+
     def start(self):
         """Open the context, then do what the owner of the stores owes them as it opens them."""
         if self._started or self._stopped:
@@ -36,7 +47,7 @@ class Runtime:
         self._started = True
         self._context = AppContext(self.storage_dir, progress=self.progress, credentials=self.credentials)
         self._open_stores(self._context)
-        # WP-22: the engine is constructed and started here, before anything can start a run.
+        self._engine = Engine(self._context.storage, self.kinds).start()
         self._ready = True
         return self
 
@@ -66,7 +77,9 @@ class Runtime:
             return
         context = self._context
         if context is not None:
-            # WP-22: the engine is stopped here, before the context it runs on.
+            if self._engine is not None:
+                # Bounded: working runs are closed as cancelled, waiting ones left, and its threads joined.
+                self._engine.stop()
             context.cancel_requests()
             self._settle(context)
             context.shutdown()

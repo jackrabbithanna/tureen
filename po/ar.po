@@ -1556,6 +1556,10 @@ msgstr "لا تحتوي الإعدادات على جزء باسم {part}."
 msgid "{key} can only be set in Preferences."
 msgstr "لا يمكن ضبط {key} إلا في التفضيلات."
 
+#: src/engine/engine.py
+msgid "This model is not allowed."
+msgstr "هذا النموذج غير مسموح به."
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "{key} is the same for every profile."

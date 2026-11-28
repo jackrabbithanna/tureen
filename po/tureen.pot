@@ -1494,6 +1494,10 @@ msgstr ""
 msgid "{key} can only be set in Preferences."
 msgstr ""
 
+#: src/engine/engine.py
+msgid "This model is not allowed."
+msgstr ""
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "{key} is the same for every profile."

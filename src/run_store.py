@@ -228,11 +228,14 @@ class RunDatabase(Repository):
         at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            conn.execute('INSERT INTO sessions(id,kind,title,origin,settings,created_at,updated_at) VALUES (?,?,?,?,?,?,?)',
-                         (session_id, kind, title, origin, _dump(settings or {}), at, at))
-            self._index_title(conn, session_id)
+            self._insert_session(conn, session_id, kind, title, origin, settings, at)
             conn.commit()
         return self.get_session(session_id)
+
+    def _insert_session(self, conn, session_id, kind, title, origin, settings, at):
+        conn.execute('INSERT INTO sessions(id,kind,title,origin,settings,created_at,updated_at) VALUES (?,?,?,?,?,?,?)',
+                     (session_id, kind, title, origin, _dump(settings or {}), at, at))
+        self._index_title(conn, session_id)
 
     def rename_session(self, session_id, title):
         """Give a session a new title, and its search entry with it. Returns whether the session exists."""
@@ -287,13 +290,24 @@ class RunDatabase(Repository):
 
     # Writing a run.
 
-    def start_run(self, session_id, run_id, kind, request, change, at=None):
-        """Accept a request: the session's next run, submitted, at generation 1 with its first change, stamped 1."""
+    def start_run(self, session_id, run_id, kind, request, change, at=None, changes=(), artifacts=(), session=None):
+        """Accept a request, in one transaction: the session's next run, submitted, at generation 1 with its
+        first change, stamped 1.
+
+        `session` (a dict of `kind`, `title`, `origin`) makes the session, with its title's search entry, when
+        there is none of that id. `changes` are `RunChange`s that follow, each its own generation (the arriving
+        message; a refusal, which ends the run rejected). `artifacts` are `ArtifactFile`s already written: the
+        request's attachments, whose rows are the run's. A refusal (`SessionBusy`) or any other failure leaves
+        nothing: no session, no run, no change, no artifact row.
+        """
         at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             if not conn.execute('SELECT 1 FROM sessions WHERE id=?', (session_id,)).fetchone():
-                raise KeyError(session_id)
+                if session is None:
+                    raise KeyError(session_id)
+                self._insert_session(conn, session_id, session['kind'], session['title'],
+                                     session.get('origin', 'window'), None, at)
             ordinal = conn.execute('SELECT coalesce(max(ordinal),0)+1 FROM runs WHERE session_id=?',
                                    (session_id,)).fetchone()[0]
             try:
@@ -308,27 +322,39 @@ class RunDatabase(Repository):
             conn.execute('INSERT INTO run_changes(run_id,generation,at,change) VALUES (?,1,?,?)',
                          (run_id, at, _dump(records.stamp(change, 1, at))))
             conn.execute('UPDATE sessions SET updated_at=? WHERE id=?', (at, session_id))
+            for file in artifacts:
+                self.artifacts.add(file, run_id=run_id, at=at, conn=conn)
+            run = self._read_run(conn, run_id)
+            for item in changes:
+                self._change(conn, run, item, at)
             run = self._read_run(conn, run_id)
             conn.commit()
         return run
 
-    def append_event(self, run_id, stretch_id, event, at=None, change=None, artifacts=()):
-        """Store an AG-UI event as the run's next and, given a `RunChange`, that change with it.
+    def append_event(self, run_id, stretch_id, event, at=None, change=None, artifacts=(), changes=(),
+                     expected_generation=None):
+        """Store an AG-UI event as the run's next and, given `RunChange`s, those changes with it.
 
+        `change` and then each of `changes` is applied in order in the event's transaction, each its own
+        generation: a closing event, its artifacts and its state are committed together or not at all.
         `artifacts` are the `ArtifactFile`s the event names, already written; their rows, with their
-        handles, go in the event's transaction as the run's. Returns the event's sequence and the
-        run's generation after it.
+        handles, go in the event's transaction as the run's. Given `expected_generation`, it is refused
+        unless the run is still at that generation. Returns the event's sequence and the run's generation
+        after it.
         """
         at = time.time() if at is None else at
+        applied = ([] if change is None else [change]) + list(changes)
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             run = self._open_run(conn, run_id)
+            if expected_generation is not None and run['generation'] != expected_generation:
+                raise StaleGeneration(run_id, run['generation'])
             # Before the event, so that the messages derived from it can name them.
             for file in artifacts:
                 self.artifacts.add(file, run_id=run_id, at=at, conn=conn)
             sequence = self._append(conn, run, stretch_id, event, at)
-            if change is not None:
-                self._change(conn, run, change, at)
+            for item in applied:
+                self._change(conn, run, item, at)
             conn.commit()
         return sequence, run['generation']
 
@@ -499,6 +525,41 @@ class RunDatabase(Repository):
             rows = conn.execute(f'SELECT {RUN_COLUMNS} FROM runs WHERE state=? ORDER BY created_at DESC LIMIT ?',
                                 (state, -1 if limit is None else limit)).fetchall()
         return [_run(row) for row in rows]
+
+    def list_runs(self, session_id=None, state=None, limit=None, offset=0):
+        """Runs newest first, of one session, in one state, or both; and how many there are in all."""
+        where, values = [], []
+        for column, value in (('session_id', session_id), ('state', state)):
+            if value is not None:
+                where.append(f'{column}=?')
+                values.append(value)
+        clause = f'WHERE {" AND ".join(where)}' if where else ''
+        with self._get_conn() as conn:
+            total = conn.execute(f'SELECT count(*) FROM runs {clause}', values).fetchone()[0]
+            rows = conn.execute(f'SELECT {RUN_COLUMNS} FROM runs {clause} ORDER BY created_at DESC, id LIMIT ? OFFSET ?',
+                                (*values, -1 if limit is None else limit, offset)).fetchall()
+        return [_run(row) for row in rows], total
+
+    def used_ids(self, session_id, except_run=None):
+        """The stretch ids and the message ids the session's runs have used, one run's left out: what a run's
+        writer may not use again."""
+        with self._get_conn() as conn:
+            stretches = {row[0] for row in conn.execute(
+                'SELECT DISTINCT e.stretch_id FROM run_events e JOIN runs r ON r.session_id=e.session_id '
+                'AND r.ordinal=e.ordinal WHERE e.session_id=? AND r.id IS NOT ?', (session_id, except_run))}
+            messages = {row[0] for row in conn.execute(
+                'SELECT uid FROM messages WHERE run_id IN (SELECT id FROM runs WHERE session_id=? AND id IS NOT ?)',
+                (session_id, except_run))}
+        return stretches, messages
+
+    def known_messages(self, uids):
+        """Which of these message ids the database already holds, in any session."""
+        uids = list(dict.fromkeys(uids))
+        if not uids:
+            return set()
+        with self._get_conn() as conn:
+            return {row[0] for row in conn.execute(
+                f'SELECT uid FROM messages WHERE uid IN ({",".join("?" * len(uids))})', uids)}
 
     # Inside a transaction.
 

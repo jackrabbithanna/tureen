@@ -1,0 +1,270 @@
+"""A run kind: what every interaction type implements to run on the engine, and the context it is given.
+
+A kind is a plain blocking function run on one of the engine's worker threads, once for each stretch. It is
+written as "given the log and the answers, continue": nothing is held in memory between stretches, so after a
+wait, and after a restart, it is called again with what the log says and what the person answered.
+
+The engine, not the kind, writes `RUN_STARTED`, the event that closes the stretch, the run's states, and
+whatever the kind left open. A kind emits the events in between, checks whether it is asked to stop, and
+returns an outcome: finish, ask, leave tool calls to the user, or fail. An exception is a failure.
+"""
+import json
+import uuid
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from typing import Any, Iterable, Optional
+
+from . import events as ev
+from . import records as rec
+
+
+class Stopped(Exception):
+    """The run was stopped: nothing the kind writes now is kept. Raised by `emit` and `check`."""
+
+
+class Paused(Exception):
+    """A pause was asked and the kind reached a safe point. Raised by `safe_point`."""
+
+
+# What a kind returns.
+
+@dataclass
+class Finish:
+    """The stretch completed and the run with it. `artifacts` are A2A artifacts, the run's results."""
+    artifacts: list = field(default_factory=list)
+    usage: Optional[list] = None
+    metadata: Optional[dict] = None
+    result: Any = None
+
+
+@dataclass
+class Ask:
+    """End the stretch to ask: one interrupt or more. The run waits for an approval if any interrupt is one."""
+    interrupts: list
+
+
+@dataclass
+class Pending:
+    """End the stretch leaving tool calls for the user to answer by hand."""
+    tool_call_ids: list
+
+
+@dataclass
+class Fail:
+    """The run could not go on."""
+    message: str
+    code: Optional[str] = None
+
+
+class RunKind:
+    """The base of every kind of run. `name` is one of the request record's kinds (`records.KINDS`)."""
+    name: str = ''
+
+    def check(self, record: dict) -> None:
+        """Refuse what the record's table of fields does not catch, with `records.InvalidRequest`."""
+
+    def refuse(self, record: dict, settings: dict) -> Optional[str]:
+        """Why a well-formed request is not allowed, for a person; None when it is. The run is then rejected."""
+        return None
+
+    def tools(self, record: dict) -> Optional[list]:
+        """The tools offered to the model, as AG-UI's `Tool`; by default the record's, when it holds them so."""
+        tools = record.get('tools')
+        return tools if isinstance(tools, list) and tools and all(isinstance(t, dict) for t in tools) else None
+
+    def run(self, context: 'RunContext') -> Any:
+        """Run one stretch and return its outcome; None is `Finish()`."""
+        raise NotImplementedError
+
+
+class Streamed:
+    """Something being written in pieces: a message, or reasoning. `write` sends a piece; `end` closes it."""
+
+    def __init__(self, context, start_type, key, subagent, ending):
+        self.id = key
+        self._context, self._start, self._subagent, self._ending = context, start_type, subagent, ending
+
+    def write(self, delta: str):
+        if delta:
+            self._context.emit(ev.content_piece(self._start, self.id, delta, self._subagent))
+
+    def end(self, **fields):
+        for event in self._ending(**fields):
+            self._context.emit(event)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, kind, value, trace):
+        if kind is None:
+            self.end()
+
+
+class Subagent:
+    """A model of a comparison, or a sub-recipe: its events carry `id` as their `subagentRunId`."""
+
+    def __init__(self, context, subagent_run_id):
+        self.id = subagent_run_id
+        self._context = context
+
+    def finish(self, outcome=None, result=None, metadata=None):
+        self._context.emit(ev.subagent_finished(self.id, outcome, result, metadata))
+
+    def fail(self, message: str, code=None):
+        self._context.emit(ev.subagent_error(self.id, message, code))
+
+
+class RunContext:
+    """What a kind is given for one stretch, and the one way it writes events.
+
+    `request` is the request record with the settings the run started with; `settings` the values alone.
+    `message` is the client's message that started the run, as echoed. `resume` and `tool_results` are the
+    answers this stretch continues with; `first` says whether it is the run's first stretch.
+    """
+
+    def __init__(self, run):
+        self._run = run
+        self.task_id: str = run.task_id
+        self.context_id: str = run.context_id
+        self.stretch_id: str = run.stretch_id
+        self.kind: str = run.kind_name
+        self.request: dict = run.request
+        self.settings: dict = {key: item['value'] for key, item in run.request.get('settings', {}).items()}
+        self.message: Optional[dict] = run.message
+        self.input: dict = run.input
+        self.resume: list = list(run.input.get('resume', []))
+        self.tool_results: list = [m for m in run.input['messages'] if m.get('role') == 'tool']
+        self.first: bool = run.first_stretch
+
+    # Reading what the log says.
+
+    def history(self) -> list:
+        """The run's stored events so far, as (sequence, event): what pending work is read from."""
+        return [(row['sequence'], row['event']) for row in self._run.read_events()]
+
+    def asked(self) -> list:
+        """The interrupts the stretch before this one ended with; empty when it asked nothing."""
+        return list(self._run.last_asked)
+
+    def context_messages(self) -> list:
+        """The session's current messages, as a model's context is built from them."""
+        return self._run.context_messages()
+
+    @staticmethod
+    def new_id() -> str:
+        return str(uuid.uuid4())
+
+    # Writing.
+
+    def emit(self, event: dict, artifacts: Iterable = ()) -> Optional[int]:
+        """Write an event: checked, stored with `artifacts` (written `ArtifactFile`s it names) and sent to readers.
+
+        Returns its sequence; None for a passing event, which is sent and not stored.
+        """
+        return self._run.emit(event, tuple(artifacts))
+
+    def write_artifact(self, data: bytes, media_type: str, kind: Optional[str] = None):
+        """Write bytes as an artifact's file; give it to the `emit` of the event that names it by `artifact_url`."""
+        return self._run.write_artifact(data, media_type, kind)
+
+    @staticmethod
+    def artifact_url(file) -> str:
+        return 'tureen:artifact/' + file.id
+
+    def text(self, role='assistant', name=None, subagent=None, message_id=None) -> Streamed:
+        """Open a text message; with the role `user`, a message to the run, where it is taken into account."""
+        message_id = message_id or self.new_id()
+        self.emit(ev.text_message_start(message_id, role, name, subagent))
+        return Streamed(self, ev.TEXT_MESSAGE_START, message_id, subagent,
+                        lambda metadata=None: [ev.text_message_end(message_id, subagent, metadata)])
+
+    def reasoning(self, subagent=None, message_id=None) -> Streamed:
+        """Open a model's thinking: the span and its one message."""
+        message_id = message_id or self.new_id()
+        self.emit(ev.reasoning_start(message_id, subagent))
+        self.emit(ev.reasoning_message_start(message_id, subagent))
+        return Streamed(self, ev.REASONING_MESSAGE_START, message_id, subagent,
+                        lambda: [ev.reasoning_message_end(message_id, subagent), ev.reasoning_end(message_id, subagent)])
+
+    def tool_call(self, name: str, arguments: Any, parent=None, subagent=None, call_id=None, origin=None) -> str:
+        """Write a whole tool call: its start, its arguments in one piece, its end. Returns its id."""
+        call_id = call_id or self.new_id()
+        self.emit(ev.tool_call_start(call_id, name, parent, subagent, origin))
+        text = arguments if isinstance(arguments, str) else json.dumps(arguments, ensure_ascii=False)
+        if text:
+            self.emit(ev.tool_call_args(call_id, text, subagent))
+        self.emit(ev.tool_call_end(call_id, subagent))
+        return call_id
+
+    def tool_result(self, call_id: str, content, message_id=None, subagent=None) -> str:
+        message_id = message_id or self.new_id()
+        self.emit(ev.tool_call_result(message_id, call_id, content, subagent))
+        return message_id
+
+    @contextmanager
+    def step(self, name: str, subagent=None):
+        """A step of a loop, or a turn of a conversation."""
+        self.emit(ev.step_started(name, subagent))
+        yield
+        self.emit(ev.step_finished(name, subagent))
+
+    def subagent(self, name: str, subagent_run_id=None, **parents) -> Subagent:
+        subagent_run_id = subagent_run_id or self.new_id()
+        self.emit(ev.subagent_started(subagent_run_id, name, **parents))
+        return Subagent(self, subagent_run_id)
+
+    # Control. None of these waits.
+
+    @property
+    def stopping(self) -> bool:
+        return self._run.stop.is_set()
+
+    def check(self):
+        """Raise `Stopped` if the run was stopped."""
+        if self._run.stop.is_set():
+            raise Stopped()
+
+    def on_cancel(self, hook: Any):
+        """Call `hook` the moment the run is stopped: a `Gio.Cancellable` (its `cancel`) or a function."""
+        self._run.add_cancel_hook(hook)
+
+    def safe_point(self):
+        """Where the kind could stop and carry on later: raises `Paused` if a pause was asked, `Stopped` if a stop."""
+        self.check()
+        if self._run.take_pause():
+            raise Paused()
+
+    def steering(self) -> list:
+        """Take the messages sent to the working run since the last call, writing each into the log here as a
+        `user` text message. Returns the messages, as A2A messages."""
+        return self._run.take_steering()
+
+    # Ending.
+
+    def interrupt(self, reason: str, message=None, tool_call_id=None, response_schema=None, options=None, risk=None,
+                  interrupt_id=None, expires=True, subagent=None) -> dict:
+        """An interrupt to ask with; it expires after `approval.wait_seconds` unless `expires` is False."""
+        expires_at = self._run.expires_at() if expires else None
+        return ev.interrupt(interrupt_id or self.new_id(), reason, message, tool_call_id, response_schema, expires_at,
+                            options, risk, subagent)
+
+    @staticmethod
+    def ask(interrupts: Iterable[dict]) -> Ask:
+        return Ask(list(interrupts))
+
+    @staticmethod
+    def pending(tool_call_ids: Iterable[str]) -> Pending:
+        return Pending(list(tool_call_ids))
+
+    @staticmethod
+    def finish(artifacts: Iterable[dict] = (), usage=None, metadata=None, result=None) -> Finish:
+        return Finish(list(artifacts), usage, metadata, result)
+
+    @staticmethod
+    def fail(message: str, code=None) -> Fail:
+        return Fail(message, code)
+
+    def artifact(self, parts: Iterable[dict], name=None) -> dict:
+        """A result of the run, as an A2A artifact with a new id; `name` is its handle (`text#1`)."""
+        return rec.artifact(self.new_id(), parts, name=name)
+

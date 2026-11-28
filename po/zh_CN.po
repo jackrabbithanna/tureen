@@ -1499,6 +1499,10 @@ msgstr "设置中没有名为 {part} 的部分。"
 msgid "{key} can only be set in Preferences."
 msgstr "{key} 只能在首选项中设置。"
 
+#: src/engine/engine.py
+msgid "This model is not allowed."
+msgstr "不允许使用此模型。"
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "{key} is the same for every profile."

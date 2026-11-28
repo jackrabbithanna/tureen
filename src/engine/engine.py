@@ -1,0 +1,1447 @@
+"""The engine: starts runs, writes their events, lets readers follow them, takes what is sent to them, stops them.
+
+Its methods are the in-process form of the calls the specification gives (`SendMessage`, `GetTask`,
+`ListTasks`, `CancelTask`, `SubscribeToTask`, `events/subscribe`, `runs/pause`): every argument and result is
+the plain record that crosses the socket, and every refusal an `EngineError` carrying its code.
+
+Threads. Each run's stretch runs on one of `MAX_RUNNING` worker threads; the next run waits, submitted. Every
+write goes to the storage writer thread, which commits and then, still on that thread, hands the event or
+change to the run's `Feed`, so readers see commits in commit order and never an event that is not stored.
+A passing event is handed over by the run's own thread. Each reader has a thread of its own that calls its
+function; the engine only puts into the reader's queue. One timer thread watches interrupts that expire.
+`_Run.lock` keeps one run's writes in order (it is held for one write at a time, never around a step, and
+never while the kind is called, `tools` included);
+`Feed.lock` guards a run's readers and its text in progress; `Engine._lock` guards the tables of runs,
+feeds and subscriptions. No lock is held while a reader's function or a kind is called.
+"""
+import base64
+import heapq
+import itertools
+import json
+import logging
+import queue
+import threading
+import time
+import uuid
+from contextlib import nullcontext
+from datetime import datetime
+from gettext import gettext as _
+from typing import Any, Callable, Optional
+
+import jsonschema
+
+from ..run_store import RunChange, RunFinished, SessionBusy, StaleGeneration
+from ..settings_descriptors import MalformedSettings, SettingRefused
+from . import events as ev
+from . import records as rec
+from .errors import (ContentTypeNotSupportedError, EngineError, TaskGenerationMismatchError,
+                     TaskNotCancelableError, TaskNotFoundError, UnsupportedOperationError, invalid)
+from .feed import ENDS, FINISHED, STOPPED, UNCLOSED, UNSUBSCRIBED, Feed, Outbox, key_of, replay_after
+from .ordering import ACTIVE, OrderViolation, StreamOrder
+from .run import Ask, Fail, Finish, Paused, Pending, RunContext, RunKind, Stopped
+from .schema import SchemaViolation
+
+log = logging.getLogger(__name__)
+
+# How many runs work at once, across sessions. The next waits in TASK_STATE_SUBMITTED for a worker.
+MAX_RUNNING = 4
+# How many live items a reader may have waiting before it is dropped.
+QUEUE_LIMIT = 2000
+# How often the text so far of something being written is kept on its start event's row, in seconds.
+CONTENT_SECONDS = 1.0
+# How long `stop` has, for its cancels' writes and for the threads to end. Other writes have no limit: a write
+# waits as long as the writer works through its queue, however long another store's job takes (a rebuild, a
+# sweep); only a writer stopped by a failed job, or closed, refuses it.
+STOP_SECONDS = 5.0
+JOIN_GRACE_SECONDS = 1.0
+# An interrupt whose expiry could not be written is tried again after this, a few times; then a restart does it.
+EXPIRY_RETRY_SECONDS = 2.0
+EXPIRY_RETRIES = 3
+# How many times a run or a feed is read again when the run moved while it was being read.
+READ_TRIES = 5
+# How long an interrupt waits when the run's settings say nothing, in seconds.
+WAIT_SECONDS = 300
+LIST_PAGE, LIST_MOST = 50, 100
+PROFILE_ORIGIN = {'tab': 'window', 'cli': 'cli', 'mcp': 'mcp', 'agent': 'window'}
+TITLE_LENGTH = 80
+
+
+class EngineFault(EngineError):
+    """A write the engine could not make: the storage refused it or did not answer. An internal error (-32603)."""
+
+
+def _wire(value):
+    """A value as it crosses the socket: written to JSON and read back."""
+    return json.loads(json.dumps(value, ensure_ascii=False, allow_nan=False))
+
+
+def _said(text: str) -> dict:
+    """`status.message`: a person is told why the run waits or failed."""
+    return rec.message(str(uuid.uuid4()), rec.ROLE_AGENT, [rec.text_part(text)])
+
+
+def _status(task_id, context_id, state, said=None) -> RunChange:
+    return RunChange(rec.status_update(task_id, context_id, rec.status(state, said)), state, said)
+
+
+def _raw(part: dict) -> bytes:
+    raw = part['raw']
+    return base64.b64decode((raw + '=' * (-len(raw) % 4)).replace('-', '+').replace('_', '/'))
+
+
+def _when(text: str) -> float:
+    return datetime.fromisoformat(text.replace('Z', '+00:00')).timestamp()
+
+
+def _targets(record: dict) -> list:
+    found = [record['target']] if 'target' in record else []
+    found += record.get('targets', [])
+    found += [participant['target'] for participant in record.get('participants', [])]
+    return found
+
+
+def _request_layer(record: dict) -> Optional[dict]:
+    layer = {key: record[key] for key in ('overrides', 'allowedModels', 'roles') if key in record}
+    return layer or None
+
+
+def _title(message: dict) -> str:
+    text = next((part['text'] for part in message['parts'] if 'text' in part), '')
+    line = text.strip().splitlines()[0] if text.strip() else ''
+    return line[:TITLE_LENGTH]
+
+
+def _params(params, allowed, required=()):
+    if not isinstance(params, dict):
+        raise invalid('The params are a JSON object')
+    for key in params:
+        if key not in allowed:
+            raise invalid(f'No field {key!r}', (key,))
+    for key in required:
+        if key not in params:
+            raise invalid(f'{key!r} is required', (key,))
+    return params
+
+
+def _text(params, key):
+    value = params.get(key)
+    if not isinstance(value, str) or not value:
+        raise invalid(f'{key} names a task', (key,))
+    return value
+
+
+def _number(params, key, name='number'):
+    value = params.get(key)
+    if value is None:
+        return None
+    try:
+        number = rec.read_int64(value)
+    except rec.InvalidRecord:
+        raise invalid(f'{key} is a {name}', (key,)) from None
+    if number < 0:
+        raise invalid(f'{key} is a {name}', (key,))
+    return number
+
+
+def task_from(row: dict, changes: list) -> dict:
+    """The whole task, built from its A2A changes up to the last of `changes`: its status, artifacts and generation."""
+    status, artifacts, updated = rec.status(rec.SUBMITTED), {}, row['created_at']
+    for _generation, at, item in changes:
+        (key, body), = item.items()
+        if key == 'task':
+            status = body['status']
+            artifacts = {a['artifactId']: a for a in body.get('artifacts', [])}
+        elif key == 'statusUpdate':
+            status = body['status']
+        elif key == 'artifactUpdate':
+            artifact = body['artifact']
+            known = artifacts.get(artifact['artifactId'])
+            if body.get('append') and known is not None:
+                artifact = {**known, 'parts': known['parts'] + artifact['parts']}
+            artifacts[artifact['artifactId']] = artifact
+        updated = at
+    generation = changes[-1][0] if changes else 1
+    return rec.task(row['id'], row['session_id'], status, generation, list(artifacts.values()),
+                    created_at=rec.timestamp(row['created_at']), updated_at=rec.timestamp(updated))
+
+
+class _Run:
+    """One run the engine is writing, or may write again: its order, its flags, what was sent to it.
+
+    Pending work is not kept here beyond a stretch: a `_Run` made again from the log, after a wait or a
+    restart, carries on as the first did.
+    """
+
+    def __init__(self, engine: 'Engine', row: dict, kind: Optional[RunKind], feed: Feed, message=None):
+        self.engine = engine
+        self.run_store, self.artifact_store = engine.run_store, engine.artifact_store
+        self.task_id, self.context_id = row['id'], row['session_id']
+        self.kind_name, self.kind = row['kind'], kind
+        self.request = row['request']
+        self.message = message
+        self.feed = feed
+        self.lock = threading.RLock()
+        self.stop = threading.Event()
+        self._pause = threading.Event()
+        self._hooks: list = []
+        self._steering: list = []
+        self._hooks_lock = threading.Lock()
+        self.stretch_id = ''  # the stretch open now, or the last one
+        self.input: dict = {}
+        self.stretch_open = False
+        self.terminal = row['state'] in rec.TERMINAL
+        self.first_stretch = True
+        self.pending_input: Optional[tuple] = None  # (messages, resume) for a stretch a worker opens
+        self.last_asked: list = []
+        self.last_pending: list = []
+        self.fault: Optional[BaseException] = None
+        self._cancels = 0  # cancels in progress, which close the run themselves
+        self.write_until: Optional[float] = None  # a stopping engine's deadline for this run's writes
+        self.expiry_failures = 0
+        self.order = self._rebuild()
+        current = self.run_store.get_run(self.task_id)
+        if current is not None and current['state'] in rec.TERMINAL:
+            self.terminal = True  # the row read before was older than the log
+        if self.message is None:
+            self.message = next((item['messageUpdate']['message'] for _g, _a, item in self.run_store.read_changes(self.task_id)
+                                 if 'messageUpdate' in item), None)
+        self._saved: dict = {}
+
+    # The order, from the log.
+
+    def _rebuild(self) -> StreamOrder:
+        stretches, messages = self.run_store.used_ids(self.context_id, except_run=self.task_id)
+        order = StreamOrder(self.context_id, stretches, messages)
+        for row in self.run_store.read_events(self.task_id):
+            event = order.check(row['event'])
+            if event['type'] == ev.RUN_STARTED:
+                self.first_stretch = False
+                self.stretch_id, self.input = event['runId'], event['input']
+            elif event['type'] in (ev.RUN_FINISHED, ev.RUN_ERROR):
+                outcome = event.get('outcome', {})
+                self.last_asked = outcome.get('interrupts', []) if outcome.get('type') == 'interrupt' else []
+                self.last_pending = outcome.get('pendingToolCallIds', []) if outcome.get('type') == 'success' else []
+        self.stretch_open = order.state == ACTIVE
+        return order
+
+    def _reset(self):
+        """A write was refused or an event did not pass: the order, and what follows from it, are the log's again."""
+        try:
+            self.order = self._rebuild()
+        except Exception:
+            log.exception('The order of run %s could not be read back from the log', self.task_id)
+
+    def read_events(self):
+        return self.run_store.read_events(self.task_id)
+
+    def tools(self):
+        """What the kind offers the model in this stretch. Called before any lock is taken."""
+        return self.kind.tools(self.request) if self.kind is not None else None
+
+    def tools_or_error(self):
+        """`tools()`, and what it raised: (None, the error) when the kind failed to say."""
+        try:
+            return self.tools(), None
+        except BaseException as exc:
+            log.exception('The kind %s could not say what tools it offers', self.kind_name)
+            return None, exc
+
+    def context_messages(self):
+        return self.run_store.context_messages(self.context_id)
+
+    def expires_at(self) -> str:
+        wait = self.request.get('settings', {}).get('approval.wait_seconds', {}).get('value') or WAIT_SECONDS
+        return rec.timestamp(time.time() + wait)
+
+    def write_artifact(self, data, media_type, kind=None):
+        return self.artifact_store.write(data, media_type, kind)
+
+    # Control, from other threads. None of these waits for the kind.
+
+    def add_cancel_hook(self, hook):
+        with self._hooks_lock:
+            self._hooks.append(hook)
+            stopped = self.stop.is_set()
+        if stopped:
+            self._call(hook)
+
+    @staticmethod
+    def _call(hook):
+        try:
+            (hook.cancel if hasattr(hook, 'cancel') else hook)()
+        except Exception:
+            log.exception('A cancel hook raised')
+
+    def take_pause(self) -> bool:
+        if self._pause.is_set():
+            self._pause.clear()
+            return True
+        return False
+
+    def ask_pause(self) -> bool:
+        """Ask for a pause at the stretch's next safe point; False when no stretch is open to take it."""
+        with self.lock:
+            if not self.stretch_open or self.terminal or self.stop.is_set():
+                return False
+            self._pause.set()
+            return True
+
+    def add_steering(self, message):
+        with self._hooks_lock:
+            self._steering.append(message)
+
+    def steering_ids(self):
+        with self._hooks_lock:
+            return {message['messageId'] for message in self._steering}
+
+    def take_steering(self) -> list:
+        with self._hooks_lock:
+            taken, self._steering = self._steering, []
+        for message in taken:
+            text = ''.join(part['text'] for part in message['parts'] if 'text' in part)
+            self.emit(ev.text_message_start(message['messageId'], 'user'))
+            if text:
+                self.emit(ev.text_message_content(message['messageId'], text))
+            self.emit(ev.text_message_end(message['messageId']))
+        return taken
+
+    # Writing: one path for every event.
+
+    def emit(self, event: dict, artifacts=()):
+        with self.lock:
+            if self.stop.is_set() or not self.stretch_open or self.terminal:
+                raise Stopped()
+            if self.fault is not None:
+                raise EngineFault(f'The run has already failed: {self.fault}')
+            try:
+                self.order.check(event)
+            except (OrderViolation, SchemaViolation) as exc:
+                self.fault = exc
+                self._reset()
+                raise
+            if event['type'] in ev.PASSING:
+                self._passing(event)
+                return None
+            return self._store(event, artifacts=artifacts)
+
+    def _passing(self, event):
+        sequence, text = self.feed.passing(event)
+        now = time.monotonic()
+        if sequence is not None and now - self._saved.get(sequence, now) >= CONTENT_SECONDS:
+            self._saved[sequence] = now
+            task_id = self.task_id
+            self.engine.submit(lambda: self.run_store.set_content(task_id, sequence, text))
+
+    def _store(self, event, changes=(), artifacts=(), then: Optional[Callable] = None, expected=None):
+        """Store a checked event, and with it its changes, in one transaction; then hand them to the feed.
+
+        Called with `lock` held. A refused write leaves the order as the log has it: a refusal of the
+        generation or of a finished run is raised as it is, anything else marks the run as failed.
+        """
+        changes = list(changes)
+        kind = event['type']
+        saves = []
+        if kind in ENDS:
+            sequence, text = self.feed.content(ENDS[kind], key_of(event))
+            if sequence is not None and text:
+                saves.append((sequence, text))
+        elif kind == ev.RUN_ERROR:
+            saves = [(sequence, text) for sequence, text in self.feed.contents() if text]
+        at = time.time()
+        stretch, task_id = self.stretch_id, self.task_id
+
+        def job():
+            for sequence, text in saves:
+                self.run_store.set_content(task_id, sequence, text)
+            sequence, generation = self.run_store.append_event(task_id, stretch, event, at, artifacts=list(artifacts),
+                                                               changes=changes, expected_generation=expected)
+            self.feed.stored(sequence, event)
+            first = generation - len(changes) + 1
+            for number, change in enumerate(changes, first):
+                self.engine.published(self, number, rec.stamp(change.record, number, at), change.state)
+            if then is not None:
+                then()
+            return sequence
+        try:
+            sequence = self.engine.write(job, until=self.write_until)
+        except Exception as exc:
+            self._reset()
+            if isinstance(exc, RunFinished):
+                # Another run in memory closed it: this one is finished too, and forgotten.
+                self.terminal, self.stretch_open = True, False
+                self.engine.ended(self)
+            if isinstance(exc, (StaleGeneration, RunFinished)):
+                raise
+            self.fault = exc
+            if isinstance(exc, EngineFault):
+                raise
+            raise EngineFault(str(exc)) from exc
+        if kind in ev.CONTENT:
+            self._saved[sequence] = time.monotonic()
+        return sequence
+
+    def _change(self, change: RunChange, expected=None, then=None):
+        at, task_id = time.time(), self.task_id
+
+        def job():
+            generation = self.run_store.record_change(task_id, change, at, expected_generation=expected)
+            self.engine.published(self, generation, rec.stamp(change.record, generation, at), change.state)
+            if then is not None:
+                then()
+            return generation
+        return self.engine.write(job)
+
+    def _write(self, event, *changes, then=None, expected=None):
+        """An event the engine writes itself, with its changes: checked, then stored. Called with `lock` held."""
+        try:
+            self.order.check(event)
+        except (OrderViolation, SchemaViolation):
+            self._reset()
+            raise
+        return self._store(event, [change for change in changes if change is not None], then=then, expected=expected)
+
+    # Stretches.
+
+    def open_stretch(self, messages=(), resume=None, working=True, tools=None, before=(), expected=None):
+        """Write `RUN_STARTED` echoing the request, and the results of tool calls the user answered. `lock` held.
+
+        `tools` is what `tools()` gave, asked before the lock was taken. `before` are changes committed with
+        `RUN_STARTED`, ahead of its WORKING (the answer that opens it), refused unless the run is at
+        `expected`. Raises when `RUN_STARTED` is not stored, and then nothing has changed; a result that
+        cannot be restated after it leaves the run failed, for the worker to close.
+        """
+        self._pause.clear()
+        self.stretch_id = str(uuid.uuid4())
+        self.input = ev.run_input(self.context_id, self.stretch_id, self.task_id, self.request, messages, tools, resume)
+        working_change = _status(self.task_id, self.context_id, rec.WORKING) if working else None
+        self._write(ev.run_started(self.context_id, self.stretch_id, self.input), *before, working_change,
+                    expected=expected)
+        self.stretch_open = True
+        self._saved.clear()
+        try:
+            for given in messages:
+                if given.get('role') == 'tool':
+                    self._write(ev.tool_call_result(given['id'], given['toolCallId'], given['content']))
+        except Exception:
+            log.exception('A tool result could not be restated')
+            self.fault = self.fault or EngineFault('A tool result could not be restated')
+
+    def _close_open(self, mode: str, message: str = ''):
+        """End what the stretch left open: for a cancel, a pause or an ending kind; for an error only the calls."""
+        order = self.order
+        for call, owner in list(order.open['call'].items()):
+            self._write(ev.tool_call_end(call, owner))
+        if mode == 'error':
+            for call, state in list(order.calls.items()):
+                if state == 'ended':
+                    self._write(ev.tool_call_result(str(uuid.uuid4()), call, message))
+            return
+        for message_id, owner in list(order.open['message'].items()):
+            self._write(ev.text_message_end(message_id, owner))
+        for message_id, owner in list(order.open['reasoning'].items()):
+            self._write(ev.reasoning_message_end(message_id, owner))
+        for message_id, owner in list(order.open['span'].items()):
+            self._write(ev.reasoning_end(message_id, owner))
+        for owner, name in sorted(order.steps, key=lambda step: (step[0] is None, str(step[0]), step[1])):
+            self._write(ev.step_finished(name, owner))
+        for subagent in sorted(order.active):
+            if mode == 'cancel':
+                self._write(ev.subagent_error(subagent, _('Stopped'), 'cancelled'))
+            else:
+                self._write(ev.subagent_finished(subagent, ev.subagent_suspended()))
+        if mode == 'cancel':
+            for call, state in list(order.calls.items()):
+                if state == 'ended':
+                    self._write(ev.tool_call_result(str(uuid.uuid4()), call, _('Stopped')))
+
+    def _finished(self, outcome, *changes, **fields):
+        self._write(ev.run_finished(self.context_id, self.stretch_id, outcome, **fields), *changes)
+        self.stretch_open = False
+
+    def end(self, outcome):
+        """Close the stretch as the kind's outcome says; a stretch already closed by a stop is left as it is."""
+        with self.lock:
+            if self.terminal or (not self.stretch_open and self.fault is None):
+                return
+            try:
+                self._end(outcome)
+            except Exception as exc:
+                log.exception('A run could not end as its kind said')
+                self.fault = self.fault or exc
+                self._close_failed(exc)
+            finally:
+                self._pause.clear()
+                with self._hooks_lock:
+                    self._steering, self._hooks = [], []
+
+    def _end(self, outcome):
+        if self.fault is not None:
+            self._fail(Fail(_('Error occurred.'), 'engine'), str(self.fault))
+        elif isinstance(outcome, Fail):
+            self._fail(outcome)
+        elif isinstance(outcome, Paused):
+            self._close_open('pause')
+            asked = [ev.interrupt(str(uuid.uuid4()), ev.PAUSED)]
+            self._wait(asked, rec.INPUT_REQUIRED, _said(_('Paused')))
+        elif isinstance(outcome, Ask):
+            self._close_open('pause')
+            approval = any(item['reason'] == ev.APPROVAL for item in outcome.interrupts)
+            message = next((item['message'] for item in outcome.interrupts if item.get('message')), None)
+            self._wait(outcome.interrupts, rec.AUTH_REQUIRED if approval else rec.INPUT_REQUIRED,
+                       _said(message) if message else None)
+        elif isinstance(outcome, Pending):
+            self._close_open('pause')
+            self._finished(ev.success(outcome.tool_call_ids),
+                           _status(self.task_id, self.context_id, rec.INPUT_REQUIRED))
+            self.last_asked, self.last_pending = [], list(outcome.tool_call_ids)
+        else:
+            done = outcome if isinstance(outcome, Finish) else Finish()
+            self._close_open('pause')
+            # The closing event, its artifacts and COMPLETED in one transaction: a crash leaves all or none.
+            changes = [RunChange(rec.artifact_update(self.task_id, self.context_id, artifact))
+                       for artifact in done.artifacts]
+            changes.append(RunChange(rec.status_update(self.task_id, self.context_id, rec.status(rec.COMPLETED)),
+                                     rec.COMPLETED, usage=done.usage))
+            self._closing(ev.run_finished(self.context_id, self.stretch_id, ev.success(), usage=done.usage,
+                                          result=done.result, metadata=done.metadata), changes)
+
+    def _wait(self, interrupts, state, said):
+        self._finished(ev.interrupted(interrupts), _status(self.task_id, self.context_id, state, said))
+        self.last_asked, self.last_pending = list(interrupts), []
+        self.engine.arm(self)
+
+    def _closing(self, event: dict, changes: list):
+        """The stretch's last event with the terminal state, in one transaction; then every stream ends."""
+        self._write(event, *changes, then=self.feed.finish)
+        self.terminal, self.stretch_open = True, False
+        self.engine.ended(self)
+
+    def _fail(self, failure: Fail, detail: Optional[str] = None):
+        """RUN_ERROR, after the calls the stretch leaves unanswered are given the failure as their result."""
+        if self.stretch_open:
+            self._close_open('error', failure.message)
+        else:
+            self.stretch_id = str(uuid.uuid4())  # a stretch that could not start: RUN_ERROR is one of its own
+        said = _said(failure.message)
+        self._closing(ev.run_error(detail or failure.message, failure.code),
+                      [_status(self.task_id, self.context_id, rec.FAILED, said)])
+
+    def _close_failed(self, exc: BaseException):
+        """Close the run as failed; when even that cannot be written, end its streams and leave it to a restart."""
+        try:
+            self._fail(Fail(_('Error occurred.'), 'engine'), str(exc))
+        except Exception:
+            log.exception('A run could not be closed; a restart closes it')
+            self.terminal, self.stretch_open = True, False
+            self.feed.finish(UNCLOSED)
+            self.engine.ended(self)
+
+    def halt(self):
+        """Tell the kind to stop: the flag, then the hooks. Nothing is written."""
+        with self._hooks_lock:
+            self.stop.set()
+            hooks = list(self._hooks)
+        for hook in hooks:
+            self._call(hook)
+
+    def cancel(self, timeout: Optional[float] = None, working_only=False) -> str:
+        """Stop at once: the hooks are called, the stretch is closed here, and what the kind writes after is dropped.
+
+        Returns `cancelled`; `finished` when the run had ended first; `late` when, given `timeout`, the run's
+        lock was not had in time; `waiting` when `working_only` left a run that waits for an answer as it is.
+        A cancel whose writes fail closes the run as failed and raises.
+        """
+        until = None if timeout is None else time.monotonic() + max(0.0, timeout)
+        with self._hooks_lock:
+            self._cancels += 1
+        try:
+            self.halt()
+            tools, _error = self.tools_or_error()  # a closing stretch does without them
+            if not self.lock.acquire(timeout=-1 if until is None else max(0.0, until - time.monotonic())):
+                return 'late'
+            self.write_until = until
+            try:
+                if self.terminal:
+                    return 'finished'
+                if working_only and not self.stretch_open and self.pending_input is None:
+                    return 'waiting'
+                try:
+                    if not self.stretch_open:
+                        messages, resume = self.pending_input or ((), None)
+                        if self.last_asked and resume is None:
+                            resume = [ev.resume_entry(item['id'], ev.CANCELLED) for item in self.last_asked]
+                        self.open_stretch(messages, resume, working=False, tools=tools)
+                        self.pending_input = None
+                    self._close_open('cancel')
+                    self._closing(ev.run_finished(self.context_id, self.stretch_id, ev.cancelled()),
+                                  [_status(self.task_id, self.context_id, rec.CANCELED)])
+                except RunFinished:
+                    raise
+                except Exception as exc:
+                    log.exception('A run could not be cancelled')
+                    self.fault = self.fault or exc
+                    self._close_failed(exc)
+                    raise
+                return 'cancelled'
+            finally:
+                self.write_until = None
+                self.lock.release()
+        finally:
+            with self._hooks_lock:
+                self._cancels -= 1
+
+    def _after_stop(self):
+        """The kind has returned from a stop. A cancel closes the run; one that could not is closed here, as failed."""
+        with self.lock:
+            with self._hooks_lock:
+                cancelling = self._cancels > 0
+            # A stopping engine cancels it, or leaves it to the restart rule when it cannot in time.
+            if not self.terminal and not cancelling and not self.engine.stopped:
+                self._close_failed(self.fault or EngineFault('The run was stopped and not closed'))
+
+    def step(self):
+        """On a worker: open the stretch if the run has not started, run the kind, and end as it says."""
+        tools, error = self.tools_or_error()
+        with self.lock:
+            if self.terminal or self.engine.stopped:
+                return  # a stop that came first closes it, or a restart does
+            if self.stop.is_set():
+                self._after_stop()
+                return
+            if error is not None:
+                self.pending_input = None
+                self.fault = self.fault or error
+                self.end(None)
+                return
+            if not self.stretch_open:
+                messages, resume = self.pending_input or ((), None)
+                try:
+                    self.open_stretch(messages, resume, tools=tools)
+                    self.pending_input = None
+                except Exception as exc:
+                    log.exception('A stretch could not open')
+                    self.pending_input = None
+                    self.fault = self.fault or exc
+                    self.end(None)
+                    return
+            if self.fault is not None:
+                self.end(None)
+                return
+        try:
+            outcome = self.kind.run(RunContext(self)) if self.kind is not None else Fail(_('Error occurred.'))
+        except Stopped:
+            outcome = None
+        except Paused as paused:
+            outcome = paused
+        except BaseException as exc:  # SystemExit and the like too: the run fails, the worker goes on
+            log.exception('A run of kind %s raised', self.kind_name)
+            outcome = Fail(str(exc) or _('Error occurred.'))
+        if self.stop.is_set():
+            self._after_stop()
+            return
+        self.end(outcome)
+        self.first_stretch = False
+
+
+class _Timers:
+    """The one thread that watches when interrupts expire. It ends with the engine and keeps nothing alive."""
+
+    def __init__(self, fire):
+        self._fire = fire
+        self._heap: list = []
+        self._count = itertools.count()
+        self._cond = threading.Condition()
+        self._stopped = False
+        self.thread = threading.Thread(target=self._loop, name='TureenEngineTimers', daemon=True)
+
+    def add(self, when: float, task_id: str, closing: int):
+        with self._cond:
+            heapq.heappush(self._heap, (when, next(self._count), task_id, closing))
+            self._cond.notify()
+
+    def stop(self):
+        with self._cond:
+            self._stopped = True
+            self._cond.notify()
+
+    def _loop(self):
+        while True:
+            with self._cond:
+                while not self._stopped and (not self._heap or self._heap[0][0] > time.time()):
+                    self._cond.wait(None if not self._heap else max(0.0, self._heap[0][0] - time.time()))
+                if self._stopped:
+                    return
+                _when, _n, task_id, closing = heapq.heappop(self._heap)
+            try:
+                self._fire(task_id, closing)
+            except Exception:
+                log.exception('An interrupt could not expire')
+
+
+class Engine:
+    """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`."""
+
+    def __init__(self, storage, kinds=(), max_running=MAX_RUNNING, queue_limit=QUEUE_LIMIT, round_trip=False):
+        self.storage = storage
+        stores = storage.db
+        self.run_store, self.settings_store, self.artifact_store = stores.runs, stores.settings, stores.artifacts
+        self.max_running = max_running
+        self.queue_limit = queue_limit
+        # A test mode: every argument, result and delivered item goes through JSON and back.
+        self.round_trip = round_trip
+        self._kinds: dict = {}
+        self._lock = threading.Lock()
+        self._runs: dict = {}
+        self._feeds: dict = {}
+        self._subscriptions: dict = {}  # id -> (Feed or None, Outbox)
+        self._listeners: dict = {}      # id -> Outbox
+        self._ids = itertools.count(1)
+        self._queue: queue.Queue = queue.Queue()
+        self._workers: list = []
+        self._busy = 0
+        self._timers = _Timers(self._expire)
+        self._started = self._stopped = False
+        for kind in kinds:
+            self.register(kind)
+
+    # Kinds.
+
+    def register(self, kind: RunKind):
+        """Make a kind of run startable. Its name is one of the request record's kinds, which say what it takes."""
+        if kind.name not in rec.KINDS:
+            raise ValueError(f'{kind.name!r} is not a kind of request record')
+        with self._lock:
+            self._kinds[kind.name] = kind
+
+    def kind(self, name) -> Optional[RunKind]:
+        with self._lock:
+            return self._kinds.get(name)
+
+    # Starting and stopping.
+
+    def start(self):
+        if self._started:
+            raise RuntimeError('The engine can start only once')
+        self._started = True
+        for number in range(self.max_running):
+            worker = threading.Thread(target=self._work, name=f'TureenEngineRun{number + 1}', daemon=True)
+            worker.start()
+            self._workers.append(worker)
+        self._timers.thread.start()
+        for state in rec.WAITING:
+            for row in self.run_store.runs_in_state(state):
+                self._rearm(row)
+        return self
+
+    def stop(self, deadline: Optional[float] = None):
+        """Take no new run, stop the working ones (cancelled, closed), leave the waiting ones, end every stream.
+
+        Returns the names of threads still alive when the deadline passed: a kind that ignored its stop.
+        """
+        deadline = STOP_SECONDS if deadline is None else deadline
+        end = time.monotonic() + deadline
+        with self._lock:
+            if self._stopped:
+                return []
+            self._stopped = True
+            runs = list(self._runs.values())
+        self._timers.stop()
+        for run in runs:
+            run.halt()
+        if self.storage.writer.error is not None:
+            # Nothing can be written: the working runs are left to the restart rule, which closes them.
+            log.warning('The storage is not taking writes; the runs still working are closed when Tureen starts')
+        else:
+            # One deadline for every cancel: a run whose lock is not had in time is left to the restart rule.
+            for run in runs:
+                try:
+                    if run.cancel(max(0.0, end - time.monotonic()), working_only=True) == 'late':
+                        log.warning('Run %s could not be stopped in time', run.task_id)
+                except Exception:
+                    log.exception('A run could not be stopped')
+        for _worker in self._workers:
+            self._queue.put(None)
+        with self._lock:
+            outboxes = [outbox for _feed, outbox in self._subscriptions.values()] + list(self._listeners.values())
+            self._subscriptions.clear()
+            self._listeners.clear()
+            self._feeds.clear()
+        for outbox in outboxes:
+            outbox.end(STOPPED)
+        threads = self._workers + [self._timers.thread] + [outbox.thread for outbox in outboxes]
+        # The threads have what is left of the deadline, and a moment more: cancels that used all of it were
+        # given up, and the threads only have to see that.
+        join_end = max(end, time.monotonic() + JOIN_GRACE_SECONDS)
+        for thread in threads:
+            if thread.is_alive() and thread is not threading.current_thread():
+                thread.join(max(0.0, join_end - time.monotonic()))
+        left = [thread.name for thread in threads if thread.is_alive()]
+        if left:
+            log.warning('Engine threads still running after stop: %s', ', '.join(left))
+        return left
+
+    @property
+    def idle(self) -> bool:
+        """No run queued or working. A run counts from the moment it is queued."""
+        with self._lock:
+            return self._busy == 0
+
+    @property
+    def stopped(self) -> bool:
+        with self._lock:
+            return self._stopped
+
+    def _check_open(self):
+        if not self._started or self._stopped:
+            raise UnsupportedOperationError('The engine is not running')
+
+    # Writing on the storage writer.
+
+    def write(self, job, until: Optional[float] = None):
+        """Run `job` on the writer thread and wait for it; its error is handed back, so the writer is left clean.
+
+        Refused at once while the writer is stopped by another store's failed job, or closed. A write waits for
+        as long as the writer works through the jobs ahead of it; one still queued when the writer stops, or
+        when `until` (a `time.monotonic()` deadline, a stopping engine's) passes, is abandoned: it never runs,
+        even after the writer's retry, so its caller may undo what it prepared. One already running is waited for.
+        """
+        writer = self.storage.writer
+        if writer.error is not None:
+            raise EngineFault(f'The storage is not taking writes: {writer.error}')
+        if until is not None and time.monotonic() >= until:
+            raise EngineFault('The engine is stopping and has no time left to write')
+        guard, state = threading.Lock(), ['queued']
+
+        def guarded():
+            with guard:
+                if state[0] == 'abandoned':
+                    return False, EngineFault('The write was abandoned')
+                state[0] = 'running'
+            try:
+                return True, job()
+            except Exception as exc:
+                return False, exc
+        try:
+            future = writer.submit(guarded)
+        except Exception as exc:
+            raise EngineFault(f'The storage did not take the write: {exc}') from exc
+        while True:
+            try:
+                ok, value = future.result(0.05)
+                break
+            except TimeoutError:
+                pass
+            late = until is not None and time.monotonic() > until
+            if writer.error is not None or writer.closed or late:
+                with guard:
+                    if state[0] == 'queued':
+                        state[0] = 'abandoned'
+                        reason = (writer.error if writer.error is not None
+                                  else 'the engine is stopping' if late else 'it is closed')
+                        raise EngineFault(f'The storage did not take the write: {reason}')
+        if not ok:
+            raise value
+        return value
+
+    def submit(self, job):
+        """Run `job` on the writer thread without waiting; a failure is logged. Dropped while the writer is stopped."""
+        def guarded():
+            try:
+                job()
+            except Exception:
+                log.debug('A deferred write failed', exc_info=True)
+        if self.storage.writer.error is not None:
+            return
+        try:
+            self.storage.writer.submit(guarded)
+        except RuntimeError:
+            pass
+
+    def published(self, run, generation: int, item: dict, state: Optional[str]):
+        """On the writer, after a change commits: to the run's watchers, and to every listener when the state moved."""
+        run.feed.change(generation, item)
+        if state is not None or generation == 1:
+            self._notice(run.context_id, run.task_id)
+
+    def _notice(self, context_id, task_id):
+        with self._lock:
+            listeners = list(self._listeners.items())
+        for listener, outbox in listeners:
+            if not outbox.put({'contextId': context_id, 'taskId': task_id}):
+                with self._lock:
+                    self._listeners.pop(listener, None)
+
+    # The runs in memory.
+
+    @staticmethod
+    def _moved(before: dict, now: Optional[dict]) -> bool:
+        return (now is None or now['state'] in rec.TERMINAL or now['last_sequence'] != before['last_sequence']
+                or now['generation'] != before['generation'])
+
+    def _feed(self, task_id: str) -> Feed:
+        """The run's live side. One made for a finished run is not kept: nothing more will be written to it.
+
+        The row is read outside the engine's lock; a feed made from it and kept is checked against the row
+        again, and dropped and made again when the run moved meanwhile (another thread's run ended it).
+        """
+        for _try in range(READ_TRIES):
+            with self._lock:
+                feed = self._feeds.get(task_id)
+            if feed is not None:
+                return feed
+            row = self.run_store.get_run(task_id)
+            if row is None:
+                raise TaskNotFoundError(f'No task {task_id}')
+            made = Feed(task_id, row['session_id'], row['last_sequence'], row['generation'],
+                        row['state'] in rec.TERMINAL)
+            if made.terminal:
+                return made
+            with self._lock:
+                kept = self._feeds.setdefault(task_id, made)
+            if kept is not made:
+                return kept
+            if not self._moved(row, self.run_store.get_run(task_id)):
+                return made
+            with self._lock:
+                live = self._runs.get(task_id)
+                if self._feeds.get(task_id) is made and (live is None or live.feed is not made or live.terminal):
+                    del self._feeds[task_id]
+        raise EngineFault(f'Run {task_id} kept changing while it was read')
+
+    def _run_for(self, row: dict) -> _Run:
+        """The run in memory, made from the log when it is not. The log is read outside the engine's lock.
+
+        A run made and kept is checked against its row again, holding its lock so nothing writes through it
+        first; when the run moved meanwhile it is dropped and made again, and when it ended it is returned
+        finished and not kept.
+        """
+        task_id = row['id']
+        for _try in range(READ_TRIES):
+            with self._lock:
+                run = self._runs.get(task_id)
+            if run is not None:
+                return run
+            fresh = self._row(task_id)
+            feed = self._feed(task_id)
+            made = _Run(self, fresh, self.kind(fresh['kind']), feed)
+            if made.terminal:
+                return made
+            with made.lock:
+                with self._lock:
+                    if self._stopped:
+                        raise UnsupportedOperationError('The engine is not running')
+                    kept = self._runs.setdefault(task_id, made)
+                if kept is not made:
+                    return kept
+                again = self.run_store.get_run(task_id)
+                if not self._moved(fresh, again):
+                    return made
+                with self._lock:
+                    if self._runs.get(task_id) is made:
+                        del self._runs[task_id]
+                if again is not None and again['state'] in rec.TERMINAL:
+                    made.terminal = True
+                    return made
+        raise EngineFault(f'Run {task_id} kept changing while it was read')
+
+    def ended(self, run: _Run):
+        with self._lock:
+            if self._runs.get(run.task_id) is run:
+                del self._runs[run.task_id]
+            if self._feeds.get(run.task_id) is run.feed:
+                del self._feeds[run.task_id]
+
+    def _enqueue(self, run: _Run) -> bool:
+        """Queue a stretch for a worker; refused once the engine is stopping. A queued run counts as busy."""
+        with self._lock:
+            if self._stopped:
+                return False
+            self._busy += 1
+            self._queue.put(run)
+        return True
+
+    def _work(self):
+        while True:
+            run = self._queue.get()
+            if run is None:
+                return
+            try:
+                run.step()
+            except BaseException:
+                log.exception('A run failed outside its kind')
+            finally:
+                with self._lock:
+                    self._busy -= 1
+
+    def _row(self, task_id) -> dict:
+        row = self.run_store.get_run(task_id)
+        if row is None:
+            raise TaskNotFoundError(f'No task {task_id}')
+        return row
+
+    # Interrupts that expire.
+
+    def arm(self, run: _Run):
+        times = [_when(item['expiresAt']) for item in run.last_asked if 'expiresAt' in item]
+        if times:
+            self._timers.add(min(times), run.task_id, run.feed.last_sequence)
+
+    def _rearm(self, row):
+        rows = self.run_store.read_events(row['id'])
+        if not rows or rows[-1]['type'] != ev.RUN_FINISHED:
+            return
+        outcome = rows[-1]['event']['outcome']
+        times = [_when(item['expiresAt']) for item in outcome.get('interrupts', []) if 'expiresAt' in item]
+        if times:
+            self._timers.add(min(times), row['id'], rows[-1]['sequence'])
+
+    def _expire(self, task_id: str, closing: int):
+        """Nobody answered in time: every open interrupt is abandoned, and the kind is called to carry on."""
+        if self._stopped:
+            return
+        row = self.run_store.get_run(task_id)
+        if row is None or row['state'] not in rec.WAITING or row['last_sequence'] != closing:
+            return
+        try:
+            run = self._run_for(row)
+        except UnsupportedOperationError:
+            return
+        if run.kind is None:
+            return
+        tools, error = run.tools_or_error()
+        with run.lock:
+            if self.stopped or run.stretch_open or run.terminal or run.feed.last_sequence != closing:
+                return
+            if error is not None:
+                run.fault = run.fault or error  # the stretch to open cannot be: the run fails cleanly
+                run.end(None)
+                return
+            entries = [ev.resume_entry(item['id'], ev.CANCELLED) for item in run.last_asked]
+            try:
+                run.open_stretch((), entries, tools=tools)
+            except RunFinished:
+                return
+            except Exception:
+                # Nothing was written: the run still waits, and may be answered; the expiry is tried again.
+                run.fault = None
+                run.expiry_failures += 1
+                if run.expiry_failures <= EXPIRY_RETRIES:
+                    log.exception('An interrupt of run %s could not expire; it is tried again', task_id)
+                    self._timers.add(time.time() + EXPIRY_RETRY_SECONDS, task_id, closing)
+                else:
+                    log.exception('An interrupt of run %s could not expire; a restart expires it', task_id)
+                return
+            run.expiry_failures = 0
+        self._enqueue(run)
+
+    # The calls. Each takes and returns plain records.
+
+    def _in(self, value):
+        return _wire(value) if self.round_trip else value
+
+    def _out(self, value):
+        return _wire(value) if self.round_trip else value
+
+    def _wrap(self, function):
+        if function is None or not self.round_trip:
+            return function
+        return lambda item: function(_wire(item))
+
+    def send(self, params: Any, profile: str = 'tab') -> dict:
+        """`SendMessage`: start a run, steer a working one, or answer a waiting one. Returns the task."""
+        self._check_open()
+        params = self._in(params)
+        try:
+            sent = rec.read_send(params)
+        except rec.InvalidRecord as exc:
+            raise invalid(str(exc), exc.path) from None
+        if sent.use == 'start':
+            return self._out(self._start(sent, profile))
+        if sent.use == 'steer':
+            return self._out(self._steer(sent))
+        return self._out(self._answer(sent))
+
+    def _start(self, sent, profile) -> dict:
+        record, message = sent.request, sent.message
+        kind = self.kind(record['kind'])
+        if kind is None:
+            raise invalid(f"kind: no run of kind {record['kind']!r} can be started here", ('metadata', rec.EXT, 'kind'))
+        try:
+            kind.check(record)
+        except rec.InvalidRecord as exc:
+            raise invalid(str(exc), exc.path) from None
+        if message['role'] != rec.ROLE_USER:
+            raise invalid("message/role: a message that starts a run is the user's", ('message', 'role'))
+        context_id = message.get('contextId')
+        session = self.run_store.get_session(context_id) if context_id else None
+        if self.run_store.known_messages([message['messageId']]):
+            raise invalid('message/messageId: the id is already used', ('message', 'messageId'))
+        refusal, resolved = None, {}
+        try:
+            resolved = self.settings_store.resolve_all(profile, session=session['settings'] if session else None,
+                                                    request=_request_layer(record))
+        except MalformedSettings as exc:
+            raise invalid(str(exc), ('metadata', rec.EXT)) from None
+        except SettingRefused as exc:
+            refusal = str(exc)
+        if refusal is None:
+            layer = _request_layer(record)
+            for target in _targets(record):
+                if not self.settings_store.is_allowed(profile, target['hostId'], target['model'],
+                                                   session=session['settings'] if session else None, request=layer):
+                    refusal = _('This model is not allowed.')
+                    break
+        if refusal is None:
+            refusal = kind.refuse(record, resolved)
+        record = rec.with_settings(record, resolved) if refusal is None else record
+        files, parts = [], []
+        for part in message['parts']:
+            if 'raw' in part:
+                file = self.artifact_store.write(_raw(part), part.get('mediaType') or 'application/octet-stream')
+                files.append(file)
+                kept = {key: part[key] for key in ('mediaType', 'filename', 'metadata') if key in part}
+                parts.append({**kept, 'url': 'tureen:artifact/' + file.id})
+            else:
+                parts.append(part)
+        task_id = str(uuid.uuid4())
+        context_id = context_id or str(uuid.uuid4())
+        echoed = {**message, 'parts': parts, 'taskId': task_id, 'contextId': context_id}
+        feed = Feed(task_id, context_id, 0, 0, False)
+        row = {'id': task_id, 'session_id': context_id, 'kind': record['kind'], 'request': record,
+               'state': rec.SUBMITTED}
+        run = None
+        if refusal is None:
+            # Made and found before the run is stored, so a cancel or a steer that reads the new row finds
+            # this one; its lock is held until the row is stored, so they wait for it.
+            run = _Run(self, row, kind, feed, echoed)
+            run.pending_input = ([rec.user_message_from(echoed)], None)
+        with self._lock:
+            if self._stopped:
+                stopped = True
+            else:
+                stopped = False
+                self._feeds[task_id] = feed
+                if run is not None:
+                    self._runs[task_id] = run
+        if stopped:
+            self.artifact_store.remove_files([file.id for file in files])
+            raise UnsupportedOperationError('The engine is not running')
+        at = time.time()
+
+        def job():
+            # One transaction: the session when it is new, the run, its changes, the attachments' rows.
+            first = rec.task_item(rec.task(task_id, context_id, rec.status(rec.SUBMITTED), 1))
+            following = [RunChange(rec.message_update(task_id, context_id, echoed))]
+            if refusal is not None:
+                following.append(_status(task_id, context_id, rec.REJECTED, _said(refusal)))
+            new = None if session is not None else {'kind': record['kind'], 'title': _title(message),
+                                                    'origin': PROFILE_ORIGIN.get(profile, 'window')}
+            self.run_store.start_run(context_id, task_id, record['kind'], record, first, at, changes=following,
+                                     artifacts=files, session=new)
+            changes: list = [(1, rec.stamp(first, 1, at), rec.SUBMITTED)]
+            changes += [(generation, rec.stamp(change.record, generation, at), change.state)
+                        for generation, change in enumerate(following, 2)]
+            for generation, item, state in changes:
+                feed.change(generation, item)
+                if state is not None:
+                    self._notice(context_id, task_id)
+            if refusal is not None:
+                feed.finish()
+        try:
+            with run.lock if run is not None else nullcontext():
+                try:
+                    self.write(job)
+                except BaseException:
+                    if run is not None:
+                        run.terminal = True  # what waits for the lock finds nothing to do
+                    raise
+        except SessionBusy:
+            self._forget(task_id, run, files)
+            raise UnsupportedOperationError('contextId: the session has a run that is not finished') from None
+        except Exception as exc:
+            # The write ran and failed, or was abandoned before it ran: either way no row names the files.
+            self._forget(task_id, run, files)
+            if isinstance(exc, EngineError):
+                raise
+            raise EngineFault(f'The request could not be stored: {exc}') from exc
+        if run is not None:
+            self._enqueue(run)  # a stop that came first has cancelled it
+        else:
+            with self._lock:
+                self._feeds.pop(task_id, None)
+        return self._task(task_id)
+
+    def _forget(self, task_id, run, files):
+        with self._lock:
+            self._feeds.pop(task_id, None)
+            if run is not None and self._runs.get(task_id) is run:
+                del self._runs[task_id]
+        self.artifact_store.remove_files([file.id for file in files])
+
+    def _steer(self, sent) -> dict:
+        message = sent.message
+        row = self._row(message['taskId'])
+        if message.get('contextId', row['session_id']) != row['session_id']:
+            raise invalid('message/contextId: not the session of the task', ('message', 'contextId'))
+        if row['state'] in rec.TERMINAL:
+            raise UnsupportedOperationError('The task has finished and takes no further message')
+        if row['state'] in rec.WAITING:
+            raise invalid('A waiting run is answered with resume entries or tool results', ('message', 'parts'))
+        if any('text' not in part for part in message['parts']):
+            raise ContentTypeNotSupportedError('A message to a working run holds text only')
+        run = self._run_for(row)
+        if (self.run_store.known_messages([message['messageId']]) or message['messageId'] in run.order.messages
+                or message['messageId'] in run.steering_ids()):
+            raise invalid('message/messageId: the id is already used', ('message', 'messageId'))
+
+        def taken():
+            run.add_steering(message)
+        with run.lock:
+            if row['state'] != rec.WORKING or run.terminal or run.stop.is_set():
+                raise UnsupportedOperationError('The run is not working')
+            current = self._row(row['id'])
+            if current['state'] != rec.WORKING:
+                raise UnsupportedOperationError('The run is not working')
+            self._guarded_change(run, RunChange(rec.message_update(row['id'], row['session_id'], message)),
+                                 sent.if_generation_match, taken)
+        return self._task(row['id'])
+
+    def _guarded_change(self, run, change, expected, then=None):
+        try:
+            return run._change(change, expected, then)
+        except StaleGeneration:
+            raise TaskGenerationMismatchError('The task has moved on since the generation given') from None
+        except RunFinished:
+            raise UnsupportedOperationError('The task has finished and takes no further message') from None
+
+    def _answer(self, sent) -> dict:
+        message = sent.message
+        row = self._row(message['taskId'])
+        if message.get('contextId', row['session_id']) != row['session_id']:
+            raise invalid('message/contextId: not the session of the task', ('message', 'contextId'))
+        if row['state'] in rec.TERMINAL:
+            raise UnsupportedOperationError('The task has finished and takes no further message')
+        run = self._run_for(row)
+        if run.kind is None:
+            raise UnsupportedOperationError(f"No run of kind {row['kind']!r} can carry on here")
+        entries = sent.answers.get(rec.RESUME, [])
+        results = sent.answers.get(rec.TOOL_RESULTS, [])
+        tools, error = run.tools_or_error()
+        with run.lock:
+            current = self._row(row['id'])
+            if sent.if_generation_match is not None and current['generation'] != sent.if_generation_match:
+                raise TaskGenerationMismatchError('The task has moved on since the generation given')
+            if current['state'] not in rec.WAITING or run.stretch_open or run.terminal:
+                raise UnsupportedOperationError('The run is not waiting for an answer')
+            self._check_answers(run, entries, results)
+            if self.stopped:  # a stop that came while the answer was checked leaves the run waiting
+                raise UnsupportedOperationError('The engine is not running')
+            if error is not None:
+                # The stretch the answer opens cannot be: the run fails cleanly, and the task says so.
+                run.fault = run.fault or error
+                run.end(None)
+                return self._task(row['id'])
+            # Everything is checked: the answer and the stretch it opens are one transaction, so a refusal
+            # here changes nothing.
+            taken = RunChange(rec.message_update(row['id'], row['session_id'], message))
+            try:
+                run.open_stretch(results, entries or None, tools=tools, before=[taken], expected=current['generation'])
+            except StaleGeneration:
+                raise TaskGenerationMismatchError('The task has moved on since the generation given') from None
+            except RunFinished:
+                raise UnsupportedOperationError('The task has finished and takes no further message') from None
+            except EngineFault:
+                run.fault = None  # nothing was written: the run still waits, and may be answered again
+                raise
+        self._enqueue(run)
+        return self._task(row['id'])
+
+    def _check_answers(self, run, entries, results):
+        if run.last_asked:
+            if results:
+                raise invalid('The run asks questions: it is answered with resume entries', ('message', 'parts'))
+            missing, unknown = ev.uncovered(entries, run.last_asked)
+            if missing or unknown or len(entries) != len(run.last_asked):
+                raise invalid(f'The resume entries must answer every open interrupt once: {missing} unanswered, '
+                              f'{unknown} not asked', ('message', 'parts'))
+            asked = {item['id']: item for item in run.last_asked}
+            for entry in entries:
+                schema = asked[entry['interruptId']].get('responseSchema')
+                if entry['status'] == ev.RESOLVED and schema is not None:
+                    try:
+                        jsonschema.validate(entry.get('payload'), schema)
+                    except jsonschema.ValidationError as exc:
+                        raise invalid(f"The answer to {entry['interruptId']} does not fit its schema: {exc.message}",
+                                      ('message', 'parts')) from None
+            return
+        if entries or not results:
+            raise invalid('The run waits for the results of tool calls', ('message', 'parts'))
+        calls = [result['toolCallId'] for result in results]
+        if sorted(calls) != sorted(run.last_pending) or len(set(calls)) != len(calls):
+            raise invalid(f'The tool results must answer each of {run.last_pending} once', ('message', 'parts'))
+        ids = [result['id'] for result in results]
+        if (len(set(ids)) != len(ids) or self.run_store.known_messages(ids)
+                or any(uid in run.order.messages for uid in ids)):
+            raise invalid('A tool message id is already used', ('message', 'parts'))
+
+    def get_task(self, params: Any) -> dict:
+        """`GetTask`: the task, with its status, artifacts and generation."""
+        params = _params(self._in(params), ('id', 'historyLength'), ('id',))
+        return self._out(self._task(_text(params, 'id')))
+
+    def _task(self, task_id) -> dict:
+        row = self._row(task_id)
+        return task_from(row, self.run_store.read_changes(task_id))
+
+    def list_tasks(self, params: Any = None) -> dict:
+        """`ListTasks`: newest first, by `contextId` and by `status`, a page at a time."""
+        params = _params(self._in(params or {}), ('contextId', 'status', 'pageSize', 'pageToken', 'historyLength'))
+        state = params.get('status')
+        if state is not None and state not in rec.STATES:
+            raise invalid('status is a task state', ('status',))
+        size = _number(params, 'pageSize') or LIST_PAGE
+        if size > LIST_MOST:
+            raise invalid(f'pageSize is at most {LIST_MOST}', ('pageSize',))
+        token = params.get('pageToken') or '0'
+        if not isinstance(token, str) or not token.isdigit():
+            raise invalid('pageToken is one a listing gave', ('pageToken',))
+        offset = int(token)
+        rows, total = self.run_store.list_runs(params.get('contextId'), state, size, offset)
+        tasks = [task_from(row, self.run_store.read_changes(row['id'])) for row in rows]
+        following = offset + len(rows)
+        return self._out({'tasks': tasks, 'nextPageToken': str(following) if following < total else '',
+                          'pageSize': size, 'totalSize': total})
+
+    def cancel_task(self, params: Any) -> dict:
+        """`CancelTask`: stop the run at once. A stopped stretch ends `cancelled`; the task is canceled."""
+        self._check_open()
+        params = _params(self._in(params), ('id', 'metadata'), ('id',))
+        row = self._row(_text(params, 'id'))
+        if row['state'] in rec.TERMINAL:
+            raise TaskNotCancelableError('The task has already finished')
+        try:
+            done = self._run_for(row).cancel()
+        except RunFinished:
+            done = 'finished'
+        if done == 'finished':
+            raise TaskNotCancelableError('The task finished before the cancel took effect')
+        return self._out(self._task(row['id']))
+
+    def pause(self, params: Any) -> dict:
+        """`runs/pause`: the run finishes what it is in the middle of and waits. Returns when the request is taken."""
+        self._check_open()
+        params = _params(self._in(params), ('taskId',), ('taskId',))
+        row = self._row(_text(params, 'taskId'))
+        with self._lock:
+            run = self._runs.get(row['id'])
+        if row['state'] != rec.WORKING or run is None or not run.ask_pause():
+            raise UnsupportedOperationError('Only a working run can be paused')
+        return self._out({})
+
+    # Following.
+
+    def subscribe_events(self, params: Any, deliver: Callable[[dict], Any], closed: Optional[Callable] = None,
+                         request_id: Any = None) -> int:
+        """`events/subscribe`: the stored log after `lastSeenSequence`, then the live events, in envelopes.
+
+        Stays open across stretches and waits; ends when the run is terminal and its last event is sent.
+        Returns the subscription, for `unsubscribe`.
+        """
+        self._check_open()
+        params = _params(self._in(params), ('taskId', 'lastSeenSequence'), ('taskId',))
+        task_id = _text(params, 'taskId')
+        after = _number(params, 'lastSeenSequence', 'sequence') or 0
+        feed = self._feed(task_id)
+        subscription = next(self._ids)
+        rid = subscription if request_id is None else request_id
+        outbox = Outbox(self._wrap(deliver), self._wrap(closed), self.queue_limit,
+                        {'requestId': rid, 'taskId': task_id}, f'TureenEngineReader{subscription}')
+        with feed.lock:
+            last, terminal = feed.last_sequence, feed.terminal
+            if after > last:
+                raise invalid(f'lastSeenSequence: the run has {last} events', ('lastSeenSequence',))
+            open_text = {sequence: ''.join(entry[3]) for sequence, entry in feed.open.items()}
+            if not terminal:
+                feed.readers[subscription] = (outbox, rid)
+        rows = [row for row in self.run_store.read_events(task_id) if row['sequence'] <= last]
+        outbox.prepend({'requestId': rid, 'taskId': task_id, 'event': event,
+                        **({} if sequence is None else {'sequence': sequence})}
+                       for sequence, event in replay_after(rows, after, open_text))
+        self._follow(subscription, feed, outbox, terminal)
+        return subscription
+
+    def subscribe_task(self, params: Any, deliver: Callable[[dict], Any], closed: Optional[Callable] = None,
+                       request_id: Any = None) -> int:
+        """`SubscribeToTask`: A2A's own stream, by `generation`: the whole task first, or what follows
+        `lastSeenGeneration`. A waiting state does not end it; a terminal one does."""
+        self._check_open()
+        params = _params(self._in(params), ('id', 'lastSeenGeneration', 'metadata'), ('id',))
+        task_id = _text(params, 'id')
+        after = _number(params, 'lastSeenGeneration', 'generation')
+        row = self._row(task_id)
+        feed = self._feed(task_id)
+        subscription = next(self._ids)
+        rid = subscription if request_id is None else request_id
+        outbox = Outbox(self._wrap(deliver), self._wrap(closed), self.queue_limit,
+                        {'requestId': rid, 'taskId': task_id}, f'TureenEngineWatcher{subscription}')
+        with feed.lock:
+            last, terminal = feed.last_generation, feed.terminal
+            if after is not None and after > last:
+                raise invalid(f'lastSeenGeneration: the task is at {last}', ('lastSeenGeneration',))
+            if not terminal:
+                feed.watchers[subscription] = (outbox, rid)
+        changes = [change for change in self.run_store.read_changes(task_id) if change[0] <= last]
+        if after is None:
+            items = [rec.task_item(task_from(row, changes))]
+        else:
+            items = [item for generation, _at, item in changes if generation > after]
+        outbox.prepend({'requestId': rid, 'update': item} for item in items)
+        self._follow(subscription, feed, outbox, terminal)
+        return subscription
+
+    def _follow(self, subscription, feed, outbox, terminal):
+        if terminal:
+            outbox.end(FINISHED)
+        with self._lock:
+            stopped = self._stopped
+            if not stopped:
+                self._subscriptions[subscription] = (feed, outbox)
+                self._sweep()
+        if stopped:  # the engine stopped since the call was taken: the stream ends at once
+            feed.leave(subscription)
+            outbox.end(STOPPED)
+        outbox.start()
+
+    def _sweep(self):
+        # Called with the lock held: forget streams that have ended.
+        for subscription in [s for s, (_f, outbox) in self._subscriptions.items()
+                             if outbox.thread.ident is not None and not outbox.thread.is_alive()]:
+            del self._subscriptions[subscription]
+
+    def listen(self, deliver: Callable[[dict], Any]) -> int:
+        """`notifications/tasks/list_changed`: `deliver` gets `{contextId, taskId}` whenever a run is added to a
+        session or a run's state changes. Returns the subscription, for `unsubscribe`."""
+        self._check_open()
+        subscription = next(self._ids)
+        outbox = Outbox(self._wrap(deliver), None, self.queue_limit, {'requestId': subscription},
+                        f'TureenEngineListener{subscription}')
+        with self._lock:
+            stopped = self._stopped
+            if not stopped:
+                self._listeners[subscription] = outbox
+        if stopped:
+            outbox.end(STOPPED)
+        outbox.start()
+        return subscription
+
+    def unsubscribe(self, subscription: int):
+        """End a stream, or a listener: its `closed` is called with the reason `unsubscribed`."""
+        with self._lock:
+            found = self._subscriptions.pop(subscription, None)
+            listener = self._listeners.pop(subscription, None)
+        if listener is not None:
+            listener.end(UNSUBSCRIBED, drain=False)
+        if found is not None:
+            feed, outbox = found
+            feed.leave(subscription)
+            outbox.end(UNSUBSCRIBED, drain=False)

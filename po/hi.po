@@ -1558,6 +1558,10 @@ msgstr "सेटिंग में {part} नाम का कोई भाग
 msgid "{key} can only be set in Preferences."
 msgstr "{key} केवल प्राथमिकताओं में सेट किया जा सकता है।"
 
+#: src/engine/engine.py
+msgid "This model is not allowed."
+msgstr "इस मॉडल की अनुमति नहीं है।"
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "{key} is the same for every profile."

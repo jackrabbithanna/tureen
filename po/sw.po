@@ -1588,6 +1588,10 @@ msgstr "Mipangilio haina sehemu inayoitwa {part}."
 msgid "{key} can only be set in Preferences."
 msgstr "{key} inaweza kuwekwa tu katika Mapendeleo."
 
+#: src/engine/engine.py
+msgid "This model is not allowed."
+msgstr "Modeli hii hairuhusiwi."
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "{key} is the same for every profile."

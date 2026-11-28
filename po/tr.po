@@ -1569,6 +1569,10 @@ msgstr "Ayarlarda {part} adında bir bölüm yok."
 msgid "{key} can only be set in Preferences."
 msgstr "{key} yalnızca Tercihler'de ayarlanabilir."
 
+#: src/engine/engine.py
+msgid "This model is not allowed."
+msgstr "Bu modele izin verilmiyor."
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "{key} is the same for every profile."

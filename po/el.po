@@ -1600,6 +1600,10 @@ msgstr "Οι ρυθμίσεις δεν έχουν τμήμα με όνομα {pa
 msgid "{key} can only be set in Preferences."
 msgstr "Το {key} ορίζεται μόνο στις Προτιμήσεις."
 
+#: src/engine/engine.py
+msgid "This model is not allowed."
+msgstr "Αυτό το μοντέλο δεν επιτρέπεται."
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "{key} is the same for every profile."

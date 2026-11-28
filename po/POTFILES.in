@@ -12,6 +12,7 @@ src/credentials.py
 src/database.py
 src/decision.py
 src/decision_run.py
+src/engine/engine.py
 src/export.py
 src/host_edit_dialog.ui
 src/host_manager.py

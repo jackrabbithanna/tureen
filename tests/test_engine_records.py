@@ -130,7 +130,8 @@ class WalkThroughTests(unittest.TestCase):
 
         self.assertEqual(types(late)[-3:], [(None, 'TEXT_MESSAGE_CONTENT'), (None, 'TEXT_MESSAGE_CONTENT'),
                                             (7, 'TEXT_MESSAGE_END')])
-        self.assertEqual(types(late)[5], (6, 'TEXT_MESSAGE_START'))
+        self.assertEqual(types(late)[2:4], [(3, 'REASONING_MESSAGE_START'), (None, 'REASONING_MESSAGE_CONTENT')])
+        self.assertEqual(types(late)[6], (6, 'TEXT_MESSAGE_START'))
         # A reader that lost its connection at 6 gets the same two lines after it.
         self.assertEqual(late.after(6), late.events[-3:])
 

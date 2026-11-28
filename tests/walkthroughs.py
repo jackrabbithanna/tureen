@@ -338,7 +338,17 @@ def late_joiner():
                 states=whole.states[:2], stretches=whole.stretches)
     start, opened = next((s, e) for s, e in whole.events if e['type'] == ev.TEXT_MESSAGE_START)
     message_id = opened['messageId']
-    walk.events = [(s, e) for s, e in whole.events if s is not None and s <= start]
+    # The stored events in order, each start that has text followed by all of it in one piece (corrected with
+    # WP-22: the reasoning's text was left out, which the rule for replay does not allow).
+    walk.events = []
+    for s, e in whole.events:
+        if s is not None and s <= start:
+            walk.events.append((s, e))
+            if e['type'] in ev.CONTENT and e is not opened:
+                piece, key = ev.CONTENT[e['type']]
+                text = ''.join(p['delta'] for q, p in whole.events if q is None and p['type'] == piece
+                               and p[key] == e[key])
+                walk.events.append((None, ev.content_piece(e['type'], e[key], text)))
     walk.timeline = [('event', s, e) for s, e in walk.events]
     walk.passing(ev.text_message_content(message_id, 'Sunlight is scattered by'))  # all so far, once
     walk.passing(ev.text_message_content(message_id, ' the air.'))                 # live

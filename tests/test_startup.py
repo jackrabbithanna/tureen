@@ -19,11 +19,14 @@ class StartupTests(unittest.TestCase):
         self.app.register(None)
         self.window = None
         self.context = None
+        self.ready = []
 
     def tearDown(self):
         if self.window:
             self.window.destroy()
-        if self.context:
+        for opened in self.ready:  # a runtime handed over is the test's to stop, with its engine
+            opened.stop()
+        if self.context and not self.ready:
             self.context.shutdown()
         self.temp.cleanup()
 
@@ -37,7 +40,7 @@ class StartupTests(unittest.TestCase):
             release.wait(4)
             self.context = AppContext(self.temp.name, progress=progress)
             return self.context
-        ready = []
+        ready = self.ready
         with patch.object(runtime, 'AppContext', side_effect=opening):
             self.window = startup.StartupWindow(self.app, ready.append)
             self.window.present()
@@ -51,7 +54,7 @@ class StartupTests(unittest.TestCase):
         self.assertEqual([opened.context for opened in ready], [self.context])
 
     def test_error_shows_backup_and_retry_does_not_replace_database(self):
-        ready = []
+        ready = self.ready
         def opening(storage_dir=None, progress=None, credentials=None):
             self.context = AppContext(self.temp.name, progress=progress)
             return self.context
@@ -74,7 +77,7 @@ class StartupTests(unittest.TestCase):
             release.wait(4)
             self.context = AppContext(self.temp.name, progress=progress)
             return self.context
-        ready = []
+        ready = self.ready
         with patch.object(runtime, 'AppContext', side_effect=opening):
             self.window = startup.StartupWindow(self.app, ready.append)
             self.window.present()
