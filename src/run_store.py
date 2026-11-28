@@ -4,7 +4,8 @@ Version 17 creates its tables. Four of today's tables had the names the new ones
 renamed first and kept under `legacy_` names for the types that have not moved yet.
 
 A run's log holds the AG-UI events it stored, numbered by `sequence`; `run_changes` holds what A2A saw,
-numbered by `generation`. An event and the change it brings are written in one transaction.
+numbered by `generation`. An event, the change it brings and what it implies for `messages`, their artifacts
+and search are written in one transaction. The derived rows can be dropped and written again from the log.
 """
 import json
 import sqlite3
@@ -15,6 +16,7 @@ from datetime import datetime, timezone
 from gettext import gettext as _
 from typing import Any, Optional
 
+from .run_derived import DERIVING, READ, SEARCHED, derive_run, supersedes
 from .store_common import Repository
 
 # Today's tables that the new schema takes the names of.
@@ -137,6 +139,9 @@ CONTENT = {'TEXT_MESSAGE_START': ('TEXT_MESSAGE_CONTENT', 'messageId'),
 RUN_COLUMNS = ('id, session_id, ordinal, kind, state, status_message, generation, last_sequence, request, usage, '
                'created_at, updated_at, finished_at')
 EVENT_COLUMNS = 'e.ordinal, e.sequence, e.stretch_id, e.type, e.at, e.event, e.content'
+MESSAGE_COLUMNS = 'uid, run_id, position, role, name, content, tool_calls, tool_call_id'
+# After these, a start event's content is already in a derived row.
+CLOSING = ('TEXT_MESSAGE_END', 'TOOL_CALL_END', 'RUN_ERROR', 'SUBAGENT_ERROR')
 
 
 class RunStoreError(Exception):
@@ -223,16 +228,30 @@ class RunDatabase(Repository):
         self.artifacts = artifacts
         self.settings = settings
 
-    # Sessions. Listing, renaming, pinning and search come later.
+    # Sessions. Listing, pinning and reading search come later.
 
     def create_session(self, session_id, kind, title, origin='window', settings=None, at=None):
+        """Make a session, with its title's search entry."""
         self.settings.check_session(settings or {})
         at = time.time() if at is None else at
         with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
             conn.execute('INSERT INTO sessions(id,kind,title,origin,settings,created_at,updated_at) VALUES (?,?,?,?,?,?,?)',
                          (session_id, kind, title, origin, _dump(settings or {}), at, at))
+            self._index_title(conn, session_id)
             conn.commit()
         return self.get_session(session_id)
+
+    def rename_session(self, session_id, title):
+        """Give a session a new title, and its search entry with it. Returns whether the session exists."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            changed = conn.execute('UPDATE sessions SET title=? WHERE id=?', (title, session_id)).rowcount
+            if changed:
+                conn.execute('DELETE FROM title_search WHERE session_id=?', (session_id,))
+                self._index_title(conn, session_id)
+            conn.commit()
+        return bool(changed)
 
     def set_session_settings(self, session_id, settings):
         """Replace a session's settings, once the settings store has checked them. Returns whether the session exists."""
@@ -252,11 +271,12 @@ class RunDatabase(Repository):
     def delete_session(self, session_id):
         """Remove a session; its runs, events, changes, drafts and derived rows go by cascade.
 
-        Its artifacts' rows, and the untaken ones its drafts held, are deleted in the same transaction;
-        their files are removed after it commits. Its search entries are removed by the code of WP-14.
+        Its search entries, which nothing cascades into, its artifacts' rows, and the untaken ones its
+        drafts held, are deleted in the same transaction; the artifacts' files are removed after it commits.
         """
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
+            self._unindex_session(conn, session_id)
             ids = self.artifacts.delete_rows(conn, self.artifacts.held_by_session(conn, session_id))
             deleted = conn.execute('DELETE FROM sessions WHERE id=?', (session_id,)).rowcount
             conn.commit()
@@ -310,9 +330,10 @@ class RunDatabase(Repository):
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             run = self._open_run(conn, run_id)
-            sequence = self._append(conn, run, stretch_id, event, at)
+            # Before the event, so that the messages derived from it can name them.
             for file in artifacts:
                 self.artifacts.add(file, run_id=run_id, at=at, conn=conn)
+            sequence = self._append(conn, run, stretch_id, event, at)
             if change is not None:
                 self._change(conn, run, change, at)
             conn.commit()
@@ -334,7 +355,10 @@ class RunDatabase(Repository):
         return run['generation']
 
     def set_content(self, run_id, sequence, content):
-        """Keep the text so far of what a start event opened, on that event's row."""
+        """Keep the text so far of what a start event opened, on that event's row.
+
+        Text set after what it belongs to has ended reaches the derived rows too.
+        """
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             run = self._open_run(conn, run_id)
@@ -345,6 +369,9 @@ class RunDatabase(Repository):
             if row['type'] not in CONTENT:
                 raise NotAStartEvent(row['type'])
             conn.execute('UPDATE run_events SET content=? WHERE session_id=? AND ordinal=? AND sequence=?', (content, *key))
+            if conn.execute(f'SELECT 1 FROM run_events WHERE session_id=? AND ordinal=? AND sequence>? AND type IN {CLOSING}',
+                            key).fetchone():
+                self._derive(conn, run)
             conn.commit()
 
     def close_interrupted(self, at=None):
@@ -369,7 +396,60 @@ class RunDatabase(Repository):
             closed.append(run)
         return closed
 
+    # The derived rows, again from the log.
+
+    def rebuild_session(self, session_id):
+        """Delete a session's messages and search entries and write them again from its log, in one transaction.
+
+        Returns whether the session exists.
+        """
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            # By run, which `messages_by_run` serves; `messages` has no index on its session.
+            conn.execute('DELETE FROM messages WHERE run_id IN (SELECT id FROM runs WHERE session_id=?)', (session_id,))
+            self._unindex_session(conn, session_id)
+            found = self._rebuild(conn, session_id)
+            conn.commit()
+        return found
+
+    def rebuild_all(self):
+        """Every session's derived rows and search entries written again from the log, in one transaction.
+
+        Entries left behind for sessions that no longer exist go too. Returns the number of sessions.
+        """
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            for table in ('messages', 'message_search', 'title_search'):
+                conn.execute(f'DELETE FROM {table}')
+            ids = [row[0] for row in conn.execute('SELECT id FROM sessions ORDER BY created_at, id')]
+            for session_id in ids:
+                self._rebuild(conn, session_id)
+            conn.commit()
+        return len(ids)
+
     # Reading.
+
+    def context_messages(self, session_id):
+        """The session's current messages by position, as a model's context is built from them.
+
+        Each has its artifacts in order, as dicts of `id` and `media_type`, and its `tool_calls` decoded.
+        """
+        with self._get_conn() as conn:
+            rows = conn.execute(f"""SELECT {', '.join('m.' + c for c in MESSAGE_COLUMNS.split(', '))},
+                    a.id AS artifact_id, a.media_type
+                FROM messages m LEFT JOIN message_artifacts ma ON ma.message_uid=m.uid
+                LEFT JOIN artifacts a ON a.id=ma.artifact_id
+                WHERE m.session_id=? AND m.is_current ORDER BY m.position, ma.position""", (session_id,)).fetchall()
+        messages = []
+        for row in rows:
+            if not messages or messages[-1]['uid'] != row['uid']:
+                message = {key: row[key] for key in MESSAGE_COLUMNS.split(', ')}
+                message['tool_calls'] = None if row['tool_calls'] is None else json.loads(row['tool_calls'])
+                message['artifacts'] = []
+                messages.append(message)
+            if row['artifact_id'] is not None:
+                messages[-1]['artifacts'].append({'id': row['artifact_id'], 'media_type': row['media_type']})
+        return messages
 
     def get_run(self, run_id):
         with self._get_conn() as conn:
@@ -442,15 +522,110 @@ class RunDatabase(Repository):
             raise RunFinished(run_id)
         return run
 
-    @staticmethod
-    def _append(conn, run, stretch_id, event, at):
-        # What is derived from an event (messages, search) is written here, in its transaction.
+    def _append(self, conn, run, stretch_id, event, at):
         sequence = run['last_sequence'] + 1
         conn.execute('INSERT INTO run_events(session_id,ordinal,sequence,stretch_id,type,at,event) VALUES (?,?,?,?,?,?,?)',
                      (run['session_id'], run['ordinal'], sequence, stretch_id, event['type'], at, _dump(event)))
         conn.execute('UPDATE runs SET last_sequence=?, updated_at=? WHERE id=?', (sequence, at, run['id']))
         run['last_sequence'] = sequence
+        # What the event implies for messages and search, in its transaction.
+        if event['type'] in DERIVING:
+            self._derive(conn, run)
         return sequence
+
+    def _derive(self, conn, run):
+        """Bring the run's derived rows in line with its log: the same derivation the rebuild makes."""
+        session_id = run['session_id']
+        events = [(row['type'], json.loads(row['event']), row['content']) for row in conn.execute(
+            f'SELECT type, event, content FROM run_events WHERE session_id=? AND ordinal=? AND type IN {READ} '
+            'ORDER BY sequence', (session_id, run['ordinal']))]
+        last = conn.execute('SELECT position FROM messages WHERE session_id=? AND is_current AND run_id<>? '
+                            'ORDER BY position DESC LIMIT 1', (session_id, run['id'])).fetchone()
+        derived = derive_run(run['id'], run['request'], events, last[0] if last else 0, self._replaced(conn, run))
+        for uid in derived.superseded:
+            if conn.execute('UPDATE messages SET is_current=0 WHERE uid=? AND is_current', (uid,)).rowcount:
+                self._unindex(conn, uid)
+        stored = {row['uid']: row for row in conn.execute(
+            f'SELECT {MESSAGE_COLUMNS} FROM messages WHERE run_id=?', (run['id'],))}
+        wanted = {message.uid for message in derived.messages}
+        for uid in stored.keys() - wanted:
+            self._unindex(conn, uid)
+            conn.execute('DELETE FROM messages WHERE uid=?', (uid,))
+        for message in derived.messages:
+            row = stored.get(message.uid)
+            values = (message.position, message.role, message.name, message.content, _dump(message.tool_calls),
+                      message.tool_call_id)
+            # A message names only artifacts that exist; one removed since is left out.
+            artifacts = [(index, artifact_id) for index, artifact_id in enumerate(message.artifacts)
+                         if conn.execute('SELECT 1 FROM artifacts WHERE id=?', (artifact_id,)).fetchone()]
+            if row is None:
+                conn.execute(f'INSERT INTO messages(session_id, {MESSAGE_COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?)',
+                             (session_id, message.uid, run['id'], *values))
+            else:
+                if (row['position'], row['role'], row['name'], row['content'], row['tool_calls'],
+                        row['tool_call_id']) != values:
+                    conn.execute('UPDATE messages SET position=?, role=?, name=?, content=?, tool_calls=?, tool_call_id=? '
+                                 'WHERE uid=?', (*values, message.uid))
+                if [tuple(item) for item in conn.execute('SELECT position, artifact_id FROM message_artifacts '
+                                                         'WHERE message_uid=? ORDER BY position', (message.uid,))] != artifacts:
+                    conn.execute('DELETE FROM message_artifacts WHERE message_uid=?', (message.uid,))
+                else:
+                    artifacts = []
+            conn.executemany('INSERT INTO message_artifacts(message_uid,position,artifact_id) VALUES (?,?,?)',
+                             [(message.uid, index, artifact_id) for index, artifact_id in artifacts])
+            searched = row is not None and row['role'] in SEARCHED and bool(row['content'])
+            if row is None or (searched, row['content']) != (message.searched, message.content):
+                if searched:
+                    self._unindex(conn, message.uid)
+                if message.searched:
+                    conn.execute('INSERT INTO message_search(session_id,message_uid,content) VALUES (?,?,?)',
+                                 (session_id, message.uid, message.content))
+
+    @staticmethod
+    def _replaced(conn, run):
+        """The (position, uid) of the messages the run names as replaced that were current before it.
+
+        One that is not current now was current before the run unless a run between the two named it and
+        wrote a message, since that is the only way a message stops being current.
+        """
+        replaced = []
+        for uid in dict.fromkeys(supersedes(run['request'])):
+            row = conn.execute("""SELECT m.position, m.is_current, r.ordinal FROM messages m JOIN runs r ON r.id=m.run_id
+                WHERE m.uid=? AND m.session_id=? AND r.ordinal<?""", (uid, run['session_id'], run['ordinal'])).fetchone()
+            if row is None:
+                continue
+            if not row['is_current'] and any(uid in supersedes(json.loads(between['request'])) for between in conn.execute(
+                    """SELECT request FROM runs r WHERE session_id=? AND ordinal>? AND ordinal<?
+                       AND request LIKE '%supersedes%' AND EXISTS (SELECT 1 FROM messages WHERE run_id=r.id)""",
+                    (run['session_id'], row['ordinal'], run['ordinal']))):
+                continue
+            replaced.append((row['position'], uid))
+        return replaced
+
+    @staticmethod
+    def _unindex(conn, uid):
+        # By the id it holds, not by rowid: VACUUM may renumber the rowids of `messages`. An unindexed column
+        # is read row by row, which only replacing a message, or text changed after its end, costs.
+        conn.execute('DELETE FROM message_search WHERE message_uid=?', (uid,))
+
+    def _rebuild(self, conn, session_id):
+        if not conn.execute('SELECT 1 FROM sessions WHERE id=?', (session_id,)).fetchone():
+            return False
+        self._index_title(conn, session_id)
+        for row in conn.execute(f'SELECT {RUN_COLUMNS} FROM runs WHERE session_id=? ORDER BY ordinal',
+                                (session_id,)).fetchall():
+            self._derive(conn, _run(row))
+        return True
+
+    @staticmethod
+    def _index_title(conn, session_id):
+        conn.execute('INSERT INTO title_search(session_id,title) SELECT id,title FROM sessions WHERE id=?', (session_id,))
+
+    @staticmethod
+    def _unindex_session(conn, session_id):
+        # The search tables have no foreign keys: nothing cascades into them.
+        conn.execute('DELETE FROM title_search WHERE session_id=?', (session_id,))
+        conn.execute('DELETE FROM message_search WHERE session_id=?', (session_id,))
 
     @staticmethod
     def _change(conn, run, change, at):

@@ -101,6 +101,7 @@ tureen_sources = [
   'chat_store.py',
   'store_common.py',
   'run_store.py',
+  'run_derived.py',
   'artifact_store.py',
   'settings_descriptors.py',
   'settings_policy.py',
