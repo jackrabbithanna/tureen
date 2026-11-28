@@ -1445,6 +1445,212 @@ msgstr "Download-Details"
 msgid "Response ended before completion."
 msgstr "Die Antwort wurde vor dem Abschluss beendet."
 
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} needs a value."
+msgstr "{key} braucht einen Wert."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be on or off."
+msgstr "{key} muss ein- oder ausgeschaltet sein."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be text."
+msgstr "{key} muss Text sein."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be one of: {choices}."
+msgstr "{key} muss eines davon sein: {choices}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must name a host and a model."
+msgstr "{key} muss einen Host und ein Modell nennen."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a number."
+msgstr "{key} muss eine Zahl sein."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a whole number."
+msgstr "{key} muss eine ganze Zahl sein."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at least {minimum}."
+msgstr "{key} muss mindestens {minimum} sein."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at most {maximum}."
+msgstr "{key} darf höchstens {maximum} sein."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "There is no setting named {key}."
+msgstr "Es gibt keine Einstellung namens {key}."
+
+#: src/settings_policy.py
+msgid "Maximum tool calls"
+msgstr "Höchstzahl an Werkzeugaufrufen"
+
+#: src/settings_policy.py
+msgid "How many tools a run may call before it stops and asks."
+msgstr "Wie viele Werkzeuge ein Lauf aufrufen darf, bevor er anhält und nachfragt."
+
+#: src/settings_policy.py
+msgid "Maximum turns"
+msgstr "Höchstzahl an Runden"
+
+#: src/settings_policy.py
+msgid "How many turns the orchestrator may take before it stops and asks."
+msgstr "Wie viele Runden der Orchestrator machen darf, bevor er anhält und nachfragt."
+
+#: src/settings_policy.py
+msgid "Tool calls at once"
+msgstr "Gleichzeitige Werkzeugaufrufe"
+
+#: src/settings_policy.py
+msgid "How many approved tool calls may run at the same time."
+msgstr "Wie viele genehmigte Werkzeugaufrufe gleichzeitig laufen dürfen."
+
+#: src/settings_policy.py
+msgid "Cost budget"
+msgstr "Kostenbudget"
+
+#: src/settings_policy.py
+msgid "The most a run may spend on paid hosts. Empty means no budget."
+msgstr "Höchstens so viel darf ein Lauf für kostenpflichtige Hosts ausgeben. Leer bedeutet kein Budget."
+
+#: src/settings_policy.py
+msgid "Paid hosts"
+msgstr "Kostenpflichtige Hosts"
+
+#: src/settings_policy.py
+msgid "When to ask before a run uses a paid host."
+msgstr "Wann nachgefragt wird, bevor ein Lauf einen kostenpflichtigen Host nutzt."
+
+#: src/settings_policy.py
+msgid "Reading files"
+msgstr "Dateien lesen"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reads files."
+msgstr "Wann nachgefragt wird, bevor ein Werkzeug Dateien liest."
+
+#: src/settings_policy.py
+msgid "Writing files"
+msgstr "Dateien schreiben"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files."
+msgstr "Wann nachgefragt wird, bevor ein Werkzeug Dateien schreibt."
+
+#: src/settings_policy.py
+msgid "Running commands"
+msgstr "Befehle ausführen"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool runs a command."
+msgstr "Wann nachgefragt wird, bevor ein Werkzeug einen Befehl ausführt."
+
+#: src/settings_policy.py
+msgid "Network access"
+msgstr "Netzwerkzugriff"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reaches the network."
+msgstr "Wann nachgefragt wird, bevor ein Werkzeug auf das Netzwerk zugreift."
+
+#: src/settings_policy.py
+msgid "Remember approvals for"
+msgstr "Genehmigungen merken für"
+
+#: src/settings_policy.py
+msgid "How long an approval lasts unless you choose otherwise."
+msgstr "Wie lange eine Genehmigung gilt, sofern Sie nichts anderes wählen."
+
+#: src/settings_policy.py
+msgid "Approval wait (seconds)"
+msgstr "Wartezeit für Genehmigungen (Sekunden)"
+
+#: src/settings_policy.py
+msgid "How long a question waits for an answer before the run is interrupted."
+msgstr "Wie lange eine Frage auf eine Antwort wartet, bevor der Lauf unterbrochen wird."
+
+#: src/settings_store.py
+msgid "Default model"
+msgstr "Standardmodell"
+
+#: src/settings_store.py
+msgid "The model commands and quick ask use on the default host."
+msgstr "Das Modell, das Befehle und die Schnellfrage auf dem Standard-Host verwenden."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "The {part} part of these settings is malformed."
+msgstr "Der Teil {part} dieser Einstellungen ist fehlerhaft."
+
+#: src/settings_store.py
+msgid "These settings are malformed."
+msgstr "Diese Einstellungen sind fehlerhaft."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Settings have no part named {part}."
+msgstr "Einstellungen haben keinen Teil namens {part}."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be set in Preferences."
+msgstr "{key} kann nur in den Einstellungen festgelegt werden."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is the same for every profile."
+msgstr "{key} ist für jedes Profil gleich."
+
+#: src/settings_store.py
+msgid "--yes does not apply to outside MCP clients."
+msgstr "--yes gilt nicht für externe MCP-Clients."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "--yes cannot stop the asking for {name}."
+msgstr "--yes kann die Nachfrage für {name} nicht abschalten."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be made stricter here."
+msgstr "{key} kann hier nur strenger gemacht werden."
+
+#: src/settings_store.py
+msgid "Enter a name for the role."
+msgstr "Geben Sie einen Namen für die Rolle ein."
+
+#: src/settings_store.py
+msgid "A built-in role cannot be removed or renamed."
+msgstr "Eine eingebaute Rolle kann nicht entfernt oder umbenannt werden."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "There is already a role named {name}."
+msgstr "Es gibt bereits eine Rolle namens {name}."
+
+#: src/settings_store.py
+msgid "A short name may hold only lowercase letters, digits and hyphens."
+msgstr "Ein Kurzname darf nur Kleinbuchstaben, Ziffern und Bindestriche enthalten."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Another host already has the short name {name}."
+msgstr "Ein anderer Host hat bereits den Kurznamen {name}."
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "Warten Sie, bis der Modellvorgang abgeschlossen ist."

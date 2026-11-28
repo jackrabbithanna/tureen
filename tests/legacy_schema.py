@@ -3,10 +3,28 @@
 RUN_TABLES = ('draft_artifacts', 'drafts', 'message_artifacts', 'messages', 'title_search', 'message_search',
               'artifacts', 'run_changes', 'run_events', 'runs', 'sessions')
 RENAMED = ('messages', 'drafts', 'title_search', 'message_search')
+# Version 18's tables, children first, its indexes, and the columns it gave `hosts`.
+SETTINGS_TABLES = ('approval_rules', 'mcp_server_tools', 'mcp_servers', 'agent_folder_binds', 'agent_folders',
+                   'model_settings', 'roles', 'allowed_models', 'settings')
+SETTINGS_INDEXES = ('hosts_short_name', 'draft_artifacts_by_artifact', 'message_artifacts_by_artifact', 'drafts_by_session',
+                    'artifacts_handle')
+
+
+def remove_settings(conn):
+    """Leave a current database as version 17 stored it: no settings tables, hosts without short names."""
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='settings'").fetchone():
+        return
+    for name in SETTINGS_TABLES:
+        conn.execute('DROP TABLE ' + name)
+    for name in SETTINGS_INDEXES:
+        conn.execute('DROP INDEX ' + name)
+    for column in ('short_name', 'is_paid'):
+        conn.execute('ALTER TABLE hosts DROP COLUMN ' + column)
 
 
 def remove_runs(conn):
     """Leave a current database as every version before 17 stored it: no run store, the old tables by their names."""
+    remove_settings(conn)
     if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='legacy_messages'").fetchone():
         return
     for name in RUN_TABLES:

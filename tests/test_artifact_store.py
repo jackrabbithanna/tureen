@@ -15,9 +15,6 @@ from src.run_store import RunChange, RunFinished
 
 WORKING = 'TASK_STATE_WORKING'
 PNG = b'\x89PNG\r\n\x1a\n' + bytes(range(256)) * 40
-# Version 17 indexes neither drafts.session_id nor the artifact_id of draft_artifacts and message_artifacts,
-# so the drafts' joins and the cascade from a deleted artifact scan those tables.
-UNINDEXED = {'SCAN r', 'SCAN d', 'SCAN draft_artifacts', 'SCAN message_artifacts'}
 
 
 class ArtifactStoreTests(unittest.TestCase):
@@ -403,10 +400,35 @@ class ArtifactStoreTests(unittest.TestCase):
             for statement in reads:
                 with self.subTest(statement=statement):
                     plan = [row[3] for row in conn.execute('EXPLAIN QUERY PLAN ' + statement)]
-                    scans = [step for step in plan if step.startswith('SCAN') and 'CONSTANT ROW' not in step
-                             and step not in UNINDEXED]
+                    scans = [step for step in plan if step.startswith('SCAN') and 'CONSTANT ROW' not in step]
                     self.assertEqual(scans, [], plan)
                     self.assertTrue(any('PRIMARY KEY' in step or 'INDEX' in step for step in plan), plan)
+
+    def test_deleting_a_row_finds_what_names_it_by_an_index(self):
+        """A delete's cascade looks children up by their foreign key; each one leads an index or key of its table."""
+        with self.db._get_conn() as conn:
+            for child, column, parent in (('draft_artifacts', 'artifact_id', 'artifacts'),
+                                          ('message_artifacts', 'artifact_id', 'artifacts'),
+                                          ('drafts', 'session_id', 'sessions'), ('artifacts', 'session_id', 'sessions'),
+                                          ('artifacts', 'run_id', 'runs')):
+                with self.subTest(table=child, column=column):
+                    self.assertIn((column, parent), [(row['from'], row['table']) for row in
+                                                     conn.execute(f'PRAGMA foreign_key_list({child})')])
+                    plan = [row[3] for row in conn.execute(f'EXPLAIN QUERY PLAN SELECT 1 FROM {child} WHERE {column}=?', ('x',))]
+                    self.assertEqual([step for step in plan if step.startswith('SCAN')], [], plan)
+
+    def test_two_artifacts_of_a_session_never_share_a_handle(self):
+        session = str(uuid.uuid4())
+        self.runs.create_session(session, 'chat', 'A session', at=self.tick())
+        with self.db._get_conn() as conn:
+            insert = "INSERT INTO artifacts VALUES (?,?,NULL,?,'image/png',1,'digest',1)"
+            conn.execute(insert, ('a' * 32, session, 'image#1'))
+            with self.assertRaises(sqlite3.IntegrityError):
+                conn.execute(insert, ('b' * 32, session, 'image#1'))
+            # Attachments have no handle, and any number of them may sit in one session.
+            conn.execute(insert, ('c' * 32, session, None))
+            conn.execute(insert, ('d' * 32, session, None))
+            conn.rollback()
 
 
 if __name__ == '__main__':

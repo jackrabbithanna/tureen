@@ -364,7 +364,7 @@ class ConversationTests(unittest.TestCase):
         upgraded = DatabaseManager(self.storage.db_path)
         self.assertEqual(upgraded.chats.get_messages(chat['id'])[0]['content'], 'retained')
         with upgraded._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 17)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 18)
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')

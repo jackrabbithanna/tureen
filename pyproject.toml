@@ -45,6 +45,7 @@ module = [
     "src.decision_run", "src.decision_store", "src.drafts", "src.export", "src.history", "src.knowledge",
     "src.knowledge_store", "src.library_repository", "src.model_conversation", "src.model_conversation_store",
     "src.providers.*", "src.records", "src.request_runner", "src.services", "src.session",
+    "src.settings_descriptors", "src.settings_policy", "src.settings_store",
     "src.storage", "src.store_common", "src.structured", "src.tool_calling", "src.vectors",
     "src.web_import", "src.web_store", "src.workspace_store", "src.writer",
 ]

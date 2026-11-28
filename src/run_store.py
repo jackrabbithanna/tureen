@@ -215,21 +215,32 @@ class RunDatabase(Repository):
     """Sessions, their runs, each run's event log and its A2A changes. Callers write on the writer thread.
 
     The artifact store owns the files; this store tells it which rows go with a session or a draft.
+    The settings store checks a session's settings before they are written.
     """
 
-    def __init__(self, connections, artifacts):
+    def __init__(self, connections, artifacts, settings):
         super().__init__(connections)
         self.artifacts = artifacts
+        self.settings = settings
 
     # Sessions. Listing, renaming, pinning and search come later.
 
     def create_session(self, session_id, kind, title, origin='window', settings=None, at=None):
+        self.settings.check_session(settings or {})
         at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('INSERT INTO sessions(id,kind,title,origin,settings,created_at,updated_at) VALUES (?,?,?,?,?,?,?)',
                          (session_id, kind, title, origin, _dump(settings or {}), at, at))
             conn.commit()
         return self.get_session(session_id)
+
+    def set_session_settings(self, session_id, settings):
+        """Replace a session's settings, once the settings store has checked them. Returns whether the session exists."""
+        self.settings.check_session(settings)
+        with self._get_conn() as conn:
+            changed = conn.execute('UPDATE sessions SET settings=? WHERE id=?', (_dump(settings), session_id)).rowcount
+            conn.commit()
+        return bool(changed)
 
     def get_session(self, session_id):
         with self._get_conn() as conn:

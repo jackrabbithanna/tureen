@@ -1337,6 +1337,212 @@ msgstr "다운로드 세부 정보"
 msgid "Response ended before completion."
 msgstr "응답이 완료되기 전에 종료되었습니다."
 
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} needs a value."
+msgstr "{key}에 값이 필요합니다."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be on or off."
+msgstr "{key}은(는) 켜짐 또는 꺼짐이어야 합니다."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be text."
+msgstr "{key}은(는) 텍스트여야 합니다."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be one of: {choices}."
+msgstr "{key}은(는) 다음 중 하나여야 합니다: {choices}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must name a host and a model."
+msgstr "{key}에는 서버와 모델을 지정해야 합니다."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a number."
+msgstr "{key}은(는) 숫자여야 합니다."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a whole number."
+msgstr "{key}은(는) 정수여야 합니다."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at least {minimum}."
+msgstr "{key}은(는) {minimum} 이상이어야 합니다."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at most {maximum}."
+msgstr "{key}은(는) {maximum} 이하여야 합니다."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "There is no setting named {key}."
+msgstr "{key}(이)라는 설정이 없습니다."
+
+#: src/settings_policy.py
+msgid "Maximum tool calls"
+msgstr "최대 도구 호출 수"
+
+#: src/settings_policy.py
+msgid "How many tools a run may call before it stops and asks."
+msgstr "실행이 멈추고 묻기 전까지 호출할 수 있는 도구 수입니다."
+
+#: src/settings_policy.py
+msgid "Maximum turns"
+msgstr "최대 턴 수"
+
+#: src/settings_policy.py
+msgid "How many turns the orchestrator may take before it stops and asks."
+msgstr "오케스트레이터가 멈추고 묻기 전까지 진행할 수 있는 턴 수입니다."
+
+#: src/settings_policy.py
+msgid "Tool calls at once"
+msgstr "동시 도구 호출 수"
+
+#: src/settings_policy.py
+msgid "How many approved tool calls may run at the same time."
+msgstr "승인된 도구 호출을 동시에 몇 개까지 실행할 수 있는지입니다."
+
+#: src/settings_policy.py
+msgid "Cost budget"
+msgstr "비용 예산"
+
+#: src/settings_policy.py
+msgid "The most a run may spend on paid hosts. Empty means no budget."
+msgstr "실행이 유료 서버에 쓸 수 있는 최대 금액입니다. 비워 두면 예산이 없습니다."
+
+#: src/settings_policy.py
+msgid "Paid hosts"
+msgstr "유료 서버"
+
+#: src/settings_policy.py
+msgid "When to ask before a run uses a paid host."
+msgstr "실행이 유료 서버를 사용하기 전에 언제 물을지 정합니다."
+
+#: src/settings_policy.py
+msgid "Reading files"
+msgstr "파일 읽기"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reads files."
+msgstr "도구가 파일을 읽기 전에 언제 물을지 정합니다."
+
+#: src/settings_policy.py
+msgid "Writing files"
+msgstr "파일 쓰기"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files."
+msgstr "도구가 파일을 쓰기 전에 언제 물을지 정합니다."
+
+#: src/settings_policy.py
+msgid "Running commands"
+msgstr "명령 실행"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool runs a command."
+msgstr "도구가 명령을 실행하기 전에 언제 물을지 정합니다."
+
+#: src/settings_policy.py
+msgid "Network access"
+msgstr "네트워크 접근"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reaches the network."
+msgstr "도구가 네트워크에 접근하기 전에 언제 물을지 정합니다."
+
+#: src/settings_policy.py
+msgid "Remember approvals for"
+msgstr "승인 기억 기간"
+
+#: src/settings_policy.py
+msgid "How long an approval lasts unless you choose otherwise."
+msgstr "따로 선택하지 않으면 승인이 유지되는 기간입니다."
+
+#: src/settings_policy.py
+msgid "Approval wait (seconds)"
+msgstr "승인 대기 시간(초)"
+
+#: src/settings_policy.py
+msgid "How long a question waits for an answer before the run is interrupted."
+msgstr "실행이 중단되기 전까지 질문이 답변을 기다리는 시간입니다."
+
+#: src/settings_store.py
+msgid "Default model"
+msgstr "기본 모델"
+
+#: src/settings_store.py
+msgid "The model commands and quick ask use on the default host."
+msgstr "명령과 빠른 질문이 기본 서버에서 사용하는 모델입니다."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "The {part} part of these settings is malformed."
+msgstr "이 설정의 {part} 부분 형식이 잘못되었습니다."
+
+#: src/settings_store.py
+msgid "These settings are malformed."
+msgstr "이 설정의 형식이 잘못되었습니다."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Settings have no part named {part}."
+msgstr "설정에 {part}(이)라는 부분이 없습니다."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be set in Preferences."
+msgstr "{key}은(는) 기본 설정에서만 설정할 수 있습니다."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is the same for every profile."
+msgstr "{key}은(는) 모든 프로필에서 같습니다."
+
+#: src/settings_store.py
+msgid "--yes does not apply to outside MCP clients."
+msgstr "--yes는 외부 MCP 클라이언트에는 적용되지 않습니다."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "--yes cannot stop the asking for {name}."
+msgstr "--yes로 {name}에 대한 확인을 멈출 수 없습니다."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be made stricter here."
+msgstr "여기서는 {key}을(를) 더 엄격하게만 바꿀 수 있습니다."
+
+#: src/settings_store.py
+msgid "Enter a name for the role."
+msgstr "역할 이름을 입력하세요."
+
+#: src/settings_store.py
+msgid "A built-in role cannot be removed or renamed."
+msgstr "기본 제공 역할은 제거하거나 이름을 바꿀 수 없습니다."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "There is already a role named {name}."
+msgstr "{name}(이)라는 역할이 이미 있습니다."
+
+#: src/settings_store.py
+msgid "A short name may hold only lowercase letters, digits and hyphens."
+msgstr "짧은 이름에는 소문자, 숫자, 하이픈만 쓸 수 있습니다."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Another host already has the short name {name}."
+msgstr "다른 서버가 이미 짧은 이름 {name}을(를) 쓰고 있습니다."
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "모델 작업이 끝날 때까지 기다리세요."

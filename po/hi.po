@@ -1393,6 +1393,212 @@ msgstr "डाउनलोड का विवरण"
 msgid "Response ended before completion."
 msgstr "उत्तर पूरा होने से पहले समाप्त हो गया।"
 
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} needs a value."
+msgstr "{key} के लिए एक मान चाहिए।"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be on or off."
+msgstr "{key} चालू या बंद होना चाहिए।"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be text."
+msgstr "{key} पाठ होना चाहिए।"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be one of: {choices}."
+msgstr "{key} इनमें से एक होना चाहिए: {choices}।"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must name a host and a model."
+msgstr "{key} में एक सर्वर और एक मॉडल होना चाहिए।"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a number."
+msgstr "{key} एक संख्या होना चाहिए।"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a whole number."
+msgstr "{key} एक पूर्ण संख्या होना चाहिए।"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at least {minimum}."
+msgstr "{key} कम से कम {minimum} होना चाहिए।"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at most {maximum}."
+msgstr "{key} अधिकतम {maximum} होना चाहिए।"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "There is no setting named {key}."
+msgstr "{key} नाम की कोई सेटिंग नहीं है।"
+
+#: src/settings_policy.py
+msgid "Maximum tool calls"
+msgstr "अधिकतम टूल कॉल"
+
+#: src/settings_policy.py
+msgid "How many tools a run may call before it stops and asks."
+msgstr "रुककर पूछने से पहले एक रन कितने टूल कॉल कर सकता है।"
+
+#: src/settings_policy.py
+msgid "Maximum turns"
+msgstr "अधिकतम बारी"
+
+#: src/settings_policy.py
+msgid "How many turns the orchestrator may take before it stops and asks."
+msgstr "रुककर पूछने से पहले ऑर्केस्ट्रेटर कितनी बारी ले सकता है।"
+
+#: src/settings_policy.py
+msgid "Tool calls at once"
+msgstr "एक साथ टूल कॉल"
+
+#: src/settings_policy.py
+msgid "How many approved tool calls may run at the same time."
+msgstr "स्वीकृत टूल कॉल में से कितने एक साथ चल सकते हैं।"
+
+#: src/settings_policy.py
+msgid "Cost budget"
+msgstr "लागत बजट"
+
+#: src/settings_policy.py
+msgid "The most a run may spend on paid hosts. Empty means no budget."
+msgstr "एक रन सशुल्क सर्वरों पर अधिकतम कितना खर्च कर सकता है। खाली का अर्थ है कोई बजट नहीं।"
+
+#: src/settings_policy.py
+msgid "Paid hosts"
+msgstr "सशुल्क सर्वर"
+
+#: src/settings_policy.py
+msgid "When to ask before a run uses a paid host."
+msgstr "रन के किसी सशुल्क सर्वर का उपयोग करने से पहले कब पूछना है।"
+
+#: src/settings_policy.py
+msgid "Reading files"
+msgstr "फ़ाइलें पढ़ना"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reads files."
+msgstr "किसी टूल के फ़ाइलें पढ़ने से पहले कब पूछना है।"
+
+#: src/settings_policy.py
+msgid "Writing files"
+msgstr "फ़ाइलें लिखना"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files."
+msgstr "किसी टूल के फ़ाइलें लिखने से पहले कब पूछना है।"
+
+#: src/settings_policy.py
+msgid "Running commands"
+msgstr "कमांड चलाना"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool runs a command."
+msgstr "किसी टूल के कमांड चलाने से पहले कब पूछना है।"
+
+#: src/settings_policy.py
+msgid "Network access"
+msgstr "नेटवर्क पहुँच"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reaches the network."
+msgstr "किसी टूल के नेटवर्क तक पहुँचने से पहले कब पूछना है।"
+
+#: src/settings_policy.py
+msgid "Remember approvals for"
+msgstr "स्वीकृतियाँ याद रखने की अवधि"
+
+#: src/settings_policy.py
+msgid "How long an approval lasts unless you choose otherwise."
+msgstr "जब तक आप कुछ और न चुनें, एक स्वीकृति कितनी देर रहती है।"
+
+#: src/settings_policy.py
+msgid "Approval wait (seconds)"
+msgstr "स्वीकृति की प्रतीक्षा (सेकंड)"
+
+#: src/settings_policy.py
+msgid "How long a question waits for an answer before the run is interrupted."
+msgstr "रन बाधित होने से पहले कोई प्रश्न उत्तर की कितनी देर प्रतीक्षा करता है।"
+
+#: src/settings_store.py
+msgid "Default model"
+msgstr "डिफ़ॉल्ट मॉडल"
+
+#: src/settings_store.py
+msgid "The model commands and quick ask use on the default host."
+msgstr "डिफ़ॉल्ट सर्वर पर कमांड और त्वरित प्रश्न जिस मॉडल का उपयोग करते हैं।"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "The {part} part of these settings is malformed."
+msgstr "इन सेटिंग का {part} भाग गलत रूप में है।"
+
+#: src/settings_store.py
+msgid "These settings are malformed."
+msgstr "ये सेटिंग गलत रूप में हैं।"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Settings have no part named {part}."
+msgstr "सेटिंग में {part} नाम का कोई भाग नहीं है।"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be set in Preferences."
+msgstr "{key} केवल प्राथमिकताओं में सेट किया जा सकता है।"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is the same for every profile."
+msgstr "{key} हर प्रोफ़ाइल के लिए समान है।"
+
+#: src/settings_store.py
+msgid "--yes does not apply to outside MCP clients."
+msgstr "--yes बाहरी MCP क्लाइंट पर लागू नहीं होता।"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "--yes cannot stop the asking for {name}."
+msgstr "--yes {name} के लिए पूछना बंद नहीं कर सकता।"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be made stricter here."
+msgstr "यहाँ {key} को केवल और सख़्त बनाया जा सकता है।"
+
+#: src/settings_store.py
+msgid "Enter a name for the role."
+msgstr "भूमिका के लिए एक नाम दर्ज करें।"
+
+#: src/settings_store.py
+msgid "A built-in role cannot be removed or renamed."
+msgstr "अंतर्निहित भूमिका को हटाया या नाम बदला नहीं जा सकता।"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "There is already a role named {name}."
+msgstr "{name} नाम की भूमिका पहले से है।"
+
+#: src/settings_store.py
+msgid "A short name may hold only lowercase letters, digits and hyphens."
+msgstr "छोटे नाम में केवल छोटे अक्षर, अंक और हाइफ़न हो सकते हैं।"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Another host already has the short name {name}."
+msgstr "किसी अन्य सर्वर का छोटा नाम पहले से {name} है।"
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "मॉडल का कार्य पूरा होने दें।"

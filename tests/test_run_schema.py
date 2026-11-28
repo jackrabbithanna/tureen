@@ -114,7 +114,7 @@ class RunSchemaTests(unittest.TestCase):
 
     def test_a_new_database_has_the_schemas_tables_as_written(self):
         db = self.open()
-        self.assertEqual(self.version(self.path), 17)
+        self.assertEqual(self.version(self.path), 18)
         self.assertIsNone(db.backup_path)
         with db._get_conn() as conn:
             for table, columns in COLUMNS.items():
@@ -146,9 +146,7 @@ class RunSchemaTests(unittest.TestCase):
             self.assertIn('chat_id', [c['name'] for c in conn.execute('PRAGMA table_info(legacy_drafts)')])
             for name in LEGACY:
                 self.assertIsNotNone(conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (name,)).fetchone())
-            # Settings are not this version's.
-            for name in ('settings', 'allowed_models', 'roles', 'approval_rules', 'agent_folders', 'mcp_servers', 'model_settings'):
-                self.assertIsNone(conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (name,)).fetchone())
+            # The settings tables are version 18's, checked in test_settings_store.
 
     def test_the_old_tables_triggers_and_keys_follow_them_to_their_new_names(self):
         db = self.open()
@@ -231,10 +229,10 @@ class RunSchemaTests(unittest.TestCase):
     def test_upgrade_from_version_16_keeps_every_old_session_readable(self):
         self.version_16()
         db = self.open()
-        self.assertIn('.pre-v17-', db.backup_path)
+        self.assertIn('.pre-v18-', db.backup_path)
         self.assertTrue(Path(db.backup_path).exists())
         self.assertEqual(self.version(db.backup_path), 16)
-        self.assertEqual(self.version(self.path), 17)
+        self.assertEqual(self.version(self.path), 18)
         chat = db.chats.get_chat('chat')
         self.assertEqual([(m['role'], m['content'], m.get('images')) for m in chat['messages']],
                          [('user', 'How bright is the lantern?', [PNG]), ('assistant', 'Visible for twenty miles', None)])
@@ -281,7 +279,7 @@ class RunSchemaTests(unittest.TestCase):
             before = schema(conn)
         again = self.open()
         self.assertIsNone(again.backup_path)
-        self.assertEqual(self.version(self.path), 17)
+        self.assertEqual(self.version(self.path), 18)
         with again._get_conn() as conn:
             self.assertEqual(schema(conn), before)
         self.assertEqual(again.chats.get_chat('chat')['messages'][0]['images'], [PNG])
@@ -321,7 +319,7 @@ class RunSchemaTests(unittest.TestCase):
             self.assertFalse(names & {'sessions', 'runs', 'legacy_messages', 'legacy_drafts'})
             self.assertIn('order_index', [c[1] for c in conn.execute('PRAGMA table_info(messages)')])
         db = self.open()
-        self.assertEqual(self.version(self.path), 17)
+        self.assertEqual(self.version(self.path), 18)
         self.assertEqual([row['id'] for row in db.workspace.list_history('kept')], ['chat'])
 
     def add_session(self, conn, id):

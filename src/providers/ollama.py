@@ -214,6 +214,7 @@ class OllamaCloudProvider(OllamaProvider):
         model_verification=True, refuses_long_input=True, options_notice=CLOUD_NOTICE)
     fixed_url = CLOUD_URL
     requires_key = True
+    is_paid = True
     endpoints = ('/api/tags', '/api/show', '/api/chat', '/api/generate')
     decide = list_decision_models = Provider._unavailable
 

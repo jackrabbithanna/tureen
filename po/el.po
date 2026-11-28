@@ -1435,6 +1435,212 @@ msgstr "Λεπτομέρειες λήψης"
 msgid "Response ended before completion."
 msgstr "Η απάντηση τερματίστηκε πριν ολοκληρωθεί."
 
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} needs a value."
+msgstr "Το {key} χρειάζεται τιμή."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be on or off."
+msgstr "Το {key} πρέπει να είναι ενεργό ή ανενεργό."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be text."
+msgstr "Το {key} πρέπει να είναι κείμενο."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be one of: {choices}."
+msgstr "Το {key} πρέπει να είναι ένα από: {choices}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must name a host and a model."
+msgstr "Το {key} πρέπει να ορίζει διακομιστή και μοντέλο."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a number."
+msgstr "Το {key} πρέπει να είναι αριθμός."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a whole number."
+msgstr "Το {key} πρέπει να είναι ακέραιος αριθμός."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at least {minimum}."
+msgstr "Το {key} πρέπει να είναι τουλάχιστον {minimum}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at most {maximum}."
+msgstr "Το {key} πρέπει να είναι το πολύ {maximum}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "There is no setting named {key}."
+msgstr "Δεν υπάρχει ρύθμιση με όνομα {key}."
+
+#: src/settings_policy.py
+msgid "Maximum tool calls"
+msgstr "Μέγιστες κλήσεις εργαλείων"
+
+#: src/settings_policy.py
+msgid "How many tools a run may call before it stops and asks."
+msgstr "Πόσα εργαλεία μπορεί να καλέσει μια εκτέλεση πριν σταματήσει και ρωτήσει."
+
+#: src/settings_policy.py
+msgid "Maximum turns"
+msgstr "Μέγιστοι γύροι"
+
+#: src/settings_policy.py
+msgid "How many turns the orchestrator may take before it stops and asks."
+msgstr "Πόσους γύρους μπορεί να κάνει ο ενορχηστρωτής πριν σταματήσει και ρωτήσει."
+
+#: src/settings_policy.py
+msgid "Tool calls at once"
+msgstr "Ταυτόχρονες κλήσεις εργαλείων"
+
+#: src/settings_policy.py
+msgid "How many approved tool calls may run at the same time."
+msgstr "Πόσες εγκεκριμένες κλήσεις εργαλείων μπορούν να εκτελούνται ταυτόχρονα."
+
+#: src/settings_policy.py
+msgid "Cost budget"
+msgstr "Προϋπολογισμός κόστους"
+
+#: src/settings_policy.py
+msgid "The most a run may spend on paid hosts. Empty means no budget."
+msgstr "Το μέγιστο που μπορεί να ξοδέψει μια εκτέλεση σε διακομιστές επί πληρωμή. Κενό σημαίνει χωρίς προϋπολογισμό."
+
+#: src/settings_policy.py
+msgid "Paid hosts"
+msgstr "Διακομιστές επί πληρωμή"
+
+#: src/settings_policy.py
+msgid "When to ask before a run uses a paid host."
+msgstr "Πότε να ρωτάει πριν μια εκτέλεση χρησιμοποιήσει διακομιστή επί πληρωμή."
+
+#: src/settings_policy.py
+msgid "Reading files"
+msgstr "Ανάγνωση αρχείων"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reads files."
+msgstr "Πότε να ρωτάει πριν ένα εργαλείο διαβάσει αρχεία."
+
+#: src/settings_policy.py
+msgid "Writing files"
+msgstr "Εγγραφή αρχείων"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files."
+msgstr "Πότε να ρωτάει πριν ένα εργαλείο γράψει αρχεία."
+
+#: src/settings_policy.py
+msgid "Running commands"
+msgstr "Εκτέλεση εντολών"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool runs a command."
+msgstr "Πότε να ρωτάει πριν ένα εργαλείο εκτελέσει εντολή."
+
+#: src/settings_policy.py
+msgid "Network access"
+msgstr "Πρόσβαση στο δίκτυο"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reaches the network."
+msgstr "Πότε να ρωτάει πριν ένα εργαλείο αποκτήσει πρόσβαση στο δίκτυο."
+
+#: src/settings_policy.py
+msgid "Remember approvals for"
+msgstr "Απομνημόνευση εγκρίσεων για"
+
+#: src/settings_policy.py
+msgid "How long an approval lasts unless you choose otherwise."
+msgstr "Πόσο διαρκεί μια έγκριση, εκτός αν επιλέξετε διαφορετικά."
+
+#: src/settings_policy.py
+msgid "Approval wait (seconds)"
+msgstr "Αναμονή έγκρισης (δευτερόλεπτα)"
+
+#: src/settings_policy.py
+msgid "How long a question waits for an answer before the run is interrupted."
+msgstr "Πόσο περιμένει μια ερώτηση απάντηση πριν διακοπεί η εκτέλεση."
+
+#: src/settings_store.py
+msgid "Default model"
+msgstr "Προεπιλεγμένο μοντέλο"
+
+#: src/settings_store.py
+msgid "The model commands and quick ask use on the default host."
+msgstr "Το μοντέλο που χρησιμοποιούν οι εντολές και η γρήγορη ερώτηση στον προεπιλεγμένο διακομιστή."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "The {part} part of these settings is malformed."
+msgstr "Το τμήμα {part} αυτών των ρυθμίσεων είναι λανθασμένο."
+
+#: src/settings_store.py
+msgid "These settings are malformed."
+msgstr "Αυτές οι ρυθμίσεις είναι λανθασμένες."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Settings have no part named {part}."
+msgstr "Οι ρυθμίσεις δεν έχουν τμήμα με όνομα {part}."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be set in Preferences."
+msgstr "Το {key} ορίζεται μόνο στις Προτιμήσεις."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is the same for every profile."
+msgstr "Το {key} είναι ίδιο για κάθε προφίλ."
+
+#: src/settings_store.py
+msgid "--yes does not apply to outside MCP clients."
+msgstr "Το --yes δεν ισχύει για εξωτερικούς πελάτες MCP."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "--yes cannot stop the asking for {name}."
+msgstr "Το --yes δεν μπορεί να σταματήσει τις ερωτήσεις για {name}."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be made stricter here."
+msgstr "Το {key} μπορεί εδώ μόνο να γίνει αυστηρότερο."
+
+#: src/settings_store.py
+msgid "Enter a name for the role."
+msgstr "Εισαγάγετε όνομα για τον ρόλο."
+
+#: src/settings_store.py
+msgid "A built-in role cannot be removed or renamed."
+msgstr "Ένας ενσωματωμένος ρόλος δεν μπορεί να αφαιρεθεί ή να μετονομαστεί."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "There is already a role named {name}."
+msgstr "Υπάρχει ήδη ρόλος με όνομα {name}."
+
+#: src/settings_store.py
+msgid "A short name may hold only lowercase letters, digits and hyphens."
+msgstr "Ένα σύντομο όνομα μπορεί να έχει μόνο πεζά γράμματα, ψηφία και παύλες."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Another host already has the short name {name}."
+msgstr "Άλλος διακομιστής έχει ήδη το σύντομο όνομα {name}."
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "Περιμένετε να ολοκληρωθεί η λειτουργία του μοντέλου."

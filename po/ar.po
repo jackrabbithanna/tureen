@@ -1391,6 +1391,212 @@ msgstr "تفاصيل التنزيل"
 msgid "Response ended before completion."
 msgstr "انتهى الرد قبل اكتماله."
 
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} needs a value."
+msgstr "يحتاج {key} إلى قيمة."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be on or off."
+msgstr "يجب أن يكون {key} مفعّلًا أو معطّلًا."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be text."
+msgstr "يجب أن يكون {key} نصًا."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be one of: {choices}."
+msgstr "يجب أن يكون {key} واحدًا من: {choices}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must name a host and a model."
+msgstr "يجب أن يحدد {key} خادمًا ونموذجًا."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a number."
+msgstr "يجب أن يكون {key} رقمًا."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a whole number."
+msgstr "يجب أن يكون {key} عددًا صحيحًا."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at least {minimum}."
+msgstr "يجب ألا يقل {key} عن {minimum}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at most {maximum}."
+msgstr "يجب ألا يزيد {key} عن {maximum}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "There is no setting named {key}."
+msgstr "لا يوجد إعداد باسم {key}."
+
+#: src/settings_policy.py
+msgid "Maximum tool calls"
+msgstr "الحد الأقصى لاستدعاءات الأدوات"
+
+#: src/settings_policy.py
+msgid "How many tools a run may call before it stops and asks."
+msgstr "عدد الأدوات التي يمكن للتشغيل استدعاؤها قبل أن يتوقف ويسأل."
+
+#: src/settings_policy.py
+msgid "Maximum turns"
+msgstr "الحد الأقصى للأدوار"
+
+#: src/settings_policy.py
+msgid "How many turns the orchestrator may take before it stops and asks."
+msgstr "عدد الأدوار التي يمكن للمنسّق أخذها قبل أن يتوقف ويسأل."
+
+#: src/settings_policy.py
+msgid "Tool calls at once"
+msgstr "استدعاءات الأدوات في وقت واحد"
+
+#: src/settings_policy.py
+msgid "How many approved tool calls may run at the same time."
+msgstr "عدد استدعاءات الأدوات الموافق عليها التي يمكن تشغيلها في الوقت نفسه."
+
+#: src/settings_policy.py
+msgid "Cost budget"
+msgstr "ميزانية التكلفة"
+
+#: src/settings_policy.py
+msgid "The most a run may spend on paid hosts. Empty means no budget."
+msgstr "أقصى ما يمكن للتشغيل إنفاقه على الخوادم المدفوعة. الفراغ يعني بلا ميزانية."
+
+#: src/settings_policy.py
+msgid "Paid hosts"
+msgstr "الخوادم المدفوعة"
+
+#: src/settings_policy.py
+msgid "When to ask before a run uses a paid host."
+msgstr "متى يُسأل قبل أن يستخدم التشغيل خادمًا مدفوعًا."
+
+#: src/settings_policy.py
+msgid "Reading files"
+msgstr "قراءة الملفات"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reads files."
+msgstr "متى يُسأل قبل أن تقرأ أداة ملفات."
+
+#: src/settings_policy.py
+msgid "Writing files"
+msgstr "كتابة الملفات"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files."
+msgstr "متى يُسأل قبل أن تكتب أداة ملفات."
+
+#: src/settings_policy.py
+msgid "Running commands"
+msgstr "تشغيل الأوامر"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool runs a command."
+msgstr "متى يُسأل قبل أن تشغّل أداة أمرًا."
+
+#: src/settings_policy.py
+msgid "Network access"
+msgstr "الوصول إلى الشبكة"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reaches the network."
+msgstr "متى يُسأل قبل أن تصل أداة إلى الشبكة."
+
+#: src/settings_policy.py
+msgid "Remember approvals for"
+msgstr "تذكّر الموافقات لمدة"
+
+#: src/settings_policy.py
+msgid "How long an approval lasts unless you choose otherwise."
+msgstr "المدة التي تبقى فيها الموافقة سارية ما لم تختر غير ذلك."
+
+#: src/settings_policy.py
+msgid "Approval wait (seconds)"
+msgstr "انتظار الموافقة (بالثواني)"
+
+#: src/settings_policy.py
+msgid "How long a question waits for an answer before the run is interrupted."
+msgstr "المدة التي ينتظر فيها السؤال إجابة قبل مقاطعة التشغيل."
+
+#: src/settings_store.py
+msgid "Default model"
+msgstr "النموذج الافتراضي"
+
+#: src/settings_store.py
+msgid "The model commands and quick ask use on the default host."
+msgstr "النموذج الذي تستخدمه الأوامر والسؤال السريع على الخادم الافتراضي."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "The {part} part of these settings is malformed."
+msgstr "الجزء {part} من هذه الإعدادات غير سليم."
+
+#: src/settings_store.py
+msgid "These settings are malformed."
+msgstr "هذه الإعدادات غير سليمة."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Settings have no part named {part}."
+msgstr "لا تحتوي الإعدادات على جزء باسم {part}."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be set in Preferences."
+msgstr "لا يمكن ضبط {key} إلا في التفضيلات."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is the same for every profile."
+msgstr "{key} هو نفسه لكل ملفات التعريف."
+
+#: src/settings_store.py
+msgid "--yes does not apply to outside MCP clients."
+msgstr "لا ينطبق --yes على عملاء MCP الخارجيين."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "--yes cannot stop the asking for {name}."
+msgstr "لا يمكن لـ --yes إيقاف السؤال عن {name}."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be made stricter here."
+msgstr "لا يمكن هنا إلا جعل {key} أكثر صرامة."
+
+#: src/settings_store.py
+msgid "Enter a name for the role."
+msgstr "أدخل اسمًا للدور."
+
+#: src/settings_store.py
+msgid "A built-in role cannot be removed or renamed."
+msgstr "لا يمكن إزالة دور مدمج أو إعادة تسميته."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "There is already a role named {name}."
+msgstr "يوجد بالفعل دور باسم {name}."
+
+#: src/settings_store.py
+msgid "A short name may hold only lowercase letters, digits and hyphens."
+msgstr "يمكن أن يحتوي الاسم المختصر على أحرف صغيرة وأرقام وشرطات فقط."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Another host already has the short name {name}."
+msgstr "يستخدم خادم آخر الاسم المختصر {name} بالفعل."
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "انتظر حتى تنتهي عملية النموذج."

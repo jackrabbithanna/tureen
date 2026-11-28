@@ -1421,6 +1421,212 @@ msgstr "Подробиці завантаження"
 msgid "Response ended before completion."
 msgstr "Відповідь обірвалася до завершення."
 
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} needs a value."
+msgstr "{key} потребує значення."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be on or off."
+msgstr "{key} має бути увімкнено або вимкнено."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be text."
+msgstr "{key} має бути текстом."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be one of: {choices}."
+msgstr "{key} має бути одним із: {choices}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must name a host and a model."
+msgstr "{key} має вказувати сервер і модель."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a number."
+msgstr "{key} має бути числом."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a whole number."
+msgstr "{key} має бути цілим числом."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at least {minimum}."
+msgstr "{key} має бути щонайменше {minimum}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at most {maximum}."
+msgstr "{key} має бути не більше {maximum}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "There is no setting named {key}."
+msgstr "Немає налаштування з назвою {key}."
+
+#: src/settings_policy.py
+msgid "Maximum tool calls"
+msgstr "Найбільше викликів інструментів"
+
+#: src/settings_policy.py
+msgid "How many tools a run may call before it stops and asks."
+msgstr "Скільки інструментів може викликати запуск, перш ніж зупинитися й запитати."
+
+#: src/settings_policy.py
+msgid "Maximum turns"
+msgstr "Найбільше ходів"
+
+#: src/settings_policy.py
+msgid "How many turns the orchestrator may take before it stops and asks."
+msgstr "Скільки ходів може зробити оркестратор, перш ніж зупинитися й запитати."
+
+#: src/settings_policy.py
+msgid "Tool calls at once"
+msgstr "Одночасні виклики інструментів"
+
+#: src/settings_policy.py
+msgid "How many approved tool calls may run at the same time."
+msgstr "Скільки схвалених викликів інструментів може виконуватися одночасно."
+
+#: src/settings_policy.py
+msgid "Cost budget"
+msgstr "Бюджет витрат"
+
+#: src/settings_policy.py
+msgid "The most a run may spend on paid hosts. Empty means no budget."
+msgstr "Найбільша сума, яку запуск може витратити на платні сервери. Порожнє поле означає без бюджету."
+
+#: src/settings_policy.py
+msgid "Paid hosts"
+msgstr "Платні сервери"
+
+#: src/settings_policy.py
+msgid "When to ask before a run uses a paid host."
+msgstr "Коли питати, перш ніж запуск використає платний сервер."
+
+#: src/settings_policy.py
+msgid "Reading files"
+msgstr "Читання файлів"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reads files."
+msgstr "Коли питати, перш ніж інструмент прочитає файли."
+
+#: src/settings_policy.py
+msgid "Writing files"
+msgstr "Запис файлів"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files."
+msgstr "Коли питати, перш ніж інструмент запише файли."
+
+#: src/settings_policy.py
+msgid "Running commands"
+msgstr "Виконання команд"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool runs a command."
+msgstr "Коли питати, перш ніж інструмент виконає команду."
+
+#: src/settings_policy.py
+msgid "Network access"
+msgstr "Доступ до мережі"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reaches the network."
+msgstr "Коли питати, перш ніж інструмент звернеться до мережі."
+
+#: src/settings_policy.py
+msgid "Remember approvals for"
+msgstr "Пам’ятати схвалення протягом"
+
+#: src/settings_policy.py
+msgid "How long an approval lasts unless you choose otherwise."
+msgstr "Як довго діє схвалення, якщо ви не оберете інакше."
+
+#: src/settings_policy.py
+msgid "Approval wait (seconds)"
+msgstr "Очікування схвалення (секунди)"
+
+#: src/settings_policy.py
+msgid "How long a question waits for an answer before the run is interrupted."
+msgstr "Як довго питання чекає на відповідь, перш ніж запуск буде перервано."
+
+#: src/settings_store.py
+msgid "Default model"
+msgstr "Типова модель"
+
+#: src/settings_store.py
+msgid "The model commands and quick ask use on the default host."
+msgstr "Модель, яку команди та швидке питання використовують на типовому сервері."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "The {part} part of these settings is malformed."
+msgstr "Частина {part} цих налаштувань має неправильну форму."
+
+#: src/settings_store.py
+msgid "These settings are malformed."
+msgstr "Ці налаштування мають неправильну форму."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Settings have no part named {part}."
+msgstr "Налаштування не мають частини з назвою {part}."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be set in Preferences."
+msgstr "{key} можна задати лише в Параметрах."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is the same for every profile."
+msgstr "{key} однаковий для всіх профілів."
+
+#: src/settings_store.py
+msgid "--yes does not apply to outside MCP clients."
+msgstr "--yes не діє для зовнішніх клієнтів MCP."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "--yes cannot stop the asking for {name}."
+msgstr "--yes не може скасувати запитання для {name}."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be made stricter here."
+msgstr "Тут {key} можна лише зробити суворішим."
+
+#: src/settings_store.py
+msgid "Enter a name for the role."
+msgstr "Введіть назву ролі."
+
+#: src/settings_store.py
+msgid "A built-in role cannot be removed or renamed."
+msgstr "Вбудовану роль не можна вилучити чи перейменувати."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "There is already a role named {name}."
+msgstr "Роль з назвою {name} вже існує."
+
+#: src/settings_store.py
+msgid "A short name may hold only lowercase letters, digits and hyphens."
+msgstr "Коротка назва може містити лише малі літери, цифри й дефіси."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Another host already has the short name {name}."
+msgstr "Інший сервер уже має коротку назву {name}."
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "Дочекайтеся завершення операції з моделлю."

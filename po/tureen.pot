@@ -1329,6 +1329,212 @@ msgstr ""
 msgid "Response ended before completion."
 msgstr ""
 
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} needs a value."
+msgstr ""
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be on or off."
+msgstr ""
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be text."
+msgstr ""
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be one of: {choices}."
+msgstr ""
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must name a host and a model."
+msgstr ""
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a number."
+msgstr ""
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a whole number."
+msgstr ""
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at least {minimum}."
+msgstr ""
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at most {maximum}."
+msgstr ""
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "There is no setting named {key}."
+msgstr ""
+
+#: src/settings_policy.py
+msgid "Maximum tool calls"
+msgstr ""
+
+#: src/settings_policy.py
+msgid "How many tools a run may call before it stops and asks."
+msgstr ""
+
+#: src/settings_policy.py
+msgid "Maximum turns"
+msgstr ""
+
+#: src/settings_policy.py
+msgid "How many turns the orchestrator may take before it stops and asks."
+msgstr ""
+
+#: src/settings_policy.py
+msgid "Tool calls at once"
+msgstr ""
+
+#: src/settings_policy.py
+msgid "How many approved tool calls may run at the same time."
+msgstr ""
+
+#: src/settings_policy.py
+msgid "Cost budget"
+msgstr ""
+
+#: src/settings_policy.py
+msgid "The most a run may spend on paid hosts. Empty means no budget."
+msgstr ""
+
+#: src/settings_policy.py
+msgid "Paid hosts"
+msgstr ""
+
+#: src/settings_policy.py
+msgid "When to ask before a run uses a paid host."
+msgstr ""
+
+#: src/settings_policy.py
+msgid "Reading files"
+msgstr ""
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reads files."
+msgstr ""
+
+#: src/settings_policy.py
+msgid "Writing files"
+msgstr ""
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files."
+msgstr ""
+
+#: src/settings_policy.py
+msgid "Running commands"
+msgstr ""
+
+#: src/settings_policy.py
+msgid "When to ask before a tool runs a command."
+msgstr ""
+
+#: src/settings_policy.py
+msgid "Network access"
+msgstr ""
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reaches the network."
+msgstr ""
+
+#: src/settings_policy.py
+msgid "Remember approvals for"
+msgstr ""
+
+#: src/settings_policy.py
+msgid "How long an approval lasts unless you choose otherwise."
+msgstr ""
+
+#: src/settings_policy.py
+msgid "Approval wait (seconds)"
+msgstr ""
+
+#: src/settings_policy.py
+msgid "How long a question waits for an answer before the run is interrupted."
+msgstr ""
+
+#: src/settings_store.py
+msgid "Default model"
+msgstr ""
+
+#: src/settings_store.py
+msgid "The model commands and quick ask use on the default host."
+msgstr ""
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "The {part} part of these settings is malformed."
+msgstr ""
+
+#: src/settings_store.py
+msgid "These settings are malformed."
+msgstr ""
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Settings have no part named {part}."
+msgstr ""
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be set in Preferences."
+msgstr ""
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is the same for every profile."
+msgstr ""
+
+#: src/settings_store.py
+msgid "--yes does not apply to outside MCP clients."
+msgstr ""
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "--yes cannot stop the asking for {name}."
+msgstr ""
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be made stricter here."
+msgstr ""
+
+#: src/settings_store.py
+msgid "Enter a name for the role."
+msgstr ""
+
+#: src/settings_store.py
+msgid "A built-in role cannot be removed or renamed."
+msgstr ""
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "There is already a role named {name}."
+msgstr ""
+
+#: src/settings_store.py
+msgid "A short name may hold only lowercase letters, digits and hyphens."
+msgstr ""
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Another host already has the short name {name}."
+msgstr ""
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr ""

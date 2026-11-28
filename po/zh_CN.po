@@ -1334,6 +1334,212 @@ msgstr "下载详情"
 msgid "Response ended before completion."
 msgstr "回复在完成前结束。"
 
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} needs a value."
+msgstr "{key} 需要一个值。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be on or off."
+msgstr "{key} 必须为开或关。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be text."
+msgstr "{key} 必须是文本。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be one of: {choices}."
+msgstr "{key} 必须是以下之一：{choices}。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must name a host and a model."
+msgstr "{key} 必须指定服务器和模型。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a number."
+msgstr "{key} 必须是数字。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a whole number."
+msgstr "{key} 必须是整数。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at least {minimum}."
+msgstr "{key} 不能小于 {minimum}。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at most {maximum}."
+msgstr "{key} 不能大于 {maximum}。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "There is no setting named {key}."
+msgstr "没有名为 {key} 的设置。"
+
+#: src/settings_policy.py
+msgid "Maximum tool calls"
+msgstr "最大工具调用次数"
+
+#: src/settings_policy.py
+msgid "How many tools a run may call before it stops and asks."
+msgstr "一次运行在停下询问之前可调用的工具次数。"
+
+#: src/settings_policy.py
+msgid "Maximum turns"
+msgstr "最大轮次"
+
+#: src/settings_policy.py
+msgid "How many turns the orchestrator may take before it stops and asks."
+msgstr "编排器在停下询问之前可进行的轮次。"
+
+#: src/settings_policy.py
+msgid "Tool calls at once"
+msgstr "同时进行的工具调用"
+
+#: src/settings_policy.py
+msgid "How many approved tool calls may run at the same time."
+msgstr "已批准的工具调用可同时运行的数量。"
+
+#: src/settings_policy.py
+msgid "Cost budget"
+msgstr "费用预算"
+
+#: src/settings_policy.py
+msgid "The most a run may spend on paid hosts. Empty means no budget."
+msgstr "一次运行在付费服务器上最多可花费的金额。留空表示没有预算。"
+
+#: src/settings_policy.py
+msgid "Paid hosts"
+msgstr "付费服务器"
+
+#: src/settings_policy.py
+msgid "When to ask before a run uses a paid host."
+msgstr "运行使用付费服务器之前何时询问。"
+
+#: src/settings_policy.py
+msgid "Reading files"
+msgstr "读取文件"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reads files."
+msgstr "工具读取文件之前何时询问。"
+
+#: src/settings_policy.py
+msgid "Writing files"
+msgstr "写入文件"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files."
+msgstr "工具写入文件之前何时询问。"
+
+#: src/settings_policy.py
+msgid "Running commands"
+msgstr "运行命令"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool runs a command."
+msgstr "工具运行命令之前何时询问。"
+
+#: src/settings_policy.py
+msgid "Network access"
+msgstr "网络访问"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reaches the network."
+msgstr "工具访问网络之前何时询问。"
+
+#: src/settings_policy.py
+msgid "Remember approvals for"
+msgstr "记住批准的时长"
+
+#: src/settings_policy.py
+msgid "How long an approval lasts unless you choose otherwise."
+msgstr "除非另行选择，批准的有效时长。"
+
+#: src/settings_policy.py
+msgid "Approval wait (seconds)"
+msgstr "批准等待时间（秒）"
+
+#: src/settings_policy.py
+msgid "How long a question waits for an answer before the run is interrupted."
+msgstr "问题在运行被中断之前等待回答的时长。"
+
+#: src/settings_store.py
+msgid "Default model"
+msgstr "默认模型"
+
+#: src/settings_store.py
+msgid "The model commands and quick ask use on the default host."
+msgstr "命令和快速提问在默认服务器上使用的模型。"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "The {part} part of these settings is malformed."
+msgstr "这些设置中的 {part} 部分格式不正确。"
+
+#: src/settings_store.py
+msgid "These settings are malformed."
+msgstr "这些设置格式不正确。"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Settings have no part named {part}."
+msgstr "设置中没有名为 {part} 的部分。"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be set in Preferences."
+msgstr "{key} 只能在首选项中设置。"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is the same for every profile."
+msgstr "{key} 对每个配置文件都相同。"
+
+#: src/settings_store.py
+msgid "--yes does not apply to outside MCP clients."
+msgstr "--yes 不适用于外部 MCP 客户端。"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "--yes cannot stop the asking for {name}."
+msgstr "--yes 无法停止对 {name} 的询问。"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be made stricter here."
+msgstr "此处只能将 {key} 设得更严格。"
+
+#: src/settings_store.py
+msgid "Enter a name for the role."
+msgstr "请输入角色名称。"
+
+#: src/settings_store.py
+msgid "A built-in role cannot be removed or renamed."
+msgstr "内置角色不能移除或重命名。"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "There is already a role named {name}."
+msgstr "已有名为 {name} 的角色。"
+
+#: src/settings_store.py
+msgid "A short name may hold only lowercase letters, digits and hyphens."
+msgstr "短名称只能包含小写字母、数字和连字符。"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Another host already has the short name {name}."
+msgstr "另一台服务器已使用短名称 {name}。"
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "请等待模型操作完成。"

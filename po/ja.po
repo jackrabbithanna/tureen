@@ -1337,6 +1337,212 @@ msgstr "ダウンロードの詳細"
 msgid "Response ended before completion."
 msgstr "返信が完了前に終了しました。"
 
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} needs a value."
+msgstr "{key} には値が必要です。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be on or off."
+msgstr "{key} はオンかオフである必要があります。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be text."
+msgstr "{key} はテキストである必要があります。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be one of: {choices}."
+msgstr "{key} は次のいずれかである必要があります: {choices}。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must name a host and a model."
+msgstr "{key} にはサーバーとモデルを指定する必要があります。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a number."
+msgstr "{key} は数値である必要があります。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a whole number."
+msgstr "{key} は整数である必要があります。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at least {minimum}."
+msgstr "{key} は {minimum} 以上である必要があります。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at most {maximum}."
+msgstr "{key} は {maximum} 以下である必要があります。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "There is no setting named {key}."
+msgstr "{key} という設定はありません。"
+
+#: src/settings_policy.py
+msgid "Maximum tool calls"
+msgstr "ツール呼び出しの上限"
+
+#: src/settings_policy.py
+msgid "How many tools a run may call before it stops and asks."
+msgstr "実行が停止して確認するまでに呼び出せるツールの数。"
+
+#: src/settings_policy.py
+msgid "Maximum turns"
+msgstr "ターンの上限"
+
+#: src/settings_policy.py
+msgid "How many turns the orchestrator may take before it stops and asks."
+msgstr "オーケストレーターが停止して確認するまでに進められるターン数。"
+
+#: src/settings_policy.py
+msgid "Tool calls at once"
+msgstr "同時ツール呼び出し数"
+
+#: src/settings_policy.py
+msgid "How many approved tool calls may run at the same time."
+msgstr "承認されたツール呼び出しを同時にいくつ実行できるか。"
+
+#: src/settings_policy.py
+msgid "Cost budget"
+msgstr "費用の予算"
+
+#: src/settings_policy.py
+msgid "The most a run may spend on paid hosts. Empty means no budget."
+msgstr "実行が有料サーバーに使える上限額。空欄は予算なしを意味します。"
+
+#: src/settings_policy.py
+msgid "Paid hosts"
+msgstr "有料サーバー"
+
+#: src/settings_policy.py
+msgid "When to ask before a run uses a paid host."
+msgstr "実行が有料サーバーを使う前にいつ確認するか。"
+
+#: src/settings_policy.py
+msgid "Reading files"
+msgstr "ファイルの読み取り"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reads files."
+msgstr "ツールがファイルを読み取る前にいつ確認するか。"
+
+#: src/settings_policy.py
+msgid "Writing files"
+msgstr "ファイルの書き込み"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files."
+msgstr "ツールがファイルに書き込む前にいつ確認するか。"
+
+#: src/settings_policy.py
+msgid "Running commands"
+msgstr "コマンドの実行"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool runs a command."
+msgstr "ツールがコマンドを実行する前にいつ確認するか。"
+
+#: src/settings_policy.py
+msgid "Network access"
+msgstr "ネットワークへのアクセス"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reaches the network."
+msgstr "ツールがネットワークにアクセスする前にいつ確認するか。"
+
+#: src/settings_policy.py
+msgid "Remember approvals for"
+msgstr "承認を記憶する期間"
+
+#: src/settings_policy.py
+msgid "How long an approval lasts unless you choose otherwise."
+msgstr "特に選ばない限り、承認が有効な期間。"
+
+#: src/settings_policy.py
+msgid "Approval wait (seconds)"
+msgstr "承認の待ち時間（秒）"
+
+#: src/settings_policy.py
+msgid "How long a question waits for an answer before the run is interrupted."
+msgstr "実行が中断されるまで、質問が回答を待つ時間。"
+
+#: src/settings_store.py
+msgid "Default model"
+msgstr "既定のモデル"
+
+#: src/settings_store.py
+msgid "The model commands and quick ask use on the default host."
+msgstr "コマンドとクイック質問が既定のサーバーで使うモデル。"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "The {part} part of these settings is malformed."
+msgstr "これらの設定の {part} の部分が不正です。"
+
+#: src/settings_store.py
+msgid "These settings are malformed."
+msgstr "これらの設定は不正です。"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Settings have no part named {part}."
+msgstr "設定に {part} という部分はありません。"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be set in Preferences."
+msgstr "{key} は設定画面でのみ設定できます。"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is the same for every profile."
+msgstr "{key} はすべてのプロファイルで共通です。"
+
+#: src/settings_store.py
+msgid "--yes does not apply to outside MCP clients."
+msgstr "--yes は外部の MCP クライアントには適用されません。"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "--yes cannot stop the asking for {name}."
+msgstr "--yes では {name} の確認を止められません。"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be made stricter here."
+msgstr "ここでは {key} を厳しくすることしかできません。"
+
+#: src/settings_store.py
+msgid "Enter a name for the role."
+msgstr "ロールの名前を入力してください。"
+
+#: src/settings_store.py
+msgid "A built-in role cannot be removed or renamed."
+msgstr "組み込みのロールは削除や名前の変更ができません。"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "There is already a role named {name}."
+msgstr "{name} という名前のロールはすでにあります。"
+
+#: src/settings_store.py
+msgid "A short name may hold only lowercase letters, digits and hyphens."
+msgstr "短い名前に使えるのは小文字、数字、ハイフンだけです。"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Another host already has the short name {name}."
+msgstr "別のサーバーがすでに短い名前 {name} を使っています。"
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "モデルの操作が完了するまでお待ちください。"

@@ -42,6 +42,9 @@ src/request_runner.py
 src/run_store.py
 src/services.py
 src/session.py
+src/settings_descriptors.py
+src/settings_policy.py
+src/settings_store.py
 src/shortcuts-dialog.ui
 src/startup.py
 src/storage.py

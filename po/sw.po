@@ -1423,6 +1423,212 @@ msgstr "Maelezo ya upakuaji"
 msgid "Response ended before completion."
 msgstr "Jibu liliisha kabla ya kukamilika."
 
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} needs a value."
+msgstr "{key} inahitaji thamani."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be on or off."
+msgstr "{key} lazima iwe imewashwa au imezimwa."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be text."
+msgstr "{key} lazima iwe maandishi."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be one of: {choices}."
+msgstr "{key} lazima iwe mojawapo ya: {choices}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must name a host and a model."
+msgstr "{key} lazima itaje seva na modeli."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a number."
+msgstr "{key} lazima iwe nambari."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a whole number."
+msgstr "{key} lazima iwe nambari kamili."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at least {minimum}."
+msgstr "{key} lazima iwe angalau {minimum}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at most {maximum}."
+msgstr "{key} lazima isizidi {maximum}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "There is no setting named {key}."
+msgstr "Hakuna mpangilio unaoitwa {key}."
+
+#: src/settings_policy.py
+msgid "Maximum tool calls"
+msgstr "Idadi ya juu ya miito ya zana"
+
+#: src/settings_policy.py
+msgid "How many tools a run may call before it stops and asks."
+msgstr "Idadi ya zana ambazo uendeshaji unaweza kuita kabla ya kusimama na kuuliza."
+
+#: src/settings_policy.py
+msgid "Maximum turns"
+msgstr "Idadi ya juu ya zamu"
+
+#: src/settings_policy.py
+msgid "How many turns the orchestrator may take before it stops and asks."
+msgstr "Idadi ya zamu ambazo mratibu anaweza kuchukua kabla ya kusimama na kuuliza."
+
+#: src/settings_policy.py
+msgid "Tool calls at once"
+msgstr "Miito ya zana kwa wakati mmoja"
+
+#: src/settings_policy.py
+msgid "How many approved tool calls may run at the same time."
+msgstr "Idadi ya miito ya zana iliyoidhinishwa inayoweza kuendeshwa kwa wakati mmoja."
+
+#: src/settings_policy.py
+msgid "Cost budget"
+msgstr "Bajeti ya gharama"
+
+#: src/settings_policy.py
+msgid "The most a run may spend on paid hosts. Empty means no budget."
+msgstr "Kiasi cha juu ambacho uendeshaji unaweza kutumia kwenye seva za kulipia. Tupu inamaanisha hakuna bajeti."
+
+#: src/settings_policy.py
+msgid "Paid hosts"
+msgstr "Seva za kulipia"
+
+#: src/settings_policy.py
+msgid "When to ask before a run uses a paid host."
+msgstr "Wakati wa kuuliza kabla uendeshaji haujatumia seva ya kulipia."
+
+#: src/settings_policy.py
+msgid "Reading files"
+msgstr "Kusoma faili"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reads files."
+msgstr "Wakati wa kuuliza kabla zana haijasoma faili."
+
+#: src/settings_policy.py
+msgid "Writing files"
+msgstr "Kuandika faili"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files."
+msgstr "Wakati wa kuuliza kabla zana haijaandika faili."
+
+#: src/settings_policy.py
+msgid "Running commands"
+msgstr "Kuendesha amri"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool runs a command."
+msgstr "Wakati wa kuuliza kabla zana haijaendesha amri."
+
+#: src/settings_policy.py
+msgid "Network access"
+msgstr "Ufikiaji wa mtandao"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reaches the network."
+msgstr "Wakati wa kuuliza kabla zana haijafikia mtandao."
+
+#: src/settings_policy.py
+msgid "Remember approvals for"
+msgstr "Kumbuka idhini kwa muda wa"
+
+#: src/settings_policy.py
+msgid "How long an approval lasts unless you choose otherwise."
+msgstr "Muda ambao idhini hudumu isipokuwa uchague vinginevyo."
+
+#: src/settings_policy.py
+msgid "Approval wait (seconds)"
+msgstr "Muda wa kusubiri idhini (sekunde)"
+
+#: src/settings_policy.py
+msgid "How long a question waits for an answer before the run is interrupted."
+msgstr "Muda ambao swali husubiri jibu kabla uendeshaji haujakatizwa."
+
+#: src/settings_store.py
+msgid "Default model"
+msgstr "Modeli chaguo-msingi"
+
+#: src/settings_store.py
+msgid "The model commands and quick ask use on the default host."
+msgstr "Modeli ambayo amri na swali la haraka hutumia kwenye seva chaguo-msingi."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "The {part} part of these settings is malformed."
+msgstr "Sehemu ya {part} ya mipangilio hii haiko sahihi."
+
+#: src/settings_store.py
+msgid "These settings are malformed."
+msgstr "Mipangilio hii haiko sahihi."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Settings have no part named {part}."
+msgstr "Mipangilio haina sehemu inayoitwa {part}."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be set in Preferences."
+msgstr "{key} inaweza kuwekwa tu katika Mapendeleo."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is the same for every profile."
+msgstr "{key} ni sawa kwa kila wasifu."
+
+#: src/settings_store.py
+msgid "--yes does not apply to outside MCP clients."
+msgstr "--yes haitumiki kwa wateja wa nje wa MCP."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "--yes cannot stop the asking for {name}."
+msgstr "--yes haiwezi kusimamisha kuuliza kwa {name}."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be made stricter here."
+msgstr "Hapa {key} inaweza kufanywa kali zaidi tu."
+
+#: src/settings_store.py
+msgid "Enter a name for the role."
+msgstr "Weka jina la jukumu."
+
+#: src/settings_store.py
+msgid "A built-in role cannot be removed or renamed."
+msgstr "Jukumu lililojengwa ndani haliwezi kuondolewa wala kubadilishwa jina."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "There is already a role named {name}."
+msgstr "Tayari kuna jukumu linaloitwa {name}."
+
+#: src/settings_store.py
+msgid "A short name may hold only lowercase letters, digits and hyphens."
+msgstr "Jina fupi linaweza kuwa na herufi ndogo, tarakimu na vistari tu."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Another host already has the short name {name}."
+msgstr "Seva nyingine tayari ina jina fupi {name}."
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "Subiri operesheni ya modeli ikamilike."

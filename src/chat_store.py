@@ -4,6 +4,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 from .records import has_saved_work
+from .settings_store import short_name_for
 from .store_common import Repository, append_messages, consume_draft, read_draft, read_messages, save_messages
 
 
@@ -44,11 +45,13 @@ class ChatDatabase(Repository):
 
     def add_host(self, host_id: str, name: str, hostname: str, is_default: bool,
                  provider='ollama', credential_id=None) -> None:
-        """Adds a host to database."""
+        """Adds a host to database, with a short name made from its name."""
         with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            taken = [row[0] for row in conn.execute('SELECT short_name FROM hosts WHERE short_name IS NOT NULL')]
             conn.execute(
-                "INSERT INTO hosts (id, name, hostname, is_default, provider, credential_id) VALUES (?, ?, ?, ?, ?, ?)",
-                (host_id, name, hostname, 1 if is_default else 0, provider, credential_id)
+                "INSERT INTO hosts (id, name, hostname, is_default, provider, credential_id, short_name) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (host_id, name, hostname, 1 if is_default else 0, provider, credential_id, short_name_for(name, taken))
             )
             conn.commit()
 

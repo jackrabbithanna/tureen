@@ -15,6 +15,7 @@ from .image_store import ImageDatabase, MIGRATION as IMAGE_MIGRATION
 from .knowledge_store import KnowledgeDatabase, MIGRATION as KNOWLEDGE_MIGRATION, MEDIA_MIGRATION
 from .model_conversation_store import ModelConversationDatabase, migrate_model_conversations
 from .run_store import RunDatabase, migrate_runs
+from .settings_store import SettingsDatabase, migrate_settings
 from .vectors import load_extension, migrate_vectors, preflight_legacy_vectors
 from .web_store import MIGRATION as WEB_MIGRATION
 from .workspace_store import WorkspaceDatabase, migrate_workspace
@@ -64,6 +65,8 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     MEDIA_MIGRATION,
     # Version 17: the run store's tables, beside the old ones.
     migrate_runs,
+    # Version 18: the settings tables, and the indexes the artifact store found missing.
+    migrate_settings,
 ]
 
 
@@ -88,7 +91,8 @@ class DatabaseManager:
         self.decisions = DecisionDatabase(self.connections)
         self.images = ImageDatabase(self.connections)
         self.artifacts = ArtifactDatabase(self.connections, os.path.join(os.path.dirname(db_path), 'artifacts'))
-        self.runs = RunDatabase(self.connections, self.artifacts)
+        self.settings = SettingsDatabase(self.connections)
+        self.runs = RunDatabase(self.connections, self.artifacts, self.settings)
         try:
             self._prepare_upgrade()
             self._init_db()

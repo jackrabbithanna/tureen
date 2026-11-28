@@ -16,7 +16,7 @@ HEADLESS = ['app_context.py', 'artifact_store.py', 'chat_controller.py', 'chat_s
             'image_generation.py', 'image_run.py', 'image_store.py',
             'drafts.py', 'export.py', 'history.py', 'image_convert.py', 'knowledge.py', 'knowledge_store.py', 'library_repository.py',
             'model_conversation.py', 'model_conversation_store.py', 'model_summary.py', 'records.py', 'request_runner.py', 'run_store.py',
-            'services.py', 'session.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',
+            'services.py', 'session.py', 'settings_descriptors.py', 'settings_policy.py', 'settings_store.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',
             'vectors.py', 'web_import.py', 'web_store.py', 'workspace_store.py', 'writer.py',
             'providers/__init__.py', 'providers/base.py', 'providers/imaging.py', 'providers/inference_manager.py',
             'providers/lmstudio.py', 'providers/ollama.py',

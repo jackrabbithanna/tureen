@@ -230,6 +230,7 @@ class Provider:
     fixed_url: ClassVar[str | None] = None  # The only URL this provider accepts, if any.
     requires_key = False
     key_optional = False  # Takes a key but works without one.
+    is_paid = False  # A hosted service that charges for use; a host's own answer wins over this.
     # What the host editor shows for this type. Label, name, and name example
     # are untranslated.
     label = ''

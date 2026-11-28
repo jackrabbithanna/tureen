@@ -1,0 +1,164 @@
+"""Settings described as data: what each part declares about its keys, and the one check every write goes through.
+
+A descriptor holds a key's type, its built-in defaults, its label and help, which layers may set it, and,
+for a policy setting, which way is tighter. A registry gathers the parts' descriptors when the store is made.
+"""
+import math
+from dataclasses import dataclass, field
+from gettext import gettext as _
+from typing import Any, Callable, Mapping, Optional
+
+PROFILES = ('tab', 'cli', 'mcp', 'agent')
+# The layering rule's seven layers, from the bottom up.
+LAYERS = ('default', 'profile_default', 'global', 'profile', 'session', 'recipe', 'request')
+KINDS = ('switch', 'number', 'text', 'choice', 'model')
+# Which way a policy setting is tighter: a smaller number, or a choice later or earlier in its order.
+DIRECTIONS = ('smaller', 'later', 'earlier')
+
+
+class SettingRefused(ValueError):
+    """A value the settings refuse, naming the key and the layer it was given in, where there is one."""
+
+    def __init__(self, message, key=None, layer=None):
+        super().__init__(message)
+        self.key, self.layer = key, layer
+
+
+class UnknownSetting(SettingRefused):
+    """No part declared the key."""
+
+
+class InvalidValue(SettingRefused):
+    """The value fails its descriptor."""
+
+
+class NotPerProfile(SettingRefused):
+    """A value for one profile, for a key that is the same for every profile."""
+
+
+class NotOverridable(SettingRefused):
+    """Rule 1: a value above the global layers for a key only the global layers may set."""
+
+
+class LooserValue(SettingRefused):
+    """Rule 2: a recipe's or a request's policy value looser than what the layers below give."""
+
+
+class MalformedSettings(SettingRefused):
+    """A session's, a recipe's or a request's settings that are not in the shape the store keeps."""
+
+
+def _no_text():
+    return ''
+
+
+@dataclass(frozen=True)
+class Descriptor:
+    """One setting. `label` and `help` are called when they are shown, so they are translated then."""
+    key: str
+    kind: str
+    default: Any = None
+    profile_defaults: Mapping[str, Any] = field(default_factory=dict)
+    label: Callable[[], str] = _no_text
+    help: Callable[[], str] = _no_text
+    minimum: Optional[float] = None
+    maximum: Optional[float] = None
+    integer: bool = False
+    nullable: bool = False
+    choices: tuple = ()
+    per_profile: bool = False
+    session: bool = False
+    tighter: Optional[str] = None
+
+    def __post_init__(self):
+        if self.kind not in KINDS:
+            raise ValueError(f'{self.key}: unknown kind {self.kind!r}')
+        if self.tighter is not None and self.tighter not in DIRECTIONS:
+            raise ValueError(f'{self.key}: unknown direction {self.tighter!r}')
+        if self.tighter == 'smaller' and self.kind != 'number' or self.tighter in ('later', 'earlier') and self.kind != 'choice':
+            raise ValueError(f'{self.key}: {self.tighter} does not apply to a {self.kind}')
+        if self.profile_defaults and not self.per_profile:
+            raise ValueError(f'{self.key}: a default per profile needs a value per profile')
+        if set(self.profile_defaults) - set(PROFILES):
+            raise ValueError(f'{self.key}: unknown profile in {sorted(self.profile_defaults)}')
+
+    @property
+    def is_policy(self):
+        return self.tighter is not None
+
+    def looser(self, value, than):
+        """Whether `value` allows more than `than`. Both have passed `validate`."""
+        if self.tighter == 'smaller':
+            if value is None or than is None:
+                return value is None and than is not None
+            return value > than
+        if self.tighter in ('later', 'earlier'):
+            step = self.choices.index(value) - self.choices.index(than)
+            return step < 0 if self.tighter == 'later' else step > 0
+        return False
+
+
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def validate(descriptor, value, layer=None):
+    """Return `value` if its descriptor allows it; otherwise raise `InvalidValue`. Every write path calls this."""
+    key = descriptor.key
+
+    def refuse(message, **names):
+        raise InvalidValue(message.format(key=key, **names), key, layer)
+    if value is None:
+        if not descriptor.nullable:
+            refuse(_('{key} needs a value.'))
+        return value
+    kind = descriptor.kind
+    if kind == 'switch' and not isinstance(value, bool):
+        refuse(_('{key} must be on or off.'))
+    if kind == 'text' and not isinstance(value, str):
+        refuse(_('{key} must be text.'))
+    if kind == 'choice' and (not isinstance(value, str) or value not in descriptor.choices):
+        refuse(_('{key} must be one of: {choices}.'), choices=', '.join(descriptor.choices))
+    if kind == 'model' and not (isinstance(value, dict) and set(value) == {'hostId', 'model'}
+                                and all(isinstance(value[k], str) and value[k] for k in value)):
+        refuse(_('{key} must name a host and a model.'))
+    if kind == 'number':
+        if not _number(value) or not math.isfinite(value):
+            refuse(_('{key} must be a number.'))
+        if descriptor.integer and not isinstance(value, int):
+            refuse(_('{key} must be a whole number.'))
+        if descriptor.minimum is not None and value < descriptor.minimum:
+            refuse(_('{key} must be at least {minimum}.'), minimum=descriptor.minimum)
+        if descriptor.maximum is not None and value > descriptor.maximum:
+            refuse(_('{key} must be at most {maximum}.'), maximum=descriptor.maximum)
+    return value
+
+
+class Registry:
+    """The descriptors the parts declared, by key. Declaring a key twice is an error."""
+
+    def __init__(self, *groups):
+        self._descriptors: dict = {}
+        for group in groups:
+            self.register(*group)
+
+    def register(self, *descriptors):
+        for descriptor in descriptors:
+            if descriptor.key in self._descriptors:
+                raise ValueError(f'The setting {descriptor.key} is declared twice')
+            validate(descriptor, descriptor.default)
+            for value in descriptor.profile_defaults.values():
+                validate(descriptor, value)
+            self._descriptors[descriptor.key] = descriptor
+
+    def get(self, key, layer=None):
+        try:
+            return self._descriptors[key]
+        except (KeyError, TypeError):
+            raise UnknownSetting(_('There is no setting named {key}.').format(key=key), key, layer) from None
+
+    def __contains__(self, key):
+        return key in self._descriptors
+
+    def __iter__(self):
+        return iter(self._descriptors.values())

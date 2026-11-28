@@ -1430,6 +1430,212 @@ msgstr "Dettagli del download"
 msgid "Response ended before completion."
 msgstr "La risposta è terminata prima del completamento."
 
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} needs a value."
+msgstr "{key} richiede un valore."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be on or off."
+msgstr "{key} deve essere attivo o disattivo."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be text."
+msgstr "{key} deve essere un testo."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be one of: {choices}."
+msgstr "{key} deve essere uno tra: {choices}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must name a host and a model."
+msgstr "{key} deve indicare un server e un modello."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a number."
+msgstr "{key} deve essere un numero."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a whole number."
+msgstr "{key} deve essere un numero intero."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at least {minimum}."
+msgstr "{key} deve essere almeno {minimum}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at most {maximum}."
+msgstr "{key} deve essere al massimo {maximum}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "There is no setting named {key}."
+msgstr "Non esiste un’impostazione chiamata {key}."
+
+#: src/settings_policy.py
+msgid "Maximum tool calls"
+msgstr "Numero massimo di chiamate a strumenti"
+
+#: src/settings_policy.py
+msgid "How many tools a run may call before it stops and asks."
+msgstr "Quanti strumenti può chiamare un’esecuzione prima di fermarsi e chiedere."
+
+#: src/settings_policy.py
+msgid "Maximum turns"
+msgstr "Numero massimo di turni"
+
+#: src/settings_policy.py
+msgid "How many turns the orchestrator may take before it stops and asks."
+msgstr "Quanti turni può fare l’orchestratore prima di fermarsi e chiedere."
+
+#: src/settings_policy.py
+msgid "Tool calls at once"
+msgstr "Chiamate a strumenti contemporanee"
+
+#: src/settings_policy.py
+msgid "How many approved tool calls may run at the same time."
+msgstr "Quante chiamate a strumenti approvate possono essere eseguite contemporaneamente."
+
+#: src/settings_policy.py
+msgid "Cost budget"
+msgstr "Budget di spesa"
+
+#: src/settings_policy.py
+msgid "The most a run may spend on paid hosts. Empty means no budget."
+msgstr "Il massimo che un’esecuzione può spendere su server a pagamento. Vuoto significa nessun budget."
+
+#: src/settings_policy.py
+msgid "Paid hosts"
+msgstr "Server a pagamento"
+
+#: src/settings_policy.py
+msgid "When to ask before a run uses a paid host."
+msgstr "Quando chiedere prima che un’esecuzione usi un server a pagamento."
+
+#: src/settings_policy.py
+msgid "Reading files"
+msgstr "Lettura di file"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reads files."
+msgstr "Quando chiedere prima che uno strumento legga file."
+
+#: src/settings_policy.py
+msgid "Writing files"
+msgstr "Scrittura di file"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files."
+msgstr "Quando chiedere prima che uno strumento scriva file."
+
+#: src/settings_policy.py
+msgid "Running commands"
+msgstr "Esecuzione di comandi"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool runs a command."
+msgstr "Quando chiedere prima che uno strumento esegua un comando."
+
+#: src/settings_policy.py
+msgid "Network access"
+msgstr "Accesso alla rete"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reaches the network."
+msgstr "Quando chiedere prima che uno strumento acceda alla rete."
+
+#: src/settings_policy.py
+msgid "Remember approvals for"
+msgstr "Ricorda le approvazioni per"
+
+#: src/settings_policy.py
+msgid "How long an approval lasts unless you choose otherwise."
+msgstr "Quanto dura un’approvazione, se non scegli diversamente."
+
+#: src/settings_policy.py
+msgid "Approval wait (seconds)"
+msgstr "Attesa dell’approvazione (secondi)"
+
+#: src/settings_policy.py
+msgid "How long a question waits for an answer before the run is interrupted."
+msgstr "Quanto una domanda attende una risposta prima che l’esecuzione venga interrotta."
+
+#: src/settings_store.py
+msgid "Default model"
+msgstr "Modello predefinito"
+
+#: src/settings_store.py
+msgid "The model commands and quick ask use on the default host."
+msgstr "Il modello che i comandi e la domanda rapida usano sul server predefinito."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "The {part} part of these settings is malformed."
+msgstr "La parte {part} di queste impostazioni non è valida."
+
+#: src/settings_store.py
+msgid "These settings are malformed."
+msgstr "Queste impostazioni non sono valide."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Settings have no part named {part}."
+msgstr "Le impostazioni non hanno una parte chiamata {part}."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be set in Preferences."
+msgstr "{key} si può impostare solo nelle Preferenze."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is the same for every profile."
+msgstr "{key} è uguale per ogni profilo."
+
+#: src/settings_store.py
+msgid "--yes does not apply to outside MCP clients."
+msgstr "--yes non si applica ai client MCP esterni."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "--yes cannot stop the asking for {name}."
+msgstr "--yes non può sospendere la richiesta per {name}."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be made stricter here."
+msgstr "Qui {key} può solo diventare più restrittivo."
+
+#: src/settings_store.py
+msgid "Enter a name for the role."
+msgstr "Inserisci un nome per il ruolo."
+
+#: src/settings_store.py
+msgid "A built-in role cannot be removed or renamed."
+msgstr "Un ruolo integrato non può essere rimosso o rinominato."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "There is already a role named {name}."
+msgstr "Esiste già un ruolo chiamato {name}."
+
+#: src/settings_store.py
+msgid "A short name may hold only lowercase letters, digits and hyphens."
+msgstr "Un nome breve può contenere solo lettere minuscole, cifre e trattini."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Another host already has the short name {name}."
+msgstr "Un altro server ha già il nome breve {name}."
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "Attendi il completamento dell’operazione sul modello."
