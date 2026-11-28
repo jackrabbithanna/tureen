@@ -11,7 +11,7 @@ from src.records import ViewState, WireOptions
 from provider_fixture import LIMITED, limited_host, provider_patch
 from src.providers.registry import PROVIDERS
 from src.bubbles import format_statistics
-from src.app_context import AppContext
+from src.runtime import Runtime
 from src.tab import GenerationTab
 from src.widgets.chat_input import ChatInput
 from src.window import TureenWindow
@@ -41,7 +41,8 @@ def wait_for_model(tab, model='test'):
 class UITests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.context = AppContext(self.temp.name)
+        self.runtime = Runtime(self.temp.name).start()
+        self.context = self.runtime.context
         self.storage = self.context.storage
         self.stack = ExitStack()
         self.stack.enter_context(provider_patch('list_models', return_value=['test']))
@@ -57,7 +58,7 @@ class UITests(unittest.TestCase):
                 tab.request.cancellable.cancel()
         pump_until(lambda: self.context.services.idle and all(t.request is None for t in self.tabs))
         pump_until(lambda: self.storage.writer.idle)
-        self.context.shutdown()
+        self.runtime.stop()
         for window in self.windows:
             window.destroy()
         self.stack.close()
@@ -367,7 +368,7 @@ class UITests(unittest.TestCase):
         self.assertEqual(self.storage.get_chat(tab.strategy.chat_id)['messages'][-1]['response_metadata']['status'], 'stopped')
 
     def make_window(self):
-        window = TureenWindow(context=self.context)
+        window = TureenWindow(context=self.context, runtime=self.runtime)
         self.windows.append(window)
         tab = window.tab_view.get_nth_page(0).get_child()
         self.tabs.append(tab)

@@ -64,7 +64,7 @@ class TureenApplication(Adw.Application):
         """
         win = self.props.active_window
         if not win:
-            win = StartupWindow(application=self, on_ready=self._context_ready, on_failed=lambda: self._pending.clear())
+            win = StartupWindow(application=self, on_ready=self._runtime_ready, on_failed=lambda: self._pending.clear())
         win.present()
 
     def main_window(self) -> Optional[TureenWindow]:
@@ -90,8 +90,8 @@ class TureenApplication(Adw.Application):
         if isinstance(window, StartupWindow) and self.main_window() is None:
             self._pending.clear()
 
-    def _context_ready(self, context):
-        win = TureenWindow(application=self, context=context)
+    def _runtime_ready(self, runtime):
+        win = TureenWindow(application=self, context=runtime.context, runtime=runtime)
         win.present()
         pending = list(self._pending)
         self._pending.clear()
@@ -100,7 +100,7 @@ class TureenApplication(Adw.Application):
             pending.remove(('new_chat_tab', None))
         for name, param in pending:
             self.activate_action(name, param)
-        storage = context.storage
+        storage = runtime.context.storage
         if storage.backup_path:
             dialog = Adw.AlertDialog(heading=_('Database Upgraded'),
                                     body=_('Your data is ready. A backup of the previous database was saved at:\n{0}').format(storage.backup_path))

@@ -8,9 +8,10 @@ from unittest.mock import patch
 
 from gi.repository import Gdk, Gio, GLib
 
-from src import startup
+from src import runtime, startup
 from src.app_context import AppContext
 from src.main import TureenApplication
+from src.runtime import Runtime
 from src.window import TureenWindow
 from provider_fixture import provider_patch
 from test_decision_view import ANSWER, QUESTIONS
@@ -24,7 +25,8 @@ NEW_TABS = {'new_tab': 'generate', 'new_chat_tab': 'chat', 'new_comparison': 'co
 class AppActionTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.context = AppContext(self.temp.name)
+        self.runtime = Runtime(self.temp.name).start()
+        self.context = self.runtime.context
         self.storage = self.context.storage
         self.stack = ExitStack()
         for name, value in [('list_models', ['test']), ('show_model', {'capabilities': ['completion']}),
@@ -54,7 +56,7 @@ class AppActionTests(unittest.TestCase):
         self.temp.cleanup()
 
     def make_window(self):
-        window = TureenWindow(application=self.app, context=self.context)
+        window = TureenWindow(application=self.app, context=self.context, runtime=self.runtime)
         pump_until(lambda: self.context.services.idle)
         return window
 
@@ -140,16 +142,16 @@ class AppActionTests(unittest.TestCase):
         self.assertEqual(self.app._pending, [])
 
     def opening(self, release=None, error=None):
-        """Stands in for the database opening on the start-up window's thread."""
+        """Stands in for the database opening in the runtime the start-up window starts on its thread."""
         started = threading.Event()
-        def open_context(progress=None):
+        def open_context(storage_dir=None, progress=None, credentials=None):
             started.set()
             if release is not None:
                 release.wait(4)
             if error is not None:
                 raise error
             return self.context
-        return patch.object(startup, 'AppContext', side_effect=open_context), started
+        return patch.object(runtime, 'AppContext', side_effect=open_context), started
 
     def test_with_no_window_the_actions_wait_for_it_and_run_in_order(self):
         chat_id = self.stored_chat()
@@ -182,6 +184,11 @@ class AppActionTests(unittest.TestCase):
         window = self.app.main_window()
         self.assertEqual(self.selected(window).mode, 'decision')
         self.assertEqual(self.app._pending, [])
+        # The window was handed the context of the runtime the start-up window started.
+        self.assertIsInstance(window.runtime, Runtime)
+        self.assertIsNot(window.runtime, self.runtime)
+        self.assertIs(window.context, window.runtime.context)
+        self.assertIs(window.context, self.context)
 
     def test_a_new_chat_asked_for_with_nothing_open_is_the_chat_the_window_starts_with(self):
         opening, started = self.opening()
@@ -210,11 +217,11 @@ class AppActionTests(unittest.TestCase):
         self.addCleanup(other.cleanup)
         release = threading.Event()
         opened = []
-        def open_context(progress=None):
+        def open_context(storage_dir=None, progress=None, credentials=None):
             release.wait(4)
             opened.append(AppContext(other.name))
             return opened[-1]
-        with patch.object(startup, 'AppContext', side_effect=open_context):
+        with patch.object(runtime, 'AppContext', side_effect=open_context):
             self.app.activate_action('new_decision', None)
             starting, = self.app.get_windows()
             starting.close()

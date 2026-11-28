@@ -16,7 +16,7 @@ HEADLESS = ['app_context.py', 'artifact_store.py', 'chat_controller.py', 'chat_s
             'image_generation.py', 'image_run.py', 'image_store.py',
             'engine/__init__.py', 'engine/events.py', 'engine/ordering.py', 'engine/records.py', 'engine/schema/__init__.py',
             'drafts.py', 'export.py', 'history.py', 'image_convert.py', 'knowledge.py', 'knowledge_store.py', 'library_repository.py',
-            'model_conversation.py', 'model_conversation_store.py', 'model_summary.py', 'records.py', 'request_runner.py', 'run_derived.py', 'run_store.py',
+            'model_conversation.py', 'model_conversation_store.py', 'model_summary.py', 'records.py', 'request_runner.py', 'run_derived.py', 'runtime.py', 'run_store.py',
             'services.py', 'session.py', 'settings_descriptors.py', 'settings_policy.py', 'settings_store.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',
             'vectors.py', 'web_import.py', 'web_store.py', 'workspace_store.py', 'writer.py',
             'providers/__init__.py', 'providers/base.py', 'providers/imaging.py', 'providers/inference_manager.py',
@@ -78,6 +78,15 @@ class ArchitectureTests(unittest.TestCase):
                 self.assertNotIn('sqlite3.connect(', (ROOT / 'src' / name).read_text().replace(
                     "sqlite3.connect(Path(self.db_path)", '').replace('sqlite3.connect(backup)', ''))
         self.assertTrue(callable(ConnectionProvider.close))
+
+    def test_only_the_runtime_builds_the_context(self):
+        for path in SOURCES:
+            if path == ROOT / 'src' / 'runtime.py':
+                continue
+            calls = [node for node in ast.walk(ast.parse(path.read_text())) if isinstance(node, ast.Call)
+                     and (getattr(node.func, 'id', None) == 'AppContext' or getattr(node.func, 'attr', None) == 'AppContext')]
+            with self.subTest(module=str(path.relative_to(ROOT))):
+                self.assertEqual(calls, [])
 
     def test_only_persistence_modules_use_the_database_directly(self):
         for path in SOURCES:

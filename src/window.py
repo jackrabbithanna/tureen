@@ -33,7 +33,7 @@ class TureenWindow(Adw.ApplicationWindow):
     section_stack = Gtk.Template.Child()
     narrow = Gtk.Template.Child()
 
-    def __init__(self, context, **kwargs):
+    def __init__(self, context, runtime, **kwargs):
         super().__init__(**kwargs)
         content = self.get_content()
         self.set_content(None)
@@ -42,6 +42,8 @@ class TureenWindow(Adw.ApplicationWindow):
         icon_theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
         icon_theme.add_resource_path('/io/github/jackrabbithanna/Tureen/icons')
         self.context = context
+        # The process's engine side, which closing the window stops.
+        self.runtime = runtime
         self.storage = context.storage
         self.storage.on_error = self._on_save_error
         # Chats, decisions, and images each have a section: its own sidebar and tabs.
@@ -146,7 +148,7 @@ class TureenWindow(Adw.ApplicationWindow):
             self._cleanup_future = self.storage.cleanup_empty_chats()
         if not self.storage.writer.idle:
             return True
-        self.context.shutdown()
+        self.runtime.stop()
         self._allow_close = True
         self.close()
         return False

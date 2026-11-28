@@ -2,7 +2,7 @@
 import threading
 from gettext import gettext as _
 from gi.repository import Adw, Gtk, GLib
-from .app_context import AppContext
+from .runtime import Runtime
 
 
 class StartupWindow(Adw.ApplicationWindow):
@@ -55,31 +55,30 @@ class StartupWindow(Adw.ApplicationWindow):
                 return False
             GLib.idle_add(deliver)
 
-        def open_context():
-            context, error = None, None
+        def open_runtime():
+            runtime, error = Runtime(progress=progress), None
             try:
-                context = AppContext(progress=progress)
+                runtime.start()
             except Exception as exc:
                 error = exc
-            GLib.idle_add(self._completed, context, error)
+            GLib.idle_add(self._completed, runtime, error)
 
-        threading.Thread(target=open_context, name='TureenStartup', daemon=False).start()
+        threading.Thread(target=open_runtime, name='TureenStartup', daemon=False).start()
 
-    def _completed(self, context, error):
+    def _completed(self, runtime, error):
         self.busy = False
         if self.closing:
-            if context is not None:
-                context.shutdown()
+            runtime.stop()
             self.destroy()
             return False
         if error is None:
             try:
-                self.on_ready(context)
+                self.on_ready(runtime)
                 self.destroy()
                 return False
             except Exception as exc:
-                context.shutdown()
                 error = exc
+        runtime.stop()
         if self.on_failed:
             self.on_failed()
         self.spinner.set_visible(False)

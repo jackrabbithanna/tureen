@@ -4,7 +4,7 @@ import unittest
 import uuid
 from unittest.mock import patch
 from gi.repository import Adw, Gdk, Gio
-from src import startup
+from src import runtime, startup
 from src.database import DatabaseUpgradeError
 from src.app_context import AppContext
 from test_ui import pump_until
@@ -30,7 +30,7 @@ class StartupTests(unittest.TestCase):
     def test_open_happens_off_main_thread_and_reports_progress(self):
         started, release = threading.Event(), threading.Event()
         main_thread = threading.get_ident()
-        def opening(progress):
+        def opening(storage_dir=None, progress=None, credentials=None):
             self.assertNotEqual(threading.get_ident(), main_thread)
             progress('Checking saved vectors')
             started.set()
@@ -38,7 +38,7 @@ class StartupTests(unittest.TestCase):
             self.context = AppContext(self.temp.name, progress=progress)
             return self.context
         ready = []
-        with patch.object(startup, 'AppContext', side_effect=opening):
+        with patch.object(runtime, 'AppContext', side_effect=opening):
             self.window = startup.StartupWindow(self.app, ready.append)
             self.window.present()
             try:
@@ -48,34 +48,34 @@ class StartupTests(unittest.TestCase):
             finally:
                 release.set()
             pump_until(lambda: not self.window.busy)
-        self.assertEqual(ready, [self.context])
+        self.assertEqual([opened.context for opened in ready], [self.context])
 
     def test_error_shows_backup_and_retry_does_not_replace_database(self):
         ready = []
-        def opening(progress):
+        def opening(storage_dir=None, progress=None, credentials=None):
             self.context = AppContext(self.temp.name, progress=progress)
             return self.context
-        with patch.object(startup, 'AppContext', side_effect=DatabaseUpgradeError('disk full', '/tmp/recovery.bak')):
+        with patch.object(runtime, 'AppContext', side_effect=DatabaseUpgradeError('disk full', '/tmp/recovery.bak')):
             self.window = startup.StartupWindow(self.app, ready.append)
             self.window.present()
             pump_until(lambda: not self.window.busy)
         self.assertTrue(self.window.retry.get_visible())
         self.assertIn('/tmp/recovery.bak', self.window.page.get_description())
         self.assertEqual(ready, [])
-        with patch.object(startup, 'AppContext', side_effect=opening):
+        with patch.object(runtime, 'AppContext', side_effect=opening):
             self.window.retry.emit('clicked')
             pump_until(lambda: not self.window.busy)
-        self.assertEqual(ready, [self.context])
+        self.assertEqual([opened.context for opened in ready], [self.context])
 
     def test_close_during_upgrade_waits_and_disposes_context(self):
         started, release = threading.Event(), threading.Event()
-        def opening(progress):
+        def opening(storage_dir=None, progress=None, credentials=None):
             started.set()
             release.wait(4)
             self.context = AppContext(self.temp.name, progress=progress)
             return self.context
         ready = []
-        with patch.object(startup, 'AppContext', side_effect=opening):
+        with patch.object(runtime, 'AppContext', side_effect=opening):
             self.window = startup.StartupWindow(self.app, ready.append)
             self.window.present()
             try:

@@ -60,6 +60,7 @@ tureen_sources = [
   '__init__.py',
   'main.py',
   'startup.py',
+  'runtime.py',
   'vectors.py',
   'window.py',
   'tab.py',

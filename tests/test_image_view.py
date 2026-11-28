@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from gi.repository import Adw, Gdk, Gio, Gtk
 
-from src.app_context import AppContext
+from src.runtime import Runtime
 from src.providers import OllamaProvider, ProviderError, RequestCancelled
 from src.providers.registry import PROVIDERS
 from src.records import ImageSettings, has_saved_work
@@ -51,7 +51,8 @@ def answer(*images, text=None):
 class ImageTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.context = AppContext(self.temp.name)
+        self.runtime = Runtime(self.temp.name).start()
+        self.context = self.runtime.context
         self.storage = self.context.storage
         self.host = self.storage.get_all_hosts()[0]
         self.stack = ExitStack()
@@ -73,7 +74,7 @@ class ImageTests(unittest.TestCase):
                 tab.request.cancellable.cancel()
         pump_until(lambda: self.context.services.idle and all(t.request is None for t in self.tabs))
         pump_until(lambda: self.storage.writer.idle and not self.storage.pending_callbacks)
-        self.context.shutdown()
+        self.runtime.stop()
         for window in self.windows:
             window.destroy()
         self.stack.close()
@@ -527,7 +528,7 @@ class ImageWindowTests(unittest.TestCase):
     stalled = ImageTests.stalled
 
     def make_window(self):
-        window = TureenWindow(context=self.context)
+        window = TureenWindow(context=self.context, runtime=self.runtime)
         self.windows.append(window)
         self.tabs.append(window.tab_view.get_nth_page(0).get_child())
         pump_until(lambda: self.storage.writer.idle and not window.sections['images'].history.pending)
