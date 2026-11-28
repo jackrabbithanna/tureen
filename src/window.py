@@ -405,9 +405,7 @@ class TureenWindow(Adw.ApplicationWindow):
                     return
         def read():
             draft = self.storage.get_draft(item.draft_id) if hasattr(item, 'draft_id') else None
-            chat = self.storage.conversation_page(item.chat_id, getattr(item, 'match_uid', None)) if item.chat_id else None
-            if chat and chat.get('kind') == 'comparison':
-                chat = self.storage.export_snapshot(chat['id'])
+            chat = self._read_session(item.chat_id, getattr(item, 'match_uid', None)) if item.chat_id else None
             GLib.idle_add(deliver, chat, draft)
         def deliver(chat, draft):
             if self._shutting_down:
@@ -437,6 +435,23 @@ class TureenWindow(Adw.ApplicationWindow):
                     self._add_tab(ImageTab(self.context, draft=draft))
                 else:
                     self._add_tab(GenerationTab(mode=draft['mode'], context=self.context, draft=draft))
+            return False
+        self.context.services.control.submit(read)
+
+    def _read_session(self, chat_id, match_uid=None):
+        """A stored session as its tab opens it, or None if there is none. Runs off the main thread."""
+        chat = self.storage.conversation_page(chat_id, match_uid)
+        if chat and chat.get('kind') == 'comparison':
+            chat = self.storage.export_snapshot(chat['id'])
+        return chat
+
+    def open_session(self, chat_id):
+        """Open a stored session of any kind by its id, or select its tab if it is open."""
+        def read():
+            GLib.idle_add(deliver, self._read_session(chat_id))
+        def deliver(chat):
+            if chat and not self._shutting_down:
+                self.open_chat_tab(chat)
             return False
         self.context.services.control.submit(read)
 

@@ -6,9 +6,10 @@ from .app_context import AppContext
 
 
 class StartupWindow(Adw.ApplicationWindow):
-    def __init__(self, application, on_ready):
+    def __init__(self, application, on_ready, on_failed=None):
         super().__init__(application=application, title=_('Tureen'), default_width=480, default_height=360)
         self.on_ready = on_ready
+        self.on_failed = on_failed
         self.busy = False
         self.closing = False
         self.toolbar = Adw.ToolbarView()
@@ -79,6 +80,8 @@ class StartupWindow(Adw.ApplicationWindow):
             except Exception as exc:
                 context.shutdown()
                 error = exc
+        if self.on_failed:
+            self.on_failed()
         self.spinner.set_visible(False)
         self.retry.set_visible(True)
         self.page.set_title(_('Could Not Open the Database'))
