@@ -1,0 +1,16 @@
+Third-party material copied into Tureen
+=======================================
+
+Tureen is released under the GNU General Public License, version 3 (see
+COPYING). The files listed here were copied from other projects, unchanged,
+and remain under their own licences.
+
+
+AG-UI protocol schema
+---------------------
+
+File:       src/engine/schema/schema.json
+Licence:    MIT, in src/engine/schema/LICENSE
+Source:     https://github.com/ag-ui-protocol/ag-ui, spec/1.0/schema.json
+Commit:     ed94ca4a3240527d3ef20fd0f0cc63501f44e469 (2026-11-23)
+Use:        The daemon checks every AG-UI event it writes against it.

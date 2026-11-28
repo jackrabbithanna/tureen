@@ -4,19 +4,20 @@ Version 17 creates its tables. Four of today's tables had the names the new ones
 renamed first and kept under `legacy_` names for the types that have not moved yet.
 
 A run's log holds the AG-UI events it stored, numbered by `sequence`; `run_changes` holds what A2A saw,
-numbered by `generation`. An event, the change it brings and what it implies for `messages`, their artifacts
-and search are written in one transaction. The derived rows can be dropped and written again from the log.
+numbered by `generation`, which the store writes into each change it keeps. An event, the change it brings and
+what it implies for `messages`, their artifacts and search are written in one transaction. The derived rows can be dropped and written again from the log.
 """
 import json
 import sqlite3
 import time
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from gettext import gettext as _
 from typing import Any, Optional
 
-from .run_derived import DERIVING, READ, SEARCHED, derive_run, supersedes
+from .engine import events, records
+from .engine.records import OPEN, TERMINAL, supersedes
+from .run_derived import DERIVING, READ, SEARCHED, derive_run
 from .store_common import Repository
 
 # Today's tables that the new schema takes the names of.
@@ -128,14 +129,10 @@ def migrate_runs(conn, progress=None):
             conn.execute(statement)
 
 
-OPEN = ('TASK_STATE_SUBMITTED', 'TASK_STATE_WORKING', 'TASK_STATE_INPUT_REQUIRED', 'TASK_STATE_AUTH_REQUIRED')
-TERMINAL = ('TASK_STATE_COMPLETED', 'TASK_STATE_FAILED', 'TASK_STATE_CANCELED', 'TASK_STATE_REJECTED')
 # What a restart closes; the two waiting states are left to be answered.
-UNFINISHED = ('TASK_STATE_WORKING', 'TASK_STATE_SUBMITTED')
+UNFINISHED = (records.WORKING, records.SUBMITTED)
 # A start event's row keeps, joined, the pieces that followed it: the passing event they replay as, and its key.
-CONTENT = {'TEXT_MESSAGE_START': ('TEXT_MESSAGE_CONTENT', 'messageId'),
-           'REASONING_MESSAGE_START': ('REASONING_MESSAGE_CONTENT', 'messageId'),
-           'TOOL_CALL_START': ('TOOL_CALL_ARGS', 'toolCallId')}
+CONTENT = events.CONTENT
 RUN_COLUMNS = ('id, session_id, ordinal, kind, state, status_message, generation, last_sequence, request, usage, '
                'created_at, updated_at, finished_at')
 EVENT_COLUMNS = 'e.ordinal, e.sequence, e.stretch_id, e.type, e.at, e.event, e.content'
@@ -168,7 +165,9 @@ class NotAStartEvent(RunStoreError):
 class RunChange:
     """A change A2A can see: its record as sent on `SubscribeToTask`, and what it sets on the run.
 
-    `state` None leaves the state as it is; a new state replaces `status_message` (A2A's `status.message`).
+    The record is an item of A2A's stream; the store writes into it the generation the change brings the run
+    to, and the change's time where the item has one and none is given. `state` None leaves the state as it is;
+    a new state replaces `status_message` (A2A's `status.message`).
     """
     record: Any
     state: Optional[str] = None
@@ -204,16 +203,9 @@ def replay(rows):
         event = row['event']
         sent.append((row['sequence'], event))
         if row['content'] and row['type'] in CONTENT:
-            kind, key = CONTENT[row['type']]
-            passing = {'type': kind, key: event[key], 'delta': row['content']}
-            if 'subagentRunId' in event:
-                passing['subagentRunId'] = event['subagentRunId']
-            sent.append((None, passing))
+            _kind, key = CONTENT[row['type']]
+            sent.append((None, events.content_piece(row['type'], event[key], row['content'], event.get('subagentRunId'))))
     return sent
-
-
-def _timestamp(at):
-    return datetime.fromtimestamp(at, timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
 
 
 class RunDatabase(Repository):
@@ -296,7 +288,7 @@ class RunDatabase(Repository):
     # Writing a run.
 
     def start_run(self, session_id, run_id, kind, request, change, at=None):
-        """Accept a request: the session's next run, submitted, at generation 1 with its first change."""
+        """Accept a request: the session's next run, submitted, at generation 1 with its first change, stamped 1."""
         at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
@@ -313,7 +305,8 @@ class RunDatabase(Repository):
                 if conn.execute(f'SELECT 1 FROM runs WHERE session_id=? AND state IN {OPEN}', (session_id,)).fetchone():
                     raise SessionBusy(session_id) from None
                 raise
-            conn.execute('INSERT INTO run_changes(run_id,generation,at,change) VALUES (?,1,?,?)', (run_id, at, _dump(change)))
+            conn.execute('INSERT INTO run_changes(run_id,generation,at,change) VALUES (?,1,?,?)',
+                         (run_id, at, _dump(records.stamp(change, 1, at))))
             conn.execute('UPDATE sessions SET updated_at=? WHERE id=?', (at, session_id))
             run = self._read_run(conn, run_id)
             conn.commit()
@@ -641,7 +634,7 @@ class RunDatabase(Repository):
             values.append(_dump(change.usage))
         conn.execute(f'UPDATE runs SET {", ".join(sets)} WHERE id=?', (*values, run['id']))
         conn.execute('INSERT INTO run_changes(run_id,generation,at,change) VALUES (?,?,?,?)',
-                     (run['id'], generation, at, _dump(change.record)))
+                     (run['id'], generation, at, _dump(records.stamp(change.record, generation, at))))
         run['generation'] = generation
 
     def _close(self, conn, run, at):
@@ -652,18 +645,14 @@ class RunDatabase(Repository):
             for call, ended in unanswered:
                 # A call cut off in its arguments is closed first; RUN_ERROR alone would leave it unanswered.
                 if not ended:
-                    self._append(conn, run, stretch, {'type': 'TOOL_CALL_END', 'toolCallId': call}, at)
-                self._append(conn, run, stretch, {'type': 'TOOL_CALL_RESULT', 'messageId': str(uuid.uuid4()),
-                                                  'toolCallId': call, 'content': message, 'role': 'tool'}, at)
+                    self._append(conn, run, stretch, events.tool_call_end(call), at)
+                self._append(conn, run, stretch, events.tool_call_result(str(uuid.uuid4()), call, message), at)
         # With no stretch open, RUN_ERROR is one of its own: a stream may begin with it.
-        self._append(conn, run, stretch or str(uuid.uuid4()),
-                     {'type': 'RUN_ERROR', 'message': message, 'code': 'interrupted'}, at)
-        status = {'state': 'TASK_STATE_FAILED',
-                  'message': {'messageId': str(uuid.uuid4()), 'contextId': run['session_id'], 'taskId': run['id'],
-                              'role': 'ROLE_AGENT', 'parts': [{'text': message}]}}
-        record = {'statusUpdate': {'taskId': run['id'], 'contextId': run['session_id'], 'status': status,
-                                   'generation': str(run['generation'] + 1), 'timestamp': _timestamp(at)}}
-        self._change(conn, run, RunChange(record, 'TASK_STATE_FAILED', status['message']), at)
+        self._append(conn, run, stretch or str(uuid.uuid4()), events.run_error(message, 'interrupted'), at)
+        said = records.message(str(uuid.uuid4()), records.ROLE_AGENT, [records.text_part(message)],
+                               context_id=run['session_id'], task_id=run['id'])
+        record = records.status_update(run['id'], run['session_id'], records.status(records.FAILED, said))
+        self._change(conn, run, RunChange(record, records.FAILED, said), at)
 
     @staticmethod
     def _open_stretch(conn, run):

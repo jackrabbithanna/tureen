@@ -39,14 +39,6 @@ class Derived:
     superseded: tuple = ()
 
 
-def supersedes(request):
-    """The message ids a run's request record names as replaced (`supersedes`, a list of message ids)."""
-    named = request.get('supersedes') if isinstance(request, dict) else None
-    if not isinstance(named, list):
-        return []
-    return [uid for uid in named if isinstance(uid, str)]
-
-
 def call_uid(run_id, call_id):
     """The assistant message made for a tool call that names none: a provider's call ids need not be unique."""
     return f'{run_id}/{call_id}'

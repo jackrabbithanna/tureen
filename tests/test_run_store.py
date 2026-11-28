@@ -1,5 +1,4 @@
 """The run store: a run's numbered log, its A2A changes, paging, replay, and closing what a restart left."""
-import json
 import sqlite3
 import tempfile
 import unittest
@@ -7,10 +6,9 @@ import uuid
 from pathlib import Path
 
 from src.database import DatabaseManager
+from src.engine.schema import validate_event
 from src.run_store import (NotAStartEvent, RunChange, RunFinished, SessionBusy, StaleGeneration, replay)
 
-# AG-UI's schema, at the commit the plans cite. WP-20 vendors it into the source; until then it is read from here.
-AGUI_SCHEMA = Path.home() / 'repos/ag-ui/spec/1.0/schema.json'
 WORKING, FAILED, COMPLETED = 'TASK_STATE_WORKING', 'TASK_STATE_FAILED', 'TASK_STATE_COMPLETED'
 
 
@@ -102,19 +100,9 @@ class RunStoreTests(unittest.TestCase):
     def changes(self, run_id):
         return [generation for generation, _at, _record in self.runs.read_changes(run_id)]
 
-    def validator(self):
-        if not AGUI_SCHEMA.exists():
-            return None
-        from jsonschema import Draft202012Validator
-        return Draft202012Validator(json.loads(AGUI_SCHEMA.read_text()))
-
     def assertValidEvents(self, events):
-        validator = self.validator()
-        if validator is None:
-            self.skipTest(f'AG-UI schema not found at {AGUI_SCHEMA}; WP-20 vendors it into the source')
         for event in events:
-            errors = [error.message for error in validator.iter_errors(event)]
-            self.assertEqual(errors, [], event)
+            validate_event(event)
 
     def test_events_are_numbered_from_one_in_order_for_each_run(self):
         first, second = self.session(), self.session()
@@ -143,7 +131,9 @@ class RunStoreTests(unittest.TestCase):
         self.assertEqual((run['state'], run['generation'], run['ordinal'], run['last_sequence']),
                          ('TASK_STATE_SUBMITTED', 1, 1, 0))
         self.assertEqual(run['request'], {'text': 'Why?'})
-        self.assertEqual(self.runs.read_changes(run_id), [(1, 5.0, status('TASK_STATE_SUBMITTED'))])
+        # The store writes into each change the generation it brings the run to, and the time where it has none.
+        self.assertEqual(self.runs.read_changes(run_id), [(1, 5.0, {'statusUpdate': {
+            'status': {'state': 'TASK_STATE_SUBMITTED'}, 'generation': '1', 'timestamp': '1970-01-01T00:00:05.000Z'}})])
         self.assertEqual(self.runs.record_change(run_id, RunChange({'messageUpdate': {}}), expected_generation=1), 2)
         stretch = 's-1'
         self.assertEqual(self.runs.append_event(run_id, stretch, started(session, stretch),
@@ -171,6 +161,8 @@ class RunStoreTests(unittest.TestCase):
         self.assertEqual((run['state'], run['generation'], run['usage'], run['finished_at']), (COMPLETED, 6, usage, 9.0))
         self.assertEqual(self.changes(run_id), [1, 2, 3, 4, 5, 6])
         self.assertEqual([g for g, _a, _r in self.runs.read_changes(run_id, after=4)], [5, 6])
+        self.assertEqual([(g, next(iter(r.values()))['generation']) for g, _a, r in self.runs.read_changes(run_id)],
+                         [(g, str(g)) for g in range(1, 7)])
 
     def test_an_event_and_its_change_are_one_transaction(self):
         session = self.session()

@@ -9,7 +9,8 @@ from pathlib import Path
 from src.artifact_store import artifact_url
 from src.database import DatabaseManager
 from src.run_store import RunChange
-from test_run_store import AGUI_SCHEMA, check_stream, status
+from src.engine.schema import validate_event
+from test_run_store import check_stream, status
 
 EXT = 'io.github.jackrabbithanna.Tureen'
 SUBMITTED, WORKING, COMPLETED = 'TASK_STATE_SUBMITTED', 'TASK_STATE_WORKING', 'TASK_STATE_COMPLETED'
@@ -160,12 +161,8 @@ class DerivedRowsTests(unittest.TestCase):
             return [row[0] for row in conn.execute('SELECT session_id FROM title_search WHERE title_search MATCH ?', (words,))]
 
     def validate(self):
-        if not AGUI_SCHEMA.exists():
-            return
-        from jsonschema import Draft202012Validator
-        validator = Draft202012Validator(json.loads(AGUI_SCHEMA.read_text()))
         for event in self.events:
-            self.assertEqual([error.message for error in validator.iter_errors(event)], [], event)
+            validate_event(event)
 
     # The shapes, from the walk-throughs of the specification.
 

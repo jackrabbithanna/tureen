@@ -1,0 +1,576 @@
+"""The outside view as plain records: A2A's task, status, messages, parts and artifacts, the items of its
+stream, what a client sends, and Tureen's request record; and the conversion of parts, A2A in, AG-UI out.
+
+Every record is a plain dict in its wire form: ProtoJSON of A2A's proto (lowerCamelCase names, enum values by
+name, 64-bit numbers and generations as strings, bytes as base64, times as RFC 3339), built by the functions here
+and checked by `check`. The same dict is what the store keeps, what crosses the socket and what the first event
+echoes, so no second shape can drift from it; what needs checking is checked by a table of the proto's fields.
+"""
+import base64
+import binascii
+import json
+import re
+from datetime import datetime, timezone
+from typing import Any, Callable, Iterable, NamedTuple, Optional
+
+from ..settings_descriptors import LAYERS
+from . import events as ev
+from .schema import SchemaViolation, validate
+
+# Tureen's extension: the key of its data in A2A `metadata`.
+EXT = 'https://github.com/jackrabbithanna/tureen/protocol/engine/v1'
+
+SUBMITTED, WORKING, COMPLETED, FAILED = 'TASK_STATE_SUBMITTED', 'TASK_STATE_WORKING', 'TASK_STATE_COMPLETED', 'TASK_STATE_FAILED'
+CANCELED, INPUT_REQUIRED, REJECTED = 'TASK_STATE_CANCELED', 'TASK_STATE_INPUT_REQUIRED', 'TASK_STATE_REJECTED'
+AUTH_REQUIRED = 'TASK_STATE_AUTH_REQUIRED'
+WAITING = (INPUT_REQUIRED, AUTH_REQUIRED)
+OPEN = (SUBMITTED, WORKING, *WAITING)
+TERMINAL = (COMPLETED, FAILED, CANCELED, REJECTED)
+STATES = OPEN + TERMINAL
+ROLE_USER, ROLE_AGENT = 'ROLE_USER', 'ROLE_AGENT'
+ROLES = (ROLE_USER, ROLE_AGENT)
+
+# The media types of a `data` part that answers a waiting run.
+RESUME = 'application/vnd.tureen.resume+json'
+TOOL_RESULTS = 'application/vnd.tureen.tool-results+json'
+ANSWERS = {RESUME: 'ResumeEntry', TOOL_RESULTS: 'ToolMessage'}
+
+INT64 = range(-2 ** 63, 2 ** 63)
+INT32 = range(-2 ** 31, 2 ** 31)
+TIME = re.compile(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,9})?(Z|[+-]\d\d:\d\d)')
+
+
+class InvalidRecord(ValueError):
+    """A record that is not as A2A's proto, or this protocol, gives it. `path` is where the fault is."""
+
+    def __init__(self, message, path=()):
+        super().__init__(message)
+        self.path = tuple(path)
+
+
+class InvalidRequest(InvalidRecord):
+    """A request record the daemon cannot accept: refused with InvalidParamsError, and no task is made."""
+
+
+# Values in ProtoJSON.
+
+def int64(value: int) -> str:
+    """A 64-bit number as ProtoJSON writes it: a string."""
+    if isinstance(value, bool) or not isinstance(value, int) or value not in INT64:
+        raise InvalidRecord(f'Not a 64-bit number: {value!r}')
+    return str(value)
+
+
+def read_int64(value) -> int:
+    """A 64-bit number as ProtoJSON reads it: a string of digits, or a JSON number."""
+    if isinstance(value, str) and re.fullmatch(r'-?\d+', value):
+        number = int(value)
+    elif isinstance(value, int) and not isinstance(value, bool):
+        number = value
+    else:
+        raise InvalidRecord(f'Not a 64-bit number: {value!r}')
+    if number not in INT64:
+        raise InvalidRecord(f'Not a 64-bit number: {value!r}')
+    return number
+
+
+def timestamp(at: float) -> str:
+    """A time in seconds since the epoch, as a `google.protobuf.Timestamp` is written: UTC, milliseconds, Z."""
+    return datetime.fromtimestamp(at, timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+
+
+def _bytes_ok(value):
+    if not isinstance(value, str):
+        return False
+    try:
+        padded = value + '=' * (-len(value) % 4)
+        base64.b64decode(padded.replace('-', '+').replace('_', '/'), validate=True)
+        return True
+    except (binascii.Error, ValueError):
+        return False
+
+
+def _json_value(value):
+    if value is None or isinstance(value, (str, bool)):
+        return True
+    if isinstance(value, (int, float)):
+        return value == value and value not in (float('inf'), float('-inf'))
+    if isinstance(value, list):
+        return all(_json_value(item) for item in value)
+    if isinstance(value, dict):
+        return all(isinstance(key, str) and _json_value(item) for key, item in value.items())
+    return False
+
+
+SCALARS: dict = {
+    'string': lambda v: isinstance(v, str),
+    'bool': lambda v: isinstance(v, bool),
+    'int32': lambda v: isinstance(v, int) and not isinstance(v, bool) and v in INT32,
+    'int64': lambda v: (isinstance(v, str) and re.fullmatch(r'-?\d+', v) is not None and int(v) in INT64)
+    or (isinstance(v, int) and not isinstance(v, bool) and v in INT64),
+    'bytes': _bytes_ok,
+    'timestamp': lambda v: isinstance(v, str) and TIME.fullmatch(v) is not None,
+    'object': lambda v: isinstance(v, dict) and _json_value(v),
+    'value': _json_value,
+    'TaskState': lambda v: v in STATES,
+    'Role': lambda v: v in ROLES,
+}
+
+# A2A's messages, from `a2a.proto` (1.1): each field's type, the required fields, the oneofs of which exactly one
+# is set. A list type is repeated; `minimum` is the fewest items a repeated required field takes.
+RECORDS: dict = {
+    'Part': ({'text': 'string', 'raw': 'bytes', 'url': 'string', 'data': 'value', 'metadata': 'object',
+              'filename': 'string', 'mediaType': 'string'}, (), (('text', 'raw', 'url', 'data'),)),
+    'Message': ({'messageId': 'string', 'contextId': 'string', 'taskId': 'string', 'role': 'Role', 'parts': ['Part'],
+                 'metadata': 'object', 'extensions': ['string'], 'referenceTaskIds': ['string']},
+                ('messageId', 'role', 'parts'), ()),
+    'TaskStatus': ({'state': 'TaskState', 'message': 'Message', 'timestamp': 'timestamp'}, ('state',), ()),
+    'Artifact': ({'artifactId': 'string', 'name': 'string', 'description': 'string', 'parts': ['Part'],
+                  'metadata': 'object', 'extensions': ['string'], 'startGeneration': 'int64', 'endGeneration': 'int64',
+                  'role': 'Role', 'updatedAt': 'timestamp'}, ('artifactId', 'parts'), ()),
+    'TimelineEntry': ({'message': 'Message', 'status': 'TaskStatus', 'generation': 'int64', 'timestamp': 'timestamp'},
+                      (), (('message', 'status'),)),
+    'Task': ({'id': 'string', 'contextId': 'string', 'status': 'TaskStatus', 'artifacts': ['Artifact'],
+              'history': ['Message'], 'timeline': ['TimelineEntry'], 'metadata': 'object', 'generation': 'int64',
+              'updatedAt': 'timestamp', 'createdAt': 'timestamp'}, ('id', 'status'), ()),
+    'TaskStatusUpdateEvent': ({'taskId': 'string', 'contextId': 'string', 'status': 'TaskStatus', 'metadata': 'object',
+                               'generation': 'int64', 'timestamp': 'timestamp'}, ('taskId', 'contextId', 'status'), ()),
+    'TaskArtifactUpdateEvent': ({'taskId': 'string', 'contextId': 'string', 'artifact': 'Artifact', 'append': 'bool',
+                                 'lastChunk': 'bool', 'metadata': 'object', 'generation': 'int64'},
+                                ('taskId', 'contextId', 'artifact'), ()),
+    'TaskMessageUpdateEvent': ({'taskId': 'string', 'contextId': 'string', 'message': 'Message', 'metadata': 'object',
+                                'generation': 'int64', 'timestamp': 'timestamp'}, ('taskId', 'contextId', 'message'), ()),
+    # A2A's stream error is never an item here: a refusal goes to its caller alone.
+    'StreamResponse': ({'task': 'Task', 'message': 'Message', 'statusUpdate': 'TaskStatusUpdateEvent',
+                        'artifactUpdate': 'TaskArtifactUpdateEvent', 'messageUpdate': 'TaskMessageUpdateEvent'},
+                       (), (('task', 'message', 'statusUpdate', 'artifactUpdate', 'messageUpdate'),)),
+    # Push notifications and artifacts sent by a client are not supported, so their fields are refused.
+    'SendMessageConfiguration': ({'acceptedOutputModes': ['string'], 'historyLength': 'int32', 'timelineLength': 'int32',
+                                  'returnImmediately': 'bool', 'ifGenerationMatch': 'int64'}, (), ()),
+    'SendMessageRequest': ({'message': 'Message', 'configuration': 'SendMessageConfiguration', 'metadata': 'object'},
+                           ('message',), ()),
+}
+# Repeated fields the proto marks required: at least one item.
+NON_EMPTY = {('Message', 'parts'), ('Artifact', 'parts')}
+# The items that carry the task's generation after them, and those that carry the time of the change too.
+GENERATION_ITEMS = ('task', 'statusUpdate', 'artifactUpdate', 'messageUpdate')
+TIMED_ITEMS = ('statusUpdate', 'messageUpdate')
+
+
+def _where(path):
+    return '/'.join(str(step) for step in path) or '(top)'
+
+
+def _check_type(kind, value, path):
+    if isinstance(kind, list):
+        if not isinstance(value, list):
+            raise InvalidRecord(f'{_where(path)}: a list is expected', path)
+        for index, item in enumerate(value):
+            _check_type(kind[0], item, (*path, index))
+    elif kind in RECORDS:
+        check(kind, value, path)
+    elif not SCALARS[kind](value):
+        raise InvalidRecord(f'{_where(path)}: {value!r} is not a {kind}', path)
+
+
+def check(name: str, value: Any, path=()) -> Any:
+    """Check a record against A2A's message `name`; return it, or raise InvalidRecord with the path of the fault.
+
+    Unknown fields and nulls are refused: Tureen writes neither, and leaves a field at its default out.
+    """
+    fields, required, oneofs = RECORDS[name]
+    if not isinstance(value, dict):
+        raise InvalidRecord(f'{_where(path)}: a {name} is a JSON object', path)
+    for key, item in value.items():
+        if key not in fields:
+            raise InvalidRecord(f'{_where((*path, key))}: a {name} has no field {key!r}', (*path, key))
+        if item is None:
+            raise InvalidRecord(f'{_where((*path, key))}: null is not written; leave the field out', (*path, key))
+        _check_type(fields[key], item, (*path, key))
+        if (name, key) in NON_EMPTY and not item:
+            raise InvalidRecord(f'{_where((*path, key))}: at least one is required', (*path, key))
+    for key in required:
+        if key not in value:
+            raise InvalidRecord(f'{_where((*path, key))}: a {name} requires {key!r}', (*path, key))
+    for group in oneofs:
+        given = [key for key in group if key in value]
+        if len(given) != 1:
+            raise InvalidRecord(f'{_where(path)}: a {name} has exactly one of {", ".join(group)}', path)
+    return value
+
+
+def to_json(name: str, record: Any) -> str:
+    """A checked record as JSON text."""
+    return json.dumps(check(name, record), ensure_ascii=False, separators=(',', ':'))
+
+
+def from_json(name: str, text: str) -> Any:
+    """A record read from JSON text and checked."""
+    try:
+        value = json.loads(text)
+    except ValueError as error:
+        raise InvalidRecord(f'Not JSON: {error}') from None
+    return check(name, value)
+
+
+def _clean(fields):
+    return {key: value for key, value in fields.items() if value is not None and value != [] and value is not False}
+
+
+# Parts, messages, artifacts and the task.
+
+def text_part(text: str, media_type=None, metadata=None) -> dict:
+    return check('Part', _clean({'text': text, 'mediaType': media_type, 'metadata': metadata}))
+
+
+def raw_part(data: bytes, media_type: Optional[str] = None, filename=None) -> dict:
+    """Bytes in the part itself. Only a small attachment is sent so; the daemon stores it as an artifact on arrival."""
+    return check('Part', _clean({'raw': base64.b64encode(data).decode('ascii'), 'mediaType': media_type,
+                                 'filename': filename}))
+
+
+def url_part(url: str, media_type=None, filename=None) -> dict:
+    """A part by URL; stored bytes are `tureen:artifact/<id>`."""
+    return check('Part', _clean({'url': url, 'mediaType': media_type, 'filename': filename}))
+
+
+def data_part(data: Any, media_type=None) -> dict:
+    """Any JSON: a decision's answers, or an answer to a waiting run."""
+    if not _json_value(data):
+        raise InvalidRecord('A data part holds JSON')
+    part = {'data': data}
+    if media_type is not None:
+        part['mediaType'] = media_type
+    return check('Part', part)
+
+
+def part_kind(part: dict) -> str:
+    """Which of `text`, `raw`, `url` and `data` a part is."""
+    return next(key for key in ('text', 'raw', 'url', 'data') if key in part)
+
+
+def message(message_id: str, role: str, parts: Iterable[dict], context_id=None, task_id=None,
+            reference_task_ids=None, metadata=None, extensions=None) -> dict:
+    return check('Message', _clean({'messageId': message_id, 'contextId': context_id, 'taskId': task_id, 'role': role,
+                                    'parts': list(parts), 'metadata': metadata, 'extensions': extensions,
+                                    'referenceTaskIds': reference_task_ids}))
+
+
+def status(state: str, message: Optional[dict] = None) -> dict:
+    """A task's status; `message` says, for a person, why it waits or failed."""
+    return check('TaskStatus', _clean({'state': state, 'message': message}))
+
+
+def artifact(artifact_id: str, parts: Iterable[dict], name=None, description=None, metadata=None) -> dict:
+    """A result of the run. Tureen's handles (`text#1`, `image#3`) are the `name`; the id is opaque."""
+    return check('Artifact', _clean({'artifactId': artifact_id, 'name': name, 'description': description,
+                                     'parts': list(parts), 'metadata': metadata}))
+
+
+def task(task_id: str, context_id: str, status: dict, generation: int, artifacts=None, created_at=None,
+         updated_at=None, metadata=None) -> dict:
+    """The whole task, as `GetTask` returns it and as A2A's stream opens."""
+    return check('Task', _clean({'id': task_id, 'contextId': context_id, 'status': status, 'generation': int64(generation),
+                                 'artifacts': list(artifacts or ()), 'createdAt': created_at, 'updatedAt': updated_at,
+                                 'metadata': metadata}))
+
+
+# The items of A2A's stream, each a `StreamResponse`. The run store writes the generation into the one it keeps.
+
+def _generation(value):
+    return None if value is None else int64(value)
+
+
+def task_item(whole: dict) -> dict:
+    return check('StreamResponse', {'task': whole})
+
+
+def status_update(task_id: str, context_id: str, status: dict, generation=None, timestamp=None, metadata=None) -> dict:
+    return check('StreamResponse', {'statusUpdate': _clean({
+        'taskId': task_id, 'contextId': context_id, 'status': status, 'metadata': metadata,
+        'generation': _generation(generation), 'timestamp': timestamp})})
+
+
+def artifact_update(task_id: str, context_id: str, artifact: dict, generation=None, append=False, last_chunk=False,
+                    metadata=None) -> dict:
+    return check('StreamResponse', {'artifactUpdate': _clean({
+        'taskId': task_id, 'contextId': context_id, 'artifact': artifact, 'append': append, 'lastChunk': last_chunk,
+        'metadata': metadata, 'generation': _generation(generation)})})
+
+
+def message_update(task_id: str, context_id: str, message: dict, generation=None, timestamp=None, metadata=None) -> dict:
+    """A message a client sent, taken by the run."""
+    return check('StreamResponse', {'messageUpdate': _clean({
+        'taskId': task_id, 'contextId': context_id, 'message': message, 'metadata': metadata,
+        'generation': _generation(generation), 'timestamp': timestamp})})
+
+
+def stamp(item: Any, generation: int, at: float) -> Any:
+    """A stream item with the generation it brings the task to, and, for a status or message update, the time
+    of the change when it has none. Anything that is not one of the items is returned as it is."""
+    if not isinstance(item, dict) or len(item) != 1:
+        return item
+    (key, body), = item.items()
+    if key not in GENERATION_ITEMS or not isinstance(body, dict):
+        return item
+    body = {**body, 'generation': int64(generation)}
+    if key in TIMED_ITEMS:
+        body.setdefault('timestamp', timestamp(at))
+    return {key: body}
+
+
+def item_generation(item: dict) -> Optional[int]:
+    """The generation a stream item carries, None for one that carries none."""
+    (key, body), = check('StreamResponse', item).items()
+    return read_int64(body['generation']) if 'generation' in body else None
+
+
+# What a client sends: start, steer and answer are all `SendMessage`.
+
+class Sent(NamedTuple):
+    """A `SendMessage` read: `use` is `start`, `steer` or `answer`; `request` the record a start carries."""
+    use: str
+    message: dict
+    request: Optional[dict]
+    if_generation_match: Optional[int]
+    answers: dict
+
+
+def send_params(message: dict, request: Optional[dict] = None, if_generation_match: Optional[int] = None) -> dict:
+    """The params of a `SendMessage`, as a Tureen client sends them: always returning at once."""
+    configuration: dict = {'returnImmediately': True}
+    if if_generation_match is not None:
+        configuration['ifGenerationMatch'] = int64(if_generation_match)
+    params = {'message': message, 'configuration': configuration}
+    if request is not None:
+        params['metadata'] = {EXT: check_request(request)}
+    return check('SendMessageRequest', params)
+
+
+def resume_message(message_id: str, task_id: str, entries: Iterable[dict]) -> dict:
+    """An answer to every open interrupt of a waiting run."""
+    return message(message_id, ROLE_USER, [data_part(list(entries), RESUME)], task_id=task_id)
+
+
+def tool_results_message(message_id: str, task_id: str, tool_messages: Iterable[dict]) -> dict:
+    """The results of tool calls the user answers by hand."""
+    return message(message_id, ROLE_USER, [data_part(list(tool_messages), TOOL_RESULTS)], task_id=task_id)
+
+
+def answers_in(message: dict) -> dict:
+    """The answers a message carries, by media type, each list checked against AG-UI's definition."""
+    found: dict = {}
+    for index, part in enumerate(message['parts']):
+        definition = ANSWERS.get(part.get('mediaType', ''))
+        if definition is None or 'data' not in part:
+            continue
+        if not isinstance(part['data'], list):
+            raise InvalidRequest(f'parts/{index}/data: an answer is a list', ('parts', index, 'data'))
+        for number, item in enumerate(part['data']):
+            try:
+                validate(item, definition)
+            except SchemaViolation as error:
+                raise InvalidRequest(str(error), ('parts', index, 'data', number, *error.path)) from None
+        found.setdefault(part['mediaType'], []).extend(part['data'])
+    return found
+
+
+def read_send(params: Any) -> Sent:
+    """Read the params of a `SendMessage`, refusing what this protocol cannot accept."""
+    check('SendMessageRequest', params)
+    sent, metadata = params['message'], params.get('metadata', {})
+    request = metadata.get(EXT)
+    match = params.get('configuration', {}).get('ifGenerationMatch')
+    answers = answers_in(sent)
+    if 'taskId' not in sent:
+        if request is None:
+            raise InvalidRequest(f'metadata/{EXT}: a message that starts a run carries a request record', ('metadata', EXT))
+        if answers:
+            raise InvalidRequest('message: a message that starts a run answers nothing', ('message',))
+        return Sent('start', sent, check_request(request), None if match is None else read_int64(match), answers)
+    if request is not None:
+        raise InvalidRequest(f'metadata/{EXT}: only a message that starts a run carries a request record', ('metadata', EXT))
+    use = 'answer' if answers else 'steer'
+    return Sent(use, sent, None, None if match is None else read_int64(match), answers)
+
+
+# Parts: A2A in, AG-UI out, and back.
+
+def media_kind(media_type: Optional[str]) -> str:
+    """The AG-UI content part a media type becomes: image, audio, video, or a document for anything else."""
+    major = (media_type or '').partition('/')[0]
+    return major if major in ('image', 'audio', 'video') else 'document'
+
+
+def _part_metadata(part):
+    return {'filename': part['filename']} if 'filename' in part else None
+
+
+def agui_part(part: dict, store: Optional[Callable[[dict], str]] = None) -> Optional[dict]:
+    """A2A part to AG-UI content part. Bytes sent `raw` are stored by `store`, which returns their URL, so no event
+    carries them; `data` becomes text holding its JSON; an answer is not content and gives None."""
+    check('Part', part)
+    kind = part_kind(part)
+    if kind == 'text':
+        return ev.text_part(part['text'])
+    if kind == 'data':
+        if part.get('mediaType') in ANSWERS:
+            return None
+        return ev.text_part(json.dumps(part['data'], ensure_ascii=False))
+    if kind == 'raw':
+        if store is None:
+            raise InvalidRecord('Bytes sent raw are stored before an event can name them')
+        url = store(part)
+    else:
+        url = part['url']
+    return ev.media_part(media_kind(part.get('mediaType')), url, part.get('mediaType'), _part_metadata(part))
+
+
+def agui_content(parts: Iterable[dict], store: Optional[Callable[[dict], str]] = None) -> list:
+    """A message's parts as AG-UI content, answers left out."""
+    return [converted for converted in (agui_part(part, store) for part in parts) if converted is not None]
+
+
+def a2a_part(content: dict) -> dict:
+    """AG-UI content part to A2A part. A provider's file handle has no A2A form and is refused."""
+    validate(content, 'ContentPart')
+    if content['type'] == 'text':
+        return text_part(content['text'])
+    source, metadata = content['source'], content.get('metadata')
+    filename = metadata.get('filename') if isinstance(metadata, dict) else None
+    if source['type'] == 'url':
+        return url_part(source['value'], source.get('mimeType'), filename)
+    if source['type'] == 'data':
+        return check('Part', _clean({'raw': source['value'], 'mediaType': source['mimeType'], 'filename': filename}))
+    raise InvalidRecord("A provider's file handle has no A2A part")
+
+
+def user_message_from(message_: dict, store: Optional[Callable[[dict], str]] = None) -> dict:
+    """A client's A2A message as the AG-UI user message a stretch is given, under the same id."""
+    check('Message', message_)
+    if message_['role'] != ROLE_USER:
+        raise InvalidRecord('role: a message sent to a run is the user\'s', ('role',))
+    return ev.user_message(message_['messageId'], agui_content(message_['parts'], store))
+
+
+# The request record: Tureen's, under EXT in the request's metadata.
+
+def target(host_id: str, model: str) -> dict:
+    """Where a request goes: a host by its id, and a model on it."""
+    return {'hostId': host_id, 'model': model}
+
+
+def _is_text(value):
+    return isinstance(value, str) and bool(value)
+
+
+def _is_target(value):
+    return isinstance(value, dict) and set(value) == {'hostId', 'model'} and all(_is_text(v) for v in value.values())
+
+
+def _is_tools(value):
+    if not isinstance(value, list):
+        return False
+    try:
+        for item in value:
+            validate(item, 'Tool')
+    except SchemaViolation:
+        return False
+    return True
+
+
+def _is_resolved(value):
+    return isinstance(value, dict) and all(
+        isinstance(item, dict) and set(item) == {'value', 'layer'} and item['layer'] in LAYERS and _json_value(item['value'])
+        for item in value.values())
+
+
+def _strings(value):
+    return isinstance(value, list) and all(_is_text(item) for item in value)
+
+
+def _between(low, high):
+    return lambda v: isinstance(v, int) and not isinstance(v, bool) and low <= v <= high
+
+
+_object = SCALARS['object']
+# Fields every kind may have: what it replaces, the request's own layer of settings (as a session's, checked
+# against the descriptors by the settings store), and the settings the run started with, written by the daemon.
+COMMON: dict = {
+    'kind': _is_text, 'supersedes': _strings,
+    'overrides': _object, 'allowedModels': lambda v: isinstance(v, list) and all(isinstance(i, dict) for i in v),
+    'roles': _object, 'settings': _is_resolved,
+}
+CHAT: dict = {
+    'target': _is_target, 'system': lambda v: isinstance(v, str), 'thinking': lambda v: isinstance(v, (bool, str)),
+    'options': _object, 'format': lambda v: v == 'json' or isinstance(v, dict) and _json_value(v),
+    'tools': _is_tools, 'knowledge': _object,
+}
+PARTICIPANT = {**CHAT, 'name': _is_text}
+# Each kind's own fields, and those it requires.
+KINDS: dict = {
+    'chat': (CHAT, ('target',)),
+    'comparison': ({**{k: v for k, v in CHAT.items() if k != 'target'},
+                    'targets': lambda v: isinstance(v, list) and 2 <= len(v) <= 4 and all(_is_target(t) for t in v)},
+                   ('targets',)),
+    'conversation': ({'participants': lambda v: isinstance(v, list) and len(v) == 2 and all(
+                         isinstance(p, dict) and 'target' in p and all(k in PARTICIPANT and PARTICIPANT[k](i)
+                                                                       for k, i in p.items()) for p in v),
+                      'rounds': _between(1, 100)}, ('participants', 'rounds')),
+    'decision': ({'target': _is_target, 'questions': _object, 'stateMode': lambda v: v in ('text', 'json')},
+                 ('target', 'questions')),
+    'image': ({'target': _is_target, 'options': _object}, ('target',)),
+    'agent': ({'tools': _strings, 'folder': _is_text,
+               'environment': lambda v: isinstance(v, dict) and all(isinstance(i, str) for i in v.values())}, ()),
+    'recipe': ({'recipe': _is_text, 'variables': _object}, ('recipe',)),
+    'tool': ({'name': _is_text, 'arguments': _object}, ('name',)),
+}
+
+
+def _camel(name):
+    head, *rest = name.split('_')
+    return head + ''.join(word.title() for word in rest)
+
+
+def request_record(kind: str, **fields) -> dict:
+    """A request record of `kind`, its fields given in snake case (`state_mode` for `stateMode`), absent ones out."""
+    record = {'kind': kind, **{_camel(key): value for key, value in fields.items() if value is not None}}
+    return check_request(record, from_client=False)
+
+
+def check_request(record: Any, from_client: bool = True) -> dict:
+    """Refuse a request record that is unknown or malformed; return it if not.
+
+    From a client it may not carry `settings`: the daemon writes what the run started with.
+    """
+    if not isinstance(record, dict):
+        raise InvalidRequest('A request record is a JSON object')
+    kind = record.get('kind')
+    if kind not in KINDS:
+        raise InvalidRequest(f'kind: {kind!r} is not a kind of run', ('kind',))
+    own, required = KINDS[kind]
+    for key, value in record.items():
+        accepts = own.get(key) or COMMON.get(key)
+        if accepts is None:
+            raise InvalidRequest(f'{key}: a {kind} request has no field {key!r}', (key,))
+        if value is None or not accepts(value):
+            raise InvalidRequest(f'{key}: {value!r} is not what a {kind} request takes', (key,))
+    for key in required:
+        if key not in record:
+            raise InvalidRequest(f'{key}: a {kind} request requires {key!r}', (key,))
+    if from_client and 'settings' in record:
+        raise InvalidRequest('settings: the daemon writes the settings a run starts with', ('settings',))
+    return record
+
+
+def with_settings(record: dict, resolved: dict) -> dict:
+    """The record a run keeps and echoes: as it was sent, with the settings it started with (`resolve_all`)."""
+    return check_request({**record, 'settings': resolved}, from_client=False)
+
+
+def supersedes(record: Any) -> list:
+    """The message ids a run's request record names as replaced. Read leniently: the log is kept as written."""
+    named = record.get('supersedes') if isinstance(record, dict) else None
+    if not isinstance(named, list):
+        return []
+    return [uid for uid in named if isinstance(uid, str)]

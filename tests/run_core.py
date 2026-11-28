@@ -10,6 +10,6 @@ suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name)
                  'test_decision_run', 'test_decision_store', 'test_image_generation',
                  'test_image_store', 'test_image_providers', 'test_image_run',
                  'test_comparison_run', 'test_run_schema', 'test_run_store', 'test_run_derived',
-                 'test_artifact_store', 'test_settings_store'))
+                 'test_artifact_store', 'test_settings_store', 'test_engine_records'))
 result = unittest.TextTestRunner(verbosity=2).run(suite)
 sys.exit(not result.wasSuccessful())
