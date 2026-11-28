@@ -39,6 +39,7 @@ src/providers/systemone.py
 src/providers/transport.py
 src/pull_model_dialog.ui
 src/request_runner.py
+src/run_store.py
 src/services.py
 src/session.py
 src/shortcuts-dialog.ui

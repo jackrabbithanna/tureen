@@ -13,7 +13,7 @@ from .decision_store import DecisionDatabase, MIGRATION as DECISION_MIGRATION
 from .image_store import ImageDatabase, MIGRATION as IMAGE_MIGRATION
 from .knowledge_store import KnowledgeDatabase, MIGRATION as KNOWLEDGE_MIGRATION, MEDIA_MIGRATION
 from .model_conversation_store import ModelConversationDatabase, migrate_model_conversations
-from .run_store import migrate_runs
+from .run_store import RunDatabase, migrate_runs
 from .vectors import load_extension, migrate_vectors, preflight_legacy_vectors
 from .web_store import MIGRATION as WEB_MIGRATION
 from .workspace_store import WorkspaceDatabase, migrate_workspace
@@ -86,6 +86,7 @@ class DatabaseManager:
         self.model_conversations = ModelConversationDatabase(self.connections)
         self.decisions = DecisionDatabase(self.connections)
         self.images = ImageDatabase(self.connections)
+        self.runs = RunDatabase(self.connections)
         try:
             self._prepare_upgrade()
             self._init_db()

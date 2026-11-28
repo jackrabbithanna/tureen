@@ -2,7 +2,20 @@
 
 Version 17 creates its tables. Four of today's tables had the names the new ones take, so they are
 renamed first and kept under `legacy_` names for the types that have not moved yet.
+
+A run's log holds the AG-UI events it stored, numbered by `sequence`; `run_changes` holds what A2A saw,
+numbered by `generation`. An event and the change it brings are written in one transaction.
 """
+import json
+import sqlite3
+import time
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from gettext import gettext as _
+from typing import Any, Optional
+
+from .store_common import Repository
 
 # Today's tables that the new schema takes the names of.
 LEGACY = ('messages', 'drafts', 'title_search', 'message_search')
@@ -111,3 +124,355 @@ def migrate_runs(conn, progress=None):
     for statement in SCHEMA.split(';'):
         if statement.strip():
             conn.execute(statement)
+
+
+OPEN = ('TASK_STATE_SUBMITTED', 'TASK_STATE_WORKING', 'TASK_STATE_INPUT_REQUIRED', 'TASK_STATE_AUTH_REQUIRED')
+TERMINAL = ('TASK_STATE_COMPLETED', 'TASK_STATE_FAILED', 'TASK_STATE_CANCELED', 'TASK_STATE_REJECTED')
+# What a restart closes; the two waiting states are left to be answered.
+UNFINISHED = ('TASK_STATE_WORKING', 'TASK_STATE_SUBMITTED')
+# A start event's row keeps, joined, the pieces that followed it: the passing event they replay as, and its key.
+CONTENT = {'TEXT_MESSAGE_START': ('TEXT_MESSAGE_CONTENT', 'messageId'),
+           'REASONING_MESSAGE_START': ('REASONING_MESSAGE_CONTENT', 'messageId'),
+           'TOOL_CALL_START': ('TOOL_CALL_ARGS', 'toolCallId')}
+RUN_COLUMNS = ('id, session_id, ordinal, kind, state, status_message, generation, last_sequence, request, usage, '
+               'created_at, updated_at, finished_at')
+EVENT_COLUMNS = 'e.ordinal, e.sequence, e.stretch_id, e.type, e.at, e.event, e.content'
+
+
+class RunStoreError(Exception):
+    """A write the run store refuses."""
+
+
+class SessionBusy(RunStoreError):
+    """The session already has a run that is not finished."""
+
+
+class RunFinished(RunStoreError):
+    """The run has reached a terminal state and takes nothing more."""
+
+
+class StaleGeneration(RunStoreError):
+    """The run has moved on since the generation the caller saw (A2A's `ifGenerationMatch`)."""
+
+
+class NotAStartEvent(RunStoreError):
+    """Joined content belongs only on the row of a start event."""
+
+
+@dataclass(frozen=True)
+class RunChange:
+    """A change A2A can see: its record as sent on `SubscribeToTask`, and what it sets on the run.
+
+    `state` None leaves the state as it is; a new state replaces `status_message` (A2A's `status.message`).
+    """
+    record: Any
+    state: Optional[str] = None
+    status_message: Any = None
+    usage: Any = None
+
+
+def _dump(value):
+    return None if value is None else json.dumps(value, separators=(',', ':'))
+
+
+def _run(row):
+    run = dict(row)
+    for key in ('status_message', 'request', 'usage'):
+        if run[key] is not None:
+            run[key] = json.loads(run[key])
+    return run
+
+
+def _event(row):
+    return dict(sequence=row['sequence'], stretch_id=row['stretch_id'], type=row['type'], at=row['at'],
+                event=json.loads(row['event']), content=row['content'])
+
+
+def replay(rows):
+    """What a reader is sent for stored events, as (sequence, event); a passing event has no sequence.
+
+    A start event with content is followed by one passing event holding all of it, so every reader,
+    whenever it joined, appends the same text between the same two numbered events.
+    """
+    sent = []
+    for row in rows:
+        event = row['event']
+        sent.append((row['sequence'], event))
+        if row['content'] and row['type'] in CONTENT:
+            kind, key = CONTENT[row['type']]
+            passing = {'type': kind, key: event[key], 'delta': row['content']}
+            if 'subagentRunId' in event:
+                passing['subagentRunId'] = event['subagentRunId']
+            sent.append((None, passing))
+    return sent
+
+
+def _timestamp(at):
+    return datetime.fromtimestamp(at, timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+
+
+class RunDatabase(Repository):
+    """Sessions, their runs, each run's event log and its A2A changes. Callers write on the writer thread."""
+
+    # Sessions. Listing, renaming, pinning and search come later.
+
+    def create_session(self, session_id, kind, title, origin='window', settings=None, at=None):
+        at = time.time() if at is None else at
+        with self._get_conn() as conn:
+            conn.execute('INSERT INTO sessions(id,kind,title,origin,settings,created_at,updated_at) VALUES (?,?,?,?,?,?,?)',
+                         (session_id, kind, title, origin, _dump(settings or {}), at, at))
+            conn.commit()
+        return self.get_session(session_id)
+
+    def get_session(self, session_id):
+        with self._get_conn() as conn:
+            row = conn.execute('SELECT * FROM sessions WHERE id=?', (session_id,)).fetchone()
+        if row is None:
+            return None
+        return dict(row, settings=json.loads(row['settings']))
+
+    def delete_session(self, session_id):
+        """Remove a session; its runs, events, changes and derived rows go by cascade.
+
+        Its search entries and its artifact files are removed by the code of WP-14 and WP-12.
+        """
+        with self._get_conn() as conn:
+            deleted = conn.execute('DELETE FROM sessions WHERE id=?', (session_id,)).rowcount
+            conn.commit()
+        return bool(deleted)
+
+    # Writing a run.
+
+    def start_run(self, session_id, run_id, kind, request, change, at=None):
+        """Accept a request: the session's next run, submitted, at generation 1 with its first change."""
+        at = time.time() if at is None else at
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            if not conn.execute('SELECT 1 FROM sessions WHERE id=?', (session_id,)).fetchone():
+                raise KeyError(session_id)
+            ordinal = conn.execute('SELECT coalesce(max(ordinal),0)+1 FROM runs WHERE session_id=?',
+                                   (session_id,)).fetchone()[0]
+            try:
+                conn.execute(f"""INSERT INTO runs({RUN_COLUMNS})
+                    VALUES (?,?,?,?,'TASK_STATE_SUBMITTED',NULL,1,0,?,NULL,?,?,NULL)""",
+                             (run_id, session_id, ordinal, kind, _dump(request), at, at))
+            except sqlite3.IntegrityError:
+                # runs_one_open: a session has at most one run that is not finished.
+                if conn.execute(f'SELECT 1 FROM runs WHERE session_id=? AND state IN {OPEN}', (session_id,)).fetchone():
+                    raise SessionBusy(session_id) from None
+                raise
+            conn.execute('INSERT INTO run_changes(run_id,generation,at,change) VALUES (?,1,?,?)', (run_id, at, _dump(change)))
+            conn.execute('UPDATE sessions SET updated_at=? WHERE id=?', (at, session_id))
+            run = self._read_run(conn, run_id)
+            conn.commit()
+        return run
+
+    def append_event(self, run_id, stretch_id, event, at=None, change=None):
+        """Store an AG-UI event as the run's next and, given a `RunChange`, that change with it.
+
+        Returns the event's sequence and the run's generation after it.
+        """
+        at = time.time() if at is None else at
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            run = self._open_run(conn, run_id)
+            sequence = self._append(conn, run, stretch_id, event, at)
+            if change is not None:
+                self._change(conn, run, change, at)
+            conn.commit()
+        return sequence, run['generation']
+
+    def record_change(self, run_id, change, at=None, expected_generation=None):
+        """A change with no event, such as a message arriving or an artifact added. Returns the new generation.
+
+        Given `expected_generation`, it is refused unless the run is still at that generation.
+        """
+        at = time.time() if at is None else at
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            run = self._open_run(conn, run_id)
+            if expected_generation is not None and run['generation'] != expected_generation:
+                raise StaleGeneration(run_id, run['generation'])
+            self._change(conn, run, change, at)
+            conn.commit()
+        return run['generation']
+
+    def set_content(self, run_id, sequence, content):
+        """Keep the text so far of what a start event opened, on that event's row."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            run = self._open_run(conn, run_id)
+            key = (run['session_id'], run['ordinal'], sequence)
+            row = conn.execute('SELECT type FROM run_events WHERE session_id=? AND ordinal=? AND sequence=?', key).fetchone()
+            if row is None:
+                raise KeyError((run_id, sequence))
+            if row['type'] not in CONTENT:
+                raise NotAStartEvent(row['type'])
+            conn.execute('UPDATE run_events SET content=? WHERE session_id=? AND ordinal=? AND sequence=?', (content, *key))
+            conn.commit()
+
+    def close_interrupted(self, at=None):
+        """Close the runs a stopped daemon left unfinished. Called by the process that owns the store, as it opens it.
+
+        A working run's open stretch has each tool call it left unanswered closed and given an error result,
+        then ends with RUN_ERROR; a submitted run gets RUN_ERROR as a stretch of its own. Both become failed.
+        Runs waiting for an answer or an approval are left as they are. Returns the runs closed.
+        """
+        at = time.time() if at is None else at
+        ids = [run['id'] for state in UNFINISHED for run in self.runs_in_state(state)]
+        closed = []
+        for run_id in ids:
+            with self._get_conn() as conn:
+                conn.execute('BEGIN IMMEDIATE')
+                run = self._read_run(conn, run_id)
+                if run is None or run['state'] not in UNFINISHED:
+                    continue
+                self._close(conn, run, at)
+                run = self._read_run(conn, run_id)
+                conn.commit()
+            closed.append(run)
+        return closed
+
+    # Reading.
+
+    def get_run(self, run_id):
+        with self._get_conn() as conn:
+            return self._read_run(conn, run_id)
+
+    def read_events(self, run_id, after=0):
+        """The run's stored events after a sequence, in order."""
+        with self._get_conn() as conn:
+            rows = conn.execute(f"""SELECT {EVENT_COLUMNS} FROM runs r JOIN run_events e
+                ON e.session_id=r.session_id AND e.ordinal=r.ordinal
+                WHERE r.id=? AND e.sequence>? ORDER BY e.sequence""", (run_id, after)).fetchall()
+        return [_event(row) for row in rows]
+
+    def read_session(self, session_id, limit=None, before=None):
+        """A page of whole runs from the end: the newest `limit` runs before the ordinal `before`; all when None.
+
+        Returns the runs oldest first, each with its `events` in order, and the `before` that reads the
+        page before this one, None when this page holds the session's first run.
+        """
+        with self._get_conn() as conn:
+            began = not conn.in_transaction
+            if began:
+                conn.execute('BEGIN')  # one snapshot for the runs and their events
+            try:
+                runs = [_run(row) for row in conn.execute(
+                    f'SELECT {RUN_COLUMNS} FROM runs WHERE session_id=? AND ordinal<? ORDER BY ordinal DESC LIMIT ?',
+                    (session_id, 2 ** 62 if before is None else before, -1 if limit is None else limit))]
+                if not runs:
+                    return [], None
+                runs.reverse()
+                low, high = runs[0]['ordinal'], runs[-1]['ordinal']
+                events = {run['ordinal']: run.setdefault('events', []) for run in runs}
+                for row in conn.execute(f"""SELECT {EVENT_COLUMNS} FROM run_events e
+                        WHERE e.session_id=? AND e.ordinal BETWEEN ? AND ? ORDER BY e.ordinal, e.sequence""",
+                        (session_id, low, high)):
+                    events[row['ordinal']].append(_event(row))
+                more = conn.execute('SELECT 1 FROM runs WHERE session_id=? AND ordinal<? LIMIT 1',
+                                    (session_id, low)).fetchone()
+            finally:
+                if began:
+                    conn.rollback()
+        return runs, low if more else None
+
+    def read_changes(self, run_id, after=0):
+        """The run's A2A changes after a generation, in order, as (generation, at, record)."""
+        with self._get_conn() as conn:
+            rows = conn.execute('SELECT generation, at, change FROM run_changes WHERE run_id=? AND generation>? '
+                                'ORDER BY generation', (run_id, after)).fetchall()
+        return [(row['generation'], row['at'], json.loads(row['change'])) for row in rows]
+
+    def runs_in_state(self, state, limit=None):
+        """Runs in one A2A state, newest first."""
+        with self._get_conn() as conn:
+            rows = conn.execute(f'SELECT {RUN_COLUMNS} FROM runs WHERE state=? ORDER BY created_at DESC LIMIT ?',
+                                (state, -1 if limit is None else limit)).fetchall()
+        return [_run(row) for row in rows]
+
+    # Inside a transaction.
+
+    @staticmethod
+    def _read_run(conn, run_id):
+        row = conn.execute(f'SELECT {RUN_COLUMNS} FROM runs WHERE id=?', (run_id,)).fetchone()
+        return None if row is None else _run(row)
+
+    def _open_run(self, conn, run_id):
+        run = self._read_run(conn, run_id)
+        if run is None:
+            raise KeyError(run_id)
+        if run['state'] in TERMINAL:
+            raise RunFinished(run_id)
+        return run
+
+    @staticmethod
+    def _append(conn, run, stretch_id, event, at):
+        # What is derived from an event (messages, search) is written here, in its transaction.
+        sequence = run['last_sequence'] + 1
+        conn.execute('INSERT INTO run_events(session_id,ordinal,sequence,stretch_id,type,at,event) VALUES (?,?,?,?,?,?,?)',
+                     (run['session_id'], run['ordinal'], sequence, stretch_id, event['type'], at, _dump(event)))
+        conn.execute('UPDATE runs SET last_sequence=?, updated_at=? WHERE id=?', (sequence, at, run['id']))
+        run['last_sequence'] = sequence
+        return sequence
+
+    @staticmethod
+    def _change(conn, run, change, at):
+        if change.state is not None and change.state not in OPEN + TERMINAL:
+            raise ValueError(change.state)
+        generation = run['generation'] + 1
+        sets, values = ['generation=?', 'updated_at=?'], [generation, at]
+        if change.state is not None:
+            sets += ['state=?', 'status_message=?', 'finished_at=?']
+            values += [change.state, _dump(change.status_message), at if change.state in TERMINAL else None]
+        if change.usage is not None:
+            sets.append('usage=?')
+            values.append(_dump(change.usage))
+        conn.execute(f'UPDATE runs SET {", ".join(sets)} WHERE id=?', (*values, run['id']))
+        conn.execute('INSERT INTO run_changes(run_id,generation,at,change) VALUES (?,?,?,?)',
+                     (run['id'], generation, at, _dump(change.record)))
+        run['generation'] = generation
+
+    def _close(self, conn, run, at):
+        message = _('Interrupted')
+        stretch = None
+        if run['state'] == 'TASK_STATE_WORKING':
+            stretch, unanswered = self._open_stretch(conn, run)
+            for call, ended in unanswered:
+                # A call cut off in its arguments is closed first; RUN_ERROR alone would leave it unanswered.
+                if not ended:
+                    self._append(conn, run, stretch, {'type': 'TOOL_CALL_END', 'toolCallId': call}, at)
+                self._append(conn, run, stretch, {'type': 'TOOL_CALL_RESULT', 'messageId': str(uuid.uuid4()),
+                                                  'toolCallId': call, 'content': message, 'role': 'tool'}, at)
+        # With no stretch open, RUN_ERROR is one of its own: a stream may begin with it.
+        self._append(conn, run, stretch or str(uuid.uuid4()),
+                     {'type': 'RUN_ERROR', 'message': message, 'code': 'interrupted'}, at)
+        status = {'state': 'TASK_STATE_FAILED',
+                  'message': {'messageId': str(uuid.uuid4()), 'contextId': run['session_id'], 'taskId': run['id'],
+                              'role': 'ROLE_AGENT', 'parts': [{'text': message}]}}
+        record = {'statusUpdate': {'taskId': run['id'], 'contextId': run['session_id'], 'status': status,
+                                   'generation': str(run['generation'] + 1), 'timestamp': _timestamp(at)}}
+        self._change(conn, run, RunChange(record, 'TASK_STATE_FAILED', status['message']), at)
+
+    @staticmethod
+    def _open_stretch(conn, run):
+        """The stretch the log leaves open, if any, and its calls with no result, in order, with whether each ended."""
+        stretch, calls, answered = None, {}, set()
+        for row in conn.execute('SELECT type, event FROM run_events WHERE session_id=? AND ordinal=? ORDER BY sequence',
+                                (run['session_id'], run['ordinal'])):
+            kind = row['type']
+            if kind == 'RUN_STARTED':
+                stretch, calls, answered = json.loads(row['event'])['runId'], {}, set()
+            elif kind in ('RUN_FINISHED', 'RUN_ERROR'):
+                stretch = None
+            elif kind == 'TOOL_CALL_START':
+                calls[json.loads(row['event'])['toolCallId']] = False
+            elif kind == 'TOOL_CALL_END':
+                call = json.loads(row['event'])['toolCallId']
+                if call in calls:
+                    calls[call] = True
+            elif kind == 'TOOL_CALL_RESULT':
+                answered.add(json.loads(row['event'])['toolCallId'])
+        if stretch is None:
+            return None, []
+        return stretch, [(call, ended) for call, ended in calls.items() if call not in answered]
