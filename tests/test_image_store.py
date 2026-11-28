@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from legacy_schema import remove_media, remove_runs
 from src import database, history
 from src.database import DatabaseManager
 from src.export import export_json, export_markdown
@@ -44,7 +45,7 @@ class ImageStoreTests(unittest.TestCase):
 
     def test_a_new_database_is_at_version_15_with_the_runs_table(self):
         with self.db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 16)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 17)
             self.assertEqual([row[1] for row in conn.execute('PRAGMA table_info(image_runs)')],
                              ['id', 'session_id', 'position', 'output_id', 'options', 'target', 'status',
                               'result', 'error', 'created_at', 'finished_at'])
@@ -52,8 +53,7 @@ class ImageStoreTests(unittest.TestCase):
 
     def test_upgrade_from_version_14_keeps_what_was_saved(self):
         path = str(Path(self.temp.name) / 'old.db')
-        with patch.object(database, 'MIGRATIONS', database.MIGRATIONS[:13]):
-            old = DatabaseManager(path)
+        old = DatabaseManager(path)
         old.chats.create_chat('chat', 'Saved chat', 1, 2, 'model')
         messages = [dict(uid='question', role='user', content='kept words', images=[PNG]),
                     dict(uid='answer', role='assistant', content='reply', response_metadata={'status': 'complete'})]
@@ -62,17 +62,23 @@ class ImageStoreTests(unittest.TestCase):
                                                questions={'spam': {'type': 'noul'}}, target={}))
         old.workspace.save_draft(dict(id='draft', mode='chat', text='unsent', settings={}, revision=1))
         with old._get_conn() as conn:
+            # What was saved, in the tables as version 14 had them.
+            remove_runs(conn)
+            remove_media(conn)
+            conn.execute('DROP TABLE image_runs')
+            conn.execute('PRAGMA user_version=14')
+            conn.commit()
             self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 14)
             self.assertIsNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='image_runs'").fetchone())
         old.close()
         upgraded = DatabaseManager(path)
         self.addCleanup(upgraded.close)
-        self.assertIn('.pre-v16-', upgraded.backup_path)
+        self.assertIn('.pre-v17-', upgraded.backup_path)
         with sqlite3.connect(upgraded.backup_path) as backup:
             self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 14)
             self.assertEqual(backup.execute("SELECT content FROM messages WHERE uid='question'").fetchone()[0], 'kept words')
         with upgraded._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 16)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 17)
         self.assertEqual(upgraded.chats.get_messages('chat', include_ids=True), messages)
         self.assertEqual(upgraded.decisions.decision_runs('decided')[0]['state'], 'a state')
         self.assertEqual(upgraded.workspace.get_draft('draft')['text'], 'unsent')
@@ -112,7 +118,7 @@ class ImageStoreTests(unittest.TestCase):
                          [dict(uid='run-1', role='user', content=run['prompt'], images=[PNG, JPEG])])
         # Saving the same run again changes nothing.
         self.assertEqual(self.store.create_image_run(new_run(prompt='changed')), run)
-        self.assertEqual((self.count('messages'), self.count('image_runs')), (1, 1))
+        self.assertEqual((self.count('legacy_messages'), self.count('image_runs')), (1, 1))
 
     def test_a_run_without_a_target_keeps_settings_without_one(self):
         self.store.create_image_run(dict(ImageSettings(options={'n': 1}).to_stored(), id='run-1', session_id='session',
@@ -137,7 +143,7 @@ class ImageStoreTests(unittest.TestCase):
             self.assertEqual(conn.execute('SELECT output_id FROM image_runs').fetchone()[0], messages[1]['uid'])
         # A later outcome does not replace the first.
         self.assertEqual(self.store.finish_image_run('run-1', 'failed', error='late'), done)
-        self.assertEqual(self.count('messages'), 2)
+        self.assertEqual(self.count('legacy_messages'), 2)
         self.assertIsNone(self.store.finish_image_run('unknown', 'done', RESULT))
         with self.assertRaises(ValueError):
             self.store.finish_image_run('run-1', 'running')
@@ -157,7 +163,7 @@ class ImageStoreTests(unittest.TestCase):
         empty = self.store.finish_image_run('empty', 'done', ImageResult(()))
         self.assertEqual((empty['images'], empty['text']), ([], ''))
         # Only the run whose model wrote something has an answer.
-        self.assertEqual(self.count('messages'), 5)
+        self.assertEqual(self.count('legacy_messages'), 5)
         self.assertEqual([run['status'] for run in self.store.image_runs('session')], ['failed', 'failed', 'cancelled', 'done'])
 
     def test_images_that_are_not_base64_save_nothing(self):
@@ -165,10 +171,10 @@ class ImageStoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store.finish_image_run('run-1', 'done', ImageResult((GeneratedImage('!', 'image/png'),)))
         self.assertEqual(self.store.image_runs('session')[0]['status'], 'running')
-        self.assertEqual(self.count('messages'), 1)
+        self.assertEqual(self.count('legacy_messages'), 1)
         with self.assertRaises(ValueError):
             self.store.create_image_run(new_run('bad', new=False, references=['!']))
-        self.assertEqual((self.count('messages'), self.count('image_runs')), (1, 1))
+        self.assertEqual((self.count('legacy_messages'), self.count('image_runs')), (1, 1))
 
     def test_an_image_whose_type_was_not_recorded_is_told_from_its_bytes(self):
         self.store.create_image_run(new_run())
@@ -203,7 +209,7 @@ class ImageStoreTests(unittest.TestCase):
         self.db.chats.delete_chat('session')
         self.assertIsNone(self.store.create_image_run(new_run('run-2', new=False)))
         self.assertIsNone(self.store.finish_image_run('run-1', 'done', RESULT))
-        self.assertEqual([self.count(table) for table in ('chats', 'messages', 'image_runs')], [0, 0, 0])
+        self.assertEqual([self.count(table) for table in ('chats', 'legacy_messages', 'image_runs')], [0, 0, 0])
         self.assertIsNone(self.store.create_image_run(new_run('run-3', 'other', new=False)))
         self.assertEqual(self.count('chats'), 0)
 
@@ -220,7 +226,7 @@ class ImageStoreTests(unittest.TestCase):
         self.store.finish_image_run('other-run', 'done', ImageResult((GeneratedImage(GIF, 'image/gif'),)))
         self.db.workspace.save_draft(dict(id='session', mode='image', chat_id='session', text='next', settings={}, revision=1))
         self.db.chats.delete_chat('session')
-        self.assertEqual([self.count(t) for t in ('chats', 'messages', 'message_images', 'image_runs', 'drafts')],
+        self.assertEqual([self.count(t) for t in ('chats', 'legacy_messages', 'message_images', 'image_runs', 'legacy_drafts')],
                          [1, 2, 2, 1, 0])
         self.assertEqual(self.store.image_runs('session'), [])
         other = self.store.image_runs('other')[0]
@@ -230,7 +236,7 @@ class ImageStoreTests(unittest.TestCase):
         self.store.create_image_run(new_run(references=[PNG]))
         output = self.store.finish_image_run('run-1', 'done', RESULT)
         with self.db._get_conn() as conn:
-            conn.execute("DELETE FROM messages WHERE role='assistant'")
+            conn.execute("DELETE FROM legacy_messages WHERE role='assistant'")
             conn.commit()
             self.assertIsNone(conn.execute('SELECT output_id FROM image_runs').fetchone()[0])
         run = self.store.image_runs('session')[0]
@@ -239,7 +245,7 @@ class ImageStoreTests(unittest.TestCase):
         self.assertEqual(self.count('message_images'), 1)
         # Deleting the prompt removes the run with it.
         with self.db._get_conn() as conn:
-            conn.execute("DELETE FROM messages WHERE uid='run-1'")
+            conn.execute("DELETE FROM legacy_messages WHERE uid='run-1'")
             conn.commit()
         self.assertEqual((self.count('image_runs'), self.count('message_images')), (0, 0))
 
@@ -282,7 +288,7 @@ class ImageStoreTests(unittest.TestCase):
         for index in range(55):
             self.store.create_image_run(new_run(f'run-{index}', new=index == 0, prompt=f'prompt {index}'))
             self.store.finish_image_run(f'run-{index}', 'done', ImageResult((), f'answer {index}'))
-        self.assertEqual(self.count('messages'), 110)
+        self.assertEqual(self.count('legacy_messages'), 110)
         page = self.db.workspace.conversation_page('session')
         self.assertEqual((page['message_count'], page['message_offset'], len(page['runs'])), (55, 5, 50))
         self.assertEqual((page['runs'][0]['id'], page['runs'][-1]['id']), ('run-5', 'run-54'))
@@ -352,7 +358,7 @@ class ImageStoreTests(unittest.TestCase):
         self.store.create_image_run(new_run('pinned-run', 'pinned'))
         self.db.chats.update_chat_pinned('pinned', True)
         with self.db._get_conn() as conn:
-            conn.execute("DELETE FROM messages WHERE uid IN ('other-run', 'pinned-run')")
+            conn.execute("DELETE FROM legacy_messages WHERE uid IN ('other-run', 'pinned-run')")
             conn.commit()
         self.assertEqual(self.count('image_runs'), 1)
         self.db.chats.cleanup_empty_chats('session')

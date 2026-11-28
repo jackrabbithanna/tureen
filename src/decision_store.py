@@ -6,6 +6,7 @@ import time
 from .store_common import Repository, append_messages, consume_draft
 
 # Version 14: Decision runs; the session is a chat of kind 'decision'.
+# Its `messages` is today's, which version 17 renames to `legacy_messages`.
 MIGRATION = '''
 CREATE TABLE decision_runs(
     id TEXT PRIMARY KEY REFERENCES messages(uid) ON DELETE CASCADE,
@@ -28,7 +29,7 @@ def session_title(state, mode, questions):
 def read_runs(conn, session_id, limit=None, offset=0, id=None):
     runs = []
     for row in conn.execute('''SELECT r.*, m.id AS message_id, m.content FROM decision_runs r
-            JOIN messages m ON m.uid=r.id WHERE r.session_id=? AND (? IS NULL OR r.id=?)
+            JOIN legacy_messages m ON m.uid=r.id WHERE r.session_id=? AND (? IS NULL OR r.id=?)
             ORDER BY r.position LIMIT ? OFFSET ?''', (session_id, id, id, -1 if limit is None else limit, offset)):
         images = [base64.b64encode(image[0]).decode('ascii') for image in conn.execute(
             'SELECT image_data FROM message_images WHERE message_id=? ORDER BY id', (row['message_id'],))]
@@ -65,7 +66,7 @@ class DecisionDatabase(Repository):
                     (session, session_title(run['state'], mode, questions), now, now, options))
             else:
                 return None
-            position = conn.execute('SELECT coalesce(max(order_index),-1)+1 FROM messages WHERE chat_id=?',
+            position = conn.execute('SELECT coalesce(max(order_index),-1)+1 FROM legacy_messages WHERE chat_id=?',
                                     (session,)).fetchone()[0]
             append_messages(conn, session, [dict(uid=run['id'], role='user', content=run['state'],
                                                  images=run.get('images') or [])], position)

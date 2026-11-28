@@ -100,6 +100,7 @@ tureen_sources = [
   'connections.py',
   'chat_store.py',
   'store_common.py',
+  'run_store.py',
   'markdown_view.py',
   'math_render.py',
   'bubbles.py',

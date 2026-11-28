@@ -13,6 +13,7 @@ from .decision_store import DecisionDatabase, MIGRATION as DECISION_MIGRATION
 from .image_store import ImageDatabase, MIGRATION as IMAGE_MIGRATION
 from .knowledge_store import KnowledgeDatabase, MIGRATION as KNOWLEDGE_MIGRATION, MEDIA_MIGRATION
 from .model_conversation_store import ModelConversationDatabase, migrate_model_conversations
+from .run_store import migrate_runs
 from .vectors import load_extension, migrate_vectors, preflight_legacy_vectors
 from .web_store import MIGRATION as WEB_MIGRATION
 from .workspace_store import WorkspaceDatabase, migrate_workspace
@@ -20,6 +21,9 @@ from .workspace_store import WorkspaceDatabase, migrate_workspace
 # Sequential migrations list
 # Add SQL scripts or functions accepting (conn, progress=None) to run sequentially.
 # E.g. MIGRATIONS = ["ALTER TABLE chats ADD COLUMN is_pinned INTEGER DEFAULT 0;"]
+# Versions 1 to 16 run before version 17 renames `messages`, `drafts`, `title_search` and
+# `message_search` to `legacy_…`, so there those four names mean today's tables. From version 17
+# on, and in every store's live SQL, they mean the run store's tables.
 MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     # Version 2: Add indexes for faster foreign key queries and cascades
     """
@@ -57,6 +61,8 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     DECISION_MIGRATION,
     IMAGE_MIGRATION,
     MEDIA_MIGRATION,
+    # Version 17: the run store's tables, beside the old ones.
+    migrate_runs,
 ]
 
 
@@ -135,8 +141,13 @@ class DatabaseManager:
             source.close()
 
     def _init_db(self) -> None:
-        """Initializes tables if they do not exist."""
+        """Create version 1's tables in a new database; the migrations take it from there.
+
+        An existing database is left alone: there `messages` may already be the run store's table.
+        """
         with self._get_conn() as conn:
+            if self._get_version(conn):
+                return
             # Create hosts table
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS hosts (
@@ -162,7 +173,7 @@ class DatabaseManager:
                 )
             """)
 
-            # Create messages table
+            # Version 1's messages, renamed to legacy_messages by version 17
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS messages (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,

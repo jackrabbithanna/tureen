@@ -14,6 +14,7 @@ from .image_generation import media_type
 from .store_common import Repository, append_messages, consume_draft
 
 # Version 15: Image runs; the session is a chat of kind 'image'.
+# Its `messages` is today's, which version 17 renames to `legacy_messages`.
 MIGRATION = '''
 CREATE TABLE image_runs(
     id TEXT PRIMARY KEY REFERENCES messages(uid) ON DELETE CASCADE,
@@ -43,7 +44,7 @@ def _images(conn, message_id):
 def read_runs(conn, session_id, limit=None, offset=0, id=None):
     runs = []
     for row in conn.execute('''SELECT r.*, m.id AS message_id, m.content, o.id AS output_message, o.content AS text
-            FROM image_runs r JOIN messages m ON m.uid=r.id LEFT JOIN messages o ON o.uid=r.output_id
+            FROM image_runs r JOIN legacy_messages m ON m.uid=r.id LEFT JOIN legacy_messages o ON o.uid=r.output_id
             WHERE r.session_id=? AND (? IS NULL OR r.id=?)
             ORDER BY r.position LIMIT ? OFFSET ?''', (session_id, id, id, -1 if limit is None else limit, offset)):
         result = json.loads(row['result']) if row['result'] else None
@@ -76,7 +77,7 @@ def run_offset(conn, session_id, uid):
 
 
 def _next_message(conn, session_id):
-    return conn.execute('SELECT coalesce(max(order_index),-1)+1 FROM messages WHERE chat_id=?',
+    return conn.execute('SELECT coalesce(max(order_index),-1)+1 FROM legacy_messages WHERE chat_id=?',
                         (session_id,)).fetchone()[0]
 
 

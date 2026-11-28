@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from legacy_schema import remove_media, remove_runs
 from src import database, history
 from src.database import DatabaseManager
 from src.decision import parse_questions, parse_result, questions_object
@@ -55,7 +56,7 @@ class DecisionStoreTests(unittest.TestCase):
 
     def test_a_new_database_has_the_runs_table(self):
         with self.db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 16)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 17)
             self.assertEqual([row[1] for row in conn.execute('PRAGMA table_info(decision_runs)')],
                              ['id', 'session_id', 'position', 'state_mode', 'questions', 'target', 'status',
                               'result', 'error', 'created_at', 'finished_at'])
@@ -63,25 +64,31 @@ class DecisionStoreTests(unittest.TestCase):
 
     def test_upgrade_from_version_13_keeps_what_was_saved(self):
         path = str(Path(self.temp.name) / 'old.db')
-        with patch.object(database, 'MIGRATIONS', database.MIGRATIONS[:12]):
-            old = DatabaseManager(path)
+        old = DatabaseManager(path)
         old.chats.create_chat('chat', 'Saved chat', 1, 2, 'model')
         messages = [dict(uid='question', role='user', content='kept words', images=[PNG]),
                     dict(uid='answer', role='assistant', content='reply', response_metadata={'status': 'complete'})]
         old.chats.save_chat('chat', messages, options={'temperature': 0.5})
         old.workspace.save_draft(dict(id='draft', mode='chat', text='unsent', settings={}, revision=1))
         with old._get_conn() as conn:
+            # What was saved, in the tables as version 13 had them.
+            remove_runs(conn)
+            remove_media(conn)
+            conn.execute('DROP TABLE image_runs')
+            conn.execute('DROP TABLE decision_runs')
+            conn.execute('PRAGMA user_version=13')
+            conn.commit()
             self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 13)
             self.assertIsNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='decision_runs'").fetchone())
         old.close()
         upgraded = DatabaseManager(path)
         self.addCleanup(upgraded.close)
-        self.assertIn('.pre-v16-', upgraded.backup_path)
+        self.assertIn('.pre-v17-', upgraded.backup_path)
         with sqlite3.connect(upgraded.backup_path) as backup:
             self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 13)
             self.assertEqual(backup.execute("SELECT content FROM messages WHERE uid='question'").fetchone()[0], 'kept words')
         with upgraded._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 16)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 17)
         chat = upgraded.chats.get_chat('chat')
         self.assertEqual((chat['title'], chat['kind'], chat['options']), ('Saved chat', 'chat', {'temperature': 0.5}))
         self.assertEqual(upgraded.chats.get_messages('chat', include_ids=True), messages)
@@ -125,7 +132,7 @@ class DecisionStoreTests(unittest.TestCase):
         self.assertEqual(chat['created_at'], run['created_at'])
         # Saving the same run again changes nothing.
         self.assertEqual(self.store.create_decision_run(new_run(state='changed')), run)
-        self.assertEqual((self.count('messages'), self.count('decision_runs')), (1, 1))
+        self.assertEqual((self.count('legacy_messages'), self.count('decision_runs')), (1, 1))
 
     def test_titles_come_from_the_state_or_the_question_names(self):
         json_state = '{\n  "ticket": 7,\n  "text": "' + 'long ' * 20 + '"\n}'
@@ -168,7 +175,7 @@ class DecisionStoreTests(unittest.TestCase):
                              [base64.b64decode(PNG), base64.b64decode(JPEG)])
         with self.assertRaises(ValueError):
             self.store.create_decision_run(new_run('bad', new=False, images=['!']))
-        self.assertEqual((self.count('messages'), self.count('decision_runs')), (1, 1))
+        self.assertEqual((self.count('legacy_messages'), self.count('decision_runs')), (1, 1))
 
     def test_later_runs_join_the_session_in_order_and_update_its_form(self):
         first = self.store.create_decision_run(new_run())
@@ -195,7 +202,7 @@ class DecisionStoreTests(unittest.TestCase):
         self.db.chats.delete_chat('session')
         self.assertIsNone(self.store.create_decision_run(new_run('run-2', new=False)))
         self.assertIsNone(self.store.finish_decision_run('run-1', 'done', result=result()))
-        self.assertEqual([self.count(table) for table in ('chats', 'messages', 'decision_runs')], [0, 0, 0])
+        self.assertEqual([self.count(table) for table in ('chats', 'legacy_messages', 'decision_runs')], [0, 0, 0])
         # Nor does a run for a session that was never saved, unless it says it is the first.
         self.assertIsNone(self.store.create_decision_run(new_run('run-3', 'other', new=False)))
         self.assertEqual(self.count('chats'), 0)
@@ -211,7 +218,7 @@ class DecisionStoreTests(unittest.TestCase):
         self.store.create_decision_run(new_run('other-run', 'other', images=[JPEG]))
         self.db.workspace.save_draft(dict(id='session', mode='decision', chat_id='session', text='next', settings={}, revision=1))
         self.db.chats.delete_chat('session')
-        self.assertEqual([self.count(table) for table in ('chats', 'messages', 'message_images', 'decision_runs', 'drafts')],
+        self.assertEqual([self.count(table) for table in ('chats', 'legacy_messages', 'message_images', 'decision_runs', 'legacy_drafts')],
                          [1, 1, 1, 1, 0])
         self.assertEqual(self.store.decision_runs('session'), [])
         self.assertEqual(self.store.decision_runs('other')[0]['images'], [JPEG])
@@ -321,7 +328,7 @@ class DecisionStoreTests(unittest.TestCase):
         self.store.create_decision_run(new_run('pinned-run', 'pinned'))
         self.db.chats.update_chat_pinned('pinned', True)
         with self.db._get_conn() as conn:
-            conn.execute("DELETE FROM messages WHERE uid IN ('other-run', 'pinned-run')")
+            conn.execute("DELETE FROM legacy_messages WHERE uid IN ('other-run', 'pinned-run')")
             conn.commit()
         self.assertEqual(self.count('decision_runs'), 1)
         self.db.chats.cleanup_empty_chats('session')

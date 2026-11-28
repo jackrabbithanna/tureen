@@ -19,7 +19,7 @@ def read_messages(conn, chat_id, limit=None, offset=0, include_ids=False):
     cursor = conn.execute("""
         SELECT id, role, content, model, thinking_content, api_details, response_metadata,
                tool_calls, tool_name, tool_call_id, uid, extra
-        FROM messages
+        FROM legacy_messages
         WHERE chat_id = ?
         ORDER BY order_index ASC LIMIT ? OFFSET ?
     """, (chat_id, -1 if limit is None else limit, offset))
@@ -73,7 +73,7 @@ def append_messages(conn, chat_id, messages, start):
     known = set(fields) | {'images', 'uid'}
     for index, message in enumerate(messages, start):
         uid = message.get('uid')
-        old = conn.execute('SELECT * FROM messages WHERE chat_id=? AND (uid=? OR order_index=?)',
+        old = conn.execute('SELECT * FROM legacy_messages WHERE chat_id=? AND (uid=? OR order_index=?)',
                            (chat_id, uid, index)).fetchone()
         values = {k: message.get(k) for k in fields}
         values['content'] = message.get('content', '')
@@ -81,14 +81,14 @@ def append_messages(conn, chat_id, messages, start):
         for key in json_fields:
             values[key] = json.dumps(message[key]) if key in message and message[key] is not None else None
         if old is None:
-            cursor = conn.execute('INSERT INTO messages(chat_id,uid,order_index,' + ','.join(fields)
+            cursor = conn.execute('INSERT INTO legacy_messages(chat_id,uid,order_index,' + ','.join(fields)
                 + ') VALUES (' + ','.join('?' for _ in range(len(fields)+3)) + ')',
                 (chat_id, uid or str(uuid.uuid4()), index, *(values[k] for k in fields)))
             id = cursor.lastrowid
         else:
             id = old['id']
             if any(old[k] != values[k] for k in fields):
-                conn.execute('UPDATE messages SET ' + ','.join(k+'=?' for k in fields) + ' WHERE id=?',
+                conn.execute('UPDATE legacy_messages SET ' + ','.join(k+'=?' for k in fields) + ' WHERE id=?',
                              (*(values[k] for k in fields), id))
         images = [base64.b64decode(image.split(',', 1)[-1], validate=True) for image in message.get('images', [])]
         previous = [r[0] for r in conn.execute('SELECT image_data FROM message_images WHERE message_id=? ORDER BY id', (id,))] if old else []
@@ -99,11 +99,11 @@ def append_messages(conn, chat_id, messages, start):
 
 def save_messages(conn, chat_id, messages):
     append_messages(conn, chat_id, messages, 0)
-    conn.execute('DELETE FROM messages WHERE chat_id=? AND order_index>=?', (chat_id, len(messages)))
+    conn.execute('DELETE FROM legacy_messages WHERE chat_id=? AND order_index>=?', (chat_id, len(messages)))
 
 
 def read_draft(conn, id):
-    row = conn.execute('SELECT * FROM drafts WHERE id=?', (id,)).fetchone()
+    row = conn.execute('SELECT * FROM legacy_drafts WHERE id=?', (id,)).fetchone()
     if row is None:
         return None
     draft = dict(row)
@@ -116,4 +116,4 @@ def read_draft(conn, id):
 
 def consume_draft(conn, id, revision=None):
     if id:
-        conn.execute('DELETE FROM drafts WHERE id=? AND (? IS NULL OR revision<=?)', (id, revision, revision))
+        conn.execute('DELETE FROM legacy_drafts WHERE id=? AND (? IS NULL OR revision<=?)', (id, revision, revision))

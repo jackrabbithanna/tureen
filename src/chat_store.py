@@ -187,12 +187,12 @@ class ChatDatabase(Repository):
     def cleanup_empty_chats(self, chat_id=None) -> None:
         """Discard unused tabs, preserving applied playground definitions."""
         with self._get_conn() as conn:
-            query = 'SELECT id, title, kind, is_pinned, system_prompt, options FROM chats WHERE id NOT IN (SELECT chat_id FROM messages)'
+            query = 'SELECT id, title, kind, is_pinned, system_prompt, options FROM chats WHERE id NOT IN (SELECT chat_id FROM legacy_messages)'
             rows = conn.execute(query + (' AND id = ?' if chat_id is not None else ''),
                                 (chat_id,) if chat_id is not None else ()).fetchall()
             for row in rows:
                 options = json.loads(row['options'] or '{}')
-                draft_row = conn.execute('SELECT id FROM drafts WHERE chat_id=?', (row['id'],)).fetchone()
+                draft_row = conn.execute('SELECT id FROM legacy_drafts WHERE chat_id=?', (row['id'],)).fetchone()
                 draft = read_draft(conn, draft_row['id']) if draft_row else None
                 # Decision and image sessions are named after their first run, so the title alone is not work.
                 title = '' if row['kind'] in ('decision', 'image') else row['title']
@@ -224,7 +224,7 @@ class ChatDatabase(Repository):
     def update_message(self, chat_id, uid, message):
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            row = conn.execute('SELECT order_index FROM messages WHERE chat_id=? AND uid=?', (chat_id, uid)).fetchone()
+            row = conn.execute('SELECT order_index FROM legacy_messages WHERE chat_id=? AND uid=?', (chat_id, uid)).fetchone()
             if row:
                 append_messages(conn, chat_id, [dict(message, uid=uid)], row['order_index'])
             conn.commit()

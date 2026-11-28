@@ -11,6 +11,8 @@ from .model_conversation_store import model_conversation_snapshot
 from .store_common import Repository, append_messages, consume_draft, read_draft, read_messages
 
 
+# Version 11. It runs before version 17, so `messages`, `drafts` and the two search tables here are
+# today's, which version 17 renames to `legacy_…` with the triggers that feed them.
 def migrate_workspace(conn, progress=None):
     conn.execute('ALTER TABLE messages ADD COLUMN uid TEXT')
     conn.execute('ALTER TABLE messages ADD COLUMN extra TEXT')
@@ -60,11 +62,11 @@ class WorkspaceDatabase(Repository):
             # An image run has one or two messages, so its session is paged by run.
             image = row['kind'] == 'image'
             count = conn.execute('SELECT count(*) FROM image_runs WHERE session_id=?' if image else
-                                 'SELECT count(*) FROM messages WHERE chat_id=?', (id,)).fetchone()[0]
+                                 'SELECT count(*) FROM legacy_messages WHERE chat_id=?', (id,)).fetchone()[0]
             offset = max(0, count - 50)
             if match_uid:
                 match = (run_offset(conn, id, match_uid),) if image else conn.execute(
-                    'SELECT order_index FROM messages WHERE chat_id=? AND uid=?', (id, match_uid)).fetchone()
+                    'SELECT order_index FROM legacy_messages WHERE chat_id=? AND uid=?', (id, match_uid)).fetchone()
                 if match and match[0] is not None:
                     offset = max(0, match[0] - 10)
             # A decision's or an image session's messages are its runs, which carry the text and images themselves.
@@ -109,10 +111,10 @@ class WorkspaceDatabase(Repository):
             conn.execute('BEGIN IMMEDIATE')
             if draft.get('chat_id') and not conn.execute('SELECT 1 FROM chats WHERE id=?', (draft['chat_id'],)).fetchone():
                 return
-            old = conn.execute('SELECT revision FROM drafts WHERE id=?', (draft['id'],)).fetchone()
+            old = conn.execute('SELECT revision FROM legacy_drafts WHERE id=?', (draft['id'],)).fetchone()
             if old and old['revision'] > draft.get('revision', 0):
                 return
-            conn.execute('''INSERT INTO drafts VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
+            conn.execute('''INSERT INTO legacy_drafts VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
                 mode=excluded.mode, chat_id=excluded.chat_id, text=excluded.text, settings=excluded.settings,
                 targets=excluded.targets, revision=excluded.revision, updated_at=excluded.updated_at''',
                 (draft['id'], draft['mode'], draft.get('chat_id'), draft.get('text', ''),
@@ -131,11 +133,11 @@ class WorkspaceDatabase(Repository):
     def list_drafts(self, limit=100, offset=0):
         with self._get_conn() as conn:
             return [dict(r) for r in conn.execute('''SELECT d.id,d.mode,d.chat_id,substr(d.text,1,80) AS title,d.updated_at
-                FROM drafts d WHERE (length(trim(d.text))>0 OR d.targets!='[]'
+                FROM legacy_drafts d WHERE (length(trim(d.text))>0 OR d.targets!='[]'
                 OR EXISTS (SELECT 1 FROM draft_images i WHERE i.draft_id=d.id)
                 OR json_extract(d.settings,'$._configured')=1
                 OR coalesce(json_extract(d.settings,'$.questions'),'{}') NOT IN ('{}','[]'))
-                AND (d.chat_id IS NULL OR NOT EXISTS (SELECT 1 FROM messages m WHERE m.chat_id=d.chat_id))
+                AND (d.chat_id IS NULL OR NOT EXISTS (SELECT 1 FROM legacy_messages m WHERE m.chat_id=d.chat_id))
                 ORDER BY d.updated_at DESC,d.id LIMIT ? OFFSET ?''', (limit, offset))]
 
     def delete_draft(self, id, revision=None):
@@ -150,9 +152,9 @@ class WorkspaceDatabase(Repository):
             params: list = []
             if expression:
                 sql = '''WITH matches AS MATERIALIZED (
-                    SELECT chat_id,NULL AS match_uid,title AS snippet FROM title_search WHERE title_search MATCH ?
-                    UNION ALL SELECT chat_id,message_uid,snippet(message_search,2,'','', '…',20)
-                    FROM message_search WHERE message_search MATCH ?)
+                    SELECT chat_id,NULL AS match_uid,title AS snippet FROM legacy_title_search WHERE legacy_title_search MATCH ?
+                    UNION ALL SELECT chat_id,message_uid,snippet(legacy_message_search,2,'','', '…',20)
+                    FROM legacy_message_search WHERE legacy_message_search MATCH ?)
                     SELECT c.*, m.match_uid, m.snippet FROM chats c JOIN
                     (SELECT chat_id,match_uid,snippet FROM matches GROUP BY chat_id) m ON m.chat_id=c.id'''
                 params.extend((expression, expression))

@@ -15,7 +15,7 @@ HEADLESS = ['app_context.py', 'chat_controller.py', 'chat_store.py', 'collection
             'connections.py', 'context.py', 'credentials.py', 'database.py', 'decision.py', 'decision_run.py', 'decision_store.py',
             'image_generation.py', 'image_run.py', 'image_store.py',
             'drafts.py', 'export.py', 'history.py', 'image_convert.py', 'knowledge.py', 'knowledge_store.py', 'library_repository.py',
-            'model_conversation.py', 'model_conversation_store.py', 'model_summary.py', 'records.py', 'request_runner.py',
+            'model_conversation.py', 'model_conversation_store.py', 'model_summary.py', 'records.py', 'request_runner.py', 'run_store.py',
             'services.py', 'session.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',
             'vectors.py', 'web_import.py', 'web_store.py', 'workspace_store.py', 'writer.py',
             'providers/__init__.py', 'providers/base.py', 'providers/imaging.py', 'providers/inference_manager.py',
@@ -71,7 +71,7 @@ class ArchitectureTests(unittest.TestCase):
         self.assertEqual(DatabaseManager.__bases__, (object,))
         for name in ('database.py', 'chat_store.py', 'knowledge_store.py', 'collections_store.py',
                      'web_store.py', 'workspace_store.py', 'model_conversation_store.py', 'decision_store.py', 'image_store.py',
-                     'history.py'):
+                     'run_store.py', 'history.py'):
             with self.subTest(module=name):
                 # Connections come from the shared provider, never from a repository.
                 self.assertNotIn('sqlite3.connect(', (ROOT / 'src' / name).read_text().replace(

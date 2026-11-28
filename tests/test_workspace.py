@@ -41,7 +41,7 @@ class WorkspaceTests(unittest.TestCase):
         db.chats.append_messages(id, [message], 0)
         with db._get_conn() as conn:
             row = tuple(conn.execute('SELECT * FROM message_images').fetchone())
-            conn.execute("CREATE TRIGGER untouched BEFORE UPDATE ON messages WHEN old.uid='stable' BEGIN SELECT RAISE(ABORT, 'old message rewritten'); END")
+            conn.execute("CREATE TRIGGER untouched BEFORE UPDATE ON legacy_messages WHEN old.uid='stable' BEGIN SELECT RAISE(ABORT, 'old message rewritten'); END")
             conn.commit()
         db.chats.append_messages(id, [dict(uid='answer', role='assistant', content='second')], 1)
         db.chats.append_messages(id, [dict(uid='answer', role='assistant', content='second')], 1)

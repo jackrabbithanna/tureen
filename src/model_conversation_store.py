@@ -5,6 +5,7 @@ import time
 from .store_common import Repository, append_messages, consume_draft
 
 
+# Version 12. Its `messages` is today's, which version 17 renames to `legacy_messages`.
 def migrate_model_conversations(conn, progress=None):
     conn.execute('''CREATE TABLE model_conversation_runs(
         id TEXT PRIMARY KEY REFERENCES chats(id) ON DELETE CASCADE,
@@ -60,7 +61,7 @@ class ModelConversationDatabase(Repository):
             if not run or run['status'] != 'running' or run['next_turn'] != turn:
                 return None
             attempt = conn.execute('SELECT coalesce(max(attempt),0)+1 FROM model_conversation_attempts WHERE run_id=? AND turn=?', (id, turn)).fetchone()[0]
-            position = conn.execute('SELECT count(*) FROM messages WHERE chat_id=?', (id,)).fetchone()[0]
+            position = conn.execute('SELECT count(*) FROM legacy_messages WHERE chat_id=?', (id,)).fetchone()[0]
             message = dict(message, participant=turn % 2, turn=turn, attempt=attempt)
             append_messages(conn, id, [message], position)
             conn.execute('INSERT INTO model_conversation_attempts VALUES (?,?,?,?,?,?)', (uid, id, turn, attempt, input_uid, 'running'))
@@ -75,7 +76,7 @@ class ModelConversationDatabase(Repository):
                 return None
             id = attempt['run_id']
             if attempt['status'] == 'running':
-                position = conn.execute('SELECT order_index FROM messages WHERE uid=?', (uid,)).fetchone()[0]
+                position = conn.execute('SELECT order_index FROM legacy_messages WHERE uid=?', (uid,)).fetchone()[0]
                 status = message['response_metadata']['status']
                 append_messages(conn, id, [dict(message, participant=attempt['turn'] % 2,
                     turn=attempt['turn'], attempt=attempt['attempt'])], position)
@@ -93,16 +94,16 @@ class ModelConversationDatabase(Repository):
         """A pause before dispatch is a boundary, not a failed model response."""
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            conn.execute("DELETE FROM messages WHERE uid=? AND content='' AND uid IN (SELECT id FROM model_conversation_attempts WHERE status='running')", (uid,))
+            conn.execute("DELETE FROM legacy_messages WHERE uid=? AND content='' AND uid IN (SELECT id FROM model_conversation_attempts WHERE status='running')", (uid,))
             conn.commit()
 
     def interrupt_model_conversations(self):
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             for row in conn.execute("SELECT id FROM model_conversation_attempts WHERE status='running'").fetchall():
-                message = conn.execute('SELECT response_metadata FROM messages WHERE uid=?', (row['id'],)).fetchone()
+                message = conn.execute('SELECT response_metadata FROM legacy_messages WHERE uid=?', (row['id'],)).fetchone()
                 metadata = dict(json.loads(message[0] or '{}'), status='interrupted')
-                conn.execute('UPDATE messages SET response_metadata=? WHERE uid=?', (json.dumps(metadata), row['id']))
+                conn.execute('UPDATE legacy_messages SET response_metadata=? WHERE uid=?', (json.dumps(metadata), row['id']))
             conn.execute("UPDATE model_conversation_attempts SET status='interrupted' WHERE status='running'")
             conn.execute("UPDATE model_conversation_runs SET status='interrupted' WHERE status='running'")
             conn.commit()
