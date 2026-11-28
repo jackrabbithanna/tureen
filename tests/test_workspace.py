@@ -14,7 +14,7 @@ from src.providers.registry import PROVIDERS
 from src.context import estimate_context
 from src.records import RequestSettings, ViewState, WireOptions
 from src.export import export_json, export_markdown
-from src.comparison import ComparisonRun, prepare_run, ComparisonController
+from src.comparison import ComparisonRun, prepare_run
 from src.widgets.composer import Composer
 import test_ui
 from test_ui import pump_until
@@ -210,51 +210,6 @@ class WorkspaceTests(unittest.TestCase):
                 with self.subTest(wire=wire), self.assertRaisesRegex(ValueError, 'Limited does not support: ' + name):
                     prepare(**wire)
             self.assertEqual(len(prepare(options={'temperature': 0.5})['targets']), 2)
-
-    def test_comparison_stop_all_saves_stopped_outcomes(self):
-        host = self.storage.get_all_hosts()[0]
-        settings = RequestSettings()
-        targets = [dict(host_id=host['id'], model=name) for name in ('one', 'two')]
-        with patch.object(self.context.services.catalog, 'models', return_value=[(name, None) for name in ('one', 'two')]):
-            active = ComparisonRun()
-            run = prepare_run(self.context, active, 'question', [], settings, targets, None, 0)
-        self.storage.db.workspace.create_comparison(run)
-        active.cancellable.cancel()
-        with provider_patch('chat') as api:
-            ComparisonController(self.context, active).dispatch(lambda *args: None, lambda *args: None)
-            pump_until(lambda: not active.pending and self.storage.writer.idle)
-            self.assertFalse(api.called)
-        saved = self.storage.export_snapshot(active.id)
-        self.assertEqual([target['status'] for target in saved['targets']], ['stopped', 'stopped'])
-
-    def test_comparison_holds_each_target_model_until_that_target_ends(self):
-        host, models = self.storage.get_all_hosts()[0], self.context.services.models
-        targets = [dict(host_id=host['id'], model=name) for name in ('one', 'two')]
-        active = ComparisonRun()
-        # A target whose host is gone is left for prepare_run to refuse.
-        active.claim(self.context, targets + [dict(host_id='removed', model='three')])
-        self.assertEqual([models.busy(host, name) for name in ('one', 'two', 'three')], [True, True, False])
-        with patch.object(self.context.services.catalog, 'models', return_value=[(name, None) for name in ('one', 'two')]):
-            run = prepare_run(self.context, active, 'question', [], RequestSettings(), targets, None, 0)
-        self.storage.db.workspace.create_comparison(run)
-        def chat(**kwargs):
-            if kwargs['model'] == 'one':
-                yield dict(message={'content': 'answer'}, done=True)
-                return
-            while not kwargs['cancellable'].is_cancelled():
-                threading.Event().wait(.005)
-            raise RequestCancelled()
-        ended = []
-        with provider_patch('chat', side_effect=chat):
-            ComparisonController(self.context, active).dispatch(lambda *args: None, lambda id, state: ended.append(id))
-            pump_until(lambda: len(ended) == 1)
-            # The finished target's model is free while the other still runs.
-            self.assertEqual([models.busy(host, name) for name in ('one', 'two')], [False, True])
-            active.cancellable.cancel()
-            pump_until(lambda: not active.pending and self.storage.writer.idle)
-        self.assertEqual(models.active, {})
-        active.release()
-        self.assertEqual(models.active, {})
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')

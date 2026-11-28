@@ -3,7 +3,7 @@ from gettext import gettext as _
 import copy
 import uuid
 from dataclasses import dataclass, field
-from gi.repository import Gio
+from gi.repository import Gio, GLib
 from .providers import ProviderError, RequestCancelled, supports, validate_url
 from .knowledge import augmented_messages, validate_rag
 from dataclasses import replace
@@ -24,24 +24,6 @@ class ComparisonRun:
 
     def __post_init__(self):
         self.cancellable.connect(lambda *args: [state.cancellable.cancel() for state in list(self.states.values())])
-
-    def claim(self, context, targets):
-        """Claim each target's model. A target whose host is gone or unusable is left to `prepare_run` to refuse."""
-        for target in targets:
-            host = context.storage.get_host(target['host_id'])
-            if host is None or not target['model']:
-                continue
-            try:
-                claim = context.services.models.claim(host, target['model'])
-            except ValueError:
-                continue
-            self.claims.append(((target['host_id'], target['model']), claim))
-
-    def release(self, target=None):
-        """Release the claim of one target, a ModelTarget, or of every target."""
-        for identity, claim in self.claims:
-            if target is None or identity == (target.host_id, target.model):
-                claim.release()
 
 
 def prepare_run(context, active, prompt, images, settings, targets, draft_id, revision):
@@ -124,16 +106,95 @@ def prepare_run(context, active, prompt, images, settings, targets, draft_id, re
 
 
 class ComparisonController:
-    def __init__(self, context, active):
-        self.context, self.active = context, active
-        self.storage = context.storage
+    """A tab's comparison: one run at a time, checked, saved, sent to every target, and saved again; no widgets.
 
-    def dispatch(self, chunk, done):
-        for id, state in self.active.states.items():
+    Every callback is called on the main context. `changed` follows each change
+    of `request`; `started` is called with the stored run once it is saved;
+    `chunk(id, content, thinking, logprobs)` as a target streams;
+    `target_finished(id, state)` once a target's end is saved, and `finished`
+    with the run once every target's end is; `failed(error)` when the run is
+    refused before anything is saved. A run stopped before it is saved ends
+    with `changed` alone.
+    """
+    def __init__(self, context, changed=lambda: None, started=lambda run: None,
+                 chunk=lambda id, content, thinking, logprobs: None, target_finished=lambda id, state: None,
+                 finished=lambda run: None, failed=lambda error: None):
+        self.context = context
+        self.storage = context.storage
+        self.changed, self.started, self.chunk = changed, started, chunk
+        self.target_finished, self.finished, self.failed = target_finished, finished, failed
+        # The run in flight, from `start` until every target's end is saved; its targets' models are claimed meanwhile.
+        self.request = None
+
+    def start(self, prompt, images, settings, targets, draft_id=None, draft_revision=None):
+        """Send one run and return it, or None while another is in flight.
+
+        `settings` is the RequestSettings every target shares, and `targets` the
+        `host_id` and `model` of each.
+        """
+        if self.request is not None:
+            return None
+        active = ComparisonRun()
+        self._claim(active, targets)
+        self.request = active
+        self.changed()
+
+        def prepare():
+            try:
+                run = prepare_run(self.context, active, prompt, images, settings, targets, draft_id, draft_revision)
+            except Exception as exc:
+                GLib.idle_add(refused, exc)
+                return
+            self.storage.submit(self.storage.library.create_comparison, run, on_done=lambda: self._dispatch(active, run))
+
+        def refused(error):
+            self._end(active)
+            if not active.cancellable.is_cancelled():
+                self.failed(error)
+            self.changed()
+            return False
+        self.context.services.inference.submit(prepare)
+        return active
+
+    def stop(self, id=None):
+        """Stop the whole run, or only the target `id`."""
+        if self.request is None:
+            return
+        if id is None:
+            self.request.cancellable.cancel()
+        elif id in self.request.states:
+            self.request.states[id].cancellable.cancel()
+
+    def _claim(self, active, targets):
+        """Claim each target's model. A target whose host is gone or unusable is left to `prepare_run` to refuse."""
+        for target in targets:
+            host = self.storage.get_host(target['host_id'])
+            if host is None or not target['model']:
+                continue
+            try:
+                claim = self.context.services.models.claim(host, target['model'])
+            except ValueError:
+                continue
+            active.claims.append(((target['host_id'], target['model']), claim))
+
+    def _release(self, active, target=None):
+        """Release the claim of one target, a ModelTarget, or of every target."""
+        for identity, claim in active.claims:
+            if target is None or identity == (target.host_id, target.model):
+                claim.release()
+
+    def _end(self, active):
+        self._release(active)
+        if self.request is active:
+            self.request = None
+
+    def _dispatch(self, active, run):
+        self.started(run)
+        for id, state in active.states.items():
             def work(id=id, state=state):
                 self.storage.submit(self.storage.library.start_comparison_target, id)
                 RequestRunner(self.context.services).run(ChatStrategy(self.storage), state,
-                    lambda *parts: chunk(id, *parts), lambda status, error: finished(id, state, status, error))
+                    lambda *parts: self.chunk(id, *parts), lambda status, error: finished(id, state, status, error))
             self.context.services.inference.submit(work)
 
         def finished(id, state, status, error):
@@ -141,7 +202,11 @@ class ComparisonController:
             message = dict(uid=id, role='assistant', model=state.settings.target.model, content=state.content,
                 thinking_content=state.thinking, api_details=state.api_details(), response_metadata=state.metadata)
             def saved():
-                self.active.pending.discard(id)
-                self.active.release(state.settings.target)
-                done(id, state)
+                active.pending.discard(id)
+                self._release(active, state.settings.target)
+                self.target_finished(id, state)
+                if not active.pending:
+                    self._end(active)
+                    self.finished(run)
+                    self.changed()
             self.storage.submit(self.storage.library.finish_comparison_target, id, copy.deepcopy(message), on_done=saved)

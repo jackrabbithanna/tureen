@@ -2,12 +2,12 @@
 from gettext import gettext as _
 import copy
 from types import SimpleNamespace
-from gi.repository import Gtk, GObject, GLib, Pango
+from gi.repository import Gtk, GObject, Pango
 from ..tab import GenerationTab
 from ..chat_controller import ComposerInput
 from ..records import RequestSettings
 from ..session import response_host_name
-from ..comparison import ComparisonRun, ComparisonController, prepare_run
+from ..comparison import ComparisonController
 from ..drafts import DraftController
 from ..context import describe_context
 from ..bubbles import AiBubble
@@ -28,7 +28,10 @@ class ComparisonTab(Gtk.Box):
         self.storage = context.storage
         self.strategy = SimpleNamespace(chat_id=saved['id'] if saved else None, deleted=False)
         self.title = saved['title'] if saved else _('New Comparison')
-        self.request = None
+        self.controller = ComparisonController(context, changed=self._changed, started=self._start, chunk=self._chunk,
+                                               target_finished=self._target_finished, finished=self._finished,
+                                               failed=self._error)
+        self._running = False
         self.closing = self._disposed = False
         self._close_callback = None
         self._close_saving = False
@@ -161,7 +164,7 @@ class ComparisonTab(Gtk.Box):
 
     def send_or_stop(self, *args):
         if self.request:
-            self.request.cancellable.cancel()
+            self.controller.stop()
             return
         prompt = self.chat_input.entry.read_draft()
         if self.closing or self.chat_input.pending_imports or not prompt.strip():
@@ -185,40 +188,37 @@ class ComparisonTab(Gtk.Box):
         except Exception as exc:
             self._error(exc)
             return
-        active = ComparisonRun()
-        active.claim(self.context, targets)
-        self.request = active
+        self.controller.start(prompt, images, settings, targets, self.draft.id, revision)
+
+    @property
+    def request(self):
+        """The run in flight, or None."""
+        return self.controller.request
+
+    def _changed(self):
+        running = self.request is not None
+        if running == self._running:
+            return
+        self._running = running
         self.emit('request-changed')
-        self.chat_input.set_running(True)
-        self.chat_input.send_button.set_tooltip_text(_('Stop All'))
-        self.chat_input.entry.set_sensitive(False)
-        self.target_box.set_sensitive(False)
-        self._update_send()
-        def prepare():
-            try:
-                run = prepare_run(self.context, active, prompt, images, settings, targets, self.draft.id, revision)
-                self.storage.submit(self.storage.library.create_comparison, run, on_done=lambda: self._start(active, run))
-            except Exception as exc:
-                GLib.idle_add(failed, exc)
-        def failed(exc):
-            active.release()
-            self.request = None
-            self.emit('request-changed')
+        if running:
+            self.chat_input.set_running(True)
+            self.chat_input.send_button.set_tooltip_text(_('Stop All'))
+            self.chat_input.entry.set_sensitive(False)
+            self.target_box.set_sensitive(False)
+        elif self.strategy.chat_id is None:
+            # Refused or stopped before it was saved: the editor is as it was.
             self.chat_input.set_running(False)
             self.chat_input.entry.set_sensitive(True)
             self.target_box.set_sensitive(True)
-            self._update_send()
-            if not active.cancellable.is_cancelled():
-                self._error(exc)
-            self._finish_close()
-            return False
-        self.context.services.inference.submit(prepare)
+        self._update_send()
+        self._finish_close()
 
     def _error(self, error):
         self.notice.set_text(str(error))
         self.notice.set_visible(True)
 
-    def _start(self, active, run):
+    def _start(self, run):
         self.strategy.chat_id = run['id']
         self.title = run['prompt'].splitlines()[0][:60]
         self.draft.consumed()
@@ -236,27 +236,25 @@ class ComparisonTab(Gtk.Box):
         self.emit('chat-updated', run['id'], self.title)
         for target in run['targets']:
             self._add_result(target['id'], target['settings'])
-        def chunk(id, content, thinking, logprobs):
-            if not self._disposed:
-                bubble = self.results[id][1]
-                bubble.append_text(content)
-                bubble.append_thinking(thinking)
-                if logprobs:
-                    bubble.append_logprobs(logprobs)
-        def done(id, state):
-            box, bubble, stop = self.results[id]
-            stop.set_visible(False)
-            bubble.show_response_metadata(state.metadata, state.settings.view.show_stats)
-            self._sources(box, state.metadata)
-            if not active.pending:
-                active.release()
-                self.request = None
-                self.editor.set_visible(False)
-                self.again_button.set_visible(True)
-                self.emit('request-changed')
-                self.emit('chat-updated', run['id'], self.title)
-                self._finish_close()
-        ComparisonController(self.context, active).dispatch(chunk, done)
+
+    def _chunk(self, id, content, thinking, logprobs):
+        if not self._disposed:
+            bubble = self.results[id][1]
+            bubble.append_text(content)
+            bubble.append_thinking(thinking)
+            if logprobs:
+                bubble.append_logprobs(logprobs)
+
+    def _target_finished(self, id, state):
+        box, bubble, stop = self.results[id]
+        stop.set_visible(False)
+        bubble.show_response_metadata(state.metadata, state.settings.view.show_stats)
+        self._sources(box, state.metadata)
+
+    def _finished(self, run):
+        self.editor.set_visible(False)
+        self.again_button.set_visible(True)
+        self.emit('chat-updated', run['id'], self.title)
 
     def _add_result(self, id, stored):
         settings = RequestSettings.from_stored(stored)
@@ -271,7 +269,7 @@ class ComparisonTab(Gtk.Box):
         bubble.set_api_details(details)
         box.append(bubble)
         stop = Gtk.Button(label=_('Stop response'))
-        stop.connect('clicked', lambda *args: self.request.states[id].cancellable.cancel() if self.request else None)
+        stop.connect('clicked', lambda *args: self.controller.stop(id))
         box.append(stop)
         self.results[id] = (box, bubble, stop)
         bubble.model_name = model
@@ -337,8 +335,7 @@ class ComparisonTab(Gtk.Box):
             picker.input.cancel_fetches()
         self.knowledge_control.close_dialog()
         self.options_panel.close_dialogs()
-        if self.request:
-            self.request.cancellable.cancel()
+        self.controller.stop()
 
     def close_session(self, on_done, delete=False):
         self.closing = True
@@ -348,7 +345,7 @@ class ComparisonTab(Gtk.Box):
             picker.input.cancel_fetches()
         self.editor.close_session(self._finish_close, delete=True)
         if self.request:
-            self.request.cancellable.cancel()
+            self.controller.stop()
         else:
             self.storage.after_pending_writes(self._finish_close)
 
