@@ -6,6 +6,7 @@ from gettext import gettext as _
 from pathlib import Path
 from typing import Callable, List, Optional, Union
 
+from .artifact_store import ArtifactDatabase
 from .chat_store import ChatDatabase
 from .collections_store import MIGRATION as COLLECTIONS_MIGRATION
 from .connections import ConnectionProvider
@@ -86,7 +87,8 @@ class DatabaseManager:
         self.model_conversations = ModelConversationDatabase(self.connections)
         self.decisions = DecisionDatabase(self.connections)
         self.images = ImageDatabase(self.connections)
-        self.runs = RunDatabase(self.connections)
+        self.artifacts = ArtifactDatabase(self.connections, os.path.join(os.path.dirname(db_path), 'artifacts'))
+        self.runs = RunDatabase(self.connections, self.artifacts)
         try:
             self._prepare_upgrade()
             self._init_db()

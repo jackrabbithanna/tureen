@@ -212,7 +212,14 @@ def _timestamp(at):
 
 
 class RunDatabase(Repository):
-    """Sessions, their runs, each run's event log and its A2A changes. Callers write on the writer thread."""
+    """Sessions, their runs, each run's event log and its A2A changes. Callers write on the writer thread.
+
+    The artifact store owns the files; this store tells it which rows go with a session or a draft.
+    """
+
+    def __init__(self, connections, artifacts):
+        super().__init__(connections)
+        self.artifacts = artifacts
 
     # Sessions. Listing, renaming, pinning and search come later.
 
@@ -232,13 +239,27 @@ class RunDatabase(Repository):
         return dict(row, settings=json.loads(row['settings']))
 
     def delete_session(self, session_id):
-        """Remove a session; its runs, events, changes and derived rows go by cascade.
+        """Remove a session; its runs, events, changes, drafts and derived rows go by cascade.
 
-        Its search entries and its artifact files are removed by the code of WP-14 and WP-12.
+        Its artifacts' rows, and the untaken ones its drafts held, are deleted in the same transaction;
+        their files are removed after it commits. Its search entries are removed by the code of WP-14.
         """
         with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            ids = self.artifacts.delete_rows(conn, self.artifacts.held_by_session(conn, session_id))
             deleted = conn.execute('DELETE FROM sessions WHERE id=?', (session_id,)).rowcount
             conn.commit()
+        self.artifacts.remove_files(ids)
+        return bool(deleted)
+
+    def delete_draft(self, draft_id):
+        """Discard a draft and the artifacts it held that no run has taken: the rows, then the files."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            ids = self.artifacts.delete_rows(conn, self.artifacts.held_by_draft(conn, draft_id))
+            deleted = conn.execute('DELETE FROM drafts WHERE id=?', (draft_id,)).rowcount
+            conn.commit()
+        self.artifacts.remove_files(ids)
         return bool(deleted)
 
     # Writing a run.
@@ -267,16 +288,20 @@ class RunDatabase(Repository):
             conn.commit()
         return run
 
-    def append_event(self, run_id, stretch_id, event, at=None, change=None):
+    def append_event(self, run_id, stretch_id, event, at=None, change=None, artifacts=()):
         """Store an AG-UI event as the run's next and, given a `RunChange`, that change with it.
 
-        Returns the event's sequence and the run's generation after it.
+        `artifacts` are the `ArtifactFile`s the event names, already written; their rows, with their
+        handles, go in the event's transaction as the run's. Returns the event's sequence and the
+        run's generation after it.
         """
         at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             run = self._open_run(conn, run_id)
             sequence = self._append(conn, run, stretch_id, event, at)
+            for file in artifacts:
+                self.artifacts.add(file, run_id=run_id, at=at, conn=conn)
             if change is not None:
                 self._change(conn, run, change, at)
             conn.commit()

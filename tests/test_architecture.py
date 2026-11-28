@@ -11,7 +11,7 @@ SOURCES = sorted((ROOT / 'src').rglob('*.py'))
 # Modules that may use the database object directly.
 PERSISTENCE = {'storage.py', 'database.py', 'library_repository.py', 'history.py'}
 # Modules that run without widgets, and import without the application entry point.
-HEADLESS = ['app_context.py', 'chat_controller.py', 'chat_store.py', 'collections_store.py', 'comparison.py',
+HEADLESS = ['app_context.py', 'artifact_store.py', 'chat_controller.py', 'chat_store.py', 'collections_store.py', 'comparison.py',
             'connections.py', 'context.py', 'credentials.py', 'database.py', 'decision.py', 'decision_run.py', 'decision_store.py',
             'image_generation.py', 'image_run.py', 'image_store.py',
             'drafts.py', 'export.py', 'history.py', 'image_convert.py', 'knowledge.py', 'knowledge_store.py', 'library_repository.py',
@@ -71,7 +71,7 @@ class ArchitectureTests(unittest.TestCase):
         self.assertEqual(DatabaseManager.__bases__, (object,))
         for name in ('database.py', 'chat_store.py', 'knowledge_store.py', 'collections_store.py',
                      'web_store.py', 'workspace_store.py', 'model_conversation_store.py', 'decision_store.py', 'image_store.py',
-                     'run_store.py', 'history.py'):
+                     'run_store.py', 'artifact_store.py', 'history.py'):
             with self.subTest(module=name):
                 # Connections come from the shared provider, never from a repository.
                 self.assertNotIn('sqlite3.connect(', (ROOT / 'src' / name).read_text().replace(
