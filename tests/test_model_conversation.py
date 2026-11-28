@@ -44,6 +44,8 @@ class ConversationTests(unittest.TestCase):
         self.context.knowledge.shutdown()
         self.stack.close()
         self.temp.cleanup()
+        # However a test ended its turns, none still holds a model.
+        self.assertEqual(self.context.services.models.active, {})
 
     def snapshot(self):
         return self.storage.export_snapshot(self.controller.id)
@@ -132,6 +134,45 @@ class ConversationTests(unittest.TestCase):
         self.assertEqual(snapshot['run']['status'], 'stopped')
         self.assertEqual(snapshot['run']['next_turn'], 0)
         self.assertEqual(snapshot['messages'][1]['content'], 'partial')
+
+    def test_only_the_speakers_model_is_busy_and_only_while_it_speaks(self):
+        models, host = self.context.services.models, self.storage.get_all_hosts()[0]
+        busy = lambda: (models.busy(host, 'one'), models.busy(host, 'two'))  # noqa: E731
+        seen = []
+        def respond(**kwargs):
+            seen.append(busy())
+            yield dict(message={'content': 'reply'}, done=True)
+        # Paused after the first turn, then resumed to the end.
+        self.controller.started = lambda attempt, state: self.controller.pause() if attempt['turn'] == 0 else None
+        with provider_patch('chat', side_effect=respond):
+            self.controller.start('opening', 1, typed(self.participants))
+            pump_until(lambda: not self.controller.busy)
+            self.assertEqual((self.snapshot()['run']['status'], busy()), ('paused', (False, False)))
+            self.controller.resume()
+            pump_until(lambda: not self.controller.busy)
+        self.assertEqual(seen, [(True, False), (False, True)])
+        self.assertEqual((self.snapshot()['run']['status'], busy()), ('complete', (False, False)))
+        # A failed turn and a stopped one end their claims too.
+        for status in ('failed', 'stopped'):
+            entered = threading.Event()
+            def end(**kwargs):
+                seen.append(busy())
+                entered.set()
+                yield dict(message={'content': 'partial'})
+                if status == 'failed':
+                    raise ProviderError('offline')
+                while not kwargs['cancellable'].is_cancelled():
+                    threading.Event().wait(.005)
+                raise RequestCancelled()
+            self.controller = ModelConversationController(self.context)
+            with self.subTest(status=status), provider_patch('chat', side_effect=end):
+                self.controller.start('opening', 1, typed(self.participants))
+                pump_until(entered.is_set)
+                if status == 'stopped':
+                    self.controller.stop()
+                pump_until(lambda: not self.controller.busy)
+                self.assertEqual((self.snapshot()['run']['status'], busy()), (status, (False, False)))
+        self.assertEqual(seen[2:], [(True, False), (True, False)])
 
     def test_failed_attempt_is_preserved_and_excluded_from_retry_history(self):
         def fail(**kwargs):

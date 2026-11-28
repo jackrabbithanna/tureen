@@ -249,7 +249,7 @@ class TureenWindow(Adw.ApplicationWindow):
         dialog.present(self)
 
     def on_manage_models(self, *args):
-        dialog = ModelManagerDialog(self.context, is_model_busy=self.is_model_busy)
+        dialog = ModelManagerDialog(self.context)
         self.model_managers.append(dialog)
         dialog.connect('closed', lambda *args: self._forget_manager(dialog))
         dialog.present(self)
@@ -258,19 +258,6 @@ class TureenWindow(Adw.ApplicationWindow):
     def _forget_manager(self, dialog):
         if dialog in self.model_managers:
             self.model_managers.remove(dialog)
-        return False
-
-    def is_model_busy(self, host, model):
-        from .services import model_key
-        key = model_key(host, model)
-        if self.context.services.models.busy(host, model) or self.context.knowledge.busy(host, model):
-            return True
-        for tab in self.tabs():
-            if not tab.request:
-                continue
-            states = tab.request.states.values() if hasattr(tab.request, 'states') else [tab.request]
-            if any(model_key(state.connection, state.settings.target.model) == key for state in states):
-                return True
         return False
 
     def _knowledge_changed(self):

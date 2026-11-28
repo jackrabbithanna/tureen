@@ -15,6 +15,7 @@ from src.records import WireOptions
 from src.chat_controller import ChatController, ComposerInput
 from src.drafts import DraftController
 from src.knowledge import DEFAULT_RAG
+from src.providers import ProviderError
 
 KNOWLEDGE = dict(copy.deepcopy(DEFAULT_RAG), enabled=True, config_id='config', host='http://localhost:11434',
                  model='embed', collection_ids=['collection'])
@@ -79,6 +80,8 @@ class ChatControllerTests(unittest.TestCase):
         pump_until(lambda: self.context.idle and self.storage.writer.idle)
         self.context.shutdown(wait=True)
         self.temp.cleanup()
+        # However a test ended its requests, none still holds a model.
+        self.assertEqual(self.context.services.models.active, {})
 
     def controller(self, mode='chat', **kwargs):
         view = RecordingView()
@@ -190,6 +193,58 @@ class ChatControllerTests(unittest.TestCase):
         state = view.events[view.names().index('request_finished')][1]
         self.assertEqual(state.metadata['status'], 'stopped')
         self.assertEqual(self.storage.get_chat(controller.chat_id)['messages'][-1]['content'], 'partial')
+
+    def test_the_model_is_busy_from_sending_until_each_kind_of_end(self):
+        models = self.context.services.models
+        busy = lambda: models.busy(self.host, 'test:latest')  # noqa: E731
+        seen, started = [], threading.Event()
+
+        def done(**kw):
+            seen.append(busy())
+            return iter([{'message': {'content': 'hi'}, 'done': True}])
+
+        def failed(**kw):
+            raise ProviderError('No such model.')
+
+        def stalled(**kw):
+            yield {'message': {'content': 'partial'}}
+            started.set()
+            while not kw['cancellable'].is_cancelled():
+                time.sleep(.005)
+            yield {'message': {'content': ' ignored'}}
+        controller, view = self.controller()
+        for side_effect, status in ((done, 'complete'), (failed, 'failed'), (stalled, 'stopped')):
+            started.clear()
+            with self.subTest(status=status), provider_patch('chat', side_effect=side_effect):
+                self.assertFalse(busy())
+                controller.send(self.input())
+                # Counted from the moment it is sent, before a worker has it.
+                self.assertTrue(busy())
+                if status == 'stopped':
+                    pump_until(started.is_set)
+                    self.assertTrue(busy())
+                    controller.stop()
+                self.settle(controller)
+                self.assertEqual(view.events[view.names().index('request_finished')][1].metadata['status'], status)
+                view.events.clear()
+                self.assertFalse(busy())
+        self.assertEqual(seen, [True])
+        # Retrieval that fails ends the request before anything is sent.
+        with patch.object(self.context.knowledge, 'retrieve', side_effect=ValueError('index is missing')):
+            controller.send(self.input(knowledge=KNOWLEDGE))
+            self.assertTrue(busy())
+            pump_until(lambda: 'retrieval_failed' in view.names())
+            self.assertFalse(busy())
+        # Closing the controller mid-request ends it too.
+        started.clear()
+        closed = []
+        with provider_patch('chat', side_effect=stalled):
+            controller.send(self.input())
+            pump_until(started.is_set)
+            controller.close(lambda: closed.append(True))
+            pump_until(lambda: bool(closed))
+        self.assertTrue(controller.disposed)
+        self.assertEqual(models.active, {})
 
     def test_retrieval_failure_keeps_the_draft_and_offers_each_recovery(self):
         controller, view = self.controller()

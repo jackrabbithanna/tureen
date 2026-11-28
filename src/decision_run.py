@@ -9,12 +9,13 @@ from .decision import check_request, parse_questions, parse_result, questions_ob
 from .decision_store import session_title
 from .providers import RequestCancelled, validate_url
 from .records import DecisionSettings, ModelTarget
+from .services import ClaimedRequest
 from .structured import parse_json
 
 
 @dataclass
 class DecisionRequest:
-    """A run being sent. The window reads `connection` and `settings.target.model` to see which model is busy."""
+    """A run being sent. Its controller claims the model `connection` and `settings.target.model` name."""
     connection: Any
     settings: DecisionSettings
     questions: list
@@ -74,6 +75,9 @@ class DecisionController:
     called on a worker before a run for such a host is saved, and comes from a
     view, which has the means to read images.
     """
+    # The run in flight, from `start` until its end is saved; its model is claimed meanwhile.
+    request = ClaimedRequest()
+
     def __init__(self, context, changed=lambda: None, started=lambda run: None, finished=lambda run: None,
                  convert=None):
         self.context = context

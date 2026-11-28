@@ -819,12 +819,10 @@ class DecisionTests(unittest.TestCase):
         request = tab.request
         self.assertIsNotNone(request)
         pump_until(entered.is_set)
-        # What the window reads to know the model is in use.
+        # The model the controller claims while the run is in flight.
         self.assertEqual((request.connection.url, request.settings.target.model),
                          (self.context.connection(self.host).url, 'blind'))
         self.assertTrue(self.context.services.models.busy(self.host, 'blind'))
-        window = type('Window', (), dict(context=self.context, tabs=lambda self: [tab]))()
-        self.assertTrue(TureenWindow.is_model_busy(window, self.host, 'blind'))
         self.assertEqual(tab.run_button.get_label(), 'Stop')
         self.assertTrue(tab.run_button.get_sensitive())
         self.assertFalse(tab.form.get_sensitive() or tab.picker.get_sensitive() or tab.chat_input.get_sensitive())
@@ -841,7 +839,7 @@ class DecisionTests(unittest.TestCase):
         self.assertIn('Cancelled', view.title.get_text())
         self.assertFalse(view.error.get_visible())
         self.assertFalse(self.context.services.models.busy(self.host, 'blind'))
-        self.assertFalse(TureenWindow.is_model_busy(window, self.host, 'blind'))
+        self.assertEqual(self.context.services.models.active, {})
         self.assertEqual((changes[0], changes[-1]), (True, False))
         self.assertTrue(tab.form.get_sensitive())
         self.assertEqual(tab.run_button.get_label(), 'Run')
@@ -1217,11 +1215,11 @@ class DecisionWindowTests(unittest.TestCase):
         tab.run_button.emit('clicked')
         pump_until(entered.is_set)
         self.assertTrue(page.get_loading())
-        self.assertTrue(window.is_model_busy(self.host, 'blind'))
+        self.assertTrue(self.context.services.models.busy(self.host, 'blind'))
         release.set()
         self.run_tab(tab)
         self.assertFalse(page.get_loading())
-        self.assertFalse(window.is_model_busy(self.host, 'blind'))
+        self.assertFalse(self.context.services.models.busy(self.host, 'blind'))
         session = tab.strategy.chat_id
         pump_until(lambda: session in window.chat_rows and not window.sections['decisions'].history.pending)
         item = window.chat_rows[session]

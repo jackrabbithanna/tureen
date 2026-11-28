@@ -66,6 +66,8 @@ class ImageRunTests(unittest.TestCase):
         self.settle()
         self.context.shutdown()
         self.temp.cleanup()
+        # However a test ended its runs, none still holds a model.
+        self.assertEqual(self.context.services.models.active, {})
 
     def settle(self):
         pump_until(lambda: self.controller.request is None and self.context.idle and self.storage.writer.idle)
@@ -202,6 +204,61 @@ class ImageRunTests(unittest.TestCase):
         self.assertIsNotNone(self.runs()[1]['result'])
         self.assertEqual(self.events[-2:], [('started', 'running'), ('finished', 'cancelled')])
         self.assertEqual(self.controller.error, '')
+
+    def test_the_model_is_busy_from_start_until_each_kind_of_end(self):
+        models = self.context.services.models
+        busy = lambda: models.busy(self.host, 'painter')  # noqa: E731
+        # Done, failed, and refused because the model is being unloaded: a reservation lets the
+        # run claim the model, and the run fails when it is sent.
+        for side_effect, reserved, status in ((None, False, 'done'), (ProviderError('No such model.'), False, 'failed'),
+                                              (None, True, 'failed')):
+            with self.subTest(status=status, reserved=reserved):
+                self.generate.side_effect = side_effect
+                if reserved:
+                    self.assertTrue(models.reserve(self.host, 'painter'))
+                self.start()
+                self.assertTrue(busy())
+                self.settle()
+                models.release(self.host, 'painter')
+                self.assertFalse(busy())
+                self.assertEqual(self.runs()[-1]['status'], status)
+        self.assertEqual(self.runs()[-1]['error'], 'Wait for the model operation to finish.')
+        # Cancelled while it is sent.
+        entered = threading.Event()
+        def generate(provider, model, prompt, options, references=None, cancellable=None, **kwargs):
+            entered.set()
+            while not cancellable.is_cancelled():
+                time.sleep(0.005)
+            raise RequestCancelled()
+        self.generate.side_effect = generate
+        self.start()
+        pump_until(entered.is_set)
+        self.assertTrue(busy())
+        self.controller.stop()
+        self.settle()
+        self.assertEqual((self.runs()[-1]['status'], busy()), ('cancelled', False))
+        # Stopped while its references are converted, before anything is saved.
+        self.generate.side_effect = None
+        converting, release = threading.Event(), threading.Event()
+        def convert(images, formats):
+            converting.set()
+            release.wait(4)
+            return images
+        self.controller.convert = convert
+        self.start(references=['d2VicA=='])
+        pump_until(converting.is_set)
+        self.assertTrue(busy())
+        self.controller.stop()
+        release.set()
+        self.settle()
+        self.assertFalse(busy())
+        # Its session deleted meanwhile, so it is never saved.
+        self.storage.delete_chat(self.controller.session_id)
+        self.start()
+        self.assertTrue(busy())
+        self.settle()
+        self.assertEqual((self.controller.error, busy()), ('Conversation no longer exists.', False))
+        self.assertEqual(models.active, {})
 
     def test_references_are_converted_on_a_worker_before_the_run_is_saved(self):
         calls = []

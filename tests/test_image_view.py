@@ -552,10 +552,11 @@ class ImageWindowTests(unittest.TestCase):
         tab.run_button.emit('clicked')
         pump_until(entered.is_set)
         self.assertTrue(page.get_loading())
-        self.assertTrue(window.is_model_busy(self.host, 'painter'))
+        self.assertTrue(self.context.services.models.busy(self.host, 'painter'))
         release.set()
         self.run_tab(tab)
         self.assertFalse(page.get_loading())
+        self.assertFalse(self.context.services.models.busy(self.host, 'painter'))
         session = tab.strategy.chat_id
         pump_until(lambda: session in window.chat_rows and not window.sections['images'].history.pending)
         item = window.chat_rows[session]

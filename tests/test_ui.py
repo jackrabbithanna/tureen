@@ -758,8 +758,9 @@ class UITests(unittest.TestCase):
             calls.append(host)
             return [{'name': 'test', 'size_vram': 0, 'context_length': 4096}]
         self.stack.enter_context(provider_patch('running', side_effect=running))
-        busy = True
-        manager = ModelManagerDialog(self.context, is_model_busy=lambda host, model: busy)
+        # A run holding the model, as the registry counts it; the dialog asks nothing else.
+        claim = self.context.services.models.claim(self.storage.get_all_hosts()[0], 'test')
+        manager = ModelManagerDialog(self.context)
         manager.model_stack.set_visible_child_name('running')
         manager.present()
         pump_until(lambda: bool(manager._running_rows))
@@ -767,8 +768,9 @@ class UITests(unittest.TestCase):
         self.assertFalse(button.get_sensitive())
         self.assertIn('Unavailable', running_model_subtitle({'size_vram': 0}))
         self.assertNotIn('VRAM: Unavailable', row.get_subtitle())
-        busy = False
+        claim.release()
         manager.update_unload_buttons()
+        self.assertTrue(button.get_sensitive())
         gate = threading.Event()
         def unload(*args, **kwargs):
             gate.wait(2)

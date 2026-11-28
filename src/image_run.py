@@ -9,6 +9,7 @@ from .image_generation import ImageParameters, check_request, parse_result, unav
 from .image_store import session_title
 from .providers import RequestCancelled, validate_url
 from .records import ImageSettings, ModelTarget
+from .services import ClaimedRequest
 
 # The formats references are sent in. Every image API takes PNG and JPEG; WebP, GIF and the rest that can be
 # attached are not taken by all of them, so they are made PNG rather than refused by one model and not another.
@@ -17,7 +18,7 @@ REFERENCE_FORMATS = ('png', 'jpeg')
 
 @dataclass
 class ImageRequest:
-    """A run being sent. The window reads `connection` and `settings.target.model` to see which model is busy."""
+    """A run being sent. Its controller claims the model `connection` and `settings.target.model` name."""
     connection: Any
     # Its options as they are sent: the model's PNG default applied.
     settings: ImageSettings
@@ -61,6 +62,9 @@ class ImageController:
     on a worker before a run with references is saved, and comes from a view, which
     has the means to read images.
     """
+    # The run in flight, from `start` until its end is saved; its model is claimed meanwhile.
+    request = ClaimedRequest()
+
     def __init__(self, context, changed=lambda: None, started=lambda run: None, finished=lambda run: None,
                  convert=None):
         self.context = context

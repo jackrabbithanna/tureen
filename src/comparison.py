@@ -19,9 +19,29 @@ class ComparisonRun:
     cancellable: Gio.Cancellable = field(default_factory=Gio.Cancellable)
     states: dict = field(default_factory=dict)
     pending: set = field(default_factory=set)
+    # ((host_id, model), claim) for each target, held from the start of the run until that target ends.
+    claims: list = field(default_factory=list)
 
     def __post_init__(self):
         self.cancellable.connect(lambda *args: [state.cancellable.cancel() for state in list(self.states.values())])
+
+    def claim(self, context, targets):
+        """Claim each target's model. A target whose host is gone or unusable is left to `prepare_run` to refuse."""
+        for target in targets:
+            host = context.storage.get_host(target['host_id'])
+            if host is None or not target['model']:
+                continue
+            try:
+                claim = context.services.models.claim(host, target['model'])
+            except ValueError:
+                continue
+            self.claims.append(((target['host_id'], target['model']), claim))
+
+    def release(self, target=None):
+        """Release the claim of one target, a ModelTarget, or of every target."""
+        for identity, claim in self.claims:
+            if target is None or identity == (target.host_id, target.model):
+                claim.release()
 
 
 def prepare_run(context, active, prompt, images, settings, targets, draft_id, revision):
@@ -122,5 +142,6 @@ class ComparisonController:
                 thinking_content=state.thinking, api_details=state.api_details(), response_metadata=state.metadata)
             def saved():
                 self.active.pending.discard(id)
+                self.active.release(state.settings.target)
                 done(id, state)
             self.storage.submit(self.storage.library.finish_comparison_target, id, copy.deepcopy(message), on_done=saved)

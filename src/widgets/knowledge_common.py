@@ -183,8 +183,7 @@ class HostModels(Gtk.Box):
         if not isinstance(root, Gtk.Window):
             return
         managed = hasattr(root, 'on_manage_models')
-        manager = root.on_manage_models() if managed else ModelManagerDialog(
-            self.context, is_model_busy=self.context.knowledge.busy)
+        manager = root.on_manage_models() if managed else ModelManagerDialog(self.context)
         i = self.host_dropdown.get_selected()
         selected = self.hosts[i]['id'] if i < len(self.hosts) else None
         for n, host in enumerate(manager.host_list):

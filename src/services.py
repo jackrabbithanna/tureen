@@ -54,20 +54,44 @@ class WorkerPool:
         self.executor.shutdown(wait=wait)
 
 
+class ModelClaim:
+    """One use of a model, counted from `ModelUseRegistry.claim` until `release`.
+
+    Release may come from any thread and more than once; only the first counts.
+    """
+    def __init__(self, registry, key):
+        self.registry, self.key = registry, key
+        self.released = False
+
+    def release(self):
+        self.registry._drop(self)
+
+
 class ModelUseRegistry:
+    """The one answer to whether a model is in use: claims held by runs, and the sources added.
+
+    A source is a callable `(host, model)` for work counted elsewhere, such as
+    waiting embedding jobs; it is asked under the registry's lock, so a
+    reservation and a claim or source cannot pass each other.
+    """
     def __init__(self):
         self.lock = threading.RLock()
         self.reserved = set()
         self.active = {}
+        self.sources = []
+
+    def add_source(self, source):
+        with self.lock:
+            self.sources.append(source)
 
     def busy(self, host, model):
         with self.lock:
-            return bool(self.active.get(model_key(host, model)))
+            return bool(self.active.get(model_key(host, model))) or any(s(host, model) for s in self.sources)
 
-    def reserve(self, host, model, busy=lambda *args: False):
+    def reserve(self, host, model):
         key = model_key(host, model)
         with self.lock:
-            if key in self.reserved or self.active.get(key) or busy(host, model):
+            if key in self.reserved or self.busy(host, model):
                 return False
             self.reserved.add(key)
             return True
@@ -76,20 +100,58 @@ class ModelUseRegistry:
         with self.lock:
             self.reserved.discard(model_key(host, model))
 
-    @contextmanager
-    def using(self, host, model):
+    def claim(self, host, model):
+        """Count `model` as in use until the claim returned is released.
+
+        A reservation does not refuse a claim: a run claims when it starts and
+        fails in `using` if the model is still reserved when it is sent.
+        """
         key = model_key(host, model)
         with self.lock:
-            if key in self.reserved:
-                raise ValueError(_('Wait for the model operation to finish.'))
             self.active[key] = self.active.get(key, 0) + 1
+        return ModelClaim(self, key)
+
+    def _drop(self, claim):
+        with self.lock:
+            if claim.released:
+                return
+            claim.released = True
+            self.active[claim.key] -= 1
+            if not self.active[claim.key]:
+                del self.active[claim.key]
+
+    @contextmanager
+    def using(self, host, model):
+        with self.lock:
+            if model_key(host, model) in self.reserved:
+                raise ValueError(_('Wait for the model operation to finish.'))
+            claim = self.claim(host, model)
         try:
             yield
         finally:
-            with self.lock:
-                self.active[key] -= 1
-                if not self.active[key]:
-                    del self.active[key]
+            claim.release()
+
+
+class ClaimedRequest:
+    """A controller's request attribute: while it holds a request, that request's model is claimed.
+
+    The owner has `context`; a request has `connection` and `settings.target.model`.
+    Every assignment releases the previous claim, so each path that ends a run
+    by setting the attribute to None releases exactly what was claimed.
+    """
+    def __set_name__(self, owner, name):
+        self.name, self.claim = '_' + name, '_' + name + '_claim'
+
+    def __get__(self, obj, owner=None):
+        return self if obj is None else obj.__dict__.get(self.name)
+
+    def __set__(self, obj, request):
+        claim = None if request is None else obj.context.services.models.claim(
+            request.connection, request.settings.target.model)
+        held = obj.__dict__.get(self.claim)
+        if held is not None:
+            held.release()
+        obj.__dict__[self.claim], obj.__dict__[self.name] = claim, request
 
 
 @dataclass(frozen=True)

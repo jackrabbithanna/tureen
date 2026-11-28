@@ -97,6 +97,7 @@ class ModelConversationController:
         self.busy = False
         self.error = None
         self.states = {}
+        self._claim = None
         self.cancellable = Gio.Cancellable()
         self.cancellable.connect(self._cancelled)
         self._pause = False
@@ -106,6 +107,18 @@ class ModelConversationController:
     def _cancelled(self, *args):
         for state in list(self.states.values()):
             state.cancellable.cancel()
+
+    def _speak(self, uid, state):
+        """Make `state` the turn in flight; its speaker's model is claimed until `_silence`."""
+        self._silence()
+        self._claim = self.context.services.models.claim(state.connection, state.settings.target.model)
+        self.states = {uid: state}
+
+    def _silence(self):
+        self.states.clear()
+        if self._claim is not None:
+            self._claim.release()
+            self._claim = None
 
     def _write(self, fn, *args, done):
         result: list = []
@@ -255,11 +268,11 @@ class ModelConversationController:
                                  connection=self.connections[turn % 2])
             state.metadata['context_estimate'] = estimate_context(messages, settings.wire)
             uid = str(uuid.uuid4())
-            self.states = {uid: state}
+            self._speak(uid, state)
             message = self._message(uid, state)
             def saved(attempt):
                 if not attempt:
-                    self.states.clear()
+                    self._silence()
                     self.busy = False
                     self.changed()
                     return
@@ -285,7 +298,7 @@ class ModelConversationController:
 
     def _discard_pending(self, uid):
         def saved(_):
-            self.states.clear()
+            self._silence()
             self._settle(self._end or 'paused')
         self._write(self.storage.library.discard_pending_model_conversation_attempt, uid, done=saved)
         return False
@@ -306,7 +319,7 @@ class ModelConversationController:
         message = self._message(uid, state)
         def saved(run):
             self.run = run
-            self.states.clear()
+            self._silence()
             self.finished(uid, state)
             self.changed()
             self._advance()

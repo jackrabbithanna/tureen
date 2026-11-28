@@ -36,7 +36,7 @@ from .knowledge import validate_rag
 from .providers import validate_url
 from .records import ModelTarget, RequestSettings, ViewState, WireOptions
 from .request_runner import RequestRunner
-from .services import model_key
+from .services import ClaimedRequest, model_key
 from .session import ChatStrategy, GenerationStrategy, RequestState
 
 PAGE_SIZE = 50
@@ -123,6 +123,9 @@ class ModelLimits:
 
 
 class ChatController:
+    # The request in flight, from sending until it has ended; its model is claimed meanwhile.
+    request = ClaimedRequest()
+
     def __init__(self, context, view, mode='generate', chat_id=None, initial_history=None, chat_data=None):
         self.context, self.view, self.mode = context, view, mode
         self.storage, self.services = context.storage, context.services
@@ -138,7 +141,7 @@ class ChatController:
         self.draft: Any = None  # Assigned by the view, which knows how to read the composer.
         # Stored options this version does not know; the view sets them when it loads a chat.
         self.extra = {}
-        self.request: Any = None
+        self.request = None
         self.closing = False
         self.disposed = False
         self.tool_busy = False

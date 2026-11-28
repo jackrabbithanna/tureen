@@ -1,4 +1,5 @@
 """A host is its type and address: caches and reservations never mix two types at one address."""
+import threading
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -94,18 +95,49 @@ class HostIdentityTests(unittest.TestCase):
                 self.assertTrue(models.busy(local, 'model'))
                 self.assertFalse(models.busy(limited, 'model'))
 
-    def test_window_counts_a_request_as_busy_only_for_its_own_type(self):
-        from src.window import TureenWindow
+    def test_a_claim_counts_as_busy_only_for_its_own_type(self):
+        models = self.context.services.models
         with patch.dict(PROVIDERS, LIMITED):
             local, again, limited = self.hosts()
-            request = SimpleNamespace(connection=self.context.connection(limited),
-                                      settings=SimpleNamespace(target=ModelTarget(limited['id'], URL, 'model')))
-            window = SimpleNamespace(context=self.context, tabs=lambda: [SimpleNamespace(request=request)])
-            self.assertTrue(TureenWindow.is_model_busy(window, limited, 'model'))
-            self.assertFalse(TureenWindow.is_model_busy(window, local, 'model'))
-            request.connection = self.context.connection(again)
-            self.assertTrue(TureenWindow.is_model_busy(window, local, 'model:latest'))
-            self.assertFalse(TureenWindow.is_model_busy(window, limited, 'model'))
+            claim = models.claim(self.context.connection(limited), 'model')
+            self.assertTrue(models.busy(limited, 'model'))
+            self.assertFalse(models.busy(local, 'model'))
+            self.assertFalse(models.reserve(limited, 'model'))
+            self.assertTrue(models.reserve(local, 'model'))
+            models.release(local, 'model')
+            # Released from another thread, and again: only the first counts.
+            thread = threading.Thread(target=claim.release)
+            thread.start()
+            thread.join(2)
+            claim.release()
+            self.assertEqual(models.active, {})
+            claim = models.claim(self.context.connection(again), 'model')
+            self.assertTrue(models.busy(local, 'model:latest'))
+            self.assertFalse(models.busy(limited, 'model'))
+            claim.release()
+            self.assertFalse(models.busy(local, 'model'))
+
+    def test_a_reserved_model_can_be_claimed_but_not_used(self):
+        models = self.context.services.models
+        local = self.storage.get_all_hosts()[0]
+        self.assertTrue(models.reserve(local, 'model'))
+        # A run that starts meanwhile claims the model, and fails when it is sent.
+        claim = models.claim(local, 'model:latest')
+        with self.assertRaisesRegex(ValueError, 'Wait for the model operation'):
+            with models.using(self.context.connection(local), 'model'):
+                pass
+        claim.release()
+        models.release(local, 'model')
+        self.assertEqual((models.active, models.reserved), ({}, set()))
+        # A source that reports work elsewhere is part of the answer, and of reserving.
+        waiting = {('model', 'other')}
+        models.add_source(lambda host, model: (model, host['name']) in waiting if isinstance(host, dict) else False)
+        other = self.storage.add_host('other', 'http://other:11434')
+        self.assertTrue(models.busy(other, 'model'))
+        self.assertFalse(models.reserve(other, 'model'))
+        waiting.clear()
+        self.assertTrue(models.reserve(other, 'model'))
+        models.release(other, 'model')
 
     def test_validators_check_each_target_against_its_own_type(self):
         with patch.dict(PROVIDERS, LIMITED), provider_patch('list_models', side_effect=by_kind), \

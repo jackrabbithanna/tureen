@@ -225,7 +225,10 @@ class KnowledgeHostTests(unittest.TestCase):
             for host, busy in ((self.prints, True), (dict(self.prints, hostname=URL + '/'), True),
                                (self.context.connection(self.prints), True), (self.ollama, False), (self.limited, False)):
                 self.assertEqual(self.knowledge.busy(host, PRINT['name'] + ':latest'), busy)
-            reserve = lambda host: self.knowledge.reserve_model(host, PRINT['name'], lambda h, m: False)  # noqa: E731
+            reserve = lambda host: self.context.services.models.reserve(host, PRINT['name'])  # noqa: E731
+            # The registry's answer includes the job, under the job's own keys.
+            self.assertTrue(self.context.services.models.busy(self.prints, PRINT['name'] + ':latest'))
+            self.assertFalse(self.context.services.models.busy(self.ollama, PRINT['name']))
             self.assertFalse(reserve(self.prints))
             self.assertTrue(reserve(self.ollama))
             self.context.services.models.release(self.ollama, PRINT['name'])
@@ -233,6 +236,7 @@ class KnowledgeHostTests(unittest.TestCase):
             release.set()
             pump_until(lambda: waiting['done'] and self.storage.writer.idle)
         self.assertFalse(self.knowledge.busy(self.prints, PRINT['name']))
+        self.assertFalse(self.context.services.models.busy(self.prints, PRINT['name']))
 
     def test_changing_a_collections_model_stores_the_new_type(self):
         config = new_config(TAG['name'], TAG['digest'])

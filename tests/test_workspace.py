@@ -227,6 +227,35 @@ class WorkspaceTests(unittest.TestCase):
         saved = self.storage.export_snapshot(active.id)
         self.assertEqual([target['status'] for target in saved['targets']], ['stopped', 'stopped'])
 
+    def test_comparison_holds_each_target_model_until_that_target_ends(self):
+        host, models = self.storage.get_all_hosts()[0], self.context.services.models
+        targets = [dict(host_id=host['id'], model=name) for name in ('one', 'two')]
+        active = ComparisonRun()
+        # A target whose host is gone is left for prepare_run to refuse.
+        active.claim(self.context, targets + [dict(host_id='removed', model='three')])
+        self.assertEqual([models.busy(host, name) for name in ('one', 'two', 'three')], [True, True, False])
+        with patch.object(self.context.services.catalog, 'models', return_value=[(name, None) for name in ('one', 'two')]):
+            run = prepare_run(self.context, active, 'question', [], RequestSettings(), targets, None, 0)
+        self.storage.db.workspace.create_comparison(run)
+        def chat(**kwargs):
+            if kwargs['model'] == 'one':
+                yield dict(message={'content': 'answer'}, done=True)
+                return
+            while not kwargs['cancellable'].is_cancelled():
+                threading.Event().wait(.005)
+            raise RequestCancelled()
+        ended = []
+        with provider_patch('chat', side_effect=chat):
+            ComparisonController(self.context, active).dispatch(lambda *args: None, lambda id, state: ended.append(id))
+            pump_until(lambda: len(ended) == 1)
+            # The finished target's model is free while the other still runs.
+            self.assertEqual([models.busy(host, name) for name in ('one', 'two')], [False, True])
+            active.cancellable.cancel()
+            pump_until(lambda: not active.pending and self.storage.writer.idle)
+        self.assertEqual(models.active, {})
+        active.release()
+        self.assertEqual(models.active, {})
+
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
 class WorkflowTests(unittest.TestCase):
@@ -442,6 +471,7 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(calls[0]['messages'], calls[1]['messages'])
             snapshot = self.storage.export_snapshot(tab.strategy.chat_id)
             self.assertEqual({t['status'] for t in snapshot['targets']}, {'complete', 'failed'})
+            self.assertEqual(self.context.services.models.active, {})
             host = self.storage.get_all_hosts()[0]
             titles = [host['name'] + ' (test)', host['name'] + ' (two)']
             self.assertEqual([r[1].header.get_label() for r in tab.results.values()], titles)
@@ -463,6 +493,33 @@ class WorkflowTests(unittest.TestCase):
             self.tabs.append(reopened)
             self.assertEqual([r[1].header.get_label() for r in reopened.results.values()], titles)
 
+    def test_a_comparison_tab_holds_its_models_from_send_until_stopped(self):
+        from src.widgets.comparison_view import ComparisonTab
+        self.stack.enter_context(provider_patch('list_models', return_value=['test', 'two']))
+        self.context.services.catalog.invalidate()
+        tab = ComparisonTab(self.context)
+        self.tabs.append(tab)
+        pump_until(lambda: all(p.input.get_selected_model() for p in tab.targets))
+        tab.targets[1].input.select_model('two')
+        pump_until(lambda: all(not p.input.capabilities_loading for p in tab.targets))
+        tab.chat_input.entry.restore_draft('compare this')
+        host, models = self.storage.get_all_hosts()[0], self.context.services.models
+        calls = []
+        def chat(**kwargs):
+            calls.append(kwargs['model'])
+            while not kwargs['cancellable'].is_cancelled():
+                threading.Event().wait(.005)
+            raise RequestCancelled()
+        with provider_patch('chat', side_effect=chat):
+            tab.send_or_stop()
+            # Claimed when it is sent, before the targets are checked on a worker.
+            self.assertEqual([models.busy(host, name) for name in ('test', 'two')], [True, True])
+            pump_until(lambda: len(calls) == 2)
+            tab.send_or_stop()
+            pump_until(lambda: tab.request is None and self.storage.writer.idle)
+        self.assertEqual([models.busy(host, name) for name in ('test', 'two')], [False, False])
+        self.assertEqual(models.active, {})
+
     def test_comparison_duplicate_targets_preserves_draft(self):
         from src.widgets.comparison_view import ComparisonTab
         tab = ComparisonTab(self.context)
@@ -474,4 +531,6 @@ class WorkflowTests(unittest.TestCase):
             pump_until(lambda: tab.request is None)
             self.assertEqual(tab.chat_input.entry.read_draft(), 'keep me')
             self.assertFalse(api.called)
+            # The targets were claimed when it was sent, and released when it was refused.
+            self.assertEqual(self.context.services.models.active, {})
             self.assertTrue(tab.notice.get_visible())

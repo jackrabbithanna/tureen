@@ -48,7 +48,7 @@ class ModelManagerDialog(Adw.Dialog):
     running_group = Gtk.Template.Child()
     running_status = Gtk.Template.Child()
 
-    def __init__(self, context, is_model_busy=None, **kwargs: Any) -> None:
+    def __init__(self, context, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self.requests = ViewRequests(self)
         self.context = context
@@ -60,7 +60,6 @@ class ModelManagerDialog(Adw.Dialog):
         self._running_pending = False
         self._poll_id = None
         self._running_rows: List[Any] = []
-        self.is_model_busy = is_model_busy or (lambda host, model: False)
         self.model_stack.connect('notify::visible-child-name', self._view_changed)
         self.connect('map', self._mapped)
         self.connect('unmap', self._unmapped)
@@ -204,7 +203,7 @@ class ModelManagerDialog(Adw.Dialog):
 
     def update_unload_buttons(self):
         for _row, host, model, button in self._running_rows:
-            busy = self.is_model_busy(host, model)
+            busy = self.context.services.models.busy(host, model)
             unloading = model_key(host, model) in self.context.services.models.reserved
             button.set_sensitive(not busy and not unloading)
             button.set_label(_('Unloading…') if unloading else _('Unload'))
@@ -215,7 +214,7 @@ class ModelManagerDialog(Adw.Dialog):
         if not self._capabilities().running_models:
             return
         key = model_key(host, model)
-        if self.requests.closed or not self.context.knowledge.reserve_model(host, model, self.is_model_busy):
+        if self.requests.closed or not self.context.services.models.reserve(host, model):
             return
         self.update_unload_buttons()
         cancel = self.requests.new_cancel()
@@ -369,7 +368,7 @@ class ModelManagerDialog(Adw.Dialog):
         host = self.get_selected_host()
         if not host or not self._capabilities().model_management:
             return
-        if self.is_model_busy(host, model['name']) or model_key(host, model['name']) in self.context.services.models.reserved:
+        if self.context.services.models.busy(host, model['name']) or model_key(host, model['name']) in self.context.services.models.reserved:
             self.show_error(_('Model Is Busy'), _('Wait for active chats and embedding jobs before deleting this model.'))
             return
         usage = self.storage.library.model_embedding_usage(model.get('digest', ''))
@@ -397,7 +396,7 @@ class ModelManagerDialog(Adw.Dialog):
                 if delete_vectors and self.context.knowledge.indexing_digest(model['digest']):
                     self.show_error(_('Model Is Busy'), _('Wait for all indexing jobs using this model before deleting its vectors.'))
                     return
-                if not self.context.knowledge.reserve_model(host, model['name'], self.is_model_busy):
+                if not self.context.services.models.reserve(host, model['name']):
                     self.show_error(_('Model Is Busy'), _('Wait for active chats and embedding jobs before deleting this model.'))
                     return
                 key = model_key(host, model['name'])

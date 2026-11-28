@@ -185,7 +185,9 @@ class ComparisonTab(Gtk.Box):
         except Exception as exc:
             self._error(exc)
             return
-        active = self.request = ComparisonRun()
+        active = ComparisonRun()
+        active.claim(self.context, targets)
+        self.request = active
         self.emit('request-changed')
         self.chat_input.set_running(True)
         self.chat_input.send_button.set_tooltip_text(_('Stop All'))
@@ -199,6 +201,7 @@ class ComparisonTab(Gtk.Box):
             except Exception as exc:
                 GLib.idle_add(failed, exc)
         def failed(exc):
+            active.release()
             self.request = None
             self.emit('request-changed')
             self.chat_input.set_running(False)
@@ -246,6 +249,7 @@ class ComparisonTab(Gtk.Box):
             bubble.show_response_metadata(state.metadata, state.settings.view.show_stats)
             self._sources(box, state.metadata)
             if not active.pending:
+                active.release()
                 self.request = None
                 self.editor.set_visible(False)
                 self.again_button.set_visible(True)

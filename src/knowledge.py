@@ -278,6 +278,8 @@ class KnowledgeService:
         self._lock = threading.RLock()
         self.listeners = []
         self.closed = False
+        # Waiting jobs count as using their model; running calls hold a claim in `using`.
+        services.models.add_source(self.busy)
 
     def changed(self):
         def notify():
@@ -298,11 +300,6 @@ class KnowledgeService:
             return (key, name) in self._active or any(
                 not j['done'] and j.get('host') and embedding_host_key(j['host'], j.get('host_kind')) == key
                 and canonical_model(j.get('model', '')) == name for j in self.jobs.values())
-
-    def reserve_model(self, host, model, is_busy):
-        """Serialize destructive model operations against newly starting embedding calls."""
-        return self.services.models.reserve(host, model,
-            lambda h, m: self.busy(h, m) or is_busy(h, m))
 
     def indexing_digest(self, digest):
         with self._lock:
