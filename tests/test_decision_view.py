@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 from gi.repository import Gdk, GLib, Gtk
 
+from src import image_convert
 from src.app_context import AppContext
 from src.decision import box_rect, parse_questions, questions_object
 from src.providers import OllamaProvider, ProviderError, RequestCancelled
@@ -468,16 +469,10 @@ class DecisionTests(unittest.TestCase):
 
     def test_other_formats_are_made_png_for_a_host_that_takes_only_png_and_jpeg(self):
         real = png(6, 4)
-        # Neither of these is an image this build can read, so what reading them gives is supplied.
-        read = {WEBP: texture(3, 5), GIF: texture(7, 2)}
-        def texture_of(image):
-            return read[image] if image in read else Gdk.Texture.new_from_bytes(GLib.Bytes.new(base64.b64decode(image)))
-        with patch.object(decision_images, 'texture_of', texture_of):
-            made = decision_images.in_formats([real, JPEG, WEBP, GIF], ('png', 'jpeg'))
-            self.assertIs(made[0], real)
-            self.assertIs(made[1], JPEG)
-            self.assertEqual([size_of(image) for image in made[2:]], [(3, 5), (7, 2)])
-            self.assertTrue(all(base64.b64decode(image).startswith(b'\x89PNG') for image in made[2:]))
+        # Neither of these is a real image, so what making them PNG gives is supplied; test_image_convert converts.
+        made_png = {WEBP: png(3, 5), GIF: png(7, 2)}
+        with patch.object(image_convert, 'to_png', made_png.get):
+            made = [real, JPEG, made_png[WEBP], made_png[GIF]]
             tab = self.make_tab()
             tab.picker.input.select_model('seeing')
             self.attach(tab, real, JPEG, WEBP, GIF)
@@ -491,8 +486,6 @@ class DecisionTests(unittest.TestCase):
             self.assertEqual((runs[1]['images'], runs[1]['status']), (made, 'done'))
             # The editor keeps what was attached.
             self.assertEqual(tab.images(), [real, JPEG, WEBP, GIF])
-        # One that cannot be read is left for the server to refuse.
-        self.assertEqual(decision_images.in_formats([GIF, 'not base64!'], ('png', 'jpeg')), [GIF, 'not base64!'])
 
     # Box questions.
 

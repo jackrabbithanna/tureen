@@ -3,10 +3,10 @@ from gettext import gettext as _
 from types import SimpleNamespace
 from gi.repository import Gtk, GObject, GLib
 from ..drafts import DraftController
+from ..image_convert import in_formats
 from ..image_run import ImageController, prepare
 from ..records import ImageSettings, ModelTarget
 from .chat_input import ChatInput
-from .decision_images import in_formats
 from .image_results import ImageRunView
 from .image_settings import ImageSettingsForm
 from .model_target import TargetPicker

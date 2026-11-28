@@ -1,10 +1,10 @@
-"""The images of a decision: read once and kept small, shown at a bounded size, and made PNG for a host that asks."""
+"""The images of a decision: read once and kept small, and shown at a bounded size."""
 import base64
 import hashlib
 from collections import OrderedDict
 from dataclasses import dataclass
 from gi.repository import Gdk, GLib, GObject, Gtk
-from ..providers.systemone import bare, image_kind
+from ..providers.systemone import bare
 
 # The longest side kept of an image that is shown, in pixels; twice what the largest view of one asks for.
 KEPT_SIDE = 960
@@ -125,16 +125,3 @@ def thumbnail(image, label, submit=None):
             picture.set_visible(True)
     load(image, show, submit)
     return picture
-
-
-def to_png(image):
-    """A base64 image as PNG; one that cannot be read is returned as it is, for the server to refuse."""
-    try:
-        return base64.b64encode(texture_of(image).save_to_png_bytes().get_data()).decode('ascii')
-    except (ValueError, GLib.Error):
-        return image
-
-
-def in_formats(images, formats):
-    """The images, each made PNG unless it is already in one of the named `formats`. Safe on a worker."""
-    return [image if image_kind(image) in formats else to_png(image) for image in images]

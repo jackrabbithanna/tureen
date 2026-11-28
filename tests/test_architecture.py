@@ -14,7 +14,7 @@ PERSISTENCE = {'storage.py', 'database.py', 'library_repository.py', 'history.py
 HEADLESS = ['app_context.py', 'chat_controller.py', 'chat_store.py', 'collections_store.py', 'comparison.py',
             'connections.py', 'context.py', 'credentials.py', 'database.py', 'decision.py', 'decision_run.py', 'decision_store.py',
             'image_generation.py', 'image_run.py', 'image_store.py',
-            'drafts.py', 'export.py', 'history.py', 'knowledge.py', 'knowledge_store.py', 'library_repository.py',
+            'drafts.py', 'export.py', 'history.py', 'image_convert.py', 'knowledge.py', 'knowledge_store.py', 'library_repository.py',
             'model_conversation.py', 'model_conversation_store.py', 'model_summary.py', 'records.py', 'request_runner.py',
             'services.py', 'session.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',
             'vectors.py', 'web_import.py', 'web_store.py', 'workspace_store.py', 'writer.py',
@@ -24,6 +24,8 @@ HEADLESS = ['app_context.py', 'chat_controller.py', 'chat_store.py', 'collection
             'providers/transport.py', 'providers/vercel.py']
 # These open a dialog on request, importing GTK only inside that function.
 LAZY_VIEWS = {'export.py', 'session.py'}
+# This reads an image with Gdk, which needs no display, only inside its fallback for when GdkPixbuf cannot.
+LAZY_GDK = {'image_convert.py'}
 
 
 class ArchitectureTests(unittest.TestCase):
@@ -31,7 +33,9 @@ class ArchitectureTests(unittest.TestCase):
         for name in sorted(set(HEADLESS) - LAZY_VIEWS):
             with self.subTest(module=name):
                 text = (ROOT / 'src' / name).read_text()
-                self.assertIsNone(re.search(r'^\s*from gi\.repository import .*\b(Gtk|Adw|Gdk)\b', text, re.M))
+                toolkit = r'(Gtk|Adw)' if name in LAZY_GDK else r'(Gtk|Adw|Gdk)'
+                self.assertIsNone(re.search(r'^\s*from gi\.repository import .*\b' + toolkit + r'\b', text, re.M))
+                self.assertIsNone(re.search(r'^from gi\.repository import .*\bGdk\b', text, re.M))
                 self.assertIsNone(re.search(r'^\s*(from|import) \S*widgets', text, re.M))
 
     def test_importing_the_chat_controller_does_not_load_gtk(self):

@@ -5,11 +5,12 @@ from gi.repository import Gtk, GObject, GLib
 from ..decision import box_size_hint, check_request
 from ..decision_run import DecisionController, prepare
 from ..drafts import DraftController
+from ..image_convert import in_formats
 from ..records import DecisionSettings, ModelTarget
 from .chat_input import ChatInput
 from .decision_answers import RunView
 from .decision_form import QuestionForm
-from .decision_images import in_formats, load
+from .decision_images import load
 from .json_view import buffer_text, code_view, editor_frame
 from .model_target import TargetPicker
 
