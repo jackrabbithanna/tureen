@@ -2312,10 +2312,6 @@ msgstr "Esegui di nuovo"
 msgid "Stop All"
 msgstr "Interrompi tutto"
 
-#: src/widgets/decision_view.py
-msgid "Load later runs"
-msgstr "Carica esecuzioni successive"
-
 #: src/widgets/feedback.py:15
 msgid "Copied"
 msgstr "Copiato"
@@ -2327,6 +2323,10 @@ msgstr "Immagini recenti"
 #: src/widgets/image_results.py
 msgid "This image cannot be shown here. Use Save Image… to open it in another app."
 msgstr "Impossibile mostrare questa immagine qui. Usa «Salva immagine…» per aprirla in un’altra applicazione."
+
+#: src/widgets/image_results.py
+msgid "This image could not be read."
+msgstr "Impossibile leggere questa immagine."
 
 #: src/widgets/image_results.py
 msgid "Save Image…"

@@ -207,8 +207,12 @@ class WalkTests(Checks, unittest.TestCase):
         image = RunReader(walks.TASK)
         fed(image, walks.image_generation(artifact_url).events)
         self.assertEqual(image.root.fields['artifacts'], [walks.IMAGE_ARTIFACT])
-        self.assertEqual(image.item(f'{walks.TASK}/tool_call:c1').fields['artifacts'], [walks.IMAGE_ARTIFACT])
+        image_call = image.item(f'{walks.TASK}/tool_call:{walks.ident("c1")}')
+        self.assertEqual(image_call.fields['artifacts'], [walks.IMAGE_ARTIFACT])
         self.assertEqual(image.root.fields['figures'], {'cost': {'amount': 0.04, 'currency': 'USD'}})
+        # The result's metadata is the call's: what the host answered beside the image.
+        self.assertEqual(image_call.fields['metadata'],
+                         ev.tureen_metadata(extra={'usage': {'cost': 0.04}}))
         # 7: the approval is asked, then answered by the next stretch's resume entry.
         approval = RunReader(walks.TASK)
         events = walks.approval().events
@@ -492,6 +496,21 @@ class RuleTests(unittest.TestCase):
         with quiet():
             malformed.feed_item({**envelopes[1], 'sequence': None})
         self.assertIsNotNone(malformed.fault)
+
+    def test_a_result_s_metadata_joins_its_call_s_and_tureen_s_block_by_its_own_keys(self):
+        reader, _changes = self.read(stream(
+            opened(), ev.tool_call_start('c', 'shell', origin=ev.ENGINE, metadata={'other': 1}),
+            ev.tool_call_end('c'),
+            ev.tool_call_result('r', 'c', 'done', metadata={**ev.tureen_metadata(extra={'cost': 1}), 'more': 2}),
+            ev.run_error('Failed', usage=[ev.token_usage('ollama', 'm', 3, 4)],
+                         metadata=ev.figures(cost=ev.cost(0.5)))))
+        call = reader.tree()['children'][0]['children'][0]
+        self.assertEqual(call['fields']['metadata'], {'other': 1, 'more': 2, ev.TUREEN: {
+            **ev.tool_call_start('c', 'shell', origin=ev.ENGINE)['metadata'][ev.TUREEN], 'extra': {'cost': 1}}})
+        # What a failed stretch cost is read as a finished one's is.
+        root = reader.tree()['fields']
+        self.assertEqual((root['figures'], root['usage']), (ev.figures(cost=ev.cost(0.5))[ev.TUREEN],
+                                                            [ev.token_usage('ollama', 'm', 3, 4)]))
 
     def test_the_quick_checks_give_the_schema_s_verdicts(self):
         samples = [event for walk in walks.all_walks(artifact_url) for event in walk.stream()]

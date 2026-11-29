@@ -232,29 +232,6 @@ class ConversationAttempt(TypedDict):
     status: str
 
 
-class OutputImage(TypedDict):
-    data: str  # base64, without a data URL's prefix
-    media_type: str
-
-
-class ImageRun(TypedDict):
-    id: str
-    session_id: str
-    position: int
-    prompt: str
-    references: list[str]  # base64
-    options: dict  # ImageSettings.options
-    target: dict  # ImageSettings.to_stored()['target'], or {}
-    status: str  # running, done, failed, cancelled, or interrupted
-    output_id: str | None  # the message holding its images and text, once it has one
-    images: list[OutputImage]
-    text: str  # what the model wrote beside its images
-    result: dict | None  # media_types, cost, and extra; see image_store
-    error: str | None
-    created_at: float
-    finished_at: float | None
-
-
 @dataclass
 class Draft:
     id: str

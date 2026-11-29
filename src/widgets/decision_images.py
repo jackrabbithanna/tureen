@@ -48,11 +48,6 @@ class Bounded(GObject.Object, Gdk.Paintable):
         self.texture.snapshot(snapshot, width, height)
 
 
-def texture_of(image):
-    """The texture of an image given as base64; raises ValueError or GLib.Error for one that cannot be read."""
-    return Gdk.Texture.new_from_bytes(GLib.Bytes.new(base64.b64decode(bare(image))))
-
-
 def reduced(texture, side=KEPT_SIDE):
     """The texture, or a copy no longer than `side` on its longer side."""
     width, height = texture.get_width(), texture.get_height()
@@ -78,13 +73,17 @@ def reduced(texture, side=KEPT_SIDE):
                                  GLib.Bytes.new(bytes(small.get_data())), small.get_stride())
 
 
-def load(image, done, submit=None):
-    """Hand `done` the Seen of a base64 image, or None for one that cannot be read.
+def load(image, done, submit=None, read=None):
+    """Hand `done` the Seen of an image, or None for one that cannot be read.
+
+    `image` is the image as base64; or, with `read`, a name for it (an artifact's id), and `read()` returns its
+    bytes, raising for bytes that cannot be had. Only the reduced texture is kept, never the bytes; a read that
+    raised is not kept either, so the next load of the name reads again.
 
     Call on the main context. With `submit` the image is read on a worker and
     `done` is called later; an image read lately is handed over at once.
     """
-    key = hashlib.blake2b(image.encode(), digest_size=16).digest()
+    key = hashlib.blake2b((image if read is None else 'read:' + image).encode(), digest_size=16).digest()
     if key in _seen:
         _seen.move_to_end(key)
         done(_seen[key])
@@ -94,28 +93,37 @@ def load(image, done, submit=None):
         return
     _waiting[key] = [done]
 
-    def read():
+    def made():
+        """(seen, whether it may be kept)."""
         try:
-            texture = texture_of(image)
-            return Seen(reduced(texture), texture.get_width(), texture.get_height())
+            data = base64.b64decode(bare(image)) if read is None else read()
+        except Exception:
+            # Base64 that is not is so for good; bytes that could not be had now may be had later.
+            return None, read is None
+        try:
+            texture = Gdk.Texture.new_from_bytes(GLib.Bytes.new(data))
         except (ValueError, GLib.Error):
-            return None
+            return None, True
+        return Seen(reduced(texture), texture.get_width(), texture.get_height()), True
 
-    def ready(seen):
-        _seen[key] = seen
-        while len(_seen) > RECENT:
-            _seen.popitem(last=False)
+    def ready(outcome):
+        seen, kept = outcome
+        if kept:
+            _seen[key] = seen
+            while len(_seen) > RECENT:
+                _seen.popitem(last=False)
         for waiting in _waiting.pop(key):
             waiting(seen)
         return False
     if submit:
-        submit(lambda: GLib.idle_add(ready, read()))
+        submit(lambda: GLib.idle_add(ready, made()))
     else:
-        ready(read())
+        ready(made())
 
 
-def thumbnail(image, label, submit=None):
-    """A small picture of a base64 image, empty until it is read and for good if it cannot be."""
+def thumbnail(image, label, submit=None, read=None):
+    """A small picture of an image (base64, or a name and its `read`, as `load` takes them), empty until it is
+    read and for good if it cannot be."""
     picture = Gtk.Picture(can_shrink=False, halign=Gtk.Align.START, valign=Gtk.Align.START, alternative_text=label,
                           visible=False)
 
@@ -123,5 +131,5 @@ def thumbnail(image, label, submit=None):
         if seen:
             picture.set_paintable(Bounded(seen.texture, THUMBNAIL))
             picture.set_visible(True)
-    load(image, show, submit)
+    load(image, show, submit, read)
     return picture

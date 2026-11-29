@@ -323,7 +323,7 @@ class TureenWindow(Adw.ApplicationWindow):
 
     def new_image_tab(self):
         from .widgets.image_view import ImageTab
-        return self._add_tab(ImageTab(self.context))
+        return self._add_tab(ImageTab(self.context, self.runtime.engine))
 
     def new_tab(self):
         return self._add_tab(GenerationTab(mode='generate', context=self.context))
@@ -349,7 +349,7 @@ class TureenWindow(Adw.ApplicationWindow):
             return self._add_tab(DecisionTab(self.context, self.runtime.engine, saved=chat_data))
         if chat_data.get('kind') == 'image':
             from .widgets.image_view import ImageTab
-            return self._add_tab(ImageTab(self.context, saved=chat_data))
+            return self._add_tab(ImageTab(self.context, self.runtime.engine, saved=chat_data))
         return self._add_tab(GenerationTab(mode='chat', chat_id=chat_data['id'],
                                            initial_history=chat_data.get('messages', []), context=self.context, chat_data=chat_data))
 
@@ -456,7 +456,7 @@ class TureenWindow(Adw.ApplicationWindow):
                     self._add_tab(DecisionTab(self.context, self.runtime.engine, draft=draft))
                 elif draft['mode'] == 'image':
                     from .widgets.image_view import ImageTab
-                    self._add_tab(ImageTab(self.context, draft=draft))
+                    self._add_tab(ImageTab(self.context, self.runtime.engine, draft=draft))
                 else:
                     self._add_tab(GenerationTab(mode=draft['mode'], context=self.context, draft=draft))
             return False

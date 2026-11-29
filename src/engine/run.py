@@ -56,9 +56,12 @@ class Pending:
 
 @dataclass
 class Fail:
-    """The run could not go on."""
+    """The run could not go on. `usage` and `metadata` (Tureen's figures, a cost) are what it used before it
+    failed, written on its RUN_ERROR as on a finish."""
     message: str
     code: Optional[str] = None
+    usage: Optional[list] = None
+    metadata: Optional[dict] = None
 
 
 class RunKind:
@@ -181,6 +184,11 @@ class RunContext:
         """Write bytes as an artifact's file; give it to the `emit` of the event that names it by `artifact_url`."""
         return self._run.write_artifact(data, media_type, kind)
 
+    def handle(self, artifact_id: str) -> Optional[str]:
+        """The handle (`image#3`) an artifact the run stored was given in its session, which is known once the
+        event that named it is stored; None for one with no handle. One not the run's raises KeyError."""
+        return self._run.handle(artifact_id)
+
     @staticmethod
     def artifact_url(file) -> str:
         return 'tureen:artifact/' + file.id
@@ -238,6 +246,18 @@ class RunContext:
         if self._run.stop.is_set():
             raise Stopped()
 
+    def keeping(self):
+        """A hold: what the kind has, it keeps, though a stop is asked meanwhile. Use as `with context.keeping():`
+        around writing what cannot be had again (an answer paid for), and end the stretch from inside it.
+
+        Entering raises `Stopped` if a stop was asked already: what comes after a stop is dropped. Once the hold
+        is taken, a stop asked waits; what the kind writes is not refused; and the stretch ends as the kind
+        returns, after which the stop finds the run ended. An exception out of the block ends the hold, and a
+        stop waiting then closes the run as a stop does. A stop with a deadline (the engine's, a delete's) waits
+        no longer than it; one without waits `HOLD_SECONDS` and then drops what the kind writes after.
+        """
+        return self._run.keeping()
+
     def on_cancel(self, hook: Any):
         """Call `hook` the moment the run is stopped: a `Gio.Cancellable` (its `cancel`) or a function."""
         self._run.add_cancel_hook(hook)
@@ -275,8 +295,8 @@ class RunContext:
         return Finish(list(artifacts), usage, metadata, result)
 
     @staticmethod
-    def fail(message: str, code=None) -> Fail:
-        return Fail(message, code)
+    def fail(message: str, code=None, usage=None, metadata=None) -> Fail:
+        return Fail(message, code, usage, metadata)
 
     def artifact(self, parts: Iterable[dict], name=None) -> dict:
         """A result of the run, as an A2A artifact with a new id; `name` is its handle (`text#1`)."""

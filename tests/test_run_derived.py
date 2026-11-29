@@ -475,11 +475,23 @@ class DerivedRowsTests(unittest.TestCase):
         self.assertEqual(self.search('blue'), [(session, 'u1')])
         self.assertEqual(self.search('scattered'), [(session, 'm1')])
         self.assertEqual(self.search('drizzle'), [(session, 'm3')])
-        self.assertEqual(self.search('drizzlezzz'), [])  # the tool result
+        self.assertEqual(self.search('drizzlezzz'), [])  # the tool result, a string
         self.assertEqual(self.search('rayleighzzz'), [])  # the thinking
         self.assertEqual(self.search('cut'), [])  # superseded
         self.assertEqual(self.search('retried'), [])  # superseded in turn
         self.assertEqual(self.search('again'), [(session, 'n3c')])
+
+    def test_a_tool_result_given_as_parts_is_searched_by_its_text_and_one_given_as_a_string_is_not(self):
+        self.checking = True  # the rebuild writes the same entries
+        session = self.session()
+        self.tool_turn(session)
+        self.images(session)
+        self.assertEqual(self.search('lighthouse'), [(session, 't2'), (session, 'u7')])
+        self.assertEqual(self.search('drizzlezzz'), [])
+        written = self.snapshot(session)
+        self.runs.rebuild_all()
+        self.assertEqual(self.snapshot(session), written)
+        self.assertEqual(self.search('here'), [(session, 't2')])
 
     def test_the_title_entry_follows_create_rename_and_delete(self):
         session, other = self.session('Tidal pools'), self.session('Mountain huts')

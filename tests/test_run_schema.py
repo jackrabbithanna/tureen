@@ -7,14 +7,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from legacy_schema import old_decision, old_decision_states, remove_runs
+from legacy_schema import old_decision, old_decision_states, old_image, old_image_statuses, remove_runs
 from src import database, history
 from src.database import DatabaseManager, DatabaseUpgradeError
-from src.image_generation import GeneratedImage, ImageResult
 from src.run_store import migrate_runs
 
 PNG = base64.b64encode(b'\x89PNG\r\n\x1a\n image').decode()
-WEBP = base64.b64encode(b'RIFF\0\0\0\0WEBPVP8 still').decode()
 OPEN = 'TASK_STATE_WORKING'
 
 # The storage schema's tables, written out from its page: (name, type, not null, default, place in the key).
@@ -209,9 +207,7 @@ class RunSchemaTests(unittest.TestCase):
                                                                      response_metadata={'status': 'complete'}))
         old_decision(db, 'decision', 'decided', 'a stormy state', {'spam': {'type': 'noul'}},
                      {'answers': {'spam': {'type': 'noul', 'noul': 0}}})
-        db.images.create_image_run(dict(id='image', session_id='pictured', new_session=True, prompt='A lighthouse at dusk',
-                                        options={}, target={'model': 'painter'}, references=[PNG]))
-        db.images.finish_image_run('image', 'done', ImageResult((GeneratedImage(WEBP, 'image/webp'),), 'Here it is', None, {}))
+        old_image(db, 'image', 'pictured', 'A lighthouse at dusk')
         workspace.save_draft(dict(id='draft', mode='chat', text='unsent beacon', settings={}, revision=1, images=[PNG]))
 
     def version_16(self):
@@ -251,9 +247,8 @@ class RunSchemaTests(unittest.TestCase):
         self.assertEqual((conversation['run']['next_turn'], [a['status'] for a in conversation['attempts']]), (1, ['complete']))
         # A decision as it was stored is kept, unread, until the old tables go (WP-40).
         self.assertEqual(old_decision_states(db, 'decided'), [('a stormy state', 'done')])
-        pictured = db.workspace.conversation_page('pictured')['runs'][0]
-        self.assertEqual((pictured['prompt'], pictured['references'], pictured['text'], pictured['images']),
-                         ('A lighthouse at dusk', [PNG], 'Here it is', [dict(data=WEBP, media_type='image/webp')]))
+        # So is an image run (WP-40).
+        self.assertEqual(old_image_statuses(db, 'pictured'), [('A lighthouse at dusk', 'done')])
         draft = db.workspace.get_draft('draft')
         self.assertEqual((draft['text'], draft['images']), ('unsent beacon', [PNG]))
         self.assertEqual([row['id'] for row in history.sidebar_snapshot(db.connections)['groups']['drafts']], ['draft'])

@@ -578,7 +578,7 @@ class RestartTests(unittest.TestCase):
 
 class KindTests(unittest.TestCase):
     def test_the_kind_is_the_applications_and_registered_by_the_runtime(self):
-        self.assertEqual(APP_KINDS, (DecisionKind,))
+        self.assertIn(DecisionKind, APP_KINDS)
         self.assertEqual(DecisionKind.name, 'decision')
         self.assertIn('decision', rec.KINDS)
 

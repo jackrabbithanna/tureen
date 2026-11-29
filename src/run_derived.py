@@ -11,7 +11,8 @@ from .artifact_store import URL_PREFIX, parse_artifact_url
 # The events after which a run's messages may differ, and those the derivation reads.
 DERIVING = frozenset({'RUN_STARTED', 'TEXT_MESSAGE_END', 'TOOL_CALL_END', 'TOOL_CALL_RESULT', 'RUN_ERROR', 'SUBAGENT_ERROR'})
 READ = tuple(sorted(DERIVING | {'SUBAGENT_STARTED', 'TEXT_MESSAGE_START', 'TOOL_CALL_START', 'RUN_FINISHED'}))
-# Only what the user and the model wrote is searched.
+# Only what the user and the model wrote is searched: their messages, and the text parts of a tool's result given
+# as content parts, as an image's answer is. A result given as a string (JSON, an error, "Stopped") is not.
 SEARCHED = ('user', 'assistant')
 
 
@@ -26,10 +27,12 @@ class Message:
     tool_calls: Optional[list] = None
     tool_call_id: Optional[str] = None
     artifacts: tuple = ()
+    # A tool result whose content was parts, whose text the model wrote.
+    written: bool = False
 
     @property
     def searched(self):
-        return self.role in SEARCHED and bool(self.content)
+        return (self.role in SEARCHED or self.written) and bool(self.content)
 
 
 @dataclass
@@ -153,6 +156,7 @@ def derive_run(run_id: str, request: Any, events: Iterable, last_position: int, 
             message.tool_calls = [*(message.tool_calls or []), call]
         elif kind == 'TOOL_CALL_RESULT' and event['messageId'] not in messages:
             text, artifacts = parts(event.get('content'))
-            add(event['messageId'], 'tool', None, text, tool_call_id=event['toolCallId'], artifacts=artifacts)
+            add(event['messageId'], 'tool', None, text, tool_call_id=event['toolCallId'], artifacts=artifacts,
+                written=isinstance(event.get('content'), list))
     ordered = sorted(messages.values(), key=lambda message: message.position)
     return Derived(ordered, tuple(uid for _position, uid in sorted(replaced)) if messages else ())

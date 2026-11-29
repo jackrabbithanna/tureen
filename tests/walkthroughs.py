@@ -208,15 +208,22 @@ def decision():
 
 
 def image_generation(artifact_url):
-    """4. An image generation. `artifact_url` makes the `tureen:artifact/<id>` URL of the stored image."""
-    walk = Walk('4. An image generation', rec.request_record('image', target=TARGET, options={'aspectRatio': '1:1'}))
+    """4. An image generation. `artifact_url` makes the `tureen:artifact/<id>` URL of the stored image.
+
+    As an image is made (WP-31): the settings by the names of `image_generation.OPTIONS`, the call's arguments
+    the prompt and the settings as sent, and what the host answered beside its image and text on the result.
+    """
+    options = {'aspect_ratio': '1:1'}
+    walk = Walk('4. An image generation', rec.request_record('image', target=TARGET, options=options))
     asked = _user('A lighthouse at dusk.')
     walk.start(asked)
     walk.stretch(ident('S1'), [_given(asked)])
-    walk.call('c1', 'generate_image', {'prompt': 'A lighthouse at dusk.'})
+    # Ids the run makes, as a real image's are.
+    walk.call(ident('c1'), 'generate_image', {'prompt': 'A lighthouse at dusk.', 'options': options})
     url = artifact_url(IMAGE_ARTIFACT)
-    walk.stored(ev.tool_call_result(ident('t1'), 'c1', [ev.text_part('Here is the lighthouse.'),
-                                                        ev.media_part('image', url, 'image/png')]))
+    walk.stored(ev.tool_call_result(ident('t1'), ident('c1'), [ev.text_part('Here is the lighthouse.'),
+                                                        ev.media_part('image', url, 'image/png')],
+                                    metadata=ev.tureen_metadata(extra={'usage': {'cost': 0.04}})))
     walk.finish(ident('S1'), metadata=ev.figures(cost=ev.cost(0.04)))
     walk.artifact('image#1', rec.url_part(url, 'image/png'))
     walk.state(rec.COMPLETED)

@@ -7,11 +7,12 @@ from gi.repository import GLib
 
 from .app_context import AppContext
 from .decision_run import DecisionKind
+from .image_run import ImageKind
 from .engine.engine import Engine
 from .engine.run import RunKind
 
 # The kinds of run the application starts, each made from its context: the window's, the tests', the daemon's.
-APP_KINDS = (DecisionKind,)
+APP_KINDS = (DecisionKind, ImageKind)
 
 
 class Runtime:

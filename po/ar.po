@@ -2255,10 +2255,6 @@ msgstr "تشغيل مجددًا"
 msgid "Stop All"
 msgstr "إيقاف الكل"
 
-#: src/widgets/decision_view.py
-msgid "Load later runs"
-msgstr "تحميل التشغيلات اللاحقة"
-
 #: src/widgets/feedback.py:15
 msgid "Copied"
 msgstr "تم النسخ"
@@ -2270,6 +2266,10 @@ msgstr "الصور الأخيرة"
 #: src/widgets/image_results.py
 msgid "This image cannot be shown here. Use Save Image… to open it in another app."
 msgstr "لا يمكن عرض هذه الصورة هنا. استخدم «حفظ الصورة…» لفتحها في تطبيق آخر."
+
+#: src/widgets/image_results.py
+msgid "This image could not be read."
+msgstr "تعذّرت قراءة هذه الصورة."
 
 #: src/widgets/image_results.py
 msgid "Save Image…"

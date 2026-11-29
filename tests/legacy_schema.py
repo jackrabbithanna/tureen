@@ -111,3 +111,29 @@ def old_decision_states(db, session_id):
     with db._get_conn() as conn:
         return [tuple(row) for row in conn.execute("""SELECT m.content, r.status FROM decision_runs r
             JOIN legacy_messages m ON m.uid=r.id WHERE r.session_id=? ORDER BY r.position""", (session_id,))]
+
+
+def old_image(db, run_id, session_id, prompt, status='done'):
+    """An image run as the image store wrote one before images moved to the run store: a chat of kind `image`,
+    its prompt as a message, and its row in `image_runs`."""
+    import json
+    import time
+    from src.store_common import append_messages
+    now = time.time()
+    with db._get_conn() as conn:
+        if not conn.execute('SELECT 1 FROM chats WHERE id=?', (session_id,)).fetchone():
+            conn.execute("INSERT INTO chats(id,title,created_at,updated_at,kind,options) VALUES (?,?,?,?,'image','{}')",
+                         (session_id, prompt[:60], now, now))
+        position = conn.execute('SELECT count(*) FROM image_runs WHERE session_id=?', (session_id,)).fetchone()[0]
+        start = conn.execute('SELECT count(*) FROM legacy_messages WHERE chat_id=?', (session_id,)).fetchone()[0]
+        append_messages(conn, session_id, [dict(uid=run_id, role='user', content=prompt)], start)
+        conn.execute("""INSERT INTO image_runs(id,session_id,position,options,target,status,created_at)
+            VALUES (?,?,?,?,'{}',?,?)""", (run_id, session_id, position, json.dumps({'n': 1}), status, now))
+        conn.commit()
+
+
+def old_image_statuses(db, session_id):
+    """(prompt, status) of each of a session's runs in `image_runs`."""
+    with db._get_conn() as conn:
+        return [tuple(row) for row in conn.execute("""SELECT m.content, r.status FROM image_runs r
+            JOIN legacy_messages m ON m.uid=r.id WHERE r.session_id=? ORDER BY r.position""", (session_id,))]

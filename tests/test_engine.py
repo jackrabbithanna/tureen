@@ -575,6 +575,29 @@ class DraftAndArtifactTests(EngineCase):
         self.reach(task['id'], rec.COMPLETED)
         self.assertEqual(read, [(picture, 'image/png'), 'refused'])
 
+    def test_a_kind_learns_the_handle_each_artifact_it_stored_was_given(self):
+        handles = []
+        def making(kinds):
+            def make(context):
+                files = [context.write_artifact(b'\x89PNG\r\n\x1a\n' + str(n).encode(), 'image/png', kind)
+                         for n, kind in enumerate(kinds)]
+                call = context.tool_call('make', {})
+                context.emit(ev.tool_call_result(context.new_id(), call, [
+                    ev.media_part('image', context.artifact_url(file), 'image/png') for file in files]), files)
+                handles.append([context.handle(file.id) for file in files])
+                try:
+                    context.handle(self.db.artifacts.store(b'not the run\'s', 'image/png')['id'])
+                except KeyError:
+                    handles.append('refused')
+            return make
+        task = self.send([rec.text_part('Make two')], stretches=[[making(['image', None, 'image']), finishing]])
+        self.reach(task['id'], rec.COMPLETED)
+        # Numbered in the session: the next run's go on from the first's.
+        again = self.send([rec.text_part('One more')], context_id=task['contextId'],
+                          stretches=[[making(['image']), finishing]])
+        self.reach(again['id'], rec.COMPLETED)
+        self.assertEqual(handles, [['image#1', None, 'image#2'], 'refused', ['image#3'], 'refused'])
+
     def test_a_kind_titles_the_session_it_starts_and_the_engine_titles_it_otherwise(self):
         kind = self.kinds['tool']
         with patch.object(kind, 'title', lambda record, message: 'Named by the kind', create=True):
@@ -1035,6 +1058,112 @@ class StopTests(EngineCase):
         until(lambda: engine_threads(self.before) == [])
         self.open()
         self.assertEqual(self.state(task_id), rec.CANCELED)
+
+
+class KeepingTests(EngineCase):
+    """A hold (`RunContext.keeping`): what a kind already has is kept, though a stop is asked meanwhile."""
+
+    def keeping(self, gate, then=None):
+        """An action: take the hold, wait at `gate`, write a message and a result's figures, and finish inside it."""
+        def action(context):
+            with context.keeping():
+                gate(context)
+                if then is not None:
+                    then(context)
+                with context.text() as message:
+                    message.write('Kept')
+                return context.finish(metadata=ev.figures(cost=ev.cost(0.04)))
+        return action
+
+    def test_a_stop_during_a_hold_waits_for_it_and_finds_the_run_finished(self):
+        deaf = Deaf()
+        task_id = self.start([[self.keeping(deaf)]])['id']
+        deaf.wait_reached()
+        thread, outcome = in_thread(self.engine.cancel_task, {'id': task_id})
+        until(lambda: self.engine._runs[task_id].stop.is_set())
+        time.sleep(0.2)
+        self.assertTrue(thread.is_alive())  # the cancel waits for the hold
+        self.assertEqual(self.types(task_id), [ev.RUN_STARTED])
+        deaf.open()
+        self.assertIsInstance(joined(thread, outcome), TaskNotCancelableError)
+        events = self.assertWellFormed(task_id)
+        self.assertEqual([e['type'] for e in events], [ev.RUN_STARTED, ev.TEXT_MESSAGE_START, ev.TEXT_MESSAGE_END,
+                                                       ev.RUN_FINISHED])
+        self.assertEqual(events[-1]['outcome'], ev.success())
+        self.assertEqual(events[-1]['metadata'], ev.figures(cost=ev.cost(0.04)))
+        self.assertEqual(self.state(task_id), rec.COMPLETED)
+
+    def test_a_hold_asked_after_the_stop_is_refused_and_the_run_is_cancelled(self):
+        gate, refused = Gate(), []
+
+        def late(context):
+            try:
+                with context.keeping():
+                    context.emit(ev.text_message_start(str(uuid.uuid4())))
+            except kit_stopped():
+                refused.append('refused')
+                raise
+        task_id = self.start([[gate, late, finishing]])['id']
+        gate.wait_reached()
+        self.engine.cancel_task({'id': task_id})
+        until(lambda: refused and self.engine.idle)
+        self.assertEqual(self.types(task_id), [ev.RUN_STARTED, ev.RUN_FINISHED])
+        self.assertEqual(self.state(task_id), rec.CANCELED)
+
+    def test_an_exception_inside_a_hold_ends_it(self):
+        def broken(context):
+            raise RuntimeError('Broken in the hold (a test)')
+        with self.subTest('with a stop waiting: the stop closes the run'):
+            deaf = Deaf()
+            task_id = self.start([[self.keeping(deaf, broken)]])['id']
+            deaf.wait_reached()
+            thread, outcome = in_thread(self.engine.cancel_task, {'id': task_id})
+            until(lambda: self.engine._runs[task_id].stop.is_set())
+            with self.assertLogs(engine_module.log, 'ERROR'):
+                deaf.open()
+                task = joined(thread, outcome)
+            self.assertEqual(task['status']['state'], rec.CANCELED)
+            self.assertEqual([e['type'] for e in self.assertWellFormed(task_id)], [ev.RUN_STARTED, ev.RUN_FINISHED])
+        with self.subTest('with none: the run fails as for any exception'):
+            task_id = self.start([[self.keeping(lambda context: None, broken)]])['id']
+            with self.assertLogs(engine_module.log, 'ERROR'):
+                self.reach(task_id, rec.FAILED)
+            events = self.assertWellFormed(task_id)
+            self.assertEqual([e['type'] for e in events], [ev.RUN_STARTED, ev.RUN_ERROR])
+            self.assertEqual(events[-1]['message'], 'Broken in the hold (a test)')
+
+    def test_an_engine_stop_during_a_hold_is_bounded(self):
+        deaf = Deaf()
+        task_id = self.start([[self.keeping(deaf)]])['id']
+        deaf.wait_reached()
+        with patch.object(engine_module, 'STOP_SECONDS', 0.3), self.assertLogs(engine_module.log, 'WARNING'):
+            began = time.monotonic()
+            self.runtime.stop()
+            self.assertLess(time.monotonic() - began, 0.3 + engine_module.JOIN_GRACE_SECONDS + 1.0)
+        deaf.open()  # what it writes now is dropped, and the restart rule closes the run
+        until(lambda: engine_threads(self.before) == [])
+        self.open()
+        self.assertEqual(self.state(task_id), rec.FAILED)
+        self.assertEqual(self.types(task_id), [ev.RUN_STARTED, ev.RUN_ERROR])
+        self.assertWellFormed(task_id)
+
+    def test_a_stop_with_no_deadline_waits_no_longer_than_its_bound(self):
+        deaf, dropped = Deaf(), []
+
+        def after(context):
+            try:
+                context.emit(ev.text_message_start(str(uuid.uuid4())))
+            except kit_stopped():
+                dropped.append('dropped')
+                raise
+        task_id = self.start([[self.keeping(deaf, after)]])['id']
+        deaf.wait_reached()
+        with patch.object(engine_module, 'HOLD_SECONDS', 0.3), self.assertLogs(engine_module.log, 'WARNING'):
+            task = self.engine.cancel_task({'id': task_id})
+        self.assertEqual(task['status']['state'], rec.CANCELED)
+        deaf.open()
+        until(lambda: dropped and self.engine.idle)
+        self.assertEqual(self.types(task_id), [ev.RUN_STARTED, ev.RUN_FINISHED])
 
 
 def kit_stopped():

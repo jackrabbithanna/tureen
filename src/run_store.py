@@ -760,7 +760,10 @@ class RunDatabase(Repository):
                     artifacts = []
             conn.executemany('INSERT INTO message_artifacts(message_uid,position,artifact_id) VALUES (?,?,?)',
                              [(message.uid, index, artifact_id) for index, artifact_id in artifacts])
-            searched = row is not None and row['role'] in SEARCHED and bool(row['content'])
+            # Whether it is indexed now: a tool's result is when its content was parts, which a result's event
+            # never changes once it is written.
+            searched = row is not None and bool(row['content']) and (
+                row['role'] in SEARCHED or (row['role'] == 'tool' and message.written))
             if row is None or (searched, row['content']) != (message.searched, message.content):
                 if searched:
                     self._unindex(conn, message.uid)

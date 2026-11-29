@@ -869,7 +869,8 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual([(run['status'], run['error'], run['result']) for run in runs], [('cancelled', None, None)])
         self.assertIn('Cancelled', view.title.get_text())
         self.assertFalse(view.error.get_visible())
-        self.assertFalse(self.context.services.models.busy(self.host, 'blind'))
+        # The stop closes the run at once; the worker lets the model go as its cancelled request returns.
+        pump_until(lambda: not self.context.services.models.busy(self.host, 'blind'))
         self.assertEqual(self.context.services.models.active, {})
         self.assertEqual((changes[0], changes[-1]), (True, False))
         self.assertTrue(tab.form.get_sensitive())

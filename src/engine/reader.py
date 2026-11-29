@@ -688,6 +688,10 @@ class RunReader:
         fields = {'error': event['message'], 'code': event.get('code')}
         if event.get('usage'):
             fields['usage'] = event['usage']
+        # What it cost before it failed, as a finish says it.
+        figures = ((event.get('metadata') or {}).get(ev.TUREEN)) or None
+        if figures:
+            fields['figures'] = figures
         self._state(FAILED, **fields)
 
     def _finished(self, event):
@@ -817,7 +821,9 @@ class RunReader:
         if call is None:
             raise Fatal(f"A TOOL_CALL_RESULT for call '{event['toolCallId']}', which was never started")
         found = _artifacts_in(event['content'])
-        self._set(call, state=CALL_ANSWERED, result=event['content'], resultId=event['messageId'], artifacts=found)
+        # The result's metadata is the call's, as an end's is its message's.
+        self._set(call, state=CALL_ANSWERED, result=event['content'], resultId=event['messageId'], artifacts=found,
+                  metadata=_merged(call.fields['metadata'], event.get('metadata')))
         self._artifacts(found)
 
     # Steps, subagents, activities.
@@ -890,9 +896,14 @@ class RunReader:
 
 
 def _merged(old, new):
+    """An item's metadata with a later event's: by key, and Tureen's block by its own keys, so that a result's
+    figures do not replace what its start said."""
     if not new:
         return old
-    return {**(old or {}), **new}
+    merged = {**(old or {}), **new}
+    if isinstance((old or {}).get(ev.TUREEN), dict) and isinstance(new.get(ev.TUREEN), dict):
+        merged[ev.TUREEN] = {**old[ev.TUREEN], **new[ev.TUREEN]}
+    return merged
 
 
 def _message_fields(role, name, owner, text='', parts=None, artifacts=(), open_=True, metadata=None):

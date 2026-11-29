@@ -2321,10 +2321,6 @@ msgstr "Εκτέλεση ξανά"
 msgid "Stop All"
 msgstr "Διακοπή όλων"
 
-#: src/widgets/decision_view.py
-msgid "Load later runs"
-msgstr "Φόρτωση επόμενων εκτελέσεων"
-
 #: src/widgets/feedback.py:15
 msgid "Copied"
 msgstr "Αντιγράφηκε"
@@ -2336,6 +2332,10 @@ msgstr "Πρόσφατες εικόνες"
 #: src/widgets/image_results.py
 msgid "This image cannot be shown here. Use Save Image… to open it in another app."
 msgstr "Αυτή η εικόνα δεν μπορεί να εμφανιστεί εδώ. Χρησιμοποιήστε την «Αποθήκευση εικόνας…» για να την ανοίξετε σε άλλη εφαρμογή."
+
+#: src/widgets/image_results.py
+msgid "This image could not be read."
+msgstr "Δεν ήταν δυνατή η ανάγνωση αυτής της εικόνας."
 
 #: src/widgets/image_results.py
 msgid "Save Image…"

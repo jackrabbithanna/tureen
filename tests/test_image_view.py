@@ -1,4 +1,7 @@
-"""The image tab: its models and settings, references, runs and their images, drafts, and its place in the window."""
+"""The image tab: its models and settings, references, runs and their images, drafts, and its place in the window.
+
+Everything a run shows is drawn from its events, live or read back; the runs are started and stopped through the
+engine."""
 import base64
 import json
 import os
@@ -10,16 +13,22 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
-from gi.repository import Adw, Gdk, Gio, Gtk
+from types import SimpleNamespace
 
+from gi.repository import Adw, Gdk, Gio, GObject, Gtk
+
+from src.engine import records as rec
+from src.engine.reader import RunReader, SessionReader
+from src.image_run import ImageKind, run_from_tree, send_params
 from src.runtime import Runtime
 from src.providers import OllamaProvider, ProviderError, RequestCancelled
 from src.providers.registry import PROVIDERS
-from src.records import ImageSettings, has_saved_work
+from src.records import ImageSettings, ModelTarget, has_saved_work
 from src.widgets.image_results import ImageCard, ImageRunView
 from src.widgets.image_view import ImageTab
 from src.window import TureenWindow
 from provider_fixture import LIMITED, limited_host, provider_patch
+from test_image_run import crashed
 from test_ui import pump_until
 
 ANSWER = json.loads((Path(__file__).parent / 'fixtures' / 'images_openrouter.json').read_text())['answer']
@@ -37,6 +46,31 @@ IMAGING = replace(OllamaProvider.capabilities, image_generation=True, image_refe
 
 def settled(tab):
     return tab.picker.input.get_selected_model() is not None
+
+
+def drawn(tab):
+    """Whether every image the tab's runs show has been read, on its worker, and drawn."""
+    return all(card.seen is not None or card.placeholder.get_visible()
+               for view in tab.runs.values() for card in view.cards)
+
+
+def held(value, seen=None):
+    """Every str and bytes value reachable from `value` through dicts, lists, tuples, sets and plain objects'
+    attributes; widgets are not gone into, beyond those handed in."""
+    seen = {} if seen is None else seen
+    if id(value) in seen:
+        return []
+    seen[id(value)] = value  # kept, so that no id is used again while the walk goes on
+    if isinstance(value, (str, bytes, bytearray)):
+        return [value]
+    if isinstance(value, dict):
+        return [found for item in value.items() for found in held(item, seen)]
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return [found for item in value for found in held(item, seen)]
+    if isinstance(value, SimpleNamespace) or (hasattr(value, '__dict__') and not isinstance(value, GObject.Object)
+                                              and type(value).__module__.startswith('src.')):
+        return held(vars(value), seen)
+    return []
 
 
 def answer(*images, text=None):
@@ -70,7 +104,9 @@ class ImageTests(unittest.TestCase):
             tab.chat_input.cancel_fetches()
             if hasattr(tab, 'picker'):
                 tab.picker.input.cancel_fetches()
-            if tab.request:
+            if isinstance(tab, ImageTab):
+                tab.stop()
+            elif tab.request:
                 tab.request.cancellable.cancel()
         pump_until(lambda: self.context.services.idle and all(t.request is None for t in self.tabs))
         pump_until(lambda: self.storage.writer.idle and not self.storage.pending_callbacks)
@@ -81,17 +117,44 @@ class ImageTests(unittest.TestCase):
         self.temp.cleanup()
 
     def make_tab(self, prompt='A lighthouse at dusk', **kwargs):
-        tab = ImageTab(self.context, **kwargs)
+        tab = ImageTab(self.context, self.runtime.engine, **kwargs)
         self.tabs.append(tab)
-        pump_until(lambda: settled(tab))
+        pump_until(lambda: settled(tab) and not tab.loading)
         if not kwargs:
             tab.chat_input.entry.restore_draft(prompt)
         return tab
 
     def run_tab(self, tab):
         tab.run_button.emit('clicked')
-        pump_until(lambda: tab.request is None and self.storage.writer.idle and not self.storage.pending_callbacks)
-        return self.storage.library.image_runs(tab.strategy.chat_id)
+        pump_until(lambda: tab.request is None and self.storage.writer.idle and not self.storage.pending_callbacks
+                   and drawn(tab))
+        return self.stored_runs(tab.strategy.chat_id)
+
+    def stored_runs(self, session_id):
+        """A session's runs as the run store keeps them, read back as the view reads them: references and images
+        as base64."""
+        if session_id is None:
+            return []
+        runs, _before = self.runtime.engine.run_store.read_session(session_id)
+        made = []
+        for run, reader in zip(runs, SessionReader.fold(runs)):
+            record = run_from_tree(reader.tree(), run['ordinal'] - 1)
+            read = lambda artifact_id: base64.b64encode(self.storage.read_artifact(artifact_id)).decode('ascii')  # noqa: E731
+            record['references'] = [read(artifact_id) for artifact_id in record['references']]
+            record['images'] = [dict(data=read(image['id']), media_type=image['media_type']) for image in record['images']]
+            made.append(record)
+        return made
+
+    def seed(self, prompt, session=None, model='painter', options=None, answer=ANSWER):
+        """A run stored through the engine, as another tab would have sent it; its task."""
+        engine = self.runtime.engine
+        settings = ImageSettings(ModelTarget(self.host['id'], model=model), dict(options or {}))
+        kept = self.generate.return_value
+        self.generate.return_value = answer
+        task = engine.send(send_params(settings, prompt, (), session))
+        pump_until(lambda: engine.get_task({'id': task['id']})['status']['state'] in rec.TERMINAL)
+        self.generate.return_value = kept
+        return task
 
     def saved(self, tab):
         pump_until(lambda: self.storage.writer.idle and not self.storage.pending_callbacks)
@@ -173,7 +236,7 @@ class ImageTests(unittest.TestCase):
         runs = self.run_tab(tab)
         self.assertEqual(self.generate.call_args.args[1:], ('painter', 'A lighthouse at dusk',
                                                             {'output_format': 'png', 'seed': 42}))
-        self.assertEqual(runs[0]['options'], {'output_format': 'png', 'seed': 42})
+        self.assertEqual((runs[0]['options'], runs[0]['chosen']), ({'output_format': 'png', 'seed': 42},) * 2)
         # A seed that is no number is named and holds the run back.
         form.rows['seed'].set_text('soon')
         self.assertIn('error', form.rows['seed'].get_css_classes())
@@ -216,7 +279,7 @@ class ImageTests(unittest.TestCase):
 
     def test_ollama_lists_no_image_models(self):
         self.stack.enter_context(patch.object(OllamaProvider, 'capabilities', replace(IMAGING, image_generation=False)))
-        tab = ImageTab(self.context)
+        tab = ImageTab(self.context, self.runtime.engine)
         self.tabs.append(tab)
         notice = tab.picker.input.capability_notice
         self.assertEqual(notice.get_text(), 'This server does not offer image generation.')
@@ -224,7 +287,7 @@ class ImageTests(unittest.TestCase):
 
     def test_a_host_with_no_image_models_says_so(self):
         self.listed.return_value = []
-        tab = ImageTab(self.context)
+        tab = ImageTab(self.context, self.runtime.engine)
         self.tabs.append(tab)
         notice = tab.picker.input.capability_notice
         pump_until(lambda: notice.get_text() == 'No image models found on this server.')
@@ -254,6 +317,11 @@ class ImageTests(unittest.TestCase):
         self.assertEqual(runs[0]['references'], [PNG])
         view = tab.runs[runs[0]['id']]
         self.assertTrue(view.references.get_visible())
+        # Drawn from the reference the run was sent, read from its artifact.
+        named, = tab.run_record(runs[0]['id'])['references']
+        self.assertEqual(self.storage.read_artifact(named), base64.b64decode(PNG))
+        picture, = self.find(view.references, Gtk.Picture)
+        pump_until(picture.get_visible)
 
     # Runs.
 
@@ -285,6 +353,9 @@ class ImageTests(unittest.TestCase):
         self.assertEqual(tab.form.options(), {'aspect_ratio': '1:1', 'output_format': 'png'})
         self.assertTrue(tab.run_button.get_sensitive())
         self.assertIsNone(self.storage.get_draft(tab.draft.id))
+        # The image is the artifact the run stored, named by its id, read on a worker.
+        self.assertEqual(view.run['images'], [dict(id=view.run['images'][0]['id'], media_type='image/png')])
+        self.assertEqual(self.storage.db.artifacts.get(view.run['images'][0]['id'])['name'], 'image#1')
 
     def test_an_image_is_saved_as_it_came_and_copied_at_full_size(self):
         tab = self.make_tab()
@@ -301,7 +372,14 @@ class ImageTests(unittest.TestCase):
         card.copy(lambda: copied.append(True))
         pump_until(lambda: copied)
         self.assertTrue(card.get_clipboard().get_formats().contain_gtype(Gdk.Texture))
-        self.assertEqual(ImageCard(dict(data=PNG, media_type='image/webp'), 2, '').file_name(), 'image-3.webp')
+        self.assertEqual(ImageCard(dict(id='x', media_type='image/webp'), 2, '', read=lambda artifact_id: b'').file_name(),
+                         'image-3.webp')
+        # Each is read again from the artifact: a file gone since says so.
+        self.storage.db.artifacts.remove_files([card.image['id']])
+        card.write(Gio.File.new_for_path(path + '.again'), errors.append)
+        pump_until(lambda: len(errors) == 2)
+        self.assertEqual(errors[1], 'This image could not be read.')
+        self.assertFalse(os.path.exists(path + '.again'))
 
     def test_an_image_is_used_as_a_reference_where_the_model_takes_references(self):
         tab = self.make_tab()
@@ -310,6 +388,7 @@ class ImageTests(unittest.TestCase):
         card = self.card(view)
         self.assertTrue(card.use_button.get_sensitive())
         card.use_button.emit('clicked')
+        pump_until(lambda: tab.references())
         self.assertEqual(tab.references(), [PNG])
         self.assertTrue(tab.draft.dirty)
         # Added beside what is attached, without discarding files still being read.
@@ -331,8 +410,19 @@ class ImageTests(unittest.TestCase):
         tab.use_reference(PNG)
         self.assertEqual(tab.references(), [])
         release.set()
-        pump_until(lambda: tab.request is None and self.storage.writer.idle)
+        pump_until(lambda: tab.request is None and self.storage.writer.idle and drawn(tab))
         self.assertTrue(card.use_button.get_sensitive())
+        # Sent, a made image used as a reference names a made image's own artifact, not a copy.
+        used = []
+        card.reference(lambda: used.append(True))
+        pump_until(lambda: used)
+        runs = self.run_tab(tab)
+        last = self.runtime.engine.run_store.read_session(tab.strategy.chat_id)[0][-1]
+        reader, = SessionReader.fold([last])
+        named, = run_from_tree(reader.tree(), 2)['references']
+        row = self.storage.db.artifacts.get(named)
+        self.assertEqual((row['name'], row['run_id'] in [run['id'] for run in runs[:2]]), ('image#2', True))
+        self.assertEqual(runs[-1]['references'], [PNG])
 
     def test_an_image_that_cannot_be_shown_can_still_be_saved(self):
         self.generate.return_value = answer('aGVsbG8=')
@@ -347,7 +437,7 @@ class ImageTests(unittest.TestCase):
         self.assertFalse(card.copy_button.get_sensitive() or card.use_button.get_sensitive())
 
     def test_an_answer_without_an_image_and_a_failure_say_so(self):
-        self.generate.return_value = answer(text='I cannot draw that.')
+        self.generate.return_value = dict(answer(text='I cannot draw that.'), usage={'cost': 0.01})
         tab = self.make_tab()
         runs = self.run_tab(tab)
         self.generate.side_effect = ProviderError('No such model.')
@@ -356,6 +446,8 @@ class ImageTests(unittest.TestCase):
         self.assertIn('Failed', first.title.get_text())
         self.assertEqual((first.text.get_text(), first.error.get_text()),
                          ('I cannot draw that.', 'The model answered without an image.'))
+        # What it cost is shown though it made no image.
+        self.assertEqual(first.usage.get_text(), 'Cost: $0.01')
         self.assertFalse(first.gallery.get_visible())
         self.assertEqual((second.error.get_text(), second.text.get_visible()), ('No such model.', False))
 
@@ -373,10 +465,12 @@ class ImageTests(unittest.TestCase):
         tab.run_button.emit('clicked')
         pump_until(lambda: tab.request is None and self.storage.writer.idle and not self.storage.pending_callbacks)
         release.set()
-        run, = self.storage.library.image_runs(tab.strategy.chat_id)
-        self.assertEqual(run['status'], 'cancelled')
+        run, = self.stored_runs(tab.strategy.chat_id)
+        self.assertEqual((run['status'], run['images']), ('cancelled', []))
         self.assertIn('Cancelled', view.title.get_text())
         self.assertEqual(self.generate.call_count, 1)
+        pump_until(lambda: not self.context.services.models.busy(self.host, 'painter'))
+        self.assertEqual(tab.run_button.get_label(), 'Generate')
 
     def test_a_reopened_session_shows_its_runs_and_restores_the_editor(self):
         tab = self.make_tab()
@@ -394,6 +488,7 @@ class ImageTests(unittest.TestCase):
         self.assertEqual(list(again.runs), [run['id'] for run in runs])
         first, second = (again.runs[run['id']] for run in runs)
         self.assertEqual(len(first.cards), 1)
+        self.assertEqual(self.storage.read_artifact(first.cards[0].image['id']), base64.b64decode(PNG))
         self.assertIn('Failed', second.title.get_text())
         self.assertEqual(second.error.get_text(), 'Gone.')
         self.assertEqual((again.prompt(), again.references()), ('A second lighthouse', [PNG]))
@@ -404,73 +499,70 @@ class ImageTests(unittest.TestCase):
         self.assertEqual(len(self.run_tab(again)), 3)
 
     def test_a_run_left_running_reads_as_interrupted_after_a_restart(self):
-        tab = self.make_tab()
-        self.run_tab(tab)
-        with self.storage.db._get_conn() as conn:
-            conn.execute("UPDATE image_runs SET status='running'")
-            conn.commit()
-        self.storage.db.images.interrupt_image_runs()
-        again = self.make_tab(saved=self.saved(tab))
+        # A run left working by a process that died, closed by the engine when it started again.
+        folder = tempfile.TemporaryDirectory(prefix='tureen-image-')
+        self.addCleanup(folder.cleanup)
+        task_id = crashed(folder.name)
+        runtime = Runtime(folder.name).start()
+        self.addCleanup(runtime.stop)
+        session = runtime.engine.get_task({'id': task_id})['contextId']
+        again = ImageTab(runtime.context, runtime.engine, saved=runtime.context.storage.conversation_page(session))
+        self.addCleanup(again.draft.close, discard=True)
+        pump_until(lambda: not again.loading)
+        self.assertEqual(list(again.runs), [task_id])
         view = next(iter(again.runs.values()))
         self.assertIn('Interrupted', view.title.get_text())
         self.assertFalse(view.spinner.get_visible())
+        self.assertEqual(view.cards, [])
+
+    def long_session(self):
+        """A session of seventy runs; their task ids, and the message id of each one's prompt."""
+        failed = {'choices': [{'message': {'content': 'No.'}}]}
+        first = self.seed('Prompt 0', answer=failed)
+        tasks = [first] + [self.seed(f'Prompt {index}', first['contextId'], answer=failed) for index in range(1, 70)]
+        ids = [task['id'] for task in tasks]
+        uids = [run['messages'][0] for run in self.stored_runs(first['contextId'])]
+        return first['contextId'], ids, uids
 
     def test_earlier_runs_are_loaded_on_request_and_a_found_run_is_brought_up(self):
-        library = self.storage.library
-        settings = ImageSettings.from_stored(dict(target=dict(host_id=self.host['id'], model='painter')))
-        for index in range(55):
-            library.create_image_run(dict(settings.to_stored(), id=f'run-{index}', session_id='long',
-                                          new_session=index == 0, prompt=f'Prompt {index}', references=[]))
-            library.finish_image_run(f'run-{index}', 'failed', None, 'Gone.')
-        tab = self.make_tab(saved=self.storage.conversation_page('long'))
-        self.assertEqual(list(tab.runs), [f'run-{index}' for index in range(5, 55)])
+        session, ids, uids = self.long_session()
+        tab = self.make_tab(saved=self.storage.conversation_page(session))
+        self.assertEqual(list(tab.runs), ids[20:])
         self.assertTrue(tab.older.get_visible())
-        self.assertEqual(tab.prompt(), 'Prompt 54')
+        self.assertEqual(tab.prompt(), 'Prompt 69')
         tab.older.emit('clicked')
-        pump_until(lambda: len(tab.runs) == 55)
+        pump_until(lambda: len(tab.runs) == 70)
         self.assertFalse(tab.older.get_visible())
-        self.assertEqual([view.run['id'] for view in self.find(tab.results, ImageRunView)],
-                         [f'run-{index}' for index in range(55)])
-        other = self.make_tab(saved=self.storage.conversation_page('long'))
-        other.show_message('run-1')
-        pump_until(lambda: 'run-1' in other.runs)
-        self.assertEqual(list(other.runs), [f'run-{index}' for index in range(50)])
+        self.assertEqual([view.run['id'] for view in self.find(tab.results, ImageRunView)], ids)
+        # A search hit on a page that is not shown: earlier pages are read until it is.
+        other = self.make_tab(saved=self.storage.conversation_page(session))
+        other.show_message(uids[3])
+        pump_until(lambda: ids[3] in other.runs)
+        self.assertEqual(list(other.runs), ids)
         other.show_message('nothing')
         pump_until(lambda: self.context.services.idle)
-        self.assertEqual(len(other.runs), 50)
-        # Later runs are offered, and loaded up to the session's last.
-        self.assertTrue(other.later.get_visible())
-        other.later.emit('clicked')
-        pump_until(lambda: len(other.runs) == 55)
-        self.assertFalse(other.later.get_visible())
-        self.assertEqual([view.run['id'] for view in self.find(other.results, ImageRunView)],
-                         [f'run-{index}' for index in range(55)])
+        self.assertEqual([view.run['id'] for view in self.find(other.results, ImageRunView)], ids)
 
     def test_a_session_opened_at_a_search_hit_edits_its_last_run_and_new_runs_follow_it(self):
-        library = self.storage.library
-        settings = ImageSettings.from_stored(dict(target=dict(host_id=self.host['id'], model='painter')))
-        for index in range(55):
-            library.create_image_run(dict(settings.to_stored(), id=f'run-{index}', session_id='long',
-                                          new_session=index == 0, prompt=f'Prompt {index}', references=[]))
-            library.finish_image_run(f'run-{index}', 'failed', None, 'Gone.')
-        tab = self.make_tab(saved=self.storage.conversation_page('long', 'run-1'))
-        self.assertEqual(list(tab.runs), [f'run-{index}' for index in range(50)])
-        self.assertTrue(tab.later.get_visible())
-        # The editor holds the session's last run, not the last one on the page.
-        self.assertEqual(tab.prompt(), 'Prompt 54')
+        session, ids, uids = self.long_session()
+        tab = self.make_tab(saved=self.storage.conversation_page(session, uids[3]))
+        tab.show_message(uids[3])  # as the window does
+        pump_until(lambda: ids[3] in tab.runs)
+        self.assertEqual(list(tab.runs), ids)
+        # The editor holds the session's last run.
+        self.assertEqual(tab.prompt(), 'Prompt 69')
+        tab.chat_input.entry.restore_draft('Prompt 70')
         pump_until(lambda: tab.run_button.get_sensitive())
-        tab.run_button.emit('clicked')
-        pump_until(lambda: tab.request is None and self.storage.writer.idle and not self.storage.pending_callbacks
-                   and 'run-0' not in tab.runs)
-        new = library.image_runs('long')[-1]['id']
-        # The new run follows the session's last, on the last page.
-        self.assertEqual(list(tab.runs), [f'run-{index}' for index in range(6, 55)] + [new])
-        self.assertFalse(tab.later.get_visible())
+        runs = self.run_tab(tab)
+        # The new run follows the session's last.
+        self.assertEqual(len(runs), 71)
+        self.assertEqual(list(tab.runs), ids + [runs[-1]['id']])
+        self.assertEqual(runs[-1]['prompt'], 'Prompt 70')
 
     # Drafts.
 
     def test_an_untouched_tab_saves_nothing_and_edits_are_saved_restored_and_discarded(self):
-        tab = ImageTab(self.context)
+        tab = ImageTab(self.context, self.runtime.engine)
         self.tabs.append(tab)
         pump_until(lambda: settled(tab))
         self.assertFalse(has_saved_work(draft=tab.draft.snapshot()))
@@ -506,18 +598,302 @@ class ImageTests(unittest.TestCase):
         self.assertEqual((restored.prompt(), restored.references(), restored.form.options()), ('', [], {'output_format': 'png'}))
         self.assertFalse(restored.draft.dirty)
 
-    def test_shutdown_stops_a_run_and_leaves_nothing_pending(self):
+    def test_edits_after_a_run_are_the_sessions_draft_and_return_when_it_is_reopened(self):
         tab = self.make_tab()
+        tab.chat_input.restore_images([PNG])
+        first = tab.draft.id
+        self.run_tab(tab)
+        session = tab.strategy.chat_id
+        self.assertIsNone(self.storage.get_draft(first))
+        self.assertEqual((tab.draft.id, tab.draft.chat_id), (session, session))
+        self.assertFalse(tab.draft.dirty)
+        tab.chat_input.entry.restore_draft('Not sent yet')
+        tab.form.rows['seed'].set_text('9')
+        tab.draft.flush()
+        page = self.saved(tab)
+        kept = self.storage.get_draft(session)
+        self.assertEqual((kept['text'], kept['images']), ('Not sent yet', [PNG]))
+        # The draft's reference is the run's own artifact, named again.
+        # The draft's reference is the session's own artifact of those bytes, named again, not a copy.
+        held, = self.storage.db.runs.get_draft(session)['files']
+        self.assertEqual(self.storage.db.artifacts.get(held['id'])['run_id'], self.stored_runs(session)[0]['id'])
+        # A session's draft is not listed beside it.
+        self.assertEqual(self.storage.sidebar_snapshot()['groups']['drafts'], [])
+        tab.draft.close()
+        again = self.make_tab(saved=page)
+        pump_until(lambda: again.prompt() == 'Not sent yet')
+        self.assertEqual((again.form.options()['seed'], again.references()), (9, [PNG]))
+        self.assertFalse(again.draft.dirty)
+        # Discarding goes back to what the last run asked.
+        again.discard_button.emit('clicked')
+        pump_until(lambda: self.storage.writer.idle)
+        self.assertIsNone(self.storage.get_draft(session))
+        self.assertEqual((again.prompt(), again.references(), again.form.options()),
+                         ('A lighthouse at dusk', [PNG], {'output_format': 'png'}))
+        # The next run consumes the draft made before it.
+        again.chat_input.entry.restore_draft('Sent now')
+        again.draft.flush()
+        runs = self.run_tab(again)
+        self.assertEqual([run['prompt'] for run in runs], ['A lighthouse at dusk', 'Sent now'])
+        self.assertIsNone(self.storage.get_draft(session))
+
+    def test_a_draft_saved_again_while_its_run_was_sent_is_kept_and_none_is_left_over(self):
+        tab = self.make_tab()
+        sent_draft = tab.draft.id
         entered, release = self.stalled()
+        holding = threading.Event()
+        send = self.runtime.engine.send
+        def slow_send(params):
+            holding.wait(10)
+            return send(params)
+        with patch.object(self.runtime.engine, 'send', slow_send):
+            tab.run_button.emit('clicked')
+            pump_until(lambda: self.storage.writer.idle)
+            # Typed, and the model changed, while the send was on the way; the flush timer saves it.
+            tab.chat_input.entry.restore_draft('Typed while sending')
+            tab.picker.input.select_model('plain')
+            tab.draft.flush()
+            pump_until(lambda: self.storage.writer.idle)
+            holding.set()
+            pump_until(entered.is_set)
+        release.set()
+        pump_until(lambda: tab.request is None and self.storage.writer.idle and not self.storage.pending_callbacks)
+        session = tab.strategy.chat_id
+        # The draft that was sent is gone; what was typed since is the session's draft, and nothing else is left.
+        self.assertIsNone(self.storage.get_draft(sent_draft))
+        self.assertEqual(self.storage.get_draft(session)['text'], 'Typed while sending')
+        self.assertEqual(self.storage.sidebar_snapshot()['groups']['drafts'], [])
+        with self.runtime.engine.run_store._get_conn() as conn:
+            self.assertEqual([row[0] for row in conn.execute('SELECT id FROM drafts')], [session])
+
+    def test_a_failure_of_any_kind_while_sending_leaves_the_tab_ready(self):
+        tab = self.make_tab()
+        tab.chat_input.restore_images([PNG])
+        for owner, name in ((self.runtime.engine, 'send'), (self.storage, 'attach')):
+            with self.subTest(failing=name):
+                def broken(*args, name=name):
+                    raise RuntimeError(f'Broken in {name} (a test)')
+                with patch.object(owner, name, broken):
+                    tab.run_button.emit('clicked')
+                    pump_until(lambda: tab.request is None)
+                self.assertIn('(a test)', tab.notice.get_text())
+                self.assertTrue(tab.run_button.get_sensitive())
+                self.assertTrue(tab.chat_input.get_sensitive())
+                # What was written stays.
+                self.assertEqual((tab.prompt(), tab.references()), ('A lighthouse at dusk', [PNG]))
+        tab.draft.close(discard=True)
+        pump_until(lambda: self.storage.writer.idle)
+
+    def test_nothing_is_edited_while_a_session_is_read(self):
+        task = self.seed('Read me')
+        page = self.storage.conversation_page(task['contextId'])
+        reading, release = threading.Event(), threading.Event()
+        read = self.runtime.engine.read_session
+        def slow(params):
+            reading.set()
+            release.wait(10)
+            return read(params)
+        with patch.object(self.runtime.engine, 'read_session', slow):
+            tab = ImageTab(self.context, self.runtime.engine, saved=page)
+            self.tabs.append(tab)
+            pump_until(reading.is_set)
+            self.assertTrue(tab.loading)
+            for widget in (tab.chat_input, tab.form, tab.picker, tab.attachments):
+                self.assertFalse(widget.get_sensitive())
+            self.assertFalse(tab.run_button.get_sensitive())
+            release.set()
+            pump_until(lambda: not tab.loading)
+        self.assertEqual(tab.prompt(), 'Read me')
+        self.assertTrue(tab.chat_input.get_sensitive() and tab.form.get_sensitive())
+
+    def test_images_are_read_off_the_main_thread_and_once(self):
+        tab = self.make_tab()
+        reads = []
+        read = self.storage.read_artifact
+        def reading(artifact_id):
+            reads.append((artifact_id, threading.current_thread() is threading.main_thread()))
+            return read(artifact_id)
+        with patch.object(self.storage, 'read_artifact', reading):
+            tab.run_button.emit('clicked')
+            pump_until(lambda: tab.request is None and tab.runs and next(iter(tab.runs.values())).cards)
+            task_id, = tab.runs
+            for _ in range(3):
+                tab._draw(task_id)
+            pump_until(lambda: self.context.services.idle)
+        made = tab.run_record(task_id)['images'][0]['id']
+        self.assertEqual(reads, [(made, False)])
+
+    def test_a_drawn_page_holds_no_image_bytes_in_the_tab(self):
+        tab = self.make_tab()
+        tab.form.rows['n'].set_value(2)
+        self.generate.return_value = answer(PNG, PNG)
+        self.run_tab(tab)
+        tab.chat_input.restore_images([PNG])
+        runs = self.run_tab(tab)
+        again = self.make_tab(saved=self.saved(tab))
+        pump_until(lambda: drawn(again) and len(again.runs) == 2)
+        self.assertEqual(sum(len(view.cards) for view in again.runs.values()), 4)
+        raw = base64.b64decode(PNG)
+        for tab in (tab, again):
+            # The editor's references are its own, as any draft's are; nothing else of the tab holds bytes.
+            values = held([{key: value for key, value in vars(tab).items() if key != '_saved'},
+                           *map(vars, tab.runs.values()),
+                           *(vars(card) for view in tab.runs.values() for card in view.cards)])
+            self.assertTrue(any(isinstance(value, str) and value.startswith('image/') for value in values))
+            self.assertEqual([value for value in values if PNG in str(value) or raw in bytes(
+                value if isinstance(value, (bytes, bytearray)) else b'')], [])
+        # The cards are still saved, copied and used from their artifacts.
+        card = again.runs[runs[1]['id']].cards[1]
+        path = os.path.join(self.temp.name, 'kept.png')
+        done = []
+        card.write(Gio.File.new_for_path(path), done.append)
+        card.copy(lambda: done.append('copied'))
+        again.chat_input.restore_images([])
+        card.reference(lambda: done.append('used'))
+        pump_until(lambda: len(done) == 3)
+        self.assertEqual((sorted(map(str, done)), Path(path).read_bytes(), again.references()),
+                         (['None', 'copied', 'used'], raw, [PNG]))
+
+    def test_an_image_that_cannot_be_read_is_shown_missing_and_read_again_with_the_page(self):
+        tab = self.make_tab()
+        runs = self.run_tab(tab)
+        made = tab.run_record(runs[0]['id'])['images'][0]
+        page = self.saved(tab)
+        with self.subTest('read once, and failing'):
+            read, failed = self.storage.read_artifact, []
+            def once(artifact_id):
+                if artifact_id == made['id'] and not failed:
+                    failed.append(artifact_id)
+                    raise OSError('Not now (a test)')
+                return read(artifact_id)
+            # Not the texture kept from the tab before: a new name for the same image.
+            from src.widgets import decision_images
+            decision_images._seen.clear()
+            with patch.object(self.storage, 'read_artifact', once):
+                again = self.make_tab(saved=page)
+                pump_until(lambda: len(again.runs) == 1 and drawn(again))
+                card = self.card(again.runs[runs[0]['id']])
+                self.assertTrue(card.placeholder.get_visible() and card.missing)
+                self.assertEqual(card.unshown.get_text(), 'This image could not be read.')
+                self.assertFalse(card.save_button.get_sensitive() or card.copy_button.get_sensitive())
+                # The next read of the page reads it again, and it is shown.
+                again._read_page(None, again._add_page)
+                pump_until(lambda: card.seen is not None)
+            self.assertTrue(card.picture.get_visible() and not card.placeholder.get_visible())
+            self.assertTrue(card.save_button.get_sensitive())
+        with self.subTest('its file removed'):
+            decision_images._seen.clear()
+            self.storage.db.artifacts.remove_files([made['id']])
+            gone = self.make_tab(saved=page)
+            pump_until(lambda: len(gone.runs) == 1 and drawn(gone))
+            card = self.card(gone.runs[runs[0]['id']])
+            self.assertEqual((card.missing, card.unshown.get_text(), card.picture.get_visible()),
+                             (True, 'This image could not be read.', False))
+            self.assertIn('Run 1', gone.runs[runs[0]['id']].title.get_text())
+
+    def test_an_image_the_host_names_wrongly_is_the_type_its_bytes_show_and_used_as_its_own_artifact(self):
+        self.generate.return_value = {'data': [{'b64_json': PNG, 'media_type': 'image/jpeg'}]}
+        tab = self.make_tab()
+        runs = self.run_tab(tab)
+        card = self.card(tab.runs[runs[0]['id']])
+        self.assertEqual((card.image['media_type'], card.file_name()), ('image/png', 'image-1.png'))
+        # Every time: a made image of those bytes is named, never a copy of them.
+        for _number in range(2):
+            used: list = []
+            tab.chat_input.restore_images([])
+            card.reference(lambda: used.append(True))
+            pump_until(lambda: used)
+            runs = self.run_tab(tab)
+            named, = tab.run_record(runs[-1]['id'])['references']
+            row = self.storage.db.artifacts.get(named)
+            self.assertIn(row['run_id'], [run['id'] for run in runs[:-1]])
+            self.assertTrue(row['name'].startswith('image#'))
+
+    def test_a_refused_run_is_drawn_failed_with_its_refusal_and_the_editor_keeps_what_was_asked(self):
+        first = self.seed('Asked first')
+        session = first['contextId']
+        with patch.object(ImageKind, 'refuse', lambda kind, record, settings: 'Refused here (a test).', create=True):
+            refused = self.seed('Asked and refused', session)['id']
+        self.assertEqual(self.runtime.engine.get_task({'id': refused})['status']['state'], rec.REJECTED)
+        tab = self.make_tab(saved=self.storage.conversation_page(session))
+        view = tab.runs[refused]
+        record = tab.run_record(refused)
+        self.assertEqual((record['status'], record['error']), ('failed', 'Refused here (a test).'))
+        self.assertFalse(view.spinner.get_visible())
+        self.assertEqual(view.error.get_text(), 'Refused here (a test).')
+        # What it was sent is not kept: the editor holds the run before it.
+        self.assertEqual(tab.prompt(), 'Asked first')
+        # A last run with nothing to say what it asked leaves the editor with the run before it too.
+        know, feed_rows = RunReader.know_task, RunReader.feed_rows
+        def unknown(reader, state, request=None, status_message=None):
+            return know(reader, state, None, status_message)
+        with patch.object(RunReader, 'know_task', unknown), \
+                patch.object(RunReader, 'feed_rows', lambda reader, rows: [] if reader.task_id == refused
+                             else feed_rows(reader, rows)):
+            again = self.make_tab(saved=self.storage.conversation_page(session))
+        self.assertEqual(again.prompt(), 'Asked first')
+        # Refused as it is sent: drawn failed, and the editor keeps what was written.
+        with patch.object(ImageKind, 'refuse', lambda kind, record, settings: 'Refused now (a test).', create=True):
+            tab.chat_input.entry.restore_draft('Refused now')
+            runs = self.run_tab(tab)
+        self.assertEqual((runs[-1]['status'], runs[-1]['error']), ('failed', 'Refused now (a test).'))
+        self.assertEqual(tab.runs[runs[-1]['id']].error.get_text(), 'Refused now (a test).')
+        self.assertEqual(tab.prompt(), 'Refused now')
+
+    def test_a_session_deleted_during_a_run_is_not_brought_back(self):
+        tab = self.make_tab()
+        self.run_tab(tab)
+        session = tab.strategy.chat_id
+        entered, release = self.stalled()
+        tab.run_button.emit('clicked')
+        pump_until(entered.is_set)
+        # Deleted as the window does: on a worker, through the engine, which stops the run first.
+        deleting = threading.Thread(target=self.runtime.engine.delete_session, args=({'contextId': session},))
+        deleting.start()
+        pump_until(lambda: not deleting.is_alive())
+        release.set()
+        pump_until(lambda: tab.request is None and self.storage.writer.idle)
+        self.assertIsNone(self.storage.conversation_page(session))
+        self.assertEqual(self.stored_runs(session), [])
+        # Nor by a run started after it was deleted.
+        self.generate.reset_mock(side_effect=True)
+        self.generate.return_value = ANSWER
+        tab.run_button.emit('clicked')
+        pump_until(lambda: tab.request is None and self.storage.writer.idle and not self.storage.pending_callbacks)
+        self.generate.assert_not_called()
+        self.assertIsNone(self.storage.conversation_page(session))
+        self.assertEqual(tab.notice.get_text(), 'Conversation no longer exists.')
+        self.assertEqual(self.storage.get_all_chats(), [])
+
+    def test_closing_during_a_run_cancels_it_and_keeps_the_session(self):
+        entered, release = self.stalled()
+        tab = self.make_tab()
         tab.run_button.emit('clicked')
         pump_until(entered.is_set)
         closed = []
         tab.close_session(lambda: closed.append(True))
+        self.assertTrue(tab.closing)
         pump_until(lambda: closed)
-        release.set()
-        run, = self.storage.library.image_runs(tab.strategy.chat_id)
-        self.assertEqual(run['status'], 'cancelled')
+        self.assertIsNone(tab.request)
+        self.assertEqual([run['status'] for run in self.stored_runs(tab.strategy.chat_id)], ['cancelled'])
+        self.assertTrue(tab.draft.closed)
         self.assertIsNotNone(self.storage.get_chat(tab.strategy.chat_id))
+
+    def test_shutdown_stops_a_run_and_leaves_nothing_pending(self):
+        entered, release = self.stalled()
+        tab = self.make_tab()
+        tab.run_button.emit('clicked')
+        pump_until(entered.is_set)
+        tab.prepare_shutdown()
+        pump_until(lambda: tab.request is None and self.context.idle and self.storage.writer.idle)
+        self.assertFalse(tab.chat_input.pending_imports)
+        self.assertEqual([run['status'] for run in self.stored_runs(tab.strategy.chat_id)], ['cancelled'])
+        # Had the application stayed open, the tab works again.
+        tab.on_host_changed()
+        pump_until(lambda: settled(tab))
+        release.set()
+        self.generate.side_effect = None
+        self.assertEqual([run['status'] for run in self.run_tab(tab)], ['cancelled', 'done'])
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
@@ -525,6 +901,7 @@ class ImageWindowTests(unittest.TestCase):
     setUp = ImageTests.setUp
     close = ImageTests.close
     run_tab = ImageTests.run_tab
+    stored_runs = ImageTests.stored_runs
     stalled = ImageTests.stalled
 
     def make_window(self):
@@ -573,23 +950,86 @@ class ImageWindowTests(unittest.TestCase):
         pump_until(lambda: any(isinstance(t, ImageTab) for t in window.tabs()))
         again = next(t for t in window.tabs() if isinstance(t, ImageTab))
         self.tabs.append(again)
+        pump_until(lambda: not again.loading)
         self.assertEqual((again.strategy.chat_id, len(again.runs)), (session, 1))
         self.assertIs(window.open_chat_tab(dict(id=session, kind='image')), again)
+        # Opened by the application's action too.
+        window.close_tab(again)
+        pump_until(lambda: again not in window.tabs())
+        window.open_session(session)
+        pump_until(lambda: any(isinstance(t, ImageTab) and t.strategy.chat_id == session for t in window.tabs()))
+        self.tabs.extend(t for t in window.tabs() if t not in self.tabs)
 
     def test_clearing_history_closes_every_tab_with_a_session(self):
         window = self.make_window()
         saved = self.image(window)
         saved.chat_input.entry.restore_draft('A lighthouse at dusk')
         self.assertTrue(self.run_tab(saved))
+        finished = saved.strategy.chat_id
+        other = self.image(window)
+        other.chat_input.entry.restore_draft('Running when cleared')
+        entered, release = self.stalled()
+        other.run_button.emit('clicked')
+        pump_until(lambda: entered.is_set() and other.strategy.chat_id is not None)
+        running = other.strategy.chat_id
         fresh = self.image(window)
         window.clear_history()
-        pump_until(lambda: saved not in window.tabs() and self.storage.writer.idle
-                   and not self.storage.pending_callbacks)
+        engine = self.runtime.engine
+        pump_until(lambda: engine.get_session({'contextId': running}) is None
+                   and engine.get_session({'contextId': finished}) is None and engine.idle)
+        pump_until(lambda: saved not in window.tabs() and other not in window.tabs() and self.storage.writer.idle
+                   and not self.storage.pending_callbacks and not window.sections['images'].history.pending)
         # A tab with nothing saved stays, and a new chat tab is opened.
         self.assertIn(fresh, window.tabs())
         self.tabs.extend(tab for tab in window.tabs() if tab not in self.tabs)
+        # The running image was stopped, and every image session is gone with its runs and images.
+        self.assertFalse(self.context.services.models.busy(self.host, 'painter'))
+        self.assertEqual(engine.run_store.list_runs()[1], 0)
+        with self.storage.db._get_conn() as conn:
+            self.assertEqual(conn.execute('SELECT count(*) FROM artifacts').fetchone()[0], 0)
         # Only the empty chat the new tab starts remains.
         self.assertEqual([chat['kind'] for chat in self.storage.get_all_chats()], ['chat'])
+        window.load_history_sidebar()
+        pump_until(lambda: not window.sections['images'].history.pending)
+        self.assertEqual([key for key in (running, finished) if key in window.chat_rows], [])
+        release.set()
+
+    def test_deleting_a_session_closes_its_tab_and_removes_its_runs_and_images(self):
+        window = self.make_window()
+        tab = self.image(window)
+        tab.chat_input.entry.restore_draft('To be deleted')
+        runs = self.run_tab(tab)
+        session = tab.strategy.chat_id
+        made = tab.run_record(runs[0]['id'])['images'][0]['id']
+        entered, release = self.stalled()
+        tab.run_button.emit('clicked')
+        pump_until(entered.is_set)
+        window._delete_chat_confirmed(session)
+        pump_until(lambda: tab not in window.tabs() and self.storage.writer.idle)
+        # The run was stopped through the engine before its session went: its request is cancelled, its model free.
+        pump_until(lambda: not self.context.services.models.busy(self.host, 'painter'))
+        self.assertEqual(self.runtime.engine.run_store.list_runs()[1], 0)
+        self.assertIsNone(self.storage.get_chat(session))
+        self.assertEqual(self.stored_runs(session), [])
+        self.assertIsNone(self.storage.db.artifacts.get(made))
+        self.assertIsNone(self.storage.get_draft(session))
+        release.set()
+
+    def test_a_session_is_renamed_pinned_and_exported_from_the_sidebar(self):
+        window = self.make_window()
+        tab = self.image(window)
+        tab.chat_input.entry.restore_draft('To be renamed')
+        self.run_tab(tab)
+        session = tab.strategy.chat_id
+        self.storage.update_title(session, 'A renamed lighthouse').result()
+        self.storage.update_chat_pinned(session, True).result()
+        window.load_history_sidebar()
+        pump_until(lambda: session in window.chat_rows and not window.sections['images'].history.pending
+                   and window.chat_rows[session].get_title() == 'A renamed lighthouse')
+        self.assertTrue(window.chat_rows[session].is_pinned)
+        snapshot = self.storage.export_snapshot(session)
+        self.assertEqual((snapshot['title'], snapshot['kind'], len(snapshot['runs'])), ('A renamed lighthouse', 'image', 1))
+        self.assertEqual(snapshot['runs'][0]['images'], [dict(data=PNG, media_type='image/png')])
 
     def test_a_search_hit_opens_the_session_at_its_run(self):
         window = self.make_window()
@@ -602,11 +1042,11 @@ class ImageWindowTests(unittest.TestCase):
         session = tab.strategy.chat_id
         pump_until(lambda: not window.sections['images'].history.pending and getattr(window.chat_rows.get(session), 'match_uid', None))
         item = window.chat_rows[session]
-        self.assertEqual((item.match_uid, item.get_section()), (runs[0]['id'], window.recent_images_section))
+        self.assertEqual((item.match_uid, item.get_section()), (runs[0]['messages'][0], window.recent_images_section))
         with patch.object(ImageTab, 'show_message') as show:
             window._open_history_item(item)
             pump_until(lambda: show.called)
-        show.assert_called_once_with(runs[0]['id'])
+        show.assert_called_once_with(runs[0]['messages'][0])
         self.tabs.append(window.sections['images'].tab_view.get_selected_page().get_child())
 
     def test_a_closed_draft_is_listed_reopened_and_discarded_from_the_sidebar(self):

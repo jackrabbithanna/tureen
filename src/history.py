@@ -6,7 +6,7 @@ import unicodedata
 CATEGORIES = ('drafts', 'pinned', 'chat', 'comparison', 'model_conversation', 'decision', 'image')
 # WP-36: the kinds whose sessions and drafts are in the run store (`sessions`, `drafts`), which the sidebar lists
 # and searches beside the workspace's (`chats`, `legacy_drafts`) until every kind has moved.
-MOVED = ('decision',)
+MOVED = ('decision', 'image')
 
 
 def category(record):

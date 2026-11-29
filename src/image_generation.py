@@ -169,11 +169,17 @@ def media_type(data):
         head = base64.b64decode(data[:32] + '=' * (-len(data[:32]) % 4))
     except (ValueError, binascii.Error):
         head = b''
+    return told(head) or 'image/png'
+
+
+def told(data: bytes):
+    """The type of an image its bytes show, from how they begin; None where they show none."""
+    head = data[:24]
     if head[:4] == b'RIFF' and head[8:12] == b'WEBP':
         return 'image/webp'
     if head.lstrip()[:5] in (b'<?xml', b'<svg ') or head.lstrip()[:4] == b'<svg':
         return 'image/svg+xml'
-    return next((kind for magic, kind in MAGIC if head.startswith(magic)), 'image/png')
+    return next((kind for magic, kind in MAGIC if head.startswith(magic)), None)
 
 
 def extension(kind):

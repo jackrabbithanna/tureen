@@ -23,7 +23,7 @@ import queue
 import threading
 import time
 import uuid
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from datetime import datetime
 from gettext import gettext as _
 from typing import Any, Callable, Optional
@@ -56,6 +56,8 @@ PUBLISH_SECONDS = 2.0
 # waits as long as the writer works through its queue, however long another store's job takes (a rebuild, a
 # sweep); only a writer stopped by a failed job, or closed, refuses it.
 STOP_SECONDS = 5.0
+# How long a stop with no deadline of its own waits for a kind keeping what it has (`RunContext.keeping`).
+HOLD_SECONDS = 30.0
 JOIN_GRACE_SECONDS = 1.0
 # An interrupt whose expiry could not be written is tried again after this, a few times; then a restart does it.
 EXPIRY_RETRY_SECONDS = 2.0
@@ -206,6 +208,11 @@ class _Run:
         self.last_pending: list = []
         self.fault: Optional[BaseException] = None
         self._cancels = 0  # cancels in progress, which close the run themselves
+        # A hold the kind took (`RunContext.keeping`): from then until its stretch is written as it says, a stop
+        # waits, and what the kind writes is not refused. Set when there is none.
+        self._held = False
+        self._hold_over = threading.Event()
+        self._hold_over.set()
         self.write_until: Optional[float] = None  # a stopping engine's deadline for this run's writes
         self.expiry_failures = 0
         self.order = self._rebuild()
@@ -265,6 +272,14 @@ class _Run:
 
     def write_artifact(self, data, media_type, kind=None):
         return self.artifact_store.write(data, media_type, kind)
+
+    def handle(self, artifact_id):
+        """The handle (`image#3`) an artifact of this run was given as its row was stored; KeyError for one that
+        is not this run's, None for one stored with no handle."""
+        row = self.artifact_store.get(artifact_id)
+        if row is None or row['run_id'] != self.task_id:
+            raise KeyError(artifact_id)
+        return row['name']
 
     def read_artifact(self, artifact_id):
         """(bytes, media type) of an artifact this run made or its message names; KeyError for any other."""
@@ -330,7 +345,7 @@ class _Run:
 
     def emit(self, event: dict, artifacts=()):
         with self.lock:
-            if self.stop.is_set() or not self.stretch_open or self.terminal:
+            if (self.stop.is_set() and not self._held) or not self.stretch_open or self.terminal:
                 raise Stopped()
             if self.fault is not None:
                 raise EngineFault(f'The run has already failed: {self.fault}')
@@ -551,8 +566,10 @@ class _Run:
         else:
             self.stretch_id = str(uuid.uuid4())  # a stretch that could not start: RUN_ERROR is one of its own
         said = _said(failure.message)
-        self._closing(ev.run_error(detail or failure.message, failure.code),
-                      [_status(self.task_id, self.context_id, rec.FAILED, said)])
+        failed = RunChange(rec.status_update(self.task_id, self.context_id, rec.status(rec.FAILED, said)), rec.FAILED,
+                           said, failure.usage)
+        self._closing(ev.run_error(detail or failure.message, failure.code, usage=failure.usage,
+                                   metadata=failure.metadata), [failed])
 
     def _close_failed(self, exc: BaseException):
         """Close the run as failed; when even that cannot be written, end its streams and leave it to a restart."""
@@ -563,6 +580,27 @@ class _Run:
             self.terminal, self.stretch_open = True, False
             self.feed.finish(UNCLOSED)
             self.engine.ended(self)
+
+    # The hold.
+
+    @contextmanager
+    def keeping(self):
+        """Hold off a stop while the kind keeps what it already has; see `RunContext.keeping`."""
+        with self._hooks_lock:
+            if self.stop.is_set():
+                raise Stopped()
+            self._held = True
+            self._hold_over.clear()
+        try:
+            yield
+        except BaseException:
+            self.release_hold()  # an error lets a stop waiting close the run
+            raise
+
+    def release_hold(self):
+        with self._hooks_lock:
+            self._held = False
+            self._hold_over.set()
 
     def halt(self):
         """Tell the kind to stop: the flag, then the hooks. Nothing is written."""
@@ -584,6 +622,13 @@ class _Run:
             self._cancels += 1
         try:
             self.halt()
+            # A kind keeping what it has is let write it and end as it says; the run is then found finished.
+            # Past the bound the hold is ended: what the kind writes after is dropped, as after any stop.
+            if not self._hold_over.wait(HOLD_SECONDS if until is None else max(0.0, until - time.monotonic())):
+                log.warning('Run %s held off its stop too long; what it writes now is dropped', self.task_id)
+                self.release_hold()
+                if until is not None:
+                    return 'late'
             tools, _error = self.tools_or_error()  # a closing stretch does without them
             if not self.lock.acquire(timeout=-1 if until is None else max(0.0, until - time.monotonic())):
                 return 'late'
@@ -656,19 +701,23 @@ class _Run:
                 self.end(None)
                 return
         try:
-            outcome = self.kind.run(RunContext(self)) if self.kind is not None else Fail(_('Error occurred.'))
-        except Stopped:
-            outcome = None
-        except Paused as paused:
-            outcome = paused
-        except BaseException as exc:  # SystemExit and the like too: the run fails, the worker goes on
-            log.exception('A run of kind %s raised', self.kind_name)
-            outcome = Fail(str(exc) or _('Error occurred.'))
-        if self.stop.is_set():
-            self._after_stop()
-            return
-        self.end(outcome)
-        self.first_stretch = False
+            try:
+                outcome = self.kind.run(RunContext(self)) if self.kind is not None else Fail(_('Error occurred.'))
+            except Stopped:
+                outcome = None
+            except Paused as paused:
+                outcome = paused
+            except BaseException as exc:  # SystemExit and the like too: the run fails, the worker goes on
+                log.exception('A run of kind %s raised', self.kind_name)
+                outcome = Fail(str(exc) or _('Error occurred.'))
+            # A stop that came while the kind held it off waits for the kind's own end.
+            if self.stop.is_set() and not (self._held and outcome is not None):
+                self._after_stop()
+                return
+            self.end(outcome)
+            self.first_stretch = False
+        finally:
+            self.release_hold()
 
 
 class _Timers:
