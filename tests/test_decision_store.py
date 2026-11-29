@@ -1,23 +1,26 @@
-"""Decision sessions in the database: runs, drafts, history, startup recovery, and export."""
+"""What is particular to decisions in storage: the old table kept until WP-40, a session's title, drafts in the
+run store, and export from the log."""
 import base64
 import json
 import sqlite3
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
 from legacy_schema import remove_media, remove_runs
 from src import database, history
 from src.database import DatabaseManager
-from src.decision import parse_questions, parse_result, questions_object
+from src.decision_store import session_title
+from src.engine import records as rec
 from src.export import export_json, export_markdown
+from src.providers import OllamaProvider, ProviderError
 from src.records import DecisionSettings, ModelTarget, has_saved_work
-from src.storage import ChatStorage
+from test_decision_run import DecisionCase
 
 FIXTURES = Path(__file__).parent / 'fixtures'
 PNG = base64.b64encode(b'\x89PNG\r\n\x1a\n image').decode()
-JPEG = base64.b64encode(b'\xff\xd8\xff photo').decode()
 QUESTIONS = {
     'billing': {'type': 'noul', 'instructions': 'Is this about billing?'},
     'tone': {'type': 'choice', 'criteria': {'angry': 'Hostile', 'calm': None, 'excited': 'Eager'}},
@@ -29,16 +32,14 @@ QUESTIONS = {
     'odd': {'type': 'noul'},
 }
 SETTINGS = DecisionSettings(ModelTarget('host-1', 'https://openrouter.ai/api', 'typesafe/jev-1.14', 'Router'), QUESTIONS)
+# A host that answers box questions about an image.
+BOXES = replace(OllamaProvider.capabilities, decision_boxes=True, decision_images=True)
 
 
 def result():
     raw = json.loads((FIXTURES / 'systemone_openrouter.json').read_text())
     raw['answers'].update(password={'type': 'refusal'}, odd={'type': 'noul', 'noul': 7})
     return raw
-
-
-def new_run(id='run-1', session='session', state='The invoice was charged twice.\nPlease refund.', new=True, **values):
-    return dict(SETTINGS.to_stored(), id=id, session_id=session, new_session=new, state=state, **values)
 
 
 class DecisionStoreTests(unittest.TestCase):
@@ -48,11 +49,6 @@ class DecisionStoreTests(unittest.TestCase):
         self.path = str(Path(self.temp.name) / 'tureen.db')
         self.db = DatabaseManager(self.path)
         self.addCleanup(lambda: self.db.close())
-        self.store = self.db.decisions
-
-    def count(self, table):
-        with self.db._get_conn() as conn:
-            return conn.execute(f'SELECT count(*) FROM {table}').fetchone()[0]
 
     def test_a_new_database_has_the_runs_table(self):
         with self.db._get_conn() as conn:
@@ -89,12 +85,13 @@ class DecisionStoreTests(unittest.TestCase):
             self.assertEqual(backup.execute("SELECT content FROM messages WHERE uid='question'").fetchone()[0], 'kept words')
         with upgraded._get_conn() as conn:
             self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 18)
+            # Version 14 made the table; nothing writes it any more.
+            self.assertTrue(conn.execute("SELECT 1 FROM sqlite_master WHERE name='decision_runs'").fetchone())
         chat = upgraded.chats.get_chat('chat')
         self.assertEqual((chat['title'], chat['kind'], chat['options']), ('Saved chat', 'chat', {'temperature': 0.5}))
         self.assertEqual(upgraded.chats.get_messages('chat', include_ids=True), messages)
         self.assertEqual(upgraded.workspace.get_draft('draft')['text'], 'unsent')
         self.assertEqual(upgraded.workspace.list_history('kept')[0]['match_uid'], 'question')
-        self.assertEqual(upgraded.decisions.create_decision_run(new_run())['status'], 'running')
         reopened = DatabaseManager(path)
         self.addCleanup(reopened.close)
         self.assertIsNone(reopened.backup_path)
@@ -113,169 +110,12 @@ class DecisionStoreTests(unittest.TestCase):
             self.assertIsNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='decision_runs'").fetchone())
         DatabaseManager(path).close()
 
-    def test_the_first_run_creates_its_session_with_what_was_entered(self):
-        run = self.store.create_decision_run(new_run(images=[PNG]))
-        self.assertEqual({key: run[key] for key in ('id', 'session_id', 'position', 'state', 'state_mode', 'images',
-                                                    'status', 'result', 'error', 'finished_at')},
-                         dict(id='run-1', session_id='session', position=0,
-                              state='The invoice was charged twice.\nPlease refund.', state_mode='text', images=[PNG],
-                              status='running', result=None, error=None, finished_at=None))
-        self.assertEqual(run['questions'], QUESTIONS)
-        self.assertEqual(list(run['questions']), list(QUESTIONS))
-        self.assertEqual(run['target'], dict(host='https://openrouter.ai/api', host_id='host-1',
-                                             host_name='Router', model='typesafe/jev-1.14'))
-        self.assertEqual(DecisionSettings.from_stored(run), SETTINGS)
-        self.assertEqual(questions_object(parse_questions(run['questions'])), QUESTIONS)
-        chat = self.db.chats.get_chat('session')
-        self.assertEqual((chat['kind'], chat['title']), ('decision', 'The invoice was charged twice.'))
-        self.assertEqual(DecisionSettings.from_stored(chat['options']), SETTINGS)
-        self.assertEqual(chat['created_at'], run['created_at'])
-        # Saving the same run again changes nothing.
-        self.assertEqual(self.store.create_decision_run(new_run(state='changed')), run)
-        self.assertEqual((self.count('legacy_messages'), self.count('decision_runs')), (1, 1))
-
     def test_titles_come_from_the_state_or_the_question_names(self):
         json_state = '{\n  "ticket": 7,\n  "text": "' + 'long ' * 20 + '"\n}'
-        self.store.create_decision_run(new_run('a', 'json', json_state, state_mode='json'))
-        self.store.create_decision_run(new_run('b', 'image', '  \n', images=[PNG]))
-        self.assertEqual(self.db.workspace.chat_title('json'), ' '.join(json_state.split())[:60])
-        self.assertEqual(self.db.workspace.chat_title('image'), ', '.join(QUESTIONS)[:60])
-        self.assertEqual(self.store.decision_runs('json')[0]['state_mode'], 'json')
-        self.assertEqual(self.store.decision_runs('json')[0]['state'], json_state)
-
-    def test_a_run_ends_once_as_done_failed_or_cancelled(self):
-        for id in ('done', 'failed', 'cancelled'):
-            self.store.create_decision_run(new_run(id, new=id == 'done'))
-        raw = result()
-        done = self.store.finish_decision_run('done', 'done', result=raw)
-        self.assertEqual((done['status'], done['result'], done['error']), ('done', raw, None))
-        self.assertGreaterEqual(done['finished_at'], done['created_at'])
-        parsed = parse_result(done['result'], parse_questions(done['questions']))
-        self.assertEqual([answer.type for answer in parsed.answers],
-                         ['noul', 'choice', 'score', 'box', 'refusal', 'missing', 'invalid'])
-        self.assertEqual((parsed.cost, parsed.extra['provider']), (0.000449, 'TypeSafe'))
-        failed = self.store.finish_decision_run('failed', 'failed', error='The model was not found.')
-        self.assertEqual((failed['status'], failed['result'], failed['error']), ('failed', None, 'The model was not found.'))
-        cancelled = self.store.finish_decision_run('cancelled', 'cancelled')
-        self.assertEqual((cancelled['status'], cancelled['result'], cancelled['error']), ('cancelled', None, None))
-        # A later outcome does not replace the first.
-        self.assertEqual(self.store.finish_decision_run('done', 'failed', error='late'), done)
-        self.assertEqual(self.store.finish_decision_run('failed', 'done', result=raw), failed)
-        self.assertEqual(self.store.finish_decision_run('cancelled', 'cancelled'), cancelled)
-        self.assertIsNone(self.store.finish_decision_run('unknown', 'done', result=raw))
-        with self.assertRaises(ValueError):
-            self.store.finish_decision_run('done', 'running')
-        self.assertEqual([run['status'] for run in self.store.decision_runs('session')], ['done', 'failed', 'cancelled'])
-
-    def test_images_are_stored_once_as_bytes_and_read_back_in_order(self):
-        self.store.create_decision_run(new_run(images=[PNG, 'data:image/jpeg;base64,' + JPEG]))
-        self.assertEqual(self.store.decision_runs('session')[0]['images'], [PNG, JPEG])
-        with self.db._get_conn() as conn:
-            self.assertEqual([row[0] for row in conn.execute('SELECT image_data FROM message_images ORDER BY id')],
-                             [base64.b64decode(PNG), base64.b64decode(JPEG)])
-        with self.assertRaises(ValueError):
-            self.store.create_decision_run(new_run('bad', new=False, images=['!']))
-        self.assertEqual((self.count('legacy_messages'), self.count('decision_runs')), (1, 1))
-
-    def test_later_runs_join_the_session_in_order_and_update_its_form(self):
-        first = self.store.create_decision_run(new_run())
-        changed = DecisionSettings(ModelTarget('host-2', 'http://localhost:11434', 'd3', 'Local'),
-                                   {'spam': {'type': 'noul'}}, 'json')
-        second = self.store.create_decision_run(dict(changed.to_stored(), id='run-2', session_id='session', state='{"a": 1}'))
-        third = self.store.create_decision_run(new_run('run-3', new=False, state='third'))
-        self.assertEqual([run['position'] for run in (first, second, third)], [0, 1, 2])
-        runs = self.store.decision_runs('session')
-        self.assertEqual([(run['id'], run['state']) for run in runs],
-                         [('run-1', first['state']), ('run-2', '{"a": 1}'), ('run-3', 'third')])
-        self.assertEqual(DecisionSettings.from_stored(runs[1]), changed)
-        self.assertEqual(self.store.decision_runs('session', limit=1, offset=1), [second])
-        chat = self.db.chats.get_chat('session')
-        self.assertEqual(chat['title'], 'The invoice was charged twice.')
-        self.assertEqual(DecisionSettings.from_stored(chat['options']), SETTINGS)
-        self.assertEqual([m['uid'] for m in self.db.chats.get_messages('session', include_ids=True)],
-                         ['run-1', 'run-2', 'run-3'])
-        self.assertGreaterEqual(chat['updated_at'], third['created_at'])
-        self.assertEqual(self.count('chats'), 1)
-
-    def test_a_deleted_session_is_never_recreated(self):
-        self.store.create_decision_run(new_run())
-        self.db.chats.delete_chat('session')
-        self.assertIsNone(self.store.create_decision_run(new_run('run-2', new=False)))
-        self.assertIsNone(self.store.finish_decision_run('run-1', 'done', result=result()))
-        self.assertEqual([self.count(table) for table in ('chats', 'legacy_messages', 'decision_runs')], [0, 0, 0])
-        # Nor does a run for a session that was never saved, unless it says it is the first.
-        self.assertIsNone(self.store.create_decision_run(new_run('run-3', 'other', new=False)))
-        self.assertEqual(self.count('chats'), 0)
-
-    def test_a_late_run_keeps_its_draft_when_the_session_is_gone(self):
-        self.db.workspace.save_draft(dict(id='draft', mode='decision', text='kept', settings={}, revision=1))
-        self.assertIsNone(self.store.create_decision_run(new_run(new=False, draft_id='draft', draft_revision=1)))
-        self.assertEqual(self.db.workspace.get_draft('draft')['text'], 'kept')
-
-    def test_deleting_a_session_removes_its_runs_messages_and_images(self):
-        self.store.create_decision_run(new_run(images=[PNG]))
-        self.store.create_decision_run(new_run('run-2', new=False))
-        self.store.create_decision_run(new_run('other-run', 'other', images=[JPEG]))
-        self.db.workspace.save_draft(dict(id='session', mode='decision', chat_id='session', text='next', settings={}, revision=1))
-        self.db.chats.delete_chat('session')
-        self.assertEqual([self.count(table) for table in ('chats', 'legacy_messages', 'message_images', 'decision_runs', 'legacy_drafts')],
-                         [1, 1, 1, 1, 0])
-        self.assertEqual(self.store.decision_runs('session'), [])
-        self.assertEqual(self.store.decision_runs('other')[0]['images'], [JPEG])
-        self.assertEqual(self.db.workspace.list_history('invoice')[0]['id'], 'other')
-
-    def test_runs_left_running_are_interrupted_at_startup(self):
-        self.store.create_decision_run(new_run())
-        self.store.create_decision_run(new_run('run-2', new=False))
-        self.store.finish_decision_run('run-1', 'done', result=result())
-        self.db.close()
-        storage = ChatStorage(self.temp.name)
-        def stop():
-            storage.writer.flush().result(5)
-            # A future completes immediately before the drain thread becomes idle.
-            storage.writer._executor.submit(lambda: None).result(5)
-            storage.writer.shutdown()
-            storage.close()
-        self.addCleanup(stop)
-        runs = storage.library.decision_runs('session')
-        self.assertEqual([(run['status'], run['finished_at'] is None) for run in runs], [('done', False), ('interrupted', True)])
-        self.assertEqual(runs[0]['result'], result())
-        # An interrupted run stays so; the answer it missed is not recorded later.
-        self.assertEqual(storage.library.finish_decision_run('run-2', 'done', result=result())['status'], 'interrupted')
-        saved = storage.submit(storage.library.create_decision_run, new_run('run-3', new=False)).result(5)
-        self.assertEqual((saved['position'], saved['status']), (2, 'running'))
-        self.assertEqual(storage.submit(storage.library.finish_decision_run, 'run-3', 'cancelled').result(5)['status'], 'cancelled')
-
-    def test_a_page_holds_the_session_form_and_its_runs(self):
-        self.store.create_decision_run(new_run(images=[PNG]))
-        self.store.finish_decision_run('run-1', 'done', result=result())
-        self.store.create_decision_run(new_run('run-2', new=False, state='[1, 2]', state_mode='json'))
-        self.store.finish_decision_run('run-2', 'failed', error='No such model.')
-        page = self.db.workspace.conversation_page('session')
-        self.assertEqual((page['kind'], page['title'], page['messages']), ('decision', 'The invoice was charged twice.', []))
-        self.assertEqual((page['message_count'], page['message_offset'], page['paged']), (2, 0, True))
-        self.assertEqual(DecisionSettings.from_stored(page['options']),
-                         DecisionSettings(SETTINGS.target, QUESTIONS, 'json'))
-        self.assertEqual(page['runs'], self.store.decision_runs('session'))
-        first, second = page['runs']
-        self.assertEqual((first['state_mode'], first['images'], first['status'], first['result']), ('text', [PNG], 'done', result()))
-        self.assertEqual((second['state'], second['state_mode'], second['images'], second['status'], second['error']),
-                         ('[1, 2]', 'json', [], 'failed', 'No such model.'))
-        snapshot = self.db.workspace.export_snapshot('session')
-        self.assertEqual((snapshot['runs'], snapshot['messages'], snapshot['targets']), (page['runs'], [], []))
-        self.assertIsNone(self.db.workspace.conversation_page('missing'))
-
-    def test_a_long_session_is_paged_like_messages(self):
-        for index in range(55):
-            self.store.create_decision_run(new_run(f'run-{index}', new=index == 0, state=f'state {index}'))
-        page = self.db.workspace.conversation_page('session')
-        self.assertEqual((page['message_count'], page['message_offset'], len(page['runs'])), (55, 5, 50))
-        self.assertEqual((page['runs'][0]['id'], page['runs'][-1]['id']), ('run-5', 'run-54'))
-        page = self.db.workspace.conversation_page('session', 'run-20')
-        self.assertEqual((page['message_offset'], page['runs'][10]['id']), (10, 'run-20'))
-        earlier = self.store.decision_runs('session', limit=5, offset=0)
-        self.assertEqual([run['position'] for run in earlier], [0, 1, 2, 3, 4])
-        self.assertEqual(len(self.db.workspace.export_snapshot('session')['runs']), 55)
+        self.assertEqual(session_title(json_state, 'json', QUESTIONS), ' '.join(json_state.split())[:60])
+        self.assertEqual(session_title('  \n', 'text', QUESTIONS), ', '.join(QUESTIONS)[:60])
+        self.assertEqual(session_title('First line\nsecond', 'text', QUESTIONS), 'First line')
+        self.assertEqual(session_title('', 'text', {}), 'Decision')
 
     def test_a_draft_with_state_or_questions_is_saved_work_and_an_untouched_one_is_not(self):
         empty = DecisionSettings(SETTINGS.target).to_stored()
@@ -286,91 +126,52 @@ class DecisionStoreTests(unittest.TestCase):
         self.assertFalse(has_saved_work(draft=untouched))
         for draft in (asked, written, pictured):
             self.assertTrue(has_saved_work(draft=draft))
-        for draft in (untouched, asked, written, pictured):
-            self.db.workspace.save_draft(draft)
-        self.assertEqual({row['id'] for row in self.db.workspace.list_drafts()}, {'asked', 'written', 'pictured'})
+        for draft in (untouched, asked, written):
+            self.db.runs.save_draft(draft)
+        self.db.runs.save_draft(pictured, [(base64.b64decode(PNG), 'image/png')])
         groups = history.sidebar_snapshot(self.db.connections)['groups']
         self.assertEqual({row['id'] for row in groups['drafts']}, {'asked', 'written', 'pictured'})
         self.assertEqual({row['mode'] for row in groups['drafts']}, {'decision'})
-        saved = self.db.workspace.get_draft('asked')
+        saved = self.db.runs.get_draft('asked')
         self.assertEqual(DecisionSettings.from_stored(saved['settings']), SETTINGS)
-        self.assertEqual(self.db.workspace.get_draft('pictured')['images'], [PNG])
+        held, = self.db.runs.get_draft('pictured')['files']
+        self.assertEqual((held['data'], held['media_type']), (base64.b64decode(PNG), 'image/png'))
+        # Its image is an artifact no run has taken, and goes with the draft.
+        self.assertEqual({key: self.db.artifacts.get(held['id'])[key] for key in ('run_id', 'session_id')},
+                         {'run_id': None, 'session_id': None})
         self.assertEqual([row['id'] for row in history.sidebar_snapshot(self.db.connections, 'some st')['groups']['drafts']],
                          ['written'])
-
-    def test_a_run_consumes_the_draft_it_was_made_from(self):
-        draft = dict(id='draft', mode='decision', text='state', settings=SETTINGS.to_stored(), images=[PNG], revision=3)
-        self.db.workspace.save_draft(draft)
-        self.store.create_decision_run(new_run(draft_id='draft', draft_revision=2))
-        self.assertEqual(self.db.workspace.get_draft('draft')['images'], [PNG])
-        self.store.create_decision_run(new_run('run-2', new=False, draft_id='draft', draft_revision=3))
-        self.assertIsNone(self.db.workspace.get_draft('draft'))
-        # A draft for the next run belongs to the session, and is not listed apart from it.
-        self.db.workspace.save_draft(dict(draft, id='session', chat_id='session', text='next state'))
-        self.assertEqual(self.db.workspace.get_draft('session')['text'], 'next state')
-        self.assertEqual(self.db.workspace.list_drafts(), [])
-
-    def test_search_finds_a_run_by_its_state(self):
-        self.store.create_decision_run(new_run())
-        self.store.create_decision_run(new_run('run-2', new=False, state='A zeppelin landed.'))
-        self.db.chats.create_chat('chat', 'New Chat', 0, 0, '')
-        found = self.db.workspace.list_history('zeppel')
-        self.assertEqual([(row['id'], row['kind'], row['match_uid']) for row in found], [('session', 'decision', 'run-2')])
-        self.assertIn('zeppelin', found[0]['snippet'])
-        self.assertEqual(self.db.workspace.list_history('please refund')[0]['match_uid'], 'run-1')
-        self.db.chats.update_chat_title('session', 'Renamed quartz', 5)
-        self.assertEqual(self.db.workspace.list_history('quartz')[0]['id'], 'session')
-        self.assertEqual(self.db.workspace.list_history('refund')[0]['title'], 'Renamed quartz')
-
-    def test_cleanup_keeps_sessions_with_runs_and_removes_those_without(self):
-        self.store.create_decision_run(new_run())
-        self.store.create_decision_run(new_run('other-run', 'emptied'))
-        self.store.create_decision_run(new_run('pinned-run', 'pinned'))
-        self.db.chats.update_chat_pinned('pinned', True)
-        with self.db._get_conn() as conn:
-            conn.execute("DELETE FROM legacy_messages WHERE uid IN ('other-run', 'pinned-run')")
-            conn.commit()
-        self.assertEqual(self.count('decision_runs'), 1)
-        self.db.chats.cleanup_empty_chats('session')
-        self.db.chats.cleanup_empty_chats()
-        self.assertEqual({chat['id'] for chat in self.db.chats.get_all_chats()}, {'session', 'pinned'})
-        self.assertEqual(len(self.store.decision_runs('session')), 1)
-
-    def test_history_lists_a_session_under_its_own_kind(self):
-        self.store.create_decision_run(new_run())
-        self.store.create_decision_run(new_run('kept-run', 'kept', state='Kept apart'))
-        self.db.chats.create_chat('chat', 'A chat', 0, 0, '')
-        self.assertEqual({row['id']: row['kind'] for row in self.db.workspace.list_history()},
-                         dict(session='decision', kept='decision', chat='chat'))
-        groups = history.sidebar_snapshot(self.db.connections)['groups']
-        self.assertEqual([(row['id'], row['kind'], row['title']) for row in groups['decision']],
-                         [('kept', 'decision', 'Kept apart'), ('session', 'decision', 'The invoice was charged twice.')])
-        self.assertEqual([row['id'] for row in groups['chat']], ['chat'])
-        self.assertEqual(history.category(groups['decision'][0]), 'decision')
-        found = history.sidebar_snapshot(self.db.connections, 'refund')
-        self.assertEqual([(row['id'], row['match_uid']) for row in found['groups']['decision']], [('session', 'run-1')])
-        self.assertEqual(history.sidebar_snapshot(self.db.connections, 'kept')['suggestions'][0]['kind'], 'decision')
-        self.db.chats.update_chat_pinned('kept', True)
-        groups = history.sidebar_snapshot(self.db.connections)['groups']
-        self.assertEqual(([row['id'] for row in groups['pinned']], [row['id'] for row in groups['decision']]),
-                         (['kept'], ['session']))
-        self.assertEqual(history.category(groups['pinned'][0]), 'pinned')
+        # An older revision does not replace a newer one, and a discard of an older revision keeps the newer.
+        self.assertFalse(self.db.runs.save_draft(dict(written, text='older', revision=0)))
+        self.assertFalse(self.db.runs.delete_draft('written', 0))
+        self.assertEqual(self.db.runs.get_draft('written')['text'], 'some state')
+        self.assertTrue(self.db.runs.delete_draft('pictured'))
+        self.assertIsNone(self.db.artifacts.get(held['id']))
+        # A draft of a session that is gone is not saved.
+        self.assertFalse(self.db.runs.save_draft(dict(written, id='late', session_id='gone')))
 
 
-class DecisionExportTests(unittest.TestCase):
+class DecisionExportTests(DecisionCase):
+    """Export reads a decision session from its log, and writes what it wrote when the runs had a table."""
+
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.db = DatabaseManager(str(Path(self.temp.name) / 'tureen.db'))
-        self.addCleanup(self.db.close)
-        store = self.db.decisions
-        store.create_decision_run(new_run(images=[PNG]))
-        store.finish_decision_run('run-1', 'done', result=result())
-        store.create_decision_run(new_run('run-2', new=False, state='{"a": "x|y"}', state_mode='json'))
-        store.finish_decision_run('run-2', 'failed', error='HTTP 404: No such model.')
-        store.create_decision_run(new_run('run-3', new=False, state='stopped'))
-        store.finish_decision_run('run-3', 'cancelled')
-        self.snapshot = self.db.workspace.export_snapshot('session')
+        super().setUp()
+        self.db.chats.add_host('host-1', 'Router', 'http://127.0.0.1:9', False)
+        self.decide.return_value = result()
+        with patch.object(OllamaProvider, 'capabilities', BOXES):
+            first = self.decided('The invoice was charged twice.\nPlease refund.', [PNG], host_id='host-1',
+                                 model='typesafe/jev-1.14', questions=QUESTIONS)
+            session = first['contextId']
+            self.decide.side_effect = ProviderError('HTTP 404: No such model.')
+            self.decided('{"a": "x|y"}', [PNG], session, host_id='host-1', model='typesafe/jev-1.14',
+                         questions=QUESTIONS, mode='json')
+            entered = self.stalled()
+            stopped = self.send('stopped', [PNG], session, host_id='host-1', model='typesafe/jev-1.14',
+                                questions=QUESTIONS)
+            entered.wait(10)
+            self.engine.cancel_task({'id': stopped['id']})
+            self.reach(stopped['id'], rec.CANCELED)
+        self.snapshot = self.storage.export_snapshot(session)
 
     def test_markdown_shows_each_run_with_its_questions_and_answers(self):
         text = export_markdown(self.snapshot)

@@ -34,6 +34,10 @@ STEP, SUBAGENT, INTERRUPT, ACTIVITY, CUSTOM, SESSION = 'step', 'subagent', 'inte
 # The state of a run, and of each stretch: as its last event leaves it.
 NEW, WORKING, FINISHED_STATE, PENDING, WAITING, CANCELLED, FAILED = (
     'new', 'working', 'finished', 'pending', 'waiting', 'cancelled', 'failed')
+# A run refused before it started: it has no stretch, and its task's status says why.
+REJECTED = 'rejected'
+# A run's item state for a task that ended with no stretch to say so: refused, or closed before it began.
+_ENDED_EMPTY = {rec.REJECTED: REJECTED, rec.FAILED: FAILED, rec.CANCELED: CANCELLED}
 # A tool call's state.
 CALL_OPEN, CALL_ENDED, CALL_PENDING, CALL_APPROVAL, CALL_ANSWERED = 'open', 'ended', 'pending', 'approval', 'answered'
 # A subagent's state; one only seen on events, never announced, is `unannounced`.
@@ -269,6 +273,34 @@ def _patched(document, patch: list):
     return document
 
 
+def find_all(item: dict, kind: Optional[str] = None, **fields) -> list:
+    """The items under a plain item (`Item.plain()`, a tree), itself included, depth first, that are of `kind` and
+    hold each of `fields` with that value."""
+    found = []
+    if (kind is None or item.get('kind') == kind) and all(item.get('fields', {}).get(key, ...) == value
+                                                            for key, value in fields.items()):
+        found.append(item)
+    for child in item.get('children', []):
+        found += find_all(child, kind, **fields)
+    return found
+
+
+def find(item: Optional[dict], kind: Optional[str] = None, **fields) -> Optional[dict]:
+    """The first item `find_all` gives, or None; None under no item."""
+    if item is None:
+        return None
+    found = find_all(item, kind, **fields)
+    return found[0] if found else None
+
+
+def _said_text(message: Any) -> Optional[str]:
+    """The text of an A2A status message, or None."""
+    if not isinstance(message, dict):
+        return None
+    text = ''.join(part.get('text', '') for part in message.get('parts', []) if isinstance(part, dict))
+    return text or None
+
+
 class RunReader:
     """One run's events as a tree of items, live or replayed alike.
 
@@ -287,7 +319,7 @@ class RunReader:
         self.root = Item(f'run:{self.scope}', RUN, {
             'taskId': task_id, 'threadId': None, 'state': NEW, 'request': None, 'outcome': None, 'usage': None,
             'figures': None, 'error': None, 'code': None, 'artifacts': [], 'truncated': False, 'taskState': None,
-            'fault': None})
+            'statusMessage': None, 'fault': None})
         self.items: dict = {self.root.id: self.root}
         self.last = 0            # the last sequence taken
         self.gap: Optional[tuple] = None  # (last taken, the number that came instead of the next)
@@ -363,6 +395,24 @@ class RunReader:
         if self._phase == _ACTIVE and self._stretch is not None:
             self._set(self._stretch, truncated=True)
             self._set(self.root, truncated=True, taskState=task_state)
+        return self._flush()
+
+    def know_task(self, state: Optional[str], request: Optional[dict] = None, status_message: Any = None) -> list:
+        """What the task says of the run, which its events may not: its A2A `state` (`taskState`), the text of
+        its status message (`statusMessage`), and `request` where no `RUN_STARTED` gave one. A task that ended
+        with no stretch begun (refused, or closed before its first event) is drawn as that ending, with the
+        status message as its error; it is never `new` once the task is terminal."""
+        text = _said_text(status_message)
+        root = self.root
+        self._set(root, taskState=state, statusMessage=text)
+        if request is not None and root.fields['request'] is None:
+            self._set(root, request=request)
+        ended = _ENDED_EMPTY.get(state) if state is not None else None
+        if ended is not None and root.fields['state'] == NEW:
+            fields = {'state': ended, **({'error': text} if text and root.fields['error'] is None else {})}
+            self._set(root, **fields)
+            if self._stretch is not None and self._stretch.id in self.items and self._stretch.fields.get('runId') is None:
+                self._set(self._stretch, state=ended, **({'error': text} if text else {}))
         return self._flush()
 
     def fail(self, reason: str) -> list:
@@ -884,7 +934,8 @@ class SessionReader:
 
     @staticmethod
     def fold(runs: list) -> list:
-        """Each run of a page, as `read_session` gives it, read whole into a `RunReader`.
+        """Each run of a page, as `read_session` gives it, read whole into a `RunReader`, with what its row says
+        of the task (`RunReader.know_task`).
 
         It touches no session, so a worker thread may fold a page that `add_folded` then puts in place."""
         readers = []
@@ -893,6 +944,8 @@ class SessionReader:
             reader.feed_rows(run.get('events', []))
             if reader.stretch_open and run.get('state') in rec.TERMINAL:
                 reader.truncate(run['state'])  # its log stops inside a stretch and nothing will end it
+            if 'state' in run:
+                reader.know_task(run['state'], run.get('request'), run.get('status_message'))
             reader.take()
             readers.append(reader)
         return readers
@@ -962,15 +1015,30 @@ class Follower:
 
         The log is read and folded on the caller's thread, with `main_loop` too: a run of 20,000 stored
         events took 0.36 s (Raspberry Pi, 2026-11-28), during which that main loop draws nothing. After this
-        returns, with `main_loop` the reader is only fed on that main loop.
+        returns, with `main_loop` the reader is only fed on that main loop. What the task says of the run is
+        read then, and again when the follower ends (`RunReader.know_task`): `GetTask` is two indexed reads, the
+        run's row and its changes, 0.19 ms for a run of 19 changes on that machine, so it is read where it is
+        needed, on the main loop too.
         """
         with self._lock:
-            self.reader.feed_rows(self.engine.run_store.read_events(self.task_id, self.reader.last))
+            self.reader.feed_rows(self.engine.read_events({'taskId': self.task_id, 'after': self.reader.last}))
             if self.reader.fault is not None:
                 self._end(self.FAILED)
                 return self
+            self._know()
             self._subscribe()
         return self
+
+    def _know(self, truncate=False):
+        """Tell the reader what the task says, cutting it off there first with `truncate`."""
+        try:
+            status = self.engine.get_task({'id': self.task_id})['status']
+        except Exception:
+            status = None
+        if truncate:
+            self.reader.truncate(status['state'] if status else None)
+        if status is not None:
+            self.reader.know_task(status['state'], None, status.get('message'))
 
     def wait(self, timeout: Optional[float] = None) -> str:
         """Wait for the follower to end; returns its state (`following` if it has not)."""
@@ -1020,6 +1088,7 @@ class Follower:
                 except EngineError:
                     self._truncate()
             elif reason == FINISHED:
+                self._know()
                 self._end(self.FINISHED)
             elif reason in (STOPPED, UNCLOSED):
                 self._truncate()
@@ -1027,14 +1096,11 @@ class Follower:
                 self.reader.fail('The reader of the run failed')
                 self._end(self.FAILED)
             else:
+                self._know()
                 self._end(self.CLOSED)
 
     def _truncate(self):
-        try:
-            state = self.engine.get_task({'id': self.task_id})['status']['state']
-        except Exception:
-            state = None
-        self.reader.truncate(state)
+        self._know(truncate=True)
         self._end(self.TRUNCATED)
 
     def _leave(self):

@@ -87,3 +87,27 @@ def downgrade_to_version_three(conn):
     remove_workspace(conn)
     conn.execute('PRAGMA user_version=3')
     conn.commit()
+
+
+def old_decision(db, run_id, session_id, state, questions, result=None):
+    """A decision as the decision store wrote one before decisions moved to the run store: a chat of kind
+    `decision`, its state as a message, and its row in `decision_runs`, done when it has a `result`."""
+    import json
+    import time
+    from src.store_common import append_messages
+    now = time.time()
+    with db._get_conn() as conn:
+        conn.execute("INSERT INTO chats(id,title,created_at,updated_at,kind,options) VALUES (?,?,?,?,'decision',?)",
+                     (session_id, state[:60], now, now, json.dumps(dict(questions=questions, state_mode='text'))))
+        append_messages(conn, session_id, [dict(uid=run_id, role='user', content=state)], 0)
+        conn.execute("""INSERT INTO decision_runs(id,session_id,position,state_mode,questions,target,status,result,created_at)
+            VALUES (?,?,0,'text',?,'{}',?,?,?)""", (run_id, session_id, json.dumps(questions),
+                                                  'done' if result else 'running', json.dumps(result) if result else None, now))
+        conn.commit()
+
+
+def old_decision_states(db, session_id):
+    """(state, status) of each of a session's runs in `decision_runs`."""
+    with db._get_conn() as conn:
+        return [tuple(row) for row in conn.execute("""SELECT m.content, r.status FROM decision_runs r
+            JOIN legacy_messages m ON m.uid=r.id WHERE r.session_id=? ORDER BY r.position""", (session_id,))]

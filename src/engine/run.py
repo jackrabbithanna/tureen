@@ -7,6 +7,11 @@ wait, and after a restart, it is called again with what the log says and what th
 The engine, not the kind, writes `RUN_STARTED`, the event that closes the stretch, the run's states, and
 whatever the kind left open. A kind emits the events in between, checks whether it is asked to stop, and
 returns an outcome: finish, ask, leave tool calls to the user, or fail. An exception is a failure.
+
+A kind is made once, when the engine starts, and holds no run's state. One that needs the application's
+services (connections, the model registry, the catalogue) is made from the application's context:
+`Runtime(kinds=)` takes `RunKind` instances, or callables that are given the `AppContext` and return one.
+Bytes a run was given or made are read through `RunContext.read_artifact`, never through the storage.
 """
 import json
 import uuid
@@ -71,6 +76,10 @@ class RunKind:
         """The tools offered to the model, as AG-UI's `Tool`; by default the record's, when it holds them so."""
         tools = record.get('tools')
         return tools if isinstance(tools, list) and tools and all(isinstance(t, dict) for t in tools) else None
+
+    def title(self, record: dict, message: dict) -> Optional[str]:
+        """The title of the session a run starts; None gives the engine's, the first line of the message's text."""
+        return None
 
     def run(self, context: 'RunContext') -> Any:
         """Run one stretch and return its outcome; None is `Finish()`."""
@@ -149,6 +158,11 @@ class RunContext:
     def context_messages(self) -> list:
         """The session's current messages, as a model's context is built from them."""
         return self._run.context_messages()
+
+    def read_artifact(self, artifact_id: str) -> tuple:
+        """An artifact's (bytes, media type), for one the run made or was given in its message; any other, or
+        one whose file is gone, raises KeyError."""
+        return self._run.read_artifact(artifact_id)
 
     @staticmethod
     def new_id() -> str:

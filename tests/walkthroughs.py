@@ -185,7 +185,10 @@ def answered_tool_call():
     return walk
 
 
-QUESTIONS = {'questions': [{'id': 'q1', 'text': 'Is the text polite?', 'answer': {'type': 'boolean'}}]}
+# A question as a decision's form asks it, and an answer as a SystemOne host gives it.
+QUESTIONS = {'polite': {'type': 'noul', 'instructions': 'Is the text polite?'}}
+ANSWERS = {'model': 'gemma-3-4b', 'answers': {'polite': {'type': 'noul', 'noul': 0.97}},
+           'usage': {'input_tokens': 120, 'output_tokens': 14, 'cost': 0.00004}}
 
 
 def decision():
@@ -194,12 +197,12 @@ def decision():
     asked = _user('Thank you for your letter of the 3rd.')
     walk.start(asked)
     walk.stretch(ident('S1'), [_given(asked)])
-    walk.call('c1', 'decide', QUESTIONS)
-    answers = {'answers': [{'id': 'q1', 'value': True}]}
-    walk.stored(ev.tool_call_result(ident('t1'), 'c1', json.dumps(answers)))
-    walk.finish(ident('S1'), usage=[ev.token_usage('openrouter', 'google/gemma-3-4b-it', 120, 14)],
+    # Ids the run makes, as a real decision's are.
+    walk.call(ident('c1'), 'decide', {'questions': QUESTIONS})
+    walk.stored(ev.tool_call_result(ident('t1'), ident('c1'), json.dumps(ANSWERS)))
+    walk.finish(ident('S1'), usage=[ev.token_usage('ollama', 'gemma-3-4b', 120, 14)],
                 metadata=ev.figures(cost=ev.cost(0.00004)))
-    walk.artifact('decision#1', rec.data_part(answers))
+    walk.artifact('decision#1', rec.data_part(ANSWERS))
     walk.state(rec.COMPLETED)
     return walk
 

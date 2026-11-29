@@ -7,6 +7,7 @@ A run's log holds the AG-UI events it stored, numbered by `sequence`; `run_chang
 numbered by `generation`, which the store writes into each change it keeps. An event, the change it brings and
 what it implies for `messages`, their artifacts and search are written in one transaction. The derived rows can be dropped and written again from the log.
 """
+import hashlib
 import json
 import sqlite3
 import time
@@ -15,6 +16,7 @@ from dataclasses import dataclass
 from gettext import gettext as _
 from typing import Any, Optional
 
+from .artifact_store import ArtifactError
 from .engine import events, records
 from .engine.records import OPEN, TERMINAL, supersedes
 from .run_derived import DERIVING, READ, SEARCHED, derive_run
@@ -278,27 +280,137 @@ class RunDatabase(Repository):
         self.artifacts.remove_files(ids)
         return bool(deleted)
 
-    def delete_draft(self, draft_id):
-        """Discard a draft and the artifacts it held that no run has taken: the rows, then the files."""
+    def delete_draft(self, draft_id, revision=None):
+        """Discard a draft and the artifacts it held that no run has taken: the rows, then the files.
+
+        With `revision`, only a draft no newer than it: edits saved since are kept."""
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            ids = self.artifacts.delete_rows(conn, self.artifacts.held_by_draft(conn, draft_id))
-            deleted = conn.execute('DELETE FROM drafts WHERE id=?', (draft_id,)).rowcount
+            found = conn.execute('SELECT revision FROM drafts WHERE id=?', (draft_id,)).fetchone()
+            if found is None or (revision is not None and found[0] > revision):
+                conn.rollback()
+                return False
+            ids = self._delete_draft_rows(conn, draft_id)
             conn.commit()
         self.artifacts.remove_files(ids)
-        return bool(deleted)
+        return True
+
+    def _delete_draft_rows(self, conn, draft_id):
+        """Delete a draft and the untaken artifacts no other draft names; the ids of their files, to remove."""
+        ids = self.artifacts.delete_rows(conn, self._unshared(conn, draft_id, self.artifacts.held_by_draft(conn, draft_id)))
+        conn.execute('DELETE FROM drafts WHERE id=?', (draft_id,))
+        return ids
+
+    # Drafts: what a form holds before it is sent, its attachments artifacts no run has taken yet.
+
+    def save_draft(self, draft, files=()):
+        """Keep a draft, unless a newer revision is kept or the session it names is gone. Returns whether it was.
+
+        `files` are its attachments in order, as (bytes, media type). One the draft or its session holds already
+        is named again; one the draft no longer names is removed, unless a run took it.
+        """
+        session_id = draft.get('session_id')
+        written = []
+        try:
+            with self._get_conn() as conn:
+                conn.execute('BEGIN IMMEDIATE')
+                gone = session_id and not conn.execute('SELECT 1 FROM sessions WHERE id=?', (session_id,)).fetchone()
+                old = conn.execute('SELECT revision FROM drafts WHERE id=?', (draft['id'],)).fetchone()
+                if gone or (old and old[0] > draft.get('revision', 0)):
+                    conn.rollback()
+                    return False
+                conn.execute("""INSERT INTO drafts(id,mode,session_id,text,settings,targets,revision,updated_at)
+                    VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET mode=excluded.mode,
+                    session_id=excluded.session_id, text=excluded.text, settings=excluded.settings,
+                    targets=excluded.targets, revision=excluded.revision, updated_at=excluded.updated_at""",
+                             (draft['id'], draft['mode'], session_id, draft.get('text', ''),
+                              _dump(draft.get('settings') or {}), _dump(draft.get('targets') or []),
+                              draft.get('revision', 0), time.time()))
+                before = [row[0] for row in conn.execute(
+                    'SELECT artifact_id FROM draft_artifacts WHERE draft_id=? ORDER BY position', (draft['id'],))]
+                ids = self._held_files(conn, files, written, draft['id'], session_id)
+                conn.execute('DELETE FROM draft_artifacts WHERE draft_id=?', (draft['id'],))
+                conn.executemany('INSERT INTO draft_artifacts(draft_id,position,artifact_id) VALUES (?,?,?)',
+                                 [(draft['id'], position, artifact_id) for position, (artifact_id, _type) in enumerate(ids)])
+                kept = {artifact_id for artifact_id, _type in ids}
+                dropped = [artifact_id for artifact_id in before if artifact_id not in kept and
+                           conn.execute('SELECT 1 FROM artifacts WHERE id=? AND run_id IS NULL', (artifact_id,)).fetchone()]
+                removed = self.artifacts.delete_rows(conn, self._unshared(conn, draft['id'], dropped))
+                conn.commit()
+        except BaseException:
+            self.artifacts.remove_files(written)  # the files of rows that were never committed
+            raise
+        self.artifacts.remove_files(removed)
+        return True
+
+    def get_draft(self, draft_id):
+        """A draft, with `files`: its attachments in order, each a dict of `id`, `media_type` and `data`; or None."""
+        with self._get_conn() as conn:
+            row = conn.execute('SELECT * FROM drafts WHERE id=?', (draft_id,)).fetchone()
+            if row is None:
+                return None
+            held = conn.execute("""SELECT a.id, a.media_type FROM draft_artifacts d JOIN artifacts a
+                ON a.id=d.artifact_id WHERE d.draft_id=? ORDER BY d.position""", (draft_id,)).fetchall()
+        files = []
+        for artifact_id, media_type in held:
+            try:
+                files.append({'id': artifact_id, 'media_type': media_type, 'data': self.artifacts.read(artifact_id)})
+            except (KeyError, OSError, ArtifactError):
+                continue  # a file lost is left out, as a draft's image that could not be read
+        return dict(row, settings=json.loads(row['settings']), targets=json.loads(row['targets']), files=files)
+
+    def attach(self, files, session_id=None, draft_id=None) -> list:
+        """Artifacts for a request's attachments, as (id, media type) in order: one the draft or the session holds
+        already is named again, and any other is stored untaken, for the run that names it to take."""
+        written: list = []
+        try:
+            with self._get_conn() as conn:
+                conn.execute('BEGIN IMMEDIATE')
+                ids = self._held_files(conn, files, written, draft_id, session_id)
+                conn.commit()
+        except BaseException:
+            self.artifacts.remove_files(written)  # the files of rows that were never committed
+            raise
+        return ids
+
+    def _held_files(self, conn, files, written, draft_id, session_id):
+        """The artifacts for `files`, reusing those the draft or session holds with the same bytes and type."""
+        held = {(row['sha256'], row['media_type']): row['id'] for row in conn.execute(
+            """SELECT id, sha256, media_type FROM artifacts WHERE (session_id=? AND run_id IS NOT NULL)
+               OR (id IN (SELECT artifact_id FROM draft_artifacts WHERE draft_id=?)
+                   AND (run_id IS NULL OR session_id IS ?)) ORDER BY created_at""",
+            (session_id, draft_id, session_id))}
+        ids = []
+        for data, media_type in files:
+            key = (hashlib.sha256(data).hexdigest(), media_type)
+            if key not in held:
+                file = self.artifacts.write(data, media_type)
+                written.append(file.id)
+                held[key] = self.artifacts.add(file, conn=conn)['id']
+            ids.append((held[key], media_type))
+        return ids
+
+    @staticmethod
+    def _unshared(conn, draft_id, ids):
+        """Of a draft's untaken artifacts, those no other draft names."""
+        return [artifact_id for artifact_id in ids if not conn.execute(
+            'SELECT 1 FROM draft_artifacts WHERE artifact_id=? AND draft_id!=?', (artifact_id, draft_id)).fetchone()]
 
     # Writing a run.
 
-    def start_run(self, session_id, run_id, kind, request, change, at=None, changes=(), artifacts=(), session=None):
+    def start_run(self, session_id, run_id, kind, request, change, at=None, changes=(), artifacts=(), session=None,
+                  taken=(), draft=None):
         """Accept a request, in one transaction: the session's next run, submitted, at generation 1 with its
         first change, stamped 1.
 
         `session` (a dict of `kind`, `title`, `origin`) makes the session, with its title's search entry, when
         there is none of that id. `changes` are `RunChange`s that follow, each its own generation (the arriving
         message; a refusal, which ends the run rejected). `artifacts` are `ArtifactFile`s already written: the
-        request's attachments, whose rows are the run's. A refusal (`SessionBusy`) or any other failure leaves
-        nothing: no session, no run, no change, no artifact row.
+        request's attachments, whose rows are the run's; `taken` the ids of artifacts stored before, untaken (a
+        draft's images, an upload), that the run takes. `draft` is the (id, revision) of the draft the message was
+        written in: the artifacts the run takes leave it, and it is deleted when it is still at that revision (a
+        newer one stays, as edits made since); an id there is none of is ignored. A refusal (`SessionBusy`) or
+        any other failure leaves nothing: no session, no run, no change, no artifact row, the draft as it was.
         """
         at = time.time() if at is None else at
         with self._get_conn() as conn:
@@ -324,12 +436,33 @@ class RunDatabase(Repository):
             conn.execute('UPDATE sessions SET updated_at=? WHERE id=?', (at, session_id))
             for file in artifacts:
                 self.artifacts.add(file, run_id=run_id, at=at, conn=conn)
+            for artifact_id in taken:
+                self.artifacts.take(artifact_id, run_id, conn=conn)
+            removed = self._consume_draft(conn, draft, taken) if draft else []
             run = self._read_run(conn, run_id)
             for item in changes:
                 self._change(conn, run, item, at)
             run = self._read_run(conn, run_id)
             conn.commit()
+        self.artifacts.remove_files(removed)
         return run
+
+    def _consume_draft(self, conn, draft, taken):
+        """In a run's transaction: what the run takes leaves the draft, and the draft goes when it is still at the
+        revision sent. Returns the ids of the files to remove once it commits."""
+        draft_id, revision = draft
+        conn.executemany('DELETE FROM draft_artifacts WHERE draft_id=? AND artifact_id=?',
+                         [(draft_id, artifact_id) for artifact_id in taken])
+        found = conn.execute('SELECT revision FROM drafts WHERE id=?', (draft_id,)).fetchone()
+        if found is None or found[0] > revision:
+            return []
+        return self._delete_draft_rows(conn, draft_id)
+
+    def drafts_holding(self, artifact_id):
+        """The ids of the drafts that name an artifact."""
+        with self._get_conn() as conn:
+            return [row[0] for row in conn.execute('SELECT draft_id FROM draft_artifacts WHERE artifact_id=?',
+                                                   (artifact_id,))]
 
     def append_event(self, run_id, stretch_id, event, at=None, change=None, artifacts=(), changes=(),
                      expected_generation=None):

@@ -4,6 +4,9 @@ import unicodedata
 
 
 CATEGORIES = ('drafts', 'pinned', 'chat', 'comparison', 'model_conversation', 'decision', 'image')
+# WP-36: the kinds whose sessions and drafts are in the run store (`sessions`, `drafts`), which the sidebar lists
+# and searches beside the workspace's (`chats`, `legacy_drafts`) until every kind has moved.
+MOVED = ('decision',)
 
 
 def category(record):
@@ -32,6 +35,7 @@ def sidebar_snapshot(connections, query='', expanded=(), kinds=None, modes=None)
     terms = re.findall(r'\w+', query, re.UNICODE)
     expression = ' AND '.join('"' + term.replace('"', '""') + '"*' for term in terms)
     searching = bool(query.strip())
+    moved = '(' + ','.join('?' * len(MOVED)) + ')'
     with connections.connection() as conn:
         conn.execute('BEGIN')
         prefix, join, params = '', '', []
@@ -39,13 +43,19 @@ def sidebar_snapshot(connections, query='', expanded=(), kinds=None, modes=None)
             prefix = '''WITH matches AS MATERIALIZED (
                 SELECT chat_id,NULL AS match_uid,title AS snippet,0 AS priority,rowid AS ordinal
                     FROM legacy_title_search WHERE legacy_title_search MATCH ?
+                UNION ALL SELECT session_id,NULL,title,0,rowid FROM title_search WHERE title_search MATCH ?
                 UNION ALL SELECT chat_id,message_uid,snippet(legacy_message_search,2,'','', '…',20),1,rowid
-                    FROM legacy_message_search WHERE legacy_message_search MATCH ?),
+                    FROM legacy_message_search WHERE legacy_message_search MATCH ?
+                UNION ALL SELECT session_id,message_uid,snippet(message_search,2,'','', '…',20),1,rowid
+                    FROM message_search WHERE message_search MATCH ?),
                 ranked AS (SELECT *,row_number() OVER (PARTITION BY chat_id ORDER BY priority,ordinal) AS rank FROM matches) '''
             join = ' JOIN ranked m ON m.chat_id=c.id AND m.rank=1 '
-            params = [expression, expression]
+            params = [expression] * 4
         fields = 'm.match_uid,m.snippet' if expression else "NULL AS match_uid,'' AS snippet"
-        sql = prefix + 'SELECT c.id,c.title,c.kind,c.is_pinned,c.updated_at,' + fields + ' FROM chats c' + join
+        sessions = (f'(SELECT id,title,kind,is_pinned,updated_at FROM chats WHERE kind NOT IN {moved} UNION ALL '
+                    f'SELECT id,title,kind,is_pinned,updated_at FROM sessions WHERE kind IN {moved}) c')
+        sql = prefix + 'SELECT c.id,c.title,c.kind,c.is_pinned,c.updated_at,' + fields + ' FROM ' + sessions + join
+        params = [*params, *MOVED, *MOVED]
         groups = {}
         for key in ('pinned', *kinds):
             condition = 'c.is_pinned=1 AND c.kind IN ' + kind_list if key == 'pinned' else 'c.is_pinned=0 AND c.kind=?'
@@ -63,27 +73,52 @@ def sidebar_snapshot(connections, query='', expanded=(), kinds=None, modes=None)
             words = _words(text or '')
             return bool(needles) and all(any(word.startswith(needle) for word in words) for needle in needles)
         conn.create_function('draft_matches', 1, matches, deterministic=True)
-        # A draft with no text yet is named by the questions it holds, if any.
-        draft_sql = '''SELECT d.id,d.mode,d.chat_id,substr(CASE WHEN length(trim(d.text))>0 THEN d.text ELSE coalesce(
-                (SELECT group_concat(q.key,', ') FROM json_each(d.settings,'$.questions') q),'') END,1,80) AS title,
-            d.updated_at FROM legacy_drafts d WHERE (length(trim(d.text))>0 OR d.targets!='[]'
-            OR EXISTS (SELECT 1 FROM draft_images i WHERE i.draft_id=d.id)
-            OR json_extract(d.settings,'$._configured')=1
-            OR coalesce(json_extract(d.settings,'$.questions'),'{}') NOT IN ('{}','[]'))
-            AND (d.chat_id IS NULL OR NOT EXISTS (SELECT 1 FROM legacy_messages m WHERE m.chat_id=d.chat_id))''' + mode_filter
+        # A draft with no text yet is named by the questions it holds, if any. A session's draft is listed
+        # only while the session has nothing else in it.
+        named = '''substr(CASE WHEN length(trim(d.text))>0 THEN d.text ELSE coalesce(
+                (SELECT group_concat(q.key,', ') FROM json_each(d.settings,'$.questions') q),'') END,1,80) AS title'''
+        worked = '''(length(trim(d.text))>0 OR d.targets!='[]' OR json_extract(d.settings,'$._configured')=1
+            OR coalesce(json_extract(d.settings,'$.questions'),'{}') NOT IN ('{}','[]')'''
+        drafts = (f'''(SELECT d.id,d.mode,d.chat_id,{named},d.text,d.updated_at FROM legacy_drafts d
+            WHERE d.mode NOT IN {moved} AND {worked} OR EXISTS (SELECT 1 FROM draft_images i WHERE i.draft_id=d.id))
+            AND (d.chat_id IS NULL OR NOT EXISTS (SELECT 1 FROM legacy_messages m WHERE m.chat_id=d.chat_id))
+            UNION ALL SELECT d.id,d.mode,d.session_id,{named},d.text,d.updated_at FROM drafts d
+            WHERE d.mode IN {moved} AND {worked} OR EXISTS (SELECT 1 FROM draft_artifacts a WHERE a.draft_id=d.id))
+            AND (d.session_id IS NULL OR NOT EXISTS (SELECT 1 FROM runs r WHERE r.session_id=d.session_id))) d''')
+        draft_sql = 'SELECT d.id,d.mode,d.chat_id,d.title,d.updated_at FROM ' + drafts + ' WHERE 1' + mode_filter
+        draft_params = (*MOVED, *MOVED, *modes)
         groups['drafts'] = [dict(row) for row in conn.execute(draft_sql +
             (' AND draft_matches(d.text)' if searching else '') +
-            ' ORDER BY d.updated_at DESC,d.id LIMIT ?', (*modes, -1 if 'drafts' in expanded else 6))]
+            ' ORDER BY d.updated_at DESC,d.id LIMIT ?', (*draft_params, -1 if 'drafts' in expanded else 6))]
 
         suggestions = []
         if expression:
             suggestions = [dict(row) for row in conn.execute('''SELECT c.title,c.kind,c.is_pinned,c.updated_at
-                FROM legacy_title_search t JOIN chats c ON c.id=t.chat_id WHERE legacy_title_search MATCH ? AND c.kind IN ''' + kind_list + '''
-                GROUP BY c.title ORDER BY max(c.updated_at) DESC,c.title LIMIT 8''', (expression, *kinds))]
+                FROM (SELECT chat_id AS id FROM legacy_title_search WHERE legacy_title_search MATCH ?
+                      UNION SELECT session_id FROM title_search WHERE title_search MATCH ?) t
+                JOIN ''' + sessions + ''' ON c.id=t.id WHERE c.kind IN ''' + kind_list + '''
+                GROUP BY c.title ORDER BY max(c.updated_at) DESC,c.title LIMIT 8''',
+                (expression, expression, *MOVED, *MOVED, *kinds))]
             for row in conn.execute(draft_sql + ' AND draft_matches(substr(d.text,1,80)) ORDER BY d.updated_at DESC,d.id LIMIT 8',
-                                    modes):
+                                    draft_params):
                 suggestions.append(dict(title=row['title'], kind='drafts', is_pinned=False, updated_at=row['updated_at']))
         unique: dict = {}
         for item in sorted(suggestions, key=lambda r: (-r['updated_at'], r['title'])):
             unique.setdefault(item['title'], item)
         return dict(groups=groups, suggestions=list(unique.values())[:8])
+
+
+def pin_session(connections, session_id, pinned):
+    """Pin or unpin a session of a moved kind; whether there is one (WP-36)."""
+    with connections.connection() as conn:
+        changed = conn.execute(f"UPDATE sessions SET is_pinned=? WHERE id=? AND kind IN ({','.join('?' * len(MOVED))})",
+                               (int(bool(pinned)), session_id, *MOVED)).rowcount
+        conn.commit()
+    return bool(changed)
+
+
+def moved_sessions(connections):
+    """The ids of every session of a moved kind (WP-36)."""
+    with connections.connection() as conn:
+        return [row[0] for row in conn.execute(
+            f"SELECT id FROM sessions WHERE kind IN ({','.join('?' * len(MOVED))})", MOVED)]

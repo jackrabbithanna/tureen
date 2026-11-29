@@ -6,17 +6,25 @@ from typing import Optional
 from gi.repository import GLib
 
 from .app_context import AppContext
+from .decision_run import DecisionKind
 from .engine.engine import Engine
+from .engine.run import RunKind
+
+# The kinds of run the application starts, each made from its context: the window's, the tests', the daemon's.
+APP_KINDS = (DecisionKind,)
 
 
 class Runtime:
     """The one place a process opens the context and its stores, and closes them again."""
 
-    def __init__(self, storage_dir=None, progress=None, credentials=None, kinds=()):
+    def __init__(self, storage_dir=None, progress=None, credentials=None, kinds=APP_KINDS):
         self.storage_dir = storage_dir
         self.progress = progress
         self.credentials = credentials
-        # The kinds of run the engine can start; they are known before it re-arms the waiting runs.
+        # The kinds of run the engine can start, known before it re-arms the waiting runs: each a `RunKind`, or
+        # a callable that makes one from the `AppContext` once it is open (a class whose `__init__` takes the
+        # context), for a kind that needs the application's services. A later one of the same name replaces an
+        # earlier. See `engine.run` on what a kind is given and how it reads its artifacts.
         self.kinds = tuple(kinds)
         self._context: Optional[AppContext] = None
         self._engine: Optional[Engine] = None
@@ -47,7 +55,8 @@ class Runtime:
         self._started = True
         self._context = AppContext(self.storage_dir, progress=self.progress, credentials=self.credentials)
         self._open_stores(self._context)
-        self._engine = Engine(self._context.storage, self.kinds).start()
+        kinds = [kind if isinstance(kind, RunKind) else kind(self._context) for kind in self.kinds]
+        self._engine = Engine(self._context.storage, kinds).start()
         self._ready = True
         return self
 

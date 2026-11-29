@@ -30,13 +30,14 @@ from typing import Any, Callable, Optional
 
 import jsonschema
 
+from ..artifact_store import URL_PREFIX, ArtifactError, parse_artifact_url
 from ..run_store import RunChange, RunFinished, SessionBusy, StaleGeneration
 from ..settings_descriptors import MalformedSettings, SettingRefused
 from . import events as ev
 from . import records as rec
 from .errors import (ContentTypeNotSupportedError, EngineError, TaskGenerationMismatchError,
                      TaskNotCancelableError, TaskNotFoundError, UnsupportedOperationError, invalid)
-from .feed import ENDS, FINISHED, STOPPED, UNCLOSED, UNSUBSCRIBED, Feed, Outbox, key_of, replay_after
+from .feed import DELETED, ENDS, FINISHED, STOPPED, UNCLOSED, UNSUBSCRIBED, Feed, Outbox, key_of, replay_after
 from .ordering import ACTIVE, OrderViolation, StreamOrder
 from .run import Ask, Fail, Finish, Paused, Pending, RunContext, RunKind, Stopped
 from .schema import SchemaViolation
@@ -111,6 +112,13 @@ def _title(message: dict) -> str:
     text = next((part['text'] for part in message['parts'] if 'text' in part), '')
     line = text.strip().splitlines()[0] if text.strip() else ''
     return line[:TITLE_LENGTH]
+
+
+def _without_draft(message: dict) -> dict:
+    """The message as the run stores it: the draft it names is consumed, not kept."""
+    metadata = {key: value for key, value in (message.get('metadata') or {}).items() if key != rec.EXT}
+    kept = {key: value for key, value in message.items() if key != 'metadata'}
+    return {**kept, 'metadata': metadata} if metadata else kept
 
 
 def _params(params, allowed, required=()):
@@ -258,6 +266,17 @@ class _Run:
     def write_artifact(self, data, media_type, kind=None):
         return self.artifact_store.write(data, media_type, kind)
 
+    def read_artifact(self, artifact_id):
+        """(bytes, media type) of an artifact this run made or its message names; KeyError for any other."""
+        named = {part['url'] for part in (self.message or {}).get('parts', []) if isinstance(part.get('url'), str)}
+        row = self.artifact_store.get(artifact_id)
+        if row is None or (row['run_id'] != self.task_id and URL_PREFIX + artifact_id not in named):
+            raise KeyError(artifact_id)
+        try:
+            return self.artifact_store.read(artifact_id), row['media_type']
+        except ArtifactError as exc:
+            raise KeyError(artifact_id) from exc
+
     # Control, from other threads. None of these waits for the kind.
 
     def add_cancel_hook(self, hook):
@@ -368,6 +387,11 @@ class _Run:
             sequence = self.engine.write(job, until=self.write_until)
         except Exception as exc:
             self._reset()
+            if isinstance(exc, (KeyError, RunFinished)) and self.engine.deleted(self.context_id):
+                # Its session was deleted: nothing more of the run is kept, and nothing more is said of it.
+                self.terminal, self.stretch_open = True, False
+                self.engine.ended(self)
+                raise Stopped() from None
             if isinstance(exc, RunFinished):
                 # Another run in memory closed it: this one is finished too, and forgotten.
                 self.terminal, self.stretch_open = True, False
@@ -467,6 +491,8 @@ class _Run:
                 return
             try:
                 self._end(outcome)
+            except Stopped:
+                pass  # its session was deleted under it
             except Exception as exc:
                 log.exception('A run could not end as its kind said')
                 self.fault = self.fault or exc
@@ -697,6 +723,7 @@ class Engine:
         self._feeds: dict = {}
         self._subscriptions: dict = {}  # id -> (Feed or None, Outbox)
         self._listeners: dict = {}      # id -> Outbox
+        self._deleted: set = set()      # sessions deleted while the engine runs: no run starts in them again
         self._ids = itertools.count(1)
         self._queue: queue.Queue = queue.Queue()
         self._workers: list = []
@@ -1096,6 +1123,9 @@ class Engine:
         if refusal is None:
             refusal = kind.refuse(record, resolved)
         record = rec.with_settings(record, resolved) if refusal is None else record
+        # Named artifacts are checked before any bytes are written, so a refusal leaves no file behind.
+        taken = self._named_artifacts(message['parts'], context_id, sent.draft)
+        title = None if session is not None else self._session_title(kind, record, message)
         files, parts = [], []
         for part in message['parts']:
             if 'raw' in part:
@@ -1107,7 +1137,7 @@ class Engine:
                 parts.append(part)
         task_id = str(uuid.uuid4())
         context_id = context_id or str(uuid.uuid4())
-        echoed = {**message, 'parts': parts, 'taskId': task_id, 'contextId': context_id}
+        echoed = {**_without_draft(message), 'parts': parts, 'taskId': task_id, 'contextId': context_id}
         feed = Feed(task_id, context_id, 0, 0, False)
         row = {'id': task_id, 'session_id': context_id, 'kind': record['kind'], 'request': record,
                'state': rec.SUBMITTED}
@@ -1118,7 +1148,7 @@ class Engine:
             run = _Run(self, row, kind, feed, echoed)
             run.pending_input = ([rec.user_message_from(echoed)], None)
         with self._lock:
-            if self._stopped:
+            if self._stopped or context_id in self._deleted:
                 stopped = True
             else:
                 stopped = False
@@ -1127,6 +1157,8 @@ class Engine:
                     self._runs[task_id] = run
         if stopped:
             self.artifact_store.remove_files([file.id for file in files])
+            if self.deleted(context_id):
+                raise UnsupportedOperationError('contextId: the session was deleted')
             raise UnsupportedOperationError('The engine is not running')
         at = time.time()
 
@@ -1136,10 +1168,10 @@ class Engine:
             following = [RunChange(rec.message_update(task_id, context_id, echoed))]
             if refusal is not None:
                 following.append(_status(task_id, context_id, rec.REJECTED, _said(refusal)))
-            new = None if session is not None else {'kind': record['kind'], 'title': _title(message),
+            new = None if session is not None else {'kind': record['kind'], 'title': title,
                                                     'origin': PROFILE_ORIGIN.get(profile, 'window')}
             self.run_store.start_run(context_id, task_id, record['kind'], record, first, at, changes=following,
-                                     artifacts=files, session=new)
+                                     artifacts=files, session=new, taken=taken, draft=sent.draft)
             changes: list = [(1, rec.stamp(first, 1, at), rec.SUBMITTED)]
             changes += [(generation, rec.stamp(change.record, generation, at), change.state)
                         for generation, change in enumerate(following, 2)]
@@ -1172,6 +1204,118 @@ class Engine:
             with self._lock:
                 self._feeds.pop(task_id, None)
         return self._task(task_id)
+
+    # Sessions.
+
+    def deleted(self, context_id) -> bool:
+        with self._lock:
+            return context_id in self._deleted
+
+    def get_session(self, params: Any) -> Optional[dict]:
+        """`sessions/get`: the session's row (`kind`, `title`, `is_pinned`, `settings`, times), or None."""
+        params = _params(self._in(params), ('contextId',), ('contextId',))
+        return self._out(self.run_store.get_session(_text(params, 'contextId')))
+
+    def read_session(self, params: Any) -> dict:
+        """`sessions/read`: a page of the session's runs from the end, each its row with `ordinal` and `events`,
+        oldest first, and `before`, the cursor of the page before it (None: this is the first)."""
+        params = _params(self._in(params), ('contextId', 'limit', 'before'), ('contextId',))
+        runs, before = self.run_store.read_session(_text(params, 'contextId'), _number(params, 'limit'),
+                                                   _number(params, 'before'))
+        return self._out({'runs': runs, 'before': before})
+
+    def get_run(self, params: Any) -> Optional[dict]:
+        """`runs/get`: the run's row (`session_id`, `ordinal`, `state`, `request`, `status_message`), or None."""
+        params = _params(self._in(params), ('taskId',), ('taskId',))
+        return self._out(self.run_store.get_run(_text(params, 'taskId')))
+
+    def read_events(self, params: Any) -> list:
+        """`events/read`: the run's stored rows after `after`, in order, each with its `sequence`, `event` and
+        the `content` of a start."""
+        params = _params(self._in(params), ('taskId', 'after'), ('taskId',))
+        return self._out(self.run_store.read_events(_text(params, 'taskId'), _number(params, 'after') or 0))
+
+    def delete_session(self, params: Any, deadline: Optional[float] = None) -> dict:
+        """`sessions/delete`: refuse new runs in the session, cancel its unfinished runs within one deadline, then
+        delete it with its log, derived rows, artifacts, search entries and drafts. Its streams end `deleted`
+        and listeners are told. A run not cancelled in time is halted and what it writes after is dropped.
+        Returns `{deleted}`: whether there was such a session.
+
+        A stopped engine, whose runs `stop` has closed or left waiting, still deletes while the storage is open:
+        a delete asked for just before the process quits is not lost."""
+        if not self._started:
+            raise UnsupportedOperationError('The engine is not running')
+        params = _params(self._in(params), ('contextId',), ('contextId',))
+        context_id = _text(params, 'contextId')
+        end = time.monotonic() + (STOP_SECONDS if deadline is None else deadline)
+        with self._lock:
+            stopped = self._stopped
+            self._deleted.add(context_id)
+            runs = {} if stopped else {run.task_id: run for run in self._runs.values() if run.context_id == context_id}
+        rows, _total = self.run_store.list_runs(context_id)
+        for row in rows:
+            if not stopped and row['state'] not in rec.TERMINAL and row['id'] not in runs:
+                try:
+                    runs[row['id']] = self._run_for(row)
+                except EngineError:
+                    pass  # it ended meanwhile
+        for run in runs.values():
+            run.halt()
+        for run in runs.values():
+            try:
+                if run.cancel(max(0.0, end - time.monotonic())) == 'late':
+                    log.warning('Run %s could not be stopped before its session was deleted', run.task_id)
+                    run.terminal = True  # what it writes now is dropped
+            except Exception:
+                log.exception('A run could not be stopped before its session was deleted')
+                run.terminal = True
+        found = self.write(lambda: self.run_store.delete_session(context_id))
+        with self._lock:
+            feeds = [feed for feed in self._feeds.values() if feed.context_id == context_id]
+            for feed in feeds:
+                del self._feeds[feed.task_id]
+            for task_id in [task_id for task_id, run in self._runs.items() if run.context_id == context_id]:
+                del self._runs[task_id]
+        for feed in feeds:
+            feed.finish(DELETED)
+        if found and rows:
+            self._notice(context_id, rows[0]['id'])  # the newest: its task is gone, as the whole session is
+        return self._out({'deleted': bool(found)})
+
+    def _named_artifacts(self, parts, context_id, draft=None) -> list:
+        """The untaken artifacts the message names by `tureen:artifact/<id>`, which the run takes as it is stored.
+
+        One the session's runs already hold is named again and stays theirs. Refused: one there is none of, one
+        another session's run holds or whose row is another session's, and one held by a draft other than the
+        send's own.
+        """
+        taken = []
+        for index, part in enumerate(parts):
+            url = part.get('url')
+            if not isinstance(url, str) or not url.startswith(URL_PREFIX):
+                continue
+            try:
+                row = self.artifact_store.get(parse_artifact_url(url))
+            except ValueError:
+                row = None
+            held = row is not None and row['run_id'] is not None
+            other = row is not None and row['session_id'] not in (None, context_id)
+            drafts = [] if row is None or held else self.run_store.drafts_holding(row['id'])
+            if row is None or other or any(draft is None or name != draft[0] for name in drafts):
+                raise invalid(f'message/parts/{index}/url: no artifact {url!r} can be named here',
+                              ('message', 'parts', index, 'url'))
+            if not held and row['id'] not in taken:
+                taken.append(row['id'])
+        return taken
+
+    @staticmethod
+    def _session_title(kind, record, message) -> str:
+        try:
+            title = kind.title(record, message)
+        except Exception:
+            log.exception('A kind could not title its session')
+            title = None
+        return (title or _title(message))[:TITLE_LENGTH]
 
     def _forget(self, task_id, run, files):
         with self._lock:

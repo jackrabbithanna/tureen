@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from legacy_schema import remove_media, remove_runs
+from legacy_schema import old_decision, old_decision_states, remove_media, remove_runs
 from src import database, history
 from src.database import DatabaseManager
 from src.export import export_json, export_markdown
@@ -58,8 +58,7 @@ class ImageStoreTests(unittest.TestCase):
         messages = [dict(uid='question', role='user', content='kept words', images=[PNG]),
                     dict(uid='answer', role='assistant', content='reply', response_metadata={'status': 'complete'})]
         old.chats.save_chat('chat', messages, options={'temperature': 0.5})
-        old.decisions.create_decision_run(dict(id='decision', session_id='decided', new_session=True, state='a state',
-                                               questions={'spam': {'type': 'noul'}}, target={}))
+        old_decision(old, 'decision', 'decided', 'a state', {'spam': {'type': 'noul'}})
         old.workspace.save_draft(dict(id='draft', mode='chat', text='unsent', settings={}, revision=1))
         with old._get_conn() as conn:
             # What was saved, in the tables as version 14 had them.
@@ -80,7 +79,7 @@ class ImageStoreTests(unittest.TestCase):
         with upgraded._get_conn() as conn:
             self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 18)
         self.assertEqual(upgraded.chats.get_messages('chat', include_ids=True), messages)
-        self.assertEqual(upgraded.decisions.decision_runs('decided')[0]['state'], 'a state')
+        self.assertEqual(old_decision_states(upgraded, 'decided'), [('a state', 'running')])
         self.assertEqual(upgraded.workspace.get_draft('draft')['text'], 'unsent')
         self.assertEqual(upgraded.workspace.list_history('kept')[0]['match_uid'], 'question')
         self.assertEqual(upgraded.images.create_image_run(new_run())['status'], 'running')

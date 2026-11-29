@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 from gi.repository import Gtk, Gdk
 from src.app_context import AppContext
-from src.history import CATEGORIES
+from src.history import CATEGORIES, MOVED
 from src.widgets.history_sidebar import ICONS
 import test_ui
 from test_ui import pump_until
@@ -17,6 +17,12 @@ def seed(storage, count=9):
             for index in range(count):
                 id = f'{key}-{index}'
                 title = ('Solar ' if index < 7 else 'Lunar ') + id
+                if key in MOVED:
+                    # A moved kind's sessions are the run store's.
+                    conn.execute('''INSERT INTO sessions(id,kind,title,created_at,updated_at) VALUES (?,?,?,?,?)''',
+                                 (id, key, title, index, index))
+                    conn.execute('INSERT INTO title_search(session_id,title) VALUES (?,?)', (id, title))
+                    continue
                 conn.execute('''INSERT INTO chats(id,title,created_at,updated_at,kind,options,is_pinned)
                     VALUES (?,?,?,?,?,'{}',?)''', (id, title, index, index + (10000 if key == 'chat' else 0),
                     'chat' if key == 'pinned' else key, key == 'pinned'))
@@ -76,7 +82,7 @@ class SidebarStorageTests(unittest.TestCase):
         self.assertEqual(self.storage.sidebar_snapshot('')['suggestions'], [])
 
     def test_a_draft_without_text_is_named_by_its_questions(self):
-        save = self.storage.db.workspace.save_draft
+        save = self.storage.db.runs.save_draft
         save(dict(id='asked', mode='decision', text=' ', revision=1, targets=[],
                   settings=dict(questions={'billing': {'type': 'noul'}, 'tone': {'type': 'choice'}})))
         save(dict(id='stated', mode='decision', text='A state', revision=1, targets=[],
@@ -85,9 +91,9 @@ class SidebarStorageTests(unittest.TestCase):
         self.assertEqual((titles['asked'], titles['stated'], titles['draft-0']), ('billing, tone', 'A state', 'Solar 0'))
 
     def test_a_section_lists_only_its_own_kinds_pins_drafts_and_suggestions(self):
-        save = self.storage.db.workspace.save_draft
-        save(dict(id='decision-draft', mode='decision', text='Solar decision draft', settings={}, targets=[], revision=1))
-        self.storage.db.chats.update_chat_pinned('decision-0', True)
+        self.storage.db.runs.save_draft(dict(id='decision-draft', mode='decision', text='Solar decision draft', settings={},
+                                             targets=[], revision=1))
+        self.storage.update_chat_pinned('decision-0', True).result(4)
         result = self.storage.sidebar_snapshot('solar', (), ('decision',), ('decision',))
         self.assertEqual(set(result['groups']), {'drafts', 'pinned', 'decision'})
         self.assertEqual([r['id'] for r in result['groups']['pinned']], ['decision-0'])

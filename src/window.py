@@ -18,12 +18,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 from gettext import gettext as _
+import logging
 from gi.repository import Adw, Gtk, Gio, GLib, Gdk, GObject
 from .tab import GenerationTab
 from collections import ChainMap
 from .session import ChatStrategy, display_chat_title
 from .host_manager import HostManagerDialog
 from .model_manager import ModelManagerDialog
+
+log = logging.getLogger(__name__)
 
 
 @Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/window.ui')
@@ -239,12 +242,27 @@ class TureenWindow(Adw.ApplicationWindow):
             # conversations, decisions, and images keep theirs in the chats that are deleted.
             if isinstance(tab.strategy, ChatStrategy) or tab.strategy.chat_id is not None:
                 self.close_tab(tab, delete=True)
-        self.storage.clear_all_chats()
+        engine, storage = self.runtime.engine, self.storage
+        # Queued now, before the new tab below saves its chat: the writer keeps the order, so that chat stays.
+        cleared = storage.clear_all_chats()
+        # WP-36: the moved kinds' sessions as they are now, each deleted by the engine, which stops its runs first.
+        moved = storage.moved_session_ids()
+        def clear():
+            try:
+                cleared.result()
+            except Exception:
+                log.exception('The history could not be cleared')
+            for session_id in moved:
+                try:
+                    engine.delete_session({'contextId': session_id})
+                except Exception:
+                    log.exception('A session could not be deleted')
+            GLib.idle_add(self._history_changed)
+        self.context.services.control.submit(clear)
         shown = self.section_stack.get_visible_child_name()
         self.new_chat_tab()
         # The new chat waits in Chats; the section the user was in stays shown.
         self.section_stack.set_visible_child_name(shown)
-        self.storage.after_pending_writes(self.load_history_sidebar)
 
     def on_manage_hosts(self, *args):
         dialog = HostManagerDialog(self.context, on_hosts_changed_cb=self.on_hosts_changed)
@@ -301,7 +319,7 @@ class TureenWindow(Adw.ApplicationWindow):
 
     def new_decision_tab(self):
         from .widgets.decision_view import DecisionTab
-        return self._add_tab(DecisionTab(self.context))
+        return self._add_tab(DecisionTab(self.context, self.runtime.engine))
 
     def new_image_tab(self):
         from .widgets.image_view import ImageTab
@@ -328,12 +346,16 @@ class TureenWindow(Adw.ApplicationWindow):
             return self._add_tab(ModelConversationTab(self.context, saved=chat_data))
         if chat_data.get('kind') == 'decision':
             from .widgets.decision_view import DecisionTab
-            return self._add_tab(DecisionTab(self.context, saved=chat_data))
+            return self._add_tab(DecisionTab(self.context, self.runtime.engine, saved=chat_data))
         if chat_data.get('kind') == 'image':
             from .widgets.image_view import ImageTab
             return self._add_tab(ImageTab(self.context, saved=chat_data))
         return self._add_tab(GenerationTab(mode='chat', chat_id=chat_data['id'],
                                            initial_history=chat_data.get('messages', []), context=self.context, chat_data=chat_data))
+
+    def _history_changed(self):
+        self.load_history_sidebar()
+        return False
 
     def load_history_sidebar(self):
         """Reload every section's sidebar."""
@@ -431,7 +453,7 @@ class TureenWindow(Adw.ApplicationWindow):
                     self._add_tab(ModelConversationTab(self.context, draft=draft))
                 elif draft['mode'] == 'decision':
                     from .widgets.decision_view import DecisionTab
-                    self._add_tab(DecisionTab(self.context, draft=draft))
+                    self._add_tab(DecisionTab(self.context, self.runtime.engine, draft=draft))
                 elif draft['mode'] == 'image':
                     from .widgets.image_view import ImageTab
                     self._add_tab(ImageTab(self.context, draft=draft))
@@ -528,8 +550,21 @@ class TureenWindow(Adw.ApplicationWindow):
         for tab in self.tabs():
             if getattr(tab.strategy, 'chat_id', None) == chat_id:
                 self.close_tab(tab, delete=True)
-        self.storage.delete_chat(chat_id, on_done=self.load_history_sidebar)
         self._remove_history_item(chat_id)
+        engine = self.runtime.engine
+        storage = self.storage
+        def delete():
+            # WP-36: a moved kind's session is deleted by the engine, which stops its runs first; a tab on it
+            # closes once its follower ends.
+            try:
+                if storage.moved_session(chat_id) is not None:
+                    engine.delete_session({'contextId': chat_id})
+                else:
+                    storage.delete_chat(chat_id).result()
+            except Exception:
+                log.exception('The session could not be deleted')
+            GLib.idle_add(self._history_changed)
+        self.context.services.control.submit(delete)
 
     def close_selected_tab(self, *args):
         section = self.visible_section()

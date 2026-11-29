@@ -10,7 +10,7 @@ from .artifact_store import ArtifactDatabase
 from .chat_store import ChatDatabase
 from .collections_store import MIGRATION as COLLECTIONS_MIGRATION
 from .connections import ConnectionProvider
-from .decision_store import DecisionDatabase, MIGRATION as DECISION_MIGRATION
+from .decision_store import MIGRATION as DECISION_MIGRATION
 from .image_store import ImageDatabase, MIGRATION as IMAGE_MIGRATION
 from .knowledge_store import KnowledgeDatabase, MIGRATION as KNOWLEDGE_MIGRATION, MEDIA_MIGRATION
 from .model_conversation_store import ModelConversationDatabase, migrate_model_conversations
@@ -88,7 +88,6 @@ class DatabaseManager:
         self.knowledge = KnowledgeDatabase(self.connections)
         self.workspace = WorkspaceDatabase(self.connections)
         self.model_conversations = ModelConversationDatabase(self.connections)
-        self.decisions = DecisionDatabase(self.connections)
         self.images = ImageDatabase(self.connections)
         self.artifacts = ArtifactDatabase(self.connections, os.path.join(os.path.dirname(db_path), 'artifacts'))
         self.settings = SettingsDatabase(self.connections)

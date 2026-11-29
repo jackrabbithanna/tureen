@@ -26,6 +26,8 @@ PIECES = {piece: start for start, (piece, _key) in ev.CONTENT.items()}
 FINISHED, SLOW, UNSUBSCRIBED, STOPPED, ERROR = 'finished', 'slow', 'unsubscribed', 'stopped', 'error'
 # The run could not be closed (the storage took no more writes): its stream ends, and a restart closes it.
 UNCLOSED = 'unclosed'
+# The run's session was deleted: its log is gone, and nothing more of it will come.
+DELETED = 'deleted'
 
 
 def key_of(event: dict) -> str:

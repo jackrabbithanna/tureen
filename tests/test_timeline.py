@@ -13,7 +13,6 @@ import threading
 import time
 import unittest
 import uuid
-from types import SimpleNamespace
 from unittest.mock import patch
 
 from gi.repository import Gdk, GLib, GObject, Graphene, Gtk
@@ -258,6 +257,16 @@ class MemoryEngine:
     def __init__(self, store, subscribe=None):
         self.run_store, self.subscriptions, self.left, self._subscribe = store, [], [], subscribe
 
+    def read_session(self, params):
+        runs, before = self.run_store.read_session(params['contextId'], params.get('limit'), params.get('before'))
+        return {'runs': runs, 'before': before}
+
+    def read_events(self, params):
+        return self.run_store.read_events(params['taskId'], params.get('after') or 0)
+
+    def get_run(self, params):
+        return self.run_store.get_run(params['taskId'])
+
     def subscribe_events(self, params, deliver, closed):
         if self._subscribe is not None:
             self._subscribe(params)
@@ -276,18 +285,12 @@ class Spying:
 
     def __init__(self, engine):
         self._engine, self.reads = engine, []
-        store = engine.run_store
-        reads = self.reads
 
-        class Store:
-            def __getattr__(self, name):
-                return getattr(store, name)
-
-            def read_events(self, run_id, after=0):
-                rows = store.read_events(run_id, after)
-                reads.append((run_id, after, len(rows), threading.current_thread() is threading.main_thread()))
-                return rows
-        self.run_store = Store()
+    def read_events(self, params):
+        rows = self._engine.read_events(params)
+        self.reads.append((params['taskId'], params.get('after') or 0, len(rows),
+                           threading.current_thread() is threading.main_thread()))
+        return rows
 
     def __getattr__(self, name):
         return getattr(self._engine, name)
@@ -374,7 +377,7 @@ class FillTests(unittest.TestCase):
                     seen.append((len(pieces), y_of(timeline, watched[0]), timeline.at_end()))
             frames.watch = look
             opened = time.perf_counter()
-            timeline.open(SimpleNamespace(run_store=self.runs), session_id)
+            timeline.open(MemoryEngine(self.runs), session_id)
             pump_until(lambda: len(pieces) == 1 and timeline.at_end() and not timeline.going_to_end, WAIT)
             at_end = time.perf_counter()
             frames_to_end = timeline.stats['end_frames'][-1]
@@ -669,6 +672,28 @@ class LiveAndReplayedTests(EngineCase):
         _task_id, timeline = self.play([[call_for_approval], [answered, finishing]])
         asked = [row for row in timeline.store if row.kind == tl.INTERRUPT]
         self.assertEqual(asked[0].fields['state'], ev.CANCELLED)
+
+    def test_a_refused_run_ends_with_its_refusal_live_and_replayed(self):
+        context_id = str(uuid.uuid4())
+        live = tl.Timeline()
+        self.addCleanup(live.close)
+        live.open(self.engine, context_id)
+        pump_until(lambda: live.complete, WAIT)
+        with patch.object(self.kinds['tool'], 'refuse', lambda record, settings: 'Not here (a test).'):
+            task = self.start([[finishing]], context_id=context_id)
+        self.assertEqual(task['status']['state'], rec.REJECTED)
+        live.follow(task['id'])
+        pump_until(lambda: not live.busy and task['id'] not in live._followers, WAIT)
+        replayed = tl.Timeline()
+        self.addCleanup(replayed.close)
+        replayed.open(self.engine, context_id)
+        pump_until(lambda: replayed.complete and not replayed.busy, WAIT)
+        for timeline in (live, replayed):
+            drawn = EndedTests.drawn(timeline)
+            self.assertEqual([kind for _id, kind, _text, _copy in drawn], [tl.ENDING])
+            self.assertIn(_('Failed'), drawn[0][2])
+            self.assertIn('Not here (a test).', drawn[0][2])
+            self.assertEqual(timeline.store.get_item(0).fields['reason'], 'rejected')
 
     def test_a_run_cut_off_shows_the_same_live_and_replayed(self):
         writer = self.runtime.context.storage.writer

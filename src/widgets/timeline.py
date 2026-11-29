@@ -17,7 +17,7 @@ For the owner (WP-33, WP-35):
   widget shown as its result; `renderers` may be changed later. Empty by default: results are shown as text.
 - `open(engine, session_id)`: the newest `PAGE` runs, then older ones in pieces of `PIECE` on a worker thread
   until the session is complete, each put in at the top at a frame without the view moving. A run of any
-  page that has not ended is followed. `engine` needs `run_store` (and `get_run`, to place a run asked for),
+  page that has not ended is followed. `engine` needs `read_session` (and `get_run`, to place a run asked for),
   and `subscribe_events` to follow.
 - `follow(task_id)`: a run followed live at its own place. One in a page loaded, or still to come, is followed
   once its page is in, from what the loader's thread read of it; a new run is added at the end.
@@ -138,10 +138,18 @@ def _ending_fields(stretch, run) -> Optional[dict]:
         reason = 'cancelled'
     elif fields.get('state') == rd.FAILED:
         reason = 'failed'
+    elif fields.get('state') == rd.REJECTED:
+        reason = 'rejected'  # refused before it started: the refusal is its error
     else:
         return None
     return {'reason': reason, 'error': fields.get('error'), 'code': fields.get('code'),
             'taskState': run.fields.get('taskState') if run is not None else None}
+
+
+def _refused(run_fields: dict) -> dict:
+    """The row closing a run refused before it began: it has no stretch, so the run carries the ending."""
+    return {'reason': 'rejected', 'error': run_fields.get('error'), 'code': None,
+            'taskState': run_fields.get('taskState')}
 
 
 def _label(**kwargs) -> Gtk.Label:
@@ -677,7 +685,8 @@ class NoteRow(RowWidget):
 
 class EndingRow(RowWidget):
     """How a stretch ended when it did not simply finish: stopped, failed with its error and code, or cut off
-    with the state the engine gave; or a run the reader could not read."""
+    with the state the engine gave; a run refused before it began, with the refusal; or a run the reader could
+    not read."""
     KIND = ENDING
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -704,7 +713,7 @@ class EndingRow(RowWidget):
             if fields.get('code'):
                 details.append(_('Code: {0}').format(fields['code']))
         self.title.set_text(title)
-        if fields.get('reason') == 'failed' or self.row.kind == FAULT:
+        if fields.get('reason') in ('failed', 'rejected') or self.row.kind == FAULT:
             self.title.add_css_class('error')
         else:
             self.title.remove_css_class('error')
@@ -741,8 +750,8 @@ class _Loader:
     """Reads a session's pages from the end on a thread of its own and folds them, handing each to the main
     loop and waiting for it to be put in before reading the next."""
 
-    def __init__(self, store, session_id: str, deliver: Callable[[Any], Any], context=None):
-        self.store, self.session_id, self._deliver = store, session_id, deliver
+    def __init__(self, engine, session_id: str, deliver: Callable[[Any], Any], context=None):
+        self.engine, self.session_id, self._deliver = engine, session_id, deliver
         self._context = context or GLib.MainContext.default()
         self._stop = threading.Event()
         self._taken = threading.Event()
@@ -771,7 +780,9 @@ class _Loader:
         try:
             while not self._stop.is_set():
                 began = time.perf_counter()
-                runs, older = self.store.read_session(self.session_id, limit=limit, before=before)
+                read = self.engine.read_session({'contextId': self.session_id, 'limit': limit,
+                                                 **({'before': before} if before is not None else {})})
+                runs, older = read['runs'], read['before']
                 read = time.perf_counter()
                 readers = []
                 for run in runs:  # a run at a time, so a stop is not kept waiting for a whole piece
@@ -902,7 +913,7 @@ class Timeline(Gtk.Overlay):
         self.jump_button.set_visible(False)
         self.stats['opened'] = time.perf_counter()
         self.stats['pieces'].clear()
-        self._loader = _Loader(engine.run_store, session_id, self._piece_arrived).start()
+        self._loader = _Loader(engine, session_id, self._piece_arrived).start()
 
     def follow(self, task_id: str) -> None:
         """Follow a run live, at its own place: a run in a page loaded or still to come is followed from what
@@ -920,9 +931,9 @@ class Timeline(Gtk.Overlay):
             return False
         if self._first:  # the first page will hold it if it is one of the newest
             return True
-        get_run = getattr(self.engine.run_store, 'get_run', None)
+        get_run = getattr(self.engine, 'get_run', None)
         try:
-            found = get_run(task_id) if get_run is not None else None
+            found = get_run({'taskId': task_id}) if get_run is not None else None
         except Exception:
             found = None
         return bool(found and self.session is not None and found.get('session_id') == self.session.session_id
@@ -1139,6 +1150,8 @@ class Timeline(Gtk.Overlay):
         elif kind == rd.RUN and fields.get('fault'):
             node.tail = Row(f'fault:{node.id}', FAULT, task_id, {'fault': fields['fault']}, depth)
             self._mark_ended(node, 'fault')
+        elif kind == rd.RUN and fields.get('state') == rd.REJECTED and not node.children:
+            node.tail = Row(f'end:{node.id}', ENDING, task_id, _refused(fields), depth)
         return node
 
     def _mark_ended(self, node: _Node, reason: str) -> None:
@@ -1174,6 +1187,8 @@ class Timeline(Gtk.Overlay):
                 self._close_with(node, {'fault': fault} if fault else None, FAULT, 'fault')
                 if fault:
                     self._mark_ended(node, 'fault')
+            if change.fields.get('state') == rd.REJECTED and not node.children:
+                self._close_with(node, _refused(node.fields), ENDING, 'end')
             if 'taskState' in change.fields:
                 for stretch in node.children:
                     if stretch.tail is not None:

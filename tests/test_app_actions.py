@@ -75,13 +75,16 @@ class AppActionTests(unittest.TestCase):
         return chat['id']
 
     def stored_decision(self):
+        """A decision session stored through the engine, as a tab would have sent it; its id."""
+        from src.decision_run import send_params
+        from src.engine import records as rec
         from src.records import DecisionSettings
         host = self.storage.get_all_hosts()[0]
-        settings = DecisionSettings.from_stored(dict(
-            questions=QUESTIONS, target=dict(host_id=host['id'], host=host['hostname'], model='seeing', host_name='localhost')))
-        self.storage.library.create_decision_run(dict(settings.to_stored(), id='run', session_id='decided',
-                                                      new_session=True, state='A message.', images=[]))
-        self.storage.library.finish_decision_run('run', 'done', ANSWER)
+        settings = DecisionSettings.from_stored(dict(questions=QUESTIONS, target=dict(host_id=host['id'], model='seeing')))
+        engine = self.runtime.engine
+        with provider_patch('decide', return_value=ANSWER):
+            task = engine.send(send_params(settings, 'A message.', context_id='decided'))
+            pump_until(lambda: engine.get_task({'id': task['id']})['status']['state'] in rec.TERMINAL)
         return 'decided'
 
     def open_session(self, window, chat_id):

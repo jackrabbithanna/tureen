@@ -328,12 +328,34 @@ def item_generation(item: dict) -> Optional[int]:
 # What a client sends: start, steer and answer are all `SendMessage`.
 
 class Sent(NamedTuple):
-    """A `SendMessage` read: `use` is `start`, `steer` or `answer`; `request` the record a start carries."""
+    """A `SendMessage` read: `use` is `start`, `steer` or `answer`; `request` the record a start carries; `draft`
+    the (id, revision) of the draft a start was written in, which its run consumes."""
     use: str
     message: dict
     request: Optional[dict]
     if_generation_match: Optional[int]
     answers: dict
+    draft: Optional[tuple] = None
+
+
+def draft_metadata(draft_id: str, revision: int) -> dict:
+    """A message's `metadata` naming the draft it was written in: kept out of the request record, which the log
+    echoes, and dropped from the message the run stores."""
+    return {EXT: {'draft': {'id': draft_id, 'revision': revision}}}
+
+
+def read_draft(message: dict) -> Optional[tuple]:
+    """The (id, revision) of the draft a message names in its metadata, or None; refused when malformed."""
+    named = ((message.get('metadata') or {}).get(EXT) or {})
+    if not isinstance(named, dict) or 'draft' not in named:
+        return None
+    draft = named['draft']
+    if (not isinstance(draft, dict) or set(draft) != {'id', 'revision'} or not isinstance(draft['id'], str)
+            or not draft['id'] or not isinstance(draft['revision'], int) or isinstance(draft['revision'], bool)
+            or draft['revision'] < 0):
+        raise InvalidRequest(f'message/metadata/{EXT}/draft: an id and a revision, a whole number from 0',
+                             ('message', 'metadata', EXT, 'draft'))
+    return draft['id'], draft['revision']
 
 
 def send_params(message: dict, request: Optional[dict] = None, if_generation_match: Optional[int] = None) -> dict:
@@ -387,7 +409,8 @@ def read_send(params: Any) -> Sent:
             raise InvalidRequest(f'metadata/{EXT}: a message that starts a run carries a request record', ('metadata', EXT))
         if answers:
             raise InvalidRequest('message: a message that starts a run answers nothing', ('message',))
-        return Sent('start', sent, check_request(request), None if match is None else read_int64(match), answers)
+        return Sent('start', sent, check_request(request), None if match is None else read_int64(match), answers,
+                    read_draft(sent))
     if request is not None:
         raise InvalidRequest(f'metadata/{EXT}: only a message that starts a run carries a request record', ('metadata', EXT))
     use = 'answer' if answers else 'steer'

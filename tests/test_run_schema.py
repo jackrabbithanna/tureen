@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from legacy_schema import remove_runs
+from legacy_schema import old_decision, old_decision_states, remove_runs
 from src import database, history
 from src.database import DatabaseManager, DatabaseUpgradeError
 from src.image_generation import GeneratedImage, ImageResult
@@ -207,9 +207,8 @@ class RunSchemaTests(unittest.TestCase):
                                                        dict(uid='turn', role='assistant', content=''))
         conversations.finish_model_conversation_attempt('turn', dict(uid='turn', role='assistant', content='The keeper sleeps by day',
                                                                      response_metadata={'status': 'complete'}))
-        db.decisions.create_decision_run(dict(id='decision', session_id='decided', new_session=True, state='a stormy state',
-                                              questions={'spam': {'type': 'noul'}}, target={}))
-        db.decisions.finish_decision_run('decision', 'done', {'answers': {'spam': {'type': 'noul', 'noul': 0}}})
+        old_decision(db, 'decision', 'decided', 'a stormy state', {'spam': {'type': 'noul'}},
+                     {'answers': {'spam': {'type': 'noul', 'noul': 0}}})
         db.images.create_image_run(dict(id='image', session_id='pictured', new_session=True, prompt='A lighthouse at dusk',
                                         options={}, target={'model': 'painter'}, references=[PNG]))
         db.images.finish_image_run('image', 'done', ImageResult((GeneratedImage(WEBP, 'image/webp'),), 'Here it is', None, {}))
@@ -250,8 +249,8 @@ class RunSchemaTests(unittest.TestCase):
         conversation = db.workspace.conversation_page('conversation')
         self.assertEqual([m['content'] for m in conversation['messages']], ['Discuss the keeper', 'The keeper sleeps by day'])
         self.assertEqual((conversation['run']['next_turn'], [a['status'] for a in conversation['attempts']]), (1, ['complete']))
-        decided = db.workspace.conversation_page('decided')
-        self.assertEqual([(r['state'], r['status']) for r in decided['runs']], [('a stormy state', 'done')])
+        # A decision as it was stored is kept, unread, until the old tables go (WP-40).
+        self.assertEqual(old_decision_states(db, 'decided'), [('a stormy state', 'done')])
         pictured = db.workspace.conversation_page('pictured')['runs'][0]
         self.assertEqual((pictured['prompt'], pictured['references'], pictured['text'], pictured['images']),
                          ('A lighthouse at dusk', [PNG], 'Here it is', [dict(data=WEBP, media_type='image/webp')]))

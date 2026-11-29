@@ -1,6 +1,7 @@
 """The reader: a run's events as the items a view draws, the same whether read live, joined late, dropped and
 rejoined, or replayed from the store. Walks, scripted runs through a real engine, the reader's rules, the
 changes it reports, the follower, AG-UI's conformance streams when a checkout is there, and a measurement."""
+import copy
 import json
 import logging
 import os
@@ -657,7 +658,11 @@ class EngineReaderTests(Checks, EngineCase):
                 self.assertEqual(apply_changes([], changes), [tree])
         follower = Follower(self.engine, task_id).start()
         self.assertEqual(follower.wait(WAIT), Follower.FINISHED)
-        self.assertEqual(follower.reader.tree(), tree, f'{name}: the follower')
+        # The follower adds what the task says, and nothing else.
+        status = self.engine.get_task({'id': task_id})['status']
+        known = copy.deepcopy(tree)
+        known['fields'].update(taskState=status['state'], statusMessage=reader_module._said_text(status.get('message')))
+        self.assertEqual(follower.reader.tree(), known, f'{name}: the follower')
         return tree
 
     def test_the_walks_played_through_the_engine(self):
@@ -757,9 +762,66 @@ def burst(messages=6, pieces=40, gate=None):
     return [[gate, write, finishing] if gate else [write, finishing]]
 
 
+class TaskStateTests(EngineCase):
+    """What the task says of a run that its events do not: a refusal, or a close before the run began."""
+
+    def refused(self):
+        kind = self.kinds['tool']
+        with patch.object(kind, 'refuse', lambda record, settings: 'Not this one (a test).'):
+            task = self.start([[finishing]])
+        return task
+
+    def test_a_refused_run_is_drawn_refused_read_back_and_followed(self):
+        task = self.refused()
+        self.assertEqual(task['status']['state'], rec.REJECTED)
+        runs, _before = self.db.runs.read_session(task['contextId'])
+        reader, = SessionReader.fold(runs)
+        fields = reader.tree()['fields']
+        self.assertEqual((fields['state'], fields['taskState'], fields['error'], fields['statusMessage']),
+                         (reader_module.REJECTED, rec.REJECTED, 'Not this one (a test).', 'Not this one (a test).'))
+        self.assertEqual(fields['request']['kind'], 'tool')  # no RUN_STARTED gave it: the row does
+        self.assertIsNone(reader_module.find(reader.tree(), reader_module.STRETCH))  # it never began
+        followed = Follower(self.engine, task['id']).start()
+        self.assertEqual(followed.wait(WAIT), Follower.FINISHED)
+        self.assertEqual(followed.reader.tree()['fields']['state'], reader_module.REJECTED)
+        self.assertEqual(followed.reader.tree()['fields']['error'], 'Not this one (a test).')
+
+    def test_a_run_closed_before_it_began_is_failed_with_its_request(self):
+        reader = RunReader('t', announce=False)
+        reader.feed_rows([{'sequence': 1, 'event': ev.run_error('Interrupted', 'interrupted')}])
+        reader.know_task(rec.FAILED, {'kind': 'decision'}, rec.message('m', rec.ROLE_AGENT, [rec.text_part('Gone')]))
+        fields = reader.tree()['fields']
+        self.assertEqual((fields['state'], fields['error'], fields['request'], fields['statusMessage']),
+                         (reader_module.FAILED, 'Interrupted', {'kind': 'decision'}, 'Gone'))
+        # One that has not ended stays as its events leave it, and a request its events gave is kept.
+        working = RunReader('w', announce=False)
+        working.know_task(rec.WORKING, {'kind': 'chat'})
+        self.assertEqual(working.tree()['fields']['state'], reader_module.NEW)
+        working.know_task(rec.WORKING, {'kind': 'other'})
+        self.assertEqual(working.tree()['fields']['request'], {'kind': 'chat'})
+
+    def test_items_are_found_in_a_tree_by_kind_and_fields(self):
+        def look(at):
+            return lambda c: c.tool_result(c.tool_call('look', {'at': at}), 'seen') and None
+        task = self.start([[look(1), look(2), finishing]])
+        self.reach(task['id'], rec.COMPLETED)
+        tree = replayed(task['id'], self.db.runs.read_events(task['id']))[0].tree()
+        calls = reader_module.find_all(tree, reader_module.TOOL_CALL, name='look')
+        self.assertEqual([json.loads(call['fields']['arguments']) for call in calls], [{'at': 1}, {'at': 2}])
+        self.assertIs(reader_module.find(tree, reader_module.TOOL_CALL), calls[0])
+        self.assertEqual(reader_module.find(tree, reader_module.MESSAGE, role='user')['fields']['text'], 'Go')
+        self.assertIsNone(reader_module.find(tree, reader_module.TOOL_CALL, name='nothing'))
+        self.assertIsNone(reader_module.find(None, reader_module.RUN))
+        self.assertEqual(reader_module.find_all(tree, reader_module.RUN), [tree])
+
+
 class FollowerTests(EngineCase):
     def whole(self, task_id):
-        return replayed(task_id, self.db.runs.read_events(task_id))[0].tree()
+        """The run read from its log, with what its task says: what a follower that saw it end holds."""
+        reader = replayed(task_id, self.db.runs.read_events(task_id))[0]
+        status = self.engine.get_task({'id': task_id})['status']
+        reader.know_task(status['state'], None, status.get('message'))
+        return reader.tree()
 
     def test_it_follows_a_run_to_its_end_and_its_changes_give_its_tree(self):
         gate = Gate()

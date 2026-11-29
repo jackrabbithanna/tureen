@@ -232,22 +232,6 @@ class ConversationAttempt(TypedDict):
     status: str
 
 
-class DecisionRun(TypedDict):
-    id: str
-    session_id: str
-    position: int
-    state: str
-    state_mode: str
-    images: list[str]
-    questions: dict
-    target: dict  # DecisionSettings.to_stored()['target']
-    status: str  # running, done, failed, cancelled, or interrupted
-    result: dict | None
-    error: str | None
-    created_at: float
-    finished_at: float | None
-
-
 class OutputImage(TypedDict):
     data: str  # base64, without a data URL's prefix
     media_type: str

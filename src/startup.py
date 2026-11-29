@@ -2,7 +2,7 @@
 import threading
 from gettext import gettext as _
 from gi.repository import Adw, Gtk, GLib
-from .runtime import Runtime
+from .runtime import APP_KINDS, Runtime
 
 
 class StartupWindow(Adw.ApplicationWindow):
@@ -56,7 +56,7 @@ class StartupWindow(Adw.ApplicationWindow):
             GLib.idle_add(deliver)
 
         def open_runtime():
-            runtime, error = Runtime(progress=progress), None
+            runtime, error = Runtime(progress=progress, kinds=APP_KINDS), None
             try:
                 runtime.start()
             except Exception as exc:

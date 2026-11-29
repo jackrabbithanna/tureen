@@ -474,6 +474,240 @@ class StartTests(EngineCase):
         everything = json.dumps([self.stored(task_id), self.changes(task_id)])
         self.assertNotIn('"raw"', everything)
 
+    def test_a_message_may_name_an_artifact_it_attached_and_the_run_takes_it(self):
+        picture = b'\x89PNG\r\n\x1a\n' + b'attached first'
+        # Stored before the message, by no run: as a draft's image is.
+        artifact_id = self.db.artifacts.store(picture, 'image/png')['id']
+        url = 'tureen:artifact/' + artifact_id
+        task = self.start([[finishing]], parts=[rec.text_part('See this.'), rec.url_part(url, 'image/png')])
+        self.reach(task['id'], rec.COMPLETED)
+        row = self.db.artifacts.get(artifact_id)
+        self.assertEqual((row['run_id'], row['session_id']), (task['id'], task['contextId']))
+        given = self.stored(task['id'])[0][1]['input']['messages'][0]['content']
+        self.assertEqual(given[1]['source'], {'type': 'url', 'value': url, 'mimeType': 'image/png'})
+        # The session's next run may name it again, and it stays the first run's.
+        again = self.start([[finishing]], context_id=task['contextId'], parts=[rec.url_part(url, 'image/png')])
+        self.reach(again['id'], rec.COMPLETED)
+        self.assertEqual(self.db.artifacts.get(artifact_id)['run_id'], task['id'])
+        # Another session's artifact, or one there is none of, is refused, and no run is made.
+        runs = self.db.runs.list_runs()[1]
+        for named in (url, 'tureen:artifact/' + str(uuid.uuid4())):
+            with self.subTest(named=named), self.assertRaises(InvalidParamsError):
+                self.engine.send(rec.send_params(user(parts=[rec.url_part(named, 'image/png')]), TOOL))
+        self.assertEqual(self.db.runs.list_runs()[1], runs)
+
+
+class DraftAndArtifactTests(EngineCase):
+    """A send names the draft it was written in, and the artifacts it attaches; the engine checks both."""
+
+    def draft(self, draft_id='draft', revision=2, files=((b'\x89PNG\r\n\x1a\n drafted', 'image/png'),), session=None):
+        self.db.runs.save_draft(dict(id=draft_id, mode='decision', session_id=session, text='Written', settings={},
+                                     targets=[], revision=revision), list(files))
+        return self.db.runs.get_draft(draft_id)
+
+    def send(self, parts, draft=None, context_id=None, stretches=((finishing,),)):
+        context_id = context_id or str(uuid.uuid4())
+        self.kinds['tool'].script(context_id, [list(s) for s in stretches])
+        message = rec.message(str(uuid.uuid4()), rec.ROLE_USER, parts, context_id=context_id,
+                              metadata=rec.draft_metadata(*draft) if draft else None)
+        return self.engine.send(rec.send_params(message, TOOL))
+
+    def test_the_run_consumes_its_draft_and_takes_its_artifacts_and_the_log_keeps_no_draft(self):
+        held, = self.draft()['files']
+        url = 'tureen:artifact/' + held['id']
+        task = self.send([rec.text_part('See.'), rec.url_part(url, 'image/png')], draft=('draft', 2))
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertIsNone(self.db.runs.get_draft('draft'))
+        self.assertEqual(self.db.artifacts.get(held['id'])['run_id'], task['id'])
+        stored = json.dumps([self.stored(task['id']), self.changes(task['id'])])
+        self.assertNotIn('"draft"', stored)  # the draft is consumed, not recorded
+        # A draft id there is none of is ignored.
+        again = self.send([rec.text_part('Again.')], draft=('no-such-draft', 1))
+        self.assertEqual(self.reach(again['id'], rec.COMPLETED)['status']['state'], rec.COMPLETED)
+        # A malformed one is refused, and nothing is made.
+        runs = self.db.runs.list_runs()[1]
+        for broken in ({'id': 'd'}, {'id': '', 'revision': 1}, {'id': 'd', 'revision': -1}, {'id': 'd', 'revision': True},
+                       'draft'):
+            message = rec.message(str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part('x')],
+                                  metadata={rec.EXT: {'draft': broken}})
+            with self.subTest(broken=broken), self.assertRaises(InvalidParamsError):
+                self.engine.send(rec.send_params(message, TOOL))
+        self.assertEqual(self.db.runs.list_runs()[1], runs)
+
+    def test_a_draft_saved_again_while_its_send_was_on_the_way_stays_without_what_the_run_took(self):
+        held, kept = self.draft(files=((b'one', 'image/png'), (b'two', 'image/png')))['files']
+        self.draft(revision=3, files=((b'one', 'image/png'), (b'two', 'image/png')))  # edits saved since
+        task = self.send([rec.url_part('tureen:artifact/' + held['id'], 'image/png')], draft=('draft', 2))
+        self.reach(task['id'], rec.COMPLETED)
+        draft = self.db.runs.get_draft('draft')
+        self.assertEqual((draft['revision'], [f['id'] for f in draft['files']]), (3, [kept['id']]))
+        self.assertEqual(self.db.artifacts.get(held['id'])['run_id'], task['id'])
+
+    def test_artifacts_another_session_or_another_draft_holds_are_refused_and_no_bytes_are_left(self):
+        session = str(uuid.uuid4())
+        self.db.runs.create_session(session, 'tool', 'Theirs', at=1.0)
+        theirs = self.db.artifacts.store(b'theirs', 'image/png', session_id=session)['id']
+        drafted, = self.draft('other')['files']
+        picture = rec.raw_part(b'\x89PNG\r\n\x1a\n' + b'would be written', 'image/png', 'photo.png')
+        folder = Path(self.folder) / 'artifacts'
+        before = sorted(path.name for path in folder.rglob('*') if path.is_file())
+        for named, draft in ((theirs, None), (drafted['id'], None), (drafted['id'], ('draft', 1))):
+            with self.subTest(named=named, draft=draft), self.assertRaises(InvalidParamsError):
+                self.send([picture, rec.url_part('tureen:artifact/' + named, 'image/png')], draft=draft)
+        self.assertEqual(sorted(path.name for path in folder.rglob('*') if path.is_file()), before)
+        # Named in its own draft's send, it is taken.
+        task = self.send([rec.url_part('tureen:artifact/' + drafted['id'], 'image/png')], draft=('other', 2))
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.db.artifacts.get(drafted['id'])['run_id'], task['id'])
+
+    def test_a_kind_reads_what_its_run_was_given_and_nothing_else(self):
+        picture = b'\x89PNG\r\n\x1a\n read by the kind'
+        given = self.db.artifacts.store(picture, 'image/png')['id']
+        other = self.db.artifacts.store(b'not given', 'image/png')['id']
+        read = []
+        def reading(context):
+            read.append(context.read_artifact(given))
+            try:
+                context.read_artifact(other)
+            except KeyError:
+                read.append('refused')
+        task = self.send([rec.url_part('tureen:artifact/' + given, 'image/png')], stretches=[[reading, finishing]])
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(read, [(picture, 'image/png'), 'refused'])
+
+    def test_a_kind_titles_the_session_it_starts_and_the_engine_titles_it_otherwise(self):
+        kind = self.kinds['tool']
+        with patch.object(kind, 'title', lambda record, message: 'Named by the kind', create=True):
+            task = self.send([rec.text_part('First line\nsecond')])
+        self.assertEqual(self.db.runs.get_session(task['contextId'])['title'], 'Named by the kind')
+        task = self.send([rec.text_part('First line\nsecond')])
+        self.assertEqual(self.db.runs.get_session(task['contextId'])['title'], 'First line')
+        def broken(record, message):
+            raise RuntimeError('The kind cannot title it (a test)')
+        with patch.object(kind, 'title', broken, create=True), self.assertLogs(engine_module.log, 'ERROR'):
+            task = self.send([rec.text_part('Fallback')])
+        self.assertEqual(self.db.runs.get_session(task['contextId'])['title'], 'Fallback')
+
+    def test_the_stored_reads_go_through_the_engine(self):
+        task = self.send([rec.text_part('Read me')])
+        self.reach(task['id'], rec.COMPLETED)
+        session = self.engine.get_session({'contextId': task['contextId']})
+        self.assertEqual((session['id'], session['title']), (task['contextId'], 'Read me'))
+        self.assertIsNone(self.engine.get_session({'contextId': str(uuid.uuid4())}))
+        read = self.engine.read_session({'contextId': task['contextId'], 'limit': 5})
+        self.assertEqual(read, dict(zip(('runs', 'before'), self.db.runs.read_session(task['contextId'], 5))))
+        self.assertEqual(self.engine.read_events({'taskId': task['id'], 'after': 1}),
+                         self.db.runs.read_events(task['id'], 1))
+        self.assertEqual(self.engine.get_run({'taskId': task['id']})['ordinal'], 1)
+        with self.assertRaises(InvalidParamsError):
+            self.engine.read_session({'contextId': task['contextId'], 'limit': 'many'})
+
+
+class DeleteSessionTests(EngineCase):
+    """`sessions/delete`: the session's runs are stopped, then it goes with everything under it."""
+
+    def follow(self, task_id):
+        reasons = []
+        self.engine.subscribe_events({'taskId': task_id}, lambda item: None,
+                                     lambda record: reasons.append(record['reason']))
+        return reasons
+
+    def gone(self, session, task_id):
+        self.assertIsNone(self.db.runs.get_session(session))
+        self.assertIsNone(self.db.runs.get_run(task_id))
+        self.assertEqual(self.db.runs.context_messages(session), [])
+        with self.assertRaises(TaskNotFoundError):
+            self.engine.get_task({'id': task_id})
+
+    def test_a_working_run_is_cancelled_its_streams_end_and_listeners_are_told(self):
+        gate = Gate()
+        stopped = []
+        gate_hook = gate.__call__
+        def held(context):
+            gate_hook(context)
+            stopped.append(context.stopping)
+        task = self.start([[held, finishing]])
+        gate.wait_reached()
+        picture = self.db.artifacts.store(b'kept by a draft', 'image/png', session_id=task['contextId'])['id']
+        told = []
+        self.engine.listen(told.append)
+        reasons = self.follow(task['id'])
+        with self.assertNoLogs(engine_module.log, 'WARNING'):
+            self.assertEqual(self.engine.delete_session({'contextId': task['contextId']}), {'deleted': True})
+            until(lambda: reasons and stopped and self.engine.idle)
+        # Cancelled first, its stream ends as a finished run's does.
+        self.assertEqual((reasons, stopped), (['finished'], [True]))
+        self.gone(task['contextId'], task['id'])
+        self.assertIsNone(self.db.artifacts.get(picture))
+        until(lambda: {'contextId': task['contextId'], 'taskId': task['id']} in [
+            {k: v for k, v in item.items() if k in ('contextId', 'taskId')} for item in told])
+        # No run starts in it again, and a second delete finds nothing.
+        with self.assertRaises(UnsupportedOperationError):
+            self.start([[finishing]], context_id=task['contextId'])
+        self.assertEqual(self.engine.delete_session({'contextId': task['contextId']}), {'deleted': False})
+
+    def test_a_waiting_run_is_cancelled_and_deleted(self):
+        task = self.start([[asking((ev.QUESTION, 'Which?'))], [finishing]])
+        self.reach(task['id'], rec.INPUT_REQUIRED)
+        reasons = self.follow(task['id'])
+        self.assertEqual(self.engine.delete_session({'contextId': task['contextId']}), {'deleted': True})
+        until(lambda: reasons)
+        self.assertEqual(reasons, ['finished'])
+        self.gone(task['contextId'], task['id'])
+
+    def test_a_kind_that_takes_no_notice_writes_nothing_after_and_nothing_is_logged(self):
+        deaf, wrote = Deaf(), []
+        def late(context):
+            try:
+                context.emit(ev.text_message_start(str(uuid.uuid4())))
+            except kit_stopped():
+                wrote.append('dropped')
+                raise
+        task = self.start([[deaf, late, finishing]])
+        deaf.wait_reached()
+        # A run the delete could not stop: its writes come after its rows are gone.
+        with patch.object(engine_module._Run, 'halt', lambda run: None), \
+                patch.object(engine_module._Run, 'cancel', lambda run, *args, **kwargs: 'cancelled'):
+            self.engine.delete_session({'contextId': task['contextId']}, deadline=0.5)
+        with self.assertNoLogs(engine_module.log, 'WARNING'):
+            deaf.open()
+            until(lambda: wrote and self.engine.idle)
+        self.assertEqual(wrote, ['dropped'])
+        self.gone(task['contextId'], task['id'])
+        # One not stopped in time is halted, and dropped the same way.
+        deaf = Deaf()
+        task = self.start([[deaf, late, finishing]])
+        deaf.wait_reached()
+        with patch.object(engine_module._Run, 'cancel', lambda run, *args, **kwargs: 'late'), \
+                self.assertLogs(engine_module.log, 'WARNING'):
+            self.engine.delete_session({'contextId': task['contextId']}, deadline=0.1)
+        with self.assertNoLogs(engine_module.log, 'WARNING'):
+            deaf.open()
+            until(lambda: len(wrote) == 2 and self.engine.idle)
+        self.gone(task['contextId'], task['id'])
+
+    def test_a_delete_asked_for_as_the_engine_stops_is_not_lost(self):
+        done = self.start([[finishing]])
+        self.reach(done['id'], rec.COMPLETED)
+        waiting = self.start([[asking((ev.QUESTION, 'Which?'))], [finishing]])
+        self.reach(waiting['id'], rec.INPUT_REQUIRED)
+        self.engine.stop()
+        for task in (done, waiting):
+            self.assertEqual(self.engine.delete_session({'contextId': task['contextId']}), {'deleted': True})
+            self.assertIsNone(self.db.runs.get_session(task['contextId']))
+            self.assertIsNone(self.db.runs.get_run(task['id']))
+
+    def test_a_finished_session_is_deleted_with_its_drafts(self):
+        task = self.start([[finishing]])
+        self.reach(task['id'], rec.COMPLETED)
+        self.db.runs.save_draft(dict(id='next', mode='tool', session_id=task['contextId'], text='Next', settings={},
+                                     targets=[], revision=1), [(b'drafted', 'image/png')])
+        held, = self.db.runs.get_draft('next')['files']
+        self.assertEqual(self.engine.delete_session({'contextId': task['contextId']}), {'deleted': True})
+        self.gone(task['contextId'], task['id'])
+        self.assertIsNone(self.db.runs.get_draft('next'))
+        self.assertIsNone(self.db.artifacts.get(held['id']))
+
 
 class UnregisteredKindTests(EngineCase):
     leave_out = ('recipe',)

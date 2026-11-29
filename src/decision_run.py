@@ -1,32 +1,68 @@
-"""Decision runs, one at a time: checked, saved, sent, and saved again; no widgets."""
+"""A decision as a run of the engine: the request a form or a `decide` call fills in, the kind that answers it,
+and a run read back from its events; no widgets."""
 from gettext import gettext as _
+import base64
 import copy
+import json
 import uuid
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from typing import Any
-from gi.repository import Gio, GLib
-from .decision import check_request, parse_questions, parse_result, questions_object
+
+import jsonschema
+from gi.repository import Gio
+
+from .artifact_store import ArtifactError, artifact_url, parse_artifact_url
 from .decision_store import session_title
+from .decision import InvalidQuestions, check_request, parse_questions, parse_result, questions_object
+from .engine import events as ev
+from .engine import reader as rd
+from .engine import records as rec
+from .engine.run import RunKind
+from .image_convert import in_formats
 from .providers import RequestCancelled, validate_url
 from .records import DecisionSettings, ModelTarget
-from .services import ClaimedRequest
 from .structured import parse_json
+
+TOOL = 'decide'
+# A decision run gives one result, the first of its kind in the run.
+HANDLE = 'decision#1'
+# What a `decide` tool call takes (conductor.md); a role or a model is resolved before the call comes here.
+DECIDE = {
+    'type': 'object',
+    'properties': {
+        'role': {}, 'model': {},
+        'state': {'type': 'string', 'minLength': 1},
+        'images': {'type': 'array', 'items': {'$ref': '#/$defs/ref'}},
+        'questions': {
+            'type': 'object', 'minProperties': 1,
+            'additionalProperties': {
+                'type': 'object',
+                'properties': {
+                    'type': {'enum': ['noul', 'choice', 'score', 'box']},
+                    'criteria': {'type': 'string'},
+                    'options': {'type': 'array', 'items': {
+                        'type': 'object', 'properties': {'name': {'type': 'string'}, 'description': {'type': 'string'}},
+                        'required': ['name']}},
+                    'levels': {'type': 'array', 'items': {'type': 'string'}, 'minItems': 1, 'maxItems': 10}},
+                'required': ['type']}}},
+    'required': ['state', 'questions'],
+    'additionalProperties': False,
+    '$defs': {'ref': {'type': 'object', 'properties': {'ref': {'type': 'string'}}, 'required': ['ref'],
+                      'additionalProperties': False}},
+}
 
 
 @dataclass
-class DecisionRequest:
-    """A run being sent. Its controller claims the model `connection` and `settings.target.model` name."""
+class Prepared:
+    """A request that can be sent: its host's connection, what it asks, and how the host takes images."""
     connection: Any
     settings: DecisionSettings
     questions: list
     # What is sent: the text as entered, or the JSON it holds.
     state: Any
-    text: str
     images: list
     # The image formats the host takes, by name; empty where it reads whatever it is sent.
     formats: tuple = ()
-    id: str = field(default_factory=lambda: str(uuid.uuid4()))
-    cancellable: Gio.Cancellable = field(default_factory=Gio.Cancellable)
 
 
 def read_state(text, mode):
@@ -62,128 +98,220 @@ def prepare(context, host, settings, text, images=(), entry=None):
     state = read_state(text, settings.state_mode)
     resolved = replace(settings, questions=questions_object(questions), target=ModelTarget(
         host['id'], validate_url(host['hostname']), target.model, host.get('name')))
-    return DecisionRequest(connection, resolved, questions, state, text, copy.deepcopy(list(images)),
-                           capabilities.decision_image_formats)
+    return Prepared(connection, resolved, questions, state, copy.deepcopy(list(images)),
+                    capabilities.decision_image_formats)
 
 
-class DecisionController:
-    """A session's runs. Transitions happen on the main context; workers send and save.
+# The request.
 
-    `started` is called with a run once it is saved, and `finished` with the same
-    run once its end is saved; `changed` after anything a view shows has changed.
-    `convert(images, formats)` returns the images in formats a host takes. It is
-    called on a worker before a run for such a host is saved, and comes from a
-    view, which has the means to read images.
+def request_record(settings):
+    """The request record of a decision: its target, its questions, and how its state is read."""
+    target = settings.target
+    return rec.request_record('decision', target=rec.target(target.host_id, target.model),
+                              questions=copy.deepcopy(settings.questions), state_mode=settings.state_mode)
+
+
+def request_message(text, attachments=(), context_id=None, message_id=None, draft=None):
+    """The message that starts a decision: its state as text, then each attachment, an artifact's
+    (id, media type), by its URL. `draft` is the (id, revision) of the draft it was written in."""
+    parts = [rec.text_part(text)] if text else []
+    parts += [rec.url_part(artifact_url(artifact_id), media_type) for artifact_id, media_type in attachments]
+    return rec.message(message_id or str(uuid.uuid4()), rec.ROLE_USER, parts, context_id=context_id,
+                       metadata=rec.draft_metadata(*draft) if draft else None)
+
+
+def send_params(settings, text, attachments=(), context_id=None, draft=None):
+    """`SendMessage` params that start a decision in the session `context_id`, or in a new one; the run consumes
+    the draft (id, revision) `draft` names."""
+    return rec.send_params(request_message(text, attachments, context_id, draft=draft), request_record(settings))
+
+
+def questions_from_decide(questions):
+    """A `decide` call's questions in the form `decision.parse_questions` reads: `criteria` is what is asked,
+    `options` a choice's names and what each means, `levels` a score's levels in order."""
+    made = {}
+    for name, question in questions.items():
+        item: dict = {'type': question['type']}
+        if 'criteria' in question:
+            item['instructions'] = question['criteria']
+        if question['type'] == 'choice':
+            item['criteria'] = {option['name']: option.get('description') for option in question.get('options', [])}
+        elif question['type'] == 'score':
+            item['criteria'] = list(question.get('levels', []))
+        made[name] = item
+    return made
+
+
+def request_from_decide(arguments, target=None, resolve=None, context_id=None):
+    """The `SendMessage` params a `decide` tool call starts a decision with.
+
+    `target` is the (host id, model) its role or model was resolved to; without one, its `model` names them as
+    `{"host", "name"}`. `resolve` turns an image's handle (`{"ref": "image#2"}`) into an artifact's
+    (id, media type). Arguments the schema or the questions refuse raise `records.InvalidRequest`.
     """
-    # The run in flight, from `start` until its end is saved; its model is claimed meanwhile.
-    request = ClaimedRequest()
+    try:
+        jsonschema.validate(arguments, DECIDE)
+    except jsonschema.ValidationError as exc:
+        raise rec.InvalidRequest(f'decide: {exc.message}', tuple(exc.absolute_path)) from None
+    if target is None:
+        model = arguments.get('model')
+        if not (isinstance(model, dict) and isinstance(model.get('host'), str) and isinstance(model.get('name'), str)):
+            raise rec.InvalidRequest('model: a decide call names its model, or is resolved to one', ('model',))
+        target = (model['host'], model['name'])
+    questions = questions_from_decide(arguments['questions'])
+    try:
+        parse_questions(questions)
+    except InvalidQuestions as exc:
+        raise rec.InvalidRequest(f'questions: {exc}', ('questions',)) from None
+    images = arguments.get('images', [])
+    if images and resolve is None:
+        raise rec.InvalidRequest('images: no handle can be resolved here', ('images',))
+    attachments = [resolve(image['ref']) for image in images]
+    settings = DecisionSettings(ModelTarget(target[0], model=target[1]), questions, 'text')
+    return send_params(settings, arguments['state'], attachments, context_id)
 
-    def __init__(self, context, changed=lambda: None, started=lambda run: None, finished=lambda run: None,
-                 convert=None):
-        self.context = context
-        self.storage = context.storage
-        self.changed, self.started, self.finished = changed, started, finished
-        self.convert = convert
-        self.session_id = None
-        self.title = ''
-        self.request = None
-        self.error = ''
 
-    def load(self, saved):
-        self.session_id, self.title = saved['id'], saved['title']
+# The run.
 
-    def _write(self, fn, *args, done):
-        result: list = []
-        def work():
-            result[:] = [fn(*args)]
-        self.storage.submit(work, on_done=lambda: done(result[0]))
+class DecisionKind(RunKind):
+    """One question form, one answer: the state and its images are sent to the host as one `decide` tool call.
 
-    def start(self, host, settings, text, images=(), entry=None, draft_id=None, draft_revision=None):
-        """Send one run and return its request, or None while another is in flight or there is no state.
+    Constructed with the application's context, for its hosts, providers, model claims and artifacts.
+    """
+    name = 'decision'
 
-        Raises ValueError where `prepare` does. The first run creates the session.
-        """
-        if self.request is not None or not (text.strip() or images):
-            return None
-        request = prepare(self.context, host, settings, text, images, entry)
-        self.request, self.error = request, ''
-        new = self.session_id is None
-        self.changed()
+    def __init__(self, context):
+        self.app = context
 
-        def created(saved):
-            if saved is None:
-                # The session was deleted while this was on its way; nothing brings it back.
-                self.request, self.error = None, _('Conversation no longer exists.')
-                self.changed()
-                return
-            if new:
-                self.session_id = saved['session_id']
-                self.title = session_title(text, request.settings.state_mode, request.settings.questions)
-            self.started(saved)
-            self.context.services.inference.submit(self._send, request)
-
-        def create():
-            run = dict(request.settings.to_stored(), id=request.id, session_id=self.session_id or str(uuid.uuid4()),
-                       new_session=new, state=text, images=copy.deepcopy(request.images),
-                       draft_id=draft_id, draft_revision=draft_revision)
-            self._write(self.storage.library.create_decision_run, run, done=created)
-
-        def converted(images):
-            if request.cancellable.is_cancelled():
-                # Stopped before anything was saved or sent.
-                self.request = None
-                self.changed()
-            else:
-                request.images = images
-                create()
-            return False
-
-        def work():
-            try:
-                images = self.convert(request.images, request.formats)
-            except Exception:
-                # Sent as they are; the server says what it does not take.
-                images = request.images
-            GLib.idle_add(converted, images)
-        if self.convert and request.formats and request.images:
-            self.context.services.control.submit(work)
-        else:
-            create()
-        return request
-
-    def _send(self, request):
-        result, error = None, None
+    def check(self, record):
         try:
-            if request.cancellable.is_cancelled():
-                raise RequestCancelled()
-            target = request.settings.target
-            with self.context.services.models.using(request.connection, target.model):
-                result = request.connection.decide(target.model, request.state, questions_object(request.questions),
-                                                   images=request.images or None, cancellable=request.cancellable)
-            parse_result(result, request.questions)
+            parse_questions(record['questions'])
+        except InvalidQuestions as exc:
+            raise rec.InvalidRequest(f'questions: {exc}', ('questions',)) from None
+
+    def title(self, record, message):
+        text = ''.join(part['text'] for part in message.get('parts', []) if 'text' in part)
+        return session_title(text, record.get('stateMode', 'text'), record.get('questions') or {})
+
+    def run(self, context):
+        """The model is counted in use from here until the run ends, however it ends."""
+        host = self.app.storage.get_host(context.request['target']['hostId'])
+        if host is None:
+            return context.fail(_('Select an available model before sending.'))
+        connection = self.app.connection(host)
+        claim = self.app.services.models.claim(connection, context.request['target']['model'])
+        try:
+            return self._run(context, host, connection)
+        finally:
+            claim.release()
+
+    def _run(self, context, host, connection):
+        app, record = self.app, context.request
+        target = record['target']
+        parts = (context.message or {}).get('parts', [])
+        text = ''.join(part['text'] for part in parts if 'text' in part)
+        try:
+            images = [base64.b64encode(context.read_artifact(parse_artifact_url(part['url']))[0]).decode('ascii')
+                      for part in parts if 'url' in part]
+        except (KeyError, ValueError):
+            return context.fail(_('Error occurred.'), 'artifact')
+        settings = DecisionSettings(ModelTarget(host['id'], model=target['model']), record['questions'],
+                                    record.get('stateMode', 'text'))
+        try:
+            prepared = prepare(app, host, settings, text, images, self._entry(connection, target['model'], context))
+        except ValueError as exc:
+            return context.fail(str(exc))
+        asked = questions_object(prepared.questions)
+        call = context.tool_call(TOOL, {'questions': asked})
+        images = prepared.images
+        if images and prepared.formats:
+            try:
+                images = in_formats(images, prepared.formats)
+            except Exception:
+                pass  # sent as they are; the server says what it does not take
+        # A stop while the images were made ends the run cancelled, before anything reaches the host.
+        context.check()
+        cancellable = Gio.Cancellable()
+        context.on_cancel(cancellable)
+        try:
+            with app.services.models.using(connection, target['model']):
+                raw = connection.decide(target['model'], prepared.state, asked, images=images or None,
+                                        cancellable=cancellable)
+            result = parse_result(raw, prepared.questions)
+        except RequestCancelled as exc:
+            context.check()
+            return context.fail(str(exc) or _('Stopped'), 'cancelled')
         except Exception as exc:
-            result, error = None, exc
-        GLib.idle_add(self._sent, request, result, error)
+            return context.fail(str(exc) or _('Error occurred.'))
+        context.tool_result(call, json.dumps(raw, ensure_ascii=False))
+        counted = (result.input_tokens, result.output_tokens) != (None, None)
+        usage = [ev.token_usage(connection.kind, result.model or target['model'], *(
+            result.input_tokens, result.output_tokens))] if counted else None
+        metadata = ev.figures(cost=ev.cost(result.cost)) if result.cost is not None else None
+        return context.finish([context.artifact([rec.data_part(raw)], name=HANDLE)], usage=usage, metadata=metadata)
 
-    def _sent(self, request, result, error):
-        # Read here, on the main context: a cancellation made while the answer was on its way still counts.
-        if request.cancellable.is_cancelled() or isinstance(error, RequestCancelled):
-            status, result, error = 'cancelled', None, None
-        elif error is not None:
-            status = 'failed'
-        else:
-            status = 'done'
+    def _entry(self, connection, model, context):
+        """The model's entry in the host's list of decision models, as the catalogue has it; None if unknown."""
+        cancel = Gio.Cancellable()
+        context.on_cancel(cancel)
+        try:
+            listed = self.app.services.catalog.request_decision_models(connection, cancel).result()
+        except Exception:
+            return None
+        return next((entry for entry in listed if entry.get('name') == model), None)
 
-        def saved(run):
-            self.request = None
-            # None where the session was deleted in the meantime.
-            if run is not None:
-                self.finished(run)
-            self.changed()
-        self._write(self.storage.library.finish_decision_run, request.id, status, result,
-                    None if error is None else str(error), done=saved)
-        return False
 
-    def stop(self):
-        if self.request is not None:
-            self.request.cancellable.cancel()
+# A run, read back from its events.
+
+# A refused run is shown failed, its refusal as its error.
+STATUS = {rd.FINISHED_STATE: 'done', rd.FAILED: 'failed', rd.CANCELLED: 'cancelled', rd.REJECTED: 'failed'}
+
+
+def run_from_tree(tree, position):
+    """A decision run as its view and its export show it, from a reader's tree of the run.
+
+    Its images are the ids of the artifacts sent with it; its `result` the host's answer, decoded.
+    """
+    fields = tree['fields']
+    record = fields.get('request') or {}
+    stretch = rd.find(tree, rd.STRETCH)
+    asked: dict = (rd.find(stretch, rd.MESSAGE, role='user') or {}).get('fields', {})
+    call: dict = (rd.find(stretch, rd.TOOL_CALL, name=TOOL) or {}).get('fields', {})
+    status = STATUS.get(fields['state'], 'running')
+    if (status == 'failed' and fields.get('code') == 'interrupted') or fields.get('truncated'):
+        status = 'interrupted'
+    result = None
+    if call.get('state') == rd.CALL_ANSWERED and status == 'done':
+        try:
+            result = json.loads(call['result'])
+        except (TypeError, ValueError):
+            result = call['result']
+    target = record.get('target') or {}
+    return dict(id=fields['taskId'], position=position, status=status, state=asked.get('text', ''),
+                state_mode=record.get('stateMode', 'text'), questions=copy.deepcopy(record.get('questions') or {}),
+                target=dict(host_id=target.get('hostId'), model=target.get('model')),
+                images=list(asked.get('artifacts') or []), result=result,
+                error=fields.get('error') if status == 'failed' else None,
+                messages=[message.get('id') for message in (stretch['fields'].get('given') or [])] if stretch else [])
+
+
+def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
+    """What export writes of a decision session: its title, its last questions, and each run in order with its
+    images as base64. `runs` are the session's runs as `read_session` gives them."""
+    made = []
+    for position, reader in enumerate(rd.SessionReader.fold(runs)):
+        run = run_from_tree(reader.tree(), position)
+        images = []
+        for artifact_id in run['images']:
+            try:
+                images.append(base64.b64encode(read_artifact(artifact_id)).decode('ascii'))
+            except (KeyError, OSError, ArtifactError):
+                continue  # a file that is gone: the run is written without it
+        run['images'] = images
+        run['target']['host_name'] = host_name(run['target']['host_id'])
+        del run['messages']
+        made.append(run)
+    last = made[-1] if made else {}
+    options = dict(questions=copy.deepcopy(last.get('questions', {})), state_mode=last.get('state_mode', 'text'))
+    return dict(id=session['id'], title=session['title'], kind=session['kind'], created_at=session['created_at'],
+                updated_at=session['updated_at'], options=options, messages=[], runs=made)

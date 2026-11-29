@@ -5,7 +5,6 @@ import re
 import time
 import uuid
 
-from .decision_store import decision_snapshot, read_runs as decision_runs
 from .image_store import image_snapshot, read_runs as image_runs, run_offset
 from .model_conversation_store import model_conversation_snapshot
 from .store_common import Repository, append_messages, consume_draft, read_draft, read_messages
@@ -69,20 +68,18 @@ class WorkspaceDatabase(Repository):
                     'SELECT order_index FROM legacy_messages WHERE chat_id=? AND uid=?', (id, match_uid)).fetchone()
                 if match and match[0] is not None:
                     offset = max(0, match[0] - 10)
-            # A decision's or an image session's messages are its runs, which carry the text and images themselves.
-            runs = row['kind'] in ('decision', 'image')
+            # An image session's messages are its runs, which carry the text and images themselves.
+            runs = image
             result = dict(row, options=json.loads(row['options'] or '{}'), system=row['system_prompt'],
                 host=row['host_id'], messages=[] if runs else read_messages(conn, id, 50, offset, True),
                 message_count=count, message_offset=offset, paged=True)
             if row['kind'] == 'model_conversation':
                 model_conversation_snapshot(conn, result)
-            if row['kind'] == 'decision':
-                decision_snapshot(conn, result, 50, offset)
             if image:
                 image_snapshot(conn, result, 50, offset)
             if runs:
                 # The session's last run, which a page around a search hit may not reach: it fills the editor.
-                last = (image_runs if image else decision_runs)(conn, id, 1, count - 1) if count else []
+                last = image_runs(conn, id, 1, count - 1) if count else []
                 result['last_run'] = last[0] if last else None
             return result
 
@@ -94,14 +91,11 @@ class WorkspaceDatabase(Repository):
             if row is None:
                 return None
             result = dict(row, options=json.loads(row['options'] or '{}'), system=row['system_prompt'])
-            runs = row['kind'] in ('decision', 'image')
-            result['messages'] = [] if runs else read_messages(conn, id, include_ids=True)
+            result['messages'] = [] if row['kind'] == 'image' else read_messages(conn, id, include_ids=True)
             result['targets'] = [dict(r, settings=json.loads(r['settings']), request=json.loads(r['request']))
                 for r in conn.execute('SELECT * FROM comparison_targets WHERE run_id=? ORDER BY position', (id,))]
             if row['kind'] == 'model_conversation':
                 model_conversation_snapshot(conn, result)
-            if row['kind'] == 'decision':
-                decision_snapshot(conn, result)
             if row['kind'] == 'image':
                 image_snapshot(conn, result)
             return result
