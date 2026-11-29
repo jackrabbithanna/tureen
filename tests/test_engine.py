@@ -140,7 +140,9 @@ def play(case, walk, gates=None, between_sends=None):
         # Walk 7's second answer is the notification's, sent against the generation the window's moved past.
         refused = index > 0 and walk.name.startswith('7.')
         if refused:
-            with case.assertRaises(TaskGenerationMismatchError):
+            # Refused for its generation while the last stretch still works, and for the task's state once it
+            # has finished: which one depends on how fast the stretch was, and both are the right refusal.
+            with case.assertRaises((TaskGenerationMismatchError, UnsupportedOperationError)):
                 case.engine.send(params)
             continue
         case.reach(task['id'], *rec.WAITING)
@@ -995,6 +997,58 @@ class FollowTests(EngineCase):
         self.engine.subscribe_task({'id': task_id}, items.append)
         until(lambda: items)
         self.assertEqual(items[0]['update']['task'], self.task(task_id))
+
+    def test_a_number_stored_and_not_yet_published_is_waited_for_and_one_beyond_the_run_is_refused_at_once(self):
+        # An event or change is committed, then handed to the run's feed. A client that read the log or the task
+        # in between knows a number the feed does not have yet: the subscription waits for it.
+        from src.engine.feed import Feed
+        for stream in ('events', 'task'):
+            with self.subTest(stream=stream):
+                gate = Gate()
+                task_id = self.start([[gate, lambda c: (c.emit(ev.step_started('one')), None)[1],
+                                       lambda c: (c.emit(ev.step_finished('one')), None)[1], finishing]])['id']
+                gate.wait_reached()
+                if stream == 'events':
+                    hold = Hold(lambda _feed, _sequence, event: event['type'] == ev.STEP_FINISHED)
+                    held = patch.object(Feed, 'stored', hold.wrap(Feed.stored))
+                else:
+                    hold = Hold(lambda _feed, _generation, item: item.get('statusUpdate', {}).get('status', {})
+                                .get('state') == rec.COMPLETED)
+                    held = patch.object(Feed, 'change', hold.wrap(Feed.change))
+                waiting, items, closed = threading.Event(), [], threading.Event()
+                with held, patch.object(Feed, 'wait_published', noting(Feed.wait_published, waiting)):
+                    gate.open()
+                    hold.wait()  # committed, and not yet in the feed
+                    row = self.db.runs.get_run(task_id)
+                    if stream == 'events':
+                        call = in_thread(self.engine.subscribe_events,
+                                         {'taskId': task_id, 'lastSeenSequence': row['last_sequence']},
+                                         items.append, lambda record: closed.set())
+                    else:
+                        call = in_thread(self.engine.subscribe_task,
+                                         {'id': task_id, 'lastSeenGeneration': str(row['generation'])},
+                                         items.append, lambda record: closed.set())
+                    self.assertTrue(waiting.wait(WAIT))
+                    self.assertTrue(call[0].is_alive())  # waiting, not refused
+                    self.refused_at_once(task_id)        # the run working
+                    hold.release()
+                    self.assertIsInstance(joined(*call), int)
+                self.reach(task_id, rec.COMPLETED)
+                self.assertTrue(closed.wait(WAIT))
+                if stream == 'events':
+                    self.assertEqual([item['event']['type'] for item in items], [ev.RUN_FINISHED])
+                else:
+                    self.assertEqual(len(items), len(self.changes(task_id)) - row['generation'])
+                self.refused_at_once(task_id)            # and finished
+
+    def refused_at_once(self, task_id):
+        """A number beyond what the store holds is refused, without waiting."""
+        for params, call in (({'taskId': task_id, 'lastSeenSequence': 99}, self.engine.subscribe_events),
+                             ({'id': task_id, 'lastSeenGeneration': '99'}, self.engine.subscribe_task)):
+            began = time.monotonic()
+            with self.assertRaises(InvalidParamsError):
+                call(params, print)
+            self.assertLess(time.monotonic() - began, engine_module.PUBLISH_SECONDS / 2)
 
     def test_a_notice_when_a_run_is_added_or_its_state_changes(self):
         notices = []

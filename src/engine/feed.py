@@ -132,6 +132,7 @@ class Feed:
 
     def __init__(self, task_id: str, context_id: str, last_sequence: int, last_generation: int, terminal: bool):
         self.lock = threading.Lock()
+        self._published = threading.Condition(self.lock)  # notified when a number is published, and at the end
         self.task_id, self.context_id = task_id, context_id
         self.last_sequence, self.last_generation, self.terminal = last_sequence, last_generation, terminal
         self.open: dict = {}    # sequence of a start event -> [its type, its key, its owner, the pieces so far]
@@ -143,6 +144,7 @@ class Feed:
         """A stored event has been committed: take it into account and send it."""
         with self.lock:
             self.last_sequence = sequence
+            self._published.notify_all()
             kind = event['type']
             if kind in ev.CONTENT:
                 key = key_of(event)
@@ -184,6 +186,7 @@ class Feed:
         """A change A2A can see has been committed: send it to the watchers of the task."""
         with self.lock:
             self.last_generation = generation
+            self._published.notify_all()
             self._send(self.watchers, lambda rid: {'requestId': rid, 'update': item})
 
     def finish(self, reason: str = FINISHED):
@@ -192,10 +195,19 @@ class Feed:
         `reason` is `unclosed` when the run could not be closed and its last event will never come."""
         with self.lock:
             self.terminal = True
+            self._published.notify_all()
             for group in (self.readers, self.watchers):
                 for outbox, _rid in group.values():
                     outbox.end(reason)
                 group.clear()
+
+    def wait_published(self, sequence: int = 0, generation: int = 0, timeout: float = 0.0) -> bool:
+        """Wait, at most `timeout` seconds, until the feed has published `sequence` and `generation`: an event or
+        change is committed a moment before it is handed here. False when it has not, or the run ended first."""
+        with self.lock:
+            return self._published.wait_for(
+                lambda: (self.last_sequence >= sequence and self.last_generation >= generation) or self.terminal,
+                timeout) and self.last_sequence >= sequence and self.last_generation >= generation
 
     def leave(self, subscription) -> Optional[Outbox]:
         with self.lock:

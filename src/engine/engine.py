@@ -49,6 +49,8 @@ MAX_RUNNING = 4
 QUEUE_LIMIT = 2000
 # How often the text so far of something being written is kept on its start event's row, in seconds.
 CONTENT_SECONDS = 1.0
+# How long a subscription waits for the engine to hand on a number it has committed but not yet published.
+PUBLISH_SECONDS = 2.0
 # How long `stop` has, for its cancels' writes and for the threads to end. Other writes have no limit: a write
 # waits as long as the writer works through its queue, however long another store's job takes (a rebuild, a
 # sweep); only a writer stopped by a failed job, or closed, refuses it.
@@ -1352,6 +1354,7 @@ class Engine:
         task_id = _text(params, 'taskId')
         after = _number(params, 'lastSeenSequence', 'sequence') or 0
         feed = self._feed(task_id)
+        self._published(task_id, feed, sequence=after)
         subscription = next(self._ids)
         rid = subscription if request_id is None else request_id
         outbox = Outbox(self._wrap(deliver), self._wrap(closed), self.queue_limit,
@@ -1380,6 +1383,7 @@ class Engine:
         after = _number(params, 'lastSeenGeneration', 'generation')
         row = self._row(task_id)
         feed = self._feed(task_id)
+        self._published(task_id, feed, generation=after or 0)
         subscription = next(self._ids)
         rid = subscription if request_id is None else request_id
         outbox = Outbox(self._wrap(deliver), self._wrap(closed), self.queue_limit,
@@ -1398,6 +1402,18 @@ class Engine:
         outbox.prepend({'requestId': rid, 'update': item} for item in items)
         self._follow(subscription, feed, outbox, terminal)
         return subscription
+
+    def _published(self, task_id, feed, sequence=0, generation=0):
+        """Wait, briefly and holding no lock, for a number the store has and the feed has not yet been handed:
+        a client that read the log or the task just now may know it. A number the store does not have is
+        refused at once (by the caller, under the feed's lock); so is one the feed never reaches."""
+        with feed.lock:
+            if feed.last_sequence >= sequence and feed.last_generation >= generation:
+                return
+        row = self._row(task_id)
+        if row['last_sequence'] < sequence or row['generation'] < generation:
+            return
+        feed.wait_published(sequence, generation, PUBLISH_SECONDS)
 
     def _follow(self, subscription, feed, outbox, terminal):
         if terminal:

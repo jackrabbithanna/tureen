@@ -174,6 +174,7 @@ tureen_engine_sources = [
   'engine/events.py',
   'engine/feed.py',
   'engine/ordering.py',
+  'engine/reader.py',
   'engine/records.py',
   'engine/run.py',
 ]
