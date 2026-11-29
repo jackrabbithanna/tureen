@@ -1547,6 +1547,62 @@ msgstr "短い名前に使えるのは小文字、数字、ハイフンだけで
 msgid "Another host already has the short name {name}."
 msgstr "別のサーバーがすでに短い名前 {name} を使っています。"
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Attachment {0}"
+msgstr "添付ファイル {0}"
+
+#: src/widgets/timeline.py
+msgid "Arguments"
+msgstr "引数"
+
+#: src/widgets/timeline.py
+msgid "Result"
+msgstr "結果"
+
+#: src/widgets/timeline.py
+msgid "Waiting for approval"
+msgstr "承認を待っています"
+
+#: src/widgets/timeline.py
+msgid "Approval needed"
+msgstr "承認が必要です"
+
+#: src/widgets/timeline.py
+msgid "Question"
+msgstr "質問"
+
+#: src/widgets/timeline.py
+msgid "Limit reached"
+msgstr "上限に達しました"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered: {0}"
+msgstr "回答済み: {0}"
+
+#: src/widgets/timeline.py
+msgid "Not answered"
+msgstr "未回答"
+
+#: src/widgets/timeline.py
+msgid "This run could not be read."
+msgstr "この実行を読み込めませんでした。"
+
+#: src/widgets/timeline.py
+msgid "The engine stopped before this run ended."
+msgstr "この実行が終わる前にエンジンが停止しました。"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "State: {0}"
+msgstr "状態: {0}"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Code: {0}"
+msgstr "コード: {0}"
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "モデルの操作が完了するまでお待ちください。"

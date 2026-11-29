@@ -1544,6 +1544,62 @@ msgstr "短名称只能包含小写字母、数字和连字符。"
 msgid "Another host already has the short name {name}."
 msgstr "另一台服务器已使用短名称 {name}。"
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Attachment {0}"
+msgstr "附件 {0}"
+
+#: src/widgets/timeline.py
+msgid "Arguments"
+msgstr "参数"
+
+#: src/widgets/timeline.py
+msgid "Result"
+msgstr "结果"
+
+#: src/widgets/timeline.py
+msgid "Waiting for approval"
+msgstr "等待批准"
+
+#: src/widgets/timeline.py
+msgid "Approval needed"
+msgstr "需要批准"
+
+#: src/widgets/timeline.py
+msgid "Question"
+msgstr "问题"
+
+#: src/widgets/timeline.py
+msgid "Limit reached"
+msgstr "已达上限"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered: {0}"
+msgstr "已回答：{0}"
+
+#: src/widgets/timeline.py
+msgid "Not answered"
+msgstr "未回答"
+
+#: src/widgets/timeline.py
+msgid "This run could not be read."
+msgstr "无法读取此运行。"
+
+#: src/widgets/timeline.py
+msgid "The engine stopped before this run ended."
+msgstr "引擎在此运行结束前停止了。"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "State: {0}"
+msgstr "状态：{0}"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Code: {0}"
+msgstr "代码：{0}"
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "请等待模型操作完成。"

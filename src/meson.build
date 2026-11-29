@@ -145,6 +145,7 @@ tureen_widget_sources = [
   'widgets/knowledge_import.py',
   'widgets/message_list.py',
   'widgets/search.py',
+  'widgets/timeline.py',
 ]
 
 install_data(tureen_widget_sources, install_dir: moduledir / 'widgets')

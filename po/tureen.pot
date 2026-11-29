@@ -1539,6 +1539,62 @@ msgstr ""
 msgid "Another host already has the short name {name}."
 msgstr ""
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Attachment {0}"
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "Arguments"
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "Result"
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "Waiting for approval"
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "Approval needed"
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "Question"
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "Limit reached"
+msgstr ""
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered: {0}"
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "Not answered"
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "This run could not be read."
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "The engine stopped before this run ended."
+msgstr ""
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "State: {0}"
+msgstr ""
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Code: {0}"
+msgstr ""
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr ""

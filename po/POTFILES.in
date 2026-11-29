@@ -75,6 +75,7 @@ src/widgets/message_list.py
 src/widgets/options_panel.py
 src/widgets/options_panel.ui
 src/widgets/source_views.py
+src/widgets/timeline.py
 src/widgets/tool_view.py
 src/widgets/url_import.py
 src/window.py

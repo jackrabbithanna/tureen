@@ -1633,6 +1633,62 @@ msgstr "Jina fupi linaweza kuwa na herufi ndogo, tarakimu na vistari tu."
 msgid "Another host already has the short name {name}."
 msgstr "Seva nyingine tayari ina jina fupi {name}."
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Attachment {0}"
+msgstr "Kiambatisho {0}"
+
+#: src/widgets/timeline.py
+msgid "Arguments"
+msgstr "Hoja"
+
+#: src/widgets/timeline.py
+msgid "Result"
+msgstr "Matokeo"
+
+#: src/widgets/timeline.py
+msgid "Waiting for approval"
+msgstr "Inasubiri idhini"
+
+#: src/widgets/timeline.py
+msgid "Approval needed"
+msgstr "Idhini inahitajika"
+
+#: src/widgets/timeline.py
+msgid "Question"
+msgstr "Swali"
+
+#: src/widgets/timeline.py
+msgid "Limit reached"
+msgstr "Kikomo kimefikiwa"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered: {0}"
+msgstr "Imejibiwa: {0}"
+
+#: src/widgets/timeline.py
+msgid "Not answered"
+msgstr "Haikujibiwa"
+
+#: src/widgets/timeline.py
+msgid "This run could not be read."
+msgstr "Uendeshaji huu haukuweza kusomwa."
+
+#: src/widgets/timeline.py
+msgid "The engine stopped before this run ended."
+msgstr "Injini ilisimama kabla uendeshaji huu haujaisha."
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "State: {0}"
+msgstr "Hali: {0}"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Code: {0}"
+msgstr "Msimbo: {0}"
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "Subiri operesheni ya modeli ikamilike."

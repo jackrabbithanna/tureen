@@ -880,17 +880,27 @@ class SessionReader:
 
     def add_page(self, runs: list, before: Optional[int]) -> list:
         """Older runs, oldest first, with the cursor for the page before them (None: this is the first)."""
-        changes = self._announce()
+        return self.add_folded(self.fold([run for run in runs if run['id'] not in self.runs]), before)
+
+    @staticmethod
+    def fold(runs: list) -> list:
+        """Each run of a page, as `read_session` gives it, read whole into a `RunReader`.
+
+        It touches no session, so a worker thread may fold a page that `add_folded` then puts in place."""
         readers = []
         for run in runs:
-            if run['id'] in self.runs:
-                continue
             reader = RunReader(run['id'], announce=False)
             reader.feed_rows(run.get('events', []))
             if reader.stretch_open and run.get('state') in rec.TERMINAL:
                 reader.truncate(run['state'])  # its log stops inside a stretch and nothing will end it
             reader.take()
             readers.append(reader)
+        return readers
+
+    def add_folded(self, readers: list, before: Optional[int]) -> list:
+        """`add_page` for runs `fold` has read already; a run the session holds is left out."""
+        changes = self._announce()
+        readers = [reader for reader in readers if reader.task_id not in self.runs]
         for index, reader in enumerate(readers):
             self.runs[reader.task_id] = reader
             self.root.children.insert(index, reader.root)

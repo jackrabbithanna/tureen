@@ -1614,6 +1614,62 @@ msgstr "Kısa ad yalnızca küçük harf, rakam ve kısa çizgi içerebilir."
 msgid "Another host already has the short name {name}."
 msgstr "Başka bir sunucu zaten {name} kısa adını kullanıyor."
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Attachment {0}"
+msgstr "Ek {0}"
+
+#: src/widgets/timeline.py
+msgid "Arguments"
+msgstr "Bağımsız değişkenler"
+
+#: src/widgets/timeline.py
+msgid "Result"
+msgstr "Sonuç"
+
+#: src/widgets/timeline.py
+msgid "Waiting for approval"
+msgstr "Onay bekleniyor"
+
+#: src/widgets/timeline.py
+msgid "Approval needed"
+msgstr "Onay gerekli"
+
+#: src/widgets/timeline.py
+msgid "Question"
+msgstr "Soru"
+
+#: src/widgets/timeline.py
+msgid "Limit reached"
+msgstr "Sınıra ulaşıldı"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered: {0}"
+msgstr "Yanıtlandı: {0}"
+
+#: src/widgets/timeline.py
+msgid "Not answered"
+msgstr "Yanıtlanmadı"
+
+#: src/widgets/timeline.py
+msgid "This run could not be read."
+msgstr "Bu çalıştırma okunamadı."
+
+#: src/widgets/timeline.py
+msgid "The engine stopped before this run ended."
+msgstr "Motor bu çalıştırma bitmeden durdu."
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "State: {0}"
+msgstr "Durum: {0}"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Code: {0}"
+msgstr "Kod: {0}"
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "Model işleminin bitmesini bekleyin."

@@ -1645,6 +1645,62 @@ msgstr "Un nombre corto solo puede contener minúsculas, dígitos y guiones."
 msgid "Another host already has the short name {name}."
 msgstr "Otro servidor ya tiene el nombre corto {name}."
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Attachment {0}"
+msgstr "Adjunto {0}"
+
+#: src/widgets/timeline.py
+msgid "Arguments"
+msgstr "Argumentos"
+
+#: src/widgets/timeline.py
+msgid "Result"
+msgstr "Resultado"
+
+#: src/widgets/timeline.py
+msgid "Waiting for approval"
+msgstr "Esperando aprobación"
+
+#: src/widgets/timeline.py
+msgid "Approval needed"
+msgstr "Se necesita aprobación"
+
+#: src/widgets/timeline.py
+msgid "Question"
+msgstr "Pregunta"
+
+#: src/widgets/timeline.py
+msgid "Limit reached"
+msgstr "Límite alcanzado"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered: {0}"
+msgstr "Respondido: {0}"
+
+#: src/widgets/timeline.py
+msgid "Not answered"
+msgstr "Sin respuesta"
+
+#: src/widgets/timeline.py
+msgid "This run could not be read."
+msgstr "No se pudo leer esta ejecución."
+
+#: src/widgets/timeline.py
+msgid "The engine stopped before this run ended."
+msgstr "El motor se detuvo antes de que terminara esta ejecución."
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "State: {0}"
+msgstr "Estado: {0}"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Code: {0}"
+msgstr "Código: {0}"
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "Espere a que termine la operación del modelo."

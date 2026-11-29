@@ -1601,6 +1601,62 @@ msgstr "يمكن أن يحتوي الاسم المختصر على أحرف صغ�
 msgid "Another host already has the short name {name}."
 msgstr "يستخدم خادم آخر الاسم المختصر {name} بالفعل."
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Attachment {0}"
+msgstr "مرفق {0}"
+
+#: src/widgets/timeline.py
+msgid "Arguments"
+msgstr "الوسائط"
+
+#: src/widgets/timeline.py
+msgid "Result"
+msgstr "النتيجة"
+
+#: src/widgets/timeline.py
+msgid "Waiting for approval"
+msgstr "في انتظار الموافقة"
+
+#: src/widgets/timeline.py
+msgid "Approval needed"
+msgstr "الموافقة مطلوبة"
+
+#: src/widgets/timeline.py
+msgid "Question"
+msgstr "سؤال"
+
+#: src/widgets/timeline.py
+msgid "Limit reached"
+msgstr "تم بلوغ الحد"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered: {0}"
+msgstr "تمت الإجابة: {0}"
+
+#: src/widgets/timeline.py
+msgid "Not answered"
+msgstr "لم تتم الإجابة"
+
+#: src/widgets/timeline.py
+msgid "This run could not be read."
+msgstr "تعذّرت قراءة هذا التشغيل."
+
+#: src/widgets/timeline.py
+msgid "The engine stopped before this run ended."
+msgstr "توقف المحرك قبل انتهاء هذا التشغيل."
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "State: {0}"
+msgstr "الحالة: {0}"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Code: {0}"
+msgstr "الرمز: {0}"
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "انتظر حتى تنتهي عملية النموذج."

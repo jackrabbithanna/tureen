@@ -1631,6 +1631,62 @@ msgstr "Коротка назва може містити лише малі лі
 msgid "Another host already has the short name {name}."
 msgstr "Інший сервер уже має коротку назву {name}."
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Attachment {0}"
+msgstr "Вкладення {0}"
+
+#: src/widgets/timeline.py
+msgid "Arguments"
+msgstr "Аргументи"
+
+#: src/widgets/timeline.py
+msgid "Result"
+msgstr "Результат"
+
+#: src/widgets/timeline.py
+msgid "Waiting for approval"
+msgstr "Очікує на схвалення"
+
+#: src/widgets/timeline.py
+msgid "Approval needed"
+msgstr "Потрібне схвалення"
+
+#: src/widgets/timeline.py
+msgid "Question"
+msgstr "Запитання"
+
+#: src/widgets/timeline.py
+msgid "Limit reached"
+msgstr "Досягнуто межі"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered: {0}"
+msgstr "Відповідь: {0}"
+
+#: src/widgets/timeline.py
+msgid "Not answered"
+msgstr "Без відповіді"
+
+#: src/widgets/timeline.py
+msgid "This run could not be read."
+msgstr "Не вдалося прочитати цей запуск."
+
+#: src/widgets/timeline.py
+msgid "The engine stopped before this run ended."
+msgstr "Рушій зупинився до завершення цього запуску."
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "State: {0}"
+msgstr "Стан: {0}"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Code: {0}"
+msgstr "Код: {0}"
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "Дочекайтеся завершення операції з моделлю."

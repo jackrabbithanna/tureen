@@ -1603,6 +1603,62 @@ msgstr "छोटे नाम में केवल छोटे अक्ष�
 msgid "Another host already has the short name {name}."
 msgstr "किसी अन्य सर्वर का छोटा नाम पहले से {name} है।"
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Attachment {0}"
+msgstr "अनुलग्नक {0}"
+
+#: src/widgets/timeline.py
+msgid "Arguments"
+msgstr "तर्क"
+
+#: src/widgets/timeline.py
+msgid "Result"
+msgstr "परिणाम"
+
+#: src/widgets/timeline.py
+msgid "Waiting for approval"
+msgstr "स्वीकृति की प्रतीक्षा"
+
+#: src/widgets/timeline.py
+msgid "Approval needed"
+msgstr "स्वीकृति आवश्यक"
+
+#: src/widgets/timeline.py
+msgid "Question"
+msgstr "प्रश्न"
+
+#: src/widgets/timeline.py
+msgid "Limit reached"
+msgstr "सीमा पूरी हुई"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered: {0}"
+msgstr "उत्तर दिया गया: {0}"
+
+#: src/widgets/timeline.py
+msgid "Not answered"
+msgstr "उत्तर नहीं दिया गया"
+
+#: src/widgets/timeline.py
+msgid "This run could not be read."
+msgstr "यह रन पढ़ा नहीं जा सका।"
+
+#: src/widgets/timeline.py
+msgid "The engine stopped before this run ended."
+msgstr "यह रन समाप्त होने से पहले इंजन रुक गया।"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "State: {0}"
+msgstr "स्थिति: {0}"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Code: {0}"
+msgstr "कोड: {0}"
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "मॉडल का कार्य पूरा होने दें।"

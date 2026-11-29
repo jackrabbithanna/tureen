@@ -1645,6 +1645,62 @@ msgstr "Ένα σύντομο όνομα μπορεί να έχει μόνο π�
 msgid "Another host already has the short name {name}."
 msgstr "Άλλος διακομιστής έχει ήδη το σύντομο όνομα {name}."
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Attachment {0}"
+msgstr "Συνημμένο {0}"
+
+#: src/widgets/timeline.py
+msgid "Arguments"
+msgstr "Ορίσματα"
+
+#: src/widgets/timeline.py
+msgid "Result"
+msgstr "Αποτέλεσμα"
+
+#: src/widgets/timeline.py
+msgid "Waiting for approval"
+msgstr "Αναμονή για έγκριση"
+
+#: src/widgets/timeline.py
+msgid "Approval needed"
+msgstr "Απαιτείται έγκριση"
+
+#: src/widgets/timeline.py
+msgid "Question"
+msgstr "Ερώτηση"
+
+#: src/widgets/timeline.py
+msgid "Limit reached"
+msgstr "Συμπληρώθηκε το όριο"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered: {0}"
+msgstr "Απαντήθηκε: {0}"
+
+#: src/widgets/timeline.py
+msgid "Not answered"
+msgstr "Δεν απαντήθηκε"
+
+#: src/widgets/timeline.py
+msgid "This run could not be read."
+msgstr "Δεν ήταν δυνατή η ανάγνωση αυτής της εκτέλεσης."
+
+#: src/widgets/timeline.py
+msgid "The engine stopped before this run ended."
+msgstr "Η μηχανή σταμάτησε πριν τελειώσει αυτή η εκτέλεση."
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "State: {0}"
+msgstr "Κατάσταση: {0}"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Code: {0}"
+msgstr "Κωδικός: {0}"
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "Περιμένετε να ολοκληρωθεί η λειτουργία του μοντέλου."

@@ -1547,6 +1547,62 @@ msgstr "짧은 이름에는 소문자, 숫자, 하이픈만 쓸 수 있습니다
 msgid "Another host already has the short name {name}."
 msgstr "다른 서버가 이미 짧은 이름 {name}을(를) 쓰고 있습니다."
 
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Attachment {0}"
+msgstr "첨부 파일 {0}"
+
+#: src/widgets/timeline.py
+msgid "Arguments"
+msgstr "인수"
+
+#: src/widgets/timeline.py
+msgid "Result"
+msgstr "결과"
+
+#: src/widgets/timeline.py
+msgid "Waiting for approval"
+msgstr "승인 대기 중"
+
+#: src/widgets/timeline.py
+msgid "Approval needed"
+msgstr "승인 필요"
+
+#: src/widgets/timeline.py
+msgid "Question"
+msgstr "질문"
+
+#: src/widgets/timeline.py
+msgid "Limit reached"
+msgstr "한도에 도달함"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered: {0}"
+msgstr "응답함: {0}"
+
+#: src/widgets/timeline.py
+msgid "Not answered"
+msgstr "응답하지 않음"
+
+#: src/widgets/timeline.py
+msgid "This run could not be read."
+msgstr "이 실행을 읽을 수 없습니다."
+
+#: src/widgets/timeline.py
+msgid "The engine stopped before this run ended."
+msgstr "이 실행이 끝나기 전에 엔진이 멈췄습니다."
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "State: {0}"
+msgstr "상태: {0}"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Code: {0}"
+msgstr "코드: {0}"
+
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "모델 작업이 끝날 때까지 기다리세요."
