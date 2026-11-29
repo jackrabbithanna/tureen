@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from legacy_schema import (old_comparison, old_comparison_count, old_decision, old_decision_states, old_image,
-                           old_image_statuses, remove_runs)
+from legacy_schema import (old_comparison, old_comparison_count, old_conversation, old_conversation_count, old_decision,
+                           old_decision_states, old_image, old_image_statuses, remove_runs)
 from src import database, history
 from src.database import DatabaseManager, DatabaseUpgradeError
 from src.run_store import migrate_runs
@@ -196,13 +196,7 @@ class RunSchemaTests(unittest.TestCase):
         chats.save_chat('pinned', [dict(uid='pinned-question', role='user', content='tide tables')])
         chats.update_chat_pinned('pinned', True)
         old_comparison(db, 'comparison', 'Compare the foghorns', 'Both are loud')
-        conversations = db.model_conversations
-        conversations.create_model_conversation(dict(id='conversation', prompt='Discuss the keeper', prompt_uid='opening',
-                                                     settings={'rounds': 1}))
-        conversations.start_model_conversation_attempt('conversation', 0, 'turn', 'opening',
-                                                       dict(uid='turn', role='assistant', content=''))
-        conversations.finish_model_conversation_attempt('turn', dict(uid='turn', role='assistant', content='The keeper sleeps by day',
-                                                                     response_metadata={'status': 'complete'}))
+        old_conversation(db, 'conversation', 'Discuss the keeper', 'The keeper sleeps by day')
         old_decision(db, 'decision', 'decided', 'a stormy state', {'spam': {'type': 'noul'}},
                      {'answers': {'spam': {'type': 'noul', 'noul': 0}}})
         old_image(db, 'image', 'pictured', 'A lighthouse at dusk')
@@ -243,7 +237,8 @@ class RunSchemaTests(unittest.TestCase):
         self.assertEqual(old_comparison_count(db), (1, 1))
         conversation = db.workspace.conversation_page('conversation')
         self.assertEqual([m['content'] for m in conversation['messages']], ['Discuss the keeper', 'The keeper sleeps by day'])
-        self.assertEqual((conversation['run']['next_turn'], [a['status'] for a in conversation['attempts']]), (1, ['complete']))
+        # Its run and attempt are kept, unread, until the old tables go (WP-40).
+        self.assertEqual(old_conversation_count(db), (1, 1))
         # A decision as it was stored is kept, unread, until the old tables go (WP-40).
         self.assertEqual(old_decision_states(db, 'decided'), [('a stormy state', 'done')])
         # So is an image run (WP-40).

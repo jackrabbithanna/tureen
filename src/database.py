@@ -13,7 +13,7 @@ from .connections import ConnectionProvider
 from .decision_store import MIGRATION as DECISION_MIGRATION
 from .image_store import MIGRATION as IMAGE_MIGRATION
 from .knowledge_store import KnowledgeDatabase, MIGRATION as KNOWLEDGE_MIGRATION, MEDIA_MIGRATION
-from .model_conversation_store import ModelConversationDatabase, migrate_model_conversations
+from .model_conversation_store import migrate_model_conversations
 from .run_store import RunDatabase, migrate_runs
 from .settings_store import SettingsDatabase, migrate_settings
 from .vectors import load_extension, migrate_vectors, preflight_legacy_vectors
@@ -87,7 +87,6 @@ class DatabaseManager:
         self.chats = ChatDatabase(self.connections)
         self.knowledge = KnowledgeDatabase(self.connections)
         self.workspace = WorkspaceDatabase(self.connections)
-        self.model_conversations = ModelConversationDatabase(self.connections)
         self.artifacts = ArtifactDatabase(self.connections, os.path.join(os.path.dirname(db_path), 'artifacts'))
         self.settings = SettingsDatabase(self.connections)
         self.runs = RunDatabase(self.connections, self.artifacts, self.settings)

@@ -573,7 +573,22 @@ class RunReader:
 
     def _state(self, state, **fields):
         self._set(self._stretch, state=state, **fields)
-        self._set(self.root, state=state, **fields)
+        self._set(self.root, state=state, **{**fields, **self._spent()})
+
+    def _spent(self) -> dict:
+        """The run's `usage` and `figures`: each stretch's closing event says what that stretch used, so the run's
+        are theirs added up (the figures the last stretch's that has any, its cost the stretches' costs added)."""
+        stretches = [child.fields for child in self.root.children if child.kind == STRETCH]
+        usage = ev.add_usage(*(fields.get('usage') for fields in stretches))
+        given = [fields['figures'] for fields in stretches if fields.get('figures')]
+        figures = dict(given[-1]) if given else None
+        if figures is not None:
+            cost = ev.add_costs(*(one.get('cost') for one in given))
+            if cost is not None:
+                figures['cost'] = cost
+            else:
+                figures.pop('cost', None)
+        return {'usage': usage, 'figures': figures}
 
     def _apply(self, event):
         kind = event['type']
@@ -636,8 +651,9 @@ class RunReader:
             'state': WORKING, 'outcome': None, 'usage': None, 'figures': None, 'result': None, 'error': None,
             'code': None, 'truncated': False})
         self._stretch = self._add(self.root, stretch)
-        self._set(self.root, threadId=event['threadId'], state=WORKING, outcome=None, usage=None, figures=None, error=None,
-                  code=None)
+        # The run's usage and figures are what its stretches used, added up: a new stretch adds nothing yet.
+        self._set(self.root, threadId=event['threadId'], state=WORKING, outcome=None, error=None, code=None,
+                  **self._spent())
         if self.root.fields['request'] is None and request is not None:
             self._set(self.root, request=request)
         for entry in resume:

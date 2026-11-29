@@ -25,9 +25,6 @@ class LibraryRepository:
     def create_knowledge_collection(self, *args, **kwargs):
         return self._database.knowledge.create_knowledge_collection(*args, **kwargs)
 
-    def create_model_conversation(self, *args, **kwargs):
-        return self._database.model_conversations.create_model_conversation(*args, **kwargs)
-
     def delete_knowledge_collection(self, *args, **kwargs):
         return self._database.knowledge.delete_knowledge_collection(*args, **kwargs)
 
@@ -40,9 +37,6 @@ class LibraryRepository:
     def delete_model_embeddings(self, *args, **kwargs):
         return self._database.knowledge.delete_model_embeddings(*args, **kwargs)
 
-    def discard_pending_model_conversation_attempt(self, *args, **kwargs):
-        return self._database.model_conversations.discard_pending_model_conversation_attempt(*args, **kwargs)
-
     def document_page(self, *args, **kwargs):
         return self._database.knowledge.document_page(*args, **kwargs)
 
@@ -54,9 +48,6 @@ class LibraryRepository:
 
     def finish_knowledge_index(self, *args, **kwargs):
         return self._database.knowledge.finish_knowledge_index(*args, **kwargs)
-
-    def finish_model_conversation_attempt(self, *args, **kwargs):
-        return self._database.model_conversations.finish_model_conversation_attempt(*args, **kwargs)
 
     def import_collection_document(self, *args, **kwargs):
         return self._database.knowledge.import_collection_document(*args, **kwargs)
@@ -115,14 +106,8 @@ class LibraryRepository:
     def set_document_caption(self, *args, **kwargs):
         return self._database.knowledge.set_document_caption(*args, **kwargs)
 
-    def set_model_conversation_status(self, *args, **kwargs):
-        return self._database.model_conversations.set_model_conversation_status(*args, **kwargs)
-
     def source_collections(self, *args, **kwargs):
         return self._database.knowledge.source_collections(*args, **kwargs)
-
-    def start_model_conversation_attempt(self, *args, **kwargs):
-        return self._database.model_conversations.start_model_conversation_attempt(*args, **kwargs)
 
     def ungrouped_document_ids(self, *args, **kwargs):
         return self._database.knowledge.ungrouped_document_ids(*args, **kwargs)

@@ -3783,10 +3783,6 @@ msgstr "最近的模型间对话"
 msgid "New Model to Model Conversation"
 msgstr "新建模型间对话"
 
-#: src/model_conversation.py:25
-msgid "The saved conversation has an incomplete turn history."
-msgstr "已保存对话的轮次历史不完整。"
-
 #: src/model_conversation.py:35
 msgid "Choose two participants."
 msgstr "请选择两个参与者。"
@@ -3839,10 +3835,6 @@ msgstr "给模型 A 一个话题或任务来开始交流。"
 #: src/widgets/model_conversation_view.py:65
 msgid "Conversation settings"
 msgstr "对话设置"
-
-#: src/widgets/model_conversation_view.py:71
-msgid "Load earlier messages"
-msgstr "加载较早的消息"
 
 #: src/widgets/model_conversation_view.py:74
 msgid "Pause"
@@ -4549,3 +4541,11 @@ msgstr "搜索"
 
 msgid "More Options…"
 msgstr "更多选项…"
+
+#: src/widgets/model_conversation_view.py:420
+msgid "Round {0} of {1}"
+msgstr "第 {0}/{1} 轮"
+
+#: src/widgets/model_conversation_view.py:99
+msgid "Say something to both models"
+msgstr "对两个模型说点什么"

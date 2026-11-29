@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 from gi.repository import Gtk, Gdk
 from src.app_context import AppContext
-from src.history import CATEGORIES, MOVED
+from src.history import CATEGORIES, MOVED, STORED
 from src.widgets.history_sidebar import ICONS
 import test_ui
 from test_ui import pump_until
@@ -20,7 +20,7 @@ def seed(storage, count=9):
                 if key in MOVED:
                     # A moved kind's sessions are the run store's.
                     conn.execute('''INSERT INTO sessions(id,kind,title,created_at,updated_at) VALUES (?,?,?,?,?)''',
-                                 (id, key, title, index, index))
+                                 (id, STORED.get(key, key), title, index, index))
                     conn.execute('INSERT INTO title_search(session_id,title) VALUES (?,?)', (id, title))
                     continue
                 conn.execute('''INSERT INTO chats(id,title,created_at,updated_at,kind,options,is_pinned)
@@ -64,17 +64,17 @@ class SidebarStorageTests(unittest.TestCase):
         self.assertTrue(all(len(rows) == 2 for rows in result.values()))
 
     def test_searches_message_bodies_and_full_draft_text_with_literal_prefixes(self):
-        self.storage.db.chats.append_messages('model_conversation-0', [dict(uid='body-match', role='assistant', content='Distinctive aardvark result')], 0)
+        self.storage.db.chats.append_messages('chat-1', [dict(uid='body-match', role='assistant', content='Distinctive aardvark result')], 0)
         self.storage.db.workspace.save_draft(dict(id='long', mode='chat', text='Opening text ' * 40 + 'AARDVARK', settings={}, targets=[], revision=1))
         result = self.storage.sidebar_snapshot('aardv')['groups']
-        self.assertEqual(result['model_conversation'][0]['match_uid'], 'body-match')
-        self.assertIn('aardvark', result['model_conversation'][0]['snippet'])
+        self.assertEqual(result['chat'][0]['match_uid'], 'body-match')
+        self.assertIn('aardvark', result['chat'][0]['snippet'])
         self.assertEqual([r['id'] for r in result['drafts']], ['long'])
         self.assertFalse(any(self.storage.sidebar_snapshot('"aardv" OR --')['groups'].values()))
         self.assertFalse(any(self.storage.sidebar_snapshot('%')['groups'].values()))
 
     def test_completions_cover_hidden_titles_without_loading_full_messages(self):
-        self.storage.db.chats.update_chat_title('model_conversation-0', 'Unique autocomplete title', 0)
+        self.storage.db.chats.update_chat_title('chat-1', 'Unique autocomplete title', 0)
         self.storage.db.chats.update_chat_title('chat-0', 'Unique autocomplete title', 0)
         result = self.storage.sidebar_snapshot('uniq')
         self.assertEqual([r['title'] for r in result['suggestions']], ['Unique autocomplete title'])

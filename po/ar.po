@@ -3879,10 +3879,6 @@ msgstr "محادثات النماذج الأخيرة"
 msgid "New Model to Model Conversation"
 msgstr "محادثة جديدة بين نموذجين"
 
-#: src/model_conversation.py:25
-msgid "The saved conversation has an incomplete turn history."
-msgstr "سجل أدوار المحادثة المحفوظة غير مكتمل."
-
 #: src/model_conversation.py:35
 msgid "Choose two participants."
 msgstr "اختر مشاركين اثنين."
@@ -3935,10 +3931,6 @@ msgstr "أعطِ النموذج A موضوعًا أو مهمة لبدء التب
 #: src/widgets/model_conversation_view.py:65
 msgid "Conversation settings"
 msgstr "إعدادات المحادثة"
-
-#: src/widgets/model_conversation_view.py:71
-msgid "Load earlier messages"
-msgstr "تحميل الرسائل السابقة"
 
 #: src/widgets/model_conversation_view.py:74
 msgid "Pause"
@@ -4645,3 +4637,11 @@ msgstr "بحث"
 
 msgid "More Options…"
 msgstr "خيارات إضافية…"
+
+#: src/widgets/model_conversation_view.py:420
+msgid "Round {0} of {1}"
+msgstr "الجولة {0} من {1}"
+
+#: src/widgets/model_conversation_view.py:99
+msgid "Say something to both models"
+msgstr "قل شيئًا للنموذجين كليهما"

@@ -314,6 +314,34 @@ class RuleTests(unittest.TestCase):
             changes = reader.take() + fed(reader, events)
         return reader, changes
 
+    def test_a_run_s_usage_and_cost_are_its_stretches_added_up(self):
+        """Each stretch's closing event says what it used; the run's item says what the run did, whatever ended
+        each stretch, and a stretch that used nothing (a stop of a waiting run) wipes nothing."""
+        one = [ev.token_usage('ollama', 'one', 9, 3)]
+        two = [ev.token_usage('ollama', 'one', 1, 1), ev.token_usage('ollama', 'two', 2, 2, cached_input_tokens=1)]
+        asked = ev.interrupt('i1', ev.PAUSED)
+
+        def stretch(run_id, ending):
+            return [ev.run_started(THREAD, run_id, ev.run_input(THREAD, run_id, 'task-r', REQUEST,
+                                                                 resume=[ev.resume_entry('i1')] if run_id != 'r1' else None)),
+                    ending]
+        reader = reader_module.RunReader('task-r')
+        fed(reader, stream(*stretch('r1', ev.run_finished(THREAD, 'r1', ev.interrupted([asked]), usage=one,
+                                                           metadata=ev.figures(cost=ev.cost(0.25)))),
+                           *stretch('r2', ev.run_finished(THREAD, 'r2', ev.interrupted([asked]), usage=two,
+                                                           metadata=ev.figures(cost=ev.cost(0.5))))))
+        added = [ev.token_usage('ollama', 'one', 10, 4), ev.token_usage('ollama', 'two', 2, 2, cached_input_tokens=1)]
+        self.assertEqual(reader.root.fields['usage'], added)
+        self.assertEqual(reader.root.fields['figures']['cost'], ev.cost(0.75))
+        # A stretch begun again holds nothing yet, and the run still what it used.
+        fed(reader, [(5, stretch('r3', None)[0])])
+        self.assertEqual((reader.root.fields['state'], reader.root.fields['usage']), (reader_module.WORKING, added))
+        fed(reader, [(6, ev.run_finished(THREAD, 'r3', ev.cancelled()))])
+        self.assertEqual((reader.root.fields['state'], reader.root.fields['usage']), (reader_module.CANCELLED, added))
+        self.assertEqual(reader.root.fields['figures']['cost'], ev.cost(0.75))
+        stretches = [item for item in reader.root.children]
+        self.assertEqual([item.fields['usage'] for item in stretches], [one, two, None])
+
     def test_an_unknown_type_is_dropped_with_one_warning_and_the_stream_goes_on(self):
         plain, _changes = self.read(self.chat())
         future = {'type': 'FUTURE_EVENT', 'detail': 1}

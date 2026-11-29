@@ -3978,10 +3978,6 @@ msgstr "Πρόσφατες συνομιλίες μοντέλων"
 msgid "New Model to Model Conversation"
 msgstr "Νέα συνομιλία μεταξύ μοντέλων"
 
-#: src/model_conversation.py:25
-msgid "The saved conversation has an incomplete turn history."
-msgstr "Το ιστορικό της αποθηκευμένης συνομιλίας είναι ελλιπές."
-
 #: src/model_conversation.py:35
 msgid "Choose two participants."
 msgstr "Επιλέξτε δύο συμμετέχοντες."
@@ -4034,10 +4030,6 @@ msgstr "Δώστε στο μοντέλο A ένα θέμα ή μια εργασ�
 #: src/widgets/model_conversation_view.py:65
 msgid "Conversation settings"
 msgstr "Ρυθμίσεις συνομιλίας"
-
-#: src/widgets/model_conversation_view.py:71
-msgid "Load earlier messages"
-msgstr "Φόρτωση προηγούμενων μηνυμάτων"
 
 #: src/widgets/model_conversation_view.py:74
 msgid "Pause"
@@ -4744,3 +4736,11 @@ msgstr "Αναζήτηση"
 
 msgid "More Options…"
 msgstr "Περισσότερες επιλογές…"
+
+#: src/widgets/model_conversation_view.py:420
+msgid "Round {0} of {1}"
+msgstr "Γύρος {0} από {1}"
+
+#: src/widgets/model_conversation_view.py:99
+msgid "Say something to both models"
+msgstr "Πείτε κάτι και στα δύο μοντέλα"

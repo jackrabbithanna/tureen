@@ -29,9 +29,17 @@ For the owner (WP-33, WP-35):
 - A run that ended without finishing (stopped, failed, cut off, or not readable) tells its rows (`ended`), and
   what was left open in it draws as stopped. A long tool result shows its start, the rest when opened.
 - `apply(changes)`: the reader's changes, for an owner that feeds a `SessionReader` itself.
+- `labels`: a function of a row giving what its type says of it, or None: `heading` in place of a reply's name,
+  a step's or an interrupt card's title; `footer` under a reply (its figures, how it ended); `more`, a
+  `(title, text)` shown collapsed under a reply. Called as the row is drawn, on the main loop, from the row's
+  fields and what the owner holds; it reads no store. None by default; may be changed later, and `relabel()`
+  draws the rows on screen again when what it reads has changed.
 - Signals: `answer(task_id, interrupt_id, payload)` from an interrupt's buttons; `stop(task_id)`; `loaded()`
-  once every page is in. The timeline never calls the engine except to read and follow.
-- `following`, `complete`, `rows()`, `row_widget(row_id)`, `go_to_end()`, and `stats` (timings and counts).
+  once every page is in; `run-changed(task_id)` once for each run a batch of changes did more to than add text
+  (a run, stretch, step or interrupt added or changed, a message opened or ended), for an owner's controls.
+  The timeline never calls the engine except to read and follow.
+- `following`, `complete`, `rows()`, `row_widget(row_id)`, `go_to_end()`, `show_row(row_id)` (a search hit), and
+  `stats` (timings and counts).
 """
 from gettext import gettext as _
 import json
@@ -73,6 +81,8 @@ INTERRUPT, NOTE, ENDING, FAULT = 'interrupt', 'note', 'ending', 'fault'
 _ROW_OF = {rd.REASONING: REASONING, rd.TOOL_CALL: TOOL, rd.STEP: STEP, rd.SUBAGENT: SUBAGENT,
            rd.INTERRUPT: INTERRUPT, rd.ACTIVITY: NOTE, rd.CUSTOM: NOTE}
 _GROUPS = (rd.STEP, rd.SUBAGENT)
+# What a run is changed by, beyond its text: what `run-changed` is emitted for.
+_MARKED = frozenset((rd.RUN, rd.STRETCH, rd.STEP, rd.INTERRUPT, rd.SUBAGENT))
 # Keys that move the view up, and keys that move it down.
 _UP_KEYS = frozenset((Gdk.KEY_Page_Up, Gdk.KEY_KP_Page_Up, Gdk.KEY_Up, Gdk.KEY_KP_Up, Gdk.KEY_Home, Gdk.KEY_KP_Home))
 _DOWN_KEYS = frozenset((Gdk.KEY_Page_Down, Gdk.KEY_KP_Page_Down, Gdk.KEY_Down, Gdk.KEY_KP_Down, Gdk.KEY_End,
@@ -325,6 +335,12 @@ class RowWidget(Gtk.Box):
             self._dirty = False
             self.refresh()
 
+    def said(self) -> dict:
+        """What the owner's `labels` say of the row; empty without them."""
+        timeline = self.timeline
+        labels = timeline.labels if timeline is not None else None
+        return (labels(self.row) or {}) if labels is not None and self.row is not None else {}
+
     def refresh(self):
         self.updates += 1
         timeline = self.timeline
@@ -378,23 +394,41 @@ class AssistantRow(RowWidget):
                               hexpand=True)
         self.header = _caption('', 'caption-heading')
         self.view = MarkdownView()
+        self.footer = _label(css_classes=['dim-label', 'caption'], visible=False)
+        self.more_text = _label()
+        self.more = Gtk.Expander(child=self.more_text, visible=False)
+        self.more.connect('notify::expanded', self._toggled)
         self.copy = Gtk.Button(label=_('Copy Answer'), halign=Gtk.Align.END)
         self.copy.connect('clicked', lambda button: copy_text(button, self.row.fields.get('text', '') if self.row else ''))
-        for widget in (self.header, self.view, self.copy):
+        for widget in (self.header, self.view, self.footer, self.more, self.copy):
             self.bubble.append(widget)
         self.append(self.bubble)
         self._text: Optional[tuple] = None
 
     def draw(self, fields):
-        name = fields.get('name')
+        said = self.said()
+        name = said.get('heading') or fields.get('name')
         self.header.set_text(name or '')
         self.header.set_visible(bool(name))
+        footer = said.get('footer') or ''
+        self.footer.set_text(footer)
+        self.footer.set_visible(bool(footer))
+        title, text = said.get('more') or ('', '')
+        self.more.set_label(title)
+        self.more_text.set_text(text)
+        self.more.set_expanded(bool(self.row.ui.get('more')))
+        self.more.set_visible(bool(text))
         shown = (self.row.id, fields.get('text') or '', bool(fields.get('open')) and not fields.get('ended'))
         if shown != self._text:
             self._text = shown
             self.view.update(shown[1], streaming=shown[2])
             _tighten(self.view)
         self.copy.set_visible(not shown[2] and bool(shown[1]))
+
+
+    def _toggled(self, expander, _spec):
+        if self.row is not None:
+            self.row.ui['more'] = expander.get_expanded()
 
 
 class ReasoningRow(RowWidget):
@@ -515,7 +549,7 @@ class StepRow(RowWidget):
         self.append(top)
 
     def draw(self, fields):
-        self.name.set_text(fields.get('name') or '')
+        self.name.set_text(self.said().get('heading') or fields.get('name') or '')
         open_ = fields.get('open')
         self.state.set_text((_ended_word(fields['ended']) if fields.get('ended') else _('Running')) if open_ else '')
 
@@ -615,8 +649,8 @@ class InterruptRow(RowWidget):
 
     def draw(self, fields):
         reason = fields.get('reason')
-        title = {ev.APPROVAL: _('Approval needed'), ev.QUESTION: _('Question'),
-                 ev.LIMIT: _('Limit reached'), ev.PAUSED: _('Paused')}.get(reason, reason or '')
+        title = self.said().get('heading') or {ev.APPROVAL: _('Approval needed'), ev.QUESTION: _('Question'),
+                                               ev.LIMIT: _('Limit reached'), ev.PAUSED: _('Paused')}.get(reason, reason or '')
         self.title.set_text(title)
         self.card.update_property([Gtk.AccessibleProperty.LABEL], [title])
         self.message.set_text(fields.get('message') or '')
@@ -832,11 +866,14 @@ class Timeline(Gtk.Overlay):
         'answer': (GObject.SignalFlags.RUN_LAST, None, (str, str, object)),
         'stop': (GObject.SignalFlags.RUN_LAST, None, (str,)),
         'loaded': (GObject.SignalFlags.RUN_LAST, None, ()),
+        'run-changed': (GObject.SignalFlags.RUN_LAST, None, (str,)),
     }
 
-    def __init__(self, renderers: Optional[Dict[str, Callable[[dict], Gtk.Widget]]] = None, **kwargs: Any):
+    def __init__(self, renderers: Optional[Dict[str, Callable[[dict], Gtk.Widget]]] = None,
+                 labels: Optional[Callable[[Row], Optional[dict]]] = None, **kwargs: Any):
         super().__init__(**kwargs)
         self.renderers: Dict[str, Callable[[dict], Gtk.Widget]] = dict(renderers or {})
+        self.labels = labels
         self.stats: Dict[str, Any] = {'built': {}, 'setups': 0, 'binds': 0, 'updates': 0, 'pieces': [],
                                       'end_frames': [], 'end_by_adjustment': 0, 'opened': None, 'first_rows': None}
         self.store = Gio.ListStore(item_type=Row)
@@ -1080,11 +1117,16 @@ class Timeline(Gtk.Overlay):
     def apply(self, changes: list):
         """Apply the reader's changes: each insertion one splice, each change one row's `changed`."""
         batch: Optional[list] = None  # [parent node, next place, position, rows]
+        touched: Dict[str, None] = {}  # the runs changed by more than text, in order
         for change in changes:
             if isinstance(change, Added):
                 parent = self._top if change.parent is None else self._nodes.get(change.parent)
                 if parent is None:
                     continue
+                if change.item['kind'] in _MARKED:
+                    task_id = change.item['fields'].get('taskId') if change.item['kind'] == rd.RUN else parent.task_id
+                    if task_id:
+                        touched[task_id] = None
                 if batch is not None and batch[0] is parent and batch[1] == change.place:
                     node = self._graft(parent, change.place, change.item)
                     _rows_of(node, batch[3])
@@ -1098,10 +1140,16 @@ class Timeline(Gtk.Overlay):
             self._flush(batch)
             batch = None
             if isinstance(change, Changed):
+                found = self._nodes.get(change.id)
+                if found is not None and found.task_id and (found.kind in _MARKED or (
+                        found.kind == rd.MESSAGE and ('open' in change.fields or 'metadata' in change.fields))):
+                    touched[found.task_id] = None
                 self._changed(change)
             else:
                 self._removed(change)
         self._flush(batch)
+        for task_id in touched:
+            self.emit('run-changed', task_id)
 
     def _flush(self, batch):
         if batch and batch[3]:
@@ -1370,6 +1418,25 @@ class Timeline(Gtk.Overlay):
     def _wheel(self, _controller, _dx, dy):
         if dy < 0:
             self._stop_going(None)
+        return False
+
+    def relabel(self) -> None:
+        """Draw the rows on screen again, for `labels` that now say something else; the others are drawn as
+        they are bound."""
+        for slot in self._bound.values():
+            if slot.widget is not None:
+                slot.widget.refresh()
+
+    def show_row(self, row_id: str) -> bool:
+        """Bring a row into view at the top, as a move of the person's: the view stops going to the end and
+        following it. False for a row not held (yet: an older page may hold it)."""
+        for position in range(self.store.get_n_items()):
+            if self.store.get_item(position).id == row_id:
+                self._stop_going(None)
+                self.following = False
+                self.jump_button.set_visible(True)
+                self.list_view.scroll_to(position, Gtk.ListScrollFlags.NONE, None)
+                return True
         return False
 
     def _key(self, _controller, keyval, _keycode, _state):

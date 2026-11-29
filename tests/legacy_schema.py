@@ -163,3 +163,30 @@ def old_comparison_count(db):
     with db._get_conn() as conn:
         return (conn.execute("SELECT count(*) FROM chats WHERE kind='comparison'").fetchone()[0],
                 conn.execute('SELECT count(*) FROM comparison_targets').fetchone()[0])
+
+
+def old_conversation(db, session_id, prompt, answer):
+    """A model conversation as the workspace wrote one before conversations moved to the run store: a chat of
+    kind `model_conversation`, its prompt and one turn as messages, its run and the turn's attempt."""
+    import json
+    import time
+    from src.store_common import append_messages
+    now = time.time()
+    with db._get_conn() as conn:
+        conn.execute("INSERT INTO chats(id,title,created_at,updated_at,kind,options) VALUES (?,?,?,?,'model_conversation',?)",
+                     (session_id, prompt[:60], now, now, json.dumps({'rounds': 1})))
+        append_messages(conn, session_id, [dict(uid=session_id + '-opening', role='user', content=prompt),
+                                           dict(uid=session_id + '-turn', role='assistant', content=answer,
+                                                participant=0, turn=0, attempt=1,
+                                                response_metadata={'status': 'complete'})], 0)
+        conn.execute("INSERT INTO model_conversation_runs(id,status,next_turn) VALUES (?,'running',1)", (session_id,))
+        conn.execute("INSERT INTO model_conversation_attempts VALUES (?,?,0,1,?,'complete')",
+                     (session_id + '-turn', session_id, session_id + '-opening'))
+        conn.commit()
+
+
+def old_conversation_count(db):
+    """How many chats of kind `model_conversation`, and rows of `model_conversation_attempts`, there are."""
+    with db._get_conn() as conn:
+        return (conn.execute("SELECT count(*) FROM chats WHERE kind='model_conversation'").fetchone()[0],
+                conn.execute('SELECT count(*) FROM model_conversation_attempts').fetchone()[0])

@@ -6,7 +6,20 @@ import unicodedata
 CATEGORIES = ('drafts', 'pinned', 'chat', 'comparison', 'model_conversation', 'decision', 'image')
 # WP-36: the kinds whose sessions and drafts are in the run store (`sessions`, `drafts`), which the sidebar lists
 # and searches beside the workspace's (`chats`, `legacy_drafts`) until every kind has moved.
-MOVED = ('decision', 'image', 'comparison')
+MOVED = ('decision', 'image', 'comparison', 'model_conversation')
+# A moved category whose sessions the run store keeps under another kind, its request record's: a model
+# conversation's is `conversation` (records.KINDS). Drafts keep the category's name as their mode.
+STORED = {'model_conversation': 'conversation'}
+STORED_MOVED = tuple(STORED.get(kind, kind) for kind in MOVED)
+_CATEGORY_OF = {stored: kind for kind, stored in STORED.items()}
+# A run store session's kind as the sidebar names it, in SQL.
+_SESSION_KIND = ('CASE kind ' + ' '.join(f"WHEN '{stored}' THEN '{kind}'" for stored, kind in _CATEGORY_OF.items())
+                 + ' ELSE kind END')
+
+
+def category_of(kind):
+    """The sidebar's category of a run store session's kind."""
+    return _CATEGORY_OF.get(kind, kind)
 
 
 def category(record):
@@ -53,9 +66,9 @@ def sidebar_snapshot(connections, query='', expanded=(), kinds=None, modes=None)
             params = [expression] * 4
         fields = 'm.match_uid,m.snippet' if expression else "NULL AS match_uid,'' AS snippet"
         sessions = (f'(SELECT id,title,kind,is_pinned,updated_at FROM chats WHERE kind NOT IN {moved} UNION ALL '
-                    f'SELECT id,title,kind,is_pinned,updated_at FROM sessions WHERE kind IN {moved}) c')
+                    f'SELECT id,title,{_SESSION_KIND} AS kind,is_pinned,updated_at FROM sessions WHERE kind IN {moved}) c')
         sql = prefix + 'SELECT c.id,c.title,c.kind,c.is_pinned,c.updated_at,' + fields + ' FROM ' + sessions + join
-        params = [*params, *MOVED, *MOVED]
+        params = [*params, *MOVED, *STORED_MOVED]
         groups = {}
         for key in ('pinned', *kinds):
             condition = 'c.is_pinned=1 AND c.kind IN ' + kind_list if key == 'pinned' else 'c.is_pinned=0 AND c.kind=?'
@@ -98,7 +111,7 @@ def sidebar_snapshot(connections, query='', expanded=(), kinds=None, modes=None)
                       UNION SELECT session_id FROM title_search WHERE title_search MATCH ?) t
                 JOIN ''' + sessions + ''' ON c.id=t.id WHERE c.kind IN ''' + kind_list + '''
                 GROUP BY c.title ORDER BY max(c.updated_at) DESC,c.title LIMIT 8''',
-                (expression, expression, *MOVED, *MOVED, *kinds))]
+                (expression, expression, *MOVED, *STORED_MOVED, *kinds))]
             for row in conn.execute(draft_sql + ' AND draft_matches(substr(d.text,1,80)) ORDER BY d.updated_at DESC,d.id LIMIT 8',
                                     draft_params):
                 suggestions.append(dict(title=row['title'], kind='drafts', is_pinned=False, updated_at=row['updated_at']))
@@ -112,7 +125,7 @@ def pin_session(connections, session_id, pinned):
     """Pin or unpin a session of a moved kind; whether there is one (WP-36)."""
     with connections.connection() as conn:
         changed = conn.execute(f"UPDATE sessions SET is_pinned=? WHERE id=? AND kind IN ({','.join('?' * len(MOVED))})",
-                               (int(bool(pinned)), session_id, *MOVED)).rowcount
+                               (int(bool(pinned)), session_id, *STORED_MOVED)).rowcount
         conn.commit()
     return bool(changed)
 
@@ -121,4 +134,4 @@ def moved_sessions(connections):
     """The ids of every session of a moved kind (WP-36)."""
     with connections.connection() as conn:
         return [row[0] for row in conn.execute(
-            f"SELECT id FROM sessions WHERE kind IN ({','.join('?' * len(MOVED))})", MOVED)]
+            f"SELECT id FROM sessions WHERE kind IN ({','.join('?' * len(MOVED))})", STORED_MOVED)]

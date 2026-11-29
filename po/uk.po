@@ -3955,10 +3955,6 @@ msgstr "Нещодавні розмови моделей"
 msgid "New Model to Model Conversation"
 msgstr "Нова розмова між моделями"
 
-#: src/model_conversation.py:25
-msgid "The saved conversation has an incomplete turn history."
-msgstr "Історія ходів збереженої розмови неповна."
-
 #: src/model_conversation.py:35
 msgid "Choose two participants."
 msgstr "Виберіть двох учасників."
@@ -4011,10 +4007,6 @@ msgstr "Дайте моделі A тему або завдання для поч
 #: src/widgets/model_conversation_view.py:65
 msgid "Conversation settings"
 msgstr "Налаштування розмови"
-
-#: src/widgets/model_conversation_view.py:71
-msgid "Load earlier messages"
-msgstr "Завантажити попередні повідомлення"
 
 #: src/widgets/model_conversation_view.py:74
 msgid "Pause"
@@ -4721,3 +4713,11 @@ msgstr "Шукати"
 
 msgid "More Options…"
 msgstr "Інші параметри…"
+
+#: src/widgets/model_conversation_view.py:420
+msgid "Round {0} of {1}"
+msgstr "Раунд {0} з {1}"
+
+#: src/widgets/model_conversation_view.py:99
+msgid "Say something to both models"
+msgstr "Скажіть щось обом моделям"

@@ -16,6 +16,7 @@ never while the kind is called, `tools` included);
 feeds and subscriptions. No lock is held while a reader's function or a kind is called.
 """
 import base64
+import dataclasses
 import heapq
 import itertools
 import json
@@ -239,8 +240,11 @@ class _Run:
     def _rebuild(self) -> StreamOrder:
         stretches, messages = self.run_store.used_ids(self.context_id, except_run=self.task_id)
         order = StreamOrder(self.context_id, stretches, messages)
+        self.spent_before = None
         for row in self.run_store.read_events(self.task_id):
             event = order.check(row['event'])
+            if event['type'] in (ev.RUN_FINISHED, ev.RUN_ERROR):
+                self.spent_before = ev.add_usage(self.spent_before, event.get('usage'))
             if event['type'] == ev.RUN_STARTED:
                 self.first_stretch = False
                 self.stretch_id, self.input = event['runId'], event['input']
@@ -260,6 +264,16 @@ class _Run:
 
     def read_events(self):
         return self.run_store.read_events(self.task_id)
+
+    def read_other(self, task_id):
+        """Another run of this run's session: (its row, its stored events, the message that started it). Any
+        other run, this one, or one not stored raises KeyError."""
+        row = self.run_store.get_run(task_id) if isinstance(task_id, str) and task_id != self.task_id else None
+        if row is None or row['session_id'] != self.context_id:
+            raise KeyError(task_id)
+        message = next((item['messageUpdate']['message'] for _g, _a, item in self.run_store.read_changes(task_id)
+                        if 'messageUpdate' in item), None)
+        return row, self.run_store.read_events(task_id), message
 
     def tools(self):
         """What the kind offers the model in this stretch. Called before any lock is taken."""
@@ -538,6 +552,7 @@ class _Run:
     def _finished(self, outcome, *changes, **fields):
         self._write(ev.run_finished(self.context_id, self.stretch_id, outcome, **fields), *changes)
         self.stretch_open = False
+        self.spent_before = ev.add_usage(self.spent_before, fields.get('usage'))
 
     def end(self, outcome):
         """Close the stretch as the kind's outcome says; a stretch already closed by a stop is left as it is."""
@@ -576,8 +591,10 @@ class _Run:
             self._close_cancelled(*self._figures(outcome.usage, outcome.metadata))
         elif isinstance(outcome, Pending):
             self._close_open('pause')
+            usage, metadata = self._figures()
             self._finished(ev.success(outcome.tool_call_ids),
-                           _status(self.task_id, self.context_id, rec.INPUT_REQUIRED))
+                           self._spending(_status(self.task_id, self.context_id, rec.INPUT_REQUIRED), usage),
+                           usage=usage, metadata=metadata)
             self.last_asked, self.last_pending = [], list(outcome.tool_call_ids)
         else:
             done = outcome if isinstance(outcome, Finish) else Finish()
@@ -586,10 +603,18 @@ class _Run:
             # The closing event, its artifacts and COMPLETED in one transaction: a crash leaves all or none.
             changes = [RunChange(rec.artifact_update(self.task_id, self.context_id, artifact))
                        for artifact in done.artifacts]
-            changes.append(RunChange(rec.status_update(self.task_id, self.context_id, rec.status(rec.COMPLETED)),
-                                     rec.COMPLETED, usage=usage))
+            changes.append(self._spending(RunChange(rec.status_update(self.task_id, self.context_id,
+                                                                      rec.status(rec.COMPLETED)), rec.COMPLETED), usage))
             self._closing(ev.run_finished(self.context_id, self.stretch_id, ev.success(), usage=usage,
                                           result=done.result, metadata=metadata), changes)
+
+    def _spending(self, change: RunChange, usage) -> RunChange:
+        """`change` carrying what the run has used in all, this stretch's `usage` added to the stretches' before:
+        each closing event says what its stretch used, and the run's row what the run did. A stretch that used
+        nothing leaves the row as it was."""
+        if not usage:
+            return change
+        return dataclasses.replace(change, usage=ev.add_usage(self.spent_before, usage))
 
     def _figures(self, usage=None, metadata=None):
         """What a closing event says the stretch used: the kind's outcome's, or else what it said it had spent."""
@@ -597,7 +622,10 @@ class _Run:
         return usage or told_usage, metadata or told_metadata
 
     def _wait(self, interrupts, state, said):
-        self._finished(ev.interrupted(interrupts), _status(self.task_id, self.context_id, state, said))
+        # What the stretch said it had spent is kept on the end that waits, as on any other end.
+        usage, metadata = self._figures()
+        self._finished(ev.interrupted(interrupts), self._spending(_status(self.task_id, self.context_id, state, said), usage),
+                       usage=usage, metadata=metadata)
         self.last_asked, self.last_pending = list(interrupts), []
         self.engine.arm(self)
 
@@ -615,8 +643,8 @@ class _Run:
             self.stretch_id = str(uuid.uuid4())  # a stretch that could not start: RUN_ERROR is one of its own
         said = _said(failure.message)
         usage, metadata = self._figures(failure.usage, failure.metadata)
-        failed = RunChange(rec.status_update(self.task_id, self.context_id, rec.status(rec.FAILED, said)), rec.FAILED,
-                           said, usage)
+        failed = self._spending(RunChange(rec.status_update(self.task_id, self.context_id, rec.status(rec.FAILED, said)),
+                                          rec.FAILED, said), usage)
         self._closing(ev.run_error(detail or failure.message, failure.code, usage=usage, metadata=metadata), [failed])
 
     def _close_failed(self, exc: BaseException):
@@ -734,8 +762,8 @@ class _Run:
         """Close what is open as a stop does, then the stretch and the run as cancelled. Called with `lock` held."""
         self._close_open('cancel')
         self._closing(ev.run_finished(self.context_id, self.stretch_id, ev.cancelled(), usage=usage, metadata=metadata),
-                      [RunChange(rec.status_update(self.task_id, self.context_id, rec.status(rec.CANCELED)),
-                                 rec.CANCELED, usage=usage)])
+                      [self._spending(RunChange(rec.status_update(self.task_id, self.context_id, rec.status(rec.CANCELED)),
+                                                rec.CANCELED), usage)])
 
     def _after_stop(self):
         """The kind has returned from a stop. A cancel closes the run; one that could not is closed here, as failed."""

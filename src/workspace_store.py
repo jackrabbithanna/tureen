@@ -5,7 +5,6 @@ import re
 import time
 import uuid
 
-from .model_conversation_store import model_conversation_snapshot
 from .store_common import Repository, consume_draft, read_draft, read_messages
 
 
@@ -67,8 +66,6 @@ class WorkspaceDatabase(Repository):
             result = dict(row, options=json.loads(row['options'] or '{}'), system=row['system_prompt'],
                 host=row['host_id'], messages=read_messages(conn, id, 50, offset, True),
                 message_count=count, message_offset=offset, paged=True)
-            if row['kind'] == 'model_conversation':
-                model_conversation_snapshot(conn, result)
             return result
 
     def export_snapshot(self, id):
@@ -80,8 +77,6 @@ class WorkspaceDatabase(Repository):
                 return None
             result = dict(row, options=json.loads(row['options'] or '{}'), system=row['system_prompt'])
             result['messages'] = read_messages(conn, id, include_ids=True)
-            if row['kind'] == 'model_conversation':
-                model_conversation_snapshot(conn, result)
             return result
 
     def save_draft(self, draft):

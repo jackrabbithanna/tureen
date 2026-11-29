@@ -3778,10 +3778,6 @@ msgstr ""
 msgid "New Model to Model Conversation"
 msgstr ""
 
-#: src/model_conversation.py:25
-msgid "The saved conversation has an incomplete turn history."
-msgstr ""
-
 #: src/model_conversation.py:35
 msgid "Choose two participants."
 msgstr ""
@@ -3833,10 +3829,6 @@ msgstr ""
 
 #: src/widgets/model_conversation_view.py:65
 msgid "Conversation settings"
-msgstr ""
-
-#: src/widgets/model_conversation_view.py:71
-msgid "Load earlier messages"
 msgstr ""
 
 #: src/widgets/model_conversation_view.py:74
@@ -4543,4 +4535,12 @@ msgid "Search"
 msgstr ""
 
 msgid "More Options…"
+msgstr ""
+
+#: src/widgets/model_conversation_view.py:420
+msgid "Round {0} of {1}"
+msgstr ""
+
+#: src/widgets/model_conversation_view.py:99
+msgid "Say something to both models"
 msgstr ""

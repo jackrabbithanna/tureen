@@ -275,7 +275,7 @@ def comparison(every_model_fails=False, provider='openrouter'):
 def conversation():
     """6. A model-to-model conversation, paused and resumed."""
     participants = [{'target': TARGET, 'name': 'A'}, {'target': rec.target('b52e', 'google/gemma-3-4b-it'), 'name': 'B'}]
-    walk = Walk('6. A model-to-model conversation', rec.request_record('conversation', participants=participants, rounds=4))
+    walk = Walk('6. A model-to-model conversation', rec.request_record('conversation', participants=participants, rounds=2))
     asked = _user('Discuss the best season.')
     walk.start(asked)
     walk.stretch(ident('S1'), [_given(asked)])

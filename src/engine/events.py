@@ -346,6 +346,34 @@ def token_usage(provider: str, model: str, input_tokens=None, output_tokens=None
     return usage
 
 
+_COUNTS = ('inputTokens', 'outputTokens', 'totalTokens', 'reasoningTokens', 'cachedInputTokens',
+           'cacheWriteInputTokens')
+
+
+def add_usage(*usages) -> Optional[list]:
+    """Lists of token usages added up, for each provider and model in the order first seen: what several
+    stretches of one run used. A count is summed where it is reported, and left out where no list reports it;
+    None (or an empty list) adds nothing, and None comes back when nothing is reported."""
+    totals: dict = {}
+    for usage in usages:
+        for entry in usage or ():
+            found = totals.setdefault((entry['provider'], entry['model']), {})
+            for name in _COUNTS:
+                if entry.get(name) is not None:
+                    found[name] = found.get(name, 0) + entry[name]
+    return [{'provider': provider, 'model': model, **counts} for (provider, model), counts in totals.items()] or None
+
+
+def add_costs(*costs) -> Optional[dict]:
+    """Costs (`cost()`) added up; None when none is given. Costs in more than one currency are not added: the
+    first currency's are, and the rest are left out."""
+    given = [one for one in costs if one]
+    if not given:
+        return None
+    currency = given[0].get('currency', 'USD')
+    return cost(sum(one['amount'] for one in given if one.get('currency', 'USD') == currency), currency)
+
+
 def cost(amount: float, currency='USD') -> dict:
     """Money a host reported for a run, with its currency."""
     if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount < 0:

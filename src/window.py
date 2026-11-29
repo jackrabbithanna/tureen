@@ -315,7 +315,7 @@ class TureenWindow(Adw.ApplicationWindow):
 
     def new_model_conversation_tab(self):
         from .widgets.model_conversation_view import ModelConversationTab
-        return self._add_tab(ModelConversationTab(self.context))
+        return self._add_tab(ModelConversationTab(self.context, self.runtime.engine))
 
     def new_decision_tab(self):
         from .widgets.decision_view import DecisionTab
@@ -343,7 +343,7 @@ class TureenWindow(Adw.ApplicationWindow):
             return self._add_tab(ComparisonTab(self.context, self.runtime.engine, saved=chat_data))
         if chat_data.get('kind') == 'model_conversation':
             from .widgets.model_conversation_view import ModelConversationTab
-            return self._add_tab(ModelConversationTab(self.context, saved=chat_data))
+            return self._add_tab(ModelConversationTab(self.context, self.runtime.engine, saved=chat_data))
         if chat_data.get('kind') == 'decision':
             from .widgets.decision_view import DecisionTab
             return self._add_tab(DecisionTab(self.context, self.runtime.engine, saved=chat_data))
@@ -450,7 +450,7 @@ class TureenWindow(Adw.ApplicationWindow):
                     self._add_tab(ComparisonTab(self.context, self.runtime.engine, draft=draft))
                 elif draft['mode'] == 'model_conversation':
                     from .widgets.model_conversation_view import ModelConversationTab
-                    self._add_tab(ModelConversationTab(self.context, draft=draft))
+                    self._add_tab(ModelConversationTab(self.context, self.runtime.engine, draft=draft))
                 elif draft['mode'] == 'decision':
                     from .widgets.decision_view import DecisionTab
                     self._add_tab(DecisionTab(self.context, self.runtime.engine, draft=draft))

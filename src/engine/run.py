@@ -22,6 +22,7 @@ from typing import Any, Iterable, Optional
 
 from . import events as ev
 from . import records as rec
+from .reader import RunReader
 
 
 class Stopped(Exception):
@@ -164,6 +165,27 @@ class RunContext:
         """The run's stored events so far, as (sequence, event): what pending work is read from."""
         return [(row['sequence'], row['event']) for row in self._run.read_events()]
 
+    def tree(self) -> dict:
+        """The run so far as a reader folds its stored events, each message's and call's text included: what a
+        kind that carries on from earlier stretches (a conversation's turns) reads them from."""
+        reader = RunReader(self.task_id)
+        reader.feed_rows(self._run.read_events())
+        return reader.tree()
+
+    def references(self) -> list:
+        """The runs the message that started this one names in `referenceTaskIds`: what it follows on from."""
+        return list((self.message or {}).get('referenceTaskIds') or [])
+
+    def referenced(self, task_id: str) -> dict:
+        """Another run of this session, read from the log as `tree()` reads this one: `taskId`, `kind`, `state`,
+        `request`, `message` (the message that started it, its `referenceTaskIds` included) and `tree`. A run of
+        another session, this run, or one not stored raises KeyError: a run reads only its own session."""
+        row, rows, message = self._run.read_other(task_id)
+        reader = RunReader(task_id)
+        reader.feed_rows(rows)
+        return {'taskId': task_id, 'kind': row['kind'], 'state': row['state'], 'request': row['request'],
+                'message': message, 'tree': reader.tree()}
+
     def asked(self) -> list:
         """The interrupts the stretch before this one ended with; empty when it asked nothing."""
         return list(self._run.last_asked)
@@ -203,10 +225,11 @@ class RunContext:
     def artifact_url(file) -> str:
         return 'tureen:artifact/' + file.id
 
-    def text(self, role='assistant', name=None, subagent=None, message_id=None) -> Streamed:
-        """Open a text message; with the role `user`, a message to the run, where it is taken into account."""
+    def text(self, role='assistant', name=None, subagent=None, message_id=None, metadata=None) -> Streamed:
+        """Open a text message; with the role `user`, a message to the run, where it is taken into account.
+        `metadata` is the start's: what the message is (a conversation's turn), known before any of it is said."""
         message_id = message_id or self.new_id()
-        self.emit(ev.text_message_start(message_id, role, name, subagent))
+        self.emit(ev.text_message_start(message_id, role, name, subagent, metadata))
         return Streamed(self, ev.TEXT_MESSAGE_START, message_id, subagent,
                         lambda metadata=None: [ev.text_message_end(message_id, subagent, metadata)])
 

@@ -10,7 +10,7 @@ from gi.repository import GLib
 
 from .database import DatabaseManager
 from .artifact_store import ArtifactError
-from .history import MOVED
+from .history import MOVED, STORED_MOVED, category_of
 from .image_generation import media_type
 from .writer import OrderedWriter
 from .credentials import CredentialStore, CredentialError
@@ -41,7 +41,6 @@ class ChatStorage:
         self.pending_callbacks = 0
         self.writer = OrderedWriter(self._write_failed)
         self.db.knowledge.interrupt_knowledge_indexes()
-        self.db.model_conversations.interrupt_model_conversations()
 
         # Detect legacy JSON files and rename them
         self._handle_legacy_json()
@@ -221,14 +220,17 @@ class ChatStorage:
     # and drafts of the kinds in `history.MOVED` there, and every other kind to the workspace's tables.
 
     def moved_session(self, id):
-        """The run store's session of a moved kind, or None."""
+        """The run store's session of a moved kind, or None; its `kind` the sidebar's category of it."""
         session = self.db.runs.get_session(id)
-        return session if session is not None and session['kind'] in MOVED else None
+        if session is None or session['kind'] not in STORED_MOVED:
+            return None
+        return dict(session, kind=category_of(session['kind']))
 
     def _moved_snapshot(self, session):
-        from . import comparison, decision_run, image_run
+        from . import comparison, decision_run, image_run, model_conversation
         # Each moved kind's export, by its session's kind.
-        exports = {'decision': decision_run.snapshot, 'image': image_run.snapshot, 'comparison': comparison.snapshot}
+        exports = {'decision': decision_run.snapshot, 'image': image_run.snapshot, 'comparison': comparison.snapshot,
+                   'model_conversation': model_conversation.snapshot}
         runs, _before = self.db.runs.read_session(session['id'])
         def host_name(host_id):
             return (self.get_host(host_id) or {}).get('name')

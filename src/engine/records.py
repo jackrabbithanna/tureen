@@ -517,7 +517,7 @@ def _between(low, high):
 
 
 _object = SCALARS['object']
-# The most a comparison's `editor` takes, as UTF-8 JSON.
+# The most a comparison's or a conversation's `editor` takes, as UTF-8 JSON.
 EDITOR_BYTES = 64 * 1024
 # Fields every kind may have: what it replaces, the request's own layer of settings (as a session's, checked
 # against the descriptors by the settings store), and the settings the run started with, written by the daemon.
@@ -540,7 +540,7 @@ PARTICIPANT = {**CHAT, 'name': _is_text}
 # Each kind's own fields, and those it requires.
 KINDS: dict = {
     'chat': (CHAT, ('target',)),
-    # `editor` is client state: what the tab's editor held that is not sent (its panel as a draft keeps it, and
+    # `editor` (a comparison's, a conversation's) is client state: what the tab's editor held that is not sent (its panel as a draft keeps it, and
     # what the panel holds for options a target lacks), for Run Again. Nothing is sent from it and a reader
     # other than the client ignores it. At most `EDITOR_BYTES` as JSON.
     'comparison': ({**{k: v for k, v in CHAT.items() if k != 'target'},
@@ -550,7 +550,8 @@ KINDS: dict = {
     'conversation': ({'participants': lambda v: isinstance(v, list) and len(v) == 2 and all(
                          isinstance(p, dict) and 'target' in p and all(k in PARTICIPANT and PARTICIPANT[k](i)
                                                                        for k, i in p.items()) for p in v),
-                      'rounds': _between(1, 100)}, ('participants', 'rounds')),
+                      'rounds': _between(1, 100), 'editor': _object, 'continues': _is_text},
+                     ('participants', 'rounds')),
     'decision': ({'target': _is_target, 'questions': _object, 'stateMode': lambda v: v in ('text', 'json')},
                  ('target', 'questions')),
     'image': ({'target': _is_target, 'options': _object}, ('target',)),
@@ -575,8 +576,8 @@ def request_record(kind: str, **fields) -> dict:
 def check_request(record: Any, from_client: bool = True) -> dict:
     """Refuse a request record that is unknown or malformed; return it if not.
 
-    From a client it may not carry `settings`: the daemon writes what the run started with. A comparison's
-    `editor` is client state, kept and echoed, which no reader but its client reads; it may hold no more than
+    From a client it may not carry `settings`: the daemon writes what the run started with. A comparison's or a
+    conversation's `editor` is client state, kept and echoed, which no reader but its client reads; it may hold no more than
     `EDITOR_BYTES`.
     """
     if not isinstance(record, dict):

@@ -567,7 +567,7 @@ class RecordTests(unittest.TestCase):
                                        allowed_models=[{'hostId': 'h', 'model': None}], roles={'writer': target}),
             'comparison': rec.request_record('comparison', targets=[target, target], thinking=False, keep_alive='5m',
                                              logprobs=True, top_logprobs=3, editor={'showStats': False}),
-            'conversation': rec.request_record('conversation', rounds=100, participants=[
+            'conversation': rec.request_record('conversation', rounds=100, continues='task-1', participants=[
                 {'target': target, 'name': 'A', 'system': 'Argue for spring.'}, {'target': target}]),
             'decision': rec.request_record('decision', target=target, questions={'questions': []}, state_mode='json'),
             'image': rec.request_record('image', target=target, options={'resolution': '1K'}),
@@ -599,6 +599,7 @@ class RecordTests(unittest.TestCase):
                        {'kind': 'comparison', 'target': target, 'targets': [target, target]},
                        {'kind': 'conversation', 'participants': [{'target': target}] * 2, 'rounds': 101},
                        {'kind': 'conversation', 'participants': [{'target': target}, {'name': 'B'}], 'rounds': 2},
+                       {'kind': 'conversation', 'participants': [{'target': target}] * 2, 'rounds': 2, 'continues': ''},
                        {'kind': 'decision', 'target': target, 'questions': {}, 'stateMode': 'yaml'},
                        {'kind': 'decision', 'target': target},
                        {'kind': 'agent', 'environment': {'LANG': 1}}, {'kind': 'tool'},
@@ -626,6 +627,14 @@ class RecordTests(unittest.TestCase):
         largest['editor']['settings']['panel']['schema_text'] += 'x'
         with self.assertRaisesRegex(rec.InvalidRequest, f'^editor: {rec.EDITOR_BYTES + 1} bytes'):
             rec.check_request(largest)
+        # A conversation's too.
+        talk = {'kind': 'conversation', 'participants': [{'target': target}, {'target': pair[1]}], 'rounds': 2,
+                'editor': largest['editor']}
+        with self.assertRaisesRegex(rec.InvalidRequest, f'^editor: {rec.EDITOR_BYTES + 1} bytes'):
+            rec.check_request(talk)
+        self.assertEqual(rec.check_request(dict(talk, editor={'rounds': 2}))['editor'], {'rounds': 2})
+        with self.assertRaises(rec.InvalidRequest):
+            rec.check_request(dict(talk, editor=[]))
 
 
 class StoreAgreementTests(unittest.TestCase):

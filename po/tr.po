@@ -3919,10 +3919,6 @@ msgstr "Son model konuşmaları"
 msgid "New Model to Model Conversation"
 msgstr "Modeller Arasında Yeni Konuşma"
 
-#: src/model_conversation.py:25
-msgid "The saved conversation has an incomplete turn history."
-msgstr "Kaydedilen konuşmanın tur geçmişi eksik."
-
 #: src/model_conversation.py:35
 msgid "Choose two participants."
 msgstr "İki katılımcı seçin."
@@ -3975,10 +3971,6 @@ msgstr "Konuşmayı başlatmak için Model A’ya bir konu veya görev verin."
 #: src/widgets/model_conversation_view.py:65
 msgid "Conversation settings"
 msgstr "Konuşma ayarları"
-
-#: src/widgets/model_conversation_view.py:71
-msgid "Load earlier messages"
-msgstr "Önceki iletileri yükle"
 
 #: src/widgets/model_conversation_view.py:74
 msgid "Pause"
@@ -4685,3 +4677,11 @@ msgstr "Ara"
 
 msgid "More Options…"
 msgstr "Diğer Seçenekler…"
+
+#: src/widgets/model_conversation_view.py:420
+msgid "Round {0} of {1}"
+msgstr "Tur {0}/{1}"
+
+#: src/widgets/model_conversation_view.py:99
+msgid "Say something to both models"
+msgstr "Her iki modele bir şey söyleyin"

@@ -3788,10 +3788,6 @@ msgstr "最近のモデル間会話"
 msgid "New Model to Model Conversation"
 msgstr "新しいモデル間会話"
 
-#: src/model_conversation.py:25
-msgid "The saved conversation has an incomplete turn history."
-msgstr "保存された会話のターン履歴が不完全です。"
-
 #: src/model_conversation.py:35
 msgid "Choose two participants."
 msgstr "参加者を2つ選択してください。"
@@ -3844,10 +3840,6 @@ msgstr "会話を始めるため、モデルAに話題やタスクを与えて�
 #: src/widgets/model_conversation_view.py:65
 msgid "Conversation settings"
 msgstr "会話の設定"
-
-#: src/widgets/model_conversation_view.py:71
-msgid "Load earlier messages"
-msgstr "以前のメッセージを読み込む"
 
 #: src/widgets/model_conversation_view.py:74
 msgid "Pause"
@@ -4554,3 +4546,11 @@ msgstr "検索"
 
 msgid "More Options…"
 msgstr "その他のオプション…"
+
+#: src/widgets/model_conversation_view.py:420
+msgid "Round {0} of {1}"
+msgstr "ラウンド {0}/{1}"
+
+#: src/widgets/model_conversation_view.py:99
+msgid "Say something to both models"
+msgstr "両方のモデルに伝える"

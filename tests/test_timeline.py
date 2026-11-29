@@ -997,6 +997,65 @@ class RowTests(unittest.TestCase):
                          f'{timeline.stats["binds"]}, row widgets alive {alive} {timeline.stats["built"]}\n')
 
 
+@unittest.skipUnless(DISPLAY, 'GTK tests require a display')
+class OwnerTests(unittest.TestCase):
+    """What an owner adds: the labels of its rows, a signal for each run changed by more than text, and a row
+    brought into view."""
+
+    def test_labels_name_rows_and_a_run_changed_is_said_once_a_batch(self):
+        said = []
+
+        def labels(row):
+            said.append(row.id)
+            if row.kind == tl.STEP:
+                return {'heading': 'Round one'}
+            ours = (row.fields.get('metadata') or {}).get(ev.TUREEN) or {}
+            return {'heading': 'Model A · one', 'footer': f"Generated: {ours['count']} tokens"} if ours else None
+        session = SessionReader('owned')
+        timeline = tl.Timeline(labels=labels)
+        changed = []
+        timeline.connect('run-changed', lambda _t, task_id: changed.append(task_id))
+        run, changes = session.add_run('talk')
+        timeline.apply(changes)
+        self.assertEqual(changed, ['talk'])
+        timeline.apply(run.feed(1, ev.run_started('owned', 'talk-s1', ev.run_input(
+            'owned', 'talk-s1', 'talk', REQUEST, [ev.user_message('t-u', 'Talk')]))))
+        timeline.apply(run.feed(2, ev.step_started('turn-1')))
+        timeline.apply(run.feed(3, ev.text_message_start('t-a', name='A')))
+        self.assertEqual(changed, ['talk'] * 3)
+        # A piece of text changes no run; an end does, and a batch of changes is said once.
+        timeline.apply(run.feed(None, ev.text_message_content('t-a', 'Spring.')))
+        self.assertEqual(len(changed), 3)
+        timeline.apply(run.feed(4, ev.text_message_end('t-a', metadata=ev.tureen_metadata(count=3))))
+        timeline.apply(run.feed(5, ev.step_finished('turn-1')) + run.feed(6, ev.run_finished('owned', 'talk-s1', ev.success())))
+        self.assertEqual(changed, ['talk'] * 5)
+        shown(self, timeline)
+        pump_until(lambda: all(timeline.row_widget(row_id) is not None for row_id, _kind in timeline.rows()), WAIT)
+        step = timeline.row_widget(next(row_id for row_id, kind in timeline.rows() if kind == tl.STEP))
+        self.assertEqual(step.name.get_text(), 'Round one')
+        reply = timeline.row_widget('talk/message:t-a')
+        self.assertEqual((reply.header.get_text(), reply.footer.get_text(), reply.footer.get_visible()),
+                         ('Model A · one', 'Generated: 3 tokens', True))
+        # Without labels, a row is named by its own fields.
+        timeline.labels = None
+        reply.refresh()
+        step.refresh()
+        self.assertEqual((reply.header.get_text(), reply.footer.get_visible(), step.name.get_text()), ('A', False, 'turn-1'))
+        self.assertIn('talk/message:t-a', said)
+
+    def test_a_row_shown_is_brought_into_view_and_following_stops(self):
+        session = SessionReader('far')
+        timeline = tl.Timeline()
+        timeline.apply(session.add_page(short_runs('far', 60), None))
+        shown(self, timeline, height=400)
+        timeline.go_to_end()
+        pump_until(lambda: timeline.at_end() and not timeline.going_to_end, WAIT)
+        self.assertTrue(timeline.show_row('short-2/message:sa-2'))
+        self.assertFalse(timeline.following)
+        pump_until(lambda: y_of(timeline, 'short-2/message:sa-2') is not None, WAIT)
+        self.assertFalse(timeline.show_row('short-2/message:nothing'))
+
+
 def left_open(session_id, task_id, how):
     """A run that ends `how` with things in it left open, as each ending leaves them: cut off, everything is
     still open; failed, the reader closes what was open; stopped, the engine closed all but a call's result."""

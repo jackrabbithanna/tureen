@@ -3953,10 +3953,6 @@ msgstr "Mazungumzo ya hivi karibuni kati ya modeli"
 msgid "New Model to Model Conversation"
 msgstr "Mazungumzo mapya kati ya modeli"
 
-#: src/model_conversation.py:25
-msgid "The saved conversation has an incomplete turn history."
-msgstr "Historia ya zamu ya mazungumzo yaliyohifadhiwa haijakamilika."
-
 #: src/model_conversation.py:35
 msgid "Choose two participants."
 msgstr "Chagua washiriki wawili."
@@ -4009,10 +4005,6 @@ msgstr "Ipe Modeli A mada au kazi ili kuanza mazungumzo."
 #: src/widgets/model_conversation_view.py:65
 msgid "Conversation settings"
 msgstr "Mipangilio ya mazungumzo"
-
-#: src/widgets/model_conversation_view.py:71
-msgid "Load earlier messages"
-msgstr "Pakia ujumbe wa awali"
 
 #: src/widgets/model_conversation_view.py:74
 msgid "Pause"
@@ -4719,3 +4711,11 @@ msgstr "Tafuta"
 
 msgid "More Options…"
 msgstr "Chaguo Zaidi…"
+
+#: src/widgets/model_conversation_view.py:420
+msgid "Round {0} of {1}"
+msgstr "Raundi {0} kati ya {1}"
+
+#: src/widgets/model_conversation_view.py:99
+msgid "Say something to both models"
+msgstr "Ziambie modeli zote mbili kitu"

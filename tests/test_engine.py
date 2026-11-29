@@ -24,6 +24,7 @@ from src.artifact_store import artifact_url
 from src.engine import engine as engine_module
 from src.engine.engine import Engine
 from src.engine import events as ev
+from src.engine import reader as rd
 from src.engine import records as rec
 from src.engine.errors import (ContentTypeNotSupportedError, EngineError, InvalidParamsError, TaskGenerationMismatchError,
                                TaskNotCancelableError, TaskNotFoundError, UnsupportedOperationError, from_error)
@@ -2511,6 +2512,52 @@ class SpentTests(EngineCase):
         self.reach(task['id'], rec.COMPLETED)
         self.assertNotIn('usage', self.stored(task['id'])[-1][1])
 
+    def test_a_pause_an_ask_and_calls_left_to_the_user_keep_what_was_spent(self):
+        endings = {
+            'paused': ([self.spend, safe_point, finishing], lambda task_id: self.engine.pause({'taskId': task_id})),
+            'asked': ([self.spend, asking((ev.QUESTION, 'Which?'))], None),
+            'pending': ([self.spend, returns(lambda context: context.pending(
+                [context.tool_call('get_weather', {'city': 'Leeds'}, call_id='c1')]))], None),
+        }
+        for name, (stretch, before) in endings.items():
+            with self.subTest(ending=name):
+                gate = Gate()
+                task = self.start([[gate, *stretch]])
+                gate.wait_reached()
+                if before:
+                    before(task['id'])
+                gate.open()
+                self.reach(task['id'], rec.INPUT_REQUIRED)
+                closing = self.stored(task['id'])[-1][1]
+                self.assertEqual((closing['type'], closing['usage'], closing['metadata']),
+                                 (ev.RUN_FINISHED, self.USAGE, self.FIGURES))
+                self.assertWellFormed(task['id'])
+
+    def test_a_kind_reads_the_run_so_far_with_its_text(self):
+        seen = []
+
+        def said(context):
+            with context.step('turn-1'):
+                with context.text(name='A', metadata=ev.tureen_metadata(turn=0)) as message:
+                    message.write('Blue ')
+                    message.write('bells.')
+
+        def read(context):
+            seen.append(context.tree())
+        task = self.start([[said, asking((ev.QUESTION, 'On?'))], [read, finishing]])
+        asked = self.reach(task['id'], rec.INPUT_REQUIRED)
+        interrupt = self.stored(task['id'])[-1][1]['outcome']['interrupts'][0]
+        self.engine.send(answer(task['id'], [ev.resume_entry(interrupt['id'], payload={'answer': 'yes'})],
+                                int(asked['generation'])))
+        self.reach(task['id'], rec.COMPLETED)
+        tree, = seen
+        message = rd.find(tree, rd.MESSAGE, role='assistant')
+        self.assertEqual((message['fields']['name'], message['fields']['text'], message['fields']['open'],
+                          message['fields']['metadata']), ('A', 'Blue bells.', False, ev.tureen_metadata(turn=0)))
+        self.assertEqual(rd.find(tree, rd.STEP)['fields']['name'], 'turn-1')
+        # The stretch reading it is there too, as begun.
+        self.assertEqual([s['fields']['state'] for s in rd.find_all(tree, rd.STRETCH)], [rd.WAITING, rd.WORKING])
+
     def test_the_last_said_counts_and_it_may_be_said_from_any_thread(self):
         def spend_twice(context):
             thread = threading.Thread(target=lambda: context.spent([ev.token_usage('ollama', 'one', 1, 1)]))
@@ -2520,6 +2567,76 @@ class SpentTests(EngineCase):
         task = self.start([[spend_twice, finishing]])
         self.reach(task['id'], rec.COMPLETED)
         self.assertEqual(self.stored(task['id'])[-1][1]['usage'], self.USAGE)
+
+    def test_each_stretch_says_its_own_and_the_run_holds_them_added_up(self):
+        """Usage on a closing event is its stretch's; the run's row, and the task's reader, hold the run's: what
+        each stretch said, added up, whatever ended it. A stop of a waiting run adds nothing and wipes nothing."""
+        two = [ev.token_usage('ollama', 'one', 1, 2), ev.token_usage('ollama', 'two', 4, 4)]
+        added = [ev.token_usage('ollama', 'one', 10, 5), ev.token_usage('ollama', 'two', 4, 4)]
+
+        def spend(usage):
+            return lambda context: context.spent(usage)
+        task = self.start([[spend(self.USAGE), asking((ev.QUESTION, 'On?'))], [spend(two), finishing]])
+        asked = self.reach(task['id'], rec.INPUT_REQUIRED)
+        self.assertEqual(self.db.runs.get_run(task['id'])['usage'], self.USAGE)
+        interrupt = self.stored(task['id'])[-1][1]['outcome']['interrupts'][0]
+        self.engine.send(answer(task['id'], [ev.resume_entry(interrupt['id'], payload={'answer': 'yes'})],
+                                int(asked['generation'])))
+        self.reach(task['id'], rec.COMPLETED)
+        closings = [event['usage'] for _s, event in self.stored(task['id']) if event['type'] == ev.RUN_FINISHED]
+        self.assertEqual(closings, [self.USAGE, two])
+        self.assertEqual(self.db.runs.get_run(task['id'])['usage'], added)
+        reader, = rd.SessionReader.fold([self.db.runs.get_run(task['id']) | {'events': self.db.runs.read_events(task['id'])}])
+        self.assertEqual(reader.root.fields['usage'], added)
+        # Read back after a restart, the run goes on adding to what it had.
+        task = self.start([[spend(self.USAGE), asking((ev.QUESTION, 'On?'))], [spend(self.USAGE), finishing]])
+        asked = self.reach(task['id'], rec.INPUT_REQUIRED)
+        self.restart()
+        interrupt = self.stored(task['id'])[-1][1]['outcome']['interrupts'][0]
+        self.engine.send(answer(task['id'], [ev.resume_entry(interrupt['id'], payload={'answer': 'yes'})],
+                                int(asked['generation'])))
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.db.runs.get_run(task['id'])['usage'], [ev.token_usage('ollama', 'one', 18, 6)])
+        # A waiting run stopped: its stop's stretch used nothing, and the run keeps what it used.
+        task = self.start([[spend(self.USAGE), asking((ev.QUESTION, 'On?'))]])
+        self.reach(task['id'], rec.INPUT_REQUIRED)
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        self.assertNotIn('usage', self.stored(task['id'])[-1][1])
+        self.assertEqual(self.db.runs.get_run(task['id'])['usage'], self.USAGE)
+        reader, = rd.SessionReader.fold([self.db.runs.get_run(task['id']) | {'events': self.db.runs.read_events(task['id'])}])
+        self.assertEqual((reader.root.fields['state'], reader.root.fields['usage']), (rd.CANCELLED, self.USAGE))
+
+
+class ReferencedTests(EngineCase):
+    """A run reads another run of its own session, and no other."""
+
+    def test_a_run_reads_an_earlier_run_of_its_session_and_is_refused_any_other(self):
+        def said(context):
+            with context.text(name='A') as message:
+                message.write('Earlier words.')
+        first = self.start([[said, finishing]])
+        self.reach(first['id'], rec.COMPLETED)
+        elsewhere = self.reach(self.start([[finishing]])['id'], rec.COMPLETED)
+        found, refused = [], []
+
+        def read(context):
+            found.append(context.referenced(context.references()[0]))
+            for task_id in (elsewhere['id'], context.task_id, 'nothing'):
+                try:
+                    context.referenced(task_id)
+                except KeyError:
+                    refused.append(task_id)
+        self.kinds[TOOL['kind']].script(first['contextId'], [[read, finishing]])
+        message = rec.message(str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part('Again')], context_id=first['contextId'],
+                              reference_task_ids=[first['id']])
+        task = self.engine.send(rec.send_params(message, TOOL))
+        self.reach(task['id'], rec.COMPLETED)
+        earlier, = found
+        self.assertEqual((earlier['taskId'], earlier['kind'], earlier['state']), (first['id'], 'tool', rec.COMPLETED))
+        self.assertEqual(earlier['message']['parts'], [rec.text_part('Go')])
+        self.assertEqual(rd.find(earlier['tree'], rd.MESSAGE, role='assistant')['fields']['text'], 'Earlier words.')
+        self.assertEqual(refused, [elsewhere['id'], task['id'], 'nothing'])
 
 
 class StopSubagentTests(EngineCase):

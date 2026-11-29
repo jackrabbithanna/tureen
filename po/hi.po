@@ -3901,10 +3901,6 @@ msgstr "हाल की मॉडल वार्तालाप"
 msgid "New Model to Model Conversation"
 msgstr "मॉडलों के बीच नई बातचीत"
 
-#: src/model_conversation.py:25
-msgid "The saved conversation has an incomplete turn history."
-msgstr "सहेजी गई बातचीत का बारी इतिहास अधूरा है।"
-
 #: src/model_conversation.py:35
 msgid "Choose two participants."
 msgstr "दो प्रतिभागी चुनें।"
@@ -3957,10 +3953,6 @@ msgstr "आदान-प्रदान शुरू करने के लि�
 #: src/widgets/model_conversation_view.py:65
 msgid "Conversation settings"
 msgstr "बातचीत की सेटिंग्स"
-
-#: src/widgets/model_conversation_view.py:71
-msgid "Load earlier messages"
-msgstr "पिछले संदेश लोड करें"
 
 #: src/widgets/model_conversation_view.py:74
 msgid "Pause"
@@ -4667,3 +4659,11 @@ msgstr "खोजें"
 
 msgid "More Options…"
 msgstr "अधिक विकल्प…"
+
+#: src/widgets/model_conversation_view.py:420
+msgid "Round {0} of {1}"
+msgstr "चक्र {0}/{1}"
+
+#: src/widgets/model_conversation_view.py:99
+msgid "Say something to both models"
+msgstr "दोनों मॉडलों से कुछ कहें"
