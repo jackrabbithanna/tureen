@@ -1,0 +1,1227 @@
+"""Chat turns without widgets: the request a tab or a call fills in, what refuses one, and a turn through the
+engine, from its request to the messages its model is sent, its events, its rows, a tool round answered by hand,
+a regenerate and an edit."""
+import base64
+import copy
+import dataclasses
+import json
+import subprocess
+import sys
+import tempfile
+import threading
+import types
+import unittest
+import uuid
+from pathlib import Path
+from unittest.mock import patch
+
+import engine_kind as kit
+import test_engine
+import walkthroughs as walks
+from engine_kind import WAIT, Reader, normal, until
+from src import chat_run
+from src.app_context import AppContext
+from src.chat_controller import ChatController, ComposerInput
+from src.chat_run import (KEEP, RETRY, WITHOUT, ChatKind, agui_tools, edit_params, openai_tool, regenerate_params,
+                          request_from_arguments, request_record, search_answer_params, send_params,
+                          settings_from_record, tool_results_params, turn_of)
+from src.context import estimate_context
+from src.drafts import DraftController
+from src.engine import engine as engine_module
+from src.engine import events as ev
+from src.engine import run as engine_run
+from src.engine import reader as rd
+from src.engine import records as rec
+from src.engine.errors import InvalidParamsError, UnsupportedOperationError
+from src.engine.feed import PIECES, key_of
+from src.engine.reader import Follower, SessionReader
+from src.knowledge import DEFAULT_RAG, SOURCE_INSTRUCTIONS
+from src.providers import ProviderError, RequestCancelled
+from src.records import ModelTarget, RequestSettings, ViewState, WireOptions
+from src.runtime import APP_KINDS, Runtime
+from provider_fixture import provider_patch
+from test_chat_controller import RecordingView, pump_until
+
+ROOT = Path(__file__).resolve().parents[1]
+GIF = base64.b64encode(b'GIF89a' + b'a picture').decode('ascii')
+LISTED = ('one', 'two', 'qwen3.5:0.8b', 'blind')
+WEATHER = {'type': 'function', 'function': {
+    'name': 'get_weather', 'description': 'The weather in a city.',
+    'parameters': {'type': 'object', 'properties': {'city': {'type': 'string'}}, 'required': ['city']}}}
+TIME = {'type': 'function', 'function': {'name': 'get_time', 'parameters': {'type': 'object', 'properties': {}}}}
+CANCELLED = 'Tool result not provided: tool round cancelled by user.'
+KNOWLEDGE = dict(DEFAULT_RAG, enabled=True, config_id='config', host='http://127.0.0.1:9', model='embed',
+                 collection_ids=['source'])
+
+
+def piece(content='', thinking='', logprobs=None, calls=None):
+    message = {'content': content, 'thinking': thinking}
+    if calls:
+        message['tool_calls'] = calls
+    chunk = dict(message=message, done=False)
+    if logprobs:
+        chunk['logprobs'] = logprobs
+    return chunk
+
+
+def done(prompt=None, output=None):
+    counts = {key: value for key, value in (('prompt_eval_count', prompt), ('eval_count', output)) if value is not None}
+    return dict(message={'content': ''}, done=True, done_reason='stop', **counts)
+
+
+def call(name='get_weather', **arguments):
+    return {'function': {'name': name, 'arguments': arguments or {'city': 'Leeds'}}}
+
+
+def answering(*chunks):
+    return lambda kwargs: iter(chunks)
+
+
+def broken(*before, message='The model stopped answering.'):
+    """A host that yields `before` and breaks off."""
+    def chat(kwargs):
+        yield from before
+        raise ProviderError(message)
+    return chat
+
+
+def spoken(events) -> list:
+    """Each thing's whole text in a stream, in the order each began: the pieces are batched as they come, so
+    how the text is cut is not the walk's."""
+    texts: dict = {}
+    for event in events:
+        if event['type'] in ev.PASSING:
+            key = (PIECES[event['type']], key_of(event))
+            texts[key] = texts.get(key, '') + event['delta']
+    return list(texts.values())
+
+
+def comparable(events):
+    """A stream's stored events with their ids by order of appearance (the calls a stretch leaves pending by
+    their place), and every event's metadata set aside."""
+    calls, made = [], []
+    for event in events:
+        if event['type'] in ev.PASSING:
+            continue
+        event = {key: value for key, value in event.items() if key != 'metadata'}
+        if event['type'] == ev.TOOL_CALL_START:
+            calls.append(event['toolCallId'])
+        pending = (event.get('outcome') or {}).get('pendingToolCallIds')
+        if pending:
+            event['outcome'] = dict(event['outcome'], pendingToolCallIds=[calls.index(one) for one in pending])
+        made.append(event)
+    return normal(made)
+
+
+class ChatCase(test_engine.EngineCase):
+    """A runtime with the application's chat kind and the scripted kinds under every other name, its hosts'
+    model lists answered, and their chat replaced: each call takes the next of `script`, a function of the
+    call's keywords yielding its chunks, or answers `answer N`."""
+    leave_out = ('chat',)
+
+    def setUp(self):
+        self.script = []
+        self.calls = []
+        patcher = provider_patch('chat', side_effect=self.answer)
+        self.chat = patcher.start()
+        self.addCleanup(patcher.stop)
+        super().setUp()
+        self.addCleanup(lambda: until(lambda: self.context.services.models.active == {},
+                                      message=f'Models still held: {self.context.services.models.active}'))
+
+    def answer(self, host=None, **kwargs):
+        self.calls.append(json.loads(json.dumps({key: value for key, value in kwargs.items() if key != 'cancellable'})))
+        self.calls[-1]['cancellable'] = kwargs['cancellable']
+        if self.script:
+            return self.script.pop(0)(kwargs)
+        return iter([piece(f'answer {len(self.calls)}'), done()])
+
+    def open(self):
+        runtime = Runtime(self.folder, kinds=[*self.kinds.values(), *APP_KINDS]).start()
+        self.addCleanup(runtime.stop)
+        self.engine = runtime.engine
+        self.context = runtime.context
+        self.storage = self.context.storage
+        self.db = self.storage.db
+        for host_id, name in test_engine.HOSTS:
+            if self.db.chats.get_host(host_id) is None:
+                self.db.chats.add_host(host_id, name, 'http://127.0.0.1:9', False)
+        catalog = patch.object(self.context.services.catalog, 'models',
+                               side_effect=lambda connection, cancel=None, refresh=False: [
+                                   (name, {'capabilities': ['completion']} if name == 'blind' else
+                                    {'capabilities': ['completion', 'vision', 'thinking', 'tools']}) for name in LISTED])
+        catalog.start()
+        self.addCleanup(catalog.stop)
+        return runtime
+
+    def settings(self, model='one', view=None, **wire):
+        return RequestSettings(target=ModelTarget('a41d', None, model), wire=WireOptions(**wire),
+                               view=view or ViewState())
+
+    def send(self, prompt='Why is the sky blue?', context_id=None, settings=None, images=(), **kwargs):
+        attached = self.storage.attach(list(images), context_id).result() if images else []
+        return self.engine.send(send_params(settings or self.settings(), prompt, attached, context_id, **kwargs))
+
+    def made(self, *args, **kwargs):
+        task = self.send(*args, **kwargs)
+        return self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+
+    def tree(self, task_id):
+        reader, = SessionReader.fold([self.db.runs.get_run(task_id) | {'events': self.db.runs.read_events(task_id)}])
+        return reader.tree()
+
+    def stored_of(self, task_id, kind):
+        return [event for _s, event in self.stored(task_id) if event['type'] == kind]
+
+    def results(self, task, *texts):
+        """Answer a waiting run's pending calls, in their order, with `texts`."""
+        pending = self.stored(task['id'])[-1][1]['outcome']['pendingToolCallIds']
+        return self.engine.send(tool_results_params(task['id'], list(zip(pending, texts)),
+                                                    self.task(task['id'])['generation']))
+
+    def given(self, index=-1):
+        return self.calls[index]['messages']
+
+    def messages(self, task_id):
+        return [item['fields'] for item in rd.find_all(self.tree(task_id), rd.MESSAGE)]
+
+
+class RequestTests(ChatCase):
+    """The request a tab or a call makes, and what refuses one."""
+
+    def test_the_record_round_trips_and_tools_go_back_as_they_were_pasted(self):
+        knowledge = {'enabled': True, 'config_id': 'c', 'collection_ids': ['s']}
+        settings = self.settings(system='Be brief.', thinking='high', options={'temperature': 0.2},
+                                 format={'type': 'object'}, tools=[WEATHER, TIME], keep_alive='5m', logprobs=True,
+                                 top_logprobs=3, view=ViewState(knowledge=knowledge, query_override='sky'))
+        record = request_record(settings, supersedes=['a', 'b'])
+        self.assertEqual(json.loads(json.dumps(record)), record)
+        self.assertEqual(record['target'], rec.target('a41d', 'one'))
+        self.assertEqual(record['knowledge'], dict(knowledge, query='sky'))
+        self.assertEqual(record['supersedes'], ['a', 'b'])
+        # AG-UI's form in the record; a tool with no description keeps the definition it was pasted as.
+        self.assertEqual(record['tools'][0], ev.tool('get_weather', 'The weather in a city.',
+                                                     WEATHER['function']['parameters']))
+        self.assertEqual(record['tools'][1]['description'], '')
+        self.assertEqual([openai_tool(tool) for tool in record['tools']], [WEATHER, TIME])
+        back = settings_from_record(record)
+        self.assertEqual(back.wire, WireOptions(options={'temperature': 0.2}, system='Be brief.', thinking='high',
+                                                format={'type': 'object'}, keep_alive='5m', tools=[WEATHER, TIME],
+                                                logprobs=True, top_logprobs=3))
+        self.assertEqual((back.view.knowledge, back.view.query_override), (knowledge, 'sky'))
+        self.assertEqual(agui_tools([]), [])
+        # Nothing but the target is needed; the logprob count goes only with logprobs.
+        self.assertEqual(request_record(self.settings(top_logprobs=3)), {'kind': 'chat', 'target': rec.target('a41d', 'one')})
+
+    def test_a_record_the_kind_refuses_makes_no_task(self):
+        twice = request_record(self.settings(tools=[WEATHER]))
+        twice['tools'] = twice['tools'] * 2
+        for record in (twice, {'kind': 'chat'}, {'kind': 'chat', 'target': rec.target('a41d', 'one'), 'editor': []}):
+            with self.subTest(record=record), self.assertRaises(InvalidParamsError):
+                self.engine.send({'message': test_engine.user('Hi'), 'configuration': {'returnImmediately': True},
+                                  'metadata': {rec.EXT: record}})
+        self.assertEqual(self.chat.call_count, 0)
+
+    def test_a_generate_text_call_makes_the_request_the_tab_would(self):
+        handles = {'image#1': ('a1000000-0000-4000-8000-000000000003', 'image/png')}
+        schema = {'type': 'object', 'properties': {'story': {'type': 'string'}}}
+        made = request_from_arguments({'prompt': 'Describe it.', 'model': {'host': 'a41d', 'name': 'one'},
+                                       'images': [{'ref': 'image#1'}], 'system': 'Be brief.', 'schema': schema,
+                                       'temperature': 0.3, 'max_tokens': 200}, resolve=handles.__getitem__,
+                                      context_id='s')
+        tab = send_params(self.settings(system='Be brief.', format=schema,
+                                        options={'temperature': 0.3, 'num_predict': 200}),
+                          'Describe it.', [handles['image#1']], 's')
+        self.assertEqual(normal(made), normal(tab))
+        # A role resolved before the call comes here names the target instead.
+        resolved = request_from_arguments({'role': 'writer', 'prompt': 'Hi'}, target=('b52e', 'two'))
+        self.assertEqual(resolved['metadata'][rec.EXT]['target'], rec.target('b52e', 'two'))
+        for arguments in ({'prompt': 'Hi'}, {'prompt': '', 'model': {'host': 'a41d', 'name': 'one'}},
+                          {'prompt': 'Hi', 'model': {'host': 'a41d', 'name': 'one'}, 'thinking': True},
+                          {'prompt': 'Hi', 'model': {'host': 'a41d', 'name': 'one'}, 'tools': []},
+                          {'prompt': 'Hi', 'model': {'host': 'a41d', 'name': 'one'}, 'temperature': 3},
+                          {'prompt': 'Hi', 'model': {'host': 'a41d', 'name': 'one'}, 'images': [{'ref': 'x'}] * 9},
+                          {'prompt': 'Hi', 'model': {'host': 'a41d', 'name': 'one'}, 'images': [{'ref': 'x'}]},
+                          {'prompt': 'Hi', 'model': {'host': 'a41d', 'name': 'one', 'id': 7}},
+                          {'prompt': 'Hi', 'model': {'host': 'a41d'}}, {'prompt': 'Hi', 'role': 7}):
+            with self.subTest(arguments=arguments), self.assertRaises(rec.InvalidRequest):
+                request_from_arguments(arguments)
+        # The model's shape is checked though a target is given; a handle that resolves to nothing is refused.
+        for arguments, resolve in (({'prompt': 'Hi', 'model': {'host': 'a41d', 'name': 'one', 'x': 1}}, None),
+                                   ({'prompt': 'Hi', 'role': 'writer', 'images': [{'ref': 'image#9'}]},
+                                    handles.__getitem__)):
+            with self.subTest(arguments=arguments), self.assertRaises(rec.InvalidRequest):
+                request_from_arguments(arguments, target=('a41d', 'one'), resolve=resolve)
+        task = self.engine.send(request_from_arguments({'prompt': 'Hi', 'model': {'host': 'a41d', 'name': 'one'}}))
+        self.assertEqual(self.reach(task['id'], *rec.TERMINAL)['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.given(), [{'role': 'user', 'content': 'Hi'}])
+
+    def test_the_checks_fail_the_run_in_the_tab_s_words_and_nothing_is_sent(self):
+        with patch.object(self.storage, 'get_host', return_value=None):
+            task = self.made()
+        self.assertEqual((task['status']['state'], self.stored(task['id'])[-1][1]['message']),
+                         (rec.FAILED, 'No host configured.'))
+        cases = [(self.settings('gone'), (), 'Selected model is no longer available.'),
+                 (self.settings('blind'), (GIF,), 'Remove draft images or select a vision model to send.')]
+        for settings, images, said in cases:
+            with self.subTest(said=said):
+                task = self.made(settings=settings, images=images)
+                self.assertEqual((task['status']['state'], self.stored(task['id'])[-1][1]['message']),
+                                 (rec.FAILED, said))
+                self.assertWellFormed(task['id'])
+        host = self.storage.get_host('a41d')
+        from src.services import model_key
+        self.context.services.models.reserved.add(model_key(host, 'one'))
+        try:
+            task = self.made()
+        finally:
+            self.context.services.models.reserved.discard(model_key(host, 'one'))
+        self.assertEqual(self.stored(task['id'])[-1][1]['message'],
+                         'Wait for this model to finish unloading before sending.')
+        self.assertEqual(self.chat.call_count, 0)
+
+
+class TurnTests(ChatCase):
+    """A turn through the engine: what it writes, what it sends, how it ends."""
+
+    def follow(self, settings, prompt, chunks):
+        """Start a turn whose host waits until a reader has joined from the start; returns (task, reader)."""
+        go = threading.Event()
+        def chat(kwargs):
+            go.wait(WAIT)
+            yield from chunks
+        self.script.insert(0, chat)
+        task = self.send(prompt, settings=settings)
+        reader = Reader(self.engine, task['id'])
+        go.set()
+        self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        return task, reader
+
+    def test_a_turn_with_thinking_is_walk_through_one(self):
+        walk = walks.chat_turn()
+        task, reader = self.follow(self.settings('qwen3.5:0.8b', thinking=True), 'Why is the sky blue?', [
+            piece('', 'The user asks'), piece('', ' why the sky is blue.'), piece('Sunlight is'),
+            piece(' scattered by'), piece(' the air.'), done(412, 96)])
+        reader.wait()
+        self.assertEqual(comparable([event for _s, event in reader.events()]), comparable(walk.stream()))
+        self.assertEqual(spoken([event for _s, event in reader.events()]), spoken(walk.stream()))
+        self.assertEqual(self.stored(task['id'])[-1][1]['usage'], walk.stored_events()[-1][1]['usage'])
+        # What the walk's comparison sets aside: the figures of the stretch and of its reply.
+        figures = self.stored(task['id'])[-1][1]['metadata'][ev.TUREEN]
+        self.assertEqual(figures['doneReason'], 'stop')
+        self.assertTrue(0 <= figures['firstTokenSeconds'] <= figures['elapsedSeconds'])
+        reply_end = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[0]['metadata'][ev.TUREEN]
+        self.assertTrue(0 <= reply_end['firstTokenSeconds'] <= reply_end['elapsedSeconds'])
+        self.assertEqual(reply_end['contextEstimate'], estimate_context(self.given(), self.settings(thinking=True).wire))
+        self.assertEqual(self.stored_of(task['id'], ev.TEXT_MESSAGE_START)[-1].get('metadata'), None)
+        self.assertEqual([state for _g, state in walk.states],
+                         [(item.get('statusUpdate') or item['task'])['status']['state'] for item in self.changes(task['id'])
+                          if 'statusUpdate' in item or 'task' in item])
+        artifact, = [item['artifactUpdate']['artifact'] for item in self.changes(task['id']) if 'artifactUpdate' in item]
+        self.assertEqual((artifact['name'], artifact['parts']), ('text#1', [rec.text_part('Sunlight is scattered by the air.')]))
+        ended = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[0]['metadata'][ev.TUREEN]
+        self.assertEqual((ended['status'], ended['metrics'], ended['doneReason']),
+                         ('complete', {'prompt_eval_count': 412, 'eval_count': 96, 'done_reason': 'stop'}, 'stop'))
+        self.assertEqual(self.given(), [{'role': 'user', 'content': 'Why is the sky blue?'}])
+        self.assertEqual(self.calls[-1]['thinking'], True)
+        self.assertEqual(self.db.runs.get_session(task['contextId'])['title'], 'Why is the sky blue?')
+        self.assertWellFormed(task['id'])
+
+    def test_a_tool_call_the_user_answers_is_walk_through_two(self):
+        walk = walks.answered_tool_call()
+        settings = self.settings('qwen3.5:0.8b', tools=[WEATHER])
+        self.script.append(lambda kwargs: iter([piece('It is 14°C in Leeds,'), piece(' with rain.'), done()]))
+        task, reader = self.follow(settings, 'What is the weather in Leeds?', [
+            piece('Let me look that up.'), piece(calls=[call()]), done()])
+        self.assertEqual(self.task(task['id'])['status']['state'], rec.INPUT_REQUIRED)
+        self.assertEqual(self.calls[0]['tools'], [WEATHER])
+        self.results(task, '14°C, rain')
+        self.reach(task['id'], rec.COMPLETED)
+        reader.wait()
+        self.assertEqual(comparable([event for _s, event in reader.events()]), comparable(walk.stream()))
+        self.assertEqual(spoken([event for _s, event in reader.events()]), spoken(walk.stream()))
+        start = self.stored_of(task['id'], ev.TOOL_CALL_START)[0]['metadata'][ev.TUREEN]
+        self.assertEqual((start['call'], start['check']['status']), (call(), 'valid'))
+        # The model is sent its reply with the call as it made it, and the result under the tool's name.
+        self.assertEqual(self.given(), [
+            {'role': 'user', 'content': 'What is the weather in Leeds?'},
+            {'role': 'assistant', 'content': 'Let me look that up.', 'tool_calls': [call()]},
+            {'role': 'tool', 'content': '14°C, rain', 'tool_name': 'get_weather'}])
+        self.assertEqual(self.calls[1]['tools'], [WEATHER])
+        self.assertWellFormed(task['id'])
+
+    def test_the_second_and_third_turns_send_the_session_as_the_chat_sent_it(self):
+        settings = self.settings(system='Be brief.', thinking=True)
+        self.script += [answering(piece('', 'Hmm.'), piece('Blue.'), done()),
+                        answering(piece('A picture.'), done()),
+                        broken(piece('Half')),
+                        broken(piece('', 'Only thinking'))]
+        first = self.made('Why is the sky blue?', settings=settings)
+        session = first['contextId']
+        self.made('Look', session, settings, images=[GIF])
+        failed = self.made('Break off', session, settings)
+        self.assertEqual(failed['status']['state'], rec.FAILED)
+        self.made('Break again', session, settings)
+        self.made('And now?', session, settings)
+        self.assertEqual(self.given(), [
+            {'role': 'system', 'content': 'Be brief.'},
+            {'role': 'user', 'content': 'Why is the sky blue?'},
+            {'role': 'assistant', 'content': 'Blue.', 'thinking': 'Hmm.'},
+            {'role': 'user', 'content': 'Look', 'images': [GIF]},
+            {'role': 'assistant', 'content': 'A picture.'},
+            {'role': 'user', 'content': 'Break off'},
+            {'role': 'assistant', 'content': 'Half'},  # what a failed reply said is sent, as before
+            {'role': 'user', 'content': 'Break again'},  # a reply with nothing said is left out
+            {'role': 'user', 'content': 'And now?'}])
+        # A model known not to see images is sent none of the history's.
+        self.made('Plain', session, self.settings('blind', system='Be brief.'))
+        self.assertNotIn('images', json.dumps(self.given()))
+        self.assertEqual(self.db.runs.get_session(session)['title'], 'Why is the sky blue?')
+
+    def test_a_stop_mid_stream_keeps_the_text_and_the_next_turn_sends_it(self):
+        entered = threading.Event()
+        self.script.append(waiting(entered, [piece('', 'Thinking'), piece('Half an answer')]))
+        task = self.send()
+        self.assertTrue(entered.wait(WAIT))
+        until(lambda: self.calls and self.context.services.models.active != {})
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        self.assertTrue(self.calls[0]['cancellable'].is_cancelled())
+        self.assertEqual([m['text'] for m in self.messages(task['id'])], ['Why is the sky blue?', 'Half an answer'])
+        self.assertWellFormed(task['id'])
+        self.made('Go on', task['contextId'])
+        self.assertEqual(self.given()[1:], [{'role': 'assistant', 'content': 'Half an answer', 'thinking': 'Thinking'},
+                                            {'role': 'user', 'content': 'Go on'}])
+
+    def test_a_failure_ends_the_reply_saying_why_and_fails_the_run(self):
+        self.script.append(broken(piece('Part'), message='No such model.'))
+        task = self.made()
+        closing = self.stored(task['id'])[-1][1]
+        self.assertEqual((task['status']['state'], closing['type'], closing['message']),
+                         (rec.FAILED, ev.RUN_ERROR, 'No such model.'))
+        ended = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[0]['metadata'][ev.TUREEN]
+        self.assertEqual((ended['status'], ended['error']), ('failed', 'No such model.'))
+        self.script.append(answering(piece('Cut')))
+        task = self.made()
+        self.assertEqual(self.stored(task['id'])[-1][1]['message'], 'Response ended before completion.')
+        self.assertWellFormed(task['id'])
+
+    def test_a_stop_while_the_last_chunk_is_written_keeps_the_reply_whole_and_what_it_cost(self):
+        original = chat_run._Reply.end
+        stops = []
+        def end(reply, status, **figures):
+            stop = threading.Thread(target=self.engine.cancel_task, args=({'id': reply.context.task_id},))
+            stops.append(stop)
+            stop.start()
+            until(lambda: reply.context.stopping, message='The stop was not asked')
+            original(reply, status, **figures)
+        self.script.append(answering(piece('All of'), piece(' it.'), done(7, 3)))
+        with patch.object(chat_run._Reply, 'end', end):
+            task = self.made()
+        for stop in stops:
+            stop.join(WAIT)
+        self.assertEqual(task['status']['state'], rec.CANCELED)
+        closing = self.stored(task['id'])[-1][1]
+        self.assertEqual((closing['outcome'], closing['usage']), (ev.cancelled(), [ev.token_usage('ollama', 'one', 7, 3)]))
+        self.assertEqual(self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[0]['metadata'][ev.TUREEN]['status'], 'complete')
+        self.assertEqual(self.messages(task['id'])[-1]['text'], 'All of it.')
+        self.assertWellFormed(task['id'])
+
+    def test_the_model_is_busy_only_while_its_request_runs(self):
+        busy, entered = [], threading.Event()
+        host = self.storage.get_host('a41d')
+        models = self.context.services.models
+        def chat(kwargs):
+            busy.append(models.busy(host, 'one'))
+            yield piece(calls=[call()])
+            yield done()
+        self.script.append(chat)
+        task = self.made(settings=self.settings(tools=[WEATHER]))
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        until(lambda: models.active == {}, message='The model is held while the run waits')
+        self.assertFalse(models.busy(host, 'one'))
+        self.script.append(waiting(entered))
+        self.results(task, 'Sunny')
+        self.assertTrue(entered.wait(WAIT))
+        self.assertTrue(models.busy(host, 'one'))
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        until(lambda: models.active == {})
+        self.assertEqual(busy, [True])
+
+    def test_a_reader_joining_mid_stream_sees_what_a_replay_does_with_the_log_probabilities(self):
+        said, go = threading.Event(), threading.Event()
+        first, second = [{'token': 'Sun', 'logprob': -0.1}], [{'token': 'set', 'logprob': -0.2}]
+        def chat(kwargs):
+            yield piece('', 'Hmm. ')
+            yield piece('Sun', logprobs=first)
+            said.set()
+            go.wait(WAIT)
+            yield piece('set', logprobs=second)
+            yield done(2, 2)
+        self.script.append(chat)
+        task = self.send(settings=self.settings(logprobs=True, top_logprobs=1))
+        self.assertTrue(said.wait(WAIT))
+        follower = Follower(self.engine, task['id']).start()
+        until(lambda: [m.get('text') for m in (item['fields'] for item in rd.find_all(follower.reader.tree(), rd.MESSAGE))]
+              == ['Why is the sky blue?', 'Sun'], message='The reader did not see the text so far')
+        go.set()
+        self.reach(task['id'], *rec.TERMINAL)
+        self.assertEqual(follower.wait(WAIT), Follower.FINISHED)
+        self.assertEqual(follower.reader.tree(), self.tree(task['id']))
+        reply = self.messages(task['id'])[-1]
+        self.assertEqual((reply['text'], reply['logprobs'], reply['metadata'][ev.TUREEN]['logprobs']),
+                         ('Sunset', first + second, first + second))
+        self.assertEqual((self.calls[0]['logprobs'], self.calls[0]['top_logprobs']), (True, 1))
+
+
+def waiting(entered=None, before=()):
+    """A chat that yields `before`, says it has, and waits to be stopped."""
+    def chat(kwargs):
+        yield from before
+        if entered is not None:
+            entered.set()
+        until(kwargs['cancellable'].is_cancelled, message='The request was never stopped')
+        raise RequestCancelled()
+    return chat
+
+
+class PlaygroundTests(ChatCase):
+    """The tool playground: calls left to the user, answered, stopped, refused."""
+
+    def asked(self, *calls_, tools=(WEATHER,), usage=(None, None)):
+        self.script.append(answering(piece('Looking.'), piece(calls=list(calls_)), done(*usage)))
+        return self.made('Weather?', settings=self.settings(tools=list(tools)))
+
+    def test_a_stop_while_waiting_cancels_the_round_and_the_next_turn_says_so(self):
+        task = self.asked(call())
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        self.assertEqual(self.stored_of(task['id'], ev.TOOL_CALL_RESULT)[0]['content'], 'Stopped')
+        self.assertWellFormed(task['id'])
+        self.made('Never mind', task['contextId'], self.settings(tools=[WEATHER]))
+        self.assertEqual(self.given(), [
+            {'role': 'user', 'content': 'Weather?'},
+            {'role': 'assistant', 'content': 'Looking.', 'tool_calls': [call()]},
+            {'role': 'tool', 'content': CANCELLED, 'tool_name': 'get_weather'},
+            {'role': 'user', 'content': 'Never mind'}])
+
+    def test_a_malformed_call_ends_the_turn_with_nothing_to_answer_and_is_never_sent_again(self):
+        task = self.asked(call(), {'function': {'name': 'get_weather', 'arguments': 'not an object'}})
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.stored_of(task['id'], ev.TOOL_CALL_START), [])
+        round_ = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[0]['metadata'][ev.TUREEN]['toolRound']
+        self.assertEqual((round_['state'], [check['status'] for check in round_['validation']]),
+                         ('invalid', ['valid', 'malformed']))
+        self.made('Again', task['contextId'], self.settings(tools=[WEATHER]))
+        self.assertEqual(self.given()[1], {'role': 'assistant', 'content': 'Looking.'})
+
+    def test_an_unknown_function_and_bad_arguments_may_still_be_answered(self):
+        task = self.asked(call('get_time'), call(city=3), tools=(WEATHER,))
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        checks = [start['metadata'][ev.TUREEN]['check']['status'] for start in self.stored_of(task['id'], ev.TOOL_CALL_START)]
+        self.assertEqual(checks, ['unknown', 'mismatch'])
+        with self.assertRaises(InvalidParamsError):  # every call is answered at once
+            pending = self.stored(task['id'])[-1][1]['outcome']['pendingToolCallIds']
+            self.engine.send(tool_results_params(task['id'], [(pending[0], 'noon')], self.task(task['id'])['generation']))
+        self.assertEqual(self.state(task['id']), rec.INPUT_REQUIRED)
+        self.results(task, 'noon', 'mild')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual([m['content'] for m in self.given() if m['role'] == 'tool'], ['noon', 'mild'])
+
+    def test_a_second_round_is_left_to_the_user_too_and_each_stretch_says_what_it_used(self):
+        task = self.asked(call(), usage=(10, 5))
+        self.script.append(answering(piece(calls=[call(city='York')]), done(20, 7)))
+        self.results(task, 'Rain')
+        self.reach(task['id'], rec.INPUT_REQUIRED)
+        until(lambda: len(self.stored_of(task['id'], ev.RUN_FINISHED)) == 2)
+        self.results(task, 'Sun')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.given(), [
+            {'role': 'user', 'content': 'Weather?'},
+            {'role': 'assistant', 'content': 'Looking.', 'tool_calls': [call()]},
+            {'role': 'tool', 'content': 'Rain', 'tool_name': 'get_weather'},
+            {'role': 'assistant', 'content': '', 'tool_calls': [call(city='York')]},
+            {'role': 'tool', 'content': 'Sun', 'tool_name': 'get_weather'}])
+        one, two = ev.token_usage('ollama', 'one', 10, 5), ev.token_usage('ollama', 'one', 20, 7)
+        self.assertEqual([event.get('usage') for event in self.stored_of(task['id'], ev.RUN_FINISHED)],
+                         [[one], [two], None])
+        self.assertEqual(self.tree(task['id'])['fields']['usage'], ev.add_usage([one], [two]))
+        self.assertWellFormed(task['id'])
+
+    def test_a_host_s_own_call_id_goes_back_with_its_result(self):
+        task = self.asked(dict(call(), id='call_7'))
+        self.results(task, 'Fog')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.given()[2], {'role': 'tool', 'content': 'Fog', 'tool_name': 'get_weather',
+                                           'tool_call_id': 'call_7'})
+
+    def test_a_run_waiting_when_the_daemon_restarts_is_answered_after(self):
+        task = self.asked(call())
+        self.restart()
+        self.assertEqual(self.state(task['id']), rec.INPUT_REQUIRED)
+        self.results(task, 'Hail')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.given()[-1], {'role': 'tool', 'content': 'Hail', 'tool_name': 'get_weather'})
+        self.assertWellFormed(task['id'])
+
+
+class SessionTests(ChatCase):
+    """What a session holds: sources, rows, a regenerate and an edit."""
+
+    def test_sources_are_searched_once_and_sent_again_with_the_results(self):
+        found = dict(query='Weather?', hits=[dict(title='Reference', text='A shared passage.', id='passage')])
+        knowledge = KNOWLEDGE
+        self.script.append(answering(piece(calls=[call()]), done()))
+        with patch.object(self.context.knowledge, 'retrieve', return_value=found) as retrieve, \
+                patch.object(self.context.knowledge, 'hit_images', return_value=[GIF]):
+            task = self.made('Weather?', settings=self.settings(system='Be brief.', tools=[WEATHER],
+                                                                view=ViewState(knowledge=knowledge)))
+            sent = self.given()
+            self.results(task, 'Rain')
+            self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(retrieve.call_count, 1)
+        self.assertEqual(retrieve.call_args.args[:2], (knowledge, 'Weather?'))
+        self.assertTrue(sent[0]['content'].startswith('Be brief.\n\n' + SOURCE_INSTRUCTIONS))
+        self.assertIn('A shared passage.', sent[1]['content'])
+        self.assertEqual(sent[1]['images'], [GIF])  # the model sees images: the hits' go with the passages
+        self.assertEqual(self.given()[:2], sent)
+        start, = [s for s in self.stored_of(task['id'], ev.TOOL_CALL_START) if s['toolCallName'] == 'search_collection']
+        self.assertEqual(start['metadata'][ev.TUREEN]['origin'], 'engine')
+        self.assertEqual(chat_run.retrieval_of(self.tree(task['id'])), found)
+        # A later turn sends the earlier one as it was asked, with no passages, and the engine's call not at all.
+        self.made('And tomorrow?', task['contextId'])
+        self.assertEqual(self.given()[0], {'role': 'user', 'content': 'Weather?'})
+        self.assertNotIn('search_collection', json.dumps(self.given()))
+
+    def test_a_regenerate_and_an_edit_take_the_place_of_what_they_replace(self):
+        self.script += [answering(piece('A1'), done()), answering(piece('A2'), done()), answering(piece('A2 again'), done()),
+                        answering(piece('A1 edited'), done())]
+        first = self.made('Q1', images=[GIF])
+        session = first['contextId']
+        second = self.made('Q2', session)
+        task = self.engine.send(regenerate_params(self.settings(), [self.tree(second['id'])], session))
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.given(), [{'role': 'user', 'content': 'Q1', 'images': [GIF]},
+                                        {'role': 'assistant', 'content': 'A1'}, {'role': 'user', 'content': 'Q2'}])
+        self.assertEqual([(m['role'], m['content']) for m in self.db.runs.context_messages(session)],
+                         [('user', 'Q1'), ('assistant', 'A1'), ('user', 'Q2'), ('assistant', 'A2 again')])
+        prompt, attachments, _uids = turn_of(self.tree(first['id']))
+        edited = self.engine.send(edit_params(self.settings(), [self.tree(first['id']), self.tree(task['id'])],
+                                              'Q1 edited', attachments, session))
+        self.reach(edited['id'], rec.COMPLETED)
+        self.assertEqual(self.given(), [{'role': 'user', 'content': 'Q1 edited', 'images': [GIF]}])
+        self.assertEqual([(m['role'], m['content']) for m in self.db.runs.context_messages(session)],
+                         [('user', 'Q1 edited'), ('assistant', 'A1 edited')])
+        self.assertEqual(prompt, 'Q1')
+
+    def test_the_derived_rows_and_search_hold_each_turn(self):
+        self.script += [answering(piece('A cornflower, also called bachelor button.'), done(9, 3)),
+                        answering(piece(calls=[call()]), done())]
+        first = self.made('Name a blue flower\nfor the garden')
+        session = first['contextId']
+        waited = self.made('Weather?', session, self.settings(tools=[WEATHER]))
+        self.results(waited, 'Rain')
+        self.reach(waited['id'], rec.COMPLETED)
+        rows = self.db.runs.context_messages(session)
+        self.assertEqual([(m['role'], m['content'], m['run_id']) for m in rows],
+                         [('user', 'Name a blue flower\nfor the garden', first['id']),
+                          ('assistant', 'A cornflower, also called bachelor button.', first['id']),
+                          ('user', 'Weather?', waited['id']), ('assistant', '', waited['id']),
+                          ('tool', 'Rain', waited['id']), ('assistant', 'answer 3', waited['id'])])
+        self.assertEqual(rows[3]['tool_calls'][0]['function'], {'name': 'get_weather', 'arguments': '{"city": "Leeds"}'})
+        self.assertEqual(rows[4]['tool_call_id'], rows[3]['tool_calls'][0]['id'])
+        with self.db.connections.connection() as conn:
+            found = [row[0] for row in conn.execute('SELECT message_uid FROM message_search WHERE message_search MATCH ?',
+                                                    ('bachelor',))]
+        self.assertEqual(found, [rows[1]['uid']])
+        self.assertEqual(self.db.runs.get_session(session)['title'], 'Name a blue flower...')
+
+
+FOUND = dict(query='Weather today?', hits=[dict(title='Reference', text='A shared passage.', id='passage')])
+SCHEMA = {'type': 'object', 'properties': {'story': {'type': 'string'}}, 'required': ['story']}
+
+
+class ParityTests(ChatCase):
+    """One conversation through today's chat (ChatController, ChatStrategy, api_messages, with the provider's
+    fake) and through the kind: every turn sends its host the same payload."""
+
+    def setUp(self):
+        super().setUp()
+        temp = tempfile.TemporaryDirectory(prefix='tureen-parity-')
+        self.addCleanup(temp.cleanup)
+        self.app = AppContext(temp.name)
+        self.chat_id = self.app.storage.create_chat('parity')['id']
+        self.window = ChatController(self.app, RecordingView(), 'chat', chat_id=self.chat_id)
+        self.window.draft = DraftController(self.app.storage, 'chat', lambda: dict(text='', images=[], settings={}),
+                                            chat_id=self.chat_id)
+        self.addCleanup(self.close_window)
+        self.session = None
+
+    def close_window(self):
+        self.window.stop()
+        pump_until(lambda: self.app.idle and self.app.storage.writer.idle)
+        self.app.shutdown(wait=True)
+
+    def settle(self):
+        pump_until(lambda: self.window.request is None and not self.window.tool_busy
+                   and self.app.storage.writer.idle and self.app.idle)
+
+    def composer(self, turn):
+        request = dict(format=turn.get('format'), tools=turn.get('tools'), keep_alive=turn.get('keep_alive'))
+        if turn.get('format') is not None:
+            request.update(output_mode='json', schema_text=json.dumps(turn['format']))
+        return ComposerInput(prompt=turn['prompt'], images=tuple(turn.get('images', ())),
+                             host=self.app.storage.get_all_hosts()[0], model=turn.get('model', 'one'),
+                             thinking=turn.get('thinking'), options=dict(turn.get('options', {})), request=request,
+                             system=turn.get('system'), knowledge=dict(turn.get('knowledge', DEFAULT_RAG)),
+                             logprobs=turn.get('logprobs', False), top_logprobs=turn.get('top_logprobs'),
+                             image_support=turn.get('model') != 'blind')
+
+    @staticmethod
+    def rounds(turn):
+        """The turn's tool rounds, each `results` [(index, text)] and how it ends: `cancel` (Cancel, given what
+        was saved), `stop` (a stop while the run waits; today the round's Cancel with nothing saved), or else
+        the continuation."""
+        if 'results' in turn:
+            return [dict(results=turn['results'], cancel=turn.get('cancel', False))]
+        return turn.get('rounds', [])
+
+    def today(self, turn):
+        """The turn through today's chat; returns the payloads it sent."""
+        start = len(self.calls)
+        self.script[:] = [*turn['script']]
+        composer = self.composer(turn)
+        entered = turn.get('entered')
+        self.assertTrue(self.window.send(composer))
+        if entered is not None:
+            pump_until(entered.is_set)
+            entered.clear()
+            self.window.stop()
+        self.settle()
+        for round_ in self.rounds(turn):
+            pending = self.window.pending_round
+            self.assertIsNotNone(pending)
+            for index, text in round_['results']:
+                self.window.save_tool_result(pending, index, text)
+                self.settle()
+            if round_.get('cancel') or round_.get('stop'):
+                self.window.cancel_tool_round()
+            else:
+                self.assertTrue(self.window.send(composer, continuation=True))
+            self.settle()
+        return self.payloads(start)
+
+    def kind(self, turn):
+        """The turn as runs of the kind; returns the payloads it sent."""
+        start = len(self.calls)
+        self.script[:] = [*turn['script']]
+        sent = self.composer(turn).settings()
+        settings = RequestSettings(target=ModelTarget('a41d', None, turn.get('model', 'one')), wire=sent.wire,
+                                   view=sent.view)
+        task = self.send(turn['prompt'], self.session, settings, turn.get('images', ()))
+        self.session = task['contextId']
+        entered = turn.get('entered')
+        if entered is not None:
+            self.assertTrue(entered.wait(WAIT))
+            entered.clear()
+            self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        for round_ in self.rounds(turn):
+            self.assertEqual(self.state(task['id']), rec.INPUT_REQUIRED)
+            until(lambda: self.stored(task['id'])[-1][1]['type'] == ev.RUN_FINISHED)
+            if round_.get('stop'):
+                self.engine.cancel_task({'id': task['id']})
+                self.reach(task['id'], rec.CANCELED)
+                continue
+            pending = self.stored(task['id'])[-1][1]['outcome']['pendingToolCallIds']
+            given = dict(round_['results'])
+            results = [(call_id, given[index]) for index, call_id in enumerate(pending) if index in given]
+            rest = [call_id for index, call_id in enumerate(pending) if index not in given] if round_.get('cancel') else ()
+            closings = len(self.stored_of(task['id'], ev.RUN_FINISHED))
+            self.engine.send(tool_results_params(task['id'], results, self.task(task['id'])['generation'],
+                                                 cancel_rest=rest))
+            until(lambda: len(self.stored_of(task['id'], ev.RUN_FINISHED) + self.stored_of(task['id'], ev.RUN_ERROR))
+                  > closings, message='The stretch the results opened did not end')
+            self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertIn(self.state(task['id']), rec.TERMINAL)
+        self.last = task
+        return self.payloads(start)
+
+    def payloads(self, start):
+        return [{key: value for key, value in made.items() if key != 'cancellable'} for made in self.calls[start:]]
+
+    def test_every_turn_sends_what_today_s_chat_sends(self):
+        entered = threading.Event()
+        turns = [
+            dict(name='text', prompt='Why is the sky blue?', thinking=True, system='Be brief.',
+                 script=[answering(piece('', 'Hmm.'), piece('Blue.'), done(5, 2))]),
+            dict(name='image', prompt='Look', images=[GIF], script=[answering(piece('A picture.'), done())]),
+            dict(name='stopped', prompt='Go on', entered=entered, script=[waiting(entered, [piece('Half')])]),
+            dict(name='failed', prompt='Break off', script=[broken(piece('Part'))]),
+            dict(name='tool round', prompt='Weather?', tools=[WEATHER], thinking=True, results=[(0, 'Rain')],
+                 script=[answering(piece('', 'Let me look.'), piece('Looking.', calls=[call()]), done()),
+                         answering(piece('Wet.'), done())]),
+            dict(name='round cancelled', prompt='Two cities?', tools=[WEATHER], results=[(0, '20')], cancel=True,
+                 script=[answering(piece(calls=[call(), call(city='York')]), done())]),
+            dict(name='knowledge', prompt='Weather today?', knowledge=KNOWLEDGE,
+                 script=[answering(piece('Rain, it says.'), done())]),
+            dict(name='structured', prompt='A story', format=SCHEMA,
+                 script=[answering(piece('{"story": "Once."}'), done())]),
+            dict(name='options', prompt='Briefly', options={'temperature': 0.2, 'num_ctx': 4096}, keep_alive='5m',
+                 script=[answering(piece('Yes.'), done())]),
+            dict(name='blind', prompt='Plain', model='blind', script=[answering(piece('Fine.'), done())]),
+            dict(name='host call id', prompt='Fog?', tools=[WEATHER], results=[(0, 'Fog')],
+                 script=[answering(piece(calls=[dict(call(), id='call_7')]), done()),
+                         answering(piece('Foggy.'), done())]),
+            dict(name='two rounds', prompt='Leeds then York?', tools=[WEATHER, TIME], thinking=True,
+                 rounds=[dict(results=[(0, 'Rain')]), dict(results=[(0, 'Sun'), (1, 'noon')])],
+                 script=[answering(piece('', 'First Leeds.'), piece(calls=[call()]), done()),
+                         answering(piece('Now York.', calls=[call(city='York'), call('get_time')]), done()),
+                         answering(piece('Rain, then sun at noon.'), done())]),
+            dict(name='knowledge and a round', prompt='Weather today?', knowledge=KNOWLEDGE, tools=[WEATHER],
+                 system='Be brief.', results=[(0, 'Drizzle')],
+                 script=[answering(piece(calls=[call()]), done()), answering(piece('Drizzle, it says.'), done())]),
+            dict(name='probabilities', prompt='Sure?', logprobs=True, top_logprobs=2,
+                 script=[answering(piece('Yes', logprobs=[{'token': 'Yes', 'logprob': -0.1}]), done())]),
+            dict(name='stop while results wait', prompt='Weather again?', tools=[WEATHER], rounds=[dict(results=[], stop=True)],
+                 script=[answering(piece('Looking.', calls=[call()]), done())]),
+            dict(name='after all', prompt='Thanks', thinking=True, system='Be brief.',
+                 script=[answering(piece('Welcome.'), done())]),
+        ]
+        with patch.object(self.app.knowledge, 'retrieve', side_effect=lambda *a: json.loads(json.dumps(FOUND))), \
+                patch.object(self.context.knowledge, 'retrieve', side_effect=lambda *a: json.loads(json.dumps(FOUND))), \
+                patch.object(self.app.knowledge, 'hit_images', return_value=[GIF]), \
+                patch.object(self.context.knowledge, 'hit_images', return_value=[GIF]):
+            for turn in turns:
+                with self.subTest(turn=turn['name']):
+                    today, kind = self.today(turn), self.kind(turn)
+                    self.assertTrue(today)  # a cancelled round sends nothing either way: its turn did
+                    self.assertEqual(kind, today)
+        # The last turn's context, estimated as the window estimated it.
+        saved = self.app.storage.get_chat(self.chat_id)['messages'][-1]['response_metadata']
+        ended = self.stored_of(self.last['id'], ev.TEXT_MESSAGE_END)[-1]['metadata'][ev.TUREEN]
+        self.assertEqual(ended['contextEstimate'], saved['context_estimate'])
+        self.assertTrue('historyImagesOmitted' not in ended and 'history_images_omitted' not in saved)
+
+
+class FixTests(ChatCase):
+    """What today's chat does that the kind keeps: a turn not asked, a failed search, a round cancelled in part,
+    no steering, figures of a stop, batched pieces, the panel's state, a supersede that would reorder."""
+
+    def closing(self, task_id):
+        return self.stored(task_id)[-1][1]
+
+    def ours(self, event):
+        return (event.get('metadata') or {}).get(ev.TUREEN) or {}
+
+    def test_a_turn_that_never_reached_its_host_is_never_sent_again(self):
+        first = self.made('Asked')
+        session = first['contextId']
+        gone = self.made('Never asked', session, self.settings('gone'))
+        self.assertEqual(self.ours(self.closing(gone['id'])), {'asked': False})
+        started = threading.Event()
+        def retrieve(options, query, cancel):
+            started.set()
+            until(cancel.is_cancelled, message='The search was never stopped')
+            raise RequestCancelled()
+        with patch.object(self.context.knowledge, 'retrieve', side_effect=retrieve):
+            searching = self.send('Searched and stopped', session, self.settings(view=ViewState(knowledge=KNOWLEDGE)))
+            self.assertTrue(started.wait(WAIT))
+            self.engine.cancel_task({'id': searching['id']})
+            self.reach(searching['id'], rec.CANCELED)
+        self.assertEqual(self.ours(self.closing(searching['id'])), {'asked': False})
+        # A host that fails after it was asked keeps its question, as before.
+        self.script.append(broken())
+        failed = self.made('Asked and failed', session)
+        self.assertEqual(self.ours(self.closing(failed['id'])), {'asked': True})
+        self.made('Now', session)
+        self.assertEqual(self.given(), [{'role': 'user', 'content': 'Asked'}, {'role': 'assistant', 'content': 'answer 1'},
+                                        {'role': 'user', 'content': 'Asked and failed'},
+                                        {'role': 'user', 'content': 'Now'}])
+
+    def test_a_failed_search_asks_as_the_dialog_did_and_each_answer_does_what_it_did(self):
+        outcomes = []
+        def retrieve(options, query, cancel):
+            # The search's call is written before it is made.
+            calls = [event for event in self.stored_of(self.searching, ev.TOOL_CALL_START)
+                     if event['toolCallName'] == chat_run.SEARCH]
+            outcomes.append(len(calls) - len(self.stored_of(self.searching, ev.TOOL_CALL_RESULT)))
+            result = self.found.pop(0)
+            if isinstance(result, Exception):
+                raise result
+            return result
+        settings = self.settings(view=ViewState(knowledge=KNOWLEDGE))
+
+        def ask(prompt, session=None):
+            task = self.send(prompt, session, settings)
+            self.searching = task['id']
+            return self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+
+        def choose(task, choice):
+            asked, = self.closing(task['id'])['outcome']['interrupts']
+            self.engine.send(search_answer_params(task['id'], asked['id'], choice, self.task(task['id'])['generation']))
+            return self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        with patch.object(self.context.knowledge, 'retrieve', side_effect=retrieve) as lookup:
+            self.found = [ValueError('index is missing'), copy.deepcopy(FOUND)]
+            task = ask('Weather today?')
+            self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+            asked, = self.closing(task['id'])['outcome']['interrupts']
+            self.assertEqual((asked['message'], [o['optionId'] for o in self.ours(asked)['options']]),
+                             ('index is missing', [RETRY, WITHOUT, KEEP]))
+            self.assertEqual(self.chat.call_count, 0)
+            result, = self.stored_of(task['id'], ev.TOOL_CALL_RESULT)
+            self.assertEqual((result['content'], self.ours(result)['error']), ('index is missing', 'index is missing'))
+            task = choose(task, RETRY)
+            self.assertEqual(task['status']['state'], rec.COMPLETED)
+            self.assertIn('A shared passage.', self.given()[-1]['content'])
+            self.assertEqual(chat_run.retrieval_of(self.tree(task['id'])), FOUND)
+            session = task['contextId']
+            self.found = [ValueError('index is missing')]
+            task = choose(ask('And now', session), WITHOUT)
+            self.assertEqual(task['status']['state'], rec.COMPLETED)
+            self.assertEqual(self.given()[-1], {'role': 'user', 'content': 'And now'})
+            self.found = [ValueError('index is missing')]
+            kept = choose(ask('Keep this', session), KEEP)
+            self.assertEqual(kept['status']['state'], rec.CANCELED)
+            self.assertEqual(self.ours(self.closing(kept['id'])), {'asked': False})
+            self.assertEqual(lookup.call_count, 4)
+        self.assertEqual(outcomes, [1, 1, 1, 1])
+        self.made('Last', session)
+        self.assertNotIn('Keep this', json.dumps(self.given()))
+        self.assertEqual(len(self.calls), 3)
+
+    def test_a_chat_takes_no_message_while_it_works(self):
+        entered = threading.Event()
+        self.script.append(waiting(entered))
+        task = self.send()
+        self.assertTrue(entered.wait(WAIT))
+        with self.assertRaises(UnsupportedOperationError):
+            self.engine.send(rec.send_params(rec.message(str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part('More')],
+                                                         task_id=task['id'])))
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+
+    def test_a_round_cancelled_in_part_keeps_what_was_given_and_asks_the_model_nothing(self):
+        self.script.append(answering(piece('Two.', calls=[call(), call(city='York')]), done()))
+        task = self.made('Two cities?', settings=self.settings(tools=[WEATHER]))
+        first, second = self.closing(task['id'])['outcome']['pendingToolCallIds']
+        self.engine.send(tool_results_params(task['id'], [(first, '20')], self.task(task['id'])['generation'],
+                                             cancel_rest=[second]))
+        self.assertEqual(self.reach(task['id'], *rec.TERMINAL)['status']['state'], rec.CANCELED)
+        self.assertEqual(len(self.calls), 1)
+        self.made('Next', task['contextId'], self.settings(tools=[WEATHER]))
+        self.assertEqual(self.given()[1:], [
+            {'role': 'assistant', 'content': 'Two.', 'tool_calls': [call(), call(city='York')]},
+            {'role': 'tool', 'content': '20', 'tool_name': 'get_weather'},
+            {'role': 'tool', 'content': CANCELLED, 'tool_name': 'get_weather'},
+            {'role': 'user', 'content': 'Next'}])
+
+    def test_tools_a_chat_could_not_send_and_a_kept_definition_of_another_make_no_task(self):
+        bare = request_record(self.settings(tools=[WEATHER]))
+        bare['tools'] = [ev.tool('get_weather', 'No parameters.')]
+        other = request_record(self.settings(tools=[TIME]))
+        other['tools'][0]['metadata'][ev.TUREEN]['definition'] = WEATHER
+        loose = request_record(self.settings(tools=[WEATHER]))
+        loose['tools'][0]['parameters'] = {'type': 'string'}
+        for record in (bare, other, loose):
+            with self.subTest(record=record), self.assertRaises(InvalidParamsError):
+                self.engine.send({'message': test_engine.user('Hi'), 'configuration': {'returnImmediately': True},
+                                  'metadata': {rec.EXT: record}})
+        self.assertEqual(self.chat.call_count, 0)
+
+    def test_whatever_a_host_sends_ends_the_run_and_never_breaks_the_kind(self):
+        junk = [answering('not a chunk'),
+                answering(piece('Fine'), {'message': 'text', 'done': False}, {'message': {'content': 5, 'thinking': [1],
+                          'tool_calls': 'x'}, 'logprobs': 'y', 'done': False},
+                          dict(done=True, prompt_eval_count='many', eval_count=-1, done_reason={'a': 1})),
+                answering(piece(calls=[{'function': 5}, 7]), done()),
+                answering({'error': {'code': 1}})]
+        self.script += junk
+        states = [self.made(f'Turn {n}')['status']['state'] for n in range(len(junk))]
+        self.assertEqual(states, [rec.FAILED, rec.COMPLETED, rec.COMPLETED, rec.FAILED])
+        self.assertEqual(self.context.services.models.active, {})
+
+    def test_a_reply_s_end_says_what_the_window_kept(self):
+        self.script += [answering(piece('Blue.'), done()), answering(piece('A picture.'), done()),
+                        broken(piece('Part')), answering(piece('Plain.'), done())]
+        settings = self.settings(system='Be brief.')
+        first = self.made('Why?', settings=settings)
+        session = first['contextId']
+        self.made('Look', session, settings, images=[GIF])
+        failed = self.made('Break', session, settings)
+        ended = self.ours(self.stored_of(failed['id'], ev.TEXT_MESSAGE_END)[0])
+        sent = [m for m in self.given() if m['role'] != 'system']
+        self.assertEqual(ended['contextEstimate'], estimate_context(sent, settings.wire))
+        self.assertEqual((ended['status'], ended.get('historyImagesOmitted')), ('failed', None))
+        blind = self.made('Plain', session, self.settings('blind', system='Be brief.'))
+        ended = self.ours(self.stored_of(blind['id'], ev.TEXT_MESSAGE_END)[0])
+        self.assertIs(ended['historyImagesOmitted'], True)
+        self.assertTrue(ended['contextEstimate']['image_overhead_unknown'])  # as the window's: over what it kept
+
+    def test_a_stop_ends_the_reply_with_its_figures_and_a_call_it_had_is_never_sent(self):
+        entered = threading.Event()
+        probabilities = [{'token': 'Sun', 'logprob': -0.1}]
+        self.script.append(waiting(entered, [piece('', 'Hmm'), piece('{"story": ', logprobs=probabilities),
+                                             piece(calls=[call()])]))
+        task = self.send('Story', settings=self.settings(tools=[WEATHER], format=SCHEMA, logprobs=True))
+        self.assertTrue(entered.wait(WAIT))
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        ended = self.ours(self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[0])
+        self.assertEqual((ended['status'], ended['logprobs'], ended['toolRound']['state'], ended['toolRound']['calls']),
+                         ('stopped', probabilities, 'incomplete', [call()]))
+        self.assertEqual([check['status'] for check in ended['toolRound']['validation']], ['valid'])
+        self.assertIsNotNone(ended['firstTokenSeconds'])
+        self.assertIn('contextEstimate', ended)
+        self.assertEqual(self.stored_of(task['id'], ev.TOOL_CALL_START), [])
+        # Without a call, a stopped structured reply is incomplete, as the window marked it.
+        entered.clear()
+        self.script.append(waiting(entered, [piece('{"story": ')]))
+        task = self.send('Story', settings=self.settings(format=SCHEMA))
+        self.assertTrue(entered.wait(WAIT))
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        ended = self.ours(self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[0])
+        self.assertEqual(ended['validation']['status'], 'incomplete')
+        self.made('Next', task['contextId'], self.settings(tools=[WEATHER]))
+        self.assertNotIn('tool_calls', json.dumps(self.given()))
+
+    def test_pieces_go_together_and_probabilities_with_no_text_ride_on_the_next(self):
+        """With a clock the test moves and no timer, the pieces sent are exactly the window's batches."""
+        before, then = [{'token': '', 'logprob': -0.5}], [{'token': 'A', 'logprob': -0.1}]
+        clock = [100.0]
+        steps = [0.02 * (n + 1) for n in range(40)]
+
+        def chat(kwargs):
+            yield piece('', logprobs=before)
+            yield piece('A', logprobs=then)
+            for n, step in enumerate(steps):
+                clock[0] = 100.0 + step
+                yield piece(str(n))
+            yield done()
+        expected, gathered, sent = ['A'], '', 100.0
+        for n, step in enumerate(steps):
+            gathered += str(n)
+            if sent + chat_run.BATCH_SECONDS - (100.0 + step) <= 0:
+                expected.append(gathered)
+                gathered, sent = '', 100.0 + step
+        expected.append(gathered)
+        self.script.append(chat)
+        timers = []
+        with patch.object(engine_run, 'time', types.SimpleNamespace(monotonic=lambda: clock[0])), \
+                patch.object(engine_module._Run, 'later', lambda run, delay, function: timers.append(delay)):
+            task = self.send(settings=self.settings(logprobs=True))
+            reader = Reader(self.engine, task['id'])
+            self.reach(task['id'], *rec.TERMINAL)
+            reader.wait()
+        pieces = [event for _s, event in reader.events() if event['type'] == ev.TEXT_MESSAGE_CONTENT]
+        self.assertEqual([event['delta'] for event in pieces], [text for text in expected if text])
+        self.assertGreater(len(expected), 10)
+        self.assertLess(len(expected), 30)
+        self.assertEqual(pieces[0]['metadata'], ev.tureen_metadata(logprobs=before + then))
+        self.assertTrue(all('metadata' not in event for event in pieces[1:]))
+        self.assertTrue(timers and all(0 < delay <= chat_run.BATCH_SECONDS for delay in timers))
+        self.assertEqual(self.messages(task['id'])[-1]['logprobs'], before + then)
+
+    def test_the_panel_s_state_goes_with_the_record_and_comes_back(self):
+        view = ViewState(show_stats=False, output_mode='json', schema_text='{"type": "object"}', tools_enabled=True,
+                         tools_text=json.dumps([WEATHER]), draft_settings={'model': 'one'}, unsent={'top_k': 5},
+                         extra={'note': 'kept'})
+        record = request_record(self.settings(tools=[WEATHER], view=view))
+        # The tools' text is what is sent: it is not kept twice, and comes back written from the tools.
+        self.assertEqual(record['editor'], {'showStats': False, 'outputMode': 'json', 'schemaText': '{"type": "object"}',
+                                            'toolsEnabled': True, 'draftSettings': {'model': 'one'},
+                                            'unsent': {'top_k': 5}, 'extra': {'note': 'kept'}})
+        back = settings_from_record(record).view
+        self.assertEqual(json.loads(back.tools_text), [WEATHER])
+        self.assertEqual(dataclasses.replace(back, tools_text=view.tools_text), view)
+        # A schema's text that is the format sent is left out likewise; one edited and not applied is kept.
+        formatted = request_record(self.settings(format=SCHEMA, view=ViewState(schema_text=json.dumps(SCHEMA))))
+        self.assertNotIn('editor', formatted)
+        self.assertEqual(json.loads(settings_from_record(formatted).view.schema_text), SCHEMA)
+        edited = request_record(self.settings(format=SCHEMA, view=ViewState(schema_text='{"type": "array"}')))
+        self.assertEqual(edited['editor'], {'schemaText': '{"type": "array"}'})
+        self.assertNotIn('editor', request_record(self.settings()))
+        task = self.made(settings=self.settings(tools=[WEATHER], view=view))
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        record['editor']['extra'] = {'note': 'x' * rec.EDITOR_BYTES}
+        with self.assertRaises(InvalidParamsError):
+            self.engine.send({'message': test_engine.user('Hi'), 'configuration': {'returnImmediately': True},
+                              'metadata': {rec.EXT: record}})
+
+    def test_a_turn_that_replaces_one_before_a_later_turn_is_asked_with_what_came_before_it(self):
+        self.script += [answering(piece('A1'), done()), answering(piece('A2'), done()),
+                        answering(piece('Again.', calls=[call()]), done()), answering(piece('Rain.'), done())]
+        first = self.made('Q1')
+        session = first['contextId']
+        self.made('Q2', session)
+        _prompt, _attachments, uids = turn_of(self.tree(first['id']))
+        task = self.made('Q1 again', session, self.settings(tools=[WEATHER]), supersedes=uids)
+        self.assertEqual(self.given(), [{'role': 'user', 'content': 'Q1 again'}])
+        self.results(task, 'Wet')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.given(), [{'role': 'user', 'content': 'Q1 again'},
+                                        {'role': 'assistant', 'content': 'Again.', 'tool_calls': [call()]},
+                                        {'role': 'tool', 'content': 'Wet', 'tool_name': 'get_weather'}])
+        # A later turn reads each run's messages together where the run stands: the replacement whole, then Q2.
+        self.made('Q3', session)
+        self.assertEqual([(m['role'], m['content']) for m in self.given()], [
+            ('user', 'Q1 again'), ('assistant', 'Again.'), ('tool', 'Wet'), ('assistant', 'Rain.'), ('user', 'Q2'),
+            ('assistant', 'A2'), ('user', 'Q3')])
+
+
+    def test_a_large_pasted_tool_set_still_sends(self):
+        tools = [{'type': 'function', 'function': {
+            'name': f'tool_{n}', 'description': 'A tool among many. ' * 8,
+            'parameters': {'type': 'object', 'properties': {'value': {'type': 'string', 'description': 'x' * 40}}}}}
+            for n in range(450)]
+        text = json.dumps(tools, indent=4)
+        self.assertGreater(len(text.encode()), 200 * 1024)
+        settings = self.settings(tools=tools, view=ViewState(tools_enabled=True, tools_text=text))
+        record = request_record(settings)
+        self.assertEqual(record['editor'], {'toolsEnabled': True})
+        self.assertEqual(self.made('Which tool?', settings=settings)['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.calls[-1]['tools'], tools)
+        self.assertEqual(json.loads(settings_from_record(record).view.tools_text), tools)
+        # A text not applied and too large to keep is left out rather than the request refused.
+        edited = self.settings(tools=[WEATHER], view=ViewState(tools_enabled=True, tools_text=text))
+        self.assertNotIn('toolsText', request_record(edited).get('editor', {}))
+        self.assertEqual(self.made('Again', settings=edited)['status']['state'], rec.COMPLETED)
+
+    def failing_search(self, prompt='Weather today?', session=None):
+        settings = self.settings(view=ViewState(knowledge=KNOWLEDGE))
+        with patch.object(self.context.knowledge, 'retrieve', side_effect=ValueError('index is missing')):
+            return self.made(prompt, session, settings)
+
+    def test_the_search_question_takes_only_its_three_answers(self):
+        task = self.failing_search()
+        asked, = self.closing(task['id'])['outcome']['interrupts']
+        self.assertEqual(asked['reason'], ev.QUESTION)
+        self.assertEqual(asked['responseSchema']['properties']['optionId']['enum'], [RETRY, WITHOUT, KEEP])
+        generation = self.task(task['id'])['generation']
+        for payload in (None, {}, {'optionId': 'adjust_sources'}, {'optionId': RETRY, 'more': 1}):
+            with self.subTest(payload=payload), self.assertRaises(InvalidParamsError):
+                entry = ev.resume_entry(asked['id'], payload=payload)
+                self.engine.send(rec.send_params(rec.resume_message(str(uuid.uuid4()), task['id'], [entry]),
+                                                 if_generation_match=int(generation)))
+        self.assertEqual(self.task(task['id'])['generation'], generation)
+        self.assertEqual(self.state(task['id']), rec.INPUT_REQUIRED)
+
+    def test_a_stop_while_the_search_question_waits_keeps_the_turn_out_of_later_ones(self):
+        first = self.made('Asked')
+        session = first['contextId']
+        stopped = self.failing_search('Stopped while asking', session)
+        self.engine.cancel_task({'id': stopped['id']})
+        self.reach(stopped['id'], rec.CANCELED)
+        # A restart while the question waits, then a stop.
+        restarted = self.failing_search('Stopped after a restart', session)
+        self.restart()
+        self.assertEqual(self.state(restarted['id']), rec.INPUT_REQUIRED)
+        self.engine.cancel_task({'id': restarted['id']})
+        self.reach(restarted['id'], rec.CANCELED)
+        self.made('Now', session)
+        self.assertEqual(self.given(), [{'role': 'user', 'content': 'Asked'}, {'role': 'assistant', 'content': 'answer 1'},
+                                        {'role': 'user', 'content': 'Now'}])
+        self.assertNotIn('Stopped', json.dumps([made['messages'] for made in self.calls]))
+
+    def test_a_turn_stopped_after_its_search_was_answered_and_its_host_asked_is_kept(self):
+        entered = threading.Event()
+        task = self.failing_search('Asked after the question')
+        self.script.append(waiting(entered))
+        asked, = self.closing(task['id'])['outcome']['interrupts']
+        self.engine.send(search_answer_params(task['id'], asked['id'], WITHOUT, self.task(task['id'])['generation']))
+        self.assertTrue(entered.wait(WAIT))
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        self.assertEqual(self.ours(self.closing(task['id'])), {'asked': True})
+        self.made('Next', task['contextId'])
+        self.assertEqual(self.given(), [{'role': 'user', 'content': 'Asked after the question'},
+                                        {'role': 'user', 'content': 'Next'}])
+
+
+# A turn left working when its process dies: its host streams a piece and waits.
+CRASH = """
+import sys, threading, time
+from unittest.mock import patch
+sys.path[:0] = [sys.argv[1], sys.argv[1] + '/tests']
+from provider_fixture import provider_patch
+from test_chat_controller import RecordingView, pump_until
+from src.chat_run import send_params
+from src.records import ModelTarget, RequestSettings
+from src.runtime import Runtime
+
+def chat(host=None, **kwargs):
+    yield dict(message={'content': 'Half'}, done=False)
+    time.sleep(1.2)  # the text so far is kept at most once a second
+    yield dict(message={'content': ' a reply'}, done=False)
+    threading.Event().wait(60)
+provider_patch('chat', side_effect=chat).start()
+runtime = Runtime(sys.argv[2]).start()
+patch.object(runtime.context.services.catalog, 'models', return_value=[('one', None)]).start()
+patch.object(runtime.context.services.catalog, 'details', return_value=None).start()
+host = runtime.context.storage.get_all_hosts()[0]
+task = runtime.engine.send(send_params(RequestSettings(target=ModelTarget(host['id'], None, 'one')), 'Left working'))
+print(task['id'], flush=True)
+store = runtime.context.storage.db.runs
+for _ in range(1000):
+    if any(row['type'] == 'TEXT_MESSAGE_START' and row['content'] == 'Half a reply' for row in store.read_events(task['id'])):
+        break
+    time.sleep(0.01)
+print('waiting', flush=True)
+threading.Event().wait(60)
+"""
+
+
+def crashed(folder):
+    """The task id of a turn left working in `folder` by a process that died while its host answered."""
+    process = subprocess.Popen([sys.executable, '-c', CRASH, str(ROOT), folder], cwd=ROOT,
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    guard = threading.Timer(60, process.kill)
+    guard.start()
+    found = None
+    try:
+        for line in process.stdout:
+            if kit.UUID.fullmatch(line.strip()):
+                found = line.strip()
+            elif found and line.strip() == 'waiting':
+                break
+        return found
+    finally:
+        process.kill()
+        process.wait(10)
+        guard.cancel()
+        process.stdout.close()
+
+
+class RestartTests(unittest.TestCase):
+    def test_a_turn_working_when_its_process_dies_is_closed_as_failed_and_keeps_its_text(self):
+        temp = tempfile.TemporaryDirectory(prefix='tureen-chat-')
+        self.addCleanup(temp.cleanup)
+        task_id = crashed(temp.name)
+        self.assertIsNotNone(task_id)
+        runtime = Runtime(temp.name).start()
+        self.addCleanup(runtime.stop)
+        self.assertEqual(runtime.engine.get_task({'id': task_id})['status']['state'], rec.FAILED)
+        store = runtime.context.storage.db.runs
+        rows = store.read_events(task_id)
+        self.assertEqual((rows[-1]['type'], rows[-1]['event']['code']), (ev.RUN_ERROR, 'interrupted'))
+        session = store.get_run(task_id)['session_id']
+        self.assertEqual([(m['role'], m['content']) for m in store.context_messages(session)],
+                         [('user', 'Left working'), ('assistant', 'Half a reply')])
+        self.assertEqual(runtime.context.services.models.active, {})
+
+
+class KindTests(unittest.TestCase):
+    def test_the_kind_is_the_applications_and_registered_by_the_runtime(self):
+        self.assertIn(ChatKind, APP_KINDS)
+        self.assertEqual(ChatKind.name, 'chat')
+        self.assertEqual(chat_run.chat_title('  A first line that is longer than thirty\nand more'),
+                         'A first line that is longer th...')
+        self.assertEqual(chat_run.chat_title('Short'), 'Short')
+        self.assertIsNone(chat_run.chat_title('  '))
+
+
+if __name__ == '__main__':
+    unittest.main()

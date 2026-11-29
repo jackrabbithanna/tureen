@@ -76,6 +76,7 @@ tureen_sources = [
   'chat_controller.py',
   'export.py',
   'comparison.py',
+  'chat_run.py',
   'model_conversation.py',
   'model_conversation_store.py',
   'library_repository.py',

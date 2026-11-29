@@ -5,6 +5,7 @@ src/ai_bubble.ui
 src/bubbles.py
 src/bubbles.ui
 src/chat_controller.py
+src/chat_run.py
 src/collections_store.py
 src/comparison.py
 src/context.py

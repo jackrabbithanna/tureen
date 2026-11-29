@@ -114,8 +114,10 @@ def text_message_start(message_id: str, role='assistant', name=None, subagent_ru
     return _event(TEXT_MESSAGE_START, metadata, messageId=message_id, role=role, name=name, subagentRunId=subagent_run_id)
 
 
-def text_message_content(message_id: str, delta: str, subagent_run_id=None) -> dict:
-    return _event(TEXT_MESSAGE_CONTENT, messageId=message_id, delta=delta, subagentRunId=subagent_run_id)
+def text_message_content(message_id: str, delta: str, subagent_run_id=None, metadata=None) -> dict:
+    """A piece of a message. Its `metadata` is the piece's own (its tokens' log probabilities, under `TUREEN`):
+    sent with it, and never stored, as the piece is not; the message's end carries the whole."""
+    return _event(TEXT_MESSAGE_CONTENT, metadata, messageId=message_id, delta=delta, subagentRunId=subagent_run_id)
 
 
 def text_message_end(message_id: str, subagent_run_id=None, metadata=None) -> dict:
@@ -174,14 +176,15 @@ def tool_call_result(message_id: str, tool_call_id: str, content, subagent_run_i
                   subagentRunId=subagent_run_id)
 
 
-def content_piece(start_type: str, key: str, delta: str, subagent_run_id=None) -> dict:
-    """The passing event that carries a piece of what a start event of `start_type` opened, named by `key`."""
+def content_piece(start_type: str, key: str, delta: str, subagent_run_id=None, metadata=None) -> dict:
+    """The passing event that carries a piece of what a start event of `start_type` opened, named by `key`;
+    `metadata` goes on a message's piece only."""
     kind, _field = CONTENT[start_type]
     if kind == TOOL_CALL_ARGS:
         return tool_call_args(key, delta, subagent_run_id)
     if kind == REASONING_MESSAGE_CONTENT:
         return reasoning_message_content(key, delta, subagent_run_id)
-    return text_message_content(key, delta, subagent_run_id)
+    return text_message_content(key, delta, subagent_run_id, metadata)
 
 
 # Subagents: each model of a comparison, each sub-recipe.

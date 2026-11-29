@@ -179,6 +179,7 @@ class DecisionKind(RunKind):
     Constructed with the application's context, for its hosts, providers, model claims and artifacts.
     """
     name = 'decision'
+    pausable = False  # it never reaches a safe point: a pause is refused
 
     def __init__(self, context):
         self.app = context

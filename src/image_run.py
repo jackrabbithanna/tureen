@@ -173,6 +173,7 @@ class ImageKind(RunKind):
     Constructed with the application's context, for its hosts, providers, model claims and catalogue.
     """
     name = 'image'
+    pausable = False  # it never reaches a safe point: a pause is refused
 
     def __init__(self, context):
         self.app = context

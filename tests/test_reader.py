@@ -314,6 +314,29 @@ class RuleTests(unittest.TestCase):
             changes = reader.take() + fed(reader, events)
         return reader, changes
 
+    def test_a_message_s_log_probabilities_come_with_its_pieces_and_its_end_says_them_all(self):
+        """WP-34: a piece's own log probabilities are added to its message as they come; its end's whole list then
+        takes their place, so a reader that joined late, given the text so far in one piece, ends the same."""
+        first, second = [{'token': 'Hello', 'logprob': -0.1}], [{'token': ' there.', 'logprob': -0.2}]
+        whole = [*first, *second, {'token': '', 'logprob': -0.3}]
+        events = stream(opened(), ev.text_message_start('m'),
+                        ev.text_message_content('m', 'Hello', metadata=ev.tureen_metadata(logprobs=first)),
+                        ev.text_message_content('m', ' there.', metadata=ev.tureen_metadata(logprobs=second)),
+                        ev.text_message_end('m', metadata=ev.tureen_metadata(logprobs=whole)),
+                        ev.run_finished(THREAD, RUN, ev.success()))
+        reader, _changes = self.read(events[:3])
+        message, = items_of(reader.tree(), reader_module.MESSAGE)
+        self.assertEqual(message['fields']['logprobs'], first)
+        fed(reader, events[3:4])
+        self.assertEqual(reader.item(message['id']).fields['logprobs'], [*first, *second])
+        fed(reader, events[4:])
+        self.assertEqual(reader.item(message['id']).fields['logprobs'], whole)
+        late, _changes = self.read([*events[:2], (None, ev.text_message_content('m', 'Hello there.')), *events[4:]])
+        self.assertEqual(late.tree(), reader.tree())
+        # A message whose pieces and end carry none has no such field; text alone is what the store keeps.
+        plain, _changes = self.read(self.chat())
+        self.assertNotIn('logprobs', items_of(plain.tree(), reader_module.MESSAGE)[0]['fields'])
+
     def test_a_run_s_usage_and_cost_are_its_stretches_added_up(self):
         """Each stretch's closing event says what it used; the run's item says what the run did, whatever ended
         each stretch, and a stretch that used nothing (a stop of a waiting run) wipes nothing."""

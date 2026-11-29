@@ -15,6 +15,8 @@ services (connections, the model registry, the catalogue) is made from the appli
 Bytes a run was given or made are read through `RunContext.read_artifact`, never through the storage.
 """
 import json
+import threading
+import time
 import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -78,6 +80,12 @@ class Fail:
 class RunKind:
     """The base of every kind of run. `name` is one of the request record's kinds (`records.KINDS`)."""
     name: str = ''
+    # Whether a message sent to a working run is taken (`steering`); a kind that has no use for one says False,
+    # and the engine refuses such a message.
+    steerable: bool = True
+    # Whether the kind reaches a safe point (`RunContext.safe_point`), where a pause asked is taken; a kind that
+    # never does says False, and the engine refuses a pause.
+    pausable: bool = True
 
     def check(self, record: dict) -> None:
         """Refuse what the record's table of fields does not catch, with `records.InvalidRequest`."""
@@ -101,19 +109,88 @@ class RunKind:
 
 
 class Streamed:
-    """Something being written in pieces: a message, or reasoning. `write` sends a piece; `end` closes it."""
+    """Something being written in pieces: a message, or reasoning. `write` sends a piece; `end` closes it.
 
-    def __init__(self, context, start_type, key, subagent, ending):
+    With `batch` seconds, pieces are gathered and sent as one at most that often, the first at once, as a
+    window's stream is drawn. What is gathered goes no later than `batch` seconds after the last piece sent,
+    though nothing more is written (the engine's timer sends it), with the next piece sent, at the end, or, when
+    the engine closes the stream (a stop, a pause), ahead of the end it writes. Taking what is gathered and
+    sending it is one step under the run's lock, so a close never loses a piece that was taken. A message's
+    pieces may carry their tokens' log probabilities, sent with the text they belong to under Tureen's key and
+    never stored; those that come with no text wait for some.
+    """
+
+    def __init__(self, context, start_type, key, subagent, ending, batch=0.0):
         self.id = key
         self._context, self._start, self._subagent, self._ending = context, start_type, subagent, ending
+        self._batch = batch
+        self._lock = threading.Lock()
+        self._text = []
+        self._logprobs = []
+        self._sent = None  # when a piece was last taken to be sent; None before the first
+        self._armed = False  # whether the engine's timer will send what is gathered
+        self._closed = False
 
-    def write(self, delta: str):
-        if delta:
-            self._context.emit(ev.content_piece(self._start, self.id, delta, self._subagent))
+    def write(self, delta: str, logprobs=None):
+        """Send a piece of text; `logprobs`, a message's, go with it, or with the next piece when it has no text."""
+        with self._lock:
+            # A closed stream takes nothing more; the run's send below says whether it was stopped.
+            if not self._closed:
+                if delta:
+                    self._text.append(delta)
+                if logprobs:
+                    self._logprobs.extend(logprobs)
+                if not self._text:
+                    return
+                if self._batch and self._sent is not None:
+                    wait = self._sent + self._batch - time.monotonic()
+                    if wait > 0:
+                        if not self._armed:
+                            self._armed = True
+                            self._context.later(wait, self._due)
+                        return
+        self._context.send_stream(self)
+
+    def _due(self):
+        """The timer's: send what is gathered, unless the stream or its stretch has closed meanwhile."""
+        with self._lock:
+            self._armed = False
+        self._context.send_stream(self, quietly=True)
+
+    def flush(self):
+        """Send what is gathered now."""
+        self._context.send_stream(self)
+
+    def take_piece(self, close=False):
+        """The passing event carrying what is gathered, taken; None for none. Called by the engine with the run's
+        lock held. `close` ends the stream: nothing written after is sent."""
+        with self._lock:
+            if self._closed:
+                return None
+            self._closed = close
+            text, logprobs = ''.join(self._text), self._logprobs
+            if not text:
+                return None  # log probabilities with no text wait for some
+            self._text, self._logprobs = [], []
+            self._sent = time.monotonic()
+        metadata = ev.tureen_metadata(logprobs=logprobs) if logprobs else None
+        return ev.content_piece(self._start, self.id, text, self._subagent, metadata)
+
+    def close(self):
+        """Send nothing more: what is gathered is dropped."""
+        with self._lock:
+            self._closed = True
 
     def end(self, **fields):
+        self.flush()
+        self.close()
         for event in self._ending(**fields):
             self._context.emit(event)
+
+    def closing(self, metadata):
+        """What a message ends with if the engine closes it (a stop, a pause): its metadata, or a function of none
+        that gives it then. Each call replaces the one before."""
+        self._context.closing(self.id, metadata)
 
     def __enter__(self):
         return self
@@ -194,9 +271,15 @@ class RunContext:
         """The session's current messages, as a model's context is built from them."""
         return self._run.context_messages()
 
+    def context_details(self) -> dict:
+        """What the session's current messages leave out, read in one go without folding any log
+        (`RunStore.context_details`): each run's state and the closing figures of its last stretch, each
+        stretch's thinking, each tool call's start, each result's mark."""
+        return self._run.context_details()
+
     def read_artifact(self, artifact_id: str) -> tuple:
-        """An artifact's (bytes, media type), for one the run made or was given in its message; any other, or
-        one whose file is gone, raises KeyError."""
+        """An artifact's (bytes, media type), for one the run made or was given in its message, or one another
+        run of its session made or was given; any other, or one whose file is gone, raises KeyError."""
         return self._run.read_artifact(artifact_id)
 
     @staticmethod
@@ -225,21 +308,29 @@ class RunContext:
     def artifact_url(file) -> str:
         return 'tureen:artifact/' + file.id
 
-    def text(self, role='assistant', name=None, subagent=None, message_id=None, metadata=None) -> Streamed:
+    def text(self, role='assistant', name=None, subagent=None, message_id=None, metadata=None, batch=0.0) -> Streamed:
         """Open a text message; with the role `user`, a message to the run, where it is taken into account.
-        `metadata` is the start's: what the message is (a conversation's turn), known before any of it is said."""
+        `metadata` is the start's: what the message is (a conversation's turn), known before any of it is said.
+        `batch` gathers its pieces and sends them at most that many seconds apart (`Streamed`)."""
         message_id = message_id or self.new_id()
         self.emit(ev.text_message_start(message_id, role, name, subagent, metadata))
-        return Streamed(self, ev.TEXT_MESSAGE_START, message_id, subagent,
-                        lambda metadata=None: [ev.text_message_end(message_id, subagent, metadata)])
+        return self._streamed(Streamed(self, ev.TEXT_MESSAGE_START, message_id, subagent,
+                                       lambda metadata=None: [ev.text_message_end(message_id, subagent, metadata)],
+                                       batch))
 
-    def reasoning(self, subagent=None, message_id=None) -> Streamed:
+    def reasoning(self, subagent=None, message_id=None, batch=0.0) -> Streamed:
         """Open a model's thinking: the span and its one message."""
         message_id = message_id or self.new_id()
         self.emit(ev.reasoning_start(message_id, subagent))
         self.emit(ev.reasoning_message_start(message_id, subagent))
-        return Streamed(self, ev.REASONING_MESSAGE_START, message_id, subagent,
-                        lambda: [ev.reasoning_message_end(message_id, subagent), ev.reasoning_end(message_id, subagent)])
+        return self._streamed(Streamed(
+            self, ev.REASONING_MESSAGE_START, message_id, subagent,
+            lambda: [ev.reasoning_message_end(message_id, subagent), ev.reasoning_end(message_id, subagent)], batch))
+
+    def _streamed(self, streamed):
+        if streamed._batch:
+            self._run.add_stream(streamed)  # what it has gathered is sent before the engine closes it
+        return streamed
 
     def tool_call(self, name: str, arguments: Any, parent=None, subagent=None, call_id=None, origin=None) -> str:
         """Write a whole tool call: its start, its arguments in one piece, its end. Returns its id."""
@@ -298,6 +389,20 @@ class RunContext:
         stop does, keeping what was written. Any number of threads may hold one at once. A stop waits for them no
         longer than `keeping` is waited for."""
         return self._run.holding()
+
+    def send_stream(self, streamed, quietly=False):
+        """Send what `streamed` has gathered, taken and sent under the run's lock. Raises `Stopped` as `emit`
+        does, unless `quietly`; a stop asked and not yet carried out leaves it gathered, for the close to send."""
+        self._run.send_stream(streamed, quietly)
+
+    def later(self, delay: float, function):
+        """Call `function` on the engine's timer thread `delay` seconds from now; not at all once it stops."""
+        self._run.later(delay, function)
+
+    def closing(self, message_id: str, metadata: Any):
+        """What the text message `message_id`, open, ends with if the engine closes it: metadata, or a function
+        of none that gives it then. Safe from any thread."""
+        self._run.set_closing(message_id, metadata)
 
     def on_cancel(self, hook: Any, subagent=None):
         """Call `hook` the moment the run is stopped: a `Gio.Cancellable` (its `cancel`) or a function. With

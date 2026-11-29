@@ -11,7 +11,7 @@ SOURCES = sorted((ROOT / 'src').rglob('*.py'))
 # Modules that may use the database object directly.
 PERSISTENCE = {'storage.py', 'database.py', 'library_repository.py', 'history.py'}
 # Modules that run without widgets, and import without the application entry point.
-HEADLESS = ['app_context.py', 'artifact_store.py', 'chat_controller.py', 'chat_store.py', 'collections_store.py', 'comparison.py',
+HEADLESS = ['app_context.py', 'artifact_store.py', 'chat_controller.py', 'chat_run.py', 'chat_store.py', 'collections_store.py', 'comparison.py',
             'connections.py', 'context.py', 'credentials.py', 'database.py', 'decision.py', 'decision_run.py', 'decision_store.py',
             'image_generation.py', 'image_run.py', 'image_store.py',
             'engine/__init__.py', 'engine/engine.py', 'engine/errors.py', 'engine/events.py', 'engine/feed.py', 'engine/ordering.py',

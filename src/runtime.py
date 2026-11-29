@@ -6,6 +6,7 @@ from typing import Optional
 from gi.repository import GLib
 
 from .app_context import AppContext
+from .chat_run import ChatKind
 from .comparison import ComparisonKind
 from .model_conversation import ConversationKind
 from .decision_run import DecisionKind
@@ -14,7 +15,7 @@ from .engine.engine import Engine
 from .engine.run import RunKind
 
 # The kinds of run the application starts, each made from its context: the window's, the tests', the daemon's.
-APP_KINDS = (DecisionKind, ImageKind, ComparisonKind, ConversationKind)
+APP_KINDS = (DecisionKind, ImageKind, ComparisonKind, ConversationKind, ChatKind)
 
 
 class Runtime:

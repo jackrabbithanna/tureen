@@ -770,12 +770,18 @@ class RunReader:
                 if event['delta']:
                     field = _FIELD[family]
                     self._set(item, **{field: item.fields[field] + event['delta']})
+                probabilities = _logprobs(event) if family == 'message' else None
+                if probabilities:
+                    self._set(item, logprobs=[*(item.fields.get('logprobs') or []), *probabilities])
                 return
             del self._open[(family, key)]
             if family == 'call':
                 self._set(item, state=CALL_ENDED)
             elif family == 'message':
                 self._set(item, open=False, metadata=_merged(item.fields['metadata'], event.get('metadata')))
+                # The end's whole list takes the place of the pieces': one that joined late has it too.
+                if _logprobs(event) is not None:
+                    self._set(item, logprobs=_logprobs(event))
             else:
                 self._set(item, open=(('span', key) in self._open))
             return
@@ -909,6 +915,12 @@ class RunReader:
             self._warn(('patch', key), f'ACTIVITY_DELTA for activity {key} cannot be applied ({fault}); it is skipped')
             return
         self._set(item, content=content)
+
+
+def _logprobs(event) -> Optional[list]:
+    """The log probabilities a message's piece or end carries under Tureen's key, or None."""
+    found = ((event.get('metadata') or {}).get(ev.TUREEN) or {}).get('logprobs')
+    return list(found) if isinstance(found, list) else None
 
 
 def _merged(old, new):

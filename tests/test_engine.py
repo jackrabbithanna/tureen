@@ -1,5 +1,6 @@
 """The engine: runs started, written, followed, steered, answered, stopped and closed, through the real store and
 runtime, with the scripted kind for tests. No host and no display; every wait has a deadline."""
+import contextlib
 import itertools
 import json
 import os
@@ -23,6 +24,7 @@ from engine_kind import (WAIT, Deaf, Emit, EmitWithImage, Gate, Reader, normal, 
 from src.artifact_store import artifact_url
 from src.engine import engine as engine_module
 from src.engine.engine import Engine
+from src.engine.run import Streamed, Stopped
 from src.engine import events as ev
 from src.engine import reader as rd
 from src.engine import records as rec
@@ -576,6 +578,27 @@ class DraftAndArtifactTests(EngineCase):
         self.reach(task['id'], rec.COMPLETED)
         self.assertEqual(read, [(picture, 'image/png'), 'refused'])
 
+    def test_a_kind_reads_what_an_earlier_run_of_its_session_was_given_or_made(self):
+        """WP-34: a chat sends an earlier turn's images again; a run reads its own session's artifacts only."""
+        picture = b'\x89PNG\r\n\x1a\n given to the first'
+        given = self.db.artifacts.store(picture, 'image/png')['id']
+        first = self.send([rec.url_part('tureen:artifact/' + given, 'image/png')])
+        self.reach(first['id'], rec.COMPLETED)
+        made = self.db.artifacts.store(b'\x89PNG\r\n\x1a\n in another session', 'image/png')['id']
+        other = self.send([rec.url_part('tureen:artifact/' + made, 'image/png')])
+        self.reach(other['id'], rec.COMPLETED)
+        read = []
+        def reading(context):
+            read.append(context.read_artifact(given))
+            for refused in (made, str(uuid.uuid4())):
+                try:
+                    context.read_artifact(refused)
+                except KeyError:
+                    read.append('refused')
+        later = self.send([rec.text_part('Again')], context_id=first['contextId'], stretches=[[reading, finishing]])
+        self.reach(later['id'], rec.COMPLETED)
+        self.assertEqual(read, [(picture, 'image/png'), 'refused', 'refused'])
+
     def test_a_kind_learns_the_handle_each_artifact_it_stored_was_given(self):
         handles = []
         def making(kinds):
@@ -802,6 +825,228 @@ class SteerTests(EngineCase):
         self.engine.cancel_task({'id': task_id})
         with self.assertRaises(UnsupportedOperationError):
             self.steer(task_id)
+
+
+class KindHookTests(EngineCase):
+    """What a kind may say of itself to the engine: that it takes no message while it works, how a message the
+    engine closes ends, and that its pieces are gathered; and that results the engine writes say they are its."""
+
+    def pieces(self, reader):
+        return [(event['delta'], event.get('metadata')) for _s, event in reader.events()
+                if event['type'] == ev.TEXT_MESSAGE_CONTENT]
+
+    def test_a_kind_that_takes_no_message_while_it_works_refuses_one(self):
+        self.kinds['tool'].steerable = False
+        self.addCleanup(lambda: vars(self.kinds['tool']).pop('steerable'))
+        gate = Gate()
+        task_id = self.start([[gate, finishing]])['id']
+        gate.wait_reached()
+        generation = self.task(task_id)['generation']
+        with self.assertRaises(UnsupportedOperationError):
+            self.engine.send(rec.send_params(rec.message(str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part('More')],
+                                                         task_id=task_id)))
+        self.assertEqual(self.task(task_id)['generation'], generation)
+        gate.open()
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(self.types(task_id), [ev.RUN_STARTED, ev.RUN_FINISHED])
+
+    def test_a_message_the_engine_closes_ends_as_its_kind_said_it_would(self):
+        said = ev.tureen_metadata(status='stopped')
+        def broken():
+            raise ValueError('no figures')
+        for closing, expected in ((said, said), (lambda: said, said), (broken, None), (None, None)):
+            with self.subTest(closing=closing):
+                deaf = Deaf()
+                def write(context):
+                    message = context.text()
+                    message.write('Half')
+                    if closing is not None:
+                        message.closing({'first': True})  # each call replaces the one before
+                        message.closing(closing)
+                    deaf(context)
+                task_id = self.start([[write]])['id']
+                deaf.wait_reached()
+                self.engine.cancel_task({'id': task_id})
+                deaf.open()
+                events = self.assertWellFormed(task_id)
+                ended, = [event for event in events if event['type'] == ev.TEXT_MESSAGE_END]
+                self.assertEqual(ended.get('metadata'), expected)
+                self.assertEqual(self.db.runs.read_events(task_id)[1]['content'], 'Half')
+
+    def follow(self, script):
+        """Start a run of `script` (actions after a gate), joined by a reader before it writes; returns both."""
+        gate = Gate()
+        task_id = self.start([[gate, *script]])['id']
+        gate.wait_reached()
+        reader = Reader(self.engine, task_id)
+        gate.open()
+        return task_id, reader
+
+    def after_end(self, reader):
+        """The passing pieces a reader was sent after their message ended."""
+        ended, late = set(), []
+        for _s, event in reader.events():
+            if event['type'] == ev.TEXT_MESSAGE_END:
+                ended.add(event['messageId'])
+            elif event['type'] == ev.TEXT_MESSAGE_CONTENT and event['messageId'] in ended:
+                late.append(event)
+        return late
+
+    def test_gathered_pieces_go_together_and_before_the_end_or_the_engine_s_close(self):
+        first, rest = [{'token': 'A', 'logprob': -0.1}], [{'token': 'b', 'logprob': -0.2}]
+        for ending in ('end', 'stop'):
+            with self.subTest(ending=ending):
+                deaf = Deaf()
+                def write(context):
+                    message = context.text(batch=5)
+                    message.write('A', first)
+                    message.write('', rest)  # log probabilities with no text wait for some
+                    message.write('b')
+                    message.write('c')
+                    if ending == 'end':
+                        message.end()
+                        return context.finish()
+                    deaf(context)
+                task_id, reader = self.follow([write])
+                if ending == 'stop':
+                    deaf.wait_reached()
+                    self.engine.cancel_task({'id': task_id})
+                    deaf.open()
+                reader.wait()
+                self.assertEqual(self.pieces(reader), [('A', ev.tureen_metadata(logprobs=first)),
+                                                       ('bc', ev.tureen_metadata(logprobs=rest))])
+                self.assertEqual(self.db.runs.read_events(task_id)[1]['content'], 'Abc')
+                self.assertEqual(self.after_end(reader), [])
+                self.assertWellFormed(task_id)
+        # Unbatched, each piece goes as it is written.
+        def plain(context):
+            message = context.text()
+            message.write('A')
+            message.write('b')
+            message.end()
+        _task_id, reader = self.follow([plain, finishing])
+        reader.wait()
+        self.assertEqual(self.pieces(reader), [('A', None), ('b', None)])
+
+    def test_a_gathered_piece_goes_by_its_deadline_though_nothing_more_is_written(self):
+        gate, ended = Gate(), threading.Event()
+        def write(context):
+            message = context.text(batch=0.3)
+            message.write('A')
+            message.write('b')  # gathered: no write follows it until the gate opens
+            gate(context)
+            message.write('c')
+            message.end()
+            ended.set()
+        task_id, reader = self.follow([write, finishing])
+        gate.wait_reached()
+        began = time.monotonic()
+        until(lambda: [delta for delta, _m in self.pieces(reader)] == ['A', 'b'],
+              message='The gathered piece was not sent by its deadline')
+        self.assertLess(time.monotonic() - began, 0.3 + 2.0)
+        gate.open()
+        reader.wait()
+        self.assertEqual(''.join(delta for delta, _m in self.pieces(reader)), 'Abc')
+        time.sleep(0.5)  # longer than the batch: a timer left behind would have sent by now
+        self.assertEqual(self.after_end(reader), [])
+        self.assertEqual(self.db.runs.read_events(task_id)[1]['content'], 'Abc')
+
+    def test_no_piece_comes_after_a_stop_and_a_stopping_engine_leaves_no_timer(self):
+        deaf = Deaf()
+        def write(context):
+            message = context.text(batch=0.3)
+            message.write('A')
+            message.write('b')
+            deaf(context)
+            with contextlib.suppress(Stopped):
+                message.write('late')  # after the stop: never sent
+        task_id, reader = self.follow([write])
+        deaf.wait_reached()
+        self.engine.cancel_task({'id': task_id})
+        deaf.open()
+        reader.wait()
+        time.sleep(0.5)
+        self.assertEqual(''.join(delta for delta, _m in self.pieces(reader)), 'Ab')
+        self.assertEqual(self.after_end(reader), [])
+        self.assertEqual(self.db.runs.read_events(task_id)[1]['content'], 'Ab')
+        # A timer due after the engine stops is never called, and the timer thread ends with it.
+        gate = Gate()  # opened by the engine's stop
+        def gathered(context):
+            message = context.text(batch=0.5)
+            message.write('A')
+            message.write('b')
+            gate(context)
+        self.start([[gathered]])
+        gate.wait_reached()
+        self.assertEqual(self.engine.stop(), [])
+        until(lambda: engine_threads(self.before) == [], message='An engine thread outlived the stop')
+
+    def test_a_piece_taken_as_a_stop_comes_is_kept_with_the_text_and_its_probabilities(self):
+        """The kind takes what it gathered; a stop comes before it is sent: the close waits for the send."""
+        deaf, holds = Deaf(), []
+        first, rest = [{'token': 'A', 'logprob': -0.1}], [{'token': 'b', 'logprob': -0.2}]
+        taking = Streamed.take_piece
+
+        def take_piece(streamed, close=False):
+            event = taking(streamed, close)
+            if event is not None and not close and event['delta'] == 'b':
+                # The piece is taken: a stop is asked now and waits for the run's lock.
+                stopping = threading.Thread(target=self.engine.cancel_task, args=({'id': self.task_id},))
+                holds.append(stopping)
+                stopping.start()
+                until(lambda: self.run_of(self.task_id).stop.is_set(), message='The stop was not asked')
+            return event
+
+        def write(context):
+            message = context.text(batch=60)
+            message.closing(lambda: ev.tureen_metadata(logprobs=first + rest))
+            message.write('A', first)
+            message.write('b', rest)
+            message.flush()
+            deaf(context)
+        gate = Gate()
+        self.task_id = self.start([[gate, write]])['id']
+        gate.wait_reached()
+        reader = Reader(self.engine, self.task_id)
+        with patch.object(Streamed, 'take_piece', take_piece):
+            gate.open()
+            deaf.wait_reached()
+            for stopping in holds:
+                stopping.join(WAIT)
+        deaf.open()
+        reader.wait()
+        self.assertEqual(self.state(self.task_id), rec.CANCELED)
+        self.assertEqual(self.pieces(reader), [('A', ev.tureen_metadata(logprobs=first)),
+                                               ('b', ev.tureen_metadata(logprobs=rest))])
+        self.assertEqual(self.db.runs.read_events(self.task_id)[1]['content'], 'Ab')
+        ended, = [event for _s, event in self.stored(self.task_id) if event['type'] == ev.TEXT_MESSAGE_END]
+        self.assertEqual(ended['metadata'], ev.tureen_metadata(logprobs=first + rest))
+
+    def run_of(self, task_id):
+        return self.engine._runs[task_id]
+
+    def test_a_kind_with_no_safe_point_refuses_a_pause(self):
+        self.kinds['tool'].pausable = False
+        self.addCleanup(lambda: vars(self.kinds['tool']).pop('pausable'))
+        gate = Gate()
+        task_id = self.start([[gate, finishing]])['id']
+        gate.wait_reached()
+        with self.assertRaises(UnsupportedOperationError):
+            self.engine.pause({'taskId': task_id})
+        gate.open()
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(self.types(task_id), [ev.RUN_STARTED, ev.RUN_FINISHED])
+
+    def test_results_the_engine_writes_say_they_are_its_own(self):
+        def call(context):
+            context.emit(ev.tool_call_start('c1', 'shell'))
+            context.emit(ev.tool_call_end('c1'))
+            return context.pending(['c1'])
+        task_id = self.start([[call], [finishing]])['id']
+        self.reach(task_id, rec.INPUT_REQUIRED)
+        self.engine.cancel_task({'id': task_id})
+        result, = [event for event in self.assertWellFormed(task_id) if event['type'] == ev.TOOL_CALL_RESULT]
+        self.assertEqual((result['content'], result['metadata']), ('Stopped', ev.tureen_metadata(origin=ev.ENGINE)))
 
 
 class AnswerTests(EngineCase):

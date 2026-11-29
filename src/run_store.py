@@ -194,6 +194,25 @@ def _event(row):
                 event=json.loads(row['event']), content=row['content'])
 
 
+
+def _context_messages(conn, session_id):
+    rows = conn.execute(f"""SELECT {', '.join('m.' + c for c in MESSAGE_COLUMNS.split(', '))},
+            a.id AS artifact_id, a.media_type
+        FROM messages m LEFT JOIN message_artifacts ma ON ma.message_uid=m.uid
+        LEFT JOIN artifacts a ON a.id=ma.artifact_id
+        WHERE m.session_id=? AND m.is_current ORDER BY m.position, ma.position""", (session_id,)).fetchall()
+    messages = []
+    for row in rows:
+        if not messages or messages[-1]['uid'] != row['uid']:
+            message = {key: row[key] for key in MESSAGE_COLUMNS.split(', ')}
+            message['tool_calls'] = None if row['tool_calls'] is None else json.loads(row['tool_calls'])
+            message['artifacts'] = []
+            messages.append(message)
+        if row['artifact_id'] is not None:
+            messages[-1]['artifacts'].append({'id': row['artifact_id'], 'media_type': row['media_type']})
+    return messages
+
+
 def replay(rows):
     """What a reader is sent for stored events, as (sequence, event); a passing event has no sequence.
 
@@ -587,21 +606,52 @@ class RunDatabase(Repository):
         Each has its artifacts in order, as dicts of `id` and `media_type`, and its `tool_calls` decoded.
         """
         with self._get_conn() as conn:
-            rows = conn.execute(f"""SELECT {', '.join('m.' + c for c in MESSAGE_COLUMNS.split(', '))},
-                    a.id AS artifact_id, a.media_type
-                FROM messages m LEFT JOIN message_artifacts ma ON ma.message_uid=m.uid
-                LEFT JOIN artifacts a ON a.id=ma.artifact_id
-                WHERE m.session_id=? AND m.is_current ORDER BY m.position, ma.position""", (session_id,)).fetchall()
-        messages = []
+            return _context_messages(conn, session_id)
+
+    def context_details(self, session_id):
+        """What the session's current messages leave out, for the runs that hold one, read in one query that
+        folds no log and decodes no whole event, from one snapshot: `{'messages': context_messages,
+        'runs': {run id: state}, 'events': [...]}`.
+
+        `events` are, in order, each such run's starts of text, reasoning and tool calls, its tool results and
+        the events that close its stretches, each as `run_id`, `sequence`, `stretch_id`, `type`, `content` (the
+        text kept so far, of a reasoning start alone), `message_id`, `role`, `owner` (its subagent), `call_id`,
+        `name`, `parent`, `code` (a closing error's), and `ours`: Tureen's metadata of a call's start, a result
+        or a closing event. Nothing is read of `RUN_STARTED`, of message ends or of the task's changes."""
+        ours = f'$.metadata."{events.TUREEN}"'
+        with self._get_conn() as conn:
+            began = not conn.in_transaction
+            if began:
+                conn.execute('BEGIN')  # one snapshot for the messages, the runs and their events
+            try:
+                messages = _context_messages(conn, session_id)
+                held = 'SELECT DISTINCT run_id FROM messages WHERE session_id=? AND is_current'
+                runs = {row['id']: row['state'] for row in conn.execute(
+                    f'SELECT id, state FROM runs WHERE session_id=? AND id IN ({held})', (session_id, session_id))}
+                rows = conn.execute(f"""SELECT r.id AS run_id, e.sequence, e.stretch_id, e.type,
+                        CASE WHEN e.type='REASONING_MESSAGE_START' THEN e.content END AS content,
+                        json_extract(e.event, '$.messageId') AS message_id, json_extract(e.event, '$.role') AS role,
+                        json_extract(e.event, '$.subagentRunId') AS owner,
+                        json_extract(e.event, '$.toolCallId') AS call_id,
+                        json_extract(e.event, '$.toolCallName') AS name,
+                        json_extract(e.event, '$.parentMessageId') AS parent,
+                        json_extract(e.event, '$.code') AS code,
+                        CASE WHEN e.type IN ('TOOL_CALL_START', 'TOOL_CALL_RESULT', 'RUN_FINISHED', 'RUN_ERROR')
+                             THEN json_extract(e.event, ?) END AS ours
+                    FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
+                    WHERE r.session_id=? AND r.id IN ({held})
+                      AND e.type IN ('TEXT_MESSAGE_START', 'REASONING_MESSAGE_START', 'TOOL_CALL_START',
+                                     'TOOL_CALL_RESULT', 'RUN_FINISHED', 'RUN_ERROR')
+                    ORDER BY r.ordinal, e.sequence""", (ours, session_id, session_id)).fetchall()
+            finally:
+                if began:
+                    conn.rollback()
+        found = []
         for row in rows:
-            if not messages or messages[-1]['uid'] != row['uid']:
-                message = {key: row[key] for key in MESSAGE_COLUMNS.split(', ')}
-                message['tool_calls'] = None if row['tool_calls'] is None else json.loads(row['tool_calls'])
-                message['artifacts'] = []
-                messages.append(message)
-            if row['artifact_id'] is not None:
-                messages[-1]['artifacts'].append({'id': row['artifact_id'], 'media_type': row['media_type']})
-        return messages
+            item = dict(row)
+            item['ours'] = json.loads(item['ours']) if isinstance(item['ours'], str) else None
+            found.append(item)
+        return {'messages': messages, 'runs': runs, 'events': found}
 
     def get_run(self, run_id):
         with self._get_conn() as conn:
@@ -843,7 +893,8 @@ class RunDatabase(Repository):
                 # A call cut off in its arguments is closed first; RUN_ERROR alone would leave it unanswered.
                 if not ended:
                     self._append(conn, run, stretch, events.tool_call_end(call), at)
-                self._append(conn, run, stretch, events.tool_call_result(str(uuid.uuid4()), call, message), at)
+                self._append(conn, run, stretch, events.tool_call_result(
+                    str(uuid.uuid4()), call, message, metadata=events.tureen_metadata(origin=events.ENGINE)), at)
         # With no stretch open, RUN_ERROR is one of its own: a stream may begin with it.
         self._append(conn, run, stretch or str(uuid.uuid4()), events.run_error(message, 'interrupted'), at)
         said = records.message(str(uuid.uuid4()), records.ROLE_AGENT, [records.text_part(message)],

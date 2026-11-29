@@ -7,6 +7,7 @@ import uuid
 from pathlib import Path
 
 from src.database import DatabaseManager
+from src.engine.events import TUREEN
 from src.engine.schema import validate_event
 from src.run_store import (NotAStartEvent, RunChange, RunFinished, SessionBusy, StaleGeneration, replay)
 
@@ -366,6 +367,8 @@ class RunStoreTests(unittest.TestCase):
                           ('TOOL_CALL_RESULT', cut_call), ('RUN_ERROR', None)])
         self.assertEqual({stretch for stretch, _event in added[tool]}, {tool_stretch})
         self.assertEqual([r['content'] for r in results], ['Interrupted', 'Interrupted'])
+        # Results the store writes say they are the engine's, as the engine's own do.
+        self.assertEqual([r['metadata'] for r in results], [{TUREEN: {'origin': 'engine'}}] * 2)
         self.assertEqual(len({r['messageId'] for r in results}), 2)
         self.assertEqual([(s, e['type']) for s, e in added[text]], [(text_stretch, 'RUN_ERROR')])
         self.assertEqual([(s, e['type']) for s, e in added[answered]], [(answered_stretch, 'RUN_ERROR')])
@@ -384,6 +387,39 @@ class RunStoreTests(unittest.TestCase):
             self.assertEqual(run['ordinal'], 2)
         with self.assertRaises(SessionBusy):
             self.runs.start_run(sessions['input'], str(uuid.uuid4()), 'chat', {}, {})
+
+    def test_the_context_s_details_are_read_for_the_runs_that_hold_its_messages_alone(self):
+        session = self.session()
+        reply, call, result = str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4())
+        ours = {'metadata': {TUREEN: {'call': {'function': {'name': 'look'}}}}}
+        held, stretch = self.make_run(session, [
+            *self.reasoning(),
+            {'type': 'TEXT_MESSAGE_START', 'messageId': reply, 'role': 'assistant'},
+            {'type': 'TEXT_MESSAGE_END', 'messageId': reply, 'metadata': {TUREEN: {'status': 'complete'}}},
+            {'type': 'TOOL_CALL_START', 'toolCallId': call, 'toolCallName': 'look', 'parentMessageId': reply, **ours},
+            {'type': 'TOOL_CALL_END', 'toolCallId': call},
+            {'type': 'TOOL_CALL_RESULT', 'messageId': result, 'toolCallId': call, 'content': 'Found',
+             'metadata': {TUREEN: {'origin': 'engine'}}}])
+        self.runs.append_event(held, stretch, {'type': 'RUN_ERROR', 'message': 'no', 'code': 'cut',
+                                               'metadata': {TUREEN: {'asked': False}}},
+                               at=self.tick(), change=RunChange(status(FAILED), FAILED))
+        empty, _stretch = self.make_run(session, [], COMPLETED)  # holds no message: not read
+        details = self.runs.context_details(session)
+        self.assertEqual(details['messages'], self.runs.context_messages(session))
+        self.assertEqual(details['runs'], {held: FAILED})
+        found = [(e['type'], e['message_id'] or e['call_id'], e['ours']) for e in details['events']]
+        self.assertEqual([item[0] for item in found], ['REASONING_MESSAGE_START', 'TEXT_MESSAGE_START',
+                                                       'TOOL_CALL_START', 'TOOL_CALL_RESULT', 'RUN_ERROR'])
+        self.assertNotIn(empty, {e['run_id'] for e in details['events']})
+        self.assertEqual(found[2], ('TOOL_CALL_START', call, ours['metadata'][TUREEN]))
+        self.assertEqual(found[3], ('TOOL_CALL_RESULT', result, {'origin': 'engine'}))
+        self.assertEqual(found[4][2], {'asked': False})
+        self.assertEqual(details['events'][4]['code'], 'cut')
+        # The text kept is read for reasoning alone, the one start whose text the rows do not hold.
+        self.assertEqual(details['events'][0]['content'], f'text of {details["events"][0]["sequence"]}')
+        self.assertIsNone(details['events'][1]['content'])
+        self.assertEqual((details['events'][1]['role'], details['events'][2]['parent']), ('assistant', reply))
+        self.assertEqual(self.runs.context_details(str(uuid.uuid4())), {'messages': [], 'runs': {}, 'events': []})
 
     def test_deleting_a_session_removes_its_runs_events_and_changes(self):
         gone, kept = self.session(), self.session()
@@ -424,6 +460,7 @@ class RunStoreTests(unittest.TestCase):
                 self.runs.read_changes(run_id, after=1)
                 self.runs.runs_in_state(WORKING)
                 self.runs.get_run(run_id)
+                self.runs.context_details(session)
                 sequence, _generation = self.runs.append_event(run_id, stretch, self.message()[0])
                 self.runs.set_content(run_id, sequence, 'x')
                 self.runs.append_event(run_id, stretch, {'type': 'RUN_ERROR', 'message': 'no'},

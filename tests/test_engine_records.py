@@ -594,7 +594,7 @@ class RecordTests(unittest.TestCase):
                        {'kind': 'chat', 'target': target, 'supersedes': 'm1'},
                        {'kind': 'chat', 'target': target, 'keepAlive': True}, {'kind': 'chat', 'target': target, 'keepAlive': ''},
                        {'kind': 'chat', 'target': target, 'topLogprobs': 21}, {'kind': 'chat', 'target': target, 'logprobs': 1},
-                       {'kind': 'chat', 'target': target, 'editor': {}},
+                       {'kind': 'chat', 'target': target, 'editor': []},
                        {'kind': 'comparison', 'targets': [target]}, {'kind': 'comparison', 'targets': [target] * 5},
                        {'kind': 'comparison', 'target': target, 'targets': [target, target]},
                        {'kind': 'conversation', 'participants': [{'target': target}] * 2, 'rounds': 101},
@@ -635,6 +635,15 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(rec.check_request(dict(talk, editor={'rounds': 2}))['editor'], {'rounds': 2})
         with self.assertRaises(rec.InvalidRequest):
             rec.check_request(dict(talk, editor=[]))
+        # And a chat's (WP-34): the panel's state, kept per turn.
+        chat = {'kind': 'chat', 'target': target, 'editor': largest['editor']}
+        with self.assertRaisesRegex(rec.InvalidRequest, f'^editor: {rec.EDITOR_BYTES + 1} bytes'):
+            rec.check_request(chat)
+        self.assertEqual(rec.check_request(dict(chat, editor={'showStats': False}))['editor'], {'showStats': False})
+        # A participant of a conversation keeps no editor of its own.
+        with self.assertRaises(rec.InvalidRequest):
+            rec.check_request(dict(talk, participants=[{'target': target, 'editor': {}}, {'target': pair[1]}],
+                                   editor={}))
 
 
 class StoreAgreementTests(unittest.TestCase):

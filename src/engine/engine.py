@@ -68,6 +68,7 @@ EXPIRY_RETRIES = 3
 READ_TRIES = 5
 # How long an interrupt waits when the run's settings say nothing, in seconds.
 WAIT_SECONDS = 300
+
 LIST_PAGE, LIST_MOST = 50, 100
 PROFILE_ORIGIN = {'tab': 'window', 'cli': 'cli', 'mcp': 'mcp', 'agent': 'window'}
 TITLE_LENGTH = 80
@@ -234,6 +235,12 @@ class _Run:
             self.message = next((item['messageUpdate']['message'] for _g, _a, item in self.run_store.read_changes(self.task_id)
                                  if 'messageUpdate' in item), None)
         self._saved: dict = {}
+        # What the kind said each text message it has open ends with if the engine closes it (a stop, a pause):
+        # its metadata, or a function giving it then. Kept for the open stretch only.
+        self._ends_with: dict = {}
+        # The streams of the open stretch that gather their pieces, by key: what they hold is sent before the
+        # engine closes them.
+        self._streams: dict = {}
 
     # The order, from the log.
 
@@ -290,6 +297,9 @@ class _Run:
     def context_messages(self):
         return self.run_store.context_messages(self.context_id)
 
+    def context_details(self):
+        return self.run_store.context_details(self.context_id)
+
     def expires_at(self) -> str:
         wait = self.request.get('settings', {}).get('approval.wait_seconds', {}).get('value') or WAIT_SECONDS
         return rec.timestamp(time.time() + wait)
@@ -306,15 +316,22 @@ class _Run:
         return row['name']
 
     def read_artifact(self, artifact_id):
-        """(bytes, media type) of an artifact this run made or its message names; KeyError for any other."""
+        """(bytes, media type) of an artifact this run made or its message names, or one another run of its
+        session made or was given (a chat sends an earlier turn's images again); KeyError for any other."""
         named = {part['url'] for part in (self.message or {}).get('parts', []) if isinstance(part.get('url'), str)}
         row = self.artifact_store.get(artifact_id)
-        if row is None or (row['run_id'] != self.task_id and URL_PREFIX + artifact_id not in named):
+        if row is None or (row['run_id'] != self.task_id and URL_PREFIX + artifact_id not in named
+                           and not self._in_session(row['run_id'])):
             raise KeyError(artifact_id)
         try:
             return self.artifact_store.read(artifact_id), row['media_type']
         except ArtifactError as exc:
             raise KeyError(artifact_id) from exc
+
+    def _in_session(self, run_id):
+        """Whether `run_id` is a run of this run's session: one that holds an artifact (a draft's holds none)."""
+        other = self.run_store.get_run(run_id) if isinstance(run_id, str) else None
+        return other is not None and other['session_id'] == self.context_id
 
     # Control, from other threads. None of these waits for the kind.
 
@@ -513,6 +530,10 @@ class _Run:
                     expected=expected)
         self.stretch_open = True
         self._saved.clear()
+        self._ends_with.clear()
+        for streamed in self._streams.values():
+            streamed.close()  # one of a stretch that ended: its timer finds it closed
+        self._streams.clear()
         try:
             for given in messages:
                 if given.get('role') == 'tool':
@@ -529,11 +550,13 @@ class _Run:
         if mode == 'error':
             for call, state in list(order.calls.items()):
                 if state == 'ended':
-                    self._write(ev.tool_call_result(str(uuid.uuid4()), call, message))
+                    self._write(ev.tool_call_result(str(uuid.uuid4()), call, message, metadata=ev.tureen_metadata(origin=ev.ENGINE)))
             return
         for message_id, owner in list(order.open['message'].items()):
-            self._write(ev.text_message_end(message_id, owner))
+            self._send_gathered(message_id)
+            self._write(self._closing_end(message_id, owner))
         for message_id, owner in list(order.open['reasoning'].items()):
+            self._send_gathered(message_id)
             self._write(ev.reasoning_message_end(message_id, owner))
         for message_id, owner in list(order.open['span'].items()):
             self._write(ev.reasoning_end(message_id, owner))
@@ -547,7 +570,69 @@ class _Run:
         if mode == 'cancel':
             for call, state in list(order.calls.items()):
                 if state == 'ended':
-                    self._write(ev.tool_call_result(str(uuid.uuid4()), call, _('Stopped')))
+                    self._write(ev.tool_call_result(str(uuid.uuid4()), call, _('Stopped'), metadata=ev.tureen_metadata(origin=ev.ENGINE)))
+
+    def add_stream(self, streamed):
+        self._streams[streamed.id] = streamed
+
+    def _send_gathered(self, key):
+        """Send what a stream the kind left open has gathered and not sent, as the last of its pieces, and close
+        it. Called with `lock` held."""
+        streamed = self._streams.pop(key, None)
+        if streamed is None:
+            return
+        try:
+            event = streamed.take_piece(close=True)
+            if event is not None:
+                self.order.check(event)
+                self._passing(event)
+        except Exception:
+            log.exception('What stream %s gathered could not be sent', key)
+
+    def send_stream(self, streamed, quietly=False):
+        """Take what `streamed` has gathered and send it, as one step under `lock`: a close comes before or
+        after, never between, so a piece taken is never lost. A stop asked and not yet carried out leaves what
+        is gathered for the close to send."""
+        with self.lock:
+            if (self.stop.is_set() and not self._held and not self._holds) or not self.stretch_open or self.terminal:
+                if quietly:
+                    return
+                raise Stopped()
+            if self.fault is not None:
+                if quietly:
+                    return
+                raise EngineFault(f'The run has already failed: {self.fault}')
+            event = streamed.take_piece()
+            if event is None:
+                return
+            try:
+                self.order.check(event)
+            except (OrderViolation, SchemaViolation) as exc:
+                if quietly:
+                    log.warning('A piece of stream %s was refused: %s', streamed.id, exc)
+                    return
+                self.fault = exc
+                self._reset()
+                raise
+            self._passing(event)
+
+    def later(self, delay, function):
+        self.engine.later(delay, function)
+
+    def set_closing(self, message_id, metadata):
+        """What the text message `message_id` ends with if the engine closes it: metadata, or a function of none
+        that gives it then (None for none)."""
+        self._ends_with[message_id] = metadata
+
+    def _closing_end(self, message_id, owner):
+        """The end the engine writes for an open text message: with what the kind said it ends with, or bare
+        when that cannot be had or is not metadata."""
+        given = self._ends_with.pop(message_id, None)
+        try:
+            return ev.text_message_end(message_id, owner, given() if callable(given) else given)
+        except Exception:
+            log.exception('The metadata a kind gave for closing message %s could not be had', message_id)
+            return ev.text_message_end(message_id, owner)
 
     def _finished(self, outcome, *changes, **fields):
         self._write(ev.run_finished(self.context_id, self.stretch_id, outcome, **fields), *changes)
@@ -823,7 +908,8 @@ class _Run:
 
 
 class _Timers:
-    """The one thread that watches when interrupts expire. It ends with the engine and keeps nothing alive."""
+    """The one thread that calls what is due later: interrupts that expire, pieces of a stream gathered too long.
+    It ends with the engine and keeps nothing alive; what is not due by then is never called."""
 
     def __init__(self, fire):
         self._fire = fire
@@ -834,13 +920,20 @@ class _Timers:
         self.thread = threading.Thread(target=self._loop, name='TureenEngineTimers', daemon=True)
 
     def add(self, when: float, task_id: str, closing: int):
+        """Expire the interrupts of `task_id` at `when` (seconds since the epoch) if it still waits at `closing`."""
+        self.call_at(when, lambda: self._fire(task_id, closing))
+
+    def call_at(self, when: float, function):
         with self._cond:
-            heapq.heappush(self._heap, (when, next(self._count), task_id, closing))
+            if self._stopped:
+                return
+            heapq.heappush(self._heap, (when, next(self._count), function))
             self._cond.notify()
 
     def stop(self):
         with self._cond:
             self._stopped = True
+            self._heap.clear()
             self._cond.notify()
 
     def _loop(self):
@@ -850,11 +943,11 @@ class _Timers:
                     self._cond.wait(None if not self._heap else max(0.0, self._heap[0][0] - time.time()))
                 if self._stopped:
                     return
-                _when, _n, task_id, closing = heapq.heappop(self._heap)
+                _when, _n, function = heapq.heappop(self._heap)
             try:
-                self._fire(task_id, closing)
+                function()
             except Exception:
-                log.exception('An interrupt could not expire')
+                log.exception('Something due later could not be done')
 
 
 class Engine:
@@ -1160,6 +1253,10 @@ class Engine:
         return row
 
     # Interrupts that expire.
+
+    def later(self, delay: float, function):
+        """Call `function` on the timer thread `delay` seconds from now, unless the engine stops first."""
+        self._timers.call_at(time.time() + max(0.0, delay), function)
 
     def arm(self, run: _Run):
         times = [_when(item['expiresAt']) for item in run.last_asked if 'expiresAt' in item]
@@ -1487,6 +1584,8 @@ class Engine:
         if any('text' not in part for part in message['parts']):
             raise ContentTypeNotSupportedError('A message to a working run holds text only')
         run = self._run_for(row)
+        if run.kind is not None and not run.kind.steerable:
+            raise UnsupportedOperationError('This kind of run takes no message while it works')
         if (self.run_store.known_messages([message['messageId']]) or message['messageId'] in run.order.messages
                 or message['messageId'] in run.steering_ids()):
             raise invalid('message/messageId: the id is already used', ('message', 'messageId'))
@@ -1631,6 +1730,8 @@ class Engine:
         row = self._row(_text(params, 'taskId'))
         with self._lock:
             run = self._runs.get(row['id'])
+        if run is not None and run.kind is not None and not run.kind.pausable:
+            raise UnsupportedOperationError('This kind of run has no point where it can pause')
         if row['state'] != rec.WORKING or run is None or not run.ask_pause():
             raise UnsupportedOperationError('Only a working run can be paused')
         return self._out({})
