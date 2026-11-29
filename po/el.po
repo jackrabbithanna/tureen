@@ -386,6 +386,10 @@ msgstr "Επιλέξτε δύο έως τέσσερις στόχους."
 msgid "Each target must use a different host and model pair."
 msgstr "Κάθε στόχος πρέπει να χρησιμοποιεί διαφορετικό ζεύγος διακομιστή και μοντέλου."
 
+#: src/comparison.py:325
+msgid "Every model failed."
+msgstr "Όλα τα μοντέλα απέτυχαν."
+
 #: src/comparison.py:37 src/tab.py:362
 msgid "Select an available model before sending."
 msgstr "Επιλέξτε διαθέσιμο μοντέλο πριν από την αποστολή."

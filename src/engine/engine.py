@@ -1,7 +1,8 @@
 """The engine: starts runs, writes their events, lets readers follow them, takes what is sent to them, stops them.
 
 Its methods are the in-process form of the calls the specification gives (`SendMessage`, `GetTask`,
-`ListTasks`, `CancelTask`, `SubscribeToTask`, `events/subscribe`, `runs/pause`): every argument and result is
+`ListTasks`, `CancelTask`, `SubscribeToTask`, `events/subscribe`, `runs/pause`, and `runs/stopSubagent`, which
+the specification does not have yet): every argument and result is
 the plain record that crosses the socket, and every refusal an `EngineError` carrying its code.
 
 Threads. Each run's stretch runs on one of `MAX_RUNNING` worker threads; the next run waits, submitted. Every
@@ -39,7 +40,7 @@ from .errors import (ContentTypeNotSupportedError, EngineError, TaskGenerationMi
                      TaskNotCancelableError, TaskNotFoundError, UnsupportedOperationError, invalid)
 from .feed import DELETED, ENDS, FINISHED, STOPPED, UNCLOSED, UNSUBSCRIBED, Feed, Outbox, key_of, replay_after
 from .ordering import ACTIVE, OrderViolation, StreamOrder
-from .run import Ask, Fail, Finish, Paused, Pending, RunContext, RunKind, Stopped
+from .run import Ask, Cancel, Fail, Finish, Paused, Pending, RunContext, RunKind, Stopped
 from .schema import SchemaViolation
 
 log = logging.getLogger(__name__)
@@ -196,8 +197,15 @@ class _Run:
         self.stop = threading.Event()
         self._pause = threading.Event()
         self._hooks: list = []
+        # Hooks of one subagent (`RunContext.on_cancel(hook, subagent=)`), called when it alone, or one it descends
+        # from, is stopped too; and the subagents stopped so in this stretch.
+        self._subagent_hooks: dict = {}
+        self._stopped_subagents: set = set()
         self._steering: list = []
         self._hooks_lock = threading.Lock()
+        # What the kind said the stretch has used so far (`RunContext.spent`): (usage, metadata), written on the
+        # event that closes it when the kind's own outcome says nothing, a stop's and a failure's included.
+        self.told: tuple = (None, None)
         self.stretch_id = ''  # the stretch open now, or the last one
         self.input: dict = {}
         self.stretch_open = False
@@ -211,6 +219,8 @@ class _Run:
         # A hold the kind took (`RunContext.keeping`): from then until its stretch is written as it says, a stop
         # waits, and what the kind writes is not refused. Set when there is none.
         self._held = False
+        # Short holds (`RunContext.holding`) taken and not yet left; a stop waits for these too.
+        self._holds = 0
         self._hold_over = threading.Event()
         self._hold_over.set()
         self.write_until: Optional[float] = None  # a stopping engine's deadline for this run's writes
@@ -294,12 +304,39 @@ class _Run:
 
     # Control, from other threads. None of these waits for the kind.
 
-    def add_cancel_hook(self, hook):
+    def add_cancel_hook(self, hook, subagent=None):
         with self._hooks_lock:
             self._hooks.append(hook)
-            stopped = self.stop.is_set()
+            if subagent is not None:
+                self._subagent_hooks.setdefault(subagent, []).append(hook)
+            stopped = self.stop.is_set() or subagent in self._stopped_subagents
         if stopped:
             self._call(hook)
+
+    def stop_subagent(self, subagent) -> str:
+        """Stop one subagent of the open stretch and every working one that descends from it: their hooks are
+        called, and the kind ends each as it says, while the run goes on. Says `stopped`; `not-working` when no
+        such subagent is working (or the run is being stopped); `no-hook` when the kind gave it no hook, so
+        nothing would stop it. A subagent stopped already is not stopped again, and says `stopped`."""
+        with self.lock:
+            if not self.stretch_open or self.terminal or subagent not in self.order.active:
+                return 'not-working'
+            descendants = self.order.descendants(subagent) & self.order.active
+        with self._hooks_lock:
+            if self.stop.is_set():
+                return 'not-working'
+            if not self._subagent_hooks.get(subagent):
+                return 'no-hook'
+            stopping = [one for one in [subagent, *sorted(descendants)] if one not in self._stopped_subagents]
+            self._stopped_subagents.update(stopping)
+            hooks = [hook for one in stopping for hook in self._subagent_hooks.get(one, ())]
+        for hook in hooks:
+            self._call(hook)
+        return 'stopped'
+
+    def spend(self, usage=None, metadata=None):
+        with self.lock:
+            self.told = (usage or None, metadata or None)
 
     @staticmethod
     def _call(hook):
@@ -345,7 +382,7 @@ class _Run:
 
     def emit(self, event: dict, artifacts=()):
         with self.lock:
-            if (self.stop.is_set() and not self._held) or not self.stretch_open or self.terminal:
+            if (self.stop.is_set() and not self._held and not self._holds) or not self.stretch_open or self.terminal:
                 raise Stopped()
             if self.fault is not None:
                 raise EngineFault(f'The run has already failed: {self.fault}')
@@ -452,6 +489,9 @@ class _Run:
         cannot be restated after it leaves the run failed, for the worker to close.
         """
         self._pause.clear()
+        self.told = (None, None)
+        with self._hooks_lock:
+            self._subagent_hooks, self._stopped_subagents = {}, set()
         self.stretch_id = str(uuid.uuid4())
         self.input = ev.run_input(self.context_id, self.stretch_id, self.task_id, self.request, messages, tools, resume)
         working_change = _status(self.task_id, self.context_id, rec.WORKING) if working else None
@@ -515,7 +555,7 @@ class _Run:
             finally:
                 self._pause.clear()
                 with self._hooks_lock:
-                    self._steering, self._hooks = [], []
+                    self._steering, self._hooks, self._subagent_hooks = [], [], {}
 
     def _end(self, outcome):
         if self.fault is not None:
@@ -532,6 +572,8 @@ class _Run:
             message = next((item['message'] for item in outcome.interrupts if item.get('message')), None)
             self._wait(outcome.interrupts, rec.AUTH_REQUIRED if approval else rec.INPUT_REQUIRED,
                        _said(message) if message else None)
+        elif isinstance(outcome, Cancel):
+            self._close_cancelled(*self._figures(outcome.usage, outcome.metadata))
         elif isinstance(outcome, Pending):
             self._close_open('pause')
             self._finished(ev.success(outcome.tool_call_ids),
@@ -539,14 +581,20 @@ class _Run:
             self.last_asked, self.last_pending = [], list(outcome.tool_call_ids)
         else:
             done = outcome if isinstance(outcome, Finish) else Finish()
+            usage, metadata = self._figures(done.usage, done.metadata)
             self._close_open('pause')
             # The closing event, its artifacts and COMPLETED in one transaction: a crash leaves all or none.
             changes = [RunChange(rec.artifact_update(self.task_id, self.context_id, artifact))
                        for artifact in done.artifacts]
             changes.append(RunChange(rec.status_update(self.task_id, self.context_id, rec.status(rec.COMPLETED)),
-                                     rec.COMPLETED, usage=done.usage))
-            self._closing(ev.run_finished(self.context_id, self.stretch_id, ev.success(), usage=done.usage,
-                                          result=done.result, metadata=done.metadata), changes)
+                                     rec.COMPLETED, usage=usage))
+            self._closing(ev.run_finished(self.context_id, self.stretch_id, ev.success(), usage=usage,
+                                          result=done.result, metadata=metadata), changes)
+
+    def _figures(self, usage=None, metadata=None):
+        """What a closing event says the stretch used: the kind's outcome's, or else what it said it had spent."""
+        told_usage, told_metadata = self.told
+        return usage or told_usage, metadata or told_metadata
 
     def _wait(self, interrupts, state, said):
         self._finished(ev.interrupted(interrupts), _status(self.task_id, self.context_id, state, said))
@@ -566,10 +614,10 @@ class _Run:
         else:
             self.stretch_id = str(uuid.uuid4())  # a stretch that could not start: RUN_ERROR is one of its own
         said = _said(failure.message)
+        usage, metadata = self._figures(failure.usage, failure.metadata)
         failed = RunChange(rec.status_update(self.task_id, self.context_id, rec.status(rec.FAILED, said)), rec.FAILED,
-                           said, failure.usage)
-        self._closing(ev.run_error(detail or failure.message, failure.code, usage=failure.usage,
-                                   metadata=failure.metadata), [failed])
+                           said, usage)
+        self._closing(ev.run_error(detail or failure.message, failure.code, usage=usage, metadata=metadata), [failed])
 
     def _close_failed(self, exc: BaseException):
         """Close the run as failed; when even that cannot be written, end its streams and leave it to a restart."""
@@ -597,10 +645,30 @@ class _Run:
             self.release_hold()  # an error lets a stop waiting close the run
             raise
 
-    def release_hold(self):
+    @contextmanager
+    def holding(self):
+        """A short hold, left with the block; see `RunContext.holding`."""
+        with self._hooks_lock:
+            if self.stop.is_set():
+                raise Stopped()
+            self._holds += 1
+            self._hold_over.clear()
+        try:
+            yield
+        finally:
+            with self._hooks_lock:
+                self._holds = max(0, self._holds - 1)
+                if not self._holds and not self._held:
+                    self._hold_over.set()
+
+    def release_hold(self, every=False):
+        """End the stretch's hold; with `every`, the short holds too (a stop that waited too long)."""
         with self._hooks_lock:
             self._held = False
-            self._hold_over.set()
+            if every:
+                self._holds = 0
+            if not self._holds:
+                self._hold_over.set()
 
     def halt(self):
         """Tell the kind to stop: the flag, then the hooks. Nothing is written."""
@@ -626,7 +694,7 @@ class _Run:
             # Past the bound the hold is ended: what the kind writes after is dropped, as after any stop.
             if not self._hold_over.wait(HOLD_SECONDS if until is None else max(0.0, until - time.monotonic())):
                 log.warning('Run %s held off its stop too long; what it writes now is dropped', self.task_id)
-                self.release_hold()
+                self.release_hold(every=True)
                 if until is not None:
                     return 'late'
             tools, _error = self.tools_or_error()  # a closing stretch does without them
@@ -645,9 +713,8 @@ class _Run:
                             resume = [ev.resume_entry(item['id'], ev.CANCELLED) for item in self.last_asked]
                         self.open_stretch(messages, resume, working=False, tools=tools)
                         self.pending_input = None
-                    self._close_open('cancel')
-                    self._closing(ev.run_finished(self.context_id, self.stretch_id, ev.cancelled()),
-                                  [_status(self.task_id, self.context_id, rec.CANCELED)])
+                    # What the stretch was told it cost is kept though it was stopped.
+                    self._close_cancelled(*self._figures())
                 except RunFinished:
                     raise
                 except Exception as exc:
@@ -662,6 +729,13 @@ class _Run:
         finally:
             with self._hooks_lock:
                 self._cancels -= 1
+
+    def _close_cancelled(self, usage, metadata):
+        """Close what is open as a stop does, then the stretch and the run as cancelled. Called with `lock` held."""
+        self._close_open('cancel')
+        self._closing(ev.run_finished(self.context_id, self.stretch_id, ev.cancelled(), usage=usage, metadata=metadata),
+                      [RunChange(rec.status_update(self.task_id, self.context_id, rec.status(rec.CANCELED)),
+                                 rec.CANCELED, usage=usage)])
 
     def _after_stop(self):
         """The kind has returned from a stop. A cancel closes the run; one that could not is closed here, as failed."""
@@ -1531,6 +1605,24 @@ class Engine:
             run = self._runs.get(row['id'])
         if row['state'] != rec.WORKING or run is None or not run.ask_pause():
             raise UnsupportedOperationError('Only a working run can be paused')
+        return self._out({})
+
+    def stop_subagent(self, params: Any) -> dict:
+        """`runs/stopSubagent` `{taskId, subagentRunId}`: stop one subagent of a working run, and every working
+        subagent that descends from it, as `CancelTask` stops the run; the run goes on, and its kind ends each as
+        stopped. Returns `{}` when the stop is asked. UnsupportedOperationError when the run is not working, or
+        the subagent is not working in its open stretch, or the run is being stopped; and when its kind gave the
+        subagent no way to be stopped alone. A subagent asked twice before it ends is answered `{}` again."""
+        self._check_open()
+        params = _params(self._in(params), ('taskId', 'subagentRunId'), ('taskId', 'subagentRunId'))
+        row = self._row(_text(params, 'taskId'))
+        with self._lock:
+            run = self._runs.get(row['id'])
+        said = run.stop_subagent(_text(params, 'subagentRunId')) if row['state'] == rec.WORKING and run else 'not-working'
+        if said == 'no-hook':
+            raise UnsupportedOperationError('This subagent cannot be stopped alone')
+        if said != 'stopped':
+            raise UnsupportedOperationError('Only a working subagent can be stopped')
         return self._out({})
 
     # Following.

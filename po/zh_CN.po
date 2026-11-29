@@ -339,6 +339,10 @@ msgstr "请选择二到四个比较目标。"
 msgid "Each target must use a different host and model pair."
 msgstr "每个目标必须使用不同的服务器与模型组合。"
 
+#: src/comparison.py:325
+msgid "Every model failed."
+msgstr "所有模型均失败。"
+
 #: src/comparison.py:37 src/tab.py:362
 msgid "Select an available model before sending."
 msgstr "请先选择可用的模型再发送。"

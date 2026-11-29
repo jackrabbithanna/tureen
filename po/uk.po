@@ -386,6 +386,10 @@ msgstr "Виберіть від двох до чотирьох цілей."
 msgid "Each target must use a different host and model pair."
 msgstr "Кожна ціль має використовувати іншу пару сервера та моделі."
 
+#: src/comparison.py:325
+msgid "Every model failed."
+msgstr "Усі моделі зазнали невдачі."
+
 #: src/comparison.py:37 src/tab.py:362
 msgid "Select an available model before sending."
 msgstr "Оберіть доступну модель перед надсиланням."

@@ -337,6 +337,10 @@ msgstr "Chagua malengo mawili hadi manne."
 msgid "Each target must use a different host and model pair."
 msgstr "Kila lengo lazima litumie jozi tofauti ya seva na modeli."
 
+#: src/comparison.py:325
+msgid "Every model failed."
+msgstr ""
+
 #: src/comparison.py:37 src/tab.py:362
 msgid "Select an available model before sending."
 msgstr ""

@@ -41,7 +41,6 @@ class ChatStorage:
         self.pending_callbacks = 0
         self.writer = OrderedWriter(self._write_failed)
         self.db.knowledge.interrupt_knowledge_indexes()
-        self.db.workspace.interrupt_comparisons()
         self.db.model_conversations.interrupt_model_conversations()
 
         # Detect legacy JSON files and rename them
@@ -227,9 +226,9 @@ class ChatStorage:
         return session if session is not None and session['kind'] in MOVED else None
 
     def _moved_snapshot(self, session):
-        from . import decision_run, image_run
+        from . import comparison, decision_run, image_run
         # Each moved kind's export, by its session's kind.
-        exports = {'decision': decision_run.snapshot, 'image': image_run.snapshot}
+        exports = {'decision': decision_run.snapshot, 'image': image_run.snapshot, 'comparison': comparison.snapshot}
         runs, _before = self.db.runs.read_session(session['id'])
         def host_name(host_id):
             return (self.get_host(host_id) or {}).get('name')

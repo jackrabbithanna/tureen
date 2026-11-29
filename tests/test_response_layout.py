@@ -1,9 +1,14 @@
 """Responsive response allocation and separate recent history groups."""
 import json
 import unittest
+from unittest.mock import patch
 from gi.repository import Gdk, Gtk
 from src.bubbles import AiBubble
+from src.comparison import send_params
+from src.engine import records as rec
+from src.records import RequestSettings
 from src.widgets.comparison_view import ComparisonTab
+from provider_fixture import provider_patch
 import test_ui
 from test_ui import pump_until
 
@@ -20,6 +25,20 @@ class ResponseLayoutTests(unittest.TestCase):
         animations = settings.get_property('gtk-enable-animations')
         self.addCleanup(settings.set_property, 'gtk-enable-animations', animations)
         settings.set_property('gtk-enable-animations', False)
+
+    def compared(self, prompt, answers=('A short answer.', 'Another answer.')):
+        """The session of a comparison run through the engine, its two targets answering `answers`."""
+        host = self.storage.get_all_hosts()[0]
+        said = dict(zip(('test', 'two'), answers))
+        engine = self.runtime.engine
+        with patch.object(self.context.services.catalog, 'models', return_value=[(name, None) for name in said]), \
+                provider_patch('chat', side_effect=lambda host=None, **kwargs: iter(
+                    [dict(message={'content': said[kwargs['model']]}, done=True)])):
+            task = engine.send(send_params(RequestSettings(), [dict(host_id=host['id'], model=model) for model in said],
+                                           prompt))
+            pump_until(lambda: engine.get_task({'id': task['id']})['status']['state'] in rec.TERMINAL)
+        pump_until(lambda: self.context.services.models.active == {})
+        return task['contextId']
 
     def resize(self, window, width):
         window.set_default_size(width, 900)
@@ -66,14 +85,12 @@ class ResponseLayoutTests(unittest.TestCase):
 
     def test_comparison_responses_fill_equal_columns_and_resize(self):
         window, first = self.make_window()
-        settings = dict(model='test', host='http://localhost:11434')
         code = 'result = combine(first_argument, second_argument)'
-        saved = dict(id='layout', title='Compare layouts', targets=[
-            dict(id=id, settings=settings, status='complete') for id in ('one', 'two')], messages=[
-            dict(uid='one', content='```python\n' + code + '\n```'),
-            dict(uid='two', content='A short answer.')])
-        tab = window._add_tab(ComparisonTab(self.context, saved=saved))
+        session = self.compared('Compare layouts', ('```python\n' + code + '\n```', 'A short answer.'))
+        tab = window._add_tab(ComparisonTab(self.context, self.runtime.engine,
+                                            saved=self.storage.conversation_page(session)))
         self.tabs.append(tab)
+        pump_until(lambda: len(tab.results) == 2)
         self.resize(window, 900)
         bubbles = [value[1] for value in tab.results.values()]
         pump_until(lambda: tab._wide and all(b.bubble_box.get_width() > 300 for b in bubbles))
@@ -106,19 +123,22 @@ class ResponseLayoutTests(unittest.TestCase):
         db = self.storage.db
         db.chats.update_chat_title(first.strategy.chat_id, 'Older chat', 30)
         db.chats.create_chat('new-chat', 'Newer chat', 50, 50, '')
-        for id, stamp in [('old-comparison', 20), ('new-comparison', 40)]:
-            db.workspace.create_comparison(dict(id=id, prompt=id, message_uid=id + '-prompt', settings={}, targets=[]))
-            db.chats.update_chat_title(id, id, stamp)
+        made = {}
+        for name, stamp in [('old-comparison', 20), ('new-comparison', 40)]:
+            made[name] = self.compared(name)
+            with db._get_conn() as conn:
+                conn.execute('UPDATE sessions SET updated_at=? WHERE id=?', (stamp, made[name]))
+                conn.commit()
         window.load_history_sidebar()
-        pump_until(lambda: all(id in window.chat_rows for id in ('new-chat', 'old-comparison', 'new-comparison')))
+        pump_until(lambda: all(id in window.chat_rows for id in ('new-chat', made['old-comparison'], made['new-comparison'])))
         def ids(section):
             rows = [item for item in window.chat_rows.values() if item.get_section() == section]
             return [item.chat_id for item in sorted(rows, key=lambda item: item.get_section_index())]
         self.assertEqual(ids(window.recent_chats_section), ['new-chat', first.strategy.chat_id])
-        self.assertEqual(ids(window.recent_comparisons_section), ['new-comparison', 'old-comparison'])
-        window.pin_chat('old-comparison')
-        pump_until(lambda: window.chat_rows['old-comparison'].get_section() == window.pinned_section)
-        window.pin_chat('old-comparison')
-        pump_until(lambda: window.chat_rows['old-comparison'].get_section() == window.recent_comparisons_section)
-        self.assertEqual(ids(window.recent_comparisons_section), ['new-comparison', 'old-comparison'])
+        self.assertEqual(ids(window.recent_comparisons_section), [made['new-comparison'], made['old-comparison']])
+        window.pin_chat(made['old-comparison'])
+        pump_until(lambda: window.chat_rows[made['old-comparison']].get_section() == window.pinned_section)
+        window.pin_chat(made['old-comparison'])
+        pump_until(lambda: window.chat_rows[made['old-comparison']].get_section() == window.recent_comparisons_section)
+        self.assertEqual(ids(window.recent_comparisons_section), [made['new-comparison'], made['old-comparison']])
         self.assertEqual(ids(window.recent_chats_section), ['new-chat', first.strategy.chat_id])

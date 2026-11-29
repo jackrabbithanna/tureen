@@ -8,7 +8,7 @@ from gi.repository import Gio
 
 from provider_fixture import LIMITED, OPTIONAL_KEY, limited_host, provider_patch
 from src.chat_controller import ChatController
-from src.comparison import ComparisonRun, prepare_run
+from src.comparison import check_targets
 from src.model_conversation import validate_participants
 from src.providers import OllamaProvider
 from src.providers.registry import PROVIDERS
@@ -145,7 +145,7 @@ class HostIdentityTests(unittest.TestCase):
             local, again, limited = self.hosts()
             def compare(first, second):
                 targets = [dict(host_id=local['id'], model=first), dict(host_id=limited['id'], model=second)]
-                return prepare_run(self.context, ComparisonRun(), 'question', [], RequestSettings(), targets, None, 0)
+                return check_targets(self.context, targets, RequestSettings().wire)
             def converse(first, second):
                 people = [RequestSettings(target=ModelTarget(local['id'], None, first)),
                           RequestSettings(target=ModelTarget(limited['id'], None, second))]
@@ -155,9 +155,9 @@ class HostIdentityTests(unittest.TestCase):
                     for first, second in (('only-limited', 'shared'), ('shared', 'only-ollama')):
                         with self.assertRaisesRegex(ValueError, 'no longer available'):
                             check(first, second)
-            self.assertEqual(len(compare('only-ollama', 'only-limited')['targets']), 2)
+            self.assertEqual(len(compare('only-ollama', 'only-limited')), 2)
             # One model on two types at one address is two targets.
-            self.assertEqual(len(compare('shared', 'shared')['targets']), 2)
+            self.assertEqual(len(compare('shared', 'shared')), 2)
             resolved, connections = converse('only-ollama', 'only-limited')
             self.assertEqual([host_key(c) for c in connections], [('ollama', URL), ('limited', URL)])
             self.assertEqual([s.target.url for s in resolved], [URL, URL])

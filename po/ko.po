@@ -340,6 +340,10 @@ msgstr "비교 대상을 2~4개 선택하세요."
 msgid "Each target must use a different host and model pair."
 msgstr "각 대상은 서로 다른 서버와 모델 조합을 사용해야 합니다."
 
+#: src/comparison.py:325
+msgid "Every model failed."
+msgstr "모든 모델이 실패했습니다."
+
 #: src/comparison.py:37 src/tab.py:362
 msgid "Select an available model before sending."
 msgstr "보내기 전에 사용 가능한 모델을 선택하세요."

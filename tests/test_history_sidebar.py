@@ -64,17 +64,17 @@ class SidebarStorageTests(unittest.TestCase):
         self.assertTrue(all(len(rows) == 2 for rows in result.values()))
 
     def test_searches_message_bodies_and_full_draft_text_with_literal_prefixes(self):
-        self.storage.db.chats.append_messages('comparison-0', [dict(uid='body-match', role='assistant', content='Distinctive aardvark result')], 0)
+        self.storage.db.chats.append_messages('model_conversation-0', [dict(uid='body-match', role='assistant', content='Distinctive aardvark result')], 0)
         self.storage.db.workspace.save_draft(dict(id='long', mode='chat', text='Opening text ' * 40 + 'AARDVARK', settings={}, targets=[], revision=1))
         result = self.storage.sidebar_snapshot('aardv')['groups']
-        self.assertEqual(result['comparison'][0]['match_uid'], 'body-match')
-        self.assertIn('aardvark', result['comparison'][0]['snippet'])
+        self.assertEqual(result['model_conversation'][0]['match_uid'], 'body-match')
+        self.assertIn('aardvark', result['model_conversation'][0]['snippet'])
         self.assertEqual([r['id'] for r in result['drafts']], ['long'])
         self.assertFalse(any(self.storage.sidebar_snapshot('"aardv" OR --')['groups'].values()))
         self.assertFalse(any(self.storage.sidebar_snapshot('%')['groups'].values()))
 
     def test_completions_cover_hidden_titles_without_loading_full_messages(self):
-        self.storage.db.chats.update_chat_title('comparison-0', 'Unique autocomplete title', 0)
+        self.storage.db.chats.update_chat_title('model_conversation-0', 'Unique autocomplete title', 0)
         self.storage.db.chats.update_chat_title('chat-0', 'Unique autocomplete title', 0)
         result = self.storage.sidebar_snapshot('uniq')
         self.assertEqual([r['title'] for r in result['suggestions']], ['Unique autocomplete title'])

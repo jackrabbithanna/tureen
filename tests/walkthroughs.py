@@ -230,37 +230,43 @@ def image_generation(artifact_url):
     return walk
 
 
-def comparison(every_model_fails=False):
+def comparison(every_model_fails=False, provider='openrouter'):
     """5. A comparison: one model answers, the other fails. With `every_model_fails`, the run fails.
 
-    The walk-through has SUBAGENT_ERROR end message `ma`, still open; AG-UI ends only the invocation, so the
-    daemon closes `ma` first (TEXT_MESSAGE_END, here 8) and the events after it are one number later.
+    As the comparison kind writes it (WP-32), which differs from the walk-through as written: each subagent's id
+    is an opaque id, its name is its host's and its whole model's; each message starts with its first piece, so
+    `ma` starts after `mb`'s piece; the answer's end carries the host's counts and why it stopped, and its
+    subagent's end the answer's usage, which `provider` names (the host's type). The walk-through has
+    SUBAGENT_ERROR end message `ma`, still open; AG-UI ends only the invocation, so the kind closes `ma` first.
     """
     targets = [TARGET, rec.target('b52e', 'google/gemma-3-4b-it')]
     walk = Walk('5. A comparison' + (', in which every model fails' if every_model_fails else ''),
                 rec.request_record('comparison', targets=targets))
+    a, b = ident('a'), ident('b')
     asked = _user('Name a blue flower.')
     walk.start(asked)
     walk.stretch(ident('S1'), [_given(asked)])
-    walk.stored(ev.subagent_started('a', 'Local / qwen3.5'))
-    walk.stored(ev.subagent_started('b', 'OpenRouter / gemma'))
-    walk.stored(ev.text_message_start(ident('ma'), subagent_run_id='a'))
-    walk.stored(ev.text_message_start(ident('mb'), subagent_run_id='b'))
-    walk.passing(ev.text_message_content(ident('mb'), 'Cornflower.', 'b'))
-    walk.passing(ev.text_message_content(ident('ma'), 'The', 'a'))
+    walk.stored(ev.subagent_started(a, 'Local / qwen3.5:0.8b'))
+    walk.stored(ev.subagent_started(b, 'OpenRouter / google/gemma-3-4b-it'))
+    walk.stored(ev.text_message_start(ident('mb'), subagent_run_id=b))
+    walk.passing(ev.text_message_content(ident('mb'), 'Cornflower.', b))
+    walk.stored(ev.text_message_start(ident('ma'), subagent_run_id=a))
+    walk.passing(ev.text_message_content(ident('ma'), 'The', a))
+    usage = ev.token_usage(provider, 'google/gemma-3-4b-it', 9, 3)
     if every_model_fails:
-        walk.stored(ev.text_message_end(ident('mb'), 'b'))
-        walk.stored(ev.subagent_error('b', 'The model stopped answering.'))
+        walk.stored(ev.text_message_end(ident('mb'), b))
+        walk.stored(ev.subagent_error(b, 'The model stopped answering.'))
     else:
-        walk.stored(ev.text_message_end(ident('mb'), 'b'))
-        walk.stored(ev.subagent_finished('b', ev.success()))
-    walk.stored(ev.text_message_end(ident('ma'), 'a'))
-    walk.stored(ev.subagent_error('a', 'Connection refused'))
+        walk.stored(ev.text_message_end(ident('mb'), b, ev.tureen_metadata(
+            metrics={'prompt_eval_count': 9, 'eval_count': 3}, doneReason='stop')))
+        walk.stored(ev.subagent_finished(b, ev.success(), metadata=ev.tureen_metadata(usage=usage)))
+    walk.stored(ev.text_message_end(ident('ma'), a))
+    walk.stored(ev.subagent_error(a, 'Connection refused'))
     if every_model_fails:
         walk.stored(ev.run_error('Every model failed.'))
         walk.state(rec.FAILED, rec.message(ident('why'), rec.ROLE_AGENT, [rec.text_part('Every model failed.')]))
         return walk
-    walk.finish(ident('S1'), usage=[ev.token_usage('openrouter', 'google/gemma-3-4b-it', 9, 3)])
+    walk.finish(ident('S1'), usage=[usage])
     walk.artifact('text#1', rec.text_part('Cornflower.'))
     walk.state(rec.COMPLETED)
     return walk

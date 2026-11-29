@@ -254,7 +254,7 @@ class SubagentTests(unittest.TestCase):
                 subagents = stretch['children'][1:]
                 self.assertEqual([item['kind'] for item in subagents], [reader_module.SUBAGENT] * 2)
                 self.assertEqual([item['id'] for item in subagents],
-                                 [f"{walk.task_id}/subagent:{walks.ident('S1')}:{name}" for name in 'ab'])
+                                 [f"{walk.task_id}/subagent:{walks.ident('S1')}:{walks.ident(name)}" for name in 'ab'])
                 a, b = subagents
                 self.assertEqual([child['id'] for child in a['children']], [f"{walk.task_id}/message:{walks.ident('ma')}"])
                 self.assertEqual([child['fields']['text'] for child in b['children']], ['Cornflower.'])

@@ -2472,5 +2472,253 @@ class HygieneTests(EngineCase):
         until(lambda: self.engine.idle)
 
 
+class SpentTests(EngineCase):
+    """What a kind says it has used so far is written on the event that closes the stretch when its own outcome
+    says nothing: a stop's, a failure's, a fault's and a plain finish's."""
+
+    USAGE = [ev.token_usage('ollama', 'one', 9, 3)]
+    FIGURES = ev.figures(cost=ev.cost(0.5))
+
+    def spend(self, context):
+        context.spent(self.USAGE, self.FIGURES)
+
+    def test_a_stop_keeps_what_was_spent(self):
+        gate = Gate()
+        task = self.start([[self.spend, gate, finishing]])
+        gate.wait_reached()
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        closing = self.stored(task['id'])[-1][1]
+        self.assertEqual((closing['outcome'], closing['usage'], closing['metadata']),
+                         (ev.cancelled(), self.USAGE, self.FIGURES))
+        self.assertWellFormed(task['id'])
+
+    def test_a_failure_a_fault_and_a_finish_keep_what_was_spent_unless_they_say_otherwise(self):
+        own = [ev.token_usage('ollama', 'two', 1, 1)]
+        endings = {
+            'failed': (returns(lambda context: context.fail('No.')), rec.FAILED, self.USAGE),
+            'raised': (raises(RuntimeError('Broken')), rec.FAILED, self.USAGE),
+            'finished': (finishing, rec.COMPLETED, self.USAGE),
+            'its own': (returns(lambda context: context.finish(usage=own)), rec.COMPLETED, own),
+        }
+        for name, (ending, state, usage) in endings.items():
+            with self.subTest(ending=name):
+                task = self.start([[self.spend, ending]])
+                self.reach(task['id'], state)
+                self.assertEqual(self.stored(task['id'])[-1][1]['usage'], usage)
+        # Each stretch starts with nothing spent.
+        task = self.start([[finishing]])
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertNotIn('usage', self.stored(task['id'])[-1][1])
+
+    def test_the_last_said_counts_and_it_may_be_said_from_any_thread(self):
+        def spend_twice(context):
+            thread = threading.Thread(target=lambda: context.spent([ev.token_usage('ollama', 'one', 1, 1)]))
+            thread.start()
+            thread.join(WAIT)
+            context.spent(self.USAGE)
+        task = self.start([[spend_twice, finishing]])
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.stored(task['id'])[-1][1]['usage'], self.USAGE)
+
+
+class StopSubagentTests(EngineCase):
+    """`runs/stopSubagent`: the subagent's hooks are called, and those of every subagent that descends from it,
+    and the run goes on; one the kind gave no hook, or one not working, is refused."""
+
+    ONE = '0b6a8f3e-0000-4000-8000-000000000001'
+
+    def announce(self, context):
+        context.sub = context.subagent('one', subagent_run_id=self.ONE)
+        context.child = context.subagent('child', parent_subagent_run_id=context.sub.id)
+        context.grandchild = context.subagent('grandchild', parent_subagent_run_id=context.child.id)
+        context.other = context.subagent('two')
+        context.hookless = context.subagent('three')
+        context.calls = {name: [] for name in ('one', 'child', 'grandchild', 'two')}
+        context.stopped = threading.Event()
+        for name, subagent in (('one', context.sub), ('child', context.child), ('grandchild', context.grandchild),
+                               ('two', context.other)):
+            context.on_cancel(lambda name=name: (context.calls[name].append(1), name == 'grandchild'
+                                                 and context.stopped.set()), subagent=subagent.id)
+
+    def stop(self, task_id, subagent):
+        return self.engine.stop_subagent({'taskId': task_id, 'subagentRunId': subagent})
+
+    def subagents(self, task_id):
+        return {event['name']: event['subagentRunId'] for _s, event in self.stored(task_id)
+                if event['type'] == ev.SUBAGENT_STARTED}
+
+    def test_a_subagent_is_stopped_with_its_descendants_and_the_run_goes_on(self):
+        gate, asked = Gate(), threading.Event()
+        def wait_for_stop(context):
+            gate.reached.set()
+            if not context.stopped.wait(WAIT) or not asked.wait(WAIT):
+                raise AssertionError('The subagent was not stopped')
+            # Each hook once, though it was asked twice; none of the others, and not the run's.
+            self.assertEqual({name: len(calls) for name, calls in context.calls.items()},
+                             dict(one=1, child=1, grandchild=1, two=0))
+            self.assertFalse(context.stopping)
+            for subagent in (context.grandchild, context.child, context.sub):
+                subagent.fail('Stopped', 'cancelled')
+            context.other.finish()
+            context.hookless.finish()
+            # A hook added for it after it was stopped is called at once.
+            late = threading.Event()
+            context.on_cancel(late.set, subagent=context.child.id)
+            self.assertTrue(late.is_set())
+        task = self.start([[self.announce, wait_for_stop, finishing]])
+        gate.wait_reached()
+        self.assertEqual(self.stop(task['id'], self.ONE), {})
+        self.assertEqual(self.stop(task['id'], self.ONE), {})  # asked again before it ends: nothing more is done
+        asked.set()
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.types(task['id'])[-6:], [ev.SUBAGENT_ERROR] * 3 + [ev.SUBAGENT_FINISHED] * 2
+                         + [ev.RUN_FINISHED])
+        self.assertWellFormed(task['id'])
+        # Once the run has ended, none can be stopped.
+        for params in ({'taskId': task['id'], 'subagentRunId': self.ONE}, {'taskId': task['id']}):
+            with self.subTest(params=params), self.assertRaises((UnsupportedOperationError, InvalidParamsError)):
+                self.engine.stop_subagent(params)
+
+    def test_one_with_no_hook_unknown_not_started_or_ended_is_refused(self):
+        before, gate = Gate(), Gate()
+        def end_two(context):
+            context.other.finish()
+        task = self.start([[before, self.announce, end_two, gate, finishing]])
+        before.wait_reached()
+        # Not announced yet.
+        with self.assertRaisesRegex(UnsupportedOperationError, 'Only a working subagent'):
+            self.stop(task['id'], self.ONE)
+        before.open()
+        gate.wait_reached()
+        context = self.kinds['tool'].contexts[-1]
+        named = self.subagents(task['id'])
+        cases = [(named['three'], 'cannot be stopped alone'), (str(uuid.uuid4()), 'Only a working subagent'),
+                 (named['two'], 'Only a working subagent')]  # unknown; ended while the run goes on
+        for subagent, said in cases:
+            with self.subTest(said=said), self.assertRaisesRegex(UnsupportedOperationError, said):
+                self.stop(task['id'], subagent)
+        self.assertEqual({name: len(calls) for name, calls in context.calls.items()},
+                         dict(one=0, child=0, grandchild=0, two=0))
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        # A stop of the run calls every hook, one whose subagent ended too, and the engine ends what is left as
+        # stopped.
+        self.assertEqual({name: len(calls) for name, calls in context.calls.items()},
+                         dict(one=1, child=1, grandchild=1, two=1))
+        self.assertEqual(self.types(task['id'])[-5:], [ev.SUBAGENT_ERROR] * 4 + [ev.RUN_FINISHED])
+        self.assertWellFormed(task['id'])
+
+    def test_none_is_stopped_while_the_run_is_being_stopped(self):
+        deaf = Deaf()
+        def held(context):
+            with context.keeping():
+                deaf(context)
+                for subagent in (context.grandchild, context.child, context.sub, context.other, context.hookless):
+                    subagent.finish()
+                return context.finish()
+        task_id = self.start([[self.announce, held]])['id']
+        deaf.wait_reached()
+        thread, outcome = in_thread(self.engine.cancel_task, {'id': task_id})
+        until(lambda: self.engine._runs[task_id].stop.is_set())
+        with self.assertRaisesRegex(UnsupportedOperationError, 'Only a working subagent'):
+            self.stop(task_id, self.ONE)
+        deaf.open()
+        self.assertIsInstance(joined(thread, outcome), TaskNotCancelableError)
+        self.assertEqual(self.state(task_id), rec.COMPLETED)
+
+
+class HoldingTests(EngineCase):
+    """A short hold (`RunContext.holding`): a stop waits for it, and closes the run as it is left."""
+
+    def holding(self, gate, text='Kept'):
+        def action(context):
+            with context.holding():
+                gate(context)
+                with context.text() as message:
+                    message.write(text)
+        return action
+
+    def test_a_stop_waits_for_every_short_hold_and_keeps_what_was_written(self):
+        first, second, after = Deaf(), Deaf(), Gate()
+        def both(context):
+            thread = threading.Thread(target=self.holding(second, 'Also kept'), args=(context,))
+            thread.start()
+            second.wait_reached()
+            self.holding(first)(context)
+            thread.join(WAIT)
+        task_id = self.start([[both, after, finishing]])['id']
+        first.wait_reached()
+        thread, outcome = in_thread(self.engine.cancel_task, {'id': task_id})
+        until(lambda: self.engine._runs[task_id].stop.is_set())
+        time.sleep(0.2)
+        self.assertTrue(thread.is_alive())  # the cancel waits for the holds
+        first.open()
+        until(lambda: ev.TEXT_MESSAGE_END in self.types(task_id))
+        time.sleep(0.2)
+        self.assertTrue(thread.is_alive())  # and for the one still held
+        second.open()
+        self.assertEqual(joined(thread, outcome)['status']['state'], rec.CANCELED)
+        events = self.assertWellFormed(task_id)
+        self.assertEqual([e['type'] for e in events], [ev.RUN_STARTED] + [ev.TEXT_MESSAGE_START, ev.TEXT_MESSAGE_END] * 2
+                         + [ev.RUN_FINISHED])
+        self.assertEqual(events[-1]['outcome'], ev.cancelled())
+        self.assertEqual(sorted(row['content'] for row in self.db.runs.read_events(task_id) if row['content']),
+                         ['Also kept', 'Kept'])
+
+    def test_a_short_hold_asked_after_the_stop_is_refused(self):
+        gate, refused = Gate(), []
+        def late(context):
+            try:
+                with context.holding():
+                    context.emit(ev.text_message_start(str(uuid.uuid4())))
+            except kit_stopped():
+                refused.append('refused')
+                raise
+        task_id = self.start([[gate, late, finishing]])['id']
+        gate.wait_reached()
+        self.engine.cancel_task({'id': task_id})
+        until(lambda: refused and self.engine.idle)
+        self.assertEqual(self.types(task_id), [ev.RUN_STARTED, ev.RUN_FINISHED])
+
+    def test_a_stop_waits_no_longer_than_its_bound_and_drops_what_comes_after(self):
+        deaf = Deaf()
+        task_id = self.start([[self.holding(deaf), finishing]])['id']
+        deaf.wait_reached()
+        with patch.object(engine_module, 'HOLD_SECONDS', 0.3), self.assertLogs(engine_module.log, 'WARNING'):
+            task = self.engine.cancel_task({'id': task_id})
+        self.assertEqual(task['status']['state'], rec.CANCELED)
+        deaf.open()
+        until(lambda: self.engine.idle)
+        self.assertEqual(self.types(task_id), [ev.RUN_STARTED, ev.RUN_FINISHED])
+
+
+class CancelOutcomeTests(EngineCase):
+    """A kind that ends its run as stopped (`RunContext.cancelled`) ends it as a stop would: what is open is
+    closed, the text so far kept, and the run cancelled with what it used."""
+
+    def test_the_run_ends_cancelled_with_what_is_open_closed(self):
+        usage = [ev.token_usage('ollama', 'one', 9, 3)]
+        def stopped_by_pieces(context):
+            context.subagent('one')
+            message = context.text()
+            message.write('So far')
+            context.spent(usage)
+            return context.cancelled()
+        task = self.start([[stopped_by_pieces]])
+        self.reach(task['id'], rec.CANCELED)
+        events = self.assertWellFormed(task['id'])
+        self.assertEqual([e['type'] for e in events], [ev.RUN_STARTED, ev.SUBAGENT_STARTED, ev.TEXT_MESSAGE_START,
+                                                       ev.TEXT_MESSAGE_END, ev.SUBAGENT_ERROR, ev.RUN_FINISHED])
+        self.assertEqual((events[4]['code'], events[-1]['outcome'], events[-1]['usage']),
+                         ('cancelled', ev.cancelled(), usage))
+        self.assertEqual([row['content'] for row in self.db.runs.read_events(task['id']) if row['content']], ['So far'])
+        self.assertEqual(self.task(task['id'])['status']['state'], rec.CANCELED)
+        own = [ev.token_usage('ollama', 'two', 1, 1)]
+        task = self.start([[returns(lambda context: context.cancelled(usage=own))]])
+        self.reach(task['id'], rec.CANCELED)
+        self.assertEqual(self.stored(task['id'])[-1][1]['usage'], own)
+
+
 if __name__ == '__main__':
     unittest.main()

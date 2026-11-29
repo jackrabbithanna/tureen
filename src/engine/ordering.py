@@ -42,9 +42,21 @@ class StreamOrder:
         self.steps: set = set()      # (owner, stepName)
         self.active: set = set()     # subagents announced and not ended
         self.announced: set = set()  # every subagent announced in this stretch
+        self.parents: dict = {}      # each subagent announced with a parent: its parent
         self.attributed: set = set()  # subagent ids seen on events before any announcement
         self.started_calls: list = []
         self.given_tool_messages: dict = {}  # tool messages in the input, by toolCallId
+
+    def descendants(self, subagent) -> set:
+        """Every subagent of this stretch that descends from `subagent`, by `parentSubagentRunId`."""
+        found: set = set()
+        for child in self.parents:
+            parent = self.parents[child]
+            while parent is not None and parent != subagent:
+                parent = self.parents.get(parent)
+            if parent == subagent:
+                found.add(child)
+        return found
 
     def check(self, event: dict) -> dict:
         """Refuse `event` unless it may come next; take it into account and return it if it may."""
@@ -175,6 +187,8 @@ class StreamOrder:
                 raise OrderViolation(f'Subagent {subagent} names parent {parent}, which was not announced')
             self.announced.add(subagent)
             self.active.add(subagent)
+            if parent is not None:
+                self.parents[subagent] = parent
         elif kind in (ev.SUBAGENT_FINISHED, ev.SUBAGENT_ERROR):
             if event['subagentRunId'] not in self.active:
                 raise OrderViolation(f"{kind} for subagent {event['subagentRunId']}, which is not active")

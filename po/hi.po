@@ -381,6 +381,10 @@ msgstr "दो से चार लक्ष्य चुनें।"
 msgid "Each target must use a different host and model pair."
 msgstr "हर लक्ष्य के लिए सर्वर और मॉडल की अलग जोड़ी होनी चाहिए।"
 
+#: src/comparison.py:325
+msgid "Every model failed."
+msgstr "सभी मॉडल विफल रहे।"
+
 #: src/comparison.py:37 src/tab.py:362
 msgid "Select an available model before sending."
 msgstr "भेजने से पहले उपलब्ध मॉडल चुनें।"

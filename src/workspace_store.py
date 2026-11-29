@@ -1,4 +1,4 @@
-"""Drafts, searchable history, and saved comparison runs."""
+"""Drafts and searchable history of the kinds not yet in the run store, and the schema of old comparisons."""
 import base64
 import json
 import re
@@ -6,7 +6,7 @@ import time
 import uuid
 
 from .model_conversation_store import model_conversation_snapshot
-from .store_common import Repository, append_messages, consume_draft, read_draft, read_messages
+from .store_common import Repository, consume_draft, read_draft, read_messages
 
 
 # Version 11. It runs before version 17, so `messages`, `drafts` and the two search tables here are
@@ -72,7 +72,7 @@ class WorkspaceDatabase(Repository):
             return result
 
     def export_snapshot(self, id):
-        # Read all tables through one SQLite snapshot, including images and target requests.
+        # Read all tables through one SQLite snapshot, including images.
         with self._get_conn() as conn:
             conn.execute('BEGIN')
             row = conn.execute('SELECT * FROM chats WHERE id=?', (id,)).fetchone()
@@ -80,8 +80,6 @@ class WorkspaceDatabase(Repository):
                 return None
             result = dict(row, options=json.loads(row['options'] or '{}'), system=row['system_prompt'])
             result['messages'] = read_messages(conn, id, include_ids=True)
-            result['targets'] = [dict(r, settings=json.loads(r['settings']), request=json.loads(r['request']))
-                for r in conn.execute('SELECT * FROM comparison_targets WHERE run_id=? ORDER BY position', (id,))]
             if row['kind'] == 'model_conversation':
                 model_conversation_snapshot(conn, result)
             return result
@@ -144,38 +142,3 @@ class WorkspaceDatabase(Repository):
             rows = conn.execute(sql, (*params, limit, offset)).fetchall()
             return [dict(r, options=json.loads(r['options'] or '{}'), messages=[],
                          system=r['system_prompt'], host=r['host_id']) for r in rows]
-
-    def create_comparison(self, run):
-        with self._get_conn() as conn:
-            conn.execute('BEGIN IMMEDIATE')
-            now = time.time()
-            conn.execute('''INSERT INTO chats(id,title,created_at,updated_at,kind,options)
-                VALUES (?,?,?,?, 'comparison',?)''', (run['id'], run['prompt'].splitlines()[0][:60], now, now, json.dumps(run['settings'])))
-            append_messages(conn, run['id'], [{'uid': run['message_uid'], 'role': 'user', 'content': run['prompt'],
-                'images': run.get('images', []), 'response_metadata': {'retrieval': run.get('retrieval')}}], 0)
-            for position, target in enumerate(run['targets']):
-                conn.execute('INSERT INTO comparison_targets(id,run_id,position,settings,request,status) VALUES (?,?,?,?,?,?)',
-                    (target['id'], run['id'], position, json.dumps(target['settings']), json.dumps(target['request']), 'queued'))
-            consume_draft(conn, run.get('draft_id'), run.get('draft_revision'))
-            conn.commit()
-
-    def start_comparison_target(self, id):
-        with self._get_conn() as conn:
-            conn.execute("UPDATE comparison_targets SET status='running' WHERE id=? AND status='queued'", (id,))
-            conn.commit()
-
-    def finish_comparison_target(self, id, message):
-        with self._get_conn() as conn:
-            conn.execute('BEGIN IMMEDIATE')
-            target = conn.execute('SELECT * FROM comparison_targets WHERE id=?', (id,)).fetchone()
-            if target is None:
-                return
-            append_messages(conn, target['run_id'], [message], target['position'] + 1)
-            conn.execute('UPDATE comparison_targets SET status=? WHERE id=?', (message['response_metadata']['status'], id))
-            conn.execute('UPDATE chats SET updated_at=? WHERE id=?', (time.time(), target['run_id']))
-            conn.commit()
-
-    def interrupt_comparisons(self):
-        with self._get_conn() as conn:
-            conn.execute("UPDATE comparison_targets SET status='interrupted' WHERE status IN ('queued','running')")
-            conn.commit()

@@ -517,6 +517,8 @@ def _between(low, high):
 
 
 _object = SCALARS['object']
+# The most a comparison's `editor` takes, as UTF-8 JSON.
+EDITOR_BYTES = 64 * 1024
 # Fields every kind may have: what it replaces, the request's own layer of settings (as a session's, checked
 # against the descriptors by the settings store), and the settings the run started with, written by the daemon.
 COMMON: dict = {
@@ -524,17 +526,26 @@ COMMON: dict = {
     'overrides': _object, 'allowedModels': lambda v: isinstance(v, list) and all(isinstance(i, dict) for i in v),
     'roles': _object, 'settings': _is_resolved,
 }
+# A model's reply as a chat asks for it. `keepAlive` is how long the host keeps the model loaded after (seconds,
+# or the host's own form such as "5m"); `logprobs` asks for each token's log probability, and `topLogprobs` for
+# that many alternatives to each.
 CHAT: dict = {
     'target': _is_target, 'system': lambda v: isinstance(v, str), 'thinking': lambda v: isinstance(v, (bool, str)),
     'options': _object, 'format': lambda v: v == 'json' or isinstance(v, dict) and _json_value(v),
     'tools': _is_tools, 'knowledge': _object,
+    'keepAlive': lambda v: (isinstance(v, int) and not isinstance(v, bool)) or _is_text(v),
+    'logprobs': lambda v: isinstance(v, bool), 'topLogprobs': _between(0, 20),
 }
 PARTICIPANT = {**CHAT, 'name': _is_text}
 # Each kind's own fields, and those it requires.
 KINDS: dict = {
     'chat': (CHAT, ('target',)),
+    # `editor` is client state: what the tab's editor held that is not sent (its panel as a draft keeps it, and
+    # what the panel holds for options a target lacks), for Run Again. Nothing is sent from it and a reader
+    # other than the client ignores it. At most `EDITOR_BYTES` as JSON.
     'comparison': ({**{k: v for k, v in CHAT.items() if k != 'target'},
-                    'targets': lambda v: isinstance(v, list) and 2 <= len(v) <= 4 and all(_is_target(t) for t in v)},
+                    'targets': lambda v: isinstance(v, list) and 2 <= len(v) <= 4 and all(_is_target(t) for t in v),
+                    'editor': _object},
                    ('targets',)),
     'conversation': ({'participants': lambda v: isinstance(v, list) and len(v) == 2 and all(
                          isinstance(p, dict) and 'target' in p and all(k in PARTICIPANT and PARTICIPANT[k](i)
@@ -564,7 +575,9 @@ def request_record(kind: str, **fields) -> dict:
 def check_request(record: Any, from_client: bool = True) -> dict:
     """Refuse a request record that is unknown or malformed; return it if not.
 
-    From a client it may not carry `settings`: the daemon writes what the run started with.
+    From a client it may not carry `settings`: the daemon writes what the run started with. A comparison's
+    `editor` is client state, kept and echoed, which no reader but its client reads; it may hold no more than
+    `EDITOR_BYTES`.
     """
     if not isinstance(record, dict):
         raise InvalidRequest('A request record is a JSON object')
@@ -583,6 +596,13 @@ def check_request(record: Any, from_client: bool = True) -> dict:
             raise InvalidRequest(f'{key}: a {kind} request requires {key!r}', (key,))
     if from_client and 'settings' in record:
         raise InvalidRequest('settings: the daemon writes the settings a run starts with', ('settings',))
+    if 'editor' in record:
+        try:
+            size = len(json.dumps(record['editor'], ensure_ascii=False).encode('utf-8'))
+        except (TypeError, ValueError):
+            raise InvalidRequest('editor: not a JSON value', ('editor',)) from None
+        if size > EDITOR_BYTES:
+            raise InvalidRequest(f'editor: {size} bytes, more than the {EDITOR_BYTES} it may hold', ('editor',))
     return record
 
 

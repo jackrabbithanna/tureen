@@ -211,12 +211,6 @@ class ImageSettings:
                    copy.deepcopy(options) if isinstance(options, dict) else {})
 
 
-class ComparisonTarget(TypedDict):
-    id: str
-    settings: dict  # RequestSettings.to_stored()
-    request: dict
-
-
 class ConversationRun(TypedDict):
     id: str
     status: str

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from gi.repository import Gdk, Gio
 from src.app_context import AppContext
-from src.comparison import ComparisonRun, prepare_run
+from src.comparison import check_targets
 from src.host_manager import HostEditDialog
 from src.model_conversation import validate_participants
 from src.providers import PROVIDERS, LMStudioProvider, OpenAICompatibleProvider, ProviderError, supports
@@ -155,8 +155,7 @@ class HostFixture(Loopback):
         return [dict(host_id=self.host['id'], model=model) for model in models]
 
     def prepare(self, targets, images=(), **wire):
-        return prepare_run(self.context, ComparisonRun(), 'question', list(images),
-                           RequestSettings(wire=WireOptions(**wire)), targets, None, 0)
+        return check_targets(self.context, targets, WireOptions(**wire), list(images))
 
     def validate(self, targets, **wire):
         people = [RequestSettings.from_stored(dict(target, **wire)) for target in targets]

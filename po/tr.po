@@ -385,6 +385,10 @@ msgstr "İki ile dört hedef seçin."
 msgid "Each target must use a different host and model pair."
 msgstr "Her hedef farklı bir sunucu ve model çifti kullanmalıdır."
 
+#: src/comparison.py:325
+msgid "Every model failed."
+msgstr "Tüm modeller başarısız oldu."
+
 #: src/comparison.py:37 src/tab.py:362
 msgid "Select an available model before sending."
 msgstr "Göndermeden önce kullanılabilir bir model seçin."

@@ -657,7 +657,9 @@ class KnowledgeService:
                     images.append(base64.b64encode(stored['data']).decode('ascii'))
         return images
 
-    def retrieve(self, options, query, cancel):
+    def check_sources(self, options, query):
+        """What `retrieve` checks before it asks any host: the options, the sources chosen, the index and the
+        query. Returns the embedding configuration; ValueError says what to change. Reads the library only."""
         validate_rag(options)
         self.library.check_collection_sources(options['config_id'], options.get('selection', {}), options.get('collection_ids', []))
         config = self.library.embedding_config(options['config_id'])
@@ -665,6 +667,10 @@ class KnowledgeService:
             raise ValueError(_('This embedding configuration has no completed vectors.'))
         if not query.strip():
             raise ValueError(_('Enter a search query.'))
+        return config
+
+    def retrieve(self, options, query, cancel):
+        config = self.check_sources(options, query)
         host, model = options['host'], options['model']
         connection = self.require_host(host, options.get('host_kind'))
         with self.using(connection, model, cancel):

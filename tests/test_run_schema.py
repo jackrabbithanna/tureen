@@ -7,7 +7,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from legacy_schema import old_decision, old_decision_states, old_image, old_image_statuses, remove_runs
+from legacy_schema import (old_comparison, old_comparison_count, old_decision, old_decision_states, old_image,
+                           old_image_statuses, remove_runs)
 from src import database, history
 from src.database import DatabaseManager, DatabaseUpgradeError
 from src.run_store import migrate_runs
@@ -194,10 +195,7 @@ class RunSchemaTests(unittest.TestCase):
         chats.create_chat('pinned', 'Pinned harbour log', 1, 3, 'model')
         chats.save_chat('pinned', [dict(uid='pinned-question', role='user', content='tide tables')])
         chats.update_chat_pinned('pinned', True)
-        workspace.create_comparison(dict(id='comparison', prompt='Compare the foghorns', settings={}, message_uid='asked',
-            targets=[dict(id='target', settings={'model': 'a'}, request={'model': 'a'})]))
-        workspace.finish_comparison_target('target', dict(uid='compared', role='assistant', content='Both are loud',
-                                                          response_metadata={'status': 'complete'}))
+        old_comparison(db, 'comparison', 'Compare the foghorns', 'Both are loud')
         conversations = db.model_conversations
         conversations.create_model_conversation(dict(id='conversation', prompt='Discuss the keeper', prompt_uid='opening',
                                                      settings={'rounds': 1}))
@@ -241,7 +239,8 @@ class RunSchemaTests(unittest.TestCase):
         self.assertEqual([row['id'] for row in history.sidebar_snapshot(db.connections)['groups']['pinned']], ['pinned'])
         comparison = db.workspace.conversation_page('comparison')
         self.assertEqual([m['content'] for m in comparison['messages']], ['Compare the foghorns', 'Both are loud'])
-        self.assertEqual([t['status'] for t in db.workspace.export_snapshot('comparison')['targets']], ['complete'])
+        # Its target is kept, unread, until the old tables go (WP-40).
+        self.assertEqual(old_comparison_count(db), (1, 1))
         conversation = db.workspace.conversation_page('conversation')
         self.assertEqual([m['content'] for m in conversation['messages']], ['Discuss the keeper', 'The keeper sleeps by day'])
         self.assertEqual((conversation['run']['next_turn'], [a['status'] for a in conversation['attempts']]), (1, ['complete']))

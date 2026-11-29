@@ -22,9 +22,6 @@ class LibraryRepository:
     def collection_documents(self, *args, **kwargs):
         return self._database.knowledge.collection_documents(*args, **kwargs)
 
-    def create_comparison(self, *args, **kwargs):
-        return self._database.workspace.create_comparison(*args, **kwargs)
-
     def create_knowledge_collection(self, *args, **kwargs):
         return self._database.knowledge.create_knowledge_collection(*args, **kwargs)
 
@@ -54,9 +51,6 @@ class LibraryRepository:
 
     def embedding_configs(self, *args, **kwargs):
         return self._database.knowledge.embedding_configs(*args, **kwargs)
-
-    def finish_comparison_target(self, *args, **kwargs):
-        return self._database.workspace.finish_comparison_target(*args, **kwargs)
 
     def finish_knowledge_index(self, *args, **kwargs):
         return self._database.knowledge.finish_knowledge_index(*args, **kwargs)
@@ -126,9 +120,6 @@ class LibraryRepository:
 
     def source_collections(self, *args, **kwargs):
         return self._database.knowledge.source_collections(*args, **kwargs)
-
-    def start_comparison_target(self, *args, **kwargs):
-        return self._database.workspace.start_comparison_target(*args, **kwargs)
 
     def start_model_conversation_attempt(self, *args, **kwargs):
         return self._database.model_conversations.start_model_conversation_attempt(*args, **kwargs)

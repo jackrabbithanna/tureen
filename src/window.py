@@ -311,7 +311,7 @@ class TureenWindow(Adw.ApplicationWindow):
 
     def new_comparison_tab(self):
         from .widgets.comparison_view import ComparisonTab
-        return self._add_tab(ComparisonTab(self.context))
+        return self._add_tab(ComparisonTab(self.context, self.runtime.engine))
 
     def new_model_conversation_tab(self):
         from .widgets.model_conversation_view import ModelConversationTab
@@ -340,7 +340,7 @@ class TureenWindow(Adw.ApplicationWindow):
                 return tab
         if chat_data.get('kind') == 'comparison':
             from .widgets.comparison_view import ComparisonTab
-            return self._add_tab(ComparisonTab(self.context, saved=chat_data))
+            return self._add_tab(ComparisonTab(self.context, self.runtime.engine, saved=chat_data))
         if chat_data.get('kind') == 'model_conversation':
             from .widgets.model_conversation_view import ModelConversationTab
             return self._add_tab(ModelConversationTab(self.context, saved=chat_data))
@@ -447,7 +447,7 @@ class TureenWindow(Adw.ApplicationWindow):
                         return False
                 if draft['mode'] == 'comparison':
                     from .widgets.comparison_view import ComparisonTab
-                    self._add_tab(ComparisonTab(self.context, draft=draft))
+                    self._add_tab(ComparisonTab(self.context, self.runtime.engine, draft=draft))
                 elif draft['mode'] == 'model_conversation':
                     from .widgets.model_conversation_view import ModelConversationTab
                     self._add_tab(ModelConversationTab(self.context, draft=draft))
@@ -464,10 +464,7 @@ class TureenWindow(Adw.ApplicationWindow):
 
     def _read_session(self, chat_id, match_uid=None):
         """A stored session as its tab opens it, or None if there is none. Runs off the main thread."""
-        chat = self.storage.conversation_page(chat_id, match_uid)
-        if chat and chat.get('kind') == 'comparison':
-            chat = self.storage.export_snapshot(chat['id'])
-        return chat
+        return self.storage.conversation_page(chat_id, match_uid)
 
     def open_session(self, chat_id):
         """Open a stored session of any kind by its id, or select its tab if it is open."""

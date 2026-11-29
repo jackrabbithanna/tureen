@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from gi.repository import Gdk, Gio
 from src.app_context import AppContext
-from src.comparison import ComparisonRun, prepare_run
+from src.comparison import check_targets
 from src.credentials import CredentialError, CredentialStore
 from src.model_conversation import validate_participants
 from src.providers import (CLOUD_URL, OllamaCloudProvider, OllamaProvider, OpenAICompatibleProvider,
@@ -782,8 +782,7 @@ class HostTests(unittest.TestCase):
         targets = [dict(host_id=local['id'], model='one'), dict(host_id=self.host['id'], model='two')]
         with patch.object(self.context.services.catalog, 'models', side_effect=models):
             def prepare(**wire):
-                return prepare_run(self.context, ComparisonRun(), 'question', [],
-                                   RequestSettings(wire=WireOptions(**wire)), targets, None, 0)
+                return check_targets(self.context, targets, WireOptions(**wire))
 
             def validate(**wire):
                 people = [RequestSettings.from_stored(dict(targets[0])),

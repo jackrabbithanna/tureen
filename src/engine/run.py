@@ -6,7 +6,8 @@ wait, and after a restart, it is called again with what the log says and what th
 
 The engine, not the kind, writes `RUN_STARTED`, the event that closes the stretch, the run's states, and
 whatever the kind left open. A kind emits the events in between, checks whether it is asked to stop, and
-returns an outcome: finish, ask, leave tool calls to the user, or fail. An exception is a failure.
+returns an outcome: finish, ask, leave tool calls to the user, end as stopped, or fail. An exception is a
+failure.
 
 A kind is made once, when the engine starts, and holds no run's state. One that needs the application's
 services (connections, the model registry, the catalogue) is made from the application's context:
@@ -52,6 +53,15 @@ class Ask:
 class Pending:
     """End the stretch leaving tool calls for the user to answer by hand."""
     tool_call_ids: list
+
+
+@dataclass
+class Cancel:
+    """End the run as stopped, as `CancelTask` ends it, though no stop was asked of the run: what the kind did
+    was stopped piece by piece (each subagent, by `runs/stopSubagent`). What is open is closed as a stop closes
+    it; `usage` and `metadata` are what it used, as on a finish."""
+    usage: Optional[list] = None
+    metadata: Optional[dict] = None
 
 
 @dataclass
@@ -258,9 +268,25 @@ class RunContext:
         """
         return self._run.keeping()
 
-    def on_cancel(self, hook: Any):
-        """Call `hook` the moment the run is stopped: a `Gio.Cancellable` (its `cancel`) or a function."""
-        self._run.add_cancel_hook(hook)
+    def holding(self):
+        """A short hold, for one piece the kind must write whole (an answer paid for, ended with its figures):
+        use as `with context.holding():`. Entering raises `Stopped` if a stop was asked already. Inside it, a stop
+        asked waits, and what the kind writes is not refused; on leaving it, a stop waiting closes the run as a
+        stop does, keeping what was written. Any number of threads may hold one at once. A stop waits for them no
+        longer than `keeping` is waited for."""
+        return self._run.holding()
+
+    def on_cancel(self, hook: Any, subagent=None):
+        """Call `hook` the moment the run is stopped: a `Gio.Cancellable` (its `cancel`) or a function. With
+        `subagent`, also the moment that subagent alone, or one it descends from, is stopped
+        (`runs/stopSubagent`); a subagent with no such hook cannot be stopped alone."""
+        self._run.add_cancel_hook(hook, subagent)
+
+    def spent(self, usage=None, metadata=None):
+        """Say what the stretch has used so far (`usage` a list of token usages, `metadata` its figures): the
+        event that closes it carries this when the kind's own outcome says nothing, a stop's and a failure's
+        included, so what was paid for is not lost. Each call replaces the one before; safe from any thread."""
+        self._run.spend(usage, metadata)
 
     def safe_point(self):
         """Where the kind could stop and carry on later: raises `Paused` if a pause was asked, `Stopped` if a stop."""
@@ -293,6 +319,10 @@ class RunContext:
     @staticmethod
     def finish(artifacts: Iterable[dict] = (), usage=None, metadata=None, result=None) -> Finish:
         return Finish(list(artifacts), usage, metadata, result)
+
+    @staticmethod
+    def cancelled(usage=None, metadata=None) -> Cancel:
+        return Cancel(usage, metadata)
 
     @staticmethod
     def fail(message: str, code=None, usage=None, metadata=None) -> Fail:

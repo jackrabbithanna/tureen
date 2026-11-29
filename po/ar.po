@@ -379,6 +379,10 @@ msgstr "اختر من هدفين إلى أربعة أهداف."
 msgid "Each target must use a different host and model pair."
 msgstr "يجب أن يستخدم كل هدف زوجًا مختلفًا من الخادم والنموذج."
 
+#: src/comparison.py:325
+msgid "Every model failed."
+msgstr "فشلت جميع النماذج."
+
 #: src/comparison.py:37 src/tab.py:362
 msgid "Select an available model before sending."
 msgstr "اختر نموذجًا متاحًا قبل الإرسال."

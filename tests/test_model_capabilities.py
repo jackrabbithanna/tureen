@@ -334,8 +334,12 @@ class RouterTests(Catalog, HostFixture, unittest.TestCase):
                                for p, model in zip(pickers, models)) and self.context.services.idle)
 
     def test_comparison_panel_offers_what_every_target_takes(self):
+        from src.comparison import ComparisonKind
+        from src.engine.engine import Engine
         from src.widgets.comparison_view import ComparisonTab
-        tab = ComparisonTab(self.context)
+        engine = Engine(self.storage, [ComparisonKind(self.context)]).start()
+        self.addCleanup(engine.stop)
+        tab = ComparisonTab(self.context, engine)
         self.tabs.append(tab)
         self.addCleanup(tab.prepare_shutdown)
         panel = tab.options_panel
@@ -356,10 +360,10 @@ class RouterTests(Catalog, HostFixture, unittest.TestCase):
         self.assertEqual(sorted(body['model'] for body in bodies), sorted([EFFORTS, VISION]))
         for body in bodies:
             self.assertEqual((body['temperature'], 'top_k' in body, 'logprobs' in body), (0.5, False, False))
-        saved = self.storage.export_snapshot(tab.strategy.chat_id)
-        for target in saved['targets']:
-            self.assertEqual(target['settings']['unsent'], dict(top_k='40', logprobs=True))
-            self.assertEqual(target['settings']['options'], {'temperature': 0.5})
+        record = engine.read_session({'contextId': tab.strategy.chat_id})['runs'][0]['request']
+        self.assertEqual((record['options'], record['editor']['unsent']), ({'temperature': 0.5}, dict(top_k='40', logprobs=True)))
+        self.assertNotIn('logprobs', record)
+        pump_until(lambda: self.context.services.models.active == {})
 
     def test_each_participant_panel_follows_its_own_model(self):
         from src.widgets.model_target import TargetPicker

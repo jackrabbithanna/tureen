@@ -101,7 +101,9 @@ class WalkThroughTests(unittest.TestCase):
             (5, 'TEXT_MESSAGE_START'), (6, 'TEXT_MESSAGE_END'), (7, 'SUBAGENT_FINISHED'), (8, 'TEXT_MESSAGE_END'),
             (9, 'SUBAGENT_ERROR'), (10, 'RUN_FINISHED')])
         events = dict(compared.stored_events())
-        self.assertEqual([events[n]['subagentRunId'] for n in (2, 3, 4, 5, 6, 7, 8, 9)], list('abab' 'bbaa'))
+        # Each message starts with its first piece: `mb` (b's) before `ma` (a's).
+        self.assertEqual([events[n]['subagentRunId'] for n in (2, 3, 4, 5, 6, 7, 8, 9)],
+                         [walks.ident(name) for name in 'abba' 'bbaa'])
         self.assertEqual(len(events[10]['usage']), 1)
         self.assertEqual([t for _s, t in stored[failed.name]][-1], 'RUN_ERROR')
         self.assertEqual(failed.states[-1][1], rec.FAILED)
@@ -142,7 +144,7 @@ class WalkThroughTests(unittest.TestCase):
     def test_the_comparison_as_written_leaves_a_message_open_at_run_finished(self):
         # The walk-through has SUBAGENT_ERROR end message `ma`; AG-UI ends only the invocation.
         stream = [e for e in walks.comparison().stream()
-                  if not (e['type'] == ev.TEXT_MESSAGE_END and e.get('subagentRunId') == 'a')]
+                  if not (e['type'] == ev.TEXT_MESSAGE_END and e.get('subagentRunId') == walks.ident('a'))]
         with self.assertRaisesRegex(OrderViolation, 'still open'):
             StreamOrder().check_all(stream)
 
@@ -563,7 +565,8 @@ class RecordTests(unittest.TestCase):
                                        format='json', tools=[walks.WEATHER], knowledge={'collection_ids': ['c']},
                                        supersedes=['m1'], overrides={'limits.max_tool_calls': 4},
                                        allowed_models=[{'hostId': 'h', 'model': None}], roles={'writer': target}),
-            'comparison': rec.request_record('comparison', targets=[target, target], thinking=False),
+            'comparison': rec.request_record('comparison', targets=[target, target], thinking=False, keep_alive='5m',
+                                             logprobs=True, top_logprobs=3, editor={'showStats': False}),
             'conversation': rec.request_record('conversation', rounds=100, participants=[
                 {'target': target, 'name': 'A', 'system': 'Argue for spring.'}, {'target': target}]),
             'decision': rec.request_record('decision', target=target, questions={'questions': []}, state_mode='json'),
@@ -574,6 +577,9 @@ class RecordTests(unittest.TestCase):
         }
         self.assertEqual(set(made), set(rec.KINDS))
         self.assertEqual(made['decision']['stateMode'], 'json')
+        self.assertEqual({key: made['comparison'][key] for key in ('keepAlive', 'logprobs', 'topLogprobs')},
+                         {'keepAlive': '5m', 'logprobs': True, 'topLogprobs': 3})
+        self.assertEqual(rec.request_record('chat', target=target, keep_alive=-1)['keepAlive'], -1)
         self.assertEqual(rec.supersedes(made['chat']), ['m1'])
         self.assertEqual(rec.supersedes({'kind': 'chat'}), [])
         for record in made.values():
@@ -586,6 +592,9 @@ class RecordTests(unittest.TestCase):
                        {'kind': 'chat', 'target': target, 'format': 'yaml'},
                        {'kind': 'chat', 'target': target, 'tools': [{'name': 'x'}]},
                        {'kind': 'chat', 'target': target, 'supersedes': 'm1'},
+                       {'kind': 'chat', 'target': target, 'keepAlive': True}, {'kind': 'chat', 'target': target, 'keepAlive': ''},
+                       {'kind': 'chat', 'target': target, 'topLogprobs': 21}, {'kind': 'chat', 'target': target, 'logprobs': 1},
+                       {'kind': 'chat', 'target': target, 'editor': {}},
                        {'kind': 'comparison', 'targets': [target]}, {'kind': 'comparison', 'targets': [target] * 5},
                        {'kind': 'comparison', 'target': target, 'targets': [target, target]},
                        {'kind': 'conversation', 'participants': [{'target': target}] * 2, 'rounds': 101},
@@ -599,6 +608,24 @@ class RecordTests(unittest.TestCase):
                 rec.check_request(broken)
         with self.assertRaises(rec.InvalidRequest):
             rec.with_settings(made['chat'], {'x': {'value': 1}})
+        # A comparison's editor, client state, holds at most EDITOR_BYTES as JSON.
+        pair = [target, rec.target('b52e', 'two')]
+        def size(record):
+            return len(json.dumps(record['editor'], ensure_ascii=False).encode())
+
+        def editor(wanted):
+            # Counted in UTF-8 bytes: each é is two.
+            record = {'kind': 'comparison', 'targets': pair, 'editor': {'settings': {'panel': {'schema_text': ''}}}}
+            panel = record['editor']['settings']['panel']
+            panel['schema_text'] = 'é' * ((wanted - size(record)) // 2)
+            panel['schema_text'] += 'x' * (wanted - size(record))
+            return record
+        largest = editor(rec.EDITOR_BYTES)
+        self.assertEqual(size(largest), rec.EDITOR_BYTES)
+        self.assertIs(rec.check_request(largest), largest)
+        largest['editor']['settings']['panel']['schema_text'] += 'x'
+        with self.assertRaisesRegex(rec.InvalidRequest, f'^editor: {rec.EDITOR_BYTES + 1} bytes'):
+            rec.check_request(largest)
 
 
 class StoreAgreementTests(unittest.TestCase):

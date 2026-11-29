@@ -137,3 +137,29 @@ def old_image_statuses(db, session_id):
     with db._get_conn() as conn:
         return [tuple(row) for row in conn.execute("""SELECT m.content, r.status FROM image_runs r
             JOIN legacy_messages m ON m.uid=r.id WHERE r.session_id=? ORDER BY r.position""", (session_id,))]
+
+
+def old_comparison(db, session_id, prompt, answer):
+    """A comparison as the workspace wrote one before comparisons moved to the run store: a chat of kind
+    `comparison`, its prompt and one answer as messages, and the answer's row in `comparison_targets`."""
+    import json
+    import time
+    from src.store_common import append_messages
+    now = time.time()
+    with db._get_conn() as conn:
+        conn.execute("INSERT INTO chats(id,title,created_at,updated_at,kind,options) VALUES (?,?,?,?,'comparison','{}')",
+                     (session_id, prompt[:60], now, now))
+        append_messages(conn, session_id, [dict(uid=session_id + '-asked', role='user', content=prompt),
+                                           dict(uid=session_id + '-answer', role='assistant', content=answer,
+                                                response_metadata={'status': 'complete'})], 0)
+        conn.execute("""INSERT INTO comparison_targets(id,run_id,position,settings,request,status)
+            VALUES (?,?,0,?,?,'complete')""", (session_id + '-answer', session_id, json.dumps({'model': 'a'}),
+                                               json.dumps({'model': 'a'})))
+        conn.commit()
+
+
+def old_comparison_count(db):
+    """How many chats of kind `comparison`, and rows of `comparison_targets`, there are."""
+    with db._get_conn() as conn:
+        return (conn.execute("SELECT count(*) FROM chats WHERE kind='comparison'").fetchone()[0],
+                conn.execute('SELECT count(*) FROM comparison_targets').fetchone()[0])

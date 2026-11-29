@@ -294,7 +294,7 @@ class WidgetTests(unittest.TestCase):
                     # In the picker's own wrapping row, which may be as narrow as a comparison column.
                     self.assertIs(picker.input.connection_box.get_parent(), picker)
                     self.assertLess(picker.measure(Gtk.Orientation.HORIZONTAL, -1).minimum, 360)
-            tab = ComparisonTab(self.context)
+            tab = ComparisonTab(self.context, self.runtime.engine)
             self.tabs.append(tab)
             pump_until(lambda: all(p.input.get_selected_model() and not p.input.capabilities_loading for p in tab.targets))
             self.assertTrue(all(self.shown(p.input) for p in tab.targets))

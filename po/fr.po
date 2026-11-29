@@ -393,6 +393,10 @@ msgstr "Choisissez deux à quatre cibles."
 msgid "Each target must use a different host and model pair."
 msgstr "Chaque cible doit utiliser une paire serveur-modèle différente."
 
+#: src/comparison.py:325
+msgid "Every model failed."
+msgstr "Tous les modèles ont échoué."
+
 #: src/comparison.py:37 src/tab.py:362
 msgid "Select an available model before sending."
 msgstr "Sélectionnez un modèle disponible avant l’envoi."
