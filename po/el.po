@@ -1805,6 +1805,25 @@ msgstr "Αδυναμία ανοίγματος της βάσης δεδομένω
 msgid "Database backup: {0}"
 msgstr "Αντίγραφο ασφαλείας βάσης δεδομένων: {0}"
 
+#: src/engine/lock.py
+#, python-brace-format
+msgid "Another Tureen engine is using the data folder {0}."
+msgstr "Μια άλλη μηχανή του Tureen χρησιμοποιεί τον φάκελο δεδομένων {0}."
+
+#: src/daemon.py
+msgid "There is no runtime folder for the daemon’s socket: XDG_RUNTIME_DIR is not set."
+msgstr "Δεν υπάρχει φάκελος χρόνου εκτέλεσης για την υποδοχή του δαίμονα: η XDG_RUNTIME_DIR δεν έχει οριστεί."
+
+#: src/daemon.py
+#, python-brace-format
+msgid "A Tureen daemon is already running for {0}."
+msgstr "Ένας δαίμονας του Tureen εκτελείται ήδη για {0}."
+
+#: src/daemon.py
+#, python-brace-format
+msgid "Something else is listening on {0}."
+msgstr "Κάτι άλλο ακούει ήδη στο {0}."
+
 #: src/storage.py:127
 msgid "This host was removed."
 msgstr "Αυτός ο διακομιστής αφαιρέθηκε."

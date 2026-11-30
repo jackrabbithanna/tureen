@@ -1,0 +1,9 @@
+# Started by tureen.socket. The daemon exits when no client has needed it for its grace period, and systemd
+# starts it again on the next connection.
+[Unit]
+Description=Tureen engine
+Requires=tureen.socket
+
+[Service]
+Type=simple
+ExecStart=@bindir@/tureen daemon

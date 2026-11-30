@@ -1,5 +1,6 @@
 """Starts and stops Tureen's engine side in any process: the window's, or one with no window."""
 import logging
+import os
 import threading
 import time
 from typing import Optional
@@ -15,6 +16,7 @@ from .decision_run import DecisionKind
 from .image_run import ImageKind
 from .engine import records as rec
 from .engine.engine import Engine
+from .engine.lock import FolderInUse, data_lock
 from .engine.run import RunKind
 
 log = logging.getLogger(__name__)
@@ -26,7 +28,7 @@ APP_KINDS = (DecisionKind, ImageKind, ComparisonKind, ConversationKind, ChatKind
 class Runtime:
     """The one place a process opens the context and its stores, and closes them again."""
 
-    def __init__(self, storage_dir=None, progress=None, credentials=None, kinds=APP_KINDS):
+    def __init__(self, storage_dir=None, progress=None, credentials=None, kinds=APP_KINDS, lock=None):
         self.storage_dir = storage_dir
         self.progress = progress
         self.credentials = credentials
@@ -42,6 +44,8 @@ class Runtime:
         self._stopped = False
         self._quitting = threading.Event()
         self._loop = None
+        # The data folder's lock, taken on start; or given already held (the daemon takes it before it logs).
+        self._lock = lock
 
     @property
     def context(self) -> AppContext:
@@ -58,16 +62,42 @@ class Runtime:
         return self._engine
 
     def start(self):
-        """Open the context, then do what the owner of the stores owes them as it opens them."""
+        """Take the data folder's lock, open the context, then do what the owner of the stores owes them as it
+        opens them. `FolderInUse` when another engine holds the folder."""
         if self._started or self._stopped:
             raise RuntimeError('The runtime can start only once')
         self._started = True
-        self._context = AppContext(self.storage_dir, progress=self.progress, credentials=self.credentials)
+        self._take_lock()
+        try:
+            self._context = AppContext(self.storage_dir, progress=self.progress, credentials=self.credentials)
+        except BaseException:
+            self._release_lock()
+            raise
         self._open_stores(self._context)
         kinds = [kind if isinstance(kind, RunKind) else kind(self._context) for kind in self.kinds]
         self._engine = Engine(self._context.storage, kinds).start()
         self._ready = True
         return self
+
+    def _take_lock(self):
+        if self._lock is not None:
+            return
+        folder = self.storage_dir or os.path.join(GLib.get_user_data_dir(), 'tureen')
+        lock = data_lock(folder)
+        try:
+            taken = lock.take()
+        except OSError:
+            # A file system with no locks: the engine opens as it did before there was one.
+            log.warning('The data folder %s could not be locked', folder, exc_info=True)
+            return
+        if not taken:
+            raise FolderInUse(folder)
+        self._lock = lock
+
+    def _release_lock(self):
+        lock, self._lock = self._lock, None
+        if lock is not None:
+            lock.release()
 
     def delete_single_responses(self):
         """Delete the sessions of single responses left behind (a tab of them keeps nothing, and deletes its
@@ -109,19 +139,24 @@ class Runtime:
         """Cancel what is running, wait for it and for unsaved changes, and close everything.
 
         Call it on the thread that runs the main loop. Safe after a failed start, and again after it has stopped.
-        A write that failed is raised, and the runtime stays open until it is retried and stop is called again.
+        A write that failed is raised, and the runtime stays open until it is retried and stop is called again;
+        the data folder's lock is let go all the same, so that a start retried in this process is not refused by
+        it.
         """
         if self._stopped:
             return
         context = self._context
-        if context is not None:
-            if self._engine is not None:
-                # Bounded: working runs are closed as cancelled, waiting ones left, and its threads joined.
-                self._engine.stop()
-            context.cancel_requests()
-            self._settle(context)
-            context.shutdown()
-        self._stopped = True
+        try:
+            if context is not None:
+                if self._engine is not None:
+                    # Bounded: working runs are closed as cancelled, waiting ones left, and its threads joined.
+                    self._engine.stop()
+                context.cancel_requests()
+                self._settle(context)
+                context.shutdown()
+            self._stopped = True
+        finally:
+            self._release_lock()
 
     @staticmethod
     def _settle(context):

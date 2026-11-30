@@ -1,0 +1,458 @@
+"""`tureen daemon`: the engine in a process of its own, serving its socket while clients are attached.
+
+    tureen daemon [--data FOLDER] [--runtime FOLDER] [--grace SECONDS]
+
+Started by the first client that needs it (`engine.attach`), or by systemd from a socket it holds; never at
+login. In order: it makes itself not dumpable (C38: any process of the user could read its environment
+otherwise; `TUREEN_DAEMON_DUMPABLE=1` leaves it dumpable, for development), takes the lock beside the socket
+(another daemon holds it: exit 4), removes a stale socket unless something listens on it (exit 6), takes the
+data folder's lock (another engine holds it: exit 5), and only then opens its log, opens the engine, binds its
+socket or takes the one it was handed, and adopts its orphans. A refusal is said on standard error only. The
+process keeps the umask it was given, for what its runs write; its own files get their modes explicitly.
+
+It never serves with nothing to do. A client is attached from its `initialize` to the end of its connection.
+When the last goes and runs are in progress, the daemon finishes them and exits; with none, it exits after the
+grace period, which a client attaching cancels. A daemon nobody attaches to exits after the grace too. A run
+that waits for an answer is no run in progress: it stays stored as it waits, and the next daemon takes it up.
+SIGTERM and SIGINT stop it at once: working runs are closed as cancelled, the socket removed, exit 0. A
+client counts only if it is not marked (C38): something the daemon started never keeps it alive.
+
+It logs to standard error when that is the journal, and otherwise to `daemon.log` in the data folder.
+"""
+import argparse
+import ctypes
+import logging
+import logging.handlers
+import os
+import signal
+import socket
+import stat
+import sys
+import threading
+import time
+from gettext import gettext as _
+from typing import TYPE_CHECKING, Callable, Optional
+
+from .engine import attach, reaper
+from .engine import lock as locks
+from .engine import peer
+from .engine.calls import EngineService
+from .engine.errors import UnsupportedOperationError
+from .engine.server import Caller, Server, Service, check_path, own_folder
+
+if TYPE_CHECKING:
+    from .runtime import Runtime
+
+log = logging.getLogger(__name__)
+
+GRACE_SECONDS = 30.0
+# How often the daemon looks at whether it is still in use.
+LOOK_SECONDS = 0.1
+# How long a starting daemon tries for the lock beside the socket: a client looking at it holds it a moment.
+LOCK_PATIENCE = 0.5
+# The most a stop may take before the process ends regardless.
+STOP_DEADLINE = 30.0
+LOG_FILE = 'daemon.log'
+LOG_BYTES, LOG_KEPT = 2 * 1024 * 1024, 2
+SD_LISTEN_FDS_START = 3
+PR_GET_DUMPABLE, PR_SET_DUMPABLE = 3, 4
+
+OK, FAILED, USAGE, NO_RUNTIME_FOLDER, RUNNING, DATA_IN_USE, SOCKET_IN_USE = 0, 1, 2, 3, 4, 5, 6
+assert (RUNNING, SOCKET_IN_USE) == attach.ANOTHER
+
+
+def not_dumpable() -> tuple:
+    """Mark this process not dumpable (no core, `/proc` of it closed to the user's other processes), unless
+    the development switch is set. (marked, error): whether it is marked, and the errno of a `prctl` that
+    failed, or 0."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    error = 0
+    if os.environ.get('TUREEN_DAEMON_DUMPABLE') != '1' and libc.prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) != 0:
+        error = ctypes.get_errno()
+    return libc.prctl(PR_GET_DUMPABLE, 0, 0, 0, 0) == 0, error
+
+
+def _journal() -> bool:
+    """Whether standard error is the journal: systemd names its stream in `JOURNAL_STREAM`."""
+    try:
+        device, inode = (int(part) for part in os.environ.get('JOURNAL_STREAM', '').split(':'))
+        found = os.fstat(2)
+    except (ValueError, OSError):
+        return False
+    return (found.st_dev, found.st_ino) == (device, inode)
+
+
+class _PrivateLog(logging.handlers.RotatingFileHandler):
+    """A rotating log whose every file is made mode 600, whatever the umask."""
+
+    def _open(self):
+        fd = os.open(self.baseFilename, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_CLOEXEC, 0o600)
+        os.fchmod(fd, 0o600)
+        return os.fdopen(fd, 'a', encoding=self.encoding, errors=self.errors)
+
+
+def start_logging(data: str) -> Optional[str]:
+    """Log to the journal, or to a file of a few MiB in the data folder, mode 600. Returns the file's path."""
+    root = logging.getLogger()
+    root.setLevel(logging.INFO)
+    path = None
+    if _journal():
+        handler: logging.Handler = logging.StreamHandler(sys.stderr)
+        handler.setFormatter(logging.Formatter('%(levelname)s %(name)s: %(message)s'))
+    else:
+        path = os.path.join(data, LOG_FILE)
+        handler = _PrivateLog(path, maxBytes=LOG_BYTES, backupCount=LOG_KEPT, encoding='utf-8')
+        handler.setFormatter(logging.Formatter('%(asctime)s %(process)d %(levelname)s %(name)s: %(message)s'))
+    root.addHandler(handler)
+
+    def unhandled(kind, value, trace):
+        log.critical('Unhandled exception', exc_info=(kind, value, trace))
+    sys.excepthook = unhandled
+    threading.excepthook = lambda args: log.critical(
+        'Unhandled exception in thread %s', args.thread.name if args.thread else '?',
+        exc_info=(args.exc_type, args.exc_value, args.exc_traceback))  # type: ignore[arg-type]
+    return path
+
+
+def passed_socket(path: str) -> Optional[socket.socket]:
+    """The socket systemd handed this process, if it did: `LISTEN_PID` names this process and `LISTEN_FDS`
+    one descriptor, a Unix stream socket that listens. The variables are removed, so nothing started later
+    takes them for its own. A socket bound elsewhere than `path` is refused (ValueError)."""
+    pid, count = os.environ.pop('LISTEN_PID', ''), os.environ.pop('LISTEN_FDS', '')
+    os.environ.pop('LISTEN_FDNAMES', None)
+    if pid != str(os.getpid()) or not count:
+        return None
+    if count != '1':
+        raise ValueError(f'systemd handed {count} sockets; the daemon takes one')
+    os.set_inheritable(SD_LISTEN_FDS_START, False)
+    found = socket.socket(fileno=SD_LISTEN_FDS_START)
+    if (found.family != socket.AF_UNIX or found.type != socket.SOCK_STREAM
+            or not found.getsockopt(socket.SOL_SOCKET, socket.SO_ACCEPTCONN)):
+        found.detach()
+        raise ValueError('The socket handed to the daemon is not a listening Unix stream socket')
+    if found.getsockname() != path:
+        name = found.getsockname()
+        found.detach()
+        raise ValueError(f'The socket handed to the daemon is {name}, not {path}')
+    return found
+
+
+def listened_on(path: str, table: str = '/proc/net/unix') -> bool:
+    """Whether some process listens on the socket at `path` (`/proc/net/unix`), found without connecting, which
+    would start whatever systemd holds there. A table that cannot be read says yes: the socket is then left."""
+    try:
+        with open(table, encoding='utf-8', errors='replace') as file:
+            lines = file.read().splitlines()[1:]
+    except OSError:
+        return True
+    for line in lines:
+        fields = line.split(None, 7)
+        try:
+            listens = int(fields[3], 16) & 0x10000
+        except (IndexError, ValueError):
+            continue
+        if len(fields) == 8 and fields[7] == path and listens:
+            return True
+    return False
+
+
+class Life:
+    """When the daemon has nothing left to do. `attach` counts a client in (False once it is ending), `leave`
+    out; `watch` returns why it ends: the grace passed with nobody attached, or the runs it finished alone."""
+
+    def __init__(self, idle: Callable[[], bool], grace: float, look: float = LOOK_SECONDS):
+        self.idle, self.grace, self.look = idle, grace, look
+        self.attached = 0
+        self.ending = False
+        self._cond = threading.Condition()
+
+    def attach(self) -> bool:
+        with self._cond:
+            if self.ending:
+                return False
+            self.attached += 1
+            self._cond.notify_all()
+            return True
+
+    def leave(self):
+        with self._cond:
+            self.attached -= 1
+            self._cond.notify_all()
+
+    def end(self):
+        """End now: no client is taken from here on."""
+        with self._cond:
+            self.ending = True
+            self._cond.notify_all()
+
+    def watch(self) -> str:
+        alone_since: Optional[float] = time.monotonic()
+        worked = False
+        with self._cond:
+            while not self.ending:
+                if self.attached:
+                    alone_since, worked = None, False
+                    self._cond.wait()
+                    continue
+                now = time.monotonic()
+                if alone_since is None:
+                    alone_since = now
+                if not self.idle():
+                    worked = True
+                elif worked:
+                    self.ending = True
+                    return 'runs finished'
+                elif now - alone_since >= self.grace:
+                    self.ending = True
+                    return 'grace'
+                self._cond.wait(self.look)
+            return 'stopped'
+
+
+class Counted(Service):
+    """A service whose unmarked clients are counted by `life` from `initialize` on, and which refuses every
+    client once it is ending. A marked connection (something the daemon started) is served but not counted:
+    it cannot keep the daemon alive, and is closed with the rest when it stops. The result of `initialize`
+    names the data folder served (`dataFolder`), for a client to check it reached its own."""
+
+    def __init__(self, inner: Service, life: Life, folder: dict):
+        self.inner, self.life, self.folder = inner, life, folder
+        self.methods = inner.methods
+
+    def initialize(self, params, marked: bool, pid: int) -> tuple:
+        caller, result = self.inner.initialize(params, marked, pid)
+        if self.life.ending if caller.marked else not self.life.attach():
+            raise UnsupportedOperationError('The engine is stopping', {'reason': attach.STOPPING})
+        return caller, {**result, 'dataFolder': self.folder}
+
+    def attached(self, caller: Caller, notify, close):
+        try:
+            ends = self.inner.attached(caller, notify, close)
+        except Exception:
+            log.exception('A connection could not be attached')
+            ends = None
+
+        def detach():
+            try:
+                if ends is not None:
+                    ends()
+            finally:
+                if not caller.marked:
+                    self.life.leave()
+        return detach
+
+
+def _refuse(message: str, code: int) -> int:
+    print(message, file=sys.stderr, flush=True)
+    if logging.getLogger().handlers:
+        log.warning('Refused: %s', message)
+    return code
+
+
+def _lock_patiently(lock: locks.Lock) -> bool:
+    end = time.monotonic() + LOCK_PATIENCE
+    while not lock.take():
+        if time.monotonic() >= end:
+            return False
+        time.sleep(0.02)
+    return True
+
+
+def parse(argv) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog='tureen daemon')
+    parser.add_argument('--data', help='the data folder (default: as the window finds it)')
+    parser.add_argument('--runtime', help="the folder of the socket and its lock (default: from XDG_RUNTIME_DIR)")
+    parser.add_argument('--grace', type=float, default=GRACE_SECONDS,
+                        help='seconds to stay with no client attached (default: %(default)s)')
+    return parser.parse_args(argv)
+
+
+def main(argv, version: str, kinds=None, methods: Optional[Callable] = None,
+         reap_seconds: float = reaper.REAP_SECONDS) -> int:
+    """Run the daemon; its exit code. `kinds` are the runtime's (the application's by default); `methods(daemon)`
+    gives calls to add to the table, for tests."""
+    marked, error = not_dumpable()
+    try:
+        options = parse(argv)
+    except SystemExit as exit_:
+        return USAGE if exit_.code else OK
+    runtime_folder = options.runtime or attach.runtime_folder()
+    if runtime_folder is None:
+        return _refuse(_('There is no runtime folder for the daemon’s socket: XDG_RUNTIME_DIR is not set.'),
+                       NO_RUNTIME_FOLDER)
+    data = os.path.abspath(options.data or attach.data_folder())
+    runtime_folder = os.path.abspath(runtime_folder)
+    try:
+        check_path(attach.socket_path(runtime_folder))
+    except ValueError as refused:
+        return _refuse(str(refused), FAILED)
+    daemon = Daemon(runtime_folder, data, version, options.grace, kinds, reap_seconds)
+    daemon.dumpable, daemon.dumpable_error = not marked, error
+    return daemon.run(methods)
+
+
+class Daemon:
+    """One daemon's life; see the module's text."""
+
+    def __init__(self, runtime_folder: str, data: str, version: str, grace: float, kinds, reap_seconds: float):
+        self.runtime_folder, self.data, self.version = runtime_folder, data, version
+        self.path = attach.socket_path(runtime_folder)
+        self.grace, self.kinds, self.reap_seconds = grace, kinds, reap_seconds
+        self.dumpable = False
+        self.dumpable_error = 0
+        self.adopts = False
+        self.log_path: Optional[str] = None
+        self.runtime: Optional[Runtime] = None
+        self.server: Optional[Server] = None
+        self.life: Optional[Life] = None
+        self.reaper: Optional[reaper.Reaper] = None
+        self.passed = False
+        self._stopping = threading.Lock()
+        self._stopped = False
+
+    def run(self, methods=None) -> int:
+        from gi.repository import GLib
+        for number in (signal.SIGTERM, signal.SIGINT):
+            GLib.unix_signal_add(GLib.PRIORITY_HIGH, number, self._signalled, number)
+        try:
+            own_folder(self.path)
+        except OSError as error:
+            return _refuse(str(error), FAILED)
+        lock = locks.Lock(attach.lock_path(self.runtime_folder))
+        if not _lock_patiently(lock):
+            return _refuse(_('A Tureen daemon is already running for {0}.').format(self.runtime_folder), RUNNING)
+        try:
+            return self._locked(methods)
+        finally:
+            lock.release()
+
+    def _locked(self, methods) -> int:
+        """With the lock beside the socket: what is said before the log is open goes to standard error."""
+        try:
+            listening = passed_socket(self.path)
+        except (ValueError, OSError) as error:
+            return _refuse(f'The socket handed to the daemon cannot be served: {error}', FAILED)
+        self.passed = listening is not None
+        if listening is None and self._socket_in_use():
+            return _refuse(_('Something else is listening on {0}.').format(self.path), SOCKET_IN_USE)
+        data_lock = locks.data_lock(self.data)
+        if not data_lock.take():
+            return _refuse(str(locks.FolderInUse(self.data)), DATA_IN_USE)
+        try:
+            self.log_path = start_logging(self.data)
+            log.info('Tureen %s daemon %s starting for %s', self.version, os.getpid(), self.data)
+            if self.dumpable_error:
+                log.warning('The daemon could not make itself not dumpable: %s', os.strerror(self.dumpable_error))
+            log.info('The daemon is %s', 'dumpable' if self.dumpable else 'not dumpable')
+            return self._serve(methods, listening, data_lock)
+        finally:
+            data_lock.release()
+
+    def _serve(self, methods, listening, data_lock) -> int:
+        from .runtime import APP_KINDS, Runtime
+        self.runtime = runtime = Runtime(self.data, kinds=APP_KINDS if self.kinds is None else self.kinds,
+                                         lock=data_lock)
+        try:
+            try:
+                runtime.start()
+            except Exception:
+                log.exception('The engine could not be opened')
+                return FAILED
+            self.adopts = peer.adopt_orphans()
+            self.reaper = reaper.Reaper(self.reap_seconds).start()
+            self.life = Life(lambda: runtime.engine.idle, self.grace)
+            service = EngineService(runtime.engine, f'unix:{self.path}', self.version)
+            folder = attach.folder_identity(self.data)
+            assert folder is not None, 'the data lock is held'
+            self.server = Server(self.path, Counted(service, self.life, folder), listening=listening)
+            for method in (methods(self) if methods is not None else ()):
+                service.methods.add(method)
+            try:
+                self.server.start()
+            except OSError:
+                log.exception('The socket could not be bound')
+                return FAILED
+            log.info('Serving %s%s', self.path, ' (handed by systemd)' if self.passed else '')
+            threading.Thread(target=self._watch, name='TureenDaemonLife', daemon=True).start()
+            try:
+                runtime.run()
+            except Exception:
+                log.exception('The engine did not stop cleanly')
+                return FAILED
+            log.info('Stopped')
+            return OK
+        finally:
+            if self.server is not None:
+                self.server.stop()
+            if not runtime.stopped:
+                try:
+                    runtime.stop()
+                except Exception:
+                    log.exception('The engine did not stop cleanly')
+            if self.reaper is not None:
+                self.reaper.stop()
+
+    def _socket_in_use(self) -> bool:
+        """With the lock held, a socket file left at the path is stale and removed, unless something listens on
+        it (systemd's socket, or a process that is no daemon of this folder), or that cannot be known."""
+        try:
+            found = os.lstat(self.path)
+        except FileNotFoundError:
+            return False
+        if not stat.S_ISSOCK(found.st_mode) or listened_on(self.path):
+            return True
+        os.unlink(self.path)
+        return False
+
+    def _watch(self):
+        assert self.life is not None
+        why = self.life.watch()
+        if why == 'runs finished':
+            self.finished_alone()
+        if why != 'stopped':
+            log.info('Exiting: %s', why)
+            from gi.repository import GLib
+            GLib.idle_add(self.stop)
+
+    def finished_alone(self):
+        """The runs in progress when the last client left have finished. Each is to be notified (PM7): the
+        notifications are a later package's."""
+        log.info('The runs in progress finished with no client attached')
+
+    def _signalled(self, number) -> bool:
+        """Kept for every signal after the first, which the stop already under way covers."""
+        log.info('Stopping on signal %s', number)
+        self.stop()
+        return True
+
+    def stop(self) -> bool:
+        """On the main loop: take no client, close the working runs, close every connection, remove the socket,
+        and end the loop, after which the runtime closes. Ends the process if all that takes too long."""
+        with self._stopping:
+            if self._stopped:
+                return False
+            self._stopped = True
+        watchdog = threading.Timer(STOP_DEADLINE, self._stuck)
+        watchdog.daemon = True
+        watchdog.start()
+        if self.life is not None:
+            self.life.end()
+        if self.runtime is not None and not self.runtime.stopped:
+            try:
+                self.runtime.engine.stop()
+            except RuntimeError:
+                pass  # not started: there is nothing to stop
+            except Exception:
+                log.exception('The engine could not be stopped')
+        if self.server is not None:
+            self.server.stop()
+        if self.runtime is not None:
+            self.runtime.quit()
+        return False
+
+    def _stuck(self):
+        try:
+            log.error('The daemon did not stop in %s s and ends now', STOP_DEADLINE)
+            logging.shutdown()
+        finally:
+            os._exit(FAILED)

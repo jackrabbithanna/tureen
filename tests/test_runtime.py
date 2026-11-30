@@ -16,6 +16,7 @@ from src.artifact_store import ArtifactDatabase
 from src.credentials import CredentialStore
 from src.database import DatabaseManager
 from src.run_store import RunChange, RunDatabase
+from src.engine.lock import FolderInUse
 from src.runtime import Runtime
 from test_run_store import WORKING, started, status
 
@@ -121,6 +122,26 @@ class RuntimeTests(unittest.TestCase):
                 self.assertTrue(context.storage.writer.closed)
                 with self.assertRaises(RuntimeError):
                     runtime.start()
+
+    def test_a_stop_that_fails_lets_go_of_the_data_folder(self):
+        runtime = self.runtime().start()
+        with patch.object(Runtime, '_settle', side_effect=OSError('disk full')):
+            with self.assertRaisesRegex(OSError, 'disk full'):
+                runtime.stop()
+        self.assertFalse(runtime.stopped)
+        again = Runtime(self.folder)
+        again.start()  # the folder's lock is free: a retried start is not refused by the first
+        again.stop()
+        runtime.stop()
+        self.assertTrue(runtime.stopped)
+
+    def test_a_second_runtime_on_the_folder_is_refused_while_the_first_runs(self):
+        first = self.runtime().start()
+        with self.assertRaises(FolderInUse):
+            Runtime(self.folder).start()
+        first.stop()
+        again = Runtime(self.folder).start()
+        again.stop()
 
     def test_a_failed_open_leaves_nothing_to_stop(self):
         runtime = Runtime(self.folder)

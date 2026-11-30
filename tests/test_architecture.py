@@ -12,10 +12,11 @@ SOURCES = sorted((ROOT / 'src').rglob('*.py'))
 PERSISTENCE = {'storage.py', 'database.py', 'library_repository.py', 'history.py'}
 # Modules that run without widgets, and import without the application entry point.
 HEADLESS = ['app_context.py', 'artifact_store.py', 'chat_run.py', 'collections_store.py', 'comparison.py',
-            'connections.py', 'context.py', 'credentials.py', 'database.py', 'decision.py', 'decision_run.py',
+            'connections.py', 'context.py', 'credentials.py', 'daemon.py', 'database.py', 'decision.py', 'decision_run.py',
             'generate_run.py', 'host_store.py', 'image_generation.py', 'image_run.py', 'legacy_tables.py',
-            'engine/__init__.py', 'engine/calls.py', 'engine/connection.py', 'engine/engine.py', 'engine/errors.py',
-            'engine/events.py', 'engine/feed.py', 'engine/ordering.py', 'engine/peer.py', 'engine/reader.py',
+            'engine/__init__.py', 'engine/attach.py', 'engine/calls.py', 'engine/connection.py', 'engine/engine.py', 'engine/errors.py',
+            'engine/events.py', 'engine/feed.py', 'engine/lock.py', 'engine/ordering.py', 'engine/peer.py',
+            'engine/reaper.py', 'engine/reader.py',
             'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',
             'drafts.py', 'export.py', 'history.py', 'image_convert.py', 'knowledge.py', 'knowledge_store.py', 'library_repository.py',
             'model_conversation.py', 'model_summary.py', 'records.py', 'run_derived.py', 'runtime.py', 'run_store.py',
@@ -27,6 +28,12 @@ HEADLESS = ['app_context.py', 'artifact_store.py', 'chat_run.py', 'collections_s
             'providers/transport.py', 'providers/vercel.py']
 # The stores of the sessions before the engine, removed with their tables (version 19).
 REMOVED_STORES = ('chat_store', 'workspace_store', 'decision_store', 'image_store', 'model_conversation_store')
+# The only modules that start processes: the reaper's spawn, which names each child before the daemon's reaper can
+# take its exit status, and the client's start of the daemon, which runs in the client, never in the daemon.
+SPAWNERS = {'engine/reaper.py', 'engine/attach.py'}
+SPAWNING = re.compile(r'^\s*(import|from)\s+(subprocess|multiprocessing|pty|asyncio\.subprocess)\b'
+                      r'|\bos\.(fork|forkpty|spawn\w*|posix_spawn\w*|system|popen)\s*\('
+                      r'|\b(Gio\.Subprocess\w*|GLib\.spawn_\w+|create_subprocess_\w+)\b', re.M)
 # These open a dialog on request, importing GTK only inside that function.
 LAZY_VIEWS = {'export.py'}
 # This reads an image with Gdk, which needs no display, only inside its fallback for when GdkPixbuf cannot.
@@ -160,6 +167,10 @@ class ArchitectureTests(unittest.TestCase):
                 self.assertNotIn('sqlite3.connect(', (ROOT / 'src' / name).read_text().replace(
                     "sqlite3.connect(Path(self.db_path)", '').replace('sqlite3.connect(backup)', ''))
         self.assertTrue(callable(ConnectionProvider.close))
+
+    def test_only_the_reapers_spawn_and_the_daemons_start_make_processes(self):
+        found = {str(path.relative_to(ROOT / 'src')) for path in SOURCES if SPAWNING.search(path.read_text())}
+        self.assertEqual(found, SPAWNERS)
 
     def test_no_module_imports_a_removed_store(self):
         named = re.compile(r'\b(' + '|'.join(REMOVED_STORES) + r')\b')

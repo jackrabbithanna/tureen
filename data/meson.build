@@ -46,6 +46,17 @@ configure_file(
   install_dir: get_option('datadir') / 'dbus-1' / 'services'
 )
 
+# systemd user units for the daemon's socket activation: native installs only, and enabled by nothing.
+if get_option('prefix') != '/app'
+  install_data('tureen.socket', install_dir: get_option('prefix') / 'lib' / 'systemd' / 'user')
+  configure_file(
+    input: 'tureen.service.in',
+    output: 'tureen.service',
+    configuration: service_conf,
+    install_dir: get_option('prefix') / 'lib' / 'systemd' / 'user'
+  )
+endif
+
 schema = files('io.github.jackrabbithanna.Tureen.gschema.xml')
 install_data(schema, install_dir: get_option('datadir') / 'glib-2.0' / 'schemas')
 # Compiled into the build directory too, where the test runner points GSETTINGS_SCHEMA_DIR.

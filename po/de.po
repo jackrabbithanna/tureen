@@ -1814,6 +1814,25 @@ msgstr "Datenbank konnte nicht geöffnet werden"
 msgid "Database backup: {0}"
 msgstr "Datenbanksicherung: {0}"
 
+#: src/engine/lock.py
+#, python-brace-format
+msgid "Another Tureen engine is using the data folder {0}."
+msgstr "Eine andere Tureen-Engine verwendet den Datenordner {0}."
+
+#: src/daemon.py
+msgid "There is no runtime folder for the daemon’s socket: XDG_RUNTIME_DIR is not set."
+msgstr "Es gibt keinen Laufzeitordner für den Socket des Daemons: XDG_RUNTIME_DIR ist nicht gesetzt."
+
+#: src/daemon.py
+#, python-brace-format
+msgid "A Tureen daemon is already running for {0}."
+msgstr "Für {0} läuft bereits ein Tureen-Daemon."
+
+#: src/daemon.py
+#, python-brace-format
+msgid "Something else is listening on {0}."
+msgstr "Auf {0} lauscht bereits etwas anderes."
+
 #: src/storage.py:127
 msgid "This host was removed."
 msgstr "Dieser Host wurde entfernt."

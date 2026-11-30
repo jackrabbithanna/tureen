@@ -59,6 +59,8 @@ SLOT_SECONDS = 0.1
 RETRY_SECONDS, MOST_RETRY_SECONDS = 0.05, 1.0
 STOP_SECONDS = 5.0
 READ_SIZE = 65536
+# How often the listener of a socket handed to this process looks whether the server is stopping.
+PASSED_POLL_SECONDS = 0.2
 
 
 @dataclass(frozen=True)
@@ -131,7 +133,7 @@ def check_path(path: str) -> str:
     return path
 
 
-def _folder(path: str):
+def own_folder(path: str):
     """The socket's folder: made for the user alone, or refused when it exists and others may enter it."""
     folder = os.path.dirname(os.path.abspath(path))
     try:
@@ -563,13 +565,19 @@ class _Connection:
 class Server:
     """Serves `service` on a Unix socket at `path` until `stop`. The folder is made the user's alone (mode 700)
     and the socket mode 600; the path must be free. `marks(sock)` says whether a peer is marked: descent from
-    this process by default."""
+    this process by default.
+
+    With `listening`, a socket already bound and listening that was handed to this process (systemd's socket
+    activation) is served instead, at its own path: it is not this server's to shut down or remove, so `stop`
+    only lets go of this process's descriptor and the socket goes on taking connections for its owner."""
 
     def __init__(self, path: str, service: Service, marks: Optional[Callable[[socket.socket], bool]] = None,
                  queue_limit: int = QUEUE_LIMIT, stall_seconds: float = STALL_SECONDS,
                  line_limit: int = wire.LINE_LIMIT, initialize_seconds: float = INITIALIZE_SECONDS,
-                 answer_limit: int = wire.ANSWER_LIMIT, most_connections: int = MOST_CONNECTIONS):
+                 answer_limit: int = wire.ANSWER_LIMIT, most_connections: int = MOST_CONNECTIONS,
+                 listening: Optional[socket.socket] = None):
         self.path = check_path(path)
+        self._passed = listening
         self.service = service
         self.marks = marks or peers.descends
         self.queue_limit, self.stall_seconds, self.line_limit = queue_limit, stall_seconds, line_limit
@@ -585,7 +593,12 @@ class Server:
         self._stopping = False
 
     def start(self):
-        _folder(self.path)
+        if self._passed is not None:
+            self._socket = self._passed
+            self._listener = threading.Thread(target=self._accept, name='TureenSocketListener', daemon=True)
+            self._listener.start()
+            return self
+        own_folder(self.path)
         listening = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         try:
             listening.bind(self.path)
@@ -607,6 +620,13 @@ class Server:
 
     def _take(self) -> socket.socket:
         assert self._socket is not None
+        if self._passed is not None:
+            # A socket shared with its owner is never shut down to wake `accept`: it is watched instead.
+            poller = select.poll()
+            poller.register(self._socket.fileno(), select.POLLIN)
+            while not poller.poll(PASSED_POLL_SECONDS * 1000):
+                if self._stopped.is_set():
+                    raise OSError(errno.ECANCELED, 'The server is stopping')
         return self._socket.accept()[0]
 
     def _accept(self):
@@ -672,7 +692,7 @@ class Server:
             self._stopping = True
             connections = list(self._connections)
         self._stopped.set()
-        if self._socket is not None:
+        if self._socket is not None and self._passed is None:
             try:
                 self._socket.shutdown(socket.SHUT_RDWR)
             except OSError:
@@ -693,6 +713,8 @@ class Server:
         for thread in threads:
             if thread.is_alive() and thread is not threading.current_thread():
                 thread.join(max(0.0, end - time.monotonic()))
+        if self._passed is not None and not (self._listener is not None and self._listener.is_alive()):
+            self._passed.close()
         left = [thread.name for thread in threads if thread.is_alive()]
         if left:
             log.warning('Socket threads still running after stop: %s', ', '.join(left))

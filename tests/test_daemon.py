@@ -1,0 +1,688 @@
+"""`tureen daemon`: the lock, starting on demand, its life, and what it holds, with real daemons in processes of
+their own (`daemon_child`, which serves `socket_daemon`'s scripted kinds). No host, no model.
+
+Every daemon a test starts ends: it ends itself after `daemon_child.LIFE`, it exits after its grace, and the
+test kills it by its own process id, checked against its command line, if it is still there at the end. Nothing
+here signals a group, and the folders are temporary ones, never the user's.
+"""
+import os
+import shutil
+import signal
+import socket
+import stat
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+import uuid
+from pathlib import Path
+
+import socket_daemon
+from engine_kind import until
+from src.engine import attach as attaching
+from src.engine import events as ev
+from src.engine import lock as locks
+from src.engine import records as rec
+from src.engine.connection import Connection, hello
+from src.engine.lock import FolderInUse
+from src.runtime import Runtime
+
+ROOT = Path(__file__).resolve().parents[1]
+CHILD = ROOT / 'tests' / 'daemon_child.py'
+GRACE = 0.5
+# Starting a daemon (Python, the engine's imports, the stores) takes a second or two on a slow machine.
+START = 20.0
+WAIT = 15.0
+TOOL = {'kind': 'tool', 'name': 'echo'}
+# Every temporary base folder this module made: at its end no process may name one.
+BASES: list = []
+
+
+def started(script):
+    message = rec.message(str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part('Go')],
+                          context_id=f'{script}:{uuid.uuid4()}')
+    return rec.send_params(message, TOOL)
+
+
+def cmdline(pid) -> str:
+    try:
+        return Path(f'/proc/{pid}/cmdline').read_bytes().replace(b'\0', b' ').decode(errors='replace')
+    except OSError:
+        return ''
+
+
+def is_daemon(pid) -> bool:
+    """Whether the process runs `daemon_child.py` or the launcher this module writes, as its program."""
+    try:
+        argv = Path(f'/proc/{pid}/cmdline').read_bytes().split(b'\0')
+    except OSError:
+        return False
+    return len(argv) > 1 and argv[1].decode(errors='replace').endswith(('/daemon_child.py', '/tureen-launcher/launch'))
+
+
+def gone(pid) -> bool:
+    """The process has exited: a zombie counts as gone, whoever is to reap it."""
+    try:
+        return Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0] in ('X', 'Z')
+    except OSError:
+        return True
+
+
+def ours(base):
+    """The processes whose command line names `base`: only those this module started do."""
+    return [int(name) for name in os.listdir('/proc') if name.isdigit() and base in cmdline(name)
+            and int(name) != os.getpid()]
+
+
+def signal_exactly(pid, base, number=signal.SIGKILL) -> bool:
+    """Signal one process this module started: a number above 1 whose command line names its folder and the
+    daemon. False, and nothing sent, when no such process is there."""
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 1:
+        raise ValueError(f'Not a process to signal: {pid!r}')
+    if base not in cmdline(pid) or not is_daemon(pid):
+        return False
+    os.kill(pid, number)
+    return True
+
+
+def tearDownModule():
+    # A daemon's grace may still be running out when the last test ends.
+    end = time.monotonic() + WAIT
+    while any(ours(base) for base in BASES) and time.monotonic() < end:
+        time.sleep(0.1)
+    left = [(pid, cmdline(pid)) for base in BASES for pid in ours(base)]
+    for pid, line in left:
+        base = next(base for base in BASES if base in line)
+        signal_exactly(pid, base)
+    for base in BASES:
+        shutil.rmtree(base, True)
+    if left:
+        raise AssertionError(f'Processes were left: {left}')
+
+
+class DaemonCase(unittest.TestCase):
+    def setUp(self):
+        self.base = tempfile.mkdtemp(prefix='tdm')
+        BASES.append(self.base)
+        self.runtime = os.path.join(self.base, 'r')
+        self.data = os.path.join(self.base, 'd')
+        self.path = attaching.socket_path(self.runtime)
+        self.addCleanup(self.cleanup)
+        self.pids: list = []
+        self.processes: list = []
+
+    def cleanup(self):
+        for process in self.processes:
+            if process.poll() is None:
+                signal_exactly(process.pid, self.base)
+            process.wait(WAIT)
+        for pid in self.pids:
+            signal_exactly(pid, self.base)
+        for pid in self.pids:
+            until(lambda: gone(pid), WAIT, f'Daemon {pid} did not end')
+
+    def command(self, grace=GRACE, *extra):
+        return [sys.executable, str(CHILD), *extra, '--grace', str(grace)]
+
+    def attach(self, grace=GRACE, runtime=None, data=None, extra=(), deadline=START):
+        made = attaching.attach(hello('test', '0', 'command'), runtime or self.runtime, data or self.data,
+                                self.command(grace, *extra), deadline=deadline)
+        self.addCleanup(made.close)
+        self.state(made)  # its process is known, to be ended if the test fails
+        return made
+
+    def state(self, client):
+        found = client.call('test/state', {}, WAIT)
+        pid = found['pid']
+        self.assertIn(self.base, cmdline(pid))
+        if pid not in self.pids:
+            self.pids.append(pid)
+        return found
+
+    def spawn(self, *extra, grace=GRACE, runtime=None, data=None, env=None, **options):
+        """A daemon this test starts itself, not through `attach`, with its output in files."""
+        out = open(os.path.join(self.base, f'out-{len(self.processes)}'), 'w+')
+        self.addCleanup(out.close)
+        process = subprocess.Popen([*self.command(grace, *extra), '--runtime', runtime or self.runtime,
+                                    '--data', data or self.data], stdin=subprocess.DEVNULL, stdout=out, stderr=out,
+                                   cwd=ROOT, env=env, **options)
+        process.out = out
+        self.processes.append(process)
+        return process
+
+    def said(self, process):
+        process.out.seek(0)
+        return process.out.read()
+
+    def connect(self):
+        """A connection to a daemon this test started, without starting one."""
+        end = time.monotonic() + START
+        while True:
+            try:
+                made = Connection.open(self.path, hello('test', '0', 'command'))
+                self.addCleanup(made.close)
+                return made
+            except OSError:
+                if time.monotonic() > end:
+                    raise
+                time.sleep(0.05)
+
+    def run_to_end(self, client, script='reply'):
+        task = client.call('SendMessage', started(script), WAIT)['task']
+        stream = client.stream('events/subscribe', {'taskId': task['id']})
+        stream.wait(WAIT)
+        self.assertEqual(stream.result, {'reason': 'finished'})
+        return client.call('GetTask', {'id': task['id']}, WAIT)
+
+    def working(self, client, script):
+        task = client.call('SendMessage', started(script), WAIT)['task']
+        until(lambda: client.call('events/read', {'taskId': task['id']}, WAIT), WAIT)
+        return task
+
+    def ends(self, pid, within):
+        until(lambda: gone(pid), within, f'The daemon {pid} did not exit')
+
+    def assertLeftNothing(self):
+        self.assertFalse(os.path.exists(self.path), 'The socket was left')
+        self.assertFalse(locks.held(attaching.lock_path(self.runtime)))
+        self.assertFalse(locks.held(os.path.join(self.data, locks.DATA_LOCK)))
+
+    def assertAlive(self, pid):
+        self.assertFalse(gone(pid), f'The daemon {pid} exited')
+
+
+class StartAndLifeTests(DaemonCase):
+    def test_a_client_starts_it_runs_to_the_end_disconnects_and_it_exits(self):
+        client = self.attach()
+        found = self.state(client)
+        done = self.run_to_end(client)
+        self.assertEqual(done['status']['state'], rec.COMPLETED)
+        self.assertEqual(done['artifacts'][0]['parts'], [{'text': 'The sky is blue.'}])
+        self.assertEqual(found['attached'], 1)
+        self.assertTrue(found['adopts'])
+        client.close()
+        self.ends(found['pid'], GRACE + WAIT)
+        self.assertLeftNothing()
+        self.assertEqual(found['log'], os.path.join(self.data, 'daemon.log'))
+        mode = os.stat(found['log']).st_mode
+        self.assertEqual(stat.S_IMODE(mode), 0o600)
+        self.assertIn('Serving', Path(found['log']).read_text())
+        self.assertEqual(stat.S_IMODE(os.stat(self.runtime).st_mode), 0o700)
+        self.assertEqual(stat.S_IMODE(os.stat(attaching.lock_path(self.runtime)).st_mode), 0o600)
+
+    def test_a_daemon_nobody_attaches_to_exits_after_its_grace(self):
+        process = self.spawn()
+        self.assertEqual(process.wait(START), 0, self.said(process))
+        self.assertIn('Serving', Path(self.data, 'daemon.log').read_text())
+        self.assertLeftNothing()
+
+    def test_a_connection_that_never_initializes_is_no_client(self):
+        process = self.spawn(grace=1.0)
+        end = time.monotonic() + START
+        silent = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.addCleanup(silent.close)
+        while True:
+            try:
+                silent.connect(self.path)
+                break
+            except OSError:
+                self.assertLess(time.monotonic(), end, 'It did not bind')
+                time.sleep(0.05)
+        # Well before the server would close it for its silence (10 s).
+        self.assertEqual(process.wait(6.0), 0, self.said(process))
+
+    def test_something_the_daemon_started_does_not_keep_it(self):
+        client = self.attach(1.0)
+        held = client.call('test/hold', {}, WAIT)
+        self.assertEqual(held['said'], 'held')
+        found = self.state(client)
+        self.assertEqual((found['connections'], found['attached']), (2, 1))
+        client.close()
+        self.ends(found['pid'], 1.0 + WAIT)
+        until(lambda: gone(held['pid']), WAIT, 'The holder was not let go')
+
+    def test_a_process_umask_is_left_and_its_own_files_are_private(self):
+        process = self.spawn(grace=30.0, umask=0)
+        client = self.connect()
+        found = self.state(client)
+        self.assertEqual(found['umask'], 0)
+        for path, mode in ((self.runtime, 0o700), (self.path, 0o600), (attaching.lock_path(self.runtime), 0o600),
+                           (os.path.join(self.data, 'daemon.log'), 0o600)):
+            self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), mode, path)
+        self.assertTrue(signal_exactly(process.pid, self.base, signal.SIGTERM))
+        self.assertEqual(process.wait(WAIT), 0, self.said(process))
+
+    def test_a_client_waits_for_a_daemon_whose_stores_take_long_to_open(self):
+        client = self.attach(extra=('--start-delay', '3'), deadline=0.5)
+        self.assertEqual(self.run_to_end(client)['status']['state'], rec.COMPLETED)
+
+    def test_a_client_starts_no_daemon_when_one_is_there_but_does_not_answer(self):
+        os.makedirs(self.runtime, 0o700)
+        mute = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.addCleanup(mute.close)
+        mute.bind(self.path)
+        mute.listen(8)
+        marker = os.path.join(self.base, 'started')
+        with self.assertRaises(TimeoutError):
+            attaching.attach(hello('test', '0', 'command'), self.runtime, self.data,
+                             [sys.executable, '-c', f'open({marker!r}, "w")'], deadline=1.0)
+        time.sleep(2.0)  # time enough for a spare start to have made its mark
+        self.assertFalse(os.path.exists(marker))
+
+    def test_a_daemon_of_another_data_folder_is_refused(self):
+        self.attach(5.0)
+        with self.assertRaises(attaching.WrongDataFolder):
+            attaching.attach(hello('test', '0', 'command'), self.runtime, os.path.join(self.base, 'other'),
+                             self.command(), deadline=START)
+
+    def test_a_client_within_the_grace_keeps_it(self):
+        grace = 4.0
+        first = self.attach(grace)
+        pid = self.state(first)['pid']
+        first.close()
+        time.sleep(0.5)
+        second = self.attach(grace)
+        self.assertEqual(self.state(second)['pid'], pid)
+        time.sleep(grace)  # past the end of the first grace
+        self.assertAlive(pid)
+        self.assertEqual(self.run_to_end(second)['status']['state'], rec.COMPLETED)
+        second.close()
+        self.ends(pid, grace + WAIT)
+
+    def test_a_run_in_progress_keeps_it_after_the_last_client_until_it_ends(self):
+        client = self.attach()
+        pid = self.state(client)['pid']
+        task = self.working(client, 'gated')
+        client.close()
+        time.sleep(GRACE + 1.5)
+        self.assertAlive(pid)
+        Path(self.data, 'open').touch()
+        self.ends(pid, WAIT)
+        self.assertLeftNothing()
+        again = self.attach()
+        self.assertNotEqual(self.state(again)['pid'], pid)
+        self.assertEqual(again.call('GetTask', {'id': task['id']}, WAIT)['status']['state'], rec.COMPLETED)
+
+    def test_two_clients_starting_it_at_once_end_with_one_daemon(self):
+        code = ('import sys\n'
+                'sys.path[:0] = [sys.argv[1], sys.argv[1] + "/tests"]\n'
+                'from src.engine.attach import attach\n'
+                'from src.engine.connection import hello\n'
+                'client = attach(hello("racer", "0", "command"), sys.argv[2], sys.argv[3], sys.argv[4:], deadline=20)\n'
+                'print(client.call("test/state", {}, 10)["pid"], flush=True)\n'
+                'sys.stdin.read()\n')
+        for round_ in range(3):
+            with self.subTest(round=round_):
+                runtime = os.path.join(self.base, f'r{round_}')
+                racers = [subprocess.Popen([sys.executable, '-c', code, str(ROOT), runtime, self.data,
+                                            *self.command(GRACE)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                           cwd=ROOT) for _racer in range(3)]
+                try:
+                    pids = {int(racer.stdout.readline() or 0) for racer in racers}
+                    self.assertEqual(len(pids), 1, pids)
+                    pid, = pids
+                    self.assertIn(self.base, cmdline(pid))
+                    self.pids.append(pid)
+                    # Those that lost the race find the lock held and exit.
+                    until(lambda: [daemon for daemon in ours(runtime) if is_daemon(daemon)] == [pid], WAIT,
+                          f'More than one daemon: {[daemon for daemon in ours(runtime) if is_daemon(daemon)]}')
+                finally:
+                    for racer in racers:
+                        racer.stdin.close()
+                        racer.wait(WAIT)
+                        racer.stdout.close()
+                self.ends(pid, GRACE + WAIT)
+
+    def test_it_outlives_its_starter_whose_output_ends_with_it_and_inherits_nothing(self):
+        code = ('import sys\n'
+                'sys.path[:0] = [sys.argv[1], sys.argv[1] + "/tests"]\n'
+                'from src.engine.attach import attach\n'
+                'from src.engine.connection import hello\n'
+                'client = attach(hello("starter", "0", "command"), sys.argv[2], sys.argv[3], sys.argv[4:], deadline=20)\n'
+                'print(client.call("test/state", {}, 10)["pid"], flush=True)\n')
+        starter = subprocess.Popen([sys.executable, '-c', code, str(ROOT), self.runtime, self.data,
+                                    *self.command(5.0)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, cwd=ROOT)
+        self.processes.append(starter)
+        pipe = os.fstat(starter.stdout.fileno()).st_ino
+        output: list = []
+        reader = threading.Thread(target=lambda: output.append(starter.stdout.read()), daemon=True)
+        reader.start()
+        reader.join(START)
+        self.assertFalse(reader.is_alive(), 'The starter\'s output did not end: the daemon holds it')
+        starter.stdout.close()
+        self.assertEqual(starter.wait(WAIT), 0)
+        pid = int(output[0])
+        self.assertAlive(pid)
+        client = self.attach(5.0)
+        found = self.state(client)
+        self.assertEqual(found['pid'], pid)
+        fds = {each['fd']: each for each in found['fds']}
+        for number in (0, 1, 2):
+            self.assertEqual(fds[number]['target'], '/dev/null')
+        for each in found['fds']:
+            target = each['target']
+            self.assertNotEqual(target, f'pipe:[{pipe}]')
+            # By kind: its own files, sockets, anonymous inodes and memfds, and files it maps (libffi keeps one
+            # open for ctypes) or that belong to Python or the repository.
+            self.assertTrue(target == '/dev/null' or target.startswith(('socket:', 'anon_inode:', '/memfd:'))
+                            or each['mapped'] or target.startswith(tuple(os.path.join(folder, '') for folder in
+                                                                         (self.base, sys.prefix, sys.base_prefix,
+                                                                          str(ROOT)))), found['fds'])
+            if each['fd'] > 2:
+                self.assertTrue(each['cloexec'], each)
+        locked = [each['target'] for each in found['fds'] if each['target'].endswith('.lock')]
+        self.assertEqual(sorted(locked), sorted([attaching.lock_path(self.runtime),
+                                                 os.path.join(self.data, locks.DATA_LOCK)]))
+
+
+class LockTests(DaemonCase):
+    def test_a_second_daemon_refuses_and_leaves_the_first_alone(self):
+        client = self.attach(5.0)
+        pid = self.state(client)['pid']
+        inode = os.stat(self.path).st_ino
+        second = self.spawn()
+        self.assertEqual(second.wait(WAIT), 4, self.said(second))
+        self.assertIn('already running', self.said(second))
+        self.assertEqual(os.stat(self.path).st_ino, inode)
+        self.assertTrue(locks.held(attaching.lock_path(self.runtime)))
+        other = self.connect()
+        self.assertEqual(self.state(other)['pid'], pid)
+        self.assertEqual(self.run_to_end(other)['status']['state'], rec.COMPLETED)
+        # A refused daemon makes no data folder and opens no log.
+        fresh = os.path.join(self.base, 'fresh')
+        third = self.spawn(data=fresh)
+        self.assertEqual(third.wait(WAIT), 4, self.said(third))
+        self.assertFalse(os.path.exists(fresh))
+
+    def test_a_second_engine_on_the_data_folder_refuses(self):
+        client = self.attach(5.0)
+        self.state(client)
+        elsewhere = self.spawn(runtime=os.path.join(self.base, 'elsewhere'))
+        self.assertEqual(elsewhere.wait(WAIT), 5, self.said(elsewhere))
+        self.assertIn('data folder', self.said(elsewhere))
+        # It said so on its standard error, and never wrote in the live daemon's log.
+        self.assertNotIn(f' {elsewhere.pid} ', Path(self.data, 'daemon.log').read_text())
+        self.assertFalse(os.path.exists(os.path.join(self.base, 'elsewhere', attaching.SOCKET)))
+        # The window's runtime, which still opens its own engine, refuses too.
+        with self.assertRaises(FolderInUse):
+            Runtime(self.data, kinds=socket_daemon.kinds()).start()
+        self.assertEqual(self.run_to_end(client)['status']['state'], rec.COMPLETED)
+
+    def test_a_stale_socket_is_replaced(self):
+        os.makedirs(self.runtime, 0o700)
+        stale = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        stale.bind(self.path)
+        stale.close()
+        Path(attaching.lock_path(self.runtime)).touch(0o600)
+        inode = os.stat(self.path).st_ino
+        client = self.attach()
+        self.state(client)
+        self.assertNotEqual(os.stat(self.path).st_ino, inode)
+        self.assertEqual(self.run_to_end(client)['status']['state'], rec.COMPLETED)
+
+    def test_a_socket_something_listens_on_is_not_taken(self):
+        os.makedirs(self.runtime, 0o700)
+        listening = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.addCleanup(listening.close)
+        listening.bind(self.path)
+        listening.listen(1)
+        inode = os.stat(self.path).st_ino
+        process = self.spawn()
+        self.assertEqual(process.wait(WAIT), 6, self.said(process))
+        self.assertEqual(os.stat(self.path).st_ino, inode)
+
+    def test_with_no_runtime_folder_it_refuses_and_a_client_starts_nothing(self):
+        env = {key: value for key, value in os.environ.items() if key not in ('XDG_RUNTIME_DIR', 'FLATPAK_ID')}
+        process = subprocess.Popen([*self.command(), '--data', self.data], stdin=subprocess.DEVNULL,
+                                   stderr=subprocess.PIPE, cwd=ROOT, env=env)
+        self.processes.append(process)
+        _out, said = process.communicate(timeout=START)
+        self.assertEqual(process.returncode, 3)
+        self.assertIn(b'XDG_RUNTIME_DIR', said)
+        with self.assertRaises(attaching.NoRuntimeFolder):
+            attaching.attach(hello('test', '0', 'command'), environ={'HOME': self.base}, command=['false'])
+        self.assertFalse(os.path.exists(self.data))
+
+    def test_the_folders_are_found_as_the_window_finds_its_own(self):
+        self.assertEqual(attaching.runtime_folder({'XDG_RUNTIME_DIR': '/run/user/7'}), '/run/user/7/tureen')
+        self.assertEqual(attaching.runtime_folder({'XDG_RUNTIME_DIR': '/run/user/7', 'FLATPAK_ID': attaching.APP_ID}),
+                         f'/run/user/7/app/{attaching.APP_ID}')
+        for environ in ({}, {'XDG_RUNTIME_DIR': ''}, {'XDG_RUNTIME_DIR': 'run/user/7'}):
+            self.assertIsNone(attaching.runtime_folder(environ))
+        self.assertEqual(attaching.data_folder({'XDG_DATA_HOME': '/x', 'HOME': '/h'}), '/x/tureen')
+        self.assertEqual(attaching.data_folder({'XDG_DATA_HOME': '', 'HOME': '/h'}), '/h/.local/share/tureen')
+        # GLib takes a relative XDG_DATA_HOME as it is (2.90, measured), and so does the client; `attach` makes
+        # it absolute before it hands it to a daemon.
+        for environ in ({'HOME': self.base}, {'HOME': self.base, 'XDG_DATA_HOME': os.path.join(self.base, 'x')},
+                        {'HOME': self.base, 'XDG_DATA_HOME': 'relative/x'}):
+            glib = subprocess.run([sys.executable, '-c', 'from gi.repository import GLib\n'
+                                   'print(GLib.get_user_data_dir())'], env={**environ, 'PATH': os.environ['PATH']},
+                                  capture_output=True, text=True, timeout=WAIT, check=True).stdout.strip()
+            self.assertEqual(attaching.data_folder(environ), os.path.join(glib, 'tureen'))
+
+
+    def test_a_socket_path_too_long_is_refused_before_anything_is_made(self):
+        runtime = os.path.join(self.base, 'r' * 120)
+        process = self.spawn(runtime=runtime)
+        self.assertEqual(process.wait(WAIT), 1, self.said(process))
+        self.assertIn('socket path', self.said(process))
+        self.assertFalse(os.path.exists(runtime))
+        self.assertFalse(os.path.exists(self.data))
+
+    def test_an_unreadable_table_of_sockets_leaves_the_socket_and_a_bad_line_is_passed_over(self):
+        from src import daemon
+        self.assertTrue(daemon.listened_on(self.path, os.path.join(self.base, 'none')))
+        table = os.path.join(self.base, 'unix')
+        Path(table).write_text('Num RefCount Protocol Flags Type St Inode Path\n'
+                               'x: 1 0 zz 1 1 1 /elsewhere\n'
+                               f'0: 2 0 00010000 1 1 9 {self.path}\n')
+        self.assertTrue(daemon.listened_on(self.path, table))
+        self.assertFalse(daemon.listened_on(self.path + 'x', table))
+
+
+class StoppingTests(unittest.TestCase):
+    """A daemon about to exit refuses `initialize` as stopping, and a client tries again."""
+
+    def test_an_ending_daemon_refuses_every_client_and_counts_none_that_is_marked(self):
+        from src.daemon import Counted, Life
+        from src.engine.errors import UnsupportedOperationError
+        from src.engine.server import Caller, Methods
+
+        class Inner:
+            methods = Methods()
+
+            def initialize(self, params, marked, pid):
+                return Caller('command', 'cli', marked, pid), {}
+
+            def attached(self, caller, notify, close):
+                return None
+        life = Life(lambda: True, 30.0)
+        counted = Counted(Inner(), life, {'device': 1, 'inode': 2})
+        caller, result = counted.initialize({}, True, 5)
+        self.assertEqual((life.attached, result), (0, {'dataFolder': {'device': 1, 'inode': 2}}))
+        counted.attached(caller, None, None)()
+        self.assertEqual(life.attached, 0)
+        caller, _result = counted.initialize({}, False, 5)
+        self.assertEqual(life.attached, 1)
+        counted.attached(caller, None, None)()
+        self.assertEqual(life.attached, 0)
+        life.end()
+        for marked in (False, True):
+            with self.assertRaises(UnsupportedOperationError) as refused:
+                counted.initialize({}, marked, 5)
+            self.assertEqual(refused.exception.data, {'reason': attaching.STOPPING})
+
+    def test_a_client_refused_as_stopping_tries_again(self):
+        from src.engine.errors import UnsupportedOperationError
+        from src.engine.server import Caller, Methods, Server, Service
+        base = tempfile.mkdtemp(prefix='tdm')
+        BASES.append(base)
+        runtime, data = os.path.join(base, 'r'), os.path.join(base, 'd')
+        lock = locks.data_lock(data)
+        lock.take()
+        lock.release()
+        tries = []
+
+        class Stopping(Service):
+            methods = Methods()
+
+            def initialize(self, params, marked, pid):
+                tries.append(pid)
+                if len(tries) == 1:
+                    raise UnsupportedOperationError('The engine is stopping', {'reason': attaching.STOPPING})
+                return Caller('command', 'cli', marked, pid), {'dataFolder': attaching.folder_identity(data)}
+        server = Server(attaching.socket_path(runtime), Stopping(), marks=lambda sock: False).start()
+        self.addCleanup(server.stop)
+        made = attaching.attach(hello('test', '0', 'command'), runtime, data, ['false'], deadline=WAIT)
+        self.addCleanup(made.close)
+        self.assertEqual(len(tries), 2)
+
+
+class StopTests(DaemonCase):
+    def test_a_second_sigterm_while_it_stops_does_not_cut_the_stop_short(self):
+        process = self.spawn('--stop-delay', '2', grace=30.0)
+        client = self.connect()
+        self.assertEqual(self.state(client)['pid'], process.pid)
+        self.assertTrue(signal_exactly(process.pid, self.base, signal.SIGTERM))
+        until(lambda: not os.path.exists(self.path), WAIT, 'The stop did not begin')
+        time.sleep(0.3)
+        self.assertTrue(signal_exactly(process.pid, self.base, signal.SIGTERM))
+        self.assertEqual(process.wait(WAIT), 0, self.said(process))
+        self.assertLeftNothing()
+
+    def test_sigterm_while_the_stores_open_stops_it_cleanly(self):
+        process = self.spawn('--start-delay', '3', grace=30.0)
+        until(lambda: locks.held(os.path.join(self.data, locks.DATA_LOCK)), START, 'It did not start')
+        self.assertTrue(signal_exactly(process.pid, self.base, signal.SIGTERM))
+        self.assertEqual(process.wait(WAIT), 0, self.said(process))
+        self.assertLeftNothing()
+
+    def test_sigterm_with_a_run_in_progress_closes_it_as_a_stopping_engine_does(self):
+        process = self.spawn(grace=30.0)
+        client = self.connect()
+        pid = self.state(client)['pid']
+        self.assertEqual(pid, process.pid)
+        task = self.working(client, 'waits')
+        stream = client.stream('events/subscribe', {'taskId': task['id']})
+        stream.next(WAIT)
+        self.assertTrue(signal_exactly(pid, self.base, signal.SIGTERM))
+        self.assertEqual(process.wait(WAIT), 0, self.said(process))
+        self.assertLeftNothing()
+        self.assertEqual(stream.reason, 'finished')  # the run was closed, and its stream with it
+        again = self.attach()
+        self.assertEqual(again.call('GetTask', {'id': task['id']}, WAIT)['status']['state'], rec.CANCELED)
+
+    def test_sigint_stops_it_too(self):
+        process = self.spawn(grace=30.0)
+        client = self.connect()
+        self.assertEqual(self.state(client)['pid'], process.pid)
+        self.assertTrue(signal_exactly(process.pid, self.base, signal.SIGINT))
+        self.assertEqual(process.wait(WAIT), 0, self.said(process))
+        self.assertLeftNothing()
+
+    def test_after_sigkill_mid_run_a_new_daemon_starts_and_reads_the_run_as_failed(self):
+        process = self.spawn(grace=30.0)
+        client = self.connect()
+        self.assertEqual(self.state(client)['pid'], process.pid)
+        task = self.working(client, 'waits')
+        self.assertTrue(signal_exactly(process.pid, self.base))
+        process.wait(WAIT)
+        self.assertTrue(os.path.exists(self.path))  # left behind, and stale
+        self.assertFalse(locks.held(attaching.lock_path(self.runtime)))
+        again = self.attach()
+        self.assertNotEqual(self.state(again)['pid'], process.pid)
+        found = again.call('GetTask', {'id': task['id']}, WAIT)
+        self.assertEqual(found['status']['state'], rec.FAILED)
+        events = [item['event'] for item in again.call('events/read', {'taskId': task['id']}, WAIT)]
+        self.assertEqual(events[-1]['type'], ev.RUN_ERROR)
+        self.assertEqual(events[-1]['code'], 'interrupted')
+
+
+class ProcessTests(DaemonCase):
+    def test_it_is_not_dumpable_and_loads_no_toolkit(self):
+        client = self.attach()
+        found = self.state(client)
+        self.assertFalse(found['dumpable'])
+        self.assertEqual(found['toolkit'], [])
+        if os.geteuid() != 0:  # root reads any process's environment
+            with self.assertRaises(PermissionError):
+                Path(f'/proc/{found["pid"]}/environ').read_bytes()
+        self.assertIn('not dumpable', Path(found['log']).read_text())
+
+    def test_it_reaps_an_orphan_it_adopted_and_leaves_its_own_children_to_their_owner(self):
+        client = self.attach(5.0)
+        pid = self.state(client)['pid']
+        found = client.call('test/orphan', {}, WAIT)
+        self.assertEqual(found['code'], 7, 'The reaper took the status of a child the daemon waits for')
+        orphan = found['orphan']
+        parent = Path(f'/proc/{orphan}/stat').read_text().rsplit(')', 1)[1].split()[1]
+        self.assertEqual(int(parent), pid, 'The orphan was not adopted')
+        until(lambda: not os.path.exists(f'/proc/{orphan}'), WAIT, 'The orphan was left a zombie')
+        self.assertGreaterEqual(self.state(client)['reaped'], 1)
+
+    def test_a_socket_handed_to_it_is_served_and_left_to_its_owner(self):
+        os.makedirs(self.runtime, 0o700)
+        listening = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.addCleanup(listening.close)
+        listening.bind(self.path)
+        listening.listen(8)
+        inode = os.stat(self.path).st_ino
+        fd = listening.fileno()
+        process = self.spawn('--listen-fd', str(fd), pass_fds=(fd,))
+        client = self.connect()
+        found = self.state(client)
+        self.assertTrue(found['passed'])
+        self.assertEqual(self.run_to_end(client)['status']['state'], rec.COMPLETED)
+        client.close()
+        self.assertEqual(process.wait(GRACE + WAIT), 0, self.said(process))
+        self.assertEqual(os.stat(self.path).st_ino, inode)
+        probe = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        probe.connect(self.path)  # still listening, for its owner
+        probe.close()
+        not_ours = self.spawn('--listen-fd', str(fd), '--listen-pid', 'other', pass_fds=(fd,))
+        self.assertEqual(not_ours.wait(WAIT), 6, self.said(not_ours))
+        self.assertEqual(os.stat(self.path).st_ino, inode)
+
+    def test_the_launcher_starts_the_daemon_with_the_applications_kinds_and_no_toolkit(self):
+        package = os.path.join(self.base, 'tureen-launcher')
+        os.makedirs(package)
+        os.symlink(ROOT / 'src', os.path.join(package, 'tureen'))
+        text = (ROOT / 'src' / 'tureen.in').read_text()
+        for key, value in (('@PYTHON@', sys.executable), ('@VERSION@', '0.0-launcher'), ('@pkgdatadir@', package),
+                           ('@localedir@', os.path.join(package, 'locale'))):
+            text = text.replace(key, value)
+        script = os.path.join(package, 'launch')
+        Path(script).write_text(text)
+        env = {**os.environ, 'TUREEN_DAEMON_DUMPABLE': '1'}
+        process = subprocess.Popen([sys.executable, script, 'daemon', '--runtime', self.runtime, '--data', self.data,
+                                    '--grace', str(GRACE)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL, cwd='/', env=env)
+        self.processes.append(process)
+        client = self.connect()
+        card = client.server['agentCard']
+        self.assertEqual(client.server['serverInfo']['version'], '0.0-launcher')
+        self.assertEqual({skill['id'] for skill in card['skills']},
+                         {'decision', 'image', 'comparison', 'conversation', 'chat', 'generate'})
+        maps = Path(f'/proc/{process.pid}/maps').read_text()
+        for library in ('libgtk-4', 'libadwaita'):
+            self.assertNotIn(library, maps)
+        client.close()
+        self.assertEqual(process.wait(GRACE + WAIT), 0)
+        self.assertLeftNothing()
+
+
+class UnitFileTests(unittest.TestCase):
+    def test_the_systemd_units_name_the_socket_the_daemon_serves(self):
+        unit = (ROOT / 'data' / 'tureen.socket').read_text()
+        self.assertIn(f'ListenStream=%t/tureen/{attaching.SOCKET}\n', unit)
+        self.assertIn('SocketMode=0600\n', unit)
+        service = (ROOT / 'data' / 'tureen.service.in').read_text()
+        self.assertIn('ExecStart=@bindir@/tureen daemon\n', service)
+        self.assertEqual(attaching.socket_path(attaching.runtime_folder({'XDG_RUNTIME_DIR': '/run/user/7'})),
+                         f'/run/user/7/tureen/{attaching.SOCKET}')
+
+
+if __name__ == '__main__':
+    unittest.main()

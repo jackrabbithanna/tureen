@@ -42,6 +42,11 @@ gettext.textdomain('tureen')
 gettext.install('tureen', localedir)
 
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['daemon']:
+        # The engine in a process of its own, before anything loads GTK.
+        from tureen import daemon
+        sys.exit(daemon.main(sys.argv[2:], VERSION))
+
     import gi
 
     from gi.repository import Gio
