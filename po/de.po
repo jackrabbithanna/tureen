@@ -1096,6 +1096,10 @@ msgstr "ltr"
 msgid "Database Upgraded"
 msgstr "Datenbank aktualisiert"
 
+#: src/main.py
+msgid "Runs interrupted by the update: {0}"
+msgstr "Durch das Update unterbrochene Läufe: {0}"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -1828,6 +1832,11 @@ msgstr "Für {0} läuft bereits ein Tureen-Daemon."
 #, python-brace-format
 msgid "Something else is listening on {0}."
 msgstr "Auf {0} lauscht bereits etwas anderes."
+
+#: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by the update to Tureen {0}"
+msgstr "Durch das Update auf Tureen {0} unterbrochen"
 
 #: src/storage.py:127
 msgid "This host was removed."
@@ -4861,6 +4870,14 @@ msgid "Tureen {0} is still running in the background. Wait until its work ends: 
 msgstr "Tureen {0} läuft noch im Hintergrund. Warten Sie, bis seine Arbeit beendet ist: Etwa eine halbe Minute danach beendet es sich, und Tureen kann geöffnet werden."
 
 #: src/startup.py
+msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr "Tureen {0} läuft im Hintergrund, und es lässt sich nicht feststellen, welche Version die neuere ist. Schließen Sie alle Tureen-Fenster, warten Sie, bis es sich beendet hat, und versuchen Sie es erneut."
+
+#: src/startup.py
+msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
+msgstr "Tureen {0} läuft noch im Hintergrund und hat sich nicht innerhalb von {1} Sekunden beendet, um dieser Version Platz zu machen. Versuchen Sie es gleich noch einmal; läuft es dann noch, melden Sie sich ab und wieder an, um es zu beenden."
+
+#: src/startup.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "Eine andere Version von Tureen läuft im Hintergrund. Versuchen Sie es erneut, sobald sie ihre Arbeit beendet hat und geschlossen ist."
 
@@ -4931,6 +4948,10 @@ msgstr "Ausführungen, die auf eine Antwort warten, warten weiter: Beantworten S
 #: src/startup.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "Tureen wurde auf Version {0} aktualisiert, während dieses Fenster geöffnet war. Schließen Sie Tureen und starten Sie es erneut."
+
+#: src/window_context.py
+msgid "Tureen was updated: closing the background service of version {0}…"
+msgstr "Tureen wurde aktualisiert: Der Hintergrunddienst von Version {0} wird beendet…"
 
 #: src/directory.py
 msgid "Tureen’s background service stopped while this was in progress. Try again."

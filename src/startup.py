@@ -29,8 +29,16 @@ def explain(error, data):
         if error.newer:
             return title, _('Tureen was updated to version {0} while this window was open. Close Tureen and start '
                             'it again.').format(error.version)
+        if error.unordered:
+            return title, _('Tureen {0} is running in the background, and which version is the later cannot be '
+                            'told. Close every Tureen window, wait until it exits, and try again.').format(error.version)
+        # An earlier version that did not take the request to make way.
         return title, _('Tureen {0} is still running in the background. Wait until its work ends: about half a '
                         'minute after that, it exits and Tureen can open.').format(error.version)
+    if isinstance(error, attach.TakeOverFailed):
+        return title, _('Tureen {0} is still running in the background and did not exit to make way for this '
+                        'version within {1} seconds. Try again in a moment; if it still runs, log out and back in '
+                        'to end it.').format(error.version, round(error.seconds))
     if isinstance(error, (VersionNotSupportedError, ExtensionSupportRequiredError)):
         return title, _('Another version of Tureen is running in the background. Try again once it has finished '
                         'its work and exited.')

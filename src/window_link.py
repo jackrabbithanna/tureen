@@ -11,7 +11,10 @@ write the store could not make are the directory's (`Directory`).
 A lost connection (the daemon ended, or was ended, or only the connection went) is said in a banner over the
 window, which stays as it was and readable; a run that was followed ends interrupted. The window attaches again on
 a thread, starting a daemon when none is left, `ATTEMPTS` times, waiting longer before each; then offers Retry. A
-daemon of another version stops the attempts at once (it is not taken over before WP-57). Once attached, what
+daemon of another version stops the attempts at once. A daemon that said, before it went, that a later version
+took it over (`EngineClient.exiting`) is not attached to again: the banner says Tureen was updated, to be closed
+and started again, and nothing more is tried, so this window never starts a daemon of its own version beside the
+later one. Once attached, what
 could not be written while there was no connection (a draft, a closed tab's too, a call of the history) is written,
 the sidebars read again, a write the store holds is read (`notices/get`), and each open tab reads its session again
 and follows the runs that have not ended (`rejoin`). A connection lost before that is lost again, not attached."""
@@ -42,6 +45,8 @@ class WindowLink:
         self._reload_source = 0
         self._sessions: set = set()
         self._attaching = False
+        # The later version that took the daemon over, once it said so as it went: nothing is attached again.
+        self.updated = None
         # Told whether the attempts under way attached (`attach_once`); whether the last attempts failed.
         self._then: list = []
         self.failed_once = False
@@ -117,8 +122,23 @@ class WindowLink:
             return False
         self.lost = reason or 'lost'
         log.warning('The connection to the engine was lost: %s', self.lost)
+        exiting = getattr(self.context.engine, 'exiting', None)
+        if exiting and exiting.get('reason') == attach.UPDATE:
+            self._updated(str(exiting.get('version')))
+            return False
         self._attach()
         return False
+
+    def _updated(self, version):
+        """A later version took the daemon over: said, and nothing attached again; a quit with what could not be
+        written offers to quit anyway, as after attempts that failed."""
+        self.updated = version
+        self.failed_once = True
+        self.banner.set_title(_('Tureen was updated to version {0} while this window was open. Close Tureen and '
+                                'start it again.').format(version))
+        self.banner.set_button_label(None)
+        self.banner.set_revealed(True)
+        self._told(False)
 
     @property
     def retrying(self) -> bool:
@@ -128,6 +148,9 @@ class WindowLink:
     def attach_once(self, then):
         """Retry asked while there is no connection: attach again, once and at once (the attempts under way, if
         any), then `then(attached)` on the main loop."""
+        if self.updated is not None:
+            then(False)
+            return
         self._then.append(then)
         if self._attaching:
             self._hurry.set()
@@ -135,7 +158,7 @@ class WindowLink:
             self._attach(attempts=(0.0,))
 
     def _attach(self, attempts=None):
-        if self._attaching or self.closed:
+        if self._attaching or self.closed or self.updated is not None:
             return
         self._attaching = True
         self.banner.set_title(_('The connection to Tureen’s background service was lost. Reconnecting…'))

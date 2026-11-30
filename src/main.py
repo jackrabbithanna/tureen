@@ -117,6 +117,11 @@ class TureenApplication(Adw.Application):
             pending.remove(('new_chat_tab', None))
         for name, param in pending:
             self.activate_action(name, param)
+        # An earlier daemon taken over as this window opened: the runs it had in progress were interrupted (PM7),
+        # each saying so in its own session.
+        working = (context.took_over or {}).get('working') or 0
+        if working:
+            win.toast_overlay.add_toast(Adw.Toast(title=_('Runs interrupted by the update: {0}').format(working)))
         engine = context.engine
 
         def ask():

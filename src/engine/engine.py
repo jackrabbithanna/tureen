@@ -72,6 +72,8 @@ STOP_SECONDS = 5.0
 # How long a stop with no deadline of its own waits for a kind keeping what it has (`RunContext.keeping`).
 HOLD_SECONDS = 30.0
 JOIN_GRACE_SECONDS = 1.0
+# The code of a run closed unfinished: by a restart (`run_store`), or by a stop that interrupts.
+INTERRUPTED = 'interrupted'
 # An interrupt whose expiry could not be written is tried again after this, a few times; then a restart does it.
 EXPIRY_RETRY_SECONDS = 2.0
 EXPIRY_RETRIES = 3
@@ -809,12 +811,13 @@ class _Run:
         for hook in hooks:
             self._call(hook)
 
-    def cancel(self, timeout: Optional[float] = None, working_only=False) -> str:
+    def cancel(self, timeout: Optional[float] = None, working_only=False, interrupted: Optional[str] = None) -> str:
         """Stop at once: the hooks are called, the stretch is closed here, and what the kind writes after is dropped.
 
         Returns `cancelled`; `finished` when the run had ended first; `late` when, given `timeout`, the run's
         lock was not had in time; `waiting` when `working_only` left a run that waits for an answer as it is.
-        A cancel whose writes fail closes the run as failed and raises.
+        A cancel whose writes fail closes the run as failed and raises. With `interrupted`, the run is closed as a
+        restart closes one it finds unfinished, failed with the code `interrupted`, `interrupted` its message.
         """
         until = None if timeout is None else time.monotonic() + max(0.0, timeout)
         with self._hooks_lock:
@@ -844,8 +847,11 @@ class _Run:
                             resume = [ev.resume_entry(item['id'], ev.CANCELLED) for item in self.last_asked]
                         self.open_stretch(messages, resume, working=False, tools=tools)
                         self.pending_input = None
-                    # What the stretch was told it cost is kept though it was stopped.
-                    self._close_cancelled(*self._figures())
+                    if interrupted is not None:
+                        self._fail(Fail(interrupted, INTERRUPTED))
+                    else:
+                        # What the stretch was told it cost is kept though it was stopped.
+                        self._close_cancelled(*self._figures())
                 except RunFinished:
                     raise
                 except Exception as exc:
@@ -1044,8 +1050,10 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                 self._rearm(row)
         return self
 
-    def stop(self, deadline: Optional[float] = None):
+    def stop(self, deadline: Optional[float] = None, interrupted: Optional[str] = None):
         """Take no new run, stop the working ones (cancelled, closed), leave the waiting ones, end every stream.
+        With `interrupted`, the working ones are closed as interrupted instead, the text saying why (a take-over by
+        a later version, PM7): failed with the code `interrupted`, as a restart closes them.
 
         Returns the names of threads still alive when the deadline passed: a kind that ignored its stop.
         """
@@ -1070,7 +1078,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             # One deadline for every cancel: a run whose lock is not had in time is left to the restart rule.
             for run in runs:
                 try:
-                    if run.cancel(max(0.0, end - time.monotonic()), working_only=True) == 'late':
+                    if run.cancel(max(0.0, end - time.monotonic()), working_only=True,
+                                  interrupted=interrupted) == 'late':
                         log.warning('Run %s could not be stopped in time', run.task_id)
                 except Exception:
                     log.exception('A run could not be stopped')

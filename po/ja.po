@@ -1003,6 +1003,10 @@ msgstr "ltr"
 msgid "Database Upgraded"
 msgstr "データベースの更新完了"
 
+#: src/main.py
+msgid "Runs interrupted by the update: {0}"
+msgstr "更新により中断された実行: {0}"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -1717,6 +1721,11 @@ msgstr "{0} の Tureen デーモンはすでに実行中です。"
 #, python-brace-format
 msgid "Something else is listening on {0}."
 msgstr "{0} では別のプロセスがすでに待ち受けています。"
+
+#: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by the update to Tureen {0}"
+msgstr "Tureen {0} への更新により中断"
 
 #: src/storage.py:127
 msgid "This host was removed."
@@ -4654,6 +4663,14 @@ msgid "Tureen {0} is still running in the background. Wait until its work ends: 
 msgstr "Tureen {0} がまだバックグラウンドで実行中です。その処理が終わるまでお待ちください。終わってから約 30 秒後に終了し、Tureen を開けるようになります。"
 
 #: src/startup.py
+msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr "Tureen {0} がバックグラウンドで実行中ですが、どちらのバージョンが新しいか判断できません。Tureen のウィンドウをすべて閉じ、終了するまで待ってから、もう一度お試しください。"
+
+#: src/startup.py
+msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
+msgstr "Tureen {0} がまだバックグラウンドで実行中で、このバージョンのために {1} 秒以内に終了しませんでした。少し待ってからもう一度お試しください。それでも実行中の場合は、ログアウトして再度ログインすると終了します。"
+
+#: src/startup.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "別のバージョンの Tureen がバックグラウンドで実行中です。処理を終えて終了してから、もう一度お試しください。"
 
@@ -4724,6 +4741,10 @@ msgstr "応答を待っている処理は待機を続けます。Tureen を次�
 #: src/startup.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "このウィンドウを開いている間に Tureen がバージョン {0} に更新されました。Tureen を閉じて、もう一度起動してください。"
+
+#: src/window_context.py
+msgid "Tureen was updated: closing the background service of version {0}…"
+msgstr "Tureen が更新されました: バージョン {0} のバックグラウンドサービスを終了しています…"
 
 #: src/directory.py
 msgid "Tureen’s background service stopped while this was in progress. Try again."

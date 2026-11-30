@@ -2,15 +2,21 @@
 its own, as a client starts it.
 
     python3 tests/daemon_child.py [--life SECONDS] [--listen-fd FD [--listen-pid self|other]]
-        [--start-delay SECONDS] [--stop-delay SECONDS] DAEMON-OPTIONS
+        [--start-delay SECONDS] [--stop-delay SECONDS] [--version VERSION] [--ignore-exit] DAEMON-OPTIONS
 
 It ends itself after `--life` seconds whatever happens (`signal.alarm`). With `--listen-fd`, it plays systemd:
 the descriptor becomes 3 and `LISTEN_PID` names this process (or another, with `other`). The delays hold the
-opening of the stores (as a long migration would) and their closing. Four calls are added to the table:
+opening of the stores (as a long migration would) and their closing. Five calls are added to the table:
 `test/state` says how the daemon is, `test/orphan` starts a child that leaves an orphan, and `test/hold`
 starts a child that connects to the daemon and holds its connection until the daemon closes it; `test/failWrites`
-makes the store's next write fail `times` times, as a full disk would.
-A session whose id begins `gated:` works until a file `open` is made in the data folder.
+makes the store's next write fail `times` times, as a full disk would; `test/askExit` starts a child that asks the
+daemon to exit for a later version (`daemon/exit`) and says what it was answered.
+A session whose id begins `gated:` works until a file `open` is made in the data folder; one whose id begins
+`pauses:` says a word and waits for an answer.
+
+`--version` is the version the daemon says it is: a test's "old" daemon is this one with an earlier version, as
+there is no earlier release with a daemon. With `--ignore-exit` it answers `daemon/exit` as accepted and does
+nothing, as a daemon that hangs would.
 
 With `--app` it serves the application's own kinds (`runtime.APP_KINDS`), as `tureen daemon` does, for a window
 of the application to attach to: every Ollama host lists one model, `test`, whose chat says `Partial`, then waits
@@ -33,7 +39,7 @@ if __name__ == '__main__':
     sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 
 import socket_daemon  # noqa: E402
-from src.engine.run import Finish  # noqa: E402
+from src.engine.run import Finish, Paused  # noqa: E402
 
 LIFE = 60
 TOOLKIT = ('gi.repository.Gtk', 'gi.repository.Adw', 'gi.repository.Gdk')
@@ -53,6 +59,17 @@ HOLD = ('import sys\n'
         'connection = Connection.open(sys.argv[2], hello("holder", "0", "window"))\n'
         'print("held", flush=True)\n'
         'connection.closed.wait(30)\n')
+ASK_EXIT = ('import sys\n'
+            'sys.path[:0] = [sys.argv[1], sys.argv[1] + "/tests"]\n'
+            'from src.engine.connection import Connection, hello\n'
+            'from src.engine.errors import EngineError\n'
+            'connection = Connection.open(sys.argv[2], hello("asker", "9.9", "window"))\n'
+            'try:\n'
+            '    connection.call("daemon/exit", {"version": "9.9", "reason": "update"}, 10)\n'
+            '    print("accepted", flush=True)\n'
+            'except EngineError as error:\n'
+            '    print(error.code, flush=True)\n'
+            'connection.close()\n')
 data = ''
 GATE_SECONDS = 30.0
 
@@ -116,7 +133,14 @@ def gated(context):
     return Finish()
 
 
+def pauses(context):
+    with context.text() as message:
+        message.write('Asked')
+    raise Paused()
+
+
 socket_daemon.SCRIPTS['gated'] = gated
+socket_daemon.SCRIPTS['pauses'] = pauses
 
 
 def _fds() -> list:
@@ -184,6 +208,14 @@ def methods(daemon):
             child.stdout.close()
         return {'orphan': grandchild, 'child': child.pid, 'code': code}
 
+    def ask_exit(_caller, _params):
+        child = reaper.spawn([sys.executable, '-c', ASK_EXIT, str(ROOT), daemon.path], stdin=subprocess.DEVNULL,
+                             stdout=subprocess.PIPE)
+        said = child.stdout.readline()
+        child.stdout.close()
+        reaper.wait(child, 10)
+        return {'said': said.decode().strip()}
+
     def hold(_caller, _params):
         child = reaper.spawn([sys.executable, '-c', HOLD, str(ROOT), daemon.path], stdin=subprocess.DEVNULL,
                              stdout=subprocess.PIPE)
@@ -193,7 +225,8 @@ def methods(daemon):
         return {'pid': child.pid, 'said': said.decode().strip()}
 
     return [Method('test/state', READ, state), Method('test/orphan', WRITE, orphan),
-            Method('test/hold', READ, hold), Method('test/failWrites', WRITE, fail_writes)]
+            Method('test/hold', READ, hold), Method('test/failWrites', WRITE, fail_writes),
+            Method('test/askExit', READ, ask_exit)]
 
 
 def main(argv):
@@ -209,8 +242,12 @@ def main(argv):
     parser.add_argument('--fail-open', action='store_true')
     parser.add_argument('--version', default='0.0-test')
     parser.add_argument('--migrate', type=float, default=0.0)
+    parser.add_argument('--ignore-exit', action='store_true')
     options, rest = parser.parse_known_args(argv)
     from src import daemon
+    if options.ignore_exit:
+        daemon.Daemon.exit_asked = lambda self, caller, params: {'exiting': True, 'version': self.version,
+                                                                 'working': 0}
     from src.runtime import Runtime
     if options.start_delay:
         Runtime.start = _delayed(Runtime.start, options.start_delay)

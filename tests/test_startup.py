@@ -136,6 +136,11 @@ class StartupTests(unittest.TestCase):
              'Tureen 0.20.0 is still running in the background. Wait until its work ends'),
             (OtherVersion('0.22.0', '0.21.0'), self.temp.name, 'Could Not Start Tureen',
              'Tureen was updated to version 0.22.0 while this window was open. Close Tureen and start it again.'),
+            (OtherVersion('0.21.0-dev', '0.21.0'), self.temp.name, 'Could Not Start Tureen',
+             'Tureen 0.21.0-dev is running in the background, and which version is the later cannot be told.'),
+            (attach.TakeOverFailed('0.20.0', False, 40.0), self.temp.name, 'Could Not Start Tureen',
+             'Tureen 0.20.0 is still running in the background and did not exit to make way for this version '
+             'within 40 seconds.'),
             (VersionNotSupportedError('protocol'), self.temp.name, 'Could Not Start Tureen', 'Another version'),
             (TimeoutError('slow'), self.temp.name, 'Could Not Start Tureen', 'did not answer in time'),
         ]

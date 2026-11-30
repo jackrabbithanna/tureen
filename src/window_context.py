@@ -2,21 +2,22 @@
 
 The shipped window is a client (`attach`): its engine is the daemon's, reached through an `EngineClient`, which
 `attach` starts when none serves the data folder. It builds no store, no provider and no service of the engine's, and
-holds no lock of the data folder. When the connection is lost it says so (`on_lost`) and attaches again
-(`reattach`), to the daemon left or to a new one: the views keep the same `engine`, which now reaches the new
-connection.
+holds no lock of the data folder. An earlier version's daemon there is taken over (`engine_of`); a later one's is
+left, and said. When the connection is lost it says so (`on_lost`) and attaches again (`reattach`), to the daemon
+left or to a new one: the views keep the same `engine`, which now reaches the new connection.
 
 The engine in process (`runtime.Runtime.window_context`) is for tests and tools alone: the application never makes
 one. Closing then closes the engine too (`close`), and its runs end with the window (`runs_outlive` is False).
 
 Its names are what the views may read (`tests/test_architecture.py`, CONTEXT_IN_VIEWS): `engine`, `directory`,
-`services` (`control` and `lookups` alone), `idle`, `runs_outlive`, `close`, `on_lost` and `reattach`. An engine in
+`services` (`control` and `lookups` alone), `idle`, `runs_outlive`, `close`, `on_lost`, `reattach` and `took_over`. An engine in
 process lends its own workers through `LentServices`, which has those two alone."""
-import re
 import threading
+from gettext import gettext as _
 from typing import Any, Callable, Optional
 
 from .directory import Directory
+from .engine.attach import TakeOverFailed, compare_versions, take_over
 from .lanes import HostLanes, WorkerPool
 
 
@@ -84,6 +85,8 @@ class WindowContext:
         self._lock = threading.Lock()
         self.lost: Optional[str] = None
         self.closed = False
+        # What the take-over of an earlier daemon at the start answered (`engine_of`), or None.
+        self.took_over: Optional[dict] = None
         self._watch(engine)
 
     @property
@@ -150,32 +153,62 @@ class WindowContext:
 
 
 class OtherVersion(RuntimeError):
-    """The daemon serving the data folder is another version of Tureen's: this window does not take it over.
-    `newer`: the daemon's version is later than this window's (Tureen was updated while this window was open)."""
+    """The daemon serving the data folder is another version of Tureen's, which this window does not take over and
+    leaves serving: `newer` when it is later than this window's (Tureen was updated while this window was open),
+    `unordered` when which is later cannot be told; else it is earlier and refused to make way."""
 
     def __init__(self, version: str, mine: str = ''):
         super().__init__(f'The daemon serving this data folder is Tureen {version}')
         self.version = version
-        self.newer = later(version, mine)
+        order = compare_versions(version, mine)
+        self.newer, self.unordered = order == 1, order is None
 
 
-def later(version: str, than: str) -> bool:
-    """Whether `version` is later than `than`, by their numbers in order; False when either has none."""
-    first, second = [[int(part) for part in re.findall(r'\d+', text)] for text in (version, than)]
-    return bool(first and second) and first > second
+def _served(engine) -> str:
+    return str((engine.connection.server or {}).get('serverInfo', {}).get('version'))
+
+
+def engine_of(version: str, **options):
+    """(engine, took_over): a client of the daemon for the data folder at this window's `version` (`engine.client.
+    attached`, whose `options` these are), off the main loop. An earlier daemon is taken over (PM7, C41): asked to
+    exit, said in `progress` meanwhile, and attached anew once it has gone; `took_over` is its answer (`working`:
+    its runs in progress, now interrupted), else None. `OtherVersion` for a later daemon or one that cannot be
+    ordered against this version, and for an earlier one that would not go; `TakeOverFailed` for one that stays.
+    Neither is signalled or touched."""
+    from .engine.client import attached as client
+    engine = client(version, **options)
+    served = _served(engine)
+    if served == version:
+        return engine, None
+    if compare_versions(served, version) != -1:
+        engine.close()
+        raise OtherVersion(served, version)
+    progress = options.get('progress')
+    if progress is not None:
+        progress(_('Tureen was updated: closing the background service of version {0}…').format(served))
+    try:
+        took_over = take_over(engine.connection, version, served)
+    except TakeOverFailed as failed:
+        if failed.refused:
+            raise OtherVersion(served, version) from failed
+        raise
+    finally:
+        engine.close()
+    engine = client(version, **options)
+    if _served(engine) != version:
+        engine.close()
+        raise OtherVersion(_served(engine), version)
+    return engine, took_over
 
 
 def attached(version: str, **options) -> WindowContext:
     """The shipped window's context: a client of the daemon for the data folder, which `attach` starts when none
-    serves it (`engine.client.attached`, whose `options` these are). Called off the main loop: it may wait.
-    `OtherVersion` when the daemon there is another version's, which is left serving."""
-    from .engine.client import attached as client
+    serves it and an earlier one is taken over (`engine_of`, whose `options` these are). Called off the main loop:
+    it may wait. `took_over` says what the take-over at the start found, for the window to say."""
 
     def connect():
-        engine = client(version, **options)
-        served = (engine.connection.server or {}).get('serverInfo', {}).get('version')
-        if served != version:
-            engine.close()
-            raise OtherVersion(str(served), version)
-        return engine
-    return WindowContext(connect(), connect=connect)
+        return engine_of(version, **options)[0]
+    engine, took_over = engine_of(version, **options)
+    context = WindowContext(engine, connect=connect)
+    context.took_over = took_over
+    return context

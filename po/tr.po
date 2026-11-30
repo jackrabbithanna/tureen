@@ -1063,6 +1063,10 @@ msgstr "ltr"
 msgid "Database Upgraded"
 msgstr "Veritabanı yükseltildi"
 
+#: src/main.py
+msgid "Runs interrupted by the update: {0}"
+msgstr "Güncelleme nedeniyle kesintiye uğrayan çalıştırmalar: {0}"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -1786,6 +1790,11 @@ msgstr "{0} için zaten bir Tureen arka plan hizmeti çalışıyor."
 #, python-brace-format
 msgid "Something else is listening on {0}."
 msgstr "{0} üzerinde zaten başka bir şey dinliyor."
+
+#: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by the update to Tureen {0}"
+msgstr "Tureen {0} güncellemesiyle kesintiye uğradı"
 
 #: src/storage.py:127
 msgid "This host was removed."
@@ -4787,6 +4796,14 @@ msgid "Tureen {0} is still running in the background. Wait until its work ends: 
 msgstr "Tureen {0} hâlâ arka planda çalışıyor. İşi bitene kadar bekleyin: yaklaşık yarım dakika sonra kapanır ve Tureen açılabilir."
 
 #: src/startup.py
+msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr "Tureen {0} arka planda çalışıyor ve hangi sürümün daha yeni olduğu anlaşılamıyor. Tüm Tureen pencerelerini kapatın, kapanmasını bekleyin ve yeniden deneyin."
+
+#: src/startup.py
+msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
+msgstr "Tureen {0} hâlâ arka planda çalışıyor ve bu sürüme yer açmak için {1} saniye içinde kapanmadı. Biraz sonra yeniden deneyin; hâlâ çalışıyorsa kapatmak için oturumu kapatıp yeniden açın."
+
+#: src/startup.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "Tureen’in başka bir sürümü arka planda çalışıyor. İşini bitirip kapandığında yeniden deneyin."
 
@@ -4857,6 +4874,10 @@ msgstr "Yanıt bekleyen çalışmalar beklemeye devam eder: Tureen’i yeniden a
 #: src/startup.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "Bu pencere açıkken Tureen {0} sürümüne güncellendi. Tureen’i kapatıp yeniden başlatın."
+
+#: src/window_context.py
+msgid "Tureen was updated: closing the background service of version {0}…"
+msgstr "Tureen güncellendi: {0} sürümünün arka plan hizmeti kapatılıyor…"
 
 #: src/directory.py
 msgid "Tureen’s background service stopped while this was in progress. Try again."

@@ -11,11 +11,18 @@ socket or takes the one it was handed, and adopts its orphans. A refusal is said
 process keeps the umask it was given, for what its runs write; its own files get their modes explicitly.
 
 It never serves with nothing to do. A client is attached from its `initialize` to the end of its connection; a
-window of another version, which only learns the version and leaves (it never takes this daemon over), is not.
+window of another version, which takes this daemon over or leaves, is not.
 When the last goes and runs are in progress, the daemon finishes them and exits; with none, it exits after the
 grace period, which a client attaching cancels. A daemon nobody attaches to exits after the grace too. A run
 that waits for an answer is no run in progress: it stays stored as it waits, and the next daemon takes it up.
-SIGTERM and SIGINT stop it at once: working runs are closed as cancelled, the socket removed, exit 0. A
+SIGTERM and SIGINT stop it at once: working runs are closed as cancelled, the socket removed, exit 0.
+
+A window of a later version takes it over (PM7, C41) by `daemon/exit` (`attach.EXIT`), a call of the window's class
+that this daemon refuses to an earlier or the same version. It answers, then on its main loop: takes no client,
+tells every connection it goes for the update (`attach.EXITING`), closes its working runs as interrupted by the
+update (failed, the code `interrupted`, the restart rule's own record) while those waiting for an answer stay
+stored as they wait, closes every connection and removes the socket, lets its writes be made and its stores close,
+lets go of its locks, and exits with `TAKEN_OVER`; all of it within `STOP_DEADLINE`, as any stop. A
 client counts only if it is not marked (C38): something the daemon started never keeps it alive. Writes the
 store holds (a write that failed, and those after it) keep it as runs do: with nobody attached it retries them each
 `WRITES_RETRY_SECONDS`, and after `WRITES_HELD_SECONDS` exits, logging how many were not made and why.
@@ -43,10 +50,11 @@ from typing import TYPE_CHECKING, Callable, Optional
 
 from .engine import attach, reaper
 from .engine import lock as locks
-from .engine import peer
+from .engine import own, peer
+from .engine import records as rec
 from .engine.calls import EngineService
 from .engine.errors import UnsupportedOperationError
-from .engine.server import Caller, Server, Service, check_path, own_folder
+from .engine.server import WINDOW, Caller, Method, Server, Service, check_path, own_folder
 
 if TYPE_CHECKING:
     from .runtime import Runtime
@@ -68,7 +76,7 @@ LOG_BYTES, LOG_KEPT = 2 * 1024 * 1024, 2
 SD_LISTEN_FDS_START = 3
 PR_GET_DUMPABLE, PR_SET_DUMPABLE = 3, 4
 
-OK, FAILED, USAGE, NO_RUNTIME_FOLDER, RUNNING, DATA_IN_USE, SOCKET_IN_USE = 0, 1, 2, 3, 4, 5, 6
+OK, FAILED, USAGE, NO_RUNTIME_FOLDER, RUNNING, DATA_IN_USE, SOCKET_IN_USE, TAKEN_OVER = 0, 1, 2, 3, 4, 5, 6, 7
 assert (RUNNING, SOCKET_IN_USE) == attach.ANOTHER
 
 
@@ -229,10 +237,12 @@ class Counted(Service):
     def __init__(self, inner: Service, life: Life, folder: dict, version: str = ''):
         self.inner, self.life, self.folder, self.version = inner, life, folder, version
         self.methods = inner.methods
+        self._lock = threading.Lock()
+        self._told: dict = {}  # each attached connection's `notify`, for `tell`
 
     def counts(self, caller: Caller) -> bool:
-        """Whether `caller` keeps the daemon: not marked, and no window of another version, which leaves as it
-        learns the version (until a window takes a daemon over, WP-57) and must not hold its grace back."""
+        """Whether `caller` keeps the daemon: not marked, and no window of another version, which takes this daemon
+        over or leaves as it learns the version, and must not hold its grace back."""
         return not caller.marked and not (caller.kind == 'window' and self.version and caller.version != self.version)
 
     def initialize(self, params, marked: bool, pid: int) -> tuple:
@@ -247,8 +257,13 @@ class Counted(Service):
         except Exception:
             log.exception('A connection could not be attached')
             ends = None
+        key = object()
+        with self._lock:
+            self._told[key] = notify
 
         def detach():
+            with self._lock:
+                self._told.pop(key, None)
             try:
                 if ends is not None:
                     ends()
@@ -256,6 +271,13 @@ class Counted(Service):
                 if self.counts(caller):
                     self.life.leave()
         return detach
+
+    def tell(self, method: str, params: dict):
+        """Send a notice to every connection attached, marked ones too."""
+        with self._lock:
+            told = list(self._told.values())
+        for notify in told:
+            notify(method, params)
 
 
 def _write_record(path: str, found: Optional[dict]):
@@ -351,6 +373,7 @@ class Daemon:
         self.log_path: Optional[str] = None
         self.runtime: Optional[Runtime] = None
         self.server: Optional[Server] = None
+        self.counted: Optional[Counted] = None
         self.life: Optional[Life] = None
         self.reaper: Optional[reaper.Reaper] = None
         self.passed = False
@@ -358,6 +381,7 @@ class Daemon:
         self._stopped = False
         self._held_since: Optional[float] = None
         self._retried = 0.0
+        self.code = OK  # what a clean stop exits with: `TAKEN_OVER` after a take-over
 
     def run(self, methods=None) -> int:
         from gi.repository import GLib
@@ -420,7 +444,9 @@ class Daemon:
             service = EngineService(runtime.engine, f'unix:{self.path}', self.version)
             folder = attach.folder_identity(self.data)
             assert folder is not None, 'the data lock is held'
-            self.server = Server(self.path, Counted(service, self.life, folder, self.version), listening=listening)
+            self.counted = Counted(service, self.life, folder, self.version)
+            self.server = Server(self.path, self.counted, listening=listening)
+            service.methods.add(Method(attach.EXIT, WINDOW, self.exit_asked))
             for method in (methods(self) if methods is not None else ()):
                 service.methods.add(method)
             try:
@@ -436,7 +462,7 @@ class Daemon:
                 log.exception('The engine did not stop cleanly')
                 return FAILED
             log.info('Stopped')
-            return OK
+            return self.code
         finally:
             if self.server is not None:
                 self.server.stop()
@@ -495,15 +521,37 @@ class Daemon:
         notifications are a later package's."""
         log.info('The runs in progress finished with no client attached')
 
+    def exit_asked(self, caller: Caller, params) -> dict:
+        """`daemon/exit` (`attach.EXIT`): a window of a later version takes this daemon over. Refused to an earlier
+        or the same version, or one that cannot be ordered against this one; answered again while it goes."""
+        found = own.params(attach.EXIT, params)
+        asked = found['version']
+        if attach.compare_versions(asked, self.version) != 1:
+            raise UnsupportedOperationError(f'Tureen {asked} does not take over Tureen {self.version}: only a later '
+                                            'version does', {'reason': 'notLater', 'version': self.version})
+        assert self.runtime is not None
+        working = 0
+        try:
+            for state in (rec.WORKING, rec.SUBMITTED):
+                working += self.runtime.engine.list_tasks({'status': state, 'pageSize': 1})['totalSize']
+        except Exception:
+            log.exception('The runs in progress could not be counted')
+        log.info('Tureen %s (%s) takes this daemon over: exiting, %d runs in progress', asked, caller.name, working)
+        from gi.repository import GLib
+        GLib.idle_add(self.stop, asked)
+        return {'exiting': True, 'version': self.version, 'working': working}
+
     def _signalled(self, number) -> bool:
         """Kept for every signal after the first, which the stop already under way covers."""
         log.info('Stopping on signal %s', number)
         self.stop()
         return True
 
-    def stop(self) -> bool:
+    def stop(self, later: Optional[str] = None) -> bool:
         """On the main loop: take no client, close the working runs, close every connection, remove the socket,
-        and end the loop, after which the runtime closes. Ends the process if all that takes too long."""
+        and end the loop, after which the runtime closes. Ends the process if all that takes too long. With
+        `later`, the version taking this daemon over: every connection is told first, and the working runs are
+        closed as interrupted by the update."""
         with self._stopping:
             if self._stopped:
                 return False
@@ -513,9 +561,15 @@ class Daemon:
         watchdog.start()
         if self.life is not None:
             self.life.end()
+        interrupted = None
+        if later is not None:
+            self.code = TAKEN_OVER
+            interrupted = _('Interrupted by the update to Tureen {0}').format(later)
+            if self.counted is not None:
+                self.counted.tell(attach.EXITING, {'reason': attach.UPDATE, 'version': later})
         if self.runtime is not None and not self.runtime.stopped:
             try:
-                self.runtime.engine.stop()
+                self.runtime.engine.stop(interrupted=interrupted)
             except RuntimeError:
                 pass  # not started: there is nothing to stop
             except Exception:

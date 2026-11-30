@@ -93,6 +93,7 @@ src/widgets/timeline.py
 src/widgets/tool_view.py
 src/widgets/url_import.py
 src/window.py
+src/window_context.py
 src/window_link.py
 src/window.ui
 src/model_conversation.py

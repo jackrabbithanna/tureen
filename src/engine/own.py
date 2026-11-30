@@ -410,6 +410,18 @@ DEFS.update({
     STORAGE_FAILED: _object({'message': TEXT}),
 })
 
+# The daemon's own call, served by the daemon and not the engine (`daemon.Daemon`): an older daemon asked by a window
+# of a later version to exit (`attach.EXIT`), with the notice it gives every connection as it goes. Fixed for every
+# release to come: a field may be added, which a daemon of today passes over, and none taken away or given another
+# meaning.
+VERSION_TEXT = {'type': 'string', 'minLength': 1, 'maxLength': 64}
+DEFS.update({
+    'daemon/exit#params': {**_object({'version': VERSION_TEXT, 'reason': {'enum': ['update']}}),
+                           'additionalProperties': True},
+    'daemon/exit#result': _object({'exiting': {'const': True}, 'version': TEXT, 'working': COUNT}),
+    'notifications/daemon/exiting': _object({'reason': {'enum': ['update']}, 'version': TEXT}),
+})
+
 # Each call, its name on the engine and its class; the engine's own `sessions/get` is here since its record is.
 CALLS = {
     'sessions/get': 'get_session', 'sessions/overview': 'sessions_overview', 'sessions/list': 'list_sessions',

@@ -1002,6 +1002,10 @@ msgstr "ltr"
 msgid "Database Upgraded"
 msgstr "数据库已升级"
 
+#: src/main.py
+msgid "Runs interrupted by the update: {0}"
+msgstr "因更新而中断的运行：{0}"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -1712,6 +1716,11 @@ msgstr "{0} 的 Tureen 守护进程已在运行。"
 #, python-brace-format
 msgid "Something else is listening on {0}."
 msgstr "{0} 上已有其他程序在监听。"
+
+#: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by the update to Tureen {0}"
+msgstr "因更新到 Tureen {0} 而中断"
 
 #: src/storage.py:127
 msgid "This host was removed."
@@ -4647,6 +4656,14 @@ msgid "Tureen {0} is still running in the background. Wait until its work ends: 
 msgstr "Tureen {0} 仍在后台运行。请等待其工作结束：大约半分钟后它会退出，然后即可打开 Tureen。"
 
 #: src/startup.py
+msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr "Tureen {0} 正在后台运行，无法判断哪个版本更新。请关闭所有 Tureen 窗口，等待它退出后再试。"
+
+#: src/startup.py
+msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
+msgstr "Tureen {0} 仍在后台运行，未能在 {1} 秒内退出以让位于此版本。请稍后再试；如果它仍在运行，请注销并重新登录以结束它。"
+
+#: src/startup.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "另一个版本的 Tureen 正在后台运行。请在它完成工作并退出后重试。"
 
@@ -4717,6 +4734,10 @@ msgstr "等待回答的运行会继续等待：再次打开 Tureen 时再回答�
 #: src/startup.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "在此窗口打开期间，Tureen 已更新到版本 {0}。请关闭 Tureen 并重新启动。"
+
+#: src/window_context.py
+msgid "Tureen was updated: closing the background service of version {0}…"
+msgstr "Tureen 已更新：正在关闭版本 {0} 的后台服务…"
 
 #: src/directory.py
 msgid "Tureen’s background service stopped while this was in progress. Try again."

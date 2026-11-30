@@ -24,7 +24,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from gi.repository import Adw, Gdk, Gio
+from gi.repository import Adw, Gdk, Gio, Gtk
 
 from src import daemon as daemons
 from src import window as windows
@@ -47,6 +47,8 @@ from test_ui import pump_until, wait_for_model
 ROOT = Path(__file__).resolve().parents[1]
 CHILD = ROOT / 'tests' / 'daemon_child.py'
 VERSION = '0.0-test'
+# A later version, which takes the daemon of `VERSION` over.
+LATER = '0.1-test'
 WAIT = 30.0
 # The folders the application finds by itself, each made temporary for the module.
 FOLDERS = ('XDG_RUNTIME_DIR', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'HOME')
@@ -270,19 +272,43 @@ class WindowDaemonTests(unittest.TestCase):
         self.assertIn('The database could not be upgraded.', text)
         self.assertIn('Database backup: ' + os.path.join(self.data, 'tureen.db.bak'), text)
 
-    def test_a_daemon_of_another_version_is_said_and_left_serving(self):
-        window = self.window(self.start())
-        pid = self.daemon_pid(window)
-        title, text = self.refused(self.start(version='0.1-test'))
-        self.assertEqual(title, 'Could Not Start Tureen')
-        self.assertIn('Tureen 0.0-test is still running in the background. Wait until its work ends', text)
-        self.assertFalse(gone(pid))
-        # The window of another version was never counted: it holds no grace back, however often it tries.
-        probe = Connection.open(attaching.socket_path(self.runtime), hello('probe', '0.1-test', 'window'))
-        self.addCleanup(probe.close)
-        self.assertEqual(probe.call('test/state', {}, WAIT)['attached'], 1)
-        window.request_shutdown()
-        pump_until(lambda: window._allow_close, timeout=WAIT)
+    def test_a_later_version_takes_over_the_earlier_windows_run_is_interrupted_by_the_update_and_both_say_so(self):
+        # The earlier version's window, its daemon (the child at `VERSION`) and a run of it at work in a tab.
+        old = self.window(self.start())
+        pid = self.daemon_pid(old)
+        session = 'updated-' + uuid.uuid4().hex
+        task_id = self.send(old, session)
+        self.open_working(old, session)
+        tab = next(tab for tab in old.tabs() if tab.strategy.chat_id == session)
+        pump_until(lambda: tab.timeline.session is not None and task_id in tab.timeline.session.runs
+                   and 'Partial' in said(tab.timeline.session.runs[task_id]), timeout=WAIT)
+        # The later version starts: it asks nothing, the earlier daemon exits by itself, and its window opens.
+        toasts, add = [], Adw.ToastOverlay.add_toast
+        with patch.object(Adw.ToastOverlay, 'add_toast', lambda overlay, toast: toasts.append(toast.get_title())
+                          or add(overlay, toast)):
+            new = self.window(self.start(version=LATER, extra=('--version', LATER)))
+        self.assertTrue(gone(pid))
+        self.assertNotEqual(self.daemon_pid(new), pid)
+        self.assertEqual(new.context.took_over, {'exiting': True, 'version': VERSION, 'working': 1})
+        self.assertEqual([said_ for said_ in toasts if 'update' in said_], ['Runs interrupted by the update: 1'])
+        # The earlier window says it was updated, and attaches to nothing: no daemon of its version comes back.
+        pump_until(lambda: old.link.updated is not None, timeout=WAIT)
+        self.assertEqual(old.link.banner.get_title(), 'Tureen was updated to version 0.1-test while this window was '
+                                                      'open. Close Tureen and start it again.')
+        self.assertIsNone(old.link.banner.get_button_label())
+        self.assertFalse(old.link._attaching)
+        # The run, in the later window: its partial answer, and that the update interrupted it.
+        new.open_session(session)
+        pump_until(lambda: any(tab.strategy.chat_id == session for tab in new.tabs()), timeout=WAIT)
+        shown = next(tab for tab in new.tabs() if tab.strategy.chat_id == session)
+        reason = 'Interrupted by the update to Tureen 0.1-test'
+        pump_until(lambda: reason in ' '.join(texts(shown)), timeout=WAIT)
+        self.assertIn('Partial', ' '.join(texts(shown)))
+        self.assertEqual(new.context.engine.get_task({'id': task_id, 'historyLength': 0})['status']['state'],
+                         rec.FAILED)
+        old.request_shutdown()
+        pump_until(lambda: old._allow_close, timeout=WAIT)
+        self.quit_now(new)
 
     def test_a_data_folder_another_daemon_holds_is_said(self):
         window = self.window(self.start())
@@ -484,6 +510,28 @@ class WindowDaemonTests(unittest.TestCase):
         self.assertFalse(os.path.exists(attaching.status_path(self.data)))
         self.assertFalse(os.path.exists(attaching.failure_path(self.data)))
         self.quit_now(self.window(app))
+
+
+def texts(widget):
+    """Every text a widget and those inside it show."""
+    found = []
+    if isinstance(widget, Gtk.TextView):
+        buffer = widget.get_buffer()
+        found.append(buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False))
+    for getter in ('get_label', 'get_text', 'get_title', 'get_subtitle'):
+        method = getattr(widget, getter, None)
+        if method is not None and not isinstance(widget, Gtk.Editable):
+            try:
+                value = method()
+            except TypeError:
+                continue
+            if isinstance(value, str) and value:
+                found.append(value)
+    child = widget.get_first_child()
+    while child is not None:
+        found += texts(child)
+        child = child.get_next_sibling()
+    return found
 
 
 def said(reader):

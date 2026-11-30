@@ -16,6 +16,7 @@ import errno
 import json
 import os
 import pwd
+import re
 import stat
 import subprocess
 import sys
@@ -43,6 +44,68 @@ RETRY_SECONDS = 0.05
 MOST_STARTS = 3
 # The daemon's exit codes a starting client reads: another daemon holds the lock or serves the socket.
 ANOTHER = (4, 6)
+
+# The take-over by a later version (PM7, C41): the one call a window of a later version makes to an older daemon,
+# and the notice that daemon then gives every connection before it closes them. Both are fixed: a daemon of any
+# later release serves the call with this meaning to a window that says `initialize` in this binding's version, 1,
+# which is how a release with a later binding reaches it (its versions come in the refusal of its own).
+EXIT = 'daemon/exit'
+EXITING = 'notifications/daemon/exiting'
+UPDATE = 'update'
+# How long a window waits for an older daemon to close its connections once asked: beyond the daemon's own bound on
+# a stop (`daemon.STOP_DEADLINE`), after which it ends itself.
+TAKE_OVER_SECONDS = 40.0
+# A version: whole numbers joined by dots, and a label after them (`0.22.0`, `0.22.0-dev`).
+VERSION = re.compile(r'(\d+(?:\.\d+)*)(?:[-+~][0-9A-Za-z.+~-]*)?')
+
+
+def compare_versions(first, second) -> Optional[int]:
+    """-1, 0 or 1 as Tureen `first` is earlier than, the same as, or later than `second`, by their numbers in order
+    (a missing number is 0); None when either cannot be read, or their numbers are the same and their labels are
+    not, which orders nothing."""
+    if not isinstance(first, str) or not isinstance(second, str):
+        return None
+    if first == second:
+        return 0
+    found = [match for match in (VERSION.fullmatch(text) for text in (first, second)) if match is not None]
+    if len(found) < 2:
+        return None
+    numbers = [[int(part) for part in match.group(1).split('.')] for match in found]
+    width = max(len(numbers[0]), len(numbers[1]))
+    one, other = (tuple(part + [0] * (width - len(part))) for part in numbers)
+    if one == other:
+        return None
+    return 1 if one > other else -1
+
+
+class TakeOverFailed(RuntimeError):
+    """An older daemon serving the data folder did not make way for this version: it refused (`refused`, a
+    daemon that has no `EXIT`), or did not close its connections within `TAKE_OVER_SECONDS`."""
+
+    def __init__(self, version: str, refused: bool, seconds: float = 0.0):
+        super().__init__(f'Tureen {version} in the background ' + ('refused to exit' if refused
+                                                                  else f'did not exit in {seconds:.0f} s'))
+        self.version, self.refused, self.seconds = version, refused, seconds
+
+
+def take_over(connection: Connection, version: str, served: str, bound: Optional[float] = None) -> dict:
+    """Ask the older daemon at the other end of `connection` (a window's, initialized) to exit for `version`, and
+    wait for it to close the connection, which it does once its runs are closed; it then lets go of its locks,
+    which the next `attach` waits for. Its answer (`{exiting, version, working}`), or {} when it went as it
+    answered. `TakeOverFailed` when it refused or stayed: it is left as it is, never signalled."""
+    bound = TAKE_OVER_SECONDS if bound is None else bound
+    end = time.monotonic() + bound
+    try:
+        answer = connection.call(EXIT, {'version': version, 'reason': UPDATE}, bound)
+    except ConnectionClosed:
+        answer = {}
+    except TimeoutError:
+        raise TakeOverFailed(served, False, bound) from None
+    except EngineError as error:
+        raise TakeOverFailed(served, True) from error
+    if not connection.closed.wait(max(0.0, end - time.monotonic())):
+        raise TakeOverFailed(served, False, bound)
+    return answer if isinstance(answer, dict) else {}
 
 
 class NoRuntimeFolder(RuntimeError):

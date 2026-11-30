@@ -22,7 +22,8 @@ every subscription `stopped`, as the engine's `stop` does.
 
 A lost connection fails every call still waiting with `ConnectionClosed`, closes every subscription and
 listener `lost`, and leaves the client unusable: every call then raises `ConnectionClosed`. Nothing joins
-again by itself; `on_lost` is where a later package attaches a new client (WP-56, WP-57).
+again by itself; `on_lost` is where the window attaches a new client, unless the daemon said, before it went, that a
+later version took it over (`exiting`).
 """
 import functools
 import logging
@@ -30,7 +31,7 @@ import threading
 from typing import Any, Callable, Optional, Sequence
 
 from . import calls
-from .attach import attach
+from .attach import EXITING, attach
 from .calls import LIST_CHANGED, SESSIONS_CHANGED
 from .own import CHANGES
 from .sessions import DELETE_ALL_SECONDS
@@ -153,6 +154,9 @@ class EngineClient:
         self._session_listeners: dict = {}  # id -> Outbox
         self._change_listeners: dict = {}  # id -> Outbox
         self._ending = LOST
+        # What the daemon said as it went (`attach.EXITING`): `{reason, version}`, the update that took it over.
+        self.exiting: Optional[dict] = None
+        connection.on(EXITING, self._exiting)
         connection.on(LIST_CHANGED, self._notice)
         connection.on(SESSIONS_CHANGED, self._session_notice)
         for method in CHANGES:
@@ -503,6 +507,10 @@ class EngineClient:
             listeners = list(self._change_listeners.values())
         for outbox in listeners:
             outbox.put({'method': method, 'params': params})
+
+    def _exiting(self, params):
+        if isinstance(params, dict):
+            self.exiting = params
 
     def _notice(self, params):
         with self._lock:

@@ -1080,6 +1080,10 @@ msgstr "ltr"
 msgid "Database Upgraded"
 msgstr "Hifadhidata imesasishwa"
 
+#: src/main.py
+msgid "Runs interrupted by the update: {0}"
+msgstr "Uendeshaji uliokatizwa na sasisho: {0}"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -1805,6 +1809,11 @@ msgstr "Daemoni ya Tureen tayari inaendeshwa kwa {0}."
 #, python-brace-format
 msgid "Something else is listening on {0}."
 msgstr "Kitu kingine tayari kinasikiliza kwenye {0}."
+
+#: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by the update to Tureen {0}"
+msgstr "Yamekatizwa na sasisho kwenda Tureen {0}"
 
 #: src/storage.py:127
 msgid "This host was removed."
@@ -4821,6 +4830,14 @@ msgid "Tureen {0} is still running in the background. Wait until its work ends: 
 msgstr "Tureen {0} bado inaendeshwa chinichini. Subiri hadi kazi yake iishe: takriban nusu dakika baada ya hapo, itafungwa na Tureen inaweza kufunguka."
 
 #: src/startup.py
+msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr "Tureen {0} inaendeshwa chinichini, na haiwezekani kujua ni toleo lipi jipya zaidi. Funga madirisha yote ya Tureen, subiri hadi ifungwe, kisha ujaribu tena."
+
+#: src/startup.py
+msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
+msgstr "Tureen {0} bado inaendeshwa chinichini na haikufungwa ndani ya sekunde {1} ili kupisha toleo hili. Jaribu tena baada ya muda mfupi; ikiendelea kuendeshwa, toka kisha uingie tena ili kuifunga."
+
+#: src/startup.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "Toleo jingine la Tureen linaendeshwa chinichini. Jaribu tena likishamaliza kazi yake na kufungwa."
 
@@ -4891,6 +4908,10 @@ msgstr "Kazi zinazosubiri jibu zitaendelea kusubiri: zijibu utakapofungua Tureen
 #: src/startup.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "Tureen ilisasishwa hadi toleo {0} dirisha hili likiwa wazi. Funga Tureen kisha uianzishe tena."
+
+#: src/window_context.py
+msgid "Tureen was updated: closing the background service of version {0}…"
+msgstr "Tureen imesasishwa: inafunga huduma ya chinichini ya toleo {0}…"
 
 #: src/directory.py
 msgid "Tureen’s background service stopped while this was in progress. Try again."

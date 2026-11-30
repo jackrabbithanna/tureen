@@ -73,6 +73,7 @@ CONTEXT_IN_VIEWS = {
     'runs_outlive': "the window's quit: whether runs carry on after it (PM7)", 'close': "the window's quit",
     'on_lost': 'a lost connection, said in the window (window_link.py)', 'reattach': 'and attached again',
     'lost': 'why the connection was lost', 'stopped': 'a connection made again and lost before it was used',
+    'took_over': "the runs a take-over of an earlier daemon interrupted, said as the window opens (main.py)",
 }
 # A cairo context's drawing calls, which views make on a `context` of their own.
 CAIRO = {'get_source', 'paint', 'rectangle', 'scale', 'set_line_width', 'set_source_rgba', 'set_source_surface',
@@ -300,7 +301,7 @@ class ArchitectureTests(unittest.TestCase):
         made = WindowContext.__new__(WindowContext)
         for name in CONTEXT_IN_VIEWS:
             self.assertTrue(hasattr(WindowContext, name) or name in ('engine', 'directory', 'services', 'runs_outlive',
-                                                                     'lost'),
+                                                                     'lost', 'took_over'),
                             name)
         self.assertFalse(hasattr(made, 'storage'))
         services = {name for name in vars(WindowServices) if not name.startswith('_')} | {'control', 'lookups'}

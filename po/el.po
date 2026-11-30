@@ -1090,6 +1090,10 @@ msgstr "ltr"
 msgid "Database Upgraded"
 msgstr "Η βάση δεδομένων αναβαθμίστηκε"
 
+#: src/main.py
+msgid "Runs interrupted by the update: {0}"
+msgstr "Εκτελέσεις που διακόπηκαν από την ενημέρωση: {0}"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -1819,6 +1823,11 @@ msgstr "Ένας δαίμονας του Tureen εκτελείται ήδη γι
 #, python-brace-format
 msgid "Something else is listening on {0}."
 msgstr "Κάτι άλλο ακούει ήδη στο {0}."
+
+#: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by the update to Tureen {0}"
+msgstr "Διακόπηκε από την ενημέρωση στο Tureen {0}"
 
 #: src/storage.py:127
 msgid "This host was removed."
@@ -4848,6 +4857,14 @@ msgid "Tureen {0} is still running in the background. Wait until its work ends: 
 msgstr "Το Tureen {0} εκτελείται ακόμη στο παρασκήνιο. Περιμένετε να τελειώσει η εργασία του: περίπου μισό λεπτό μετά τερματίζεται και το Tureen μπορεί να ανοίξει."
 
 #: src/startup.py
+msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr "Το Tureen {0} εκτελείται στο παρασκήνιο και δεν μπορεί να διαπιστωθεί ποια έκδοση είναι η νεότερη. Κλείστε όλα τα παράθυρα του Tureen, περιμένετε να τερματιστεί και δοκιμάστε ξανά."
+
+#: src/startup.py
+msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
+msgstr "Το Tureen {0} εκτελείται ακόμη στο παρασκήνιο και δεν τερματίστηκε μέσα σε {1} δευτερόλεπτα για να κάνει χώρο σε αυτή την έκδοση. Δοκιμάστε ξανά σε λίγο· αν εξακολουθεί να εκτελείται, αποσυνδεθείτε και συνδεθείτε ξανά για να τερματιστεί."
+
+#: src/startup.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "Μια άλλη έκδοση του Tureen εκτελείται στο παρασκήνιο. Δοκιμάστε ξανά όταν ολοκληρώσει την εργασία της και τερματιστεί."
 
@@ -4918,6 +4935,10 @@ msgstr "Οι εργασίες που περιμένουν απάντηση συ�
 #: src/startup.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "Το Tureen ενημερώθηκε στην έκδοση {0} ενώ αυτό το παράθυρο ήταν ανοιχτό. Κλείστε το Tureen και ξεκινήστε το ξανά."
+
+#: src/window_context.py
+msgid "Tureen was updated: closing the background service of version {0}…"
+msgstr "Το Tureen ενημερώθηκε: κλείνει η υπηρεσία παρασκηνίου της έκδοσης {0}…"
 
 #: src/directory.py
 msgid "Tureen’s background service stopped while this was in progress. Try again."

@@ -18,6 +18,7 @@ import time
 import unittest
 import uuid
 from pathlib import Path
+from unittest.mock import patch
 
 import socket_daemon
 from engine_kind import until
@@ -25,9 +26,13 @@ from src.engine import attach as attaching
 from src.engine import events as ev
 from src.engine import lock as locks
 from src.engine import records as rec
+from src import daemon as daemons
+from src.engine import own
 from src.engine.connection import Connection, hello
+from src.engine.errors import EngineError
 from src.engine.lock import FolderInUse
 from src.runtime import Runtime
+from src.window_context import OtherVersion, engine_of
 
 ROOT = Path(__file__).resolve().parents[1]
 CHILD = ROOT / 'tests' / 'daemon_child.py'
@@ -36,6 +41,8 @@ GRACE = 0.5
 START = 20.0
 WAIT = 15.0
 TOOL = {'kind': 'tool', 'name': 'echo'}
+# The folders a daemon finds by itself, each made the test's own where a test names them.
+FOLDERS = ('XDG_RUNTIME_DIR', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'HOME')
 # Every temporary base folder this module made: at its end no process may name one.
 BASES: list = []
 
@@ -598,6 +605,157 @@ class StopTests(DaemonCase):
         events = [item['event'] for item in again.call('events/read', {'taskId': task['id']}, WAIT)]
         self.assertEqual(events[-1]['type'], ev.RUN_ERROR)
         self.assertEqual(events[-1]['code'], 'interrupted')
+
+
+class TakeOverTests(DaemonCase):
+    """A window of a later version takes an earlier daemon over (PM7, C41). There is no earlier release with a
+    daemon: the earlier one is `daemon_child` started with an earlier `--version`, and the later window is
+    `window_context.engine_of` at a later version, whose new daemon is the same child at that version. Every folder
+    the children could find by themselves is the test's."""
+    OLD, NEW = '0.0-test', '0.1-test'
+
+    def setUp(self):
+        super().setUp()
+        folders = {name: os.path.join(self.base, name.lower()) for name in FOLDERS}
+        for folder in folders.values():
+            os.makedirs(folder, 0o700)
+        patcher = patch.dict(os.environ, folders)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def old(self, *extra, version=OLD):
+        """The earlier daemon, started by the test, with a client of its own."""
+        process = self.spawn('--version', version, *extra, grace=30.0)
+        client = self.connect()
+        self.assertEqual(self.state(client)['pid'], process.pid)
+        return process, client
+
+    def new(self, version=NEW, **options):
+        """A window's engine at `version`, the later daemon its own version's: (engine, what the take-over said)."""
+        engine, took_over = engine_of(version, runtime=self.runtime, data=self.data,
+                                      command=self.command(GRACE, '--version', version), deadline=START, **options)
+        self.addCleanup(engine.close)
+        self.state(engine.connection)
+        return engine, took_over
+
+    def test_a_later_window_takes_over_and_the_working_run_reads_as_interrupted_by_the_update(self):
+        process, client = self.old()
+        # A window of the earlier version still attached, told why its daemon goes.
+        watcher = Connection.open(self.path, hello('old window', self.OLD, 'window'))
+        self.addCleanup(watcher.close)
+        told = []
+        watcher.on(attaching.EXITING, told.append)
+        task = self.working(client, 'waits')
+        waits = client.call('SendMessage', started('pauses'), WAIT)['task']
+        until(lambda: client.call('GetTask', {'id': waits['id']}, WAIT)['status']['state'] == rec.INPUT_REQUIRED,
+              WAIT, 'The run did not come to wait')
+        progress: list = []
+        engine, took_over = self.new(progress=progress.append)
+        # The earlier daemon exited by itself, as asked, with the take-over's code, and nothing of it is left.
+        self.assertEqual(process.wait(WAIT), daemons.TAKEN_OVER, self.said(process))
+        self.assertEqual(took_over, {'exiting': True, 'version': self.OLD, 'working': 1})
+        own.result(attaching.EXIT, took_over)
+        self.assertIn('Tureen was updated: closing the background service of version 0.0-test…', progress)
+        self.assertNotEqual(self.state(engine.connection)['pid'], process.pid)
+        self.assertEqual(engine.connection.server['serverInfo']['version'], self.NEW)
+        until(lambda: watcher.closed.is_set(), WAIT, 'The earlier window was not let go')
+        self.assertEqual(told, [{'reason': attaching.UPDATE, 'version': self.NEW}])
+        own.validator(attaching.EXITING).validate(told[0])
+        log = Path(self.data, 'daemon.log').read_text()
+        self.assertIn('Tureen 0.1-test (tureen) takes this daemon over: exiting, 1 runs in progress', log)
+        # The working run was closed by the earlier daemon as a restart would close it, saying the update did it.
+        reason = 'Interrupted by the update to Tureen 0.1-test'
+        found = engine.get_task({'id': task['id']})
+        self.assertEqual(found['status']['state'], rec.FAILED)
+        self.assertEqual(found['status']['message']['parts'], [{'text': reason}])
+        rows = engine.read_events({'taskId': task['id']})
+        last = rows[-1]['event']
+        self.assertEqual((last['type'], last['code'], last['message']), (ev.RUN_ERROR, 'interrupted', reason))
+        self.assertIn('Working', [row.get('content') for row in rows])  # what it had said stays readable
+        # Once only: the new daemon's restart rule found nothing left to close.
+        self.assertEqual([row['event']['type'] for row in rows].count(ev.RUN_ERROR), 1)
+        # A run waiting for an answer waits on, stored, as across any restart (walk-through 9).
+        self.assertEqual(engine.get_task({'id': waits['id']})['status']['state'], rec.INPUT_REQUIRED)
+
+    def test_two_later_windows_take_an_idle_daemon_over_once_and_attach_to_one_new_daemon(self):
+        process, client = self.old()
+        client.close()
+        found: dict = {}
+
+        def take(name):
+            engine, took_over = engine_of(self.NEW, runtime=self.runtime, data=self.data,
+                                          command=self.command(GRACE, '--version', self.NEW), deadline=START)
+            found[name] = (engine, took_over, engine.connection.call('test/state', {}, WAIT)['pid'])
+        began = time.monotonic()
+        takers = [threading.Thread(target=take, args=(name,)) for name in 'ab']
+        for taker in takers:
+            taker.start()
+        for taker in takers:
+            taker.join(START + WAIT)
+        for engine, _took, pid in found.values():
+            self.addCleanup(engine.close)
+            if pid not in self.pids:
+                self.pids.append(pid)
+        self.assertEqual(sorted(found), ['a', 'b'])
+        self.assertEqual(process.wait(WAIT), daemons.TAKEN_OVER, self.said(process))
+        pids = {pid for _engine, _took, pid in found.values()}
+        self.assertEqual(len(pids), 1, pids)
+        self.assertNotIn(process.pid, pids)
+        self.assertLess(time.monotonic() - began, START)
+        # A daemon one of them started as the other did finds the lock held, and exits.
+        until(lambda: [daemon for daemon in ours(self.runtime) if is_daemon(daemon)] == list(pids), WAIT,
+              f'More than one daemon: {[daemon for daemon in ours(self.runtime) if is_daemon(daemon)]}')
+        # Each was answered, or found it going; none of its runs was in progress.
+        for _engine, took, _pid in found.values():
+            self.assertIn(took, ({'exiting': True, 'version': self.OLD, 'working': 0}, {}, None))
+
+    def test_none_but_an_unmarked_window_of_a_later_version_takes_it_over_and_a_later_daemon_is_left(self):
+        process, client = self.old(version='0.2-test')
+        refusals = []
+        for name, version, kind in (('earlier', '0.1-test', 'window'), ('same', '0.2-test', 'window'),
+                                    ('unordered', '0.2-test-dev', 'window'), ('command', '0.3-test', 'command')):
+            asker = Connection.open(self.path, hello(name, version, kind))
+            try:
+                with self.assertRaises(EngineError) as refused:
+                    asker.call(attaching.EXIT, {'version': version, 'reason': attaching.UPDATE}, WAIT)
+            finally:
+                asker.close()
+            refusals.append((name, refused.exception.code))
+        self.assertEqual(refusals, [('earlier', -32004), ('same', -32004), ('unordered', -32004),
+                                    ('command', -32050)])
+        # Something the daemon started may never ask, whatever it says it is.
+        self.assertEqual(client.call('test/askExit', {}, WAIT), {'said': '-32050'})
+        # A window of an earlier version: told the daemon is later, which is left serving and not counted.
+        with self.assertRaises(OtherVersion) as other:
+            engine_of('0.1-test', runtime=self.runtime, data=self.data, command=['false'], deadline=START)
+        self.assertTrue(other.exception.newer)
+        self.assertEqual(other.exception.version, '0.2-test')
+        until(lambda: self.state(client)['attached'] == 1, WAIT, 'A client of another version was counted')
+        self.assertAlive(process.pid)
+
+    def test_a_daemon_that_does_not_go_within_the_bound_is_said_and_left_untouched(self):
+        process, client = self.old('--ignore-exit')
+        with patch.object(attaching, 'TAKE_OVER_SECONDS', 1.0), self.assertRaises(attaching.TakeOverFailed) as failed:
+            engine_of(self.NEW, runtime=self.runtime, data=self.data, command=['false'], deadline=START)
+        self.assertEqual((failed.exception.version, failed.exception.refused), (self.OLD, False))
+        self.assertAlive(process.pid)
+        self.assertEqual(self.state(client)['pid'], process.pid)  # still serving, as it was
+        self.assertEqual([daemon for daemon in ours(self.runtime) if is_daemon(daemon)], [process.pid])
+
+
+class VersionTests(unittest.TestCase):
+    def test_versions_are_compared_by_their_numbers(self):
+        for first, second, order in (('0.21.0', '0.21.0', 0), ('0.21.0', '0.22.0', -1), ('0.22.0', '0.21.0', 1),
+                                     ('0.9.0', '0.10.0', -1), ('1.0', '0.99.99', 1), ('0.21', '0.21.1', -1),
+                                     ('0.0-test', '0.1-test', -1), ('0.21.0-dev', '0.22.0', -1),
+                                     ('0.21', '0.21.0', None), ('0.21.0-dev', '0.21.0', None),
+                                     ('tureen', '0.21.0', None), ('', '0.21.0', None), ('0.21.0', None, None),
+                                     ('v1.0', '1.0', None), ('1..0', '1.0', None)):
+            with self.subTest(first=first, second=second):
+                self.assertEqual(attaching.compare_versions(first, second), order)
+        self.assertTrue(OtherVersion('0.22.0', '0.21.0').newer)
+        self.assertFalse(OtherVersion('0.20.0', '0.21.0').newer)
+        self.assertTrue(OtherVersion('0.21.0-dev', '0.21.0').unordered)
 
 
 class ProcessTests(DaemonCase):
