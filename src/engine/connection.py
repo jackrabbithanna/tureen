@@ -4,7 +4,8 @@ A call waits for its response, matched by id; any number may wait at once, from 
 items are the notifications that name its request. Its response says why it closed: it has ended when that
 is a clean end (`finished`, `unsubscribed`, `deleted`), and was interrupted for any other reason (the daemon's
 engine stopped, the reader failed, the run could not be closed); it is truncated when the connection goes
-first. A reader must tell these apart (AG-UI). A connection that goes fails every call still waiting with
+first. A reader must tell these apart (AG-UI). A stream is open once the daemon says so (`opened`) or answers
+it; a refusal is its only answer. A connection that goes fails every call still waiting with
 `ConnectionClosed`. One thread reads; a caller's own thread writes, under a lock and within a deadline: a
 daemon that takes nothing for that long has lost the connection, since part of a line may be sent.
 """
@@ -21,7 +22,7 @@ from . import calls, wire
 from . import events as ev
 from . import records as rec
 from .errors import EngineError, MethodNotFoundError, from_error
-from .server import CANCELLED, INITIALIZE, check_path
+from .server import CANCELLED, INITIALIZE, OPENED, check_path
 
 log = logging.getLogger(__name__)
 
@@ -71,13 +72,22 @@ class _Waiting:
 
 
 class Stream:
-    """An open stream: iterate it for its items; `result` once it has ended; `cancel` to end it."""
+    """An open stream: iterate it for its items; `result` once it has ended; `cancel` to end it.
 
-    def __init__(self, connection: 'Connection', request_id, method: str):
+    Given `on_item` and `on_end`, its items are handed to `on_item` on the connection's reader as they come, and
+    kept nowhere, and `on_end(stream)` is called once, when it has closed in any way (`engine.client`'s use);
+    `on_open(notice)` is given the opened notice's params on the reader, in order among the items.
+    """
+
+    def __init__(self, connection: 'Connection', request_id, method: str, on_item: Optional[Callable] = None,
+                 on_end: Optional[Callable] = None, on_open: Optional[Callable] = None):
         self.request_id, self.method = request_id, method
         self._connection = connection
+        self._on_item, self._on_end, self._on_open = on_item, on_end, on_open
+        self.notice: Optional[dict] = None  # the opened notice's params
         self._items: deque = deque()
         self._cond = threading.Condition()
+        self.opened = False  # the daemon took the request: it said so, or answered with no error
         self.ended = False  # closed cleanly
         self.interrupted = False  # closed by the daemon for another `reason`
         self.truncated = False  # the connection went first
@@ -86,8 +96,19 @@ class Stream:
         self.error: Optional[EngineError] = None  # refused
 
     def _put(self, item):
+        if self._on_item is not None:
+            self._on_item(item)
+            return
         with self._cond:
             self._items.append(item)
+            self._cond.notify_all()
+
+    def _open(self, params):
+        if self._on_open is not None:
+            self._on_open(params)
+        with self._cond:
+            self.opened = True
+            self.notice = params
             self._cond.notify_all()
 
     @property
@@ -111,7 +132,15 @@ class Stream:
                 else:
                     self.interrupted = True
                     self.error = Interrupted(f'{self.method} closed: {self.reason}', str(self.reason))
+                self.opened = True
             self._cond.notify_all()
+        if self._on_end is not None:
+            self._on_end(self)
+
+    def wait_opened(self, timeout: Optional[float] = CALL_SECONDS) -> bool:
+        """Wait until the daemon has taken the stream, or it has closed: False when neither came in time."""
+        with self._cond:
+            return self._cond.wait_for(lambda: self.opened or self.closed, timeout)
 
     def next(self, timeout: Optional[float] = CALL_SECONDS):
         """The next item; StopIteration once the stream has ended and every item is taken; the stream's error if
@@ -168,6 +197,7 @@ class Connection:
         self._waiting: dict = {}
         self._streams: dict = {}
         self._handlers: dict = {}
+        self._on_close: list = []
         self._reader: Optional[threading.Thread] = None
         self.closed = threading.Event()
         self.reason = ''
@@ -200,6 +230,18 @@ class Connection:
     def on(self, method: str, handler: Callable[[Any], Any]):
         """Call `handler(params)` on the reader's thread for each notification `method` that is no stream's."""
         self._handlers[method] = handler
+
+    def on_close(self, handler: Callable[[str], Any]):
+        """Call `handler(reason)` once the connection has closed, lost or closed by the client; at once if it has."""
+        with self._lock:
+            if not self.closed.is_set():
+                self._on_close.append(handler)
+                return
+        handler(self.reason)
+
+    def new_id(self):
+        """A request id no message of this connection uses."""
+        return next(self._ids)
 
     # Sending.
 
@@ -258,10 +300,12 @@ class Connection:
     def notify(self, method: str, params: Any = None):
         self._send(wire.notification(method, params))
 
-    def stream(self, method: str, params: Any = None) -> Stream:
-        """Open a stream; its items, its end and its refusal arrive on the `Stream`."""
-        request_id = next(self._ids)
-        stream = Stream(self, request_id, method)
+    def stream(self, method: str, params: Any = None, on_item: Optional[Callable] = None,
+               on_end: Optional[Callable] = None, request_id=None, on_open: Optional[Callable] = None) -> Stream:
+        """Open a stream; its items, its end and its refusal arrive on the `Stream` (see there for `on_item`,
+        `on_end` and `on_open`). `request_id`, from `new_id`, when the caller must know it first."""
+        request_id = next(self._ids) if request_id is None else request_id
+        stream = Stream(self, request_id, method, on_item, on_end, on_open)
         with self._lock:
             if self.closed.is_set():
                 raise ConnectionClosed(f'The connection is closed ({self.reason})')
@@ -325,7 +369,10 @@ class Connection:
         with self._lock:
             stream = self._streams.get(request_id) if request_id is not None else None
         if stream is not None:
-            stream._put(params)
+            if message.method == OPENED:
+                stream._open(params)
+            else:
+                stream._put(params)
             return
         handler = self._handlers.get(message.method)
         if handler is not None:
@@ -343,11 +390,17 @@ class Connection:
             waiting = list(self._waiting.values())
             streams = list(self._streams.values())
             self._streams.clear()
+            handlers, self._on_close = self._on_close, []
         for each in waiting:
             each.error = ConnectionClosed(f'The connection closed before {each.method} was answered ({why})')
             each.done.set()
         for stream in streams:
             stream._end(truncated=True)
+        for handler in handlers:
+            try:
+                handler(why)
+            except Exception:
+                log.exception('A handler of the connection\'s close raised')
         if self._sock is not None:
             try:
                 self._sock.shutdown(socket.SHUT_RDWR)

@@ -14,7 +14,7 @@ PERSISTENCE = {'storage.py', 'database.py', 'library_repository.py', 'history.py
 HEADLESS = ['app_context.py', 'artifact_store.py', 'chat_run.py', 'collections_store.py', 'comparison.py',
             'connections.py', 'context.py', 'credentials.py', 'daemon.py', 'database.py', 'decision.py', 'decision_run.py',
             'generate_run.py', 'host_store.py', 'image_generation.py', 'image_run.py', 'legacy_tables.py',
-            'engine/__init__.py', 'engine/attach.py', 'engine/calls.py', 'engine/connection.py', 'engine/engine.py', 'engine/errors.py',
+            'engine/__init__.py', 'engine/attach.py', 'engine/calls.py', 'engine/client.py', 'engine/connection.py', 'engine/engine.py', 'engine/errors.py',
             'engine/events.py', 'engine/feed.py', 'engine/lock.py', 'engine/ordering.py', 'engine/peer.py',
             'engine/reaper.py', 'engine/reader.py',
             'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',

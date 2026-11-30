@@ -1,0 +1,322 @@
+"""The engine over the socket: `EngineClient` has the in-process `Engine`'s calls, with the same arguments, results,
+refusals and subscriptions, made to a daemon through a `connection.Connection`. A view given one cannot tell.
+
+A call is the socket's call, its refusal raised as the engine's `EngineError` with the same code, message and
+data; `send` gives the task, taken out of `SendMessage`'s `{task}`. Every call has a deadline: `TIMEOUTS`, or
+`CALL_SECONDS`, or the caller's `timeout`. One not answered in time raises `CallTimedOut`; the daemon may still
+have done it, nothing is cancelled, and its late answer is dropped.
+
+A subscription is a stream the daemon has taken (it says so, or answers); a refusal is raised from the call, as
+in process. Its items and its closing record are the engine's: each item names the subscription by
+`requestId`, and `closed` gets `{requestId, taskId, reason}` (`{requestId, reason}` for `listen`) after the
+last `deliver`. As in process, each subscription has a thread of its own that calls `deliver` in order and
+then `closed` once (`feed.Outbox`), never two calls at once, and nothing is delivered once `unsubscribe` has
+returned but the item already being handed over. The connection's reader only puts into that thread's queue;
+a `deliver` that lets `queue_limit` live items pile up is closed `slow`, its stream cancelled, and joins again
+by number, as from the engine. As in the engine, the replay does not count: the opened notice says how many
+items come first from the log (`replayed`), and those are held whatever their number, so memory during a
+replay is bounded by the run's size, as the engine's own queue is. Items that come before the notice wait for
+it, outside the queue. The reasons are the engine's (`finished`, `unsubscribed`, `deleted`, `slow`,
+`error`, `stopped`, `unclosed`) and `lost`: the connection went, and the stream is truncated. `close` ends
+every subscription `stopped`, as the engine's `stop` does.
+
+A lost connection fails every call still waiting with `ConnectionClosed`, closes every subscription and
+listener `lost`, and leaves the client unusable: every call then raises `ConnectionClosed`. Nothing joins
+again by itself; `on_lost` is where a later package attaches a new client (WP-56, WP-57).
+"""
+import logging
+import threading
+from typing import Any, Callable, Optional, Sequence
+
+from . import calls
+from .attach import attach
+from .calls import LIST_CHANGED
+from .connection import CALL_SECONDS, Connection, ConnectionClosed, hello
+from .errors import EngineError
+from .feed import ERROR, LOST, SLOW, STOPPED, UNSUBSCRIBED, Outbox
+
+log = logging.getLogger(__name__)
+
+# How many items a subscription's `deliver` may have waiting before it is closed `slow`: the engine's limit.
+QUEUE_LIMIT = 2000
+# The engine's waits, which a call's deadline must outlast: a cancel waits up to `engine.HOLD_SECONDS` for a kind
+# keeping what it has, and a deleted session's runs are stopped within `engine.STOP_SECONDS`; then each writes.
+# Not imported: the engine's module brings the stores with it. A test holds them to the engine's.
+HOLD_SECONDS = 30.0
+STOP_SECONDS = 5.0
+TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS}
+
+# The engine's public members a client has, and those it has not, with why. A test holds these to `Engine`.
+MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', 'subscribe_events', 'unsubscribe',
+            'listen', 'pause', 'stop_subagent', 'get_run', 'read_events', 'get_session', 'read_session',
+            'delete_session', 'queue_limit', 'stopped')
+NOT_MIRRORED = {
+    'start': 'The daemon starts its engine; a client is ready once it is made.',
+    'stop': "The daemon stops its engine; a client lets go of its connection with `close`, its subscriptions "
+            "ending `stopped`.",
+    'idle': "The daemon's own measure of its life; a client counts as attached instead.",
+    'register': 'Kinds are made where the engine runs; the Agent Card lists them, one skill each.',
+    'kind': 'The same: a kind is code in the daemon.',
+    'write': "The engine's storage writer.",
+    'submit': "The engine's storage writer.",
+    'published': "The engine's hand-over from the writer to a run's feed.",
+    'ended': "The engine's table of runs in memory.",
+    'later': "The engine's timer thread.",
+    'arm': "The engine's timer for interrupts that expire.",
+    'deleted': "The engine's table of sessions deleted while it runs; a send into one is refused.",
+    'storage': 'A view never opens the store.',
+    'run_store': 'A view never opens the store.',
+    'settings_store': 'A view never opens the store.',
+    'artifact_store': 'A view never opens the store.',
+    'max_running': "The daemon's pool of workers.",
+    'round_trip': 'A test mode of the in-process engine; over the socket every message is JSON.',
+}
+# Parameters of a mirrored call the client does not take, with why.
+NOT_TAKEN = {
+    ('subscribe_events', 'request_id'): "The server's, to name items by the socket's request; a client's items "
+                                        "name its subscription.",
+    ('subscribe_task', 'request_id'): 'The same.',
+    ('subscribe_events', 'replayed'): "The server's, to tell a client in the opened notice how many items are the "
+                                      "replay; the client counts it itself.",
+    ('subscribe_task', 'replayed'): 'The same.',
+    ('delete_session', 'deadline'): "The engine's bound on stopping the session's runs; the socket's call has "
+                                    "none, and the engine's own applies.",
+}
+
+
+class CallTimedOut(EngineError, TimeoutError):
+    """A call the daemon did not answer in time. It may have been done all the same; its late answer is dropped."""
+    name = 'CallTimedOut'
+
+    def __init__(self, method: str, seconds: Optional[float]):
+        super().__init__(f'{method} was not answered in {seconds} s', {'method': method, 'seconds': seconds})
+
+
+class EngineClient:
+    """The engine's calls, made over `connection` (open and initialized). `profile` is the one the connection's
+    `clientInfo.kind` chose (`calls.CLIENT_KINDS`): a run it starts begins from it."""
+
+    def __init__(self, connection: Connection, profile: str = 'tab', queue_limit: int = QUEUE_LIMIT):
+        self.connection = connection
+        self.profile = profile
+        self.queue_limit = queue_limit
+        self._lock = threading.Lock()
+        self._subscriptions: dict = {}  # id -> (Outbox, connection.Stream)
+        self._listeners: dict = {}      # id -> Outbox
+        self._ending = LOST
+        connection.on(LIST_CHANGED, self._notice)
+        connection.on_close(self._lost)
+
+    # Calls.
+
+    def _call(self, method: str, params: Any, timeout: Optional[float]) -> Any:
+        seconds = timeout if timeout is not None else TIMEOUTS.get(method, CALL_SECONDS)
+        try:
+            return self.connection.call(method, params, seconds)
+        except EngineError:
+            raise
+        except TimeoutError:
+            raise CallTimedOut(method, seconds) from None
+
+    def send(self, params: Any, profile: Optional[str] = None, timeout: Optional[float] = None) -> dict:
+        """`SendMessage`: the task. `profile` is the connection's; another is refused (ValueError)."""
+        if profile is not None and profile != self.profile:
+            raise ValueError(f'This connection starts runs from the profile {self.profile!r}, not {profile!r}')
+        return self._call('SendMessage', params, timeout)['task']
+
+    def get_task(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('GetTask', params, timeout)
+
+    def list_tasks(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('ListTasks', params or {}, timeout)
+
+    def cancel_task(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('CancelTask', params, timeout)
+
+    def pause(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('runs/pause', params, timeout)
+
+    def stop_subagent(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('runs/stopSubagent', params, timeout)
+
+    def get_run(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('runs/get', params, timeout)
+
+    def read_events(self, params: Any, timeout: Optional[float] = None) -> list:
+        return self._call('events/read', params, timeout)
+
+    def get_session(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('sessions/get', params, timeout)
+
+    def read_session(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/read', params, timeout)
+
+    def delete_session(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/delete', params, timeout)
+
+    # Following.
+
+    def subscribe_events(self, params: Any, deliver: Callable[[dict], Any], closed: Optional[Callable] = None,
+                         timeout: Optional[float] = None) -> int:
+        """`events/subscribe`: as the engine's. Returns the subscription, for `unsubscribe`."""
+        return self._subscribe('events/subscribe', params, 'taskId', deliver, closed, timeout)
+
+    def subscribe_task(self, params: Any, deliver: Callable[[dict], Any], closed: Optional[Callable] = None,
+                       timeout: Optional[float] = None) -> int:
+        """`SubscribeToTask`: as the engine's. Returns the subscription, for `unsubscribe`."""
+        return self._subscribe('SubscribeToTask', params, 'id', deliver, closed, timeout)
+
+    def _subscribe(self, method, params, key, deliver, closed, timeout) -> int:
+        subscription = self.connection.new_id()
+        task_id = params.get(key) if isinstance(params, dict) else None
+
+        def closing(record):
+            with self._lock:
+                self._subscriptions.pop(subscription, None)
+            if record['reason'] in (SLOW, ERROR):
+                self._cancel(stream)  # closed here, not by the daemon: its stream is ended too
+            if closed is not None:
+                closed(record)
+
+        outbox = Outbox(deliver, closing, self.queue_limit, {'requestId': subscription, 'taskId': task_id},
+                        f'TureenClientSubscription{subscription}')
+
+        replay = _Replay(outbox)
+
+        def ended(stream):
+            # Truncated: the connection went (or the client closed it). Not opened: refused, and raised below.
+            replay.open(None)  # a stream that ended before its notice: what came is the replay, and all there is
+            if stream.truncated:
+                outbox.end(self._ending)
+            elif stream.opened:
+                outbox.end(stream.reason if stream.reason is not None else ERROR)
+
+        stream = self.connection.stream(method, params, replay.take, ended, subscription, replay.open)
+        seconds = timeout if timeout is not None else CALL_SECONDS
+        if not stream.wait_opened(seconds):
+            self._cancel(stream)
+            raise CallTimedOut(method, seconds)
+        if stream.truncated and not stream.opened:
+            raise ConnectionClosed(f'The connection closed before {method} was answered ({self.connection.reason})')
+        if not stream.opened:
+            assert stream.error is not None
+            raise stream.error
+        with self._lock:
+            if not stream.closed:
+                self._subscriptions[subscription] = (outbox, stream)
+        outbox.start()
+        return subscription
+
+    def _cancel(self, stream):
+        try:
+            stream.cancel()
+        except EngineError:
+            pass  # the connection has gone: the daemon has ended the stream itself
+
+    def listen(self, deliver: Callable[[dict], Any], closed: Optional[Callable] = None) -> int:
+        """`notifications/tasks/list_changed`: as the engine's. Returns the subscription, for `unsubscribe`."""
+        if self.connection.closed.is_set():
+            raise ConnectionClosed(f'The connection is closed ({self.connection.reason})')
+        subscription = self.connection.new_id()
+
+        def closing(record):
+            with self._lock:
+                self._listeners.pop(subscription, None)
+            if closed is not None:
+                closed(record)
+        outbox = Outbox(deliver, closing, self.queue_limit, {'requestId': subscription},
+                        f'TureenClientListener{subscription}')
+        with self._lock:
+            self._listeners[subscription] = outbox
+        if self.connection.closed.is_set():
+            outbox.end(self._ending)
+        outbox.start()
+        return subscription
+
+    def _notice(self, params):
+        with self._lock:
+            listeners = list(self._listeners.values())
+        for outbox in listeners:
+            outbox.put(params)
+
+    def unsubscribe(self, subscription: int):
+        """End a stream, or a listener: its `closed` is called with the reason `unsubscribed`."""
+        with self._lock:
+            found = self._subscriptions.pop(subscription, None)
+            listener = self._listeners.pop(subscription, None)
+        if listener is not None:
+            listener.end(UNSUBSCRIBED, drain=False)
+        if found is not None:
+            outbox, stream = found
+            outbox.end(UNSUBSCRIBED, drain=False)
+            self._cancel(stream)
+
+    # The connection.
+
+    @property
+    def stopped(self) -> bool:
+        """Whether the connection has closed or was lost: the client takes no more calls."""
+        return self.connection.closed.is_set()
+
+    def on_lost(self, handler: Callable[[str], Any]):
+        """Call `handler(reason)` once the connection has closed, from whichever thread closed it."""
+        self.connection.on_close(handler)
+
+    def close(self):
+        """Let go of the connection: calls still waiting fail, every subscription and listener ends `stopped`."""
+        self._ending = STOPPED
+        self._lost('closed by the client')
+        self.connection.close()
+
+    def _lost(self, _reason: str):
+        with self._lock:
+            outboxes = [outbox for outbox, _stream in self._subscriptions.values()] + list(self._listeners.values())
+            self._subscriptions.clear()
+            self._listeners.clear()
+        for outbox in outboxes:
+            outbox.end(self._ending)
+
+
+class _Replay:
+    """Puts a subscription's items in its queue, counting against the bound only those after the replay. Items
+    that come before the opened notice are held until it says how many the replay is; called on the
+    connection's reader, and at the stream's end from whichever thread ends it."""
+
+    def __init__(self, outbox: Outbox):
+        self.outbox = outbox
+        self.lock = threading.Lock()
+        self.waiting: Optional[list] = []  # items before the notice; None once it has come
+        self.left = 0  # replayed items still to come
+
+    def open(self, notice: Optional[dict]):
+        with self.lock:
+            if self.waiting is None:
+                return
+            waiting, self.waiting = self.waiting, None
+            # No notice (the stream ended first): what came is all there is, and none of it counts.
+            replayed = notice.get('replayed', 0) if isinstance(notice, dict) else len(waiting)
+            self.left = replayed if isinstance(replayed, int) and replayed > 0 else 0
+            for item in waiting:
+                self._put(item)
+
+    def take(self, item):
+        with self.lock:
+            if self.waiting is not None:
+                self.waiting.append(item)
+                return
+            self._put(item)
+
+    def _put(self, item):
+        live = self.left <= 0
+        if not live:
+            self.left -= 1
+        self.outbox.put(item, live=live)
+
+
+def attached(version: str, runtime: Optional[str] = None, data: Optional[str] = None,
+             command: Optional[Sequence[str]] = None, kind: str = 'window', name: str = 'tureen',
+             **options) -> EngineClient:
+    """An engine for this process: a client of the daemon serving `data`, started with `command` when none is
+    there (`attach`, whose `options` these are). The one way a frontend gets an engine over the socket."""
+    connection = attach(hello(name, version, kind), runtime, data, command, **options)
+    return EngineClient(connection, calls.CLIENT_KINDS[kind])

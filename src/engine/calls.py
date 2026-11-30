@@ -141,8 +141,10 @@ def _stream(engine, subscribe, notice) -> Callable:
                 stream.drop(SLOW)
             else:
                 stream.end({'reason': record['reason']})
+        def replayed(count):
+            stream.opened['replayed'] = count  # sent in the opened notice: a client counts only what follows
         subscription = subscribe(params, lambda item: stream.notify(notice, item), closed,
-                                 request_id=stream.request_id)
+                                 request_id=stream.request_id, replayed=replayed)
         return lambda: engine.unsubscribe(subscription)
     return call
 

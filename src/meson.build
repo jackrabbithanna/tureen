@@ -173,6 +173,7 @@ tureen_engine_sources = [
   'engine/__init__.py',
   'engine/attach.py',
   'engine/calls.py',
+  'engine/client.py',
   'engine/connection.py',
   'engine/engine.py',
   'engine/errors.py',

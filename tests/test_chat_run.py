@@ -14,6 +14,7 @@ import uuid
 from pathlib import Path
 from unittest.mock import patch
 
+import engine_modes
 import engine_kind as kit
 import test_engine
 import walkthroughs as walks
@@ -1264,6 +1265,11 @@ class KindTests(unittest.TestCase):
                          'A first line that is longer th...')
         self.assertEqual(chat_run.chat_title('Short'), 'Short')
         self.assertIsNone(chat_run.chat_title('  '))
+
+
+# The tests that cannot apply over the socket: the mark in each one's source, and why (see `engine_modes`).
+EXCLUDED: dict = {}
+engine_modes.over_socket(globals(), test_engine.EngineCase, EXCLUDED)
 
 
 if __name__ == '__main__':

@@ -18,6 +18,7 @@ from unittest.mock import patch
 from gi.repository import Gio, GLib
 
 import engine_kind as kit
+import engine_modes
 import walkthroughs as walks
 from engine_kind import (WAIT, Deaf, Emit, EmitWithImage, Gate, Reader, normal, raises, returns, safe_point,
                          until)
@@ -3105,6 +3106,24 @@ class CancelOutcomeTests(EngineCase):
         task = self.start([[returns(lambda context: context.cancelled(usage=own))]])
         self.reach(task['id'], rec.CANCELED)
         self.assertEqual(self.stored(task['id'])[-1][1]['usage'], own)
+
+
+
+# The tests that cannot apply over the socket: the mark in each one's source, and why (see `engine_modes`).
+CALLER_THREAD = ('Holds the engine on the thread the test calls from, to force one order of two calls; over the '
+                 'socket every call runs on a thread of the server, so the hold is never reached.')
+EXCLUDED = {
+    'DeleteSessionTests.test_a_kind_that_takes_no_notice_writes_nothing_after_and_nothing_is_logged': (
+        'deadline=', "Gives `delete_session` the engine's own deadline, which is no parameter of `sessions/delete`."),
+    'RaceTests.test_a_cancel_right_after_the_run_is_stored_finds_the_one_run': ("'TestStarter'", CALLER_THREAD),
+    'StaleReadTests.test_a_feed_made_from_a_row_the_run_has_moved_past': ("on_thread('TestCaller')", CALLER_THREAD),
+    'StaleReadTests.test_a_run_made_from_a_row_the_run_has_moved_past': ("on_thread('TestCaller')", CALLER_THREAD),
+    'StopRaceTests.test_reading_a_run_back_from_its_log_does_not_hold_up_the_storage': (
+        "== 'TestCaller'", CALLER_THREAD),
+    'StoppingStreamTests.test_a_subscription': ('held_after_the_check', CALLER_THREAD),
+    'StoppingStreamTests.test_a_listener': ('held_after_the_check', CALLER_THREAD),
+}
+engine_modes.over_socket(globals(), EngineCase, EXCLUDED)
 
 
 if __name__ == '__main__':

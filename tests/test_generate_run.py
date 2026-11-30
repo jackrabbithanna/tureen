@@ -5,6 +5,8 @@ import threading
 import unittest
 from unittest.mock import patch
 
+import engine_modes
+import test_engine
 from engine_kind import WAIT, until
 from provider_fixture import LIMITED, limited_host, provider_patch
 from src import generate_run
@@ -177,6 +179,11 @@ class RunTests(GenerateCase):
         release.set()
         self.reach(task['id'], rec.COMPLETED)
         until(lambda: self.context.services.models.active == {}, timeout=WAIT)
+
+
+# The tests that cannot apply over the socket: the mark in each one's source, and why (see `engine_modes`).
+EXCLUDED: dict = {}
+engine_modes.over_socket(globals(), test_engine.EngineCase, EXCLUDED)
 
 
 if __name__ == '__main__':

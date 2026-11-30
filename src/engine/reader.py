@@ -24,7 +24,7 @@ from . import events as ev
 from . import records as rec
 from . import schema
 from .errors import EngineError
-from .feed import ERROR, FINISHED, SLOW, STOPPED, UNCLOSED, UNSUBSCRIBED, MainLoopReader, key_of
+from .feed import ERROR, FINISHED, LOST, SLOW, STOPPED, UNCLOSED, UNSUBSCRIBED, MainLoopReader, key_of
 
 log = logging.getLogger(__name__)
 
@@ -1027,9 +1027,10 @@ class SessionReader:
 
 
 class Follower:
-    """Follows one run on an `Engine` into a `RunReader`: its stored events, then the subscription after the
-    last of them. Dropped as `slow`, or after a gap, it joins again from the last number by itself. It ends
-    `finished`; `truncated` when the engine stopped or could not close the run; `failed` on a fatal event
+    """Follows one run on an `Engine`, or an `EngineClient`, into a `RunReader`: its stored events, then the
+    subscription after the last of them. Dropped as `slow`, or after a gap, it joins again from the last number
+    by itself. It ends `finished`; `truncated` when the engine stopped or could not close the run, or a client's
+    connection was lost (`lost`); `failed` on a fatal event
     or when its own function raised; `closed` after `close`.
 
     With `main_loop` (a `GLib.MainContext`, or True for the default one) the reader is fed on that main loop,
@@ -1139,7 +1140,7 @@ class Follower:
             elif reason == FINISHED:
                 self._know()
                 self._end(self.FINISHED)
-            elif reason in (STOPPED, UNCLOSED):
+            elif reason in (STOPPED, UNCLOSED, LOST):
                 self._truncate()
             elif reason == ERROR:
                 self.reader.fail('The reader of the run failed')

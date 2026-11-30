@@ -12,6 +12,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import engine_modes
 import engine_kind as kit
 import test_engine
 import walkthroughs as walks
@@ -1014,6 +1015,11 @@ class KindTests(unittest.TestCase):
         self.assertIn(ConversationKind, APP_KINDS)
         self.assertEqual(ConversationKind.name, 'conversation')
         self.assertIn('conversation', rec.KINDS)
+
+
+# The tests that cannot apply over the socket: the mark in each one's source, and why (see `engine_modes`).
+EXCLUDED: dict = {}
+engine_modes.over_socket(globals(), test_engine.EngineCase, EXCLUDED)
 
 
 if __name__ == '__main__':

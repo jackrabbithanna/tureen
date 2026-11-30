@@ -36,7 +36,7 @@ from src.engine.errors import ERRORS, EngineError
 from src.engine.feed import ENDS, PIECES, key_of
 from src.engine.feed import SLOW as FEED_SLOW
 from src.engine.schema import validate_event
-from src.engine.server import ACCESS, READ, Caller, Method, Methods, Server
+from src.engine.server import ACCESS, OPENED, READ, Caller, Method, Methods, Server
 from src.runtime import Runtime
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -121,6 +121,9 @@ class Checker:
                 assert set(params) == {'contextId', 'taskId'} and all(isinstance(v, str) for v in params.values())
             elif method == 'notifications/cancelled':
                 assert set(params) == {'requestId'}
+            elif method == OPENED:
+                assert set(params) == {'requestId', 'replayed'} and isinstance(params['replayed'], int)
+                assert params['replayed'] >= 0
             else:
                 raise AssertionError(f'an unknown notification {method}')
         else:
@@ -848,7 +851,7 @@ class DaemonTests(unittest.TestCase):
         kinds = {key[1:] for key in self.checker.seen}
         for seen in [('request', 'initialize'), ('response', 'initialize'), ('request', 'SendMessage'),
                      ('response', 'SendMessage'), ('notification', EVENT_NOTICE), ('notification', TASK_NOTICE),
-                     ('notification', LIST_CHANGED), ('response', 'GetTask'), ('response', 'ListTasks'),
+                     ('notification', LIST_CHANGED), ('notification', OPENED), ('response', 'GetTask'), ('response', 'ListTasks'),
                      ('response', 'CancelTask'), ('response', 'events/subscribe'), ('response', 'SubscribeToTask')]:
             self.assertIn(seen, kinds)
         said, code = self.daemon.stop()
@@ -1031,10 +1034,10 @@ class StreamRaceTests(ServerCase):
         self.entered, self.release = threading.Event(), threading.Event()
         self.addCleanup(self.release.set)
 
-        def slow_subscribe(params, deliver, closed, request_id=None):
+        def slow_subscribe(params, deliver, closed, request_id=None, replayed=None):
             self.entered.set()
             self.release.wait(WAIT)
-            return self.engine.subscribe_events(params, deliver, closed, request_id=request_id)
+            return self.engine.subscribe_events(params, deliver, closed, request_id=request_id, replayed=replayed)
         self.service.methods.add(Method('test/slowSubscribe', READ,
                                         calls._stream(self.engine, slow_subscribe, EVENT_NOTICE), stream=True))
 

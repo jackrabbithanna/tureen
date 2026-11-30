@@ -41,6 +41,11 @@ ACCESS = (READ, WRITE, WINDOW)
 
 INITIALIZE = 'initialize'
 CANCELLED = 'notifications/cancelled'
+# Sent once a stream's request is taken, before or among its items: a client learns its subscription is open, as
+# a refusal comes as the response. A stream that has ended by then sends its response instead. Beside `requestId`
+# it carries what the method put in `Stream.opened` (the engine's streams: `replayed`, how many items come first
+# from the log).
+OPENED = 'notifications/stream/opened'
 # The longest path of a Unix socket, in bytes, with the NUL the kernel adds.
 PATH_LIMIT = 108
 
@@ -209,6 +214,7 @@ class Stream:
         self.ended = False
         self.cancel: Optional[Callable[[], None]] = None
         self.cancel_asked = False
+        self.opened: dict = {}  # what the opened notice carries beside `requestId`
 
     def notify(self, method: str, params: Any) -> bool:
         """Send an item. A connection that cannot take it is closed as slow; False then, or after the end."""
@@ -470,6 +476,8 @@ class _Connection:
                     end_now = stream.cancel_asked or stream.ended or self.closed.is_set()
                 if end_now and ends is not None:
                     ends()
+                elif not end_now:
+                    stream.notify(OPENED, {**stream.opened, 'requestId': message.id})
             else:
                 result = method.call(self.caller, message.params)
                 self.send(wire.response(message.id, result))

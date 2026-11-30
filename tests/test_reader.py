@@ -16,6 +16,7 @@ from unittest.mock import patch
 from gi.repository import GLib
 
 import engine_kind as kit
+import engine_modes
 import walkthroughs as walks
 from engine_kind import WAIT, Gate, Reader, safe_point, until
 from src.artifact_store import artifact_url
@@ -598,6 +599,11 @@ def replayed(task_id, rows):
     return reader, changes
 
 
+def delivering():
+    """Whether this thread is the one a subscription delivers on: the engine's, or a client's of it."""
+    return threading.current_thread().name.startswith(('TureenEngineReader', 'TureenClientSubscription'))
+
+
 def subscribed(engine, task_id, after=0):
     """What a subscription after `after` delivers, to its end."""
     items, reasons, closed = [], [], threading.Event()
@@ -940,7 +946,7 @@ class FollowerTests(EngineCase):
 
         def slow_view(found):
             changes.extend(found)
-            if held.reached.is_set() or not threading.current_thread().name.startswith('TureenEngineReader'):
+            if held.reached.is_set() or not delivering():
                 return
             held.reached.set()
             if not held.opened.wait(WAIT):
@@ -974,7 +980,7 @@ class FollowerTests(EngineCase):
         def slow_view(found):
             changes.extend(found)
             if (middle.reached.is_set() and not held.reached.is_set()
-                    and threading.current_thread().name.startswith('TureenEngineReader')):
+                    and delivering()):
                 held.reached.set()
                 held.opened.wait(WAIT)
         self.engine.queue_limit = 5
@@ -1273,6 +1279,11 @@ class MeasureTests(unittest.TestCase):
             f'\nthe same run live, {len(live)} events (the text in pieces): {live_took:.3f} s'
             f'\na session of {len(sessions)} runs of 4 events: {session_took:.3f} s, '
             f'{sum(len(r.items) for r in session.runs.values())} items; its newest 30 runs: {page_took:.3f} s\n')
+
+
+# The tests that cannot apply over the socket: the mark in each one's source, and why (see `engine_modes`).
+EXCLUDED: dict = {}
+engine_modes.over_socket(globals(), EngineCase, EXCLUDED)
 
 
 if __name__ == '__main__':

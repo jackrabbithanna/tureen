@@ -28,6 +28,9 @@ FINISHED, SLOW, UNSUBSCRIBED, STOPPED, ERROR = 'finished', 'slow', 'unsubscribed
 UNCLOSED = 'unclosed'
 # The run's session was deleted: its log is gone, and nothing more of it will come.
 DELETED = 'deleted'
+# A client's, never the engine's: the connection to the daemon was lost, so the stream is truncated (AG-UI); the
+# run goes on, or not, and the task says which once a connection is had again.
+LOST = 'lost'
 
 
 def key_of(event: dict) -> str:
@@ -65,11 +68,17 @@ class Outbox:
             self._items.extendleft((False, item) for item in reversed(list(items)))
             self._cond.notify()
 
-    def put(self, item) -> bool:
-        """Queue a live item without waiting; False when the reader is closed, or now closed for being slow."""
+    def put(self, item, live=True) -> bool:
+        """Queue an item without waiting; False when the reader is closed, or now closed for being slow. Only a
+        live item counts against the limit: one that is not (a replay a client is sent) is held whatever its number,
+        as `prepend` holds the log."""
         with self._cond:
             if self._ending is not None:
                 return False
+            if not live:
+                self._items.append((False, item))
+                self._cond.notify()
+                return True
             if self._live >= self._limit:
                 self._end(SLOW, drain=False)
                 return False

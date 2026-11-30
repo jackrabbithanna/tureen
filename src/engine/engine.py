@@ -1764,11 +1764,12 @@ class Engine:
     # Following.
 
     def subscribe_events(self, params: Any, deliver: Callable[[dict], Any], closed: Optional[Callable] = None,
-                         request_id: Any = None) -> int:
+                         request_id: Any = None, replayed: Optional[Callable[[int], Any]] = None) -> int:
         """`events/subscribe`: the stored log after `lastSeenSequence`, then the live events, in envelopes.
 
         Stays open across stretches and waits; ends when the run is terminal and its last event is sent.
-        Returns the subscription, for `unsubscribe`.
+        Returns the subscription, for `unsubscribe`. `replayed(n)`, if given, is told before anything is
+        delivered how many items come first from the log, ahead of every live one (the socket tells a client).
         """
         self._check_open()
         params = _params(self._in(params), ('taskId', 'lastSeenSequence'), ('taskId',))
@@ -1788,16 +1789,20 @@ class Engine:
             if not terminal:
                 feed.readers[subscription] = (outbox, rid)
         rows = [row for row in self.run_store.read_events(task_id) if row['sequence'] <= last]
-        outbox.prepend({'requestId': rid, 'taskId': task_id, 'event': event,
-                        **({} if sequence is None else {'sequence': sequence})}
-                       for sequence, event in replay_after(rows, after, open_text))
+        items = [{'requestId': rid, 'taskId': task_id, 'event': event,
+                  **({} if sequence is None else {'sequence': sequence})}
+                 for sequence, event in replay_after(rows, after, open_text)]
+        outbox.prepend(items)
+        if replayed is not None:
+            replayed(len(items))
         self._follow(subscription, feed, outbox, terminal)
         return subscription
 
     def subscribe_task(self, params: Any, deliver: Callable[[dict], Any], closed: Optional[Callable] = None,
-                       request_id: Any = None) -> int:
+                       request_id: Any = None, replayed: Optional[Callable[[int], Any]] = None) -> int:
         """`SubscribeToTask`: A2A's own stream, by `generation`: the whole task first, or what follows
-        `lastSeenGeneration`. A waiting state does not end it; a terminal one does."""
+        `lastSeenGeneration`. A waiting state does not end it; a terminal one does. `replayed` as for
+        `subscribe_events`."""
         self._check_open()
         params = _params(self._in(params), ('id', 'lastSeenGeneration', 'metadata'), ('id',))
         task_id = _text(params, 'id')
@@ -1821,6 +1826,8 @@ class Engine:
         else:
             items = [item for generation, _at, item in changes if generation > after]
         outbox.prepend({'requestId': rid, 'update': item} for item in items)
+        if replayed is not None:
+            replayed(len(items))
         self._follow(subscription, feed, outbox, terminal)
         return subscription
 
