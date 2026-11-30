@@ -360,6 +360,23 @@ def main(argv, version: str, kinds=None, methods: Optional[Callable] = None,
     return daemon.run(methods)
 
 
+def _signal_add(priority, number, handler, *data):
+    """GLib's watch on a Unix signal, under either of the two names it has had.
+
+    A newer GLib has it in `GLibUnix`, and there `GLib.unix_signal_add` is deprecated or, under an older PyGObject
+    beside a newer GLib, absent; an older GLib has only the latter.
+    """
+    import gi
+    try:
+        gi.require_version('GLibUnix', '2.0')
+        from gi.repository import GLibUnix
+        add = GLibUnix.signal_add
+    except (ValueError, ImportError, AttributeError):
+        from gi.repository import GLib
+        add = GLib.unix_signal_add
+    return add(priority, number, handler, *data)
+
+
 class Daemon:
     """One daemon's life; see the module's text."""
 
@@ -386,7 +403,7 @@ class Daemon:
     def run(self, methods=None) -> int:
         from gi.repository import GLib
         for number in (signal.SIGTERM, signal.SIGINT):
-            GLib.unix_signal_add(GLib.PRIORITY_HIGH, number, self._signalled, number)
+            _signal_add(GLib.PRIORITY_HIGH, number, self._signalled, number)
         try:
             own_folder(self.path)
         except OSError as error:

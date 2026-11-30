@@ -831,6 +831,27 @@ class ProcessTests(DaemonCase):
         self.assertLeftNothing()
 
 
+class SignalWatchTests(unittest.TestCase):
+    """GLib has had its signal watch under two names; the daemon must find it under either."""
+
+    def test_the_watch_is_found_under_the_newer_name_and_under_the_older_one(self):
+        import gi
+        from gi.repository import GLib
+        calls = []
+
+        def older(*args):
+            calls.append(args)
+            return 7
+        seen = []
+        source = daemons._signal_add(GLib.PRIORITY_HIGH, signal.SIGUSR2, lambda *a: seen.append(a) or False, 1)
+        self.addCleanup(GLib.source_remove, source)
+        self.assertGreater(source, 0)
+        with patch.object(gi, 'require_version', side_effect=ValueError('Namespace GLibUnix not available')), \
+                patch.object(GLib, 'unix_signal_add', older, create=True):
+            self.assertEqual(daemons._signal_add(1, 2, 3, 4), 7)
+        self.assertEqual(calls, [(1, 2, 3, 4)])
+
+
 class UnitFileTests(unittest.TestCase):
     def test_the_systemd_units_name_the_socket_the_daemon_serves(self):
         unit = (ROOT / 'data' / 'tureen.socket').read_text()

@@ -89,7 +89,7 @@ def fetch_url(url, directory, cancel, progress=lambda text: None):
                 raise ValueError(_('This URL could not be opened.'))
             message.set_flags(Soup.MessageFlags.NO_REDIRECT)
             stream = session.send(message, request_cancel)
-            status = message.get_status()
+            status = int(message.get_status())  # an older PyGObject gives the enumeration, not its number
             headers = message.get_response_headers()
             if status in (301, 302, 303, 307, 308):
                 location = headers.get_one('Location')

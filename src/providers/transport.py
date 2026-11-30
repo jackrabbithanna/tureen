@@ -132,7 +132,7 @@ class Transport:
                     detail = error_detail(json.loads(body))
                 except (ValueError, UnicodeError):
                     pass
-                status = message.get_status()
+                status = int(message.get_status())
                 if explain is not None:
                     detail = explain(status, detail)
                 raise ProviderError(str(detail or f'HTTP Error {int(status)}: {message.get_reason_phrase()}'), status)
