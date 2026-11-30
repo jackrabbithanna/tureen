@@ -2054,8 +2054,9 @@ class RaceTests(EngineCase):
         construct = engine_module._Run.__init__
 
         def counting(run, engine, row, *args, **kwargs):
-            made.append(row['id'])
             construct(run, engine, row, *args, **kwargs)
+            if not run.terminal:  # one made of a run already ended, to answer a late cancel, is not kept
+                made.append(row['id'])
         enqueue = self.engine._enqueue
 
         def cancel_first(run):  # between the row's commit and the queue

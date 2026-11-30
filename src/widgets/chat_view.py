@@ -1283,7 +1283,13 @@ class ChatTab(Gtk.Box):
         answer stays waiting, to be answered when the chat is opened again."""
         if self.task_id is not None and self.state in (rd.NEW, rd.WORKING) and not delete:
             task_id = self.task_id
-            self._call(lambda: self.engine.cancel_task({'id': task_id}))
+
+            def stop_if_working():
+                # The run may have come to wait for its results since the tab last read it: that one stays.
+                if self.engine.get_task({'id': task_id, 'historyLength': 0})['status']['state'] in (
+                        rec.SUBMITTED, rec.WORKING):
+                    self.engine.cancel_task({'id': task_id})
+            self._call(stop_if_working)
         elif self.loading and self.session_id and not delete:
             session = self.session_id
 

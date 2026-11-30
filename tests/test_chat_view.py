@@ -19,6 +19,7 @@ from provider_fixture import LIMITED, limited_host, provider_patch
 from src import chat_run
 from src.engine import events as ev
 from src.engine import records as rec
+from src.engine import reader as rd
 from src.engine.reader import SessionReader
 from src.knowledge import DEFAULT_RAG
 from src.providers import PROVIDERS, ProviderError, RequestCancelled
@@ -1387,6 +1388,19 @@ class ChatViewTests(ViewCase):
         waiting = other.task_id
         self.close_tab(other)
         self.settled(other)
+        self.assertEqual(self.runtime.engine.get_task({'id': waiting})['status']['state'], rec.INPUT_REQUIRED)
+
+    def test_a_tab_closed_before_it_has_read_that_its_run_waits_leaves_it_waiting(self):
+        _window, tab = self.window()
+        self.tools(tab)
+        self.chat.side_effect = calls(call('Leeds'))
+        self.send(tab, 'Weather?')
+        self.reach(tab, rec.INPUT_REQUIRED)
+        self.settled(tab)
+        waiting = tab.task_id
+        tab.state = rd.WORKING  # as the tab had it an instant before: the engine is ahead of what it has read
+        self.close_tab(tab)
+        self.settled(tab)
         self.assertEqual(self.runtime.engine.get_task({'id': waiting})['status']['state'], rec.INPUT_REQUIRED)
 
     def test_closing_a_tab_waits_for_writes_and_image_imports(self):
