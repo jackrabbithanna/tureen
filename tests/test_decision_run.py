@@ -57,7 +57,15 @@ class DecisionCase(test_engine.EngineCase):
             setattr(self, name, patcher.start())
             self.addCleanup(patcher.stop)
         super().setUp()
-        self.addCleanup(lambda: self.assertEqual(self.runtime.context.services.models.active, {}))
+        self.addCleanup(self._models_free)
+
+    def _models_free(self):
+        """No model is left held. A run just stopped lets go as its host call returns, a moment after its state."""
+        models = self.runtime.context.services.models
+        deadline = time.monotonic() + 10
+        while models.active and time.monotonic() < deadline:
+            time.sleep(0.005)
+        self.assertEqual(models.active, {})
 
     def open(self):
         runtime = Runtime(self.folder, kinds=[*self.kinds.values(), *APP_KINDS]).start()

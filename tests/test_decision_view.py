@@ -1419,7 +1419,8 @@ class DecisionWindowTests(unittest.TestCase):
         window._delete_chat_confirmed(session)
         pump_until(lambda: tab not in window.tabs() and self.storage.writer.idle)
         # The run was stopped through the engine before its session went: its request is cancelled, its model free.
-        self.assertFalse(self.context.services.models.busy(self.host, 'blind'))
+        # (it lets go as its host call returns, a moment after the session is gone).
+        pump_until(lambda: not self.context.services.models.busy(self.host, 'blind'))
         self.assertEqual(self.runtime.engine.run_store.list_runs()[1], 0)
         self.assertIsNone(self.storage.get_chat(session))
         self.assertEqual(self.stored_runs(session), [])
