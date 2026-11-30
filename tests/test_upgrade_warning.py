@@ -11,9 +11,9 @@ from gi.repository import Adw, Gdk, Gio, Gtk
 
 from legacy_schema import database_at
 from provider_fixture import provider_patch
-from src import database, runtime
-from src.app_context import AppContext
+from src import database
 from src.database import DatabaseManager
+from src.runtime import Runtime
 from src.main import TureenApplication
 from test_ui import pump_until
 from test_upgrade import UpgradeCase
@@ -43,9 +43,15 @@ class UpgradeWarningTests(UpgradeCase):
             self.stack.enter_context(provider_patch(name, return_value=value))
 
     def start(self, migrations=None):
-        """Start the application as a user does, on the test's folder: its start-up window opens the database on
-        its own thread, then the main window. Returns the window and the alert dialogs presented on it."""
-        app = TureenApplication('0.0.0')
+        """Start the application as a user does, on the test's folder: its start-up window opens the engine on its
+        own thread (here in process, where the application attaches to the daemon, whose start opens it), then the
+        main window, which asks the engine what the upgrade owes the user. Returns the window and the alert dialogs
+        presented on it; `self.storage` is the engine's store."""
+        def open_context():
+            self.runtime = Runtime(str(self.folder)).start()
+            self.storage = self.runtime.context.storage
+            return self.runtime.window_context()
+        app = TureenApplication('0.0.0', open_context=open_context)
         app.set_application_id('io.github.jackrabbithanna.Tureen.Test' + uuid.uuid4().hex)
         app.set_flags(Gio.ApplicationFlags.NON_UNIQUE)
         app.register(None)
@@ -56,16 +62,16 @@ class UpgradeWarningTests(UpgradeCase):
             presented.append(dialog)
             present(dialog, parent)
 
-        def open_context(storage_dir=None, progress=None, credentials=None):
-            return AppContext(str(self.folder), progress=progress, credentials=credentials)
         with contextlib.ExitStack() as patches:
-            patches.enter_context(patch.object(runtime, 'AppContext', side_effect=open_context))
             patches.enter_context(patch('src.main.Adw.AlertDialog.present', presenting))
             if migrations is not None:
                 patches.enter_context(patch.object(database, 'MIGRATIONS', migrations))
             app.activate()
             pump_until(lambda: app.main_window() is not None, timeout=30)
-        window = app.main_window()
+            window = app.main_window()
+            # The notices are asked for on a worker, and shown on the main loop.
+            pump_until(lambda: window.context.services.idle)
+            pump_until(lambda: True)
         self.addCleanup(self.quit, app)
         return window, presented
 
@@ -74,14 +80,14 @@ class UpgradeWarningTests(UpgradeCase):
         window = app.main_window()
         if window is None:
             return
-        storage = window.context.storage
+        storage = self.storage
         for tab in window.tabs():
             tab.draft.close(discard=True)
             tab.chat_input.cancel_fetches()
             if hasattr(tab, 'picker'):
                 tab.picker.input.cancel_fetches()
         pump_until(lambda: window.context.services.idle and storage.writer.idle and not storage.pending_callbacks)
-        window.runtime.stop()
+        self.runtime.stop()
         for opened in app.get_windows():
             opened.destroy()
 
@@ -90,8 +96,10 @@ class UpgradeWarningTests(UpgradeCase):
         self.assertIs(window.get_visible_dialog(), dialog)
         button, = [widget for widget in widgets(dialog) if isinstance(widget, Gtk.Button) and widget.get_label() == 'Close']
         button.emit('clicked')
-        storage = window.context.storage
-        pump_until(lambda: window.get_visible_dialog() is None and storage.writer.idle and not storage.pending_callbacks)
+        storage = self.storage
+        # Settled through the engine (`notices/settle`), on a worker.
+        pump_until(lambda: window.get_visible_dialog() is None and window.context.services.idle and storage.writer.idle
+                   and not storage.pending_callbacks)
 
     def assertWarning(self, window, presented, backup):
         self.assertEqual([dialog.get_heading() for dialog in presented], [HEADING])
@@ -114,11 +122,11 @@ class UpgradeWarningTests(UpgradeCase):
     def test_an_upgraded_release_warns_once_naming_the_backup(self):
         self.release_0_21_0()
         window, presented = self.start()
-        backup = window.context.storage.backup_path
+        backup = self.storage.backup_path
         dialog = self.assertWarning(window, presented, backup)
-        self.assertEqual(window.context.storage.owed_notice(), {'backup_path': backup})
+        self.assertEqual(self.storage.owed_notice(), {'backup_path': backup})
         self.respond(window, dialog)
-        self.assertIsNone(window.context.storage.owed_notice())
+        self.assertIsNone(self.storage.owed_notice())
         self.quit(window.get_application())
         # Read once, it is not shown again.
         window, presented = self.start()
@@ -127,7 +135,7 @@ class UpgradeWarningTests(UpgradeCase):
         self.quit(window.get_application())
         # A later upgrade has its own notice, and only that.
         window, presented = self.start(LATER)
-        later = window.context.storage.backup_path
+        later = self.storage.backup_path
         self.assertIn('.pre-v20-', later)
         self.assertEqual([dialog.get_heading() for dialog in presented], [UPGRADED])
         self.assertIn(later, presented[0].get_body())
@@ -139,7 +147,7 @@ class UpgradeWarningTests(UpgradeCase):
         backup = upgraded.backup_path
         upgraded.close()
         window, presented = self.start()
-        self.assertIsNone(window.context.storage.backup_path)
+        self.assertIsNone(self.storage.backup_path)
         self.assertWarning(window, presented, backup)
         # Quit without reading it.
         self.quit(window.get_application())
@@ -154,21 +162,34 @@ class UpgradeWarningTests(UpgradeCase):
         self.release_0_21_0()
         DatabaseManager(str(self.path)).close()
         window, presented = self.start(LATER)
-        self.assertIn('.pre-v20-', window.context.storage.backup_path)
+        self.assertIn('.pre-v20-', self.storage.backup_path)
         self.assertEqual(len(list(self.folder.glob('*.pre-v19-*.bak'))), 1)
         self.assertWarning(window, presented, str(next(self.folder.glob('*.pre-v19-*.bak'))))
 
     def test_a_new_database_warns_of_nothing(self):
         window, presented = self.start()
         self.assertEqual(presented, [])
-        self.assertIsNone(window.context.storage.owed_notice())
+        self.assertIsNone(self.storage.owed_notice())
 
     def test_an_upgrade_that_removes_no_sessions_shows_the_upgrade_notice(self):
         database_at(self.path, 19).close()
         window, presented = self.start(LATER)
         self.assertEqual([dialog.get_heading() for dialog in presented], [UPGRADED])
-        self.assertIn(window.context.storage.backup_path, presented[0].get_body())
-        self.assertIsNone(window.context.storage.owed_notice())
+        self.assertIn(self.storage.backup_path, presented[0].get_body())
+        self.assertIsNone(self.storage.owed_notice())
+
+    def test_the_upgrade_notice_is_given_until_a_window_has_shown_it(self):
+        database_at(self.path, 19).close()
+        window, presented = self.start(LATER)
+        engine = window.context.engine
+        # Asked again before it was read (an answer lost, a window closed first): given again.
+        self.assertEqual(engine.get_notices(), {'upgraded': {'backupPath': self.storage.backup_path}})
+        dialog, = presented
+        button, = [widget for widget in widgets(dialog) if isinstance(widget, Gtk.Button)
+                   and widget.get_label() == 'Close']
+        button.emit('clicked')
+        pump_until(lambda: window.context.services.idle)
+        self.assertEqual(engine.get_notices(), {})
 
 
 if __name__ == '__main__':

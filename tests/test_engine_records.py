@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 import walkthroughs as walks
-from src.artifact_store import artifact_url, parse_artifact_url
+from src.artifact_ids import artifact_url, parse_artifact_url
 from src.database import DatabaseManager
 from src.engine import events as ev
 from src.engine import records as rec

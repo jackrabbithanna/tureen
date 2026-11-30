@@ -3,6 +3,7 @@ through the engine's calls (`models/...`, a pull as a job); and the details of o
 from gettext import gettext as _
 from typing import Any, List, Dict, Optional
 from gi.repository import Adw, Gtk, GLib
+from .directory import REATTACHED, gone
 from .engine.errors import EngineError, ModelBusyError
 from .widgets.feedback import ViewRequests
 import json
@@ -641,7 +642,12 @@ class PullModelDialog(Adw.Dialog):
         return False
 
     def _job_notice(self, notice: Dict[str, Any]) -> None:
-        """The engine's notice of a job: this dialog's download moved, or ended."""
+        """The engine's notice of a job: this dialog's download moved, or ended. Attached again, the job is read
+        again: it went on, ended meanwhile, or went with a daemon that ended."""
+        if notice.get(REATTACHED):
+            if self.job_id is not None and self.pulling:
+                self.owner.directory.call(self.engine.get_job, self._job_read, {'id': self.job_id})
+            return
         if self.job_id is None:
             if self.pulling and 'state' in notice:
                 self._early.append(notice)
@@ -661,6 +667,15 @@ class PullModelDialog(Adw.Dialog):
             self.pull_finished()
         elif state == 'completed':
             self.pull_finished()
+
+    def _job_read(self, job, error):
+        if not self.pulling or self.requests.closed:
+            return
+        if job is None and error is None:
+            self.update_status({'error': gone()})
+            self.pull_finished()
+        elif job is not None and job.get('state') not in ('queued', 'working'):
+            self._job_notice(job)
 
     def update_status(self, response: Dict[str, Any]) -> None:
         """Updates the status log in the UI."""

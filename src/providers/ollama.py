@@ -5,9 +5,9 @@ from gettext import gettext as _
 
 from gi.repository import Soup
 
-from ..credentials import CredentialError
+from ..keys import CredentialError
 from . import systemone
-from .base import Capabilities, Provider, check_vectors, embedding_inputs, supports
+from .base import LOCAL_SERVER, Capabilities, Provider, check_vectors, embedding_inputs, supports
 from .transport import ProviderError, RequestCancelled, validate_url
 
 CLOUD_URL = 'https://ollama.com'
@@ -62,12 +62,7 @@ class OllamaProvider(Provider):
     label = 'Ollama Server'
     name_example = 'For example: Local Ollama'
     url_example = 'http://localhost:11434'
-    capabilities = Capabilities(model_management=True, running_models=True, embeddings=True,
-                                thinking_levels=True, structured_output=True, tools=True,
-                                logprobs=True, keep_alive=True, raw_generate=True,
-                                sampling_extras=True, context_size=True, thinking_text=True,
-                                timing_stats=True, model_verification=True, refuses_long_input=True,
-                                image_embeddings=True, decisions=True, decision_images=True, decision_question_limit=64)
+    capabilities = LOCAL_SERVER
 
     @property
     def key(self):

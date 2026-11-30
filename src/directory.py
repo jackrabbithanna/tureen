@@ -26,6 +26,7 @@ import threading
 import time
 import uuid
 from concurrent.futures import Future
+from gettext import gettext as _
 from typing import Any, Callable, Optional
 
 from gi.repository import GLib
@@ -33,10 +34,17 @@ from gi.repository import GLib
 from .engine import own
 from .engine.artifacts import write_whole
 from .providers import Capabilities, ProviderError, RequestCancelled, keeps_key
-from .services import host_key, model_key
+from .lanes import host_key, model_key
 
 # Notices a view may follow by name, and what its callback is given.
-SIGNALS = ('hosts', 'models', 'settings', 'jobs', 'knowledge')
+SIGNALS = ('hosts', 'models', 'settings', 'jobs', 'knowledge', 'storage')
+# The `jobs` notice given once attached again (`restart`).
+REATTACHED = 'reattached'
+
+
+def gone() -> str:
+    """What a job waited for and gone since is said as: its daemon ended, and the jobs with it."""
+    return _('Tureen’s background service stopped while this was in progress. Try again.')
 # The states a job ends in.
 ENDED = frozenset(own.JOB_STATES) - {'queued', 'working'}
 # How long a copy of what `models/get` said of a model is used before it is asked again.
@@ -289,6 +297,17 @@ class Directory:
             self._subscription = self.engine.listen_changes(lambda item: GLib.idle_add(self._notice, item))
         return self
 
+    def restart(self):
+        """Follow the notices of a new connection, the last one's listener having ended with it, and read the hosts
+        and the library again: what changed while there was none was told to no one."""
+        self._subscription = None
+        self.start()
+        self.reload(noticed=True)
+        self.reload_library()
+        # A job's notices were told to no one meanwhile, and a daemon that ended took its jobs with it: whoever
+        # waits for one asks again.
+        GLib.idle_add(lambda: self._emit('jobs', {REATTACHED: True}) and False)
+
     def stop(self):
         if self._subscription is not None:
             subscription, self._subscription = self._subscription, None
@@ -299,7 +318,9 @@ class Directory:
 
     def connect(self, signal: str, callback: Callable) -> Callable[[], None]:
         """Call `callback` on the main loop for each notice of `signal` (`SIGNALS`): `hosts` with nothing,
-        `models` with the host's id, `settings` with the keys, `jobs` with the job's progress or `{id}`. Returns
+        `models` with the host's id, `settings` with the keys, `jobs` with the job's progress or `{id}` (or
+        `{REATTACHED: True}` once attached again, when every job is to be read again), `storage`
+        with the message of a write the engine's store could not make. Returns
         the disconnecter."""
         self._listeners[signal].append(callback)
 
@@ -326,6 +347,8 @@ class Directory:
             self._emit('settings', params['keys'])
         elif method == own.COLLECTIONS_CHANGED:
             self.reload_library()
+        elif method == own.STORAGE_FAILED:
+            self._emit('storage', params['message'])
         else:
             self._emit('jobs', params)
         return False
@@ -435,6 +458,8 @@ class Directory:
         def finish(job, error):
             if state['over'] or (error is None and job is not None and job['state'] not in ENDED):
                 return
+            if job is None and error is None and state.get('reattached'):
+                error = gone()
             state['over'] = True
             disconnect()
             done(job, error)
@@ -444,7 +469,10 @@ class Directory:
                 self.call(self.engine.get_job, finish, {'id': job_id})
 
         def noticed(params):
-            if params.get('id') == job_id and params.get('state', 'ended') not in ('queued', 'working'):
+            if params.get(REATTACHED):
+                state['reattached'] = True
+                check()
+            elif params.get('id') == job_id and params.get('state', 'ended') not in ('queued', 'working'):
                 check()
         disconnect = self.connect('jobs', noticed)
         check()

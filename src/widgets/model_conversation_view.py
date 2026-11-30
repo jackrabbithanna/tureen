@@ -37,7 +37,6 @@ class ModelConversationTab(Gtk.Box):
     def __init__(self, context, engine, saved=None, draft=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         self.context, self.engine, self.mode = context, engine, 'conversation'
-        self.storage = context.storage
         self.strategy = SimpleNamespace(chat_id=saved['id'] if saved else None, deleted=False)
         self.title = saved['title'] if saved else _('New Model to Model Conversation')
         self.closing = self._disposed = self._close_saving = False
@@ -634,8 +633,18 @@ class ModelConversationTab(Gtk.Box):
             for target in self.targets:
                 target.panel.update_hosts()
 
-    def prepare_shutdown(self):
-        """Stop work and close dialogs so the application can quit; a run working is the engine's to stop."""
+    def rejoin(self):
+        """Attached again after a lost connection: the runs cut off as they were followed are followed again."""
+        if not self._disposed and not self.closing:
+            self.timeline.rejoin()
+
+    def working_runs(self):
+        """The run working, not one paused."""
+        return [self.run['id']] if self.run is not None and self.run['status'] == 'running' else []
+
+    def prepare_shutdown(self, keep_runs=False):
+        """Stop work and close dialogs so the application can quit; a run working is the engine's, which carries
+        it on (`keep_runs`) or stops it, as the chat tab's."""
         self._shutting_down = True
         self.draft.flush()
         for target in self.targets:
@@ -652,12 +661,19 @@ class ModelConversationTab(Gtk.Box):
             self._changed()
 
     def close_session(self, on_done, delete=False):
-        """Close the tab. A run working is stopped at once, keeping what it said, to be continued when the
-        session is opened again; one closed before it is read, or while it is sent, is stopped as it is found."""
+        """Close the tab. A run working is stopped, keeping what it said, to be continued when the session is
+        opened again; the engine is asked first, since one that has come to pause or ended since the tab last read
+        it stays as it is. One closed before it is read, or while it is sent, is stopped as it is found."""
         session = self.strategy.chat_id
         if not delete:
             if self.run is not None and self.run['status'] == 'running':
-                self._cancel(self.run['id'])
+                task_id = self.run['id']
+
+                def stop_if_working():
+                    if self.engine.get_task({'id': task_id, 'historyLength': 0})['status']['state'] in (
+                            rec.SUBMITTED, rec.WORKING):
+                        self.engine.cancel_task({'id': task_id})
+                self._call(stop_if_working)
             elif self.loading and session:
                 def stop_working():
                     for task in self.engine.list_tasks({'contextId': session, 'status': rec.WORKING})['tasks']:

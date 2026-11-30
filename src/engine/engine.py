@@ -32,7 +32,7 @@ from typing import Any, Callable, Optional
 
 import jsonschema
 
-from ..artifact_store import URL_PREFIX, ArtifactError, parse_artifact_url
+from ..artifact_ids import URL_PREFIX, ArtifactError, parse_artifact_url
 from ..run_store import RunChange, RunFinished, SessionBusy, StaleGeneration
 from ..settings_descriptors import MalformedSettings, SettingRefused
 from . import events as ev
@@ -53,6 +53,7 @@ from .run import Ask, Cancel, Fail, Finish, Paused, Pending, RunContext, RunKind
 from .schema import SchemaViolation
 from .sessions import SessionCalls
 from .settings import SettingCalls
+from .upkeep import UpkeepCalls
 
 log = logging.getLogger(__name__)
 
@@ -968,12 +969,12 @@ class _Timers:
 
 
 class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls, LibraryCalls,
-             ImportCalls, NoticeCalls):
+             ImportCalls, NoticeCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
-    Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings and the knowledge library
-    are its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `library`, `imports`, and
-    their notices, `notices`). The calls on hosts, models and the library need `context`, the application's
+    Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, the knowledge library and the
+    store itself are its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `library`,
+    `imports`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need `context`, the application's
     services the window or daemon made the storage with; the library's work runs as this engine's jobs."""
 
     def __init__(self, storage, kinds=(), max_running=MAX_RUNNING, queue_limit=QUEUE_LIMIT, round_trip=False,
@@ -1006,6 +1007,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self._init_notices()
         self._init_settings()
         self._init_imports()
+        self._init_upkeep()
         if context is not None:
             storage.hosts_changed = self._hosts_changed
             context.knowledge.attach(self)

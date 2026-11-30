@@ -19,7 +19,7 @@ from gi.repository import Gdk, GLib, GObject, Graphene, Gtk
 
 from engine_kind import Gate, safe_point, until
 import walkthroughs as walks
-from src.artifact_store import artifact_url
+from src.artifact_ids import artifact_url
 from src.engine import events as ev
 from src.engine import reader as rd
 from src.engine import records as rec

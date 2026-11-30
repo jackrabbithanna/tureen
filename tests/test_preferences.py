@@ -392,7 +392,7 @@ class PreferencesWindowTests(unittest.TestCase):
         self.addCleanup(self.cleanup)
 
     def make_views(self):
-        self.window = TureenWindow(application=self.app, context=self.context, runtime=self.runtime)
+        self.window = TureenWindow(application=self.app, context=self.runtime.window_context())
         self.window.present()
         pump_until(lambda: self.window.get_mapped() and self.context.services.idle)
 

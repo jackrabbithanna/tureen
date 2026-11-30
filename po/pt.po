@@ -1785,10 +1785,6 @@ msgstr "A abrir o Tureen"
 msgid "Retry"
 msgstr "Tentar novamente"
 
-#: src/startup.py:43
-msgid "Finishing the database operation before closing…"
-msgstr "A concluir a operação da base de dados antes de fechar…"
-
 #: src/startup.py:55
 msgid "Checking the database…"
 msgstr "A verificar a base de dados…"
@@ -4816,3 +4812,107 @@ msgstr "Não é possível ler este ficheiro. Escolha-o novamente."
 #: src/engine/imports.py
 msgid "This document could not be read: {0}"
 msgstr "Não foi possível ler este documento: {0}"
+
+#: src/startup.py
+msgid "Could Not Start Tureen"
+msgstr "Não foi possível iniciar o Tureen"
+
+#: src/startup.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
+msgstr "Não existe uma pasta para o socket do serviço em segundo plano do Tureen: XDG_RUNTIME_DIR não está definido."
+
+#: src/startup.py
+msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
+msgstr "O serviço em segundo plano do Tureen desta sessão usa outra pasta de dados. Feche o que o usa e tente novamente."
+
+#: src/startup.py
+msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
+msgstr "O Tureen {0} ainda está em execução em segundo plano. Aguarde até que o seu trabalho termine: cerca de meio minuto depois, termina e o Tureen pode abrir."
+
+#: src/startup.py
+msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
+msgstr "Outra versão do Tureen está em execução em segundo plano. Tente novamente quando ela terminar o trabalho e encerrar."
+
+#: src/startup.py
+msgid "Tureen’s background service did not answer in time. Try again."
+msgstr "O serviço em segundo plano do Tureen não respondeu a tempo. Tente novamente."
+
+#: src/startup.py
+msgid "Tureen’s background service stopped as it started. Its log is {0}."
+msgstr "O serviço em segundo plano do Tureen parou ao iniciar. O registo dele é {0}."
+
+#: src/startup.py
+msgid "Still opening the database…"
+msgstr "A base de dados ainda está a abrir…"
+
+#: src/window_link.py
+msgid "The connection to Tureen’s background service was lost. Reconnecting…"
+msgstr "A ligação ao serviço em segundo plano do Tureen perdeu-se. A ligar novamente…"
+
+#: src/window_link.py
+msgid "Could not reconnect to Tureen’s background service: {0}"
+msgstr "Não foi possível voltar a ligar ao serviço em segundo plano do Tureen: {0}"
+
+#: src/window_link.py
+msgid "Quit While Runs Are Working?"
+msgstr "Sair com execuções em curso?"
+
+#: src/window_link.py
+msgid "Runs that are working carry on after Tureen closes, and what they finish is kept for when you open it again. Stop them instead to keep only what they have done so far."
+msgstr "As execuções em curso continuam depois de o Tureen fechar, e o que concluírem é guardado para quando o abrir novamente. Em vez disso, interrompa-as para guardar apenas o que fizeram até agora."
+
+#: src/window_link.py
+msgid "Stop and Quit"
+msgstr "Interromper e sair"
+
+#: src/window_link.py
+msgid "Quit"
+msgstr "Sair"
+
+#: src/window.py
+msgid "Drafts not saved: {0}"
+msgstr "Rascunhos não guardados: {0}"
+
+#: src/window.py
+msgid "Changes not stored: {0}"
+msgstr "Alterações não guardadas: {0}"
+
+#: src/window.py
+msgid "There is no connection to Tureen’s background service, so it is not known whether runs are still working. Retry reconnects first."
+msgstr "Não há ligação ao serviço em segundo plano do Tureen, por isso não se sabe se ainda há execuções em curso. Tentar novamente volta primeiro a ligar."
+
+#: src/window.py
+msgid "Quitting anyway loses them:"
+msgstr "Sair mesmo assim perde-os:"
+
+#: src/window.py
+msgid "Quit Anyway"
+msgstr "Sair mesmo assim"
+
+#: src/window_link.py
+msgid "Quit While Runs Wait for an Answer?"
+msgstr "Sair com execuções à espera de resposta?"
+
+#: src/window_link.py
+msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
+msgstr "As execuções à espera de resposta continuam à espera: responda-lhes quando voltar a abrir o Tureen."
+
+#: src/startup.py
+msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
+msgstr "O Tureen foi atualizado para a versão {0} enquanto esta janela estava aberta. Feche o Tureen e inicie-o novamente."
+
+#: src/directory.py
+msgid "Tureen’s background service stopped while this was in progress. Try again."
+msgstr "O serviço em segundo plano do Tureen parou enquanto isto decorria. Tente novamente."
+
+#: src/engine/attach.py
+msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
+msgstr "Não é possível iniciar o serviço em segundo plano do Tureen: este processo não foi iniciado pelo iniciador do tureen."
+
+#: src/widgets/chat_view.py
+msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
+msgstr "A ligação perdeu-se durante o envio. Quando o Tureen voltar a ligar, este separador mostra se foi recebido."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Send it again."
+msgstr "Não foi recebido. Envie-o novamente."

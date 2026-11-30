@@ -1,5 +1,5 @@
 from gettext import gettext as _
-from ..providers import capabilities
+from ..providers import LOCAL_SERVER
 import math
 from typing import Dict, Any, Callable, List, Optional
 from gi.repository import Adw, Gtk, GObject, GLib, Pango
@@ -33,7 +33,7 @@ class OptionsPanel(Gtk.Box):
 
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
-        self.capabilities = capabilities(None)
+        self.capabilities = LOCAL_SERVER
         self._provider = self._reason = None
         self._settings_dialog = None
         self._build_settings()

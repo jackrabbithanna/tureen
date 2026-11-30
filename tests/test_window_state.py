@@ -41,7 +41,7 @@ class WindowStateTests(unittest.TestCase):
         self.temp.cleanup()
 
     def make_window(self):
-        window = TureenWindow(context=self.context, runtime=self.runtime)
+        window = TureenWindow(context=self.runtime.window_context())
         self.windows.append(window)
         pump_until(lambda: self.context.services.idle)
         return window

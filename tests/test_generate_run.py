@@ -173,7 +173,7 @@ class RunTests(GenerateCase):
         self.script_generate.append(held)
         task = self.single()
         self.assertTrue(entered.wait(WAIT))
-        from src.services import model_key
+        from src.lanes import model_key
         # Held twice while the host answers: by the run, from its start to its end, and by its request.
         self.assertEqual(self.context.services.models.active,
                          {model_key(self.storage.get_host('a41d'), 'one'): 2})

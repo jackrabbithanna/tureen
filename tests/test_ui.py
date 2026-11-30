@@ -361,7 +361,7 @@ class UITests(unittest.TestCase):
         self.assertEqual(tab.chat_input._host['hostname'], 'http://127.0.0.1:1234')
 
     def make_window(self):
-        window = TureenWindow(context=self.context, runtime=self.runtime)
+        window = TureenWindow(context=self.runtime.window_context())
         self.windows.append(window)
         tab = window.tab_view.get_nth_page(0).get_child()
         self.tabs.append(tab)
@@ -911,7 +911,7 @@ class UITests(unittest.TestCase):
 
     def test_running_models_refresh_unload_busy_and_close(self):
         from src.model_manager import ModelManagerDialog, running_model_subtitle
-        from src.services import model_key
+        from src.lanes import model_key
         unloading_models = self.context.services.models.reserved
         self.stack.enter_context(provider_patch('list_models', return_value=[]))
         calls = []

@@ -24,7 +24,7 @@ import uuid
 import jsonschema
 from gi.repository import Gio
 
-from .artifact_store import URL_PREFIX, artifact_url, parse_artifact_url
+from .artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from .context import estimate_context
 from .engine import events as ev
 from .engine import reader as rd
@@ -34,7 +34,7 @@ from .knowledge import augmented_messages, validate_rag
 from .providers import ProviderError, RequestCancelled, supports, validate_url
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 from .run_derived import call_uid
-from .services import model_key
+from .lanes import model_key
 from .structured import validate_response
 from .tool_calling import InvalidTools, inspect_calls, parse_tools
 

@@ -58,7 +58,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from gi.repository import Gdk, Gio, GLib, GObject, Graphene, Gtk, Pango
 
-from ..artifact_store import URL_PREFIX
+from ..artifact_ids import URL_PREFIX
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
@@ -947,6 +947,7 @@ class Timeline(Gtk.Overlay):
         self._nodes: Dict[str, _Node] = {}
         self._loader: Optional[_Loader] = None
         self._followers: Dict[str, Follower] = {}
+        self._cut: Dict[str, None] = {}  # runs whose following the connection's loss cut off, to follow again
         self._wanted: Dict[str, None] = {}  # runs to follow once their page is in, in the order asked
         self._low: Optional[int] = None     # the oldest ordinal loaded
         self._pieces: List[_Piece] = []
@@ -1001,8 +1002,10 @@ class Timeline(Gtk.Overlay):
             run, changes = self.session.add_run(task_id)
             self.apply(changes)
 
-        def ended(_state):
+        def ended(state):
             self._followers.pop(task_id, None)
+            if state == Follower.TRUNCATED:
+                self._cut[task_id] = None
         # The follower reads the stored events after the last one read, and feeds the reader on the main loop;
         # the reader tells `apply` of each change.
         follower = Follower(self.engine, task_id, reader=run, observer=self.apply, ended=ended, main_loop=True)
@@ -1022,6 +1025,20 @@ class Timeline(Gtk.Overlay):
             follower.close()
             self._followers.pop(task_id, None)
             raise
+
+    def rejoin(self) -> None:
+        """Attached again after a lost connection: each run cut off as it was followed is followed again from the
+        last event read (its subscription's `lastSeenSequence`), nothing read twice and nothing missed; one that
+        ended meanwhile shows how it ended."""
+        if self.session is None or self._closed:
+            return
+        cut, self._cut = list(self._cut), {}
+        for task_id in cut:
+            run = self.session.runs.get(task_id)
+            if run is None or task_id in self._followers:
+                continue
+            self.apply(run.resume())
+            self._try_follow(task_id)
 
     def _try_follow(self, task_id: str) -> None:
         if self._closed or task_id in self._followers:

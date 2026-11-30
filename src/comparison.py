@@ -13,7 +13,7 @@ import uuid
 import jsonschema
 from gi.repository import Gio
 
-from .artifact_store import ArtifactError, artifact_url, parse_artifact_url
+from .artifact_ids import ArtifactError, artifact_url, parse_artifact_url
 from .context import estimate_context
 from .engine import events as ev
 from .engine import reader as rd
@@ -21,7 +21,7 @@ from .engine import records as rec
 from .engine.run import RunKind, Stopped
 from .knowledge import augmented_messages
 from .engine.errors import EngineError
-from .providers import ProviderError, RequestCancelled, provider_class, supports, validate_url
+from .providers import ProviderError, RequestCancelled, supports, validate_url
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 from .structured import validate_response
 
@@ -78,7 +78,9 @@ class EngineTargets:
 
     @staticmethod
     def connection(host):
-        # No transport: nothing can be sent through it.
+        # No transport and no key: nothing can be sent through it. The type's class is loaded here, as a request is
+        # checked, and never as the window starts.
+        from .providers import provider_class
         return provider_class(host['provider'])(host['hostname'], host['id'], transport=None)
 
     def models(self, connection, cancellable=None):

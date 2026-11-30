@@ -6,10 +6,18 @@ its own, as a client starts it.
 
 It ends itself after `--life` seconds whatever happens (`signal.alarm`). With `--listen-fd`, it plays systemd:
 the descriptor becomes 3 and `LISTEN_PID` names this process (or another, with `other`). The delays hold the
-opening of the stores (as a long migration would) and their closing. Three calls are added to the table:
+opening of the stores (as a long migration would) and their closing. Four calls are added to the table:
 `test/state` says how the daemon is, `test/orphan` starts a child that leaves an orphan, and `test/hold`
-starts a child that connects to the daemon and holds its connection until the daemon closes it.
+starts a child that connects to the daemon and holds its connection until the daemon closes it; `test/failWrites`
+makes the store's next write fail `times` times, as a full disk would.
 A session whose id begins `gated:` works until a file `open` is made in the data folder.
+
+With `--app` it serves the application's own kinds (`runtime.APP_KINDS`), as `tureen daemon` does, for a window
+of the application to attach to: every Ollama host lists one model, `test`, whose chat says `Partial`, then waits
+for the file `open` in the data folder (`GATE_SECONDS` at most) before it says ` answer` and ends. Its keys are kept
+in memory (`host_kit.MemoryKeys`): no test reaches the desktop's keyring. With `--fail-open` its engine cannot open
+the data folder, as a database that cannot be upgraded; with `--migrate SECONDS` opening it says what an upgrade
+says, as it would, and takes that long.
 """
 import argparse
 import ctypes
@@ -46,6 +54,53 @@ HOLD = ('import sys\n'
         'print("held", flush=True)\n'
         'connection.closed.wait(30)\n')
 data = ''
+GATE_SECONDS = 30.0
+
+
+def gated_chat(*args, cancellable=None, **named):
+    """A chat answer that waits at the gate (`open` in the data folder), or for its cancel."""
+    from src.providers import RequestCancelled
+    yield {'message': {'role': 'assistant', 'content': 'Partial'}, 'done': False}
+    end = time.monotonic() + GATE_SECONDS
+    while not os.path.exists(os.path.join(data, 'open')) and time.monotonic() < end:
+        if cancellable is not None and cancellable.is_cancelled():
+            raise RequestCancelled()
+        time.sleep(0.05)
+    yield {'message': {'role': 'assistant', 'content': ' answer'}, 'done': True}
+
+
+def as_the_application(fail_open: bool, migrate: float = 0.0):
+    """The application's kinds, over providers patched in this process and keys in memory: no host is asked
+    anything, and no keyring."""
+    from host_kit import MemoryKeys
+    from provider_fixture import provider_patch
+    from src.runtime import Runtime
+    made = Runtime.__init__
+
+    def kept_in_memory(self, *args, credentials=None, **named):
+        made(self, *args, credentials=credentials if credentials is not None else MemoryKeys(), **named)
+    Runtime.__init__ = kept_in_memory
+    if migrate:
+        opened = Runtime.start
+
+        def migrating(self):
+            for message in ('Backing up the database…', 'Upgrading the database to version 20…'):
+                self.progress(message)
+                time.sleep(migrate / 2)
+            return opened(self)
+        Runtime.start = migrating
+    for name, value in [('list_models', ['test']), ('show_model', {'capabilities': ['completion']}),
+                        ('list_decision_models', []), ('list_image_models', []), ('running', []),
+                        ('version', '0.0')]:
+        provider_patch(name, return_value=value).start()
+    provider_patch('chat', side_effect=gated_chat).start()
+    if fail_open:
+        from src.database import DatabaseUpgradeError
+        from src.runtime import Runtime
+
+        def refused(self):
+            raise DatabaseUpgradeError('The database could not be upgraded.', os.path.join(data, 'tureen.db.bak'))
+        Runtime.start = refused
 
 
 def gated(context):
@@ -104,7 +159,19 @@ def methods(daemon):
                 'adopts': daemon.adopts, 'attached': daemon.life.attached, 'passed': daemon.passed,
                 'connections': daemon.server.connections, 'umask': _umask(),
                 'toolkit': [name for name in TOOLKIT if name in sys.modules], 'fds': _fds(),
-                'reaped': daemon.reaper.reaped, 'log': daemon.log_path}
+                'reaped': daemon.reaper.reaped, 'log': daemon.log_path,
+                'keys': type(daemon.runtime.credentials).__name__ if daemon.runtime.credentials is not None else None}
+
+    def fail_writes(_caller, params):
+        # A write of the store that fails `times` times (the disk full), holding every write after it.
+        left = {'times': params.get('times', 1)}
+
+        def failing():
+            if left['times'] > 0:
+                left['times'] -= 1
+                raise OSError('The disk is full')
+        daemon.runtime.context.storage.submit(failing)
+        return {}
 
     def orphan(_caller, _params):
         child = reaper.spawn([sys.executable, '-c', ORPHAN], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
@@ -126,7 +193,7 @@ def methods(daemon):
         return {'pid': child.pid, 'said': said.decode().strip()}
 
     return [Method('test/state', READ, state), Method('test/orphan', WRITE, orphan),
-            Method('test/hold', READ, hold)]
+            Method('test/hold', READ, hold), Method('test/failWrites', WRITE, fail_writes)]
 
 
 def main(argv):
@@ -138,6 +205,10 @@ def main(argv):
     parser.add_argument('--reap', type=float, default=0.1)
     parser.add_argument('--start-delay', type=float, default=0.0)
     parser.add_argument('--stop-delay', type=float, default=0.0)
+    parser.add_argument('--app', action='store_true')
+    parser.add_argument('--fail-open', action='store_true')
+    parser.add_argument('--version', default='0.0-test')
+    parser.add_argument('--migrate', type=float, default=0.0)
     options, rest = parser.parse_known_args(argv)
     from src import daemon
     from src.runtime import Runtime
@@ -155,7 +226,10 @@ def main(argv):
         os.environ['LISTEN_PID'] = str(os.getpid() + (0 if options.listen_pid == 'self' else 1))
     if '--data' in rest:
         data = rest[rest.index('--data') + 1]
-    return daemon.main(rest, '0.0-test', kinds=socket_daemon.kinds(), methods=methods, reap_seconds=options.reap)
+    if options.app or options.fail_open:
+        as_the_application(options.fail_open, options.migrate)
+    kinds = None if options.app or options.fail_open else socket_daemon.kinds()
+    return daemon.main(rest, options.version, kinds=kinds, methods=methods, reap_seconds=options.reap)
 
 
 if __name__ == '__main__':

@@ -1,4 +1,5 @@
-"""Starts and stops Tureen's engine side in any process: the window's, or one with no window."""
+"""Starts and stops Tureen's engine side: in the daemon, and in process for tests and tools. The application's
+window never makes one (`window_context`)."""
 import logging
 import os
 import threading
@@ -46,6 +47,7 @@ class Runtime:
         self._loop = None
         # The data folder's lock, taken on start; or given already held (the daemon takes it before it logs).
         self._lock = lock
+        self._window = None
 
     @property
     def context(self) -> AppContext:
@@ -60,6 +62,17 @@ class Runtime:
         if not self._ready or self._engine is None:
             raise RuntimeError('The runtime has not started')
         return self._engine
+
+    def window_context(self):
+        """A window's context over this engine, in process: for tests and tools, never the application, whose
+        window is a client of the daemon (`window_context.attached`). Closing the window stops this runtime.
+        The one made, each time it is asked."""
+        if self._window is None:
+            from .window_context import LentServices, WindowContext
+            context = self.context
+            self._window = WindowContext(self.engine, close=self.stop, services=LentServices(context.services),
+                                         directory=context.directory)
+        return self._window
 
     def start(self):
         """Take the data folder's lock, open the context, then do what the owner of the stores owes them as it
@@ -102,8 +115,8 @@ class Runtime:
 
     def delete_single_responses(self):
         """Delete the sessions of single responses left behind (a tab of them keeps nothing, and deletes its
-        session as it closes; a crash leaves it). For the application to call once, as it starts, before it has a
-        window: no tab holds one yet, and no run of one works, since a run left working was closed as the stores
+        session as it closes; a crash leaves it). For the daemon to call once, as it starts, before any window
+        attaches: no tab holds one yet, and no run of one works, since a run left working was closed as the stores
         opened; one working all the same is left."""
         engine, context = self._engine, self._context
         assert engine is not None and context is not None, 'started first'

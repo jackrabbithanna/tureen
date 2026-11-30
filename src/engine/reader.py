@@ -19,7 +19,7 @@ import logging
 import threading
 from typing import Any, Callable, Iterable, NamedTuple, Optional
 
-from ..artifact_store import URL_PREFIX
+from ..artifact_ids import URL_PREFIX
 from . import events as ev
 from . import records as rec
 from . import schema
@@ -400,6 +400,15 @@ class RunReader:
         if self._phase == _ACTIVE and self._stretch is not None:
             self._set(self._stretch, truncated=True)
             self._set(self.root, truncated=True, taskState=task_state)
+        return self._flush()
+
+    def resume(self) -> list:
+        """Followed again after `truncate` (a connection lost, then made again): no longer shown cut off. What it
+        read stays; the follower takes it on from its last sequence."""
+        if self.root.fields.get('truncated'):
+            if self._stretch is not None and self._stretch.fields.get('truncated'):
+                self._set(self._stretch, truncated=False)
+            self._set(self.root, truncated=False, taskState=None)
         return self._flush()
 
     def know_task(self, state: Optional[str], request: Optional[dict] = None, status_message: Any = None) -> list:

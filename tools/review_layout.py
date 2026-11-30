@@ -153,7 +153,7 @@ with tempfile.TemporaryDirectory(prefix='tureen-layout-') as temporary, ExitStac
     app = Adw.Application(application_id='io.github.jackrabbithanna.Tureen.LayoutReview', flags=Gio.ApplicationFlags.NON_UNIQUE)
     app.register(None)
     Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL if args.language == 'ar' else Gtk.TextDirection.LTR)
-    window = TureenWindow(application=app, context=context, runtime=runtime)
+    window = TureenWindow(application=app, context=runtime.window_context())
     window.present()
     pump(lambda: context.services.idle and storage.writer.idle)
     captures, heartbeats = [], []

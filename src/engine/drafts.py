@@ -6,7 +6,7 @@ from gettext import gettext as _
 from typing import Any, Optional
 
 from .. import history
-from ..artifact_store import check_id
+from ..artifact_ids import check_id
 from ..run_store import DraftConflict, SessionGone
 from . import own
 from . import records as rec

@@ -1774,10 +1774,6 @@ msgstr "Inafungua Tureen"
 msgid "Retry"
 msgstr "Jaribu tena"
 
-#: src/startup.py:43
-msgid "Finishing the database operation before closing…"
-msgstr "Inakamilisha operesheni ya hifadhidata kabla ya kufunga…"
-
 #: src/startup.py:55
 msgid "Checking the database…"
 msgstr "Inakagua hifadhidata…"
@@ -4807,3 +4803,107 @@ msgstr "Faili hii haiwezi kusomwa. Ichague tena."
 #: src/engine/imports.py
 msgid "This document could not be read: {0}"
 msgstr "Hati hii haikuweza kusomwa: {0}"
+
+#: src/startup.py
+msgid "Could Not Start Tureen"
+msgstr "Imeshindwa kuanzisha Tureen"
+
+#: src/startup.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
+msgstr "Hakuna folda ya soketi ya huduma ya usuli ya Tureen: XDG_RUNTIME_DIR haijawekwa."
+
+#: src/startup.py
+msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
+msgstr "Huduma ya usuli ya Tureen ya kipindi hiki inatumia folda nyingine ya data. Funga kinachoitumia, kisha jaribu tena."
+
+#: src/startup.py
+msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
+msgstr "Tureen {0} bado inaendeshwa chinichini. Subiri hadi kazi yake iishe: takriban nusu dakika baada ya hapo, itafungwa na Tureen inaweza kufunguka."
+
+#: src/startup.py
+msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
+msgstr "Toleo jingine la Tureen linaendeshwa chinichini. Jaribu tena likishamaliza kazi yake na kufungwa."
+
+#: src/startup.py
+msgid "Tureen’s background service did not answer in time. Try again."
+msgstr "Huduma ya usuli ya Tureen haikujibu kwa wakati. Jaribu tena."
+
+#: src/startup.py
+msgid "Tureen’s background service stopped as it started. Its log is {0}."
+msgstr "Huduma ya usuli ya Tureen ilisimama ilipokuwa ikianza. Kumbukumbu yake ni {0}."
+
+#: src/startup.py
+msgid "Still opening the database…"
+msgstr "Bado inafungua hifadhidata…"
+
+#: src/window_link.py
+msgid "The connection to Tureen’s background service was lost. Reconnecting…"
+msgstr "Muunganisho na huduma ya usuli ya Tureen umepotea. Inaunganisha upya…"
+
+#: src/window_link.py
+msgid "Could not reconnect to Tureen’s background service: {0}"
+msgstr "Imeshindwa kuunganisha upya na huduma ya usuli ya Tureen: {0}"
+
+#: src/window_link.py
+msgid "Quit While Runs Are Working?"
+msgstr "Ungependa kuondoka huku kazi zikiendelea?"
+
+#: src/window_link.py
+msgid "Runs that are working carry on after Tureen closes, and what they finish is kept for when you open it again. Stop them instead to keep only what they have done so far."
+msgstr "Kazi zinazoendelea huendelea baada ya Tureen kufungwa, na kile zinachokamilisha huhifadhiwa hadi utakapoifungua tena. Badala yake, zisimamishe ili kuhifadhi tu kile ambacho zimefanya hadi sasa."
+
+#: src/window_link.py
+msgid "Stop and Quit"
+msgstr "Simamisha na Uondoke"
+
+#: src/window_link.py
+msgid "Quit"
+msgstr "Toka"
+
+#: src/window.py
+msgid "Drafts not saved: {0}"
+msgstr "Rasimu ambazo hazijahifadhiwa: {0}"
+
+#: src/window.py
+msgid "Changes not stored: {0}"
+msgstr "Mabadiliko ambayo hayajahifadhiwa: {0}"
+
+#: src/window.py
+msgid "There is no connection to Tureen’s background service, so it is not known whether runs are still working. Retry reconnects first."
+msgstr "Hakuna muunganisho na huduma ya usuli ya Tureen, kwa hivyo haijulikani kama kazi bado zinaendelea. Kujaribu tena kwanza huunganisha upya."
+
+#: src/window.py
+msgid "Quitting anyway loses them:"
+msgstr "Ukiondoka hata hivyo, vitapotea:"
+
+#: src/window.py
+msgid "Quit Anyway"
+msgstr "Ondoka Hata Hivyo"
+
+#: src/window_link.py
+msgid "Quit While Runs Wait for an Answer?"
+msgstr "Ungependa kuondoka huku kazi zikisubiri jibu?"
+
+#: src/window_link.py
+msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
+msgstr "Kazi zinazosubiri jibu zitaendelea kusubiri: zijibu utakapofungua Tureen tena."
+
+#: src/startup.py
+msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
+msgstr "Tureen ilisasishwa hadi toleo {0} dirisha hili likiwa wazi. Funga Tureen kisha uianzishe tena."
+
+#: src/directory.py
+msgid "Tureen’s background service stopped while this was in progress. Try again."
+msgstr "Huduma ya usuli ya Tureen ilisimama hili likiendelea. Jaribu tena."
+
+#: src/engine/attach.py
+msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
+msgstr "Huduma ya usuli ya Tureen haiwezi kuanzishwa: mchakato huu haukuanzishwa na kizinduzi cha tureen."
+
+#: src/widgets/chat_view.py
+msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
+msgstr "Muunganisho ulipotea wakati wa kutuma. Tureen ikishaunganishwa upya, kichupo hiki kitaonyesha kama kilipokelewa."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Send it again."
+msgstr "Hakikupokelewa. Kitume tena."

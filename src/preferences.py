@@ -14,7 +14,7 @@ from gi.repository import Adw, GLib, Gtk
 from .drafts import Lane
 from .engine.errors import EngineError
 from .settings_descriptors import GENERAL, Group
-from .settings_store import default_registry
+from .settings_registry import default_registry
 from .widgets.setting_rows import SettingRow
 
 log = logging.getLogger(__name__)

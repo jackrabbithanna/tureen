@@ -179,7 +179,7 @@ class ViewCase(unittest.TestCase):
     # Helpers.
 
     def window(self):
-        window = TureenWindow(context=self.context, runtime=self.runtime)
+        window = TureenWindow(context=self.runtime.window_context())
         self.windows.append(window)
         window.present()
         tab = window.tab_view.get_nth_page(0).get_child()

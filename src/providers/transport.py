@@ -98,10 +98,6 @@ class Transport:
         for cancellable in active:
             cancellable.cancel()
 
-    def resume(self):
-        with self._lock:
-            self._stopping = False
-
     @contextmanager
     def response(self, url, data=None, method='POST', timeout=10, cancellable=None,
                  prepare=None, explain=None):

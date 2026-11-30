@@ -75,6 +75,16 @@ class Capabilities:
                        decision_image_formats=formats)
 
 
+# What a local server (Ollama) can be sent: what a host record with no type has, and what a view assumes before it
+# knows its host.
+LOCAL_SERVER = Capabilities(model_management=True, running_models=True, embeddings=True,
+                            thinking_levels=True, structured_output=True, tools=True,
+                            logprobs=True, keep_alive=True, raw_generate=True,
+                            sampling_extras=True, context_size=True, thinking_text=True,
+                            timing_stats=True, model_verification=True, refuses_long_input=True,
+                            image_embeddings=True, decisions=True, decision_images=True, decision_question_limit=64)
+
+
 # The sampling options without a flag, and the names the options panel gives them.
 OPTION_LABELS = {'temperature': 'Temperature', 'top_p': 'Top P', 'seed': 'Seed', 'stop': 'Stop sequences',
                  'num_predict': 'Maximum output tokens'}

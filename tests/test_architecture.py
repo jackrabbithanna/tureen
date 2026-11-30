@@ -11,13 +11,14 @@ SOURCES = sorted((ROOT / 'src').rglob('*.py'))
 # Modules that may use the database object directly.
 PERSISTENCE = {'storage.py', 'database.py', 'library_repository.py', 'history.py'}
 # Modules that run without widgets, and import without the application entry point.
-HEADLESS = ['app_context.py', 'artifact_store.py', 'chat_run.py', 'collections_store.py', 'comparison.py',
+HEADLESS = ['app_context.py', 'artifact_ids.py', 'artifact_store.py', 'chat_run.py', 'collections_store.py', 'comparison.py',
             'connections.py', 'context.py', 'credentials.py', 'daemon.py', 'database.py', 'decision.py', 'decision_run.py',
             'generate_run.py', 'host_store.py', 'image_generation.py', 'image_run.py', 'legacy_tables.py',
             'engine/__init__.py', 'engine/attach.py', 'engine/calls.py', 'engine/client.py', 'engine/connection.py', 'engine/engine.py', 'engine/errors.py',
             'engine/artifacts.py', 'engine/drafts.py', 'engine/events.py', 'engine/feed.py', 'engine/lock.py', 'engine/own.py',
             'engine/ordering.py', 'engine/peer.py', 'engine/sessions.py', 'engine/hosts.py', 'engine/models.py',
             'engine/jobs.py', 'engine/notices.py', 'engine/settings.py', 'engine/library.py', 'engine/imports.py',
+            'engine/upkeep.py', 'knowledge_service.py', 'lanes.py', 'settings_registry.py', 'window_context.py',
             'directory.py', 'keys.py', 'image_files.py',
             'engine/reaper.py', 'engine/reader.py',
             'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',
@@ -54,33 +55,30 @@ REPLACED = ('get_chat', 'conversation_page', 'export_snapshot', 'sidebar_snapsho
 # replaced by the calls on it (WP-55): kept on the store for the engine and its kinds, and named by no view.
 ENGINE_ONLY = ('get_host', 'get_all_hosts', 'save_host', 'delete_host', 'set_default_host', 'add_host',
                'update_host', 'credentials', 'hosts_changed', 'library', 'submit')
-# What a view may still use of the store, each with the package that owns moving it onto a call.
-STILL_ON_STORAGE = {
-    'writer': 'WP-56: the window\'s save errors, retry and quit wait on the writer',
-    'on_error': 'WP-56: as `writer`',
-    'owed_notice': 'WP-56: the upgrade warning at start (main.py)',
-    'settle_notice': 'WP-56: the upgrade warning at start (main.py)',
-    'backup_path': 'WP-56: the upgrade warning at start (main.py)',
-}
+# What ChatStorage gave the window last, replaced by calls (WP-56): a write that failed and its retry
+# (`notifications/storage/failed`, `storage/retry`), and what an upgrade owes the user (`notices/get`, `notices/settle`).
+# No view reaches the store at all now: the window has none (`window_context`).
+WINDOW_REPLACED = ('on_error', 'owed_notice', 'settle_notice', 'backup_path', 'writer')
 # What a view may still use of the application's services (`context.services`), each with its owner. The models'
 # registry, the catalog and the discovery lanes are the engine's, reached through its calls.
 SERVICES_IN_VIEWS = {
-    'control': "WP-56: the window's worker pool, which its calls and its own reading run on",
-    'lookups': "WP-54: the window's lane to each host, for the calls that may wait on one (directory.py)",
+    'control': "the window's worker pool, which its calls and its own reading run on (`WindowServices`)",
+    'lookups': "the window's lane to each host, for the calls that may wait on one (directory.py)",
 }
-# What a view may still use of the application's context, each with its owner. Its connections to hosts, their
-# capabilities, its providers and its credentials are the engine's.
+# What a view uses of the window's context (`window_context.WindowContext`): all of it. Its connections to hosts,
+# their capabilities, its providers, its credentials and its store are the engine's, in the daemon.
 CONTEXT_IN_VIEWS = {
-    'engine': "WP-54: the window's engine, in process or the daemon's", 'directory': "WP-54: the window's hosts",
-    'storage': 'As `STILL_ON_STORAGE`', 'services': 'As `SERVICES_IN_VIEWS`',
-    'cancel_requests': "WP-56: the window's quit", 'resume_requests': "WP-56: the window's quit",
-    'idle': "WP-56: the window's quit",
+    'engine': "the window's engine: the daemon's, or in process for tests and tools", 'directory': "the window's hosts",
+    'services': 'As `SERVICES_IN_VIEWS`', 'idle': "the window's quit waits for its calls to the engine, not its reads",
+    'runs_outlive': "the window's quit: whether runs carry on after it (PM7)", 'close': "the window's quit",
+    'on_lost': 'a lost connection, said in the window (window_link.py)', 'reattach': 'and attached again',
+    'lost': 'why the connection was lost', 'stopped': 'a connection made again and lost before it was used',
 }
 # A cairo context's drawing calls, which views make on a `context` of their own.
 CAIRO = {'get_source', 'paint', 'rectangle', 'scale', 'set_line_width', 'set_source_rgba', 'set_source_surface',
          'stroke'}
 # The names a view may import from `providers`: plain functions and records that ask no host and hold no key.
-PURE_PROVIDER_NAMES = {'Capabilities', 'ProviderError', 'RequestCancelled', 'capabilities', 'decision_capabilities',
+PURE_PROVIDER_NAMES = {'Capabilities', 'LOCAL_SERVER', 'ProviderError', 'RequestCancelled', 'decision_capabilities',
                        'generates', 'keeps_key', 'on_this_machine', 'same_address', 'supports', 'validate_url', 'bare'}
 
 
@@ -257,22 +255,26 @@ class ArchitectureTests(unittest.TestCase):
             with self.subTest(module=str(path.relative_to(ROOT))):
                 self.assertNotIn('.db.', path.read_text())
 
-    def test_views_use_only_the_listed_storage(self):
+    def test_views_use_no_storage(self):
         # A view reads and writes sessions, history, drafts and artifacts through the engine's calls alone: the
-        # store has none of the methods that did it, no view names one, and what views still use of the store is
-        # exactly the table, each use with its owner.
+        # store has none of the methods that did it, and no view names the store at all (the window has none; what
+        # it read last is calls, `WINDOW_REPLACED`). `test_window_imports` holds the window's process to it.
         from src.storage import ChatStorage
         self.assertEqual([name for name in REPLACED if hasattr(ChatStorage, name)], [])
-        used, named = {}, []
+        used = []
         for path in view_modules():
             for node in ast.walk(ast.parse(path.read_text())):
-                if isinstance(node, ast.Attribute) and ast.unparse(node.value).split('.')[-1] == 'storage':
-                    used.setdefault(node.attr, []).append(f'{path.relative_to(ROOT)}:{node.lineno}')
-                if (isinstance(node, ast.Attribute) and node.attr in REPLACED + ENGINE_ONLY
-                        and 'storage' in ast.unparse(node.value)):
-                    named.append(f'{path.relative_to(ROOT)}:{node.lineno} {ast.unparse(node)}')
-        self.assertEqual(named, [])
-        self.assertEqual(set(used), set(STILL_ON_STORAGE), used)
+                if (isinstance(node, ast.Attribute) and 'storage' in (node.attr, ast.unparse(node.value).split('.')[-1])
+                        or isinstance(node, ast.Name) and node.id == 'storage'):
+                    used.append(f'{path.relative_to(ROOT)}:{node.lineno} {ast.unparse(node)}')
+        self.assertEqual(used, [])
+        from src.engine.client import EngineClient
+        for name, call in (('on_error', 'notifications/storage/failed'), ('writer', 'retry_storage'),
+                           ('owed_notice', 'get_notices'), ('settle_notice', 'settle_notices'),
+                           ('backup_path', 'get_notices')):
+            with self.subTest(replaced=name):
+                self.assertIn(name, WINDOW_REPLACED)
+                self.assertTrue(call.startswith('notifications/') or hasattr(EngineClient, call))
         # Kept for the engine: attributes of a store made, or its methods.
         self.assertEqual([name for name in ENGINE_ONLY if not hasattr(ChatStorage, name)],
                          ['credentials', 'hosts_changed', 'library'])
@@ -291,8 +293,22 @@ class ArchitectureTests(unittest.TestCase):
         self.assertEqual(set(self._view_attributes('services')), set(SERVICES_IN_VIEWS))
         context = {name: uses for name, uses in self._view_attributes('context').items() if name not in CAIRO}
         self.assertEqual(set(context), set(CONTEXT_IN_VIEWS), context)
-        for name in ('providers', 'credentials', 'connection', 'capabilities', 'transport'):
+        for name in ('providers', 'credentials', 'connection', 'capabilities', 'transport', 'storage'):
             self.assertNotIn(name, context)
+        # The tables are the window's context, whole: what it has, a view may use.
+        from src.window_context import WindowContext, WindowServices
+        made = WindowContext.__new__(WindowContext)
+        for name in CONTEXT_IN_VIEWS:
+            self.assertTrue(hasattr(WindowContext, name) or name in ('engine', 'directory', 'services', 'runs_outlive',
+                                                                     'lost'),
+                            name)
+        self.assertFalse(hasattr(made, 'storage'))
+        services = {name for name in vars(WindowServices) if not name.startswith('_')} | {'control', 'lookups'}
+        self.assertEqual(services - {'idle', 'shutdown'}, set(SERVICES_IN_VIEWS))
+        # The engine in process lends its workers as the window's, and nothing else of its services.
+        from src.window_context import LentServices
+        lent = {name for name in vars(LentServices) if not name.startswith('_')} | {'control', 'lookups'}
+        self.assertEqual(lent, services)
 
     def test_views_import_no_provider_class_or_credentials(self):
         found = []

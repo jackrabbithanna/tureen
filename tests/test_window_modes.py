@@ -39,15 +39,14 @@ class TableTests(unittest.TestCase):
                     self.assertIn(test, unittest.defaultTestLoader.getTestCaseNames(getattr(module, case)))
                 self.assertEqual(counted, COUNTS[name])
 
-    def test_the_guard_gives_what_the_table_lists_and_fails_anything_else(self):
+    def test_the_context_gives_a_view_no_store(self):
         faults = []
-        store = SimpleNamespace(writer='the writer')
-        guarded = window_modes.Guarded(store, faults)
-        self.assertEqual(guarded.writer, 'the writer')
-        for name in architecture.REPLACED + architecture.ENGINE_ONLY + ('db',):
-            with self.assertRaises(AttributeError):
-                getattr(guarded, name)
-        self.assertEqual(faults, [*architecture.REPLACED, *architecture.ENGINE_ONLY, 'db'])
+        context = window_modes._Context(SimpleNamespace(storage='the store'), faults)
+        view = os.path.join(architecture.ROOT, 'src', 'widgets', 'chat_input.py')
+        with self.assertRaises(AttributeError):
+            eval(compile('c.storage', view, 'eval'), {'c': context})
+        self.assertEqual(faults, ['context.storage'])
+        self.assertEqual(context.storage, 'the store')  # this test reaches it
 
     def test_the_services_and_context_give_a_view_what_the_tables_list_and_a_test_everything(self):
         faults = []

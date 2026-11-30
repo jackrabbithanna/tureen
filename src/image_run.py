@@ -12,7 +12,7 @@ from typing import Any
 import jsonschema
 from gi.repository import Gio
 
-from .artifact_store import ArtifactError, artifact_url, parse_artifact_url
+from .artifact_ids import ArtifactError, artifact_url, parse_artifact_url
 from .engine import events as ev
 from .engine import reader as rd
 from .engine import records as rec

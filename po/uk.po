@@ -1771,10 +1771,6 @@ msgstr "Відкриття Tureen"
 msgid "Retry"
 msgstr "Повторити"
 
-#: src/startup.py:43
-msgid "Finishing the database operation before closing…"
-msgstr "Завершення операції з базою даних перед закриттям…"
-
 #: src/startup.py:55
 msgid "Checking the database…"
 msgstr "Перевірка бази даних…"
@@ -4808,3 +4804,107 @@ msgstr "Не вдається прочитати цей файл. Виберіт
 #: src/engine/imports.py
 msgid "This document could not be read: {0}"
 msgstr "Не вдалося прочитати цей документ: {0}"
+
+#: src/startup.py
+msgid "Could Not Start Tureen"
+msgstr "Не вдалося запустити Tureen"
+
+#: src/startup.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
+msgstr "Немає теки для сокета фонової служби Tureen: XDG_RUNTIME_DIR не встановлено."
+
+#: src/startup.py
+msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
+msgstr "Фонова служба Tureen цього сеансу використовує іншу теку даних. Закрийте те, що її використовує, і спробуйте ще раз."
+
+#: src/startup.py
+msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
+msgstr "Tureen {0} ще працює у фоновому режимі. Зачекайте, доки його робота завершиться: приблизно за пів хвилини після цього він закриється, і Tureen зможе відкритися."
+
+#: src/startup.py
+msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
+msgstr "У фоні працює інша версія Tureen. Спробуйте ще раз, коли вона завершить роботу й закриється."
+
+#: src/startup.py
+msgid "Tureen’s background service did not answer in time. Try again."
+msgstr "Фонова служба Tureen не відповіла вчасно. Спробуйте ще раз."
+
+#: src/startup.py
+msgid "Tureen’s background service stopped as it started. Its log is {0}."
+msgstr "Фонова служба Tureen зупинилася під час запуску. Її журнал: {0}."
+
+#: src/startup.py
+msgid "Still opening the database…"
+msgstr "База даних ще відкривається…"
+
+#: src/window_link.py
+msgid "The connection to Tureen’s background service was lost. Reconnecting…"
+msgstr "З’єднання з фоновою службою Tureen втрачено. Повторне з’єднання…"
+
+#: src/window_link.py
+msgid "Could not reconnect to Tureen’s background service: {0}"
+msgstr "Не вдалося повторно з’єднатися з фоновою службою Tureen: {0}"
+
+#: src/window_link.py
+msgid "Quit While Runs Are Working?"
+msgstr "Вийти, поки виконуються запуски?"
+
+#: src/window_link.py
+msgid "Runs that are working carry on after Tureen closes, and what they finish is kept for when you open it again. Stop them instead to keep only what they have done so far."
+msgstr "Запуски, що виконуються, продовжаться після закриття Tureen, а те, що вони завершать, буде збережено до наступного відкриття. Натомість зупиніть їх, щоб зберегти лише зроблене досі."
+
+#: src/window_link.py
+msgid "Stop and Quit"
+msgstr "Зупинити й вийти"
+
+#: src/window_link.py
+msgid "Quit"
+msgstr "Вийти"
+
+#: src/window.py
+msgid "Drafts not saved: {0}"
+msgstr "Незбережені чернетки: {0}"
+
+#: src/window.py
+msgid "Changes not stored: {0}"
+msgstr "Незбережені зміни: {0}"
+
+#: src/window.py
+msgid "There is no connection to Tureen’s background service, so it is not known whether runs are still working. Retry reconnects first."
+msgstr "Немає з’єднання з фоновою службою Tureen, тому невідомо, чи ще виконуються запуски. Повторна спроба спершу відновлює з’єднання."
+
+#: src/window.py
+msgid "Quitting anyway loses them:"
+msgstr "Якщо все одно вийти, їх буде втрачено:"
+
+#: src/window.py
+msgid "Quit Anyway"
+msgstr "Все одно вийти"
+
+#: src/window_link.py
+msgid "Quit While Runs Wait for an Answer?"
+msgstr "Вийти, поки запуски чекають на відповідь?"
+
+#: src/window_link.py
+msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
+msgstr "Запуски, що чекають на відповідь, і далі чекатимуть: дайте відповідь, коли знову відкриєте Tureen."
+
+#: src/startup.py
+msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
+msgstr "Tureen оновлено до версії {0}, поки це вікно було відкрите. Закрийте Tureen і запустіть його знову."
+
+#: src/directory.py
+msgid "Tureen’s background service stopped while this was in progress. Try again."
+msgstr "Фонова служба Tureen зупинилася, поки це виконувалося. Спробуйте ще раз."
+
+#: src/engine/attach.py
+msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
+msgstr "Не вдається запустити фонову службу Tureen: цей процес запущено не засобом запуску tureen."
+
+#: src/widgets/chat_view.py
+msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
+msgstr "Під час надсилання з’єднання було втрачено. Щойно Tureen відновить з’єднання, ця вкладка покаже, чи повідомлення отримано."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Send it again."
+msgstr "Його не отримано. Надішліть ще раз."

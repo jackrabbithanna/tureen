@@ -1,0 +1,281 @@
+"""The window's link to its engine beyond its own calls: what other clients change, a connection lost and made
+again, and the runs that carry on after the window.
+
+Notices followed: `notifications/sessions/list_changed` reloads the sidebars and gives an open tab the title its
+session now has; `notifications/tasks/list_changed` reloads the sidebars, which order sessions by their last run.
+Both are gathered for `NOTICE_MS`, since one change of the window's own brings several. A session deleted
+elsewhere leaves its open tab open, showing what it showed, and a run another client starts in a session open here
+is not followed into its tab: the tab shows it when opened again. Hosts, models, collections, jobs, settings and a
+write the store could not make are the directory's (`Directory`).
+
+A lost connection (the daemon ended, or was ended, or only the connection went) is said in a banner over the
+window, which stays as it was and readable; a run that was followed ends interrupted. The window attaches again on
+a thread, starting a daemon when none is left, `ATTEMPTS` times, waiting longer before each; then offers Retry. A
+daemon of another version stops the attempts at once (it is not taken over before WP-57). Once attached, what
+could not be written while there was no connection (a draft, a closed tab's too, a call of the history) is written,
+the sidebars read again, a write the store holds is read (`notices/get`), and each open tab reads its session again
+and follows the runs that have not ended (`rejoin`). A connection lost before that is lost again, not attached."""
+import logging
+import threading
+from gettext import gettext as _
+
+from gi.repository import Adw, GLib, Gtk
+from .engine import attach
+from .engine import records as rec
+from .engine.connection import ConnectionClosed
+from .window_context import OtherVersion
+
+log = logging.getLogger(__name__)
+
+NOTICE_MS = 150
+# How many times the window attaches again on its own, and how long it waits before each.
+ATTEMPTS = (0.0, 1.0, 2.0, 4.0)
+
+
+class WindowLink:
+    """See the module. Made by the window once its sidebars are; `close` as it closes."""
+
+    def __init__(self, window) -> None:
+        self.window, self.context = window, window.context
+        self.lost = None
+        self.closed = False
+        self._reload_source = 0
+        self._sessions: set = set()
+        self._attaching = False
+        # Told whether the attempts under way attached (`attach_once`); whether the last attempts failed.
+        self._then: list = []
+        self.failed_once = False
+        # Set to make the next attempt at once (a Retry asked), and as the window closes.
+        self._hurry = threading.Event()
+        content = window.toast_overlay.get_child()
+        window.toast_overlay.set_child(None)
+        self.banner = Adw.Banner(revealed=False)
+        self.banner.connect('button-clicked', lambda *args: self._attach())
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        box.append(self.banner)
+        box.append(content)
+        window.toast_overlay.set_child(box)
+        self._listen()
+        if self.context.runs_outlive:
+            self.context.on_lost(lambda reason: GLib.idle_add(self._lost, reason))
+
+    # Notices.
+
+    def _listen(self):
+        engine = self.context.engine
+        try:
+            engine.listen_sessions(lambda item: GLib.idle_add(self._noticed, item.get('contextIds') or []))
+            engine.listen(lambda item: GLib.idle_add(self._noticed, []))
+        except Exception:
+            log.warning('The window does not follow the sessions', exc_info=True)
+
+    def _noticed(self, sessions):
+        if self.closed or self.window._shutting_down:
+            return False
+        self._sessions.update(sessions)
+        if not self._reload_source:
+            self._reload_source = GLib.timeout_add(NOTICE_MS, self._reload)
+        return False
+
+    def _reload(self):
+        self._reload_source = 0
+        if self.closed or self.window._shutting_down:
+            return False
+        self.window.load_history_sidebar()
+        shown = {getattr(tab.strategy, 'chat_id', None) for tab in self.window.tabs()}
+        changed, self._sessions = self._sessions & shown, set()
+        engine = self.context.engine
+
+        def read():
+            titles = {}
+            for session_id in changed:
+                try:
+                    session = engine.get_session({'contextId': session_id})
+                except Exception:
+                    continue
+                if session is not None:  # deleted elsewhere: its tab stays as it is
+                    titles[session_id] = session['title']
+            GLib.idle_add(self._retitle, titles)
+        if changed:
+            self.context.services.control.submit(read)
+        return False
+
+    def _retitle(self, titles):
+        if not self.closed:
+            for session_id, title in titles.items():
+                self.window.update_tab_title(session_id, title)
+        return False
+
+    # A lost connection.
+
+    def connection_lost(self, error) -> bool:
+        """Whether a write failed for want of a connection: made again once attached, without asking."""
+        return self.lost is not None or isinstance(error, ConnectionClosed)
+
+    def _lost(self, reason):
+        if self.closed:
+            return False
+        self.lost = reason or 'lost'
+        log.warning('The connection to the engine was lost: %s', self.lost)
+        self._attach()
+        return False
+
+    @property
+    def retrying(self) -> bool:
+        """Whether the window is attaching again for a Retry it was asked (`attach_once`)."""
+        return bool(self._then)
+
+    def attach_once(self, then):
+        """Retry asked while there is no connection: attach again, once and at once (the attempts under way, if
+        any), then `then(attached)` on the main loop."""
+        self._then.append(then)
+        if self._attaching:
+            self._hurry.set()
+        else:
+            self._attach(attempts=(0.0,))
+
+    def _attach(self, attempts=None):
+        if self._attaching or self.closed:
+            return
+        self._attaching = True
+        self.banner.set_title(_('The connection to Tureen’s background service was lost. Reconnecting…'))
+        self.banner.set_button_label(None)
+        self.banner.set_revealed(True)
+        threading.Thread(target=self._attempt, args=(attempts or ATTEMPTS,), name='TureenReattach',
+                         daemon=True).start()
+
+    def _attempt(self, attempts):
+        error = None
+        for delay in attempts:
+            self._hurry.wait(delay)
+            self._hurry.clear()
+            if self.closed:
+                return
+            try:
+                self.context.reattach()
+            except OtherVersion as exc:
+                error = exc  # not taken over: trying again does not help
+                break
+            except Exception as exc:
+                error = exc
+                log.warning('Attaching again failed', exc_info=True)
+                continue
+            GLib.idle_add(self._attached)
+            return
+        GLib.idle_add(self._failed, error)
+
+    def _told(self, attached):
+        then, self._then = self._then, []
+        for callback in then:
+            callback(attached)
+
+    def _failed(self, error):
+        self._attaching = False
+        if self.closed:
+            return False
+        self.failed_once = True
+        from .startup import explain
+        self.banner.set_title(_('Could not reconnect to Tureen’s background service: {0}').format(
+            explain(error, getattr(self.window.get_application(), 'data', None) or attach.data_folder())[1]
+            if error is not None else ''))
+        self.banner.set_button_label(_('Retry'))
+        self._told(False)
+        return False
+
+    def _attached(self):
+        self._attaching = False
+        if self.closed:
+            return False
+        if self.context.stopped:
+            # Lost again before it could be used: as lost, not attached.
+            self._attaching_lost()
+            return False
+        self.lost = None
+        self.failed_once = False
+        self.banner.set_revealed(False)
+        self._listen()
+        window = self.window
+        window.load_history_sidebar()
+        # What could not be written meanwhile is written now: the drafts, then the history's calls.
+        for draft in list(window._failed_drafts):
+            draft.retry()
+        for tab in window.tabs():
+            tab.draft.flush()
+        calls, window._failed_calls = window._failed_calls, []
+        for call, then, _error in calls:
+            window._in_worker(call, then)
+        # A write the store holds, which no notice told this connection; then each tab's runs, followed again.
+        engine = self.context.engine
+
+        def notices():
+            try:
+                found = engine.get_notices()
+            except Exception:
+                return
+            if 'storageFailed' in found:
+                GLib.idle_add(lambda: window._storage_failed(found['storageFailed']['message']) and False)
+        self.context.services.control.submit(notices)
+        if not window._shutting_down:
+            for tab in window.tabs():
+                if hasattr(tab, 'rejoin') and not tab.closing:
+                    tab.rejoin()
+        self._told(True)
+        return False
+
+    def _attaching_lost(self):
+        self.lost = self.context.lost or 'lost'
+        log.warning('The connection made again was lost at once: %s', self.lost)
+        self._attach()
+
+    # Closing.
+
+    def stop_runs(self, task_ids):
+        """Stop the runs working, as the user asked on quitting; a run that has come to wait since stays."""
+        engine = self.context.engine
+
+        def stop(task_id):
+            try:
+                if engine.get_task({'id': task_id, 'historyLength': 0})['status']['state'] in (
+                        rec.SUBMITTED, rec.WORKING):
+                    engine.cancel_task({'id': task_id})
+            except Exception:
+                pass  # it ended first
+        for task_id in task_ids:
+            self.context.services.control.submit(stop, task_id)
+
+    def close(self):
+        self.closed = True
+        self._hurry.set()
+        if self._reload_source:
+            GLib.source_remove(self._reload_source)
+            self._reload_source = 0
+
+
+def ask_about_runs(window, then, working=True, waiting=False):
+    """Quitting while runs work or wait for an answer: they carry on (`then(False)`), or those working are stopped
+    first (`then(True)`). Runs that wait stay stored as they wait (PM7), which the question says."""
+    if working:
+        dialog = Adw.AlertDialog(heading=_('Quit While Runs Are Working?'),
+                                 body=_('Runs that are working carry on after Tureen closes, and what they finish is '
+                                        'kept for when you open it again. Stop them instead to keep only what they '
+                                        'have done so far.'))
+    else:
+        dialog = Adw.AlertDialog(heading=_('Quit While Runs Wait for an Answer?'), body='')
+    if waiting:
+        said = dialog.get_body()
+        dialog.set_body((said + '\n\n' if said else '') + _('Runs waiting for an answer keep waiting: answer them '
+                                                            'when you open Tureen again.'))
+    dialog.add_response('cancel', _('Cancel'))
+    if working:
+        dialog.add_response('stop', _('Stop and Quit'))
+        dialog.set_response_appearance('stop', Adw.ResponseAppearance.DESTRUCTIVE)
+    dialog.add_response('quit', _('Quit'))
+    dialog.set_default_response('quit')
+    dialog.set_close_response('cancel')
+
+    def response(dialog, choice):
+        if choice in ('stop', 'quit'):
+            then(choice == 'stop')
+    dialog.connect('response', response)
+    dialog.present(window)
+    return dialog

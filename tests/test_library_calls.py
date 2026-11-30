@@ -18,7 +18,7 @@ import test_engine
 from engine_kind import WAIT, until
 from provider_fixture import provider_patch
 from src import web_import
-from src import knowledge as knowledge_module
+from src import knowledge_service as knowledge_module
 from src.directory import text_params
 from src.engine import hosts, imports, library, own
 from src.engine.engine import Engine

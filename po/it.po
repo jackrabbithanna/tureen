@@ -1782,10 +1782,6 @@ msgstr "Apertura di Tureen"
 msgid "Retry"
 msgstr "Riprova"
 
-#: src/startup.py:43
-msgid "Finishing the database operation before closing…"
-msgstr "Completamento dell’operazione sul database prima della chiusura…"
-
 #: src/startup.py:55
 msgid "Checking the database…"
 msgstr "Verifica del database…"
@@ -4816,3 +4812,107 @@ msgstr "Impossibile leggere questo file. Sceglilo di nuovo."
 #: src/engine/imports.py
 msgid "This document could not be read: {0}"
 msgstr "Impossibile leggere questo documento: {0}"
+
+#: src/startup.py
+msgid "Could Not Start Tureen"
+msgstr "Impossibile avviare Tureen"
+
+#: src/startup.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
+msgstr "Non esiste una cartella per il socket del servizio in background di Tureen: XDG_RUNTIME_DIR non è impostata."
+
+#: src/startup.py
+msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
+msgstr "Il servizio in background di Tureen di questa sessione usa un’altra cartella dati. Chiudi ciò che lo usa, quindi riprova."
+
+#: src/startup.py
+msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
+msgstr "Tureen {0} è ancora in esecuzione in background. Attendi che finisca il suo lavoro: circa mezzo minuto dopo si chiude e Tureen può aprirsi."
+
+#: src/startup.py
+msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
+msgstr "Un’altra versione di Tureen è in esecuzione in background. Riprova quando avrà terminato il suo lavoro e sarà uscita."
+
+#: src/startup.py
+msgid "Tureen’s background service did not answer in time. Try again."
+msgstr "Il servizio in background di Tureen non ha risposto in tempo. Riprova."
+
+#: src/startup.py
+msgid "Tureen’s background service stopped as it started. Its log is {0}."
+msgstr "Il servizio in background di Tureen si è arrestato all’avvio. Il suo registro è {0}."
+
+#: src/startup.py
+msgid "Still opening the database…"
+msgstr "Apertura del database ancora in corso…"
+
+#: src/window_link.py
+msgid "The connection to Tureen’s background service was lost. Reconnecting…"
+msgstr "La connessione al servizio in background di Tureen è stata persa. Riconnessione…"
+
+#: src/window_link.py
+msgid "Could not reconnect to Tureen’s background service: {0}"
+msgstr "Impossibile riconnettersi al servizio in background di Tureen: {0}"
+
+#: src/window_link.py
+msgid "Quit While Runs Are Working?"
+msgstr "Uscire mentre ci sono esecuzioni in corso?"
+
+#: src/window_link.py
+msgid "Runs that are working carry on after Tureen closes, and what they finish is kept for when you open it again. Stop them instead to keep only what they have done so far."
+msgstr "Le esecuzioni in corso continuano dopo la chiusura di Tureen e ciò che completano viene conservato per quando lo riaprirai. Fermale invece per conservare solo ciò che hanno fatto finora."
+
+#: src/window_link.py
+msgid "Stop and Quit"
+msgstr "Ferma ed esci"
+
+#: src/window_link.py
+msgid "Quit"
+msgstr "Esci"
+
+#: src/window.py
+msgid "Drafts not saved: {0}"
+msgstr "Bozze non salvate: {0}"
+
+#: src/window.py
+msgid "Changes not stored: {0}"
+msgstr "Modifiche non memorizzate: {0}"
+
+#: src/window.py
+msgid "There is no connection to Tureen’s background service, so it is not known whether runs are still working. Retry reconnects first."
+msgstr "Non c’è connessione al servizio in background di Tureen, quindi non si sa se ci sono ancora esecuzioni in corso. Riprova si riconnette per prima cosa."
+
+#: src/window.py
+msgid "Quitting anyway loses them:"
+msgstr "Uscendo comunque andranno persi:"
+
+#: src/window.py
+msgid "Quit Anyway"
+msgstr "Esci comunque"
+
+#: src/window_link.py
+msgid "Quit While Runs Wait for an Answer?"
+msgstr "Uscire mentre ci sono esecuzioni in attesa di una risposta?"
+
+#: src/window_link.py
+msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
+msgstr "Le esecuzioni in attesa di una risposta continuano ad attendere: rispondi quando riapri Tureen."
+
+#: src/startup.py
+msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
+msgstr "Tureen è stato aggiornato alla versione {0} mentre questa finestra era aperta. Chiudi Tureen e riavvialo."
+
+#: src/directory.py
+msgid "Tureen’s background service stopped while this was in progress. Try again."
+msgstr "Il servizio in background di Tureen si è arrestato mentre questa operazione era in corso. Riprova."
+
+#: src/engine/attach.py
+msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
+msgstr "Impossibile avviare il servizio in background di Tureen: questo processo non è stato avviato dal programma di avvio di tureen."
+
+#: src/widgets/chat_view.py
+msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
+msgstr "La connessione si è interrotta durante l’invio. Quando Tureen si sarà riconnesso, questa scheda mostrerà se è stato ricevuto."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Send it again."
+msgstr "Non è stato ricevuto. Invialo di nuovo."

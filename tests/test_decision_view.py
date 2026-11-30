@@ -1316,7 +1316,7 @@ class DecisionWindowTests(unittest.TestCase):
     stored_runs = DecisionTests.stored_runs
 
     def make_window(self):
-        window = TureenWindow(context=self.context, runtime=self.runtime)
+        window = TureenWindow(context=self.runtime.window_context())
         self.windows.append(window)
         self.tabs.append(window.tab_view.get_nth_page(0).get_child())
         pump_until(lambda: store_reads.settled(self.storage) and not window.sections['decisions'].history.pending)

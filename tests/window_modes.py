@@ -4,10 +4,11 @@ models, settings and the knowledge library through the engine's calls alone, mad
 `no_database(namespace, included, excluded)` makes, for each case class `included` names, its twin
 `<Class>NoDatabase`: the engine (`self.runtime.engine`, or `self.context.engine` for a case with no runtime) is a
 `SocketEngine` whose calls an `EngineClient` makes over a Unix socket to a `Server` serving the engine in this
-process, `self.context.directory` follows that client, and `self.context` is a guard: of the store a view gets only
-what `test_architecture.STILL_ON_STORAGE` lists, of the context only `CONTEXT_IN_VIEWS`, of the services only
-`SERVICES_IN_VIEWS`, each with its owner; anything else a view asks fails the test. The test's own `self.storage`
-stays the store, to set up and check what it reads, and the test itself reaches the context and services whole. A
+process, `self.context.directory` follows that client, and `self.context` is a guard: of the context a view gets
+only `CONTEXT_IN_VIEWS` (the store not at all), of the services only `SERVICES_IN_VIEWS`, each with its owner;
+anything else a view asks fails the test. A window gets the window's context over that client
+(`runtime.window_context()`), as the application's has. The test's own `self.storage` stays the store, to set up and
+check what it reads, and the test itself reaches the context and services whole. A
 case whose `setUp` makes views splits it into `prepare` and `make_views`, which its twin calls with the guards in
 between. A twin runs the tests `included` names (all of the class's for ALL, less those `excluded` names, each with why);
 `test_window_modes` holds the tables to the tests they name.
@@ -26,6 +27,7 @@ from src.engine.client import EngineClient
 from src.engine.connection import Connection, hello
 from src.engine.server import Server
 from src.directory import Directory
+from src.window_context import WindowContext
 
 SUFFIX = 'NoDatabase'
 ALL = 'all'
@@ -38,6 +40,8 @@ VIEWS = {str(path) for path in architecture.view_modules()}
 
 
 TESTS = os.path.dirname(os.path.abspath(__file__))
+# The window's context itself, which holds the services it lends the views: what it asks of them is its own.
+CONTEXT = str(architecture.ROOT / 'src' / 'window_context.py')
 
 
 def _from_a_view(depth=2):
@@ -46,33 +50,14 @@ def _from_a_view(depth=2):
     frame = sys._getframe(depth)
     while frame is not None:
         name = frame.f_code.co_filename
+        if name == CONTEXT:
+            return False
         if name in VIEWS:
             return True
         if os.path.dirname(os.path.abspath(name)) == TESTS:
             return False
         frame = frame.f_back
     return False
-
-
-class Guarded:
-    """The store as a view meets it here: what the table lists, and nothing else."""
-
-    def __init__(self, storage, faults):
-        object.__setattr__(self, '_storage', storage)
-        object.__setattr__(self, '_faults', faults)
-
-    def _allowed(self, name):
-        if name not in architecture.STILL_ON_STORAGE:
-            self._faults.append(name)
-            raise AttributeError(f'A view used storage.{name}, which goes through the engine\'s calls')
-
-    def __getattr__(self, name):
-        self._allowed(name)
-        return getattr(self._storage, name)
-
-    def __setattr__(self, name, value):
-        self._allowed(name)
-        setattr(self._storage, name, value)
 
 
 class GuardedServices:
@@ -102,8 +87,8 @@ class _Engine(SocketEngine):
 
 
 class _Context:
-    """The application's context as a view meets it here: the store and services guarded, the engine over the
-    socket and its directory, and of the rest what `CONTEXT_IN_VIEWS` lists."""
+    """The application's context as a view meets it here: the services guarded, the engine over the socket and its
+    directory, and of the rest what `CONTEXT_IN_VIEWS` lists."""
 
     def __init__(self, context, faults, **given):
         object.__setattr__(self, '_context', context)
@@ -122,7 +107,7 @@ class _Context:
 
 
 class _Runtime:
-    """The runtime with its engine reached over the socket."""
+    """The runtime with its engine reached over the socket, and a window's context over it."""
 
     def __init__(self, runtime, engine):
         object.__setattr__(self, '_runtime', runtime)
@@ -131,6 +116,9 @@ class _Runtime:
     @property
     def context(self):
         return self._context
+
+    def window_context(self):
+        return self._window
 
     def __getattr__(self, name):
         return getattr(self._runtime, name)
@@ -160,11 +148,12 @@ class NoDatabase:
         directory = Directory(engine, services).start()
         made.append(directory.stop)
         directory.load()
-        self.context = _Context(self.context, self.faults, storage=Guarded(self.context.storage, self.faults),
-                                services=services, engine=engine, directory=directory)
+        self.context = _Context(self.context, self.faults, services=services, engine=engine, directory=directory)
         if runtime is not None:
             self.runtime = _Runtime(runtime, engine)
             object.__setattr__(self.runtime, '_context', self.context)
+            object.__setattr__(self.runtime, '_window', WindowContext(engine, close=runtime.stop, services=services,
+                                                                       directory=directory))
         if hasattr(self, 'make_views'):
             self.make_views()
 

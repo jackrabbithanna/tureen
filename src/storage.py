@@ -180,11 +180,9 @@ class ChatStorage:
         return sessions_of(self.db.connections, kind)
 
     def _write_failed(self, error):
-        def notify():
-            if self.on_error:
-                self.on_error(error)
-            return False
-        GLib.idle_add(notify)
+        # On the writer's thread: the engine tells its clients (`engine.upkeep`), and needs no main loop to.
+        if self.on_error:
+            self.on_error(error)
 
     def submit(self, fn, *args, on_done=None, **kwargs):
         def job():

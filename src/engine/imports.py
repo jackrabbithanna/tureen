@@ -32,7 +32,7 @@ import uuid
 from gettext import gettext as _
 from typing import Any, Optional
 
-from ..artifact_store import ArtifactDamaged, ArtifactMissing
+from ..artifact_ids import ArtifactDamaged, ArtifactMissing
 from ..knowledge import MAX_FILE, check_cancel, check_caption, extract_document, make_document
 from ..web_import import MAX_CACHE, MAX_DOWNLOAD, extract_download, fetch_url, normalize_url
 from . import own

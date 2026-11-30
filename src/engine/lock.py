@@ -5,8 +5,9 @@ lock that is free says that nothing holds it now, whatever files were left. The 
 removing a lock file while another process opens it would let two hold "the same" lock. Its descriptor is
 close-on-exec, so nothing the holder starts keeps the lock alive after it.
 
-Two are held. `engine.lock` in the data folder, by every process that opens an engine on it (the daemon, and
-until the window becomes a client its own runtime), so that a second engine on one folder cannot start.
+Two are held. `engine.lock` in the data folder, by every process that opens an engine on it (the daemon; a test or
+tool with an engine in process), so that a second engine on one folder cannot start. The window holds none: it is
+a client of the daemon.
 `tureen.lock` beside the socket, by the daemon alone, which is what a client reads to tell a daemon that is
 starting from a socket that is stale.
 """

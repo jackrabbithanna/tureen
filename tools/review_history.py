@@ -68,7 +68,7 @@ with tempfile.TemporaryDirectory(prefix='tureen-history-review-') as temporary:
         runtime = Runtime(temporary).start()
         context = runtime.context
         storage = context.storage
-        window = TureenWindow(application=app, context=context, runtime=runtime)
+        window = TureenWindow(application=app, context=runtime.window_context())
         window.present()
         pump(lambda: context.services.idle and storage.writer.idle and not window.history.pending)
         titles = dict(chat='Chat', comparison='Comparison', conversation='Model conversation', pinned='Pinned')

@@ -20,7 +20,7 @@ import engine_kind as kit
 import test_engine
 import walkthroughs as walks
 from engine_kind import WAIT, Reader, normal, until
-from src.artifact_store import artifact_url
+from src.artifact_ids import artifact_url
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.errors import EngineError, TaskNotCancelableError

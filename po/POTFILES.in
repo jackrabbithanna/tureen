@@ -31,6 +31,7 @@ src/image_generation.py
 src/image_run.py
 src/keys.py
 src/knowledge.py
+src/knowledge_service.py
 src/knowledge_store.py
 src/main.py
 src/markdown_view.py
@@ -56,6 +57,7 @@ src/sending.py
 src/services.py
 src/settings_descriptors.py
 src/settings_policy.py
+src/settings_registry.py
 src/settings_store.py
 src/shortcuts-dialog.ui
 src/startup.py
@@ -91,6 +93,7 @@ src/widgets/timeline.py
 src/widgets/tool_view.py
 src/widgets/url_import.py
 src/window.py
+src/window_link.py
 src/window.ui
 src/model_conversation.py
 src/widgets/model_target.py
@@ -98,3 +101,5 @@ src/widgets/model_conversation_view.py
 src/widgets/history_sidebar.py
 src/widgets/workspace_section.py
 src/model_summary.py
+src/directory.py
+src/engine/attach.py

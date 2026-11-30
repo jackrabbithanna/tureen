@@ -12,7 +12,7 @@ import time
 import uuid
 from typing import Any, Optional
 
-from ..artifact_store import ArtifactDamaged, ArtifactMissing, artifact_url, check_id
+from ..artifact_ids import ArtifactDamaged, ArtifactMissing, artifact_url, check_id
 from . import own
 from .errors import (ArtifactDamagedError, ArtifactMissingError, ArtifactNotFoundError, UnsupportedOperationError,
                      UploadNotFoundError, invalid)

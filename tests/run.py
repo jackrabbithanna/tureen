@@ -20,6 +20,8 @@ with tempfile.TemporaryDirectory(prefix='tureen-tests-') as temp:
     gi.require_version('Gtk', '4.0')
     gi.require_version('Adw', '1')
     from gi.repository import Gio, Gtk, Adw
+    # Named for a test that starts a process of the application's own (`test_window_imports`).
+    os.environ['TUREEN_TEST_RESOURCE'] = str(Path(sys.argv[2]).resolve())
     resource = Gio.Resource.load(sys.argv[2])
     resource._register()
     Gtk.init()

@@ -269,7 +269,7 @@ class RequestTests(ChatCase):
                                  (rec.FAILED, said))
                 self.assertWellFormed(task['id'])
         host = self.storage.get_host('a41d')
-        from src.services import model_key
+        from src.lanes import model_key
         self.context.services.models.reserved.add(model_key(host, 'one'))
         try:
             task = self.made()

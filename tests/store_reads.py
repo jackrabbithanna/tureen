@@ -6,7 +6,7 @@ import copy
 import hashlib
 
 from src import drafts, history
-from src.artifact_store import ArtifactError
+from src.artifact_ids import ArtifactError
 from src.chat_run import context_of
 from src.export import session_snapshot
 from src.image_generation import media_type

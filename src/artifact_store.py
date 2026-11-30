@@ -14,9 +14,9 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import List, Optional
 
+from .artifact_ids import ArtifactDamaged, ArtifactMissing, ArtifactTaken, check_id
 from .store_common import Repository
 
-URL_PREFIX = 'tureen:artifact/'
 # How long an artifact no run and no draft has taken is kept, in seconds.
 UNTAKEN_LIFETIME = 24 * 60 * 60
 # A handle's kind: `image` in `image#1`.
@@ -24,48 +24,6 @@ KIND = re.compile(r'[a-z]+')
 PREFIX_FOLDER = re.compile(r'[0-9a-f]{2}')
 CHUNK = 1 << 20
 COLUMNS = 'id, session_id, run_id, name, media_type, size, sha256, created_at'
-
-
-class ArtifactError(Exception):
-    """Something the artifact store refuses or cannot find."""
-
-
-class ArtifactTaken(ArtifactError):
-    """The artifact already belongs to another run, or to another session."""
-
-
-class ArtifactFileError(ArtifactError):
-    """An artifact's file does not hold what its row says."""
-
-
-class ArtifactMissing(ArtifactFileError):
-    """The artifact's file is gone."""
-
-
-class ArtifactDamaged(ArtifactFileError):
-    """The artifact's file differs from its row's size or sha256."""
-
-
-def check_id(value):
-    """An artifact id, as the store makes them: a UUID in its canonical text. Anything else is refused."""
-    try:
-        if isinstance(value, str) and str(uuid.UUID(value)) == value:
-            return value
-    except ValueError:
-        pass
-    raise ValueError(f'Not an artifact id: {value!r}')
-
-
-def artifact_url(artifact_id):
-    """The `tureen:artifact/<id>` URL that events and parts use for stored bytes."""
-    return URL_PREFIX + check_id(artifact_id)
-
-
-def parse_artifact_url(url):
-    """The artifact id a `tureen:artifact/<id>` URL names. Anything else is refused."""
-    if not isinstance(url, str) or not url.startswith(URL_PREFIX):
-        raise ValueError(f'Not an artifact URL: {url!r}')
-    return check_id(url[len(URL_PREFIX):])
 
 
 @dataclass(frozen=True)

@@ -10,17 +10,25 @@ data folder's lock (another engine holds it: exit 5), and only then opens its lo
 socket or takes the one it was handed, and adopts its orphans. A refusal is said on standard error only. The
 process keeps the umask it was given, for what its runs write; its own files get their modes explicitly.
 
-It never serves with nothing to do. A client is attached from its `initialize` to the end of its connection.
+It never serves with nothing to do. A client is attached from its `initialize` to the end of its connection; a
+window of another version, which only learns the version and leaves (it never takes this daemon over), is not.
 When the last goes and runs are in progress, the daemon finishes them and exits; with none, it exits after the
 grace period, which a client attaching cancels. A daemon nobody attaches to exits after the grace too. A run
 that waits for an answer is no run in progress: it stays stored as it waits, and the next daemon takes it up.
 SIGTERM and SIGINT stop it at once: working runs are closed as cancelled, the socket removed, exit 0. A
-client counts only if it is not marked (C38): something the daemon started never keeps it alive.
+client counts only if it is not marked (C38): something the daemon started never keeps it alive. Writes the
+store holds (a write that failed, and those after it) keep it as runs do: with nobody attached it retries them each
+`WRITES_RETRY_SECONDS`, and after `WRITES_HELD_SECONDS` exits, logging how many were not made and why.
+
+While its engine opens, what it does (a backup, an upgrade of the database) is written beside the data folder's
+lock for the client waiting to show (`attach.read_status`); why it could not open is written there too
+(`attach.read_failure`). Both are removed as it takes the data folder's lock.
 
 It logs to standard error when that is the journal, and otherwise to `daemon.log` in the data folder.
 """
 import argparse
 import ctypes
+import json
 import logging
 import logging.handlers
 import os
@@ -52,6 +60,9 @@ LOOK_SECONDS = 0.1
 LOCK_PATIENCE = 0.5
 # The most a stop may take before the process ends regardless.
 STOP_DEADLINE = 30.0
+# With writes held and nobody attached: how often they are tried again, and when the daemon gives them up.
+WRITES_RETRY_SECONDS = 60.0
+WRITES_HELD_SECONDS = 600.0
 LOG_FILE = 'daemon.log'
 LOG_BYTES, LOG_KEPT = 2 * 1024 * 1024, 2
 SD_LISTEN_FDS_START = 3
@@ -215,13 +226,18 @@ class Counted(Service):
     it cannot keep the daemon alive, and is closed with the rest when it stops. The result of `initialize`
     names the data folder served (`dataFolder`), for a client to check it reached its own."""
 
-    def __init__(self, inner: Service, life: Life, folder: dict):
-        self.inner, self.life, self.folder = inner, life, folder
+    def __init__(self, inner: Service, life: Life, folder: dict, version: str = ''):
+        self.inner, self.life, self.folder, self.version = inner, life, folder, version
         self.methods = inner.methods
+
+    def counts(self, caller: Caller) -> bool:
+        """Whether `caller` keeps the daemon: not marked, and no window of another version, which leaves as it
+        learns the version (until a window takes a daemon over, WP-57) and must not hold its grace back."""
+        return not caller.marked and not (caller.kind == 'window' and self.version and caller.version != self.version)
 
     def initialize(self, params, marked: bool, pid: int) -> tuple:
         caller, result = self.inner.initialize(params, marked, pid)
-        if self.life.ending if caller.marked else not self.life.attach():
+        if not self.life.attach() if self.counts(caller) else self.life.ending:
             raise UnsupportedOperationError('The engine is stopping', {'reason': attach.STOPPING})
         return caller, {**result, 'dataFolder': self.folder}
 
@@ -237,9 +253,40 @@ class Counted(Service):
                 if ends is not None:
                     ends()
             finally:
-                if not caller.marked:
+                if self.counts(caller):
                     self.life.leave()
         return detach
+
+
+def _write_record(path: str, found: Optional[dict]):
+    """Write a small JSON object for a client to read (`attach.read_record`), mode 600 and replaced whole; None
+    removes it."""
+    try:
+        if found is None:
+            os.unlink(path)
+            return
+        temporary = path + '.new'
+        descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+        with os.fdopen(descriptor, 'w', encoding='utf-8') as file:
+            json.dump(found, file)
+        os.replace(temporary, path)
+    except FileNotFoundError:
+        pass
+    except OSError:
+        log.warning('%s was not written', path, exc_info=True)
+
+
+def record_failure(data: str, error: Optional[BaseException]):
+    """Say why the engine could not open, for the window that started this daemon (`attach.read_failure`): what
+    the window said when it opened the stores itself. None removes what an earlier start said."""
+    _write_record(attach.failure_path(data), None if error is None else {
+        'message': str(error) or type(error).__name__, 'backupPath': getattr(error, 'backup_path', None)})
+
+
+def record_status(data: str, message: Optional[str]):
+    """Say what the engine opening does (`attach.read_status`), as the window said it when it opened the stores
+    itself; None once it is open, or could not open."""
+    _write_record(attach.status_path(data), None if message is None else {'message': message})
 
 
 def _refuse(message: str, code: int) -> int:
@@ -309,6 +356,8 @@ class Daemon:
         self.passed = False
         self._stopping = threading.Lock()
         self._stopped = False
+        self._held_since: Optional[float] = None
+        self._retried = 0.0
 
     def run(self, methods=None) -> int:
         from gi.repository import GLib
@@ -338,6 +387,9 @@ class Daemon:
         data_lock = locks.data_lock(self.data)
         if not data_lock.take():
             return _refuse(str(locks.FolderInUse(self.data)), DATA_IN_USE)
+        # What an earlier start said is not this one's.
+        record_failure(self.data, None)
+        record_status(self.data, None)
         try:
             self.log_path = start_logging(self.data)
             log.info('Tureen %s daemon %s starting for %s', self.version, os.getpid(), self.data)
@@ -351,20 +403,24 @@ class Daemon:
     def _serve(self, methods, listening, data_lock) -> int:
         from .runtime import APP_KINDS, Runtime
         self.runtime = runtime = Runtime(self.data, kinds=APP_KINDS if self.kinds is None else self.kinds,
-                                         lock=data_lock)
+                                         lock=data_lock, progress=lambda message: record_status(self.data, message))
         try:
             try:
                 runtime.start()
-            except Exception:
+            except Exception as error:
                 log.exception('The engine could not be opened')
+                record_failure(self.data, error)
                 return FAILED
+            finally:
+                record_status(self.data, None)
+            runtime.delete_single_responses()  # what a crash left of a tab of single responses
             self.adopts = peer.adopt_orphans()
             self.reaper = reaper.Reaper(self.reap_seconds).start()
-            self.life = Life(lambda: runtime.engine.idle, self.grace)
+            self.life = Life(self._idle, self.grace)
             service = EngineService(runtime.engine, f'unix:{self.path}', self.version)
             folder = attach.folder_identity(self.data)
             assert folder is not None, 'the data lock is held'
-            self.server = Server(self.path, Counted(service, self.life, folder), listening=listening)
+            self.server = Server(self.path, Counted(service, self.life, folder, self.version), listening=listening)
             for method in (methods(self) if methods is not None else ()):
                 service.methods.add(method)
             try:
@@ -391,6 +447,26 @@ class Daemon:
                     log.exception('The engine did not stop cleanly')
             if self.reaper is not None:
                 self.reaper.stop()
+
+    def _idle(self) -> bool:
+        """Whether the engine has nothing in progress, its store's writes included (see the module)."""
+        assert self.runtime is not None
+        writer = self.runtime.context.storage.writer
+        if writer.error is None and writer.idle:
+            self._held_since = None
+            return self.runtime.engine.idle
+        now = time.monotonic()
+        if self._held_since is None:
+            self._held_since = self._retried = now
+        if writer.error is not None and now - self._retried >= WRITES_RETRY_SECONDS:
+            self._retried = now
+            log.info('Trying again the writes held: %s', writer.error)
+            writer.retry()
+        if now - self._held_since < WRITES_HELD_SECONDS:
+            return False
+        log.error('Exiting with %d writes of the store not made, held %.0f s with no client attached: %s',
+                  writer.waiting, now - self._held_since, writer.error or 'still writing')
+        return True
 
     def _socket_in_use(self) -> bool:
         """With the lock held, a socket file left at the path is stale and removed, unless something listens on

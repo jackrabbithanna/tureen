@@ -31,7 +31,6 @@ class ChatEditor(Gtk.Box):
         super().__init__(**kwargs)
         self.init_template()
         self.context = context
-        self.storage = context.storage
         self.mode = mode
         self.limits = ModelLimits(context)
         # The owner's: its draft, and what estimates the context a draft would use (`(prompt, wire)`).

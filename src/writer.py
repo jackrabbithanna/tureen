@@ -56,6 +56,12 @@ class OrderedWriter:
             return self._closed
 
     @property
+    def waiting(self):
+        """How many writes are not made yet."""
+        with self._lock:
+            return len(self._jobs)
+
+    @property
     def idle(self):
         with self._lock:
             return not self._jobs and not self._running

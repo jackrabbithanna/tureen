@@ -46,6 +46,7 @@ conf.set('PYTHON', py3.full_path())
 conf.set('VERSION', meson.project_version())
 conf.set('localedir', get_option('prefix') / get_option('localedir'))
 conf.set('pkgdatadir', pkgdatadir)
+conf.set('bindir', get_option('prefix') / get_option('bindir'))
 
 configure_file(
   input: 'tureen.in',
@@ -63,6 +64,8 @@ tureen_sources = [
   'runtime.py',
   'vectors.py',
   'window.py',
+  'window_context.py',
+  'window_link.py',
   'window_state.py',
   'tab.py',
   'records.py',
@@ -88,6 +91,8 @@ tureen_sources = [
   'image_files.py',
   'image_generation.py',
   'knowledge.py',
+  'knowledge_service.py',
+  'lanes.py',
   'knowledge_store.py',
   'collections_store.py',
   'web_store.py',
@@ -105,9 +110,11 @@ tureen_sources = [
   'run_store.py',
   'run_derived.py',
   'artifact_store.py',
+  'artifact_ids.py',
   'settings_descriptors.py',
   'settings_policy.py',
   'settings_store.py',
+  'settings_registry.py',
   'markdown_view.py',
   'math_render.py',
   'bubbles.py',
@@ -200,6 +207,7 @@ tureen_engine_sources = [
   'engine/server.py',
   'engine/sessions.py',
   'engine/settings.py',
+  'engine/upkeep.py',
   'engine/wire.py',
 ]
 

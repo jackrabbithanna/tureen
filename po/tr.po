@@ -1755,10 +1755,6 @@ msgstr "Tureen açılıyor"
 msgid "Retry"
 msgstr "Yeniden dene"
 
-#: src/startup.py:43
-msgid "Finishing the database operation before closing…"
-msgstr "Kapatmadan önce veritabanı işlemi tamamlanıyor…"
-
 #: src/startup.py:55
 msgid "Checking the database…"
 msgstr "Veritabanı denetleniyor…"
@@ -4773,3 +4769,107 @@ msgstr "Bu dosya okunamıyor. Yeniden seçin."
 #: src/engine/imports.py
 msgid "This document could not be read: {0}"
 msgstr "Bu belge okunamadı: {0}"
+
+#: src/startup.py
+msgid "Could Not Start Tureen"
+msgstr "Tureen başlatılamadı"
+
+#: src/startup.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
+msgstr "Tureen arka plan hizmetinin soketi için klasör yok: XDG_RUNTIME_DIR ayarlanmamış."
+
+#: src/startup.py
+msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
+msgstr "Bu oturumdaki Tureen arka plan hizmeti başka bir veri klasörü kullanıyor. Onu kullananı kapatın, ardından yeniden deneyin."
+
+#: src/startup.py
+msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
+msgstr "Tureen {0} hâlâ arka planda çalışıyor. İşi bitene kadar bekleyin: yaklaşık yarım dakika sonra kapanır ve Tureen açılabilir."
+
+#: src/startup.py
+msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
+msgstr "Tureen’in başka bir sürümü arka planda çalışıyor. İşini bitirip kapandığında yeniden deneyin."
+
+#: src/startup.py
+msgid "Tureen’s background service did not answer in time. Try again."
+msgstr "Tureen arka plan hizmeti zamanında yanıt vermedi. Yeniden deneyin."
+
+#: src/startup.py
+msgid "Tureen’s background service stopped as it started. Its log is {0}."
+msgstr "Tureen arka plan hizmeti başlarken durdu. Günlüğü: {0}."
+
+#: src/startup.py
+msgid "Still opening the database…"
+msgstr "Veritabanı hâlâ açılıyor…"
+
+#: src/window_link.py
+msgid "The connection to Tureen’s background service was lost. Reconnecting…"
+msgstr "Tureen arka plan hizmetiyle bağlantı kesildi. Yeniden bağlanılıyor…"
+
+#: src/window_link.py
+msgid "Could not reconnect to Tureen’s background service: {0}"
+msgstr "Tureen arka plan hizmetine yeniden bağlanılamadı: {0}"
+
+#: src/window_link.py
+msgid "Quit While Runs Are Working?"
+msgstr "Çalışmalar sürerken çıkılsın mı?"
+
+#: src/window_link.py
+msgid "Runs that are working carry on after Tureen closes, and what they finish is kept for when you open it again. Stop them instead to keep only what they have done so far."
+msgstr "Süren çalışmalar Tureen kapandıktan sonra da devam eder ve tamamladıkları, uygulamayı yeniden açtığınızda görmeniz için saklanır. Bunun yerine yalnızca şimdiye kadar yaptıklarını tutmak için onları durdurun."
+
+#: src/window_link.py
+msgid "Stop and Quit"
+msgstr "Durdur ve Çık"
+
+#: src/window_link.py
+msgid "Quit"
+msgstr "Çık"
+
+#: src/window.py
+msgid "Drafts not saved: {0}"
+msgstr "Kaydedilmemiş taslaklar: {0}"
+
+#: src/window.py
+msgid "Changes not stored: {0}"
+msgstr "Saklanmamış değişiklikler: {0}"
+
+#: src/window.py
+msgid "There is no connection to Tureen’s background service, so it is not known whether runs are still working. Retry reconnects first."
+msgstr "Tureen arka plan hizmetiyle bağlantı yok, bu yüzden çalışmaların sürüp sürmediği bilinmiyor. Yeniden denemek önce yeniden bağlanır."
+
+#: src/window.py
+msgid "Quitting anyway loses them:"
+msgstr "Yine de çıkarsanız bunlar kaybolur:"
+
+#: src/window.py
+msgid "Quit Anyway"
+msgstr "Yine de Çık"
+
+#: src/window_link.py
+msgid "Quit While Runs Wait for an Answer?"
+msgstr "Çalışmalar yanıt beklerken çıkılsın mı?"
+
+#: src/window_link.py
+msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
+msgstr "Yanıt bekleyen çalışmalar beklemeye devam eder: Tureen’i yeniden açtığınızda yanıtlayın."
+
+#: src/startup.py
+msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
+msgstr "Bu pencere açıkken Tureen {0} sürümüne güncellendi. Tureen’i kapatıp yeniden başlatın."
+
+#: src/directory.py
+msgid "Tureen’s background service stopped while this was in progress. Try again."
+msgstr "Bu işlem sürerken Tureen arka plan hizmeti durdu. Yeniden deneyin."
+
+#: src/engine/attach.py
+msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
+msgstr "Tureen arka plan hizmeti başlatılamıyor: bu işlem tureen başlatıcısı tarafından başlatılmadı."
+
+#: src/widgets/chat_view.py
+msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
+msgstr "Gönderilirken bağlantı kesildi. Tureen yeniden bağlandığında bu sekme alınıp alınmadığını gösterir."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Send it again."
+msgstr "Alınmadı. Yeniden gönderin."

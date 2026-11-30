@@ -18,6 +18,7 @@ from gettext import gettext as _
 import base64
 import json
 import logging
+import uuid
 from types import SimpleNamespace
 from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
 from .. import chat_run, generate_run
@@ -27,7 +28,8 @@ from ..drafts import DraftController, attach, read_draft, read_image
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
-from ..engine.errors import TaskGenerationMismatchError
+from ..engine.connection import ConnectionClosed
+from ..engine.errors import SessionNotFoundError, TaskGenerationMismatchError
 from ..history import display_chat_title
 from ..providers import ProviderError
 from ..records import RequestSettings, ModelTarget
@@ -315,7 +317,6 @@ class ChatTab(Gtk.Box):
     def __init__(self, context, engine, saved=None, draft=None, mode='chat', discover_models=True):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.context, self.engine, self.mode = context, engine, mode
-        self.storage = context.storage
         chat = mode == 'chat'
         # A chat's session is the sidebar's; a tab of single responses keeps its own, to delete.
         # A draft opened alone (its session is gone) is a new chat's, as before, and saved under no session.
@@ -331,6 +332,9 @@ class ChatTab(Gtk.Box):
         self.task_id = None
         self.state = None
         self.error = ''
+        # A send whose answer the lost connection took: found once attached again (`rejoin`), and no other sent
+        # meanwhile, which could make a second turn of it.
+        self._unanswered = None
         # A stop asked, and an answer (a round's results, a search's choice) in flight from the tab or a card.
         self._stopping = self._answering = False
         self._deleting = None
@@ -501,7 +505,8 @@ class ChatTab(Gtk.Box):
 
     def send(self, *args):
         if (self.closing or self.loading or self.sending is not None or self.request is not None or self.waiting
-                or self.chat_input.pending_imports or self.chat_input.capabilities_loading):
+                or self._unanswered is not None or self.chat_input.pending_imports
+                or self.chat_input.capabilities_loading):
             return
         prompt = self.chat_input.entry.read_draft()
         if not prompt.strip():
@@ -527,6 +532,8 @@ class ChatTab(Gtk.Box):
         self._panel_set = True  # the panel holds what is sent: a turn read back does not set it again
         self.draft.flush()
         session, draft_id, revision = self.session_id, self.draft.id, self.draft.revision
+        # A new session's id is chosen here, so that a send whose answer is lost can be looked for in it.
+        context = session or str(uuid.uuid4())
         chat = self.mode == 'chat'
         sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable())
         self.error = ''
@@ -537,7 +544,7 @@ class ChatTab(Gtk.Box):
 
         def work():
             # Whatever happens here is handed back, so the tab is never left sending.
-            sent = SimpleNamespace(task=None, error='', title=None)
+            sent = SimpleNamespace(task=None, error='', title=None, params=None, unanswered=None, prompt=prompt)
             try:
                 if session and self.engine.get_session({'contextId': session}) is None:
                     raise ValueError(_('Conversation no longer exists.'))
@@ -548,13 +555,17 @@ class ChatTab(Gtk.Box):
                     return
                 if chat:
                     # The run consumes the draft it was written in, in the transaction that stores it.
-                    params = chat_run.send_params(settings, prompt, attached, session, draft=(draft_id, revision))
+                    params = chat_run.send_params(settings, prompt, attached, context, draft=(draft_id, revision))
                 else:
-                    params = generate_run.send_params(settings, prompt, attached, session)
+                    params = generate_run.send_params(settings, prompt, attached, context)
+                sent.params = params
                 sent.task = self.engine.send(params)
                 made = self.engine.get_session({'contextId': sent.task['contextId']})
                 sent.title = made['title'] if made else None
             except Exception as exc:
+                if sent.task is None and sent.params is not None and isinstance(exc, (ConnectionClosed, TimeoutError)):
+                    # Sent, perhaps received: the answer is what was lost.
+                    sent.unanswered = sent.params
                 sent.error = str(exc) or _('Error occurred.')
             finally:
                 GLib.idle_add(self._sent, sending, sent, draft_id, revision)
@@ -574,7 +585,14 @@ class ChatTab(Gtk.Box):
             return False
         if task is None:
             self._stopping = False
-            if not sending.cancel.is_cancelled():
+            if sent.unanswered is not None:
+                self._unanswered = SimpleNamespace(params=sent.unanswered, prompt=sent.prompt, draft_id=draft_id,
+                                                   revision=revision)
+                self.error = _('The connection was lost as this was sent. Once Tureen has reconnected, this tab '
+                               'shows whether it was received.')
+                if not self.engine.stopped:
+                    self._find_unanswered()  # attached again already
+            elif not sending.cancel.is_cancelled():
                 self.error = sent.error
             self._changed()
             return False
@@ -991,6 +1009,9 @@ class ChatTab(Gtk.Box):
         self._read_hosts(record)
         newest = session.root.children[-1].fields.get('taskId') if session.root.children else None
         state = reader.root.fields.get('state')
+        if reader.root.fields.get('truncated') and state in (rd.NEW, rd.WORKING):
+            # Cut off with the engine unknown (its connection lost): no longer working here, whatever it is now.
+            state = None
         if state not in (rd.FINISHED_STATE, rd.FAILED, rd.CANCELLED, rd.REJECTED):
             self._live.add(task_id)
         hidden = not_asked(reader)
@@ -1231,10 +1252,77 @@ class ChatTab(Gtk.Box):
                 self._result_editor = None
         view.dialog.connect('closed', closed)
 
-    def prepare_shutdown(self):
-        """Stop work and close dialogs so the application can quit. A run working is the engine's to stop as it
-        quits, keeping what it said; one waiting stays waiting, with the results typed so far in the draft. A tab
-        of single responses keeps its session until the quit is certain (`quit_for_certain`)."""
+    def working_runs(self):
+        """The turn working, by its run's id."""
+        return [self.task_id] if self.task_id is not None and self.state in (rd.NEW, rd.WORKING) else []
+
+    def waiting_runs(self):
+        """The turn waiting for an answer, by its run's id: it waits on, stored, after the window."""
+        return [self.task_id] if self.task_id is not None and self.state in (rd.WAITING, rd.PENDING) else []
+
+    def rejoin(self):
+        """Attached again after a lost connection: a send whose answer was lost is looked for, and the runs cut
+        off as they were followed are followed again from the last event read."""
+        if self._disposed or self.closing:
+            return
+        if self._unanswered is not None:
+            self._find_unanswered()
+        elif self.timeline.session is not None:
+            self.timeline.rejoin()
+
+    def _find_unanswered(self):
+        """Whether the engine stored the send whose answer was lost, by its message's id, which no other message
+        may have: in its session's newest run. Stored, the tab goes on as if it had been answered, the composer
+        emptied and the run followed; not, the composer keeps it for Send."""
+        lost = self._unanswered
+        message = lost.params['message']
+        context, message_id = message['contextId'], message['messageId']
+        engine = self.engine
+
+        def work():
+            sent = SimpleNamespace(task=None, error='', title=None, params=None, unanswered=None)
+            try:
+                try:
+                    runs = engine.read_session({'contextId': context, 'limit': 1})['runs']
+                except SessionNotFoundError:
+                    runs = []
+                found = next((run for run in runs if message_id in json.dumps(run)), None)
+                if found is not None:
+                    sent.task = engine.get_task({'id': found['id'], 'historyLength': 0})
+                    made = engine.get_session({'contextId': context})
+                    sent.title = made['title'] if made else None
+            except Exception as exc:
+                GLib.idle_add(lambda error=exc: self._unanswered_unread(lost, error) and False)
+                return
+            GLib.idle_add(lambda: self._unanswered_read(lost, sent) and False)
+        if not self._submit(work):
+            self._unanswered = None
+
+    def _unanswered_unread(self, lost, error):
+        if self._unanswered is lost and not self._disposed:
+            log.warning('Whether a send was received could not be read: %s', error)  # read again once attached
+        return False
+
+    def _unanswered_read(self, lost, sent):
+        if self._unanswered is not lost or self._disposed:
+            return False
+        self._unanswered = None
+        self.error = ''
+        if sent.task is None:
+            self.error = _('It was not received. Send it again.')
+            self._changed()
+            return False
+        # What attaching again read (the hosts, the panel) may have touched the draft: the composer is emptied
+        # as a sent turn leaves it while it still holds what was sent.
+        unchanged = self.chat_input.entry.read_draft() == lost.prompt
+        return self._sent(SimpleNamespace(cancel=Gio.Cancellable()), sent, lost.draft_id,
+                          self.draft.revision if unchanged else lost.revision)
+
+    def prepare_shutdown(self, keep_runs=False):
+        """Stop work and close dialogs so the application can quit. A run working is the engine's: it carries on
+        in the daemon (`keep_runs`), or is stopped by the window (`WindowLink.stop_runs`) or by an engine in process
+        as it stops, keeping what it said; one waiting stays waiting, with the results typed so far in the draft.
+        A tab of single responses keeps its session until the quit is certain (`quit_for_certain`)."""
         self._shutting_down = True
         self.draft.flush()
         self.editor.close_dialogs()
@@ -1246,14 +1334,18 @@ class ChatTab(Gtk.Box):
     def quit_for_certain(self):
         """The application quits now, everything saved: a tab of single responses deletes its session, which
         keeps nothing. Called on the main thread before the engine stops; a crash before it leaves the session to
-        start-up's sweep."""
+        start-up's sweep. Asked on a worker: nothing here waits on the engine."""
         if self.mode == 'chat' or not self.session_id:
             return
         self.timeline.close()  # nothing more is followed in a session being deleted
-        try:
-            self.engine.delete_session({'contextId': self.session_id})
-        except Exception:
-            log.exception('A session of single responses could not be deleted as the application quit')
+        session_id, engine = self.session_id, self.engine
+
+        def delete():
+            try:
+                engine.delete_session({'contextId': session_id})
+            except Exception:
+                log.exception('A session of single responses could not be deleted as the application quit')
+        self._submit(delete)  # the quit waits for it, as for any call (`window.QUIT_SECONDS` at most)
 
     def cancel_shutdown(self):
         """The application stays open after all (Keep Open, when its changes could not be saved): the tab works

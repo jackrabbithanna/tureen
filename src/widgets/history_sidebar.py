@@ -132,7 +132,7 @@ class HistorySidebar:
             return False
         self._needs_reload = False
         self._inflight += 1
-        engine = self.window.runtime.engine
+        engine = self.window.context.engine
         asked = {'query': query, 'expanded': sorted(expanded), 'kinds': list(self.kinds), 'modes': list(self.modes)}
         def read():
             try:

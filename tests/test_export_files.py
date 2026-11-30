@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.app_context import AppContext
-from src.artifact_store import artifact_url
+from src.artifact_ids import artifact_url
 from src.engine import events as ev
 from src.engine import records as rec
 from src.export import export_json, export_markdown

@@ -16,7 +16,7 @@ from gi.repository import Gio
 
 from ..providers import provider_class
 from ..providers.base import Provider
-from ..services import model_key
+from ..lanes import model_key
 from . import own
 from .errors import HostError, HostTimedOutError, ModelBusyError, UnsupportedOperationError
 from . import hosts

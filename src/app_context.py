@@ -1,6 +1,6 @@
 """The application's services, created together and shut down in order."""
 from .credentials import CredentialStore
-from .knowledge import KnowledgeService
+from .knowledge_service import KnowledgeService
 from .providers import ProviderRegistry, Transport
 from .services import Services
 from .storage import ChatStorage
@@ -17,13 +17,15 @@ class AppContext:
         self.providers = ProviderRegistry(self.transport, self.credentials)
         self.storage.hosts_changed = lambda host_id=None: self.services.catalog.invalidate()
         self.knowledge = KnowledgeService(self.storage.library, self.services, self.providers)
-        # The engine the window makes its calls to, set by `Runtime`; and the window's copy of its hosts over it.
+        # The engine, set by `Runtime`; and, for a window over it in process (tests and tools alone), that window's
+        # copy of its hosts.
         self.engine = None
         self._directory = None
 
     @property
     def directory(self):
-        """The window's `Directory` over `engine`, following its notices; loaded where it was not yet."""
+        """A window's `Directory` over `engine` in process (`Runtime.window_context`), following its notices;
+        loaded where it was not yet. The daemon makes none."""
         if self._directory is None:
             from .directory import Directory
             self._directory = Directory(self.engine, self.services).start()
@@ -45,10 +47,6 @@ class AppContext:
         """Stop active work and keep queued work from starting."""
         self.knowledge.cancel_all()
         self.transport.cancel_all()
-
-    def resume_requests(self):
-        self.knowledge.closed = False
-        self.transport.resume()
 
     def shutdown(self, wait=False):
         """Close everything; the writer refuses while changes are unsaved."""

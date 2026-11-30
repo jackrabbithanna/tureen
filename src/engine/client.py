@@ -88,7 +88,9 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'get_model', 'running_models', 'unload_model', 'pull_model', 'delete_model', 'list_jobs', 'get_job',
             'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'listen_changes',
             # On the knowledge library.
-            'list_collections', 'get_collection', 'create_collection', 'update_collection', 'build_collection', 'remove_from_collection', 'delete_collection', 'search_collections', 'cancel_search', 'check_sources', 'list_documents', 'get_document', 'update_document', 'delete_document', 'document_media', 'extract_document', 'fetch_document', 'read_preview', 'import_document', 'save_web_document', 'discard_preview', 'list_indexes', 'create_index', 'build_index', 'delete_index', 'list_chunks', 'chunk_ids', 'read_vector', 'check_indexes')
+            'list_collections', 'get_collection', 'create_collection', 'update_collection', 'build_collection', 'remove_from_collection', 'delete_collection', 'search_collections', 'cancel_search', 'check_sources', 'list_documents', 'get_document', 'update_document', 'delete_document', 'document_media', 'extract_document', 'fetch_document', 'read_preview', 'import_document', 'save_web_document', 'discard_preview', 'list_indexes', 'create_index', 'build_index', 'delete_index', 'list_chunks', 'chunk_ids', 'read_vector', 'check_indexes',
+            # On the store itself.
+            'get_notices', 'settle_notices', 'retry_storage')
 NOT_MIRRORED = {
     'start': 'The daemon starts its engine; a client is ready once it is made.',
     'stop': "The daemon stops its engine; a client lets go of its connection with `close`, its subscriptions "
@@ -394,6 +396,17 @@ class EngineClient:
 
     def check_indexes(self, params: Any, timeout: Optional[float] = None) -> Any:
         return self._call('indexes/check', params, timeout)
+
+    # On the store itself.
+
+    def get_notices(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('notices/get', params or {}, timeout)
+
+    def settle_notices(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('notices/settle', params or {}, timeout)
+
+    def retry_storage(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('storage/retry', params or {}, timeout)
 
     # Following.
 

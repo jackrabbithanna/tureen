@@ -38,8 +38,12 @@ JOBS_CHANGED = 'notifications/jobs/list_changed'
 # Told to every connection when anything of the knowledge library changes (`{}`): a collection, a document, an index
 # or its state, or what uses an embedding model; a client reads again what it shows, as `knowledge.listeners` did.
 COLLECTIONS_CHANGED = 'notifications/collections/list_changed'
+# Told to every connection that may write when the engine's store could not make a write (`{message}`): every later
+# write waits until `storage/retry`, as the window's Retry asks; a client attaching later reads it in `notices/get`.
+STORAGE_FAILED = 'notifications/storage/failed'
 # The notices `Engine.listen_changes` delivers, each as `{method, params}`.
-CHANGES = (HOSTS_CHANGED, MODELS_CHANGED, SETTINGS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, COLLECTIONS_CHANGED)
+CHANGES = (HOSTS_CHANGED, MODELS_CHANGED, SETTINGS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, COLLECTIONS_CHANGED,
+           STORAGE_FAILED)
 
 # The bytes a client reads or writes in one piece, and the most one piece may hold: base64 makes a piece of the most
 # 11 MiB of text, under the 16 MiB line the daemon reads.
@@ -393,6 +397,19 @@ DEFS.update({
     COLLECTIONS_CHANGED: _object({}),
 })
 
+# The store itself (`engine.upkeep`): what an upgrade owes the user, and a write that failed.
+BACKUP = _object({'backupPath': {'type': ['string', 'null']}})
+DEFS.update({
+    'notices/get#params': _object({}),
+    'notices/get#result': _object({}, {'removedSessions': BACKUP, 'upgraded': BACKUP,
+                                       'storageFailed': _object({'message': TEXT})}),
+    'notices/settle#params': _object({}, {'notice': {'enum': ['removedSessions', 'upgraded']}}),
+    'notices/settle#result': _object({}),
+    'storage/retry#params': _object({}),
+    'storage/retry#result': _object({'retried': FLAG, 'written': FLAG}, {'message': TEXT}),
+    STORAGE_FAILED: _object({'message': TEXT}),
+})
+
 # Each call, its name on the engine and its class; the engine's own `sessions/get` is here since its record is.
 CALLS = {
     'sessions/get': 'get_session', 'sessions/overview': 'sessions_overview', 'sessions/list': 'list_sessions',
@@ -419,7 +436,8 @@ CALLS = {
     'documents/discard': 'discard_preview',
     'indexes/list': 'list_indexes', 'indexes/create': 'create_index', 'indexes/build': 'build_index',
     'indexes/delete': 'delete_index', 'indexes/chunks': 'list_chunks', 'indexes/chunkIds': 'chunk_ids',
-    'indexes/vector': 'read_vector', 'indexes/check': 'check_indexes'}
+    'indexes/vector': 'read_vector', 'indexes/check': 'check_indexes',
+    'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'storage/retry': 'retry_storage'}
 # The calls that carry a key inwards: a refusal of their params never quotes what was sent.
 SECRET = {'hosts/test', 'hosts/add', 'hosts/update'}
 

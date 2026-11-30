@@ -1788,10 +1788,6 @@ msgstr "Άνοιγμα του Tureen"
 msgid "Retry"
 msgstr "Επανάληψη"
 
-#: src/startup.py:43
-msgid "Finishing the database operation before closing…"
-msgstr "Ολοκλήρωση της λειτουργίας βάσης δεδομένων πριν από το κλείσιμο…"
-
 #: src/startup.py:55
 msgid "Checking the database…"
 msgstr "Έλεγχος της βάσης δεδομένων…"
@@ -4834,3 +4830,107 @@ msgstr "Δεν είναι δυνατή η ανάγνωση αυτού του α�
 #: src/engine/imports.py
 msgid "This document could not be read: {0}"
 msgstr "Δεν ήταν δυνατή η ανάγνωση αυτού του εγγράφου: {0}"
+
+#: src/startup.py
+msgid "Could Not Start Tureen"
+msgstr "Δεν ήταν δυνατή η εκκίνηση του Tureen"
+
+#: src/startup.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
+msgstr "Δεν υπάρχει φάκελος για την υποδοχή (socket) της υπηρεσίας παρασκηνίου του Tureen: η XDG_RUNTIME_DIR δεν έχει οριστεί."
+
+#: src/startup.py
+msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
+msgstr "Η υπηρεσία παρασκηνίου του Tureen αυτής της συνεδρίας χρησιμοποιεί άλλον φάκελο δεδομένων. Κλείστε ό,τι τη χρησιμοποιεί και δοκιμάστε ξανά."
+
+#: src/startup.py
+msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
+msgstr "Το Tureen {0} εκτελείται ακόμη στο παρασκήνιο. Περιμένετε να τελειώσει η εργασία του: περίπου μισό λεπτό μετά τερματίζεται και το Tureen μπορεί να ανοίξει."
+
+#: src/startup.py
+msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
+msgstr "Μια άλλη έκδοση του Tureen εκτελείται στο παρασκήνιο. Δοκιμάστε ξανά όταν ολοκληρώσει την εργασία της και τερματιστεί."
+
+#: src/startup.py
+msgid "Tureen’s background service did not answer in time. Try again."
+msgstr "Η υπηρεσία παρασκηνίου του Tureen δεν απάντησε εγκαίρως. Δοκιμάστε ξανά."
+
+#: src/startup.py
+msgid "Tureen’s background service stopped as it started. Its log is {0}."
+msgstr "Η υπηρεσία παρασκηνίου του Tureen σταμάτησε κατά την εκκίνηση. Το αρχείο καταγραφής της είναι {0}."
+
+#: src/startup.py
+msgid "Still opening the database…"
+msgstr "Η βάση δεδομένων ανοίγει ακόμη…"
+
+#: src/window_link.py
+msgid "The connection to Tureen’s background service was lost. Reconnecting…"
+msgstr "Η σύνδεση με την υπηρεσία παρασκηνίου του Tureen χάθηκε. Επανασύνδεση…"
+
+#: src/window_link.py
+msgid "Could not reconnect to Tureen’s background service: {0}"
+msgstr "Δεν ήταν δυνατή η επανασύνδεση με την υπηρεσία παρασκηνίου του Tureen: {0}"
+
+#: src/window_link.py
+msgid "Quit While Runs Are Working?"
+msgstr "Έξοδος ενώ εκτελούνται εργασίες;"
+
+#: src/window_link.py
+msgid "Runs that are working carry on after Tureen closes, and what they finish is kept for when you open it again. Stop them instead to keep only what they have done so far."
+msgstr "Οι εργασίες που εκτελούνται συνεχίζουν αφού κλείσει το Tureen, και ό,τι ολοκληρώσουν διατηρείται για την επόμενη φορά που θα το ανοίξετε. Σταματήστε τις αντί γι’ αυτό για να κρατήσετε μόνο ό,τι έχουν κάνει μέχρι τώρα."
+
+#: src/window_link.py
+msgid "Stop and Quit"
+msgstr "Διακοπή και έξοδος"
+
+#: src/window_link.py
+msgid "Quit"
+msgstr "Έξοδος"
+
+#: src/window.py
+msgid "Drafts not saved: {0}"
+msgstr "Πρόχειρα που δεν αποθηκεύτηκαν: {0}"
+
+#: src/window.py
+msgid "Changes not stored: {0}"
+msgstr "Αλλαγές που δεν αποθηκεύτηκαν: {0}"
+
+#: src/window.py
+msgid "There is no connection to Tureen’s background service, so it is not known whether runs are still working. Retry reconnects first."
+msgstr "Δεν υπάρχει σύνδεση με την υπηρεσία παρασκηνίου του Tureen, οπότε δεν είναι γνωστό αν εκτελούνται ακόμη εργασίες. Η επανάληψη επανασυνδέει πρώτα."
+
+#: src/window.py
+msgid "Quitting anyway loses them:"
+msgstr "Αν γίνει έξοδος παρ’ όλα αυτά, θα χαθούν:"
+
+#: src/window.py
+msgid "Quit Anyway"
+msgstr "Έξοδος παρ’ όλα αυτά"
+
+#: src/window_link.py
+msgid "Quit While Runs Wait for an Answer?"
+msgstr "Έξοδος ενώ εργασίες περιμένουν απάντηση;"
+
+#: src/window_link.py
+msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
+msgstr "Οι εργασίες που περιμένουν απάντηση συνεχίζουν να περιμένουν: απαντήστε τους όταν ανοίξετε ξανά το Tureen."
+
+#: src/startup.py
+msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
+msgstr "Το Tureen ενημερώθηκε στην έκδοση {0} ενώ αυτό το παράθυρο ήταν ανοιχτό. Κλείστε το Tureen και ξεκινήστε το ξανά."
+
+#: src/directory.py
+msgid "Tureen’s background service stopped while this was in progress. Try again."
+msgstr "Η υπηρεσία παρασκηνίου του Tureen σταμάτησε ενώ αυτό βρισκόταν σε εξέλιξη. Δοκιμάστε ξανά."
+
+#: src/engine/attach.py
+msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
+msgstr "Δεν είναι δυνατή η εκκίνηση της υπηρεσίας παρασκηνίου του Tureen: αυτή η διεργασία δεν ξεκίνησε από το πρόγραμμα εκκίνησης του tureen."
+
+#: src/widgets/chat_view.py
+msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
+msgstr "Η σύνδεση χάθηκε κατά την αποστολή. Μόλις το Tureen επανασυνδεθεί, αυτή η καρτέλα θα δείξει αν παραλήφθηκε."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Send it again."
+msgstr "Δεν παραλήφθηκε. Στείλτε το ξανά."

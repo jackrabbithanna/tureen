@@ -13,13 +13,16 @@ own, with nothing of the client's but its environment: no input or output (a cli
 of a pipe the daemon holds, D8 and D10), no other descriptor, and the root folder as its working folder.
 """
 import errno
+import json
 import os
 import pwd
+import stat
 import subprocess
 import sys
 import threading
 import time
-from typing import Mapping, Optional, Sequence
+from gettext import gettext as _
+from typing import Any, Callable, Mapping, Optional, Sequence
 
 from . import lock as locks
 from .connection import CONNECT_SECONDS, Connection, ConnectionClosed
@@ -58,6 +61,64 @@ class DaemonFailed(RuntimeError):
         self.code = code
 
 
+# In the data folder, beside its lock: why the engine of the daemon last started there could not open, for the
+# client that started it to say (`read_failure`), and what an engine opening there is doing (`read_status`: a backup
+# or an upgrade of the database), for a client that waits. Written by the daemon (`daemon.Daemon`): both are
+# removed as it takes the data folder's lock, and the status again once it serves.
+FAILURE = 'start-failure.json'
+STATUS = 'start-status.json'
+# The most of either file read: a bigger one is not the daemon's.
+MOST_BYTES = 64 * 1024
+
+
+def failure_path(data: str) -> str:
+    return os.path.join(data, FAILURE)
+
+
+def status_path(data: str) -> str:
+    return os.path.join(data, STATUS)
+
+
+def read_record(path: str) -> Optional[dict]:
+    """A small JSON object the daemon wrote: None when there is none, or what is there is no regular file (a link
+    is not followed), is bigger than `MOST_BYTES` or is not an object."""
+    try:
+        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    except OSError:
+        return None
+    try:
+        with os.fdopen(descriptor, 'rb') as file:
+            if not stat.S_ISREG(os.fstat(file.fileno()).st_mode):
+                return None
+            raw = file.read(MOST_BYTES + 1)
+    except OSError:
+        return None
+    if len(raw) > MOST_BYTES:
+        return None
+    try:
+        found = json.loads(raw)
+    except ValueError:
+        return None
+    return found if isinstance(found, dict) else None
+
+
+def read_failure(data: str) -> Optional[dict]:
+    """`{message, backupPath}`: why the engine could not open the data folder at its daemon's last start; None
+    when it opened, or nothing says."""
+    found = read_record(failure_path(data))
+    if found is None or not isinstance(found.get('message'), str):
+        return None
+    backup = found.get('backupPath')
+    return {'message': found['message'], 'backupPath': backup if isinstance(backup, str) else None}
+
+
+def read_status(data: str) -> Optional[str]:
+    """What the engine opening the data folder says it is doing (translated already), or None."""
+    found = read_record(status_path(data))
+    message = found.get('message') if found is not None else None
+    return message if isinstance(message, str) and message else None
+
+
 def runtime_folder(environ: Optional[Mapping[str, str]] = None) -> Optional[str]:
     """The socket's folder, or None when `XDG_RUNTIME_DIR` is not set to an absolute path."""
     environ = os.environ if environ is None else environ
@@ -86,12 +147,20 @@ def lock_path(folder: str) -> str:
     return os.path.join(folder, LOCK)
 
 
+# The launcher the build installed (`meson.build` writes it into `tureen`), as the daemon's units name it; None when
+# this process was not started by an installed launcher.
+LAUNCHER: Optional[str] = None
+
+
 def launcher() -> list:
-    """How this process runs `tureen daemon`: the launcher it was started by, under the same Python. Only a
-    process started by the launcher has one; any other names its command to `attach`."""
-    script = os.path.abspath(sys.argv[0]) if sys.argv and sys.argv[0] else ''
-    if os.path.basename(script) != 'tureen' or not os.path.isfile(script):
-        raise ValueError('This process was not started by the tureen launcher: name the command to start')
+    """How this process runs `tureen daemon`: the launcher the build installed (`LAUNCHER`), else the script this
+    process was started by, whatever its name, under the same Python. Any other process names its command to
+    `attach`."""
+    script = LAUNCHER or (os.path.abspath(sys.argv[0]) if sys.argv and sys.argv[0] else '')
+    # A Python module is a test's or a tool's, never a launcher: one of them names its command.
+    if not script or not os.path.isfile(script) or (LAUNCHER is None and script.endswith('.py')):
+        raise ValueError(_('Tureen’s background service cannot be started: this process was not started by the '
+                           'tureen launcher.'))
     return [sys.executable, script, 'daemon']
 
 
@@ -148,7 +217,8 @@ class _Unanswered(Exception):
 
 def attach(params: dict, runtime: Optional[str] = None, data: Optional[str] = None,
            command: Optional[Sequence[str]] = None, environ: Optional[Mapping[str, str]] = None,
-           deadline: float = START_SECONDS, starting: float = STARTING_SECONDS) -> Connection:
+           deadline: float = START_SECONDS, starting: float = STARTING_SECONDS,
+           progress: Optional[Callable[[str], Any]] = None) -> Connection:
     """A connection to the daemon for `runtime`, `initialize`d with `params` (`connection.hello`), the daemon
     started with `command` when nothing is there. Folders not given are found in `environ` (this process's by
     default).
@@ -156,7 +226,8 @@ def attach(params: dict, runtime: Optional[str] = None, data: Optional[str] = No
     A daemon is started only when connecting itself fails because no socket is there or nothing listens on it,
     and the lock is free. While the lock is held, or the daemon this client started is still running, an
     engine is starting, which may take as long as a migration of the stores: the wait goes on to `starting`
-    seconds. Otherwise `deadline` applies. A refusal of `initialize` is raised; `WrongDataFolder` when the
+    seconds. Otherwise `deadline` applies. Meanwhile `progress(message)` is told each new thing the engine opening
+    says it is doing (`read_status`), from this thread. A refusal of `initialize` is raised; `WrongDataFolder` when the
     daemon there serves another data folder; `NoRuntimeFolder`, `DaemonFailed`, or TimeoutError."""
     runtime = runtime or runtime_folder(environ)
     if runtime is None:
@@ -168,6 +239,7 @@ def attach(params: dict, runtime: Optional[str] = None, data: Optional[str] = No
     process: Optional[subprocess.Popen] = None
     started = 0
     last: Exception = TimeoutError('nothing was tried')
+    said: Optional[str] = None
     try:
         while True:
             left = max(end, time.monotonic() + RETRY_SECONDS) - time.monotonic()
@@ -185,6 +257,11 @@ def attach(params: dict, runtime: Optional[str] = None, data: Optional[str] = No
                     connection.close()
                     raise WrongDataFolder(f'The daemon at {path} serves another data folder than {data}')
                 return connection
+            if progress is not None:
+                status = read_status(data)
+                if status is not None and status != said:
+                    said = status
+                    progress(status)
             if process is not None and process.poll() is not None:
                 if process.returncode not in (0, *ANOTHER):
                     raise DaemonFailed(process.returncode)

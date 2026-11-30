@@ -23,7 +23,7 @@ from ..knowledge import canonical_model, check_caption, model_changed, model_mis
 from gi.repository import Gio
 
 from ..providers import ProviderError, RequestCancelled, public_url
-from ..services import host_key
+from ..lanes import host_key
 from ..vectors import vector_values
 from . import hosts, own
 from . import records as rec

@@ -25,7 +25,7 @@ from gi.repository import Gio
 from ..keys import CredentialError, check_key
 from ..providers import PROVIDERS, ProviderError, RequestCancelled, provider_class, public_url, validate_url
 from ..settings_descriptors import SettingRefused
-from ..services import host_key
+from ..lanes import host_key
 from ..settings_store import SHORT_NAME, SHORT_NAME_LENGTH
 from . import own
 from .errors import (CredentialRefusedError, HostError, HostNotFoundError, HostTimedOutError,

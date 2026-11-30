@@ -11,7 +11,7 @@ from typing import Any
 import jsonschema
 from gi.repository import Gio
 
-from .artifact_store import ArtifactError, artifact_url, parse_artifact_url
+from .artifact_ids import ArtifactError, artifact_url, parse_artifact_url
 from .decision import InvalidQuestions, check_request, parse_questions, parse_result, questions_object
 from .engine import events as ev
 from .engine import reader as rd

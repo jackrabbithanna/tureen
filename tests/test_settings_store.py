@@ -12,13 +12,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 from legacy_schema import database_at, old_host
-from src import database, settings_policy, settings_store
+from src import database, settings_policy, settings_registry
 from src.database import DatabaseManager, DatabaseUpgradeError
 from src.providers.registry import PROVIDERS
 from src.settings_descriptors import (GENERAL, LAYERS, Descriptor, Group, InvalidValue, LooserValue, MalformedSettings, NotOverridable,
                                       NotPerProfile, Registry, SettingRefused, UnknownSetting, validate)
-from src.settings_store import (SHORT_NAME, Resolved, SettingsChange, SkipRefused, default_registry, migrate_settings,
-                                short_name_for)
+from src.settings_registry import default_registry
+from src.settings_store import SHORT_NAME, Resolved, SettingsChange, SkipRefused, migrate_settings, short_name_for
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -460,7 +460,7 @@ class DescriptorTests(unittest.TestCase):
         def marked(text):
             asked.append(text)
             return '«' + text + '»'
-        with patch.object(settings_policy, '_', marked), patch.object(settings_store, '_', marked):
+        with patch.object(settings_policy, '_', marked), patch.object(settings_registry, '_', marked):
             for descriptor in default_registry():
                 with self.subTest(key=descriptor.key):
                     for text in (descriptor.label(), descriptor.help()):

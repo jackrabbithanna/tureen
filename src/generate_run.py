@@ -16,7 +16,7 @@ from dataclasses import replace
 
 from gi.repository import Gio
 
-from .artifact_store import artifact_url, parse_artifact_url
+from .artifact_ids import artifact_url, parse_artifact_url
 from .chat_run import (COMPLETE, EDITOR, FAILED, HANDLE, STOPPED, _editor_of, _piece, _Reply, _usage, chat_title,
                        check_target, record_target, target_of)
 from .engine import events as ev

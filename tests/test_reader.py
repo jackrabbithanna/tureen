@@ -19,7 +19,7 @@ import engine_kind as kit
 import engine_modes
 import walkthroughs as walks
 from engine_kind import WAIT, Gate, Reader, safe_point, until
-from src.artifact_store import artifact_url
+from src.artifact_ids import artifact_url
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine import reader as reader_module

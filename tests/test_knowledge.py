@@ -21,8 +21,8 @@ from legacy_schema import database_at
 from provider_fixture import LIMITED, provider_patch
 from src.providers.registry import PROVIDERS
 from src.database import DatabaseManager
-from src.knowledge import (DEFAULT_RAG, chunk_text, extract_document,
-                           make_document, new_config, vector_blob)
+from src.knowledge import DEFAULT_RAG, chunk_text, extract_document, make_document, new_config
+from src.vectors import vector_blob
 from src.app_context import AppContext
 from src.widgets.knowledge_common import IndexDialog
 from src.widgets.source_views import ChunkPicker, SourcePicker, SourcesView

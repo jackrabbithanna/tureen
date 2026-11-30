@@ -69,7 +69,8 @@ SOME = {
     'indexes/list': {'documentId': 'x'},
     'indexes/create': {'documentId': 'x', 'host': 'not a url', 'model': 'm', 'digest': 'd'},
     'indexes/build': {'id': 'x'}, 'indexes/delete': {'id': 'x'}, 'indexes/chunks': {'indexId': 'x'},
-    'indexes/chunkIds': {'indexId': 'x'}, 'indexes/vector': {'chunkId': 'x'}, 'indexes/check': {'ids': ['x']}}
+    'indexes/chunkIds': {'indexId': 'x'}, 'indexes/vector': {'chunkId': 'x'}, 'indexes/check': {'ids': ['x']},
+    'notices/get': {}, 'notices/settle': {}, 'storage/retry': {}}
 
 # The classes of the calls: these write (export too: it stores its text), and this one is the window's alone.
 WRITES = {'sessions/update', 'sessions/export', 'drafts/save', 'drafts/delete', 'artifacts/write', 'models/unload',
@@ -78,7 +79,7 @@ WRITES = {'sessions/update', 'sessions/export', 'drafts/save', 'drafts/delete', 
           'documents/import', 'documents/saveWeb', 'documents/discard', 'indexes/create', 'indexes/build',
           'indexes/delete'}
 WINDOW_CALLS = {'sessions/deleteAll', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
-                'settings/set', 'settings/clear', 'documents/fetch'}
+                'settings/set', 'settings/clear', 'documents/fetch', 'notices/get', 'notices/settle', 'storage/retry'}
 
 
 def seed(db, count, kind='chat', prefix='s', at=1000.0):

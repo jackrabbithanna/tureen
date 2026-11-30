@@ -78,11 +78,6 @@ class AppContextTests(unittest.TestCase):
         pump_until(lambda: bool(running))
         self.assertEqual(running[0], [{'response': 'partial'}])
 
-        first.resume_requests()
-        self.assertFalse(first.knowledge.closed)
-        ready = self.server('json')
-        ready.server.payload = {'version': '1.0'}
-        self.assertEqual(first.providers.ollama_at(ready.host).version(), '1.0')
 
     def test_shutdown_stops_active_inference(self):
         context = self.open()

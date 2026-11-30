@@ -6,7 +6,7 @@ import unittest
 import uuid
 from pathlib import Path
 
-from src.artifact_store import artifact_url
+from src.artifact_ids import artifact_url
 from src.database import DatabaseManager
 from src.run_store import RunChange
 from src.engine.schema import validate_event

@@ -39,7 +39,6 @@ class ImageTab(Gtk.Box):
     def __init__(self, context, engine, saved=None, draft=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.context, self.engine, self.mode = context, engine, 'image'
-        self.storage = context.storage
         self.strategy = SimpleNamespace(chat_id=saved['id'] if saved else None, deleted=False)
         self.title = saved['title'] if saved else _('New Image')
         self.closing = self._disposed = self._close_saving = False
@@ -339,6 +338,8 @@ class ImageTab(Gtk.Box):
         request.follower.start()
 
     def _ended(self, request):
+        if request.follower is not None and request.follower.state == Follower.TRUNCATED:
+            self._cut = request  # the connection was lost: followed again once attached (`rejoin`)
         if self.request is request:
             self.request = None
         if not self._disposed:
@@ -549,12 +550,31 @@ class ImageTab(Gtk.Box):
         self.picker.panel.update_hosts()
         self.picker.refresh()
 
-    def prepare_shutdown(self):
-        """Stop work and close dialogs so the application can quit."""
+    def rejoin(self):
+        """Attached again after a lost connection: the run cut off as it was followed is followed again from the
+        last event read, and is the tab's run again until it ends."""
+        request, self._cut = getattr(self, '_cut', None), None
+        if request is None or self._disposed or self.closing or self.request is not None:
+            return
+        reader = self.session.run(request.task_id)
+        if reader is not None:
+            reader.resume()
+        self.request, request.follower = request, None
+        self._follow(request)
+        self._changed()
+
+    def working_runs(self):
+        """The run working, once the engine has it."""
+        return [self.request.task_id] if self.request is not None and self.request.task_id else []
+
+    def prepare_shutdown(self, keep_runs=False):
+        """Stop work and close dialogs so the application can quit; a run the engine has carries on where it
+        outlives the window (`keep_runs`)."""
         self.draft.flush()
         self.picker.close()
         self.chat_input.cancel_fetches()
-        self.stop()
+        if not keep_runs:
+            self.stop()
 
     def close_session(self, on_done, delete=False):
         self.closing, self._discard_on_close = True, delete

@@ -17,7 +17,8 @@ import window_modes
 from src import database
 from src.app_context import AppContext
 from src.database import DatabaseManager, DatabaseUpgradeError
-from src.knowledge import DEFAULT_RAG, make_document, new_config, vector_blob
+from src.knowledge import DEFAULT_RAG, make_document, new_config
+from src.vectors import vector_blob
 from src.providers import Capabilities, OllamaProvider, RequestCancelled
 from src.providers.registry import PROVIDERS
 from src.widgets.knowledge_common import HostModels, IndexDialog, verification_notice

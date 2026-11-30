@@ -12,7 +12,7 @@ from src.providers import OllamaProvider
 from src.providers.registry import PROVIDERS
 from src.records import ModelTarget, RequestSettings
 from src.sending import check_target
-from src.services import host_key, model_key
+from src.lanes import host_key, model_key
 import test_workspace
 
 URL = 'http://localhost:11434'

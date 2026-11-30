@@ -8,8 +8,8 @@ import unittest
 import uuid
 from pathlib import Path
 
-from src.artifact_store import (UNTAKEN_LIFETIME, ArtifactDamaged, ArtifactMissing, ArtifactTaken, artifact_url,
-                                check_id, parse_artifact_url)
+from src.artifact_ids import ArtifactDamaged, ArtifactMissing, ArtifactTaken, artifact_url, check_id, parse_artifact_url
+from src.artifact_store import UNTAKEN_LIFETIME
 from src.database import DatabaseManager
 from src.run_store import RunChange, RunFinished
 import store_reads

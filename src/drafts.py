@@ -14,6 +14,7 @@ from dataclasses import asdict
 from gi.repository import GLib
 
 from .engine.artifacts import read_whole, write_whole
+from .engine.connection import ConnectionClosed
 from .engine.errors import (ArtifactDamagedError, ArtifactMissingError, ArtifactNotFoundError, DraftConflictError,
                             InvalidParamsError, SessionNotFoundError)
 from .image_generation import media_type
@@ -143,9 +144,12 @@ class DraftController:
         if self.source is not None:
             GLib.source_remove(self.source)
             self.source = None
-        if self.engine.stopped:
-            return False
         if not self.dirty:
+            return False
+        if self.engine.stopped:
+            if getattr(self.engine, 'reattaches', False):
+                # No connection now: a save that failed, kept and made once the window has attached again.
+                self._failed(ConnectionClosed('There is no connection to the engine'))
             return False
         try:
             draft = self.snapshot()
@@ -165,15 +169,18 @@ class DraftController:
         except (DraftConflictError, SessionNotFoundError):
             pass  # a newer revision is kept, or the session is gone: there is nothing of this one to keep
         except Exception as exc:
-            self.error = exc
-            self.dirty = True
-            if self.failed is not None:
-                GLib.idle_add(lambda exc=exc: self.failed(self, exc) and False)
+            self._failed(exc)
             return
         self.error = None
         waiting, self._waiting = self._waiting, []
         for callback in waiting:
             GLib.idle_add(lambda callback=callback: callback() and False)
+
+    def _failed(self, exc):
+        self.error = exc
+        self.dirty = True
+        if self.failed is not None:
+            GLib.idle_add(lambda: self.failed(self, exc) and False)
 
     def _store(self, draft):
         images = draft.get('images') or []

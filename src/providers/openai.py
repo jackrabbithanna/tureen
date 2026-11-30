@@ -8,7 +8,7 @@ from gettext import gettext as _
 
 from gi.repository import Soup
 
-from ..credentials import CredentialError
+from ..keys import CredentialError
 from .base import Capabilities, Provider, check_vectors, embedding_inputs, embedding_texts
 from .transport import ProviderError, RequestCancelled, error_text, validate_url
 

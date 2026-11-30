@@ -1685,10 +1685,6 @@ msgstr "Tureen 여는 중"
 msgid "Retry"
 msgstr "다시 시도"
 
-#: src/startup.py:43
-msgid "Finishing the database operation before closing…"
-msgstr "닫기 전에 데이터베이스 작업을 마무리하는 중…"
-
 #: src/startup.py:55
 msgid "Checking the database…"
 msgstr "데이터베이스 확인 중…"
@@ -4641,3 +4637,107 @@ msgstr "이 파일을 읽을 수 없습니다. 다시 선택하세요."
 #: src/engine/imports.py
 msgid "This document could not be read: {0}"
 msgstr "이 문서를 읽을 수 없습니다: {0}"
+
+#: src/startup.py
+msgid "Could Not Start Tureen"
+msgstr "Tureen을 시작할 수 없습니다"
+
+#: src/startup.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
+msgstr "Tureen 백그라운드 서비스의 소켓용 폴더가 없습니다: XDG_RUNTIME_DIR이 설정되어 있지 않습니다."
+
+#: src/startup.py
+msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
+msgstr "이 세션의 Tureen 백그라운드 서비스가 다른 데이터 폴더를 사용합니다. 그것을 사용하는 항목을 닫은 다음 다시 시도하세요."
+
+#: src/startup.py
+msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
+msgstr "Tureen {0}이(가) 아직 백그라운드에서 실행 중입니다. 작업이 끝날 때까지 기다리세요: 끝나고 약 30초 후에 종료되며 그 후 Tureen을 열 수 있습니다."
+
+#: src/startup.py
+msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
+msgstr "다른 버전의 Tureen이 백그라운드에서 실행 중입니다. 작업을 마치고 종료된 후 다시 시도하세요."
+
+#: src/startup.py
+msgid "Tureen’s background service did not answer in time. Try again."
+msgstr "Tureen 백그라운드 서비스가 제시간에 응답하지 않았습니다. 다시 시도하세요."
+
+#: src/startup.py
+msgid "Tureen’s background service stopped as it started. Its log is {0}."
+msgstr "Tureen 백그라운드 서비스가 시작하면서 멈췄습니다. 로그는 {0}입니다."
+
+#: src/startup.py
+msgid "Still opening the database…"
+msgstr "데이터베이스를 여는 중…"
+
+#: src/window_link.py
+msgid "The connection to Tureen’s background service was lost. Reconnecting…"
+msgstr "Tureen 백그라운드 서비스와의 연결이 끊어졌습니다. 다시 연결하는 중…"
+
+#: src/window_link.py
+msgid "Could not reconnect to Tureen’s background service: {0}"
+msgstr "Tureen 백그라운드 서비스에 다시 연결할 수 없습니다: {0}"
+
+#: src/window_link.py
+msgid "Quit While Runs Are Working?"
+msgstr "실행 중인 작업이 있는데 종료할까요?"
+
+#: src/window_link.py
+msgid "Runs that are working carry on after Tureen closes, and what they finish is kept for when you open it again. Stop them instead to keep only what they have done so far."
+msgstr "실행 중인 작업은 Tureen을 닫은 후에도 계속되며, 완료된 결과는 다시 열 때를 위해 보관됩니다. 대신 중지하면 지금까지 한 것만 보관됩니다."
+
+#: src/window_link.py
+msgid "Stop and Quit"
+msgstr "중지 후 종료"
+
+#: src/window_link.py
+msgid "Quit"
+msgstr "종료"
+
+#: src/window.py
+msgid "Drafts not saved: {0}"
+msgstr "저장하지 않은 초안: {0}"
+
+#: src/window.py
+msgid "Changes not stored: {0}"
+msgstr "저장되지 않은 변경 사항: {0}"
+
+#: src/window.py
+msgid "There is no connection to Tureen’s background service, so it is not known whether runs are still working. Retry reconnects first."
+msgstr "Tureen 백그라운드 서비스에 연결되어 있지 않아 실행 중인 작업이 있는지 알 수 없습니다. 다시 시도하면 먼저 다시 연결합니다."
+
+#: src/window.py
+msgid "Quitting anyway loses them:"
+msgstr "그래도 종료하면 다음이 사라집니다:"
+
+#: src/window.py
+msgid "Quit Anyway"
+msgstr "그래도 종료"
+
+#: src/window_link.py
+msgid "Quit While Runs Wait for an Answer?"
+msgstr "답변을 기다리는 작업이 있는데 종료할까요?"
+
+#: src/window_link.py
+msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
+msgstr "답변을 기다리는 작업은 계속 기다립니다: Tureen을 다시 열 때 답변하세요."
+
+#: src/startup.py
+msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
+msgstr "이 창이 열려 있는 동안 Tureen이 버전 {0}(으)로 업데이트되었습니다. Tureen을 닫고 다시 시작하세요."
+
+#: src/directory.py
+msgid "Tureen’s background service stopped while this was in progress. Try again."
+msgstr "이 작업이 진행되는 동안 Tureen 백그라운드 서비스가 중지되었습니다. 다시 시도하세요."
+
+#: src/engine/attach.py
+msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
+msgstr "Tureen 백그라운드 서비스를 시작할 수 없습니다: 이 프로세스는 tureen 실행기로 시작되지 않았습니다."
+
+#: src/widgets/chat_view.py
+msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
+msgstr "보내는 중에 연결이 끊어졌습니다. Tureen이 다시 연결되면 이 탭에 수신 여부가 표시됩니다."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Send it again."
+msgstr "수신되지 않았습니다. 다시 보내세요."

@@ -9,6 +9,7 @@ gi.require_version('Adw', '1')
 from gi.repository import Gtk, Gio, GLib, Adw, Pango
 from .window import TureenWindow
 from .startup import StartupWindow
+from .window_context import attached
 
 # The window's actions that open a new tab, offered to the desktop as application actions.
 NEW_TAB_ACTIONS = ('new_tab', 'new_chat_tab', 'new_comparison', 'new_model_conversation', 'new_decision', 'new_image')
@@ -16,11 +17,16 @@ NEW_TAB_ACTIONS = ('new_tab', 'new_chat_tab', 'new_comparison', 'new_model_conve
 class TureenApplication(Adw.Application):
     """The main application singleton class."""
 
-    def __init__(self, version="0.21.0") -> None:
+    def __init__(self, version="0.21.0", open_context: Optional[Callable] = None, **attach: Any) -> None:
         super().__init__(application_id='io.github.jackrabbithanna.Tureen',
                          flags=Gio.ApplicationFlags.DEFAULT_FLAGS,
                          resource_base_path='/io/github/jackrabbithanna/Tureen')
         self.version = version
+        # How the window's context is made, off the main loop: a client of the daemon for the data folder, which
+        # `attach` finds and starts (its options, `data`, `runtime` and `command`, by default the user's and the
+        # launcher's). Tests name folders and a daemon of their own, or hand over an engine in process.
+        self.data = attach.get('data')
+        self.open_context = open_context or (lambda: attached(self.version, progress=self._progress, **attach))
         self.connect('startup', self._set_text_direction)
         self.create_action('quit', self.request_quit, ['<control>q'])
         self.create_action('about', self.on_about_action)
@@ -65,8 +71,18 @@ class TureenApplication(Adw.Application):
         """
         win = self.props.active_window
         if not win:
-            win = StartupWindow(application=self, on_ready=self._runtime_ready, on_failed=lambda: self._pending.clear())
+            win = StartupWindow(application=self, open_context=lambda: self.open_context(), on_ready=self._context_ready,
+                                on_failed=lambda: self._pending.clear(), data=self.data)
         win.present()
+
+    def _progress(self, message: str) -> None:
+        """What the daemon opening says it does, shown by the start-up window; from the attaching thread."""
+        def show():
+            for window in self.get_windows():
+                if isinstance(window, StartupWindow):
+                    window.show_progress(message)
+            return False
+        GLib.idle_add(show)
 
     def main_window(self) -> Optional[TureenWindow]:
         return next((window for window in self.get_windows() if isinstance(window, TureenWindow)), None)
@@ -91,8 +107,8 @@ class TureenApplication(Adw.Application):
         if isinstance(window, StartupWindow) and self.main_window() is None:
             self._pending.clear()
 
-    def _runtime_ready(self, runtime):
-        win = TureenWindow(application=self, context=runtime.context, runtime=runtime)
+    def _context_ready(self, context):
+        win = TureenWindow(application=self, context=context)
         win.present()
         pending = list(self._pending)
         self._pending.clear()
@@ -101,15 +117,36 @@ class TureenApplication(Adw.Application):
             pending.remove(('new_chat_tab', None))
         for name, param in pending:
             self.activate_action(name, param)
-        storage = runtime.context.storage
-        # The warning about the sessions version 19 removed is shown in place of the notice of any upgrade, until read.
-        notice = storage.owed_notice()
-        if notice is not None:
-            removed_sessions_dialog(notice['backup_path'], storage.settle_notice).present(win)
-        elif storage.backup_path:
+        engine = context.engine
+
+        def ask():
+            try:
+                notices = engine.get_notices()
+            except Exception:
+                return  # the window says so if the connection went
+            GLib.idle_add(lambda: self._show_notices(win, engine, notices) and False)
+        context.services.control.submit(ask)
+
+    @staticmethod
+    def _show_notices(win, engine, notices):
+        """What the database's upgrade owes the user, as the engine gives it (`notices/get`). The warning about the
+        sessions version 19 removed is shown in place of the notice of any upgrade, until read; the notice of an
+        upgrade until shown. Each is settled once the user has read it, so one the window closed on comes again.
+        A write the store holds is said as its notice would have said it."""
+        if win._shutting_down:
+            return
+        if 'storageFailed' in notices:
+            win._storage_failed(notices['storageFailed']['message'])
+        if 'removedSessions' in notices:
+            def read():
+                win.context.services.control.submit(lambda: engine.settle_notices())
+            removed_sessions_dialog(notices['removedSessions']['backupPath'], read).present(win)
+        elif 'upgraded' in notices:
             dialog = Adw.AlertDialog(heading=_('Database Upgraded'),
-                                    body=_('Your data is ready. A backup of the previous database was saved at:\n{0}').format(storage.backup_path))
+                                    body=_('Your data is ready. A backup of the previous database was saved at:\n{0}').format(notices['upgraded']['backupPath']))
             dialog.add_response('close', _('Close'))
+            dialog.connect('response', lambda *args: win.context.services.control.submit(
+                lambda: engine.settle_notices({'notice': 'upgraded'})))
             dialog.present(win)
 
     def on_about_action(self, *args: Any) -> None:

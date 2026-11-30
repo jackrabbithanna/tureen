@@ -18,8 +18,9 @@ from typing import Any, NamedTuple, Optional
 
 from . import settings_policy
 from .providers.registry import provider_class
-from .settings_descriptors import (PROFILES, Descriptor, LooserValue, MalformedSettings, NotOverridable, NotPerProfile,
-                                   Registry, SettingRefused, validate)
+from .settings_descriptors import (PROFILES, LooserValue, MalformedSettings, NotOverridable, NotPerProfile, SettingRefused,
+                                   validate)
+from .settings_registry import default_registry
 from .store_common import Repository
 
 SET_BY = ('preferences', 'approval', 'command', 'import', 'default')
@@ -140,17 +141,6 @@ CREATE INDEX message_artifacts_by_artifact ON message_artifacts(artifact_id);
 CREATE INDEX drafts_by_session ON drafts(session_id);
 CREATE UNIQUE INDEX artifacts_handle ON artifacts(session_id, name) WHERE name IS NOT NULL;
 '''
-
-DEFAULT_MODEL = Descriptor('default_model', 'text', None, nullable=True,
-                           label=lambda: _('Default model'),
-                           help=lambda: _('The model commands and quick ask use on the default host.'))
-DESCRIPTORS = (DEFAULT_MODEL,)
-
-
-def default_registry():
-    """The descriptors of every part that declares settings."""
-    return Registry(settings_policy.DESCRIPTORS, DESCRIPTORS)
-
 
 def short_name_for(name, taken=()):
     """The name typed after `--host`, made from a host's name: lower case, plain letters and digits, words

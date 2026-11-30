@@ -8,8 +8,7 @@ from unittest.mock import patch
 
 from gi.repository import Gdk, Gio, GLib
 
-from src import runtime, startup
-from src.app_context import AppContext
+from src import startup
 from src.main import TureenApplication
 from src.runtime import Runtime
 from src.window import TureenWindow
@@ -50,18 +49,14 @@ class AppActionTests(unittest.TestCase):
                 tab.picker.input.cancel_fetches()
         pump_until(lambda: self.context.services.idle and all(t.request is None for t in tabs))
         pump_until(lambda: store_reads.settled(self.storage) and not self.storage.pending_callbacks)
-        # Every runtime the test or the application started, so none leaves its engine's threads behind.
-        runtimes = [self.runtime] + [window.runtime for window in self.app.get_windows()
-                                     if getattr(window, 'runtime', None) not in (None, self.runtime)]
-        for started in runtimes:
-            started.stop()
+        self.runtime.stop()
         for window in self.app.get_windows():
             window.destroy()
         self.stack.close()
         self.temp.cleanup()
 
     def make_window(self):
-        window = TureenWindow(application=self.app, context=self.context, runtime=self.runtime)
+        window = TureenWindow(application=self.app, context=self.runtime.window_context())
         pump_until(lambda: self.context.services.idle)
         return window
 
@@ -156,16 +151,17 @@ class AppActionTests(unittest.TestCase):
         self.assertEqual(self.app._pending, [])
 
     def opening(self, release=None, error=None):
-        """Stands in for the database opening in the runtime the start-up window starts on its thread."""
+        """Stands in for attaching to the daemon, which the start-up window does on its thread: the window is
+        given this test's engine, in process."""
         started = threading.Event()
-        def open_context(storage_dir=None, progress=None, credentials=None):
+        def open_context():
             started.set()
             if release is not None:
                 release.wait(4)
             if error is not None:
                 raise error
-            return self.context
-        return patch.object(runtime, 'AppContext', side_effect=open_context), started
+            return self.runtime.window_context()
+        return patch.object(self.app, 'open_context', open_context), started
 
     def test_with_no_window_the_actions_wait_for_it_and_run_in_order(self):
         chat_id = self.stored_chat()
@@ -198,11 +194,8 @@ class AppActionTests(unittest.TestCase):
         window = self.app.main_window()
         self.assertEqual(self.selected(window).mode, 'decision')
         self.assertEqual(self.app._pending, [])
-        # The window was handed the context of the runtime the start-up window started.
-        self.assertIsInstance(window.runtime, Runtime)
-        self.assertIsNot(window.runtime, self.runtime)
-        self.assertIs(window.context, window.runtime.context)
-        self.assertIs(window.context, self.context)
+        # The window was handed the context the start-up window made.
+        self.assertIs(window.context, self.runtime.window_context())
 
     def test_a_new_chat_asked_for_with_nothing_open_is_the_chat_the_window_starts_with(self):
         opening, started = self.opening()
@@ -231,19 +224,20 @@ class AppActionTests(unittest.TestCase):
         self.addCleanup(other.cleanup)
         release = threading.Event()
         opened = []
-        def open_context(storage_dir=None, progress=None, credentials=None):
+        def open_context():
             release.wait(4)
-            opened.append(AppContext(other.name))
-            return opened[-1]
-        with patch.object(runtime, 'AppContext', side_effect=open_context):
+            opened.append(Runtime(other.name).start())
+            return opened[-1].window_context()
+        with patch.object(self.app, 'open_context', open_context):
             self.app.activate_action('new_decision', None)
             starting, = self.app.get_windows()
+            # Closed at once, while it attaches: what it was opened for is dropped.
             starting.close()
-            self.assertEqual(len(self.app._pending), 1)
-            release.set()
             pump_until(lambda: not self.app.get_windows())
-        self.assertEqual(self.app._pending, [])
-        self.assertTrue(opened[0].storage.writer.closed)
+            self.assertEqual(self.app._pending, [])
+            release.set()
+            # The context made after all is let go of as it comes.
+            pump_until(lambda: bool(opened) and opened[0].stopped)
         self.assertIsNone(self.app.main_window())
 
 

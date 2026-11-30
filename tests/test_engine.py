@@ -22,7 +22,7 @@ import engine_modes
 import walkthroughs as walks
 from engine_kind import (WAIT, Deaf, Emit, EmitWithImage, Gate, Reader, normal, raises, returns, safe_point,
                          until)
-from src.artifact_store import artifact_url
+from src.artifact_ids import artifact_url
 from src.engine import engine as engine_module
 from src.engine.engine import Engine
 from src.engine.run import Streamed, Stopped

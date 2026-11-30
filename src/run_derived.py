@@ -6,7 +6,7 @@ so the two cannot drift. The run store reads the log and the session around the 
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Optional
 
-from .artifact_store import URL_PREFIX, parse_artifact_url
+from .artifact_ids import URL_PREFIX, parse_artifact_url
 
 # The events after which a run's messages may differ, and those the derivation reads.
 DERIVING = frozenset({'RUN_STARTED', 'TEXT_MESSAGE_END', 'TOOL_CALL_END', 'TOOL_CALL_RESULT', 'RUN_ERROR', 'SUBAGENT_ERROR'})

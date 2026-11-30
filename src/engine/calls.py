@@ -6,6 +6,7 @@ A2A's `SendMessageResponse` (the task under `task`) where the engine gives the b
 are the engine's items as notifications; its response, `{reason}`, says why it ended. A2A's calls the engine
 does not have answer with the error the specification gives them.
 """
+import functools
 import logging
 import re
 from typing import Any, Callable, Optional
@@ -171,7 +172,8 @@ OWN_ACCESS = {
     'documents/media': READ, 'documents/extract': WRITE, 'documents/fetch': WINDOW, 'documents/preview': READ,
     'documents/import': WRITE, 'documents/saveWeb': WRITE, 'documents/discard': WRITE,
     'indexes/list': READ, 'indexes/create': WRITE, 'indexes/build': WRITE, 'indexes/delete': WRITE,
-    'indexes/chunks': READ, 'indexes/chunkIds': READ, 'indexes/vector': READ, 'indexes/check': READ}
+    'indexes/chunks': READ, 'indexes/chunkIds': READ, 'indexes/vector': READ, 'indexes/check': READ,
+    'notices/get': WINDOW, 'notices/settle': WINDOW, 'storage/retry': WINDOW}
 
 
 def _own(engine, name) -> Callable:
@@ -222,6 +224,12 @@ def engine_methods(engine) -> list:
     ]
 
 
+def _change(caller: Caller, notify, item: dict):
+    """A change told to a connection: a write the store could not make only to one that may write."""
+    if item['method'] != own.STORAGE_FAILED or not caller.marked:
+        notify(item['method'], item['params'])
+
+
 class EngineService(Service):
     """The engine behind a socket: its calls, Tureen's own, and `notifications/tasks/list_changed` and
     `notifications/sessions/list_changed` to every connection."""
@@ -257,7 +265,7 @@ class EngineService(Service):
         try:
             listener = self.engine.listen(lambda item: notify(LIST_CHANGED, item), closed)
             sessions = self.engine.listen_sessions(lambda item: notify(SESSIONS_CHANGED, item), closed)
-            changes = self.engine.listen_changes(lambda item: notify(item['method'], item['params']), closed)
+            changes = self.engine.listen_changes(functools.partial(_change, caller, notify), closed)
         except UnsupportedOperationError:
             return None  # the engine has stopped: there is nothing to be told of
 
