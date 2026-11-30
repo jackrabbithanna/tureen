@@ -1,6 +1,4 @@
 import os
-import base64
-import copy
 import uuid
 from gettext import gettext as _
 from threading import RLock
@@ -8,9 +6,6 @@ from typing import List, Dict, Any, Optional
 from gi.repository import GLib
 
 from .database import DatabaseManager
-from .artifact_store import ArtifactError
-from .history import is_listed
-from .image_generation import media_type
 from .writer import OrderedWriter
 from .credentials import CredentialStore, CredentialError
 from .providers import provider_class, validate_url
@@ -187,85 +182,12 @@ class ChatStorage:
                 self.db.hosts.set_default_host(host_id)
             return self.get_host(host_id)
 
-    # --- History: the run store's listed sessions and drafts ---
-
-    def get_chat(self, chat_id: str) -> Optional[Dict[str, Any]]:
-        """A session the history lists, or None; its tab reads the runs from the engine."""
-        session = self.db.runs.get_session(chat_id)
-        return session if is_listed(session) else None
-
-    def conversation_page(self, id, match_uid=None):
-        """A listed session as its tab opens it, with the message a search found; or None."""
-        session = self.get_chat(id)
-        return None if session is None else dict(session, match_uid=match_uid)
-
-    def export_snapshot(self, id):
-        """What export writes of a listed session, by its kind's `snapshot` over its runs; or None."""
-        from . import chat_run, comparison, decision_run, image_run, model_conversation
-        session = self.get_chat(id)
-        if session is None:
-            return None
-        exports = {'decision': decision_run.snapshot, 'image': image_run.snapshot, 'comparison': comparison.snapshot,
-                   'conversation': model_conversation.snapshot, 'chat': chat_run.snapshot}
-        runs, _before = self.db.runs.read_session(id)
-        def host_name(host_id):
-            return (self.get_host(host_id) or {}).get('name')
-        return exports[session['kind']](session, runs, self.db.artifacts.read, host_name)
-
-    def sidebar_snapshot(self, query='', expanded=(), kinds=None, modes=None):
-        from .history import sidebar_snapshot
-        return sidebar_snapshot(self.db.connections, query, expanded, kinds, modes)
-
-    def listed_sessions(self, on_done=None):
-        """On the writer, after every write queued before it: the ids of every listed session."""
-        from .history import listed_sessions
-        return self.submit(listed_sessions, self.db.connections, on_done=on_done)
-
-    def get_draft(self, id):
-        found = self.db.runs.get_draft(id)
-        if found is None:
-            return None
-        files = found.pop('files')
-        return dict(found, chat_id=found.pop('session_id'),
-                    images=[base64.b64encode(file['data']).decode('ascii') for file in files])
-
-    def save_draft(self, draft, on_done=None):
-        return self.submit(self._save_draft, copy.deepcopy(draft), on_done=on_done)
-
-    def _save_draft(self, draft):
-        return self.db.runs.save_draft(dict(draft, session_id=draft.get('chat_id')), _files(draft.get('images', [])))
-
-    def delete_draft(self, id, revision=None, on_done=None):
-        return self.submit(self.db.runs.delete_draft, id, revision, on_done=on_done)
-
-    def update_title(self, chat_id, title, on_done=None):
-        return self.submit(self.db.runs.rename_session, chat_id, title, on_done=on_done)
-
-    def update_chat_pinned(self, chat_id, is_pinned, on_done=None):
-        from .history import pin_session
-        return self.submit(pin_session, self.db.connections, chat_id, is_pinned, on_done=on_done)
-
-    def chat_context(self, session_id):
-        """The messages a chat's next turn is sent after, as `chat_run.context_of` reads them: for an estimate."""
-        from .chat_run import context_of
-        messages, _found = context_of(self.db.runs.context_details(session_id))
-        return messages
+    # --- History: the engine's calls (`engine.sessions`, `drafts`, `artifacts`) ---
 
     def sessions_of(self, kind):
         """The ids of the run store's sessions of an engine kind."""
         from .history import sessions_of
         return sessions_of(self.db.connections, kind)
-
-    def read_artifact(self, artifact_id):
-        """An artifact's bytes. Raises KeyError for one there is none of, or whose file is missing or damaged."""
-        try:
-            return self.db.artifacts.read(artifact_id)
-        except ArtifactError as exc:
-            raise KeyError(artifact_id) from exc
-
-    def attach(self, images, session_id=None, draft_id=None):
-        """On the writer: base64 images as artifacts a request names, as (id, media type); see `RunDatabase.attach`."""
-        return self.submit(self.db.runs.attach, _files(images), session_id, draft_id)
 
     def _write_failed(self, error):
         def notify():
@@ -289,10 +211,6 @@ class ChatStorage:
             return result
         return self.writer.submit(job)
 
-    def after_pending_writes(self, callback):
-        """Call back on the main context once every earlier write has been saved."""
-        return self.submit(lambda: None, on_done=callback)
-
     def close(self):
         """Release the database connections, once the writer has shut down."""
         self.db.close()
@@ -315,11 +233,3 @@ class ChatStorage:
         """The user has read the warning: it is not shown again."""
         return self.submit(self.db.notices.settle, on_done=on_done)
 
-
-def _files(images):
-    """Base64 images, a data URL's or bare, as (bytes, media type)."""
-    files = []
-    for image in images:
-        data = image.split(',', 1)[-1]
-        files.append((base64.b64decode(data, validate=True), media_type(data)))
-    return files

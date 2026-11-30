@@ -84,8 +84,8 @@ with tempfile.TemporaryDirectory(prefix='tureen-history-review-') as temporary:
                     conn.execute('INSERT INTO title_search(session_id,title) VALUES (?,?)', (f'{key}-{index}', title))
             conn.commit()
         for index in range(2):
-            storage.db.runs.save_draft(dict(id=f'draft-{index}', mode='chat', text='Solar draft ' + str(index + 1),
-                                            settings={}, targets=[], revision=1))
+            storage.db.runs.save_named_draft(dict(id=f'draft-{index}', mode='chat', text='Solar draft ' + str(index + 1),
+                                            settings={}, targets=[], revision=1), [])
         window.load_history_sidebar()
         pump(lambda: not window.history.pending)
         counts = {}

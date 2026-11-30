@@ -196,7 +196,7 @@ with tempfile.TemporaryDirectory(prefix='tureen-layout-') as temporary, ExitStac
     window.close_tab(first)
     pump(lambda: first not in window.tabs())
     opened = time.perf_counter()
-    tab = window.open_chat_tab(storage.conversation_page(session))
+    tab = window.open_chat_tab(window._read_session(session))
     pump(lambda: not tab.loading and tab.timeline.complete and context.services.idle)
     loaded = time.perf_counter() - opened
     rows = tab.timeline.rows()

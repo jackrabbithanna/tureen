@@ -12,6 +12,7 @@ from src.artifact_store import (UNTAKEN_LIFETIME, ArtifactDamaged, ArtifactMissi
                                 check_id, parse_artifact_url)
 from src.database import DatabaseManager
 from src.run_store import RunChange, RunFinished
+import store_reads
 
 WORKING = 'TASK_STATE_WORKING'
 PNG = b'\x89PNG\r\n\x1a\n' + bytes(range(256)) * 40
@@ -289,11 +290,11 @@ class ArtifactStoreTests(unittest.TestCase):
         held, taken = self.store.store(b'h', 'image/png'), self.store.store(b't', 'image/png')
         draft = self.draft([held['id'], taken['id']])
         self.store.take(taken['id'], run_id)
-        self.assertTrue(self.runs.delete_draft(draft))
+        self.assertTrue(store_reads.discard_draft(self.runs, draft))
         self.assertIsNone(self.store.get(held['id']))
         self.assertFalse(self.path(held['id']).exists())
         self.assertEqual(self.store.read(taken['id']), b't')
-        self.assertFalse(self.runs.delete_draft(draft))
+        self.assertFalse(store_reads.discard_draft(self.runs, draft))
 
     def test_removal_alone(self):
         one, two = self.store.store(b'1', 'image/png'), self.store.store(b'2', 'image/png')

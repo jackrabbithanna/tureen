@@ -40,9 +40,12 @@ from . import records as rec
 from .errors import (ContentTypeNotSupportedError, EngineError, TaskGenerationMismatchError,
                      TaskNotCancelableError, TaskNotFoundError, UnsupportedOperationError, invalid)
 from .feed import DELETED, ENDS, FINISHED, STOPPED, UNCLOSED, UNSUBSCRIBED, Feed, Outbox, key_of, replay_after
+from .artifacts import ArtifactCalls
+from .drafts import DraftCalls
 from .ordering import ACTIVE, OrderViolation, StreamOrder
 from .run import Ask, Cancel, Fail, Finish, Paused, Pending, RunContext, RunKind, Stopped
 from .schema import SchemaViolation
+from .sessions import SessionCalls
 
 log = logging.getLogger(__name__)
 
@@ -957,13 +960,16 @@ class _Timers:
                 log.exception('Something due later could not be done')
 
 
-class Engine:
-    """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`."""
+class Engine(SessionCalls, DraftCalls, ArtifactCalls):
+    """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
+
+    Tureen's own calls on sessions, drafts and artifacts are its too (`sessions`, `drafts`, `artifacts`)."""
 
     def __init__(self, storage, kinds=(), max_running=MAX_RUNNING, queue_limit=QUEUE_LIMIT, round_trip=False):
         self.storage = storage
         stores = storage.db
         self.run_store, self.settings_store, self.artifact_store = stores.runs, stores.settings, stores.artifacts
+        self.connections, self.host_store = stores.connections, stores.hosts
         self.max_running = max_running
         self.queue_limit = queue_limit
         # A test mode: every argument, result and delivered item goes through JSON and back.
@@ -981,6 +987,8 @@ class Engine:
         self._busy = 0
         self._timers = _Timers(self._expire)
         self._started = self._stopped = False
+        self._init_sessions()
+        self._init_artifacts()
         for kind in kinds:
             self.register(kind)
 
@@ -1043,11 +1051,15 @@ class Engine:
             self._queue.put(None)
         with self._lock:
             outboxes = [outbox for _feed, outbox in self._subscriptions.values()] + list(self._listeners.values())
+            outboxes += self._end_session_listeners()
             self._subscriptions.clear()
             self._listeners.clear()
             self._feeds.clear()
         for outbox in outboxes:
             outbox.end(STOPPED)
+        self._sweep_uploads(every=True)
+        if self.storage.writer.error is None:
+            self._drop_exports()  # the timer that would have removed them has stopped
         threads = self._workers + [self._timers.thread] + [outbox.thread for outbox in outboxes]
         # The threads have what is left of the deadline, and a moment more: cancels that used all of it were
         # given up, and the threads only have to see that.
@@ -1434,6 +1446,8 @@ class Engine:
                 feed.change(generation, item)
                 if state is not None:
                     self._notice(context_id, task_id)
+            if new is not None:
+                self._sessions_changed([context_id])
             if refusal is not None:
                 feed.finish()
         try:
@@ -1466,11 +1480,6 @@ class Engine:
         with self._lock:
             return context_id in self._deleted
 
-    def get_session(self, params: Any) -> Optional[dict]:
-        """`sessions/get`: the session's row (`kind`, `title`, `is_pinned`, `settings`, times), or None."""
-        params = _params(self._in(params), ('contextId',), ('contextId',))
-        return self._out(self.run_store.get_session(_text(params, 'contextId')))
-
     def read_session(self, params: Any) -> dict:
         """`sessions/read`: a page of the session's runs from the end, each its row with `ordinal` and `events`,
         oldest first, and `before`, the cursor of the page before it (None: this is the first)."""
@@ -1486,9 +1495,14 @@ class Engine:
 
     def read_events(self, params: Any) -> list:
         """`events/read`: the run's stored rows after `after`, in order, each with its `sequence`, `event` and
-        the `content` of a start."""
-        params = _params(self._in(params), ('taskId', 'after'), ('taskId',))
-        return self._out(self.run_store.read_events(_text(params, 'taskId'), _number(params, 'after') or 0))
+        the `content` of a start; with `limit`, at most that many. A page shorter than `limit` is the last: the next
+        is asked with `after` set to the last row's `sequence`."""
+        params = _params(self._in(params), ('taskId', 'after', 'limit'), ('taskId',))
+        limit = _number(params, 'limit')
+        if limit == 0:
+            raise invalid('limit is a number above 0', ('limit',))
+        rows = self.run_store.read_events(_text(params, 'taskId'), _number(params, 'after') or 0, limit)
+        return self._out(rows)
 
     def delete_session(self, params: Any, deadline: Optional[float] = None) -> dict:
         """`sessions/delete`: refuse new runs in the session, cancel its unfinished runs within one deadline, then
@@ -1501,7 +1515,11 @@ class Engine:
         if not self._started:
             raise UnsupportedOperationError('The engine is not running')
         params = _params(self._in(params), ('contextId',), ('contextId',))
-        context_id = _text(params, 'contextId')
+        return self._out({'deleted': self._delete_session(_text(params, 'contextId'), deadline)})
+
+    def _delete_session(self, context_id: str, deadline: Optional[float] = None, tell: bool = True) -> bool:
+        """As `delete_session`; with `tell` false the sessions' notice is left to the caller (`sessions/deleteAll`
+        names every session it deleted in one)."""
         end = time.monotonic() + (STOP_SECONDS if deadline is None else deadline)
         with self._lock:
             stopped = self._stopped
@@ -1535,7 +1553,9 @@ class Engine:
             feed.finish(DELETED)
         if found and rows:
             self._notice(context_id, rows[0]['id'])  # the newest: its task is gone, as the whole session is
-        return self._out({'deleted': bool(found)})
+        if found and tell:
+            self._sessions_changed([context_id])
+        return bool(found)
 
     def _named_artifacts(self, parts, context_id, draft=None) -> list:
         """The untaken artifacts the message names by `tureen:artifact/<id>`, which the run takes as it is stored.
@@ -1881,6 +1901,8 @@ class Engine:
 
     def unsubscribe(self, subscription: int):
         """End a stream, or a listener: its `closed` is called with the reason `unsubscribed`."""
+        if self._unsubscribe_sessions(subscription):
+            return
         with self._lock:
             found = self._subscriptions.pop(subscription, None)
             listener = self._listeners.pop(subscription, None)

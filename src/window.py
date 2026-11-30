@@ -19,9 +19,13 @@
 
 from gettext import gettext as _
 import logging
+import time
+from datetime import datetime, timezone
 from gi.repository import Adw, Gtk, Gio, GLib, Gdk, GObject
 from collections import ChainMap
-from .history import display_chat_title
+from .drafts import read_draft
+from .engine.errors import InvalidParamsError, SessionNotFoundError
+from .history import display_chat_title, is_listed
 from .host_manager import HostManagerDialog
 from .model_manager import ModelManagerDialog
 from .preferences import PreferencesDialog
@@ -67,8 +71,11 @@ class TureenWindow(Adw.ApplicationWindow):
         self.context.knowledge.listeners.append(self._knowledge_changed)
         self._shutting_down = False
         self._allow_close = False
-        self._cleanup_future = None
+        self._drafts_flushed = False
         self._save_error_dialog = None
+        # Writes that failed, made again on Retry: drafts (open tabs' and closed ones'), and the history's calls.
+        self._failed_drafts = set()
+        self._failed_calls = []
         self.model_managers = []
         self.preferences = None
         from .widgets.history_sidebar import HistorySidebar
@@ -180,11 +187,19 @@ class TureenWindow(Adw.ApplicationWindow):
         if self.storage.writer.error is not None:
             self._on_save_error(self.storage.writer.error)
             return True
-        if self._cleanup_future is None:
+        if not self._drafts_flushed:
             for tab in self.tabs():
                 tab.draft.flush()
-            self._cleanup_future = self.storage.after_pending_writes(lambda: None)
-        if not self.storage.writer.idle:
+            self._drafts_flushed = True
+        # Each draft's writes are calls, answered once stored: the drafts are saved when their lanes are idle.
+        drafts = {tab.draft for tab in self.tabs()} | self._failed_drafts
+        if not all(draft.idle for draft in drafts) or not self.storage.writer.idle:
+            return True
+        # A write that failed holds the quit as a writer's error does, until Retry makes it.
+        self._failed_drafts = {draft for draft in self._failed_drafts if draft.failing}
+        if self._failed_drafts or self._failed_calls:
+            failed = [draft.error for draft in self._failed_drafts if draft.error is not None]
+            self._on_save_error(failed[0] if failed else self._failed_calls[0][2])
             return True
         for tab in self.tabs():
             if hasattr(tab, 'quit_for_certain'):
@@ -208,10 +223,16 @@ class TureenWindow(Adw.ApplicationWindow):
         def response(dialog, choice):
             self._save_error_dialog = None
             if choice == 'retry':
-                self.storage.writer.retry()
+                if self.storage.writer.error is not None:
+                    self.storage.writer.retry()
+                calls, self._failed_calls = self._failed_calls, []
+                for call, then, _error in calls:
+                    self._in_worker(call, then)
+                for draft in list(self._failed_drafts):
+                    draft.retry()
             elif self._shutting_down:
                 self._shutting_down = False
-                self._cleanup_future = None
+                self._drafts_flushed = False
                 for section in self.sections.values():
                     section.set_sensitive(True)
                 self.knowledge_view.set_sensitive(True)
@@ -284,21 +305,14 @@ class TureenWindow(Adw.ApplicationWindow):
             if tab.strategy.chat_id is not None:
                 self.close_tab(tab, delete=True)
         engine = self.runtime.engine
-        # The sessions as they are now: read on the writer after every write queued before the confirmation and
-        # before any queued after it, such as the new chat below. Each is deleted by the engine, which stops its
-        # runs first.
-        listed = self.storage.listed_sessions()
+        # The sessions made by now, and none made after, such as the new chat below. Each is deleted by the engine,
+        # which stops its runs first.
+        until = datetime.fromtimestamp(time.time(), timezone.utc).isoformat(timespec='microseconds')
         def clear():
             try:
-                ids = listed.result()
+                engine.delete_all_sessions({'until': until.replace('+00:00', 'Z')})
             except Exception:
-                log.exception('The history could not be read')
-                ids = []
-            for session_id in ids:
-                try:
-                    engine.delete_session({'contextId': session_id})
-                except Exception:
-                    log.exception('A session could not be deleted')
+                log.exception('The history could not be cleared')
             GLib.idle_add(self._history_changed)
         self.context.services.control.submit(clear)
         shown = self.section_stack.get_visible_child_name()
@@ -365,6 +379,7 @@ class TureenWindow(Adw.ApplicationWindow):
             for manager in self.model_managers:
                 manager.update_unload_buttons()
         tab.connect('request-changed', request_changed)
+        tab.draft.failed = self._draft_failed
         tab.connect('chat-updated', self.on_chat_updated)
         section.tab_view.set_selected_page(page)
         return tab
@@ -448,10 +463,39 @@ class TureenWindow(Adw.ApplicationWindow):
         self._open_history_item(self.draft_rows.get(draft_id))
 
     def discard_draft(self, draft_id):
-        for tab in self.tabs():
-            if tab.draft.id == draft_id:
-                tab.discard_draft()
-        self.storage.delete_draft(draft_id, on_done=self.load_history_sidebar)
+        opened = [tab for tab in self.tabs() if tab.draft.id == draft_id]
+        for tab in opened:
+            tab.discard_draft()
+            # On the tab's own lane: after what its discard saves (a round's typed results), as on the writer before.
+            tab.draft.delete(draft_id, then=self.load_history_sidebar)
+        if not opened:
+            engine = self.runtime.engine
+            self._in_worker(lambda: engine.delete_draft({'id': draft_id}), self.load_history_sidebar)
+
+    def _draft_failed(self, draft, error):
+        """A draft's write failed: kept, and said, as a writer's error is."""
+        self._failed_drafts.add(draft)
+        self._on_save_error(error)
+
+    def _in_worker(self, call, then=None):
+        """Make a call on a worker, and `then()` on the main loop once it is made. A refusal (the session is gone)
+        is logged; any other failure is said as a writer's error is, and the call made again on Retry."""
+        def work():
+            try:
+                call()
+            except (SessionNotFoundError, InvalidParamsError):
+                log.warning('A call of the history was refused', exc_info=True)
+                return
+            except Exception as exc:
+                GLib.idle_add(lambda exc=exc: failed(exc) and False)
+                return
+            if then is not None:
+                GLib.idle_add(lambda: then() and False)
+
+        def failed(error):
+            self._failed_calls.append((call, then, error))
+            self._on_save_error(error)
+        self.context.services.control.submit(work)
 
     def _remove_history_item(self, chat_id):
         for section in self.sections.values():
@@ -482,7 +526,7 @@ class TureenWindow(Adw.ApplicationWindow):
                     self.select_tab(tab)
                     return
         def read():
-            draft = self.storage.get_draft(item.draft_id) if hasattr(item, 'draft_id') else None
+            draft = read_draft(self.runtime.engine, item.draft_id) if hasattr(item, 'draft_id') else None
             chat = self._read_session(item.chat_id, getattr(item, 'match_uid', None)) if item.chat_id else None
             GLib.idle_add(deliver, chat, draft)
         def deliver(chat, draft):
@@ -519,8 +563,13 @@ class TureenWindow(Adw.ApplicationWindow):
         self.context.services.control.submit(read)
 
     def _read_session(self, chat_id, match_uid=None):
-        """A stored session as its tab opens it, or None if there is none. Runs off the main thread."""
-        return self.storage.conversation_page(chat_id, match_uid)
+        """A listed session as its tab opens it, with the message a search found, or None if there is none. Runs off
+        the main thread."""
+        session = self.runtime.engine.get_session({'contextId': chat_id})
+        if not is_listed(session):
+            return None
+        return dict(id=session['contextId'], kind=session['kind'], title=session['title'],
+                    is_pinned=session['isPinned'], settings=session['settings'], match_uid=match_uid)
 
     def open_session(self, chat_id):
         """Open a stored session of any kind by its id, or select its tab if it is open."""
@@ -555,12 +604,14 @@ class TureenWindow(Adw.ApplicationWindow):
 
     def export_chat(self, chat_id, format):
         from .export import choose_export
-        choose_export(self, self.context, chat_id, format)
+        choose_export(self, self.runtime.engine, self.context.services.control.submit, chat_id, format)
 
     def pin_chat(self, chat_id):
         item = self.chat_rows.get(chat_id)
         if item:
-            self.storage.update_chat_pinned(chat_id, not item.is_pinned, on_done=self.load_history_sidebar)
+            engine, pinned = self.runtime.engine, not item.is_pinned
+            self._in_worker(lambda: engine.update_session({'contextId': chat_id, 'isPinned': pinned}),
+                            self.load_history_sidebar)
 
     def rename_chat(self, chat_id):
         item = self.chat_rows.get(chat_id)
@@ -579,7 +630,8 @@ class TureenWindow(Adw.ApplicationWindow):
                 def saved():
                     self.update_tab_title(chat_id, title)
                     self.load_history_sidebar()
-                self.storage.update_title(chat_id, title, on_done=saved)
+                engine = self.runtime.engine
+                self._in_worker(lambda: engine.update_session({'contextId': chat_id, 'title': title}), saved)
         dialog.connect('response', response)
         dialog.present(self)
 

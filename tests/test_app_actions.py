@@ -16,6 +16,7 @@ from src.window import TureenWindow
 from provider_fixture import provider_patch
 from test_decision_view import ANSWER, QUESTIONS
 from test_ui import pump_until
+import store_reads
 
 NEW_TABS = {'new_tab': 'generate', 'new_chat_tab': 'chat', 'new_comparison': 'comparison',
             'new_model_conversation': 'conversation', 'new_decision': 'decision', 'new_image': 'image'}
@@ -48,7 +49,7 @@ class AppActionTests(unittest.TestCase):
             if hasattr(tab, 'picker'):
                 tab.picker.input.cancel_fetches()
         pump_until(lambda: self.context.services.idle and all(t.request is None for t in tabs))
-        pump_until(lambda: self.storage.writer.idle and not self.storage.pending_callbacks)
+        pump_until(lambda: store_reads.settled(self.storage) and not self.storage.pending_callbacks)
         # Every runtime the test or the application started, so none leaves its engine's threads behind.
         runtimes = [self.runtime] + [window.runtime for window in self.app.get_windows()
                                      if getattr(window, 'runtime', None) not in (None, self.runtime)]

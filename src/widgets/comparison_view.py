@@ -16,7 +16,7 @@ from gi.repository import Gtk, GObject, GLib, Gio, Pango
 from ..bubbles import AiBubble
 from ..comparison import check_targets, run_from_tree, send_params, settings_from_record, targets_of
 from ..context import describe_context
-from ..drafts import DraftController
+from ..drafts import DraftController, attach, read_draft, read_image
 from ..engine import records as rec
 from ..engine.errors import EngineError, TaskNotCancelableError
 from ..engine.reader import MESSAGE, Follower, SessionReader, find
@@ -163,7 +163,7 @@ class ComparisonTab(Gtk.Box):
         for child in (self.target_box, self.target_controls, self.notice, self.older, self.result_selector,
                       self.result_scroll, self.again_button, self.editor):
             self.append(child)
-        self.draft = DraftController(context.storage, 'comparison', self.read_draft, id=draft['id'] if draft else None,
+        self.draft = DraftController(engine, 'comparison', self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=saved['id'] if saved else None)
         self.editor.draft = self.draft
         self.chat_input.entry.connect('changed', self.draft.changed)
@@ -171,7 +171,7 @@ class ComparisonTab(Gtk.Box):
         self.draft.restoring = True
         if draft:
             self.editor.restore_draft(draft)
-            self.draft.revision = draft.get('revision', 0)
+            self.draft.restored(draft)
         for target in (draft or {}).get('targets') or [None, None]:
             self.add_target(target)
         self.draft.restoring = False
@@ -197,7 +197,7 @@ class ComparisonTab(Gtk.Box):
         self._chosen = None
         try:
             self.editor.restore_draft(draft)
-            self.draft.revision = draft.get('revision', 0)
+            self.draft.restored(draft)
             chosen = draft.get('targets') or []
             while len(self.targets) < min(4, len(chosen)):
                 self.add_target()
@@ -212,7 +212,7 @@ class ComparisonTab(Gtk.Box):
         if self.request:
             return
         self.draft.consumed()
-        self.storage.delete_draft(self.draft.id)
+        self.draft.delete()
         self.draft.restoring = True
         self.editor.clear_draft(query=False)  # the text and the images, as before; the sources' query stays
         self.draft.restoring = False
@@ -347,7 +347,8 @@ class ComparisonTab(Gtk.Box):
                     self.context.knowledge.check_sources(settings.view.knowledge, settings.view.query_override or prompt)
                 if request.stop:
                     return
-                attached = self.storage.attach(images, session, draft_id).result()
+                self.draft.settle()  # the draft's writes asked before are stored first
+                attached = attach(self.engine, images, session, draft_id)
                 # The run consumes the draft it was written in, in the transaction that stores it.
                 sent.task = self.engine.send(send_params(settings, targets, prompt, attached, session,
                                                          draft=(draft_id, revision), editor=editor))
@@ -388,7 +389,7 @@ class ComparisonTab(Gtk.Box):
             # From here on a draft is the session's, kept under its id.
             self.draft.id = self.draft.chat_id = session
             if draft_id != session:
-                self.storage.delete_draft(draft_id)
+                self.draft.delete(draft_id)
             if self.draft.revision != revision:
                 self.draft.dirty = True
         rejected = task['status']['state'] == rec.REJECTED
@@ -570,7 +571,7 @@ class ComparisonTab(Gtk.Box):
                 self._follow(self.request)
             self.loading = False
             def read():
-                kept = self.storage.get_draft(session_id)
+                kept = read_draft(self.engine, session_id)
                 GLib.idle_add(lambda: self.restore_draft(kept) if kept and self.draft.revision == revision else None)
             self.context.services.control.submit(read)
             self._changed()
@@ -635,7 +636,7 @@ class ComparisonTab(Gtk.Box):
             images = []
             for artifact_id in references:
                 try:
-                    images.append(base64.b64encode(self.storage.read_artifact(artifact_id)).decode('ascii'))
+                    images.append(base64.b64encode(read_image(self.engine, artifact_id)).decode('ascii'))
                 except (KeyError, OSError):
                     pass  # one whose file is gone is left out
             GLib.idle_add(opened, images)
@@ -685,4 +686,4 @@ class ComparisonTab(Gtk.Box):
                 callback, self._close_callback = self._close_callback, None
                 self._disposed = True
                 callback()
-            self.storage.after_pending_writes(complete)
+            self.draft.after(complete)  # once the draft's writes asked so far are stored

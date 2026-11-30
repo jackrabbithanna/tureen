@@ -21,14 +21,6 @@ def display_chat_title(title):
     return _('New Chat') if title == 'New Chat' else title
 
 
-def category(record):
-    if record.get('kind') == 'drafts':
-        return 'drafts'
-    if record.get('is_pinned'):
-        return 'pinned'
-    return record.get('kind') if record.get('kind') in LISTED else 'chat'
-
-
 def _words(text):
     normalized = unicodedata.normalize('NFD', text.casefold())
     return re.findall(r'\w+', ''.join(c for c in normalized if not unicodedata.combining(c)))
@@ -108,7 +100,7 @@ def list_drafts(connections, query='', modes=None, expanded=False):
         return _drafts(conn, query, modes, -1 if expanded else SHOWN + 1)
 
 
-def _drafts(conn, query, modes, limit, field='d.text'):
+def _drafts(conn, query, modes, limit, field='d.text', after=None):
     needles = _words(query)
     def matches(text):
         words = _words(text or '')
@@ -123,8 +115,11 @@ def _drafts(conn, query, modes, limit, field='d.text'):
     sql = (f'''SELECT d.id,d.mode,d.session_id AS chat_id,{named},d.updated_at FROM drafts d
         WHERE d.mode IN {_marks(modes)} AND {worked}
         AND (d.session_id IS NULL OR NOT EXISTS (SELECT 1 FROM runs r WHERE r.session_id=d.session_id))'''
-           + (f' AND draft_matches({field})' if query.strip() else '') + ' ORDER BY d.updated_at DESC,d.id LIMIT ?')
-    return [dict(row) for row in conn.execute(sql, (*modes, limit))]
+           + (f' AND draft_matches({field})' if query.strip() else '')
+           + (' AND (d.updated_at<? OR (d.updated_at=? AND d.id>?))' if after is not None else '')
+           + ' ORDER BY d.updated_at DESC,d.id LIMIT ?')
+    keyset = (after[0], after[0], after[1]) if after is not None else ()
+    return [dict(row) for row in conn.execute(sql, (*modes, *keyset, limit))]
 
 
 def title_completions(connections, query, kinds=None, modes=None):
@@ -174,14 +169,78 @@ def pin_session(connections, session_id, pinned):
     return bool(changed)
 
 
-def listed_sessions(connections):
-    """The ids of every listed session."""
+def listed_sessions(connections, kinds=None, until=None):
+    """The ids of every listed session of `kinds` (every listed kind without), made at or before `until` if given."""
+    kinds = _listed(kinds)
     with connections.connection() as conn:
-        return [row[0] for row in conn.execute(f'SELECT id FROM sessions WHERE kind IN {_marks(LISTED)}', LISTED)]
+        return [row[0] for row in conn.execute(
+            f'SELECT id FROM sessions WHERE kind IN {_marks(kinds)} AND created_at<=?',
+            (*kinds, float('inf') if until is None else until))]
+
+
+def session_page(connections, kinds=None, pinned=None, origin=None, after=None, limit=50):
+    """Listed sessions newest made first, `limit` of them after the (created_at, id) `after`, and one more if there
+    is one: a session's place never moves, so a listing read in pages while sessions are written sees each that
+    stays exactly once. Each row is the session's whole row."""
+    kinds = _listed(kinds)
+    conditions, values = [f'kind IN {_marks(kinds)}'], list(kinds)
+    if pinned is not None:
+        conditions.append('is_pinned=?')
+        values.append(int(bool(pinned)))
+    if origin is not None:
+        conditions.append('origin=?')
+        values.append(origin)
+    if after is not None:
+        conditions.append('(created_at<? OR (created_at=? AND id<?))')
+        values += [after[0], after[0], after[1]]
+    with connections.connection() as conn:
+        return [dict(row) for row in conn.execute(
+            f'SELECT * FROM sessions WHERE {" AND ".join(conditions)} ORDER BY created_at DESC,id DESC LIMIT ?',
+            (*values, limit + 1))]
+
+
+def search_hits(connections, query, session_id=None, after=None, limit=50):
+    """What a search finds, `limit` hits after `after` and one more if there is one. Without `session_id`: the
+    listed sessions whose title matches, newest entry first, then each message that matches; with it, only that
+    session's messages (find in session). `after` is a hit's (phase, rowid): titles are phase 0, messages 1. Each
+    hit is its `session_id`, `kind`, `title`, the message's `uid` and `run_id` (None for a title), `snippet`,
+    `phase` and `rowid`."""
+    expression = _expression(query)
+    if not expression:
+        return []
+    phase, rowid = after if after is not None else (0, None)
+    hits: list = []
+    with connections.connection() as conn:
+        if session_id is None and phase == 0:
+            hits += [dict(row) for row in conn.execute(f'''SELECT s.id AS session_id,s.kind,s.title,NULL AS uid,
+                    NULL AS run_id,s.title AS snippet,0 AS phase,title_search.rowid AS rowid
+                FROM title_search JOIN sessions s ON s.id=title_search.session_id
+                WHERE title_search MATCH ? AND s.kind IN {_marks(LISTED)} AND title_search.rowid<?
+                ORDER BY title_search.rowid DESC LIMIT ?''', (expression, *LISTED, rowid or float('inf'), limit + 1))]
+            rowid = None
+        if len(hits) <= limit:
+            scope, values = ('s.id=?', (session_id,)) if session_id is not None else (
+                f's.kind IN {_marks(LISTED)}', LISTED)
+            hits += [dict(row) for row in conn.execute(f'''SELECT s.id AS session_id,s.kind,s.title,
+                    message_search.message_uid AS uid,d.run_id,snippet(message_search,2,'','','…',20) AS snippet,
+                    1 AS phase,message_search.rowid AS rowid
+                FROM message_search JOIN sessions s ON s.id=message_search.session_id
+                LEFT JOIN messages d ON d.uid=message_search.message_uid
+                WHERE message_search MATCH ? AND {scope} AND message_search.rowid<?
+                ORDER BY message_search.rowid DESC LIMIT ?''', (expression, *values, rowid or float('inf'), limit + 1 - len(hits)))]
+    return hits
+
+
+def draft_page(connections, query='', modes=None, after=None, limit=50):
+    """The drafts `list_drafts` lists, newest saved first, `limit` of them after the (updated_at, id) `after`, and
+    one more if there is one."""
+    modes = tuple(mode for mode in (DRAFT_MODES if modes is None else modes) if mode in DRAFT_MODES)
+    with connections.connection() as conn:
+        return _drafts(conn, query, modes, limit + 1, after=after)
 
 
 def is_listed(session):
-    """Whether a run store session, as `RunDatabase.get_session` gives it, is one the history lists."""
+    """Whether a session, its row or its record (`sessions/get`), is one the history lists."""
     return session is not None and session['kind'] in LISTED
 
 

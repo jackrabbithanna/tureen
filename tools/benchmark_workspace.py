@@ -18,6 +18,7 @@ import zlib
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 gettext.install('tureen')
 from src import chat_run, history
+from src.drafts import attach
 from src.engine import records as rec
 from src.engine.reader import SessionReader
 from src.knowledge import make_document, new_config
@@ -82,15 +83,15 @@ def run(output, scale=1):
                     [(d['id'], d['title'], '', d['text'], '[]', d['content_hash']) for d in docs])
                 conn.commit()
             for i in range(1000):
-                db.runs.save_draft(dict(id='draft-' + str(i), mode='chat', text='Draft benchmark ' + str(i),
-                                        settings={}, targets=[], revision=1))
+                db.runs.save_named_draft(dict(id='draft-' + str(i), mode='chat', text='Draft benchmark ' + str(i),
+                                        settings={}, targets=[], revision=1), [])
             host = storage.get_all_hosts()[0]
             settings = RequestSettings(ModelTarget(host['id'], host['hostname'], 'test'))
             session = None
 
             def turn(index):
                 # Every fifth prompt has an image, as every tenth message did.
-                attached = storage.attach([png(index)], session).result(WAIT) if index % 5 == 0 else ()
+                attached = attach(engine, [png(index)], session) if index % 5 == 0 else ()
                 task = engine.send(chat_run.send_params(
                     settings, 'Message ' + str(index) + '\n' + 'Saved message text. ' * 100, attached, session))
                 until(lambda: engine.get_task({'id': task['id']})['status']['state'] in rec.TERMINAL)

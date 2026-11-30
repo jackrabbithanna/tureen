@@ -14,6 +14,7 @@ from src.tool_calling import EXAMPLE_TOOLS, InvalidTools, inspect_calls, parse_t
 from src.widgets.json_view import buffer_text
 import test_ui
 from test_transport import Server
+import store_reads
 
 
 def call(path='calculator.py', id=None, name='read_file'):
@@ -106,9 +107,9 @@ class ToolUITests(unittest.TestCase):
         editor.apply_text()
         test_ui.pump_until(lambda: tab.options_panel._tools_dialog is None)
         tab.draft.flush()
-        test_ui.pump_until(lambda: self.storage.writer.idle)
+        test_ui.pump_until(lambda: store_reads.settled(self.storage))
         # Kept with the tab's draft until a turn is sent.
-        self.assertEqual(self.storage.get_draft(tab.draft.id)['settings']['panel']['tools_text'], EXAMPLE_TOOLS)
+        self.assertEqual(store_reads.get_draft(self.storage, tab.draft.id)['settings']['panel']['tools_text'], EXAMPLE_TOOLS)
         self.assertIn('Enabled tools: 5', tab.options_panel.tools_notice.get_text())
         self.assertIn('no tool support', tab.options_panel.tools_notice.get_text())
         other = self.make_tab()

@@ -37,6 +37,7 @@ from src import run_store as run_store_module
 from src.run_derived import derive_run
 from src.run_store import RunFinished, replay
 from src.runtime import Runtime
+import store_reads
 
 ROOT = Path(__file__).resolve().parents[1]
 HOSTS = (('a41d', 'Local'), ('b52e', 'OpenRouter'))
@@ -505,9 +506,9 @@ class DraftAndArtifactTests(EngineCase):
     """A send names the draft it was written in, and the artifacts it attaches; the engine checks both."""
 
     def draft(self, draft_id='draft', revision=2, files=((b'\x89PNG\r\n\x1a\n drafted', 'image/png'),), session=None):
-        self.db.runs.save_draft(dict(id=draft_id, mode='decision', session_id=session, text='Written', settings={},
+        store_reads.keep_draft(self.db.runs, dict(id=draft_id, mode='decision', session_id=session, text='Written', settings={},
                                      targets=[], revision=revision), list(files))
-        return self.db.runs.get_draft(draft_id)
+        return store_reads.draft_with_files(self.db.runs, draft_id)
 
     def send(self, parts, draft=None, context_id=None, stretches=((finishing,),)):
         context_id = context_id or str(uuid.uuid4())
@@ -521,7 +522,7 @@ class DraftAndArtifactTests(EngineCase):
         url = 'tureen:artifact/' + held['id']
         task = self.send([rec.text_part('See.'), rec.url_part(url, 'image/png')], draft=('draft', 2))
         self.reach(task['id'], rec.COMPLETED)
-        self.assertIsNone(self.db.runs.get_draft('draft'))
+        self.assertIsNone(store_reads.draft_with_files(self.db.runs, 'draft'))
         self.assertEqual(self.db.artifacts.get(held['id'])['run_id'], task['id'])
         stored = json.dumps([self.stored(task['id']), self.changes(task['id'])])
         self.assertNotIn('"draft"', stored)  # the draft is consumed, not recorded
@@ -543,7 +544,7 @@ class DraftAndArtifactTests(EngineCase):
         self.draft(revision=3, files=((b'one', 'image/png'), (b'two', 'image/png')))  # edits saved since
         task = self.send([rec.url_part('tureen:artifact/' + held['id'], 'image/png')], draft=('draft', 2))
         self.reach(task['id'], rec.COMPLETED)
-        draft = self.db.runs.get_draft('draft')
+        draft = store_reads.draft_with_files(self.db.runs, 'draft')
         self.assertEqual((draft['revision'], [f['id'] for f in draft['files']]), (3, [kept['id']]))
         self.assertEqual(self.db.artifacts.get(held['id'])['run_id'], task['id'])
 
@@ -640,7 +641,7 @@ class DraftAndArtifactTests(EngineCase):
         task = self.send([rec.text_part('Read me')])
         self.reach(task['id'], rec.COMPLETED)
         session = self.engine.get_session({'contextId': task['contextId']})
-        self.assertEqual((session['id'], session['title']), (task['contextId'], 'Read me'))
+        self.assertEqual((session['contextId'], session['title']), (task['contextId'], 'Read me'))
         self.assertIsNone(self.engine.get_session({'contextId': str(uuid.uuid4())}))
         read = self.engine.read_session({'contextId': task['contextId'], 'limit': 5})
         self.assertEqual(read, dict(zip(('runs', 'before'), self.db.runs.read_session(task['contextId'], 5))))
@@ -748,12 +749,12 @@ class DeleteSessionTests(EngineCase):
     def test_a_finished_session_is_deleted_with_its_drafts(self):
         task = self.start([[finishing]])
         self.reach(task['id'], rec.COMPLETED)
-        self.db.runs.save_draft(dict(id='next', mode='tool', session_id=task['contextId'], text='Next', settings={},
+        store_reads.keep_draft(self.db.runs, dict(id='next', mode='tool', session_id=task['contextId'], text='Next', settings={},
                                      targets=[], revision=1), [(b'drafted', 'image/png')])
-        held, = self.db.runs.get_draft('next')['files']
+        held, = store_reads.draft_with_files(self.db.runs, 'next')['files']
         self.assertEqual(self.engine.delete_session({'contextId': task['contextId']}), {'deleted': True})
         self.gone(task['contextId'], task['id'])
-        self.assertIsNone(self.db.runs.get_draft('next'))
+        self.assertIsNone(store_reads.draft_with_files(self.db.runs, 'next'))
         self.assertIsNone(self.db.artifacts.get(held['id']))
 
 

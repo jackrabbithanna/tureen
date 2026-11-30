@@ -7,6 +7,7 @@ from src.markdown_view import MarkdownView
 from provider_fixture import provider_patch
 import test_ui
 from test_ui import pump_until
+import store_reads
 
 
 class CleanupTests(unittest.TestCase):
@@ -34,8 +35,8 @@ class LifecycleTests(unittest.TestCase):
         tab.knowledge_control.load({'collection_ids': ['manuals'], 'selection': {}})
         tab.knowledge_control.toggle.set_active(True)  # its Use Knowledge check, clicked
         window.close_tab(tab)
-        pump_until(lambda: window.tab_view.get_n_pages() == 0 and self.storage.writer.idle)
-        draft = self.storage.get_draft(tab.draft.id)
+        pump_until(lambda: window.tab_view.get_n_pages() == 0 and store_reads.settled(self.storage))
+        draft = store_reads.get_draft(self.storage, tab.draft.id)
         self.assertEqual((draft['settings']['knowledge']['collection_ids'], draft['settings']['knowledge']['enabled']),
                          (['manuals'], True))
 
@@ -45,16 +46,16 @@ class LifecycleTests(unittest.TestCase):
             [{'message': {'content': 'Kept'}, 'done': True}])))
         test_ui.UITests.sent(self, tab, 'Keep me')
         session = tab.session_id
-        self.assertIsNotNone(self.storage.get_chat(session))
+        self.assertIsNotNone(store_reads.get_chat(self.storage, session))
         with patch('src.window.Adw.AlertDialog.present') as presented:
             dialog = window.delete_chat(session)
         self.assertTrue(presented.called)
         dialog.emit('response', 'cancel')
-        self.assertIsNotNone(self.storage.get_chat(session))
+        self.assertIsNotNone(store_reads.get_chat(self.storage, session))
         with patch('src.window.Adw.AlertDialog.present'):
             dialog = window.delete_chat(session)
         dialog.emit('response', 'delete')
-        pump_until(lambda: self.storage.writer.idle and self.storage.get_chat(session) is None)
+        pump_until(lambda: store_reads.settled(self.storage) and store_reads.get_chat(self.storage, session) is None)
 
 
 

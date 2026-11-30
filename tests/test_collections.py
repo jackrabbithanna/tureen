@@ -23,6 +23,7 @@ from src.widgets.source_views import KnowledgeControl, SourcePicker
 from test_knowledge import TAG, indexed
 from test_ui import pump_until
 from test_vectors import add_index
+import store_reads
 
 
 def collection(db, name, config, size=1600, overlap=200):
@@ -371,8 +372,8 @@ class CollectionTests(unittest.TestCase):
         control.load(chosen)
         self.assertIn('1/1 ready', control.notice.get_text())
         self.drain()
-        self.storage.db.runs.save_draft(dict(id='chosen', mode='chat', text='', settings={'knowledge': chosen}, revision=1))
-        restored = self.storage.db.runs.get_draft('chosen')['settings']['knowledge']
+        store_reads.keep_draft(self.storage.db.runs, dict(id='chosen', mode='chat', text='', settings={'knowledge': chosen}, revision=1))
+        restored = store_reads.draft_with_files(self.storage.db.runs, 'chosen')['settings']['knowledge']
         self.assertEqual(restored['collection_ids'], ['Manuals'])
         control.load(restored)
         self.storage.db.knowledge.delete_knowledge_collection('Manuals')
@@ -500,8 +501,8 @@ class CollectionTests(unittest.TestCase):
         self.assertIsNone(chosen['minimum'])
         self.assertEqual(options, original)
         self.drain()
-        self.storage.db.runs.save_draft(dict(id='chosen', mode='chat', text='', settings={'knowledge': chosen}, revision=1))
-        saved = self.storage.db.runs.get_draft('chosen')['settings']['knowledge']
+        store_reads.keep_draft(self.storage.db.runs, dict(id='chosen', mode='chat', text='', settings={'knowledge': chosen}, revision=1))
+        saved = store_reads.draft_with_files(self.storage.db.runs, 'chosen')['settings']['knowledge']
         restored = SourcePicker(self.context, saved, lambda result: None)
         self.widgets.append(restored)
         self.assertEqual(restored.metric(), 'manhattan')

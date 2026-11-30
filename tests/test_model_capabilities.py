@@ -16,6 +16,7 @@ from src.widgets.chat_view import ChatTab
 from test_lmstudio import HostFixture, recorded
 from test_openrouter import AUDIO, EFFORTS, SWITCH, TEXT, VISION, Catalog
 from test_ui import pump_until, wait_for_model
+import store_reads
 
 TOOLS = [{'type': 'function', 'function': {'name': 'lookup', 'parameters': {'type': 'object'}}}]
 SERVER, MODEL, TARGETS = ('Not available on this server.', 'Not available for this model.',
@@ -242,13 +243,13 @@ class RouterTests(Catalog, HostFixture, unittest.TestCase):
         self.assertEqual((saved.wire.options['temperature'], saved.view.tools_enabled, saved.view.output_mode,
                           saved.wire.logprobs), (0.5, False, 'text', False))
         self.assertFalse(set(saved.wire.options) & {'top_k', 'min_p', 'seed', 'num_ctx'})
-        details = self.storage.export_snapshot(session)['messages'][-1]['api_details']
+        details = store_reads.export_snapshot(self.storage, session)['messages'][-1]['api_details']
         self.assertEqual((details['options'], details['logprobs'], details['top_logprobs'], details['tools'],
                           details['format'], details['keep_alive']), ({'temperature': 0.5}, False, None, None, None, None))
         self.assertNotIn('unsent', details)
         tab.draft.close(discard=True)
 
-        reopened = ChatTab(self.context, self.runtime.engine, saved=self.storage.conversation_page(session))
+        reopened = ChatTab(self.context, self.runtime.engine, saved=store_reads.conversation_page(self.storage, session))
         self.tabs.append(reopened)
         pump_until(lambda: not reopened.loading)
         wait_for_model(reopened, VISION)
@@ -359,7 +360,7 @@ class RouterTests(Catalog, HostFixture, unittest.TestCase):
         panel.temperature_entry.set_text('0.5')
         tab.chat_input.entry.restore_draft('compare')
         tab.send_or_stop()
-        pump_until(lambda: tab.request is None and len(tab.results) == 2 and self.storage.writer.idle)
+        pump_until(lambda: tab.request is None and len(tab.results) == 2 and store_reads.settled(self.storage))
         self.assertFalse(tab.notice.get_visible(), tab.notice.get_text())
         bodies = self.chats()
         self.assertEqual(sorted(body['model'] for body in bodies), sorted([EFFORTS, VISION]))

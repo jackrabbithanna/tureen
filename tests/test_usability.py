@@ -23,6 +23,7 @@ from src.widgets.chat_view import ChatTab
 from test_collections import collection
 from test_knowledge import TAG
 from test_ui import pump_until
+import store_reads
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK requires a display')
@@ -46,7 +47,7 @@ class UsabilityTests(unittest.TestCase):
         self.tabs = []
 
     def drain(self):
-        pump_until(lambda: self.context.knowledge.idle and self.storage.writer.idle and self.context.services.idle, timeout=10)
+        pump_until(lambda: self.context.knowledge.idle and store_reads.settled(self.storage) and self.context.services.idle, timeout=10)
 
     def present(self, dialog):
         self.dialogs.append(dialog)

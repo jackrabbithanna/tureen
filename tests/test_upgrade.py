@@ -24,6 +24,7 @@ from src.knowledge_store import KnowledgeDatabase
 from src.runtime import Runtime
 from src.vectors import vector_table
 from test_vectors import add_index
+import store_reads
 
 PNG = b'\x89PNG\r\n\x1a\n'
 # Images big enough that giving their space back shows in the file's size.
@@ -240,7 +241,7 @@ class ReleaseUpgradeTests(UpgradeCase):
         self.assertTrue(Path(storage.backup_path).exists())
         self.assertEqual([host['id'] for host in storage.get_all_hosts()], ['host-1', 'host-2'])
         self.assertEqual(storage.db.settings.short_name('host-2'), 'router')
-        self.assertEqual(storage.sidebar_snapshot()['groups']['chat'], [])
+        self.assertEqual(store_reads.sidebar_snapshot(storage)['groups']['chat'], [])
         context_id = str(uuid.uuid4())
         kinds['tool'].script(context_id, [[]])
         message = rec.message(str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part('After the upgrade')], context_id=context_id)
@@ -343,9 +344,9 @@ class DevelopmentUpgradeTests(UpgradeCase):
                 tasks.append(runtime.engine.send(rec.send_params(message, TOOL)))
             for task in tasks:
                 until(lambda: runtime.engine.get_task({'id': task['id']})['status']['state'] == rec.COMPLETED)
-            storage.db.runs.save_draft(dict(id='conversing', mode='model_conversation', text='Talk about tides',
+            store_reads.keep_draft(storage.db.runs, dict(id='conversing', mode='model_conversation', text='Talk about tides',
                                             settings={}, targets=[], revision=1))
-            storage.db.runs.save_draft(dict(id='chatting', mode='chat', text='A chat to come', settings={},
+            store_reads.keep_draft(storage.db.runs, dict(id='chatting', mode='chat', text='A chat to come', settings={},
                                             targets=[], revision=1))
             storage.writer.flush().result(5)
             with storage.db._get_conn() as conn:

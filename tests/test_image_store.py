@@ -17,6 +17,7 @@ from src.image_run import session_title
 from src.providers import ProviderError
 from src.records import ImageSettings, ModelTarget, has_saved_work
 from test_image_run import ImageCase
+import store_reads
 
 PNG = base64.b64encode(b'\x89PNG\r\n\x1a\n image').decode()
 JPEG = base64.b64encode(b'\xff\xd8\xff photo').decode()
@@ -96,13 +97,13 @@ class ImageStoreTests(unittest.TestCase):
         for draft in (written, pictured):
             self.assertTrue(has_saved_work(draft=draft))
         for draft in (untouched, written):
-            self.db.runs.save_draft(draft)
-        self.db.runs.save_draft(pictured, [(base64.b64decode(PNG), 'image/png')])
+            store_reads.keep_draft(self.db.runs, draft)
+        store_reads.keep_draft(self.db.runs, pictured, [(base64.b64decode(PNG), 'image/png')])
         groups = history.sidebar_snapshot(self.db.connections)['groups']
         self.assertEqual({(row['id'], row['mode'], row['title']) for row in groups['drafts']},
                          {('written', 'image', 'a red fox'), ('pictured', 'image', '')})
-        self.assertEqual(ImageSettings.from_stored(self.db.runs.get_draft('written')['settings']), SETTINGS)
-        held, = self.db.runs.get_draft('pictured')['files']
+        self.assertEqual(ImageSettings.from_stored(store_reads.draft_with_files(self.db.runs, 'written')['settings']), SETTINGS)
+        held, = store_reads.draft_with_files(self.db.runs, 'pictured')['files']
         self.assertEqual((held['data'], held['media_type']), (base64.b64decode(PNG), 'image/png'))
         # Its reference is an artifact no run has taken, and goes with the draft.
         self.assertEqual({key: self.db.artifacts.get(held['id'])[key] for key in ('run_id', 'session_id')},
@@ -133,7 +134,7 @@ class ImageExportTests(ImageCase):
         entered.wait(10)
         self.engine.cancel_task({'id': stopped['id']})
         self.reach(stopped['id'], rec.CANCELED)
-        self.snapshot = self.storage.export_snapshot(session)
+        self.snapshot = store_reads.export_snapshot(self.storage, session)
 
     def test_markdown_shows_each_run_with_its_prompt_settings_and_images(self):
         text = export_markdown(self.snapshot)

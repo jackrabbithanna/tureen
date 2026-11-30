@@ -177,8 +177,21 @@ def export_markdown(snapshot):
     return '\n'.join(parts)
 
 
-def choose_export(parent, context, chat_id, format):
+def session_snapshot(runs, read_artifact, host_name, session):
+    """What export writes of a listed session (a run store row), by its kind's `snapshot` over its runs, read from
+    the run store `runs`; `read_artifact` gives an artifact's bytes, `host_name` a host's name."""
+    from . import chat_run, comparison, decision_run, image_run, model_conversation
+    exports = {'decision': decision_run.snapshot, 'image': image_run.snapshot, 'comparison': comparison.snapshot,
+               'conversation': model_conversation.snapshot, 'chat': chat_run.snapshot}
+    read, _before = runs.read_session(session['id'])
+    return exports[session['kind']](session, read, read_artifact, host_name)
+
+
+def choose_export(parent, engine, submit, chat_id, format):
+    """Ask where to save a listed session, exported as `format`. The engine writes the text as an artifact
+    (`sessions/export`); it is read back in pieces on a worker (`submit`) and saved where the user chose."""
     from gi.repository import Gtk, Gio, GLib
+    from .engine.artifacts import read_whole
     from .widgets.feedback import toast
     dialog = Gtk.FileDialog(title=_('Export Conversation'), initial_name='conversation.' + ('json' if format == 'json' else 'md'))
     def chosen(dialog, result):
@@ -186,18 +199,13 @@ def choose_export(parent, context, chat_id, format):
             file = dialog.save_finish(result)
         except GLib.Error:
             return
-        # The writer barrier and read transaction define a saved snapshot.
-        def ready():
-            def write():
-                try:
-                    snapshot = context.storage.export_snapshot(chat_id)
-                    if snapshot is None:
-                        raise ValueError(_('Conversation no longer exists.'))
-                    text = export_json(snapshot) if format == 'json' else export_markdown(snapshot)
-                    file.replace_contents(text.encode('utf-8'), None, False, Gio.FileCreateFlags.REPLACE_DESTINATION, None)
-                    GLib.idle_add(toast, parent, _('Conversation exported'))
-                except Exception as exc:
-                    GLib.idle_add(toast, parent, str(exc))
-            context.services.control.submit(write)
-        context.storage.after_pending_writes(ready)
+        def write():
+            try:
+                made = engine.export_session({'contextId': chat_id, 'format': format})
+                data, _type = read_whole(engine, made['artifactId'])
+                file.replace_contents(data, None, False, Gio.FileCreateFlags.REPLACE_DESTINATION, None)
+                GLib.idle_add(toast, parent, _('Conversation exported'))
+            except Exception as exc:
+                GLib.idle_add(toast, parent, str(exc))
+        submit(write)
     dialog.save(parent, None, chosen)

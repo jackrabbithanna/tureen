@@ -33,6 +33,7 @@ from src.providers.registry import PROVIDERS
 from src.records import DecisionSettings, ModelTarget
 from src.runtime import APP_KINDS, Runtime
 from provider_fixture import LIMITED, limited_host, provider_patch
+import store_reads
 
 ROOT = Path(__file__).resolve().parents[1]
 ANSWER = json.loads((Path(__file__).parent / 'fixtures' / 'systemone_ollama.json').read_text())
@@ -85,7 +86,7 @@ class DecisionCase(test_engine.EngineCase):
         return DecisionSettings(ModelTarget(host_id, model=model), questions, mode)
 
     def send(self, text='The invoice was charged twice.', images=(), context_id=None, **settings):
-        attached = self.storage.attach(list(images), context_id).result() if images else []
+        attached = store_reads.attach(self.storage, list(images), context_id).result() if images else []
         return self.engine.send(send_params(self.settings(**settings), text, attached, context_id))
 
     def decided(self, *args, **kwargs):
@@ -280,15 +281,15 @@ class DecisionRunTests(DecisionCase):
         finished = self.stored(task['id'])[-1][1]
         self.assertEqual(finished['usage'], [ev.token_usage('ollama', 'd3', 449, 0)])
         self.assertNotIn('metadata', finished)  # the host reported no cost
-        self.assertEqual(self.storage.get_chat(task['contextId'])['title'], '{"n": 1}')
+        self.assertEqual(store_reads.get_chat(self.storage, task['contextId'])['title'], '{"n": 1}')
 
     def test_images_go_in_as_artifacts_and_are_read_back(self):
         # A draft's image is an artifact no run has taken; sending names it, and the run takes it.
-        self.storage.save_draft(dict(id='draft', mode='decision', text='written', settings={}, revision=3,
+        store_reads.save_draft(self.storage, dict(id='draft', mode='decision', text='written', settings={}, revision=3,
                                      images=[PNG])).result()
-        held, = self.db.runs.get_draft('draft')['files']
+        held, = store_reads.draft_with_files(self.db.runs, 'draft')['files']
         self.assertIsNone(self.db.artifacts.get(held['id'])['run_id'])
-        attached = self.storage.attach([PNG, GIF], draft_id='draft').result()
+        attached = store_reads.attach(self.storage, [PNG, GIF], draft_id='draft').result()
         self.assertEqual(attached[0], (held['id'], 'image/png'))
         self.assertEqual(attached[1][1], 'image/gif')
         # The draft's image cannot be named but by a send written in that draft.
@@ -301,17 +302,17 @@ class DecisionRunTests(DecisionCase):
         for artifact_id, _type in attached:
             row = self.db.artifacts.get(artifact_id)
             self.assertEqual((row['run_id'], row['session_id']), (task['id'], task['contextId']))
-        self.assertEqual(base64.b64encode(self.storage.read_artifact(attached[1][0])).decode('ascii'), GIF)
+        self.assertEqual(base64.b64encode(store_reads.read_artifact(self.storage, attached[1][0])).decode('ascii'), GIF)
         tree = self.tree(task['id'])
         self.assertEqual(tree['fields']['artifacts'], [artifact_id for artifact_id, _type in attached])
         self.assertEqual(run_from_tree(tree, 0)['images'], [artifact_id for artifact_id, _type in attached])
         user = self.db.runs.context_messages(task['contextId'])[0]
         self.assertEqual([artifact['id'] for artifact in user['artifacts']], [held['id'], attached[1][0]])
         # The run consumed the draft it was written in, and keeps what it took.
-        self.assertIsNone(self.db.runs.get_draft('draft'))
+        self.assertIsNone(store_reads.draft_with_files(self.db.runs, 'draft'))
         self.assertEqual(self.db.artifacts.get(held['id'])['run_id'], task['id'])
         # The next run of the session names the same images again, and they stay the first run's.
-        again = self.engine.send(send_params(self.settings(), 'Again.', self.storage.attach(
+        again = self.engine.send(send_params(self.settings(), 'Again.', store_reads.attach(self.storage, 
             [PNG], task['contextId']).result(), task['contextId']))
         self.reach(again['id'], rec.COMPLETED)
         self.assertEqual(self.db.artifacts.get(held['id'])['run_id'], task['id'])
@@ -321,10 +322,10 @@ class DecisionRunTests(DecisionCase):
             self.engine.send(send_params(self.settings(), 'Theirs.', [attached[0]]))
         self.assertEqual(raised.exception.code, -32602)
         # A draft that drops an image removes it, if no run took it.
-        self.storage.save_draft(dict(id='other', mode='decision', text='', settings={}, revision=1,
+        store_reads.save_draft(self.storage, dict(id='other', mode='decision', text='', settings={}, revision=1,
                                      images=[THIRD])).result()
-        dropped, = self.db.runs.get_draft('other')['files']
-        self.storage.save_draft(dict(id='other', mode='decision', text='', settings={}, revision=2, images=[])).result()
+        dropped, = store_reads.draft_with_files(self.db.runs, 'other')['files']
+        store_reads.save_draft(self.storage, dict(id='other', mode='decision', text='', settings={}, revision=2, images=[])).result()
         self.assertIsNone(self.db.artifacts.get(dropped['id']))
 
     def test_images_are_converted_for_a_host_that_names_formats_and_sent_as_given_otherwise(self):
@@ -342,7 +343,7 @@ class DecisionRunTests(DecisionCase):
                 self.assertEqual(self.decide.call_args.kwargs['images'], ['cG5n'])
                 # The run keeps the image as it was attached.
                 image, = run_from_tree(self.tree(task['id']), 0)['images']
-                self.assertEqual(base64.b64encode(self.storage.read_artifact(image)).decode('ascii'), GIF)
+                self.assertEqual(base64.b64encode(store_reads.read_artifact(self.storage, image)).decode('ascii'), GIF)
         # One that cannot be converted is sent as it is, for the server to refuse.
         with patch.object(OllamaProvider, 'capabilities', limited), patch('src.decision_run.in_formats',
                                                                           side_effect=ValueError):
@@ -447,15 +448,15 @@ class DecisionRunTests(DecisionCase):
         self.assertEqual(run_from_tree(self.tree(task['id']), 0)['status'], 'cancelled')
 
     def test_a_missing_image_file_leaves_the_draft_openable_and_the_export_written(self):
-        self.storage.save_draft(dict(id='lost', mode='decision', text='kept', settings={}, revision=1,
+        store_reads.save_draft(self.storage, dict(id='lost', mode='decision', text='kept', settings={}, revision=1,
                                      images=[PNG])).result()
-        held, = self.db.runs.get_draft('lost')['files']
+        held, = store_reads.draft_with_files(self.db.runs, 'lost')['files']
         self.db.artifacts.remove_files([held['id']])
-        self.assertEqual((self.db.runs.get_draft('lost')['files'], self.storage.get_draft('lost')['text']), ([], 'kept'))
+        self.assertEqual((store_reads.draft_with_files(self.db.runs, 'lost')['files'], store_reads.get_draft(self.storage, 'lost')['text']), ([], 'kept'))
         task = self.decided(images=[GIF])
         image, = run_from_tree(self.tree(task['id']), 0)['images']
         self.db.artifacts.remove_files([image])
-        made = self.storage.export_snapshot(task['contextId'])
+        made = store_reads.export_snapshot(self.storage, task['contextId'])
         self.assertEqual((made['runs'][0]['images'], made['runs'][0]['status']), ([], 'done'))
         self.assertIn('Status: done', export_markdown(made))
 
@@ -476,10 +477,10 @@ class DecisionRunTests(DecisionCase):
         # A page at a time, newest first.
         page, before = self.db.runs.read_session(first['contextId'], 1)
         self.assertEqual(([run['id'] for run in page], before), ([second['id']], 2))
-        self.assertEqual(self.storage.get_chat(first['contextId'])['title'], 'The invoice was charged twice.')
+        self.assertEqual(store_reads.get_chat(self.storage, first['contextId'])['title'], 'The invoice was charged twice.')
 
     def test_the_derived_rows_are_what_search_and_export_need(self):
-        attached = self.storage.attach([PNG]).result()
+        attached = store_reads.attach(self.storage, [PNG]).result()
         task = self.engine.send(send_params(self.settings(), 'Something ate the invoice.\nIt was an aardvark.', attached))
         task = self.reach(task['id'], rec.COMPLETED)
         session = task['contextId']
@@ -490,29 +491,29 @@ class DecisionRunTests(DecisionCase):
                          ('assistant', '', ['decide']))
         self.assertEqual((result['role'], json.loads(result['content'])), ('tool', ANSWER))
         # The state is found, and names the run's message; the title too.
-        found = self.storage.sidebar_snapshot('aardvark', kinds=('decision',), modes=('decision',))['groups']['decision']
+        found = store_reads.sidebar_snapshot(self.storage, 'aardvark', kinds=('decision',), modes=('decision',))['groups']['decision']
         self.assertEqual([(row['id'], row['match_uid']) for row in found], [(session, user['uid'])])
         self.assertEqual(run_from_tree(self.tree(task['id']), 0)['messages'], [user['uid']])
-        titled = self.storage.sidebar_snapshot('Something', kinds=('decision',), modes=('decision',))
+        titled = store_reads.sidebar_snapshot(self.storage, 'Something', kinds=('decision',), modes=('decision',))
         self.assertEqual([row['id'] for row in titled['groups']['decision']], [session])
         # Export reads the log: today's markdown, with the image the run was sent.
-        made = self.storage.export_snapshot(session)
+        made = store_reads.export_snapshot(self.storage, session)
         self.assertEqual(made, snapshot(self.db.runs.get_session(session), self.db.runs.read_session(session)[0],
-                                        self.storage.read_artifact, lambda host_id: 'Local'))
+                                        self.storage.db.artifacts.read, lambda host_id: 'Local'))
         text = export_markdown(made)
         self.assertTrue(text.startswith('# Something ate the invoice.\n\n## Run 1 · seeing · Local\n\nStatus: done\n'))
         self.assertIn(f'![Attachment 1](data:image/png;base64,{PNG})', text)
         self.assertIn('| billing | noul | 99.3% yes |', text)
         # Renamed, pinned and deleted through the seam: its rows, artifacts and search entries go with it.
-        self.storage.update_title(session, 'Renamed owl').result()
-        self.assertEqual(self.storage.get_chat(session)['title'], 'Renamed owl')
-        self.storage.update_chat_pinned(session, True).result()
-        self.assertEqual(self.storage.sidebar_snapshot(kinds=('decision',))['groups']['pinned'][0]['id'], session)
+        store_reads.update_title(self.storage, session, 'Renamed owl').result()
+        self.assertEqual(store_reads.get_chat(self.storage, session)['title'], 'Renamed owl')
+        store_reads.update_chat_pinned(self.storage, session, True).result()
+        self.assertEqual(store_reads.sidebar_snapshot(self.storage, kinds=('decision',))['groups']['pinned'][0]['id'], session)
         self.engine.delete_session({'contextId': session})
-        self.assertIsNone(self.storage.get_chat(session))
+        self.assertIsNone(store_reads.get_chat(self.storage, session))
         self.assertEqual(self.db.runs.context_messages(session), [])
         self.assertIsNone(self.db.artifacts.get(attached[0][0]))
-        self.assertEqual(self.storage.sidebar_snapshot('aardvark')['groups']['decision'], [])
+        self.assertEqual(store_reads.sidebar_snapshot(self.storage, 'aardvark')['groups']['decision'], [])
 
 
 # A decision left working when its process dies: the host never answers.

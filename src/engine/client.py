@@ -30,7 +30,8 @@ from typing import Any, Callable, Optional, Sequence
 
 from . import calls
 from .attach import attach
-from .calls import LIST_CHANGED
+from .calls import LIST_CHANGED, SESSIONS_CHANGED
+from .sessions import DELETE_ALL_SECONDS
 from .connection import CALL_SECONDS, Connection, ConnectionClosed, hello
 from .errors import EngineError
 from .feed import ERROR, LOST, SLOW, STOPPED, UNSUBSCRIBED, Outbox
@@ -44,12 +45,17 @@ QUEUE_LIMIT = 2000
 # Not imported: the engine's module brings the stores with it. A test holds them to the engine's.
 HOLD_SECONDS = 30.0
 STOP_SECONDS = 5.0
-TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS}
+TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS,
+            'sessions/deleteAll': DELETE_ALL_SECONDS}
 
 # The engine's public members a client has, and those it has not, with why. A test holds these to `Engine`.
 MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', 'subscribe_events', 'unsubscribe',
             'listen', 'pause', 'stop_subagent', 'get_run', 'read_events', 'get_session', 'read_session',
-            'delete_session', 'queue_limit', 'stopped')
+            'delete_session', 'queue_limit', 'stopped',
+            # Tureen's own calls on sessions, drafts and artifacts.
+            'sessions_overview', 'list_sessions', 'search_sessions', 'update_session', 'delete_all_sessions',
+            'export_session', 'session_context', 'listen_sessions', 'list_drafts', 'get_draft', 'save_draft',
+            'delete_draft', 'read_artifact', 'write_artifact')
 NOT_MIRRORED = {
     'start': 'The daemon starts its engine; a client is ready once it is made.',
     'stop': "The daemon stops its engine; a client lets go of its connection with `close`, its subscriptions "
@@ -68,6 +74,8 @@ NOT_MIRRORED = {
     'run_store': 'A view never opens the store.',
     'settings_store': 'A view never opens the store.',
     'artifact_store': 'A view never opens the store.',
+    'connections': 'A view never opens the store.',
+    'host_store': 'A view never opens the store.',
     'max_running': "The daemon's pool of workers.",
     'round_trip': 'A test mode of the in-process engine; over the socket every message is JSON.',
 }
@@ -103,8 +111,10 @@ class EngineClient:
         self._lock = threading.Lock()
         self._subscriptions: dict = {}  # id -> (Outbox, connection.Stream)
         self._listeners: dict = {}      # id -> Outbox
+        self._session_listeners: dict = {}  # id -> Outbox
         self._ending = LOST
         connection.on(LIST_CHANGED, self._notice)
+        connection.on(SESSIONS_CHANGED, self._session_notice)
         connection.on_close(self._lost)
 
     # Calls.
@@ -153,6 +163,48 @@ class EngineClient:
 
     def delete_session(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('sessions/delete', params, timeout)
+
+    # Tureen's own calls on sessions, drafts and artifacts: as the engine's (`engine.sessions`, `drafts`,
+    # `artifacts`).
+
+    def sessions_overview(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/overview', params or {}, timeout)
+
+    def list_sessions(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/list', params or {}, timeout)
+
+    def search_sessions(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/search', params, timeout)
+
+    def update_session(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/update', params, timeout)
+
+    def delete_all_sessions(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/deleteAll', params or {}, timeout)
+
+    def export_session(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/export', params, timeout)
+
+    def session_context(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/context', params, timeout)
+
+    def list_drafts(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('drafts/list', params or {}, timeout)
+
+    def get_draft(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('drafts/get', params, timeout)
+
+    def save_draft(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('drafts/save', params, timeout)
+
+    def delete_draft(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('drafts/delete', params, timeout)
+
+    def read_artifact(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('artifacts/read', params, timeout)
+
+    def write_artifact(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('artifacts/write', params, timeout)
 
     # Following.
 
@@ -215,23 +267,29 @@ class EngineClient:
 
     def listen(self, deliver: Callable[[dict], Any], closed: Optional[Callable] = None) -> int:
         """`notifications/tasks/list_changed`: as the engine's. Returns the subscription, for `unsubscribe`."""
+        return self._listen(self._listeners, deliver, closed, 'TureenClientListener')
+
+    def _listen(self, table, deliver, closed, name) -> int:
         if self.connection.closed.is_set():
             raise ConnectionClosed(f'The connection is closed ({self.connection.reason})')
         subscription = self.connection.new_id()
 
         def closing(record):
             with self._lock:
-                self._listeners.pop(subscription, None)
+                table.pop(subscription, None)
             if closed is not None:
                 closed(record)
-        outbox = Outbox(deliver, closing, self.queue_limit, {'requestId': subscription},
-                        f'TureenClientListener{subscription}')
+        outbox = Outbox(deliver, closing, self.queue_limit, {'requestId': subscription}, f'{name}{subscription}')
         with self._lock:
-            self._listeners[subscription] = outbox
+            table[subscription] = outbox
         if self.connection.closed.is_set():
             outbox.end(self._ending)
         outbox.start()
         return subscription
+
+    def listen_sessions(self, deliver: Callable[[dict], Any], closed: Optional[Callable] = None) -> int:
+        """`notifications/sessions/list_changed`: as the engine's. Returns the subscription, for `unsubscribe`."""
+        return self._listen(self._session_listeners, deliver, closed, 'TureenClientSessions')
 
     def _notice(self, params):
         with self._lock:
@@ -239,11 +297,17 @@ class EngineClient:
         for outbox in listeners:
             outbox.put(params)
 
+    def _session_notice(self, params):
+        with self._lock:
+            listeners = list(self._session_listeners.values())
+        for outbox in listeners:
+            outbox.put(params)
+
     def unsubscribe(self, subscription: int):
         """End a stream, or a listener: its `closed` is called with the reason `unsubscribed`."""
         with self._lock:
             found = self._subscriptions.pop(subscription, None)
-            listener = self._listeners.pop(subscription, None)
+            listener = self._listeners.pop(subscription, None) or self._session_listeners.pop(subscription, None)
         if listener is not None:
             listener.end(UNSUBSCRIBED, drain=False)
         if found is not None:
@@ -271,8 +335,10 @@ class EngineClient:
     def _lost(self, _reason: str):
         with self._lock:
             outboxes = [outbox for outbox, _stream in self._subscriptions.values()] + list(self._listeners.values())
+            outboxes += list(self._session_listeners.values())
             self._subscriptions.clear()
             self._listeners.clear()
+            self._session_listeners.clear()
         for outbox in outboxes:
             outbox.end(self._ending)
 

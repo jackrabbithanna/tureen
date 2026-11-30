@@ -18,6 +18,8 @@ from src.model_conversation import ConversationKind, run_from_tree
 from src.providers import ProviderError, RequestCancelled
 from src.widgets import timeline as tl
 from test_ui import pump_until
+import store_reads
+import window_modes
 
 WAIT = 15
 
@@ -69,7 +71,7 @@ class ConversationUITests(unittest.TestCase):
     def reopen(self, window, tab):
         from src.widgets.model_conversation_view import ModelConversationTab
         reopened = ModelConversationTab(self.context, self.runtime.engine,
-                                        saved=self.storage.conversation_page(tab.strategy.chat_id))
+                                        saved=store_reads.conversation_page(self.storage, tab.strategy.chat_id))
         self.tabs.append(reopened)
         window.tab_view.set_selected_page(window.tab_view.append(reopened))
         return reopened
@@ -119,8 +121,8 @@ class ConversationUITests(unittest.TestCase):
         tab.targets[1].system_entry.restore_draft('B system')
         tab.targets[1].panel.stats_check.set_active(False)
         tab.draft.flush()
-        pump_until(lambda: self.storage.writer.idle)
-        draft = self.storage.get_draft(tab.draft.id)
+        pump_until(lambda: store_reads.settled(self.storage))
+        draft = store_reads.get_draft(self.storage, tab.draft.id)
         self.assertEqual(draft['targets'][0]['panel']['fields']['system_prompt_entry'], 'A system\nline two')
         with provider_patch('chat', side_effect=answer()) as api:
             self.click(tab.chat_input.send_button)
@@ -129,7 +131,7 @@ class ConversationUITests(unittest.TestCase):
             self.assertEqual(api.call_count, 2)
             self.assertEqual(api.call_args_list[0].kwargs['messages'][0], {'role': 'system', 'content': 'A system\nline two'})
         # The draft was consumed by the run, and the set-up gave way to the turns.
-        self.assertIsNone(self.storage.get_draft(draft['id']))
+        self.assertIsNone(store_reads.get_draft(self.storage, draft['id']))
         self.assertFalse(tab.setup_scroll.get_visible())
         self.assertTrue(tab.timeline.get_mapped() and tab.summary.get_visible())
         # Each turn names its host, read once at load, and its model.
@@ -345,7 +347,7 @@ class ConversationUITests(unittest.TestCase):
             self.click(tab.chat_input.send_button)
             pump_until(lambda: tab.sending is None and tab.notice.get_text() == 'Not now.', timeout=WAIT)
         session = tab.strategy.chat_id
-        pump_until(lambda: self.storage.writer.idle and self.storage.get_draft(session) is not None, timeout=WAIT)
+        pump_until(lambda: store_reads.settled(self.storage) and store_reads.get_draft(self.storage, session) is not None, timeout=WAIT)
         release = threading.Event()
         self.addCleanup(release.set)
         self.storage.submit(release.wait, WAIT)  # the draft's save waits behind it
@@ -358,12 +360,12 @@ class ConversationUITests(unittest.TestCase):
             pump_until(lambda: time.monotonic() > held, timeout=5)
             release.set()
             self.status(tab, 'complete')
-        pump_until(lambda: self.storage.writer.idle and self.runtime.engine.idle, timeout=WAIT)
-        self.assertIsNone(self.storage.get_draft(session))
+        pump_until(lambda: store_reads.settled(self.storage) and self.runtime.engine.idle, timeout=WAIT)
+        self.assertIsNone(store_reads.get_draft(self.storage, session))
         closed = []
         tab.close_session(lambda: closed.append(True))
-        pump_until(lambda: bool(closed) and self.storage.writer.idle, timeout=WAIT)
-        self.assertIsNone(self.storage.get_draft(session))
+        pump_until(lambda: bool(closed) and store_reads.settled(self.storage), timeout=WAIT)
+        self.assertIsNone(store_reads.get_draft(self.storage, session))
 
     def test_keep_open_after_a_failed_save_leaves_the_conversation_working(self):
         window, tab = self.make_conversation(rounds=2)
@@ -422,7 +424,7 @@ class ConversationUITests(unittest.TestCase):
         done = []
         tab.close_session(lambda: done.append(True))
         pump_until(lambda: bool(done))
-        restored = ModelConversationTab(self.context, self.runtime.engine, draft=self.storage.get_draft(tab.draft.id))
+        restored = ModelConversationTab(self.context, self.runtime.engine, draft=store_reads.get_draft(self.storage, tab.draft.id))
         self.tabs.append(restored)
         self.assertEqual(restored.targets[1].system_entry.read_draft(), 'second role')
         self.assertEqual(restored.targets[0].panel.temperature_entry.get_text(), '0.2')
@@ -530,7 +532,7 @@ class ConversationUITests(unittest.TestCase):
             self.assertEqual(api.call_count, 60)
         first = run_from_tree(tab.timeline.session.runs[tab.run['id']].tree())['turns'][0]['message_id']
         saved = ModelConversationTab(self.context, self.runtime.engine,
-                                     saved=self.storage.conversation_page(tab.strategy.chat_id, first))
+                                     saved=store_reads.conversation_page(self.storage, tab.strategy.chat_id, first))
         self.tabs.append(saved)
         window.tab_view.set_selected_page(window.tab_view.append(saved))
         saved.show_message(first)
@@ -562,6 +564,15 @@ class ConversationUITests(unittest.TestCase):
         horizontal = tab.timeline.scrolled.get_hadjustment()
         pump_until(lambda: tab.timeline.get_width() > 900)
         self.assertLessEqual(horizontal.get_upper(), horizontal.get_page_size() + 1)
+
+
+# The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
+# guarded. Those of history, drafts, artifacts and sessions; `test_window_modes` holds the tables to the tests.
+NO_DATABASE = {'ConversationUITests': (
+    'test_a_prompt_sent_while_its_draft_is_still_being_saved_does_not_come_back_as_the_draft',
+    'test_close_saves_the_draft_and_close_while_working_stops_the_run_to_be_continued')}
+NO_DATABASE_EXCLUDED: dict = {}
+window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)
 
 
 if __name__ == '__main__':

@@ -31,6 +31,7 @@ from src.model_conversation import (ConversationKind, continue_params, conversat
 from src.providers import ProviderError
 from src.records import ModelTarget, RequestSettings, WireOptions
 from src.runtime import APP_KINDS, Runtime
+import store_reads
 
 ROOT = Path(__file__).resolve().parents[1]
 PROMPT = 'Discuss the best season.'
@@ -294,7 +295,7 @@ class ConversationRunTests(ConversationCase):
         self.assertEqual(self.stored(task['id'])[-1][1]['usage'], [ev.token_usage('ollama', 'one', 7, 3)])
         self.assertEqual(self.run_of(task['id'])['usage'], [ev.token_usage('ollama', 'one', 12, 5)])
         self.assertEqual(self.db.runs.get_run(task['id'])['usage'], [ev.token_usage('ollama', 'one', 12, 5)])
-        self.assertEqual(self.storage.export_snapshot(task['contextId'])['run']['usage'],
+        self.assertEqual(store_reads.export_snapshot(self.storage, task['contextId'])['run']['usage'],
                          [ev.token_usage('ollama', 'one', 12, 5)])
 
     def test_a_pause_asked_as_the_last_turn_is_said_ends_the_run_done(self):
@@ -324,7 +325,7 @@ class ConversationRunTests(ConversationCase):
         self.assertEqual((run['status'], run['usage']), ('stopped', spent))
         self.assertNotIn('usage', self.stored(task['id'])[-1][1])
         self.assertEqual(self.db.runs.get_run(task['id'])['usage'], spent)
-        made = self.storage.export_snapshot(task['contextId'])
+        made = store_reads.export_snapshot(self.storage, task['contextId'])
         self.assertEqual((made['run']['usage'], made['conversations'][0]['usage']), (spent, spent))
         self.assertEqual(self.conversation(task['contextId'])['usage'], spent)
 
@@ -443,7 +444,7 @@ class ConversationRunTests(ConversationCase):
                     self.assertEqual(self.calls[2][1]['messages'][-1], {'role': 'user', 'content': f'Said at {ending}.'})
                 else:
                     self.assertEqual(ended['status']['state'], rec.COMPLETED)
-                made = self.storage.export_snapshot(task['contextId'])
+                made = store_reads.export_snapshot(self.storage, task['contextId'])
                 order = [m['content'] for m in made['messages'] if m['content']][:4]
                 if ending == 'retry':  # taken as the turn failed, before it was asked again
                     self.assertEqual(order, [PROMPT, 'answer one', 'Said at retry.', 'B.'])
@@ -577,7 +578,7 @@ class ConversationRunTests(ConversationCase):
                          ['First topic.', 'Second topic.'])
         # The second is sent nothing of the first.
         self.assertEqual(self.calls[2][1]['messages'], [{'role': 'user', 'content': 'Second topic.'}])
-        made = self.storage.export_snapshot(first['contextId'])
+        made = store_reads.export_snapshot(self.storage, first['contextId'])
         self.assertEqual([(m['role'], m['content']) for m in made['messages']],
                          [('user', 'First topic.'), ('assistant', 'answer one'), ('assistant', 'answer two'),
                           ('user', 'Second topic.'), ('assistant', 'answer one'), ('assistant', 'answer two')])
@@ -597,12 +598,12 @@ class ConversationRunTests(ConversationCase):
         modes = dict(kinds=('conversation',), modes=('conversation',))
         for query, uid in (('walki', user['uid']), ('blossom', one['uid']), ('maple', two['uid'])):
             with self.subTest(query=query):
-                found = self.storage.sidebar_snapshot(query, **modes)['groups']['conversation']
+                found = store_reads.sidebar_snapshot(self.storage, query, **modes)['groups']['conversation']
                 self.assertEqual([(row['id'], row['match_uid'], row['kind']) for row in found],
                                  [(session, uid, 'conversation')])
-        self.assertEqual(self.storage.conversation_page(session)['kind'], 'conversation')
-        self.assertEqual(self.storage.get_chat(session)['kind'], 'conversation')
-        made = self.storage.export_snapshot(session)
+        self.assertEqual(store_reads.conversation_page(self.storage, session)['kind'], 'conversation')
+        self.assertEqual(store_reads.get_chat(self.storage, session)['kind'], 'conversation')
+        made = store_reads.export_snapshot(self.storage, session)
         self.assertEqual(made, snapshot(self.db.runs.get_session(session), self.db.runs.read_session(session)[0],
                                         None, lambda host_id: dict(test_engine.HOSTS)[host_id]))
         text = export_markdown(made)
@@ -613,15 +614,15 @@ class ConversationRunTests(ConversationCase):
         self.assertEqual(exported['messages'][1]['api_details']['host_name'], 'Local')
         self.assertEqual(exported['messages'][1]['response_metadata']['metrics']['eval_count'], 3)
         # Renamed, pinned and deleted through the seam: its rows and search entries go with it.
-        self.storage.update_title(session, 'Renamed seasons').result()
-        self.assertEqual(self.storage.get_chat(session)['title'], 'Renamed seasons')
-        self.storage.update_chat_pinned(session, True).result()
-        self.assertEqual(self.storage.sidebar_snapshot(kinds=('conversation',))['groups']['pinned'][0]['id'], session)
-        self.assertIn(session, self.storage.listed_sessions().result())
+        store_reads.update_title(self.storage, session, 'Renamed seasons').result()
+        self.assertEqual(store_reads.get_chat(self.storage, session)['title'], 'Renamed seasons')
+        store_reads.update_chat_pinned(self.storage, session, True).result()
+        self.assertEqual(store_reads.sidebar_snapshot(self.storage, kinds=('conversation',))['groups']['pinned'][0]['id'], session)
+        self.assertIn(session, store_reads.listed_sessions(self.storage).result())
         self.engine.delete_session({'contextId': session})
-        self.assertIsNone(self.storage.get_chat(session))
+        self.assertIsNone(store_reads.get_chat(self.storage, session))
         self.assertEqual(self.db.runs.context_messages(session), [])
-        self.assertEqual(self.storage.sidebar_snapshot('maple')['groups']['conversation'], [])
+        self.assertEqual(store_reads.sidebar_snapshot(self.storage, 'maple')['groups']['conversation'], [])
 
     def test_a_paused_run_and_a_working_one_are_deleted_by_the_engine(self):
         entered, go = threading.Event(), threading.Event()
@@ -639,7 +640,7 @@ class ConversationRunTests(ConversationCase):
         paused = self.reach(self.send(rounds=1, models=('three', 'two'))['id'], rec.INPUT_REQUIRED)
         for task in (working, paused):
             self.assertEqual(self.engine.delete_session({'contextId': task['contextId']}), {'deleted': True})
-            self.assertIsNone(self.storage.get_chat(task['contextId']))
+            self.assertIsNone(store_reads.get_chat(self.storage, task['contextId']))
         go.set()
         until(lambda: self.context.services.models.active == {} and self.engine.idle)
         # The model that answered after the delete brought nothing back.
@@ -648,7 +649,7 @@ class ConversationRunTests(ConversationCase):
             self.assertIsNone(self.db.runs.get_session(task['contextId']))
             self.assertEqual(self.db.runs.context_messages(task['contextId']), [])
         self.assertEqual(self.db.runs.list_runs()[1], 0)
-        self.assertEqual(self.storage.sidebar_snapshot('late')['groups']['conversation'], [])
+        self.assertEqual(store_reads.sidebar_snapshot(self.storage, 'late')['groups']['conversation'], [])
 
     def test_a_models_is_busy_only_while_it_answers(self):
         seen = []
@@ -791,7 +792,7 @@ class CarryingOnTests(ConversationCase):
         # One conversation's totals across its runs, in its export and for its summary.
         total = [ev.token_usage('ollama', 'one', 18, 6), ev.token_usage('ollama', 'two', 8, 2)]
         self.assertEqual(made['usage'], total)
-        exported = self.storage.export_snapshot(first['contextId'])
+        exported = store_reads.export_snapshot(self.storage, first['contextId'])
         self.assertEqual(exported['run'], {'status': 'complete', 'usage': total})
         self.assertEqual([c['usage'] for c in exported['conversations']],
                          [[ev.token_usage('ollama', 'one', 9, 3)],
@@ -801,7 +802,7 @@ class CarryingOnTests(ConversationCase):
                          [('user', PROMPT), ('assistant', 'Spring.'), ('assistant', 'Autu'), ('assistant', 'Autumn.'),
                           ('assistant', 'Spring.'), ('assistant', 'Autumn.')])
         self.assertEqual(exported['messages'][2]['response_metadata']['status'], 'stopped')
-        found = self.storage.sidebar_snapshot('autu', kinds=('conversation',),
+        found = store_reads.sidebar_snapshot(self.storage, 'autu', kinds=('conversation',),
                                               modes=('conversation',))['groups']['conversation']
         self.assertEqual([row['id'] for row in found], [first['contextId']])
         # A finished conversation is not continued again.

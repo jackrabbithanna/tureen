@@ -5,6 +5,7 @@ Needs a display."""
 import base64
 import copy
 import json
+import sqlite3
 import tempfile
 import threading
 import time
@@ -24,15 +25,22 @@ from src.engine.reader import SessionReader
 from src.knowledge import DEFAULT_RAG
 from src.providers import PROVIDERS, ProviderError, RequestCancelled
 from src.runtime import Runtime
+from src import window as window_module
+from src.widgets import chat_view
 from src.widgets import timeline as tl
 from src.widgets.chat_view import ChatEndingRow, ChatReplyRow, ChatTab, ChatUserRow, SearchQuestionRow
 from src.widgets.source_views import SourcesView
 from src.window import TureenWindow
 from test_ui import pump_until
+import store_reads
+import window_modes
 
 WAIT = 15
 # A 1x1 PNG, as an attachment is held.
 GIF = base64.b64encode(Gdk.MemoryTexture.new(1, 1, Gdk.MemoryFormat.R8G8B8A8, GLib.Bytes.new(bytes([255, 0, 0, 255])),
+                                             4).save_to_png_bytes().get_data()).decode('ascii')
+# Another image, as a second attachment.
+OTHER = base64.b64encode(Gdk.MemoryTexture.new(1, 1, Gdk.MemoryFormat.R8G8B8A8, GLib.Bytes.new(bytes([0, 0, 255, 255])),
                                              4).save_to_png_bytes().get_data()).decode('ascii')
 WEATHER = {'type': 'function', 'function': {
     'name': 'get_weather', 'description': 'The weather in a city.',
@@ -53,6 +61,7 @@ from provider_fixture import provider_patch
 from src.chat_run import send_params
 from src.records import ModelTarget, RequestSettings, ViewState
 from src.runtime import Runtime
+from src.drafts import attach
 
 provider_patch('chat', side_effect=lambda **kwargs: iter(())).start()
 runtime = Runtime(sys.argv[2]).start()
@@ -65,7 +74,7 @@ def retrieve(options, query, cancel):
     threading.Event().wait(60)
 patch.object(runtime.context.knowledge, 'retrieve', side_effect=retrieve).start()
 host = runtime.context.storage.get_all_hosts()[0]
-attached = runtime.context.storage.attach([sys.argv[4]]).result()
+attached = attach(runtime.engine, [sys.argv[4]])
 settings = RequestSettings(target=ModelTarget(host['id'], None, 'one'), view=ViewState(knowledge=json.loads(sys.argv[3])))
 task = runtime.engine.send(send_params(settings, 'Searched as it died', attached))
 print(task['id'], flush=True)
@@ -202,7 +211,7 @@ class ViewCase(unittest.TestCase):
     def settled(self, tab):
         """The tab idle, its last run ended or waiting, and every write made."""
         pump_until(lambda: tab.sending is None and tab.request is None and not tab._answering
-                   and self.runtime.engine.idle and self.storage.writer.idle
+                   and self.runtime.engine.idle and store_reads.settled(self.storage)
                    and not self.storage.pending_callbacks and self.context.services.idle, timeout=WAIT)
 
     def task(self, tab):
@@ -233,7 +242,7 @@ class ViewCase(unittest.TestCase):
         return self.bubbles(tab)[-1]
 
     def reopen(self, window, session):
-        tab = window.open_chat_tab(self.storage.conversation_page(session))
+        tab = window.open_chat_tab(store_reads.conversation_page(self.storage, session))
         self.tabs.append(tab)
         pump_until(lambda: not tab.loading, timeout=WAIT)
         test_ui.wait_for_model(tab)
@@ -364,7 +373,7 @@ class ChatViewTests(ViewCase):
                          ('chat', 'Be brief.', True, 'test'))
         self.assertEqual(self.given(), [{'role': 'system', 'content': 'Be brief.'},
                                         {'role': 'user', 'content': 'How bright?'}])
-        self.assertIsNone(self.storage.get_draft(draft_id))
+        self.assertIsNone(store_reads.get_draft(self.storage, draft_id))
         self.assertEqual(tab.chat_input.entry.read_draft(), '')
         # The session is the sidebar's chat, titled by its first prompt; the old tables are gone (version 19).
         self.assertEqual(tab.strategy.chat_id, tab.session_id)
@@ -391,7 +400,7 @@ class ChatViewTests(ViewCase):
         message = next(item for item in self._items(tree) if item['kind'] == 'message'
                        and item['fields'].get('role') == 'user')
         artifact, = message['fields']['artifacts']
-        self.assertEqual(self.storage.read_artifact(artifact), base64.b64decode(GIF))
+        self.assertEqual(store_reads.read_artifact(self.storage, artifact), base64.b64decode(GIF))
         user, = self.drawn(tab, tl.USER)
         picture, = find(user, Gtk.Picture)
         pump_until(lambda: picture.get_paintable() is not None, timeout=WAIT)
@@ -451,8 +460,8 @@ class ChatViewTests(ViewCase):
         self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 10})['tasks'], [])
         self.assertEqual(tab.chat_input.entry.read_draft(), 'keep me')
         tab.draft.flush()
-        pump_until(lambda: self.storage.writer.idle)
-        self.assertEqual(self.storage.get_draft(tab.draft.id)['text'], 'keep me')
+        pump_until(lambda: store_reads.settled(self.storage))
+        self.assertEqual(store_reads.get_draft(self.storage, tab.draft.id)['text'], 'keep me')
         self.assertEqual(self.chat.call_count, 0)
 
     def test_a_check_the_run_fails_gives_the_turn_back_and_leaves_no_bubble(self):
@@ -501,21 +510,21 @@ class ChatViewTests(ViewCase):
         self.assertEqual(self.chat.call_count, 0)
         # What was written is the session's draft now.
         tab.draft.flush()
-        pump_until(lambda: self.storage.writer.idle)
-        self.assertEqual(self.storage.get_draft(tab.session_id)['text'], 'Refuse me')
+        pump_until(lambda: store_reads.settled(self.storage))
+        self.assertEqual(store_reads.get_draft(self.storage, tab.session_id)['text'], 'Refuse me')
 
     def test_one_send_at_a_time_and_no_control_left_on_while_it_is_prepared(self):
         _window, tab = self.window()
         entered = threading.Event()
         release = threading.Event()
-        real = self.storage.attach
+        real = chat_view.attach
 
         def attach(*args):
             entered.set()
             release.wait(WAIT)
             return real(*args)
         tab.chat_input.restore_images([GIF])
-        with patch.object(self.storage, 'attach', side_effect=attach):
+        with patch.object(chat_view, 'attach', side_effect=attach):
             self.send(tab, 'Once')
             self.enter(tab)  # Enter, while it is prepared
             self.assertTrue(entered.wait(WAIT))
@@ -590,9 +599,9 @@ class ChatViewTests(ViewCase):
     def test_a_stop_while_the_send_is_prepared_sends_nothing(self):
         _window, tab = self.window()
         release = threading.Event()
-        real = self.storage.attach
+        real = chat_view.attach
         tab.chat_input.restore_images([GIF])
-        with patch.object(self.storage, 'attach', side_effect=lambda *args: release.wait(WAIT) and real(*args)):
+        with patch.object(chat_view, 'attach', side_effect=lambda *args: release.wait(WAIT) and real(*args)):
             self.send(tab, 'Never')
             pump_until(lambda: tab.sending is not None)
             self.click(tab.chat_input.send_button)
@@ -601,6 +610,146 @@ class ChatViewTests(ViewCase):
         self.settled(tab)
         self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 10})['tasks'], [])
         self.assertEqual(tab.chat_input.entry.read_draft(), 'Never')
+
+    # A draft's writes that fail, and images that change while a send waits.
+
+    def failing_draft_store(self, freed):
+        """The run store's draft write fails, as on a full disk, until `freed` is set."""
+        runs = self.runtime.engine.run_store
+        real = runs.save_named_draft
+
+        def failing(*args):
+            if not freed.is_set():
+                raise sqlite3.OperationalError('disk I/O error (a test)')
+            return real(*args)
+        return patch.object(runs, 'save_named_draft', failing)
+
+    def save_error(self, presented):
+        pump_until(lambda: any(d.get_heading() == 'Changes could not be saved' for d in presented), timeout=WAIT)
+        return next(d for d in presented if d.get_heading() == 'Changes could not be saved')
+
+    def test_a_draft_save_that_fails_holds_the_quit_until_retry_stores_it(self):
+        window, tab = self.window()
+        presented, freed = [], threading.Event()
+        with self.failing_draft_store(freed), patch('src.window.Adw.AlertDialog.present',
+                                               lambda dialog, parent: presented.append(dialog)), \
+                patch.object(self.context, 'shutdown'):
+            self.type(tab, 'Kept through a failure')
+            tab.draft.flush()
+            dialog = self.save_error(presented)
+            self.assertTrue(tab.draft.failing)
+            window._save_error_dialog = None  # the dialog is answered below, after the quit is asked
+            window.request_shutdown()
+            pump_until(lambda: len([d for d in presented if d.get_heading() == 'Changes could not be saved']) == 2,
+                       timeout=WAIT)  # the quit says it again
+            self.pump(0.3)
+            self.assertFalse(window._allow_close)  # held, not quit
+            freed.set()
+            dialog.emit('response', 'retry')
+            pump_until(lambda: window._allow_close, timeout=WAIT)
+        self.assertEqual(store_reads.get_draft(self.storage, tab.draft.id)['text'], 'Kept through a failure')
+
+    def test_edits_made_while_the_writer_holds_an_error_are_stored_after_retry(self):
+        _window, tab = self.window()
+        writer, presented = self.storage.writer, []
+        with patch('src.window.Adw.AlertDialog.present', lambda dialog, parent: presented.append(dialog)):
+            writer.submit(self.failing_write())
+            pump_until(lambda: writer.error is not None, timeout=WAIT)
+            self.type(tab, 'Typed while the disk was full')
+            tab.draft.flush()
+            pump_until(lambda: tab.draft.failing, timeout=WAIT)
+            self.save_error(presented).emit('response', 'retry')
+            pump_until(lambda: not tab.draft.failing and store_reads.settled(self.storage), timeout=WAIT)
+        self.assertEqual(store_reads.get_draft(self.storage, tab.draft.id)['text'], 'Typed while the disk was full')
+
+    def test_a_history_call_that_fails_is_said_runs_nothing_after_and_is_made_on_retry(self):
+        window, tab = self.window()
+        self.send(tab, 'Named')
+        self.settled(tab)
+        session, presented, done = tab.session_id, [], []
+        engine = self.runtime.engine
+        tries = []
+        real = engine.update_session
+
+        def failing(params):
+            tries.append(1)
+            if len(tries) == 1:
+                raise OSError('The disk is full (a test)')
+            return real(params)
+        with patch.object(engine, 'update_session', failing), \
+                patch('src.window.Adw.AlertDialog.present', lambda dialog, parent: presented.append(dialog)):
+            window._in_worker(lambda: engine.update_session({'contextId': session, 'title': 'Later'}),
+                              lambda: done.append(1))
+            dialog = self.save_error(presented)
+            self.pump(0.3)
+            self.assertEqual(done, [])  # not after a failure
+            dialog.emit('response', 'retry')
+            pump_until(lambda: done == [1], timeout=WAIT)
+        self.assertEqual(store_reads.get_chat(self.storage, session)['title'], 'Later')
+
+    def test_an_image_added_while_a_send_waits_is_kept_in_the_session_s_draft(self):
+        _window, tab = self.window()
+        gate, entered = threading.Event(), threading.Event()
+        self.addCleanup(gate.set)
+        engine = self.runtime.engine
+        real = engine.send
+
+        def held(params):
+            entered.set()
+            gate.wait(WAIT)
+            return real(params)
+        tab.chat_input.restore_images([GIF])
+        self.type(tab, 'With two images')
+        tab.draft.flush()
+        pump_until(lambda: store_reads.settled(self.storage), timeout=WAIT)
+        with patch.object(engine, 'send', held):
+            self.click(tab.chat_input.send_button)
+            self.assertTrue(entered.wait(WAIT))
+            tab.chat_input.restore_images([GIF, OTHER])  # pasted while the send waits
+            tab.draft.changed()
+            tab.draft.flush()
+            pump_until(lambda: tab.draft.idle, timeout=WAIT)
+            gate.set()
+            self.settled(tab)
+        self.assertFalse(tab.draft.failing)
+        kept = store_reads.get_draft(self.storage, tab.session_id)
+        self.assertEqual((kept['text'], kept['images']), ('With two images', [GIF, OTHER]))
+
+    def test_a_draft_discarded_from_the_sidebar_while_its_send_waits_leaves_no_failure(self):
+        window, tab = self.window()
+        gate, entered = threading.Event(), threading.Event()
+        self.addCleanup(gate.set)
+        engine = self.runtime.engine
+        real = engine.send
+
+        def held(params):
+            entered.set()
+            gate.wait(WAIT)
+            return real(params)
+        tab.chat_input.restore_images([GIF])
+        self.type(tab, 'Discarded while sent')
+        tab.draft.flush()
+        pump_until(lambda: store_reads.settled(self.storage), timeout=WAIT)
+        draft_id = tab.draft.id
+        with patch.object(engine, 'send', held):
+            self.click(tab.chat_input.send_button)
+            self.assertTrue(entered.wait(WAIT))
+            tab.chat_input.restore_images([GIF, OTHER])
+            tab.draft.changed()
+            window.discard_draft(draft_id)
+            gate.set()
+            self.settled(tab)
+        self.assertFalse(tab.draft.failing)
+        kept = store_reads.get_draft(self.storage, tab.session_id)
+        self.assertTrue(kept is None or len(kept['images']) == 2)
+
+    def test_the_sidebar_discards_an_open_tab_s_draft_after_what_the_tab_saves(self):
+        window, tab = self.window()
+        self.type(tab, 'To be discarded')
+        tab.draft.flush()
+        window.discard_draft(tab.draft.id)
+        pump_until(lambda: tab.draft.idle and store_reads.settled(self.storage), timeout=WAIT)
+        self.assertIsNone(store_reads.get_draft(self.storage, tab.draft.id))
 
     # Streaming and endings.
 
@@ -938,7 +1087,7 @@ class ChatViewTests(ViewCase):
         self.assertEqual(runtime.engine.get_task({'id': task_id})['status']['state'], rec.FAILED)
         session = runtime.engine.get_task({'id': task_id})['contextId']
         window, _tab = self.window()
-        tab = ChatTab(runtime.context, runtime.engine, saved=runtime.context.storage.conversation_page(session))
+        tab = ChatTab(runtime.context, runtime.engine, saved=store_reads.conversation_page(runtime.context.storage, session))
         window.tab_view.append(tab)
         self.addCleanup(tab.draft.close, discard=True)
         self.given_back(tab, 'Searched as it died', [GIF])
@@ -987,8 +1136,8 @@ class ChatViewTests(ViewCase):
         self.assertEqual(tab.chat_input.send_button.get_icon_name(), SEND_ICON)
         self.result(tab, 0, 'Rain')
         self.assertFalse(view.continue_button.get_sensitive())
-        pump_until(lambda: self.storage.writer.idle)
-        self.assertEqual(self.storage.get_draft(tab.session_id)['settings']['tool_results']['results'],
+        pump_until(lambda: store_reads.settled(self.storage))
+        self.assertEqual(store_reads.get_draft(self.storage, tab.session_id)['settings']['tool_results']['results'],
                          {tab._round_of(tab.timeline.session.runs[tab.task_id],
                                         self._uid(tab))['ids'][0]: 'Rain'})
         session, task_id = tab.session_id, tab.task_id
@@ -1012,7 +1161,7 @@ class ChatViewTests(ViewCase):
         self.reply(again, 'Rain in Leeds, sun in York')
         self.assertEqual([(m['role'], m['content']) for m in self.given()[-2:]], [('tool', 'Rain'), ('tool', 'Sun')])
         pump_until(lambda: self.round_view(again).status.get_text() == 'Tool results submitted', timeout=WAIT)
-        self.assertNotIn('tool_results', (self.storage.get_draft(session) or {'settings': {}})['settings'])
+        self.assertNotIn('tool_results', (store_reads.get_draft(self.storage, session) or {'settings': {}})['settings'])
         self.assertEqual(self.runtime.engine.get_task({'id': task_id})['status']['state'], rec.COMPLETED)
         self.assertTrue(again.chat_input.entry.get_sensitive())
 
@@ -1029,8 +1178,8 @@ class ChatViewTests(ViewCase):
         self.result(tab, 0, '')
         view = self.round_view(tab)
         pump_until(lambda: view.displays[0].get_text() == 'Saved mock result: (empty)', timeout=WAIT)
-        pump_until(lambda: self.storage.writer.idle)
-        self.assertEqual(list(self.storage.get_draft(tab.session_id)['settings']['tool_results']['results'].values()),
+        pump_until(lambda: store_reads.settled(self.storage))
+        self.assertEqual(list(store_reads.get_draft(self.storage, tab.session_id)['settings']['tool_results']['results'].values()),
                          [''])
         # The results cannot be stored: nothing is sent, the round still waits, and Continue is there again.
         with patch.object(self.runtime.engine, 'send', side_effect=OSError('disk full')):
@@ -1121,15 +1270,15 @@ class ChatViewTests(ViewCase):
         # A result typed is kept with the run and the call it answers; cancelled, the round takes it, and the
         # draft forgets it.
         self.result(tab, 0, 'Rain')
-        pump_until(lambda: self.storage.writer.idle)
-        kept = self.storage.get_draft(tab.session_id)['settings']['tool_results']
+        pump_until(lambda: store_reads.settled(self.storage))
+        kept = store_reads.get_draft(self.storage, tab.session_id)['settings']['tool_results']
         self.assertEqual(kept['task'], tab.task_id)
         self.click(view.cancel_button)
         self.reach(tab, rec.CANCELED)
         self.settled(tab)
         pump_until(lambda: view.status.get_text() == 'Tool round cancelled', timeout=WAIT)
         self.assertEqual(tab.tool_results, {})
-        self.assertNotIn('tool_results', (self.storage.get_draft(tab.session_id) or {'settings': {}})['settings'])
+        self.assertNotIn('tool_results', (store_reads.get_draft(self.storage, tab.session_id) or {'settings': {}})['settings'])
         self.assertTrue(tab.chat_input.entry.get_sensitive())
         # A round that ended while its tab was closed: the results typed for it are dropped on reopen, never
         # given to another round.
@@ -1144,7 +1293,7 @@ class ChatViewTests(ViewCase):
         again = self.reopen(window, session)
         self.settled(again)
         pump_until(lambda: again._draft_read and again.tool_results == {}, timeout=WAIT)
-        self.assertNotIn('tool_results', (self.storage.get_draft(session) or {'settings': {}})['settings'])
+        self.assertNotIn('tool_results', (store_reads.get_draft(self.storage, session) or {'settings': {}})['settings'])
 
     def test_a_stale_answer_is_refused_and_the_round_left_to_answer(self):
         _window, tab = self.window()
@@ -1192,7 +1341,7 @@ class ChatViewTests(ViewCase):
         hit = self.stored(session)[2]
         uid = next(item['id'] for item in self._items(hit) if item['kind'] == 'message'
                    and item['fields'].get('role') == 'user').rpartition('message:')[2]
-        tab = window.open_chat_tab(self.storage.conversation_page(session, uid))
+        tab = window.open_chat_tab(store_reads.conversation_page(self.storage, session, uid))
         self.tabs.append(tab)
         tab.show_message(uid)
         pump_until(lambda: not tab.loading, timeout=WAIT)
@@ -1292,7 +1441,7 @@ class ChatViewTests(ViewCase):
         pump_until(lambda: self.bubbles(tab) and self.bubbles(tab)[-1].full_text == 'Before', timeout=WAIT)
         # A second tab on the same session (as the window would after a close): it rejoins the working run.
         from src.widgets.chat_view import ChatTab as Tab
-        again = Tab(self.context, self.runtime.engine, saved=self.storage.conversation_page(session))
+        again = Tab(self.context, self.runtime.engine, saved=store_reads.conversation_page(self.storage, session))
         self.tabs.append(again)
         window.tab_view.set_selected_page(window.tab_view.append(again))
         pump_until(lambda: not again.loading and again.task_id == tab.task_id, timeout=WAIT)
@@ -1328,8 +1477,8 @@ class ChatViewTests(ViewCase):
         self.settled(tab)
         session = tab.session_id
         self.close_tab(tab)
-        pump_until(lambda: self.storage.writer.idle)
-        self.assertIsNone(self.storage.get_draft(session))  # what comes back is the turn's, not a draft's
+        pump_until(lambda: store_reads.settled(self.storage))
+        self.assertIsNone(store_reads.get_draft(self.storage, session))  # what comes back is the turn's, not a draft's
         again = self.reopen(window, session)
         self.settled(again)
         panel = again.options_panel
@@ -1350,8 +1499,8 @@ class ChatViewTests(ViewCase):
         tab.options_panel.system_prompt_entry.set_text('Draft system')
         self.type(tab, 'Unsent')
         self.close_tab(tab)
-        pump_until(lambda: self.storage.writer.idle)
-        self.assertEqual(self.storage.get_draft(session)['text'], 'Unsent')
+        pump_until(lambda: store_reads.settled(self.storage))
+        self.assertEqual(store_reads.get_draft(self.storage, session)['text'], 'Unsent')
         again = self.reopen(window, session)
         pump_until(lambda: again.chat_input.entry.read_draft() == 'Unsent', timeout=WAIT)
         self.assertEqual(again.options_panel.system_prompt_entry.get_text(), 'Draft system')
@@ -1359,7 +1508,7 @@ class ChatViewTests(ViewCase):
         again.chat_input.restore_images([GIF])
         self.click(again.discard_button)
         self.settled(again)
-        self.assertIsNone(self.storage.get_draft(session))
+        self.assertIsNone(store_reads.get_draft(self.storage, session))
         # Discard Draft empties the text and the images; the sources' query stays, as before.
         self.assertEqual((again.chat_input.entry.read_draft(), again.chat_input.get_images()), ('', []))
         self.assertEqual(again.knowledge_control.query.get_text(), 'Kept query')
@@ -1413,13 +1562,13 @@ class ChatViewTests(ViewCase):
         tab.chat_input.pending_imports += 1  # an image still being read
         seen = []  # the draft as stored when the page is taken away
         section = window.section_of(tab)
-        section.tab_view.connect('notify::n-pages', lambda *args: seen.append(self.storage.get_draft(session)))
+        section.tab_view.connect('notify::n-pages', lambda *args: seen.append(store_reads.get_draft(self.storage, session)))
         window.close_tab(tab)  # as its close button does
         self.pump(0.5)
         self.assertIsNotNone(window.section_of(tab), 'the held write holds the close')
         self.assertFalse(tab._disposed)
         release.set()
-        pump_until(lambda: self.storage.writer.idle and not self.storage.pending_callbacks, timeout=WAIT)
+        pump_until(lambda: store_reads.settled(self.storage) and not self.storage.pending_callbacks, timeout=WAIT)
         self.pump(0.3)
         self.assertIsNotNone(window.section_of(tab), 'an image import still holds the close')
         tab.chat_input.pending_imports -= 1
@@ -1455,7 +1604,7 @@ class ChatViewTests(ViewCase):
         self.addCleanup(runtime.stop)
         session = runtime.engine.get_task({'id': task_id})['contextId']
         window, _tab = self.window()
-        tab = ChatTab(runtime.context, runtime.engine, saved=runtime.context.storage.conversation_page(session))
+        tab = ChatTab(runtime.context, runtime.engine, saved=store_reads.conversation_page(runtime.context.storage, session))
         window.tab_view.append(tab)
         self.addCleanup(tab.draft.close, discard=True)
         pump_until(lambda: not tab.loading and tab.state == 'failed', timeout=WAIT)
@@ -1475,7 +1624,7 @@ class ChatViewTests(ViewCase):
         session = tab.session_id
         pump_until(lambda: session in window.sections['chats'].history.chat_rows, timeout=WAIT)
         self.sidebar_delete(window, session).emit('response', 'delete')  # its Delete button
-        pump_until(lambda: self.storage.get_chat(session) is None and tab.closing, timeout=WAIT)
+        pump_until(lambda: store_reads.get_chat(self.storage, session) is None and tab.closing, timeout=WAIT)
         self.assertEqual(self.runtime.engine.list_tasks({'contextId': session, 'pageSize': 10})['tasks'], [])
         other = window.new_chat_tab()
         self.tabs.append(other)
@@ -1488,7 +1637,7 @@ class ChatViewTests(ViewCase):
             window.activate_action('win.clear_history', None)  # the menu's Clear History
         dialog, = presented
         dialog.emit('response', 'delete')
-        pump_until(lambda: self.storage.get_chat(kept) is None and other.closing, timeout=WAIT)
+        pump_until(lambda: store_reads.get_chat(self.storage, kept) is None and other.closing, timeout=WAIT)
         fresh, = window.tabs()  # a new chat, as Clear History leaves
         self.tabs.append(fresh)
         self.assertIsNone(fresh.session_id)
@@ -1503,7 +1652,7 @@ class ChatViewTests(ViewCase):
         session = tab.session_id
         pump_until(lambda: session in window.sections['chats'].history.chat_rows, timeout=WAIT)
         self.sidebar_delete(window, session).emit('response', 'delete')
-        pump_until(lambda: tab._disposed and self.storage.get_chat(session) is None, timeout=WAIT)
+        pump_until(lambda: tab._disposed and store_reads.get_chat(self.storage, session) is None, timeout=WAIT)
         until(lambda: self.runtime.engine.idle, timeout=WAIT)
         self.assertEqual(self.runtime.engine.list_tasks({'contextId': session, 'pageSize': 10})['tasks'], [])
 
@@ -1531,7 +1680,7 @@ class ChatViewTests(ViewCase):
         self.assertIn(host['hostname'], json.dumps(sent))
         self.storage.update_host(host['id'], 'Renamed', 'http://127.0.0.1:9', True)
         window.on_hosts_changed()  # what the host manager calls when a host is saved
-        pump_until(lambda: self.storage.writer.idle)
+        pump_until(lambda: store_reads.settled(self.storage))
         tab.timeline.relabel()
         self.assertEqual(self.bubbles(tab)[0].header.get_label(), f"{host['name']} (test)")
         self.assertEqual(self.details(tab, reply), sent)
@@ -1581,7 +1730,7 @@ class ChatViewTests(ViewCase):
         self.settled(tab)
         self.reply(tab, 'An answer')
         self.assertEqual(tab.chat_input.entry.read_draft(), '')
-        self.assertIsNone(self.storage.get_draft(session))
+        self.assertIsNone(store_reads.get_draft(self.storage, session))
         self.close_tab(tab)
         again = self.reopen(window, session)
         self.settled(again)
@@ -1602,10 +1751,10 @@ class ChatViewTests(ViewCase):
         self.close_tab(tab)
         # The draft holds the prompt and its image, but not that they were given back (as a save that landed
         # late left it).
-        draft = self.storage.get_draft(session)
+        draft = store_reads.get_draft(self.storage, session)
         draft['settings'].pop('given_back')
-        self.storage.save_draft(draft)
-        pump_until(lambda: self.storage.writer.idle, timeout=WAIT)
+        store_reads.save_draft(self.storage, draft)
+        pump_until(lambda: store_reads.settled(self.storage), timeout=WAIT)
         again = self.reopen(window, session)
         self.settled(again)
         pump_until(lambda: again._given_back is not None, timeout=WAIT)
@@ -1623,11 +1772,11 @@ class ChatViewTests(ViewCase):
         self.settled(tab)
         self.close_tab(tab)
         # What the composer held is the person's own text, which happens to begin with the prompt.
-        draft = self.storage.get_draft(session)
+        draft = store_reads.get_draft(self.storage, session)
         draft['settings'].pop('given_back')
         draft['text'] = 'Why? Because it is'
-        self.storage.save_draft(draft)
-        pump_until(lambda: self.storage.writer.idle, timeout=WAIT)
+        store_reads.save_draft(self.storage, draft)
+        pump_until(lambda: store_reads.settled(self.storage), timeout=WAIT)
         again = self.reopen(window, session)
         self.settled(again)
         pump_until(lambda: again._given_back is not None, timeout=WAIT)
@@ -1736,7 +1885,7 @@ class ChatViewTests(ViewCase):
             window.request_shutdown()
             go.set()
             pump_until(lambda: tab.sending is None and tab.task_id is not None
-                       and self.task(tab)['status']['state'] in rec.TERMINAL and self.storage.writer.idle,
+                       and self.task(tab)['status']['state'] in rec.TERMINAL and store_reads.settled(self.storage),
                        timeout=WAIT)
         self.storage.submit(self.failing_write())
         tab.chat_input.pending_imports -= 1
@@ -1774,10 +1923,10 @@ class ChatViewTests(ViewCase):
         tab.timeline._bound.pop(row)
         reply.unbind()
         self.click(editor.apply_button)
-        pump_until(lambda: self.storage.writer.idle and list(tab.tool_results.values()) == ['Rain'], timeout=WAIT)
+        pump_until(lambda: store_reads.settled(self.storage) and list(tab.tool_results.values()) == ['Rain'], timeout=WAIT)
         reply.bind(row)  # and in sight again
         tab.timeline._bound[row] = slot
-        self.assertEqual(list(self.storage.get_draft(tab.session_id)['settings']['tool_results']['results'].values()),
+        self.assertEqual(list(store_reads.get_draft(self.storage, tab.session_id)['settings']['tool_results']['results'].values()),
                          ['Rain'])
         # Closed with an editor open while its row's widget is let go of: the editor closes with the tab.
         tab.timeline.relabel()
@@ -1800,16 +1949,16 @@ class ChatViewTests(ViewCase):
         session = tab.session_id
         self.type(tab, 'Next, later')
         self.close_tab(tab)
-        pump_until(lambda: self.storage.writer.idle, timeout=WAIT)
-        draft = self.storage.get_draft(session)
+        pump_until(lambda: store_reads.settled(self.storage), timeout=WAIT)
+        draft = store_reads.get_draft(self.storage, session)
         self.assertEqual(draft['chat_id'], session)
         # On the sidebar's own route a session's draft goes with the session: nothing is left to open.
         self.sidebar_delete(window, session).emit('response', 'delete')
-        pump_until(lambda: self.storage.get_chat(session) is None and self.storage.writer.idle, timeout=WAIT)
-        self.assertIsNone(self.storage.get_draft(session))
+        pump_until(lambda: store_reads.get_chat(self.storage, session) is None and store_reads.settled(self.storage), timeout=WAIT)
+        self.assertIsNone(store_reads.get_draft(self.storage, session))
         pump_until(lambda: session not in window.draft_rows and session not in window.chat_rows, timeout=WAIT)
         # A draft that names a session no longer there (read before it went) opens as a new chat, as before.
-        with patch.object(self.storage, 'get_draft', return_value=draft):
+        with patch.object(window_module, 'read_draft', return_value=draft):
             window._open_history_item(type('Item', (), {'draft_id': session, 'chat_id': session})())
             pump_until(lambda: any(t.draft.id == session for t in window.tabs()), timeout=WAIT)
         opened = next(t for t in window.tabs() if t.draft.id == session)
@@ -1819,8 +1968,8 @@ class ChatViewTests(ViewCase):
         self.assertEqual(opened.chat_input.entry.read_draft(), 'Next, later')
         self.type(opened, 'Next, now')
         opened.draft.flush()
-        pump_until(lambda: self.storage.writer.idle, timeout=WAIT)
-        saved = self.storage.get_draft(session)
+        pump_until(lambda: store_reads.settled(self.storage), timeout=WAIT)
+        saved = store_reads.get_draft(self.storage, session)
         self.assertEqual((saved['text'], saved['chat_id']), ('Next, now', None))
         self.click(opened.chat_input.send_button)
         self.settled(opened)
@@ -1875,8 +2024,8 @@ class ChatViewTests(ViewCase):
         self.settled(tab)
         self.assertEqual(tab.chat_input.entry.read_draft(), 'Second')
         tab.draft.flush()
-        pump_until(lambda: self.storage.writer.idle, timeout=WAIT)
-        self.assertEqual(self.storage.get_draft(tab.session_id)['text'], 'Second')
+        pump_until(lambda: store_reads.settled(self.storage), timeout=WAIT)
+        self.assertEqual(store_reads.get_draft(self.storage, tab.session_id)['text'], 'Second')
         self.assertEqual(self.chat.call_count, 1)
 
     def test_a_host_failure_after_the_results_are_sent_is_drawn_failed_with_the_result_kept_once(self):
@@ -1900,7 +2049,7 @@ class ChatViewTests(ViewCase):
         self.assertEqual([(m['role'], m['content']) for m in self.given() if m['role'] == 'tool'], [('tool', 'Rain')])
         pump_until(lambda: self.round_view(tab).status.get_text() == 'Tool results submitted', timeout=WAIT)
         self.assertEqual(self.round_view(tab).displays[0].get_text(), 'Saved mock result: Rain')
-        self.assertNotIn('tool_results', (self.storage.get_draft(tab.session_id) or {'settings': {}})['settings'])
+        self.assertNotIn('tool_results', (store_reads.get_draft(self.storage, tab.session_id) or {'settings': {}})['settings'])
         # The next turn is sent after the result once.
         self.chat.side_effect = answer('Fine')
         self.send(tab, 'Next')
@@ -1961,7 +2110,7 @@ class ChatViewTests(ViewCase):
         tree = self.stored(session)[-1]
         self.assertEqual([item['fields'].get('result') for item in self._items(tree) if item['kind'] == 'tool_call'
                           and item['fields'].get('origin') != ev.ENGINE], ['Rain'])
-        self.assertNotIn('tool_results', (self.storage.get_draft(session) or {'settings': {}})['settings'])
+        self.assertNotIn('tool_results', (store_reads.get_draft(self.storage, session) or {'settings': {}})['settings'])
         # A result saved with its write held: the close waits for the write, and the result is kept.
         other = window.new_chat_tab()
         self.tabs.append(other)
@@ -1978,7 +2127,7 @@ class ChatViewTests(ViewCase):
         self.assertIsNotNone(window.section_of(other))
         held.set()
         pump_until(lambda: other._disposed and window.section_of(other) is None, timeout=WAIT)
-        results = self.storage.get_draft(other.session_id)['settings']['tool_results']['results']
+        results = store_reads.get_draft(self.storage, other.session_id)['settings']['tool_results']['results']
         self.assertEqual(list(results.values()), ['Sun'])
         self.assertEqual(self.runtime.engine.get_task({'id': other.task_id})['status']['state'], rec.INPUT_REQUIRED)
 
@@ -2095,7 +2244,7 @@ class GenerateViewTests(ViewCase):
         self.assertEqual(generate.call_args.kwargs['prompt'], 'Second')
         self.assertNotIn('messages', generate.call_args.kwargs)
         self.assertNotIn(session, window.sections['chats'].history.chat_rows)
-        self.assertEqual(self.storage.sidebar_snapshot('First')['groups'].get('chat', []), [])
+        self.assertEqual(store_reads.sidebar_snapshot(self.storage, 'First')['groups'].get('chat', []), [])
         self.assertIsNone(tab.strategy.chat_id)
         # Closed: the session is deleted.
         closed = []
@@ -2136,13 +2285,13 @@ class GenerateViewTests(ViewCase):
         # A draft is kept as every draft is, under the tab's own id, and listed with the drafts as before.
         self.type(tab, 'Unsent')
         tab.draft.flush()
-        pump_until(lambda: self.storage.writer.idle)
-        self.assertEqual(self.storage.db.runs.get_draft(tab.draft.id)['text'], 'Unsent')
-        listed = self.storage.sidebar_snapshot('')['groups']['drafts']
+        pump_until(lambda: store_reads.settled(self.storage))
+        self.assertEqual(store_reads.draft_with_files(self.storage.db.runs, tab.draft.id)['text'], 'Unsent')
+        listed = store_reads.sidebar_snapshot(self.storage, '')['groups']['drafts']
         self.assertIn((tab.draft.id, 'generate'), [(draft['id'], draft['mode']) for draft in listed])
         self.click(tab.discard_button)
         self.settled(tab)
-        self.assertIsNone(self.storage.get_draft(tab.draft.id))
+        self.assertIsNone(store_reads.get_draft(self.storage, tab.draft.id))
 
     def test_a_host_without_single_responses_refuses_in_today_s_words(self):
         with patch.dict(PROVIDERS, LIMITED):
@@ -2304,6 +2453,23 @@ class GenerateViewTests(ViewCase):
             self.reach(tab, rec.CANCELED)
             self.settled(tab)
         self.assertEqual(generate.call_count, 1)
+
+
+# The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
+# guarded. Those of history, drafts, artifacts and sessions; `test_window_modes` holds the tables to the tests.
+NO_DATABASE = {'ChatViewTests': (
+    'test_an_image_goes_as_an_artifact_and_is_drawn_from_it',
+    'test_validation_the_context_estimate_and_omitted_images_are_noted',
+    'test_reopening_shows_the_panel_the_last_turn_was_sent_with_whole',
+    'test_a_draft_wins_over_the_last_turn_on_reopen',
+    'test_closing_a_tab_waits_for_writes_and_image_imports',
+    'test_delete_and_clear_history_remove_the_session_and_close_its_tab',
+    'test_a_prompt_sent_while_its_draft_is_still_being_saved_does_not_come_back_as_the_draft',
+    'test_a_draft_whose_session_is_gone_opens_as_a_new_chat',
+    'test_tool_definitions_survive_closing_an_unsent_tab_and_come_back_from_drafts'),
+    'GenerateViewTests': ('test_statistics_as_the_panel_says_no_history_images_and_its_draft_in_the_run_store',)}
+NO_DATABASE_EXCLUDED: dict = {}
+window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)
 
 
 if __name__ == '__main__':

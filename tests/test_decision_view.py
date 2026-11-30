@@ -30,6 +30,8 @@ from provider_fixture import LIMITED, limited_host, provider_patch
 from test_decision_run import crashed
 from test_openai import GIF, JPEG, WEBP
 from test_ui import pump_until
+import store_reads
+import window_modes
 
 FIXTURES = Path(__file__).parent / 'fixtures'
 ANSWER = json.loads((FIXTURES / 'systemone_ollama.json').read_text())
@@ -104,7 +106,7 @@ class DecisionTests(unittest.TestCase):
             elif tab.request:
                 tab.request.cancellable.cancel()
         pump_until(lambda: self.context.services.idle and all(t.request is None for t in self.tabs))
-        pump_until(lambda: self.storage.writer.idle and not self.storage.pending_callbacks)
+        pump_until(lambda: store_reads.settled(self.storage) and not self.storage.pending_callbacks)
         self.runtime.stop()
         for window in self.windows:
             window.destroy()
@@ -122,7 +124,7 @@ class DecisionTests(unittest.TestCase):
 
     def run_tab(self, tab):
         tab.run_button.emit('clicked')
-        pump_until(lambda: tab.request is None and self.storage.writer.idle and not self.storage.pending_callbacks)
+        pump_until(lambda: tab.request is None and store_reads.settled(self.storage) and not self.storage.pending_callbacks)
         return self.stored_runs(tab.strategy.chat_id)
 
     def stored_runs(self, session_id):
@@ -135,7 +137,7 @@ class DecisionTests(unittest.TestCase):
             record = run_from_tree(reader.tree(), run['ordinal'] - 1)
             host = self.storage.get_host(record['target']['host_id'])
             record['target']['host_name'] = host['name'] if host else None
-            record['images'] = [base64.b64encode(self.storage.read_artifact(image)).decode('ascii')
+            record['images'] = [base64.b64encode(store_reads.read_artifact(self.storage, image)).decode('ascii')
                                 for image in record['images']]
             made.append(record)
         return made
@@ -147,15 +149,15 @@ class DecisionTests(unittest.TestCase):
                                                      target=dict(host_id=self.host['id'], model=model)))
         kept = self.decide.return_value
         self.decide.return_value = result
-        attached = self.storage.attach(list(images), session).result() if images else []
+        attached = store_reads.attach(self.storage, list(images), session).result() if images else []
         task = engine.send(send_params(settings, state, attached, session))
         pump_until(lambda: engine.get_task({'id': task['id']})['status']['state'] in rec.TERMINAL)
         self.decide.return_value = kept
         return task
 
     def saved(self, tab):
-        pump_until(lambda: self.storage.writer.idle and not self.storage.pending_callbacks)
-        return self.storage.conversation_page(tab.strategy.chat_id)
+        pump_until(lambda: store_reads.settled(self.storage) and not self.storage.pending_callbacks)
+        return store_reads.conversation_page(self.storage, tab.strategy.chat_id)
 
     def stalled(self):
         """A `decide` that waits until it is released or cancelled."""
@@ -480,8 +482,8 @@ class DecisionTests(unittest.TestCase):
         self.attach(tab, image)
         self.assertTrue(tab.draft.dirty)
         tab.draft.flush()
-        pump_until(lambda: self.storage.writer.idle)
-        draft = self.storage.get_draft(tab.draft.id)
+        pump_until(lambda: store_reads.settled(self.storage))
+        draft = store_reads.get_draft(self.storage, tab.draft.id)
         self.assertEqual((draft['text'], draft['images']), ('', [image]))
         self.assertTrue(has_saved_work(draft=draft))
         restored = self.make_tab(draft=draft)
@@ -489,9 +491,9 @@ class DecisionTests(unittest.TestCase):
         self.assertTrue(restored.chat_input.image_preview_scrolled.get_visible())
         self.assertFalse(restored.draft.dirty)
         restored.discard_button.emit('clicked')
-        pump_until(lambda: self.storage.writer.idle)
+        pump_until(lambda: store_reads.settled(self.storage))
         self.assertEqual(restored.images(), [])
-        self.assertIsNone(self.storage.get_draft(tab.draft.id))
+        self.assertIsNone(store_reads.get_draft(self.storage, tab.draft.id))
         # After a run, discarding returns to the images that run was sent.
         ran = self.make_tab()
         ran.picker.input.select_model('seeing')
@@ -607,7 +609,7 @@ class DecisionTests(unittest.TestCase):
         questions = dict(QUESTIONS, **WHERE)
         with patch.object(OllamaProvider, 'capabilities', GATEWAY), patch.object(image_convert, 'to_png', lambda image: None):
             self.boxed = self.seed('See the image.', questions=questions, model='seeing', result=BOXED, images=images)['id']
-        return self.storage.conversation_page(self.runtime.engine.get_task({'id': self.boxed})['contextId'])
+        return store_reads.conversation_page(self.storage, self.runtime.engine.get_task({'id': self.boxed})['contextId'])
 
     def test_a_box_answer_is_drawn_over_the_image_of_its_run(self):
         box = BOXED['answers']['where']['box']
@@ -750,7 +752,7 @@ class DecisionTests(unittest.TestCase):
                          ('seeing', self.host['id'], self.host['name']))
         self.assertEqual(tab.title, 'The invoice was charged twice.')
         self.assertEqual(updates[-1], (tab.strategy.chat_id, 'The invoice was charged twice.'))
-        self.assertEqual(self.storage.get_chat(tab.strategy.chat_id)['title'], tab.title)
+        self.assertEqual(store_reads.get_chat(self.storage, tab.strategy.chat_id)['title'], tab.title)
         view = tab.runs[runs[0]['id']]
         self.assertEqual([answer.type for answer in view.answers()], ['noul', 'choice', 'score'])
         self.assertIn('Run 1', view.title.get_text())
@@ -769,7 +771,7 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual(tab.form.value(), QUESTIONS)
         self.assertTrue(tab.run_button.get_sensitive())
         self.assertEqual(tab.run_button.get_label(), 'Run')
-        self.assertIsNone(self.storage.get_draft(tab.draft.id))
+        self.assertIsNone(store_reads.get_draft(self.storage, tab.draft.id))
         view.copy_button.emit('clicked')
         self.assertEqual(json.loads(view.raw), ANSWER)
 
@@ -918,8 +920,8 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual(tab.title, 'The invoice was charged twice.')
         page = self.saved(tab)
         self.assertEqual((page['title'], page['kind']), (tab.title, 'decision'))
-        self.assertEqual(list(self.storage.export_snapshot(session)['options']['questions']), ['tone', 'urgency'])
-        self.assertEqual([row['id'] for row in self.storage.sidebar_snapshot()['groups']['decision']], [session])
+        self.assertEqual(list(store_reads.export_snapshot(self.storage, session)['options']['questions']), ['tone', 'urgency'])
+        self.assertEqual([row['id'] for row in store_reads.sidebar_snapshot(self.storage)['groups']['decision']], [session])
 
     def test_json_state_is_sent_parsed_and_invalid_json_blocks_run(self):
         tab = self.make_tab(state='{"message": "hello"}')
@@ -939,7 +941,7 @@ class DecisionTests(unittest.TestCase):
         runs = self.run_tab(tab)
         self.assertEqual(self.decide.call_args.args[2], {'message': 'hello', 'parts': [1, 2.5, None]})
         self.assertEqual([(run['state'], run['state_mode'], run['status']) for run in runs], [(text, 'json', 'done')])
-        self.assertEqual(self.storage.export_snapshot(tab.strategy.chat_id)['options']['state_mode'], 'json')
+        self.assertEqual(store_reads.export_snapshot(self.storage, tab.strategy.chat_id)['options']['state_mode'], 'json')
         tab.text_toggle.set_active(True)
         self.assertEqual(tab.chat_input.entry.read_draft(), text)
         self.assertEqual(self.text(tab.json_view), '')
@@ -983,7 +985,7 @@ class DecisionTests(unittest.TestCase):
         runtime = Runtime(folder.name).start()
         self.addCleanup(runtime.stop)
         session = runtime.engine.get_task({'id': task_id})['contextId']
-        again = DecisionTab(runtime.context, runtime.engine, saved=runtime.context.storage.conversation_page(session))
+        again = DecisionTab(runtime.context, runtime.engine, saved=store_reads.conversation_page(runtime.context.storage, session))
         self.addCleanup(again.draft.close, discard=True)
         pump_until(lambda: not again.loading)
         self.assertEqual(list(again.runs), [task_id])
@@ -1000,7 +1002,7 @@ class DecisionTests(unittest.TestCase):
         runs, _before = self.runtime.engine.run_store.read_session(boxed['contextId'])
         reader, = SessionReader.fold(runs)
         self.storage.db.artifacts.remove_files(reader.tree()['fields']['artifacts'])
-        tab = self.make_tab(saved=self.storage.conversation_page(boxed['contextId']))
+        tab = self.make_tab(saved=store_reads.conversation_page(self.storage, boxed['contextId']))
         view = tab.runs[boxed['id']]
         self.assertEqual([answer.type for answer in view.answers()], ['noul', 'choice', 'score', 'box'])
         self.assertEqual(self.find(view, BoxPicture), [])
@@ -1024,7 +1026,7 @@ class DecisionTests(unittest.TestCase):
 
     def test_earlier_runs_are_loaded_on_request_and_a_found_run_is_brought_up(self):
         session, ids, uids = self.long_session()
-        tab = self.make_tab(saved=self.storage.conversation_page(session))
+        tab = self.make_tab(saved=store_reads.conversation_page(self.storage, session))
         self.assertEqual(list(tab.runs), ids[20:])
         self.assertTrue(tab.older.get_visible())
         self.assertEqual(tab.state_text(), 'State 69')
@@ -1033,7 +1035,7 @@ class DecisionTests(unittest.TestCase):
         self.assertFalse(tab.older.get_visible())
         self.assertEqual([view.run['id'] for view in self.find(tab.results, RunView)], ids)
         # A search hit on a page that is not shown: earlier pages are read until it is.
-        other = self.make_tab(saved=self.storage.conversation_page(session))
+        other = self.make_tab(saved=store_reads.conversation_page(self.storage, session))
         other.show_message(uids[3])
         pump_until(lambda: ids[3] in other.runs)
         self.assertEqual(list(other.runs), ids)
@@ -1045,7 +1047,7 @@ class DecisionTests(unittest.TestCase):
 
     def test_a_session_opened_at_a_search_hit_edits_its_last_run_and_new_runs_follow_it(self):
         session, ids, uids = self.long_session()
-        tab = self.make_tab(saved=self.storage.conversation_page(session, uids[3]))
+        tab = self.make_tab(saved=store_reads.conversation_page(self.storage, session, uids[3]))
         tab.show_message(uids[3])  # as the window does
         pump_until(lambda: ids[3] in tab.runs)
         self.assertEqual(list(tab.runs), ids)
@@ -1067,8 +1069,8 @@ class DecisionTests(unittest.TestCase):
         pump_until(lambda: settled(tab))
         self.assertFalse(has_saved_work(draft=tab.draft.snapshot()))
         tab.draft.flush()
-        pump_until(lambda: self.storage.writer.idle)
-        self.assertIsNone(self.storage.get_draft(tab.draft.id))
+        pump_until(lambda: store_reads.settled(self.storage))
+        self.assertIsNone(store_reads.get_draft(self.storage, tab.draft.id))
         self.assertFalse(tab.draft.dirty)
         # Choosing a model is an edit; a model list that arrives is not.
         tab.picker.input.select_model('seeing')
@@ -1078,8 +1080,8 @@ class DecisionTests(unittest.TestCase):
         tab.json_toggle.set_active(True)
         tab.json_view.get_buffer().set_text('{"draft": 1}')
         tab.draft.flush()
-        pump_until(lambda: self.storage.writer.idle)
-        draft = self.storage.get_draft(tab.draft.id)
+        pump_until(lambda: store_reads.settled(self.storage))
+        draft = store_reads.get_draft(self.storage, tab.draft.id)
         asked = copy.deepcopy(QUESTIONS)
         asked['billing']['instructions'] = 'Is this about a bill?'
         self.assertEqual((draft['mode'], draft['text'], draft['images'], draft['chat_id']), ('decision', '{"draft": 1}', [], None))
@@ -1102,8 +1104,8 @@ class DecisionTests(unittest.TestCase):
         updates = []
         restored.connect('chat-updated', lambda *args: updates.append(args[1:]))
         restored.discard_button.emit('clicked')
-        pump_until(lambda: self.storage.writer.idle)
-        self.assertIsNone(self.storage.get_draft(tab.draft.id))
+        pump_until(lambda: store_reads.settled(self.storage))
+        self.assertIsNone(store_reads.get_draft(self.storage, tab.draft.id))
         self.assertEqual((restored.form.value(), restored.state_text(), restored.json_toggle.get_active()), (DEFAULT, '', False))
         self.assertFalse(restored.draft.dirty)
         self.assertEqual(updates, [('', '')])
@@ -1115,30 +1117,30 @@ class DecisionTests(unittest.TestCase):
         tab.form.load(QUESTIONS)
         tab.form.rows[0].instructions.set_text('Edited')
         tab.draft.flush()
-        pump_until(lambda: self.storage.writer.idle)
-        rows = self.storage.sidebar_snapshot()['groups']['drafts']
+        pump_until(lambda: store_reads.settled(self.storage))
+        rows = store_reads.sidebar_snapshot(self.storage)['groups']['drafts']
         self.assertEqual([(row['id'], row['mode'], row['title']) for row in rows],
                          [(tab.draft.id, 'decision', 'billing, tone, urgency')])
         tab.chat_input.entry.restore_draft('Some state\nand more')
         tab.draft.flush()
-        pump_until(lambda: self.storage.writer.idle)
-        self.assertEqual(self.storage.sidebar_snapshot()['groups']['drafts'][0]['title'], 'Some state\nand more')
+        pump_until(lambda: store_reads.settled(self.storage))
+        self.assertEqual(store_reads.sidebar_snapshot(self.storage)['groups']['drafts'][0]['title'], 'Some state\nand more')
 
     def test_edits_after_a_run_are_the_sessions_draft_and_return_when_it_is_reopened(self):
         tab = self.make_tab()
         first = tab.draft.id
         self.run_tab(tab)
         session = tab.strategy.chat_id
-        self.assertIsNone(self.storage.get_draft(first))
+        self.assertIsNone(store_reads.get_draft(self.storage, first))
         self.assertEqual((tab.draft.id, tab.draft.chat_id), (session, session))
         self.assertFalse(tab.draft.dirty)
         tab.chat_input.entry.restore_draft('Not sent yet')
         tab.form.rows[2].remove_button.emit('clicked')
         tab.draft.flush()
         page = self.saved(tab)
-        self.assertEqual(self.storage.get_draft(session)['text'], 'Not sent yet')
+        self.assertEqual(store_reads.get_draft(self.storage, session)['text'], 'Not sent yet')
         # A session's draft is not listed beside it.
-        self.assertEqual(self.storage.sidebar_snapshot()['groups']['drafts'], [])
+        self.assertEqual(store_reads.sidebar_snapshot(self.storage)['groups']['drafts'], [])
         tab.draft.close()
         again = self.make_tab(saved=page)
         pump_until(lambda: again.state_text() == 'Not sent yet')
@@ -1146,15 +1148,15 @@ class DecisionTests(unittest.TestCase):
         self.assertFalse(again.draft.dirty)
         # Discarding goes back to what the last run asked.
         again.discard_button.emit('clicked')
-        pump_until(lambda: self.storage.writer.idle)
-        self.assertIsNone(self.storage.get_draft(session))
+        pump_until(lambda: store_reads.settled(self.storage))
+        self.assertIsNone(store_reads.get_draft(self.storage, session))
         self.assertEqual((again.state_text(), again.form.value()), ('The invoice was charged twice.', QUESTIONS))
         # The next run consumes the draft made before it.
         again.chat_input.entry.restore_draft('Sent now')
         again.draft.flush()
         runs = self.run_tab(again)
         self.assertEqual([run['state'] for run in runs], ['The invoice was charged twice.', 'Sent now'])
-        self.assertIsNone(self.storage.get_draft(session))
+        self.assertIsNone(store_reads.get_draft(self.storage, session))
 
     def test_a_draft_saved_again_while_its_run_was_sent_is_kept_and_none_is_left_over(self):
         tab = self.make_tab()
@@ -1167,22 +1169,22 @@ class DecisionTests(unittest.TestCase):
             return send(params)
         with patch.object(self.runtime.engine, 'send', slow_send):
             tab.run_button.emit('clicked')
-            pump_until(lambda: self.storage.writer.idle)
+            pump_until(lambda: store_reads.settled(self.storage))
             # Typed, and the model changed, while the send was on the way; the flush timer saves it.
             tab.chat_input.entry.restore_draft('Typed while sending')
             tab.picker.input.select_model('seeing')
             tab.draft.flush()
-            pump_until(lambda: self.storage.writer.idle)
+            pump_until(lambda: store_reads.settled(self.storage))
             holding.set()
             pump_until(entered.is_set)
         release.set()
-        pump_until(lambda: tab.request is None and self.storage.writer.idle and not self.storage.pending_callbacks)
+        pump_until(lambda: tab.request is None and store_reads.settled(self.storage) and not self.storage.pending_callbacks)
         session = tab.strategy.chat_id
         # The draft that was sent is gone; what was typed since is the session's draft, and nothing else is left.
-        self.assertIsNone(self.storage.get_draft(sent_draft))
-        kept = self.storage.get_draft(session)
+        self.assertIsNone(store_reads.get_draft(self.storage, sent_draft))
+        kept = store_reads.get_draft(self.storage, session)
         self.assertEqual(kept['text'], 'Typed while sending')
-        self.assertEqual(self.storage.sidebar_snapshot()['groups']['drafts'], [])
+        self.assertEqual(store_reads.sidebar_snapshot(self.storage)['groups']['drafts'], [])
         with self.runtime.engine.run_store._get_conn() as conn:
             self.assertEqual([row[0] for row in conn.execute('SELECT id FROM drafts')], [session])
 
@@ -1197,12 +1199,12 @@ class DecisionTests(unittest.TestCase):
         self.assertTrue(tab.run_button.get_sensitive())
         self.assertTrue(tab.chat_input.get_sensitive())
         tab.draft.close(discard=True)
-        pump_until(lambda: self.storage.writer.idle)
+        pump_until(lambda: store_reads.settled(self.storage))
 
     def test_nothing_is_edited_while_a_session_is_read(self):
         task_id = self.seed('Read me')['id']
         session = self.runtime.engine.get_task({'id': task_id})['contextId']
-        page = self.storage.conversation_page(session)
+        page = store_reads.conversation_page(self.storage, session)
         reading, release = threading.Event(), threading.Event()
         read = self.runtime.engine.read_session
         def slow(params):
@@ -1228,7 +1230,7 @@ class DecisionTests(unittest.TestCase):
         with patch.object(DecisionKind, 'refuse', lambda kind, record, settings: 'Refused here (a test).'):
             refused = self.seed('Asked and refused', session)['id']
         self.assertEqual(self.runtime.engine.get_task({'id': refused})['status']['state'], rec.REJECTED)
-        tab = self.make_tab(saved=self.storage.conversation_page(session))
+        tab = self.make_tab(saved=store_reads.conversation_page(self.storage, session))
         view = tab.runs[refused]
         record = tab.run_record(refused)
         self.assertEqual((record['status'], record['error']), ('failed', 'Refused here (a test).'))
@@ -1243,7 +1245,7 @@ class DecisionTests(unittest.TestCase):
         with patch.object(RunReader, 'know_task', unknown), \
                 patch.object(RunReader, 'feed_rows', lambda reader, rows: [] if reader.task_id == refused
                              else feed_rows(reader, rows)):
-            again = self.make_tab(saved=self.storage.conversation_page(session))
+            again = self.make_tab(saved=store_reads.conversation_page(self.storage, session))
         self.assertEqual(again.state_text(), 'Asked first')
 
     # Deleting and closing.
@@ -1260,16 +1262,16 @@ class DecisionTests(unittest.TestCase):
         deleting.start()
         pump_until(lambda: not deleting.is_alive())
         release.set()
-        pump_until(lambda: tab.request is None and self.storage.writer.idle)
-        self.assertIsNone(self.storage.conversation_page(session))
+        pump_until(lambda: tab.request is None and store_reads.settled(self.storage))
+        self.assertIsNone(store_reads.conversation_page(self.storage, session))
         self.assertEqual(self.stored_runs(session), [])
         # Nor by a run started after it was deleted.
         self.decide.reset_mock(side_effect=True)
         self.decide.return_value = ANSWER
         tab.run_button.emit('clicked')
-        pump_until(lambda: tab.request is None and self.storage.writer.idle and not self.storage.pending_callbacks)
+        pump_until(lambda: tab.request is None and store_reads.settled(self.storage) and not self.storage.pending_callbacks)
         self.decide.assert_not_called()
-        self.assertIsNone(self.storage.conversation_page(session))
+        self.assertIsNone(store_reads.conversation_page(self.storage, session))
         self.assertEqual(tab.notice.get_text(), 'Conversation no longer exists.')
 
     def test_closing_during_a_run_cancels_it_and_keeps_the_session(self):
@@ -1293,7 +1295,7 @@ class DecisionTests(unittest.TestCase):
         tab.run_button.emit('clicked')
         pump_until(entered.is_set)
         tab.prepare_shutdown()
-        pump_until(lambda: tab.request is None and self.context.idle and self.storage.writer.idle)
+        pump_until(lambda: tab.request is None and self.context.idle and store_reads.settled(self.storage))
         self.assertFalse(tab.chat_input.pending_imports)
         self.assertEqual([run['status'] for run in self.stored_runs(tab.strategy.chat_id)], ['cancelled'])
         # Had the application stayed open, the tab works again.
@@ -1315,7 +1317,7 @@ class DecisionWindowTests(unittest.TestCase):
         window = TureenWindow(context=self.context, runtime=self.runtime)
         self.windows.append(window)
         self.tabs.append(window.tab_view.get_nth_page(0).get_child())
-        pump_until(lambda: self.storage.writer.idle and not window.sections['decisions'].history.pending)
+        pump_until(lambda: store_reads.settled(self.storage) and not window.sections['decisions'].history.pending)
         return window
 
     def decision(self, window):
@@ -1358,7 +1360,7 @@ class DecisionWindowTests(unittest.TestCase):
         self.assertIs(window.sections['decisions'].tab_view.get_selected_page().get_child(), tab)
         window.close_tab(tab)
         pump_until(lambda: tab not in window.tabs())
-        self.assertIsNotNone(self.storage.get_chat(session))
+        self.assertIsNotNone(store_reads.get_chat(self.storage, session))
         window._open_history_item(item)
         pump_until(lambda: any(isinstance(t, DecisionTab) for t in window.tabs()))
         again = next(t for t in window.tabs() if isinstance(t, DecisionTab))
@@ -1402,8 +1404,8 @@ class DecisionWindowTests(unittest.TestCase):
         self.assertIsInstance(again, DecisionTab)
         self.assertEqual(again.form.value()['billing']['instructions'], 'Edited')
         window.discard_draft(draft_id)
-        pump_until(lambda: self.storage.writer.idle and draft_id not in window.draft_rows)
-        self.assertIsNone(self.storage.get_draft(draft_id))
+        pump_until(lambda: store_reads.settled(self.storage) and draft_id not in window.draft_rows)
+        self.assertIsNone(store_reads.get_draft(self.storage, draft_id))
         self.assertEqual(again.form.value(), DEFAULT)
 
     def test_deleting_a_session_closes_its_tab_and_removes_its_runs(self):
@@ -1417,14 +1419,14 @@ class DecisionWindowTests(unittest.TestCase):
         tab.run_button.emit('clicked')
         pump_until(entered.is_set)
         window._delete_chat_confirmed(session)
-        pump_until(lambda: tab not in window.tabs() and self.storage.writer.idle)
+        pump_until(lambda: tab not in window.tabs() and store_reads.settled(self.storage))
         # The run was stopped through the engine before its session went: its request is cancelled, its model free.
         # (it lets go as its host call returns, a moment after the session is gone).
         pump_until(lambda: not self.context.services.models.busy(self.host, 'blind'))
         self.assertEqual(self.runtime.engine.run_store.list_runs()[1], 0)
-        self.assertIsNone(self.storage.get_chat(session))
+        self.assertIsNone(store_reads.get_chat(self.storage, session))
         self.assertEqual(self.stored_runs(session), [])
-        self.assertIsNone(self.storage.get_draft(session))
+        self.assertIsNone(store_reads.get_draft(self.storage, session))
 
     def test_clearing_all_stops_a_running_decision_and_deletes_every_decision_session(self):
         window = self.make_window()
@@ -1444,7 +1446,7 @@ class DecisionWindowTests(unittest.TestCase):
         engine = self.runtime.engine
         pump_until(lambda: engine.get_session({'contextId': running}) is None
                    and engine.get_session({'contextId': finished}) is None and engine.idle)
-        pump_until(lambda: tab not in window.tabs() and other not in window.tabs() and self.storage.writer.idle
+        pump_until(lambda: tab not in window.tabs() and other not in window.tabs() and store_reads.settled(self.storage)
                    and not window.sections['decisions'].history.pending)
         self.assertFalse(self.context.services.models.busy(self.host, 'blind'))
         self.assertEqual(engine.run_store.list_runs()[1], 0)
@@ -1463,6 +1465,17 @@ class DecisionWindowTests(unittest.TestCase):
         self.assertEqual(main.lower().count('<control><shift>e'), 1)
         self.assertIn('win.new_decision', (root / 'src/shortcuts-dialog.ui').read_text())
         self.assertIn('win.new_decision', (root / 'src/window.ui').read_text())
+
+
+# The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
+# guarded. Those of history, drafts, artifacts and sessions; `test_window_modes` holds the tables to the tests.
+NO_DATABASE = {'DecisionWindowTests': window_modes.ALL, 'DecisionTests': (
+    'test_images_are_part_of_a_draft',
+    'test_a_reopened_session_shows_its_runs_and_restores_the_editor',
+    'test_an_untouched_tab_saves_nothing_and_edits_are_saved_restored_and_discarded',
+    'test_a_draft_saved_again_while_its_run_was_sent_is_kept_and_none_is_left_over')}
+NO_DATABASE_EXCLUDED: dict = {}
+window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)
 
 
 if __name__ == '__main__':

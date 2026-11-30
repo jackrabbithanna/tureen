@@ -28,6 +28,7 @@ from src.widgets.source_views import ChunkPicker, SourcePicker, SourcesView
 from test_transport import Server
 import test_ui
 from test_ui import pump_until
+import store_reads
 
 
 TAG = {'name': 'embed:latest', 'digest': 'digest-one'}
@@ -318,7 +319,7 @@ class KnowledgeUITests(unittest.TestCase):
         self.assertEqual(payloads[0]['format'], {'type': 'object'})
         self.assertTrue(payloads[0]['messages'][0]['content'].startswith('My system instructions.'))
         self.assertIn('<reference_passages>', payloads[0]['messages'][-1]['content'])
-        kept = self.storage.export_snapshot(tab.session_id)['messages']
+        kept = store_reads.export_snapshot(self.storage, tab.session_id)['messages']
         self.assertEqual(kept[0]['content'], 'What about that?')
         self.assertEqual(tab.knowledge_control.query.get_text(), '')
         snapshot = kept[-1]['response_metadata']['retrieval']
@@ -345,7 +346,7 @@ class KnowledgeUITests(unittest.TestCase):
         window.close_tab(tab)
         pump_until(lambda: tab._disposed and self.storage.writer.idle)
         self.storage.db.knowledge.delete_knowledge_document(doc['id'])
-        restored = window.open_chat_tab(self.storage.conversation_page(session))
+        restored = window.open_chat_tab(store_reads.conversation_page(self.storage, session))
         self.tabs.append(restored)
         pump_until(lambda: not restored.loading and restored.waiting and self.context.services.idle)
         self.assertEqual(restored.tool_results, {call_id: 'result'})
@@ -358,7 +359,7 @@ class KnowledgeUITests(unittest.TestCase):
         embed.assert_not_called()
         self.assertIn('<reference_passages>',
                       next(m['content'] for m in chat.call_args.kwargs['messages'] if m['role'] == 'user'))
-        kept = self.storage.export_snapshot(session)['messages']
+        kept = store_reads.export_snapshot(self.storage, session)['messages']
         self.assertEqual(kept[-1]['content'], '{}')
         self.assertEqual(kept[-1]['response_metadata']['validation']['status'], 'valid')
 

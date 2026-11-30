@@ -9,7 +9,7 @@ from gettext import gettext as _
 import base64
 from types import SimpleNamespace
 from gi.repository import Gtk, GObject, GLib
-from ..drafts import DraftController
+from ..drafts import DraftController, attach, read_draft, read_image
 from ..engine.errors import EngineError, TaskNotCancelableError
 from ..engine.reader import MESSAGE, Follower, SessionReader, find
 from ..engine import records as rec
@@ -64,7 +64,7 @@ class ImageTab(Gtk.Box):
         self._target = None
         # Whether the selected model takes references, which the images of runs are offered as.
         self._references = False
-        self.draft = DraftController(context.storage, self.mode, self.read_draft, id=draft['id'] if draft else None,
+        self.draft = DraftController(engine, self.mode, self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=saved['id'] if saved else None)
         self.draft.restoring = True
         # What the editor holds when it has no draft: a session's last run, or nothing.
@@ -194,7 +194,7 @@ class ImageTab(Gtk.Box):
 
     def _apply_draft(self, draft):
         self._load(ImageSettings.from_stored(draft.get('settings')), draft.get('text', ''), draft.get('images') or [])
-        self.draft.revision = draft.get('revision', 0)
+        self.draft.restored(draft)
 
     def restore_draft(self, draft):
         # An open editor keeps edits more recent than the saved draft.
@@ -209,7 +209,7 @@ class ImageTab(Gtk.Box):
         if self.request:
             return
         self.draft.consumed()
-        self.storage.delete_draft(self.draft.id)
+        self.draft.delete()
         self._load(*self._saved)
         self.error = ''
         self.emit('chat-updated', '', '')
@@ -274,7 +274,8 @@ class ImageTab(Gtk.Box):
             try:
                 if session and self.engine.get_session({'contextId': session}) is None:
                     raise ValueError(_('Conversation no longer exists.'))
-                sent.attached = self.storage.attach(references, session, draft_id).result()
+                self.draft.settle()  # the draft's writes asked before are stored first
+                sent.attached = attach(self.engine, references, session, draft_id)
                 # The run consumes the draft it was written in, in the transaction that stores it.
                 sent.task = self.engine.send(send_params(settings, prompt, sent.attached, session,
                                                          draft=(draft_id, revision)))
@@ -309,7 +310,7 @@ class ImageTab(Gtk.Box):
             # this was sent is the session's now.
             self.draft.id = self.draft.chat_id = session
             if draft_id != session:
-                self.storage.delete_draft(draft_id)
+                self.draft.delete(draft_id)
             if self.draft.revision != revision:
                 self.draft.dirty = True  # edits since the send, saved under the tab's id or not yet: the session's
             if self.draft.dirty:
@@ -393,7 +394,7 @@ class ImageTab(Gtk.Box):
     def read_artifact(self, artifact_id):
         """An artifact's bytes, read now from the store: called on a worker. Raises KeyError or OSError for one
         that cannot be had."""
-        return self.storage.read_artifact(artifact_id)
+        return read_image(self.engine, artifact_id)
 
     def _draw(self, task_id, reveal=False):
         if self._disposed or self.session is None or self.session.run(task_id) is None:
@@ -505,7 +506,7 @@ class ImageTab(Gtk.Box):
                     self._follow(self.request)
             self.loading = False
             def read():
-                kept = self.storage.get_draft(session_id)
+                kept = read_draft(self.engine, session_id)
                 GLib.idle_add(lambda: self.restore_draft(kept) if kept and self.draft.revision == revision else None)
             self.context.services.control.submit(read)
             self._show_capabilities()
@@ -568,4 +569,4 @@ class ImageTab(Gtk.Box):
                 callback, self._close_callback = self._close_callback, None
                 self._disposed = True
                 callback()
-            self.storage.after_pending_writes(complete)
+            self.draft.after(complete)  # once the draft's writes asked so far are stored

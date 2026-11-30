@@ -38,6 +38,7 @@ from src.records import ModelTarget, RequestSettings, ViewState, WireOptions
 from src.runtime import APP_KINDS, Runtime
 from src.sending import ComposerInput
 from provider_fixture import provider_patch
+import store_reads
 
 ROOT = Path(__file__).resolve().parents[1]
 GIF = base64.b64encode(b'GIF89a' + b'a picture').decode('ascii')
@@ -157,7 +158,7 @@ class ChatCase(test_engine.EngineCase):
                                view=view or ViewState())
 
     def send(self, prompt='Why is the sky blue?', context_id=None, settings=None, images=(), **kwargs):
-        attached = self.storage.attach(list(images), context_id).result() if images else []
+        attached = store_reads.attach(self.storage, list(images), context_id).result() if images else []
         return self.engine.send(send_params(settings or self.settings(), prompt, attached, context_id, **kwargs))
 
     def made(self, *args, **kwargs):

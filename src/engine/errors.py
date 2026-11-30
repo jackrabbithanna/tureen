@@ -89,13 +89,45 @@ class ClientNotPermittedError(EngineError):
     code, name = -32050, 'ClientNotPermittedError'
 
 
+class SessionNotFoundError(EngineError):
+    """Tureen: no session of that id that the call can act on (none, or one the history does not list)."""
+    code, name = -32051, 'SessionNotFoundError'
+
+
+class DraftConflictError(EngineError):
+    """Tureen: the draft is stored at a newer revision than the write names; `data.revision` is the stored one."""
+    code, name = -32052, 'DraftConflictError'
+
+
+class ArtifactNotFoundError(EngineError):
+    """Tureen: no artifact of that id."""
+    code, name = -32053, 'ArtifactNotFoundError'
+
+
+class ArtifactMissingError(EngineError):
+    """Tureen: the artifact's row is there and its file is gone."""
+    code, name = -32054, 'ArtifactMissingError'
+
+
+class ArtifactDamagedError(EngineError):
+    """Tureen: the artifact's file differs from its row's size or sha256."""
+    code, name = -32055, 'ArtifactDamagedError'
+
+
+class UploadNotFoundError(EngineError):
+    """Tureen: no upload of that id is open: it was finished, or dropped after waiting too long for its next piece."""
+    code, name = -32056, 'UploadNotFoundError'
+
+
 ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidRequestError, MethodNotFoundError,
                                           InvalidParamsError, TaskNotFoundError, TaskNotCancelableError,
                                           PushNotificationNotSupportedError, UnsupportedOperationError,
                                           ContentTypeNotSupportedError, InvalidAgentResponseError,
                                           ExtendedAgentCardNotConfiguredError,
                                           ExtensionSupportRequiredError, VersionNotSupportedError,
-                                          TaskGenerationMismatchError, ClientNotPermittedError)}
+                                          TaskGenerationMismatchError, ClientNotPermittedError,
+                                          SessionNotFoundError, DraftConflictError, ArtifactNotFoundError,
+                                          ArtifactMissingError, ArtifactDamagedError, UploadNotFoundError)}
 
 
 def from_error(error: dict) -> EngineError:

@@ -59,7 +59,7 @@ class ModelConversationTab(Gtk.Box):
         self._hosts = dict()
         self._hosts_asked = set()
         self.targets = []
-        self.draft = DraftController(context.storage, self.mode, self.read_draft, id=draft['id'] if draft else None,
+        self.draft = DraftController(engine, self.mode, self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=saved['id'] if saved else None)
         self.draft.restoring = True
         # The set-up.
@@ -137,7 +137,7 @@ class ModelConversationTab(Gtk.Box):
         if draft:
             self.chat_input.entry.restore_draft(draft.get('text', ''))
             self.rounds.set_value(draft.get('settings', {}).get('rounds', ROUNDS))
-            self.draft.revision = draft.get('revision', 0)
+            self.draft.restored(draft)
         self.chat_input.entry.connect('changed', self._draft_changed)
         self.rounds.connect('value-changed', self._draft_changed)
         self.draft.restoring = False
@@ -178,7 +178,7 @@ class ModelConversationTab(Gtk.Box):
         self.draft.restoring = True
         self.chat_input.entry.restore_draft(draft.get('text', ''))
         self.rounds.set_value(draft.get('settings', {}).get('rounds', ROUNDS))
-        self.draft.revision = draft.get('revision', 0)
+        self.draft.restored(draft)
         self.draft.restoring = False
 
     def _draft_changed(self, *args):
@@ -190,7 +190,7 @@ class ModelConversationTab(Gtk.Box):
         if self.request or self._shown() or self.loading:
             return
         self.draft.consumed()
-        self.storage.delete_draft(self.draft.id)
+        self.draft.delete()
         self.draft.restoring = True
         self.chat_input.entry.clear_draft()
         self.rounds.set_value(ROUNDS)
@@ -262,6 +262,7 @@ class ModelConversationTab(Gtk.Box):
                 if sending.cancel.is_cancelled():
                     return
                 # The run consumes the draft it was written in, in the transaction that stores it.
+                self.draft.settle()  # the draft's writes asked before are stored first
                 sent.task = self.engine.send(send_params(participants, rounds, prompt, session,
                                                          draft=(draft_id, revision), editor=editor))
                 made = self.engine.get_session({'contextId': sent.task['contextId']})
@@ -294,7 +295,7 @@ class ModelConversationTab(Gtk.Box):
             # From here on a draft is the session's, kept under its id.
             self.draft.id = self.draft.chat_id = session
             if draft_id != session:
-                self.storage.delete_draft(draft_id)
+                self.draft.delete(draft_id)
             if self.draft.revision != revision:
                 self.draft.dirty = True
             if not self.closing:
@@ -679,4 +680,4 @@ class ModelConversationTab(Gtk.Box):
                 callback, self._close_callback = self._close_callback, None
                 self._disposed = True
                 callback()
-            self.storage.after_pending_writes(complete)
+            self.draft.after(complete)  # once the draft's writes asked so far are stored

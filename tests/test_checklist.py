@@ -34,10 +34,6 @@ SRC = ROOT / 'src'
 EXCEPTIONS = {
     ('generate', 8): 'Does not apply (the user, 2026-11-29): a single response is Ollama\'s own endpoint, so it stays '
                      'a tab\'s kind; `generate_text` makes a chat turn (`chat_run.request_from_arguments`).',
-    ('chat', 3): 'The context estimate reads the session\'s derived rows through `ChatStorage.chat_context` '
-                 '(widgets/chat_view.py), not through the engine; a call for it is owed with the daemon (WP-53, WP-56).',
-    ('generate', 3): 'Its tab is the chat tab\'s module (widgets/chat_view.py), which holds the chat\'s context '
-                     'estimate; the read runs in chat mode only. Closed with chat\'s.',
     ('comparison', 7): 'knowledge.extract_image imports image_files lazily, and image_files imports '
                        'widgets/decision_images (Gtk); no run calls it. Closed when image_files stops importing the widget.',
     ('chat', 7): 'The same lazy import, through knowledge.',
@@ -291,7 +287,10 @@ class KindsTests(unittest.TestCase):
 
     def test_point_3_a_view_reads_no_run_from_the_store(self):
         reads = storage_reads()
-        self.assertIn('export_snapshot', reads)  # the rule is checked against a method that does read the store
+        # No method of `ChatStorage` reads a run any more (WP-53): a view reads through the engine's calls. The views
+        # are still checked, against what the store reads and the methods WP-53 replaced.
+        self.assertEqual(reads, set())
+        reads = reads | set(architecture.REPLACED)
         for kind, names in VIEWS.items():
             found = []
             for name in names:

@@ -12,6 +12,7 @@ from src.widgets.comparison_view import ComparisonTab
 from provider_fixture import provider_patch
 import test_ui
 from test_ui import pump_until
+import store_reads
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
@@ -55,7 +56,7 @@ class ResponseLayoutTests(unittest.TestCase):
 
     def drawn(self, window, session, kind):
         """The chat `session` opened in the window, and the widget of its last row of `kind`."""
-        tab = window.open_chat_tab(self.storage.conversation_page(session))
+        tab = window.open_chat_tab(store_reads.conversation_page(self.storage, session))
         self.tabs.append(tab)
         pump_until(lambda: not tab.loading)
         row = [row_id for row_id, found in tab.timeline.rows() if found == kind][-1]
@@ -109,7 +110,7 @@ class ResponseLayoutTests(unittest.TestCase):
         code = 'result = combine(first_argument, second_argument)'
         session = self.compared('Compare layouts', ('```python\n' + code + '\n```', 'A short answer.'))
         tab = window._add_tab(ComparisonTab(self.context, self.runtime.engine,
-                                            saved=self.storage.conversation_page(session)))
+                                            saved=store_reads.conversation_page(self.storage, session)))
         self.tabs.append(tab)
         pump_until(lambda: len(tab.results) == 2)
         self.resize(window, 900)
@@ -139,7 +140,7 @@ class ResponseLayoutTests(unittest.TestCase):
 
     def test_recent_chats_and_comparisons_stay_separate_when_pinned_and_refreshed(self):
         window, first = self.make_window()
-        pump_until(lambda: self.storage.writer.idle)
+        pump_until(lambda: store_reads.settled(self.storage))
         db = self.storage.db
         made = {}
         for name, stamp in [('old-chat', 30), ('new-chat', 50), ('old-comparison', 20), ('new-comparison', 40)]:

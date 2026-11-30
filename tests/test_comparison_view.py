@@ -21,6 +21,8 @@ from src.providers import ProviderError, RequestCancelled
 from src.records import RequestSettings, WireOptions
 from src.widgets.comparison_view import ComparisonTab
 from test_ui import pump_until
+import store_reads
+import window_modes
 
 # A 1x1 PNG, as an attachment is held.
 PNG = base64.b64encode(Gdk.MemoryTexture.new(1, 1, Gdk.MemoryFormat.R8G8B8A8, GLib.Bytes.new(bytes([255, 0, 0, 255])),
@@ -91,7 +93,7 @@ class ComparisonViewTests(unittest.TestCase):
         return tab
 
     def reopen(self, session_id):
-        tab = ComparisonTab(self.context, self.runtime.engine, saved=self.storage.conversation_page(session_id))
+        tab = ComparisonTab(self.context, self.runtime.engine, saved=store_reads.conversation_page(self.storage, session_id))
         self.tabs.append(tab)
         self.window(tab)
         pump_until(lambda: not tab.loading and len(tab.results) == 2)
@@ -107,7 +109,7 @@ class ComparisonViewTests(unittest.TestCase):
     def click_stop_all(self, tab):
         self.assertStopAll(tab)
         tab.chat_input.send_button.emit('clicked')
-        pump_until(lambda: tab.request is None and self.storage.writer.idle, timeout=8)
+        pump_until(lambda: tab.request is None and store_reads.settled(self.storage), timeout=8)
 
     def state(self, tab):
         runs = self.runtime.engine.read_session({'contextId': tab.strategy.chat_id})['runs']
@@ -130,10 +132,10 @@ class ComparisonViewTests(unittest.TestCase):
         tab.draft.changed()
         pump_until(lambda: tab.editor.discard_button.get_mapped() and tab.editor.discard_button.get_sensitive())
         tab.editor.discard_button.emit('clicked')  # Discard Draft
-        pump_until(lambda: self.storage.writer.idle)
+        pump_until(lambda: store_reads.settled(self.storage))
         self.assertEqual((tab.chat_input.entry.read_draft(), tab.chat_input.get_images()), ('', []))
         self.assertEqual(tab.knowledge_control.query.get_text(), 'Kept query')
-        self.assertIsNone(self.storage.get_draft(tab.draft.id))
+        self.assertIsNone(store_reads.get_draft(self.storage, tab.draft.id))
 
     # Stop All.
 
@@ -284,7 +286,7 @@ class ComparisonViewTests(unittest.TestCase):
             self.context.knowledge.check_sources(options, 'compare this')
         with provider_patch('chat') as api, patch.object(self.context.knowledge, 'retrieve') as search:
             tab.chat_input.send_button.emit('clicked')
-            pump_until(lambda: tab.request is None and self.storage.writer.idle)
+            pump_until(lambda: tab.request is None and store_reads.settled(self.storage))
             self.assertFalse(api.called or search.called)
         self.assertEqual(tab.notice.get_text(), str(refused.exception))
         self.assertEqual(self.runs_stored(), 0)
@@ -316,7 +318,7 @@ class ComparisonViewTests(unittest.TestCase):
                     if not failing:
                         pump_until(lambda: not first[2].get_visible())
                         second[2].emit('clicked')
-                    pump_until(lambda: tab.request is None and self.storage.writer.idle, timeout=8)
+                    pump_until(lambda: tab.request is None and store_reads.settled(self.storage), timeout=8)
                 ended = ['Stopped', 'Failed: The model stopped answering.'] if failing else ['Stopped', 'Stopped']
                 self.assertEqual(self.state(tab), rec.FAILED if failing else rec.CANCELED)
                 for drawn in (tab, self.reopen(tab.strategy.chat_id)):
@@ -337,15 +339,15 @@ class ComparisonViewTests(unittest.TestCase):
         # Its pickers settle on the first host's first model: no choice of the person's.
         pump_until(lambda: all(p.input.get_selected_model() and not p.input.capabilities_loading for p in tab.targets))
         tab.draft.flush()
-        pump_until(lambda: self.storage.writer.idle)
-        self.assertIsNone(self.storage.get_draft(session))
+        pump_until(lambda: store_reads.settled(self.storage))
+        self.assertIsNone(store_reads.get_draft(self.storage, session))
         self.assertFalse(tab.draft.dirty)
         # A model the person picks is kept as the session's draft.
         tab.targets[1].input.select_model('two')
         pump_until(lambda: tab.draft.dirty)
         tab.draft.flush()
-        pump_until(lambda: self.storage.writer.idle)
-        self.assertEqual([target['model'] for target in self.storage.get_draft(session)['targets']], ['test', 'two'])
+        pump_until(lambda: store_reads.settled(self.storage))
+        self.assertEqual([target['model'] for target in store_reads.get_draft(self.storage, session)['targets']], ['test', 'two'])
 
     # Run Again.
 
@@ -363,8 +365,8 @@ class ComparisonViewTests(unittest.TestCase):
         holder = tab.get_root()
         def kept():
             tab.draft.flush()
-            pump_until(lambda: self.storage.writer.idle)
-            return {key: value for key, value in (self.storage.get_draft(session) or {}).items() if key != 'updated_at'}
+            pump_until(lambda: store_reads.settled(self.storage))
+            return {key: value for key, value in (store_reads.get_draft(self.storage, session) or {}).items() if key != 'updated_at'}
         saved = kept()
         before, revision, dirty = tab.options_panel.snapshot_draft(), tab.draft.revision, tab.draft.dirty
         tab.again_button.emit('clicked')
@@ -379,6 +381,15 @@ class ComparisonViewTests(unittest.TestCase):
         # What the tab keeps of its editor is as it was: nothing of that run's.
         self.assertEqual(kept(), saved)
         self.assertNotIn('0.5', str(saved))
+
+
+# The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
+# guarded. Those of history, drafts, artifacts and sessions; `test_window_modes` holds the tables to the tests.
+NO_DATABASE = {'ComparisonViewTests': (
+    'test_discard_draft_empties_the_text_and_images_and_keeps_the_sources_query',
+    'test_a_reopened_session_saves_no_draft_until_a_target_is_chosen')}
+NO_DATABASE_EXCLUDED: dict = {}
+window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)
 
 
 if __name__ == '__main__':

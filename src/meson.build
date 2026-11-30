@@ -171,22 +171,26 @@ install_data(tureen_provider_sources, install_dir: moduledir / 'providers')
 
 tureen_engine_sources = [
   'engine/__init__.py',
+  'engine/artifacts.py',
   'engine/attach.py',
   'engine/calls.py',
   'engine/client.py',
   'engine/connection.py',
+  'engine/drafts.py',
   'engine/engine.py',
   'engine/errors.py',
   'engine/events.py',
   'engine/feed.py',
   'engine/lock.py',
   'engine/ordering.py',
+  'engine/own.py',
   'engine/peer.py',
   'engine/reaper.py',
   'engine/reader.py',
   'engine/records.py',
   'engine/run.py',
   'engine/server.py',
+  'engine/sessions.py',
   'engine/wire.py',
 ]
 

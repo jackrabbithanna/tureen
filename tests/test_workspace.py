@@ -16,6 +16,7 @@ from src.comparison import check_targets
 from src.widgets.composer import Composer
 import test_ui
 from test_ui import pump_until
+import store_reads
 
 
 class WorkspaceTests(unittest.TestCase):
@@ -42,7 +43,7 @@ class WorkspaceTests(unittest.TestCase):
             for event in entered:
                 services.inference.submit(busy, event)
             self.assertTrue(all(event.wait(2) for event in entered))
-            self.assertEqual(services.control.submit(self.storage.sidebar_snapshot).result(1)['groups']['chat'], [])
+            self.assertEqual(services.control.submit(store_reads.sidebar_snapshot, self.storage).result(1)['groups']['chat'], [])
             self.assertEqual(services.transfer.submit(lambda: 42).result(1), 42)
         finally:
             gate.set()
@@ -156,8 +157,8 @@ class WorkflowTests(unittest.TestCase):
         tab.chat_input.entry.restore_draft('  draft\n  more')
         tab.options_panel.num_ctx_entry.set_text('unfinished')
         tab.draft.flush()
-        pump_until(lambda: self.storage.writer.idle)
-        saved = self.storage.get_draft(tab.draft.id)
+        pump_until(lambda: store_reads.settled(self.storage))
+        saved = store_reads.get_draft(self.storage, tab.draft.id)
         tab.chat_input.entry.clear_draft()
         tab.restore_draft(saved)
         self.assertEqual(tab.chat_input.entry.read_draft(), '  draft\n  more')
@@ -184,7 +185,7 @@ class WorkflowTests(unittest.TestCase):
         tab.editor._configured = True
         tab.draft.changed()
         tab.draft.flush()
-        pump_until(lambda: self.storage.writer.idle)
+        pump_until(lambda: store_reads.settled(self.storage))
         self.draft_menu(window, tab.draft.id)
         item = window.draft_rows[tab.draft.id]
         self.assertEqual(item.get_title(), 'Draft')
@@ -208,7 +209,7 @@ class WorkflowTests(unittest.TestCase):
                 pump_until(lambda: self.context.services.idle)
                 tab.chat_input.entry.restore_draft('Saved draft')
                 tab.draft.flush()
-                pump_until(lambda: self.storage.writer.idle)
+                pump_until(lambda: store_reads.settled(self.storage))
                 window.history_sidebar.emit('setup-menu', window.chat_rows[chat_id])
                 entries = self.draft_menu(window, tab.draft.id)
                 tab.chat_input.entry.restore_draft('Latest unsaved edits')
@@ -216,11 +217,11 @@ class WorkflowTests(unittest.TestCase):
                 self.assertIs(window.tab_view.get_selected_page().get_child(), tab)
                 self.assertEqual(tab.chat_input.entry.read_draft(), 'Latest unsaved edits')
                 window.lookup_action('draft_discard').activate(entries['win.draft_discard'])
-                pump_until(lambda: self.storage.writer.idle and tab.draft.id not in window.draft_rows)
-                self.assertIsNone(self.storage.get_draft(tab.draft.id))
+                pump_until(lambda: store_reads.settled(self.storage) and tab.draft.id not in window.draft_rows)
+                self.assertIsNone(store_reads.get_draft(self.storage, tab.draft.id))
                 self.assertEqual(tab.chat_input.entry.read_draft(), '')
                 self.assertFalse(tab.draft.dirty)
-                self.assertEqual(self.storage.export_snapshot(chat_id)['messages'][0]['content'], 'Keep this conversation')
+                self.assertEqual(store_reads.export_snapshot(self.storage, chat_id)['messages'][0]['content'], 'Keep this conversation')
         window.history_sidebar.emit('setup-menu', None)
         self.assertEqual(window.history_sidebar.get_menu_model().get_n_items(), 0)
 
@@ -245,8 +246,8 @@ class WorkflowTests(unittest.TestCase):
                 pump_until(lambda: reopened not in window.tabs())
                 entries = self.draft_menu(window, draft_id)
                 window.lookup_action('draft_discard').activate(entries['win.draft_discard'])
-                pump_until(lambda: self.storage.writer.idle and draft_id not in window.draft_rows)
-                self.assertIsNone(self.storage.get_draft(draft_id))
+                pump_until(lambda: store_reads.settled(self.storage) and draft_id not in window.draft_rows)
+                self.assertIsNone(store_reads.get_draft(self.storage, draft_id))
 
     def test_close_waits_for_attachment_bytes_in_every_draft_mode(self):
         from pathlib import Path
@@ -281,11 +282,11 @@ class WorkflowTests(unittest.TestCase):
                     self.assertIsNone(tab.request)
                     self.assertEqual(tab.chat_input.entry.read_draft(), 'Wait for this attachment')
                     tab.close_session(lambda: closed.append(True))
-                    pump_until(lambda: self.storage.writer.idle)
+                    pump_until(lambda: store_reads.settled(self.storage))
                     self.assertEqual(closed, [])
                     release.set()
                     pump_until(lambda: bool(closed))
-                saved = self.storage.get_draft(tab.draft.id)
+                saved = store_reads.get_draft(self.storage, tab.draft.id)
                 self.assertIsNotNone(saved)
                 self.assertEqual(saved['images'], [base64.b64encode(raw).decode('ascii')])
 
@@ -310,9 +311,9 @@ class WorkflowTests(unittest.TestCase):
             self.assertTrue(entered.wait(1))
             tab.discard_draft()
             release.set()
-            pump_until(lambda: tab.chat_input.pending_imports == 0 and self.storage.writer.idle)
+            pump_until(lambda: tab.chat_input.pending_imports == 0 and store_reads.settled(self.storage))
         self.assertEqual(tab.chat_input.get_images(), [])
-        self.assertIsNone(self.storage.get_draft(tab.draft.id))
+        self.assertIsNone(store_reads.get_draft(self.storage, tab.draft.id))
 
     def comparison_tab(self, window=None):
         """A comparison tab with two targets on the first host, `test` and `two`, ready to send."""
@@ -329,7 +330,7 @@ class WorkflowTests(unittest.TestCase):
 
     def reopen(self, session_id):
         from src.widgets.comparison_view import ComparisonTab
-        tab = ComparisonTab(self.context, self.runtime.engine, saved=self.storage.conversation_page(session_id))
+        tab = ComparisonTab(self.context, self.runtime.engine, saved=store_reads.conversation_page(self.storage, session_id))
         self.tabs.append(tab)
         # Nothing is edited while the session is read.
         self.assertTrue(tab.loading)
@@ -348,10 +349,10 @@ class WorkflowTests(unittest.TestCase):
             yield dict(message={'content': 'answer'}, done=True, eval_count=3)
         with provider_patch('chat', side_effect=chat) as api:
             tab.send_or_stop()
-            pump_until(lambda: tab.request is None and len(tab.results) == 2 and self.storage.writer.idle)
+            pump_until(lambda: tab.request is None and len(tab.results) == 2 and store_reads.settled(self.storage))
             self.assertEqual(len(calls), 2)
             self.assertEqual(calls[0]['messages'], calls[1]['messages'])
-            snapshot = self.storage.export_snapshot(tab.strategy.chat_id)
+            snapshot = store_reads.export_snapshot(self.storage, tab.strategy.chat_id)
             self.assertEqual({t['status'] for t in snapshot['targets']}, {'complete', 'failed'})
             self.assertEqual(self.context.services.models.active, {})
             host = self.storage.get_all_hosts()[0]
@@ -363,7 +364,7 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(api.call_count, 2)
             # A renamed host keeps the name each result was run under.
             self.storage.update_host(host['id'], 'Renamed', host['hostname'], True)
-            pump_until(lambda: self.storage.writer.idle)
+            pump_until(lambda: store_reads.settled(self.storage))
             reopened = self.reopen(tab.strategy.chat_id)
             self.assertEqual([r[1].header.get_label() for r in reopened.results.values()], titles)
 
@@ -384,7 +385,7 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual([models.busy(host, name) for name in ('test', 'two')], [True, True])
             pump_until(lambda: len(tab.results) == 2 and all(view[1].full_text == 'Half' for view in tab.results.values()))
             tab.send_or_stop()
-            pump_until(lambda: tab.request is None and self.storage.writer.idle)
+            pump_until(lambda: tab.request is None and store_reads.settled(self.storage))
         pump_until(lambda: models.active == {})
         # What was streamed is kept by the stop.
         self.assertEqual([view[1].full_text for view in tab.results.values()], ['Half', 'Half'])
@@ -410,7 +411,7 @@ class WorkflowTests(unittest.TestCase):
             self.assertIsNotNone(tab.request)
             self.assertTrue(second[2].get_visible())
             go.set()
-            pump_until(lambda: tab.request is None and self.storage.writer.idle)
+            pump_until(lambda: tab.request is None and store_reads.settled(self.storage))
         self.assertEqual([view[1].full_text for view in tab.results.values()], ['Half', 'Half and whole'])
 
     def test_a_send_that_raises_keeps_the_form_and_the_tab_closes(self):
@@ -443,10 +444,10 @@ class WorkflowTests(unittest.TestCase):
             # code, as a draft restored from elsewhere would change it.
             tab.chat_input.entry.restore_draft('typed while it was sent')
             release.set()
-            pump_until(lambda: tab.request is None and len(tab.results) == 2 and self.storage.writer.idle)
+            pump_until(lambda: tab.request is None and len(tab.results) == 2 and store_reads.settled(self.storage))
         session = tab.strategy.chat_id
-        pump_until(lambda: self.storage.writer.idle and (self.storage.get_draft(session) or {}).get('text'))
-        self.assertEqual(self.storage.get_draft(session)['text'], 'typed while it was sent')
+        pump_until(lambda: store_reads.settled(self.storage) and (store_reads.get_draft(self.storage, session) or {}).get('text'))
+        self.assertEqual(store_reads.get_draft(self.storage, session)['text'], 'typed while it was sent')
         # The run took what was sent.
         from src.engine.reader import SessionReader
         runs = self.runtime.engine.read_session({'contextId': session})['runs']

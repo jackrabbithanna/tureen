@@ -12,8 +12,10 @@ src/daemon.py
 src/database.py
 src/decision.py
 src/decision_run.py
+src/engine/drafts.py
 src/engine/engine.py
 src/engine/lock.py
+src/engine/sessions.py
 src/export.py
 src/generate_run.py
 src/history.py

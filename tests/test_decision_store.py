@@ -18,6 +18,7 @@ from src.export import export_json, export_markdown
 from src.providers import OllamaProvider, ProviderError
 from src.records import DecisionSettings, ModelTarget, has_saved_work
 from test_decision_run import DecisionCase
+import store_reads
 
 FIXTURES = Path(__file__).parent / 'fixtures'
 PNG = base64.b64encode(b'\x89PNG\r\n\x1a\n image').decode()
@@ -109,14 +110,14 @@ class DecisionStoreTests(unittest.TestCase):
         for draft in (asked, written, pictured):
             self.assertTrue(has_saved_work(draft=draft))
         for draft in (untouched, asked, written):
-            self.db.runs.save_draft(draft)
-        self.db.runs.save_draft(pictured, [(base64.b64decode(PNG), 'image/png')])
+            store_reads.keep_draft(self.db.runs, draft)
+        store_reads.keep_draft(self.db.runs, pictured, [(base64.b64decode(PNG), 'image/png')])
         groups = history.sidebar_snapshot(self.db.connections)['groups']
         self.assertEqual({row['id'] for row in groups['drafts']}, {'asked', 'written', 'pictured'})
         self.assertEqual({row['mode'] for row in groups['drafts']}, {'decision'})
-        saved = self.db.runs.get_draft('asked')
+        saved = store_reads.draft_with_files(self.db.runs, 'asked')
         self.assertEqual(DecisionSettings.from_stored(saved['settings']), SETTINGS)
-        held, = self.db.runs.get_draft('pictured')['files']
+        held, = store_reads.draft_with_files(self.db.runs, 'pictured')['files']
         self.assertEqual((held['data'], held['media_type']), (base64.b64decode(PNG), 'image/png'))
         # Its image is an artifact no run has taken, and goes with the draft.
         self.assertEqual({key: self.db.artifacts.get(held['id'])[key] for key in ('run_id', 'session_id')},
@@ -124,13 +125,13 @@ class DecisionStoreTests(unittest.TestCase):
         self.assertEqual([row['id'] for row in history.sidebar_snapshot(self.db.connections, 'some st')['groups']['drafts']],
                          ['written'])
         # An older revision does not replace a newer one, and a discard of an older revision keeps the newer.
-        self.assertFalse(self.db.runs.save_draft(dict(written, text='older', revision=0)))
-        self.assertFalse(self.db.runs.delete_draft('written', 0))
-        self.assertEqual(self.db.runs.get_draft('written')['text'], 'some state')
-        self.assertTrue(self.db.runs.delete_draft('pictured'))
+        self.assertFalse(store_reads.keep_draft(self.db.runs, dict(written, text='older', revision=0)))
+        self.assertFalse(store_reads.discard_draft(self.db.runs, 'written', 0))
+        self.assertEqual(store_reads.draft_with_files(self.db.runs, 'written')['text'], 'some state')
+        self.assertTrue(store_reads.discard_draft(self.db.runs, 'pictured'))
         self.assertIsNone(self.db.artifacts.get(held['id']))
         # A draft of a session that is gone is not saved.
-        self.assertFalse(self.db.runs.save_draft(dict(written, id='late', session_id='gone')))
+        self.assertFalse(store_reads.keep_draft(self.db.runs, dict(written, id='late', session_id='gone')))
 
 
 class DecisionExportTests(DecisionCase):
@@ -153,7 +154,7 @@ class DecisionExportTests(DecisionCase):
             entered.wait(10)
             self.engine.cancel_task({'id': stopped['id']})
             self.reach(stopped['id'], rec.CANCELED)
-        self.snapshot = self.storage.export_snapshot(session)
+        self.snapshot = store_reads.export_snapshot(self.storage, session)
 
     def test_markdown_shows_each_run_with_its_questions_and_answers(self):
         text = export_markdown(self.snapshot)

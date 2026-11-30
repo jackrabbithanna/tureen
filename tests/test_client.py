@@ -30,6 +30,7 @@ import test_reader
 from engine_kind import WAIT, Reader, normal, until
 from src.engine import client as client_module
 from src.engine import engine as engine_module
+from src.engine import sessions as sessions_module
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.calls import EngineService
@@ -122,7 +123,7 @@ class MemberTests(unittest.TestCase):
                 theirs = [p for p in inspect.signature(getattr(Engine, name)).parameters if p != 'self']
                 ours = [p for p in inspect.signature(getattr(EngineClient, name)).parameters if p != 'self']
                 left = [p for p in theirs if (name, p) not in client_module.NOT_TAKEN]
-                self.assertEqual(ours, left + (['timeout'] if name != 'unsubscribe' and name != 'listen' else []))
+                self.assertEqual(ours, left + (['timeout'] if name not in ('unsubscribe', 'listen', 'listen_sessions') else []))
         for name, parameter in client_module.NOT_TAKEN:
             self.assertIn(parameter, inspect.signature(getattr(Engine, name)).parameters)
 
@@ -269,7 +270,7 @@ class SubscriptionTests(ClientCase):
         self.client.unsubscribe(subscription)
         unsubscribed.set()
         release.set()
-        until(lambda: seen[-1][0] == 'closed')
+        until(lambda: seen and seen[-1][0] == 'closed')
         self.assertEqual(seen[-1][1], {'requestId': subscription, 'taskId': task['id'], 'reason': 'unsubscribed'})
         self.assertEqual(after, [])
         until(lambda: self.engine._subscriptions == {}, message='The daemon still follows the run')
@@ -294,7 +295,7 @@ class SubscriptionTests(ClientCase):
         until(lambda: outbox.ended, message='The subscription was not dropped')  # its deliver is still held
         self.assertEqual(len(seen), 1)
         release.set()
-        until(lambda: seen[-1][0] == 'closed')
+        until(lambda: seen and seen[-1][0] == 'closed')
         self.assertEqual(seen[-1][1], {'requestId': subscription, 'taskId': task['id'], 'reason': 'slow'})
         until(lambda: subscription not in self.server_streams(), message='The daemon still sends the stream')
         self.assertFalse(self.client.stopped)
@@ -321,7 +322,7 @@ class SubscriptionTests(ClientCase):
         outbox, _stream = found
         until(lambda: len(outbox._items) > self.client.queue_limit, message='The replay never piled up')
         gate.set()
-        until(lambda: seen[-1][0] == 'closed', timeout=30)
+        until(lambda: seen and seen[-1][0] == 'closed', timeout=30)
         self.assertEqual(seen[-1][1]['reason'], 'finished')
         stored = [(row['sequence'], row['event']) for row in self.client.read_events({'taskId': task['id']})]
         self.assertEqual([(item['sequence'], item['event']) for _kind, item in seen[:-1]], stored)
@@ -333,7 +334,7 @@ class SubscriptionTests(ClientCase):
             raise RuntimeError('A reader that fails (a test)')
         with self.assertLogs('src.engine.feed', 'ERROR'):
             _subscription, seen = self.follow(self.client.subscribe_events, {'taskId': task['id']}, raising)
-            until(lambda: seen[-1][0] == 'closed')
+            until(lambda: seen and seen[-1][0] == 'closed')
         self.assertEqual(seen[-1][1]['reason'], 'error')
         until(lambda: self.engine._subscriptions == {}, message='The daemon still follows the run')
 
@@ -412,13 +413,14 @@ class DeadlineTests(ClientCase):
             said.append((method, timeout))
             return {'task': {}}
         with patch.object(self.client.connection, 'call', call):
-            for name in engine_modes.CALLS - {'subscribe_events', 'subscribe_task', 'listen', 'unsubscribe'}:
+            for name in engine_modes.CALLS - {'subscribe_events', 'subscribe_task', 'listen', 'listen_sessions', 'unsubscribe'}:
                 getattr(self.client, name)({})
         found = dict(said)
         self.assertEqual(found.pop('CancelTask'), engine_module.HOLD_SECONDS + CALL_SECONDS)
         self.assertEqual(found.pop('sessions/delete'), engine_module.STOP_SECONDS + CALL_SECONDS)
+        self.assertEqual(found.pop('sessions/deleteAll'), sessions_module.DELETE_ALL_SECONDS)
         self.assertEqual(set(found.values()), {CALL_SECONDS})
-        self.assertEqual(len(found), 9)
+        self.assertEqual(len(found), 21)
 
 
 class LostTests(ClientCase):

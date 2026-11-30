@@ -37,6 +37,7 @@ from src.run_derived import derive_run
 from src.run_store import replay
 from src.runtime import APP_KINDS, Runtime
 from provider_fixture import LIMITED, limited_host, provider_patch
+import store_reads
 
 ROOT = Path(__file__).resolve().parents[1]
 ANSWER = json.loads((Path(__file__).parent / 'fixtures' / 'images_openrouter.json').read_text())['answer']
@@ -103,7 +104,7 @@ class ImageCase(test_engine.EngineCase):
         return ImageSettings(ModelTarget(host_id, model=model), dict(options or {}))
 
     def send(self, prompt='A lighthouse at dusk', references=(), context_id=None, options=None, **settings):
-        attached = self.storage.attach(list(references), context_id).result() if references else []
+        attached = store_reads.attach(self.storage, list(references), context_id).result() if references else []
         return self.engine.send(send_params(self.settings(options, **settings), prompt, attached, context_id))
 
     def made(self, *args, **kwargs):
@@ -118,7 +119,7 @@ class ImageCase(test_engine.EngineCase):
         return run_from_tree(self.tree(task_id), position)
 
     def image_bytes(self, run):
-        return [base64.b64encode(self.storage.read_artifact(image['id'])).decode('ascii') for image in run['images']]
+        return [base64.b64encode(store_reads.read_artifact(self.storage, image['id'])).decode('ascii') for image in run['images']]
 
     def stalled(self, answer=None):
         """A `generate_image` that waits until it is cancelled; or, with `answer`, a host that does not hear the
@@ -297,7 +298,7 @@ class ImageRunTests(ImageCase):
         artifact, = self.task(task['id'])['artifacts']
         stored = self.db.artifacts.find(task['contextId'], 'image#1')
         self.assertEqual((artifact['name'], artifact['parts'][0]['url']), ('image#1', 'tureen:artifact/' + stored['id']))
-        self.assertEqual(base64.b64encode(self.storage.read_artifact(stored['id'])).decode('ascii'), PNG)
+        self.assertEqual(base64.b64encode(store_reads.read_artifact(self.storage, stored['id'])).decode('ascii'), PNG)
         self.assertEqual((stored['run_id'], stored['media_type']), (task['id'], 'image/png'))
 
     def test_a_run_read_back_is_what_was_asked_and_made(self):
@@ -320,7 +321,7 @@ class ImageRunTests(ImageCase):
         # The tokens and the cost the host reported.
         self.assertEqual(finished['usage'], [ev.token_usage('ollama', 'painter', 9, 4175)])
         self.assertEqual(finished['metadata'], ev.figures(cost=ev.cost(0.0)))
-        self.assertEqual(self.storage.get_chat(task['contextId'])['title'], 'A lighthouse')
+        self.assertEqual(store_reads.get_chat(self.storage, task['contextId'])['title'], 'A lighthouse')
         self.assertEqual(self.db.runs.get_session(task['contextId'])['kind'], 'image')
 
     def test_the_bytes_are_stored_before_the_event_that_names_them(self):
@@ -380,10 +381,10 @@ class ImageRunTests(ImageCase):
 
     def test_references_go_in_as_artifacts_and_are_read_back(self):
         # A draft's image is an artifact no run has taken; sending names it, and the run takes it.
-        self.storage.save_draft(dict(id='draft', mode='image', text='written', settings={}, revision=3,
+        store_reads.save_draft(self.storage, dict(id='draft', mode='image', text='written', settings={}, revision=3,
                                      images=[PNG])).result()
-        held, = self.db.runs.get_draft('draft')['files']
-        attached = self.storage.attach([PNG, GIF], draft_id='draft').result()
+        held, = store_reads.draft_with_files(self.db.runs, 'draft')['files']
+        attached = store_reads.attach(self.storage, [PNG, GIF], draft_id='draft').result()
         self.assertEqual(attached[0], (held['id'], 'image/png'))
         task = self.engine.send(send_params(self.settings(), 'See these.', attached, draft=('draft', 3)))
         task = self.reach(task['id'], rec.COMPLETED)
@@ -394,11 +395,11 @@ class ImageRunTests(ImageCase):
             self.assertEqual(self.db.artifacts.get(artifact_id)['run_id'], task['id'])
         run = self.run_of(task['id'])
         self.assertEqual(run['references'], [artifact_id for artifact_id, _type in attached])
-        self.assertEqual(base64.b64encode(self.storage.read_artifact(attached[1][0])).decode('ascii'), GIF)
-        self.assertIsNone(self.db.runs.get_draft('draft'))
+        self.assertEqual(base64.b64encode(store_reads.read_artifact(self.storage, attached[1][0])).decode('ascii'), GIF)
+        self.assertIsNone(store_reads.draft_with_files(self.db.runs, 'draft'))
         # A made image used as a reference names that image's own artifact, which stays its run's.
         made, = run['images']
-        reused = self.storage.attach(self.image_bytes(run), task['contextId']).result()
+        reused = store_reads.attach(self.storage, self.image_bytes(run), task['contextId']).result()
         self.assertEqual(reused, [(made['id'], 'image/png')])
         again = self.engine.send(send_params(self.settings(), 'Again.', reused, task['contextId']))
         self.reach(again['id'], rec.COMPLETED)
@@ -417,7 +418,7 @@ class ImageRunTests(ImageCase):
             self.assertEqual(self.generate_image.call_args.kwargs['references'], ['cG5n'])
             # The run keeps the reference as it was attached.
             reference, = self.run_of(task['id'])['references']
-            self.assertEqual(base64.b64encode(self.storage.read_artifact(reference)).decode('ascii'), GIF)
+            self.assertEqual(base64.b64encode(store_reads.read_artifact(self.storage, reference)).decode('ascii'), GIF)
             # One without references has nothing to convert.
             self.made()
             self.assertEqual(len(made), 1)
@@ -507,7 +508,7 @@ class ImageRunTests(ImageCase):
         self.assertEqual((run['status'], self.image_bytes(run), run['result']['cost']), ('done', [PNG, PNG], 0.08))
         self.assertEqual([artifact['name'] for artifact in task['artifacts']], ['image#1', 'image#2'])
         self.assertEqual(self.types(task['id'])[-2:], [ev.TOOL_CALL_RESULT, ev.RUN_FINISHED])
-        self.assertIn('Cost: $0.080000', export_markdown(self.storage.export_snapshot(task['contextId'])))
+        self.assertIn('Cost: $0.080000', export_markdown(store_reads.export_snapshot(self.storage, task['contextId'])))
         # Stopped while the host is answering: what it answers later is not stored.
         entered, release = self.stalled(answer=ANSWER)
         late = self.send(context_id=task['contextId'])
@@ -538,10 +539,10 @@ class ImageRunTests(ImageCase):
         self.assertEqual(events[-1]['metadata'], ev.figures(cost=ev.cost(0.01)))
         run = self.run_of(task['id'])
         self.assertEqual((run['status'], run['text'], run['result']['cost']), ('failed', 'I cannot draw that.', 0.01))
-        text = export_markdown(self.storage.export_snapshot(task['contextId']))
+        text = export_markdown(store_reads.export_snapshot(self.storage, task['contextId']))
         self.assertIn('I cannot draw that.', text)
         self.assertIn('Cost: $0.010000', text)
-        self.assertEqual(json.loads(export_json(self.storage.export_snapshot(task['contextId'])))[
+        self.assertEqual(json.loads(export_json(store_reads.export_snapshot(self.storage, task['contextId'])))[
             'conversation']['runs'][0]['result']['cost'], 0.01)
 
     def test_a_model_list_that_fails_or_lacks_the_model_fails_the_run_saying_so(self):
@@ -619,15 +620,15 @@ class ImageRunTests(ImageCase):
         self.assertEqual(self.run_of(task['id'])['status'], 'cancelled')
 
     def test_a_missing_image_file_leaves_the_draft_openable_and_the_export_written(self):
-        self.storage.save_draft(dict(id='lost', mode='image', text='kept', settings={}, revision=1,
+        store_reads.save_draft(self.storage, dict(id='lost', mode='image', text='kept', settings={}, revision=1,
                                      images=[PNG])).result()
-        held, = self.db.runs.get_draft('lost')['files']
+        held, = store_reads.draft_with_files(self.db.runs, 'lost')['files']
         self.db.artifacts.remove_files([held['id']])
-        self.assertEqual((self.db.runs.get_draft('lost')['files'], self.storage.get_draft('lost')['text']), ([], 'kept'))
+        self.assertEqual((store_reads.draft_with_files(self.db.runs, 'lost')['files'], store_reads.get_draft(self.storage, 'lost')['text']), ([], 'kept'))
         task = self.made(references=[GIF])
         run = self.run_of(task['id'])
         self.db.artifacts.remove_files([run['references'][0], run['images'][0]['id']])
-        made = self.storage.export_snapshot(task['contextId'])
+        made = store_reads.export_snapshot(self.storage, task['contextId'])
         self.assertEqual((made['runs'][0]['images'], made['runs'][0]['references'], made['runs'][0]['status']),
                          ([], [], 'done'))
         self.assertIn('Status: done', export_markdown(made))
@@ -648,11 +649,11 @@ class ImageRunTests(ImageCase):
         # A page at a time, newest first.
         page, before = self.db.runs.read_session(first['contextId'], 1)
         self.assertEqual(([run['id'] for run in page], before), ([second['id']], 2))
-        self.assertEqual(self.storage.get_chat(first['contextId'])['title'], 'A lighthouse at dusk')
+        self.assertEqual(store_reads.get_chat(self.storage, first['contextId'])['title'], 'A lighthouse at dusk')
 
     def test_the_derived_rows_are_what_search_and_export_need(self):
         self.generate_image.return_value = dict(SAID, usage={'cost': 0.0425})
-        attached = self.storage.attach([GIF]).result()
+        attached = store_reads.attach(self.storage, [GIF]).result()
         task = self.engine.send(send_params(self.settings({'n': 1}), 'A zeppelin over the bay\nin watercolour',
                                             attached))
         task = self.reach(task['id'], rec.COMPLETED)
@@ -666,18 +667,18 @@ class ImageRunTests(ImageCase):
         self.assertEqual((result['role'], result['content'], [a['id'] for a in result['artifacts']]),
                          ('tool', 'Here is the lighthouse.', [image]))
         # The prompt is found, and names the run's message; the title too.
-        found = self.storage.sidebar_snapshot('watercol', kinds=('image',), modes=('image',))['groups']['image']
+        found = store_reads.sidebar_snapshot(self.storage, 'watercol', kinds=('image',), modes=('image',))['groups']['image']
         self.assertEqual([(row['id'], row['match_uid']) for row in found], [(session, user['uid'])])
         self.assertEqual(self.run_of(task['id'])['messages'], [user['uid']])
-        titled = self.storage.sidebar_snapshot('zeppel', kinds=('image',), modes=('image',))
+        titled = store_reads.sidebar_snapshot(self.storage, 'zeppel', kinds=('image',), modes=('image',))
         self.assertEqual([row['id'] for row in titled['groups']['image']], [session])
         # What the model wrote beside its image is found too, and names the call's result.
-        found = self.storage.sidebar_snapshot('lighthouse', kinds=('image',), modes=('image',))['groups']['image']
+        found = store_reads.sidebar_snapshot(self.storage, 'lighthouse', kinds=('image',), modes=('image',))['groups']['image']
         self.assertEqual([(row['id'], row['match_uid']) for row in found], [(session, result['uid'])])
         # Export reads the log: today's markdown, with the reference and the image.
-        made = self.storage.export_snapshot(session)
+        made = store_reads.export_snapshot(self.storage, session)
         self.assertEqual(made, snapshot(self.db.runs.get_session(session), self.db.runs.read_session(session)[0],
-                                        self.storage.read_artifact, lambda host_id: 'Local'))
+                                        self.storage.db.artifacts.read, lambda host_id: 'Local'))
         text = export_markdown(made)
         self.assertTrue(text.startswith('# A zeppelin over the bay\n\n## Run 1 · painter · Local\n\nStatus: done\n'))
         self.assertIn(f'![Reference 1](data:image/gif;base64,{GIF})', text)
@@ -689,15 +690,15 @@ class ImageRunTests(ImageCase):
         self.assertEqual(ImageSettings.from_stored(exported['options']),
                          ImageSettings(ModelTarget('a41d', None, 'painter', 'Local'), {'n': 1}))
         # Renamed, pinned and deleted through the seam: its rows, artifacts and search entries go with it.
-        self.storage.update_title(session, 'Renamed owl').result()
-        self.assertEqual(self.storage.get_chat(session)['title'], 'Renamed owl')
-        self.storage.update_chat_pinned(session, True).result()
-        self.assertEqual(self.storage.sidebar_snapshot(kinds=('image',))['groups']['pinned'][0]['id'], session)
+        store_reads.update_title(self.storage, session, 'Renamed owl').result()
+        self.assertEqual(store_reads.get_chat(self.storage, session)['title'], 'Renamed owl')
+        store_reads.update_chat_pinned(self.storage, session, True).result()
+        self.assertEqual(store_reads.sidebar_snapshot(self.storage, kinds=('image',))['groups']['pinned'][0]['id'], session)
         self.engine.delete_session({'contextId': session})
-        self.assertIsNone(self.storage.get_chat(session))
+        self.assertIsNone(store_reads.get_chat(self.storage, session))
         self.assertEqual(self.db.runs.context_messages(session), [])
         self.assertIsNone(self.db.artifacts.get(image))
-        self.assertEqual(self.storage.sidebar_snapshot('zeppel')['groups']['image'], [])
+        self.assertEqual(store_reads.sidebar_snapshot(self.storage, 'zeppel')['groups']['image'], [])
 
 
 # An image left working when its process dies. `WAIT` leaves the host never answering; `BETWEEN` answers, and

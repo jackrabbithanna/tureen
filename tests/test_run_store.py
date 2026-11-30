@@ -10,6 +10,7 @@ from src.database import DatabaseManager
 from src.engine.events import TUREEN
 from src.engine.schema import validate_event
 from src.run_store import (NotAStartEvent, RunChange, RunFinished, SessionBusy, StaleGeneration, replay)
+import store_reads
 
 WORKING, FAILED, COMPLETED = 'TASK_STATE_WORKING', 'TASK_STATE_FAILED', 'TASK_STATE_COMPLETED'
 
@@ -493,29 +494,29 @@ class DraftTests(unittest.TestCase):
                          targets=None, revision=revision), **values)
 
     def test_a_draft_holds_its_files_as_untaken_artifacts_and_its_discard_removes_them(self):
-        self.assertTrue(self.runs.save_draft(self.draft(), [(b'one', 'image/png'), (b'two', 'image/gif')]))
-        saved = self.runs.get_draft('draft')
+        self.assertTrue(store_reads.keep_draft(self.runs, self.draft(), [(b'one', 'image/png'), (b'two', 'image/gif')]))
+        saved = store_reads.draft_with_files(self.runs, 'draft')
         self.assertEqual((saved['text'], saved['settings'], saved['revision']), ('Unsent', {'a': 1}, 1))
         one, two = saved['files']
         self.assertEqual([(f['data'], f['media_type']) for f in (one, two)], [(b'one', 'image/png'), (b'two', 'image/gif')])
         self.assertEqual({key: self.artifacts.get(one['id'])[key] for key in ('run_id', 'session_id')},
                          {'run_id': None, 'session_id': None})
         # The same bytes again are the same artifact; one left out is removed.
-        self.assertTrue(self.runs.save_draft(self.draft(2), [(b'one', 'image/png')]))
-        self.assertEqual([f['id'] for f in self.runs.get_draft('draft')['files']], [one['id']])
+        self.assertTrue(store_reads.keep_draft(self.runs, self.draft(2), [(b'one', 'image/png')]))
+        self.assertEqual([f['id'] for f in store_reads.draft_with_files(self.runs, 'draft')['files']], [one['id']])
         self.assertIsNone(self.artifacts.get(two['id']))
         # Attaching for a request reuses what the draft holds, and stores what it does not.
-        attached = self.runs.attach([(b'one', 'image/png'), (b'three', 'image/png')], draft_id='draft')
+        attached = store_reads.adopt(self.runs, [(b'one', 'image/png'), (b'three', 'image/png')], draft_id='draft')
         self.assertEqual(attached[0], (one['id'], 'image/png'))
         self.assertIsNone(self.artifacts.get(attached[1][0])['run_id'])
         # An older revision neither replaces nor discards a newer one.
-        self.assertFalse(self.runs.save_draft(self.draft(1, text='older')))
-        self.assertFalse(self.runs.delete_draft('draft', 1))
-        self.assertEqual(self.runs.get_draft('draft')['text'], 'Unsent')
-        self.assertTrue(self.runs.delete_draft('draft', 2))
-        self.assertIsNone(self.runs.get_draft('draft'))
+        self.assertFalse(store_reads.keep_draft(self.runs, self.draft(1, text='older')))
+        self.assertFalse(store_reads.discard_draft(self.runs, 'draft', 1))
+        self.assertEqual(store_reads.draft_with_files(self.runs, 'draft')['text'], 'Unsent')
+        self.assertTrue(store_reads.discard_draft(self.runs, 'draft', 2))
+        self.assertIsNone(store_reads.draft_with_files(self.runs, 'draft'))
         self.assertIsNone(self.artifacts.get(one['id']))
-        self.assertFalse(self.runs.delete_draft('draft'))
+        self.assertFalse(store_reads.discard_draft(self.runs, 'draft'))
 
     def start(self, session, taken=(), draft=None, changes=()):
         run_id = str(uuid.uuid4())
@@ -524,50 +525,50 @@ class DraftTests(unittest.TestCase):
         return run_id
 
     def test_a_run_consumes_its_draft_in_its_own_transaction(self):
-        self.runs.save_draft(self.draft(2), [(b'one', 'image/png'), (b'two', 'image/png')])
-        one, two = self.runs.get_draft('draft')['files']
+        store_reads.keep_draft(self.runs, self.draft(2), [(b'one', 'image/png'), (b'two', 'image/png')])
+        one, two = store_reads.draft_with_files(self.runs, 'draft')['files']
         # A failure after the draft's step leaves the draft, its artifacts and the run as they were.
         with unittest.mock.patch.object(type(self.runs), '_change', side_effect=sqlite3.OperationalError('a test')):
             with self.assertRaises(sqlite3.OperationalError):
                 self.start('session', [one['id']], ('draft', 2), changes=[RunChange({'messageUpdate': {}})])
-        self.assertEqual([f['id'] for f in self.runs.get_draft('draft')['files']], [one['id'], two['id']])
+        self.assertEqual([f['id'] for f in store_reads.draft_with_files(self.runs, 'draft')['files']], [one['id'], two['id']])
         self.assertIsNone(self.artifacts.get(one['id'])['run_id'])
         self.assertIsNone(self.runs.get_session('session'))
         # Sent at its revision: what the run takes is the run's, the rest goes with the draft.
         run_id = self.start('session', [one['id']], ('draft', 2))
-        self.assertIsNone(self.runs.get_draft('draft'))
+        self.assertIsNone(store_reads.draft_with_files(self.runs, 'draft'))
         self.assertEqual(self.artifacts.get(one['id'])['run_id'], run_id)
         self.assertIsNone(self.artifacts.get(two['id']))
 
     def test_a_newer_draft_stays_without_what_the_run_took_and_an_unknown_one_is_ignored(self):
-        self.runs.save_draft(self.draft(5), [(b'one', 'image/png'), (b'two', 'image/png')])
-        one, two = self.runs.get_draft('draft')['files']
+        store_reads.keep_draft(self.runs, self.draft(5), [(b'one', 'image/png'), (b'two', 'image/png')])
+        one, two = store_reads.draft_with_files(self.runs, 'draft')['files']
         run_id = self.start('session', [one['id']], ('draft', 4))
-        kept = self.runs.get_draft('draft')
+        kept = store_reads.draft_with_files(self.runs, 'draft')
         self.assertEqual((kept['revision'], [f['id'] for f in kept['files']]), (5, [two['id']]))
         self.assertEqual(self.artifacts.get(one['id'])['run_id'], run_id)
         self.assertTrue(self.runs.get_run(self.start('other', (), ('no-such-draft', 1))))
 
     def test_a_drafts_artifact_is_named_again_only_while_untaken_or_taken_in_its_own_session(self):
-        self.runs.save_draft(self.draft(1), [(b'one', 'image/png')])
-        held, = self.runs.get_draft('draft')['files']
-        self.assertEqual(self.runs.attach([(b'one', 'image/png')], draft_id='draft'), [(held['id'], 'image/png')])
+        store_reads.keep_draft(self.runs, self.draft(1), [(b'one', 'image/png')])
+        held, = store_reads.draft_with_files(self.runs, 'draft')['files']
+        self.assertEqual(store_reads.adopt(self.runs, [(b'one', 'image/png')], draft_id='draft'), [(held['id'], 'image/png')])
         # Taken by a run of another session (a draft row left from before): it is not that session's to name.
         self.artifacts.take(held['id'], self.start('elsewhere'))
-        made, = self.runs.attach([(b'one', 'image/png')], 'session', draft_id='draft')
+        made, = store_reads.adopt(self.runs, [(b'one', 'image/png')], 'session', draft_id='draft')
         self.assertNotEqual(made[0], held['id'])
-        self.assertEqual(self.runs.attach([(b'one', 'image/png')], 'elsewhere', draft_id='draft'),
+        self.assertEqual(store_reads.adopt(self.runs, [(b'one', 'image/png')], 'elsewhere', draft_id='draft'),
                          [(held['id'], 'image/png')])
 
     def test_a_sessions_draft_goes_with_it_and_one_for_a_session_that_is_gone_is_not_saved(self):
         self.runs.create_session('session', 'decision', 'A session', at=1.0)
-        self.assertTrue(self.runs.save_draft(self.draft(id='session', session_id='session'), [(b'kept', 'image/png')]))
-        held, = self.runs.get_draft('session')['files']
+        self.assertTrue(store_reads.keep_draft(self.runs, self.draft(id='session', session_id='session'), [(b'kept', 'image/png')]))
+        held, = store_reads.draft_with_files(self.runs, 'session')['files']
         self.runs.delete_session('session')
-        self.assertIsNone(self.runs.get_draft('session'))
+        self.assertIsNone(store_reads.draft_with_files(self.runs, 'session'))
         self.assertIsNone(self.artifacts.get(held['id']))
-        self.assertFalse(self.runs.save_draft(self.draft(id='late', session_id='session')))
-        self.assertIsNone(self.runs.get_draft('late'))
+        self.assertFalse(store_reads.keep_draft(self.runs, self.draft(id='late', session_id='session')))
+        self.assertIsNone(store_reads.draft_with_files(self.runs, 'late'))
 
 
 if __name__ == '__main__':

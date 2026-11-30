@@ -13,6 +13,7 @@ from src.engine import records as rec
 from src.export import export_json, export_markdown
 from src.run_store import RunChange
 import walkthroughs as walks
+import store_reads
 
 FIXTURE = Path(__file__).parent / 'fixtures' / 'exports.json'
 PNG = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000'
@@ -68,7 +69,7 @@ def exports():
             context = AppContext(temp)
             try:
                 store(context.storage, build())
-                snapshot = context.storage.export_snapshot(walks.THREAD)
+                snapshot = store_reads.export_snapshot(context.storage, walks.THREAD)
                 made[name] = {'markdown': export_markdown(snapshot), 'json': export_json(snapshot)}
             finally:
                 context.storage.writer.flush().result(4)

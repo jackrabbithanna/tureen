@@ -25,7 +25,7 @@ from unittest import mock
 
 import socket_daemon
 from engine_kind import WAIT, normal, until
-from src.engine import calls, peer, server, wire
+from src.engine import calls, own, peer, server, wire
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.calls import (A2A_VERSION, BINDING, EVENT_NOTICE, LIST_CHANGED, PROTOCOL_VERSION, SLOW,
@@ -47,11 +47,14 @@ CALLS = {'send': 'SendMessage', 'get_task': 'GetTask', 'list_tasks': 'ListTasks'
          'subscribe_task': 'SubscribeToTask', 'subscribe_events': 'events/subscribe', 'pause': 'runs/pause',
          'stop_subagent': 'runs/stopSubagent', 'get_run': 'runs/get', 'read_events': 'events/read',
          'get_session': 'sessions/get', 'read_session': 'sessions/read', 'delete_session': 'sessions/delete',
-         'listen': LIST_CHANGED, 'unsubscribe': 'notifications/cancelled'}
+         'listen': LIST_CHANGED, 'unsubscribe': 'notifications/cancelled',
+         # Tureen's own calls on sessions, drafts and artifacts (WP-53).
+         **{name: method for method, name in own.CALLS.items()}, 'listen_sessions': own.SESSIONS_CHANGED}
 NOT_CALLS = {'register', 'kind', 'start', 'stop', 'idle', 'stopped', 'write', 'submit', 'published', 'ended',
              'later', 'arm', 'deleted'}
 WRITES = {'SendMessage', 'CancelTask', 'runs/pause', 'runs/stopSubagent', 'sessions/delete', 'SendStreamingMessage',
-          'CreateTaskPushNotificationConfig', 'DeleteTaskPushNotificationConfig'}
+          'CreateTaskPushNotificationConfig', 'DeleteTaskPushNotificationConfig', 'sessions/update',
+          'sessions/deleteAll', 'drafts/save', 'drafts/delete', 'artifacts/write', 'sessions/export'}
 REFUSED = {'SendMessage', 'SendMessage#steer', 'SendMessage#answer', 'CancelTask', 'runs/pause',
            'runs/stopSubagent', 'sessions/delete'}
 
@@ -110,6 +113,8 @@ class Checker:
                 assert set(params) <= {'taskId', 'lastSeenSequence'} and isinstance(params['taskId'], str)
             elif method == 'initialize':
                 assert set(params) == {'protocolVersion', 'clientInfo', 'serviceParameters', 'agUiProtocolVersion'}
+            elif method in own.CALLS or method == 'events/read':
+                own.params(method, params)  # Tureen's own calls, against their schema
         elif read.kind == wire.NOTIFICATION:
             if method == EVENT_NOTICE:
                 envelope = ev.parse_envelope(params)
@@ -119,6 +124,8 @@ class Checker:
                 rec.check('StreamResponse', params['update'])
             elif method == LIST_CHANGED:
                 assert set(params) == {'contextId', 'taskId'} and all(isinstance(v, str) for v in params.values())
+            elif method == own.SESSIONS_CHANGED:
+                assert own.violation(method, params) is None, own.violation(method, params)
             elif method == 'notifications/cancelled':
                 assert set(params) == {'requestId'}
             elif method == OPENED:
@@ -134,6 +141,8 @@ class Checker:
                 rec.check(self.RESULTS[method], read.result)
             elif method in ('events/subscribe', 'SubscribeToTask'):
                 assert set(read.result) == {'reason'} and isinstance(read.result['reason'], str)
+            elif method in own.CALLS:
+                own.result(method, read.result)
             elif method == 'initialize':
                 result = read.result
                 assert set(result) == {'protocolVersion', 'serverInfo', 'serviceParameters', 'agUiProtocolVersion',
@@ -457,7 +466,8 @@ class OpeningTests(ServerCase):
     def test_every_call_of_the_engine_is_served(self):
         public = {name for name, _value in inspect.getmembers(Engine) if not name.startswith('_')}
         self.assertEqual(public - NOT_CALLS, set(CALLS))
-        served = {method.name for method in self.service.methods} | {LIST_CHANGED, 'notifications/cancelled'}
+        served = {method.name for method in self.service.methods} | {LIST_CHANGED, own.SESSIONS_CHANGED,
+                                                                    'notifications/cancelled'}
         self.assertLessEqual(set(CALLS.values()), served)
 
 

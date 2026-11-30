@@ -31,6 +31,7 @@ from src.run_derived import derive_run
 from src.run_store import replay
 from src.runtime import APP_KINDS, Runtime
 from provider_fixture import provider_patch
+import store_reads
 
 ROOT = Path(__file__).resolve().parents[1]
 GIF = base64.b64encode(b'GIF89a' + b'a picture').decode('ascii')
@@ -113,7 +114,7 @@ class ComparisonCase(test_engine.EngineCase):
         return RequestSettings(wire=WireOptions(**wire))
 
     def send(self, prompt='Name a blue flower.', models=(), images=(), context_id=None, settings=None, **kwargs):
-        attached = self.storage.attach(list(images), context_id).result() if images else []
+        attached = store_reads.attach(self.storage, list(images), context_id).result() if images else []
         return self.engine.send(send_params(settings or self.settings(), self.targets(*models), prompt, attached,
                                             context_id, **kwargs))
 
@@ -638,13 +639,13 @@ class ComparisonRunTests(ComparisonCase):
             self.assertEqual(kwargs['messages'], [{'role': 'user', 'content': 'Name a blue flower.', 'images': [GIF]}])
         run = self.run_of(task['id'])
         self.assertEqual(len(run['references']), 1)
-        self.assertEqual(base64.b64encode(self.storage.read_artifact(run['references'][0])).decode('ascii'), GIF)
+        self.assertEqual(base64.b64encode(store_reads.read_artifact(self.storage, run['references'][0])).decode('ascii'), GIF)
         self.assertEqual(attached['state'], rec.COMPLETED)
-        made = self.storage.export_snapshot(task['contextId'])
+        made = store_reads.export_snapshot(self.storage, task['contextId'])
         self.assertEqual(made['messages'][0]['images'], [GIF])
         # A file gone leaves the export written, without it.
         (Path(self.db.artifacts._path(run['references'][0]))).unlink()
-        self.assertNotIn('images', self.storage.export_snapshot(task['contextId'])['messages'][0])
+        self.assertNotIn('images', store_reads.export_snapshot(self.storage, task['contextId'])['messages'][0])
 
     def test_usage_is_each_columns_and_totalled_and_kept_by_a_stop(self):
         self.answers.update(one=lambda kwargs: iter([piece('Blue.'), done(12, 5, 4)]),
@@ -692,8 +693,8 @@ class ComparisonRunTests(ComparisonCase):
         readers = SessionReader.fold(runs)
         self.assertEqual([run_from_tree(reader.tree(), index)['prompt'] for index, reader in enumerate(readers)],
                          ['Name a blue flower.', 'Name a red flower.'])
-        self.assertEqual(self.storage.get_chat(first['contextId'])['title'], 'Name a blue flower.')
-        made = self.storage.export_snapshot(first['contextId'])
+        self.assertEqual(store_reads.get_chat(self.storage, first['contextId'])['title'], 'Name a blue flower.')
+        made = store_reads.export_snapshot(self.storage, first['contextId'])
         self.assertEqual([(m['role'], m['content']) for m in made['messages']],
                          [('user', 'Name a blue flower.'), ('assistant', 'answer one'), ('assistant', 'answer two'),
                           ('user', 'Name a red flower.'), ('assistant', 'Red.'), ('assistant', 'answer two')])
@@ -717,15 +718,15 @@ class ComparisonRunTests(ComparisonCase):
         modes = dict(kinds=('comparison',), modes=('comparison',))
         for query, uid in (('garde', user['uid']), ('bachelor', one['uid']), ('forget', two['uid'])):
             with self.subTest(query=query):
-                found = self.storage.sidebar_snapshot(query, **modes)['groups']['comparison']
+                found = store_reads.sidebar_snapshot(self.storage, query, **modes)['groups']['comparison']
                 self.assertEqual([(row['id'], row['match_uid']) for row in found], [(session, uid)])
-        self.assertEqual([row['id'] for row in self.storage.sidebar_snapshot('blue', **modes)['groups']['comparison']],
+        self.assertEqual([row['id'] for row in store_reads.sidebar_snapshot(self.storage, 'blue', **modes)['groups']['comparison']],
                          [session])
         # Open goes to the run store's session; export reads the log.
-        self.assertEqual(self.storage.conversation_page(session)['kind'], 'comparison')
-        made = self.storage.export_snapshot(session)
+        self.assertEqual(store_reads.conversation_page(self.storage, session)['kind'], 'comparison')
+        made = store_reads.export_snapshot(self.storage, session)
         self.assertEqual(made, snapshot(self.db.runs.get_session(session), self.db.runs.read_session(session)[0],
-                                        self.storage.read_artifact, lambda host_id: dict(test_engine.HOSTS)[host_id]))
+                                        self.storage.db.artifacts.read, lambda host_id: dict(test_engine.HOSTS)[host_id]))
         text = export_markdown(made)
         self.assertTrue(text.startswith('# Name a blue flower\n\n## User\n\nName a blue flower\nfor the garden\n'))
         self.assertIn('## one\n\nA cornflower, also called bachelor button.\n', text)
@@ -734,14 +735,14 @@ class ComparisonRunTests(ComparisonCase):
         self.assertEqual([target['status'] for target in exported['targets']], ['complete', 'complete'])
         self.assertEqual(exported['messages'][1]['api_details']['host_name'], 'Local')
         # Renamed, pinned and deleted through the seam: its rows and search entries go with it.
-        self.storage.update_title(session, 'Renamed flowers').result()
-        self.assertEqual(self.storage.get_chat(session)['title'], 'Renamed flowers')
-        self.storage.update_chat_pinned(session, True).result()
-        self.assertEqual(self.storage.sidebar_snapshot(kinds=('comparison',))['groups']['pinned'][0]['id'], session)
+        store_reads.update_title(self.storage, session, 'Renamed flowers').result()
+        self.assertEqual(store_reads.get_chat(self.storage, session)['title'], 'Renamed flowers')
+        store_reads.update_chat_pinned(self.storage, session, True).result()
+        self.assertEqual(store_reads.sidebar_snapshot(self.storage, kinds=('comparison',))['groups']['pinned'][0]['id'], session)
         self.engine.delete_session({'contextId': session})
-        self.assertIsNone(self.storage.get_chat(session))
+        self.assertIsNone(store_reads.get_chat(self.storage, session))
         self.assertEqual(self.db.runs.context_messages(session), [])
-        self.assertEqual(self.storage.sidebar_snapshot('bachelor')['groups']['comparison'], [])
+        self.assertEqual(store_reads.sidebar_snapshot(self.storage, 'bachelor')['groups']['comparison'], [])
 
     def test_the_models_are_busy_from_the_start_until_each_kind_of_end(self):
         from src import comparison

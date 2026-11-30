@@ -1,14 +1,87 @@
-"""Debounced draft snapshots with independently versioned consumption."""
+"""A view's side of Tureen's calls on drafts and attachments: debounced draft snapshots with independently
+versioned consumption, saved through `drafts/save` in the order they were made; the images a request or a draft
+names, written with `artifacts/write`; and an artifact's bytes read back. `engine` is the engine in process or a
+client of it; the calls block, so a view makes them here, off its main thread."""
+import base64
 import copy
+import hashlib
+import logging
+import threading
 import uuid
+from collections import deque
 from dataclasses import asdict
+
 from gi.repository import GLib
+
+from .engine.artifacts import read_whole, write_whole
+from .engine.errors import (ArtifactDamagedError, ArtifactMissingError, ArtifactNotFoundError, DraftConflictError,
+                            InvalidParamsError, SessionNotFoundError)
+from .image_generation import media_type
 from .records import Draft, has_saved_work
+
+log = logging.getLogger(__name__)
+_running: set = set()  # the lanes making calls now
+
+
+def writing():
+    """Whether any draft's lane is making its calls: a write asked is not stored yet."""
+    return bool(_running)
+
+
+class Lane:
+    """Calls made one after another on a thread of its own, in the order they were asked: a draft's writes, which
+    must not pass each other. The thread ends once nothing is waiting."""
+
+    def __init__(self, name='TureenDraft'):
+        self._name = name
+        self._cond = threading.Condition()
+        self._jobs: deque = deque()
+        self._thread = None
+
+    def submit(self, job):
+        with self._cond:
+            self._jobs.append(job)
+            if self._thread is None:
+                self._thread = threading.Thread(target=self._run, name=self._name, daemon=True)
+                _running.add(self)
+                self._thread.start()
+
+    def _run(self):
+        try:
+            while True:
+                with self._cond:
+                    if not self._jobs:
+                        return
+                    job = self._jobs.popleft()
+                try:
+                    job()
+                except Exception:
+                    log.warning('A draft could not be written', exc_info=True)
+        finally:
+            # However the thread ends, the lane is idle or goes on in a new one: `settle` never waits for ever.
+            with self._cond:
+                self._thread = None
+                if self._jobs:
+                    self._thread = threading.Thread(target=self._run, name=self._name, daemon=True)
+                    self._thread.start()
+                else:
+                    _running.discard(self)
+                    self._cond.notify_all()
+
+    @property
+    def idle(self):
+        with self._cond:
+            return self._thread is None
+
+    def wait(self, timeout=None):
+        """Wait, off the main thread, for every call asked so far; whether they were made in time."""
+        with self._cond:
+            return self._cond.wait_for(lambda: self._thread is None, timeout)
 
 
 class DraftController:
-    def __init__(self, storage, mode, read, id=None, chat_id=None):
-        self.storage, self.mode, self.read = storage, mode, read
+    def __init__(self, engine, mode, read, id=None, chat_id=None):
+        self.engine, self.mode, self.read = engine, mode, read
         self.id = id or chat_id or str(uuid.uuid4())
         self.chat_id = chat_id
         self.revision = 0
@@ -16,6 +89,16 @@ class DraftController:
         self.restoring = False
         self.closed = False
         self.dirty = False
+        self.lane = Lane()
+        # The images saved with the draft, by the sha256 of their base64, as the artifacts that hold them: each
+        # written once. No image's bytes are kept here.
+        self._written: dict = {}
+        # A save that failed: kept until one succeeds, the draft dirty meanwhile. `failed(controller, error)` is
+        # told on the main loop (the window's save-error dialog); what waits for the writes waits for it too.
+        self.error = None
+        self.failed = None
+        self._waiting: list = []
+        self._failed_deletes: list = []
 
     def changed(self, *args):
         if self.restoring or self.closed:
@@ -31,11 +114,36 @@ class DraftController:
         return asdict(Draft(id=self.id, mode=self.mode, chat_id=self.chat_id,
             revision=self.revision, **copy.deepcopy(values)))
 
+    def restored(self, draft):
+        """A draft read back (`read_draft`) is this controller's: its revision, and its images known as stored."""
+        self.revision = draft.get('revision', 0)
+        self._written.update(draft.get('written') or {})
+
+    def retry(self):
+        """Make again what failed (the save-error dialog's Retry), a closed tab's too: its deletes, then a save
+        when one failed."""
+        deletes, self._failed_deletes = self._failed_deletes, []
+        for job in deletes:
+            self.lane.submit(job)
+        if self.error is not None:
+            self.dirty = True
+            self._flush()
+
+    @property
+    def failing(self):
+        """Whether a write of this draft failed and is not made yet."""
+        return self.error is not None or bool(self._failed_deletes)
+
     def flush(self):
+        if self.closed:
+            return False
+        return self._flush()
+
+    def _flush(self):
         if self.source is not None:
             GLib.source_remove(self.source)
             self.source = None
-        if self.closed or self.storage.writer.closed:
+        if self.engine.stopped:
             return False
         if not self.dirty:
             return False
@@ -46,10 +154,91 @@ class DraftController:
             return False
         self.dirty = False
         if has_saved_work(draft=draft):
-            self.storage.save_draft(draft)
+            self.lane.submit(lambda: self._save(draft))
         else:
-            self.storage.delete_draft(self.id, self.revision)
+            self.delete(self.id, self.revision)
         return False
+
+    def _save(self, draft):
+        try:
+            self._store(draft)
+        except (DraftConflictError, SessionNotFoundError):
+            pass  # a newer revision is kept, or the session is gone: there is nothing of this one to keep
+        except Exception as exc:
+            self.error = exc
+            self.dirty = True
+            if self.failed is not None:
+                GLib.idle_add(lambda exc=exc: self.failed(self, exc) and False)
+            return
+        self.error = None
+        waiting, self._waiting = self._waiting, []
+        for callback in waiting:
+            GLib.idle_add(lambda callback=callback: callback() and False)
+
+    def _store(self, draft):
+        images = draft.get('images') or []
+        keys = [hashlib.sha256(image.encode('utf-8')).hexdigest() for image in images]
+        for fresh in (False, True):
+            known = {} if fresh else self._written
+            written = {}
+            for key, image in zip(keys, images):
+                if key not in written:
+                    written[key] = known.get(key) or write_image(
+                        self.engine, image, draft.get('chat_id'), draft['id'])['artifactId']
+            record = {'id': draft['id'], 'mode': draft['mode'], 'text': draft.get('text', ''),
+                      'settings': draft.get('settings') or {}, 'targets': draft.get('targets') or [],
+                      'attachments': [written[key] for key in keys], 'revision': draft.get('revision', 0)}
+            if draft.get('chat_id'):
+                record['contextId'] = draft['chat_id']
+            self._written = {}  # until it is saved, what was written may not be the draft's
+            try:
+                self.engine.save_draft({'draft': record})
+            except InvalidParamsError:
+                if fresh or not images:
+                    raise
+                continue  # an artifact it knew is gone or taken: each image is written afresh, once
+            self._written = written  # the draft holds these now; those it let go are removed
+            return
+
+    def delete(self, id=None, revision=None, then=None):
+        """Discard a draft (this one without `id`), after every write asked before; `then` on the main loop after.
+        With `revision`, one saved since is kept."""
+        params = {'id': id or self.id}
+        if revision is not None:
+            params['expectedRevision'] = revision
+
+        def job():
+            self._written = {}  # what a deleted draft held may be gone: written afresh when next saved
+            try:
+                self.engine.delete_draft(params)
+            except (DraftConflictError, SessionNotFoundError):
+                pass  # saved since: kept
+            except Exception as exc:
+                self._failed_deletes.append(job)  # made again on Retry, `then` after it
+                if self.failed is not None:
+                    GLib.idle_add(lambda exc=exc: self.failed(self, exc) and False)
+                return
+            if then is not None:
+                GLib.idle_add(lambda: then() and False)
+        self.lane.submit(job)
+
+    def after(self, callback):
+        """Call `callback` on the main loop once every write asked so far has been made: after a failed save, once
+        a save succeeds."""
+        def job():
+            if self.error is None:
+                GLib.idle_add(lambda: callback() and False)
+            else:
+                self._waiting.append(callback)
+        self.lane.submit(job)
+
+    def settle(self, timeout=None):
+        """Off the main thread: wait for every write asked so far, as a send must before it consumes the draft."""
+        return self.lane.wait(timeout)
+
+    @property
+    def idle(self):
+        return self.lane.idle
 
     def consumed(self):
         if self.source is not None:
@@ -63,3 +252,53 @@ class DraftController:
         else:
             self.flush()
         self.closed = True
+
+
+def _file(image):
+    """A base64 image, a data URL's or bare, as (bytes, media type)."""
+    data = image.split(',', 1)[-1]
+    return base64.b64decode(data, validate=True), media_type(data)
+
+
+def write_image(engine, image, session_id=None, draft_id=None):
+    """Store a base64 image as an artifact a request or a draft names: the one the session or the draft holds
+    already with the same bytes, or a new one. The result of `artifacts/write`."""
+    data, kind = _file(image)
+    return write_whole(engine, data, kind, session_id, draft_id)
+
+
+def attach(engine, images, session_id=None, draft_id=None):
+    """Base64 images as the artifacts a request names, as (id, media type) in order."""
+    attached = []
+    for image in images:
+        made = write_image(engine, image, session_id, draft_id)
+        attached.append((made['artifactId'], made['mediaType']))
+    return attached
+
+
+def read_image(engine, artifact_id):
+    """An artifact's bytes. KeyError for one there is none of, or whose file is missing or damaged."""
+    try:
+        return read_whole(engine, artifact_id)[0]
+    except (ArtifactNotFoundError, ArtifactMissingError, ArtifactDamagedError) as exc:
+        raise KeyError(artifact_id) from exc
+
+
+def read_draft(engine, draft_id):
+    """A draft as a tab restores it: its text, settings and targets, `chat_id` its session's, and its images as
+    base64, one whose file is lost left out; `written`, its images' artifacts for `DraftController.restored`; or
+    None."""
+    found = engine.get_draft({'id': draft_id})
+    if found is None:
+        return None
+    images, written = [], {}
+    for attachment in found['attachments']:
+        try:
+            image = base64.b64encode(read_image(engine, attachment['artifactId'])).decode('ascii')
+        except KeyError:
+            continue  # lost or damaged: left out, as before
+        images.append(image)
+        written[hashlib.sha256(image.encode('utf-8')).hexdigest()] = attachment['artifactId']
+    return dict(id=found['id'], mode=found['mode'], chat_id=found.get('contextId'), text=found['text'],
+                settings=found['settings'], targets=found['targets'], revision=found['revision'], images=images,
+                written=written)

@@ -21,6 +21,7 @@ from src.widgets.chat_view import ChatTab
 from src.tool_calling import inspect_calls, result_messages
 from src.widgets.chat_input import ChatInput
 from test_ui import pump_until, wait_for_model
+import store_reads
 
 TOOLS = [{'type': 'function', 'function': {'name': 'lookup', 'parameters': {
     'type': 'object', 'properties': {'q': {'type': 'string'}}, 'required': ['q']}}}]
@@ -682,7 +683,7 @@ class HostTests(unittest.TestCase):
         for tab in self.tabs:
             if not tab.closing:
                 tab.close_session(lambda: None)
-        pump_until(lambda: self.storage.writer.idle)
+        pump_until(lambda: store_reads.settled(self.storage))
         self.runtime.stop()
         for window in self.windows:
             window.destroy()
@@ -705,9 +706,9 @@ class HostTests(unittest.TestCase):
         tab.chat_input.entry.set_text(text)
         tab.send()
         pump_until(lambda: tab.sending is None and tab.request is None and self.runtime.engine.idle
-                   and self.storage.writer.idle)
+                   and store_reads.settled(self.storage))
         # The session as export writes it: the messages the chat kept.
-        return self.storage.export_snapshot(tab.session_id)['messages']
+        return store_reads.export_snapshot(self.storage, tab.session_id)['messages']
 
     def last_bubble(self, tab):
         from src.widgets import timeline as tl

@@ -23,7 +23,7 @@ from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
 from .. import chat_run, generate_run
 from ..bubbles import AiBubble
 from ..context import estimate_context
-from ..drafts import DraftController
+from ..drafts import DraftController, attach, read_draft, read_image
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
@@ -383,7 +383,7 @@ class ChatTab(Gtk.Box):
         self.context_expander = self.editor.context_expander
         for child in (self.empty, self.timeline, self.notice, self.editor):
             self.append(child)
-        self.draft = DraftController(self.storage, mode, self.read_draft, id=draft['id'] if draft else None,
+        self.draft = DraftController(engine, mode, self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=self.strategy.chat_id)
         self.editor.draft = self.draft
         self.editor.estimate = self._estimate
@@ -403,7 +403,7 @@ class ChatTab(Gtk.Box):
 
             def fetch():
                 try:
-                    found = self.storage.get_draft(saved['id'])
+                    found = read_draft(engine, saved['id'])
                 except Exception:
                     found = None
                 GLib.idle_add(fetched, found)
@@ -453,7 +453,7 @@ class ChatTab(Gtk.Box):
         self.draft.restoring = True
         try:
             self.editor.restore_draft(draft)
-            self.draft.revision = draft.get('revision', 0)
+            self.draft.restored(draft)
             kept = draft.get('settings', {}).get('tool_results') or {}
             self.results_task, self.tool_results = kept.get('task'), dict(kept.get('results') or {})
             self._given_back = draft.get('settings', {}).get('given_back') or self._given_back
@@ -486,9 +486,9 @@ class ChatTab(Gtk.Box):
             self.draft.changed()
             self.draft.flush()
         elif self.mode == 'chat':
-            self.storage.delete_draft(self.draft.id, on_done=lambda: self.emit('chat-updated', '', ''))
+            self.draft.delete(then=lambda: self.emit('chat-updated', '', ''))
         else:
-            self.storage.delete_draft(self.draft.id)
+            self.draft.delete()
         self._changed()
 
     # Sending and stopping.
@@ -541,7 +541,9 @@ class ChatTab(Gtk.Box):
             try:
                 if session and self.engine.get_session({'contextId': session}) is None:
                     raise ValueError(_('Conversation no longer exists.'))
-                attached = self.storage.attach(images, session, draft_id if chat else None).result() if images else []
+                # The draft's writes asked before this send are stored first, so the run consumes what was saved.
+                self.draft.settle()
+                attached = attach(self.engine, images, session, draft_id if chat else None) if images else []
                 if sending.cancel.is_cancelled():
                     return
                 if chat:
@@ -585,7 +587,7 @@ class ChatTab(Gtk.Box):
             finally:
                 self.draft.restoring = False
             if self.mode != 'chat':
-                self.storage.delete_draft(draft_id, revision)
+                self.draft.delete(draft_id, revision)
         session = task['contextId']
         if self.session_id is None:
             self.session_id = session
@@ -595,7 +597,7 @@ class ChatTab(Gtk.Box):
                 # From here on a draft is the session's, kept under its id.
                 self.draft.id = self.draft.chat_id = session
                 if draft_id != session:
-                    self.storage.delete_draft(draft_id)
+                    self.draft.delete(draft_id)
                 self.draft.dirty = refused or self.draft.revision != revision
         shown = self.timeline.session
         if (shown is None or shown.session_id != session) and not self.closing and not self._shutting_down:
@@ -864,7 +866,7 @@ class ChatTab(Gtk.Box):
 
     def _labels(self, row):
         if row.kind == tl.USER:
-            return {'read': self.storage.read_artifact, 'submit': self._submit}
+            return {'read': lambda artifact_id: read_image(self.engine, artifact_id), 'submit': self._submit}
         if row.kind == tl.INTERRUPT:
             return {'ready': row.task_id in self._generations and not self.closing}
         if row.kind not in (tl.ASSISTANT, tl.ENDING):
@@ -1079,7 +1081,7 @@ class ChatTab(Gtk.Box):
             images = []
             for artifact_id in ids:
                 try:
-                    images.append(base64.b64encode(self.storage.read_artifact(artifact_id)).decode('ascii'))
+                    images.append(base64.b64encode(read_image(self.engine, artifact_id)).decode('ascii'))
                 except (KeyError, OSError):
                     pass  # one whose file is gone is left out
             GLib.idle_add(given, images)
@@ -1146,7 +1148,9 @@ class ChatTab(Gtk.Box):
 
         def work():
             try:
-                history = self.storage.chat_context(session)
+                history = [dict(role=message['role'], content=message['content'], thinking=message.get('thinking', ''),
+                                tool_calls=message.get('toolCalls'), images=message.get('images', []))
+                           for message in self.engine.session_context({'contextId': session})['messages']]
             except Exception:
                 return
             made = estimate_context(history + [latest], wire)
@@ -1324,10 +1328,7 @@ class ChatTab(Gtk.Box):
                 callback()
 
             def written():
-                if self.storage.writer.closed:  # the store closed as the application quit: nothing is pending
-                    complete()
-                else:
-                    self.storage.after_pending_writes(complete)
+                self.draft.after(complete)  # once the draft's writes asked so far are stored
             if self.mode != 'chat' and self.session_id:
                 self._delete_session(then=written)
             else:

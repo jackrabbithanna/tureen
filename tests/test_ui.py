@@ -16,6 +16,7 @@ from src.widgets.chat_view import ChatTab, GenerateTab
 from src.widgets.chat_input import ChatInput
 from src.window import TureenWindow
 from test_transport import Server
+import store_reads
 
 
 def pump_until(predicate, timeout=4):
@@ -62,7 +63,7 @@ class UITests(unittest.TestCase):
         for tab in self.tabs:
             if isinstance(tab, ChatTab) and not tab.closing:
                 tab.close_session(lambda: None)  # its timeline stops following
-        pump_until(lambda: self.storage.writer.idle)
+        pump_until(lambda: store_reads.settled(self.storage))
         self.runtime.stop()
         for window in self.windows:
             window.destroy()
@@ -112,7 +113,7 @@ class UITests(unittest.TestCase):
         tab.chat_input.entry.set_text(prompt)
         tab.chat_input.entry.emit('activate')  # Enter
         pump_until(lambda: tab.sending is None and tab.request is None and self.runtime.engine.idle
-                   and self.storage.writer.idle, timeout=10)
+                   and store_reads.settled(self.storage), timeout=10)
 
     def replies(self, tab):
         """The tab's replies as drawn: their bubbles."""
@@ -302,7 +303,7 @@ class UITests(unittest.TestCase):
                 tab.chat_input.entry.set_text(prompt)
                 tab.chat_input.entry.emit('activate')  # Enter
             pump_until(lambda: all(tab.sending is None and tab.request is None for tab in (first, second))
-                       and self.runtime.engine.idle and self.storage.writer.idle, timeout=10)
+                       and self.runtime.engine.idle and store_reads.settled(self.storage), timeout=10)
         from src.engine import events as ev
         for tab, expected in ((first, 'one'), (second, 'two')):
             end = self.ends(tab)[-1]
@@ -554,7 +555,7 @@ class UITests(unittest.TestCase):
         wait_for_model(tab)
         self.sent(tab, 'single turn')
         self.assertEqual(fixture.server.received[-1][0], '/api/generate')
-        self.assertEqual(self.storage.sidebar_snapshot()['groups'].get('chat', []), [])
+        self.assertEqual(store_reads.sidebar_snapshot(self.storage)['groups'].get('chat', []), [])
         from src.model_manager import PullModelDialog
         parent = Gtk.Window()
         parent.context = self.context
@@ -597,7 +598,7 @@ class UITests(unittest.TestCase):
         closed = []
         tab.close_session(lambda: closed.append(True))
         pump_until(lambda: bool(closed))
-        restored = window.open_chat_tab(self.storage.conversation_page(session))
+        restored = window.open_chat_tab(store_reads.conversation_page(self.storage, session))
         self.tabs.append(restored)
         pump_until(lambda: not restored.loading and restored.options_panel.schema_text == panel.schema_text, timeout=10)
         self.assertEqual(restored.options_panel.get_request_settings()['keep_alive'], 0)
@@ -716,9 +717,9 @@ class UITests(unittest.TestCase):
         window.tab_view.set_selected_page(page)
         self.assertEqual(window.history_sidebar.get_selected_item().chat_id, first.strategy.chat_id)
         window.pin_chat(first.strategy.chat_id)
-        pump_until(lambda: self.storage.writer.idle and window.chat_rows[first.strategy.chat_id].is_pinned)
+        pump_until(lambda: store_reads.settled(self.storage) and window.chat_rows[first.strategy.chat_id].is_pinned)
         self.assertEqual(window.chat_rows[first.strategy.chat_id].get_section(), window.pinned_section)
-        self.assertIs(window.open_chat_tab(self.storage.conversation_page(first.strategy.chat_id)), first)
+        self.assertIs(window.open_chat_tab(store_reads.conversation_page(self.storage, first.strategy.chat_id)), first)
         self.assertEqual(window.tab_view.get_n_pages(), 2)
         window.update_tab_title(first.strategy.chat_id, 'Renamed')
         self.assertEqual(page.get_title(), 'Renamed')
@@ -741,7 +742,7 @@ class UITests(unittest.TestCase):
             first.chat_input.entry.set_text('typed while it closes')
             seen = []  # the draft as stored when the page is taken away
             window.tab_view.connect('notify::n-pages', lambda *args: seen.append(
-                self.storage.get_draft(first.draft.id)))
+                store_reads.get_draft(self.storage, first.draft.id)))
             window.tab_view.close_page(page)
             # While the earlier write is held, the page stays.
             held = time.monotonic() + 0.5
@@ -759,7 +760,7 @@ class UITests(unittest.TestCase):
             window.activate_action('win.history_delete', GLib.Variant('s', first.strategy.chat_id))  # the row's Delete
         dialog, = presented
         dialog.emit('response', 'delete')
-        pump_until(lambda: self.storage.get_chat(first.strategy.chat_id) is None, timeout=10)
+        pump_until(lambda: store_reads.get_chat(self.storage, first.strategy.chat_id) is None, timeout=10)
         pump_until(lambda: first.strategy.chat_id not in window.chat_rows, timeout=10)
 
     def test_running_models_refresh_unload_busy_and_close(self):
@@ -875,7 +876,7 @@ class UITests(unittest.TestCase):
             self.sent(tab, 'List me')
         pump_until(lambda: tab.session_id in window.chat_rows)
         item = window.chat_rows[tab.session_id]
-        pump_until(lambda: self.storage.writer.idle)
+        pump_until(lambda: store_reads.settled(self.storage))
         window.on_history_activated(window.history_sidebar, item.get_index())
         self.assertFalse(window.split_view.get_show_sidebar())
         tab.advanced.set_expanded(True)
@@ -923,7 +924,7 @@ class UITests(unittest.TestCase):
         self.assertIs(tab.chat_input.image_support, False)
         blocked = False
         self.storage.writer.retry()
-        pump_until(lambda: self.storage.writer.idle)
+        pump_until(lambda: store_reads.settled(self.storage))
 
     def test_selecting_schema_opens_editor_and_empty_send_preserves_prompt(self):
         from src.widgets.json_view import buffer_text

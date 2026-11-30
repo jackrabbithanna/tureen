@@ -17,6 +17,7 @@ from src.providers import RequestCancelled
 from src.providers.registry import PROVIDERS
 from src.records import ModelTarget, RequestSettings, ViewState, WireOptions
 from test_chat_run import ChatCase
+import store_reads
 
 PNG = base64.b64encode(b'\x89PNG\r\n\x1a\n' + b'a lantern').decode('ascii')
 
@@ -42,7 +43,7 @@ class GenerateCase(ChatCase):
                                                                  prompt_eval_count=4, eval_count=2)])
 
     def single(self, prompt='Describe a lantern.', settings=None, images=(), context_id=None):
-        attached = self.storage.attach(list(images), context_id).result() if images else []
+        attached = store_reads.attach(self.storage, list(images), context_id).result() if images else []
         return self.engine.send(generate_run.send_params(settings or self.settings(), prompt, attached, context_id))
 
 

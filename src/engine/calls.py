@@ -11,10 +11,11 @@ import re
 from typing import Any, Callable, Optional
 
 from . import events as ev
+from . import own
 from . import records as rec
 from .errors import (ExtendedAgentCardNotConfiguredError, ExtensionSupportRequiredError, InvalidParamsError,
                      PushNotificationNotSupportedError, UnsupportedOperationError, VersionNotSupportedError)
-from .server import READ, WRITE, Caller, Method, Methods, Service
+from .server import READ, WINDOW, WRITE, Caller, Method, Methods, Service
 
 log = logging.getLogger(__name__)
 
@@ -28,6 +29,7 @@ CLIENT_KINDS = {'window': 'tab', 'command': 'cli', 'mcp': 'mcp', 'notification':
 EVENT_NOTICE = ev.EVENT_NOTICE
 TASK_NOTICE = 'notifications/task/update'
 LIST_CHANGED = 'notifications/tasks/list_changed'
+SESSIONS_CHANGED = own.SESSIONS_CHANGED
 # The reason the engine closes a reader that fell behind (`feed.SLOW`; feed is not imported, for it needs GLib).
 SLOW = 'slow'
 # The reason it closes a reader whose function raised (`feed.ERROR`).
@@ -149,6 +151,28 @@ def _stream(engine, subscribe, notice) -> Callable:
     return call
 
 
+# Tureen's own calls on sessions, drafts and artifacts, by class (engine-protocol.md, "The calls, written out").
+OWN_ACCESS = {
+    'sessions/get': READ, 'sessions/overview': READ, 'sessions/list': READ, 'sessions/search': READ,
+    'sessions/context': READ, 'sessions/export': WRITE, 'sessions/update': WRITE, 'sessions/deleteAll': WINDOW,
+    'drafts/list': READ, 'drafts/get': READ, 'drafts/save': WRITE, 'drafts/delete': WRITE,
+    'artifacts/read': READ, 'artifacts/write': WRITE}
+
+
+def _own(engine, name) -> Callable:
+    call = getattr(engine, name)
+    return lambda _caller, params: call(params)
+
+
+def own_methods(engine) -> list:
+    """Tureen's own calls on sessions, drafts and artifacts: each is the engine's call of `own.CALLS`."""
+    made = [Method(method, OWN_ACCESS[method], _own(engine, name)) for method, name in own.CALLS.items()
+            if method != 'artifacts/write']
+    # An upload is its connection's: dropped when it closes (`EngineService.attached`).
+    return made + [Method('artifacts/write', OWN_ACCESS['artifacts/write'],
+                          lambda caller, params: engine._write_artifact(params, caller))]
+
+
 def engine_methods(engine) -> list:
     """Every call the in-process engine has, and A2A's others answered as the specification says."""
     no_push = PushNotificationNotSupportedError('Push notifications are not supported')
@@ -163,7 +187,6 @@ def engine_methods(engine) -> list:
         Method('runs/stopSubagent', WRITE, lambda _caller, params: engine.stop_subagent(params)),
         Method('runs/get', READ, lambda _caller, params: engine.get_run(params)),
         Method('events/read', READ, lambda _caller, params: engine.read_events(params)),
-        Method('sessions/get', READ, lambda _caller, params: engine.get_session(params)),
         Method('sessions/read', READ, lambda _caller, params: engine.read_session(params)),
         Method('sessions/delete', WRITE, lambda _caller, params: engine.delete_session(params)),
         Method('SendStreamingMessage', WRITE,
@@ -178,11 +201,12 @@ def engine_methods(engine) -> list:
 
 
 class EngineService(Service):
-    """The engine behind a socket: its calls, and `notifications/tasks/list_changed` to every connection."""
+    """The engine behind a socket: its calls, Tureen's own, and `notifications/tasks/list_changed` and
+    `notifications/sessions/list_changed` to every connection."""
 
     def __init__(self, engine, address: str, version: str):
         self.engine = engine
-        self.methods = Methods(engine_methods(engine))
+        self.methods = Methods(engine_methods(engine) + own_methods(engine))
         self.card = agent_card([name for name in rec.KINDS if engine.kind(name) is not None], address, version)
         self.version = version
 
@@ -210,6 +234,12 @@ class EngineService(Service):
                 close(record['reason'])
         try:
             listener = self.engine.listen(lambda item: notify(LIST_CHANGED, item), closed)
+            sessions = self.engine.listen_sessions(lambda item: notify(SESSIONS_CHANGED, item), closed)
         except UnsupportedOperationError:
             return None  # the engine has stopped: there is nothing to be told of
-        return lambda: self.engine.unsubscribe(listener)
+
+        def detach():
+            self.engine.unsubscribe(listener)
+            self.engine.unsubscribe(sessions)
+            self.engine._sweep_uploads(owner=caller)  # what this connection was uploading
+        return detach

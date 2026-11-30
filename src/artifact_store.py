@@ -244,6 +244,25 @@ class ArtifactDatabase(Repository):
         except FileNotFoundError:
             raise ArtifactMissing(artifact_id) from None
 
+    def read_piece(self, artifact_id, offset=0, length=None):
+        """The artifact's row and `length` of its bytes from `offset` (to its end without). KeyError for no row;
+        `ArtifactMissing` for a file gone; `ArtifactDamaged` for one whose size is not the row's, or, read whole,
+        whose sha256 is not."""
+        row = self.get(artifact_id)
+        if row is None:
+            raise KeyError(artifact_id)
+        try:
+            with open(self._path(artifact_id), 'rb') as source:
+                if os.fstat(source.fileno()).st_size != row['size']:
+                    raise ArtifactDamaged(artifact_id)
+                source.seek(offset)
+                data = source.read() if length is None else source.read(length)
+        except FileNotFoundError:
+            raise ArtifactMissing(artifact_id) from None
+        if offset == 0 and len(data) == row['size'] and hashlib.sha256(data).hexdigest() != row['sha256']:
+            raise ArtifactDamaged(artifact_id)
+        return row, data
+
     def verify(self, artifact_id):
         """Check the file against its row's size and sha256; returns the row, or raises `ArtifactMissing` or `ArtifactDamaged`."""
         row = self.get(artifact_id)

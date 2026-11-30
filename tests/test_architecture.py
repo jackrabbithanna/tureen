@@ -15,7 +15,8 @@ HEADLESS = ['app_context.py', 'artifact_store.py', 'chat_run.py', 'collections_s
             'connections.py', 'context.py', 'credentials.py', 'daemon.py', 'database.py', 'decision.py', 'decision_run.py',
             'generate_run.py', 'host_store.py', 'image_generation.py', 'image_run.py', 'legacy_tables.py',
             'engine/__init__.py', 'engine/attach.py', 'engine/calls.py', 'engine/client.py', 'engine/connection.py', 'engine/engine.py', 'engine/errors.py',
-            'engine/events.py', 'engine/feed.py', 'engine/lock.py', 'engine/ordering.py', 'engine/peer.py',
+            'engine/artifacts.py', 'engine/drafts.py', 'engine/events.py', 'engine/feed.py', 'engine/lock.py', 'engine/own.py',
+            'engine/ordering.py', 'engine/peer.py', 'engine/sessions.py',
             'engine/reaper.py', 'engine/reader.py',
             'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',
             'drafts.py', 'export.py', 'history.py', 'image_convert.py', 'knowledge.py', 'knowledge_store.py', 'library_repository.py',
@@ -38,6 +39,32 @@ SPAWNING = re.compile(r'^\s*(import|from)\s+(subprocess|multiprocessing|pty|asyn
 LAZY_VIEWS = {'export.py'}
 # This reads an image with Gdk, which needs no display, only inside its fallback for when GdkPixbuf cannot.
 LAZY_GDK = {'image_convert.py'}
+# The view side: every module that is not headless, and the headless modules a view runs (its drafts, its send's
+# input, its export dialog).
+VIEW_SIDE = {'drafts.py', 'sending.py', 'export.py'}
+# What `ChatStorage` gave views of sessions, history, drafts and artifacts, replaced by Tureen's own calls (WP-53).
+REPLACED = ('get_chat', 'conversation_page', 'export_snapshot', 'sidebar_snapshot', 'listed_sessions', 'get_draft',
+            'save_draft', 'delete_draft', 'update_title', 'update_chat_pinned', 'chat_context', 'read_artifact',
+            'attach', 'after_pending_writes')
+# What a view may still use of the store, each with the package that owns moving it onto a call.
+STILL_ON_STORAGE = {
+    'get_host': 'WP-54', 'get_all_hosts': 'WP-54', 'save_host': 'WP-54', 'delete_host': 'WP-54',
+    'set_default_host': 'WP-54',
+    'library': 'WP-55',
+    'settings': 'settings', 'set_setting': 'settings', 'clear_setting': 'settings',
+    'submit': 'WP-54 (preferences.py, the default host), WP-55 (model_manager.py, widgets/knowledge_view.py)',
+    'writer': 'WP-56: the window\'s save errors, retry and quit wait on the writer',
+    'on_error': 'WP-56: as `writer`',
+    'owed_notice': 'WP-56: the upgrade warning at start (main.py)',
+    'settle_notice': 'WP-56: the upgrade warning at start (main.py)',
+    'backup_path': 'WP-56: the upgrade warning at start (main.py)',
+}
+
+
+def view_modules():
+    """The modules of the view side (`VIEW_SIDE`)."""
+    return [path for path in SOURCES
+            if str(path.relative_to(ROOT / 'src')) not in HEADLESS or path.name in VIEW_SIDE and path.parent.name == 'src']
 
 
 def _module_file(module):
@@ -206,6 +233,22 @@ class ArchitectureTests(unittest.TestCase):
                 continue
             with self.subTest(module=str(path.relative_to(ROOT))):
                 self.assertNotIn('.db.', path.read_text())
+
+    def test_views_use_only_the_listed_storage(self):
+        # A view reads and writes sessions, history, drafts and artifacts through the engine's calls alone: the
+        # store has none of the methods that did it, no view names one, and what views still use of the store is
+        # exactly the table, each use with its owner.
+        from src.storage import ChatStorage
+        self.assertEqual([name for name in REPLACED if hasattr(ChatStorage, name)], [])
+        used, named = {}, []
+        for path in view_modules():
+            for node in ast.walk(ast.parse(path.read_text())):
+                if isinstance(node, ast.Attribute) and ast.unparse(node.value).split('.')[-1] == 'storage':
+                    used.setdefault(node.attr, []).append(f'{path.relative_to(ROOT)}:{node.lineno}')
+                if isinstance(node, ast.Attribute) and node.attr in REPLACED and 'storage' in ast.unparse(node.value):
+                    named.append(f'{path.relative_to(ROOT)}:{node.lineno} {ast.unparse(node)}')
+        self.assertEqual(named, [])
+        self.assertEqual(set(used), set(STILL_ON_STORAGE), used)
 
     def test_behaviour_follows_capabilities_not_provider_names(self):
         for path in SOURCES:
