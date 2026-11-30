@@ -31,6 +31,7 @@ from engine_kind import WAIT, Reader, normal, until
 from src.engine import client as client_module
 from src.engine import engine as engine_module
 from src.engine import sessions as sessions_module
+from src.engine import hosts, models
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.calls import EngineService
@@ -123,7 +124,8 @@ class MemberTests(unittest.TestCase):
                 theirs = [p for p in inspect.signature(getattr(Engine, name)).parameters if p != 'self']
                 ours = [p for p in inspect.signature(getattr(EngineClient, name)).parameters if p != 'self']
                 left = [p for p in theirs if (name, p) not in client_module.NOT_TAKEN]
-                self.assertEqual(ours, left + (['timeout'] if name not in ('unsubscribe', 'listen', 'listen_sessions') else []))
+                self.assertEqual(ours, left + (['timeout'] if name not in ('unsubscribe', 'listen', 'listen_sessions',
+                                                                          'listen_changes') else []))
         for name, parameter in client_module.NOT_TAKEN:
             self.assertIn(parameter, inspect.signature(getattr(Engine, name)).parameters)
 
@@ -131,6 +133,15 @@ class MemberTests(unittest.TestCase):
         self.assertEqual(client_module.HOLD_SECONDS, engine_module.HOLD_SECONDS)
         self.assertEqual(client_module.STOP_SECONDS, engine_module.STOP_SECONDS)
         self.assertEqual(client_module.QUEUE_LIMIT, engine_module.QUEUE_LIMIT)
+        # A call that asks a host is answered by the engine at its own time, which the client's outlasts.
+        self.assertEqual((client_module.HOST_SECONDS, client_module.WRITE_SECONDS, client_module.EMBEDDING_SECONDS),
+                         (hosts.HOST_SECONDS, models.WRITE_SECONDS, models.EMBEDDING_SECONDS))
+        # Its time in the host's lane, then its own.
+        for method in ('hosts/test', 'models/get', 'models/running'):
+            self.assertGreater(client_module.TIMEOUTS[method], 2 * hosts.HOST_SECONDS)
+        self.assertGreater(client_module.TIMEOUTS['models/list'], models.EMBEDDING_SECONDS)
+        for method in ('models/unload', 'models/delete'):
+            self.assertGreater(client_module.TIMEOUTS[method], hosts.HOST_SECONDS + models.WRITE_SECONDS)
 
 
 class ClientCase(unittest.TestCase):
@@ -413,14 +424,23 @@ class DeadlineTests(ClientCase):
             said.append((method, timeout))
             return {'task': {}}
         with patch.object(self.client.connection, 'call', call):
-            for name in engine_modes.CALLS - {'subscribe_events', 'subscribe_task', 'listen', 'listen_sessions', 'unsubscribe'}:
+            for name in engine_modes.CALLS - {'subscribe_events', 'subscribe_task', 'listen', 'listen_sessions',
+                                              'listen_changes', 'unsubscribe'}:
                 getattr(self.client, name)({})
         found = dict(said)
         self.assertEqual(found.pop('CancelTask'), engine_module.HOLD_SECONDS + CALL_SECONDS)
         self.assertEqual(found.pop('sessions/delete'), engine_module.STOP_SECONDS + CALL_SECONDS)
         self.assertEqual(found.pop('sessions/deleteAll'), sessions_module.DELETE_ALL_SECONDS)
+        # A call that asks a host outlasts the engine's own deadline on it; a host's write, the keyring's prompt.
+        for method in ('hosts/test', 'models/get', 'models/running'):
+            self.assertEqual(found.pop(method), 2 * hosts.HOST_SECONDS + 10.0)
+        self.assertEqual(found.pop('models/list'), models.EMBEDDING_SECONDS + CALL_SECONDS)
+        for method in ('models/unload', 'models/delete'):
+            self.assertEqual(found.pop(method), hosts.HOST_SECONDS + models.WRITE_SECONDS + CALL_SECONDS)
+        for method in ('hosts/add', 'hosts/update', 'hosts/delete'):
+            self.assertEqual(found.pop(method), client_module.KEYRING_SECONDS)
         self.assertEqual(set(found.values()), {CALL_SECONDS})
-        self.assertEqual(len(found), 21)
+        self.assertEqual(len(found), 31)  # with hosts/address
 
 
 class LostTests(ClientCase):

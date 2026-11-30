@@ -151,12 +151,19 @@ def _stream(engine, subscribe, notice) -> Callable:
     return call
 
 
-# Tureen's own calls on sessions, drafts and artifacts, by class (engine-protocol.md, "The calls, written out").
+# Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs and settings, by class
+# (engine-protocol.md, "The calls, written out").
 OWN_ACCESS = {
     'sessions/get': READ, 'sessions/overview': READ, 'sessions/list': READ, 'sessions/search': READ,
     'sessions/context': READ, 'sessions/export': WRITE, 'sessions/update': WRITE, 'sessions/deleteAll': WINDOW,
     'drafts/list': READ, 'drafts/get': READ, 'drafts/save': WRITE, 'drafts/delete': WRITE,
-    'artifacts/read': READ, 'artifacts/write': WRITE}
+    'artifacts/read': READ, 'artifacts/write': WRITE,
+    'hosts/list': READ, 'hosts/get': READ, 'hosts/address': WINDOW, 'hosts/test': READ, 'hosts/add': WINDOW,
+    'hosts/update': WINDOW, 'hosts/delete': WINDOW,
+    'models/list': READ, 'models/get': READ, 'models/running': READ, 'models/unload': WRITE, 'models/pull': WRITE,
+    'models/delete': WINDOW,
+    'jobs/list': READ, 'jobs/get': READ, 'jobs/cancel': WRITE,
+    'settings/get': READ, 'settings/set': WINDOW, 'settings/clear': WINDOW}
 
 
 def _own(engine, name) -> Callable:
@@ -165,7 +172,7 @@ def _own(engine, name) -> Callable:
 
 
 def own_methods(engine) -> list:
-    """Tureen's own calls on sessions, drafts and artifacts: each is the engine's call of `own.CALLS`."""
+    """Tureen's own calls: each is the engine's call of `own.CALLS`."""
     made = [Method(method, OWN_ACCESS[method], _own(engine, name)) for method, name in own.CALLS.items()
             if method != 'artifacts/write']
     # An upload is its connection's: dropped when it closes (`EngineService.attached`).
@@ -235,11 +242,13 @@ class EngineService(Service):
         try:
             listener = self.engine.listen(lambda item: notify(LIST_CHANGED, item), closed)
             sessions = self.engine.listen_sessions(lambda item: notify(SESSIONS_CHANGED, item), closed)
+            changes = self.engine.listen_changes(lambda item: notify(item['method'], item['params']), closed)
         except UnsupportedOperationError:
             return None  # the engine has stopped: there is nothing to be told of
 
         def detach():
             self.engine.unsubscribe(listener)
             self.engine.unsubscribe(sessions)
+            self.engine.unsubscribe(changes)
             self.engine._sweep_uploads(owner=caller)  # what this connection was uploading
         return detach

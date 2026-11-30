@@ -1,4 +1,6 @@
 from contextlib import ExitStack
+import os
+import shutil
 import tempfile
 import threading
 import time
@@ -6,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from gi.repository import Gdk, GLib, Gtk
-from src.providers import OllamaProvider, ProviderError
+from src.providers import ProviderError, RequestCancelled
 from src.records import ViewState, WireOptions
 from provider_fixture import LIMITED, limited_host, provider_patch
 from src.providers.registry import PROVIDERS
@@ -17,6 +19,7 @@ from src.widgets.chat_input import ChatInput
 from src.window import TureenWindow
 from test_transport import Server
 import store_reads
+import window_modes
 
 
 def pump_until(predicate, timeout=4):
@@ -77,7 +80,7 @@ class UITests(unittest.TestCase):
             wait_for_model(tab)
         with patch.dict(PROVIDERS, LIMITED), provider_patch('generate') as generate:
             local = self.storage.get_all_hosts()[0]
-            limited = limited_host(self.storage)
+            limited = self.known(limited_host(self.storage))
             single = GenerateTab(self.context, self.runtime.engine)
             chat = self.make_tab()
             self.tabs.append(single)
@@ -101,6 +104,23 @@ class UITests(unittest.TestCase):
             select(single, local)
             self.assertTrue(single.chat_input.send_button.get_sensitive())
             self.assertNotIn('single responses', notice.get_text())
+
+    def picker(self):
+        """A model picker of its own, which reaches hosts and models through the window's directory."""
+        widget = ChatInput()
+        widget.services, widget.directory = self.context.services, self.context.directory
+        return widget
+
+    def host_at(self, url):
+        """The host at `url`, saved if it is not, as the directory gives it."""
+        found = next((h for h in self.storage.get_all_hosts() if h['hostname'] == url), None)
+        return self.known(found or self.storage.add_host(url, url, False))
+
+    def known(self, host):
+        """`host`, saved by the test straight to the store, once the window's directory has it from the store's
+        notice, as the directory gives it."""
+        pump_until(lambda: self.context.directory.host(host['id']) is not None)
+        return self.context.directory.host(host['id'])
 
     def make_tab(self):
         tab = ChatTab(self.context, self.runtime.engine)
@@ -138,8 +158,7 @@ class UITests(unittest.TestCase):
         return ends
 
     def test_thinking_controls_and_saved_false(self):
-        widget = ChatInput()
-        widget.services = self.context.services
+        widget = self.picker()
         widget.load_thinking_val(False)
         self.assertIs(widget.get_thinking_value(), False)
         widget._set_thinking_options({'details': {'family': 'gptoss'}, 'capabilities': ['thinking']})
@@ -164,8 +183,7 @@ class UITests(unittest.TestCase):
 
     def test_pasting_clipboard_image_attaches_it_and_text_still_pastes(self):
         import base64
-        widget = ChatInput()
-        widget.services = self.context.services
+        widget = self.picker()
         clipboard = widget.entry.view.get_clipboard()
         pixels = GLib.Bytes.new(bytes([255, 0, 0, 255] * 4))
         texture = Gdk.MemoryTexture.new(2, 2, Gdk.MemoryFormat.R8G8B8A8, pixels, 8)
@@ -193,8 +211,7 @@ class UITests(unittest.TestCase):
 
     def test_pasting_copied_files_attaches_images_and_falls_back_to_text(self):
         from gi.repository import Gio, GObject
-        widget = ChatInput()
-        widget.services = self.context.services
+        widget = self.picker()
         clipboard = widget.entry.view.get_clipboard()
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -338,9 +355,10 @@ class UITests(unittest.TestCase):
         tab = self.make_tab()
         selected = tab.options_panel.get_selected_host()
         self.storage.update_host(selected['id'], 'Renamed', 'http://127.0.0.1:1234', True)
+        pump_until(lambda: self.context.directory.host(selected['id'])['name'] == 'Renamed')  # by the notice
         tab.update_hosts()
         self.assertEqual(tab.options_panel.get_selected_host()['name'], 'Renamed')
-        self.assertEqual(tab.chat_input._host.url, 'http://127.0.0.1:1234')
+        self.assertEqual(tab.chat_input._host['hostname'], 'http://127.0.0.1:1234')
 
     def make_window(self):
         window = TureenWindow(context=self.context, runtime=self.runtime)
@@ -411,8 +429,7 @@ class UITests(unittest.TestCase):
         self.assertEqual(app.version, '0.10.0')
 
     def test_stale_model_and_capability_results_are_ignored(self):
-        widget = ChatInput()
-        widget.services = self.context.services
+        widget = self.picker()
         gate = threading.Event()
         started = threading.Event()
         def models(host, **kwargs):
@@ -422,9 +439,9 @@ class UITests(unittest.TestCase):
                 return ['old-model']
             return ['new-model']
         with provider_patch('list_models', side_effect=models):
-            widget.fetch_models(OllamaProvider('http://old'))
+            widget.fetch_models(self.host_at('http://old'))
             self.assertTrue(started.wait(1))
-            widget.fetch_models(OllamaProvider('http://new'))
+            widget.fetch_models(self.host_at('http://new'))
             pump_until(lambda: widget.get_selected_model() == 'new-model')
             gate.set()
             pump_until(lambda: self.context.services.idle)
@@ -448,8 +465,7 @@ class UITests(unittest.TestCase):
         widget.cancel_fetches()
 
     def test_chat_model_picker_filters_by_capabilities_and_reuses_details(self):
-        widget = ChatInput()
-        widget.services = self.context.services
+        widget = self.picker()
         self.addCleanup(widget.cancel_fetches)
         responses = {
             'a-qwen3-embedding:0.6b': {'capabilities': ['embedding']},
@@ -465,7 +481,7 @@ class UITests(unittest.TestCase):
             return responses[model]
         with provider_patch('list_models', return_value=list(responses)), \
                 provider_patch('show_model', side_effect=details) as show:
-            widget.fetch_models(OllamaProvider('http://models'))
+            widget.fetch_models(self.host_at('http://models'))
             pump_until(lambda: widget.get_selected_model() is not None
                        and not widget.capabilities_loading and self.context.services.idle)
             model = widget.model_dropdown.get_model()
@@ -484,8 +500,7 @@ class UITests(unittest.TestCase):
             self.assertNotIn('legacy', [call.args[1] for call in show.call_args_list])
 
     def test_chat_model_refresh_preserves_selection_and_handles_embedding_only_host(self):
-        widget = ChatInput()
-        widget.services = self.context.services
+        widget = self.picker()
         self.addCleanup(widget.cancel_fetches)
         responses = {'vectors': {'capabilities': ['embedding']},
                      'chat-one': {'capabilities': ['completion']},
@@ -493,13 +508,13 @@ class UITests(unittest.TestCase):
         with provider_patch('list_models', side_effect=lambda *a, **kw: list(responses)), \
                 provider_patch('show_model', side_effect=lambda h, m, **kw: responses[m]):
             widget.pending_model_selection = 'chat-two'
-            widget.fetch_models(OllamaProvider('http://models'))
+            widget.fetch_models(self.host_at('http://models'))
             pump_until(lambda: widget.get_selected_model() == 'chat-two' and self.context.services.idle)
-            widget.fetch_models(OllamaProvider('http://models'))
+            widget.fetch_models(self.host_at('http://models'))
             pump_until(lambda: widget.get_selected_model() == 'chat-two' and self.context.services.idle)
             # A saved embedding selection must not silently switch to another model.
             widget.pending_model_selection = 'vectors'
-            widget.fetch_models(OllamaProvider('http://models'))
+            widget.fetch_models(self.host_at('http://models'))
             pump_until(lambda: not widget._models_loading and not widget.capabilities_loading and self.context.services.idle)
             self.assertIsNone(widget.get_selected_model())
             self.assertFalse(widget.send_button.get_sensitive())
@@ -507,7 +522,7 @@ class UITests(unittest.TestCase):
             # Refresh must invalidate cached capabilities even on the same host.
             responses['chat-one'] = {'capabilities': ['embedding']}
             del responses['chat-two']
-            widget.fetch_models(OllamaProvider('http://models'), refresh=True)
+            widget.fetch_models(self.host_at('http://models'), refresh=True)
             pump_until(lambda: not widget._models_loading and not widget.capabilities_loading and self.context.services.idle)
             # Unchecked entries remain available until their capabilities are known.
             widget.select_model('vectors')
@@ -520,8 +535,7 @@ class UITests(unittest.TestCase):
             self.assertIn('No chat models found', widget.capability_notice.get_text())
 
     def test_chat_model_filter_ignores_cancelled_host_capabilities(self):
-        widget = ChatInput()
-        widget.services = self.context.services
+        widget = self.picker()
         self.addCleanup(widget.cancel_fetches)
         started, release = threading.Event(), threading.Event()
         def details(host, model, **kwargs):
@@ -533,9 +547,9 @@ class UITests(unittest.TestCase):
         with provider_patch('list_models', return_value=['same-name', 'then-model']), \
                 provider_patch('show_model', side_effect=details) as show:
             try:
-                widget.fetch_models(OllamaProvider('http://old'))
+                widget.fetch_models(self.host_at('http://old'))
                 pump_until(started.is_set)
-                widget.fetch_models(OllamaProvider('http://new'))
+                widget.fetch_models(self.host_at('http://new'))
                 pump_until(lambda: widget.get_selected_model() == 'same-name')
             finally:
                 release.set()
@@ -544,6 +558,136 @@ class UITests(unittest.TestCase):
             self.assertIs(widget.image_support, True)
             self.assertEqual([(c.args[0].url, c.args[1]) for c in show.call_args_list],
                              [('http://old', 'same-name'), ('http://new', 'same-name')])
+
+    def test_a_host_changed_but_listed_as_before_has_its_models_asked_again(self):
+        window, tab = self.make_window()
+        host = tab.options_panel.get_selected_host()
+        self.context.directory.remember_model(host['id'], 'test', {'details': {}})
+        with provider_patch('list_models', side_effect=ProviderError('401 Unauthorized')):
+            tab.chat_input.fetch_models(host, refresh=True)
+            pump_until(lambda: '401' in tab.chat_input._model_list_notice and not tab.chat_input._models_loading)
+        self.assertIsNone(tab.chat_input.get_selected_model())
+        # The right key pasted: the host is listed as it was, and its models are asked again.
+        self.runtime.engine.update_host({'id': host['id'], 'name': host['name']})
+        pump_until(lambda: tab.chat_input.get_selected_model() == 'test')
+        self.assertIsNone(self.context.directory.model(host['id'], 'test'))
+
+    def test_tabs_asking_one_server_for_its_models_share_one_request_and_its_error(self):
+        host = self.context.directory.hosts[0]
+        release, calls = threading.Event(), []
+        self.addCleanup(release.set)
+
+        def dead(*args, **kwargs):
+            calls.append(args)
+            release.wait(10)
+            raise ProviderError('The host did not answer.')
+        pickers = [self.picker() for _n in range(10)]
+        with provider_patch('list_models', side_effect=dead):
+            for picker in pickers:
+                picker.fetch_models(host, refresh=False)
+            pump_until(lambda: calls)
+            release.set()
+            pump_until(lambda: all('did not answer' in p._model_list_notice and not p._models_loading
+                                   for p in pickers))
+            pump_until(lambda: self.context.services.idle)
+        self.assertEqual(len(calls), 1)
+
+    def test_a_fetch_given_up_before_it_begins_is_not_made(self):
+        from gi.repository import Gio
+        directory = self.context.directory
+        host = directory.hosts[0]
+        release, made = threading.Event(), []
+        self.addCleanup(release.set)
+        for _n in range(self.context.services.lookups.count):
+            directory.submit_for(host, release.wait, 10)
+        cancel = Gio.Cancellable()
+        given_up = directory.shared(host, ('test', 1), lambda: made.append('given up'), cancel)
+        cancel.cancel()
+        with self.assertRaises(RequestCancelled):
+            given_up.result(1)
+        release.set()
+        self.assertEqual(directory.shared(host, ('test', 2), lambda: made.append('asked') or 'asked').result(5),
+                         'asked')
+        pump_until(lambda: self.context.services.idle)
+        self.assertEqual(made, ['asked'])
+
+    def test_a_model_s_copy_is_asked_again_after_a_minute_or_on_refresh(self):
+        from src import directory as directory_module
+        from src.model_manager import ModelManagerDialog
+        directory = self.context.directory
+        host = directory.hosts[0]
+        directory.remember_model(host['id'], 'test', {'details': {'x': 1}})
+        self.assertEqual(directory.model(host['id'], 'test'), {'details': {'x': 1}})
+        self.assertEqual(directory_module.MODEL_SECONDS, 60)
+        with patch.object(directory_module, 'MODEL_SECONDS', 0):  # as a minute later
+            self.assertIsNone(directory.model(host['id'], 'test'))
+        self.assertEqual(directory.model(host['id'], 'test'), {'details': {'x': 1}})
+        window, tab = self.make_window()
+        directory.remember_model(host['id'], 'test', {'details': {'x': 1}})
+        manager = ModelManagerDialog(self.context)
+        manager.present(window)
+        pump_until(lambda: self.context.services.idle)
+        manager.on_refresh_clicked(None)
+        self.assertIsNone(directory.model(host['id'], 'test'))
+        manager.close()
+        pump_until(lambda: manager.requests.closed and self.context.services.idle)
+
+    def pull_dialog(self):
+        from src.model_manager import PullModelDialog
+        parent = Gtk.Window()
+        parent.context, parent.engine, parent.directory = self.context, self.runtime.engine, self.context.directory
+        self.windows.append(parent)
+        parent.present()
+        dialog = PullModelDialog(parent, self.context.directory.hosts[0])
+        dialog.present(parent)
+        return dialog
+
+    def test_a_pull_dialog_shows_each_line_as_the_server_says_it(self):
+        mib = 1024 * 1024
+        lines = [{'status': 'pulling manifest'}, {'status': 'pulling abc', 'total': 2 * mib, 'completed': mib},
+                 {'status': 'verifying sha256 digest'}, {'status': 'writing manifest'}, {'status': 'success'}]
+        with provider_patch('pull', return_value=iter(lines)):
+            dialog = self.pull_dialog()
+            dialog.model_name_entry.set_text('test')
+            dialog.on_pull_clicked(None)
+            pump_until(lambda: dialog.job_id is not None and not dialog.pulling)
+        buffer = dialog.status_textview.get_buffer()
+        self.assertEqual(buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False),
+                         'pulling manifest\npulling abc (1.0 MB / 2.0 MB)\nverifying sha256 digest\n'
+                         'writing manifest\nsuccess\n')
+        self.assertEqual((dialog.status_label.get_text(), dialog.progress_bar.get_text(),
+                          dialog.progress_bar.get_fraction()), ('success', 'Download complete', 1.0))
+        dialog.close()
+
+    def test_a_pull_dialog_closed_by_escape_cancels_its_download(self):
+        started = threading.Event()
+
+        def pull(*args, cancellable=None, **kwargs):
+            yield {'status': 'pulling manifest'}
+            started.set()
+            while not cancellable.is_cancelled():
+                time.sleep(0.02)
+            raise RequestCancelled()
+        listeners = len(self.context.directory._listeners['jobs'])
+        with provider_patch('pull', side_effect=pull):
+            dialog = self.pull_dialog()
+            dialog.model_name_entry.set_text('test')
+            dialog.on_pull_clicked(None)
+            pump_until(lambda: dialog.job_id is not None and started.is_set())
+            self.assertEqual(len(self.context.directory._listeners['jobs']), listeners + 1)
+            dialog.close()  # what Escape does
+            pump_until(lambda: self.runtime.engine.get_job({'id': dialog.job_id})['state'] == 'canceled')
+        self.assertTrue(dialog.requests.closed)
+        self.assertEqual(len(self.context.directory._listeners['jobs']), listeners)
+
+    def test_a_pull_that_cannot_be_asked_says_so(self):
+        dialog = self.pull_dialog()
+        with patch.object(self.runtime.engine, 'pull_model', side_effect=OSError('The engine is gone.')):
+            dialog.model_name_entry.set_text('test')
+            dialog.on_pull_clicked(None)
+            pump_until(lambda: not dialog.pulling)
+        self.assertEqual(dialog.status_label.get_text(), 'Error occurred.')
+        dialog.close()
 
     def test_generate_mode_and_model_pull_dialog_cancellation(self):
         fixture = Server('stream')
@@ -558,17 +702,19 @@ class UITests(unittest.TestCase):
         self.assertEqual(store_reads.sidebar_snapshot(self.storage)['groups'].get('chat', []), [])
         from src.model_manager import PullModelDialog
         parent = Gtk.Window()
-        parent.context = self.context
+        parent.context, parent.engine, parent.directory = self.context, self.runtime.engine, self.context.directory
         self.windows.append(parent)
-        dialog = PullModelDialog(parent, fixture.host)
+        self.context.directory.load()  # the address the store was given straight, as its notice brings it
+        dialog = PullModelDialog(parent, self.context.directory.host(host['id']))
         fixture.server.mode = 'headers'
         fixture.server.started.clear()
         dialog.model_name_entry.set_text('test')
         dialog.on_pull_clicked(None)
         self.assertTrue(fixture.server.started.wait(1))
+        pump_until(lambda: dialog.job_id is not None)
         dialog.on_cancel_clicked(None)
-        pump_until(lambda: dialog.pull_future.done())
-        self.assertTrue(dialog._pull_cancel.is_cancelled())
+        # The engine's job for the download ends cancelled, the request to the server with it.
+        pump_until(lambda: self.runtime.engine.get_job({'id': dialog.job_id})['state'] == 'canceled')
         self.assertTrue(dialog.requests.closed)
 
     def test_structured_settings_validation_and_history_restore(self):
@@ -764,7 +910,8 @@ class UITests(unittest.TestCase):
         pump_until(lambda: first.strategy.chat_id not in window.chat_rows, timeout=10)
 
     def test_running_models_refresh_unload_busy_and_close(self):
-        from src.model_manager import ModelManagerDialog, model_key, running_model_subtitle
+        from src.model_manager import ModelManagerDialog, running_model_subtitle
+        from src.services import model_key
         unloading_models = self.context.services.models.reserved
         self.stack.enter_context(provider_patch('list_models', return_value=[]))
         calls = []
@@ -778,12 +925,15 @@ class UITests(unittest.TestCase):
         manager.model_stack.set_visible_child_name('running')
         manager.present()
         pump_until(lambda: bool(manager._running_rows))
-        row, host, model, button = manager._running_rows[0]
+        row, host, model, button, _busy = manager._running_rows[0]
         self.assertFalse(button.get_sensitive())
         self.assertIn('Unavailable', running_model_subtitle({'size_vram': 0}))
         self.assertNotIn('VRAM: Unavailable', row.get_subtitle())
         claim.release()
         manager.update_unload_buttons()
+        # Asked of the host again, through the engine, which no longer counts the model in use.
+        pump_until(lambda: manager._running_rows and manager._running_rows[0][3].get_sensitive())
+        row, host, model, button, _busy = manager._running_rows[0]
         self.assertTrue(button.get_sensitive())
         gate = threading.Event()
         def unload(*args, **kwargs):
@@ -791,11 +941,12 @@ class UITests(unittest.TestCase):
             return {'done': True}
         with provider_patch('unload', side_effect=unload) as api:
             manager.on_unload_clicked(button, host, model)
-            self.assertIn(model_key(host, model), unloading_models)
             self.assertFalse(button.get_sensitive())
+            pump_until(lambda: model_key(host, model) in unloading_models)  # the engine holds it while it unloads
             manager.on_unload_clicked(button, host, model)
             gate.set()
-            pump_until(lambda: model_key(host, model) not in unloading_models and not manager._running_pending)
+            pump_until(lambda: model_key(host, model) not in unloading_models and not manager._running_pending
+                       and not manager._unloading)
             self.assertEqual(api.call_count, 1)
         self.assertGreaterEqual(len(calls), 2)
         manager.close()
@@ -806,7 +957,7 @@ class UITests(unittest.TestCase):
         from src.model_manager import ModelManagerDialog
         self.stack.enter_context(provider_patch('list_models', return_value=[]))
         old_host = self.storage.get_all_hosts()[0]
-        self.storage.add_host('Other', 'http://other:11434', False)
+        self.known(self.storage.add_host('Other', 'http://other:11434', False))
         gate, started = threading.Event(), threading.Event()
         calls = []
         def running(host, **kwargs):
@@ -829,6 +980,30 @@ class UITests(unittest.TestCase):
             pump_until(lambda: self.context.services.idle)
             self.assertEqual(manager._running_rows[0][2], 'new')
             manager.close()
+
+    def test_a_host_another_client_changes_shows_in_the_window(self):
+        from src.engine.calls import EngineService
+        from src.engine.client import EngineClient
+        from src.engine.connection import Connection, hello
+        from src.engine.server import Server
+        window, tab = self.make_window()
+        host = tab.options_panel.get_selected_host()
+        engine = getattr(self.runtime.engine, 'inner', self.runtime.engine)  # the engine itself, in either mode
+        folder = tempfile.mkdtemp(prefix='tw')
+        self.addCleanup(shutil.rmtree, folder, True)
+        path = os.path.join(folder, 's')
+        server = Server(path, EngineService(engine, f'unix:{path}', '0.0-test'), marks=lambda _sock: False).start()
+        self.addCleanup(server.stop)
+        other = EngineClient(Connection.open(path, hello('other', '0', 'window')))
+        self.addCleanup(other.close)
+        other.update_host({'id': host['id'], 'name': 'Renamed elsewhere'})
+        pump_until(lambda: tab.options_panel.get_selected_host()['name'] == 'Renamed elsewhere')
+        self.assertEqual(self.context.directory.host(host['id'])['name'], 'Renamed elsewhere')
+        added = other.add_host({'name': 'Added elsewhere', 'url': 'http://elsewhere:11434', 'provider': 'ollama'})
+        pump_until(lambda: [h['name'] for h in tab.options_panel.host_list][-1:] == ['Added elsewhere'])
+        other.delete_host({'id': added['id']})
+        pump_until(lambda: added['id'] not in [h['id'] for h in tab.options_panel.host_list])
+        self.assertEqual(tab.options_panel.get_selected_host()['id'], host['id'])
 
     def test_manager_dialogs_attach_to_window_and_close_on_shutdown(self):
         from gi.repository import Adw
@@ -995,3 +1170,17 @@ class UITests(unittest.TestCase):
         self.assertEqual(tab.chat_input.entry.get_text(), 'Keep this prompt')
         panel._schema_dialog.close()
         pump_until(lambda: panel._schema_dialog is None)
+
+
+# The window's tests with no database connection (`window_modes`): the model manager, the pull dialog, the tab's
+# host and model pickers, and a host another client changes.
+NO_DATABASE = {'UITests': (
+    'test_single_responses_are_blocked_where_the_host_lacks_them', 'test_host_refresh_preserves_selected_host',
+    'test_stale_model_and_capability_results_are_ignored',
+    'test_chat_model_picker_filters_by_capabilities_and_reuses_details',
+    'test_chat_model_refresh_preserves_selection_and_handles_embedding_only_host',
+    'test_chat_model_filter_ignores_cancelled_host_capabilities', 'test_generate_mode_and_model_pull_dialog_cancellation',
+    'test_running_models_refresh_unload_busy_and_close', 'test_running_model_refresh_ignores_old_host_and_does_not_overlap',
+    'test_a_host_another_client_changes_shows_in_the_window', 'test_manager_dialogs_attach_to_window_and_close_on_shutdown')}
+NO_DATABASE_EXCLUDED: dict = {}
+window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

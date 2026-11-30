@@ -7,25 +7,33 @@ import gi
 gi.require_version('Secret', '1')
 from gi.repository import GLib, Secret
 
+from .keys import CredentialError, check_key
 
-class CredentialError(Exception):
-    """A recoverable credential or keyring error; never includes secret values."""
+__all__ = ['AVAILABLE', 'ABSENT', 'CredentialError', 'CredentialStore', 'LOCKED']
+
+# What the keyring was found to be the last time it was asked (`CredentialStore.keyring`): it answered; it is
+# there and locked (or the person dismissed its unlock prompt); or no keyring service could be reached.
+AVAILABLE, LOCKED, ABSENT = 'available', 'locked', 'absent'
+
+
+def _state(error):
+    """The keyring's state as a GLib.Error from it shows it."""
+    if error.domain == 'secret-error' and error.code == Secret.Error.IS_LOCKED:
+        return LOCKED
+    return ABSENT if error.domain in ('g-dbus-error-quark', 'g-io-error-quark') else LOCKED
 
 
 class CredentialStore:
     def __init__(self):
         self._session = {}
         self._lock = RLock()
+        # Learnt from the keyring's answers, never by asking it for nothing: until it is first asked, available.
+        self.keyring = AVAILABLE
         self.schema = Secret.Schema.new(
             'io.github.jackrabbithanna.Tureen.ApiKey', Secret.SchemaFlags.NONE,
             {'credential': Secret.SchemaAttributeType.STRING})
 
-    @staticmethod
-    def validate(key):
-        key = key.strip()
-        if not key or any(ord(char) < 33 or ord(char) > 126 for char in key):
-            raise CredentialError(_('Enter a valid API key.'))
-        return key
+    validate = staticmethod(check_key)
 
     def has_session(self, host_id):
         with self._lock:
@@ -47,7 +55,9 @@ class CredentialStore:
         if reference:
             try:
                 key = Secret.password_lookup_sync(self.schema, {'credential': reference}, cancellable)
-            except GLib.Error:
+                self.keyring = AVAILABLE
+            except GLib.Error as error:
+                self.keyring = _state(error)
                 raise CredentialError(_('Could not access the keyring. Edit this host to retry or enter a session-only key.')) from None
         if not key:
             raise CredentialError(_('An API key is required. Edit this host to enter one.'))
@@ -59,10 +69,11 @@ class CredentialStore:
             saved = Secret.password_store_sync(self.schema, {'credential': reference},
                                                Secret.COLLECTION_DEFAULT, 'Tureen API key',
                                                key, cancellable)
+            self.keyring = AVAILABLE if saved else LOCKED
             if saved:
                 return
-        except GLib.Error:
-            pass
+        except GLib.Error as error:
+            self.keyring = _state(error)
         raise CredentialError(_('Could not save the API key in the keyring. Retry or use it for this session.'))
 
     def clear(self, reference, cancellable=None):
@@ -74,7 +85,9 @@ class CredentialStore:
                 # secrets so a locked item cannot be orphaned by deleting its host.
                 remaining = Secret.password_search_sync(self.schema, attributes,
                                                         Secret.SearchFlags.ALL, cancellable)
+                self.keyring = LOCKED if remaining else AVAILABLE
                 if remaining:
                     raise CredentialError(_('Could not remove the saved API key. Unlock the keyring and retry.'))
-            except GLib.Error:
+            except GLib.Error as error:
+                self.keyring = _state(error)
                 raise CredentialError(_('Could not remove the saved API key. Unlock the keyring and retry.')) from None

@@ -441,15 +441,14 @@ class ChatViewTests(ViewCase):
         self.enter(tab)
         self.assertEqual(tab.notice.get_text(), 'Enter a valid number.')
         tab.options_panel.close_dialogs()
-        # The target is checked before the panel is read, as before.
-        from src.services import model_key
-        reserved = model_key(tab.options_panel.get_selected_host(), 'test')
-        self.context.services.models.reserved.add(reserved)
+        # The target is checked before the panel is read, as before: a model this window is unloading.
+        unloading = self.context.directory.unloading_key(tab.options_panel.get_selected_host(), 'test')
+        self.context.directory.unloading.add(unloading)
         try:
             self.enter(tab)
             self.assertEqual(tab.notice.get_text(), 'Wait for this model to finish unloading before sending.')
         finally:
-            self.context.services.models.reserved.discard(reserved)
+            self.context.directory.unloading.discard(unloading)
         tab.options_panel.temperature_entry.set_text('')
         self.knowledge(tab)
         tab.knowledge_control.options['collection_ids'] = []
@@ -1704,14 +1703,15 @@ class ChatViewTests(ViewCase):
     def test_a_reserved_model_refuses_in_today_s_words(self):
         _window, tab = self.window()
         host = tab.options_panel.get_selected_host()
-        from src.services import model_key
-        self.context.services.models.reserved.add(model_key(host, 'test'))
+        # A model this window's model manager is unloading.
+        unloading = self.context.directory.unloading_key(host, 'test')
+        self.context.directory.unloading.add(unloading)
         try:
             self.type(tab, 'Busy')
             self.click(tab.chat_input.send_button)
             self.assertEqual(tab.notice.get_text(), 'Wait for this model to finish unloading before sending.')
         finally:
-            self.context.services.models.reserved.discard(model_key(host, 'test'))
+            self.context.directory.unloading.discard(unloading)
         self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 10})['tasks'], [])
 
     # Round 3: what the window does, through its controls.
@@ -2182,6 +2182,7 @@ class ChatViewTests(ViewCase):
         with patch.dict(PROVIDERS, LIMITED):
             _window, tab = self.window()
             limited = limited_host(self.storage)
+            pump_until(lambda: self.context.directory.host(limited['id']) is not None)  # by the store's notice
             tab.options_panel.update_hosts()
             index = next(i for i, h in enumerate(tab.options_panel.host_list) if h['id'] == limited['id'])
             tab.options_panel.host_dropdown.set_selected(index)

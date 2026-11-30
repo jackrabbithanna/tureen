@@ -967,10 +967,10 @@ class ChatTab(Gtk.Box):
 
         def work():
             try:
-                host = self.storage.get_host(host_id)
+                host = self.context.engine.get_host({'id': host_id})
             except Exception:
                 host = None
-            GLib.idle_add(read, (host.get('name'), host.get('hostname')) if host else None)
+            GLib.idle_add(read, (host['name'], host['url']) if host else None)
 
         def read(found):
             if not self._disposed and found is not None:

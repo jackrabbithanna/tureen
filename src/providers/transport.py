@@ -3,7 +3,7 @@ import json
 import threading
 from contextlib import contextmanager
 from gettext import gettext as _
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 import gi
 
@@ -33,6 +33,17 @@ def validate_url(url):
     if not valid:
         raise ProviderError(_('Enter a valid http:// or https:// server URL.'))
     return url.rstrip('/')
+
+
+def public_url(url):
+    """`url` without a user or password in it: what may be shown of an address to anyone who asks."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return url
+    if '@' not in parts.netloc:
+        return url
+    return urlunsplit(parts._replace(netloc=parts.netloc.rpartition('@')[2]))
 
 
 def read_all(stream, cancellable):

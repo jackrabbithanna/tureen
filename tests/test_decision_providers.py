@@ -758,9 +758,10 @@ class PickerTests(HostFixture, unittest.TestCase):
 
     def test_chat_picker_leaves_out_decision_models_and_keeps_those_that_say_nothing(self):
         widget = ChatInput()
-        widget.services = self.context.services
+        widget.services, widget.directory = self.context.services, self.context.directory
         self.addCleanup(widget.cancel_fetches)
-        widget.fetch_models(self.context.connection(self.host))
+        pump_until(lambda: self.context.directory.host(self.host['id']) is not None)
+        widget.fetch_models(self.context.directory.host(self.host['id']))
         pump_until(lambda: not widget._models_loading and self.context.services.idle)
         values = widget.model_dropdown.get_model()
         self.assertEqual([values.get_string(index) for index in range(values.get_n_items())],

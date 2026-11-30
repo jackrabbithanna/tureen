@@ -4785,3 +4785,18 @@ msgstr "Раунд {0} з {1}"
 #: src/widgets/model_conversation_view.py:99
 msgid "Say something to both models"
 msgstr "Скажіть щось обом моделям"
+
+#: src/engine/hosts.py
+#, python-brace-format
+msgid "The host did not answer within {0} seconds."
+msgstr "Сервер не відповів протягом {0} с."
+
+#: src/engine/hosts.py
+#, python-brace-format
+msgid "This server does not offer this operation."
+msgstr "Цей сервер не підтримує цю операцію."
+
+#: src/engine/jobs.py
+#, python-brace-format
+msgid "There is no such job."
+msgstr "Такого завдання немає."

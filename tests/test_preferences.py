@@ -1,24 +1,33 @@
 """Preferences: rows built from descriptors, the default host row, and how the dialog is opened."""
 import tempfile
+import threading
+import time
 import unittest
 import uuid
 import xml.etree.ElementTree as ET
 from contextlib import ExitStack
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
-from gi.repository import Adw, Gdk, Gio, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
+from host_kit import MemoryKeys, with_engine
+from src import drafts
+from src.app_context import AppContext
+from src.engine.client import EngineClient
+from src.engine.settings import SettingCalls
 from src.host_manager import HostEditDialog, HostManagerDialog
 from src.main import TureenApplication
 from src.preferences import PreferencesDialog
 from src.runtime import Runtime
 from src.settings_descriptors import Descriptor, Group, Page, Registry
-from src.storage import ChatStorage
 from src.widgets import setting_rows
 from src.widgets.setting_rows import SettingRow
 from src.window import TureenWindow
 from provider_fixture import provider_patch
 from test_ui import pump_until
+import window_modes
 
 ROOT = Path(__file__).resolve().parents[1]
 GROUP = Group('test', Page('test', lambda: 'Test page'), lambda: 'Test group')
@@ -75,28 +84,38 @@ def button(widget, label):
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
 class SettingRowTests(unittest.TestCase):
     def setUp(self):
+        self.prepare()
+        self.make_views()
+
+    def prepare(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.storage = ChatStorage(self.temp.name)
-        self.settings = self.storage.settings
+        self.context = AppContext(self.temp.name, credentials=MemoryKeys())
+        with_engine(self.context)
+        self.storage = self.context.storage
+        self.settings = self.storage.db.settings
         self.settings.registry = Registry(SHOWN, HIDDEN)
+        self.addCleanup(self.cleanup)
+
+    def make_views(self):
         self.window = Adw.Window()
         self.window.set_content(Gtk.Box())
         self.window.present()
-        self.dialog = PreferencesDialog(self.storage)
+        self.dialog = PreferencesDialog(self.context, registry=self.settings.registry)
         self.dialog.present(self.window)
-        pump_until(self.dialog.get_mapped)
-        self.addCleanup(self.cleanup)
+        pump_until(lambda: self.dialog.get_mapped() and self.dialog.loaded)
 
     def cleanup(self):
-        self.dialog.force_close()
+        if hasattr(self, 'dialog'):
+            self.dialog.force_close()
         self.settle()
-        self.window.destroy()
-        self.storage.writer.shutdown()
-        self.storage.close()
+        if hasattr(self, 'window'):
+            self.window.destroy()
+        self.context.shutdown(wait=True)
         self.temp.cleanup()
 
     def settle(self):
-        pump_until(lambda: self.storage.writer.idle and not self.storage.pending_callbacks)
+        pump_until(lambda: self.context.services.idle and self.storage.writer.idle
+                   and not self.storage.pending_callbacks and not drafts.writing())
 
     def row(self, key):
         return self.dialog.setting_rows[key]
@@ -137,7 +156,7 @@ class SettingRowTests(unittest.TestCase):
 
     def test_a_model_setting_has_no_row_yet(self):
         with self.assertRaisesRegex(ValueError, 'no row for a model'):
-            SettingRow(self.storage, self.settings.registry.get('t.model'))
+            SettingRow(self.context.engine, self.context.services.control.submit, self.settings.registry.get('t.model'))
 
     def test_a_switch_and_a_choice_are_written_at_once(self):
         self.row('t.switch').row.set_active(True)
@@ -178,6 +197,77 @@ class SettingRowTests(unittest.TestCase):
         self.dialog.force_close()
         self.settle()
         self.assertEqual(self.stored('t.number'), {'': 9})
+
+    def calls(self, row, **calls):
+        """The row's engine, but for `calls`."""
+        row.engine = SimpleNamespace(**dict({name: getattr(row.engine, name) for name in ('set_setting', 'clear_setting')},
+                                            **calls))
+
+    def test_writes_are_made_one_after_another_in_the_order_made(self):
+        made, entered, release = [], threading.Event(), threading.Event()
+        self.addCleanup(release.set)
+        switch, choice = self.row('t.switch'), self.row('t.choice')
+        real = switch.engine.set_setting
+
+        def set_setting(params):
+            made.append(params['key'])
+            if params['key'] == 't.switch':
+                entered.set()
+                release.wait(10)
+            return real(params)
+        for row in (switch, choice):
+            self.calls(row, set_setting=set_setting)
+        switch.row.set_active(True)
+        self.assertTrue(entered.wait(5))
+        choice.row.set_selected(0)
+        until = time.monotonic() + 0.5
+        while time.monotonic() < until:
+            GLib.MainContext.default().iteration(False)
+        self.assertEqual(made, ['t.switch'])  # the second waits for the first
+        release.set()
+        self.settle()
+        self.assertEqual(made, ['t.switch', 't.choice'])
+        self.assertEqual((self.stored('t.switch'), self.stored('t.choice')), ({'': True}, {'': 'a'}))
+
+    def test_a_write_that_fails_for_any_reason_is_shown_on_the_row(self):
+        switch = self.row('t.switch')
+
+        def lost(params):
+            raise OSError('The connection to the engine was lost.')
+        self.calls(switch, set_setting=lost)
+        switch.row.set_active(True)
+        self.settle()
+        pump_until(lambda: switch.error is not None)
+        self.assertEqual(switch.error, 'The connection to the engine was lost.')
+        self.assertEqual(self.stored('t.switch'), {})
+
+    def test_settings_that_cannot_be_read_say_so_and_can_still_be_set(self):
+        self.dialog.force_close()
+        self.settle()
+        lost = OSError('The connection to the engine was lost.')
+        with patch.object(SettingCalls, 'get_settings', side_effect=lost), \
+                patch.object(EngineClient, 'get_settings', side_effect=lost):
+            self.dialog = PreferencesDialog(self.context, registry=self.settings.registry)
+            self.dialog.present(self.window)
+            switch = self.row('t.switch')
+            pump_until(lambda: switch.error is not None)
+        self.assertEqual(switch.error, 'The connection to the engine was lost.')
+        self.assertTrue(switch.row.get_sensitive())
+        switch.row.set_active(True)
+        self.settle()
+        self.assertEqual(self.stored('t.switch'), {'': True})
+
+    def test_a_value_told_meanwhile_leaves_an_edit_that_has_not_settled(self):
+        number = self.row('t.number')
+        with patch.object(setting_rows, 'SETTLE_MS', 5000):
+            number.row.set_value(8)
+        self.storage.submit(self.settings.set, 't.number', 3, set_by='command')
+        self.settle()
+        pump_until(lambda: number.reset.get_visible())
+        self.assertEqual(number.row.get_value(), 8)
+        number.flush()
+        self.settle()
+        pump_until(lambda: self.stored('t.number') == {'': 8})
 
     def test_a_refused_value_is_shown_on_the_row_and_the_stored_value_stays(self):
         budget = self.row('t.budget')
@@ -227,7 +317,7 @@ class SettingRowTests(unittest.TestCase):
         self.assertEqual(self.stored('t.number'), {})
 
     def test_a_change_made_elsewhere_updates_the_row_until_the_dialog_closes(self):
-        subscribers = len(self.settings._subscribers)
+        subscribers = len(self.context.directory._listeners['settings'])
         text = self.row('t.text')
         self.storage.submit(self.settings.set, 't.text', 'outside', set_by='command')
         self.settle()
@@ -236,7 +326,7 @@ class SettingRowTests(unittest.TestCase):
         self.storage.submit(self.settings.clear, 't.text')
         pump_until(lambda: text.row.get_text() == 'hello' and not text.reset.get_visible())
         self.dialog.force_close()
-        self.assertEqual(len(self.settings._subscribers), subscribers - 1)
+        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers - 1)
         self.storage.submit(self.settings.set, 't.text', 'after', set_by='command')
         self.settle()
         self.assertEqual(text.row.get_text(), 'hello')
@@ -256,6 +346,7 @@ class SettingRowTests(unittest.TestCase):
         first = self.storage.get_all_hosts()[0]
         other = self.storage.add_host('Other', 'http://other:11434', False)
         row, = self.dialog.column_rows
+        self.context.directory.load()  # the host the store was given straight, as its notice brings it
         row.refresh()
         self.storage.delete_host(other['id'])
         row.row.set_selected(1)
@@ -282,6 +373,10 @@ class SettingRowTests(unittest.TestCase):
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
 class PreferencesWindowTests(unittest.TestCase):
     def setUp(self):
+        self.prepare()
+        self.make_views()
+
+    def prepare(self):
         self.temp = tempfile.TemporaryDirectory()
         self.runtime = Runtime(self.temp.name).start()
         self.context = self.runtime.context
@@ -294,23 +389,27 @@ class PreferencesWindowTests(unittest.TestCase):
         self.app.set_application_id('io.github.jackrabbithanna.Tureen.Test' + uuid.uuid4().hex)
         self.app.set_flags(Gio.ApplicationFlags.NON_UNIQUE)
         self.app.register(None)
+        self.addCleanup(self.cleanup)
+
+    def make_views(self):
         self.window = TureenWindow(application=self.app, context=self.context, runtime=self.runtime)
         self.window.present()
         pump_until(lambda: self.window.get_mapped() and self.context.services.idle)
-        self.addCleanup(self.cleanup)
 
     def cleanup(self):
         for tab in self.window.tabs():
             tab.draft.close(discard=True)
             tab.chat_input.cancel_fetches()
-        pump_until(lambda: self.context.services.idle and self.storage.writer.idle and not self.storage.pending_callbacks)
+        pump_until(lambda: self.context.services.idle and self.storage.writer.idle and not self.storage.pending_callbacks
+                   and not drafts.writing())
         self.runtime.stop()
         self.window.destroy()
         self.stack.close()
         self.temp.cleanup()
 
     def settle(self):
-        pump_until(lambda: self.context.services.idle and self.storage.writer.idle and not self.storage.pending_callbacks)
+        pump_until(lambda: self.context.services.idle and self.storage.writer.idle and not self.storage.pending_callbacks
+                   and not drafts.writing())
 
     def open(self):
         self.window.lookup_action('preferences').activate(None)
@@ -327,19 +426,19 @@ class PreferencesWindowTests(unittest.TestCase):
         return [model.get_string(i) for i in range(model.get_n_items())]
 
     def test_the_action_opens_one_dialog_and_closing_it_leaves_nothing(self):
-        subscribers = len(self.storage.settings._subscribers)
+        subscribers = len(self.context.directory._listeners['settings'])
         dialog = self.open()
         self.window.lookup_action('preferences').activate(None)
         self.assertEqual(self.window.get_dialogs().get_n_items(), 1)
         self.assertIs(self.window.preferences, dialog)
-        self.assertEqual(len(self.storage.settings._subscribers), subscribers + 1)
+        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 1)
         # Nothing the app reads yet is shown: the General page, its Hosts group and the default host.
         self.assertEqual(titles(dialog), ['Default Host'])
         page = dialog.get_visible_page()
         self.assertEqual((page.get_name(), page.get_title()), ('general', 'General'))
         dialog.close()
         pump_until(lambda: self.window.preferences is None)
-        self.assertEqual(len(self.storage.settings._subscribers), subscribers)
+        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers)
         self.assertEqual(self.window.get_dialogs().get_n_items(), 0)
 
     def test_the_accelerator_menu_item_and_shortcut(self):
@@ -357,9 +456,9 @@ class PreferencesWindowTests(unittest.TestCase):
     def test_the_default_host_row_is_in_step_with_the_host_manager(self):
         first = self.storage.get_all_hosts()[0]
         other = self.storage.add_host('Other', 'http://other:11434', False)
-        self.window.on_hosts_changed()
+        pump_until(lambda: self.context.directory.host(other['id']) is not None)  # by the store's notice
         self.settle()
-        manager = HostManagerDialog(self.context, on_hosts_changed_cb=self.window.on_hosts_changed)
+        manager = HostManagerDialog(self.context)
         manager.present(self.window)
         dialog = self.open()
         row = self.default_row(dialog)
@@ -397,3 +496,9 @@ class PreferencesWindowTests(unittest.TestCase):
         self.assertEqual(self.names(row)[row.row.get_selected()], 'Third')
         dialog.force_close()
         manager.force_close()
+
+
+# Preferences with no database connection (`window_modes`).
+NO_DATABASE = {'SettingRowTests': window_modes.ALL, 'PreferencesWindowTests': window_modes.ALL}
+NO_DATABASE_EXCLUDED: dict = {}
+window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

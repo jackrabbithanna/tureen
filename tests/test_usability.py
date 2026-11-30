@@ -24,6 +24,8 @@ from test_collections import collection
 from test_knowledge import TAG
 from test_ui import pump_until
 import store_reads
+from host_kit import with_engine
+from host_kit import host_types
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK requires a display')
@@ -31,6 +33,7 @@ class UsabilityTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.context = AppContext(self.temp.name)
+        with_engine(self.context)
         self.storage = self.context.storage
         self.storage.add_host('Embeddings', 'http://embed:11434')
         self.config = new_config(TAG['name'], TAG['digest'])
@@ -246,7 +249,7 @@ class UsabilityTests(unittest.TestCase):
         self.assertEqual(tab.chat_input.send_button.get_icon_name(), 'system-search-symbolic')
 
     def test_host_editor_has_persistent_labels_and_disables_invalid_save(self):
-        dialog = self.present(HostEditDialog())
+        dialog = self.present(HostEditDialog(host_types()))
         self.assertFalse(dialog.get_response_enabled('save'))
         dialog.name_entry.set_text('Local')
         dialog.hostname_entry.set_text('ftp://localhost')

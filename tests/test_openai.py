@@ -789,10 +789,12 @@ class HostTests(unittest.TestCase):
 
     def test_empty_model_list_is_explained_for_each_kind_of_host(self):
         widget = ChatInput()
+        widget.services, widget.directory = self.context.services, self.context.directory  # as every view gives it
         for host, expected in ((None, 'Pull one in Manage Models'), (OllamaProvider('http://localhost:11434'), 'Pull one'),
                                (OllamaCloudProvider(CLOUD_URL), 'No cloud models'),
                                (OpenAICompatibleProvider(self.fixture.host), 'No models found on this server')):
-            widget._host = host
+            # The host record the window gives a picker, of the provider's type at its address.
+            widget._host = host and {'provider': host.kind, 'hostname': host.url}
             self.assertIn(expected, widget._empty_model_notice())
 
     def test_shared_and_participant_thinking_must_be_a_level_the_target_takes(self):

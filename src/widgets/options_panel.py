@@ -38,7 +38,8 @@ class OptionsPanel(Gtk.Box):
         self._settings_dialog = None
         self._build_settings()
         self.settings_button.connect('clicked', self.open_settings)
-        self.storage = None
+        # The window's directory of hosts, which the host list is read from.
+        self.directory = None
         self.host_list: List[Dict[str, Any]] = []
         self.schema_text = ''
         self._schema_dialog = None
@@ -401,12 +402,12 @@ class OptionsPanel(Gtk.Box):
                     keep_alive=keep_alive, tools=tools, **tools_options)
 
     def update_hosts(self) -> None:
-        """Reloads the host list from storage and updates the dropdown."""
-        if not self.storage:
+        """Reloads the host list from the window's directory and updates the dropdown."""
+        if not self.directory:
             return
         selected = self.get_selected_host()
         selected_id = selected['id'] if selected else None
-        hosts = self.storage.get_all_hosts()
+        hosts = list(self.directory.hosts)
         self.host_list = hosts
         
         host_names = [h['name'] for h in hosts]

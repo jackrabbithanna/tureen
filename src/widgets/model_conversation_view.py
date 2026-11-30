@@ -14,6 +14,7 @@ import uuid
 from types import SimpleNamespace
 from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
 from ..bubbles import format_statistics
+from ..comparison import EngineTargets
 from ..context import describe_context
 from ..drafts import DraftController
 from ..engine import events as ev
@@ -258,7 +259,7 @@ class ModelConversationTab(Gtk.Box):
                 if session and self.engine.get_session({'contextId': session}) is None:
                     raise ValueError(_('Conversation no longer exists.'))
                 # Refused here, nothing is stored and the set-up stays as it is.
-                validate_participants(self.context, participants, sending.cancel)
+                validate_participants(EngineTargets(self.engine), participants, sending.cancel)
                 if sending.cancel.is_cancelled():
                     return
                 # The run consumes the draft it was written in, in the transaction that stores it.
@@ -458,10 +459,10 @@ class ModelConversationTab(Gtk.Box):
             names = {}
             for host_id in wanted:
                 try:
-                    host = self.storage.get_host(host_id)
+                    host = self.context.engine.get_host({'id': host_id})
                 except Exception:
                     host = None
-                names[host_id] = host.get('name') if host else None
+                names[host_id] = host['name'] if host else None
             GLib.idle_add(read, names)
 
         def read(names):

@@ -633,7 +633,9 @@ class ImageTests(unittest.TestCase):
         self.assertIsNone(store_reads.get_draft(self.storage, session))
         self.assertEqual((again.prompt(), again.references(), again.form.options()),
                          ('A lighthouse at dusk', [PNG], {'output_format': 'png'}))
-        # The next run consumes the draft made before it.
+        # The next run consumes the draft made before it, once the host restored with the settings has listed its
+        # models again (through the engine's `models/list`, which may be the daemon's).
+        pump_until(lambda: settled(again))
         again.chat_input.entry.restore_draft('Sent now')
         again.draft.flush()
         runs = self.run_tab(again)

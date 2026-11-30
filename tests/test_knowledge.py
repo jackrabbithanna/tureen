@@ -29,6 +29,7 @@ from test_transport import Server
 import test_ui
 from test_ui import pump_until
 import store_reads
+from host_kit import with_engine
 
 
 TAG = {'name': 'embed:latest', 'digest': 'digest-one'}
@@ -60,6 +61,7 @@ class KnowledgeTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.context = AppContext(self.temp.name)
+        with_engine(self.context)
         self.storage = self.context.storage
         self.storage.add_host('Embedding host', 'http://embed:11434')
 
@@ -415,24 +417,28 @@ class KnowledgeUITests(unittest.TestCase):
         self.stack.enter_context(patch('src.model_manager.Adw.AlertDialog.close'))
         manager = ModelManagerDialog(self.context)
         dialogs = []
-        with patch('src.model_manager.Adw.AlertDialog.present', lambda d, parent: dialogs.append(d)), provider_patch('delete', return_value=True):
+
+        def confirm():
+            # What uses the model is read first, through the engine; then it asks.
+            seen = len(dialogs)
             manager.on_model_delete_clicked(None, TAG)
-            dialog = dialogs[-1]
+            pump_until(lambda: any(d.get_heading() == 'Delete Model?' for d in dialogs[seen:]))
+            return next(d for d in dialogs[seen:] if d.get_heading() == 'Delete Model?')
+        with patch('src.model_manager.Adw.AlertDialog.present', lambda d, parent: dialogs.append(d)), provider_patch('delete', return_value=True):
+            dialog = confirm()
             self.assertIn('2 vectors', dialog.get_body())
             self.assertFalse(dialog.get_extra_child().get_active())
             dialog.emit('response', 'delete')
             pump_until(lambda: self.context.services.idle and self.storage.writer.idle)
         self.assertEqual(self.storage.db.knowledge.model_embedding_usage(TAG['digest'])['vectors'], 2)
         with patch('src.model_manager.Adw.AlertDialog.present', lambda d, parent: dialogs.append(d)), provider_patch('delete', side_effect=ProviderError('offline')):
-            manager.on_model_delete_clicked(None, TAG)
-            dialog = dialogs[-1]
+            dialog = confirm()
             dialog.get_extra_child().set_active(True)
             dialog.emit('response', 'delete')
             pump_until(lambda: self.context.services.idle and self.storage.writer.idle)
         self.assertEqual(self.storage.db.knowledge.model_embedding_usage(TAG['digest'])['vectors'], 2)
         with patch('src.model_manager.Adw.AlertDialog.present', lambda d, parent: dialogs.append(d)), provider_patch('delete', return_value=True):
-            manager.on_model_delete_clicked(None, TAG)
-            dialog = dialogs[-1]
+            dialog = confirm()
             dialog.get_extra_child().set_active(True)
             dialog.emit('response', 'delete')
             pump_until(lambda: self.context.services.idle and self.storage.writer.idle)

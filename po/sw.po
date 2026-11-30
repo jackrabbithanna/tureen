@@ -4784,3 +4784,18 @@ msgstr "Raundi {0} kati ya {1}"
 #: src/widgets/model_conversation_view.py:99
 msgid "Say something to both models"
 msgstr "Ziambie modeli zote mbili kitu"
+
+#: src/engine/hosts.py
+#, python-brace-format
+msgid "The host did not answer within {0} seconds."
+msgstr "Seva haikujibu ndani ya sekunde {0}."
+
+#: src/engine/hosts.py
+#, python-brace-format
+msgid "This server does not offer this operation."
+msgstr "Seva hii haitoi operesheni hii."
+
+#: src/engine/jobs.py
+#, python-brace-format
+msgid "There is no such job."
+msgstr "Hakuna kazi kama hiyo."

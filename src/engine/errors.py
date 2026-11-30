@@ -119,6 +119,41 @@ class UploadNotFoundError(EngineError):
     code, name = -32056, 'UploadNotFoundError'
 
 
+class HostNotFoundError(EngineError):
+    """Tureen: no host of that id."""
+    code, name = -32057, 'HostNotFoundError'
+
+
+class HostError(EngineError):
+    """Tureen: the host could not be reached, or answered with an error; the message says which, never with a key."""
+    code, name = -32058, 'HostError'
+
+
+class HostTimedOutError(EngineError):
+    """Tureen: the host did not answer within the call's time; `data.seconds` is that time."""
+    code, name = -32059, 'HostTimedOutError'
+
+
+class CredentialRefusedError(EngineError):
+    """Tureen: the key was refused, or the keyring could not keep, find or remove it. The host is left as it was."""
+    code, name = -32060, 'CredentialRefusedError'
+
+
+class ModelBusyError(EngineError):
+    """Tureen: the model is in use, or another operation holds it; the message says what uses it."""
+    code, name = -32061, 'ModelBusyError'
+
+
+class JobNotFoundError(EngineError):
+    """Tureen: no job of that id since the engine started."""
+    code, name = -32062, 'JobNotFoundError'
+
+
+class SettingRefusedError(EngineError):
+    """Tureen: the settings store refused the value; the message is its own, for the row to show."""
+    code, name = -32063, 'SettingRefusedError'
+
+
 ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidRequestError, MethodNotFoundError,
                                           InvalidParamsError, TaskNotFoundError, TaskNotCancelableError,
                                           PushNotificationNotSupportedError, UnsupportedOperationError,
@@ -127,7 +162,9 @@ ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidReques
                                           ExtensionSupportRequiredError, VersionNotSupportedError,
                                           TaskGenerationMismatchError, ClientNotPermittedError,
                                           SessionNotFoundError, DraftConflictError, ArtifactNotFoundError,
-                                          ArtifactMissingError, ArtifactDamagedError, UploadNotFoundError)}
+                                          ArtifactMissingError, ArtifactDamagedError, UploadNotFoundError, HostNotFoundError,
+                                          HostError, HostTimedOutError, CredentialRefusedError, ModelBusyError,
+                                          JobNotFoundError, SettingRefusedError)}
 
 
 def from_error(error: dict) -> EngineError:

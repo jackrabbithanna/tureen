@@ -16,6 +16,7 @@ from src.runtime import Runtime
 from src.widgets.chat_view import ChatTab
 from test_openai import ANSWER, USER, Handler, Keys, Server, vectors
 from test_ui import pump_until, wait_for_model
+from host_kit import host_types
 
 GEMMA, K2 = 'google/gemma-4-12b-qat', 'k2-horizon-3.7b'
 EMBEDDING, NOMIC = 'text-embedding-embeddinggemma-2', 'text-embedding-nomic-embed-text-v1.5'
@@ -439,7 +440,7 @@ class HostTests(HostFixture, unittest.TestCase):
         self.prepare(both, options={'top_k': 5, 'min_p': 0.1}, format='json')
 
     def test_host_editor_offers_the_type_with_its_address_and_an_optional_key(self):
-        dialog = HostEditDialog()
+        dialog = HostEditDialog(host_types())
         model = dialog.provider_dropdown.get_model()
         labels = [model.get_string(index) for index in range(model.get_n_items())]
         self.assertEqual(labels[2:6], ['OpenAI-Compatible Server', 'LM Studio', 'Ubuntu Inference Manager',

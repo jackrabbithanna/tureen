@@ -10,7 +10,7 @@ import window_modes
 
 # How many tests run with no database connection, by module: what the tables come to.
 COUNTS = {'test_history_sidebar': 13, 'test_chat_view': 10, 'test_comparison_view': 2, 'test_decision_view': 10,
-          'test_image_view': 10, 'test_model_conversation': 2}
+          'test_image_view': 10, 'test_model_conversation': 2, 'test_cloud': 9, 'test_ui': 11, 'test_preferences': 19}
 
 
 class TableTests(unittest.TestCase):
@@ -40,13 +40,40 @@ class TableTests(unittest.TestCase):
 
     def test_the_guard_gives_what_the_table_lists_and_fails_anything_else(self):
         faults = []
-        store = SimpleNamespace(get_host=lambda host_id: {'id': host_id})
+        store = SimpleNamespace(library='the library')
         guarded = window_modes.Guarded(store, faults)
-        self.assertEqual(guarded.get_host('a'), {'id': 'a'})
-        for name in architecture.REPLACED + ('db',):
+        self.assertEqual(guarded.library, 'the library')
+        for name in architecture.REPLACED + architecture.ENGINE_ONLY + ('db',):
             with self.assertRaises(AttributeError):
                 getattr(guarded, name)
-        self.assertEqual(faults, [*architecture.REPLACED, 'db'])
+        self.assertEqual(faults, [*architecture.REPLACED, *architecture.ENGINE_ONLY, 'db'])
+
+    def test_the_services_and_context_give_a_view_what_the_tables_list_and_a_test_everything(self):
+        faults = []
+        services = window_modes.GuardedServices(SimpleNamespace(control='pool', models='registry'), faults)
+        context = window_modes._Context(SimpleNamespace(knowledge='library', connection='a provider'), faults)
+        view = os.path.join(architecture.ROOT, 'src', 'widgets', 'chat_input.py')
+        self.assertIn(view, window_modes.VIEWS)
+
+        def read(text, **names):
+            return eval(compile(text, view, 'eval'), names)
+        self.assertEqual((read('s.control', s=services), read('c.knowledge', c=context)), ('pool', 'library'))
+        for text in ('s.models', 'c.connection'):
+            with self.assertRaises(AttributeError):
+                read(text, s=services, c=context)
+        self.assertEqual(faults, ['services.models', 'context.connection'])
+        self.assertEqual((services.models, context.connection), ('registry', 'a provider'))  # this test reaches them
+
+    def test_a_view_is_refused_through_a_helper_outside_the_views_and_a_test_is_not(self):
+        faults = []
+        services = window_modes.GuardedServices(SimpleNamespace(models='registry'), faults)
+        view = os.path.join(architecture.ROOT, 'src', 'widgets', 'chat_input.py')
+        helper = eval(compile('lambda s: s.models', os.path.join(architecture.ROOT, 'src', 'a_helper.py'), 'eval'))
+        self.assertNotIn(helper.__code__.co_filename, window_modes.VIEWS)
+        with self.assertRaises(AttributeError):
+            eval(compile('helper(s)', view, 'eval'), {'helper': helper, 's': services})
+        self.assertEqual(faults, ['services.models'])
+        self.assertEqual(helper(services), 'registry')  # this test reaches it through the same helper
 
     def test_a_view_is_refused_what_the_client_does_not_mirror_and_a_test_is_not(self):
         faults = []

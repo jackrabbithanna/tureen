@@ -22,7 +22,7 @@ from .engine import events as ev
 from .engine import reader as rd
 from .engine import records as rec
 from .engine.run import Paused, RunKind, Stopped
-from .providers import ProviderError, RequestCancelled, validate_url
+from .providers import ProviderError, RequestCancelled, public_url, validate_url
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 
 # The participants' names in the log when the record gives none, in their order.
@@ -72,7 +72,8 @@ def validate_participants(context, participants, cancel):
         if host is None or not target.model:
             raise ValueError(_('Select an available model before sending.'))
         destination = validate_url(host['hostname'])
-        if target.url and target.url != destination:
+        # As the window was given the address: without a user or password in it.
+        if target.url and public_url(target.url) != public_url(destination):
             raise ValueError(_('A participant’s server address changed. Restore the host or use Run Again.'))
         connection = context.connection(host)
         models = dict(context.services.catalog.models(connection, cancel))

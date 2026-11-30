@@ -75,7 +75,8 @@ class Runtime:
             raise
         self._open_stores(self._context)
         kinds = [kind if isinstance(kind, RunKind) else kind(self._context) for kind in self.kinds]
-        self._engine = Engine(self._context.storage, kinds).start()
+        self._engine = Engine(self._context.storage, kinds, context=self._context).start()
+        self._context.engine = self._engine
         self._ready = True
         return self
 

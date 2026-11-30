@@ -4,10 +4,10 @@ import copy
 from dataclasses import dataclass, field
 from gettext import gettext as _
 
+from .engine.own import read_capabilities
 from .knowledge import validate_rag
 from .providers import validate_url
 from .records import ModelTarget, RequestSettings, ViewState, WireOptions
-from .services import model_key
 
 
 def unavailable(capabilities, mode):
@@ -63,11 +63,12 @@ class ComposerInput:
 
 
 class ModelLimits:
-    """What a host's models can be sent, from the details the catalog holds.
+    """What a host's models can be sent, from what the engine said of them (`models/get`, `models/list`), which
+    the window's directory keeps a copy of.
 
-    A view and the validation behind it ask the same instance. The catalog
-    forgets details after a minute, so the last ones seen are kept here and a
-    request is checked against what the options panel was showing.
+    A view and the validation behind it ask the same instance. The directory
+    drops its copy when the host's models change, so the last record seen is
+    kept here and a request is checked against what the options panel was showing.
     """
     def __init__(self, context):
         self.context = context
@@ -75,19 +76,16 @@ class ModelLimits:
 
     def of(self, host, model):
         """The record for `model` on the host record `host`; the provider's own while details are unknown."""
+        directory = self.context.directory
         if not host or not model:
-            return self.context.capabilities(host)
-        connection = self.context.connection(host)
-        try:
-            key = model_key(host, model)
-        except ValueError:  # An address that cannot be used; sending says so.
-            return connection.capabilities
-        details = self.context.services.catalog.cached_details(connection, model)
-        if details is not None:
-            self._seen = (key, details)
-        elif self._seen[0] == key:
-            details = self._seen[1]
-        return connection.model_capabilities(details)
+            return directory.capabilities(host)
+        key = (host['id'], host['hostname'], model)
+        found = directory.model(host['id'], model)
+        if found is not None and 'capabilities' in found:
+            self._seen = (key, read_capabilities(found['capabilities']))
+        elif self._seen[0] != key:
+            return directory.capabilities(host)
+        return self._seen[1]
 
 
 def check_target(context, host, model):
@@ -97,7 +95,8 @@ def check_target(context, host, model):
     hostname = validate_url(host['hostname'])
     if not model:
         raise ValueError(_('Select an available model before sending.'))
-    if model_key(host, model) in context.services.models.reserved:
+    # By server, as the engine's own refusal is: another record of the same type at the address is the same.
+    if context.directory.unloading_key(host, model) in context.directory.unloading:
         raise ValueError(_('Wait for this model to finish unloading before sending.'))
     return hostname
 
@@ -109,7 +108,7 @@ def check_send(context, limits, composer, mode='chat', history_images=False, ext
     the panel as it is read) and ProviderError are the reasons; nothing is stored. `history_images` says whether
     the session's earlier turns hold images."""
     hostname = check_target(context, composer.host, composer.model)
-    offered = context.capabilities(composer.host)
+    offered = context.directory.capabilities(composer.host)
     reason = unavailable(offered, mode)
     if reason:
         raise ValueError(reason)

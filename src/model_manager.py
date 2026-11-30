@@ -1,14 +1,15 @@
+"""The model manager: a host's models, those loaded in its memory, and pulling, unloading and deleting one, all
+through the engine's calls (`models/...`, a pull as a job); and the details of one model."""
 from gettext import gettext as _
 from typing import Any, List, Dict, Optional
 from gi.repository import Adw, Gtk, GLib
-from .providers import ProviderError, RequestCancelled
+from .engine.errors import EngineError, ModelBusyError
 from .widgets.feedback import ViewRequests
 import json
 from datetime import datetime
 
 
 from .model_summary import capability_parts, price_lines
-from .services import host_key, model_key
 
 
 def running_model_subtitle(model):
@@ -52,14 +53,18 @@ class ModelManagerDialog(Adw.Dialog):
         super().__init__(**kwargs)
         self.requests = ViewRequests(self)
         self.context = context
-        self.storage = context.storage
+        self.engine = context.engine
+        self.directory = context.directory
         self.model_rows: List[Adw.ActionRow] = []
         self.host_list: List[Dict[str, Any]] = []
         self._fetch_cancel = None
         self._running_cancel = None
         self._running_pending = False
         self._poll_id = None
+        # Each loaded model's row: (row, host, model, unload button, whether something in Tureen uses it).
         self._running_rows: List[Any] = []
+        # The models this window is unloading, by server and name, which a tab will not send to meanwhile.
+        self._unloading = self.directory.unloading
         self.model_stack.connect('notify::visible-child-name', self._view_changed)
         self.connect('map', self._mapped)
         self.connect('unmap', self._unmapped)
@@ -71,9 +76,9 @@ class ModelManagerDialog(Adw.Dialog):
         self.update_hosts()
 
     def update_hosts(self) -> None:
-        """Reloads the host list from context."""
+        """Reloads the host list from the window's directory."""
         selected = self.get_selected_host()
-        hosts = self.storage.get_all_hosts()
+        hosts = list(self.directory.hosts)
         self.host_list = hosts
         
         host_names = [h['name'] for h in hosts]
@@ -109,11 +114,11 @@ class ModelManagerDialog(Adw.Dialog):
         self.refresh_running()
 
     def _capabilities(self):
-        return self.context.capabilities(self.get_selected_host())
+        return self.directory.capabilities(self.get_selected_host())
 
     def on_refresh_clicked(self, btn: Gtk.Button) -> None:
-        self.context.services.catalog.invalidate()
-        """Callback for the 'Refresh' button."""
+        """Callback for the 'Refresh' button: what the tabs keep of every host's models is asked again too."""
+        self.directory.forget_models()
         if self.model_stack.get_visible_child_name() == 'running':
             self.refresh_running()
         else:
@@ -142,7 +147,7 @@ class ModelManagerDialog(Adw.Dialog):
         if self._running_cancel:
             self._running_cancel.cancel()
         self._running_pending = False
-        for row, _host, _model, _button in self._running_rows:
+        for row, *_rest in self._running_rows:
             self.running_group.remove(row)
         self._running_rows.clear()
         self.running_status.set_text('')
@@ -151,7 +156,6 @@ class ModelManagerDialog(Adw.Dialog):
         if not self._capabilities().running_models:
             self._poll_id = None
             return False
-        self.update_unload_buttons()
         self.refresh_running()
         return True
 
@@ -177,14 +181,14 @@ class ModelManagerDialog(Adw.Dialog):
             self.update_running_models(host, models)
         def fetch():
             try:
-                models = self.context.connection(host).running(cancellable=cancel)
+                models = self.engine.running_models({'hostId': host['id']})['models']
                 self.requests.deliver(completed, models, None, cancellable=cancel)
-            except ProviderError as exc:
+            except EngineError as exc:
                 self.requests.deliver(completed, [], str(exc), cancellable=cancel)
-        self.context.services.control.submit(fetch)
+        self.directory.submit_for(host, fetch)
 
     def update_running_models(self, host, models):
-        for row, _host, _model, _button in self._running_rows:
+        for row, *_rest in self._running_rows:
             self.running_group.remove(row)
         self._running_rows.clear()
         self.running_status.set_text('' if models else _('No models are loaded in memory.'))
@@ -198,13 +202,16 @@ class ModelManagerDialog(Adw.Dialog):
             button.connect('clicked', self.on_unload_clicked, host, name)
             row.add_suffix(button)
             self.running_group.add(row)
-            self._running_rows.append((row, host, name, button))
-        self.update_unload_buttons()
+            self._running_rows.append((row, host, name, button, bool(model.get('busy'))))
+        self._show_unload_buttons()
 
     def update_unload_buttons(self):
-        for _row, host, model, button in self._running_rows:
-            busy = self.context.services.models.busy(host, model)
-            unloading = model_key(host, model) in self.context.services.models.reserved
+        """Something may have begun or stopped using a model: ask the host again."""
+        self.refresh_running()
+
+    def _show_unload_buttons(self):
+        for _row, host, model, button, busy in self._running_rows:
+            unloading = self.directory.unloading_key(host, model) in self._unloading
             button.set_sensitive(not busy and not unloading)
             button.set_label(_('Unloading…') if unloading else _('Unload'))
             button.set_tooltip_text(_('A chat or embedding job is using this model in Tureen.') if busy else
@@ -213,18 +220,19 @@ class ModelManagerDialog(Adw.Dialog):
     def on_unload_clicked(self, button, host, model):
         if not self._capabilities().running_models:
             return
-        key = model_key(host, model)
-        if self.requests.closed or not self.context.services.models.reserve(host, model):
+        key = self.directory.unloading_key(host, model)
+        if self.requests.closed or key is None or key in self._unloading:
             return
-        self.update_unload_buttons()
+        self._unloading.add(key)
+        self._show_unload_buttons()
         cancel = self.requests.new_cancel()
         def completed(error):
-            self.context.services.models.reserved.discard(key)
+            self._unloading.discard(key)
             if self.requests.closed:
                 return False
-            self.update_unload_buttons()
+            self._show_unload_buttons()
             selected = self.get_selected_host()
-            if selected and host_key(selected) == key[0]:
+            if selected and selected['id'] == host['id']:
                 if error and not cancel.is_cancelled():
                     self.show_error(_('Could not unload model'), error)
                 if self._running_cancel:
@@ -235,19 +243,21 @@ class ModelManagerDialog(Adw.Dialog):
         def unload():
             error = None
             try:
-                self.context.providers.ollama_at(host['hostname']).unload(model, cancellable=cancel)
-            except ProviderError as exc:
+                self.engine.unload_model({'hostId': host['id'], 'model': model})
+            except ModelBusyError:
+                pass  # in use: the button says so once the list is read again
+            except EngineError as exc:
                 error = str(exc)
             finally:
                 GLib.idle_add(completed, error)
-        self.context.services.control.submit(unload)
+        self.directory.submit_for(host, unload)
 
     def on_pull_clicked(self, btn: Gtk.Button) -> None:
         """Callback for the 'Pull' button."""
         host = self.get_selected_host()
         if not host or not self._capabilities().model_management:
             return
-        dialog = PullModelDialog(self, host['hostname'])
+        dialog = PullModelDialog(self, host)
         dialog.present(self)
 
     def fetch_models_for_selected_host(self) -> None:
@@ -277,12 +287,13 @@ class ModelManagerDialog(Adw.Dialog):
 
         def thread_func() -> None:
             try:
-                models = self.context.connection(host).list_models(cancellable=cancel)
+                # As read from the host each time, not as the engine's catalog last had it.
+                models = self.engine.list_models({'hostId': host['id'], 'kind': 'chat', 'refresh': True})['models']
                 self.requests.deliver(self.update_models_list, models, cancellable=cancel)
-            except ProviderError as e:
+            except EngineError as e:
                 self.requests.deliver(self.show_error, _("Connection Error"), str(e), cancellable=cancel)
             
-        self.context.services.control.submit(thread_func)
+        self.directory.submit_for(host, thread_func)
 
     def update_models_list(self, models: List[Dict[str, Any]]) -> None:
         """Updates the UI with a new list of models."""
@@ -305,7 +316,7 @@ class ModelManagerDialog(Adw.Dialog):
         if not cloud and isinstance(size, (int, float)) and size >= 0:
             parts.insert(1, GLib.format_size(int(size)))
         row.set_subtitle(' | '.join(str(part) for part in parts if part) or
-                         (_(self.context.providers.connection(self.get_selected_host()).label) if cloud else _('Unavailable')))
+                         (_(self.directory.type_of(self.get_selected_host()).label) if cloud else _('Unavailable')))
         
         info_btn = Gtk.Button.new_from_icon_name("dialog-information-symbolic")
         info_btn.set_valign(Gtk.Align.CENTER)
@@ -345,14 +356,17 @@ class ModelManagerDialog(Adw.Dialog):
 
         def thread_func() -> None:
             try:
-                data = self.context.connection(host).show_model(model['name'], cancellable=cancel)
+                found = self.engine.get_model({'hostId': host['id'], 'model': model['name']})
+                data = found.get('details') or {}
+                view.requests.deliver(self.directory.remember_model, host['id'], model['name'], found,
+                                      cancellable=cancel)
                 view.requests.deliver(view.main_box.remove, spinner, cancellable=cancel)
                 view.requests.deliver(self.populate_model_details, view, data, model, cancellable=cancel)
-            except ProviderError as e:
+            except EngineError as e:
                 view.requests.deliver(view.close, cancellable=cancel)
                 self.requests.deliver(self.show_error, _("Failed to fetch details"), str(e), cancellable=cancel)
                 
-        self.context.services.control.submit(thread_func)
+        self.directory.submit_for(host, thread_func)
 
     def show_error(self, title: str, msg: str) -> None:
         """Displays an error message dialog."""
@@ -364,14 +378,27 @@ class ModelManagerDialog(Adw.Dialog):
         dialog.present(self)
 
     def on_model_delete_clicked(self, btn: Gtk.Button, model: Dict[str, Any]) -> None:
-        """Handles delete button click to remove a model."""
+        """Handles delete button click to remove a model: whether it is in use, and what of the knowledge library
+        uses it, are read first, on a worker."""
         host = self.get_selected_host()
         if not host or not self._capabilities().model_management:
             return
-        if self.context.services.models.busy(host, model['name']) or model_key(host, model['name']) in self.context.services.models.reserved:
+
+        def read():
+            try:
+                found = self.engine.get_model({'hostId': host['id'], 'model': model['name'],
+                                               'digest': model.get('digest', ''), 'details': False})
+            except EngineError as exc:
+                self.requests.deliver(self.show_error, _('Delete Failed'), str(exc))
+                return
+            self.requests.deliver(self._confirm_delete, host, model, found)
+        self.context.services.control.submit(read)
+
+    def _confirm_delete(self, host, model, found):
+        if found['busy'] or found['unloading']:
             self.show_error(_('Model Is Busy'), _('Wait for active chats and embedding jobs before deleting this model.'))
             return
-        usage = self.storage.library.model_embedding_usage(model.get('digest', ''))
+        usage = found['usedBy']
         body = _('Are you sure you want to delete {0}?').format(model['name'])
         cleanup = Gtk.CheckButton(label=_('Also delete matching vectors; keep source text'))
         if usage['indexes']:
@@ -392,29 +419,18 @@ class ModelManagerDialog(Adw.Dialog):
         
         def on_response(d: Adw.AlertDialog, response: str) -> None:
             if response == "delete":
-                delete_vectors = cleanup.get_active()
-                if delete_vectors and self.context.knowledge.indexing_digest(model['digest']):
-                    self.show_error(_('Model Is Busy'), _('Wait for all indexing jobs using this model before deleting its vectors.'))
-                    return
-                if not self.context.services.models.reserve(host, model['name']):
-                    self.show_error(_('Model Is Busy'), _('Wait for active chats and embedding jobs before deleting this model.'))
-                    return
-                key = model_key(host, model['name'])
+                params = {'hostId': host['id'], 'model': model['name'], 'digest': model.get('digest', ''),
+                          'withEmbeddings': cleanup.get_active()}
                 cancel = self.requests.new_cancel()
                 def thread_func() -> None:
                     try:
-                        self.context.services.catalog.invalidate()
-                        self.context.connection(host).delete(model['name'], cancellable=cancel)
-                        if delete_vectors:
-                            self.storage.submit(self.storage.library.delete_model_embeddings, model['digest'],
-                                                 on_done=self.context.knowledge.changed)
-                        self.context.knowledge.changed()
+                        self.engine.delete_model(params)
                         self.requests.deliver(self.fetch_models_for_selected_host)
-                    except ProviderError as e:
+                    except ModelBusyError as e:
+                        self.requests.deliver(self.show_error, _('Model Is Busy'), str(e), cancellable=cancel)
+                    except EngineError as e:
                         self.requests.deliver(self.show_error, _("Delete Failed"), str(e), cancellable=cancel)
-                    finally:
-                        self.context.services.models.reserved.discard(key)
-                self.context.services.control.submit(thread_func)
+                self.directory.submit_for(host, thread_func)
             d.close()
             
         dialog.connect("response", on_response)
@@ -543,32 +559,54 @@ class PullModelDialog(Adw.Dialog):
 
     progress_bar = Gtk.Template.Child()
 
-    def __init__(self, owner: Any, hostname: str, **kwargs: Any) -> None:
+    def __init__(self, owner: Any, host: Dict[str, Any], **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self.requests = ViewRequests(self)
         # The model manager that opened this dialog, refreshed after a download.
         self.owner = owner
+        self.engine = owner.engine
         self.services = owner.context.services
-        self.connection = owner.context.providers.ollama_at(hostname)
-        self.hostname: str = hostname
+        self.host = host
         self.pulling: bool = False
-        self.pull_future: Optional[Any] = None
+        # The engine's job for the download, once `models/pull` has answered; its notices until then.
+        self.job_id: Optional[str] = None
+        self._early: List[Dict[str, Any]] = []
+        self._cancel_asked = False
+        self._unfollow = owner.directory.connect('jobs', self._job_notice)
 
         self.cancel_btn.connect("clicked", self.on_cancel_clicked)
         self.pull_btn.connect("clicked", self.on_pull_clicked)
+        # Closed however (Escape too), a download still going is cancelled, as Cancel does.
+        self.connect('closed', self._stop)
 
     def on_cancel_clicked(self, btn: Gtk.Button) -> None:
         """Handles cancel action, stops pulling if active."""
-        if self.pulling:
-            self.pulling = False
-            self._pull_cancel.cancel()
-        self.requests.close()
+        self._stop()
         # Adw.Dialog.close() is only valid once the dialog has been presented.
         if self.get_parent() is not None:
             self.close()
 
+    def _stop(self, *args):
+        if self.pulling:
+            self.pulling = False
+            self._cancel_asked = True
+            self._cancel_job()
+        self._unfollow()
+        self.requests.close()
+
+    def _cancel_job(self):
+        job_id = self.job_id
+        if job_id is None:
+            return  # asked again once `models/pull` answers
+        def cancel():
+            try:
+                self.engine.cancel_job({'id': job_id})
+            except EngineError:
+                pass  # ended meanwhile
+        self.services.control.submit(cancel)
+
     def on_pull_clicked(self, btn: Gtk.Button) -> None:
-        """Starts the model pull process."""
+        """Starts the model pull process, as the engine's job."""
         model_name = self.model_name_entry.get_text().strip()
         if not model_name:
             return
@@ -577,27 +615,52 @@ class PullModelDialog(Adw.Dialog):
         self.insecure_check.set_sensitive(False)
         self.pull_btn.set_sensitive(False)
         self.pulling = True
-        self._pull_cancel = self.requests.new_cancel()
         
         buffer = self.status_textview.get_buffer()
         buffer.set_text("")
         self.status_label.set_text(_("Starting download…"))
-        
-        self.pull_future = self.services.transfer.submit(self.pull_task, model_name, self.insecure_check.get_active())
+        params = {'hostId': self.host['id'], 'model': model_name, 'insecure': self.insecure_check.get_active()}
 
-    def pull_task(self, model_name: str, insecure: bool) -> None:
-        """Thread worker to stream pull status."""
-        try:
-            for response in self.connection.pull(model_name, insecure, cancellable=self._pull_cancel):
-                if not self.pulling:
-                    break
-                self.requests.deliver(self.update_status, response)
-            self.requests.deliver(self.pull_finished)
-        except RequestCancelled:
-            pass
-        except Exception as e:
-            self.requests.deliver(self.update_status, {"error": str(e)})
-            self.requests.deliver(self.pull_finished)
+        def pull():
+            try:
+                job_id = self.engine.pull_model(params)['jobId']
+            except Exception as e:
+                self.requests.deliver(self.update_status, {"error": str(e)})
+                self.requests.deliver(self.pull_finished)
+                return
+            GLib.idle_add(self._started, job_id)
+        self.services.control.submit(pull)
+
+    def _started(self, job_id):
+        self.job_id = job_id
+        if self._cancel_asked:
+            self._cancel_job()
+        early, self._early = self._early, []
+        for notice in early:
+            self._job_notice(notice)
+        return False
+
+    def _job_notice(self, notice: Dict[str, Any]) -> None:
+        """The engine's notice of a job: this dialog's download moved, or ended."""
+        if self.job_id is None:
+            if self.pulling and 'state' in notice:
+                self._early.append(notice)
+            return
+        if notice.get('id') != self.job_id or 'state' not in notice or self.requests.closed:
+            return
+        state = notice['state']
+        if state == 'working':
+            if not notice.get('status') and not notice['total']:
+                return  # begun, or come out of the queue: nothing said yet
+            response: Dict[str, Any] = {'status': notice.get('status', '')}
+            if notice['total']:
+                response.update(total=notice['total'], completed=notice['done'])
+            self.update_status(response)
+        elif state == 'failed':
+            self.update_status({"error": notice.get('error', '')})
+            self.pull_finished()
+        elif state == 'completed':
+            self.pull_finished()
 
     def update_status(self, response: Dict[str, Any]) -> None:
         """Updates the status log in the UI."""
@@ -634,9 +697,9 @@ class PullModelDialog(Adw.Dialog):
             self.progress_bar.set_text(status)
 
     def pull_finished(self) -> None:
-        self.services.catalog.invalidate()
         """Cleans up after the pull process ends."""
         self.pulling = False
+        self._unfollow()
         self.cancel_btn.set_label(_("Close"))
         self.cancel_btn.add_css_class("suggested-action")
         self.pull_btn.set_visible(False)

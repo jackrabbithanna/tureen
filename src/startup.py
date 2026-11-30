@@ -60,6 +60,7 @@ class StartupWindow(Adw.ApplicationWindow):
             try:
                 runtime.start()
                 runtime.delete_single_responses()  # what a crash left of a tab of single responses
+                runtime.context.directory.ensure_loaded()  # made and loaded here, once, and not on the window's loop
             except Exception as exc:
                 error = exc
             GLib.idle_add(self._completed, runtime, error)

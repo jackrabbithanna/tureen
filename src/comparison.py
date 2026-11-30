@@ -20,7 +20,8 @@ from .engine import reader as rd
 from .engine import records as rec
 from .engine.run import RunKind, Stopped
 from .knowledge import augmented_messages
-from .providers import ProviderError, RequestCancelled, supports, validate_url
+from .engine.errors import EngineError
+from .providers import ProviderError, RequestCancelled, provider_class, supports, validate_url
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 from .structured import validate_response
 
@@ -52,6 +53,54 @@ COMPARE = {
 
 
 # The checks.
+
+class EngineTargets:
+    """What `check_targets` asks of the application, answered by the engine's calls (`hosts/get`, `models/list`,
+    `models/get`): for the window, whose engine may be the daemon's. A host's connection here only checks what a
+    request asks of its type; it is never sent anything, and has no key."""
+
+    def __init__(self, engine):
+        self.engine = engine
+        self.storage = self
+
+    @property
+    def services(self):
+        return self
+
+    @property
+    def catalog(self):
+        return self
+
+    def get_host(self, host_id):
+        found = self.engine.get_host({'id': host_id})
+        return None if found is None else {'id': found['id'], 'name': found['name'], 'hostname': found['url'],
+                                           'provider': found['provider']}
+
+    @staticmethod
+    def connection(host):
+        # No transport: nothing can be sent through it.
+        return provider_class(host['provider'])(host['hostname'], host['id'], transport=None)
+
+    def models(self, connection, cancellable=None):
+        if cancellable is not None and cancellable.is_cancelled():
+            raise RequestCancelled()
+        try:
+            listing = self.engine.list_models({'hostId': connection.host_id, 'kind': 'chat'})
+        except EngineError as exc:
+            raise ProviderError(str(exc)) from None
+        return [(entry['name'], listing['details'].get(entry['name'])) for entry in listing['models']]
+
+    def details(self, connection, name, cancellable=None):
+        if cancellable is not None and cancellable.is_cancelled():
+            raise RequestCancelled()
+        try:
+            found = self.engine.get_model({'hostId': connection.host_id, 'model': name})
+        except EngineError as exc:
+            raise ProviderError(str(exc)) from None
+        if found.get('details') is None:
+            raise ProviderError(_('Error occurred.'))
+        return found['details']
+
 
 def check_targets(app, targets, wire, images=(), cancellable=None):
     """Each target as it will be asked, (target, host, connection, sees images), or ValueError (ProviderError for

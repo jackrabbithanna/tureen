@@ -4709,3 +4709,18 @@ msgstr "الجولة {0} من {1}"
 #: src/widgets/model_conversation_view.py:99
 msgid "Say something to both models"
 msgstr "قل شيئًا للنموذجين كليهما"
+
+#: src/engine/hosts.py
+#, python-brace-format
+msgid "The host did not answer within {0} seconds."
+msgstr "لم يستجب المضيف خلال {0} ثانية."
+
+#: src/engine/hosts.py
+#, python-brace-format
+msgid "This server does not offer this operation."
+msgstr "لا يوفر هذا الخادم هذه العملية."
+
+#: src/engine/jobs.py
+#, python-brace-format
+msgid "There is no such job."
+msgstr "لا توجد مهمة كهذه."

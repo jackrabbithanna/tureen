@@ -18,6 +18,7 @@ from src.providers.openai import fingerprint
 from test_lmstudio import HostFixture, Loopback, recorded
 from test_openai import TOOLS, USER, Handler, Keys, vectors
 from test_ui import pump_until
+from host_kit import host_types, shown
 
 SMOL, QWEN, NOMIC, CLEF = ('smollm2/smollm2-135m', 'qwen3-5/qwen-3-5-0.8b-q4-k-m', 'nomic-embed-text-v1-5/nomic-embed-text-v1-5',
                            'clef-flash/clef-flash-9b')
@@ -310,7 +311,7 @@ class HostTests(Local, HostFixture, unittest.TestCase):
         return tab
 
     def test_host_editor_warns_of_an_open_server_on_another_computer(self):
-        dialog = HostEditDialog()
+        dialog = HostEditDialog(host_types())
         dialog.provider_dropdown.set_selected(list(PROVIDERS).index('inference_manager'))
         self.assertFalse(dialog.address_notice.get_visible())
         dialog.hostname_entry.set_text('http://10.0.0.231:8400')
@@ -323,12 +324,12 @@ class HostTests(Local, HostFixture, unittest.TestCase):
         dialog.hostname_entry.set_text('http://10.0.0.231:8400')
         dialog.provider_dropdown.set_selected(list(PROVIDERS).index('lmstudio'))
         self.assertFalse(dialog.address_notice.get_visible())
-        edited = HostEditDialog(host={'id': 'h', 'name': 'There', 'hostname': 'http://10.0.0.231:8400',
-                                      'provider': 'inference_manager'})
+        edited = HostEditDialog(host_types(), host=shown({'id': 'h', 'name': 'There', 'hostname': 'http://10.0.0.231:8400',
+                                                         'provider': 'inference_manager'}))
         self.assertTrue(edited.address_notice.get_visible())
 
     def test_host_editor_hides_the_key(self):
-        dialog = HostEditDialog()
+        dialog = HostEditDialog(host_types())
         dialog.provider_dropdown.set_selected(list(PROVIDERS).index('inference_manager'))
         self.assertEqual((dialog.hostname_entry.get_text(), dialog.name_entry.get_text()),
                          ('http://localhost:8400', 'Ubuntu Inference Manager'))

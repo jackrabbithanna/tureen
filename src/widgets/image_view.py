@@ -9,6 +9,7 @@ from gettext import gettext as _
 import base64
 from types import SimpleNamespace
 from gi.repository import Gtk, GObject, GLib
+from ..comparison import EngineTargets
 from ..drafts import DraftController, attach, read_draft, read_image
 from ..engine.errors import EngineError, TaskNotCancelableError
 from ..engine.reader import MESSAGE, Follower, SessionReader, find
@@ -149,7 +150,7 @@ class ImageTab(Gtk.Box):
         """
         parameters = self.parameters()
         host = self.picker.panel.get_selected_host()
-        capabilities = self.context.capabilities(host) if host else None
+        capabilities = self.context.directory.capabilities(host) if host else None
         self._references = bool(parameters and parameters.references and capabilities
                                 and capabilities.image_references)
         self.chat_input.set_image_support(self._references,
@@ -241,8 +242,9 @@ class ImageTab(Gtk.Box):
         if not self.picker.input.get_selected_model() or not self.prompt().strip():
             return ''
         try:
-            prepare(self.context, self.picker.panel.get_selected_host(), self.settings(), self.prompt(),
-                    self.references(), self.picker.input.selected_details())
+            # The host's type only is asked of: a connection here can send nothing.
+            prepare(EngineTargets(self.engine), self.picker.panel.get_selected_host(), self.settings(),
+                    self.prompt(), self.references(), self.picker.input.selected_details())
         except ValueError as exc:
             return str(exc)
         return ''
@@ -281,7 +283,7 @@ class ImageTab(Gtk.Box):
                                                          draft=(draft_id, revision)))
                 made = self.engine.get_session({'contextId': sent.task['contextId']})
                 sent.title = made['title'] if made else None
-                host = self.storage.get_host(settings.target.host_id) if settings.target else None
+                host = self.context.engine.get_host({'id': settings.target.host_id}) if settings.target else None
                 sent.host = host['name'] if host else None
             except Exception as exc:
                 sent.error = str(exc) or _('Error occurred.')
@@ -448,7 +450,7 @@ class ImageTab(Gtk.Box):
                 for reader in readers:
                     host_id = ((reader.root.fields['request'] or {}).get('target') or {}).get('hostId')
                     if host_id and host_id not in hosts:
-                        host = self.storage.get_host(host_id)
+                        host = self.context.engine.get_host({'id': host_id})
                         hosts[host_id] = host['name'] if host else None
                 asked = [reader for reader in readers if asking(reader)]
                 references = []

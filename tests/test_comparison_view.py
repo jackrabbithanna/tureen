@@ -167,13 +167,11 @@ class ComparisonViewTests(unittest.TestCase):
         tab = self.comparison_tab()
         asked, entered = [], threading.Event()
         catalog = self.context.services.catalog
-        listed = catalog.models
 
         def models(connection, cancellable=None, refresh=False):
+            # The run's check: the tab's own asks through the engine's `models/list`, which this does not stand in for.
             asked.append(connection)
-            if len(asked) <= 2:
-                return listed(connection, cancellable)  # the tab's own check
-            entered.set()  # the run's
+            entered.set()
             until(cancellable.is_cancelled, message='The check was never stopped')
             raise RequestCancelled()
         with patch.object(catalog, 'models', side_effect=models), provider_patch('chat') as api:
@@ -385,6 +383,30 @@ class ComparisonViewTests(unittest.TestCase):
 
 # The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
 # guarded. Those of history, drafts, artifacts and sessions; `test_window_modes` holds the tables to the tests.
+class EngineTargetsTests(unittest.TestCase):
+    """The window's answers to `check_targets`, from the engine's calls."""
+
+    def test_a_connection_can_send_nothing_and_a_refusal_or_a_cancel_is_the_provider_s(self):
+        from unittest.mock import Mock
+        from gi.repository import Gio
+        from src.comparison import EngineTargets
+        from src.engine.errors import HostNotFoundError
+        engine = Mock()
+        engine.list_models.side_effect = HostNotFoundError('There is no such host.')
+        targets = EngineTargets(engine)
+        connection = targets.connection({'provider': 'ollama', 'hostname': 'http://127.0.0.1:9', 'id': 'h'})
+        self.assertIsNone(connection.transport)
+        with self.assertRaisesRegex(ProviderError, 'There is no such host.'):
+            targets.models(connection)
+        cancel = Gio.Cancellable()
+        cancel.cancel()
+        engine.reset_mock()
+        for ask in (lambda: targets.models(connection, cancel), lambda: targets.details(connection, 'm', cancel)):
+            with self.assertRaises(RequestCancelled):
+                ask()
+        self.assertEqual((engine.list_models.call_count, engine.get_model.call_count), (0, 0))
+
+
 NO_DATABASE = {'ComparisonViewTests': (
     'test_discard_draft_empties_the_text_and_images_and_keeps_the_sources_query',
     'test_a_reopened_session_saves_no_draft_until_a_target_is_chosen')}

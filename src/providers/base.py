@@ -6,7 +6,7 @@ from gettext import gettext as _
 from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
-from ..image_generation import ImageParameters, parameters_from_schema
+from ..image_generation import image_parameters
 from .transport import ProviderError, RequestCancelled, Transport
 
 
@@ -211,6 +211,27 @@ def check_vectors(vectors, count, dimensions=None):
                                   sizes.pop(), dimensions))
 
 
+def decision_capabilities(capabilities, details):
+    """`Provider.decision_capabilities` for a type's `capabilities`: without images and boxes where `details` say
+    the model does not see images."""
+    if supports(details, 'vision') is False:
+        return replace(capabilities, decision_images=False, decision_boxes=False)
+    return capabilities
+
+
+def keeps_key(kind, host, url, suffixes):
+    """`Provider.keeps_key` for `kind`, anything with a provider type's names, where `suffixes` gives each type's
+    `optional_suffix`: the host editor asks it of the types `hosts/list` gives."""
+    if not (kind.requires_key or kind.key_optional):
+        return False
+    previous = host.get('provider') or 'ollama'
+    if previous == kind.kind:
+        return True
+    # Only where the type left behind ignores the ending too; to any other it is part of the address.
+    shared = kind.optional_suffix == suffixes.get(previous)
+    return same_address(host.get('hostname'), url, kind.optional_suffix if shared else '')
+
+
 @dataclass(frozen=True)
 class Provider:
     """A request destination bound to its transport; never holds an API key.
@@ -250,15 +271,8 @@ class Provider:
         Storage and the host editor both ask here. A key follows a host to
         another type only at the same address, so it reaches no other server.
         """
-        if not (cls.requires_key or cls.key_optional):
-            return False
-        kind = host.get('provider') or 'ollama'
-        if kind == cls.kind:
-            return True
         from .registry import PROVIDERS
-        # Only where the type left behind ignores the ending too; to any other it is part of the address.
-        shared = cls.optional_suffix == getattr(PROVIDERS.get(kind), 'optional_suffix', None)
-        return same_address(host.get('hostname'), url, cls.optional_suffix if shared else '')
+        return keeps_key(cls, host, url, {name: kind.optional_suffix for name, kind in PROVIDERS.items()})
 
     @classmethod
     def check_url(cls, url):
@@ -286,20 +300,11 @@ class Provider:
 
         Never more than the provider's own record, which also stands where the details are silent.
         """
-        if supports(details, 'vision') is False:
-            return replace(self.capabilities, decision_images=False, decision_boxes=False)
-        return self.capabilities
+        return decision_capabilities(self.capabilities, details)
 
     def image_parameters(self, entry):
-        """What one image model takes, from its entry in `list_image_models`.
-
-        Never more than the provider's own record: nothing without image generation, and no
-        reference images where the provider sends none.
-        """
-        if not self.capabilities.image_generation or not isinstance(entry, dict):
-            return ImageParameters()
-        return parameters_from_schema(entry.get('image_parameters'), self.capabilities.image_references,
-                                      entry.get('image_streaming') is True)
+        """What one image model takes, from its entry in `list_image_models` (`image_generation.image_parameters`)."""
+        return image_parameters(self.capabilities, entry)
 
     def check(self, wire, host, model, details):
         """Raise naming what `wire` asks that the host record `host`, or `model` on it, cannot do.

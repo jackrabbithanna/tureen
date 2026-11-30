@@ -40,6 +40,7 @@ class ChatEditor(Gtk.Box):
         # Whether the person chose settings (a draft of only those is kept).
         self._configured = False
         self.chat_input.services = context.services
+        self.chat_input.directory = context.directory
         self.chat_input.discovery_enabled = discover_models
 
         self.knowledge_control = KnowledgeControl(context, self._settings_edited)
@@ -48,7 +49,7 @@ class ChatEditor(Gtk.Box):
 
         self.options_panel.tools_available = mode == 'chat'
         self.options_panel.tools_box.set_visible(mode == 'chat')
-        self.options_panel.storage = self.storage
+        self.options_panel.directory = context.directory
         self.chat_input.connection_box.prepend(self.options_panel.host_row)
         self.options_panel.update_hosts()
 
@@ -201,9 +202,9 @@ class ChatEditor(Gtk.Box):
             return
         host = self.options_panel.get_selected_host()
         self.show_limits()
-        self.chat_input.set_unavailable(unavailable(self.context.capabilities(host), self.mode) if host else '')
-        self.chat_input.fetch_models(self.context.connection(host) if host else None,
-                                     host_id=host['id'] if host else None)
+        self.chat_input.set_unavailable(unavailable(self.context.directory.capabilities(host), self.mode)
+                                        if host else '')
+        self.chat_input.fetch_models(host)
 
     def show_limits(self):
         """Offer in the panel what the selected host and model take; sending checks the same record."""
@@ -211,7 +212,7 @@ class ChatEditor(Gtk.Box):
             return  # Another view sets the panel for its own targets.
         host = self.options_panel.get_selected_host()
         self.options_panel.set_capabilities(self.limits.of(host, self.chat_input.get_selected_model()),
-                                            self.context.capabilities(host))
+                                            self.context.directory.capabilities(host))
         if hasattr(self, '_summary'):
             self._summary()
 

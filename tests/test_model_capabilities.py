@@ -2,7 +2,6 @@
 import json
 import unittest
 from dataclasses import fields, replace
-from unittest.mock import patch
 
 from gi.repository import Gdk
 
@@ -162,9 +161,11 @@ class OtherHostTests(unittest.TestCase):
     def test_ollama_tab_ignores_what_a_model_lists(self):
         import tempfile
         from src.app_context import AppContext
+        from host_kit import with_engine
         temp = tempfile.TemporaryDirectory()
         context = AppContext(temp.name)
         self.addCleanup(temp.cleanup)
+        with_engine(context)
         self.addCleanup(context.shutdown)
         with provider_patch('list_models', return_value=['test']), \
                 provider_patch('show_model', return_value=self.DETAILS):
@@ -173,7 +174,7 @@ class OtherHostTests(unittest.TestCase):
             self.addCleanup(tab.draft.close, discard=True)
             wait_for_model(tab)
             self.assertEqual(disabled(tab.options_panel), {})
-            self.assertIs(tab.options_panel.capabilities, PROVIDERS['ollama'].capabilities)
+            self.assertEqual(tab.options_panel.capabilities, PROVIDERS['ollama'].capabilities)
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
@@ -279,10 +280,14 @@ class RouterTests(Catalog, HostFixture, unittest.TestCase):
         runs = self.runtime.engine.read_session({'contextId': session})['runs']
         return chat_run.settings_from_record(runs[-1]['request'])
 
+    def remember(self, model):
+        """What `models/get` says of the model, kept in the window's directory as the picker keeps it."""
+        found = self.runtime.engine.get_model({'hostId': self.host['id'], 'model': model})
+        self.context.directory.remember_model(self.host['id'], model, found)
+
     def test_a_request_built_without_the_view_cannot_carry_what_the_model_lacks(self):
-        connection = self.context.connection(self.host)
         for model in (TEXT, VISION):
-            self.context.services.catalog.details(connection, model)
+            self.remember(model)
         limits = ModelLimits(self.context)
         cases = [(TEXT, dict(request=dict(tools=TOOLS)), 'Tool Calling'),
                  (TEXT, dict(logprobs=True, top_logprobs=2), 'Return token probabilities'),
@@ -312,15 +317,15 @@ class RouterTests(Catalog, HostFixture, unittest.TestCase):
     def test_limits_outlast_the_catalogs_memory_of_a_model(self):
         limits = ModelLimits(self.context)
         own = OpenRouterProvider.capabilities
-        # Unknown details: the provider's record, as while they load.
-        self.assertIs(limits.of(self.host, TEXT), own)
-        self.assertIs(limits.of(self.host, None), own)
-        self.assertIs(limits.of(None, None), PROVIDERS['ollama'].capabilities)
-        self.context.services.catalog.details(self.context.connection(self.host), TEXT)
+        # Unknown details: the provider's record, as while they load (as `hosts/list` gives it).
+        self.assertEqual(limits.of(self.host, TEXT), own)
+        self.assertEqual(limits.of(self.host, None), own)
+        self.assertEqual(limits.of(None, None), PROVIDERS['ollama'].capabilities)
+        self.remember(TEXT)
         self.assertFalse(limits.of(self.host, TEXT).tools)
-        with patch.object(self.context.services.catalog, 'cached_details', return_value=None):
-            self.assertFalse(limits.of(self.host, TEXT).tools)
-            self.assertIs(limits.of(self.host, EFFORTS), own)
+        self.context.directory.forget_models(self.host['id'])  # as the host's models change
+        self.assertFalse(limits.of(self.host, TEXT).tools)
+        self.assertEqual(limits.of(self.host, EFFORTS), own)
 
     def test_both_target_validators_refuse_what_a_model_lacks(self):
         for check in (self.prepare, self.validate):

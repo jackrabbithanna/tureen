@@ -4811,3 +4811,18 @@ msgstr "Γύρος {0} από {1}"
 #: src/widgets/model_conversation_view.py:99
 msgid "Say something to both models"
 msgstr "Πείτε κάτι και στα δύο μοντέλα"
+
+#: src/engine/hosts.py
+#, python-brace-format
+msgid "The host did not answer within {0} seconds."
+msgstr "Ο διακομιστής δεν απάντησε μέσα σε {0} δευτερόλεπτα."
+
+#: src/engine/hosts.py
+#, python-brace-format
+msgid "This server does not offer this operation."
+msgstr "Αυτός ο διακομιστής δεν προσφέρει αυτή τη λειτουργία."
+
+#: src/engine/jobs.py
+#, python-brace-format
+msgid "There is no such job."
+msgstr "Δεν υπάρχει τέτοια εργασία."

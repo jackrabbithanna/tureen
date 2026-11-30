@@ -10,6 +10,7 @@ from src.providers.openai import fingerprint
 from src.providers.openrouter import thinking_levels
 from test_lmstudio import SCHEMA, HostFixture, KeyChecks, Loopback
 from test_openai import USER, Handler, vectors
+from host_kit import host_types
 
 PNG = 'iVBORw0KGgoAAAAAAAAAAAAAAAAAAAAA'
 TEXT, VISION, EFFORTS = 'inference-net/schematron-v2-turbo', 'mistralai/pixtral-large-2502', 'thinkingmachines/inkling-2-mini'
@@ -265,7 +266,7 @@ class DeclarationTests(unittest.TestCase):
 
     @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
     def test_host_editor_fixes_the_address_and_demands_a_key(self):
-        dialog = HostEditDialog()
+        dialog = HostEditDialog(host_types())
         dialog.provider_dropdown.set_selected(list(PROVIDERS).index('openrouter'))
         self.assertEqual((dialog.hostname_entry.get_text(), dialog.name_entry.get_text()),
                          ('https://openrouter.ai/api', 'OpenRouter'))

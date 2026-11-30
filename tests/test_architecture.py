@@ -16,7 +16,8 @@ HEADLESS = ['app_context.py', 'artifact_store.py', 'chat_run.py', 'collections_s
             'generate_run.py', 'host_store.py', 'image_generation.py', 'image_run.py', 'legacy_tables.py',
             'engine/__init__.py', 'engine/attach.py', 'engine/calls.py', 'engine/client.py', 'engine/connection.py', 'engine/engine.py', 'engine/errors.py',
             'engine/artifacts.py', 'engine/drafts.py', 'engine/events.py', 'engine/feed.py', 'engine/lock.py', 'engine/own.py',
-            'engine/ordering.py', 'engine/peer.py', 'engine/sessions.py',
+            'engine/ordering.py', 'engine/peer.py', 'engine/sessions.py', 'engine/hosts.py', 'engine/models.py',
+            'engine/jobs.py', 'engine/notices.py', 'engine/settings.py', 'directory.py', 'keys.py',
             'engine/reaper.py', 'engine/reader.py',
             'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',
             'drafts.py', 'export.py', 'history.py', 'image_convert.py', 'knowledge.py', 'knowledge_store.py', 'library_repository.py',
@@ -41,24 +42,47 @@ LAZY_VIEWS = {'export.py'}
 LAZY_GDK = {'image_convert.py'}
 # The view side: every module that is not headless, and the headless modules a view runs (its drafts, its send's
 # input, its export dialog).
-VIEW_SIDE = {'drafts.py', 'sending.py', 'export.py'}
-# What `ChatStorage` gave views of sessions, history, drafts and artifacts, replaced by Tureen's own calls (WP-53).
+VIEW_SIDE = {'drafts.py', 'sending.py', 'export.py', 'directory.py'}
+# What `ChatStorage` gave views of sessions, history, drafts and artifacts, replaced by Tureen's own calls (WP-53),
+# and of settings (WP-54).
 REPLACED = ('get_chat', 'conversation_page', 'export_snapshot', 'sidebar_snapshot', 'listed_sessions', 'get_draft',
             'save_draft', 'delete_draft', 'update_title', 'update_chat_pinned', 'chat_context', 'read_artifact',
-            'attach', 'after_pending_writes')
+            'attach', 'after_pending_writes', 'settings', 'set_setting', 'clear_setting')
+# What `ChatStorage` gave views of hosts, replaced by the calls on hosts (WP-54): kept on the store for the engine
+# and its kinds, and named by no view.
+ENGINE_ONLY = ('get_host', 'get_all_hosts', 'save_host', 'delete_host', 'set_default_host', 'add_host',
+               'update_host', 'credentials', 'hosts_changed')
 # What a view may still use of the store, each with the package that owns moving it onto a call.
 STILL_ON_STORAGE = {
-    'get_host': 'WP-54', 'get_all_hosts': 'WP-54', 'save_host': 'WP-54', 'delete_host': 'WP-54',
-    'set_default_host': 'WP-54',
     'library': 'WP-55',
-    'settings': 'settings', 'set_setting': 'settings', 'clear_setting': 'settings',
-    'submit': 'WP-54 (preferences.py, the default host), WP-55 (model_manager.py, widgets/knowledge_view.py)',
+    'submit': 'WP-55 (widgets/knowledge_view.py)',
     'writer': 'WP-56: the window\'s save errors, retry and quit wait on the writer',
     'on_error': 'WP-56: as `writer`',
     'owed_notice': 'WP-56: the upgrade warning at start (main.py)',
     'settle_notice': 'WP-56: the upgrade warning at start (main.py)',
     'backup_path': 'WP-56: the upgrade warning at start (main.py)',
 }
+# What a view may still use of the application's services (`context.services`), each with its owner. The models'
+# registry, the catalog and the discovery lanes are the engine's, reached through its calls.
+SERVICES_IN_VIEWS = {
+    'control': "WP-56: the window's worker pool, which its calls and its own reading run on",
+    'lookups': "WP-54: the window's lane to each host, for the calls that may wait on one (directory.py)",
+}
+# What a view may still use of the application's context, each with its owner. Its connections to hosts, their
+# capabilities, its providers and its credentials are the engine's.
+CONTEXT_IN_VIEWS = {
+    'engine': "WP-54: the window's engine, in process or the daemon's", 'directory': "WP-54: the window's hosts",
+    'storage': 'As `STILL_ON_STORAGE`', 'services': 'As `SERVICES_IN_VIEWS`',
+    'knowledge': 'WP-55: the knowledge library and its jobs',
+    'cancel_requests': "WP-56: the window's quit", 'resume_requests': "WP-56: the window's quit",
+    'idle': "WP-56: the window's quit",
+}
+# A cairo context's drawing calls, which views make on a `context` of their own.
+CAIRO = {'get_source', 'paint', 'rectangle', 'scale', 'set_line_width', 'set_source_rgba', 'set_source_surface',
+         'stroke'}
+# The names a view may import from `providers`: plain functions and records that ask no host and hold no key.
+PURE_PROVIDER_NAMES = {'Capabilities', 'ProviderError', 'RequestCancelled', 'capabilities', 'decision_capabilities',
+                       'generates', 'keeps_key', 'on_this_machine', 'same_address', 'supports', 'validate_url', 'bare'}
 
 
 def view_modules():
@@ -245,10 +269,47 @@ class ArchitectureTests(unittest.TestCase):
             for node in ast.walk(ast.parse(path.read_text())):
                 if isinstance(node, ast.Attribute) and ast.unparse(node.value).split('.')[-1] == 'storage':
                     used.setdefault(node.attr, []).append(f'{path.relative_to(ROOT)}:{node.lineno}')
-                if isinstance(node, ast.Attribute) and node.attr in REPLACED and 'storage' in ast.unparse(node.value):
+                if (isinstance(node, ast.Attribute) and node.attr in REPLACED + ENGINE_ONLY
+                        and 'storage' in ast.unparse(node.value)):
                     named.append(f'{path.relative_to(ROOT)}:{node.lineno} {ast.unparse(node)}')
         self.assertEqual(named, [])
         self.assertEqual(set(used), set(STILL_ON_STORAGE), used)
+        # Kept for the engine: attributes of a store made, or its methods.
+        self.assertEqual([name for name in ENGINE_ONLY if not hasattr(ChatStorage, name)],
+                         ['credentials', 'hosts_changed'])
+
+    def _view_attributes(self, base):
+        used: dict = {}
+        for path in view_modules():
+            for node in ast.walk(ast.parse(path.read_text())):
+                if isinstance(node, ast.Attribute) and ast.unparse(node.value).split('.')[-1] == base:
+                    used.setdefault(node.attr, []).append(f'{path.relative_to(ROOT)}:{node.lineno}')
+        return used
+
+    def test_views_use_only_the_listed_services_and_context(self):
+        # A view reaches hosts, models and credentials through the engine's calls and the window's directory:
+        # what it still uses of the services and the context is exactly the tables, each use with its owner.
+        self.assertEqual(set(self._view_attributes('services')), set(SERVICES_IN_VIEWS))
+        context = {name: uses for name, uses in self._view_attributes('context').items() if name not in CAIRO}
+        self.assertEqual(set(context), set(CONTEXT_IN_VIEWS), context)
+        for name in ('providers', 'credentials', 'connection', 'capabilities', 'transport'):
+            self.assertNotIn(name, context)
+
+    def test_views_import_no_provider_class_or_credentials(self):
+        found = []
+        for path in view_modules():
+            for node in ast.walk(ast.parse(path.read_text())):
+                if isinstance(node, ast.ImportFrom) and node.module:
+                    module = node.module.lstrip('.')
+                    names = {alias.name for alias in node.names}
+                    if module.split('.')[-1] == 'credentials' or module.startswith('credentials'):
+                        found.append(f'{path.relative_to(ROOT)}:{node.lineno} {module}')
+                    elif module.split('.')[0] == 'providers' and not names <= PURE_PROVIDER_NAMES:
+                        found.append(f'{path.relative_to(ROOT)}:{node.lineno} {sorted(names - PURE_PROVIDER_NAMES)}')
+                elif isinstance(node, ast.Import):
+                    found += [f'{path.relative_to(ROOT)}:{node.lineno} {alias.name}' for alias in node.names
+                              if 'credentials' in alias.name or 'providers' in alias.name]
+        self.assertEqual(found, [])
 
     def test_behaviour_follows_capabilities_not_provider_names(self):
         for path in SOURCES:

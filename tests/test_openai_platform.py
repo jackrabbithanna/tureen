@@ -14,6 +14,7 @@ from src.records import WireOptions
 from test_lmstudio import SCHEMA, HostFixture, KeyChecks, Loopback
 from test_openai import PNG, TOOLS, USER, vectors
 from test_ui import pump_until
+from host_kit import host_types
 
 NANO, MINI41, LUNA, SOL, GPT5, LATEST = 'gpt-5.4-nano', 'gpt-4.1-mini', 'gpt-6-luna', 'gpt-6.2-sol', 'gpt-5', 'chat-latest'
 EMBEDDER, IMAGE = 'text-embedding-3-small', 'gpt-image-1-mini'
@@ -353,7 +354,7 @@ class DeclarationTests(unittest.TestCase):
 
     @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
     def test_host_editor_fixes_the_address_and_demands_a_key(self):
-        dialog = HostEditDialog()
+        dialog = HostEditDialog(host_types())
         model = dialog.provider_dropdown.get_model()
         index = list(PROVIDERS).index('openai_official')
         self.assertEqual(model.get_string(index), 'OpenAI')

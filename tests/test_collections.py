@@ -24,6 +24,7 @@ from test_knowledge import TAG, indexed
 from test_ui import pump_until
 from test_vectors import add_index
 import store_reads
+from host_kit import with_engine
 
 
 def collection(db, name, config, size=1600, overlap=200):
@@ -38,6 +39,7 @@ class CollectionTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.context = AppContext(self.temp.name)
+        with_engine(self.context)
         self.storage = self.context.storage
         self.storage.add_host('Embedding host', 'http://embed:11434')
         self.config = new_config(TAG['name'], TAG['digest'])

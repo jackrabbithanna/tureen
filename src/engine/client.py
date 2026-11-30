@@ -24,6 +24,7 @@ A lost connection fails every call still waiting with `ConnectionClosed`, closes
 listener `lost`, and leaves the client unusable: every call then raises `ConnectionClosed`. Nothing joins
 again by itself; `on_lost` is where a later package attaches a new client (WP-56, WP-57).
 """
+import functools
 import logging
 import threading
 from typing import Any, Callable, Optional, Sequence
@@ -31,6 +32,7 @@ from typing import Any, Callable, Optional, Sequence
 from . import calls
 from .attach import attach
 from .calls import LIST_CHANGED, SESSIONS_CHANGED
+from .own import CHANGES
 from .sessions import DELETE_ALL_SECONDS
 from .connection import CALL_SECONDS, Connection, ConnectionClosed, hello
 from .errors import EngineError
@@ -45,8 +47,22 @@ QUEUE_LIMIT = 2000
 # Not imported: the engine's module brings the stores with it. A test holds them to the engine's.
 HOLD_SECONDS = 30.0
 STOP_SECONDS = 5.0
+# A call that asks a host is answered by the engine within `engine.hosts.HOST_SECONDS` of starting, after waiting
+# as long at most for the host's lane; an unload or a delete within `engine.models.WRITE_SECONDS` of starting; a
+# list of embedding models within `engine.models.EMBEDDING_SECONDS`; a host's write may wait for the keyring to be
+# unlocked.
+HOST_SECONDS = 20.0
+WRITE_SECONDS = 60.0
+EMBEDDING_SECONDS = 120.0
+HOST_CALL_SECONDS = 2 * HOST_SECONDS + 10.0
+KEYRING_SECONDS = 120.0
 TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS,
-            'sessions/deleteAll': DELETE_ALL_SECONDS}
+            'sessions/deleteAll': DELETE_ALL_SECONDS,
+            'hosts/test': HOST_CALL_SECONDS, 'models/list': EMBEDDING_SECONDS + CALL_SECONDS,
+            'models/get': HOST_CALL_SECONDS, 'models/running': HOST_CALL_SECONDS,
+            'models/unload': HOST_SECONDS + WRITE_SECONDS + CALL_SECONDS,
+            'models/delete': HOST_SECONDS + WRITE_SECONDS + CALL_SECONDS, 'hosts/add': KEYRING_SECONDS,
+            'hosts/update': KEYRING_SECONDS, 'hosts/delete': KEYRING_SECONDS}
 
 # The engine's public members a client has, and those it has not, with why. A test holds these to `Engine`.
 MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', 'subscribe_events', 'unsubscribe',
@@ -55,7 +71,11 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # Tureen's own calls on sessions, drafts and artifacts.
             'sessions_overview', 'list_sessions', 'search_sessions', 'update_session', 'delete_all_sessions',
             'export_session', 'session_context', 'listen_sessions', 'list_drafts', 'get_draft', 'save_draft',
-            'delete_draft', 'read_artifact', 'write_artifact')
+            'delete_draft', 'read_artifact', 'write_artifact',
+            # On hosts, models, jobs and settings, and their notices.
+            'list_hosts', 'get_host', 'host_address', 'test_host', 'add_host', 'update_host', 'delete_host', 'list_models',
+            'get_model', 'running_models', 'unload_model', 'pull_model', 'delete_model', 'list_jobs', 'get_job',
+            'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'listen_changes')
 NOT_MIRRORED = {
     'start': 'The daemon starts its engine; a client is ready once it is made.',
     'stop': "The daemon stops its engine; a client lets go of its connection with `close`, its subscriptions "
@@ -78,6 +98,10 @@ NOT_MIRRORED = {
     'host_store': 'A view never opens the store.',
     'max_running': "The daemon's pool of workers.",
     'round_trip': 'A test mode of the in-process engine; over the socket every message is JSON.',
+    'context': "The application's services the daemon made its engine with.",
+    'on_host': "The engine's lanes to each host, for its own calls.",
+    'start_job': "Jobs are begun by the engine's own calls, such as `models/pull`.",
+    'find_job': "The engine's own calls look for a job already asked; a client lists them with `jobs/list`.",
 }
 # Parameters of a mirrored call the client does not take, with why.
 NOT_TAKEN = {
@@ -112,9 +136,12 @@ class EngineClient:
         self._subscriptions: dict = {}  # id -> (Outbox, connection.Stream)
         self._listeners: dict = {}      # id -> Outbox
         self._session_listeners: dict = {}  # id -> Outbox
+        self._change_listeners: dict = {}  # id -> Outbox
         self._ending = LOST
         connection.on(LIST_CHANGED, self._notice)
         connection.on(SESSIONS_CHANGED, self._session_notice)
+        for method in CHANGES:
+            connection.on(method, functools.partial(self._change_notice, method))
         connection.on_close(self._lost)
 
     # Calls.
@@ -206,6 +233,66 @@ class EngineClient:
     def write_artifact(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('artifacts/write', params, timeout)
 
+    # Tureen's own calls on hosts, models, jobs and settings: as the engine's (`engine.hosts`, `models`, `jobs`,
+    # `settings`).
+
+    def list_hosts(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/list', params or {}, timeout)
+
+    def get_host(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('hosts/get', params, timeout)
+
+    def host_address(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/address', params, timeout)
+
+    def test_host(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/test', params, timeout)
+
+    def add_host(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/add', params, timeout)
+
+    def update_host(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/update', params, timeout)
+
+    def delete_host(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/delete', params, timeout)
+
+    def list_models(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('models/list', params, timeout)
+
+    def get_model(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('models/get', params, timeout)
+
+    def running_models(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('models/running', params, timeout)
+
+    def unload_model(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('models/unload', params, timeout)
+
+    def pull_model(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('models/pull', params, timeout)
+
+    def delete_model(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('models/delete', params, timeout)
+
+    def list_jobs(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('jobs/list', params or {}, timeout)
+
+    def get_job(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('jobs/get', params, timeout)
+
+    def cancel_job(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('jobs/cancel', params, timeout)
+
+    def get_settings(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('settings/get', params or {}, timeout)
+
+    def set_setting(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('settings/set', params, timeout)
+
+    def clear_setting(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('settings/clear', params, timeout)
+
     # Following.
 
     def subscribe_events(self, params: Any, deliver: Callable[[dict], Any], closed: Optional[Callable] = None,
@@ -291,6 +378,17 @@ class EngineClient:
         """`notifications/sessions/list_changed`: as the engine's. Returns the subscription, for `unsubscribe`."""
         return self._listen(self._session_listeners, deliver, closed, 'TureenClientSessions')
 
+    def listen_changes(self, deliver: Callable[[dict], Any], closed: Optional[Callable] = None) -> int:
+        """The notices of hosts, models, settings and jobs (`own.CHANGES`): as the engine's. Returns the
+        subscription, for `unsubscribe`."""
+        return self._listen(self._change_listeners, deliver, closed, 'TureenClientChanges')
+
+    def _change_notice(self, method, params):
+        with self._lock:
+            listeners = list(self._change_listeners.values())
+        for outbox in listeners:
+            outbox.put({'method': method, 'params': params})
+
     def _notice(self, params):
         with self._lock:
             listeners = list(self._listeners.values())
@@ -307,7 +405,8 @@ class EngineClient:
         """End a stream, or a listener: its `closed` is called with the reason `unsubscribed`."""
         with self._lock:
             found = self._subscriptions.pop(subscription, None)
-            listener = self._listeners.pop(subscription, None) or self._session_listeners.pop(subscription, None)
+            listener = (self._listeners.pop(subscription, None) or self._session_listeners.pop(subscription, None)
+                        or self._change_listeners.pop(subscription, None))
         if listener is not None:
             listener.end(UNSUBSCRIBED, drain=False)
         if found is not None:
@@ -335,10 +434,11 @@ class EngineClient:
     def _lost(self, _reason: str):
         with self._lock:
             outboxes = [outbox for outbox, _stream in self._subscriptions.values()] + list(self._listeners.values())
-            outboxes += list(self._session_listeners.values())
+            outboxes += list(self._session_listeners.values()) + list(self._change_listeners.values())
             self._subscriptions.clear()
             self._listeners.clear()
             self._session_listeners.clear()
+            self._change_listeners.clear()
         for outbox in outboxes:
             outbox.end(self._ending)
 

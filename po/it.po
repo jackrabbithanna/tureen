@@ -4793,3 +4793,18 @@ msgstr "Ciclo {0} di {1}"
 #: src/widgets/model_conversation_view.py:99
 msgid "Say something to both models"
 msgstr "Scrivi qualcosa a entrambi i modelli"
+
+#: src/engine/hosts.py
+#, python-brace-format
+msgid "The host did not answer within {0} seconds."
+msgstr "L’host non ha risposto entro {0} secondi."
+
+#: src/engine/hosts.py
+#, python-brace-format
+msgid "This server does not offer this operation."
+msgstr "Questo server non offre questa operazione."
+
+#: src/engine/jobs.py
+#, python-brace-format
+msgid "There is no such job."
+msgstr "Questa attività non esiste."

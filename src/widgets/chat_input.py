@@ -46,6 +46,8 @@ class ChatInput(Gtk.Box):
         self._selection_explicit = False
         self.pending_model_selection = None  # The model to select once the list that holds it arrives.
         self.services = None
+        # The window's directory of hosts (`directory.Directory`): the engine's calls on models go through it.
+        self.directory = None
         self._fetch_id = 0
         self._capability_id = 0
         self._fetch_cancel = None
@@ -243,7 +245,7 @@ class ChatInput(Gtk.Box):
 
     def _retry_empty_models(self, *args):
         if self.discovery_enabled and self._host and not self.get_selected_model() and not self._models_loading:
-            self.fetch_models(self._host, refresh=True, host_id=self._host_identity)
+            self.fetch_models(self._host, refresh=True)
 
     def _model_key_pressed(self, controller, key, code, state):
         if key in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space, Gdk.KEY_Down, Gdk.KEY_F4):
@@ -260,19 +262,21 @@ class ChatInput(Gtk.Box):
             return _('No decision models found on this server.')
         if self.kind == 'image':
             return _('No image models found on this server.')
-        if self.kind == 'chat' and self._host is not None and self._host.empty_notice:
-            return _(self._host.empty_notice)
-        if self._host is None or self._host.capabilities.model_management:
+        kind = self.directory.type_of(self._host) if self._host is not None else None
+        if self.kind == 'chat' and kind is not None and kind.empty_notice:
+            return _(kind.empty_notice)
+        if kind is None or kind.capabilities.model_management:
             return _('No chat models found. Pull one in Manage Models, then refresh.')
         # A hosted service, whose models the user cannot add to.
-        if self._host.fixed_url:
+        if kind.fixed_url:
             return _('No cloud models are available. Try refreshing later.')
         return _('No models found on this server. Load one there, then refresh.')
 
-    def fetch_models(self, host, refresh=False, host_id=None):
+    def fetch_models(self, host, refresh=False):
+        """List the models of the host record `host` (`models/list`), in its server's lane."""
         if not self.discovery_enabled:
             return
-        identity = host_id or (host.key if host else None)
+        identity = host['id'] if host else None
         if identity == self._host_identity and not getattr(self, 'pending_model_selection', None):
             self.pending_model_selection = self.get_selected_model()
         self.cancel_fetches()
@@ -291,10 +295,14 @@ class ChatInput(Gtk.Box):
         self.set_model_details(None)
         if not host:
             return
+        if refresh:
+            self.directory.forget_models(host['id'])
         cancel = self._fetch_cancel = Gio.Cancellable()
 
-        def deliver(models, details, error):
+        def deliver(models, details, error, known):
             if request_id == self._fetch_id and not cancel.is_cancelled():
+                for model, found in known.items():
+                    self.directory.remember_model(host['id'], model, found)
                 self._models_loading = False
                 self._model_details = details
                 self._model_list_notice = error or ('' if models else self._empty_model_notice())
@@ -302,33 +310,37 @@ class ChatInput(Gtk.Box):
                 self.update_capability_controls()
             return False
 
+        params = {'hostId': host['id'], 'kind': self.kind, 'refresh': refresh}
+
         def finished(future):
-            models, details, error = [], {}, None
+            models, details, known, error = [], {}, {}, None
             try:
-                for tag in future.result():
-                    model = tag['name'] if isinstance(tag, dict) else tag
+                listing = future.result()
+                for tag in listing['models']:
+                    model = tag['name']
                     if self.kind != 'chat':
                         models.append(model)
                         details[model] = tag
                         continue
-                    info = self.services.catalog.cached_details(host, model)
+                    info = listing['details'].get(model)
                     # Some servers say so in the list itself.
                     if self._not_chat(info) or self._not_chat(tag):
                         continue
                     models.append(model)
                     if info is not None:
                         details[model] = info
+                        known[model] = {'details': info, 'capabilities': listing['capabilities'][model]}
             except RequestCancelled:
                 return
             except Exception as exc:
                 error = str(exc)
+            if cancel.is_cancelled():
+                return
             # By name, whatever order the server lists them in.
-            GLib.idle_add(deliver, sorted(models, key=str.casefold), details, error)
-        catalog = self.services.catalog
-        request = {'decision': catalog.request_decision_models,
-                   'image': catalog.request_image_models}.get(self.kind, catalog.request_models)
-        future = request(host, cancel, refresh)
-        future.add_done_callback(finished)
+            GLib.idle_add(deliver, sorted(models, key=str.casefold), details, error, known)
+        # Tabs on one server asking the same list share one call, and its answer or its error.
+        self.directory.shared(host, ('models/list', host['id'], self.kind, refresh),
+                              lambda: self.directory.engine.list_models(params), cancel).add_done_callback(finished)
 
     def _model_changed(self, *args, preserve_selection=False):
         if self._setting_models:
@@ -345,7 +357,8 @@ class ChatInput(Gtk.Box):
             # The list entry is all that is known of a decision or image model.
             self.set_model_details(self._model_details.get(model))
             return
-        cached = self.services.catalog.cached_details(host, model) if host and model else None
+        found = self.directory.model(host['id'], model) if host and model else None
+        cached = found.get('details') if found else None
         if cached is not None:
             self.set_model_details(cached)
             return
@@ -354,9 +367,11 @@ class ChatInput(Gtk.Box):
             return
         cancel = self._capability_cancel = Gio.Cancellable()
 
-        def deliver(details):
+        def deliver(details, found):
             if request_id != self._capability_id or cancel.is_cancelled():
                 return False
+            if found is not None:
+                self.directory.remember_model(host['id'], model, found)
             self._model_details[model] = details
             if self._not_chat(details):
                 values = self.model_dropdown.get_model()
@@ -371,15 +386,20 @@ class ChatInput(Gtk.Box):
             return False
 
         def finished(future):
+            found = None
             try:
-                details = future.result()
+                found = future.result()
+                details = found.get('details')
             except RequestCancelled:
                 return
             except Exception:
                 details = None  # Older hosts retain manual controls.
-            GLib.idle_add(deliver, details)
-        future = self.services.catalog.request_details(host, model, cancel)
-        future.add_done_callback(finished)
+            if cancel.is_cancelled():
+                return
+            GLib.idle_add(deliver, details, found if details is not None else None)
+        self.directory.shared(host, ('models/get', host['id'], model),
+                              lambda: self.directory.engine.get_model({'hostId': host['id'], 'model': model}),
+                              cancel).add_done_callback(finished)
 
     def on_attach_clicked(self, btn: Gtk.Button) -> None:
         """Opens a file chooser to attach one or multiple images."""

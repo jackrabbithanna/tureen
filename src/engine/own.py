@@ -1,5 +1,6 @@
-"""Tureen's own calls for sessions, drafts and artifacts: the JSON Schema of each one's params and result, the
-check the engine makes of what it is sent, and the records they share.
+"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs and settings: the JSON Schema of each
+one's params and result and of each notice, the check the engine makes of what it is sent, and the records they
+share.
 
 Every record is plain JSON in lowerCamelCase: ids as text, times as RFC 3339 in UTC, a list's place as an opaque
 `cursor` (`nextCursor` absent at the end). Bytes cross as base64 in pieces (`artifacts/read`, `artifacts/write`),
@@ -7,6 +8,7 @@ so that no line nears the socket's limits; no call takes or gives a file path.
 """
 import base64
 import binascii
+import dataclasses
 import json
 from functools import lru_cache
 from typing import Any, Callable, Optional
@@ -15,6 +17,7 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import best_match
 
 from ..history import CATEGORIES, DRAFT_MODES, LISTED
+from ..providers import Capabilities
 from . import records as rec
 from .errors import invalid
 
@@ -22,6 +25,16 @@ from .errors import invalid
 # A run added to a session, or one whose state moves, is `notifications/tasks/list_changed`; a send that makes a
 # session, and a delete, cause both.
 SESSIONS_CHANGED = 'notifications/sessions/list_changed'
+# Told to every connection: a host added, changed or removed, its key among it (`{hostIds}`); a host's models
+# pulled, deleted or unloaded (`{hostId}`); a setting set or cleared (`{keys}`); a job's progress, no oftener than
+# `jobs.PROGRESS_SECONDS` but for a new status and its end; a job begun or ended (`{id}`).
+HOSTS_CHANGED = 'notifications/hosts/list_changed'
+MODELS_CHANGED = 'notifications/models/list_changed'
+SETTINGS_CHANGED = 'notifications/settings/changed'
+JOB_PROGRESS = 'notifications/jobs/progress'
+JOBS_CHANGED = 'notifications/jobs/list_changed'
+# The notices `Engine.listen_changes` delivers, each as `{method, params}`.
+CHANGES = (HOSTS_CHANGED, MODELS_CHANGED, SETTINGS_CHANGED, JOB_PROGRESS, JOBS_CHANGED)
 
 # The bytes a client reads or writes in one piece, and the most one piece may hold: base64 makes a piece of the most
 # 11 MiB of text, under the 16 MiB line the daemon reads.
@@ -41,6 +54,19 @@ BASE64 = {'type': 'string', 'pattern': r'^[A-Za-z0-9+/]*={0,2}$'}
 LIMIT = {'type': 'integer', 'minimum': 1, 'maximum': PAGE_MOST}
 KINDS = {'type': 'array', 'items': {'enum': list(LISTED)}, 'uniqueItems': True}
 MODES = {'type': 'array', 'items': {'enum': list(DRAFT_MODES)}, 'uniqueItems': True}
+TEXT = {'type': 'string'}
+FLAG = {'type': 'boolean'}
+COUNT = {'type': 'integer', 'minimum': 0}
+# Where a model's list is read from: a chat's, a decision's, an image's or an embedding's.
+MODEL_KINDS = ('chat', 'decision', 'image', 'embedding')
+JOB_STATES = ('queued', 'working', 'completed', 'failed', 'canceled')
+KEYRING = ('available', 'locked', 'absent')
+
+
+def _capabilities_schema() -> dict:
+    """A `providers.Capabilities` as JSON: each field, in its own type."""
+    kinds = {bool: FLAG, int: COUNT, str: TEXT, tuple: {'type': 'array', 'items': TEXT}}
+    return _object({field.name: kinds[type(field.default)] for field in dataclasses.fields(Capabilities)})
 
 
 def _object(required: dict, optional: Optional[dict] = None) -> dict:
@@ -138,6 +164,88 @@ DEFS: dict = {
     SESSIONS_CHANGED: _object({'contextIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 }
 
+HOST_FIELDS = {'name': {'type': 'string', 'minLength': 1}, 'url': {'type': 'string', 'minLength': 1}, 'provider': ID}
+HOST_OPTIONS = {'apiKey': TEXT, 'sessionOnly': FLAG, 'isDefault': FLAG, 'shortName': TEXT,
+                'paid': {'type': ['boolean', 'null']}}
+DEFS.update({
+    # Records.
+    'Capabilities': _capabilities_schema(),
+    'Host': _object({'id': ID, 'name': TEXT, 'shortName': {'type': ['string', 'null']}, 'provider': ID, 'url': TEXT,
+                     'urlHasCredentials': FLAG, 'isDefault': FLAG, 'paid': FLAG, 'hasKey': FLAG,
+                     'keyForSessionOnly': FLAG},
+                    {'capabilities': _ref('Capabilities')}),
+    'HostType': _object({'provider': ID, 'label': TEXT, 'defaultUrl': TEXT, 'defaultName': TEXT, 'keyUrl': TEXT,
+                         'nameExample': TEXT, 'urlExample': TEXT, 'optionalSuffix': TEXT, 'emptyNotice': TEXT,
+                         'openNotice': TEXT, 'fixedUrl': {'type': ['string', 'null']}, 'requiresKey': FLAG,
+                         'keyOptional': FLAG, 'paid': FLAG, 'capabilities': _ref('Capabilities')}),
+    'Entry': {'type': 'object', 'properties': {'name': {'type': 'string', 'minLength': 1}}, 'required': ['name']},
+    'Usage': _object({'documents': COUNT, 'indexes': COUNT, 'vectors': COUNT, 'collections': COUNT}),
+    'Job': _object({'id': ID, 'kind': ID, 'title': TEXT, 'state': {'enum': list(JOB_STATES)}, 'done': COUNT,
+                    'total': COUNT, 'createdAt': TIME},
+                   {'status': TEXT, 'hostId': ID, 'model': ID, 'error': TEXT, 'result': {}}),
+    # Hosts.
+    'hosts/list#params': _object({}),
+    'hosts/list#result': _object({'hosts': {'type': 'array', 'items': _ref('Host')},
+                                  'keyring': {'enum': list(KEYRING)},
+                                  'types': {'type': 'array', 'items': _ref('HostType')}}),
+    'hosts/get#params': _object({'id': ID}),
+    'hosts/get#result': {'oneOf': [{'type': 'null'}, _ref('Host')]},
+    'hosts/address#params': _object({'id': ID}),
+    'hosts/address#result': _object({'url': TEXT}),
+    'hosts/test#params': {'oneOf': [_object({'id': ID}),
+                                    _object({'provider': ID, 'url': {'type': 'string', 'minLength': 1}},
+                                            {'apiKey': TEXT})]},
+    'hosts/test#result': _object({'ok': FLAG}, {'message': TEXT, 'error': TEXT}),
+    'hosts/add#params': _object(HOST_FIELDS, HOST_OPTIONS),
+    'hosts/add#result': _ref('Host'),
+    'hosts/update#params': {**_object({'id': ID}, {**HOST_FIELDS, **HOST_OPTIONS, 'clearKey': FLAG}),
+                            'minProperties': 2},
+    'hosts/update#result': _ref('Host'),
+    'hosts/delete#params': _object({'id': ID}),
+    'hosts/delete#result': _object({'deleted': FLAG}),
+    # Models.
+    'models/list#params': _object({'hostId': ID, 'kind': {'enum': list(MODEL_KINDS)}}, {'refresh': FLAG}),
+    'models/list#result': _object({'models': {'type': 'array', 'items': _ref('Entry')},
+                                   'details': {'type': 'object', 'additionalProperties': {'type': 'object'}},
+                                   'capabilities': {'type': 'object', 'additionalProperties': _ref('Capabilities')}}),
+    'models/get#params': _object({'hostId': ID, 'model': ID}, {'digest': TEXT, 'details': FLAG}),
+    'models/get#result': _object({'model': ID, 'busy': FLAG, 'unloading': FLAG, 'usedBy': _ref('Usage')},
+                                 {'details': {'type': ['object', 'null']}, 'capabilities': _ref('Capabilities')}),
+    'models/running#params': _object({'hostId': ID}),
+    'models/running#result': _object({'models': {'type': 'array', 'items': {
+        'allOf': [_ref('Entry'), {'type': 'object', 'properties': {'busy': FLAG, 'unloading': FLAG},
+                                  'required': ['busy', 'unloading']}]}}}),
+    'models/unload#params': _object({'hostId': ID, 'model': ID}),
+    'models/unload#result': _object({}),
+    'models/pull#params': _object({'hostId': ID, 'model': ID}, {'insecure': FLAG}),
+    'models/pull#result': _object({'jobId': ID}),
+    'models/delete#params': _object({'hostId': ID, 'model': ID}, {'digest': TEXT, 'withEmbeddings': FLAG}),
+    'models/delete#result': _object({}),
+    # Jobs.
+    'jobs/list#params': _object({}),
+    'jobs/list#result': _object({'jobs': {'type': 'array', 'items': _ref('Job')}}),
+    'jobs/get#params': _object({'id': ID}),
+    'jobs/get#result': {'oneOf': [{'type': 'null'}, _ref('Job')]},
+    'jobs/cancel#params': _object({'id': ID}),
+    'jobs/cancel#result': _object({'canceled': FLAG}),
+    # Settings.
+    'settings/get#params': _object({}, {'keys': {'type': 'array', 'items': ID, 'uniqueItems': True},
+                                        'profile': ID}),
+    'settings/get#result': _object({'values': {'type': 'object', 'additionalProperties': _object(
+        {'value': {}, 'layer': {'type': ['string', 'null']}})}}),
+    'settings/set#params': _object({'key': ID, 'value': {}}, {'profile': TEXT}),
+    'settings/set#result': _object({'changed': FLAG}),
+    'settings/clear#params': _object({'key': ID}, {'profile': TEXT}),
+    'settings/clear#result': _object({'changed': FLAG}),
+    # The notices.
+    HOSTS_CHANGED: _object({'hostIds': {'type': 'array', 'items': ID}}),
+    MODELS_CHANGED: _object({'hostId': ID}),
+    SETTINGS_CHANGED: _object({'keys': {'type': 'array', 'items': ID, 'minItems': 1}}),
+    JOB_PROGRESS: _object({'id': ID, 'state': {'enum': list(JOB_STATES)}, 'done': COUNT, 'total': COUNT},
+                          {'status': TEXT, 'error': TEXT}),
+    JOBS_CHANGED: _object({'id': ID}),
+})
+
 # Each call, its name on the engine and its class; the engine's own `sessions/get` is here since its record is.
 CALLS = {
     'sessions/get': 'get_session', 'sessions/overview': 'sessions_overview', 'sessions/list': 'list_sessions',
@@ -145,7 +253,15 @@ CALLS = {
     'sessions/deleteAll': 'delete_all_sessions', 'sessions/export': 'export_session',
     'sessions/context': 'session_context', 'drafts/list': 'list_drafts', 'drafts/get': 'get_draft',
     'drafts/save': 'save_draft', 'drafts/delete': 'delete_draft', 'artifacts/read': 'read_artifact',
-    'artifacts/write': 'write_artifact'}
+    'artifacts/write': 'write_artifact',
+    'hosts/list': 'list_hosts', 'hosts/get': 'get_host', 'hosts/address': 'host_address', 'hosts/test': 'test_host', 'hosts/add': 'add_host',
+    'hosts/update': 'update_host', 'hosts/delete': 'delete_host',
+    'models/list': 'list_models', 'models/get': 'get_model', 'models/running': 'running_models',
+    'models/unload': 'unload_model', 'models/pull': 'pull_model', 'models/delete': 'delete_model',
+    'jobs/list': 'list_jobs', 'jobs/get': 'get_job', 'jobs/cancel': 'cancel_job',
+    'settings/get': 'get_settings', 'settings/set': 'set_setting', 'settings/clear': 'clear_setting'}
+# The calls that carry a key inwards: a refusal of their params never quotes what was sent.
+SECRET = {'hosts/test', 'hosts/add', 'hosts/update'}
 
 
 @lru_cache(maxsize=None)
@@ -165,7 +281,15 @@ def violation(name: str, value: Any) -> Optional[tuple]:
 
 
 def params(method: str, value: Any) -> dict:
-    """The params of `method`, checked: InvalidParamsError naming the first fault and its path."""
+    """The params of `method`, checked: InvalidParamsError naming the first fault and its path. A call that may
+    carry a key (`SECRET`) is refused naming only the path and the rule broken, never a value sent."""
+    if method in SECRET:
+        fault = best_match(validator(method + '#params').iter_errors(value))
+        if fault is not None:
+            path = tuple(fault.absolute_path)
+            raise invalid(f"{'/'.join(str(step) for step in path) or '(top)'}: does not hold to {fault.validator}",
+                          path or None)
+        return value
     found = violation(method + '#params', value)
     if found is not None:
         raise invalid(found[0], found[1] or None)
@@ -265,8 +389,23 @@ def context_message(message: dict) -> dict:
     return made
 
 
+def capabilities(record: Capabilities) -> dict:
+    """A `Capabilities` as JSON."""
+    return {name: list(value) if isinstance(value, tuple) else value
+            for name, value in dataclasses.asdict(record).items()}
+
+
+def read_capabilities(value: dict) -> Capabilities:
+    """A `Capabilities` from its JSON."""
+    fields: dict = {name: tuple(found) if isinstance(found, list) else found for name, found in value.items()}
+    return Capabilities(**fields)
+
+
 class Part:
-    """What the parts of `Engine` that make Tureen's own calls use of it (`sessions`, `drafts`, `artifacts`)."""
+    """What the parts of `Engine` that make Tureen's own calls use of it (`sessions`, `drafts`, `artifacts`,
+    `hosts`, `models`, `jobs`, `settings`)."""
+    storage: Any
+    context: Any
     run_store: Any
     settings_store: Any
     artifact_store: Any
@@ -286,3 +425,5 @@ class Part:
     later: Callable[..., None]
     _exports: set
     _drop_export: Callable[[str], None]
+    _changed: Callable[[str, dict], None]
+    _needs_context: Callable[[], Any]

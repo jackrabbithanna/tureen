@@ -42,10 +42,15 @@ from .errors import (ContentTypeNotSupportedError, EngineError, TaskGenerationMi
 from .feed import DELETED, ENDS, FINISHED, STOPPED, UNCLOSED, UNSUBSCRIBED, Feed, Outbox, key_of, replay_after
 from .artifacts import ArtifactCalls
 from .drafts import DraftCalls
+from .hosts import HostCalls
+from .jobs import JobCalls
+from .models import ModelCalls
+from .notices import NoticeCalls
 from .ordering import ACTIVE, OrderViolation, StreamOrder
 from .run import Ask, Cancel, Fail, Finish, Paused, Pending, RunContext, RunKind, Stopped
 from .schema import SchemaViolation
 from .sessions import SessionCalls
+from .settings import SettingCalls
 
 log = logging.getLogger(__name__)
 
@@ -960,13 +965,17 @@ class _Timers:
                 log.exception('Something due later could not be done')
 
 
-class Engine(SessionCalls, DraftCalls, ArtifactCalls):
+class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls, NoticeCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
-    Tureen's own calls on sessions, drafts and artifacts are its too (`sessions`, `drafts`, `artifacts`)."""
+    Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs and settings are its too (`sessions`,
+    `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, and their notices, `notices`). The calls on hosts
+    and models need `context`, the application's services the window or daemon made the storage with."""
 
-    def __init__(self, storage, kinds=(), max_running=MAX_RUNNING, queue_limit=QUEUE_LIMIT, round_trip=False):
+    def __init__(self, storage, kinds=(), max_running=MAX_RUNNING, queue_limit=QUEUE_LIMIT, round_trip=False,
+                 context=None):
         self.storage = storage
+        self.context = context
         stores = storage.db
         self.run_store, self.settings_store, self.artifact_store = stores.runs, stores.settings, stores.artifacts
         self.connections, self.host_store = stores.connections, stores.hosts
@@ -989,6 +998,11 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls):
         self._started = self._stopped = False
         self._init_sessions()
         self._init_artifacts()
+        self._init_jobs()
+        self._init_notices()
+        self._init_settings()
+        if context is not None:
+            storage.hosts_changed = self._hosts_changed
         for kind in kinds:
             self.register(kind)
 
@@ -1034,6 +1048,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls):
             self._stopped = True
             runs = list(self._runs.values())
         self._timers.stop()
+        self._unsubscribe_settings()
+        jobs_left = self._stop_jobs()
         for run in runs:
             run.halt()
         if self.storage.writer.error is not None:
@@ -1052,6 +1068,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls):
         with self._lock:
             outboxes = [outbox for _feed, outbox in self._subscriptions.values()] + list(self._listeners.values())
             outboxes += self._end_session_listeners()
+            outboxes += self._end_change_listeners()
             self._subscriptions.clear()
             self._listeners.clear()
             self._feeds.clear()
@@ -1060,7 +1077,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls):
         self._sweep_uploads(every=True)
         if self.storage.writer.error is None:
             self._drop_exports()  # the timer that would have removed them has stopped
-        threads = self._workers + [self._timers.thread] + [outbox.thread for outbox in outboxes]
+        threads = self._workers + [self._timers.thread] + [outbox.thread for outbox in outboxes] + jobs_left
         # The threads have what is left of the deadline, and a moment more: cancels that used all of it were
         # given up, and the threads only have to see that.
         join_end = max(end, time.monotonic() + JOIN_GRACE_SECONDS)
@@ -1074,9 +1091,9 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls):
 
     @property
     def idle(self) -> bool:
-        """No run queued or working. A run counts from the moment it is queued."""
+        """No run queued or working, and no job working. A run counts from the moment it is queued."""
         with self._lock:
-            return self._busy == 0
+            return self._busy == 0 and self._working_jobs == 0
 
     @property
     def stopped(self) -> bool:
@@ -1901,7 +1918,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls):
 
     def unsubscribe(self, subscription: int):
         """End a stream, or a listener: its `closed` is called with the reason `unsubscribed`."""
-        if self._unsubscribe_sessions(subscription):
+        if self._unsubscribe_sessions(subscription) or self._unsubscribe_changes(subscription):
             return
         with self._lock:
             found = self._subscriptions.pop(subscription, None)

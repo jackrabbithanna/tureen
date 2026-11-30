@@ -15,8 +15,20 @@ class AppContext:
         self.services = Services()
         self.transport = Transport()
         self.providers = ProviderRegistry(self.transport, self.credentials)
-        self.storage.hosts_changed = self.services.catalog.invalidate
+        self.storage.hosts_changed = lambda host_id=None: self.services.catalog.invalidate()
         self.knowledge = KnowledgeService(self.storage.library, self.services, self.providers)
+        # The engine the window makes its calls to, set by `Runtime`; and the window's copy of its hosts over it.
+        self.engine = None
+        self._directory = None
+
+    @property
+    def directory(self):
+        """The window's `Directory` over `engine`, following its notices; loaded where it was not yet."""
+        if self._directory is None:
+            from .directory import Directory
+            self._directory = Directory(self.engine, self.services).start()
+        self._directory.ensure_loaded()
+        return self._directory
 
     def connection(self, host):
         """Snapshot a host's destination without retrieving its secret."""
@@ -40,6 +52,8 @@ class AppContext:
 
     def shutdown(self, wait=False):
         """Close everything; the writer refuses while changes are unsaved."""
+        if self._directory is not None:
+            self._directory.stop()
         self.knowledge.cancel_all()
         if not self.storage.writer.closed:
             self.storage.writer.shutdown()

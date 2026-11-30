@@ -14,7 +14,7 @@ from dataclasses import replace
 from types import SimpleNamespace
 from gi.repository import Gtk, GObject, GLib, Gio, Pango
 from ..bubbles import AiBubble
-from ..comparison import check_targets, run_from_tree, send_params, settings_from_record, targets_of
+from ..comparison import EngineTargets, check_targets, run_from_tree, send_params, settings_from_record, targets_of
 from ..context import describe_context
 from ..drafts import DraftController, attach, read_draft, read_image
 from ..engine import records as rec
@@ -132,7 +132,7 @@ class ComparisonTab(Gtk.Box):
         self.chat_input.cancel_fetches()
         self.chat_input.discovery_enabled = False
         self.chat_input.reset_thinking_options()
-        self.options_panel.set_capabilities(self.context.capabilities(None))
+        self.options_panel.set_capabilities(self.context.directory.capabilities(None))
         self.knowledge_control = self.editor.knowledge_control
         self.knowledge_control.set_visible(True)
         self.editor.context_expander.set_visible(False)
@@ -251,7 +251,7 @@ class ComparisonTab(Gtk.Box):
     def _show_limits(self):
         """One request goes to every target, so the shared panel offers what all of them take."""
         records = [record for record in (picker.capabilities() for picker in self.targets) if record is not None]
-        shared = records[0] if records else self.context.capabilities(None)
+        shared = records[0] if records else self.context.directory.capabilities(None)
         for record in records[1:]:
             shared = shared.both(record)
         self.options_panel.set_capabilities(shared, reason=_('Not available for every target.'))
@@ -342,7 +342,7 @@ class ComparisonTab(Gtk.Box):
                     raise ValueError(_('Conversation no longer exists.'))
                 # Refused here, nothing is stored and the editor stays as it is. The sources are searched once,
                 # by the run; what can be checked without a host is checked here.
-                check_targets(self.context, targets, settings.wire, images, request.cancel)
+                check_targets(EngineTargets(self.context.engine), targets, settings.wire, images, request.cancel)
                 if settings.view.knowledge.get('enabled'):
                     self.context.knowledge.check_sources(settings.view.knowledge, settings.view.query_override or prompt)
                 if request.stop:
@@ -366,8 +366,8 @@ class ComparisonTab(Gtk.Box):
         hosts = {}
         for host_id in host_ids:
             if host_id and host_id not in hosts:
-                host = self.storage.get_host(host_id)
-                hosts[host_id] = (host.get('name'), host.get('hostname')) if host else (None, None)
+                host = self.context.engine.get_host({'id': host_id})
+                hosts[host_id] = (host['name'], host['url']) if host else (None, None)
         return hosts
 
     def _sent(self, request, sent, draft_id, revision):

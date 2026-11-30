@@ -49,12 +49,16 @@ CALLS = {'send': 'SendMessage', 'get_task': 'GetTask', 'list_tasks': 'ListTasks'
          'get_session': 'sessions/get', 'read_session': 'sessions/read', 'delete_session': 'sessions/delete',
          'listen': LIST_CHANGED, 'unsubscribe': 'notifications/cancelled',
          # Tureen's own calls on sessions, drafts and artifacts (WP-53).
-         **{name: method for method, name in own.CALLS.items()}, 'listen_sessions': own.SESSIONS_CHANGED}
+         **{name: method for method, name in own.CALLS.items()}, 'listen_sessions': own.SESSIONS_CHANGED,
+         # And on hosts, models, jobs and settings (WP-54): their notices, each one a listener has.
+         'listen_changes': own.HOSTS_CHANGED}
 NOT_CALLS = {'register', 'kind', 'start', 'stop', 'idle', 'stopped', 'write', 'submit', 'published', 'ended',
-             'later', 'arm', 'deleted'}
+             'later', 'arm', 'deleted', 'on_host', 'start_job', 'find_job'}
 WRITES = {'SendMessage', 'CancelTask', 'runs/pause', 'runs/stopSubagent', 'sessions/delete', 'SendStreamingMessage',
           'CreateTaskPushNotificationConfig', 'DeleteTaskPushNotificationConfig', 'sessions/update',
-          'sessions/deleteAll', 'drafts/save', 'drafts/delete', 'artifacts/write', 'sessions/export'}
+          'sessions/deleteAll', 'drafts/save', 'drafts/delete', 'artifacts/write', 'sessions/export',
+          'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/unload', 'models/pull', 'models/delete',
+          'jobs/cancel', 'settings/set', 'settings/clear'}
 REFUSED = {'SendMessage', 'SendMessage#steer', 'SendMessage#answer', 'CancelTask', 'runs/pause',
            'runs/stopSubagent', 'sessions/delete'}
 
@@ -124,7 +128,7 @@ class Checker:
                 rec.check('StreamResponse', params['update'])
             elif method == LIST_CHANGED:
                 assert set(params) == {'contextId', 'taskId'} and all(isinstance(v, str) for v in params.values())
-            elif method == own.SESSIONS_CHANGED:
+            elif method == own.SESSIONS_CHANGED or method in own.CHANGES:
                 assert own.violation(method, params) is None, own.violation(method, params)
             elif method == 'notifications/cancelled':
                 assert set(params) == {'requestId'}
@@ -467,7 +471,7 @@ class OpeningTests(ServerCase):
         public = {name for name, _value in inspect.getmembers(Engine) if not name.startswith('_')}
         self.assertEqual(public - NOT_CALLS, set(CALLS))
         served = {method.name for method in self.service.methods} | {LIST_CHANGED, own.SESSIONS_CHANGED,
-                                                                    'notifications/cancelled'}
+                                                                    'notifications/cancelled', *own.CHANGES}
         self.assertLessEqual(set(CALLS.values()), served)
 
 

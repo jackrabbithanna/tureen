@@ -4601,3 +4601,18 @@ msgstr ""
 #: src/widgets/model_conversation_view.py:99
 msgid "Say something to both models"
 msgstr ""
+
+#: src/engine/hosts.py
+#, python-brace-format
+msgid "The host did not answer within {0} seconds."
+msgstr ""
+
+#: src/engine/hosts.py
+#, python-brace-format
+msgid "This server does not offer this operation."
+msgstr ""
+
+#: src/engine/jobs.py
+#, python-brace-format
+msgid "There is no such job."
+msgstr ""

@@ -4,7 +4,7 @@ from gi.repository import Adw, Gtk, Gio, GLib, Pango
 
 from .search import searchable
 from ..knowledge import (PRESETS, embedding_host_key, new_config)
-from ..providers import supports
+from ..providers import RequestCancelled, supports
 
 
 def label(text='', **kwargs):
@@ -70,11 +70,10 @@ def config_label(config):
 
 def verification_notice(context, kind):
     """What to say of an embedding model on a host of type `kind` that gives no content digest, else ''."""
-    try:
-        verified = context.capabilities(dict(provider=kind)).model_verification
-    except ValueError:
+    found = context.directory.types.get(kind or 'ollama')
+    if found is None:
         return ''  # A type this version does not know; its host cannot be found either.
-    return '' if verified else _('This model cannot be fully verified: it is recognized by what the server reports about it, not by its contents, so a replacement that reports the same would go unnoticed.')
+    return '' if found.capabilities.model_verification else _('This model cannot be fully verified: it is recognized by what the server reports about it, not by its contents, so a replacement that reports the same would go unnoticed.')
 
 
 def preview_text(document):
@@ -139,7 +138,8 @@ class HostModels(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.context, self.on_change = context, on_change
         self.storage = context.storage
-        self.hosts = [host for host in context.storage.get_all_hosts() if context.capabilities(host).embeddings]
+        directory = self.directory = context.directory
+        self.hosts = [host for host in directory.hosts if directory.capabilities(host).embeddings]
         self.models = []
         self.cancel = None
         self.generation = 0
@@ -164,8 +164,8 @@ class HostModels(Gtk.Box):
         self.refresh()
 
     def model_changed(self):
-        connection, model = self.connection(), self.model()
-        self.media.set_visible(bool(connection and connection.capabilities.image_embeddings and model
+        host, model = self.selected(), self.model()
+        self.media.set_visible(bool(host and self.directory.capabilities(host).image_embeddings and model
                                     and supports(model, 'vision')))
         self.on_change()
 
@@ -208,12 +208,13 @@ class HostModels(Gtk.Box):
         i = self.host_dropdown.get_selected()
         return (self.hosts[i].get('provider') or 'ollama') if i < len(self.hosts) else 'ollama'
 
-    def connection(self):
+    def selected(self):
+        """The host record selected, or None."""
         i = self.host_dropdown.get_selected()
-        return self.context.connection(self.hosts[i]) if i < len(self.hosts) else None
+        return self.hosts[i] if i < len(self.hosts) else None
 
-    @staticmethod
-    def _empty_notice(host):
+    def _empty_notice(self, host):
+        host = self.directory.type_of(host) if host is not None else None
         if host is None or host.capabilities.model_management:
             return _('No embedding models found. Download one in Manage Models, then refresh.')
         # A hosted service, whose models the user cannot add to.
@@ -229,7 +230,7 @@ class HostModels(Gtk.Box):
         self.stop()
         generation = self.generation
         cancel = self.cancel = Gio.Cancellable()
-        host = self.connection()
+        host = self.selected()
         self.models = []
         self.model_dropdown.set_model(Gtk.StringList.new([]))
         self.notice.set_text(_('Checking embedding models…'))
@@ -237,11 +238,13 @@ class HostModels(Gtk.Box):
         self.verification.set_text(notice)
         self.verification.set_visible(bool(notice))
         self.model_changed()
-        def fetch():
+        def fetched(future):
             models, error = [], None
             try:
-                models = sorted(host.list_embedding_models(cancellable=cancel) if host else [],
-                                key=lambda model: model['name'].casefold())
+                found = future.result()['models'] if future is not None else []
+                models = sorted(found, key=lambda model: model['name'].casefold())
+            except RequestCancelled:
+                return
             except Exception as exc:
                 error = str(exc)
             def deliver():
@@ -256,8 +259,14 @@ class HostModels(Gtk.Box):
                 self.notice.set_text(error or ('' if models else self._empty_notice(host)))
                 self.model_changed()
                 return False
-            GLib.idle_add(deliver)
-        self.context.services.control.submit(fetch)
+            if not cancel.is_cancelled():
+                GLib.idle_add(deliver)
+        if host is None:
+            fetched(None)
+        else:
+            params = {'hostId': host['id'], 'kind': 'embedding'}
+            self.directory.shared(host, ('models/list', host['id'], 'embedding', False),
+                                  lambda: self.directory.engine.list_models(params), cancel).add_done_callback(fetched)
 
 
 class IndexDialog(WorkDialog):

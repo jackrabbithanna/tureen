@@ -9,15 +9,15 @@ from .database import DatabaseManager
 from .writer import OrderedWriter
 from .credentials import CredentialStore, CredentialError
 from .providers import provider_class, validate_url
-from .settings_descriptors import SettingRefused
 
 class ChatStorage:
     """Handles persistence for chat history and host configurations using SQLite."""
 
     def __init__(self, storage_dir=None, progress=None, credentials=None) -> None:
         self.credentials = credentials if credentials is not None else CredentialStore()
-        # Called after any host record changes, so discovery caches can be dropped.
-        self.hosts_changed = lambda: None
+        # Called with the host's id once a host record has changed (or a change failed part way), so discovery
+        # caches are dropped and every client is told.
+        self.hosts_changed = lambda host_id=None: None
         self._host_lock = RLock()
         self.storage_dir: str = storage_dir or os.path.join(GLib.get_user_data_dir(), "tureen")
         if not os.path.exists(self.storage_dir):
@@ -77,60 +77,43 @@ class ChatStorage:
 
     def set_default_host(self, host_id: str) -> None:
         """Sets a host as the default."""
-        self.db.hosts.set_default_host(host_id)
-
-    # --- Settings ---
-
-    @property
-    def settings(self):
-        """The settings store, to read and subscribe to. Preferences writes through `set_setting` and `clear_setting`."""
-        return self.db.settings
-
-    def set_setting(self, key, value, on_done=None):
-        """On the writer: a value for every profile, set in Preferences. `on_done(refusal)` is called on the main
-        loop with the store's refusal, or None; a refusal leaves the writer running."""
-        return self._setting_write(self.db.settings.set, (key, value), on_done)
-
-    def clear_setting(self, key, on_done=None):
-        """On the writer: remove the value for every profile, so its default applies again."""
-        return self._setting_write(self.db.settings.clear, (key,), on_done)
-
-    def _setting_write(self, write, args, on_done):
-        refused: list = []
-        def job():
-            try:
-                return write(*args)
-            except SettingRefused as exc:
-                refused.append(exc)
-                return False
-        return self.submit(job, on_done=on_done and (lambda: on_done(refused[0] if refused else None)))
+        try:
+            self.db.hosts.set_default_host(host_id)
+        finally:
+            self.hosts_changed(host_id)
 
     def add_host(self, name: str, hostname: str, is_default: bool = False) -> Optional[Dict[str, Any]]:
         """Adds a new host configuration."""
-        self.hosts_changed()
         host_id = str(uuid.uuid4())
-        self.db.hosts.add_host(host_id, name, hostname, is_default)
-        if is_default:
-            self.db.hosts.set_default_host(host_id)
+        try:
+            self.db.hosts.add_host(host_id, name, hostname, is_default)
+            if is_default:
+                self.db.hosts.set_default_host(host_id)
+        finally:
+            self.hosts_changed(host_id)
         return self.db.hosts.get_host(host_id)
 
     def update_host(self, host_id: str, name: str, hostname: str, is_default: bool = False) -> Optional[Dict[str, Any]]:
         """Updates an existing host configuration."""
-        self.hosts_changed()
-        self.db.hosts.update_host(host_id, name, hostname, is_default)
-        if is_default:
-            self.db.hosts.set_default_host(host_id)
+        try:
+            self.db.hosts.update_host(host_id, name, hostname, is_default)
+            if is_default:
+                self.db.hosts.set_default_host(host_id)
+        finally:
+            self.hosts_changed(host_id)
         return self.db.hosts.get_host(host_id)
 
     def delete_host(self, host_id: str) -> None:
         """Deletes a host configuration."""
-        self.hosts_changed()
-        with self._host_lock:
-            host = self.get_host(host_id)
-            if host:
-                self.credentials.clear(host.get('credential_id'))
-            self.db.hosts.delete_host(host_id)
-            self.credentials.forget_session(host_id)
+        try:
+            with self._host_lock:
+                host = self.get_host(host_id)
+                if host:
+                    self.credentials.clear(host.get('credential_id'))
+                self.db.hosts.delete_host(host_id)
+                self.credentials.forget_session(host_id)
+        finally:
+            self.hosts_changed(host_id)
 
     def save_host(self, name, hostname, is_default=False, *, host_id=None,
                   provider='ollama', api_key='', session_only=False, clear_key=False):
@@ -139,12 +122,19 @@ class ChatStorage:
         A blank `api_key` keeps the key the host has, where `Provider.keeps_key`
         allows. `clear_key` removes it from a host whose type works without one.
         """
-        self.hosts_changed()
+        new_id = None if host_id else str(uuid.uuid4())
+        try:
+            return self._save_host(name, hostname, is_default, host_id, new_id, provider, api_key, session_only,
+                                   clear_key)
+        finally:
+            self.hosts_changed(host_id or new_id)
+
+    def _save_host(self, name, hostname, is_default, host_id, new_id, provider, api_key, session_only, clear_key):
         with self._host_lock:
             previous = self.get_host(host_id) if host_id else None
             if host_id and previous is None:
                 raise ValueError(_('This host was removed.'))
-            host_id = host_id or str(uuid.uuid4())
+            host_id = host_id or new_id
             reference = previous.get('credential_id') if previous else None
             hostname = validate_url(hostname)
             kind = provider_class(provider)

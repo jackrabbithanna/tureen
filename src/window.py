@@ -23,7 +23,7 @@ import time
 from datetime import datetime, timezone
 from gi.repository import Adw, Gtk, Gio, GLib, Gdk, GObject
 from collections import ChainMap
-from .drafts import read_draft
+from .drafts import read_draft, writing
 from .engine.errors import InvalidParamsError, SessionNotFoundError
 from .history import display_chat_title, is_listed
 from .host_manager import HostManagerDialog
@@ -69,6 +69,7 @@ class TureenWindow(Adw.ApplicationWindow):
         self.knowledge_view = KnowledgeView(self.context)
         self.section_stack.add_titled_with_icon(self.knowledge_view, 'knowledge', _('Knowledge'), 'folder-documents-symbolic')
         self.context.knowledge.listeners.append(self._knowledge_changed)
+        self.context.directory.connect('hosts', self.on_hosts_changed)
         self._shutting_down = False
         self._allow_close = False
         self._drafts_flushed = False
@@ -193,7 +194,8 @@ class TureenWindow(Adw.ApplicationWindow):
             self._drafts_flushed = True
         # Each draft's writes are calls, answered once stored: the drafts are saved when their lanes are idle.
         drafts = {tab.draft for tab in self.tabs()} | self._failed_drafts
-        if not all(draft.idle for draft in drafts) or not self.storage.writer.idle:
+        # The settings' lane too: what Preferences wrote as it closed is stored before the engine stops.
+        if not all(draft.idle for draft in drafts) or not self.storage.writer.idle or writing():
             return True
         # A write that failed holds the quit as a writer's error does, until Retry makes it.
         self._failed_drafts = {draft for draft in self._failed_drafts if draft.failing}
@@ -321,13 +323,13 @@ class TureenWindow(Adw.ApplicationWindow):
         self.section_stack.set_visible_child_name(shown)
 
     def on_manage_hosts(self, *args):
-        dialog = HostManagerDialog(self.context, on_hosts_changed_cb=self.on_hosts_changed)
+        dialog = HostManagerDialog(self.context)
         dialog.present(self)
 
     def show_preferences(self, *args):
         """Open Preferences, or return the one already open."""
         if self.preferences is None:
-            self.preferences = PreferencesDialog(self.storage, hosts_changed=self.on_hosts_changed)
+            self.preferences = PreferencesDialog(self.context)
             self.preferences.connect('closed', self._forget_preferences)
             self.preferences.present(self)
         return self.preferences
@@ -353,14 +355,12 @@ class TureenWindow(Adw.ApplicationWindow):
             manager.update_unload_buttons()
 
     def on_hosts_changed(self):
+        """The directory's hosts changed: by this window's host manager or Preferences, or by another client. The
+        host managers follow the directory themselves."""
         for tab in self.tabs():
             tab.update_hosts()
         for manager in self.model_managers:
             manager.update_hosts()
-        dialogs = self.get_dialogs()
-        for dialog in [dialogs.get_item(i) for i in range(dialogs.get_n_items())]:
-            if isinstance(dialog, HostManagerDialog) and not dialog.requests.closed:
-                dialog.load_hosts()
         if self.preferences is not None:
             self.preferences.hosts_changed()
         self.knowledge_view.refresh()

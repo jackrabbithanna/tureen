@@ -1,14 +1,18 @@
 """Preferences rows built from settings descriptors: one builder for every kind but `model`.
 
-A row shows what the `tab` profile gets from the global layer and has a reset button while that layer holds a
-value. It writes the value for every profile through the storage writer: a switch or a choice at once, a text or
-a nullable number when applied, a number in a spin row once its edit has settled. A value the descriptor or the
-store refuses is shown on the row, and the stored value stays as it was.
+A row shows what the `tab` profile gets from the global layer (`settings/get`, which its dialog makes for every
+row at once) and has a reset button while that layer holds a value. It writes the value for every profile with
+`settings/set` and `settings/clear` on its dialog's one ordered worker (`submit`), so they are stored in the order
+made: a switch or a choice at once, a text or a nullable number when applied, a number in a spin row once its edit
+has settled. A value the descriptor or the store refuses, or a write that fails, is shown on the row, and the
+stored value stays as it was. Until its value has come the row cannot be changed; if it cannot be read, the row
+says so and can be. A value told while a spin row's edit has not settled leaves the edit as it is.
 """
 from gettext import gettext as _
 
 from gi.repository import Adw, GLib, Gtk
 
+from ..engine.errors import EngineError
 from ..settings_descriptors import SettingRefused, validate
 
 # How long a spin row waits after its last change before it writes.
@@ -18,12 +22,14 @@ UNBOUNDED = 10 ** 9
 
 
 class SettingRow:
-    """One descriptor's row, bound to the settings store. `row` is the widget to add to a group."""
+    """One descriptor's row, bound to the engine's settings. `row` is the widget to add to a group; `submit` runs
+    a call on a worker."""
 
-    def __init__(self, storage, descriptor):
+    def __init__(self, engine, submit, descriptor):
         if descriptor.kind == 'model':
             raise ValueError(f'{descriptor.key}: Preferences has no row for a model setting yet')
-        self.storage, self.descriptor = storage, descriptor
+        self.engine, self.submit, self.descriptor = engine, submit, descriptor
+        self.loaded = False
         self._settle = 0
         self._closed = False
         self.row = self._build()
@@ -36,8 +42,8 @@ class SettingRow:
         self.reset.connect('clicked', self._reset)
         self.row.add_suffix(self.warning)
         self.row.add_suffix(self.reset)
+        self.row.set_sensitive(False)
         self._show_help()
-        self.refresh()
 
     @property
     def key(self):
@@ -113,15 +119,35 @@ class SettingRow:
             self._refused(exc)
             return
         self._show_help()
-        self.storage.set_setting(self.key, value, on_done=self._written)
+        self._call(self.engine.set_setting, {'key': self.key, 'value': value})
+
+    def _call(self, call, params):
+        def work():
+            refusal = None
+            try:
+                call(params)
+            except EngineError as exc:
+                refusal = exc
+            except Exception as exc:  # the connection lost, or anything else: shown, never silent
+                refusal = str(exc) or _('Error occurred.')
+            GLib.idle_add(self._written, refusal)
+        self.submit(work)
 
     def _written(self, refusal):
         if refusal is not None and not self._closed:
             self._refused(refusal)
+        return False
 
     def _reset(self, *args):
         self._show_help()
-        self.storage.clear_setting(self.key, on_done=self._written)
+        self._call(self.engine.clear_setting, {'key': self.key})
+
+    def failed(self, message):
+        """The value could not be read: said on the row, which can still be set."""
+        if self._closed or self.loaded:
+            return
+        self.row.set_sensitive(True)
+        self._refused(message)
 
     def _refused(self, refusal):
         self.row.add_css_class('error')
@@ -143,14 +169,16 @@ class SettingRow:
         """The refusal shown on the row, or None."""
         return self.warning.get_tooltip_text() if self.warning.get_visible() else None
 
-    def refresh(self):
-        """Show the stored value: after a write, here or anywhere else."""
+    def refresh(self, value, layer):
+        """Show the stored value, as `settings/get` gave it: after a write, here or anywhere else."""
         if self._closed:
             return
-        value, layer = self.storage.settings.resolve_global(self.key, 'tab')
+        self.loaded = True
+        self.row.set_sensitive(True)
         if self._settle:
-            GLib.source_remove(self._settle)
-            self._settle = 0
+            # An edit not yet written is the user's latest word: it is written as it settles, then told back.
+            self.reset.set_visible(layer == 'global')
+            return
         row = self.row
         row.handler_block(self._handler)
         try:

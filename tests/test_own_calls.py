@@ -45,11 +45,20 @@ SOME = {
     'sessions/update': {'contextId': 'x', 'title': 'T'}, 'sessions/deleteAll': {'kinds': ['image']},
     'drafts/list': {}, 'drafts/get': {'id': 'x'},
     'drafts/save': {'draft': {'id': 'x', 'mode': 'chat', 'revision': 1}}, 'drafts/delete': {'id': 'x'},
-    'artifacts/read': {'artifactId': '00000000-0000-4000-8000-000000000000'}, 'artifacts/write': {'mediaType': 'image/png', 'data': ''}}
+    'artifacts/read': {'artifactId': '00000000-0000-4000-8000-000000000000'}, 'artifacts/write': {'mediaType': 'image/png', 'data': ''},
+    'hosts/list': {}, 'hosts/get': {'id': 'x'}, 'hosts/address': {'id': 'x'}, 'hosts/test': {'id': 'x'},
+    'hosts/add': {'name': 'n', 'url': 'not a url', 'provider': 'ollama'}, 'hosts/update': {'id': 'x', 'name': 'n'},
+    'hosts/delete': {'id': 'x'}, 'models/list': {'hostId': 'x', 'kind': 'chat'}, 'models/get': {'hostId': 'x', 'model': 'm'},
+    'models/running': {'hostId': 'x'}, 'models/unload': {'hostId': 'x', 'model': 'm'},
+    'models/pull': {'hostId': 'x', 'model': 'm'}, 'models/delete': {'hostId': 'x', 'model': 'm'},
+    'jobs/list': {}, 'jobs/get': {'id': 'x'}, 'jobs/cancel': {'id': 'x'}, 'settings/get': {'keys': ['limits.max_turns']},
+    'settings/set': {'key': 'x', 'value': 1}, 'settings/clear': {'key': 'x'}}
 
 # The classes of the calls: these write (export too: it stores its text), and this one is the window's alone.
-WRITES = {'sessions/update', 'sessions/export', 'drafts/save', 'drafts/delete', 'artifacts/write'}
-WINDOW_CALLS = {'sessions/deleteAll'}
+WRITES = {'sessions/update', 'sessions/export', 'drafts/save', 'drafts/delete', 'artifacts/write', 'models/unload',
+          'models/pull', 'jobs/cancel'}
+WINDOW_CALLS = {'sessions/deleteAll', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
+                'settings/set', 'settings/clear'}
 
 
 def seed(db, count, kind='chat', prefix='s', at=1000.0):

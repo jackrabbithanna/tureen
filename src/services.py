@@ -54,6 +54,62 @@ class WorkerPool:
         self.executor.shutdown(wait=wait)
 
 
+class HostLanes:
+    """A small pool for each server (`host_key`), made when first asked and dropped once its work has drained: work
+    for a server that does not answer holds up only that server's lane, never another's, and lanes for servers no
+    longer asked leave no threads. Work under one key runs `count` at a time."""
+    def __init__(self, count=2, name='Host'):
+        self.count, self.name = count, name
+        self._lock = threading.Lock()
+        self._lanes: dict = {}  # key -> [executor, work not yet ended]
+        self._futures: set = set()
+        self._made = 0
+        self.closed = False
+
+    def submit(self, key, fn, *args, **kwargs):
+        with self._lock:
+            if self.closed:
+                raise RuntimeError('cannot schedule new futures after shutdown')
+            lane = self._lanes.get(key)
+            if lane is None:
+                self._made += 1
+                lane = self._lanes[key] = [ThreadPoolExecutor(
+                    max_workers=self.count, thread_name_prefix=f'Tureen{self.name}{self._made}-'), 0]
+            future = lane[0].submit(fn, *args, **kwargs)
+            lane[1] += 1
+            self._futures.add(future)
+        future.add_done_callback(lambda done: self._finished(key, lane, done))
+        return future
+
+    def _finished(self, key, lane, future):
+        with self._lock:
+            self._futures.discard(future)
+            lane[1] -= 1
+            drained = lane[1] == 0 and self._lanes.get(key) is lane
+            if drained:
+                del self._lanes[key]
+        if drained:
+            lane[0].shutdown(wait=False)  # its threads end as they come free
+
+    @property
+    def lanes(self):
+        """How many lanes there are now."""
+        with self._lock:
+            return len(self._lanes)
+
+    @property
+    def idle(self):
+        with self._lock:
+            return not self._futures
+
+    def shutdown(self, wait=True):
+        with self._lock:
+            self.closed = True
+            lanes = [lane[0] for lane in self._lanes.values()]
+        for lane in lanes:
+            lane.shutdown(wait=wait)
+
+
 class ModelClaim:
     """One use of a model, counted from `ModelUseRegistry.claim` until `release`.
 
@@ -166,9 +222,10 @@ LISTS = {'models': 'list_models', 'decision_models': 'list_decision_models', 'im
 
 
 class ModelCatalog:
-    """Share discovery requests without occupying workers for each subscriber."""
-    def __init__(self, discovery, control):
-        self.discovery, self.control = discovery, control
+    """Share discovery requests without occupying workers for each subscriber. Each host's requests run in its own
+    lane of `lanes`, so one that does not answer holds up no other."""
+    def __init__(self, lanes):
+        self.lanes = lanes
         self._condition = threading.RLock()
         self._cache = {}
         self._pending = {}
@@ -277,7 +334,7 @@ class ModelCatalog:
                             target.set_result(copy.deepcopy(result))
 
         if leader:
-            (self.discovery if kind in LISTS else self.control).submit(fetch)
+            self.lanes.submit(host_key(connection), fetch)
         return future
 
     def request_models(self, connection, cancel=None, refresh=False):
@@ -321,16 +378,23 @@ class Services:
         self.inference = WorkerPool(4, 'Inference')
         self.control = WorkerPool(2, 'Control')
         self.transfer = WorkerPool(2, 'Transfer')
-        self.discovery = WorkerPool(2, 'Discovery')
+        # The engine's requests to hosts: the catalog's, and its calls' (`engine.models`, `engine.hosts`).
+        self.discovery = HostLanes(2, 'Discovery')
+        # The window's calls that wait on a host (`directory.Directory`), a lane for each host.
+        self.lookups = HostLanes(2, 'Lookup')
         self.models = ModelUseRegistry()
-        self.catalog = ModelCatalog(self.discovery, self.control)
+        self.catalog = ModelCatalog(self.discovery)
+
+    @property
+    def pools(self):
+        return (self.inference, self.control, self.transfer, self.discovery, self.lookups)
 
     @property
     def idle(self):
-        return all(pool.idle for pool in (self.inference, self.control, self.transfer, self.discovery))
+        return all(pool.idle for pool in self.pools)
 
     def shutdown(self, wait=True):
         self.catalog.cancel_all()
-        for pool in (self.inference, self.control, self.transfer, self.discovery):
+        for pool in self.pools:
             pool.shutdown(wait)
 

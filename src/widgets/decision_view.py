@@ -8,6 +8,7 @@ from gettext import gettext as _
 import base64
 from types import SimpleNamespace
 from gi.repository import Gtk, GObject, GLib
+from ..comparison import EngineTargets
 from ..decision import box_size_hint, check_request
 from ..decision_run import prepare, run_from_tree, send_params
 from ..drafts import DraftController, attach, read_draft, read_image
@@ -277,8 +278,9 @@ class DecisionTab(Gtk.Box):
         if self.form.error or not self.picker.input.get_selected_model():
             return ''
         try:
-            prepare(self.context, self.picker.panel.get_selected_host(), self.settings(), self.state_text(),
-                    self.images(), self.picker.input.selected_details())
+            # The host's type only is asked of: a connection here can send nothing.
+            prepare(EngineTargets(self.engine), self.picker.panel.get_selected_host(), self.settings(),
+                    self.state_text(), self.images(), self.picker.input.selected_details())
         except ValueError as exc:
             return str(exc)
         return ''
@@ -318,7 +320,7 @@ class DecisionTab(Gtk.Box):
                                                          draft=(draft_id, revision)))
                 made = self.engine.get_session({'contextId': sent.task['contextId']})
                 sent.title = made['title'] if made else None
-                host = self.storage.get_host(settings.target.host_id) if settings.target else None
+                host = self.context.engine.get_host({'id': settings.target.host_id}) if settings.target else None
                 sent.host = host['name'] if host else None
             except Exception as exc:
                 sent.error = str(exc) or _('Error occurred.')
@@ -478,7 +480,7 @@ class DecisionTab(Gtk.Box):
                         images[artifact_id] = self._image(artifact_id)
                     host_id = ((tree['fields']['request'] or {}).get('target') or {}).get('hostId')
                     if host_id and host_id not in hosts:
-                        host = self.storage.get_host(host_id)
+                        host = self.context.engine.get_host({'id': host_id})
                         hosts[host_id] = host['name'] if host else None
                 page = SimpleNamespace(runs=runs, readers=readers, before=earlier, images=images, hosts=hosts)
                 error = None

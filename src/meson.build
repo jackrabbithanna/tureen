@@ -93,6 +93,8 @@ tureen_sources = [
   'web_store.py',
   'web_import.py',
   'credentials.py',
+  'keys.py',
+  'directory.py',
   'storage.py',
   'writer.py',
   'database.py',
@@ -181,7 +183,11 @@ tureen_engine_sources = [
   'engine/errors.py',
   'engine/events.py',
   'engine/feed.py',
+  'engine/hosts.py',
+  'engine/jobs.py',
   'engine/lock.py',
+  'engine/models.py',
+  'engine/notices.py',
   'engine/ordering.py',
   'engine/own.py',
   'engine/peer.py',
@@ -191,6 +197,7 @@ tureen_engine_sources = [
   'engine/run.py',
   'engine/server.py',
   'engine/sessions.py',
+  'engine/settings.py',
   'engine/wire.py',
 ]
 

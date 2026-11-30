@@ -36,6 +36,7 @@ Gio.Resource.load(str(resource))._register()
 
 from src.main import TureenApplication
 from src.host_manager import HostEditDialog
+from host_kit import host_types
 from src.widgets.chat_input import ChatInput
 from src.widgets.options_panel import OptionsPanel
 from src.widgets.json_view import code_view
@@ -67,7 +68,7 @@ print(json.dumps({
     'direction': direction(widget),
     'code_direction': direction(code_view()),
     'text_direction': direction(code_view(language=None)),
-    'host_direction': direction(HostEditDialog().hostname_entry),
+    'host_direction': direction(HostEditDialog(host_types()).hostname_entry),
     'image_label': widget.image_label.get_text(),
     'default_title': display_chat_title('New Chat'),
     'custom_title': display_chat_title('My custom title'),

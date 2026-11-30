@@ -25,6 +25,7 @@ from src.widgets.source_views import SourcePicker
 from test_knowledge import TAG
 import test_ui
 from test_ui import pump_until
+from host_kit import with_engine
 
 URL = 'http://embed:11434'
 PRINT = {'name': 'embed-model', 'digest': 'fingerprint-one'}
@@ -90,6 +91,7 @@ class KnowledgeHostTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.context = AppContext(self.temp.name)
+        with_engine(self.context)
         self.storage, self.knowledge = self.context.storage, self.context.knowledge
         types = patch.dict(PROVIDERS, TYPES)
         types.start()
@@ -401,7 +403,7 @@ class KnowledgeHostUITests(unittest.TestCase):
             # Every type that embeds is offered, by name; one that does not is left out.
             self.assertEqual([h['name'] for h in picker.hosts][-2:], ['Embedding host', 'Prints'])
             self.assertNotIn(self.limited['id'], [h['id'] for h in picker.hosts])
-            self.assertEqual((picker.host(), picker.kind(), picker.connection().host_id), (URL, 'fingerprint', self.prints['id']))
+            self.assertEqual((picker.host(), picker.kind(), picker.selected()['id']), (URL, 'fingerprint', self.prints['id']))
             self.assertEqual([m['name'] for m in picker.models], ['Alpha', 'zeta'])
             self.assertEqual(picker.model(), dict(name='zeta', digest='z'))
             self.assertEqual(models.call_count, 1)
@@ -410,7 +412,7 @@ class KnowledgeHostUITests(unittest.TestCase):
             self.assertEqual(picker.notice.get_text(), '')
             # A stored host without a type is the Ollama one at the address.
             for stored in (self.picker(URL, 'zeta'), self.picker(URL, 'zeta', kind='ollama')):
-                self.assertEqual((stored.kind(), stored.connection().host_id), ('ollama', self.ollama['id']))
+                self.assertEqual((stored.kind(), stored.selected()['id']), ('ollama', self.ollama['id']))
                 self.assertFalse(stored.verification.get_visible())
                 self.assertIn('Download one in Manage Models', stored.notice.get_text())
             # A type no host has selects nothing new, and the first host stays chosen.
@@ -429,10 +431,11 @@ class KnowledgeHostUITests(unittest.TestCase):
         with provider_patch('list_embedding_models', return_value=[]):
             self.assertIn('Load one there', self.picker(URL, kind='fingerprint').notice.get_text())
             self.assertIn('Download one in Manage Models', self.picker(URL).notice.get_text())
-        notice = HostModels._empty_notice
+            notice = self.picker(URL)._empty_notice
+        hosted, prints = {'provider': HostedProvider.kind}, {'provider': FingerprintProvider.kind}
         self.assertIn('Download one in Manage Models', notice(None))
-        self.assertIn('Try refreshing later', notice(HostedProvider(HostedProvider.fixed_url)))
-        self.assertEqual(len({notice(None), notice(HostedProvider(HostedProvider.fixed_url)), notice(FingerprintProvider(URL))}), 3)
+        self.assertIn('Try refreshing later', notice(hosted))
+        self.assertEqual(len({notice(None), notice(hosted), notice(prints)}), 3)
 
     def test_source_picker_follows_a_collections_type_and_keeps_it_in_the_chat_options(self):
         document, config = self.collection('prints', 'fingerprint')
@@ -451,7 +454,7 @@ class KnowledgeHostUITests(unittest.TestCase):
                 self.settle(picker.host_models)
                 current = picker.current_options()
                 self.assertEqual((current['host'], current['host_kind'], current['collection_ids']), (URL, kind, [id]))
-                self.assertEqual(picker.host_models.connection().host_id, host['id'])
+                self.assertEqual(picker.host_models.selected()['id'], host['id'])
                 snapshot = self.context.knowledge.retrieve(current, 'Alpha', Gio.Cancellable())
                 self.assertEqual(snapshot['collections'][0]['id'], id)
                 self.assertEqual(embed.call_args.args[0].host_id, host['id'])

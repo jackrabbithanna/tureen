@@ -17,12 +17,14 @@ from src.widgets.composer import Composer
 import test_ui
 from test_ui import pump_until
 import store_reads
+from host_kit import with_engine
 
 
 class WorkspaceTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.context = AppContext(self.temp.name)
+        with_engine(self.context)
         self.storage = self.context.storage
 
     def tearDown(self):

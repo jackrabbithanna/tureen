@@ -71,6 +71,9 @@ class HostIdentityTests(unittest.TestCase):
         with patch.dict(PROVIDERS, LIMITED):
             local, again, limited = self.hosts()
             self.assertTrue(models.reserve(local, 'model'))
+            # The window's model manager unloads it through the first record, as the engine reserves it.
+            unloading = self.context.directory.unloading_key(local, 'model')
+            self.context.directory.unloading.add(unloading)
             try:
                 # A second record of the type is the same server, however its address was typed.
                 self.assertFalse(models.reserve(again, 'model:latest'))
@@ -88,6 +91,7 @@ class HostIdentityTests(unittest.TestCase):
                 models.release(limited, 'model')
             finally:
                 models.release(local, 'model')
+                self.context.directory.unloading.discard(unloading)
             self.assertEqual(models.reserved, set())
             with models.using(self.context.connection(again), 'model'):
                 self.assertTrue(models.busy(local, 'model'))

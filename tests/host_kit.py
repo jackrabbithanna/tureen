@@ -1,0 +1,64 @@
+"""What the tests of the views on hosts and models share: an engine for an application context made without a
+runtime (the views reach hosts, models and settings through its calls), the host editor's types as `hosts/list`
+gives them, and a store of keys in memory that never asks the desktop's keyring."""
+from src.credentials import CredentialError, CredentialStore
+from src.directory import HostType
+from src.engine.engine import Engine
+from src.engine.hosts import host_type
+from src.providers import PROVIDERS
+
+
+class MemoryKeys(CredentialStore):
+    """Keys kept in a dictionary; `unavailable` makes it refuse as a locked keyring does."""
+
+    def __init__(self, saved=None):
+        super().__init__()
+        self.saved = saved if saved is not None else {}
+        self.unavailable = False
+
+    def save(self, reference, key, cancellable=None):
+        if self.unavailable:
+            raise CredentialError('Keyring unavailable')
+        self.saved[reference] = self.validate(key)
+
+    def clear(self, reference, cancellable=None):
+        if reference and self.unavailable:
+            raise CredentialError('Keyring unavailable')
+        self.saved.pop(reference, None)
+
+    def lookup(self, host_id, reference, cancellable=None):
+        if self.has_session(host_id):
+            return self._session[host_id]
+        if self.unavailable:
+            raise CredentialError('Keyring unavailable')
+        if reference in self.saved:
+            return self.saved[reference]
+        raise CredentialError('An API key is required')
+
+
+def with_engine(context, kinds=()):
+    """Give `context` (an `AppContext`) an engine of its own, stopped as the context shuts down; the engine."""
+    engine = Engine(context.storage, kinds, context=context).start()
+    context.engine = engine
+    shutdown = context.shutdown
+
+    def stopping(*args, **kwargs):
+        engine.stop()
+        return shutdown(*args, **kwargs)
+    context.shutdown = stopping
+    return engine
+
+
+def host_types():
+    """The types a host may be, as the host editor is given them."""
+    records = [host_type(kind) for kind in PROVIDERS.values()]
+    suffixes = {record['provider']: record['optionalSuffix'] for record in records}
+    return {record['provider']: HostType(record, suffixes) for record in records}
+
+
+def shown(host, session=False):
+    """A host record of the store as the window's directory gives it: what the host editor is opened with."""
+    return {'id': host['id'], 'name': host['name'], 'hostname': host['hostname'],
+            'provider': host.get('provider') or 'ollama', 'default': bool(host.get('default')),
+            'has_key': bool(host.get('credential_id')) or session, 'session_key': session,
+            'short_name': host.get('short_name'), 'paid': host.get('paid', True)}

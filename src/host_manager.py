@@ -1,9 +1,12 @@
+"""The host manager and the host editor: the hosts the engine keeps (`hosts/...`), each added, edited, tested and
+removed through its calls, and the types a host may be as `hosts/list` gives them."""
 from gettext import gettext as _
-from typing import Any, List, Dict, Optional, Callable
+from typing import Any, List, Dict, Optional
 from gi.repository import Adw, Gtk, GLib, GObject
-from .providers import PROVIDERS, ProviderError, on_this_machine, validate_url
+from .engine.errors import CredentialRefusedError
+from .keys import CredentialError, check_key
+from .providers import ProviderError, on_this_machine, validate_url
 from .widgets.feedback import ViewRequests
-from .credentials import CredentialError
 
 @Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/host_edit_dialog.ui')
 class HostEditDialog(Adw.Dialog):
@@ -19,15 +22,16 @@ class HostEditDialog(Adw.Dialog):
     save_button = Gtk.Template.Child()
     cancel_button = Gtk.Template.Child()
 
-    def __init__(self, host: Optional[Dict[str, Any]] = None, has_session=False, **kwargs: Any) -> None:
+    def __init__(self, types: Dict[str, Any], host: Optional[Dict[str, Any]] = None, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self.set_title(_("Edit Host") if host else _("Add Host"))
         self.host = host
-        self.has_key = bool(has_session or (host and host.get('credential_id')))
+        self.has_key = bool(host and host.get('has_key'))
         self.busy = False
         self.session_only = False
         self._server_url = self._suggested_url = ''
-        self.kinds = dict(PROVIDERS)
+        # The types a host may be (`directory.HostType`), in the order the editor offers them.
+        self.kinds = dict(types)
         self._saved_kind = (host.get('provider') or 'ollama') if host else None
         self.provider_dropdown.set_model(Gtk.StringList.new([_(kind.label) for kind in self.kinds.values()]))
         self.key_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
@@ -171,8 +175,7 @@ class HostEditDialog(Adw.Dialog):
             key = self.api_key
             if key or self.kind.requires_key and not self.keeps_key:
                 try:
-                    from .credentials import CredentialStore
-                    CredentialStore.validate(key)
+                    check_key(key)
                 except CredentialError as exc:
                     error = str(exc)
         self.save_button.set_sensitive(not error and not self.busy)
@@ -187,24 +190,28 @@ class HostManagerDialog(Adw.Dialog):
     hosts_group: Adw.PreferencesGroup = Gtk.Template.Child()
     add_button: Gtk.Button = Gtk.Template.Child()
 
-    def __init__(self, context, on_hosts_changed_cb: Optional[Callable[[], None]] = None, **kwargs: Any) -> None:
+    def __init__(self, context, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self.requests = ViewRequests(self)
         self.context = context
-        self.storage = context.storage
-        self.on_hosts_changed_cb: Optional[Callable[[], None]] = on_hosts_changed_cb
+        self.engine = context.engine
+        self.directory = context.directory
         self.host_rows: List[Adw.ActionRow] = []
         
         self.add_button.connect("clicked", self.on_add_clicked)
+        self._unfollow = self.directory.connect('hosts', self.load_hosts)
+        self.connect('closed', lambda *args: self._unfollow())
         self.load_hosts()
 
     def load_hosts(self) -> None:
-        """Reloads the host list from context."""
+        """Shows the hosts as the window's directory has them: after a change here, or by another client."""
+        if self.requests.closed:
+            return
         for row in self.host_rows:
             self.hosts_group.remove(row)
         self.host_rows.clear()
             
-        hosts = self.storage.get_all_hosts()
+        hosts = self.directory.hosts
         for host in hosts:
             self.add_host_row(host)
 
@@ -258,61 +265,81 @@ class HostManagerDialog(Adw.Dialog):
 
         def fetch_version_thread() -> None:
             try:
-                msg = self.context.connection(host).probe(cancellable=cancel)
-            except ProviderError as e:
+                tested = self.engine.test_host({'id': host['id']})
+                msg = tested['message'] if tested['ok'] else _("Connection failed\n{0}").format(tested['error'])
+            except Exception as e:
                 msg = _("Connection failed\n{0}").format(str(e))
             self.requests.deliver(dialog.set_body, msg, cancellable=cancel)
             
-        self.context.services.control.submit(fetch_version_thread)
+        self.directory.submit_for(host, fetch_version_thread)
 
     def on_edit_clicked(self, btn: Gtk.Button, host: Dict[str, Any]) -> None:
         """Callback for the 'Edit' button."""
         self.show_edit_dialog(host)
 
     def show_edit_dialog(self, host: Optional[Dict[str, Any]] = None) -> None:
-        """Shows a dialog to add or edit a host."""
-        dialog = HostEditDialog(host=host, has_session=bool(host and self.context.credentials.has_session(host['id'])))
+        """Shows a dialog to add or edit a host: one whose address holds a user and password with the address
+        as it was saved, read first on a worker."""
+        if host and host.get('url_has_credentials'):
+            def read():
+                try:
+                    url = self.engine.host_address({'id': host['id']})['url']
+                except Exception as exc:
+                    self.requests.deliver(self._show_error, str(exc))
+                    return
+                self.requests.deliver(self._edit, dict(host, hostname=url))
+            self.context.services.control.submit(read)
+            return
+        self._edit(host)
+
+    def _show_error(self, message):
+        alert = Adw.AlertDialog(heading=_('Error occurred.'), body=message)
+        alert.add_response('close', _('Close'))
+        alert.present(self)
+
+    def _edit(self, host: Optional[Dict[str, Any]] = None) -> None:
+        dialog = HostEditDialog(self.directory.types, host=host)
         
-        if not host and not self.storage.get_all_hosts():
+        if not host and not self.directory.hosts:
             dialog.default_check.set_active(True)
         
         def on_response(dialog: HostEditDialog, response: str) -> None:
             if response != 'save' or dialog.busy or not dialog.get_response_enabled('save'):
                 return
             values = dict(name=dialog.name_entry.get_text().strip(),
-                          hostname=dialog.hostname_entry.get_text().strip(),
-                          is_default=dialog.default_check.get_active(),
-                          host_id=host['id'] if host else None, provider=dialog.provider,
-                          api_key=dialog.api_key, session_only=dialog.session_only,
-                          clear_key=dialog.clear_key)
+                          url=dialog.hostname_entry.get_text().strip(),
+                          isDefault=dialog.default_check.get_active(), provider=dialog.provider,
+                          apiKey=dialog.api_key, sessionOnly=dialog.session_only)
+            if host:
+                values.update(id=host['id'], clearKey=dialog.clear_key)
             dialog.set_busy(True)
 
-            def completed(error):
+            def completed(error, listing):
                 dialog.set_busy(False)
                 if error:
                     dialog.validation_error.set_text(str(error))
                     dialog.validation_error.set_visible(True)
-                    dialog.session_button.set_visible(isinstance(error, CredentialError) and
+                    dialog.session_button.set_visible(isinstance(error, CredentialRefusedError) and
                         bool(dialog.api_key))
                     dialog.session_only = False
                 else:
                     dialog.api_key_entry.set_text('')
                     dialog.close()
-                    if not self.requests.closed:
-                        self.load_hosts()
-                    if self.on_hosts_changed_cb:
-                        self.on_hosts_changed_cb()
+                    if listing is not None:
+                        self.directory.apply(listing)
+                    self.load_hosts()
                 return False
 
             def save():
-                error = None
+                error = listing = None
                 try:
-                    self.storage.save_host(**values)
+                    (self.engine.update_host if host else self.engine.add_host)(values)
+                    listing = self.directory.fetch()
                 except Exception as exc:
                     error = exc
                 finally:
-                    values.pop('api_key', None)
-                GLib.idle_add(completed, error)
+                    values.pop('apiKey', None)
+                GLib.idle_add(completed, error, listing)
             self.context.services.control.submit(save)
             
         dialog.connect("response", on_response)
@@ -332,26 +359,26 @@ class HostManagerDialog(Adw.Dialog):
         
         def on_response(dialog: Adw.AlertDialog, response: str) -> None:
             if response == "delete":
-                def completed(error):
+                def completed(error, listing):
                     if error and not self.requests.closed:
                         notice = Adw.AlertDialog(heading=_('Delete Failed'), body=str(error))
                         notice.add_response('close', _('Close'))
                         notice.present(self)
                     elif not error:
-                        if not self.requests.closed:
-                            self.load_hosts()
-                        if self.on_hosts_changed_cb:
-                            self.on_hosts_changed_cb()
+                        if listing is not None:
+                            self.directory.apply(listing)
+                        self.load_hosts()
                     return False
                 def delete():
-                    error = None
+                    error = listing = None
                     try:
-                        self.storage.delete_host(host['id'])
+                        self.engine.delete_host({'id': host['id']})
+                        listing = self.directory.fetch()
                     except Exception as exc:
                         error = exc
-                    GLib.idle_add(completed, error)
+                    GLib.idle_add(completed, error, listing)
                 self.context.services.control.submit(delete)
-            dialog.close()
-            
+            # The alert closes itself on any response: closing it again is an error.
+
         dialog.connect("response", on_response)
         dialog.present(self)

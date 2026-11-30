@@ -533,7 +533,9 @@ class DecisionTests(unittest.TestCase):
         tab = self.make_tab()
         self.assertFalse(tab.form.boxes)
         self.assertEqual(labels(tab.form.rows[0]), ['Yes/No', 'Choice', 'Score'])
-        with patch.object(OllamaProvider, 'capabilities', GATEWAY):
+        # The type as the engine has it, and as the window's directory was given it.
+        with patch.object(OllamaProvider, 'capabilities', GATEWAY), \
+                patch.object(self.context.directory.type_of(None), 'capabilities', GATEWAY):
             # A model that sees no images answers none.
             tab.picker.input.select_model('seeing')
             tab.picker.input.select_model('blind')
