@@ -132,7 +132,9 @@ class ArchitectureTests(unittest.TestCase):
                 "    importlib.import_module(name)\n"
                 "assert not hasattr(builtins, '_')\n"
                 "loaded = [m for m in ('gi.repository.Gtk', 'gi.repository.Adw', 'gi.repository.Gdk') if m in sys.modules]\n"
-                "assert not loaded, loaded\n")
+                "assert not loaded, loaded\n"
+                "views = [m for m in sys.modules if m == 'src.widgets' or m.startswith('src.widgets.')]\n"
+                "assert not views, views\n")
         result = subprocess.run([sys.executable, '-c', code, *names], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
