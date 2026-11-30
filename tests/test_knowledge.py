@@ -1,6 +1,7 @@
 import copy
 import io
 import tempfile
+import json
 import threading
 import time
 import unittest
@@ -19,7 +20,6 @@ from src.database import DatabaseManager
 from src.knowledge import (DEFAULT_RAG, chunk_text, extract_document,
                            make_document, new_config, vector_blob)
 from src.app_context import AppContext
-from src.tab import GenerationTab
 from src.widgets.knowledge_common import IndexDialog
 from src.widgets.source_views import ChunkPicker, SourcePicker, SourcesView
 from test_transport import Server
@@ -287,81 +287,85 @@ class KnowledgeUITests(unittest.TestCase):
         test_ui.UITests.tearDown(self)
 
     def test_rag_chat_json_tools_and_restored_continuation(self):
+        from src.engine import reader as rd
+        from src.widgets.chat_view import ChatReplyRow
         doc, config, index, options = indexed(self.storage)
         collection = dict(id='tool-sources', name='Tool sources', config_id=config['id'], host=index['host'],
                           model=index['model'], chunk_size=1600, overlap=200, created_at=0, updated_at=0)
         self.storage.db.knowledge.create_knowledge_collection(collection)
         self.storage.db.knowledge.prepare_collection_indexes(collection['id'], [doc['id']])
         options.update(selection={}, collection_ids=[collection['id']])
-        tab = self.make_tab()
+        window, tab = self.make_window()
         tab.knowledge_control.load(options)
         tab.knowledge_control.query.set_text('standalone query')
         tab.chat_input.entry.set_text('What about that?')
         tab.options_panel.system_prompt_entry.set_text('My system instructions.')
         tab.options_panel.output_dropdown.set_selected(2)
         tab.options_panel.schema_text = '{"type":"object"}'
+        tab.options_panel.tools_text = json.dumps([{'type': 'function', 'function': {
+            'name': 'lookup', 'parameters': {'type': 'object', 'properties': {}}}}])
+        tab.options_panel.tools_check.set_active(True)
         calls = [{'function': {'name': 'lookup', 'arguments': {}}}]
         payloads = []
         def chat(**kwargs):
             payloads.append(kwargs)
             return iter([{'message': {'tool_calls': calls}, 'done': True}])
-        with provider_patch('list_models', return_value=[TAG]), provider_patch('embed', return_value={'embeddings': [[1, 0]]}) as embed, provider_patch('chat', side_effect=chat):
-            tab.on_send_clicked()
-            pump_until(lambda: tab.request is None and not tab.controller.tool_busy and self.storage.writer.idle)
+
+        def settled(view):
+            pump_until(lambda: view.sending is None and view.request is None and not view._answering
+                       and self.runtime.engine.idle and self.storage.writer.idle)
+        with provider_patch('list_models', return_value=[TAG]), provider_patch(
+                'embed', return_value={'embeddings': [[1, 0]]}) as embed, provider_patch('chat', side_effect=chat):
+            tab.chat_input.entry.emit('activate')  # Enter
+            settled(tab)
         self.assertEqual(embed.call_args.args[2], 'standalone query')
         self.assertEqual(payloads[0]['host'].url, 'http://localhost:11434')
         self.assertEqual(payloads[0]['format'], {'type': 'object'})
         self.assertTrue(payloads[0]['messages'][0]['content'].startswith('My system instructions.'))
         self.assertIn('<reference_passages>', payloads[0]['messages'][-1]['content'])
-        self.assertEqual(tab.strategy.history[0]['content'], 'What about that?')
+        kept = self.storage.export_snapshot(tab.session_id)['messages']
+        self.assertEqual(kept[0]['content'], 'What about that?')
         self.assertEqual(tab.knowledge_control.query.get_text(), '')
-        snapshot = tab.strategy.history[-1]['response_metadata']['retrieval']
+        snapshot = kept[-1]['response_metadata']['retrieval']
         self.assertEqual(snapshot['collections'][0]['id'], collection['id'])
-        tab.controller.save_tool_result(tab.strategy.pending_round, 0, 'result')
-        pump_until(lambda: not tab.controller.tool_busy and self.storage.writer.idle)
-        saved = self.storage.get_chat(tab.strategy.chat_id)
-        self.storage.db.knowledge.delete_knowledge_document(doc['id'])
-        restored = GenerationTab(mode='chat', context=self.context, chat_id=saved['id'], initial_history=saved['messages'])
-        self.tabs.append(restored)
-        pump_until(lambda: self.context.services.idle)
-        with provider_patch('embed') as embed, provider_patch('chat', return_value=iter([{'message': {'content': '{}'}, 'done': True}])) as chat:
-            restored.on_send_clicked(continuation=True)
-            pump_until(lambda: restored.request is None and not restored.controller.tool_busy and self.storage.writer.idle)
-        embed.assert_not_called()
-        self.assertIn('<reference_passages>', next(m['content'] for m in chat.call_args.kwargs['messages'] if m['role'] == 'user'))
-        self.assertEqual(restored.strategy.history[-1]['response_metadata']['retrieval'], snapshot)
-        self.assertEqual(restored.strategy.history[-1]['response_metadata']['validation']['status'], 'valid')
+        # A result is kept in the draft; the tab is closed and the sources' document deleted.
+        session = tab.session_id
+        run, = [reader for reader in rd.SessionReader.fold(self.runtime.engine.run_store.read_session(session)[0])]
+        call_id, = [item['id'].rpartition(rd.TOOL_CALL + ':')[2] for item in rd.find_all(run.tree(), rd.TOOL_CALL)
+                    if item['fields'].get('origin') != 'engine']
+        pump_until(lambda: tab.waiting)
 
-    def test_retrieval_failure_stop_and_explicit_bypass_preserve_draft(self):
-        doc, config, index, options = indexed(self.storage)
-        window, tab = self.make_window()
-        tab.knowledge_control.load(options)
-        tab.chat_input.entry.set_text('Keep this prompt')
-        with provider_patch('list_models', return_value=[]), provider_patch('chat') as chat:
-            tab.on_send_clicked()
-            pump_until(lambda: tab.request is None)
-        chat.assert_not_called()
-        self.assertEqual(tab.chat_input.entry.get_text(), 'Keep this prompt')
-        self.assertEqual(tab.strategy.history, [])
-        with provider_patch('chat', return_value=iter([{'message': {'content': 'answer'}, 'done': True}])) as chat:
-            tab._retrieval_dialog.emit('response', 'without')
-            pump_until(lambda: tab.request is None and self.storage.writer.idle)
-        self.assertNotIn('<reference_passages>', chat.call_args.kwargs['messages'][-1]['content'])
-        self.assertTrue(tab.knowledge_control.options['enabled'])
-        tab.chat_input.entry.set_text('Stop this query')
-        started, release = threading.Event(), threading.Event()
-        def retrieve(*args):
-            started.set()
-            release.wait(3)
-            raise RequestCancelled('stopped')
-        with patch.object(self.context.knowledge, 'retrieve', side_effect=retrieve), provider_patch('chat') as chat:
-            tab.on_send_clicked()
-            pump_until(started.is_set)
-            tab.on_send_or_stop()
-            release.set()
-            pump_until(lambda: tab.request is None)
-        chat.assert_not_called()
-        self.assertEqual(tab.chat_input.entry.get_text(), 'Stop this query')
+        def round_view(view):
+            def found():
+                return next((widget.round_view for widget in view.timeline.widgets()
+                             if isinstance(widget, ChatReplyRow) and widget.round_view is not None
+                             and widget.round_view.continue_button.get_visible()), None)
+            pump_until(lambda: found() is not None and found().buttons[0].get_sensitive())
+            return found()
+        playground = round_view(tab)
+        playground.buttons[0].emit('clicked')  # the call's result editor
+        playground.dialog.editor.get_buffer().set_text('result')
+        playground.dialog.apply_button.emit('clicked')  # its Save
+        pump_until(lambda: tab.tool_results == {call_id: 'result'} and self.storage.writer.idle)
+        window.close_tab(tab)
+        pump_until(lambda: tab._disposed and self.storage.writer.idle)
+        self.storage.db.knowledge.delete_knowledge_document(doc['id'])
+        restored = window.open_chat_tab(self.storage.conversation_page(session))
+        self.tabs.append(restored)
+        pump_until(lambda: not restored.loading and restored.waiting and self.context.services.idle)
+        self.assertEqual(restored.tool_results, {call_id: 'result'})
+        with provider_patch('embed') as embed, provider_patch(
+                'chat', return_value=iter([{'message': {'content': '{}'}, 'done': True}])) as chat:
+            continuing = round_view(restored)
+            pump_until(lambda: continuing.continue_button.get_sensitive())
+            continuing.continue_button.emit('clicked')  # Continue
+            settled(restored)
+        embed.assert_not_called()
+        self.assertIn('<reference_passages>',
+                      next(m['content'] for m in chat.call_args.kwargs['messages'] if m['role'] == 'user'))
+        kept = self.storage.export_snapshot(session)['messages']
+        self.assertEqual(kept[-1]['content'], '{}')
+        self.assertEqual(kept[-1]['response_metadata']['validation']['status'], 'valid')
 
     def test_library_dialogs_select_chunks_validate_hosts_and_search(self):
         doc, config, index, options = indexed(self.storage)
@@ -407,30 +411,6 @@ class KnowledgeUITests(unittest.TestCase):
             creator._start(lambda: None)
             self.assertTrue(creator.error.get_visible())
             creator.close()
-
-    def test_rag_waits_for_saved_sources_and_close_cancels_before_chat(self):
-        doc, config, index, options = indexed(self.storage)
-        tab = self.make_tab()
-        tab.knowledge_control.load(options)
-        tab.chat_input.entry.set_text('Save sources before sending')
-        blocked, release = threading.Event(), threading.Event()
-        def block():
-            blocked.set()
-            release.wait(3)
-        self.storage.submit(block)
-        pump_until(blocked.is_set)
-        with provider_patch('list_models', return_value=[TAG]), provider_patch('embed', return_value={'embeddings': [[1, 0]]}), provider_patch('chat') as chat:
-            tab.on_send_clicked()
-            pump_until(lambda: tab.request is not None and tab.request.retrieval is not None and tab.chat_input.entry.get_text() == '')
-            chat.assert_not_called()
-            closed = []
-            tab.close_session(lambda: closed.append(True))
-            release.set()
-            pump_until(lambda: closed and self.storage.writer.idle)
-        chat.assert_not_called()
-        saved = self.storage.get_chat(tab.strategy.chat_id)
-        self.assertIn('retrieval', saved['messages'][0]['response_metadata'])
-        self.assertEqual(saved['messages'][-1]['response_metadata']['status'], 'stopped')
 
     def test_model_delete_keeps_data_by_default_and_cleans_only_on_success(self):
         from src.model_manager import ModelManagerDialog

@@ -59,6 +59,7 @@ class StartupWindow(Adw.ApplicationWindow):
             runtime, error = Runtime(progress=progress, kinds=APP_KINDS), None
             try:
                 runtime.start()
+                runtime.delete_single_responses()  # what a crash left of a tab of single responses
             except Exception as exc:
                 error = exc
             GLib.idle_add(self._completed, runtime, error)

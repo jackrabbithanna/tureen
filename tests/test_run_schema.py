@@ -228,9 +228,10 @@ class RunSchemaTests(unittest.TestCase):
         self.assertTrue(listed['pinned']['is_pinned'])
         self.assertEqual([row['id'] for row in db.workspace.list_history('harbour')], ['pinned'])
         self.assertEqual([(row['id'], row['match_uid']) for row in db.workspace.list_history('twenty')], [('chat', 'answer')])
+        # Every kind has moved (WP-35): an old chat is kept, unlisted, until the old tables are read (WP-40).
         snapshot = history.sidebar_snapshot(db.connections, 'lante')
-        self.assertEqual([row['id'] for row in snapshot['groups']['chat']], ['chat'])
-        self.assertEqual([row['id'] for row in history.sidebar_snapshot(db.connections)['groups']['pinned']], ['pinned'])
+        self.assertEqual([row['id'] for row in snapshot['groups']['chat']], [])
+        self.assertEqual([row['id'] for row in history.sidebar_snapshot(db.connections)['groups']['pinned']], [])
         comparison = db.workspace.conversation_page('comparison')
         self.assertEqual([m['content'] for m in comparison['messages']], ['Compare the foghorns', 'Both are loud'])
         # Its target is kept, unread, until the old tables go (WP-40).
@@ -245,7 +246,8 @@ class RunSchemaTests(unittest.TestCase):
         self.assertEqual(old_image_statuses(db, 'pictured'), [('A lighthouse at dusk', 'done')])
         draft = db.workspace.get_draft('draft')
         self.assertEqual((draft['text'], draft['images']), ('unsent beacon', [PNG]))
-        self.assertEqual([row['id'] for row in history.sidebar_snapshot(db.connections)['groups']['drafts']], ['draft'])
+        # An old draft is kept, unlisted, with its chat (WP-40).
+        self.assertEqual([row['id'] for row in history.sidebar_snapshot(db.connections)['groups']['drafts']], [])
         # The triggers survived the rename: new words and titles are still found.
         db.chats.append_messages('chat', [dict(uid='later', role='user', content='What about the semaphore?')], 2)
         self.assertEqual([(row['id'], row['match_uid']) for row in db.workspace.list_history('semaphore')], [('chat', 'later')])

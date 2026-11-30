@@ -4,7 +4,7 @@ from collections import deque
 import time
 from gi.repository import Gtk, Adw, Gio, GLib, Gdk, Pango
 from ..history import CATEGORIES, category
-from ..session import display_chat_title
+from ..history import display_chat_title
 
 
 ICONS = dict(drafts='tureen-draft-symbolic', pinned='pin-active-symbolic',
@@ -228,14 +228,6 @@ class HistorySidebar:
             if item.get_section():
                 item.get_section().remove(item)
             section.insert(item, position)
-
-    def add_chat(self, chat):
-        # New tabs enter the same limited, sorted query as all other records.
-        self.invalidate()
-        self.storage.after_pending_writes(self.reload)
-
-    def section(self, chat):
-        return self.sections[category(chat)]
 
     @staticmethod
     def _remove(rows, id):

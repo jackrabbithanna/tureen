@@ -716,12 +716,20 @@ class LiveAndReplayedTests(EngineCase):
         writer.submit(foreign)
         pump_until(lambda: writer.error is not None, WAIT)
         self.addCleanup(lambda: (writer.retry(), until(lambda: writer.idle)))
-        self.engine.stop()
+        from src.engine import engine as engine_module
+        with self.assertLogs(engine_module.log, 'WARNING') as stopped:  # said as it stops, and tested here
+            self.engine.stop()
+        self.assertEqual(stopped.output, [f'WARNING:{engine_module.log.name}:The storage is not taking writes; '
+                                          'the runs still working are closed when Tureen starts'])
         pump_until(lambda: not live.busy, WAIT)
         replayed = tl.Timeline()
         self.addCleanup(replayed.close)
-        replayed.open(self.engine, context_id)
-        pump_until(lambda: replayed.complete and not replayed.busy, WAIT)
+        # Opened with the engine stopped, the run left working cannot be followed: it is said, and cut off.
+        with self.assertLogs(tl.log, 'WARNING') as said:
+            replayed.open(self.engine, context_id)
+            pump_until(lambda: replayed.complete and not replayed.busy, WAIT)
+        self.assertEqual(said.output, [f'WARNING:{tl.log.name}:The timeline cannot follow run {task_id}: '
+                                       'The engine is not running'])
         self.assertEqual(live.rows(), replayed.rows())
         ending = live.store.get_item(live.store.get_n_items() - 1)
         self.assertEqual((ending.kind, ending.fields['reason'], ending.fields['taskState']),
@@ -1022,13 +1030,13 @@ class OwnerTests(unittest.TestCase):
             'owned', 'talk-s1', 'talk', REQUEST, [ev.user_message('t-u', 'Talk')]))))
         timeline.apply(run.feed(2, ev.step_started('turn-1')))
         timeline.apply(run.feed(3, ev.text_message_start('t-a', name='A')))
-        self.assertEqual(changed, ['talk'] * 3)
+        self.assertEqual(changed, ['talk'] * 4)  # a message's coming is said too
         # A piece of text changes no run; an end does, and a batch of changes is said once.
         timeline.apply(run.feed(None, ev.text_message_content('t-a', 'Spring.')))
-        self.assertEqual(len(changed), 3)
+        self.assertEqual(len(changed), 4)
         timeline.apply(run.feed(4, ev.text_message_end('t-a', metadata=ev.tureen_metadata(count=3))))
         timeline.apply(run.feed(5, ev.step_finished('turn-1')) + run.feed(6, ev.run_finished('owned', 'talk-s1', ev.success())))
-        self.assertEqual(changed, ['talk'] * 5)
+        self.assertEqual(changed, ['talk'] * 6)
         shown(self, timeline)
         pump_until(lambda: all(timeline.row_widget(row_id) is not None for row_id, _kind in timeline.rows()), WAIT)
         step = timeline.row_widget(next(row_id for row_id, kind in timeline.rows() if kind == tl.STEP))
@@ -1043,6 +1051,66 @@ class OwnerTests(unittest.TestCase):
         self.assertEqual((reply.header.get_text(), reply.footer.get_visible(), step.name.get_text()), ('A', False, 'turn-1'))
         self.assertIn('talk/message:t-a', said)
 
+    def test_a_tool_call_coming_and_changing_state_is_said_once_a_batch(self):
+        session = SessionReader('calls')
+        timeline = tl.Timeline()
+        changed = []
+        timeline.connect('run-changed', lambda _t, task_id: changed.append(task_id))
+        run, changes = session.add_run('call')
+        timeline.apply(changes)
+        timeline.apply(run.feed(1, ev.run_started('calls', 'call-s1', ev.run_input(
+            'calls', 'call-s1', 'call', REQUEST, [ev.user_message('c-u', 'Look')]))))
+        before = len(changed)
+        timeline.apply(run.feed(2, ev.tool_call_start('c-1', 'look')))
+        self.assertEqual(len(changed), before + 1)
+        timeline.apply(run.feed(None, ev.tool_call_args('c-1', '{}')))
+        self.assertEqual(len(changed), before + 1)  # its arguments' text changes no run
+        timeline.apply(run.feed(3, ev.tool_call_end('c-1')))
+        self.assertEqual(len(changed), before + 2)  # its state did
+        timeline.apply(run.feed(4, ev.tool_call_result('c-r', 'c-1', 'found')) +
+                       run.feed(5, ev.run_finished('calls', 'call-s1', ev.success())))
+        self.assertEqual(len(changed), before + 3)
+
+    def test_an_owner_draws_a_kind_with_its_own_widget_and_hides_rows(self):
+        class Plain(tl.RowWidget):
+            KIND = tl.ASSISTANT
+
+            def __init__(self, timeline):
+                super().__init__(timeline)
+                self.label = Gtk.Label()
+                self.append(self.label)
+
+            def draw(self, fields):
+                self.label.set_text('Plain: ' + (fields.get('text') or ''))
+        hidden = {'flag': True}
+        timeline = tl.Timeline(row_widgets={tl.ASSISTANT: Plain},
+                               hide=lambda row: hidden['flag'] and row.kind == tl.USER)
+        session = SessionReader('own')
+        run, changes = session.add_run('own')
+        timeline.apply(changes)
+        timeline.apply(run.feed(1, ev.run_started('own', 'own-s1', ev.run_input(
+            'own', 'own-s1', 'own', REQUEST, [ev.user_message('o-u', 'Hidden')]))))
+        timeline.apply(run.feed(2, ev.text_message_start('o-a')) + run.feed(None, ev.text_message_content('o-a', 'Hi'))
+                       + run.feed(3, ev.text_message_end('o-a')))
+        # The hidden row stays in the model, in its place; the view shows the rest.
+        self.assertEqual([row.kind for row in timeline.store][:2], [tl.USER, tl.ASSISTANT])
+        self.assertNotIn(tl.USER, [kind for _id, kind in timeline.rows()])
+        shown(self, timeline)
+        pump_until(lambda: timeline.row_widget('own/message:o-a') is not None, WAIT)
+        widget = timeline.row_widget('own/message:o-a')
+        self.assertIsInstance(widget, Plain)
+        pump_until(lambda: widget.label.get_text() == 'Plain: Hi', WAIT)
+        # Asked again: the row comes back where it was.
+        hidden['flag'] = False
+        timeline.refilter()
+        self.assertEqual([kind for _id, kind in timeline.rows()][:2], [tl.USER, tl.ASSISTANT])
+        pump_until(lambda: isinstance(timeline.row_widget(timeline.rows()[0][0]), tl.UserRow), WAIT)
+        # A hide that raises shows the row.
+        timeline.hide = lambda row: 1 / 0
+        with self.assertLogs(tl.log, 'ERROR'):
+            timeline.refilter()
+            self.assertEqual(len(timeline.rows()), timeline.store.get_n_items())
+
     def test_a_row_shown_is_brought_into_view_and_following_stops(self):
         session = SessionReader('far')
         timeline = tl.Timeline()
@@ -1054,6 +1122,14 @@ class OwnerTests(unittest.TestCase):
         self.assertFalse(timeline.following)
         pump_until(lambda: y_of(timeline, 'short-2/message:sa-2') is not None, WAIT)
         self.assertFalse(timeline.show_row('short-2/message:nothing'))
+        # Asked to, the row takes the focus as well: a search's hit is read out where it is.
+        root = timeline.get_root()
+        self.assertTrue(timeline.show_row('short-1/message:sa-1', focus=True))
+        def focused():
+            widget, focus = timeline.row_widget('short-1/message:sa-1'), root.get_focus()
+            return widget is not None and focus is not None and (widget.is_ancestor(focus) or focus is widget
+                                                                 or focus.is_ancestor(widget))
+        pump_until(focused, WAIT)
 
 
 def left_open(session_id, task_id, how):
@@ -1277,6 +1353,33 @@ class FollowTests(EngineCase):
         ids = [row_id for row_id, _kind in timeline.rows()]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(timeline.store.get_item(timeline.store.get_n_items() - 1).task_id, working)
+
+
+    def test_a_closed_timeline_follows_nothing_until_it_is_opened_again(self):
+        # Closed (its session may be being deleted), a follow asked after is not started: nothing is read of a
+        # run that may be gone.
+        context_id = str(uuid.uuid4())
+        gate = Gate()
+        working = self.start([[turn(1), gate, finishing]], context_id=context_id)['id']
+        pump_until(gate.reached.is_set, WAIT)
+        self.addCleanup(gate.open)
+        engine = Spying(self.engine)
+        timeline = tl.Timeline()
+        self.addCleanup(timeline.close)
+        timeline.open(engine, context_id)
+        pump_until(lambda: timeline.complete, WAIT)
+        timeline.close()
+        read = len(engine.reads)
+        timeline.follow(working)
+        timeline._try_follow(working)
+        self.assertEqual((timeline._followers, timeline._wanted, timeline.busy), ({}, {}, False))
+        self.assertEqual(len(engine.reads), read)
+        # Opened again, it follows.
+        timeline.open(engine, context_id)
+        timeline.follow(working)
+        pump_until(lambda: working in timeline._followers, WAIT)
+        gate.open()
+        pump_until(lambda: not timeline.busy and self.state(working) == rec.COMPLETED, WAIT)
 
 
 @unittest.skipUnless(DISPLAY, 'GTK tests require a display')

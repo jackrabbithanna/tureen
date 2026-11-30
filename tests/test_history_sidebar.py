@@ -12,24 +12,22 @@ from test_ui import pump_until
 
 
 def seed(storage, count=9):
+    # Every kind has moved: its sessions and drafts are the run store's. Pinned ones are chats.
+    assert set(CATEGORIES[2:]) <= set(MOVED)
     with storage.db._get_conn() as conn:
         for key in CATEGORIES[1:]:
             for index in range(count):
                 id = f'{key}-{index}'
                 title = ('Solar ' if index < 7 else 'Lunar ') + id
-                if key in MOVED:
-                    # A moved kind's sessions are the run store's.
-                    conn.execute('''INSERT INTO sessions(id,kind,title,created_at,updated_at) VALUES (?,?,?,?,?)''',
-                                 (id, STORED.get(key, key), title, index, index))
-                    conn.execute('INSERT INTO title_search(session_id,title) VALUES (?,?)', (id, title))
-                    continue
-                conn.execute('''INSERT INTO chats(id,title,created_at,updated_at,kind,options,is_pinned)
-                    VALUES (?,?,?,?,?,'{}',?)''', (id, title, index, index + (10000 if key == 'chat' else 0),
-                    'chat' if key == 'pinned' else key, key == 'pinned'))
+                kind = 'chat' if key == 'pinned' else STORED.get(key, key)
+                stamp = index + (10000 if key == 'chat' else 0)
+                conn.execute('''INSERT INTO sessions(id,kind,title,created_at,updated_at,is_pinned) VALUES (?,?,?,?,?,?)''',
+                             (id, kind, title, index, stamp, int(key == 'pinned')))
+                conn.execute('INSERT INTO title_search(session_id,title) VALUES (?,?)', (id, title))
         conn.commit()
     for index in range(count):
-        storage.db.workspace.save_draft(dict(id=f'draft-{index}', mode='chat', text=('Solar ' if index < 7 else 'Lunar ') + str(index),
-                                  settings={}, targets=[], revision=1))
+        storage.db.runs.save_draft(dict(id=f'draft-{index}', mode='chat', text=('Solar ' if index < 7 else 'Lunar ') + str(index),
+                                        settings={}, targets=[], revision=1))
 
 
 class SidebarStorageTests(unittest.TestCase):
@@ -64,8 +62,11 @@ class SidebarStorageTests(unittest.TestCase):
         self.assertTrue(all(len(rows) == 2 for rows in result.values()))
 
     def test_searches_message_bodies_and_full_draft_text_with_literal_prefixes(self):
-        self.storage.db.chats.append_messages('chat-1', [dict(uid='body-match', role='assistant', content='Distinctive aardvark result')], 0)
-        self.storage.db.workspace.save_draft(dict(id='long', mode='chat', text='Opening text ' * 40 + 'AARDVARK', settings={}, targets=[], revision=1))
+        with self.storage.db._get_conn() as conn:
+            conn.execute('INSERT INTO message_search(session_id,message_uid,content) VALUES (?,?,?)',
+                         ('chat-1', 'body-match', 'Distinctive aardvark result'))
+            conn.commit()
+        self.storage.db.runs.save_draft(dict(id='long', mode='chat', text='Opening text ' * 40 + 'AARDVARK', settings={}, targets=[], revision=1))
         result = self.storage.sidebar_snapshot('aardv')['groups']
         self.assertEqual(result['chat'][0]['match_uid'], 'body-match')
         self.assertIn('aardvark', result['chat'][0]['snippet'])
@@ -74,8 +75,8 @@ class SidebarStorageTests(unittest.TestCase):
         self.assertFalse(any(self.storage.sidebar_snapshot('%')['groups'].values()))
 
     def test_completions_cover_hidden_titles_without_loading_full_messages(self):
-        self.storage.db.chats.update_chat_title('chat-1', 'Unique autocomplete title', 0)
-        self.storage.db.chats.update_chat_title('chat-0', 'Unique autocomplete title', 0)
+        self.storage.db.runs.rename_session('chat-1', 'Unique autocomplete title')
+        self.storage.db.runs.rename_session('chat-0', 'Unique autocomplete title')
         result = self.storage.sidebar_snapshot('uniq')
         self.assertEqual([r['title'] for r in result['suggestions']], ['Unique autocomplete title'])
         self.assertLessEqual(len(self.storage.sidebar_snapshot('solar')['suggestions']), 8)
@@ -105,8 +106,15 @@ class SidebarStorageTests(unittest.TestCase):
         self.assertNotIn('decision-0', [r['id'] for r in chats['groups']['pinned']])
         self.assertNotIn('decision-draft', [r['id'] for r in chats['groups']['drafts']])
 
+    def test_the_sessions_of_a_kind_are_named_by_the_engine_s_kind(self):
+        from src.history import sessions_of
+        self.assertEqual(sorted(sessions_of(self.storage.db.connections, 'chat')),
+                         sorted([f'chat-{i}' for i in range(9)] + [f'pinned-{i}' for i in range(9)]))
+        self.assertEqual(len(sessions_of(self.storage.db.connections, 'conversation')), 9)
+        self.assertEqual(sessions_of(self.storage.db.connections, 'generate'), [])
+
     def test_draft_search_is_case_and_accent_insensitive(self):
-        self.storage.db.workspace.save_draft(dict(id='accent', mode='chat', text='Café Überprüfung', settings={}, targets=[], revision=1))
+        self.storage.db.runs.save_draft(dict(id='accent', mode='chat', text='Café Überprüfung', settings={}, targets=[], revision=1))
         self.assertEqual([r['id'] for r in self.storage.sidebar_snapshot('CAFE uber')['groups']['drafts']], ['accent'])
 
 

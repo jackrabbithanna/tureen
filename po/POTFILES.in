@@ -3,8 +3,6 @@ data/io.github.jackrabbithanna.Tureen.desktop.in
 data/io.github.jackrabbithanna.Tureen.metainfo.xml.in
 src/ai_bubble.ui
 src/bubbles.py
-src/bubbles.ui
-src/chat_controller.py
 src/chat_run.py
 src/collections_store.py
 src/comparison.py
@@ -15,6 +13,8 @@ src/decision.py
 src/decision_run.py
 src/engine/engine.py
 src/export.py
+src/generate_run.py
+src/history.py
 src/host_edit_dialog.ui
 src/host_manager.py
 src/host_manager.ui
@@ -40,10 +40,9 @@ src/providers/vercel.py
 src/providers/systemone.py
 src/providers/transport.py
 src/pull_model_dialog.ui
-src/request_runner.py
 src/run_store.py
+src/sending.py
 src/services.py
-src/session.py
 src/settings_descriptors.py
 src/settings_policy.py
 src/settings_store.py
@@ -59,6 +58,7 @@ src/web_import.py
 src/web_store.py
 src/widgets/chat_input.py
 src/widgets/chat_input.ui
+src/widgets/chat_view.py
 src/widgets/collection_views.py
 src/widgets/comparison_view.py
 src/widgets/decision_answers.py
@@ -72,7 +72,6 @@ src/widgets/json_view.py
 src/widgets/knowledge_common.py
 src/widgets/knowledge_import.py
 src/widgets/knowledge_view.py
-src/widgets/message_list.py
 src/widgets/options_panel.py
 src/widgets/options_panel.ui
 src/widgets/source_views.py

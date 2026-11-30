@@ -8,8 +8,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 
-from gi.repository import Gdk, Gio
-from src.app_context import AppContext
+from gi.repository import Gdk, Gio, Gtk
 from src.comparison import check_targets
 from src.credentials import CredentialError, CredentialStore
 from src.model_conversation import validate_participants
@@ -17,8 +16,8 @@ from src.providers import (CLOUD_URL, OllamaCloudProvider, OllamaProvider, OpenA
                            ProviderError, RequestCancelled)
 from src.providers.openai import chat_body, fingerprint, wire_messages
 from src.records import RequestSettings, WireOptions
-from src.session import api_messages
-from src.tab import GenerationTab
+from src.runtime import Runtime
+from src.widgets.chat_view import ChatTab
 from src.tool_calling import inspect_calls, result_messages
 from src.widgets.chat_input import ChatInput
 from test_ui import pump_until, wait_for_model
@@ -641,18 +640,24 @@ class TranslationTests(unittest.TestCase):
         second = round('ping')
         second[0]['tool_calls'][0]['id'] = second[1]['tool_call_id'] = 'call_x'
         history += second + round('lookup') + [{'role': 'user', 'content': 'thanks'}]
-        sent = wire_messages(api_messages(history))
-        self.assertEqual(sent, wire_messages(api_messages(history)))
+        sent = wire_messages(kept(history))
+        self.assertEqual(sent, wire_messages(kept(history)))
         ids = [[call['id'] for call in m.get('tool_calls', [])] or m.get('tool_call_id') for m in sent]
         self.assertEqual(ids, [None, ['call00001', 'call00002', 'call00003'], 'call00001', 'call00002', 'call00003',
                                ['call_x'], 'call_x', ['call00004'], 'call00004', None])
         self.assertEqual([m['content'] for m in sent[2:5]], ['result of lookup', 'result of ping', 'result of lookup'])
         self.assertTrue(all(set(m) <= {'role', 'content', 'tool_calls', 'tool_call_id'} for m in sent))
         # Earlier turns keep their ids when the conversation grows.
-        self.assertEqual(wire_messages(api_messages(history[:4]))[1]['tool_calls'], sent[1]['tool_calls'])
+        self.assertEqual(wire_messages(kept(history[:4]))[1]['tool_calls'], sent[1]['tool_calls'])
         # Results stored out of order still find their own call by name.
         swapped = wire_messages([history[1], history[3], history[2], history[4]])
         self.assertEqual([m['tool_call_id'] for m in swapped[1:]], ['call00002', 'call00001', 'call00003'])
+
+
+def kept(history):
+    """A stored conversation as a chat sends it: what the model is given of each message, and no more."""
+    names = ('role', 'content', 'images', 'tool_calls', 'tool_name', 'tool_call_id')
+    return [{name: message[name] for name in names if name in message} for message in history]
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
@@ -661,26 +666,35 @@ class HostTests(unittest.TestCase):
         self.fixture = Server()
         self.server = self.fixture.server
         self.temp = tempfile.TemporaryDirectory()
-        self.context = AppContext(self.temp.name)
+        self.runtime = Runtime(self.temp.name).start()
+        self.context = self.runtime.context
         self.storage = self.context.storage
         self.host = self.storage.save_host('Loopback', self.fixture.host, True, provider='openai')
         self.tabs = []
+        self.windows = []
 
     def tearDown(self):
         for tab in self.tabs:
             tab.draft.close(discard=True)
             tab.chat_input.cancel_fetches()
-            if tab.request:
-                tab.request.cancellable.cancel()
+            tab.stop()
         pump_until(lambda: self.context.services.idle and all(t.request is None for t in self.tabs))
+        for tab in self.tabs:
+            if not tab.closing:
+                tab.close_session(lambda: None)
         pump_until(lambda: self.storage.writer.idle)
-        self.context.shutdown()
+        self.runtime.stop()
+        for window in self.windows:
+            window.destroy()
         self.fixture.close()
         self.temp.cleanup()
 
     def make_tab(self):
-        tab = GenerationTab(mode='chat', chat_id=self.storage.create_chat()['id'], context=self.context)
+        tab = ChatTab(self.context, self.runtime.engine)
         self.tabs.append(tab)
+        window = Gtk.Window(child=tab, default_width=700, default_height=700)  # its replies are drawn
+        self.windows.append(window)
+        window.present()
         # The list is sorted by name, so the model wanted is chosen, not waited for.
         pump_until(lambda: tab.chat_input.get_selected_model() and not tab.chat_input._models_loading)
         tab.chat_input.select_model('test')
@@ -689,9 +703,17 @@ class HostTests(unittest.TestCase):
 
     def send(self, tab, text):
         tab.chat_input.entry.set_text(text)
-        tab.on_send_clicked()
-        pump_until(lambda: tab.request is None and self.storage.writer.idle)
-        return self.storage.get_chat(tab.strategy.chat_id)['messages']
+        tab.send()
+        pump_until(lambda: tab.sending is None and tab.request is None and self.runtime.engine.idle
+                   and self.storage.writer.idle)
+        # The session as export writes it: the messages the chat kept.
+        return self.storage.export_snapshot(tab.session_id)['messages']
+
+    def last_bubble(self, tab):
+        from src.widgets import timeline as tl
+        row = [row_id for row_id, kind in tab.timeline.rows() if kind == tl.ASSISTANT][-1]
+        pump_until(lambda: tab.timeline.row_widget(row) is not None)
+        return tab.timeline.row_widget(row).bubble
 
     def test_chat_tab_sends_through_chat_completions(self):
         tab = self.make_tab()
@@ -718,7 +740,7 @@ class HostTests(unittest.TestCase):
         self.assertIsNone(authorization)
         self.assertFalse({'options', 'think', 'keep_alive', 'format'} & set(body))
         # The header names the host, and the statistics hold only what was reported or measured here.
-        bubble = tab.message_list.list_box.get_last_child()
+        bubble = self.last_bubble(tab)
         self.assertEqual(bubble.header.get_label(), 'Loopback ({0})'.format(composer.get_selected_model()))
         self.assertEqual((answer['api_details']['host_id'], answer['api_details']['host_name']),
                          (self.host['id'], 'Loopback'))

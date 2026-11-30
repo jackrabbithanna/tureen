@@ -642,6 +642,13 @@ class ModelConversationTab(Gtk.Box):
             self.sending.cancel.cancel()
         self._changed()
 
+    def cancel_shutdown(self):
+        """The application stays open after all (Keep Open, when its changes could not be saved): a run working
+        is the tab's again, to be stopped, and a run sent is followed."""
+        if self._shutting_down:
+            self._shutting_down = False
+            self._changed()
+
     def close_session(self, on_done, delete=False):
         """Close the tab. A run working is stopped at once, keeping what it said, to be continued when the
         session is opened again; one closed before it is read, or while it is sent, is stopped as it is found."""

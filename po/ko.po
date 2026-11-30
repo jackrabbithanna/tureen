@@ -210,11 +210,11 @@ msgid ""
 "embedding indexes."
 msgstr "변경된 웹 문서를 검토한 뒤 텍스트를 교체하고 영향을 받는 모든 임베딩 인덱스를 다시 생성하세요."
 
-#: src/ai_bubble.ui:35 src/bubbles.ui:74
+#: src/ai_bubble.ui:37
 msgid "API Call Details"
 msgstr "API 호출 세부 정보"
 
-#: src/ai_bubble.ui:41 src/bubbles.ui:80
+#: src/ai_bubble.ui:43 src/widgets/timeline.py:459
 msgid "Thinking..."
 msgstr "추론 중..."
 
@@ -1337,7 +1337,8 @@ msgstr "안전하지 않은 연결을 통한 다운로드 허용"
 msgid "Download Details"
 msgstr "다운로드 세부 정보"
 
-#: src/request_runner.py:58
+#: src/chat_run.py:855 src/comparison.py:365 src/generate_run.py:142
+#: src/model_conversation.py:455
 msgid "Response ended before completion."
 msgstr "응답이 완료되기 전에 종료되었습니다."
 
@@ -1611,13 +1612,9 @@ msgstr "코드: {0}"
 msgid "Wait for the model operation to finish."
 msgstr "모델 작업이 끝날 때까지 기다리세요."
 
-#: src/session.py:17 src/tab.py:39 src/window.ui:61 src/window.ui:88
+#: src/history.py:26 src/widgets/chat_view.py:318
 msgid "New Chat"
 msgstr "새 채팅"
-
-#: src/session.py:148
-msgid "There are no pending tool calls."
-msgstr "대기 중인 도구 호출이 없습니다."
 
 #: src/shortcuts-dialog.ui:5
 msgid "Shortcuts"
@@ -1740,10 +1737,6 @@ msgstr "올바르지 않은 스키마 JSON: {0}"
 msgid "New Response"
 msgstr "새 응답"
 
-#: src/tab.py:102
-msgid "Load Older Messages"
-msgstr "이전 메시지 불러오기"
-
 #: src/tab.py:110
 msgid "Discard Draft"
 msgstr "초안 버리기"
@@ -1759,10 +1752,6 @@ msgstr "도구 호출"
 #: src/tab.py:141 src/widgets/chat_input.ui:46
 msgid "Thinking"
 msgstr "추론"
-
-#: src/tab.py:280
-msgid "Chat"
-msgstr "채팅"
 
 #: src/tab.py:366
 msgid "Wait for this model to finish unloading before sending."
@@ -2879,17 +2868,17 @@ msgstr "확인 중…"
 msgid "The original model is available on this host."
 msgstr "이 호스트에서 원래 모델을 사용할 수 있습니다."
 
-#: src/widgets/message_list.py:21
+#: src/widgets/chat_view.py:368
 msgid "Start a Conversation"
 msgstr "대화 시작"
 
-#: src/widgets/message_list.py:22
+#: src/widgets/chat_view.py:369
 msgid ""
 "Choose a model and enter a message. Select knowledge collections to ask questions "
 "about your documents."
 msgstr "모델을 선택하고 메시지를 입력하세요. 지식 컬렉션을 선택하면 문서에 대해 질문할 수 있습니다."
 
-#: src/widgets/message_list.py:27
+#: src/widgets/timeline.py:906
 msgid "Jump to latest"
 msgstr "최신 메시지로 이동"
 
@@ -3456,6 +3445,11 @@ msgstr "계속"
 msgid "Cancel Tool Round"
 msgstr "도구 라운드 취소"
 
+#: src/widgets/tool_view.py:79
+#, python-brace-format
+msgid "Continue sends the results to {0}."
+msgstr "계속하면 결과를 {0}에 보냅니다."
+
 #: src/widgets/tool_view.py:83
 msgid "Awaiting manual tool results"
 msgstr "수동 도구 결과 대기 중"
@@ -3949,7 +3943,7 @@ msgstr "문서를 지식 컬렉션으로 정리"
 msgid "Not available on this server."
 msgstr "이 서버에서는 사용할 수 없습니다."
 
-#: src/chat_controller.py
+#: src/sending.py:16
 msgid "This server does not offer single responses. Open a chat to use it."
 msgstr "이 서버는 단일 응답을 제공하지 않습니다. 사용하려면 채팅을 여세요."
 

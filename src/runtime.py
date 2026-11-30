@@ -1,4 +1,5 @@
 """Starts and stops Tureen's engine side in any process: the window's, or one with no window."""
+import logging
 import threading
 import time
 from typing import Optional
@@ -7,15 +8,19 @@ from gi.repository import GLib
 
 from .app_context import AppContext
 from .chat_run import ChatKind
+from .generate_run import GenerateKind
 from .comparison import ComparisonKind
 from .model_conversation import ConversationKind
 from .decision_run import DecisionKind
 from .image_run import ImageKind
+from .engine import records as rec
 from .engine.engine import Engine
 from .engine.run import RunKind
 
+log = logging.getLogger(__name__)
+
 # The kinds of run the application starts, each made from its context: the window's, the tests', the daemon's.
-APP_KINDS = (DecisionKind, ImageKind, ComparisonKind, ConversationKind, ChatKind)
+APP_KINDS = (DecisionKind, ImageKind, ComparisonKind, ConversationKind, ChatKind, GenerateKind)
 
 
 class Runtime:
@@ -63,6 +68,26 @@ class Runtime:
         self._engine = Engine(self._context.storage, kinds).start()
         self._ready = True
         return self
+
+    def delete_single_responses(self):
+        """Delete the sessions of single responses left behind (a tab of them keeps nothing, and deletes its
+        session as it closes; a crash leaves it). For the application to call once, as it starts, before it has a
+        window: no tab holds one yet, and no run of one works, since a run left working was closed as the stores
+        opened; one working all the same is left."""
+        engine, context = self._engine, self._context
+        assert engine is not None and context is not None, 'started first'
+        try:
+            left = context.storage.sessions_of('generate')
+        except Exception:
+            log.exception('The sessions of single responses left behind could not be read')
+            return
+        for session_id in left:
+            try:
+                working = engine.list_tasks({'contextId': session_id, 'status': rec.WORKING, 'pageSize': 1})['tasks']
+                if not working:
+                    engine.delete_session({'contextId': session_id})
+            except Exception:
+                log.exception('A session of single responses could not be deleted')
 
     @staticmethod
     def _open_stores(context):

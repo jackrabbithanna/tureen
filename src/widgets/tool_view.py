@@ -30,25 +30,29 @@ def text_block(text):
 
 
 class ToolCallsView(Gtk.Box):
-    def __init__(self, message, save_result, continue_round, cancel_round):
+    """A round of calls a model made: each with its arguments and how it was checked, the result given for it,
+    and, while the round waits, a button to enter each result, Continue and Cancel Tool Round.
+
+    `calls` are the host's calls as it made them and `validation` each one's check (`tool_calling.inspect_calls`);
+    `save_result(index, text)`, `continue_round()` and `cancel_round()` are the owner's."""
+    def __init__(self, calls, validation, save_result, continue_round, cancel_round):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12, hexpand=True)
-        self.message = message
+        self.calls, self.validation = calls, validation
         self.save_result = save_result
+        self.state, self.results = 'pending', [None] * len(calls)
         self.dialog = None
         self.buttons = []
-        self.results = []
+        self.displays = []
         self.status = Gtk.Label(xalign=0, wrap=True)
         self.append(self.status)
-        round = message['response_metadata']['tool_round']
-        for index, call in enumerate(message['tool_calls']):
+        for index, call in enumerate(calls):
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
             name = call['function']['name'] if valid_call(call) else _('Malformed tool call')
             box.append(Gtk.Label(label=_('Tool {0}: {1}').format(index + 1, name), xalign=0, wrap=True, selectable=True))
             raw = json.dumps(call, ensure_ascii=False, indent=2)
             arguments = json.dumps(call['function']['arguments'], ensure_ascii=False, indent=2) if valid_call(call) else raw
             box.append(text_block(arguments))
-            check = round['validation'][index]
-            box.append(Gtk.Label(label=check['message'], xalign=0, wrap=True, selectable=True))
+            box.append(Gtk.Label(label=validation[index]['message'], xalign=0, wrap=True, selectable=True))
             actions = Gtk.Box(spacing=6)
             copy = Gtk.Button(label=_('Copy Call'))
             copy.connect('clicked', lambda button, raw=raw: button.get_clipboard().set(raw))
@@ -60,13 +64,16 @@ class ToolCallsView(Gtk.Box):
             box.append(actions)
             display = Gtk.Label(xalign=0, wrap=True, selectable=True)
             box.append(display)
-            self.results.append(display)
+            self.displays.append(display)
             frame = Gtk.Frame(child=box)
             box.set_margin_top(12)
             box.set_margin_bottom(12)
             box.set_margin_start(12)
             box.set_margin_end(12)
             self.append(frame)
+        # Who answers the results: the model the round's run was sent to, whatever the panel holds now.
+        self.answerer = Gtk.Label(xalign=0, wrap=True, css_classes=['dim-label'])
+        self.append(self.answerer)
         self.actions = Gtk.Box(spacing=6)
         self.continue_button = Gtk.Button(label=_('Continue'))
         self.continue_button.add_css_class('suggested-action')
@@ -76,11 +83,12 @@ class ToolCallsView(Gtk.Box):
         self.actions.append(self.continue_button)
         self.actions.append(self.cancel_button)
         self.append(self.actions)
-        self.update(False)
+        self.update('pending', self.results, False)
 
-    def update(self, editable, can_continue=True):
-        round = self.message['response_metadata']['tool_round']
-        state = round['state']
+    def update(self, state, results, editable, answerer=None):
+        """Show the round as it is: `state` is pending, submitted, cancelled, incomplete or invalid, `results`
+        each call's text, None for one not given, and `answerer` the model that Continue sends them to."""
+        self.state, self.results = state, list(results)
         labels = {'pending': _('Awaiting manual tool results'), 'submitted': _('Tool results submitted'),
                   'cancelled': _('Tool round cancelled'), 'incomplete': _('Incomplete tool calls'),
                   'invalid': _('Malformed tool calls cannot be continued')}
@@ -88,21 +96,23 @@ class ToolCallsView(Gtk.Box):
         pending = state == 'pending'
         self.actions.set_visible(pending)
         self.actions.set_sensitive(editable)
-        self.continue_button.set_sensitive(editable and can_continue and all(r is not None for r in round['results']))
+        self.answerer.set_visible(pending and bool(answerer))
+        self.answerer.set_text(_('Continue sends the results to {0}.').format(answerer) if answerer else '')
+        self.continue_button.set_sensitive(editable and all(r is not None for r in self.results))
         for index, button in enumerate(self.buttons):
-            result = round['results'][index]
+            result = self.results[index]
             button.set_visible(pending)
             button.set_sensitive(editable)
             button.set_label(_('Edit Result…') if result is not None else _('Enter Result…'))
-            self.results[index].set_text(_('Saved mock result: {0}').format(result if result else _('(empty)')) if result is not None else '')
+            self.displays[index].set_text(_('Saved mock result: {0}').format(result if result else _('(empty)'))
+                                          if result is not None else '')
 
     def edit_result(self, button, index):
         if not button.get_sensitive() or self.dialog is not None:
             return
-        round = self.message['response_metadata']['tool_round']
         def apply(text):
-            self.save_result(self.message, index, text)
-        self.dialog = TextEditor(round['results'][index] or '', apply, title=_('Mock Tool Result'),
+            self.save_result(index, text)
+        self.dialog = TextEditor(self.results[index] or '', apply, title=_('Mock Tool Result'),
                                  hint=_('Enter the result to send to the model. Text, JSON, and empty results are accepted. No tool is executed.'),
                                  apply_label=_('Save Result'))
         self.dialog.connect('closed', lambda *args: setattr(self, 'dialog', None))

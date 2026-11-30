@@ -254,11 +254,11 @@ msgstr ""
 "Переглядайте змінені вебдокументи перед заміною їхнього тексту та перебудовою всіх "
 "пов’язаних векторних індексів."
 
-#: src/ai_bubble.ui:35 src/bubbles.ui:74
+#: src/ai_bubble.ui:37
 msgid "API Call Details"
 msgstr "Подробиці виклику API"
 
-#: src/ai_bubble.ui:41 src/bubbles.ui:80
+#: src/ai_bubble.ui:43 src/widgets/timeline.py:459
 msgid "Thinking..."
 msgstr "Міркування..."
 
@@ -1421,7 +1421,8 @@ msgstr "Дозволити завантаження через незахище�
 msgid "Download Details"
 msgstr "Подробиці завантаження"
 
-#: src/request_runner.py:58
+#: src/chat_run.py:855 src/comparison.py:365 src/generate_run.py:142
+#: src/model_conversation.py:455
 msgid "Response ended before completion."
 msgstr "Відповідь обірвалася до завершення."
 
@@ -1695,13 +1696,9 @@ msgstr "Код: {0}"
 msgid "Wait for the model operation to finish."
 msgstr "Дочекайтеся завершення операції з моделлю."
 
-#: src/session.py:17 src/tab.py:39 src/window.ui:61 src/window.ui:88
+#: src/history.py:26 src/widgets/chat_view.py:318
 msgid "New Chat"
 msgstr "Новий чат"
-
-#: src/session.py:148
-msgid "There are no pending tool calls."
-msgstr "Немає викликів інструментів, що очікують на виконання."
 
 #: src/shortcuts-dialog.ui:5
 msgid "Shortcuts"
@@ -1824,10 +1821,6 @@ msgstr "Некоректний JSON схеми: {0}"
 msgid "New Response"
 msgstr "Нова відповідь"
 
-#: src/tab.py:102
-msgid "Load Older Messages"
-msgstr "Завантажити старіші повідомлення"
-
 #: src/tab.py:110
 msgid "Discard Draft"
 msgstr "Відкинути чернетку"
@@ -1843,10 +1836,6 @@ msgstr "Виклики інструментів"
 #: src/tab.py:141 src/widgets/chat_input.ui:46
 msgid "Thinking"
 msgstr "Міркування"
-
-#: src/tab.py:280
-msgid "Chat"
-msgstr "Чат"
 
 #: src/tab.py:366
 msgid "Wait for this model to finish unloading before sending."
@@ -3012,11 +3001,11 @@ msgstr "Перевірка…"
 msgid "The original model is available on this host."
 msgstr "Початкова модель доступна на цьому сервері."
 
-#: src/widgets/message_list.py:21
+#: src/widgets/chat_view.py:368
 msgid "Start a Conversation"
 msgstr "Почніть розмову"
 
-#: src/widgets/message_list.py:22
+#: src/widgets/chat_view.py:369
 msgid ""
 "Choose a model and enter a message. Select knowledge collections to ask questions "
 "about your documents."
@@ -3024,7 +3013,7 @@ msgstr ""
 "Оберіть модель і введіть повідомлення. Оберіть колекції знань, щоб ставити запитання "
 "про свої документи."
 
-#: src/widgets/message_list.py:27
+#: src/widgets/timeline.py:906
 msgid "Jump to latest"
 msgstr "До найновішого повідомлення"
 
@@ -3610,6 +3599,11 @@ msgstr "Продовжити"
 msgid "Cancel Tool Round"
 msgstr "Скасувати раунд інструментів"
 
+#: src/widgets/tool_view.py:79
+#, python-brace-format
+msgid "Continue sends the results to {0}."
+msgstr "Продовжити надсилає результати до {0}."
+
 #: src/widgets/tool_view.py:83
 msgid "Awaiting manual tool results"
 msgstr "Очікування результатів інструментів, введених вручну"
@@ -4114,7 +4108,7 @@ msgstr "Упорядковуйте документи в колекції зна
 msgid "Not available on this server."
 msgstr "Недоступно на цьому сервері."
 
-#: src/chat_controller.py
+#: src/sending.py:16
 msgid "This server does not offer single responses. Open a chat to use it."
 msgstr "Цей сервер не надає окремих відповідей. Відкрийте чат, щоб користуватися ним."
 

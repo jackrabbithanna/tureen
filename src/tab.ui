@@ -2,18 +2,8 @@
 <interface domain="tureen">
   <requires lib="gtk" version="4.18"/>
   <requires lib="Adw" version="1.9"/>
-  <template class="GenerationTab" parent="GtkBox">
+  <template class="ChatEditor" parent="GtkBox">
     <property name="orientation">vertical</property>
-    <child>
-      <object class="GtkButton" id="older_button">
-        <property name="label" translatable="yes">Load Older Messages</property>
-        <property name="visible">False</property>
-      </object>
-    </child>
-    <child>
-      <object class="MessageList" id="message_list">
-      </object>
-    </child>
     <child>
       <object class="ChatInput" id="chat_input">
       </object>

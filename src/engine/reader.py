@@ -379,6 +379,11 @@ class RunReader:
                 changes += self.feed(None, piece)
         return changes
 
+    def holds_open(self) -> bool:
+        """Whether anything it took is still open: a message, reasoning or call whose text may have grown, and
+        may have ended, since it was read."""
+        return bool(self._open)
+
     def rejoin(self) -> int:
         """Before subscribing again: drop the text of everything still open, as it stands since it opened, and
         forget a gap. Returns the last sequence taken, for `lastSeenSequence`. The changes are in `take`."""
@@ -1050,7 +1055,8 @@ class Follower:
         self._done = threading.Event()
 
     def start(self) -> 'Follower':
-        """Read the stored log and fold it, then subscribe after its last number.
+        """Read the stored log and fold it, then subscribe after its last number; a reader that holds something
+        still open subscribes at once, the subscription sending that text whole and the log after it.
 
         The log is read and folded on the caller's thread, with `main_loop` too: a run of 20,000 stored
         events took 0.36 s (Raspberry Pi, 2026-11-28), during which that main loop draws nothing. After this
@@ -1060,7 +1066,11 @@ class Follower:
         needed, on the main loop too.
         """
         with self._lock:
-            self.reader.feed_rows(self.engine.read_events({'taskId': self.task_id, 'after': self.reader.last}))
+            # A reader given something still open (a page read mid-message) joins through the subscription
+            # alone: the stored rows after it would close what it holds with no more of its text, which the
+            # subscription sends first, whole.
+            if not self.reader.holds_open():
+                self.reader.feed_rows(self.engine.read_events({'taskId': self.task_id, 'after': self.reader.last}))
             if self.reader.fault is not None:
                 self._end(self.FAILED)
                 return self

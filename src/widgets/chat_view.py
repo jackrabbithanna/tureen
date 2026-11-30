@@ -1,0 +1,1334 @@
+"""A chat, or a tab of single responses: the session's turns on the shared timeline, and the editor under it.
+
+Everything shown of a turn comes from its run's events: the timeline reads the session's log, follows a run that
+works or waits, and draws each reply as a chat always drew it (`ChatReplyRow`: its host and model, the request,
+the answer, its statistics, its sources and its tool round). A turn is sent with `engine.send`, stopped with
+`engine.cancel_task`, and a tool round or a failed search is answered with `engine.send` naming the generation it
+was read at; each call is made on a worker. The checks that need no host are made here first, in the words and
+order the chat always used; one that refuses leaves the draft as it is and stores nothing. A turn that never
+reached its host (a check of the run's that failed, Keep Draft, a stop during the search) is left out of the
+view, and its prompt and attachments come back to the composer.
+
+A chat's draft is the session's: the composer and the panel, and the results typed into a tool round, each saved
+as it is typed. A tab of single responses (`mode='generate'`) keeps no session: it is deleted when the tab
+closes, and one a crash left behind is deleted when the application starts next; its draft is its own, kept
+under the tab's draft id as every draft is.
+"""
+from gettext import gettext as _
+import base64
+import json
+import logging
+from types import SimpleNamespace
+from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
+from .. import chat_run, generate_run
+from ..bubbles import AiBubble
+from ..context import estimate_context
+from ..drafts import DraftController
+from ..engine import events as ev
+from ..engine import reader as rd
+from ..engine import records as rec
+from ..engine.errors import TaskGenerationMismatchError
+from ..history import display_chat_title
+from ..providers import ProviderError
+from ..records import RequestSettings, ModelTarget
+from ..sending import check_send, check_target
+from ..structured import InvalidSchema
+from ..tab import ChatEditor
+from ..tool_calling import InvalidTools
+from . import timeline as tl
+from .decision_images import load
+from .source_views import SourcesView
+from .tool_view import ToolCallsView
+
+log = logging.getLogger(__name__)
+
+# The side an attached image is shown at, at most, as the chat showed it.
+IMAGE_SIDE = 200
+# A failed search's own answer, for Adjust Sources: Keep Draft, then the sources are opened.
+ADJUST = 'adjust'
+# How long the context estimate waits after a keystroke before it is made again.
+ESTIMATE_DELAY = 300
+
+
+def _ours(fields):
+    return (fields.get('metadata') or {}).get(ev.TUREEN) or {}
+
+
+def legacy_metadata(ours, round_=None):
+    """A reply's end, as the bubble reads it: today's `response_metadata` by its names."""
+    made = {'status': ours.get('status', 'complete'), 'error': ours.get('error'), 'metrics': ours.get('metrics'),
+            'elapsed_seconds': ours.get('elapsedSeconds'), 'first_token_seconds': ours.get('firstTokenSeconds'),
+            'validation': ours.get('validation'), 'history_images_omitted': ours.get('historyImagesOmitted'),
+            'tool_round': ours.get('toolRound') or round_}
+    return {key: value for key, value in made.items() if value is not None}
+
+
+def not_asked(reader):
+    """Whether a run ended before its host was asked (`chat_run.asked`, read from the reader's own items): a
+    check that failed, Keep Draft, a stop during the search, a refusal, or a restart that closed a run which had
+    begun no reply. Such a turn is no part of the conversation."""
+    return not chat_run.asked(reader.root.fields, lambda: any(
+        item.kind in (rd.MESSAGE, rd.REASONING) and item.fields.get('role') != 'user' for _s, item in _items(reader)))
+
+
+def _items(reader):
+    """A run's items in its stretches, in order: (stretch, item)."""
+    for stretch in reader.root.children:
+        for item in stretch.children:
+            yield stretch, item
+
+
+class ChatUserRow(tl.RowWidget):
+    """What was asked: its text, and its images as the chat showed them, read from their artifacts."""
+    KIND = tl.USER
+
+    def __init__(self, timeline):
+        super().__init__(timeline)
+        self.set_halign(Gtk.Align.END)
+        self.bubble = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, halign=Gtk.Align.END, css_classes=['user-bubble'])
+        self.images = Gtk.Box(spacing=6, halign=Gtk.Align.END, visible=False)
+        self.label = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, selectable=True,
+                               width_chars=tl.WIDTH_CHARS)
+        self.bubble.append(self.images)
+        self.bubble.append(self.label)
+        self.append(self.bubble)
+        self._shown = None
+
+    def draw(self, fields):
+        self.label.set_text(fields.get('text') or '')
+        self.label.set_visible(bool(fields.get('text')))
+        artifacts = (self.row.id, tuple(fields.get('artifacts') or ()))
+        if artifacts == self._shown:
+            return
+        self._shown = artifacts
+        tl._clear(self.images)
+        said = self.said()
+        read, submit = said.get('read'), said.get('submit')
+        for artifact_id in artifacts[1]:
+            picture = Gtk.Picture(content_fit=Gtk.ContentFit.SCALE_DOWN, can_shrink=True)
+            picture.set_size_request(IMAGE_SIDE, IMAGE_SIDE)
+            self.images.append(picture)
+            if read is not None:
+                load(artifact_id, lambda seen, picture=picture: picture.set_paintable(seen.texture if seen else None),
+                     submit, lambda artifact_id=artifact_id: read(artifact_id))
+        self.images.set_visible(bool(artifacts[1]))
+
+
+class ChatReplyRow(tl.RowWidget):
+    """A reply, as the chat's bubble draws it: "host (model)", the request's details, the answer (or its JSON),
+    its probabilities, how it ended and its figures, the sources it was given and the round of calls it made."""
+    KIND = tl.ASSISTANT
+
+    def __init__(self, timeline):
+        super().__init__(timeline)
+        self.bubble = None
+        self.round_view = None
+        self._key = None
+        self._kept = set()
+        self._actions = {}
+
+    def _build(self, said, key):
+        if self.bubble is not None:
+            self.remove(self.bubble)
+        if self.round_view is not None:
+            self.round_view.close_editor()
+        self._key = key
+        self.bubble = AiBubble(model_name=said.get('model'), output_format=said.get('format'),
+                               host_name=said.get('host'))
+        if said.get('details') is not None:
+            self.bubble.set_api_details(said['details'])
+        self.append(self.bubble)
+        self.round_view, self._calls, self._actions = None, 0, {}
+        self._drawn, self._probabilities, self._ended, self._sources = 0, 0, False, False
+        self._first_probability = None
+        self._kept = set()
+
+    def draw(self, fields):
+        said = self.said()
+        key = (self.row.id, said.get('host'), said.get('model'), json.dumps(said.get('format')))
+        if key != self._key:
+            self._build(said, key)
+        bubble = self.bubble
+        text = fields.get('text') or ''
+        if len(text) > self._drawn:
+            bubble.append_text(text[self._drawn:])
+            self._drawn = len(text)
+        probabilities = fields.get('logprobs') or []
+        if self._probabilities and probabilities and probabilities[0] != self._first_probability:
+            # The end's whole list took the place of the pieces' (they were joined late): drawn again whole.
+            bubble.active_logprobs_label.get_buffer().set_text('')
+            self._probabilities = 0
+        if len(probabilities) > self._probabilities:
+            bubble.append_logprobs(probabilities[self._probabilities:])
+            self._probabilities = len(probabilities)
+            self._first_probability = probabilities[0]
+        if said.get('sources') and not self._sources:
+            self._sources = True
+            bubble.bubble_box.append(SourcesView(said['sources'], said.get('context')))
+        ours = _ours(fields)
+        round_ = said.get('round')
+        if ours.get('status') and not self._ended:
+            self._ended = True
+            bubble.show_response_metadata(legacy_metadata(ours, round_ and round_['state']),
+                                          said.get('show_stats', True))
+        elif fields.get('ended') and not self._ended:
+            # Its run ended with the reply open (a restart closed it): how, in the run's words.
+            self._ended = True
+            stopped = fields['ended'] == 'cancelled'
+            bubble.show_response_metadata({'status': 'stopped' if stopped else 'failed',
+                                           **({} if stopped else {'error': said.get('error')})},
+                                          said.get('show_stats', True))
+        shown = round_ or (ours.get('toolRound') if self._ended else None)
+        if shown and self.round_view is not None and self._calls != len(shown['calls']):
+            # Drawn while its calls were still coming: drawn again with them all.
+            self.round_view.close_editor()
+            bubble.bubble_box.remove(self.round_view)
+            self.round_view = None
+        if shown and self.round_view is None:
+            self._calls = len(shown['calls'])
+            # Its buttons ask the tab as they are pressed: the round may be drawn from the reply's end before
+            # its calls are read, when there is nothing yet to answer.
+            self.round_view = ToolCallsView(shown['calls'], shown['validation'],
+                                            lambda *args: self._round_action('save_result', *args),
+                                            lambda: self._round_action('continue_round'),
+                                            lambda: self._round_action('cancel_round'))
+            view = self.round_view
+            for button in view.buttons:  # after the view opens its editor: the tab is told
+                button.connect_after('clicked', lambda *args, view=view: view.dialog is not None
+                                     and self._round_action('editing', view))
+            bubble.bubble_box.append(self.round_view)
+        if said.get('save_result') is not None:
+            self._actions = {name: said[name] for name in ('save_result', 'continue_round', 'cancel_round', 'editing')}
+        if self.round_view is not None and shown:
+            self.round_view.update(shown['state'], shown.get('results') or [None] * len(shown['calls']),
+                                   bool(shown.get('editable')), answerer=said.get('model'))
+        keep_expanders(self, self.bubble)
+
+    def _round_action(self, name, *args):
+        # The round's actions name its run and calls: a dialog left open while this widget let go of its row
+        # still answers that round.
+        action = (self.said().get(name) if self.row is not None else None) or self._actions.get(name)
+        if action is not None:
+            action(*args)
+
+
+def keep_expanders(row_widget, bubble):
+    """Open or close each of a reply's expanders (its request's details, statistics, probabilities, sources) as
+    the person left it, from the row's own state, and keep it there as they change it: a recycled widget shows
+    each row as it was, and lends none of its own."""
+    found = [('details', bubble.api_expander), ('thinking', bubble.thinking_expander)]
+    child = bubble.bubble_box.get_first_child()
+    while child is not None:
+        if isinstance(child, SourcesView):
+            found.append(('sources', child))
+        elif isinstance(child, Gtk.Expander):
+            found.append(('stats' if child.get_child() is getattr(bubble, '_stats_label', None) else 'logprobs', child))
+        child = child.get_next_sibling()
+    for name, expander in found:
+        if id(expander) in row_widget._kept:
+            continue
+        row_widget._kept.add(id(expander))
+        expander.set_expanded(bool(row_widget.row.ui.get(name)))
+
+        def changed(expander, _spec, name=name):
+            if row_widget.row is not None and row_widget.bubble is bubble:
+                row_widget.row.ui[name] = expander.get_expanded()
+        expander.connect('notify::expanded', changed)
+
+
+class ChatEndingRow(tl.EndingRow):
+    """How a stretch ended. One whose host was asked and that ended, stopped or failed, before it said anything
+    is drawn as the chat drew it: a reply with its host and model, its request's details, how it ended and how
+    long it took. Any other ending as the timeline draws it."""
+
+    def __init__(self, timeline):
+        super().__init__(timeline)
+        self.bubble = None
+        self._key = None
+        self._kept = set()
+
+    def draw(self, fields):
+        said = self.said()
+        reply = said.get('reply')
+        self.title.set_visible(reply is None)
+        if reply is None:
+            if self.bubble is not None:
+                self.remove(self.bubble)
+                self.bubble, self._key = None, None
+            super().draw(fields)
+            return
+        self.detail.set_visible(False)
+        key = (self.row.id, said.get('host'), said.get('model'), json.dumps(reply))
+        if key != self._key:
+            if self.bubble is not None:
+                self.remove(self.bubble)
+            self._key, self._kept = key, set()
+            self.bubble = AiBubble(model_name=said.get('model'), output_format=said.get('format'),
+                                   host_name=said.get('host'))
+            if said.get('details') is not None:
+                self.bubble.set_api_details(said['details'])
+            self.bubble.show_response_metadata(reply, said.get('show_stats', True))
+            self.append(self.bubble)
+        keep_expanders(self, self.bubble)
+
+
+class SearchQuestionRow(tl.InterruptRow):
+    """A failed search: why, and the four choices the chat's dialog gave. Retry, Send Without Knowledge and Keep
+    Draft answer the run; Adjust Sources answers it as Keep Draft, and the sources are opened."""
+
+    def draw(self, fields):
+        waiting = fields.get('state') == rd.OPEN and not fields.get('ended')
+        title = _('Could Not Retrieve Sources')
+        self.title.set_text(title)
+        self.card.update_property([Gtk.AccessibleProperty.LABEL], [title])
+        self.message.set_text(fields.get('message') or '')
+        self.message.set_visible(bool(fields.get('message')))
+        self.entry.set_visible(False)
+        options = fields.get('options') or []
+        key = (self.row.id, waiting)
+        if key != self._shown:
+            self._shown = key
+            self.actions.remove_all()
+            self.buttons = []
+            if waiting:
+                for choice, label, classes in ((ADJUST, _('Adjust Sources'), ()),
+                                               (chat_run.RETRY, _('Retry'), ()),
+                                               (chat_run.WITHOUT, _('Send Without Knowledge'), ()),
+                                               (chat_run.KEEP, _('Keep Draft'), ('suggested-action',))):
+                    self._button(label, lambda choice=choice: self._send({'optionId': choice}), *classes)
+        # Its choices are offered once the view has read the run as it waits (an answer names that reading).
+        ready = bool(self.said().get('ready'))
+        for button in self.buttons:
+            button.set_sensitive(ready)
+        self.actions.set_visible(waiting)
+        self.answered.set_visible(not waiting)
+        if not waiting:
+            self.answered.set_text(self._how(fields, options))
+
+
+class ChatTab(Gtk.Box):
+    """A chat (`mode='chat'`) or a tab of single responses (`mode='generate'`)."""
+    __gsignals__ = {'chat-updated': (GObject.SignalFlags.RUN_FIRST, None, (str, str)),
+                    'request-changed': (GObject.SignalFlags.RUN_FIRST, None, ())}
+    title = GObject.Property(type=str, default='')
+
+    def __init__(self, context, engine, saved=None, draft=None, mode='chat', discover_models=True):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        self.context, self.engine, self.mode = context, engine, mode
+        self.storage = context.storage
+        chat = mode == 'chat'
+        # A chat's session is the sidebar's; a tab of single responses keeps its own, to delete.
+        # A draft opened alone (its session is gone) is a new chat's, as before, and saved under no session.
+        self.strategy = SimpleNamespace(chat_id=saved['id'] if saved and chat else None, deleted=False)
+        self.session_id = saved['id'] if saved else None
+        self.title = display_chat_title(saved['title']) if saved else (_('New Chat') if chat else _('New Response'))
+        self.closing = self._disposed = self._close_saving = self._shutting_down = False
+        self._close_callback = None
+        self._discard_on_close = False
+        self.loading = saved is not None
+        # The send being prepared, from Send until the engine has the run; the newest run and its state.
+        self.sending = None
+        self.task_id = None
+        self.state = None
+        self.error = ''
+        # A stop asked, and an answer (a round's results, a search's choice) in flight from the tab or a card.
+        self._stopping = self._answering = False
+        self._deleting = None
+        # Runs seen working or waiting here, whose turn comes back to the composer if their host was never asked.
+        self._live = set()
+        self._given = set()
+        # The newest run given back, as the session's draft keeps it: given back once, though the tab that
+        # should have closed first (a crash, a quit, a close during the search); and whether that draft is read.
+        self._given_back = None
+        self._draft_read = saved is None
+        self._searching = False
+        # The newest run waits for its tool round's results: Send is no Stop then, as before.
+        self._round_waits = False
+        self._history_images = False
+        self._panel_set = False
+        self._estimate_source = 0
+        self._estimating = 0
+        # The results typed into the waiting round, by call id, and the run they answer.
+        self.tool_results = {}
+        self.results_task = None
+        # Each host's (name, address), by id, read on a worker once a run names it; each run's request details.
+        self._hosts = {}
+        self._hosts_asked = set()
+        self._result_editor = None  # the round view whose result editor is open
+        self._details = {}
+        self._found_sources = {}
+        self._open_cards = set()
+        self._found = None
+        self._estimated = None
+        # The generation each waiting run had when it began to wait: what an answer to it is sent with.
+        self._generations = {}
+
+        self.timeline = tl.Timeline(labels=self._labels, hide=self._hidden, vexpand=True, visible=False,
+                                    row_widgets={tl.USER: ChatUserRow, tl.ASSISTANT: ChatReplyRow,
+                                                 tl.INTERRUPT: SearchQuestionRow, tl.ENDING: ChatEndingRow})
+        self.timeline.connect('run-changed', lambda _timeline, task_id: self._run_changed(task_id))
+        self.timeline.connect('loaded', lambda *args: self._loaded())
+        self.timeline.connect('answer', lambda _timeline, task_id, interrupt_id, payload:
+                              self._search_answered(task_id, interrupt_id, payload))
+        self.timeline.connect('stop', lambda *args: self.stop())
+        self.empty = Adw.StatusPage(
+            title=_('Start a Conversation'), icon_name='tureen-chats-symbolic', css_classes=['compact'], vexpand=True,
+            description=_('Choose a model and enter a message. Select knowledge collections to ask questions about your documents.'))
+        self.notice = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, selectable=True,
+                                margin_start=12, margin_end=12, visible=False, css_classes=['error'])
+        self.editor = ChatEditor(context, mode, discover_models=discover_models)
+        self.chat_input, self.options_panel = self.editor.chat_input, self.editor.options_panel
+        self.knowledge_control = self.editor.knowledge_control
+        self.advanced, self.discard_button = self.editor.advanced, self.editor.discard_button
+        self.context_expander = self.editor.context_expander
+        for child in (self.empty, self.timeline, self.notice, self.editor):
+            self.append(child)
+        self.draft = DraftController(self.storage, mode, self.read_draft, id=draft['id'] if draft else None,
+                                     chat_id=self.strategy.chat_id)
+        self.editor.draft = self.draft
+        self.editor.estimate = self._estimate
+        self.chat_input.entry.connect('changed', self._typed)
+        self.chat_input.connect('attachments-ready', lambda *args: self._changed())
+        self.chat_input.connect('capabilities-changed', self._model_changed)
+        self.chat_input.model_dropdown.connect('notify::selected', self._model_changed)
+        self.chat_input.send_button.connect('clicked', self.send_or_stop)
+        self.chat_input.entry.connect('activate', self.send)
+        self.discard_button.connect('clicked', self.discard_draft)
+        if draft:
+            self.restore_draft(draft)
+        if saved:
+            self.timeline.set_visible(True)
+            self.timeline.open(engine, saved['id'])
+            revision = self.draft.revision
+
+            def fetch():
+                try:
+                    found = self.storage.get_draft(saved['id'])
+                except Exception:
+                    found = None
+                GLib.idle_add(fetched, found)
+
+            def fetched(found):
+                # Read off the main loop: what was typed meanwhile is more recent, and kept.
+                if self._disposed:
+                    return False
+                if found and self.draft.revision == revision and not self.draft.dirty:
+                    self.restore_draft(found)
+                elif found:
+                    self._given_back = self._given_back or (found.get('settings') or {}).get('given_back')
+                self._draft_read = True
+                self._drop_ended_results()
+                self._give_back_left()
+                return False
+            self._submit(fetch)
+        self._changed()
+
+    # What the window reads.
+
+    @property
+    def request(self):
+        """The turn being sent, or working; a closed tab's run, or one working as the application quits, is the
+        engine's, no longer the tab's. A tab of single responses deleting its session as it quits waits for it."""
+        if self.closing or self._shutting_down:
+            return self.sending or self._deleting
+        return self.sending or (self.task_id if self.state in (rd.NEW, rd.WORKING) else None)
+
+    @property
+    def waiting(self):
+        return self.state in (rd.WAITING, rd.PENDING) and self.task_id is not None
+
+    # The draft.
+
+    def read_draft(self):
+        value = self.editor.read_draft()
+        if self.tool_results and self.results_task:
+            value['settings']['tool_results'] = {'task': self.results_task, 'results': dict(self.tool_results)}
+        if self._given_back:
+            value['settings']['given_back'] = self._given_back
+        return value
+
+    def restore_draft(self, draft):
+        if self.sending:
+            return
+        self.draft.restoring = True
+        try:
+            self.editor.restore_draft(draft)
+            self.draft.revision = draft.get('revision', 0)
+            kept = draft.get('settings', {}).get('tool_results') or {}
+            self.results_task, self.tool_results = kept.get('task'), dict(kept.get('results') or {})
+            self._given_back = draft.get('settings', {}).get('given_back') or self._given_back
+        finally:
+            self.draft.restoring = False
+        self._panel_set = True  # the draft's settings, not the last turn's
+        self._drop_ended_results()
+        self.timeline.relabel()
+        self._changed()
+
+    def _model_changed(self, *args):
+        self._changed()
+
+    def _typed(self, *args):
+        self.draft.changed()
+        self._changed()
+
+    def discard_draft(self, *args):
+        """Empty the composer: its text and images. The sources' query stays, and the results typed into a
+        waiting round (the draft keeps those, and that a turn was given back, without its text)."""
+        if self.sending:
+            return
+        self.draft.consumed()
+        self.draft.restoring = True
+        try:
+            self.editor.clear_draft(query=False)
+        finally:
+            self.draft.restoring = False
+        if self.tool_results or self._given_back:
+            self.draft.changed()
+            self.draft.flush()
+        elif self.mode == 'chat':
+            self.storage.delete_draft(self.draft.id, on_done=lambda: self.emit('chat-updated', '', ''))
+        else:
+            self.storage.delete_draft(self.draft.id)
+        self._changed()
+
+    # Sending and stopping.
+
+    def send_or_stop(self, *args):
+        if self.sending is not None or self.request is not None or (self.waiting and not self._round_waits):
+            self.stop()
+        else:
+            self.send()
+
+    def send(self, *args):
+        if (self.closing or self.loading or self.sending is not None or self.request is not None or self.waiting
+                or self.chat_input.pending_imports or self.chat_input.capabilities_loading):
+            return
+        prompt = self.chat_input.entry.read_draft()
+        if not prompt.strip():
+            return
+        try:
+            # In the order the chat made them: the target first, then the panel as it is read, then the rest.
+            check_target(self.context, self.options_panel.get_selected_host(), self.chat_input.get_selected_model())
+            self.editor.show_limits()
+            composer = self.editor.read_input(prompt)
+            settings = check_send(self.context, self.editor.limits, composer, self.mode,
+                                  self._history_images and self.mode == 'chat')
+        except InvalidTools as exc:
+            self.options_panel.edit_tools(error=str(exc))
+            return
+        except InvalidSchema as exc:
+            self.options_panel.edit_schema(error=str(exc))
+            return
+        except (ValueError, OSError, RecursionError, GLib.Error, ProviderError) as exc:
+            self.error = str(exc) or _('Error occurred.')
+            self._changed()
+            return
+        images = list(composer.images)
+        self._panel_set = True  # the panel holds what is sent: a turn read back does not set it again
+        self.draft.flush()
+        session, draft_id, revision = self.session_id, self.draft.id, self.draft.revision
+        chat = self.mode == 'chat'
+        sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable())
+        self.error = ''
+        if self._estimate_source:
+            GLib.source_remove(self._estimate_source)
+        self._estimate_now(prompt, settings.wire, expand=True, images=images)  # as the request starts
+        self._changed()
+
+        def work():
+            # Whatever happens here is handed back, so the tab is never left sending.
+            sent = SimpleNamespace(task=None, error='', title=None)
+            try:
+                if session and self.engine.get_session({'contextId': session}) is None:
+                    raise ValueError(_('Conversation no longer exists.'))
+                attached = self.storage.attach(images, session, draft_id if chat else None).result() if images else []
+                if sending.cancel.is_cancelled():
+                    return
+                if chat:
+                    # The run consumes the draft it was written in, in the transaction that stores it.
+                    params = chat_run.send_params(settings, prompt, attached, session, draft=(draft_id, revision))
+                else:
+                    params = generate_run.send_params(settings, prompt, attached, session)
+                sent.task = self.engine.send(params)
+                made = self.engine.get_session({'contextId': sent.task['contextId']})
+                sent.title = made['title'] if made else None
+            except Exception as exc:
+                sent.error = str(exc) or _('Error occurred.')
+            finally:
+                GLib.idle_add(self._sent, sending, sent, draft_id, revision)
+        if not self._submit(work):
+            self.sending = None
+            self._changed()
+
+    def _sent(self, sending, sent, draft_id, revision):
+        if self.sending is sending:
+            self.sending = None
+        task = sent.task
+        if task is not None and (self.closing or self._shutting_down or sending.cancel.is_cancelled()) and \
+                task['status']['state'] not in rec.TERMINAL:
+            # Closed, or stopped, while it was sent: stopped now the engine has it.
+            self._call(lambda: self.engine.cancel_task({'id': task['id']}))
+        if self._disposed:
+            return False
+        if task is None:
+            self._stopping = False
+            if not sending.cancel.is_cancelled():
+                self.error = sent.error
+            self._changed()
+            return False
+        refused = task['status']['state'] == rec.REJECTED
+        if not refused and self.draft.revision == revision:
+            self.draft.consumed()  # the run consumed it; the composer is emptied as a sent turn leaves it
+            self.draft.restoring = True
+            try:
+                self.editor.clear_draft()
+            finally:
+                self.draft.restoring = False
+            if self.mode != 'chat':
+                self.storage.delete_draft(draft_id, revision)
+        session = task['contextId']
+        if self.session_id is None:
+            self.session_id = session
+            if self.mode == 'chat':
+                self.strategy.chat_id = session
+                self.title = display_chat_title(sent.title) if sent.title else self.title
+                # From here on a draft is the session's, kept under its id.
+                self.draft.id = self.draft.chat_id = session
+                if draft_id != session:
+                    self.storage.delete_draft(draft_id)
+                self.draft.dirty = refused or self.draft.revision != revision
+        shown = self.timeline.session
+        if (shown is None or shown.session_id != session) and not self.closing and not self._shutting_down:
+            # A new session's, or one a draft named: its turns are shown from here.
+            self.timeline.set_visible(True)
+            self.timeline.open(self.engine, session)
+        if refused:
+            # Refused: what was written stays, now the session's draft; nothing comes back to it.
+            self._given.add(task['id'])
+            said = task['status'].get('message') or {}
+            self.error = ''.join(part.get('text', '') for part in said.get('parts', [])) or _('Error occurred.')
+            self.draft.dirty = True
+        if self.draft.dirty:
+            self.draft.flush()
+        self._live.add(task['id'])
+        if task['id'] != self.task_id:
+            # The run is the tab's newest from here, before its events are read: working, Stop is there and
+            # Send refused; refused, it is the run that said why.
+            self.task_id, self.state = task['id'], rd.REJECTED if refused else rd.NEW
+            self._stopping = not refused and sending.cancel.is_cancelled()
+        if not self.closing and not self._shutting_down:
+            self.timeline.follow(task['id'])
+        if self.mode == 'chat':
+            self.emit('chat-updated', session, self.title)
+        self._changed()
+        return False
+
+    def _submit(self, work):
+        """Run `work` on a worker; False, and nothing run, once the workers were shut down as the application
+        quit."""
+        try:
+            self.context.services.control.submit(work)
+            return True
+        except RuntimeError:
+            return False
+
+    def _call(self, call, then=None):
+        """An engine call on a worker; `then` on the main loop after it, with what it returned and what it raised
+        (None if nothing). Whatever it raises is handed back, so no control is left waiting."""
+        def work():
+            result = error = None
+            try:
+                result = call()
+            except Exception as exc:
+                error = exc
+            finally:
+                if then is not None:
+                    GLib.idle_add(lambda: then(result, error) and False)
+        try:
+            self.context.services.control.submit(work)
+        except RuntimeError as exc:  # the workers were shut down as the application quit
+            refused = exc
+            if then is not None:
+                GLib.idle_add(lambda: then(None, refused) and False)
+
+    def stop(self, *args):
+        if self.sending is not None:
+            # Pressed while it is sent: stopped once the engine has it (`_sent`).
+            self.sending.cancel.cancel()
+            self._stopping = True
+            self._changed()
+            return
+        task_id = self.task_id
+        if (task_id is None or not (self.state in (rd.NEW, rd.WORKING) or (self.waiting and not self._round_waits))
+                or self._stopping):
+            return
+        self._stopping = True
+        self._changed()
+
+        def stopped(_result, error):
+            # Done, the run's events say it stopped; refused (it had ended first), the control is free again.
+            if not self._disposed and error is not None:
+                self._stopping = False
+                self._changed()
+        self._call(lambda: self.engine.cancel_task({'id': task_id}), stopped)
+
+    def _answer(self, task_id, make, done=None, stale=''):
+        """Answer a waiting run: `make(generation)` gives the params, sent with the generation the run had when
+        the view last drew it, so an answer to a run that has moved on since is refused (`stale` says so; the
+        controls are left to be used again). One answer at a time, from the tab or a card."""
+        generation = self._generations.get(task_id)
+        if self._answering or self.closing or generation is None:
+            return
+        self._answering = True
+        self._changed()
+
+        def answered(_task, error):
+            self._answering = False
+            if error is None and self.closing:
+                # Closed while it was answered: the run it set working is stopped, as a closed tab's turn is.
+                self._call(lambda: self.engine.cancel_task({'id': task_id}))
+            if self._disposed:
+                return
+            if error is None and done is not None:
+                done()
+            if isinstance(error, TaskGenerationMismatchError):
+                self.error = stale or str(error)
+                self._read_generation(task_id)  # the controls are drawn again as the run is now
+            else:
+                self.error = str(error) if error is not None else ''
+            self._changed()
+        self._call(lambda: self.engine.send(make(generation)), answered)
+
+    def _read_generation(self, task_id):
+        """The generation a waiting run has as the view draws it, read once each time it starts to wait."""
+        self._generations.pop(task_id, None)
+
+        def read():
+            return int(self.engine.get_task({'id': task_id})['generation'])
+
+        def found(generation, error):
+            if error is None and not self._disposed and self.task_id == task_id and self.waiting:
+                self._generations[task_id] = generation
+                self.timeline.relabel()
+                self._changed()
+        self._call(read, found)
+
+    # The tool round.
+
+    def _round_of(self, reader, message_uid):
+        """The round of calls a reply made, as the playground shows it, or None."""
+        calls = [item for _stretch, item in _items(reader)
+                 if item.kind == rd.TOOL_CALL and item.fields.get('parent') == message_uid
+                 and item.fields.get('origin') != ev.ENGINE]
+        if not calls:
+            return None
+        task_id = reader.task_id
+        cancelled = set()
+        for stretch in reader.root.children:
+            for given in stretch.fields.get('given') or []:
+                if given.get('role') == 'tool' and given.get('error') == chat_run.CANCELLED_RESULT:
+                    cancelled.add(given.get('toolCallId'))
+        made = [_ours(call.fields).get('call') or {'function': {'name': call.fields.get('name'), 'arguments': {}}}
+                for call in calls]
+        validation = [_ours(call.fields).get('check') or {'message': ''} for call in calls]
+        ids = [call.id.rpartition(rd.TOOL_CALL + ':')[2] for call in calls]
+        states = [call.fields.get('state') for call in calls]
+        if all(state == rd.CALL_ANSWERED for state in states):
+            engine_closed = any(_ours(call.fields).get('origin') == ev.ENGINE for call in calls)
+            state = 'cancelled' if engine_closed or cancelled & set(ids) else 'submitted'
+            results = [call.fields.get('result') for call in calls]
+        else:
+            ended = reader.root.fields.get('state') in (rd.FAILED, rd.CANCELLED, rd.FINISHED_STATE)
+            state = 'cancelled' if ended else 'pending'
+            saved = self.tool_results if self.results_task == task_id else {}
+            results = [call.fields.get('result') if call.fields.get('state') == rd.CALL_ANSWERED
+                       else saved.get(call_id) for call, call_id in zip(calls, ids)]
+        waiting = state == 'pending' and task_id == self.task_id and self.waiting
+        editable = waiting and not self._answering and not self.closing and task_id in self._generations
+        return dict(calls=made, validation=validation, state=state, results=results, editable=editable, ids=ids)
+
+    def save_result(self, task_id, call_id, text):
+        """Keep a result typed for a call of the waiting round, in the session's draft, at once."""
+        if self.closing or task_id != self.task_id or not self.waiting:
+            return
+        if self.results_task != task_id:
+            self.tool_results = {}
+        self.results_task = task_id
+        self.tool_results[call_id] = text
+        self.draft.changed()
+        self.draft.flush()
+        self.timeline.relabel()
+
+    def _results_sent(self):
+        self.tool_results, self.results_task = {}, None
+        self.draft.changed()
+        self.draft.flush()
+
+    def _drop_ended_results(self):
+        """Forget the results typed into a round that is no longer waiting (continued, cancelled, stopped, or
+        ended while the tab was closed): they are never given to another round."""
+        if not self.results_task or self.loading or not self._draft_read:
+            return
+        session = self.timeline.session
+        reader = session.runs.get(self.results_task) if session is not None else None
+        if reader is not None and reader.root.fields.get('state') in (rd.WAITING, rd.PENDING) and any(
+                item.kind == rd.TOOL_CALL and item.fields.get('origin') != ev.ENGINE
+                and item.fields.get('state') != rd.CALL_ANSWERED for _s, item in _items(reader)):
+            return
+        self._results_sent()
+
+    def continue_round(self, task_id, ids):
+        if any(call_id not in self.tool_results for call_id in ids) or self.results_task != task_id:
+            return
+        results = [(call_id, self.tool_results[call_id]) for call_id in ids]
+        self._answer(task_id, lambda generation: chat_run.tool_results_params(task_id, results, generation),
+                     self._results_sent, _('This tool round has already been submitted.'))
+
+    def cancel_round(self, task_id, ids):
+        saved = self.tool_results if self.results_task == task_id else {}
+        results = [(call_id, saved[call_id]) for call_id in ids if call_id in saved]
+        rest = [call_id for call_id in ids if call_id not in saved]
+        self._answer(task_id, lambda generation: chat_run.tool_results_params(task_id, results, generation,
+                                                                              cancel_rest=rest),
+                     self._results_sent, _('This tool round has already been submitted.'))
+
+    # A failed search.
+
+    def _search_answered(self, task_id, interrupt_id, payload):
+        choice = (payload or {}).get('optionId') if isinstance(payload, dict) else None
+        adjust = choice == ADJUST
+        if adjust:
+            choice = chat_run.KEEP
+        if choice not in (chat_run.RETRY, chat_run.WITHOUT, chat_run.KEEP):
+            return
+        self._answer(task_id, lambda generation: chat_run.search_answer_params(task_id, interrupt_id, choice,
+                                                                               generation), stale=_('Not answered'))
+        if adjust:
+            self.knowledge_control.open_picker()
+
+    # What the timeline shows.
+
+    def _hidden(self, row):
+        """A turn that never reached its host is no part of the conversation; a call is drawn in its reply (or,
+        for the search, as its sources), and a stretch's ending by its reply, which says how it ended."""
+        session = self.timeline.session
+        reader = session.runs.get(row.task_id) if session is not None else None
+        if reader is None:
+            return False
+        if not_asked(reader):
+            return True
+        if row.kind == tl.TOOL:
+            return True
+        if row.kind == tl.INTERRUPT:
+            # A failed search's question is shown while it waits, as its dialog was, and gone once answered.
+            if row.fields.get('state') == rd.OPEN and not row.fields.get('ended') and reader.root.fields.get(
+                    'state') in (rd.NEW, rd.WORKING, rd.WAITING, rd.PENDING):
+                self._open_cards.add(row.id)
+                return False
+            return True
+        if row.kind == tl.ENDING:
+            # A reply says how its stretch ended; a stretch that ended with none is drawn as one (`_ending`).
+            stretch = self._stretch_of(reader, row)
+            if stretch is None:
+                return False
+            if any(item.kind == rd.MESSAGE and item.fields.get('role') != 'user' for item in stretch.children):
+                return True
+            # A round's continuation stopped before its host was asked (Cancel Tool Round, or a stop): the
+            # round says how it ended, as before.
+            stretches = reader.root.children
+            place = stretches.index(stretch)
+            after_round = place > 0 and any(item.kind == rd.TOOL_CALL and item.fields.get('origin') != ev.ENGINE
+                                            for item in stretches[place - 1].children)
+            stopped = row.fields.get('reason') == 'cancelled' or row.fields.get('code') == 'cancelled'
+            return after_round and stopped and not (stretch.fields.get('figures') or {}).get('asked')
+        return False
+
+    @staticmethod
+    def _stretch_of(reader, row):
+        """The stretch an ending row closes."""
+        stretch_id = row.id.partition(':')[2]
+        return next((stretch for stretch in reader.root.children if stretch.id == stretch_id), None)
+
+    def _record(self, task_id):
+        session = self.timeline.session
+        reader = session.runs.get(task_id) if session is not None else None
+        return (reader.root.fields.get('request') if reader is not None else None) or {}, reader
+
+    def _host_of(self, record):
+        """The (name, address) of the host a run was sent to: as the record kept them when it was sent, which a
+        rename or a removal since does not change; for a record that did not keep them, as the host is now."""
+        target = record.get('target') or {}
+        if 'hostName' in target:
+            return target['hostName'], target.get('hostUrl')
+        return self._hosts.get(target.get('hostId'))
+
+    def _labels(self, row):
+        if row.kind == tl.USER:
+            return {'read': self.storage.read_artifact, 'submit': self._submit}
+        if row.kind == tl.INTERRUPT:
+            return {'ready': row.task_id in self._generations and not self.closing}
+        if row.kind not in (tl.ASSISTANT, tl.ENDING):
+            return None
+        record, reader = self._record(row.task_id)
+        if reader is None:
+            return None
+        settings = (chat_run if self.mode == 'chat' else generate_run).settings_from_record(record) if record else None
+        target = record.get('target') or {}
+        host = self._host_of(record)
+        said = {'model': target.get('model'), 'host': host[0] if host else None, 'context': self.context,
+                'error': reader.root.fields.get('error'),
+                'format': settings.wire.format if settings else None,
+                'show_stats': settings.view.show_stats if settings else True,
+                'details': self._request_details(row.task_id, settings, host)}
+        if row.kind == tl.ENDING:
+            said['reply'] = self._ending(reader, row)
+            return said
+        uid = row.id.rpartition(rd.MESSAGE + ':')[2]
+        stretch = next((s for s, item in _items(reader) if item.id == row.id), None)
+        if stretch is not None and self.mode == 'chat':
+            first = next((item for item in stretch.children if item.kind == rd.MESSAGE
+                          and item.fields.get('role') == 'assistant'), None)
+            found = self._sources(reader, stretch) if first is not None and first.id == row.id else None
+            if found:
+                said['sources'] = found
+            round_ = self._round_of(reader, uid)
+            if round_ is not None:
+                ids, task_id = round_.pop('ids'), row.task_id
+                said['round'] = round_
+                said['save_result'] = lambda index, text: self.save_result(task_id, ids[index], text)
+                said['continue_round'] = lambda: self.continue_round(task_id, ids)
+                said['cancel_round'] = lambda: self.cancel_round(task_id, ids)
+                said['editing'] = self._editing
+        return said
+
+    @classmethod
+    def _ending(cls, reader, row):
+        """A stretch that ended, stopped or failed, after its host was asked and before it said anything, as the
+        chat drew it: a reply saying how it ended and how long it took (`legacy_metadata`'s names); else None."""
+        stretch = cls._stretch_of(reader, row)
+        reason = row.fields.get('reason')
+        if stretch is None or reason not in ('cancelled', 'failed'):
+            return None
+        figures = stretch.fields.get('figures') or {}
+        if not figures.get('asked') or any(item.kind == rd.MESSAGE and item.fields.get('role') != 'user'
+                                           for item in stretch.children):
+            return None
+        made = {'status': 'stopped' if reason == 'cancelled' else 'failed',
+                'error': None if reason == 'cancelled' else row.fields.get('error'),
+                'elapsed_seconds': figures.get('elapsedSeconds'),
+                'history_images_omitted': figures.get('historyImagesOmitted')}
+        return {key: value for key, value in made.items() if value is not None}
+
+    def _sources(self, reader, stretch):
+        """What the engine's last search in a run found by the end of a stretch, for the stretch's first reply:
+        a round's continuation is sent the turn's sources, and its reply shows them as the turn's first did.
+        Read once each."""
+        found = None
+        for each in reader.root.children:
+            for item in each.children:
+                fields = item.fields
+                if (item.kind == rd.TOOL_CALL and fields.get('name') == chat_run.SEARCH
+                        and fields.get('origin') == ev.ENGINE and fields.get('state') == rd.CALL_ANSWERED
+                        and not _ours(fields).get('error')):
+                    key = fields.get('resultId')
+                    if key not in self._found_sources:
+                        try:
+                            self._found_sources[key] = json.loads(fields.get('result') or '')
+                        except ValueError:
+                            self._found_sources[key] = None
+                    found = self._found_sources[key]
+            if each is stretch:
+                break
+        return found
+
+    def _request_details(self, task_id, settings, host):
+        """What the reply's request was, as its bubble shows it: the destination and what was sent."""
+        key = (task_id, host)
+        if self._details.get(task_id, (None,))[0] != key:
+            if settings is None:
+                return None
+            target = settings.target or ModelTarget()
+            made = RequestSettings(ModelTarget(target.host_id, host[1] if host else None, target.model,
+                                               host[0] if host else None), settings.wire,
+                                   endpoint='chat' if self.mode == 'chat' else 'generate')
+            self._details[task_id] = (key, made.api_details())
+        return self._details[task_id][1]
+
+    def _read_hosts(self, record):
+        """Ask a worker for the name and address of the host a run names, once each, when its record did not
+        keep them; the rows say them after."""
+        target = record.get('target') or {}
+        host_id = target.get('hostId')
+        if not host_id or 'hostName' in target or host_id in self._hosts_asked:
+            return
+        self._hosts_asked.add(host_id)
+
+        def work():
+            try:
+                host = self.storage.get_host(host_id)
+            except Exception:
+                host = None
+            GLib.idle_add(read, (host.get('name'), host.get('hostname')) if host else None)
+
+        def read(found):
+            if not self._disposed and found is not None:
+                self._hosts[host_id] = found
+                self.timeline.relabel()
+            return False
+        if not self._submit(work):
+            self._hosts_asked.discard(host_id)
+
+    def _run_changed(self, task_id):
+        session = self.timeline.session
+        if session is None:
+            return
+        reader = session.runs.get(task_id)
+        if reader is None:
+            return
+        record = reader.root.fields.get('request') or {}
+        self._read_hosts(record)
+        newest = session.root.children[-1].fields.get('taskId') if session.root.children else None
+        state = reader.root.fields.get('state')
+        if state not in (rd.FINISHED_STATE, rd.FAILED, rd.CANCELLED, rd.REJECTED):
+            self._live.add(task_id)
+        hidden = not_asked(reader)
+        if self._open_cards and any(item.id in self._open_cards and (item.fields.get('state') != rd.OPEN or state not in (
+                rd.NEW, rd.WORKING, rd.WAITING, rd.PENDING)) for _s, item in _items(reader)):
+            self._open_cards.clear()
+            self.timeline.refilter()
+        chat = self.mode == 'chat'
+        if self.loading and task_id not in self._live:
+            # A page put in: its runs are drawn as they are; the newest is read once every page is in.
+            if chat and not hidden and self._asked_images(reader):
+                self._history_images = self.chat_input.has_history_images = True
+            return
+        if hidden:
+            self.timeline.refilter()
+            if task_id in self._live and task_id not in self._given and not (self.closing or self._shutting_down):
+                # (A tab closing, or quitting, leaves it to be given back when the chat is opened again.)
+                self._given.add(task_id)
+                self._give_back(reader)
+        elif chat and self._asked_images(reader):
+            self._history_images = self.chat_input.has_history_images = True
+        if task_id == newest:
+            before = (self.task_id, self.state)
+            self.task_id, self.state = task_id, state
+            if before != (self.task_id, self.state):
+                self._stopping = False
+                if state in (rd.WAITING, rd.PENDING):
+                    self._read_generation(task_id)
+            self._round_waits = state in (rd.WAITING, rd.PENDING) and any(
+                item.kind == rd.TOOL_CALL and item.fields.get('origin') != ev.ENGINE
+                and item.fields.get('state') != rd.CALL_ANSWERED for _s, item in _items(reader))
+            self._searching = any(item.kind == rd.TOOL_CALL and item.fields.get('name') == chat_run.SEARCH
+                                  and item.fields.get('origin') == ev.ENGINE
+                                  and item.fields.get('state') in (rd.CALL_OPEN, rd.CALL_ENDED)
+                                  for _s, item in _items(reader))
+            if self.mode == 'chat' and not self._panel_set and not self.draft.dirty and record:
+                self._panel_set = True
+                self.draft.restoring = True
+                try:
+                    self.editor.load_settings(chat_run.settings_from_record(record))
+                finally:
+                    self.draft.restoring = False
+            ended = next((item for _s, item in reversed(list(_items(reader))) if item.kind == rd.MESSAGE
+                          and _ours(item.fields).get('contextEstimate')), None)
+            if ended is not None and ended.id != self._estimated:
+                self._estimated = ended.id
+                self.editor.show_estimate(_ours(ended.fields)['contextEstimate'], task_id in self._live)
+            if before[1] != state and state in (rd.FINISHED_STATE, rd.FAILED, rd.CANCELLED) and self.mode == 'chat':
+                self.emit('chat-updated', self.strategy.chat_id or '', self.title)
+        self._drop_ended_results()
+        self.timeline.relabel()
+        self._changed()
+
+    @staticmethod
+    def _asked_images(reader):
+        return any(item.kind == rd.MESSAGE and item.fields.get('role') == 'user' and item.fields.get('artifacts')
+                   for _s, item in _items(reader))
+
+    def _give_back_left(self):
+        """Once the session's turns and its draft are read: the newest turn, if its host never saw it and it was
+        never given back (the tab closed, the application quit or stopped before it could be), comes back to
+        the composer now, once."""
+        session = self.timeline.session
+        if self.loading or not self._draft_read or self._disposed or self.closing or session is None:
+            return
+        if not session.root.children:
+            return
+        task_id = session.root.children[-1].fields.get('taskId')
+        reader = session.runs.get(task_id)
+        if (reader is None or task_id in self._given or task_id == self._given_back
+                or reader.root.fields.get('state') not in (rd.FINISHED_STATE, rd.FAILED, rd.CANCELLED)
+                or not not_asked(reader)):
+            return  # a refused run consumed no draft: what was written is the draft still
+        self._given.add(task_id)
+        self._give_back(reader, quiet=True)
+
+    def _give_back(self, reader, quiet=False):
+        """A turn its host never saw comes back to the composer, before what is typed there, with why if the
+        run said (not when the chat is opened again: `quiet`); the draft keeps that it was given back."""
+        task_id = reader.task_id
+        error = reader.root.fields.get('error')
+        if error and reader.root.fields.get('code') != 'cancelled' and not quiet:
+            self.error = error
+        prompt, attachments, _uids = chat_run.turn_of(reader.tree())
+        ids = [artifact_id for artifact_id, _media in attachments]
+
+        def read():
+            images = []
+            for artifact_id in ids:
+                try:
+                    images.append(base64.b64encode(self.storage.read_artifact(artifact_id)).decode('ascii'))
+                except (KeyError, OSError):
+                    pass  # one whose file is gone is left out
+            GLib.idle_add(given, images)
+
+        def given(images):
+            if self._disposed or self.closing:
+                return False
+            typed = self.chat_input.entry.read_draft()
+            # What the composer holds already (a draft saved with the turn given back, before what was typed) is
+            # not given twice.
+            if typed != prompt and not typed.startswith(prompt + '\n\n'):
+                self.chat_input.entry.restore_draft(prompt + ('\n\n' + typed if typed.strip() else ''))
+            held = self.chat_input.get_images()
+            self.chat_input.restore_images([image for image in images if image not in held] + held)
+            self._given_back = task_id
+            self.draft.changed()
+            self.draft.flush()
+            self._changed()
+            return False
+        self._submit(read)
+
+    def _loaded(self):
+        self.loading = False
+        session = self.timeline.session
+        if session is not None and session.root.children:
+            self._run_changed(session.root.children[-1].fields['taskId'])
+        self._drop_ended_results()
+        self._give_back_left()
+        if self._found:
+            uid, self._found = self._found, None
+            self.show_message(uid)
+        self._changed()
+
+    def show_message(self, uid):
+        """Bring a search hit, by its message's id, into view, once the page holding it is in."""
+        session = self.timeline.session
+        for task_id in (session.runs if session is not None else {}):
+            if self.timeline.show_row(f'{task_id}/message:{uid}', focus=True):
+                return
+        if not self.timeline.complete:
+            self._found = uid
+
+    # The context estimate of the draft.
+
+    def _estimate(self, prompt, wire):
+        if self.sending is not None or self.request is not None:
+            return  # the request's estimate is shown while it works
+        if self._estimate_source:
+            GLib.source_remove(self._estimate_source)
+        self._estimate_source = GLib.timeout_add(ESTIMATE_DELAY, self._estimate_now, prompt, wire)
+
+    def _estimate_now(self, prompt, wire, expand=False, images=()):
+        """Estimate the context a prompt would use after the chat's history; `expand` opens the estimate when it
+        warns, as a request starting did (its reply's end corrects it, with the sources found)."""
+        self._estimate_source = 0
+        latest = dict(role='user', content=prompt, **({'images': list(images)} if images else {}))
+        session = self.session_id if self.mode == 'chat' else None
+        if session is None:
+            self._estimating += 1
+            self.editor.show_estimate(estimate_context([latest], wire), expand)
+            return False
+        self._estimating += 1
+        asked = self._estimating
+
+        def work():
+            try:
+                history = self.storage.chat_context(session)
+            except Exception:
+                return
+            made = estimate_context(history + [latest], wire)
+
+            def deliver():
+                if asked == self._estimating and not self._disposed and not self.closing:
+                    self.editor.show_estimate(made, expand)
+                return False
+            GLib.idle_add(deliver)
+        self._submit(work)
+        return False
+
+    # The controls.
+
+    def _changed(self):
+        if self._disposed:
+            return
+        sending = self.sending is not None
+        working = self.request is not None and not self.closing
+        waiting = self.waiting
+        # While a round waits for its results, Send is no Stop: it and the composer wait, as before.
+        active = sending or working or (waiting and not self._round_waits)
+        shown = self.timeline.shown.get_n_items() > 0 or self.loading
+        self.empty.set_visible(not shown)
+        self.timeline.set_visible(shown)
+        self.notice.set_text(self.error)
+        self.notice.set_visible(bool(self.error))
+        editing = not sending and not self.loading and not self.closing
+        awaiting = waiting or self._searching or sending
+        if awaiting != self.chat_input.awaiting_tools:
+            self.chat_input.awaiting_tools = awaiting
+            self.chat_input.update_capability_controls()
+        self.chat_input.set_running(active)
+        self.chat_input.send_button.set_sensitive(
+            (active and not self._stopping and not self._answering and not self.closing)
+            or (not active and editing and self.chat_input.send_button.get_sensitive()))
+        self.editor.set_sensitive(not self.loading and not self.closing)
+        # While the sources are searched, the search says so where the sources are chosen; after, the notice is
+        # read again (it is not kept while the control cannot be used).
+        knowledge = editing and not self._searching
+        if knowledge != self.knowledge_control.get_sensitive():
+            self.knowledge_control.set_sensitive(knowledge)
+            if knowledge and self.mode == 'chat':
+                self.knowledge_control.refresh_notice()
+        if self._searching:
+            self.knowledge_control.notice.set_text(_('Retrieving sources…'))
+        for widget in (self.editor.advanced, self.discard_button):
+            widget.set_sensitive(editing)
+        self.emit('request-changed')
+        self._finish_close()
+
+    # Hosts, shutdown, and closing.
+
+    def on_host_changed(self):
+        self.update_hosts()
+
+    def update_hosts(self):
+        self.editor.update_hosts()
+        self._hosts_asked.clear()
+        self._details.clear()
+        session = self.timeline.session
+        for reader in (session.runs.values() if session is not None else ()):
+            self._read_hosts(reader.root.fields.get('request') or {})
+
+    def _close_dialogs(self):
+        for widget in self.timeline.widgets():
+            if isinstance(widget, ChatReplyRow) and widget.round_view is not None:
+                widget.round_view.close_editor()  # every widget made, bound or spare
+        if self._result_editor is not None:
+            self._result_editor.close_editor()  # one whose widget the list has let go of
+
+    def _editing(self, view):
+        """A round's result editor opened: the tab's to close, wherever its row's widget is then."""
+        self._result_editor = view
+
+        def closed(*args):
+            if self._result_editor is view:
+                self._result_editor = None
+        view.dialog.connect('closed', closed)
+
+    def prepare_shutdown(self):
+        """Stop work and close dialogs so the application can quit. A run working is the engine's to stop as it
+        quits, keeping what it said; one waiting stays waiting, with the results typed so far in the draft. A tab
+        of single responses keeps its session until the quit is certain (`quit_for_certain`)."""
+        self._shutting_down = True
+        self.draft.flush()
+        self.editor.close_dialogs()
+        self._close_dialogs()
+        if self.sending is not None:
+            self.sending.cancel.cancel()
+        self._changed()
+
+    def quit_for_certain(self):
+        """The application quits now, everything saved: a tab of single responses deletes its session, which
+        keeps nothing. Called on the main thread before the engine stops; a crash before it leaves the session to
+        start-up's sweep."""
+        if self.mode == 'chat' or not self.session_id:
+            return
+        self.timeline.close()  # nothing more is followed in a session being deleted
+        try:
+            self.engine.delete_session({'contextId': self.session_id})
+        except Exception:
+            log.exception('A session of single responses could not be deleted as the application quit')
+
+    def cancel_shutdown(self):
+        """The application stays open after all (Keep Open, when its changes could not be saved): the tab works
+        as before, and a turn sent while it was quitting is shown and followed."""
+        if not self._shutting_down:
+            return
+        self._shutting_down = False
+        shown = self.timeline.session
+        if self.session_id and (shown is None or shown.session_id != self.session_id):
+            self.timeline.set_visible(True)
+            self.timeline.open(self.engine, self.session_id)
+        if self.task_id is not None and self.state in (rd.NEW, rd.WORKING):
+            self.timeline.follow(self.task_id)
+        self._give_back_left()  # a turn that ended unasked while the tab quit comes back now
+        self._changed()
+
+    def _delete_session(self, then=None):
+        session = self._deleting = SimpleNamespace(id=self.session_id)
+
+        def deleted(_result, _error):
+            if self._deleting is session:
+                self._deleting = None
+            if then is not None:
+                then()
+            else:
+                self._changed()
+        self._call(lambda: self.engine.delete_session({'contextId': session.id}), deleted)
+
+    def close_session(self, on_done, delete=False):
+        """Close the tab. A turn working is stopped, keeping what it said; one waiting for its results or an
+        answer stays waiting, to be answered when the chat is opened again."""
+        if self.task_id is not None and self.state in (rd.NEW, rd.WORKING) and not delete:
+            task_id = self.task_id
+            self._call(lambda: self.engine.cancel_task({'id': task_id}))
+        elif self.loading and self.session_id and not delete:
+            session = self.session_id
+
+            def stop_working():
+                for task in self.engine.list_tasks({'contextId': session, 'status': rec.WORKING})['tasks']:
+                    try:
+                        self.engine.cancel_task({'id': task['id']})
+                    except Exception:
+                        pass  # it ended first
+            self._call(stop_working)
+        self.closing, self._discard_on_close = True, delete
+        self._close_callback = on_done
+        self.editor.close()
+        self._close_dialogs()
+        if self.sending is not None:
+            self.sending.cancel.cancel()
+        self._changed()
+
+    def _finish_close(self):
+        if (self.closing and self.sending is None and not self._answering and self._close_callback
+                and not self._close_saving and not self.chat_input.pending_imports):
+            self._close_saving = True
+            if self._estimate_source:
+                GLib.source_remove(self._estimate_source)
+                self._estimate_source = 0
+            self.timeline.close()
+            self.draft.close(discard=self._discard_on_close)
+
+            def complete():
+                callback, self._close_callback = self._close_callback, None
+                self._disposed = True
+                callback()
+
+            def written():
+                if self.storage.writer.closed:  # the store closed as the application quit: nothing is pending
+                    complete()
+                else:
+                    self.storage.after_pending_writes(complete)
+            if self.mode != 'chat' and self.session_id:
+                self._delete_session(then=written)
+            else:
+                written()
+
+
+def GenerateTab(context, engine, draft=None, discover_models=True):
+    """A tab of single responses: each prompt to one model's raw generate, kept nowhere."""
+    return ChatTab(context, engine, draft=draft, mode='generate', discover_models=discover_models)
+

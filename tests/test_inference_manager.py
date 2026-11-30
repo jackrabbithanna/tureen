@@ -303,8 +303,8 @@ class HostTests(Local, HostFixture, unittest.TestCase):
         self.assertIn('sudo inference install gemma4', tab.chat_input._model_list_notice)
 
     def make_empty_tab(self):
-        from src.tab import GenerationTab
-        tab = GenerationTab(mode='chat', chat_id=self.storage.create_chat()['id'], context=self.context)
+        from src.widgets.chat_view import ChatTab
+        tab = ChatTab(self.context, self.runtime.engine)
         self.tabs.append(tab)
         pump_until(lambda: not tab.chat_input._models_loading)
         return tab

@@ -2,7 +2,7 @@ from gettext import gettext as _
 from typing import Any, List, Dict, Optional, Callable
 from gi.repository import Adw, Gtk, GLib, GObject
 from .providers import PROVIDERS, ProviderError, on_this_machine, validate_url
-from .session import ViewRequests
+from .widgets.feedback import ViewRequests
 from .credentials import CredentialError
 
 @Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/host_edit_dialog.ui')

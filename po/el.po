@@ -254,11 +254,11 @@ msgstr ""
 "Ελέγξτε τα αλλαγμένα έγγραφα ιστού πριν αντικαταστήσετε το κείμενό τους και "
 "αναδημιουργήσετε όλα τα επηρεαζόμενα ευρετήρια ενσωματώσεων."
 
-#: src/ai_bubble.ui:35 src/bubbles.ui:74
+#: src/ai_bubble.ui:37
 msgid "API Call Details"
 msgstr "Λεπτομέρειες κλήσης API"
 
-#: src/ai_bubble.ui:41 src/bubbles.ui:80
+#: src/ai_bubble.ui:43 src/widgets/timeline.py:459
 msgid "Thinking..."
 msgstr "Συλλογισμός..."
 
@@ -1435,7 +1435,8 @@ msgstr "Να επιτρέπεται η λήψη μέσω μη ασφαλών σ�
 msgid "Download Details"
 msgstr "Λεπτομέρειες λήψης"
 
-#: src/request_runner.py:58
+#: src/chat_run.py:855 src/comparison.py:365 src/generate_run.py:142
+#: src/model_conversation.py:455
 msgid "Response ended before completion."
 msgstr "Η απάντηση τερματίστηκε πριν ολοκληρωθεί."
 
@@ -1709,13 +1710,9 @@ msgstr "Κωδικός: {0}"
 msgid "Wait for the model operation to finish."
 msgstr "Περιμένετε να ολοκληρωθεί η λειτουργία του μοντέλου."
 
-#: src/session.py:17 src/tab.py:39 src/window.ui:61 src/window.ui:88
+#: src/history.py:26 src/widgets/chat_view.py:318
 msgid "New Chat"
 msgstr "Νέα συνομιλία"
-
-#: src/session.py:148
-msgid "There are no pending tool calls."
-msgstr "Δεν υπάρχουν εκκρεμείς κλήσεις εργαλείων."
 
 #: src/shortcuts-dialog.ui:5
 msgid "Shortcuts"
@@ -1838,10 +1835,6 @@ msgstr "Μη έγκυρο JSON σχήματος: {0}"
 msgid "New Response"
 msgstr "Νέα απάντηση"
 
-#: src/tab.py:102
-msgid "Load Older Messages"
-msgstr "Φόρτωση παλαιότερων μηνυμάτων"
-
 #: src/tab.py:110
 msgid "Discard Draft"
 msgstr "Απόρριψη προχείρου"
@@ -1857,10 +1850,6 @@ msgstr "Κλήσεις εργαλείων"
 #: src/tab.py:141 src/widgets/chat_input.ui:46
 msgid "Thinking"
 msgstr "Συλλογισμός"
-
-#: src/tab.py:280
-msgid "Chat"
-msgstr "Συνομιλία"
 
 #: src/tab.py:366
 msgid "Wait for this model to finish unloading before sending."
@@ -3026,11 +3015,11 @@ msgstr "Έλεγχος…"
 msgid "The original model is available on this host."
 msgstr "Το αρχικό μοντέλο είναι διαθέσιμο σε αυτόν τον διακομιστή."
 
-#: src/widgets/message_list.py:21
+#: src/widgets/chat_view.py:368
 msgid "Start a Conversation"
 msgstr "Έναρξη συνομιλίας"
 
-#: src/widgets/message_list.py:22
+#: src/widgets/chat_view.py:369
 msgid ""
 "Choose a model and enter a message. Select knowledge collections to ask questions "
 "about your documents."
@@ -3038,7 +3027,7 @@ msgstr ""
 "Επιλέξτε μοντέλο και εισαγάγετε μήνυμα. Επιλέξτε συλλογές γνώσεων για να κάνετε "
 "ερωτήσεις για τα έγγραφά σας."
 
-#: src/widgets/message_list.py:27
+#: src/widgets/timeline.py:906
 msgid "Jump to latest"
 msgstr "Μετάβαση στο πιο πρόσφατο"
 
@@ -3632,6 +3621,11 @@ msgstr "Συνέχεια"
 msgid "Cancel Tool Round"
 msgstr "Ακύρωση κύκλου εργαλείων"
 
+#: src/widgets/tool_view.py:79
+#, python-brace-format
+msgid "Continue sends the results to {0}."
+msgstr "Η Συνέχεια στέλνει τα αποτελέσματα στο {0}."
+
 #: src/widgets/tool_view.py:83
 msgid "Awaiting manual tool results"
 msgstr "Αναμονή για χειροκίνητα αποτελέσματα εργαλείων"
@@ -4137,7 +4131,7 @@ msgstr "Οργάνωση εγγράφων σε συλλογές γνώσης"
 msgid "Not available on this server."
 msgstr "Δεν διατίθεται σε αυτόν τον διακομιστή."
 
-#: src/chat_controller.py
+#: src/sending.py:16
 msgid "This server does not offer single responses. Open a chat to use it."
 msgstr "Αυτός ο διακομιστής δεν παρέχει μεμονωμένες απαντήσεις. Ανοίξτε μια συνομιλία για να τον χρησιμοποιήσετε."
 

@@ -339,6 +339,61 @@ class ConversationUITests(unittest.TestCase):
             self.status(tab, 'complete')
         self.assertEqual(self.runs_stored(), 2)
 
+    def test_a_prompt_sent_while_its_draft_is_still_being_saved_does_not_come_back_as_the_draft(self):
+        window, tab = self.make_conversation()
+        with patch.object(ConversationKind, 'refuse', return_value='Not now.'):
+            self.click(tab.chat_input.send_button)
+            pump_until(lambda: tab.sending is None and tab.notice.get_text() == 'Not now.', timeout=WAIT)
+        session = tab.strategy.chat_id
+        pump_until(lambda: self.storage.writer.idle and self.storage.get_draft(session) is not None, timeout=WAIT)
+        release = threading.Event()
+        self.addCleanup(release.set)
+        self.storage.submit(release.wait, WAIT)  # the draft's save waits behind it
+        tab.chat_input.entry.restore_draft('Sent at once')
+        tab.draft.changed()
+        with provider_patch('chat', side_effect=answer()):
+            self.click(tab.chat_input.send_button)
+            pump_until(lambda: tab.sending is not None, timeout=WAIT)
+            held = time.monotonic() + 0.5
+            pump_until(lambda: time.monotonic() > held, timeout=5)
+            release.set()
+            self.status(tab, 'complete')
+        pump_until(lambda: self.storage.writer.idle and self.runtime.engine.idle, timeout=WAIT)
+        self.assertIsNone(self.storage.get_draft(session))
+        closed = []
+        tab.close_session(lambda: closed.append(True))
+        pump_until(lambda: bool(closed) and self.storage.writer.idle, timeout=WAIT)
+        self.assertIsNone(self.storage.get_draft(session))
+
+    def test_keep_open_after_a_failed_save_leaves_the_conversation_working(self):
+        window, tab = self.make_conversation(rounds=2)
+        writer, tries, presented = self.storage.writer, [], []
+
+        def failing():
+            tries.append(1)
+            if len(tries) == 1:
+                raise OSError('The disk is full (a test)')
+        with patch('src.window.Adw.AlertDialog.present', lambda dialog, parent: presented.append(dialog)):
+            writer.submit(failing)
+            pump_until(lambda: writer.error is not None, timeout=WAIT)
+            window.request_shutdown()
+            pump_until(lambda: any(d.get_heading() == 'Changes could not be saved' for d in presented), timeout=WAIT)
+        next(d for d in presented if d.get_heading() == 'Changes could not be saved').emit('response', 'keep')
+        writer.retry()
+        pump_until(lambda: writer.idle and writer.error is None, timeout=WAIT)
+        entered = threading.Event()
+        with provider_patch('chat', side_effect=stalled(entered, 'Kept open')):
+            self.click(tab.chat_input.send_button)
+            self.assertTrue(entered.wait(WAIT))
+            self.status(tab, 'running')
+            self.assertIs(tab.request, tab.run)
+            self.click(tab.stop_button)
+            self.status(tab, 'stopped')
+        self.assertEqual(self.turns(tab), [(1, 'stopped', 'Kept open')])
+        with provider_patch('chat', side_effect=answer('Whole.')):
+            self.click(tab.resume_button)
+            self.status(tab, 'complete')
+
     def test_a_reopened_session_is_read_before_anything_can_be_sent_into_it(self):
         window, tab = self.make_conversation()
         with provider_patch('chat', side_effect=answer()):

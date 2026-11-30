@@ -14,7 +14,6 @@ from dataclasses import replace
 from types import SimpleNamespace
 from gi.repository import Gtk, GObject, GLib, Gio, Pango
 from ..bubbles import AiBubble
-from ..chat_controller import ComposerInput
 from ..comparison import check_targets, run_from_tree, send_params, settings_from_record, targets_of
 from ..context import describe_context
 from ..drafts import DraftController
@@ -22,7 +21,8 @@ from ..engine import records as rec
 from ..engine.errors import EngineError, TaskNotCancelableError
 from ..engine.reader import MESSAGE, Follower, SessionReader, find
 from ..records import ModelTarget, RequestSettings
-from ..tab import GenerationTab
+from ..sending import ComposerInput
+from ..tab import ChatEditor
 from .model_target import TargetPicker
 from .source_views import SourcesView
 
@@ -125,8 +125,7 @@ class ComparisonTab(Gtk.Box):
         self._found = None
         self._wide = None
         self.targets = []
-        self.editor = GenerationTab(context=context, discover_models=False)
-        self.editor.draft.close(discard=True)
+        self.editor = ChatEditor(context, 'generate', discover_models=False)  # no tools, as before; sources below
         self.chat_input, self.options_panel = self.editor.chat_input, self.editor.options_panel
         self.chat_input.cancel_fetches()
         self.chat_input.discovery_enabled = False
@@ -134,15 +133,11 @@ class ComparisonTab(Gtk.Box):
         self.options_panel.set_capabilities(self.context.capabilities(None))
         self.knowledge_control = self.editor.knowledge_control
         self.knowledge_control.set_visible(True)
-        self.editor.message_list.set_visible(False)
         self.editor.context_expander.set_visible(False)
         self.chat_input.connection_box.set_visible(False)
-        self.chat_input.send_button.disconnect_by_func(self.editor.on_send_or_stop)
-        self.chat_input.entry.disconnect_by_func(self.editor.on_send_clicked)
         self.chat_input.send_button.connect('clicked', self.send_or_stop)
         self.chat_input.entry.connect('activate', self.send_or_stop)
         self.chat_input.connect('attachments-ready', lambda *args: self._changed())
-        self.editor.discard_button.disconnect_by_func(self.editor.discard_draft)
         self.editor.discard_button.connect('clicked', self.discard_draft)
         self.target_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self.target_controls = Gtk.Box(spacing=6)
@@ -168,6 +163,7 @@ class ComparisonTab(Gtk.Box):
             self.append(child)
         self.draft = DraftController(context.storage, 'comparison', self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=saved['id'] if saved else None)
+        self.editor.draft = self.draft
         self.chat_input.entry.connect('changed', self.draft.changed)
         self.options_panel.watch_draft(self.draft.changed)
         self.draft.restoring = True
@@ -215,7 +211,7 @@ class ComparisonTab(Gtk.Box):
         self.draft.consumed()
         self.storage.delete_draft(self.draft.id)
         self.draft.restoring = True
-        self.editor.discard_draft()
+        self.editor.clear_draft(query=False)  # the text and the images, as before; the sources' query stays
         self.draft.restoring = False
         self.error = ''
         self.emit('chat-updated', '', '')
@@ -663,7 +659,7 @@ class ComparisonTab(Gtk.Box):
     def close_session(self, on_done, delete=False):
         self.closing, self._discard_on_close = True, delete
         self._close_callback = on_done
-        self.editor.close_session(self._finish_close, delete=True)
+        self.editor.close()
         self.prepare_shutdown()
         self._changed()
 

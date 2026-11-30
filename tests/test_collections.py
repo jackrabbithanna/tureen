@@ -370,8 +370,8 @@ class CollectionTests(unittest.TestCase):
         control.load(chosen)
         self.assertIn('1/1 ready', control.notice.get_text())
         chat = self.storage.create_chat()
-        self.storage.save_tool_state(chat['id'], options={'knowledge': chosen})
         self.drain()
+        self.storage.db.chats.save_tool_state(chat['id'], options={'knowledge': chosen})
         restored = self.storage.get_chat(chat['id'])['options']['knowledge']
         self.assertEqual(restored['collection_ids'], ['Manuals'])
         control.load(restored)
@@ -500,8 +500,8 @@ class CollectionTests(unittest.TestCase):
         self.assertIsNone(chosen['minimum'])
         self.assertEqual(options, original)
         chat = self.storage.create_chat()
-        self.storage.save_tool_state(chat['id'], options={'knowledge': chosen})
         self.drain()
+        self.storage.db.chats.save_tool_state(chat['id'], options={'knowledge': chosen})
         saved = self.storage.get_chat(chat['id'])['options']['knowledge']
         restored = SourcePicker(self.context, saved, lambda result: None)
         self.widgets.append(restored)

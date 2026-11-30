@@ -82,7 +82,9 @@ class WorkspaceTests(unittest.TestCase):
         text = '```markdown\n# literal\n```'
         db.chats.append_messages(id, [dict(uid='m', role='assistant', content=text,
             future_metadata={'x': 1}, response_metadata={'status': 'complete', 'credential_id': 'secret'})], 0)
-        snapshot = self.storage.export_snapshot(id)
+        # An old chat is no longer read by the application (WP-35), but its tables still are, for WP-40.
+        self.assertIsNone(self.storage.export_snapshot(id))
+        snapshot = db.workspace.export_snapshot(id)
         exported = json.loads(export_json(snapshot))
         self.assertEqual(exported['version'], 1)
         self.assertEqual(exported['conversation']['messages'][0]['future_metadata'], {'x': 1})
@@ -92,10 +94,11 @@ class WorkspaceTests(unittest.TestCase):
     def test_message_pages_are_bounded_and_locate_search_match(self):
         db, id = self.storage.db, self.chat['id']
         db.chats.append_messages(id, [dict(uid=str(i), role='user', content=str(i)) for i in range(130)], 0)
-        page = self.storage.conversation_page(id)
+        self.assertIsNone(self.storage.conversation_page(id))  # an old chat, hidden until WP-40
+        page = db.workspace.conversation_page(id)
         self.assertEqual(len(page['messages']), 50)
         self.assertEqual(page['message_offset'], 80)
-        page = self.storage.conversation_page(id, '15')
+        page = db.workspace.conversation_page(id, '15')
         self.assertEqual(page['messages'][10]['uid'], '15')
 
     def test_inference_saturation_does_not_block_control_or_transfers(self):
@@ -248,7 +251,7 @@ class WorkflowTests(unittest.TestCase):
 
     def test_draft_sidebar_icon_loads_from_bundled_resources(self):
         window, tab = self.make_window()
-        tab._configured = True
+        tab.editor._configured = True
         tab.draft.changed()
         tab.draft.flush()
         pump_until(lambda: self.storage.writer.idle)
@@ -263,9 +266,11 @@ class WorkflowTests(unittest.TestCase):
 
     def test_draft_menu_preserves_live_edits_and_discards_only_selected_draft(self):
         window, original = self.make_window()
-        chat_id = original.strategy.chat_id
-        self.storage.save_chat(chat_id, [dict(role='user', content='Keep this conversation')])
-        pump_until(lambda: self.storage.writer.idle)
+        with provider_patch('chat', return_value=iter([{'message': {'content': 'Kept'}, 'done': True}])):
+            test_ui.UITests.sent(self, original, 'Keep this conversation')
+        chat_id = original.session_id
+        window.load_history_sidebar()
+        pump_until(lambda: chat_id in window.chat_rows)
         for create in (window.new_chat_tab, window.new_tab, window.new_comparison_tab):
             with self.subTest(mode=create.__name__):
                 tab = create()
@@ -285,7 +290,7 @@ class WorkflowTests(unittest.TestCase):
                 self.assertIsNone(self.storage.get_draft(tab.draft.id))
                 self.assertEqual(tab.chat_input.entry.read_draft(), '')
                 self.assertFalse(tab.draft.dirty)
-                self.assertEqual(self.storage.get_chat(chat_id)['messages'][0]['content'], 'Keep this conversation')
+                self.assertEqual(self.storage.export_snapshot(chat_id)['messages'][0]['content'], 'Keep this conversation')
         window.history_sidebar.emit('setup-menu', None)
         self.assertEqual(window.history_sidebar.get_menu_model().get_n_items(), 0)
 
@@ -316,7 +321,7 @@ class WorkflowTests(unittest.TestCase):
     def test_close_waits_for_attachment_bytes_in_every_draft_mode(self):
         from pathlib import Path
         from gi.repository import GLib
-        from src.tab import GenerationTab
+        from src.widgets.chat_view import GenerateTab
         from src.widgets.comparison_view import ComparisonTab
         import builtins
         texture = Gdk.MemoryTexture.new(1, 1, Gdk.MemoryFormat.R8G8B8A8,
@@ -326,7 +331,7 @@ class WorkflowTests(unittest.TestCase):
         path.write_bytes(raw)
         for mode in ('chat', 'generate', 'comparison'):
             with self.subTest(mode=mode):
-                tab = self.make_tab() if mode == 'chat' else ComparisonTab(self.context, self.runtime.engine) if mode == 'comparison' else GenerationTab(context=self.context)
+                tab = self.make_tab() if mode == 'chat' else ComparisonTab(self.context, self.runtime.engine) if mode == 'comparison' else GenerateTab(self.context, self.runtime.engine)
                 if tab not in self.tabs:
                     self.tabs.append(tab)
                 entered, release = threading.Event(), threading.Event()
@@ -342,7 +347,7 @@ class WorkflowTests(unittest.TestCase):
                     self.assertTrue(entered.wait(1))
                     tab.chat_input.entry.restore_draft('Wait for this attachment')
                     self.assertFalse(tab.chat_input.send_button.get_sensitive())
-                    (tab.send_or_stop if mode == 'comparison' else tab.on_send_clicked)()
+                    (tab.send_or_stop if mode == 'comparison' else tab.send)()
                     self.assertIsNone(tab.request)
                     self.assertEqual(tab.chat_input.entry.read_draft(), 'Wait for this attachment')
                     tab.close_session(lambda: closed.append(True))

@@ -987,8 +987,9 @@ class ImageWindowTests(unittest.TestCase):
         self.assertEqual(engine.run_store.list_runs()[1], 0)
         with self.storage.db._get_conn() as conn:
             self.assertEqual(conn.execute('SELECT count(*) FROM artifacts').fetchone()[0], 0)
-        # Only the empty chat the new tab starts remains.
-        self.assertEqual([chat['kind'] for chat in self.storage.get_all_chats()], ['chat'])
+        # Nothing is left: the new chat tab makes no session until it sends.
+        self.assertEqual(self.storage.get_all_chats(), [])
+        self.assertEqual(self.storage.moved_session_ids(), [])
         window.load_history_sidebar()
         pump_until(lambda: not window.sections['images'].history.pending)
         self.assertEqual([key for key in (running, finished) if key in window.chat_rows], [])

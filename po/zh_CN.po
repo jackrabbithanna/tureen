@@ -209,11 +209,11 @@ msgid ""
 "embedding indexes."
 msgstr "在替换网页文档文本并重建所有受影响的嵌入索引之前，检查网页的变化。"
 
-#: src/ai_bubble.ui:35 src/bubbles.ui:74
+#: src/ai_bubble.ui:37
 msgid "API Call Details"
 msgstr "API 调用详情"
 
-#: src/ai_bubble.ui:41 src/bubbles.ui:80
+#: src/ai_bubble.ui:43 src/widgets/timeline.py:459
 msgid "Thinking..."
 msgstr "正在思考…"
 
@@ -1334,7 +1334,8 @@ msgstr "允许通过不安全的连接下载"
 msgid "Download Details"
 msgstr "下载详情"
 
-#: src/request_runner.py:58
+#: src/chat_run.py:855 src/comparison.py:365 src/generate_run.py:142
+#: src/model_conversation.py:455
 msgid "Response ended before completion."
 msgstr "回复在完成前结束。"
 
@@ -1608,13 +1609,9 @@ msgstr "代码：{0}"
 msgid "Wait for the model operation to finish."
 msgstr "请等待模型操作完成。"
 
-#: src/session.py:17 src/tab.py:39 src/window.ui:61 src/window.ui:88
+#: src/history.py:26 src/widgets/chat_view.py:318
 msgid "New Chat"
 msgstr "新建聊天"
-
-#: src/session.py:148
-msgid "There are no pending tool calls."
-msgstr "没有待处理的工具调用。"
 
 #: src/shortcuts-dialog.ui:5
 msgid "Shortcuts"
@@ -1737,10 +1734,6 @@ msgstr "Schema 的 JSON 无效：{0}"
 msgid "New Response"
 msgstr "新建回复"
 
-#: src/tab.py:102
-msgid "Load Older Messages"
-msgstr "加载较早的消息"
-
 #: src/tab.py:110
 msgid "Discard Draft"
 msgstr "丢弃草稿"
@@ -1756,10 +1749,6 @@ msgstr "工具调用"
 #: src/tab.py:141 src/widgets/chat_input.ui:46
 msgid "Thinking"
 msgstr "思考"
-
-#: src/tab.py:280
-msgid "Chat"
-msgstr "聊天"
 
 #: src/tab.py:366
 msgid "Wait for this model to finish unloading before sending."
@@ -2874,17 +2863,17 @@ msgstr "正在检查…"
 msgid "The original model is available on this host."
 msgstr "此主机上可使用原始模型。"
 
-#: src/widgets/message_list.py:21
+#: src/widgets/chat_view.py:368
 msgid "Start a Conversation"
 msgstr "开始对话"
 
-#: src/widgets/message_list.py:22
+#: src/widgets/chat_view.py:369
 msgid ""
 "Choose a model and enter a message. Select knowledge collections to ask questions "
 "about your documents."
 msgstr "选择模型并输入消息。选择知识集合，即可围绕文档内容提问。"
 
-#: src/widgets/message_list.py:27
+#: src/widgets/timeline.py:906
 msgid "Jump to latest"
 msgstr "跳到最新消息"
 
@@ -3451,6 +3440,11 @@ msgstr "继续"
 msgid "Cancel Tool Round"
 msgstr "取消本轮工具调用"
 
+#: src/widgets/tool_view.py:79
+#, python-brace-format
+msgid "Continue sends the results to {0}."
+msgstr "“继续”会将结果发送给 {0}。"
+
 #: src/widgets/tool_view.py:83
 msgid "Awaiting manual tool results"
 msgstr "等待手动提供工具结果"
@@ -3942,7 +3936,7 @@ msgstr "将文档整理到知识集合中"
 msgid "Not available on this server."
 msgstr "此服务器不提供该选项。"
 
-#: src/chat_controller.py
+#: src/sending.py:16
 msgid "This server does not offer single responses. Open a chat to use it."
 msgstr "此服务器不提供单次回复。请打开聊天来使用它。"
 

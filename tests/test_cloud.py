@@ -6,7 +6,6 @@ from dataclasses import replace
 from unittest.mock import patch
 
 from gi.repository import Adw, Gdk, Gio, Gtk
-from src import session
 from src.providers import (Capabilities, CLOUD_URL, LMStudioProvider, OllamaCloudProvider, OllamaProvider,
                            OpenAICompatibleProvider, OpenRouterProvider, PROVIDERS, ProviderError,
                            RequestCancelled, transport)
@@ -509,9 +508,11 @@ class CloudTransportTests(unittest.TestCase):
         self.assertEqual(self.server.server.received, [])
 
     def test_connection_is_not_serialized_into_chat_details(self):
-        from test_session import settings
-        state = session.RequestState(settings(), 'hi', connection=self.cloud)
-        rendered = json.dumps(state.api_details())
+        from src import chat_run
+        from src.records import ModelTarget, RequestSettings
+        settings = RequestSettings(ModelTarget(self.cloud.host_id, self.cloud.url, 'test'))
+        # What a turn stores of its request, and what its export says of it.
+        rendered = json.dumps([chat_run.request_record(settings), settings.api_details()])
         self.assertNotIn('test-secret', rendered)
         self.assertNotIn('key-reference', rendered)
         self.assertNotIn('credentials', rendered)
@@ -638,7 +639,12 @@ class CloudUITests(CloudStorageFixture, unittest.TestCase):
             manager.force_close()
 
     def test_chat_and_response_tabs_use_independent_cloud_connections(self):
-        from src.tab import GenerationTab
+        from src.chat_run import ChatKind
+        from src.engine.engine import Engine
+        from src.generate_run import GenerateKind
+        from src.widgets.chat_view import ChatTab, GenerateTab
+        engine = Engine(self.storage, [ChatKind(self.context), GenerateKind(self.context)]).start()
+        self.addCleanup(engine.stop)
         first = self.cloud(is_default=True)
         second = self.storage.save_host('Second', CLOUD_URL, provider='ollama_cloud',
                                         api_key='second-secret', session_only=True)
@@ -650,26 +656,26 @@ class CloudUITests(CloudStorageFixture, unittest.TestCase):
              provider_patch('show_model', return_value={'capabilities': ['completion']}), \
              provider_patch('chat', side_effect=generate), \
              provider_patch('generate', side_effect=generate):
-            saved = self.storage.create_chat()
-            chat = GenerationTab(mode='chat', context=self.context, chat_id=saved['id'])
-            response = GenerationTab(mode='generate', context=self.context)
+            chat = ChatTab(self.context, engine)
+            response = GenerateTab(self.context, engine)
             for i, host in enumerate(response.options_panel.host_list):
                 if host['id'] == second['id']:
                     response.options_panel.host_dropdown.set_selected(i)
             pump_until(lambda: self.context.services.idle)
             for tab in (chat, response):
                 tab.chat_input.entry.set_text('hello')
-                tab.on_send_clicked()
-            pump_until(lambda: chat.request is None and response.request is None and self.context.services.idle)
-            pump_until(lambda: self.storage.writer.idle)
+                tab.chat_input.entry.emit('activate')  # Enter
+            pump_until(lambda: all(tab.sending is None and tab.request is None for tab in (chat, response))
+                       and engine.idle and self.context.services.idle and self.storage.writer.idle)
             self.assertCountEqual(received, [(first['id'], 'test-secret'), (second['id'], 'second-secret')])
-            history = json.dumps(self.storage.get_chat(saved['id']))
+            history = json.dumps([engine.read_session({'contextId': tab.session_id}) for tab in (chat, response)])
             self.assertNotIn('test-secret', history)
             self.assertNotIn('second-secret', history)
             self.assertIn('answer', history)
             for tab in (chat, response):
-                tab.chat_input.cancel_fetches()
-                tab.knowledge_control.close_dialog(dispose=True)
+                closed = []
+                tab.close_session(lambda: closed.append(True))
+                pump_until(lambda: bool(closed))
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')

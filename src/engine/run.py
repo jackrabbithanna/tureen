@@ -413,7 +413,9 @@ class RunContext:
     def spent(self, usage=None, metadata=None):
         """Say what the stretch has used so far (`usage` a list of token usages, `metadata` its figures): the
         event that closes it carries this when the kind's own outcome says nothing, a stop's and a failure's
-        included, so what was paid for is not lost. Each call replaces the one before; safe from any thread."""
+        included, so what was paid for is not lost. `metadata` may be a function, called as the stretch closes
+        for figures that are known only then (how long it ran). Each call replaces the one before; safe from any
+        thread."""
         self._run.spend(usage, metadata)
 
     def safe_point(self):

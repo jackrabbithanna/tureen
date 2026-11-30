@@ -571,6 +571,9 @@ class RecordTests(unittest.TestCase):
                 {'target': target, 'name': 'A', 'system': 'Argue for spring.'}, {'target': target}]),
             'decision': rec.request_record('decision', target=target, questions={'questions': []}, state_mode='json'),
             'image': rec.request_record('image', target=target, options={'resolution': '1K'}),
+            'generate': rec.request_record('generate', target=target, system='Be brief.', thinking=True,
+                                           options={'seed': 1}, format={'type': 'object'}, keep_alive='5m',
+                                           logprobs=True, top_logprobs=2),
             'agent': rec.request_record('agent', tools=['shell'], folder='~/site', environment={'LANG': 'C'}),
             'recipe': rec.request_record('recipe', recipe='weekly-report', variables={'week': 48}),
             'tool': rec.request_record('tool', name='search_collection', arguments={'query': 'x'}),
@@ -602,6 +605,11 @@ class RecordTests(unittest.TestCase):
                        {'kind': 'conversation', 'participants': [{'target': target}] * 2, 'rounds': 2, 'continues': ''},
                        {'kind': 'decision', 'target': target, 'questions': {}, 'stateMode': 'yaml'},
                        {'kind': 'decision', 'target': target},
+                       {'kind': 'generate'}, {'kind': 'generate', 'target': target, 'tools': [walks.WEATHER]},
+                       {'kind': 'generate', 'target': target, 'knowledge': {}},
+                       {'kind': 'generate', 'target': target, 'editor': []},
+                       {'kind': 'chat', 'target': {**target, 'hostName': 7}},
+                       {'kind': 'chat', 'target': {**target, 'port': '11434'}},
                        {'kind': 'agent', 'environment': {'LANG': 1}}, {'kind': 'tool'},
                        {**made['chat'], 'settings': resolved},
                        {**made['chat'], 'settings': {'x': {'value': 1, 'layer': 'moon'}}}):
@@ -609,6 +617,15 @@ class RecordTests(unittest.TestCase):
                 rec.check_request(broken)
         with self.assertRaises(rec.InvalidRequest):
             rec.with_settings(made['chat'], {'x': {'value': 1}})
+        # What a host was called and where it was, when the request was made: kept to be shown, never used to reach it.
+        named = rec.target('a41d', 'one', 'Study box', 'http://127.0.0.1:11434')
+        self.assertEqual(named, {'hostId': 'a41d', 'model': 'one', 'hostName': 'Study box',
+                                 'hostUrl': 'http://127.0.0.1:11434'})
+        self.assertEqual(rec.target('a41d', 'one'), {'hostId': 'a41d', 'model': 'one'})
+        for kind in ('chat', 'generate', 'decision', 'image'):
+            record = {'kind': kind, 'target': named, **({'questions': {}} if kind == 'decision' else {})}
+            self.assertEqual(rec.check_request(json.loads(json.dumps(record)))['target'], named)
+        self.assertEqual(rec.check_request({'kind': 'chat', 'target': rec.target('a41d', 'one', '')})['target']['hostName'], '')
         # A comparison's editor, client state, holds at most EDITOR_BYTES as JSON.
         pair = [target, rec.target('b52e', 'two')]
         def size(record):

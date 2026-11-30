@@ -1,42 +1,7 @@
 from gettext import gettext as _
-import base64
-from typing import List, Optional, Any, Dict
-from gi.repository import Gtk, GLib, Gdk
+from typing import Optional, Any, Dict
+from gi.repository import Gtk
 from .markdown_view import MarkdownView
-
-@Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/user_bubble.ui')
-class UserBubble(Gtk.ListBoxRow):
-    """A chat bubble for user messages, supporting text and images."""
-    __gtype_name__ = 'UserBubble'
-
-    images_box: Gtk.Box = Gtk.Template.Child()
-    label: Gtk.Label = Gtk.Template.Child()
-
-    def __init__(self, text: str, images: Optional[List[str]] = None, **kwargs: Any) -> None:
-        super().__init__(**kwargs)
-        self.init_template()
-        self.label.set_text(text)
-        
-        if images:
-            self.images_box.set_visible(True)
-            for img_b64 in images:
-                try:
-                    start_idx = 0
-                    if "," in img_b64:
-                        start_idx = img_b64.find(",") + 1
-                    
-                    img_data = base64.b64decode(img_b64[start_idx:])
-                    bytes_data = GLib.Bytes.new(img_data)
-                    texture = Gdk.Texture.new_from_bytes(bytes_data)
-                    
-                    picture = Gtk.Picture.new_for_paintable(texture)
-                    picture.set_content_fit(Gtk.ContentFit.SCALE_DOWN)
-                    picture.set_size_request(200, 200)
-                    picture.set_can_shrink(True)
-                    
-                    self.images_box.append(picture)
-                except Exception as e:
-                    print(f"Failed to load image in bubble: {e}")
 
 @Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/ai_bubble.ui')
 class AiBubble(Gtk.ListBoxRow):
@@ -161,7 +126,7 @@ class AiBubble(Gtk.ListBoxRow):
             
             # Use ScrolledWindow + TextView for performance with large data
             scrolled = Gtk.ScrolledWindow()
-            scrolled.set_hscrollbar_policy(Gtk.PolicyType.NEVER)
+            scrolled.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
             scrolled.set_min_content_height(150)
             scrolled.set_propagate_natural_height(True)
             

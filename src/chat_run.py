@@ -32,10 +32,9 @@ from .engine import records as rec
 from .engine.run import RunKind
 from .knowledge import augmented_messages, validate_rag
 from .providers import ProviderError, RequestCancelled, supports, validate_url
-from .records import ModelTarget, RequestSettings, ViewState, WireOptions
+from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 from .run_derived import call_uid
 from .services import model_key
-from .session import METRIC_KEYS
 from .structured import validate_response
 from .tool_calling import InvalidTools, inspect_calls, parse_tools
 
@@ -51,7 +50,7 @@ COMPLETE, STOPPED, FAILED = 'complete', 'stopped', 'failed'
 RETRY, WITHOUT, KEEP = 'retry', 'without_knowledge', 'keep_draft'
 # A tool message given with this `error` cancels the call it answers: a round answered in part and cancelled.
 CANCELLED_RESULT = 'cancelled'
-# Pieces of a reply are sent at most this often, as the window drew them (`request_runner.StreamDelivery`).
+# Pieces of a reply are sent at most this often, as the window drew them.
 BATCH_SECONDS = 0.05
 # The panel's state a record keeps in `editor`, by the names `ViewState` has.
 EDITOR = {'showStats': 'show_stats', 'outputMode': 'output_mode', 'schemaText': 'schema_text',
@@ -137,21 +136,28 @@ def _parses_to(text, value):
 
 
 def _editor_of(view, wire):
-    """The panel's state a record keeps: what differs from a new panel's. The tools' and the schema's text are
-    left out when they are what the record sends (`settings_from_record` writes them again from it), so a
-    large tool set is held once; and, if the rest is still over the editor's bound, the texts that were not
-    applied are left out too, the tools' first, rather than the request be refused."""
+    """The panel's state a record keeps: what differs from a new panel's, the sources chosen though switched off
+    among it (sources switched on are the record's `knowledge`). The tools' and the schema's text are kept as
+    they were written; while the whole is over the editor's bound, those that are what the record sends are
+    left out first (`settings_from_record` writes them again from it), then those that were not applied, the
+    tools' first, rather than the request be refused."""
     blank = ViewState()
     made = {key: copy.deepcopy(getattr(view, name)) for key, name in EDITOR.items()
             if getattr(view, name) != getattr(blank, name)}
-    if _parses_to(made.get('toolsText'), wire.tools):
-        del made['toolsText']
-    if isinstance(wire.format, dict) and _parses_to(made.get('schemaText'), wire.format):
-        del made['schemaText']
-    for key in ('toolsText', 'schemaText'):
-        if key in made and len(json.dumps(made, ensure_ascii=False).encode()) > rec.EDITOR_BYTES:
-            log.warning('The panel\'s %s is too large to keep with the request; it is left out', key)
-            del made[key]
+    if view.knowledge and not view.knowledge.get('enabled'):
+        made['knowledge'] = copy.deepcopy(view.knowledge)
+        if view.query_override:
+            made['knowledge']['query'] = view.query_override
+
+    def over():
+        return len(json.dumps(made, ensure_ascii=False).encode()) > rec.EDITOR_BYTES
+    sent = {'toolsText': wire.tools, 'schemaText': wire.format if isinstance(wire.format, dict) else None}
+    for applied in (True, False):
+        for key in ('toolsText', 'schemaText'):
+            if key in made and over() and _parses_to(made[key], sent[key]) == applied:
+                if not applied:
+                    log.warning('The panel\'s %s is too large to keep with the request; it is left out', key)
+                del made[key]
     return made or None
 
 
@@ -166,23 +172,36 @@ def request_record(settings, supersedes=None):
         if view.query_override:
             knowledge['query'] = view.query_override
     return rec.request_record(
-        'chat', target=rec.target(target.host_id, target.model), system=wire.system or None,
+        'chat', target=record_target(target), system=wire.system or None,
         thinking=wire.thinking, options=copy.deepcopy(wire.options) or None, format=copy.deepcopy(wire.format),
         tools=agui_tools(wire.tools) or None, knowledge=knowledge, keep_alive=wire.keep_alive,
         logprobs=True if wire.logprobs else None, top_logprobs=wire.top_logprobs if wire.logprobs else None,
         editor=_editor_of(view, wire), supersedes=list(supersedes) if supersedes else None)
 
 
+def record_target(target):
+    """A ModelTarget as a request record holds it: with the host's name and address it had when sent."""
+    return rec.target(target.host_id, target.model, target.host_name, target.url)
+
+
+def target_of(record):
+    """The ModelTarget a request record names, with the host's name and address as they were when it was sent
+    (None for a record that did not keep them)."""
+    target = record.get('target')
+    return ModelTarget(target['hostId'], target.get('hostUrl'), target['model'], target.get('hostName')) if target else None
+
+
 def settings_from_record(record):
-    """The RequestSettings a record sends (tools in OpenAI's form) and the panel's state it keeps."""
-    knowledge = copy.deepcopy(record.get('knowledge') or {})
+    """The RequestSettings a record sends (tools in OpenAI's form) and the panel's state it keeps: sources
+    switched off come back from the panel's state, as they were chosen."""
+    editor = record.get('editor') or {}
+    knowledge = copy.deepcopy(record.get('knowledge') or editor.get('knowledge') or {})
     query = knowledge.pop('query', '')
     tools = [openai_tool(tool) for tool in record.get('tools') or []] or None
     wire = WireOptions(options=copy.deepcopy(record.get('options') or {}), system=record.get('system'),
                        thinking=record.get('thinking'), format=copy.deepcopy(record.get('format')),
                        keep_alive=record.get('keepAlive'), tools=tools, logprobs=bool(record.get('logprobs')),
                        top_logprobs=record.get('topLogprobs'))
-    editor = record.get('editor') or {}
     kept = {name: copy.deepcopy(editor[key]) for key, name in EDITOR.items() if key in editor}
     kept.setdefault('tools_enabled', bool(tools))
     # Texts left out because they were what is sent, written again from it: their own spacing is not kept.
@@ -191,9 +210,7 @@ def settings_from_record(record):
     if isinstance(wire.format, dict) and 'schema_text' not in kept:
         kept['schema_text'] = json.dumps(wire.format, indent=2, ensure_ascii=False)
     view = ViewState(knowledge=knowledge, query_override=query, **kept)
-    target = record.get('target')
-    return RequestSettings(target=ModelTarget(target['hostId'], None, target['model']) if target else None,
-                           wire=wire, view=view)
+    return RequestSettings(target=target_of(record), wire=wire, view=view)
 
 
 def request_message(prompt, attachments=(), context_id=None, message_id=None, draft=None):
@@ -474,6 +491,95 @@ def retrieval_of(tree):
     return found
 
 
+def asked(fields, replied=lambda: True):
+    """Whether a run's host was asked, from its run item's fields as a reader folds them: `_not_asked_runs`'
+    rule, for a reader of the log. A refused run, one whose closing event says it had not been asked yet, and one
+    a restart closed before it began a reply (`replied()` says whether it had one) were not; any other was, or
+    still may be."""
+    state = fields.get('state')
+    if state == rd.REJECTED:
+        return False
+    if state not in (rd.FAILED, rd.CANCELLED):
+        return True
+    if (fields.get('figures') or {}).get('asked') is False:
+        return False
+    if fields.get('code') == 'interrupted':
+        return replied()
+    return True
+
+
+_LEGACY = {'status': 'status', 'error': 'error', 'metrics': 'metrics', 'elapsedSeconds': 'elapsed_seconds',
+           'firstTokenSeconds': 'first_token_seconds', 'validation': 'validation', 'toolRound': 'tool_round',
+           'historyImagesOmitted': 'history_images_omitted', 'contextEstimate': 'context_estimate',
+           'logprobs': 'logprobs', 'doneReason': 'done_reason'}
+
+
+def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
+    """What export writes of a chat session: its title, its system prompt and options as its last turn sent
+    them, and each turn whose host was asked as the messages the chat kept, its images as base64. `runs` are
+    the session's runs as `read_session` gives them."""
+    def encoded(artifact_id):
+        try:
+            return base64.b64encode(read_artifact(artifact_id)).decode('ascii')
+        except Exception:
+            return None  # a file that is gone: the turn is written without it
+    messages, record = [], {}
+    for reader in rd.SessionReader.fold(runs):
+        tree = reader.tree()
+        if not asked(tree['fields'], lambda: any(item['fields'].get('role') != 'user'
+                                                 for item in rd.find_all(tree, rd.MESSAGE))
+                     or bool(rd.find(tree, rd.REASONING))):
+            continue
+        record = tree['fields'].get('request') or {}
+        settings = settings_from_record(record)
+        target = settings.target or ModelTarget()
+        # The name the host had when the turn was sent, or, for a turn that did not keep it, its name now.
+        details = RequestSettings(ModelTarget(target.host_id, target.url, target.model,
+                                              target.host_name if target.host_name is not None
+                                              else host_name(target.host_id)), settings.wire).api_details()
+        for stretch in tree['children']:
+            thinking, found = '', None
+            for item in stretch['children']:
+                fields = item['fields']
+                if item['kind'] == rd.REASONING:
+                    thinking += fields.get('text') or ''
+                elif item['kind'] == rd.TOOL_CALL and fields.get('origin') == ev.ENGINE:
+                    if fields.get('name') == SEARCH and fields.get('state') == rd.CALL_ANSWERED and not (
+                            (fields.get('metadata') or {}).get(ev.TUREEN) or {}).get('error'):
+                        try:
+                            found = json.loads(fields.get('result') or '')
+                        except ValueError:
+                            found = None
+                elif item['kind'] == rd.MESSAGE and fields.get('role') == 'user':
+                    images = [data for data in map(encoded, fields.get('artifacts') or []) if data is not None]
+                    messages.append(dict(role='user', content=fields.get('text') or '',
+                                         **({'images': images} if images else {})))
+                elif item['kind'] == rd.MESSAGE:
+                    ours = (fields.get('metadata') or {}).get(ev.TUREEN) or {}
+                    metadata = {_LEGACY[key]: copy.deepcopy(value) for key, value in ours.items()
+                                if key in _LEGACY and value is not None}
+                    if found:
+                        metadata['retrieval'], found = found, None
+                    uid = item['id'].rpartition(rd.MESSAGE + ':')[2]
+                    calls = [call for call in rd.find_all(tree, rd.TOOL_CALL, parent=uid)
+                             if call['fields'].get('origin') != ev.ENGINE]
+                    message = dict(role='assistant', model=target.model, content=fields.get('text') or '',
+                                   thinking_content=thinking, api_details=details, response_metadata=metadata)
+                    sent = [((call['fields'].get('metadata') or {}).get(ev.TUREEN) or {}).get('call') for call in calls]
+                    if any(sent):
+                        message['tool_calls'] = [call for call in sent if call]
+                    messages.append(message)
+                    thinking = ''
+                    for call in calls:
+                        if call['fields'].get('state') == rd.CALL_ANSWERED:
+                            messages.append(dict(role='tool', content=call['fields'].get('result') or '',
+                                                 tool_name=call['fields'].get('name')))
+    settings = settings_from_record(record)
+    return dict(id=session['id'], title=session['title'], kind='chat', created_at=session['created_at'],
+                updated_at=session['updated_at'], system=settings.wire.system,
+                options=settings.to_chat_options(), messages=messages)
+
+
 # The run.
 
 def _usage(provider, model, metrics):
@@ -678,7 +784,10 @@ class ChatKind(RunKind):
         pictures = app.knowledge.hit_images(retrieval) if retrieval and sees is True else None
         messages = augmented_messages(messages, retrieval, pictures or None)
         base = {'contextEstimate': estimate, 'historyImagesOmitted': True if omitted else None}
-        context.spent(None, ev.tureen_metadata(asked=True))  # the host is asked from here
+        # The host is asked from here: a stop before it says anything closes the run with how long it was asked.
+        asked_at = time.monotonic()
+        context.spent(None, lambda: ev.tureen_metadata(asked=True, elapsedSeconds=time.monotonic() - asked_at,
+                                                       historyImagesOmitted=base['historyImagesOmitted']))
         return self._ask(context, connection, record['target']['model'], messages, wire, cancel, base)
 
     def _search(self, context, knowledge, override, parts, cancel):

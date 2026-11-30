@@ -2,7 +2,7 @@ from gettext import gettext as _
 from typing import Any, List, Dict, Optional
 from gi.repository import Adw, Gtk, GLib
 from .providers import ProviderError, RequestCancelled
-from .session import ViewRequests
+from .widgets.feedback import ViewRequests
 import json
 from datetime import datetime
 

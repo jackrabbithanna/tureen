@@ -12,7 +12,7 @@ from provider_fixture import LIMITED, limited_host, provider_patch
 from src.providers.registry import PROVIDERS
 from src.bubbles import format_statistics
 from src.runtime import Runtime
-from src.tab import GenerationTab
+from src.widgets.chat_view import ChatTab, GenerateTab
 from src.widgets.chat_input import ChatInput
 from src.window import TureenWindow
 from test_transport import Server
@@ -54,9 +54,14 @@ class UITests(unittest.TestCase):
         for tab in self.tabs:
             tab.draft.close(discard=True)
             tab.chat_input.cancel_fetches()
-            if tab.request:
+            if isinstance(tab, ChatTab):
+                tab.stop()
+            elif tab.request:
                 tab.request.cancellable.cancel()
         pump_until(lambda: self.context.services.idle and all(t.request is None for t in self.tabs))
+        for tab in self.tabs:
+            if isinstance(tab, ChatTab) and not tab.closing:
+                tab.close_session(lambda: None)  # its timeline stops following
         pump_until(lambda: self.storage.writer.idle)
         self.runtime.stop()
         for window in self.windows:
@@ -72,7 +77,7 @@ class UITests(unittest.TestCase):
         with patch.dict(PROVIDERS, LIMITED), provider_patch('generate') as generate:
             local = self.storage.get_all_hosts()[0]
             limited = limited_host(self.storage)
-            single = GenerationTab(mode='generate', context=self.context)
+            single = GenerateTab(self.context, self.runtime.engine)
             chat = self.make_tab()
             self.tabs.append(single)
             wait_for_model(single)
@@ -83,10 +88,11 @@ class UITests(unittest.TestCase):
             self.assertFalse(single.chat_input.send_button.get_sensitive())
             self.assertTrue(notice.get_visible())
             self.assertIn('single responses', notice.get_text())
-            # Enter reaches the controller, which refuses and says why.
+            # Enter reaches the tab, which refuses and says why.
             single.chat_input.entry.set_text('hello')
-            single.on_send_clicked()
+            single.chat_input.entry.emit('activate')  # Enter
             self.assertIsNone(single.request)
+            self.assertIn('single responses', single.notice.get_text())
             generate.assert_not_called()
             # A chat on the same host is unaffected.
             self.assertTrue(chat.chat_input.send_button.get_sensitive())
@@ -96,11 +102,39 @@ class UITests(unittest.TestCase):
             self.assertNotIn('single responses', notice.get_text())
 
     def make_tab(self):
-        chat = self.storage.create_chat()
-        tab = GenerationTab(mode='chat', chat_id=chat['id'], context=self.context)
+        tab = ChatTab(self.context, self.runtime.engine)
         self.tabs.append(tab)
         wait_for_model(tab)
         return tab
+
+    def sent(self, tab, prompt):
+        """Send `prompt` from the tab, and wait for its turn to end and be stored."""
+        tab.chat_input.entry.set_text(prompt)
+        tab.chat_input.entry.emit('activate')  # Enter
+        pump_until(lambda: tab.sending is None and tab.request is None and self.runtime.engine.idle
+                   and self.storage.writer.idle, timeout=10)
+
+    def replies(self, tab):
+        """The tab's replies as drawn: their bubbles."""
+        from src.widgets import timeline as tl
+        if tab.get_root() is None:  # rows are drawn only on screen
+            window = Gtk.Window(child=tab, default_width=700, default_height=700)
+            self.windows.append(window)
+            window.present()
+        rows = [row_id for row_id, kind in tab.timeline.rows() if kind == tl.ASSISTANT]
+        pump_until(lambda: all(tab.timeline.row_widget(row_id) is not None for row_id in rows), timeout=10)
+        return [tab.timeline.row_widget(row_id).bubble for row_id in rows]
+
+    def ends(self, tab):
+        """Each reply's end as the run store keeps it, in order."""
+        from src.engine.reader import SessionReader
+        runs, _before = self.runtime.engine.run_store.read_session(tab.session_id)
+        ends = []
+        for reader in SessionReader.fold(runs):
+            for stretch in reader.tree()['children']:
+                ends += [item['fields'] for item in stretch['children']
+                         if item['kind'] == 'message' and item['fields'].get('role') == 'assistant']
+        return ends
 
     def test_thinking_controls_and_saved_false(self):
         widget = ChatInput()
@@ -242,70 +276,21 @@ class UITests(unittest.TestCase):
 
     def test_response_header_names_the_host_and_the_model(self):
         from src.bubbles import AiBubble
-        def headers(tab):
-            found, row = [], tab.message_list.list_box.get_first_child()
-            while row:
-                if isinstance(row, AiBubble):
-                    found.append(row.header.get_label() if row.header.get_visible() else None)
-                row = row.get_next_sibling()
-            return found
         host = self.storage.get_all_hosts()[0]
         self.storage.update_host(host['id'], 'Study box', host['hostname'], True)
         tab = self.make_tab()
+        tab.update_hosts()
+        wait_for_model(tab)
         with provider_patch('chat', side_effect=lambda **kw: iter([{'message': {'content': 'hi'}, 'done': True}])):
-            tab.chat_input.entry.set_text('first')
-            tab.on_send_clicked()
-            pump_until(lambda: tab.request is None and self.storage.writer.idle)
-        self.assertEqual(headers(tab), ['Study box (test)'])
-        history = self.storage.get_chat(tab.strategy.chat_id)['messages']
-        details = history[-1]['api_details']
+            self.sent(tab, 'first')
+        pump_until(lambda: [b.header.get_label() for b in self.replies(tab)] == ['Study box (test)'], timeout=10)
+        details = tab._details[tab.task_id][1]  # what the reply's request details show
         self.assertEqual((details['host_id'], details['host_name'], details['host']),
                          (host['id'], 'Study box', host['hostname']))
-        self.assertGreaterEqual(history[-1]['response_metadata']['elapsed_seconds'],
-                                history[-1]['response_metadata']['first_token_seconds'])
-
-        # The name recorded with a response outlives a rename; older records find their host.
-        self.storage.update_host(host['id'], 'Renamed', host['hostname'], True)
-        def reply(**details):
-            return dict(role='assistant', content='old', model='test', api_details=details)
-        history += [
-            reply(host=host['hostname'], model='test'),                        # Before this field: by address.
-            reply(host=host['hostname'] + '/', model='test'),
-            reply(host='http://gone.example:1234', model='test'),              # No such host any more.
-            reply(host='http://gone.example:1234', host_id=host['id']),        # By id before address.
-            reply(host=host['hostname'], host_id='removed', host_name='Then'),
-            dict(role='assistant', content='oldest', model='test')]
-        restored = GenerationTab(mode='chat', chat_id=tab.strategy.chat_id, initial_history=history,
-                                 context=self.context)
-        self.tabs.append(restored)
-        self.assertEqual(headers(restored), ['Study box (test)', 'Renamed (test)', 'Renamed (test)', 'test',
-                                             'Renamed (test)', 'Then (test)', 'test'])
+        from src.engine import events as ev
+        ours = self.ends(tab)[-1]['metadata'][ev.TUREEN]
+        self.assertGreaterEqual(ours['elapsedSeconds'], ours['firstTokenSeconds'])
         self.assertEqual(AiBubble(host_name='Nameless').title, '')
-
-    def test_duplicate_send_stop_and_restore_partial(self):
-        fixture = Server('stall')
-        self.addCleanup(fixture.close)
-        host = self.storage.get_all_hosts()[0]
-        self.storage.update_host(host['id'], host['name'], fixture.host, True)
-        tab = self.make_tab()
-        tab.chat_input.entry.set_text('first')
-        tab.on_send_clicked()
-        state = tab.request
-        tab.chat_input.entry.set_text('draft')
-        tab.on_send_clicked()
-        self.assertIs(tab.request, state)
-        self.assertEqual(tab.chat_input.entry.get_text(), 'draft')
-        pump_until(lambda: state.content == 'partial')
-        tab.on_send_or_stop()
-        pump_until(lambda: tab.request is None and self.storage.writer.idle)
-        history = self.storage.get_chat(tab.strategy.chat_id)['messages']
-        self.assertEqual(len(history), 2)
-        self.assertEqual(history[-1]['content'], 'partial')
-        self.assertEqual(history[-1]['response_metadata']['status'], 'stopped')
-        restored = GenerationTab(mode='chat', chat_id=tab.strategy.chat_id,
-                                 initial_history=history, context=self.context)
-        self.tabs.append(restored)
-        self.assertEqual(restored.strategy.history, history)
 
     def test_independent_tabs_complete_without_mixing(self):
         first, second = self.make_tab(), self.make_tab()
@@ -315,35 +300,38 @@ class UITests(unittest.TestCase):
         with provider_patch('chat', side_effect=chat):
             for tab, prompt in ((first, 'one'), (second, 'two')):
                 tab.chat_input.entry.set_text(prompt)
-                tab.on_send_clicked()
-            pump_until(lambda: first.request is None and second.request is None and self.storage.writer.idle)
+                tab.chat_input.entry.emit('activate')  # Enter
+            pump_until(lambda: all(tab.sending is None and tab.request is None for tab in (first, second))
+                       and self.runtime.engine.idle and self.storage.writer.idle, timeout=10)
+        from src.engine import events as ev
         for tab, expected in ((first, 'one'), (second, 'two')):
-            saved = self.storage.get_chat(tab.strategy.chat_id)['messages']
-            self.assertEqual(saved[-1]['content'], expected)
-            self.assertEqual(saved[-1]['response_metadata']['metrics']['eval_count'], 2)
+            end = self.ends(tab)[-1]
+            self.assertEqual(end['text'], expected)
+            self.assertEqual(end['metadata'][ev.TUREEN]['metrics']['eval_count'], 2)
+        self.assertNotEqual(first.session_id, second.session_id)
 
     def test_premature_end_is_saved_as_failed(self):
         tab = self.make_tab()
         with provider_patch('chat', return_value=iter([{'message': {'content': 'partial'}}])):
-            tab.chat_input.entry.set_text('test')
-            tab.on_send_clicked()
-            pump_until(lambda: tab.request is None and self.storage.writer.idle)
-        message = self.storage.get_chat(tab.strategy.chat_id)['messages'][-1]
-        self.assertEqual(message['content'], 'partial')
-        self.assertEqual(message['response_metadata']['status'], 'failed')
+            self.sent(tab, 'test')
+        from src.engine import events as ev
+        end = self.ends(tab)[-1]
+        self.assertEqual(end['text'], 'partial')
+        self.assertEqual(end['metadata'][ev.TUREEN]['status'], 'failed')
 
     def test_invalid_options_and_attachments_preserve_prompt(self):
         tab = self.make_tab()
         tab.chat_input.entry.set_text('keep me')
         tab.options_panel.temperature_entry.set_text('nan')
-        tab.on_send_clicked()
-        self.assertIsNone(tab.request)
+        tab.chat_input.entry.emit('activate')  # Enter
+        self.assertIsNone(tab.sending)
         self.assertEqual(tab.chat_input.entry.get_text(), 'keep me')
         tab.options_panel.temperature_entry.set_text('')
         tab.chat_input.selected_image_paths = ['/nonexistent/image.png']
-        tab.on_send_clicked()
-        self.assertIsNone(tab.request)
+        tab.chat_input.entry.emit('activate')  # Enter
+        self.assertIsNone(tab.sending)
         self.assertEqual(tab.chat_input.entry.get_text(), 'keep me')
+        self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 5})['tasks'], [])
 
     def test_host_refresh_preserves_selected_host(self):
         tab = self.make_tab()
@@ -352,20 +340,6 @@ class UITests(unittest.TestCase):
         tab.update_hosts()
         self.assertEqual(tab.options_panel.get_selected_host()['name'], 'Renamed')
         self.assertEqual(tab.chat_input._host.url, 'http://127.0.0.1:1234')
-
-    def test_close_tab_waits_for_stopped_answer_save(self):
-        fixture = Server('stall')
-        self.addCleanup(fixture.close)
-        host = self.storage.get_all_hosts()[0]
-        self.storage.update_host(host['id'], host['name'], fixture.host, True)
-        tab = self.make_tab()
-        tab.chat_input.entry.set_text('test')
-        tab.on_send_clicked()
-        pump_until(lambda: tab.request.content == 'partial')
-        closed = []
-        tab.close_session(lambda: closed.append(True))
-        pump_until(lambda: bool(closed))
-        self.assertEqual(self.storage.get_chat(tab.strategy.chat_id)['messages'][-1]['response_metadata']['status'], 'stopped')
 
     def make_window(self):
         window = TureenWindow(context=self.context, runtime=self.runtime)
@@ -376,26 +350,38 @@ class UITests(unittest.TestCase):
         return window, tab
 
     def test_quit_cancels_stalled_request_and_drains_pending_save(self):
-        fixture = Server('stall')
-        self.addCleanup(fixture.close)
-        host = self.storage.get_all_hosts()[0]
-        self.storage.update_host(host['id'], host['name'], fixture.host, True)
+        from src.engine import events as ev
+        from src.engine import records as rec
+        from src.providers import RequestCancelled
+        entered = threading.Event()
+        def chat(**kwargs):
+            yield {'message': {'content': 'partial'}, 'done': False}
+            entered.set()
+            while not kwargs['cancellable'].is_cancelled():
+                time.sleep(0.01)
+            raise RequestCancelled()
         window, tab = self.make_window()
-        tab.chat_input.entry.set_text('persist before quit')
-        tab.on_send_clicked()
-        pump_until(lambda: tab.request.content == 'partial')
-        release = threading.Event()
-        self.storage.submit(lambda: release.wait(3))
-        with patch.object(self.context.services, 'shutdown') as shutdown:
-            self.assertTrue(window.on_close_request())
-            pump_until(lambda: tab.request is None)
-            self.assertFalse(window._allow_close)
-            release.set()
-            pump_until(lambda: window._allow_close)
-            shutdown.assert_called_once_with(wait=False)
-        saved = self.storage.get_chat(tab.strategy.chat_id)
-        self.assertEqual(saved['messages'][-1]['content'], 'partial')
-        self.assertEqual(saved['messages'][-1]['response_metadata']['status'], 'stopped')
+        with provider_patch('chat', side_effect=chat):
+            tab.chat_input.entry.set_text('persist before quit')
+            tab.chat_input.entry.emit('activate')  # Enter
+            self.assertTrue(entered.wait(5))
+            pump_until(lambda: tab.request is not None)
+            task_id = tab.task_id
+            release = threading.Event()
+            self.storage.submit(lambda: release.wait(3))
+            # The store stays open to be read here. Shut down once, not waiting for the workers: `wait` is
+            # False unless it is given.
+            with patch.object(self.context, 'shutdown') as shutdown:
+                self.assertTrue(window.on_close_request())
+                pump_until(lambda: tab.request is None)
+                self.assertFalse(window._allow_close)
+                release.set()
+                pump_until(lambda: window._allow_close, timeout=10)
+                shutdown.assert_called_once_with()
+        self.assertEqual(self.storage.db.runs.get_run(task_id)['state'], rec.CANCELED)
+        end = self.ends(tab)[-1]
+        self.assertEqual(end['text'], 'partial')
+        self.assertEqual(end['metadata'][ev.TUREEN]['status'], 'stopped')
 
     def test_save_failure_keeps_window_open_until_retry(self):
         window, tab = self.make_window()
@@ -563,14 +549,13 @@ class UITests(unittest.TestCase):
         self.addCleanup(fixture.close)
         host = self.storage.get_all_hosts()[0]
         self.storage.update_host(host['id'], host['name'], fixture.host, True)
-        tab = GenerationTab(mode='generate', context=self.context)
+        tab = GenerateTab(self.context, self.runtime.engine)
         self.tabs.append(tab)
         wait_for_model(tab)
-        tab.chat_input.entry.set_text('single turn')
-        tab.on_send_clicked()
-        pump_until(lambda: tab.request is None)
+        self.sent(tab, 'single turn')
         self.assertEqual(fixture.server.received[-1][0], '/api/generate')
         self.assertEqual(self.storage.get_all_chats(), [])
+        self.assertEqual(self.storage.sidebar_snapshot()['groups'].get('chat', []), [])
         from src.model_manager import PullModelDialog
         parent = Gtk.Window()
         parent.context = self.context
@@ -588,15 +573,18 @@ class UITests(unittest.TestCase):
 
     def test_structured_settings_validation_and_history_restore(self):
         import json
-        tab = self.make_tab()
+        from src.engine import events as ev
+        window, tab = self.make_window()
         tab.advanced.set_expanded(True)
         panel = tab.options_panel
         panel.output_dropdown.set_selected(2)
         panel.schema_text = '{'
         tab.chat_input.entry.set_text('return count')
-        tab.on_send_clicked()
-        self.assertIsNone(tab.request)
+        tab.chat_input.entry.emit('activate')  # Enter
+        self.assertIsNone(tab.sending)
         self.assertEqual(tab.chat_input.entry.get_text(), 'return count')
+        if panel._schema_dialog is not None:
+            panel._schema_dialog.close()
         panel.schema_text = json.dumps({'type': 'object', 'properties': {'count': {'type': 'integer'}}, 'required': ['count']})
         panel.keep_alive_dropdown.set_selected(1)
         def chat(**kwargs):
@@ -604,19 +592,20 @@ class UITests(unittest.TestCase):
             self.assertEqual(kwargs['keep_alive'], 0)
             yield {'message': {'content': '{"count":"two"}'}, 'done': True}
         with provider_patch('chat', side_effect=chat):
-            tab.on_send_clicked()
-            pump_until(lambda: tab.request is None and self.storage.writer.idle)
-        saved = self.storage.get_chat(tab.strategy.chat_id)
-        self.assertEqual(saved['options']['keep_alive'], 0)
-        self.assertEqual(saved['options']['output_mode'], 'schema')
-        self.assertEqual(saved['messages'][-1]['response_metadata']['validation']['status'], 'schema_mismatch')
-        restored = GenerationTab(mode='chat', chat_id=saved['id'], initial_history=saved['messages'], context=self.context)
+            self.sent(tab, 'return count')
+        self.assertEqual(self.ends(tab)[-1]['metadata'][ev.TUREEN]['validation']['status'], 'schema_mismatch')
+        session = tab.session_id
+        closed = []
+        tab.close_session(lambda: closed.append(True))
+        pump_until(lambda: bool(closed))
+        restored = window.open_chat_tab(self.storage.conversation_page(session))
         self.tabs.append(restored)
-        self.assertEqual(restored.options_panel.schema_text, panel.schema_text)
+        pump_until(lambda: not restored.loading and restored.options_panel.schema_text == panel.schema_text, timeout=10)
         self.assertEqual(restored.options_panel.get_request_settings()['keep_alive'], 0)
-        bubble = restored.message_list.list_box.get_last_child()
-        self.assertIsNotNone(bubble.json_view)
-        self.assertIn('does not match', bubble.json_view.status_label.get_text())
+        from src.widgets import timeline as tl
+        pump_until(lambda: any(kind == tl.ASSISTANT for _row, kind in restored.timeline.rows()), timeout=10)
+        bubble, = self.replies(restored)
+        pump_until(lambda: 'does not match' in bubble.json_view.status_label.get_text(), timeout=10)
         restored.options_panel.output_dropdown.set_selected(0)
         self.assertIsNotNone(bubble.json_view)
 
@@ -667,53 +656,62 @@ class UITests(unittest.TestCase):
     def test_vision_controls_and_text_only_history_preserve_images(self):
         from pathlib import Path
         import base64
-        # A valid 1x1 PNG is also round-tripped through the image table.
+        from src.engine import events as ev
+        # A valid 1x1 PNG is also round-tripped through the artifact store.
         texture = Gdk.MemoryTexture.new(1, 1, Gdk.MemoryFormat.R8G8B8A8, GLib.Bytes.new(bytes([255, 0, 0, 255])), 4)
         png = base64.b64encode(texture.save_to_png_bytes().get_data()).decode('ascii')
         path = Path(self.temp.name) / 'image.png'
         path.write_bytes(base64.b64decode(png))
         tab = self.make_tab()
-        tab.chat_input.set_model_details({'capabilities': ['vision']})
+
+        def model(*capabilities):
+            # What the host says of the model, to the composer and to the run, which asks it again.
+            self.stack.enter_context(provider_patch('show_model', return_value={'capabilities': list(capabilities)}))
+            self.context.services.catalog.invalidate()
+            tab.chat_input.set_model_details({'capabilities': list(capabilities)})
+        model('vision')
         tab.chat_input.selected_image_paths = [str(path)]
         tab.chat_input.update_image_preview()
-        tab.chat_input.entry.set_text('describe this')
+        pump_until(lambda: not tab.chat_input.pending_imports)
         requests = []
         def chat(**kwargs):
             requests.append(kwargs['messages'])
             yield {'message': {'content': 'a red pixel'}, 'done': True}
         with provider_patch('chat', side_effect=chat):
-            tab.on_send_clicked()
-            pump_until(lambda: tab.request is None and self.storage.writer.idle)
+            self.sent(tab, 'describe this')
             self.assertIn('images', requests[0][0])
-            tab.chat_input.set_model_details({'capabilities': ['completion']})
+            model('completion')
             self.assertFalse(tab.chat_input.attach_button.get_sensitive())
             self.assertIn('only text history', tab.chat_input.capability_notice.get_text())
-            tab.chat_input.entry.set_text('continue without vision')
-            tab.on_send_clicked()
-            pump_until(lambda: tab.request is None and self.storage.writer.idle)
+            self.sent(tab, 'continue without vision')
             self.assertTrue(all('images' not in msg for msg in requests[-1]))
-            saved = self.storage.get_chat(tab.strategy.chat_id)
-            self.assertEqual(saved['messages'][0]['images'], [png])
-            self.assertTrue(saved['messages'][-1]['response_metadata']['history_images_omitted'])
+            self.assertTrue(self.ends(tab)[-1]['metadata'][ev.TUREEN]['historyImagesOmitted'])
             tab.chat_input.selected_image_paths = [str(path)]
             tab.chat_input.update_image_preview()
+            pump_until(lambda: not tab.chat_input.pending_imports)
             tab.chat_input.entry.set_text('keep draft')
-            tab.on_send_clicked()
+            tab.chat_input.entry.emit('activate')  # Enter
             self.assertEqual(tab.chat_input.entry.get_text(), 'keep draft')
             self.assertEqual(len(requests), 2)
-            tab.chat_input.set_model_details({'capabilities': ['vision']})
-            tab.on_send_clicked()
-            pump_until(lambda: tab.request is None and self.storage.writer.idle)
+            model('vision')
+            self.sent(tab, 'keep draft')
             self.assertIn('images', requests[-1][0])
         tab.chat_input.set_model_details(None)
         self.assertTrue(tab.chat_input.attach_button.get_sensitive())
         self.assertFalse(tab.chat_input.capability_notice.get_visible())
 
     def test_native_tabs_sidebar_actions_and_deferred_close(self):
+        from src.engine import events as ev
+        from src.providers import RequestCancelled
         window, first = self.make_window()
         second = window.new_chat_tab()
         self.tabs.append(second)
-        pump_until(lambda: self.context.services.idle and self.storage.writer.idle)
+        wait_for_model(second)
+        # A chat is listed once its first turn is sent.
+        with provider_patch('chat', side_effect=lambda **kw: iter([{'message': {'content': 'hi'}, 'done': True}])):
+            for tab in (first, second):
+                self.sent(tab, 'listed')
+        pump_until(lambda: first.strategy.chat_id in window.chat_rows and second.strategy.chat_id in window.chat_rows)
         page = window.tab_view.get_page(first)
         window.tab_view.reorder_page(page, 1)
         window.tab_view.set_selected_page(page)
@@ -721,34 +719,49 @@ class UITests(unittest.TestCase):
         window.pin_chat(first.strategy.chat_id)
         pump_until(lambda: self.storage.writer.idle and window.chat_rows[first.strategy.chat_id].is_pinned)
         self.assertEqual(window.chat_rows[first.strategy.chat_id].get_section(), window.pinned_section)
-        self.assertIs(window.open_chat_tab(self.storage.get_chat(first.strategy.chat_id)), first)
+        self.assertIs(window.open_chat_tab(self.storage.conversation_page(first.strategy.chat_id)), first)
         self.assertEqual(window.tab_view.get_n_pages(), 2)
         window.update_tab_title(first.strategy.chat_id, 'Renamed')
         self.assertEqual(page.get_title(), 'Renamed')
-        fixture = Server('stall')
-        self.addCleanup(fixture.close)
-        host = first.options_panel.get_selected_host()
-        self.storage.update_host(host['id'], host['name'], fixture.host, True)
-        first.update_hosts()
-        wait_for_model(first)
-        first.chat_input.entry.set_text('save before close')
-        first.on_send_clicked()
-        pump_until(lambda: first.request and first.request.content == 'partial')
-        self.assertTrue(page.get_loading())
-        release = threading.Event()
-        self.storage.submit(lambda: release.wait(3))
-        window.tab_view.close_page(page)
-        pump_until(lambda: first.request is None)
-        self.assertEqual(window.tab_view.get_n_pages(), 2)
-        release.set()
-        pump_until(lambda: window.tab_view.get_n_pages() == 1)
-        saved = self.storage.get_chat(first.strategy.chat_id)
-        self.assertEqual(saved['messages'][-1]['response_metadata']['status'], 'stopped')
-        dialog = window.delete_chat(first.strategy.chat_id)
+        entered = threading.Event()
+        def chat(**kwargs):
+            yield {'message': {'content': 'partial'}, 'done': False}
+            entered.set()
+            while not kwargs['cancellable'].is_cancelled():
+                time.sleep(0.01)
+            raise RequestCancelled()
+        with provider_patch('chat', side_effect=chat):
+            first.chat_input.entry.set_text('save before close')
+            first.chat_input.entry.emit('activate')  # Enter
+            self.assertTrue(entered.wait(5))
+            pump_until(lambda: first.request is not None)
+            self.assertTrue(page.get_loading())
+            release = threading.Event()
+            self.addCleanup(release.set)
+            self.storage.submit(lambda: release.wait(10))
+            first.chat_input.entry.set_text('typed while it closes')
+            seen = []  # the draft as stored when the page is taken away
+            window.tab_view.connect('notify::n-pages', lambda *args: seen.append(
+                self.storage.get_draft(first.draft.id)))
+            window.tab_view.close_page(page)
+            # While the earlier write is held, the page stays.
+            held = time.monotonic() + 0.5
+            pump_until(lambda: time.monotonic() > held, timeout=5)
+            self.assertEqual(window.tab_view.get_n_pages(), 2)
+            self.assertFalse(first._disposed)
+            release.set()
+            pump_until(lambda: window.tab_view.get_n_pages() == 1, timeout=10)
+            pump_until(lambda: self.runtime.engine.idle, timeout=10)
+        # The draft was saved before the close was reported.
+        self.assertEqual(seen[0]['text'], 'typed while it closes')
+        self.assertEqual(self.ends(first)[-1]['metadata'][ev.TUREEN]['status'], 'stopped')
+        presented = []
+        with patch('src.window.Adw.AlertDialog.present', lambda dialog, parent: presented.append(dialog)):
+            window.activate_action('win.history_delete', GLib.Variant('s', first.strategy.chat_id))  # the row's Delete
+        dialog, = presented
         dialog.emit('response', 'delete')
-        pump_until(lambda: self.storage.writer.idle)
-        self.assertNotIn(first.strategy.chat_id, window.chat_rows)
-        self.assertIsNone(self.storage.get_chat(first.strategy.chat_id))
+        pump_until(lambda: self.storage.moved_session(first.strategy.chat_id) is None, timeout=10)
+        pump_until(lambda: first.strategy.chat_id not in window.chat_rows, timeout=10)
 
     def test_running_models_refresh_unload_busy_and_close(self):
         from src.model_manager import ModelManagerDialog, model_key, running_model_subtitle
@@ -858,7 +871,11 @@ class UITests(unittest.TestCase):
         self.assertLessEqual(window.get_width(), 400)
         window.lookup_action('toggle_sidebar').activate(None)
         self.assertTrue(window.split_view.get_show_sidebar())
-        item = window.chat_rows[tab.strategy.chat_id]
+        # A chat is listed once it has sent a turn.
+        with provider_patch('chat', return_value=iter([{'message': {'content': 'Listed'}, 'done': True}])):
+            self.sent(tab, 'List me')
+        pump_until(lambda: tab.session_id in window.chat_rows)
+        item = window.chat_rows[tab.session_id]
         pump_until(lambda: self.storage.writer.idle)
         window.on_history_activated(window.history_sidebar, item.get_index())
         self.assertFalse(window.split_view.get_show_sidebar())
@@ -925,18 +942,18 @@ class UITests(unittest.TestCase):
             editor = panel._schema_dialog
             self.assertEqual(buffer_text(editor.editor), '')
             self.assertFalse(editor.error_label.get_visible())
-            self.assertIsNone(tab.message_list.list_box.get_first_child())
+            self.assertEqual(tab.timeline.rows(), [])
             chat.assert_not_called()
             editor.close()
             pump_until(lambda: panel._schema_dialog is None)
-            tab.on_send_clicked()
+            tab.chat_input.entry.emit('activate')  # Enter
             pump_until(lambda: panel._schema_dialog is not None)
             editor = panel._schema_dialog
             self.assertIn('Paste or import', editor.error_label.get_text())
             self.assertNotIn('Expecting value', editor.error_label.get_text())
-            self.assertIsNone(tab.request)
+            self.assertIsNone(tab.sending)
             self.assertEqual(tab.chat_input.entry.get_text(), 'Return JSON with count equal to 7.')
-            self.assertIsNone(tab.message_list.list_box.get_first_child())
+            self.assertEqual(tab.timeline.rows(), [])
             chat.assert_not_called()
             editor.editor.get_buffer().set_text('{')
             editor.apply_schema()
@@ -946,11 +963,11 @@ class UITests(unittest.TestCase):
             editor.editor.get_buffer().set_text('{"type":"object","properties":{"count":{"type":"integer"}},"required":["count"]}')
             editor.apply_schema()
             pump_until(lambda: panel._schema_dialog is None)
-            tab.on_send_clicked()
-            pump_until(lambda: tab.request is None and self.storage.writer.idle)
+            self.sent(tab, 'Return JSON with count equal to 7.')
             self.assertEqual(chat.call_count, 1)
             self.assertEqual(chat.call_args.kwargs['format']['required'], ['count'])
-            self.assertEqual(self.storage.get_chat(tab.strategy.chat_id)['messages'][-1]['response_metadata']['validation']['status'], 'valid')
+            from src.engine import events as ev
+            self.assertEqual(self.ends(tab)[-1]['metadata'][ev.TUREEN]['validation']['status'], 'valid')
 
     def test_restoring_schema_settings_does_not_open_editor(self):
         window, tab = self.make_window()
@@ -971,10 +988,10 @@ class UITests(unittest.TestCase):
         panel.schema_text = '{'
         panel.output_dropdown.set_selected(2)
         tab.chat_input.entry.set_text('Keep this prompt')
-        tab.on_send_clicked()
+        tab.chat_input.entry.emit('activate')  # Enter
         pump_until(lambda: panel._schema_dialog is not None)
         self.assertIn('Invalid schema JSON', panel._schema_dialog.error_label.get_text())
-        self.assertIsNone(tab.message_list.list_box.get_first_child())
+        self.assertEqual(tab.timeline.rows(), [])
         self.assertEqual(tab.chat_input.entry.get_text(), 'Keep this prompt')
         panel._schema_dialog.close()
         pump_until(lambda: panel._schema_dialog is None)

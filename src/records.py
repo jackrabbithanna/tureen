@@ -12,6 +12,11 @@ class Message(TypedDict, total=False):
     response_metadata: dict
 
 
+# The figures a host's last chunk may carry, as a reply's end keeps them (`metrics`).
+METRIC_KEYS = ('total_duration', 'load_duration', 'prompt_eval_count',
+               'prompt_eval_cached_count', 'prompt_eval_duration', 'eval_count',
+               'eval_duration', 'done_reason')
+
 # Sampling options, stored at the top level of a chat's saved options.
 MODEL_OPTIONS = ('seed', 'temperature', 'top_k', 'top_p', 'min_p', 'num_ctx', 'num_predict', 'stop')
 
@@ -245,7 +250,8 @@ def has_saved_work(messages=(), options=None, draft=None, system='', title='New 
     draft = draft or {}
     return bool(messages or draft.get('text', '').strip() or draft.get('images')
                 or draft.get('settings', {}).get('_configured') or draft.get('targets')
-                or draft.get('settings', {}).get('questions')
+                or draft.get('settings', {}).get('questions') or draft.get('settings', {}).get('tool_results')
+                or draft.get('settings', {}).get('given_back')
                 or knowledge.get('selection') or knowledge.get('collection_ids')
                 or options.get('tools_text', '').strip() or options.get('schema_text', '').strip()
                 or options.get('_configured') or system or pinned or title not in ('', 'New Chat'))

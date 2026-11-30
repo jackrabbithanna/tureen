@@ -69,10 +69,16 @@ class AppActionTests(unittest.TestCase):
         return page.get_child() if page else None
 
     def stored_chat(self):
-        chat = self.storage.create_chat()
-        self.storage.save_chat(chat['id'], [{'role': 'user', 'content': 'Stored question'},
-                                            {'role': 'assistant', 'content': 'Stored answer'}]).result(2)
-        return chat['id']
+        """A chat session stored through the engine, as a tab would have sent it; its id."""
+        from src.chat_run import send_params
+        from src.engine import records as rec
+        from src.records import ModelTarget, RequestSettings
+        host = self.storage.get_all_hosts()[0]
+        engine = self.runtime.engine
+        with provider_patch('chat', return_value=iter([{'message': {'content': 'Stored answer'}, 'done': True}])):
+            task = engine.send(send_params(RequestSettings(ModelTarget(host['id'], None, 'test')), 'Stored question'))
+            pump_until(lambda: engine.get_task({'id': task['id']})['status']['state'] in rec.TERMINAL)
+        return task['contextId']
 
     def stored_decision(self):
         """A decision session stored through the engine, as a tab would have sent it; its id."""

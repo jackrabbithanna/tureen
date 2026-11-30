@@ -250,11 +250,11 @@ msgstr ""
 "Esamina i documenti web modificati prima di sostituirne il testo e ricostruire tutti "
 "gli indici di embedding interessati."
 
-#: src/ai_bubble.ui:35 src/bubbles.ui:74
+#: src/ai_bubble.ui:37
 msgid "API Call Details"
 msgstr "Dettagli della chiamata API"
 
-#: src/ai_bubble.ui:41 src/bubbles.ui:80
+#: src/ai_bubble.ui:43 src/widgets/timeline.py:459
 msgid "Thinking..."
 msgstr "Ragionamento in corso..."
 
@@ -1430,7 +1430,8 @@ msgstr "Consenti il download tramite connessioni non sicure"
 msgid "Download Details"
 msgstr "Dettagli del download"
 
-#: src/request_runner.py:58
+#: src/chat_run.py:855 src/comparison.py:365 src/generate_run.py:142
+#: src/model_conversation.py:455
 msgid "Response ended before completion."
 msgstr "La risposta è terminata prima del completamento."
 
@@ -1704,13 +1705,9 @@ msgstr "Codice: {0}"
 msgid "Wait for the model operation to finish."
 msgstr "Attendi il completamento dell’operazione sul modello."
 
-#: src/session.py:17 src/tab.py:39 src/window.ui:61 src/window.ui:88
+#: src/history.py:26 src/widgets/chat_view.py:318
 msgid "New Chat"
 msgstr "Nuova chat"
-
-#: src/session.py:148
-msgid "There are no pending tool calls."
-msgstr "Non ci sono chiamate a strumenti in attesa."
 
 #: src/shortcuts-dialog.ui:5
 msgid "Shortcuts"
@@ -1833,10 +1830,6 @@ msgstr "JSON dello schema non valido: {0}"
 msgid "New Response"
 msgstr "Nuova risposta"
 
-#: src/tab.py:102
-msgid "Load Older Messages"
-msgstr "Carica messaggi precedenti"
-
 #: src/tab.py:110
 msgid "Discard Draft"
 msgstr "Scarta bozza"
@@ -1852,10 +1845,6 @@ msgstr "Chiamate a strumenti"
 #: src/tab.py:141 src/widgets/chat_input.ui:46
 msgid "Thinking"
 msgstr "Ragionamento"
-
-#: src/tab.py:280
-msgid "Chat"
-msgstr "Chat"
 
 #: src/tab.py:366
 msgid "Wait for this model to finish unloading before sending."
@@ -3017,11 +3006,11 @@ msgstr "Verifica in corso…"
 msgid "The original model is available on this host."
 msgstr "Il modello originale è disponibile su questo server."
 
-#: src/widgets/message_list.py:21
+#: src/widgets/chat_view.py:368
 msgid "Start a Conversation"
 msgstr "Inizia una conversazione"
 
-#: src/widgets/message_list.py:22
+#: src/widgets/chat_view.py:369
 msgid ""
 "Choose a model and enter a message. Select knowledge collections to ask questions "
 "about your documents."
@@ -3029,7 +3018,7 @@ msgstr ""
 "Scegli un modello e scrivi un messaggio. Seleziona raccolte di conoscenze per fare "
 "domande sui tuoi documenti."
 
-#: src/widgets/message_list.py:27
+#: src/widgets/timeline.py:906
 msgid "Jump to latest"
 msgstr "Vai al più recente"
 
@@ -3617,6 +3606,11 @@ msgstr "Continua"
 msgid "Cancel Tool Round"
 msgstr "Annulla ciclo di strumenti"
 
+#: src/widgets/tool_view.py:79
+#, python-brace-format
+msgid "Continue sends the results to {0}."
+msgstr "Continua invia i risultati a {0}."
+
 #: src/widgets/tool_view.py:83
 msgid "Awaiting manual tool results"
 msgstr "In attesa dei risultati manuali degli strumenti"
@@ -4120,7 +4114,7 @@ msgstr "Organizza i documenti in raccolte di conoscenza"
 msgid "Not available on this server."
 msgstr "Non disponibile su questo server."
 
-#: src/chat_controller.py
+#: src/sending.py:16
 msgid "This server does not offer single responses. Open a chat to use it."
 msgstr "Questo server non offre risposte singole. Apri una chat per usarlo."
 

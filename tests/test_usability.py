@@ -19,7 +19,7 @@ from src.widgets.source_views import SourcePicker
 from src.widgets.url_import import URLImportDialog
 from src.widgets.json_view import buffer_text
 from src.host_manager import HostEditDialog
-from src.tab import GenerationTab
+from src.widgets.chat_view import ChatTab
 from test_collections import collection
 from test_knowledge import TAG
 from test_ui import pump_until
@@ -61,6 +61,7 @@ class UsabilityTests(unittest.TestCase):
             view._destroyed()
         for tab in self.tabs:
             tab.chat_input.cancel_fetches()
+            tab.draft.close(discard=True)
             tab.knowledge_control.close_dialog(dispose=True)
             if tab.options_panel._settings_dialog:
                 tab.options_panel._settings_dialog.close()
@@ -217,7 +218,7 @@ class UsabilityTests(unittest.TestCase):
         self.assertFalse(picker.settings_expander.get_expanded())
 
     def test_chat_settings_keep_layout_and_validate_fields_inline(self):
-        tab = GenerationTab(mode='chat', context=self.context)
+        tab = ChatTab(self.context, None)  # a new chat: nothing is sent, so no engine is asked
         self.tabs.append(tab)
         self.window.set_content(tab)
         tab.advanced.set_expanded(True)
@@ -225,10 +226,10 @@ class UsabilityTests(unittest.TestCase):
         pump_until(lambda: panel.get_mapped() and self.context.services.idle and not tab.chat_input.capabilities_loading)
         end = time.monotonic() + .15
         pump_until(lambda: time.monotonic() >= end)
-        height = tab.message_list.get_height()
+        height = tab.timeline.get_height()
         panel.open_settings()
         pump_until(lambda: panel._settings_dialog.get_mapped())
-        self.assertEqual(tab.message_list.get_height(), height)
+        self.assertEqual(tab.timeline.get_height(), height)
         panel.temperature_entry.set_text('wrong')
         panel._settings_done()
         self.assertIsNotNone(panel._settings_dialog)

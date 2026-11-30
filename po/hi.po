@@ -249,11 +249,11 @@ msgstr ""
 "वेब दस्तावेज़ों का टेक्स्ट बदलने और प्रभावित एम्बेडिंग इंडेक्स दोबारा बनाने से पहले "
 "बदलावों की समीक्षा करें।"
 
-#: src/ai_bubble.ui:35 src/bubbles.ui:74
+#: src/ai_bubble.ui:37
 msgid "API Call Details"
 msgstr "API कॉल का विवरण"
 
-#: src/ai_bubble.ui:41 src/bubbles.ui:80
+#: src/ai_bubble.ui:43 src/widgets/timeline.py:459
 msgid "Thinking..."
 msgstr "विचार कर रहा है…"
 
@@ -1393,7 +1393,8 @@ msgstr "असुरक्षित कनेक्शन पर डाउनल
 msgid "Download Details"
 msgstr "डाउनलोड का विवरण"
 
-#: src/request_runner.py:58
+#: src/chat_run.py:855 src/comparison.py:365 src/generate_run.py:142
+#: src/model_conversation.py:455
 msgid "Response ended before completion."
 msgstr "उत्तर पूरा होने से पहले समाप्त हो गया।"
 
@@ -1667,13 +1668,9 @@ msgstr "कोड: {0}"
 msgid "Wait for the model operation to finish."
 msgstr "मॉडल का कार्य पूरा होने दें।"
 
-#: src/session.py:17 src/tab.py:39 src/window.ui:61 src/window.ui:88
+#: src/history.py:26 src/widgets/chat_view.py:318
 msgid "New Chat"
 msgstr "नई चैट"
-
-#: src/session.py:148
-msgid "There are no pending tool calls."
-msgstr "कोई लंबित टूल कॉल नहीं है।"
 
 #: src/shortcuts-dialog.ui:5
 msgid "Shortcuts"
@@ -1796,10 +1793,6 @@ msgstr "स्कीमा का JSON अमान्य है: {0}"
 msgid "New Response"
 msgstr "नया उत्तर"
 
-#: src/tab.py:102
-msgid "Load Older Messages"
-msgstr "पुराने संदेश लोड करें"
-
 #: src/tab.py:110
 msgid "Discard Draft"
 msgstr "मसौदा हटाएँ"
@@ -1815,10 +1808,6 @@ msgstr "टूल कॉल"
 #: src/tab.py:141 src/widgets/chat_input.ui:46
 msgid "Thinking"
 msgstr "विचार"
-
-#: src/tab.py:280
-msgid "Chat"
-msgstr "चैट"
 
 #: src/tab.py:366
 msgid "Wait for this model to finish unloading before sending."
@@ -2967,11 +2956,11 @@ msgstr "जाँच हो रही है…"
 msgid "The original model is available on this host."
 msgstr "इस होस्ट पर मूल मॉडल उपलब्ध है।"
 
-#: src/widgets/message_list.py:21
+#: src/widgets/chat_view.py:368
 msgid "Start a Conversation"
 msgstr "बातचीत शुरू करें"
 
-#: src/widgets/message_list.py:22
+#: src/widgets/chat_view.py:369
 msgid ""
 "Choose a model and enter a message. Select knowledge collections to ask questions "
 "about your documents."
@@ -2979,7 +2968,7 @@ msgstr ""
 "मॉडल चुनें और संदेश दर्ज करें। अपने दस्तावेज़ों के बारे में प्रश्न पूछने के लिए ज्ञान"
 " संग्रह चुनें।"
 
-#: src/widgets/message_list.py:27
+#: src/widgets/timeline.py:906
 msgid "Jump to latest"
 msgstr "नवीनतम पर जाएँ"
 
@@ -3561,6 +3550,11 @@ msgstr "जारी रखें"
 msgid "Cancel Tool Round"
 msgstr "टूल चरण रद्द करें"
 
+#: src/widgets/tool_view.py:79
+#, python-brace-format
+msgid "Continue sends the results to {0}."
+msgstr "जारी रखें परिणामों को {0} पर भेजता है।"
+
 #: src/widgets/tool_view.py:83
 msgid "Awaiting manual tool results"
 msgstr "हाथ से दिए जाने वाले टूल परिणामों की प्रतीक्षा है"
@@ -4060,7 +4054,7 @@ msgstr "दस्तावेज़ों को ज्ञान संग्र
 msgid "Not available on this server."
 msgstr "इस सर्वर पर उपलब्ध नहीं है।"
 
-#: src/chat_controller.py
+#: src/sending.py:16
 msgid "This server does not offer single responses. Open a chat to use it."
 msgstr "यह सर्वर एकल उत्तर नहीं देता। इसका उपयोग करने के लिए चैट खोलें।"
 

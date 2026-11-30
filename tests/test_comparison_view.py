@@ -1,11 +1,12 @@
 """The comparison tab as a person sees it: Stop All while a run is checked, searched, answered or taken up again;
 each column drawn once though its follower joins again; what the tab refuses before anything is stored; a run
 stopped column by column; Run Again of a run another client started."""
+import base64
 import threading
 import unittest
 from unittest.mock import patch
 
-from gi.repository import Gdk, Gtk
+from gi.repository import Gdk, GLib, Gtk
 
 import test_ui
 import walkthroughs as walks
@@ -21,6 +22,9 @@ from src.records import RequestSettings, WireOptions
 from src.widgets.comparison_view import ComparisonTab
 from test_ui import pump_until
 
+# A 1x1 PNG, as an attachment is held.
+PNG = base64.b64encode(Gdk.MemoryTexture.new(1, 1, Gdk.MemoryFormat.R8G8B8A8, GLib.Bytes.new(bytes([255, 0, 0, 255])),
+                                             4).save_to_png_bytes().get_data()).decode('ascii')
 KNOWLEDGE = dict(DEFAULT_RAG, enabled=True, config_id='config', host='http://127.0.0.1:9', model='embed',
                  collection_ids=['source'])
 
@@ -111,6 +115,25 @@ class ComparisonViewTests(unittest.TestCase):
 
     def runs_stored(self):
         return self.storage.db.runs.list_runs()[1]
+
+    def test_the_panel_offers_no_tools_as_before(self):
+        # A comparison's panel is a single response's: no tools; its sources are offered.
+        tab = self.comparison_tab()
+        self.assertFalse(tab.options_panel.tools_box.get_visible())
+        self.assertFalse(tab.options_panel.tools_available)
+        self.assertTrue(tab.knowledge_control.get_visible())
+
+    def test_discard_draft_empties_the_text_and_images_and_keeps_the_sources_query(self):
+        tab = self.comparison_tab()
+        tab.knowledge_control.query.set_text('Kept query')
+        tab.chat_input.restore_images([PNG])
+        tab.draft.changed()
+        pump_until(lambda: tab.editor.discard_button.get_mapped() and tab.editor.discard_button.get_sensitive())
+        tab.editor.discard_button.emit('clicked')  # Discard Draft
+        pump_until(lambda: self.storage.writer.idle)
+        self.assertEqual((tab.chat_input.entry.read_draft(), tab.chat_input.get_images()), ('', []))
+        self.assertEqual(tab.knowledge_control.query.get_text(), 'Kept query')
+        self.assertIsNone(self.storage.get_draft(tab.draft.id))
 
     # Stop All.
 

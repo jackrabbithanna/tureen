@@ -1,18 +1,17 @@
 """A host is its type and address: caches and reservations never mix two types at one address."""
 import threading
 import unittest
-from types import SimpleNamespace
 from unittest.mock import patch
 
 from gi.repository import Gio
 
 from provider_fixture import LIMITED, OPTIONAL_KEY, limited_host, provider_patch
-from src.chat_controller import ChatController
 from src.comparison import check_targets
 from src.model_conversation import validate_participants
 from src.providers import OllamaProvider
 from src.providers.registry import PROVIDERS
 from src.records import ModelTarget, RequestSettings
+from src.sending import check_target
 from src.services import host_key, model_key
 import test_workspace
 
@@ -71,17 +70,16 @@ class HostIdentityTests(unittest.TestCase):
         models = self.context.services.models
         with patch.dict(PROVIDERS, LIMITED):
             local, again, limited = self.hosts()
-            controller = SimpleNamespace(services=self.context.services)
             self.assertTrue(models.reserve(local, 'model'))
             try:
                 # A second record of the type is the same server, however its address was typed.
                 self.assertFalse(models.reserve(again, 'model:latest'))
                 with self.assertRaisesRegex(ValueError, 'unloading'):
-                    ChatController.check_target(controller, again, 'model')
+                    check_target(self.context, again, 'model')
                 with self.assertRaisesRegex(ValueError, 'Wait for the model operation'):
                     with models.using(self.context.connection(again), 'model'):
                         pass
-                self.assertEqual(ChatController.check_target(controller, limited, 'model'), URL)
+                self.assertEqual(check_target(self.context, limited, 'model'), URL)
                 with models.using(self.context.connection(limited), 'model'):
                     self.assertTrue(models.busy(limited, 'model'))
                     self.assertFalse(models.busy(local, 'model'))

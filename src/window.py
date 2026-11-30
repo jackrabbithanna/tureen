@@ -20,9 +20,8 @@
 from gettext import gettext as _
 import logging
 from gi.repository import Adw, Gtk, Gio, GLib, Gdk, GObject
-from .tab import GenerationTab
 from collections import ChainMap
-from .session import ChatStrategy, display_chat_title
+from .history import display_chat_title
 from .host_manager import HostManagerDialog
 from .model_manager import ModelManagerDialog
 
@@ -148,9 +147,12 @@ class TureenWindow(Adw.ApplicationWindow):
         if self._cleanup_future is None:
             for tab in self.tabs():
                 tab.draft.flush()
-            self._cleanup_future = self.storage.cleanup_empty_chats()
+            self._cleanup_future = self.storage.after_pending_writes(lambda: None)
         if not self.storage.writer.idle:
             return True
+        for tab in self.tabs():
+            if hasattr(tab, 'quit_for_certain'):
+                tab.quit_for_certain()
         self.runtime.stop()
         self._allow_close = True
         self.close()
@@ -179,6 +181,8 @@ class TureenWindow(Adw.ApplicationWindow):
                 self.context.resume_requests()
                 for tab in self.tabs():
                     if not tab.closing:
+                        if hasattr(tab, 'cancel_shutdown'):
+                            tab.cancel_shutdown()
                         tab.on_host_changed()
         dialog.connect('response', response)
         dialog.present(self)
@@ -238,9 +242,8 @@ class TureenWindow(Adw.ApplicationWindow):
     def clear_history(self):
         """Delete every saved conversation and close the tabs that show one."""
         for tab in self.tabs():
-            # Every chat tab, and any other kind once it has a session: comparisons, model
-            # conversations, decisions, and images keep theirs in the chats that are deleted.
-            if isinstance(tab.strategy, ChatStrategy) or tab.strategy.chat_id is not None:
+            # Every tab with a session: chats, comparisons, model conversations, decisions and images.
+            if tab.strategy.chat_id is not None:
                 self.close_tab(tab, delete=True)
         engine, storage = self.runtime.engine, self.storage
         # Queued now, before the new tab below saves its chat: the writer keeps the order, so that chat stays.
@@ -326,12 +329,12 @@ class TureenWindow(Adw.ApplicationWindow):
         return self._add_tab(ImageTab(self.context, self.runtime.engine))
 
     def new_tab(self):
-        return self._add_tab(GenerationTab(mode='generate', context=self.context))
+        from .widgets.chat_view import GenerateTab
+        return self._add_tab(GenerateTab(self.context, self.runtime.engine))
 
     def new_chat_tab(self):
-        chat = self.storage.create_chat()
-        self.add_history_row(chat, prepend=True)
-        return self._add_tab(GenerationTab(mode='chat', chat_id=chat['id'], context=self.context))
+        from .widgets.chat_view import ChatTab
+        return self._add_tab(ChatTab(self.context, self.runtime.engine))
 
     def open_chat_tab(self, chat_data):
         for tab in self.tabs():
@@ -350,8 +353,8 @@ class TureenWindow(Adw.ApplicationWindow):
         if chat_data.get('kind') == 'image':
             from .widgets.image_view import ImageTab
             return self._add_tab(ImageTab(self.context, self.runtime.engine, saved=chat_data))
-        return self._add_tab(GenerationTab(mode='chat', chat_id=chat_data['id'],
-                                           initial_history=chat_data.get('messages', []), context=self.context, chat_data=chat_data))
+        from .widgets.chat_view import ChatTab
+        return self._add_tab(ChatTab(self.context, self.runtime.engine, saved=chat_data))
 
     def _history_changed(self):
         self.load_history_sidebar()
@@ -392,12 +395,6 @@ class TureenWindow(Adw.ApplicationWindow):
             if tab.draft.id == draft_id:
                 tab.discard_draft()
         self.storage.delete_draft(draft_id, on_done=self.load_history_sidebar)
-
-    def _history_section(self, chat):
-        return self.history.section(chat)
-
-    def add_history_row(self, chat, prepend=False):
-        self.history.add_chat(chat)
 
     def _remove_history_item(self, chat_id):
         for section in self.sections.values():
@@ -458,7 +455,9 @@ class TureenWindow(Adw.ApplicationWindow):
                     from .widgets.image_view import ImageTab
                     self._add_tab(ImageTab(self.context, self.runtime.engine, draft=draft))
                 else:
-                    self._add_tab(GenerationTab(mode=draft['mode'], context=self.context, draft=draft))
+                    from .widgets.chat_view import ChatTab
+                    self._add_tab(ChatTab(self.context, self.runtime.engine, draft=draft,
+                                          mode='generate' if draft['mode'] == 'generate' else 'chat'))
             return False
         self.context.services.control.submit(read)
 
@@ -584,12 +583,7 @@ class TureenWindow(Adw.ApplicationWindow):
         if tab.closing:
             return True
         def remove():
-            def finish():
-                view.close_page_finish(page, True)
-                self.load_history_sidebar()
-            if isinstance(tab.strategy, ChatStrategy) and not tab.strategy.deleted:
-                self.storage.cleanup_empty_chat(tab.strategy.chat_id, on_done=finish)
-            else:
-                finish()
+            view.close_page_finish(page, True)
+            self.load_history_sidebar()
         tab.close_session(remove, delete=getattr(tab.strategy, 'deleted', False))
         return True

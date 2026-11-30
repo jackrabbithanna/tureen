@@ -11,21 +11,21 @@ SOURCES = sorted((ROOT / 'src').rglob('*.py'))
 # Modules that may use the database object directly.
 PERSISTENCE = {'storage.py', 'database.py', 'library_repository.py', 'history.py'}
 # Modules that run without widgets, and import without the application entry point.
-HEADLESS = ['app_context.py', 'artifact_store.py', 'chat_controller.py', 'chat_run.py', 'chat_store.py', 'collections_store.py', 'comparison.py',
+HEADLESS = ['app_context.py', 'artifact_store.py', 'chat_run.py', 'chat_store.py', 'collections_store.py', 'comparison.py',
             'connections.py', 'context.py', 'credentials.py', 'database.py', 'decision.py', 'decision_run.py', 'decision_store.py',
-            'image_generation.py', 'image_run.py', 'image_store.py',
+            'generate_run.py', 'image_generation.py', 'image_run.py', 'image_store.py',
             'engine/__init__.py', 'engine/engine.py', 'engine/errors.py', 'engine/events.py', 'engine/feed.py', 'engine/ordering.py',
             'engine/reader.py', 'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py',
             'drafts.py', 'export.py', 'history.py', 'image_convert.py', 'knowledge.py', 'knowledge_store.py', 'library_repository.py',
-            'model_conversation.py', 'model_conversation_store.py', 'model_summary.py', 'records.py', 'request_runner.py', 'run_derived.py', 'runtime.py', 'run_store.py',
-            'services.py', 'session.py', 'settings_descriptors.py', 'settings_policy.py', 'settings_store.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',
+            'model_conversation.py', 'model_conversation_store.py', 'model_summary.py', 'records.py', 'run_derived.py', 'runtime.py', 'run_store.py',
+            'sending.py', 'services.py', 'settings_descriptors.py', 'settings_policy.py', 'settings_store.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',
             'vectors.py', 'web_import.py', 'web_store.py', 'workspace_store.py', 'writer.py',
             'providers/__init__.py', 'providers/base.py', 'providers/imaging.py', 'providers/inference_manager.py',
             'providers/lmstudio.py', 'providers/ollama.py',
             'providers/openai.py', 'providers/openai_platform.py', 'providers/openrouter.py', 'providers/registry.py', 'providers/systemone.py',
             'providers/transport.py', 'providers/vercel.py']
 # These open a dialog on request, importing GTK only inside that function.
-LAZY_VIEWS = {'export.py', 'session.py'}
+LAZY_VIEWS = {'export.py'}
 # This reads an image with Gdk, which needs no display, only inside its fallback for when GdkPixbuf cannot.
 LAZY_GDK = {'image_convert.py'}
 
@@ -40,8 +40,8 @@ class ArchitectureTests(unittest.TestCase):
                 self.assertIsNone(re.search(r'^from gi\.repository import .*\bGdk\b', text, re.M))
                 self.assertIsNone(re.search(r'^\s*(from|import) \S*widgets', text, re.M))
 
-    def test_importing_the_chat_controller_does_not_load_gtk(self):
-        code = ("import sys; import src.chat_controller, src.app_context; "
+    def test_importing_what_a_tab_sends_does_not_load_gtk(self):
+        code = ("import sys; import src.sending, src.chat_run, src.generate_run, src.app_context; "
                 "sys.exit(any(m in sys.modules for m in ('gi.repository.Gtk', 'gi.repository.Adw')))")
         result = subprocess.run([sys.executable, '-c', code], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -106,7 +106,7 @@ class ArchitectureTests(unittest.TestCase):
                     self.assertNotIn('OllamaCloudProvider', text)
 
     def test_views_do_not_reach_into_other_widgets(self):
-        private = re.compile(r'\b(message_list|options_panel|panel|knowledge_control|chat_input)\._[a-z]')
+        private = re.compile(r'\b(options_panel|panel|knowledge_control|chat_input)\._[a-z]')
         for path in SOURCES:
             with self.subTest(module=str(path.relative_to(ROOT))):
                 self.assertEqual(private.findall(path.read_text()), [])

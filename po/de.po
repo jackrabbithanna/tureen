@@ -256,11 +256,11 @@ msgstr ""
 "Prüfen Sie geänderte Webdokumente, bevor Sie deren Text ersetzen und alle betroffenen"
 " Embedding-Indizes neu aufbauen."
 
-#: src/ai_bubble.ui:35 src/bubbles.ui:74
+#: src/ai_bubble.ui:37
 msgid "API Call Details"
 msgstr "API-Aufrufdetails"
 
-#: src/ai_bubble.ui:41 src/bubbles.ui:80
+#: src/ai_bubble.ui:43 src/widgets/timeline.py:459
 msgid "Thinking..."
 msgstr "Denken…"
 
@@ -1445,7 +1445,8 @@ msgstr "Herunterladen über unsichere Verbindungen erlauben"
 msgid "Download Details"
 msgstr "Download-Details"
 
-#: src/request_runner.py:58
+#: src/chat_run.py:855 src/comparison.py:365 src/generate_run.py:142
+#: src/model_conversation.py:455
 msgid "Response ended before completion."
 msgstr "Die Antwort wurde vor dem Abschluss beendet."
 
@@ -1719,13 +1720,9 @@ msgstr "Code: {0}"
 msgid "Wait for the model operation to finish."
 msgstr "Warten Sie, bis der Modellvorgang abgeschlossen ist."
 
-#: src/session.py:17 src/tab.py:39 src/window.ui:61 src/window.ui:88
+#: src/history.py:26 src/widgets/chat_view.py:318
 msgid "New Chat"
 msgstr "Neuer Chat"
-
-#: src/session.py:148
-msgid "There are no pending tool calls."
-msgstr "Es gibt keine ausstehenden Werkzeugaufrufe."
 
 #: src/shortcuts-dialog.ui:5
 msgid "Shortcuts"
@@ -1852,10 +1849,6 @@ msgstr "Ungültiges Schema-JSON: {0}"
 msgid "New Response"
 msgstr "Neue Antwort"
 
-#: src/tab.py:102
-msgid "Load Older Messages"
-msgstr "Ältere Nachrichten laden"
-
 #: src/tab.py:110
 msgid "Discard Draft"
 msgstr "Entwurf verwerfen"
@@ -1871,10 +1864,6 @@ msgstr "Werkzeugaufrufe"
 #: src/tab.py:141 src/widgets/chat_input.ui:46
 msgid "Thinking"
 msgstr "Denken"
-
-#: src/tab.py:280
-msgid "Chat"
-msgstr "Chat"
 
 #: src/tab.py:366
 msgid "Wait for this model to finish unloading before sending."
@@ -3046,11 +3035,11 @@ msgstr "Wird geprüft…"
 msgid "The original model is available on this host."
 msgstr "Das ursprüngliche Modell ist auf diesem Host verfügbar."
 
-#: src/widgets/message_list.py:21
+#: src/widgets/chat_view.py:368
 msgid "Start a Conversation"
 msgstr "Unterhaltung beginnen"
 
-#: src/widgets/message_list.py:22
+#: src/widgets/chat_view.py:369
 msgid ""
 "Choose a model and enter a message. Select knowledge collections to ask questions "
 "about your documents."
@@ -3058,7 +3047,7 @@ msgstr ""
 "Wählen Sie ein Modell und geben Sie eine Nachricht ein. Wählen Sie Wissenssammlungen,"
 " um Fragen zu Ihren Dokumenten zu stellen."
 
-#: src/widgets/message_list.py:27
+#: src/widgets/timeline.py:906
 msgid "Jump to latest"
 msgstr "Zur neuesten Nachricht"
 
@@ -3646,6 +3635,11 @@ msgstr "Fortsetzen"
 msgid "Cancel Tool Round"
 msgstr "Werkzeugrunde abbrechen"
 
+#: src/widgets/tool_view.py:79
+#, python-brace-format
+msgid "Continue sends the results to {0}."
+msgstr "Fortsetzen sendet die Ergebnisse an {0}."
+
 #: src/widgets/tool_view.py:83
 msgid "Awaiting manual tool results"
 msgstr "Warten auf manuelle Werkzeugergebnisse"
@@ -4151,7 +4145,7 @@ msgstr "Dokumente in Wissenssammlungen organisieren"
 msgid "Not available on this server."
 msgstr "Auf diesem Server nicht verfügbar."
 
-#: src/chat_controller.py
+#: src/sending.py:16
 msgid "This server does not offer single responses. Open a chat to use it."
 msgstr "Dieser Server bietet keine Einzelantworten. Öffnen Sie einen Chat, um ihn zu verwenden."
 

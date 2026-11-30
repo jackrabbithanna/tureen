@@ -478,9 +478,16 @@ def user_message_from(message_: dict, store: Optional[Callable[[dict], str]] = N
 
 # The request record: Tureen's, under EXT in the request's metadata.
 
-def target(host_id: str, model: str) -> dict:
-    """Where a request goes: a host by its id, and a model on it."""
-    return {'hostId': host_id, 'model': model}
+def target(host_id: str, model: str, host_name: Optional[str] = None, host_url: Optional[str] = None) -> dict:
+    """Where a request goes: a host by its id, and a model on it. `host_name` and `host_url` are what the host
+    was called and where it was when the request was made, for showing it after a rename or a removal; they
+    are never used to reach it."""
+    made = {'hostId': host_id, 'model': model}
+    if host_name is not None:
+        made['hostName'] = host_name
+    if host_url is not None:
+        made['hostUrl'] = host_url
+    return made
 
 
 def _is_text(value):
@@ -488,7 +495,9 @@ def _is_text(value):
 
 
 def _is_target(value):
-    return isinstance(value, dict) and set(value) == {'hostId', 'model'} and all(_is_text(v) for v in value.values())
+    return (isinstance(value, dict) and {'hostId', 'model'} <= set(value) <= {'hostId', 'model', 'hostName', 'hostUrl'}
+            and _is_text(value['hostId']) and _is_text(value['model'])
+            and all(isinstance(value[key], str) for key in ('hostName', 'hostUrl') if key in value))
 
 
 def _is_tools(value):
@@ -552,6 +561,10 @@ KINDS: dict = {
                                                                        for k, i in p.items()) for p in v),
                       'rounds': _between(1, 100), 'editor': _object, 'continues': _is_text},
                      ('participants', 'rounds')),
+    # A single response: one prompt (and its images, in the message) to one model, with no history, tools or
+    # sources; what a single-response tab sends, its `editor` the tab's panel state as a chat's is.
+    'generate': ({**{key: CHAT[key] for key in ('target', 'system', 'thinking', 'options', 'format', 'keepAlive',
+                                                'logprobs', 'topLogprobs')}, 'editor': _object}, ('target',)),
     'decision': ({'target': _is_target, 'questions': _object, 'stateMode': lambda v: v in ('text', 'json')},
                  ('target', 'questions')),
     'image': ({'target': _is_target, 'options': _object}, ('target',)),

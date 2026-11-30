@@ -372,8 +372,9 @@ class HostTests(Platform, HostFixture, unittest.TestCase):
     def send(self, tab, text):
         self.server.lines = ANSWER
         tab.chat_input.entry.set_text(text)
-        tab.on_send_clicked()
-        pump_until(lambda: tab.request is None and self.storage.writer.idle)
+        tab.chat_input.entry.emit('activate')  # Enter
+        pump_until(lambda: tab.sending is None and tab.request is None and self.runtime.engine.idle
+                   and self.storage.writer.idle)
         return self.server.received[-1]
 
     def test_host_needs_a_key_and_the_fixed_address(self):

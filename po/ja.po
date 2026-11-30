@@ -210,11 +210,11 @@ msgid ""
 "embedding indexes."
 msgstr "変更されたウェブドキュメントを確認してから、テキストの置換と影響を受けるすべての埋め込みインデックスの再構築を実行。"
 
-#: src/ai_bubble.ui:35 src/bubbles.ui:74
+#: src/ai_bubble.ui:37
 msgid "API Call Details"
 msgstr "API 呼び出しの詳細"
 
-#: src/ai_bubble.ui:41 src/bubbles.ui:80
+#: src/ai_bubble.ui:43 src/widgets/timeline.py:459
 msgid "Thinking..."
 msgstr "思考中..."
 
@@ -1337,7 +1337,8 @@ msgstr "安全でない接続でのダウンロードを許可"
 msgid "Download Details"
 msgstr "ダウンロードの詳細"
 
-#: src/request_runner.py:58
+#: src/chat_run.py:855 src/comparison.py:365 src/generate_run.py:142
+#: src/model_conversation.py:455
 msgid "Response ended before completion."
 msgstr "返信が完了前に終了しました。"
 
@@ -1611,13 +1612,9 @@ msgstr "コード: {0}"
 msgid "Wait for the model operation to finish."
 msgstr "モデルの操作が完了するまでお待ちください。"
 
-#: src/session.py:17 src/tab.py:39 src/window.ui:61 src/window.ui:88
+#: src/history.py:26 src/widgets/chat_view.py:318
 msgid "New Chat"
 msgstr "新しいチャット"
-
-#: src/session.py:148
-msgid "There are no pending tool calls."
-msgstr "保留中のツール呼び出しはありません。"
 
 #: src/shortcuts-dialog.ui:5
 msgid "Shortcuts"
@@ -1740,10 +1737,6 @@ msgstr "スキーマの JSON が無効です: {0}"
 msgid "New Response"
 msgstr "新しい返信"
 
-#: src/tab.py:102
-msgid "Load Older Messages"
-msgstr "以前のメッセージを読み込む"
-
 #: src/tab.py:110
 msgid "Discard Draft"
 msgstr "下書きを破棄"
@@ -1759,10 +1752,6 @@ msgstr "ツール呼び出し"
 #: src/tab.py:141 src/widgets/chat_input.ui:46
 msgid "Thinking"
 msgstr "思考"
-
-#: src/tab.py:280
-msgid "Chat"
-msgstr "チャット"
 
 #: src/tab.py:366
 msgid "Wait for this model to finish unloading before sending."
@@ -2877,17 +2866,17 @@ msgstr "確認中…"
 msgid "The original model is available on this host."
 msgstr "このホストで元のモデルを利用できます。"
 
-#: src/widgets/message_list.py:21
+#: src/widgets/chat_view.py:368
 msgid "Start a Conversation"
 msgstr "会話を開始"
 
-#: src/widgets/message_list.py:22
+#: src/widgets/chat_view.py:369
 msgid ""
 "Choose a model and enter a message. Select knowledge collections to ask questions "
 "about your documents."
 msgstr "モデルを選択してメッセージを入力してください。ナレッジコレクションを選ぶと、ドキュメントについて質問できます。"
 
-#: src/widgets/message_list.py:27
+#: src/widgets/timeline.py:906
 msgid "Jump to latest"
 msgstr "最新のメッセージへ"
 
@@ -3454,6 +3443,11 @@ msgstr "続行"
 msgid "Cancel Tool Round"
 msgstr "ツールラウンドをキャンセル"
 
+#: src/widgets/tool_view.py:79
+#, python-brace-format
+msgid "Continue sends the results to {0}."
+msgstr "「続行」で結果を {0} に送信します。"
+
 #: src/widgets/tool_view.py:83
 msgid "Awaiting manual tool results"
 msgstr "ツールの結果の手動入力を待機中"
@@ -3947,7 +3941,7 @@ msgstr "ドキュメントをナレッジコレクションに整理"
 msgid "Not available on this server."
 msgstr "このサーバーでは利用できません。"
 
-#: src/chat_controller.py
+#: src/sending.py:16
 msgid "This server does not offer single responses. Open a chat to use it."
 msgstr "このサーバーは単発の返信に対応していません。利用するにはチャットを開いてください。"
 

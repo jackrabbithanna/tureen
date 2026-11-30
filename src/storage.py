@@ -10,7 +10,7 @@ from gi.repository import GLib
 
 from .database import DatabaseManager
 from .artifact_store import ArtifactError
-from .history import MOVED, STORED_MOVED, category_of
+from .history import DRAFTS_MOVED, MOVED, STORED_MOVED, category_of
 from .image_generation import media_type
 from .writer import OrderedWriter
 from .credentials import CredentialStore, CredentialError
@@ -205,7 +205,7 @@ class ChatStorage:
         return self.submit(self._save_draft, copy.deepcopy(draft), on_done=on_done)
 
     def _save_draft(self, draft):
-        if draft.get('mode') not in MOVED:
+        if draft.get('mode') not in DRAFTS_MOVED:
             return self.db.workspace.save_draft(draft)
         return self.db.runs.save_draft(dict(draft, session_id=draft.get('chat_id')), _files(draft.get('images', [])))
 
@@ -227,14 +227,25 @@ class ChatStorage:
         return dict(session, kind=category_of(session['kind']))
 
     def _moved_snapshot(self, session):
-        from . import comparison, decision_run, image_run, model_conversation
+        from . import chat_run, comparison, decision_run, image_run, model_conversation
         # Each moved kind's export, by its session's kind.
         exports = {'decision': decision_run.snapshot, 'image': image_run.snapshot, 'comparison': comparison.snapshot,
-                   'model_conversation': model_conversation.snapshot}
+                   'model_conversation': model_conversation.snapshot, 'chat': chat_run.snapshot}
         runs, _before = self.db.runs.read_session(session['id'])
         def host_name(host_id):
             return (self.get_host(host_id) or {}).get('name')
         return exports[session['kind']](session, runs, self.db.artifacts.read, host_name)
+
+    def chat_context(self, session_id):
+        """The messages a chat's next turn is sent after, as `chat_run.context_of` reads them: for an estimate."""
+        from .chat_run import context_of
+        messages, _found = context_of(self.db.runs.context_details(session_id))
+        return messages
+
+    def sessions_of(self, kind):
+        """The ids of the run store's sessions of an engine kind."""
+        from .history import sessions_of
+        return sessions_of(self.db.connections, kind)
 
     def read_artifact(self, artifact_id):
         """An artifact's bytes. Raises KeyError for one there is none of, or whose file is missing or damaged."""
@@ -249,13 +260,6 @@ class ChatStorage:
 
     def get_messages(self, id, limit=None, offset=0, include_ids=False):
         return self.db.chats.get_messages(id, limit, offset, include_ids)
-
-    def save_chat_delta(self, chat_id, messages, start, *, draft_id=None, draft_revision=None, on_done=None, **settings):
-        snapshot = copy.deepcopy(messages)
-        for message in snapshot:
-            message.setdefault('uid', str(uuid.uuid4()))
-        return self.submit(self.db.chats.save_chat, chat_id, snapshot, start=start, draft_id=draft_id,
-                            draft_revision=draft_revision, on_done=on_done, **copy.deepcopy(settings))
 
     def get_chat(self, chat_id: str) -> Optional[Dict[str, Any]]:
         """Returns a specific chat by its ID."""
@@ -313,10 +317,6 @@ class ChatStorage:
                 self.db.chats.update_chat_title(chat_id, title, time.time())
         return self.submit(rename, on_done=on_done)
 
-    def save_tool_state(self, chat_id, messages=None, options=None, on_done=None):
-        return self.submit(self.db.chats.save_tool_state, chat_id, copy.deepcopy(messages),
-                            copy.deepcopy(options), on_done=on_done)
-
     def update_chat_pinned(self, chat_id, is_pinned, on_done=None):
         from .history import pin_session
         def pin():
@@ -327,12 +327,6 @@ class ChatStorage:
     def delete_chat(self, chat_id, on_done=None):
         """Delete a session of a kind not moved; a moved kind's is deleted by `Engine.delete_session` (WP-36)."""
         return self.submit(self.db.chats.delete_chat, chat_id, on_done=on_done)
-
-    def cleanup_empty_chats(self, on_done=None):
-        return self.submit(self.db.chats.cleanup_empty_chats, on_done=on_done)
-
-    def cleanup_empty_chat(self, chat_id, on_done=None):
-        return self.submit(self.db.chats.cleanup_empty_chats, chat_id, on_done=on_done)
 
     def clear_all_chats(self, on_done=None):
         """Delete every session of a kind not moved; `moved_session_ids` names the others, for the engine (WP-36)."""

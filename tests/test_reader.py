@@ -906,6 +906,32 @@ class FollowerTests(EngineCase):
         self.assertEqual(apply_changes([], changes), [follower.reader.tree()])
         self.assertEqual(follower.joins, 1)
 
+    def test_a_reader_holding_a_message_open_is_followed_with_its_whole_text_though_it_ended_first(self):
+        # A page read mid-message holds the message open with no text (its text is kept at its end); the run
+        # then ends before the follower starts. The stored rows after the page would end it empty.
+        gate, middle = Gate(), Gate()
+
+        def write(context):
+            message = context.text()
+            message.write('Before ')
+            middle(context)
+            message.write('after')
+            message.end()
+        task_id = self.start([[gate, write, finishing]])['id']
+        gate.open()
+        middle.wait_reached()
+        reader = RunReader(task_id)
+        reader.feed_rows(self.db.runs.read_events(task_id))
+        self.assertTrue(reader.holds_open())
+        middle.open()
+        self.reach(task_id, rec.COMPLETED)
+        follower = Follower(self.engine, task_id, reader=reader).start()
+        self.assertEqual(follower.wait(WAIT), Follower.FINISHED)
+        self.assertEqual(follower.reader.tree(), self.whole(task_id))
+        said = reader_module.find_all(follower.reader.tree(), reader_module.MESSAGE)[-1]
+        self.assertEqual(said['fields']['text'], 'Before after')
+        self.assertFalse(follower.reader.holds_open())
+
     def test_dropped_as_slow_it_joins_again_by_itself_and_ends_the_same(self):
         gate, held = Gate(), Gate()
         task_id = self.start(burst(messages=8, pieces=60, gate=gate))['id']

@@ -13,8 +13,14 @@ A long reply is one row, but a step or a subagent is never one giant row of ever
 
 For the owner (WP-33, WP-35):
 
-- `Timeline(renderers=None)`. `renderers` maps a tool's name to a function of the call's fields giving the
-  widget shown as its result; `renderers` may be changed later. Empty by default: results are shown as text.
+- `Timeline(renderers=None, labels=None, row_widgets=None, hide=None)`. `renderers` maps a tool's name to a
+  function of the call's fields giving the widget shown as its result; `renderers` may be changed later. Empty by
+  default: results are shown as text.
+- `row_widgets` maps a row kind to the `RowWidget` subclass that draws it in place of the timeline's own (a
+  type's look for its replies, or its own card for a question); each class is pooled apart.
+- `hide`: a function of a row saying whether it is left out of the view (a run the type does not show, a row
+  another row draws). The rows stay in the model, in their places; the view shows the others. Asked as a row is
+  put in; `refilter()` asks again for every row, when what it reads has changed.
 - `open(engine, session_id)`: the newest `PAGE` runs, then older ones in pieces of `PIECE` on a worker thread
   until the session is complete, each put in at the top at a frame without the view moving. A run of any
   page that has not ended is followed. `engine` needs `read_session` (and `get_run`, to place a run asked for),
@@ -36,10 +42,11 @@ For the owner (WP-33, WP-35):
   draws the rows on screen again when what it reads has changed.
 - Signals: `answer(task_id, interrupt_id, payload)` from an interrupt's buttons; `stop(task_id)`; `loaded()`
   once every page is in; `run-changed(task_id)` once for each run a batch of changes did more to than add text
-  (a run, stretch, step or interrupt added or changed, a message opened or ended), for an owner's controls.
+  (a run, stretch, step or interrupt added or changed, a message, reasoning or tool call added, a message opened
+  or ended, a tool call's state changed), for an owner's controls.
   The timeline never calls the engine except to read and follow.
-- `following`, `complete`, `rows()`, `row_widget(row_id)`, `go_to_end()`, `show_row(row_id)` (a search hit), and
-  `stats` (timings and counts).
+- `following`, `complete`, `rows()` (those shown), `row_widget(row_id)`, `go_to_end()`, `show_row(row_id)` (a
+  search hit), and `stats` (timings and counts).
 """
 from gettext import gettext as _
 import json
@@ -81,8 +88,10 @@ INTERRUPT, NOTE, ENDING, FAULT = 'interrupt', 'note', 'ending', 'fault'
 _ROW_OF = {rd.REASONING: REASONING, rd.TOOL_CALL: TOOL, rd.STEP: STEP, rd.SUBAGENT: SUBAGENT,
            rd.INTERRUPT: INTERRUPT, rd.ACTIVITY: NOTE, rd.CUSTOM: NOTE}
 _GROUPS = (rd.STEP, rd.SUBAGENT)
-# What a run is changed by, beyond its text: what `run-changed` is emitted for.
+# What a run is changed by, beyond its text: what `run-changed` is emitted for. Of a message, a reasoning block
+# and a tool call, their coming, and a message's opening or ending, a call's state.
 _MARKED = frozenset((rd.RUN, rd.STRETCH, rd.STEP, rd.INTERRUPT, rd.SUBAGENT))
+_ARRIVING = frozenset((rd.MESSAGE, rd.REASONING, rd.TOOL_CALL))
 # Keys that move the view up, and keys that move it down.
 _UP_KEYS = frozenset((Gdk.KEY_Page_Up, Gdk.KEY_KP_Page_Up, Gdk.KEY_Up, Gdk.KEY_KP_Up, Gdk.KEY_Home, Gdk.KEY_KP_Home))
 _DOWN_KEYS = frozenset((Gdk.KEY_Page_Down, Gdk.KEY_KP_Page_Down, Gdk.KEY_Down, Gdk.KEY_KP_Down, Gdk.KEY_End,
@@ -870,19 +879,26 @@ class Timeline(Gtk.Overlay):
     }
 
     def __init__(self, renderers: Optional[Dict[str, Callable[[dict], Gtk.Widget]]] = None,
-                 labels: Optional[Callable[[Row], Optional[dict]]] = None, **kwargs: Any):
+                 labels: Optional[Callable[[Row], Optional[dict]]] = None,
+                 row_widgets: Optional[Dict[str, type]] = None, hide: Optional[Callable[[Row], bool]] = None,
+                 **kwargs: Any):
         super().__init__(**kwargs)
         self.renderers: Dict[str, Callable[[dict], Gtk.Widget]] = dict(renderers or {})
         self.labels = labels
+        self.row_widgets: Dict[str, type] = dict(row_widgets or {})
+        self.hide = hide
         self.stats: Dict[str, Any] = {'built': {}, 'setups': 0, 'binds': 0, 'updates': 0, 'pieces': [],
                                       'end_frames': [], 'end_by_adjustment': 0, 'opened': None, 'first_rows': None}
         self.store = Gio.ListStore(item_type=Row)
+        # The rows shown: every row, or those `hide` keeps.
+        self._filter = Gtk.CustomFilter.new(self._shows) if hide is not None else None
+        self.shown = Gtk.FilterListModel(model=self.store, filter=self._filter) if hide is not None else self.store
         factory = Gtk.SignalListItemFactory()
         factory.connect('setup', self._setup)
         factory.connect('bind', self._bind)
         factory.connect('unbind', self._unbind)
         factory.connect('teardown', self._teardown)
-        self.list_view = Gtk.ListView(model=Gtk.NoSelection(model=self.store), factory=factory, vexpand=True)
+        self.list_view = Gtk.ListView(model=Gtk.NoSelection(model=self.shown), factory=factory, vexpand=True)
         self.list_view.add_css_class('timeline')
         self.scrolled = Gtk.ScrolledWindow(child=self.list_view, vexpand=True, hexpand=True,
                                            hscrollbar_policy=Gtk.PolicyType.NEVER)
@@ -891,7 +907,7 @@ class Timeline(Gtk.Overlay):
                                       margin_end=20, margin_bottom=12, visible=False, css_classes=['osd'])
         self.jump_button.connect('clicked', lambda *args: self.go_to_end())
         self.add_overlay(self.jump_button)
-        self._pool: Dict[str, List[RowWidget]] = {}
+        self._pool: Dict[type, List[RowWidget]] = {}
         self._bound: Dict[Row, _Slot] = {}
         self._reset()
         self.following = True
@@ -936,6 +952,7 @@ class Timeline(Gtk.Overlay):
         self._pieces: List[_Piece] = []
         self._piece_tick = 0
         self._first = True
+        self._closed = False  # closed since it was opened: nothing more is read or followed
 
     # Opening, following, closing.
 
@@ -943,7 +960,7 @@ class Timeline(Gtk.Overlay):
         """Show a session: the newest page first, then older pieces read on a worker thread until it is whole."""
         self.close()
         self.store.remove_all()
-        self._reset()
+        self._reset()  # open again
         self.engine = engine
         self.session = SessionReader(session_id)
         self.following = True
@@ -954,8 +971,9 @@ class Timeline(Gtk.Overlay):
 
     def follow(self, task_id: str) -> None:
         """Follow a run live, at its own place: a run in a page loaded or still to come is followed from what
-        was read of it on the loader's thread, once its page is in; any other run is added at the end."""
-        if self.session is None or task_id in self._followers:
+        was read of it on the loader's thread, once its page is in; any other run is added at the end. A
+        timeline closed follows nothing more (its session may be being deleted) until it is opened again."""
+        if self.session is None or self._closed or task_id in self._followers:
             return
         if task_id not in self.session.runs and self._in_a_page_to_come(task_id):
             self._wanted[task_id] = None
@@ -1006,7 +1024,7 @@ class Timeline(Gtk.Overlay):
             raise
 
     def _try_follow(self, task_id: str) -> None:
-        if task_id in self._followers:
+        if self._closed or task_id in self._followers:
             return
         try:
             self._follow(task_id)
@@ -1014,7 +1032,9 @@ class Timeline(Gtk.Overlay):
             log.exception('The timeline could not follow run %s', task_id)
 
     def close(self):
-        """Stop loading and following. What is shown stays; nothing more arrives."""
+        """Stop loading and following. What is shown stays; nothing more arrives, and nothing more is followed
+        until the timeline is opened again."""
+        self._closed = True
         if self._loader is not None:
             loader, self._loader = self._loader, None
             loader.stop()
@@ -1123,7 +1143,7 @@ class Timeline(Gtk.Overlay):
                 parent = self._top if change.parent is None else self._nodes.get(change.parent)
                 if parent is None:
                     continue
-                if change.item['kind'] in _MARKED:
+                if change.item['kind'] in _MARKED or change.item['kind'] in _ARRIVING:
                     task_id = change.item['fields'].get('taskId') if change.item['kind'] == rd.RUN else parent.task_id
                     if task_id:
                         touched[task_id] = None
@@ -1142,7 +1162,8 @@ class Timeline(Gtk.Overlay):
             if isinstance(change, Changed):
                 found = self._nodes.get(change.id)
                 if found is not None and found.task_id and (found.kind in _MARKED or (
-                        found.kind == rd.MESSAGE and ('open' in change.fields or 'metadata' in change.fields))):
+                        found.kind == rd.MESSAGE and ('open' in change.fields or 'metadata' in change.fields)) or (
+                        found.kind == rd.TOOL_CALL and 'state' in change.fields)):
                     touched[found.task_id] = None
                 self._changed(change)
             else:
@@ -1281,16 +1302,20 @@ class Timeline(Gtk.Overlay):
         item.set_selectable(False)
         item.set_child(_Slot())
 
+    def _widget_class(self, kind: str) -> type:
+        return self.row_widgets.get(kind) or WIDGETS[kind]
+
     def _bind(self, _factory, item):
         self.stats['binds'] += 1
         row, slot = item.get_item(), item.get_child()
         widget = slot.widget
-        if widget is None or widget.KIND != WIDGETS[row.kind].KIND:
+        made = self._widget_class(row.kind)
+        if widget is None or type(widget) is not made:
             if widget is not None:
                 slot.remove(widget)
-                self._pool.setdefault(widget.KIND, []).append(widget)
-            spare = self._pool.get(WIDGETS[row.kind].KIND)
-            widget = spare.pop() if spare else WIDGETS[row.kind](self)
+                self._pool.setdefault(type(widget), []).append(widget)
+            spare = self._pool.get(made)
+            widget = spare.pop() if spare else made(self)
             slot.widget = widget
             slot.append(widget)
         widget.bind(row)
@@ -1309,11 +1334,26 @@ class Timeline(Gtk.Overlay):
             widget, slot.widget = slot.widget, None
             widget.unbind()
             slot.remove(widget)
-            self._pool.setdefault(widget.KIND, []).append(widget)
+            self._pool.setdefault(type(widget), []).append(widget)
 
     def rows(self) -> list:
-        """The rows in order, as (id, kind)."""
-        return [(row.id, row.kind) for row in self.store]
+        """The rows shown, in order, as (id, kind)."""
+        return [(row.id, row.kind) for row in self.shown]
+
+    def _shows(self, row) -> bool:
+        hide = self.hide
+        if hide is None:
+            return True
+        try:
+            return not hide(row)
+        except Exception:
+            log.exception('The timeline could not tell whether to show row %s', row.id)
+            return True
+
+    def refilter(self) -> None:
+        """Ask `hide` again of every row, for what it reads that has changed; the view keeps its place."""
+        if self._filter is not None:
+            self._filter.changed(Gtk.FilterChange.DIFFERENT)
 
     def row_widget(self, row_id: str) -> Optional[RowWidget]:
         """The widget showing a row now, if it is bound."""
@@ -1334,7 +1374,7 @@ class Timeline(Gtk.Overlay):
         self.following = True
         self.jump_button.set_visible(False)
         self._end_attempts = 0
-        if self._end_tick or not self.store.get_n_items():
+        if self._end_tick or not self.shown.get_n_items():
             return
         if not self.list_view.get_mapped():
             self._end_wanted = True
@@ -1370,11 +1410,11 @@ class Timeline(Gtk.Overlay):
         """The adjustment is at its end and the last row is drawn with its bottom in the view."""
         adjustment = self.scrolled.get_vadjustment()
         page = adjustment.get_page_size()
-        if not self.store.get_n_items() or page <= 0:
+        if not self.shown.get_n_items() or page <= 0:
             return False
         if adjustment.get_value() + page < adjustment.get_upper() - 1:
             return False
-        slot = self._bound.get(self.store.get_item(self.store.get_n_items() - 1))
+        slot = self._bound.get(self.shown.get_item(self.shown.get_n_items() - 1))
         if slot is None or not slot.get_mapped():
             return False
         found, point = slot.compute_point(self.scrolled, Graphene.Point())
@@ -1396,13 +1436,13 @@ class Timeline(Gtk.Overlay):
             return GLib.SOURCE_CONTINUE
         self._left_at()
         self._end_attempts += 1
-        if self._end_attempts > END_FRAMES or not self.store.get_n_items():
+        if self._end_attempts > END_FRAMES or not self.shown.get_n_items():
             log.warning('The timeline did not reach its end in %s frames', END_FRAMES)
             self._stop_going(None)
             return GLib.SOURCE_REMOVE
-        last = self.store.get_n_items() - 1
+        last = self.shown.get_n_items() - 1
         adjustment = self.scrolled.get_vadjustment()
-        slot = self._bound.get(self.store.get_item(last))
+        slot = self._bound.get(self.shown.get_item(last))
         taller = slot is not None and slot.get_height() > adjustment.get_page_size()
         if self._end_attempts <= 2 and not taller:
             self.list_view.scroll_to(last, Gtk.ListScrollFlags.NONE, None)
@@ -1427,15 +1467,17 @@ class Timeline(Gtk.Overlay):
             if slot.widget is not None:
                 slot.widget.refresh()
 
-    def show_row(self, row_id: str) -> bool:
+    def show_row(self, row_id: str, focus: bool = False) -> bool:
         """Bring a row into view at the top, as a move of the person's: the view stops going to the end and
-        following it. False for a row not held (yet: an older page may hold it)."""
-        for position in range(self.store.get_n_items()):
-            if self.store.get_item(position).id == row_id:
+        following it; with `focus`, the row takes the keyboard focus too (a search's hit, read out where it is).
+        False for a row not held (yet: an older page may hold it), or not shown."""
+        for position in range(self.shown.get_n_items()):
+            if self.shown.get_item(position).id == row_id:
                 self._stop_going(None)
                 self.following = False
                 self.jump_button.set_visible(True)
-                self.list_view.scroll_to(position, Gtk.ListScrollFlags.NONE, None)
+                self.list_view.scroll_to(position, Gtk.ListScrollFlags.FOCUS if focus else Gtk.ListScrollFlags.NONE,
+                                         None)
                 return True
         return False
 
@@ -1477,5 +1519,5 @@ class Timeline(Gtk.Overlay):
         self.jump_button.set_visible(not self.following)
 
     def _resized(self, _adjustment):
-        if self.following and not self._end_tick and self.store.get_n_items():
+        if self.following and not self._end_tick and self.shown.get_n_items():
             self.go_to_end()

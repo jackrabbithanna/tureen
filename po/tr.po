@@ -253,11 +253,11 @@ msgstr ""
 "Metinlerini değiştirmeden ve etkilenen tüm gömme dizinlerini yeniden oluşturmadan "
 "önce değişen web belgelerini inceleyin."
 
-#: src/ai_bubble.ui:35 src/bubbles.ui:74
+#: src/ai_bubble.ui:37
 msgid "API Call Details"
 msgstr "API çağrısı ayrıntıları"
 
-#: src/ai_bubble.ui:41 src/bubbles.ui:80
+#: src/ai_bubble.ui:43 src/widgets/timeline.py:459
 msgid "Thinking..."
 msgstr "Akıl yürütülüyor..."
 
@@ -1404,7 +1404,8 @@ msgstr "Güvensiz bağlantılar üzerinden indirmeye izin ver"
 msgid "Download Details"
 msgstr "İndirme ayrıntıları"
 
-#: src/request_runner.py:58
+#: src/chat_run.py:855 src/comparison.py:365 src/generate_run.py:142
+#: src/model_conversation.py:455
 msgid "Response ended before completion."
 msgstr "Yanıt tamamlanmadan sona erdi."
 
@@ -1678,13 +1679,9 @@ msgstr "Kod: {0}"
 msgid "Wait for the model operation to finish."
 msgstr "Model işleminin bitmesini bekleyin."
 
-#: src/session.py:17 src/tab.py:39 src/window.ui:61 src/window.ui:88
+#: src/history.py:26 src/widgets/chat_view.py:318
 msgid "New Chat"
 msgstr "Yeni sohbet"
-
-#: src/session.py:148
-msgid "There are no pending tool calls."
-msgstr "Bekleyen araç çağrısı yok."
 
 #: src/shortcuts-dialog.ui:5
 msgid "Shortcuts"
@@ -1809,10 +1806,6 @@ msgstr "Geçersiz şema JSON’u: {0}"
 msgid "New Response"
 msgstr "Yeni yanıt"
 
-#: src/tab.py:102
-msgid "Load Older Messages"
-msgstr "Eski İletileri Yükle"
-
 #: src/tab.py:110
 msgid "Discard Draft"
 msgstr "Taslağı At"
@@ -1828,10 +1821,6 @@ msgstr "Araç çağırma"
 #: src/tab.py:141 src/widgets/chat_input.ui:46
 msgid "Thinking"
 msgstr "Akıl yürütme"
-
-#: src/tab.py:280
-msgid "Chat"
-msgstr "Sohbet"
 
 #: src/tab.py:366
 msgid "Wait for this model to finish unloading before sending."
@@ -2982,11 +2971,11 @@ msgstr "Denetleniyor…"
 msgid "The original model is available on this host."
 msgstr "Özgün model bu sunucuda kullanılabilir."
 
-#: src/widgets/message_list.py:21
+#: src/widgets/chat_view.py:368
 msgid "Start a Conversation"
 msgstr "Bir konuşma başlatın"
 
-#: src/widgets/message_list.py:22
+#: src/widgets/chat_view.py:369
 msgid ""
 "Choose a model and enter a message. Select knowledge collections to ask questions "
 "about your documents."
@@ -2994,7 +2983,7 @@ msgstr ""
 "Bir model seçip ileti yazın. Belgeleriniz hakkında soru sormak için bilgi "
 "koleksiyonlarını seçin."
 
-#: src/widgets/message_list.py:27
+#: src/widgets/timeline.py:906
 msgid "Jump to latest"
 msgstr "En yeniye git"
 
@@ -3574,6 +3563,11 @@ msgstr "Devam et"
 msgid "Cancel Tool Round"
 msgstr "Araç turunu iptal et"
 
+#: src/widgets/tool_view.py:79
+#, python-brace-format
+msgid "Continue sends the results to {0}."
+msgstr "Devam, sonuçları {0} modeline gönderir."
+
 #: src/widgets/tool_view.py:83
 msgid "Awaiting manual tool results"
 msgstr "Elle girilecek araç sonuçları bekleniyor"
@@ -4078,7 +4072,7 @@ msgstr "Belgeleri bilgi koleksiyonlarında düzenleyin"
 msgid "Not available on this server."
 msgstr "Bu sunucuda kullanılamaz."
 
-#: src/chat_controller.py
+#: src/sending.py:16
 msgid "This server does not offer single responses. Open a chat to use it."
 msgstr "Bu sunucu tek seferlik yanıt sunmuyor. Kullanmak için bir sohbet açın."
 

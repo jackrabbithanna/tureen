@@ -23,8 +23,7 @@ from .engine import reader as rd
 from .engine import records as rec
 from .engine.run import Paused, RunKind, Stopped
 from .providers import ProviderError, RequestCancelled, validate_url
-from .records import ModelTarget, RequestSettings, ViewState, WireOptions
-from .session import METRIC_KEYS
+from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 
 # The participants' names in the log when the record gives none, in their order.
 NAMES = ('A', 'B')

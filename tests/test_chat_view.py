@@ -1,0 +1,2297 @@
+"""The chat tab, and the tab of single responses, on the engine: each control clicked on screen in a real
+window, over a real engine with the hosts' chat and generate replaced, and both what is drawn and what the engine
+holds asserted. The turn itself is tested in test_chat_run.py and the single response in test_generate_run.py.
+Needs a display."""
+import base64
+import copy
+import json
+import tempfile
+import threading
+import time
+import unittest
+from unittest.mock import patch
+
+from gi.repository import Gdk, GLib, Gtk
+
+import test_ui
+from engine_kind import until
+from provider_fixture import LIMITED, limited_host, provider_patch
+from src import chat_run
+from src.engine import events as ev
+from src.engine import records as rec
+from src.engine.reader import SessionReader
+from src.knowledge import DEFAULT_RAG
+from src.providers import PROVIDERS, ProviderError, RequestCancelled
+from src.runtime import Runtime
+from src.widgets import timeline as tl
+from src.widgets.chat_view import ChatEndingRow, ChatReplyRow, ChatTab, ChatUserRow, SearchQuestionRow
+from src.widgets.source_views import SourcesView
+from src.window import TureenWindow
+from test_ui import pump_until
+
+WAIT = 15
+# A 1x1 PNG, as an attachment is held.
+GIF = base64.b64encode(Gdk.MemoryTexture.new(1, 1, Gdk.MemoryFormat.R8G8B8A8, GLib.Bytes.new(bytes([255, 0, 0, 255])),
+                                             4).save_to_png_bytes().get_data()).decode('ascii')
+WEATHER = {'type': 'function', 'function': {
+    'name': 'get_weather', 'description': 'The weather in a city.',
+    'parameters': {'type': 'object', 'properties': {'city': {'type': 'string'}}, 'required': ['city']}}}
+KNOWLEDGE = dict(DEFAULT_RAG, enabled=True, config_id='config', host='http://127.0.0.1:9', model='embed',
+                 collection_ids=['source'])
+FOUND = dict(query='Weather today?', host='http://127.0.0.1:9', model='embed', metric='cosine',
+             config=dict(model='embed', preset='plain', dimensions=8, digest='0123456789abcdef'),
+             hits=[dict(title='Reference', text='A shared passage.', id='passage', pages=[], score=0.9)])
+CANCELLED = 'Tool result not provided: tool round cancelled by user.'
+STOP_ICON, SEND_ICON = 'media-playback-stop-symbolic', 'system-search-symbolic'
+# A process that dies while its turn's sources are searched: the turn, its prompt and an image, is left working.
+CRASH_SEARCH = """
+import json, sys, threading, time
+sys.path[:0] = [sys.argv[1], sys.argv[1] + '/tests']
+from unittest.mock import patch
+from provider_fixture import provider_patch
+from src.chat_run import send_params
+from src.records import ModelTarget, RequestSettings, ViewState
+from src.runtime import Runtime
+
+provider_patch('chat', side_effect=lambda **kwargs: iter(())).start()
+runtime = Runtime(sys.argv[2]).start()
+patch.object(runtime.context.services.catalog, 'models', return_value=[('one', None)]).start()
+patch.object(runtime.context.services.catalog, 'details', return_value=None).start()
+searching = threading.Event()
+
+def retrieve(options, query, cancel):
+    searching.set()
+    threading.Event().wait(60)
+patch.object(runtime.context.knowledge, 'retrieve', side_effect=retrieve).start()
+host = runtime.context.storage.get_all_hosts()[0]
+attached = runtime.context.storage.attach([sys.argv[4]]).result()
+settings = RequestSettings(target=ModelTarget(host['id'], None, 'one'), view=ViewState(knowledge=json.loads(sys.argv[3])))
+task = runtime.engine.send(send_params(settings, 'Searched as it died', attached))
+print(task['id'], flush=True)
+searching.wait(30)
+time.sleep(0.5)  # the search's call is written before it is made
+print('waiting', flush=True)
+threading.Event().wait(60)
+"""
+
+
+def piece(content='', thinking='', **extra):
+    return dict(message={'content': content, 'thinking': thinking}, done=False, **extra)
+
+
+def done(**counts):
+    return dict(message={'content': ''}, done=True, done_reason='stop', **counts)
+
+
+def answer(text='An answer', thinking=''):
+    """A host that thinks, if asked to, and answers with its figures."""
+    def chat(**kwargs):
+        if thinking:
+            yield piece(thinking=thinking)
+        yield piece(text)
+        yield done(prompt_eval_count=7, eval_count=3, eval_duration=1_000_000_000)
+    return chat
+
+
+def calls(*made):
+    """A host that answers with a round of calls."""
+    def chat(**kwargs):
+        yield dict(message={'content': '', 'tool_calls': list(made)}, done=False)
+        yield done(eval_count=2)
+    return chat
+
+
+def call(city='Leeds', id=None):
+    made = {'function': {'name': 'get_weather', 'arguments': {'city': city}}}
+    if id:
+        made['id'] = id
+    return made
+
+
+def silent(entered):
+    """A host that says nothing, tells `entered`, and waits to be stopped."""
+    def chat(**kwargs):
+        entered.set()
+        until(kwargs['cancellable'].is_cancelled, message='The turn was never stopped')
+        raise RequestCancelled()
+        yield  # a generator
+    return chat
+
+
+def stalled(entered, said='Half an'):
+    """A host that says `said`, tells `entered`, and waits to be stopped."""
+    def chat(**kwargs):
+        yield piece(said)
+        entered.set()
+        until(kwargs['cancellable'].is_cancelled, message='The turn was never stopped')
+        raise RequestCancelled()
+    return chat
+
+
+def find(widget, kind):
+    found = [widget] if isinstance(widget, kind) else []
+    child = widget.get_first_child()
+    while child:
+        found += find(child, kind)
+        child = child.get_next_sibling()
+    return found
+
+
+def texts(widget):
+    return [label.get_text() for label in find(widget, Gtk.Label) if label.get_visible()]
+
+
+class ViewCase(unittest.TestCase):
+    """A window over a real engine, the hosts' model lists and chat replaced."""
+    def setUp(self):
+        test_ui.UITests.setUp(self)
+        # The model thinks, takes tools and reads images.
+        self.stack.enter_context(provider_patch('show_model', return_value={
+            'capabilities': ['completion', 'thinking', 'tools', 'vision']}))
+        self.chat = self.stack.enter_context(provider_patch('chat', side_effect=answer()))
+        self.addCleanup(self.close)
+
+    def tearDown(self):
+        pass  # `close`, after every cleanup the test added
+
+    def close(self):
+        for tab in self.tabs:
+            if isinstance(tab, ChatTab) and not tab.closing and not tab._shutting_down:
+                tab.stop()
+        engine = self.runtime.engine
+        pump_until(lambda: engine.idle or all(t['status']['state'] in rec.TERMINAL + rec.WAITING
+                                               for t in engine.list_tasks({'pageSize': 100})['tasks']), timeout=WAIT)
+        for tab in self.tabs:
+            if isinstance(tab, ChatTab) and not tab.closing and not tab._shutting_down:
+                tab.close_session(lambda: None)
+        test_ui.UITests.tearDown(self)
+
+    # Helpers.
+
+    def window(self):
+        window = TureenWindow(context=self.context, runtime=self.runtime)
+        self.windows.append(window)
+        window.present()
+        tab = window.tab_view.get_nth_page(0).get_child()
+        self.tabs.append(tab)
+        test_ui.wait_for_model(tab)
+        return window, tab
+
+    def click(self, button):
+        """A control as the person meets it: on screen and sensitive, then clicked."""
+        try:
+            pump_until(lambda: button.get_mapped() and button.get_sensitive(), timeout=WAIT)
+        except AssertionError:
+            chain, widget = [], button
+            while widget is not None:
+                chain.append((type(widget).__name__, widget.get_visible(), widget.get_sensitive(), widget.get_mapped()))
+                widget = widget.get_parent()
+            print('CLICK', button, chain[:8])
+            raise
+        button.emit('clicked')
+
+    def type(self, tab, prompt):
+        tab.chat_input.entry.restore_draft(prompt)
+        tab.draft.changed()
+
+    def send(self, tab, prompt):
+        self.type(tab, prompt)
+        self.click(tab.chat_input.send_button)
+
+    def settled(self, tab):
+        """The tab idle, its last run ended or waiting, and every write made."""
+        pump_until(lambda: tab.sending is None and tab.request is None and not tab._answering
+                   and self.runtime.engine.idle and self.storage.writer.idle
+                   and not self.storage.pending_callbacks and self.context.services.idle, timeout=WAIT)
+
+    def task(self, tab):
+        return self.runtime.engine.get_task({'id': tab.task_id})
+
+    def tasks(self, tab):
+        return self.runtime.engine.list_tasks({'contextId': tab.session_id, 'pageSize': 100})['tasks']
+
+    def reach(self, tab, *states):
+        pump_until(lambda: tab.task_id is not None and self.task(tab)['status']['state'] in states, timeout=WAIT)
+        return self.task(tab)
+
+    def shown(self, tab, kind=None):
+        return [row_id for row_id, row_kind in tab.timeline.rows() if kind is None or row_kind == kind]
+
+    def drawn(self, tab, kind):
+        rows = self.shown(tab, kind)
+        pump_until(lambda: all(tab.timeline.row_widget(row_id) is not None for row_id in rows), timeout=WAIT)
+        return [tab.timeline.row_widget(row_id) for row_id in rows]
+
+    def bubbles(self, tab):
+        return [row.bubble for row in self.drawn(tab, tl.ASSISTANT)]
+
+    def reply(self, tab, text):
+        """The last reply, once it says `text` and its end is drawn."""
+        pump_until(lambda: self.bubbles(tab) and self.bubbles(tab)[-1].full_text == text
+                   and self.drawn(tab, tl.ASSISTANT)[-1]._ended, timeout=WAIT)
+        return self.bubbles(tab)[-1]
+
+    def reopen(self, window, session):
+        tab = window.open_chat_tab(self.storage.conversation_page(session))
+        self.tabs.append(tab)
+        pump_until(lambda: not tab.loading, timeout=WAIT)
+        test_ui.wait_for_model(tab)
+        return tab
+
+    def close_tab(self, tab):
+        """Close a tab as its close button does: the window waits for the tab, then takes its page away."""
+        window = tab.get_root()
+        section = window.section_of(tab) if window is not None else None
+        if section is not None:
+            # As its close button does: the page is asked to close.
+            section.tab_view.close_page(section.tab_view.get_page(tab))
+            pump_until(lambda: tab._disposed and window.section_of(tab) is None, timeout=WAIT)
+            return
+        closed = []
+        tab.close_session(lambda: closed.append(True))
+        pump_until(lambda: bool(closed), timeout=WAIT)
+
+    def stored(self, session):
+        """A session's runs as the run store keeps them, each a reader's tree."""
+        runs, _before = self.runtime.engine.run_store.read_session(session)
+        return [reader.tree() for reader in SessionReader.fold(runs)]
+
+    def given(self):
+        """What the host was sent last."""
+        return self.chat.call_args.kwargs['messages']
+
+    def tools(self, tab, definitions=(WEATHER,)):
+        tab.options_panel.tools_text = json.dumps(list(definitions))
+        tab.options_panel.tools_check.set_active(True)
+
+    def knowledge(self, tab):
+        tab.knowledge_control.load(copy.deepcopy(KNOWLEDGE))
+
+    def enter(self, tab):
+        """Enter in the composer: what is left when the button is off."""
+        tab.chat_input.entry.emit('activate')
+
+    def blocked_search(self):
+        """A search that waits to be stopped: (entered, the patch)."""
+        entered = threading.Event()
+
+        def retrieve(options, query, cancel):
+            entered.set()
+            until(cancel.is_cancelled, message='The search was never stopped')
+            raise RequestCancelled()
+        return entered, patch.object(self.context.knowledge, 'retrieve', side_effect=retrieve)
+
+    def given_back(self, tab, prompt, images):
+        pump_until(lambda: tab.chat_input.entry.read_draft() == prompt and tab.chat_input.get_images() == images,
+                   timeout=WAIT)
+
+    def hold_writes(self):
+        """Hold the storage writer behind a write of its own: (release)."""
+        release = threading.Event()
+        self.addCleanup(release.set)
+        self.storage.submit(release.wait, WAIT)
+        return release
+
+    def pump(self, seconds):
+        end = time.monotonic() + seconds
+        pump_until(lambda: time.monotonic() > end, timeout=seconds + 5)
+
+    def failing_write(self):
+        """A write that fails once, as on a full disk: to submit."""
+        tries = []
+
+        def failing():
+            tries.append(1)
+            if len(tries) == 1:
+                raise OSError('The disk is full (a test)')
+        return failing
+
+    def keep_open(self, window, quit=True, idle=True):
+        """A save fails as the application quits (`quit`: the quit is asked here, after the failure), and Keep
+        Open is chosen; then the disk has room again."""
+        writer, presented = self.storage.writer, []
+        with patch('src.window.Adw.AlertDialog.present', lambda dialog, parent: presented.append(dialog)):
+            if quit:
+                writer.submit(self.failing_write())
+                pump_until(lambda: writer.error is not None, timeout=WAIT)
+                window.request_shutdown()
+            pump_until(lambda: any(d.get_heading() == 'Changes could not be saved' for d in presented), timeout=WAIT)
+        dialog = next(d for d in presented if d.get_heading() == 'Changes could not be saved')
+        dialog.emit('response', 'keep')  # its Keep Open
+        self.assertFalse(window._shutting_down)
+        writer.retry()
+        pump_until(lambda: writer.idle and writer.error is None and (not idle or self.runtime.engine.idle),
+                   timeout=WAIT)
+
+    @staticmethod
+    def _items(tree):
+        for stretch in tree['children']:
+            yield from stretch['children']
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class ChatViewTests(ViewCase):
+    # Compose and send.
+
+    def test_a_turn_is_sent_drawn_from_its_events_and_kept_in_the_run_store_only(self):
+        window, tab = self.window()
+        self.chat.side_effect = answer('Bright enough', thinking='Lanterns...')
+        tab.chat_input.load_thinking_val(True)
+        tab.options_panel.system_prompt_entry.set_text('Be brief.')
+        draft_id = tab.draft.id
+        self.send(tab, 'How bright?')
+        self.settled(tab)
+        bubble = self.reply(tab, 'Bright enough')
+        # Drawn: the question, the reasoning, the reply under its host and model, and its figures.
+        user, = self.drawn(tab, tl.USER)
+        self.assertIsInstance(user, ChatUserRow)
+        self.assertIsInstance(self.drawn(tab, tl.ASSISTANT)[0], ChatReplyRow)
+        self.assertEqual(user.label.get_text(), 'How bright?')
+        reasoning, = self.drawn(tab, tl.REASONING)
+        self.assertEqual(reasoning.label.get_text(), 'Lanterns...')
+        host = self.storage.get_all_hosts()[0]
+        pump_until(lambda: bubble.header.get_label() == f"{host['name']} (test)", timeout=WAIT)
+        self.assertEqual(bubble._stats_label.get_text(),
+                         'Prompt: 7 tokens | Generated: 3 tokens | Generation: 1.00s | Tokens/s: 3.00 | Finish: stop')
+        self.assertFalse(tab.empty.get_visible())
+        # Held: one run, its record what the panel said, the draft consumed, the composer empty.
+        task, = self.tasks(tab)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        tree, = self.stored(tab.session_id)
+        record = tree['fields']['request']
+        self.assertEqual((record['kind'], record['system'], record['thinking'], record['target']['model']),
+                         ('chat', 'Be brief.', True, 'test'))
+        self.assertEqual(self.given(), [{'role': 'system', 'content': 'Be brief.'},
+                                        {'role': 'user', 'content': 'How bright?'}])
+        self.assertIsNone(self.storage.get_draft(draft_id))
+        self.assertEqual(tab.chat_input.entry.read_draft(), '')
+        # The session is the sidebar's chat, titled by its first prompt; nothing went to the old tables.
+        self.assertEqual(tab.strategy.chat_id, tab.session_id)
+        self.assertEqual(tab.title, 'How bright?')
+        pump_until(lambda: tab.session_id in window.sections['chats'].history.chat_rows, timeout=WAIT)
+        with self.storage.db.connections.connection() as conn:
+            self.assertEqual(conn.execute('SELECT COUNT(*) FROM chats').fetchone()[0], 0)
+        # A second turn is sent after the first, as the chat sent it.
+        self.chat.side_effect = answer('Twenty miles')
+        self.send(tab, 'How far?')
+        self.settled(tab)
+        self.reply(tab, 'Twenty miles')
+        self.assertEqual([m['content'] for m in self.given()], ['Be brief.', 'How bright?', 'Bright enough', 'How far?'])
+        self.assertEqual(len(self.drawn(tab, tl.USER)), 2)
+
+    def test_an_image_goes_as_an_artifact_and_is_drawn_from_it(self):
+        _window, tab = self.window()
+        tab.chat_input.restore_images([GIF])
+        self.send(tab, 'What is this?')
+        self.settled(tab)
+        self.reply(tab, 'An answer')
+        self.assertEqual(self.given()[-1], {'role': 'user', 'content': 'What is this?', 'images': [GIF]})
+        tree, = self.stored(tab.session_id)
+        message = next(item for item in self._items(tree) if item['kind'] == 'message'
+                       and item['fields'].get('role') == 'user')
+        artifact, = message['fields']['artifacts']
+        self.assertEqual(self.storage.read_artifact(artifact), base64.b64decode(GIF))
+        user, = self.drawn(tab, tl.USER)
+        picture, = find(user, Gtk.Picture)
+        pump_until(lambda: picture.get_paintable() is not None, timeout=WAIT)
+        self.assertIsNone(picture.get_alternative_text())  # no internal id read out, as before
+        self.assertEqual(tab.chat_input.get_images(), [])
+
+    def test_each_option_of_the_panel_is_sent(self):
+        _window, tab = self.window()
+        panel = tab.options_panel
+        panel.temperature_entry.set_text('0.25')
+        panel.num_ctx_entry.set_text('4096')
+        panel.seed_entry.set_text('7')
+        panel.logprobs_check.set_active(True)
+        panel.top_logprobs_entry.set_text('2')
+        panel.stats_check.set_active(False)
+        self.send(tab, 'Options')
+        self.settled(tab)
+        bubble = self.reply(tab, 'An answer')
+        sent = self.chat.call_args.kwargs
+        self.assertEqual({key: sent['options'][key] for key in ('temperature', 'num_ctx', 'seed')},
+                         {'temperature': 0.25, 'num_ctx': 4096, 'seed': 7})
+        self.assertEqual((sent['logprobs'], sent['top_logprobs']), (True, 2))
+        self.assertFalse(hasattr(bubble, '_stats_label'))  # statistics hidden, as the panel said
+        record = self.stored(tab.session_id)[0]['fields']['request']
+        self.assertEqual(record['options']['seed'], 7)
+        self.assertFalse(record['editor']['showStats'])
+
+    def test_the_checks_that_ask_no_host_refuse_in_today_s_words_and_keep_the_draft(self):
+        with provider_patch('show_model', return_value={'capabilities': ['completion']}):
+            _window, tab = self.window()
+            tab.chat_input.restore_images([GIF])
+            self.type(tab, 'keep me')
+            self.enter(tab)  # the button is off for an image the model cannot read: Enter is what is left
+            self.assertEqual(tab.notice.get_text(), 'Remove draft images or select a vision model to send.')
+            self.assertTrue(tab.notice.get_visible())
+        tab.chat_input.restore_images([])
+        tab.options_panel.temperature_entry.set_text('nan')
+        self.enter(tab)
+        self.assertEqual(tab.notice.get_text(), 'Enter a valid number.')
+        tab.options_panel.close_dialogs()
+        # The target is checked before the panel is read, as before.
+        from src.services import model_key
+        reserved = model_key(tab.options_panel.get_selected_host(), 'test')
+        self.context.services.models.reserved.add(reserved)
+        try:
+            self.enter(tab)
+            self.assertEqual(tab.notice.get_text(), 'Wait for this model to finish unloading before sending.')
+        finally:
+            self.context.services.models.reserved.discard(reserved)
+        tab.options_panel.temperature_entry.set_text('')
+        self.knowledge(tab)
+        tab.knowledge_control.options['collection_ids'] = []
+        self.enter(tab)
+        self.assertEqual(tab.notice.get_text(), 'Choose an embedding configuration and at least one source.')
+        # Nothing was sent or stored, and the draft is as it was.
+        self.assertIsNone(tab.sending)
+        self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 10})['tasks'], [])
+        self.assertEqual(tab.chat_input.entry.read_draft(), 'keep me')
+        tab.draft.flush()
+        pump_until(lambda: self.storage.writer.idle)
+        self.assertEqual(self.storage.get_draft(tab.draft.id)['text'], 'keep me')
+        self.assertEqual(self.chat.call_count, 0)
+
+    def test_a_check_the_run_fails_gives_the_turn_back_and_leaves_no_bubble(self):
+        _window, tab = self.window()
+        self.send(tab, 'First')
+        self.settled(tab)
+        session = tab.session_id
+        # The model is unloading when the run looks: it fails the run before its host is asked.
+        key = next(iter(self.context.services.models.reserved), None)
+        self.assertIsNone(key)
+        tab.chat_input.restore_images([GIF])
+        with patch('src.chat_run.check_target', side_effect=ValueError('Select an available model before sending.')):
+            self.send(tab, 'Given back')
+            self.reach(tab, rec.FAILED)
+            pump_until(lambda: tab.chat_input.entry.read_draft() == 'Given back' and tab.chat_input.get_images(),
+                       timeout=WAIT)
+        self.settled(tab)
+        self.assertEqual(tab.chat_input.get_images(), [GIF])
+        # What the run said is the tab's notice, shown as a refusal of the tab's own is, the composer back on.
+        self.assertEqual(tab.notice.get_text(), 'Select an available model before sending.')
+        self.assertTrue(tab.notice.get_visible())
+        self.assertTrue(tab.chat_input.entry.get_sensitive() and tab.chat_input.send_button.get_sensitive())
+        self.assertEqual(tab.chat_input.send_button.get_icon_name(), SEND_ICON)
+        self.assertEqual(self.task(tab)['status']['state'], rec.FAILED)
+        self.assertEqual(self.chat.call_count, 1)  # the host was never asked for it
+        # The failed turn is drawn nowhere and sent to no later turn.
+        self.assertEqual([row.label.get_text() for row in self.drawn(tab, tl.USER)], ['First'])
+        self.assertEqual(len(self.shown(tab, tl.ASSISTANT)), 1)
+        self.assertEqual(len(self.shown(tab)), 2)
+        self.click(tab.chat_input.send_button)
+        self.settled(tab)
+        self.assertEqual([m['content'] for m in self.given()], ['First', 'An answer', 'Given back'])
+        self.assertEqual(len(self.tasks(tab)), 3)
+        self.assertEqual(tab.session_id, session)
+
+    def test_a_turn_refused_by_the_engine_keeps_the_draft_and_says_why(self):
+        _window, tab = self.window()
+        self.type(tab, 'Refuse me')
+        with patch.object(chat_run.ChatKind, 'refuse', return_value='Not this.'):
+            self.click(tab.chat_input.send_button)
+            pump_until(lambda: tab.sending is None and tab.notice.get_text() == 'Not this.', timeout=WAIT)
+        self.settled(tab)
+        self.assertEqual(self.task(tab)['status']['state'], rec.REJECTED)
+        self.assertEqual(tab.chat_input.entry.read_draft(), 'Refuse me')
+        self.assertEqual(self.shown(tab), [])
+        self.assertEqual(self.chat.call_count, 0)
+        # What was written is the session's draft now.
+        tab.draft.flush()
+        pump_until(lambda: self.storage.writer.idle)
+        self.assertEqual(self.storage.get_draft(tab.session_id)['text'], 'Refuse me')
+
+    def test_one_send_at_a_time_and_no_control_left_on_while_it_is_prepared(self):
+        _window, tab = self.window()
+        entered = threading.Event()
+        release = threading.Event()
+        real = self.storage.attach
+
+        def attach(*args):
+            entered.set()
+            release.wait(WAIT)
+            return real(*args)
+        tab.chat_input.restore_images([GIF])
+        with patch.object(self.storage, 'attach', side_effect=attach):
+            self.send(tab, 'Once')
+            self.enter(tab)  # Enter, while it is prepared
+            self.assertTrue(entered.wait(WAIT))
+            pump_until(lambda: tab.sending is not None)
+            # While it is prepared: the entry, options and sources are off, Stop is on.
+            self.assertFalse(tab.chat_input.entry.get_sensitive())
+            self.assertFalse(tab.advanced.get_sensitive())
+            self.assertFalse(tab.knowledge_control.get_sensitive())
+            self.assertTrue(tab.chat_input.send_button.get_sensitive())
+            self.assertEqual(tab.chat_input.send_button.get_icon_name(), 'media-playback-stop-symbolic')
+            release.set()
+            self.settled(tab)
+        self.assertEqual(len(self.tasks(tab)), 1)
+        self.assertEqual(self.chat.call_count, 1)
+
+    def test_stop_pressed_as_a_first_turn_is_sent_stops_it_once_the_engine_has_it(self):
+        window, tab = self.window()
+        entered, release, asked = threading.Event(), threading.Event(), threading.Event()
+        self.addCleanup(release.set)
+        self.chat.side_effect = silent(asked)
+        real = self.runtime.engine.send
+
+        def send(params):
+            entered.set()
+            release.wait(WAIT)
+            return real(params)
+        with patch.object(self.runtime.engine, 'send', side_effect=send):
+            self.send(tab, 'Stopped at once')
+            # From the instant of sending: Stop is there, and another Send is refused.
+            self.assertEqual(tab.chat_input.send_button.get_icon_name(), STOP_ICON)
+            self.assertTrue(entered.wait(WAIT))
+            self.enter(tab)
+            self.click(tab.chat_input.send_button)  # Stop, while the engine takes the run
+            self.assertFalse(tab.chat_input.send_button.get_sensitive())
+            release.set()
+            pump_until(lambda: tab.sending is None, timeout=WAIT)
+            task, = self.tasks(tab)
+            self.assertEqual(tab.task_id, task['id'])
+            self.reach(tab, rec.CANCELED)
+        self.settled(tab)
+        self.assertEqual(len(self.tasks(tab)), 1)
+        self.assertEqual(tab.chat_input.send_button.get_icon_name(), SEND_ICON)
+
+    def test_a_reply_stopped_before_it_says_anything_is_drawn_as_a_stopped_reply(self):
+        window, tab = self.window()
+        host = self.storage.get_all_hosts()[0]
+        asked = threading.Event()
+        self.chat.side_effect = silent(asked)
+        self.send(tab, 'Say nothing')
+        self.assertTrue(asked.wait(WAIT))
+        self.click(tab.chat_input.send_button)
+        self.reach(tab, rec.CANCELED)
+        self.settled(tab)
+
+        def drawn(tab):
+            pump_until(lambda: self.shown(tab, tl.ENDING), timeout=WAIT)
+            row, = self.drawn(tab, tl.ENDING)
+            self.assertIsInstance(row, ChatEndingRow)
+            pump_until(lambda: row.bubble is not None, timeout=WAIT)
+            bubble = row.bubble
+            self.assertEqual(bubble.header.get_label(), f"{host['name']} (test)")
+            self.assertTrue(bubble.api_expander.get_visible())
+            self.assertIn('Stopped', texts(bubble))
+            self.assertTrue(any(text.startswith('Elapsed: ') for text in texts(bubble)))
+            self.assertFalse(row.title.get_visible())
+            self.assertEqual(self.shown(tab, tl.ASSISTANT), [])
+        drawn(tab)
+        session = tab.session_id
+        self.close_tab(tab)
+        drawn(self.reopen(window, session))
+
+    def test_a_stop_while_the_send_is_prepared_sends_nothing(self):
+        _window, tab = self.window()
+        release = threading.Event()
+        real = self.storage.attach
+        tab.chat_input.restore_images([GIF])
+        with patch.object(self.storage, 'attach', side_effect=lambda *args: release.wait(WAIT) and real(*args)):
+            self.send(tab, 'Never')
+            pump_until(lambda: tab.sending is not None)
+            self.click(tab.chat_input.send_button)
+            release.set()
+            pump_until(lambda: tab.sending is None, timeout=WAIT)
+        self.settled(tab)
+        self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 10})['tasks'], [])
+        self.assertEqual(tab.chat_input.entry.read_draft(), 'Never')
+
+    # Streaming and endings.
+
+    def test_a_reply_streams_and_a_stop_keeps_its_text_and_figures(self):
+        window, tab = self.window()
+        entered = threading.Event()
+        self.chat.side_effect = stalled(entered, 'Half a')
+        self.send(tab, 'Stop me')
+        self.assertTrue(entered.wait(WAIT))
+        pump_until(lambda: self.bubbles(tab) and self.bubbles(tab)[-1].full_text == 'Half a', timeout=WAIT)
+        self.assertEqual(tab.chat_input.send_button.get_icon_name(), 'media-playback-stop-symbolic')
+        self.assertIs(tab.request, tab.task_id)
+        key = next(iter(self.context.services.models.active))
+        self.assertEqual(key[-1], 'test')  # the model is busy while it answers
+        self.click(tab.chat_input.send_button)
+        self.reach(tab, rec.CANCELED)
+        bubble = self.reply(tab, 'Half a')
+        self.assertIn('Stopped', texts(bubble))
+        self.assertTrue(any(text.startswith('Elapsed: ') for text in texts(bubble)))
+        self.settled(tab)
+        self.assertEqual(self.context.services.models.active, {})
+        self.assertEqual(tab.chat_input.send_button.get_icon_name(), SEND_ICON)
+        # Opened again, the stopped reply is drawn as it was left.
+        session = tab.session_id
+        self.close_tab(tab)
+        tab = self.reopen(window, session)
+        bubble = self.reply(tab, 'Half a')
+        self.assertIn('Stopped', texts(bubble))
+        self.assertTrue(any(text.startswith('Elapsed: ') for text in texts(bubble)))
+        # The next turn is sent after what was said.
+        self.chat.side_effect = answer()
+        self.send(tab, 'Again')
+        self.settled(tab)
+        self.assertEqual([m['content'] for m in self.given()], ['Stop me', 'Half a', 'Again'])
+
+    def test_a_failure_shows_its_error_and_partial_text(self):
+        _window, tab = self.window()
+
+        def broken(**kwargs):
+            yield piece('Part of')
+            raise ProviderError('The model stopped answering.')
+        self.chat.side_effect = broken
+        self.send(tab, 'Break')
+        self.settled(tab)
+        bubble = self.reply(tab, 'Part of')
+        self.assertIn('Failed: The model stopped answering.', texts(bubble))
+        self.assertEqual(self.task(tab)['status']['state'], rec.FAILED)
+        # Its ending is the reply's, not a second card.
+        self.assertEqual(self.shown(tab, tl.ENDING), [])
+
+    def test_validation_the_context_estimate_and_omitted_images_are_noted(self):
+        _window, tab = self.window()
+        tab.chat_input.restore_images([GIF])
+        self.send(tab, 'With a picture')
+        self.settled(tab)
+        self.reply(tab, 'An answer')
+        # The context estimate, as the turn was sent: its prompt, with no history yet.
+        tab.context_expander.set_expanded(True)
+        pump_until(lambda: 'tokens' in tab.editor.context_label.get_text(), timeout=WAIT)
+        self.assertEqual(tab.editor.context_label.get_text().split('\n')[:3],
+                         ['Estimated text tokens: 4 (UTF-8 bytes ÷ 4)',
+                          'History: 0; prompt: 4; system: 0; tools/schema: 0; sources: 0', 'Output allowance: 0'])
+        # Now a model that reads no images: earlier ones are left out, and the reply says so.
+        # The host now says the model reads no images: the composer is told, and the run asks the host again.
+        self.stack.enter_context(provider_patch('show_model', return_value={'capabilities': ['completion']}))
+        self.context.services.catalog.invalidate()
+        tab.chat_input.set_model_details({'capabilities': ['completion']})
+        self.assertIs(tab.chat_input.image_support, False)
+        self.chat.side_effect = lambda **kwargs: iter([piece('{"story": 1}'), done(eval_count=1)])
+        tab.options_panel.schema_text = json.dumps({'type': 'object', 'properties': {'story': {'type': 'string'}},
+                                                    'required': ['story']})
+        tab.options_panel.output_dropdown.set_selected(2)
+        self.send(tab, 'Text only')
+        self.settled(tab)
+        bubble = self.reply(tab, '{"story": 1}')
+        self.assertIn('Earlier images were omitted from the text-only request.', texts(bubble))
+        self.assertNotIn('images', self.given()[0])
+        end = self.stored(tab.session_id)[-1]
+        ours = [item['fields']['metadata'][ev.TUREEN] for item in self._items(end)
+                if item['kind'] == 'message' and item['fields'].get('role') == 'assistant'][-1]
+        self.assertTrue(ours['historyImagesOmitted'])
+        self.assertEqual(ours['validation']['status'], 'schema_mismatch')
+        self.assertTrue(bubble.json_view.status_label.get_text().startswith('JSON does not match the schema'))
+
+    def test_a_large_estimate_warns_and_opens(self):
+        _window, tab = self.window()
+        tab.options_panel.num_ctx_entry.set_text('16')
+        self.send(tab, 'A prompt long enough to fill a context of sixteen tokens and more, many times over. ' * 4)
+        self.settled(tab)
+        self.reply(tab, 'An answer')
+        pump_until(lambda: tab.context_expander.get_expanded(), timeout=WAIT)
+        self.assertIn('of the configured context', tab.editor.context_label.get_text())
+
+    def test_token_probabilities_are_drawn_live_and_on_reopen(self):
+        window, tab = self.window()
+        tab.options_panel.logprobs_check.set_active(True)
+        entered, release = threading.Event(), threading.Event()
+
+        def chat(**kwargs):
+            yield piece('Hi', logprobs=[{'token': 'Hi', 'logprob': -0.1, 'top_logprobs': []}])
+            entered.set()
+            release.wait(WAIT)
+            yield piece(' there', logprobs=[{'token': ' there', 'logprob': -0.2, 'top_logprobs': []}])
+            yield done(eval_count=2)
+        self.chat.side_effect = chat
+        self.send(tab, 'Probabilities')
+        self.assertTrue(entered.wait(WAIT))
+        # The tab joins its run after the first piece passed: that text is replayed whole, its probabilities
+        # come with the reply's end.
+        pump_until(lambda: self.bubbles(tab) and self.bubbles(tab)[-1].full_text == 'Hi', timeout=WAIT)
+        release.set()
+        self.settled(tab)
+        self.reply(tab, 'Hi there')
+        live = self.drawn(tab, tl.ASSISTANT)[-1]
+        self.assertEqual(live._probabilities, 2)
+        drawn = live.bubble.active_logprobs_label.get_buffer()
+        self.assertEqual(drawn.get_text(drawn.get_start_iter(), drawn.get_end_iter(), False).count('Token:'), 2)
+        self.assertLess(drawn.get_text(drawn.get_start_iter(), drawn.get_end_iter(), False).index("'Hi'"),
+                        drawn.get_text(drawn.get_start_iter(), drawn.get_end_iter(), False).index("' there'"))
+        session = tab.session_id
+        self.close_tab(tab)
+        again = self.reopen(window, session)
+        self.reply(again, 'Hi there')
+        self.assertEqual(self.drawn(again, tl.ASSISTANT)[-1]._probabilities, 2)
+
+    # Knowledge.
+
+    def test_the_search_is_shown_while_it_runs_and_its_sources_after(self):
+        window, tab = self.window()
+        self.knowledge(tab)
+        entered, release = threading.Event(), threading.Event()
+
+        def retrieve(options, query, cancel):
+            entered.set()
+            release.wait(WAIT)
+            return copy.deepcopy(FOUND)
+        with patch.object(self.context.knowledge, 'retrieve', side_effect=retrieve), \
+                patch.object(self.context.knowledge, 'hit_images', return_value=[]):
+            self.send(tab, 'Weather today?')
+            self.assertTrue(entered.wait(WAIT))
+            pump_until(lambda: tab._searching, timeout=WAIT)
+            self.assertEqual(tab.knowledge_control.notice.get_text(), 'Retrieving sources…')
+            self.assertFalse(tab.knowledge_control.get_sensitive())
+            self.assertFalse(tab.chat_input.entry.get_sensitive())
+            self.assertEqual(tab.chat_input.send_button.get_icon_name(), 'media-playback-stop-symbolic')
+            release.set()
+            self.settled(tab)
+        bubble = self.reply(tab, 'An answer')
+        sources, = find(bubble, SourcesView)
+        self.assertEqual(sources.get_label(), 'Sources used (1)')
+        self.assertTrue(tab.knowledge_control.get_sensitive())
+        self.assertNotEqual(tab.knowledge_control.notice.get_text(), 'Retrieving sources…')
+        self.assertIn('A shared passage.', self.given()[-1]['content'])
+        self.assertEqual(self.shown(tab, tl.TOOL), [])
+        # Opened again, the turn shows its sources.
+        session = tab.session_id
+        self.close_tab(tab)
+        again = self.reopen(window, session)
+        sources, = find(self.reply(again, 'An answer'), SourcesView)
+        self.assertEqual(sources.get_label(), 'Sources used (1)')
+
+    def search_failed(self, tab, prompt):
+        self.knowledge(tab)
+        self.send(tab, prompt)
+        self.reach(tab, rec.INPUT_REQUIRED)
+        pump_until(lambda: self.shown(tab, tl.INTERRUPT), timeout=WAIT)  # the view reads it after the store has it
+        card, = self.drawn(tab, tl.INTERRUPT)  # an answered question is drawn no longer, as the dialog closed
+        self.assertIsInstance(card, SearchQuestionRow)
+        pump_until(lambda: [b.get_label() for b in card.buttons] ==
+                   ['Adjust Sources', 'Retry', 'Send Without Knowledge', 'Keep Draft'], timeout=WAIT)
+        self.assertEqual(card.title.get_text(), 'Could Not Retrieve Sources')
+        self.assertEqual(card.message.get_text(), 'index is missing')
+        return card
+
+    def choose(self, card, label):
+        self.click(next(button for button in card.buttons if button.get_label() == label))
+
+    def test_a_failed_search_asks_and_each_of_its_four_choices_does_what_the_dialog_did(self):
+        _window, tab = self.window()
+        found = []
+
+        def retrieve(options, query, cancel):
+            result = found.pop(0)
+            if isinstance(result, Exception):
+                raise result
+            return result
+        with patch.object(self.context.knowledge, 'retrieve', side_effect=retrieve), \
+                patch.object(self.context.knowledge, 'hit_images', return_value=[]):
+            # Retry: searched again, and sent with its sources.
+            found[:] = [ValueError('index is missing'), copy.deepcopy(FOUND)]
+            self.choose(self.search_failed(tab, 'Weather today?'), 'Retry')
+            self.settled(tab)
+            bubble = self.reply(tab, 'An answer')
+            self.assertEqual(len(find(bubble, SourcesView)), 1)
+            self.assertEqual(self.task(tab)['status']['state'], rec.COMPLETED)
+            # Send Without Knowledge: sent as written.
+            found[:] = [ValueError('index is missing')]
+            self.choose(self.search_failed(tab, 'And now'), 'Send Without Knowledge')
+            self.settled(tab)
+            self.assertEqual(self.given()[-1], {'role': 'user', 'content': 'And now'})
+            # Keep Draft: the turn comes back, and is drawn nowhere.
+            found[:] = [ValueError('index is missing')]
+            self.choose(self.search_failed(tab, 'Keep this'), 'Keep Draft')
+            pump_until(lambda: tab.chat_input.entry.read_draft() == 'Keep this', timeout=WAIT)
+            self.settled(tab)
+            self.assertEqual(self.task(tab)['status']['state'], rec.CANCELED)
+            self.assertEqual([row.label.get_text() for row in self.drawn(tab, tl.USER)], ['Weather today?', 'And now'])
+            self.assertEqual(self.shown(tab, tl.INTERRUPT), [])
+            self.assertEqual(tab.notice.get_text(), '')
+            # Adjust Sources: kept as Keep Draft, and the sources are opened.
+            found[:] = [ValueError('index is missing')]
+            tab.chat_input.entry.restore_draft('')
+            self.choose(self.search_failed(tab, 'Adjust'), 'Adjust Sources')
+            pump_until(lambda: tab.knowledge_control.dialog is not None, timeout=WAIT)
+            pump_until(lambda: tab.chat_input.entry.read_draft() == 'Adjust', timeout=WAIT)
+            self.settled(tab)
+            tab.knowledge_control.close_dialog()
+        self.assertEqual(self.task(tab)['status']['state'], rec.CANCELED)
+        self.assertEqual(self.chat.call_count, 2)
+        self.chat.side_effect = answer('Last')
+        tab.knowledge_control.load({})
+        self.send(tab, 'Last one')
+        self.settled(tab)
+        self.assertNotIn('Keep this', json.dumps(self.given()))
+        self.assertNotIn('Adjust', json.dumps(self.given()))
+
+    def test_one_answer_at_a_time_from_the_card(self):
+        _window, tab = self.window()
+        with patch.object(self.context.knowledge, 'retrieve', side_effect=[ValueError('index is missing'),
+                                                                          copy.deepcopy(FOUND)]), \
+                patch.object(self.context.knowledge, 'hit_images', return_value=[]):
+            card = self.search_failed(tab, 'Twice')
+            retry = next(button for button in card.buttons if button.get_label() == 'Retry')
+            self.click(retry)
+            retry.emit('clicked')  # the second click finds an answer in flight
+            self.settled(tab)
+        self.assertEqual(self.task(tab)['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.chat.call_count, 1)
+
+    def test_a_stop_during_the_search_gives_the_turn_back(self):
+        _window, tab = self.window()
+        self.knowledge(tab)
+        entered = threading.Event()
+
+        def retrieve(options, query, cancel):
+            entered.set()
+            until(cancel.is_cancelled, message='The search was never stopped')
+            raise RequestCancelled()
+        with patch.object(self.context.knowledge, 'retrieve', side_effect=retrieve):
+            self.send(tab, 'Searched and stopped')
+            self.assertTrue(entered.wait(WAIT))
+            pump_until(lambda: tab._searching, timeout=WAIT)
+            self.click(tab.chat_input.send_button)
+            pump_until(lambda: tab.chat_input.entry.read_draft() == 'Searched and stopped', timeout=WAIT)
+            self.settled(tab)
+        self.assertEqual(self.shown(tab), [])
+        self.assertTrue(tab.empty.get_visible())
+        self.assertEqual(self.chat.call_count, 0)
+        self.assertEqual(tab.notice.get_text(), '')
+
+    def test_a_turn_closed_during_its_search_comes_back_once_when_the_chat_is_opened_again(self):
+        # Closed while its sources were searched: the turn is stopped before its host is asked, and its prompt
+        # and image come back to the composer when the chat is opened again, as the draft they were did before.
+        window, tab = self.window()
+        self.send(tab, 'Seed')
+        self.settled(tab)
+        self.knowledge(tab)
+        tab.chat_input.restore_images([GIF])
+        entered, searching = self.blocked_search()
+        with searching:
+            self.send(tab, 'Closed while searched')
+            self.assertTrue(entered.wait(WAIT))
+            pump_until(lambda: tab._searching, timeout=WAIT)
+            session = tab.session_id
+            self.close_tab(tab)
+            until(lambda: self.runtime.engine.idle, timeout=WAIT)
+        self.assertEqual(self.chat.call_count, 1)  # the host was never asked the closed turn
+        again = self.reopen(window, session)
+        self.given_back(again, 'Closed while searched', [GIF])
+        self.settled(again)
+        self.assertEqual(again.notice.get_text(), '')
+        self.assertEqual([row.label.get_text() for row in self.drawn(again, tl.USER)], ['Seed'])
+        # Given back once: what is written after it is kept, and it is not given again.
+        self.type(again, 'Rewritten')
+        self.close_tab(again)
+        third = self.reopen(window, session)
+        pump_until(lambda: third._draft_read, timeout=WAIT)
+        self.settled(third)
+        self.assertEqual((third.chat_input.entry.read_draft(), third.chat_input.get_images()), ('Rewritten', [GIF]))
+        # Discarded, nor then.
+        self.click(third.discard_button)
+        self.settled(third)
+        self.close_tab(third)
+        fourth = self.reopen(window, session)
+        pump_until(lambda: fourth._draft_read, timeout=WAIT)
+        self.settled(fourth)
+        self.assertEqual((fourth.chat_input.entry.read_draft(), fourth.chat_input.get_images()), ('', []))
+
+    def test_a_new_chat_quit_during_its_search_gives_its_turn_back_after_a_restart(self):
+        window, tab = self.window()
+        self.knowledge(tab)
+        tab.chat_input.restore_images([GIF])
+        entered, searching = self.blocked_search()
+        with searching:
+            self.send(tab, 'Quit while searched')
+            self.assertTrue(entered.wait(WAIT))
+            pump_until(lambda: tab._searching, timeout=WAIT)
+            session = tab.session_id
+            window.request_shutdown()
+            pump_until(lambda: window._allow_close, timeout=WAIT)
+        self.tabs.remove(tab)  # closed with its window
+        self.runtime.stop()
+        self.runtime = Runtime(self.temp.name).start()
+        self.context, self.storage = self.runtime.context, self.runtime.context.storage
+        self.assertEqual(self.chat.call_count, 0)
+        window, _new = self.window()
+        again = self.reopen(window, session)
+        self.given_back(again, 'Quit while searched', [GIF])
+        self.settled(again)
+        self.assertEqual(self.shown(again), [])
+        self.close_tab(again)
+        third = self.reopen(window, session)
+        pump_until(lambda: third._draft_read, timeout=WAIT)
+        self.settled(third)
+        self.assertEqual(third.chat_input.entry.read_draft(), 'Quit while searched')  # once, not twice
+
+    def test_a_turn_searched_when_the_application_died_comes_back_when_the_chat_is_opened(self):
+        from test_chat_run import crashed
+        folder = tempfile.TemporaryDirectory(prefix='tureen-chat-')
+        self.addCleanup(folder.cleanup)
+        task_id = crashed(folder.name, CRASH_SEARCH, json.dumps(KNOWLEDGE), GIF)
+        self.assertIsNotNone(task_id)
+        runtime = Runtime(folder.name).start()
+        self.addCleanup(runtime.stop)
+        self.assertEqual(runtime.engine.get_task({'id': task_id})['status']['state'], rec.FAILED)
+        session = runtime.engine.get_task({'id': task_id})['contextId']
+        window, _tab = self.window()
+        tab = ChatTab(runtime.context, runtime.engine, saved=runtime.context.storage.conversation_page(session))
+        window.tab_view.append(tab)
+        self.addCleanup(tab.draft.close, discard=True)
+        self.given_back(tab, 'Searched as it died', [GIF])
+        self.assertEqual(self.shown(tab), [])
+        self.assertEqual(tab.notice.get_text(), '')
+        closed = []
+        tab.close_session(lambda: closed.append(True))
+        pump_until(lambda: bool(closed), timeout=WAIT)
+
+    # The tool playground.
+
+    def result(self, tab, index, text):
+        """Type a result for a call, in its editor, and save it."""
+        pump_until(lambda: self.shown(tab, tl.ASSISTANT), timeout=WAIT)  # the task may wait before the view has read it
+        reply = self.drawn(tab, tl.ASSISTANT)[-1]
+        pump_until(lambda: reply.round_view is not None and reply.round_view.buttons[index].get_sensitive(),
+                   timeout=WAIT)
+        self.click(reply.round_view.buttons[index])
+        editor = reply.round_view.dialog
+        editor.editor.get_buffer().set_text(text)
+        self.click(editor.apply_button)
+        pump_until(lambda: reply.round_view.dialog is None, timeout=WAIT)
+
+    def round_view(self, tab):
+        """The playground of the last reply that made calls."""
+        def found():
+            return next((reply.round_view for reply in reversed(self.drawn(tab, tl.ASSISTANT))
+                         if reply.round_view is not None), None)
+        pump_until(lambda: found() is not None, timeout=WAIT)
+        return found()
+
+    def test_a_round_saved_one_result_at_a_time_survives_a_restart_and_is_continued(self):
+        window, tab = self.window()
+        self.tools(tab)
+        self.chat.side_effect = calls(call('Leeds'), call('York'))
+        self.send(tab, 'Weather?')
+        self.reach(tab, rec.INPUT_REQUIRED)
+        self.settled(tab)
+        view = self.round_view(tab)
+        pump_until(lambda: view.status.get_text() == 'Awaiting manual tool results', timeout=WAIT)
+        self.assertEqual([texts(frame)[0] for frame in find(view, Gtk.Frame)],
+                         ['Tool 1: get_weather', 'Tool 2: get_weather'])
+        # A new turn waits for the round: the entry and the button are off, as before.
+        self.assertFalse(tab.chat_input.entry.get_sensitive())
+        self.assertFalse(tab.chat_input.send_button.get_sensitive())
+        self.assertEqual(tab.chat_input.send_button.get_icon_name(), SEND_ICON)
+        self.result(tab, 0, 'Rain')
+        self.assertFalse(view.continue_button.get_sensitive())
+        pump_until(lambda: self.storage.writer.idle)
+        self.assertEqual(self.storage.get_draft(tab.session_id)['settings']['tool_results']['results'],
+                         {tab._round_of(tab.timeline.session.runs[tab.task_id],
+                                        self._uid(tab))['ids'][0]: 'Rain'})
+        session, task_id = tab.session_id, tab.task_id
+        # The application quits and starts again.
+        window.request_shutdown()
+        pump_until(lambda: window._allow_close, timeout=WAIT)
+        self.tabs.remove(tab)  # closed with its window
+        self.runtime.stop()
+        self.runtime = Runtime(self.temp.name).start()
+        self.context, self.storage = self.runtime.context, self.runtime.context.storage
+        self.assertEqual(self.runtime.engine.get_task({'id': task_id})['status']['state'], rec.INPUT_REQUIRED)
+        window, _new = self.window()
+        again = self.reopen(window, session)
+        view = self.round_view(again)
+        pump_until(lambda: view.displays[0].get_text() == 'Saved mock result: Rain' and again.waiting, timeout=WAIT)
+        self.assertEqual(view.displays[1].get_text(), '')
+        self.result(again, 1, 'Sun')
+        self.chat.side_effect = answer('Rain in Leeds, sun in York')
+        self.click(self.round_view(again).continue_button)
+        self.settled(again)
+        self.reply(again, 'Rain in Leeds, sun in York')
+        self.assertEqual([(m['role'], m['content']) for m in self.given()[-2:]], [('tool', 'Rain'), ('tool', 'Sun')])
+        pump_until(lambda: self.round_view(again).status.get_text() == 'Tool results submitted', timeout=WAIT)
+        self.assertNotIn('tool_results', (self.storage.get_draft(session) or {'settings': {}})['settings'])
+        self.assertEqual(self.runtime.engine.get_task({'id': task_id})['status']['state'], rec.COMPLETED)
+        self.assertTrue(again.chat_input.entry.get_sensitive())
+
+    def _uid(self, tab):
+        return self.shown(tab, tl.ASSISTANT)[-1].rpartition('message:')[2]
+
+    def test_an_empty_result_is_saved_and_sent_and_a_failed_send_leaves_the_round_to_continue(self):
+        _window, tab = self.window()
+        self.tools(tab)
+        self.chat.side_effect = calls(call('Leeds'))
+        self.send(tab, 'Weather?')
+        self.reach(tab, rec.INPUT_REQUIRED)
+        self.settled(tab)
+        self.result(tab, 0, '')
+        view = self.round_view(tab)
+        pump_until(lambda: view.displays[0].get_text() == 'Saved mock result: (empty)', timeout=WAIT)
+        pump_until(lambda: self.storage.writer.idle)
+        self.assertEqual(list(self.storage.get_draft(tab.session_id)['settings']['tool_results']['results'].values()),
+                         [''])
+        # The results cannot be stored: nothing is sent, the round still waits, and Continue is there again.
+        with patch.object(self.runtime.engine, 'send', side_effect=OSError('disk full')):
+            self.click(view.continue_button)
+            pump_until(lambda: tab.notice.get_text() == 'disk full', timeout=WAIT)
+        self.settled(tab)
+        self.assertEqual(self.task(tab)['status']['state'], rec.INPUT_REQUIRED)
+        self.assertEqual(self.chat.call_count, 1)
+        self.chat.side_effect = answer('Dry, then.')
+        self.click(view.continue_button)
+        self.settled(tab)
+        self.reply(tab, 'Dry, then.')
+        self.assertEqual([(m['role'], m['content']) for m in self.given() if m['role'] == 'tool'], [('tool', '')])
+        self.assertEqual(self.chat.call_count, 2)  # sent once
+
+    def test_a_round_cancelled_with_one_of_two_saved_sends_what_was_saved(self):
+        _window, tab = self.window()
+        self.tools(tab)
+        self.chat.side_effect = calls(call('Leeds'), call('York'))
+        self.send(tab, 'Weather?')
+        self.reach(tab, rec.INPUT_REQUIRED)
+        self.result(tab, 0, 'Rain')
+        self.click(self.round_view(tab).cancel_button)
+        self.reach(tab, rec.CANCELED)
+        self.settled(tab)
+        view = self.round_view(tab)
+        pump_until(lambda: view.status.get_text() == 'Tool round cancelled', timeout=WAIT)
+        self.assertEqual(self.chat.call_count, 1)  # the model is asked nothing
+        # The next turn is sent after the round as it was left: the saved result, and today's words for the other.
+        self.chat.side_effect = answer('Fine')
+        self.send(tab, 'Next')
+        self.settled(tab)
+        self.assertEqual([(m['role'], m['content']) for m in self.given() if m['role'] == 'tool'],
+                         [('tool', 'Rain'), ('tool', CANCELLED)])
+
+    def test_an_invalid_round_is_shown_as_today_and_cannot_be_continued(self):
+        _window, tab = self.window()
+        self.tools(tab)
+        self.chat.side_effect = calls({'function': {'name': 'unknown', 'arguments': 'not json'}})
+        self.send(tab, 'Broken call')
+        self.settled(tab)
+        view = self.round_view(tab)
+        pump_until(lambda: view.status.get_text() == 'Malformed tool calls cannot be continued', timeout=WAIT)
+        self.assertFalse(view.actions.get_visible())
+        self.assertEqual(self.task(tab)['status']['state'], rec.COMPLETED)
+        self.assertTrue(tab.chat_input.entry.get_sensitive())
+
+    def test_a_round_is_continued_by_its_run_s_model_whatever_the_panel_holds(self):
+        # A run keeps its settings: Continue sends the results to the model the round's run was sent to, and
+        # says so; the panel's choice is the next turn's.
+        _window, tab = self.window()
+        self.tools(tab)
+        self.chat.side_effect = calls(call('Leeds'))
+        self.send(tab, 'Weather?')
+        self.reach(tab, rec.INPUT_REQUIRED)
+        self.settled(tab)
+        self.result(tab, 0, 'Rain')
+        view = self.round_view(tab)
+        pump_until(lambda: view.continue_button.get_sensitive(), timeout=WAIT)
+        self.assertTrue(view.answerer.get_visible())
+        self.assertEqual(view.answerer.get_text(), 'Continue sends the results to test.')
+        tab.chat_input.set_models([])  # no model in the panel: Continue is not its to give
+        pump_until(lambda: not tab.chat_input.get_selected_model(), timeout=WAIT)
+        tab.timeline.relabel()
+        self.assertTrue(view.continue_button.get_sensitive())
+        self.chat.side_effect = answer('Rain, then.')
+        self.click(view.continue_button)
+        self.settled(tab)
+        self.reply(tab, 'Rain, then.')
+        self.assertEqual(self.chat.call_args.kwargs['model'], 'test')
+        self.assertFalse(view.answerer.get_visible())
+
+    def test_while_a_round_waits_send_is_off_and_its_results_go_when_it_ends(self):
+        window, tab = self.window()
+        self.tools(tab)
+        self.chat.side_effect = calls(call('Leeds'), call('York'))
+        self.send(tab, 'Weather?')
+        self.reach(tab, rec.INPUT_REQUIRED)
+        self.settled(tab)
+        view = self.round_view(tab)
+        pump_until(lambda: view.cancel_button.get_sensitive(), timeout=WAIT)
+        # No Stop while it waits, as before: the button and the entry are off, and Enter sends nothing.
+        self.assertFalse(tab.chat_input.send_button.get_sensitive())
+        self.assertEqual(tab.chat_input.send_button.get_icon_name(), SEND_ICON)
+        self.assertFalse(tab.chat_input.entry.get_sensitive())
+        self.enter(tab)
+        self.assertEqual(len(self.tasks(tab)), 1)
+        # A result typed is kept with the run and the call it answers; cancelled, the round takes it, and the
+        # draft forgets it.
+        self.result(tab, 0, 'Rain')
+        pump_until(lambda: self.storage.writer.idle)
+        kept = self.storage.get_draft(tab.session_id)['settings']['tool_results']
+        self.assertEqual(kept['task'], tab.task_id)
+        self.click(view.cancel_button)
+        self.reach(tab, rec.CANCELED)
+        self.settled(tab)
+        pump_until(lambda: view.status.get_text() == 'Tool round cancelled', timeout=WAIT)
+        self.assertEqual(tab.tool_results, {})
+        self.assertNotIn('tool_results', (self.storage.get_draft(tab.session_id) or {'settings': {}})['settings'])
+        self.assertTrue(tab.chat_input.entry.get_sensitive())
+        # A round that ended while its tab was closed: the results typed for it are dropped on reopen, never
+        # given to another round.
+        self.chat.side_effect = calls(call('Hull'))
+        self.send(tab, 'And Hull?')
+        self.reach(tab, rec.INPUT_REQUIRED)
+        self.result(tab, 0, 'Fog')
+        session, task_id = tab.session_id, tab.task_id
+        self.close_tab(tab)
+        self.runtime.engine.cancel_task({'id': task_id})
+        until(lambda: self.runtime.engine.get_task({'id': task_id})['status']['state'] == rec.CANCELED, timeout=WAIT)
+        again = self.reopen(window, session)
+        self.settled(again)
+        pump_until(lambda: again._draft_read and again.tool_results == {}, timeout=WAIT)
+        self.assertNotIn('tool_results', (self.storage.get_draft(session) or {'settings': {}})['settings'])
+
+    def test_a_stale_answer_is_refused_and_the_round_left_to_answer(self):
+        _window, tab = self.window()
+        self.tools(tab)
+        self.chat.side_effect = calls(call('Leeds'))
+        self.send(tab, 'Weather?')
+        self.reach(tab, rec.INPUT_REQUIRED)
+        self.settled(tab)
+        self.result(tab, 0, 'Rain')
+        view = self.round_view(tab)
+        pump_until(lambda: view.continue_button.get_sensitive(), timeout=WAIT)
+        # The run moves on since the view drew it (another client answered a step of it, say).
+        tab._generations[tab.task_id] -= 1
+        self.click(view.continue_button)
+        pump_until(lambda: tab.notice.get_text() == 'This tool round has already been submitted.', timeout=WAIT)
+        self.settled(tab)
+        self.assertEqual(self.task(tab)['status']['state'], rec.INPUT_REQUIRED)
+        self.assertEqual(self.chat.call_count, 1)
+        # Read again as the run is: the round can be continued.
+        self.chat.side_effect = answer('Rain, then.')
+        pump_until(lambda: view.continue_button.get_sensitive(), timeout=WAIT)
+        self.click(view.continue_button)
+        self.settled(tab)
+        self.reply(tab, 'Rain, then.')
+
+    # Opening a session.
+
+    def seed(self, count, session=None):
+        """`count` turns stored through the engine, as another tab would have sent them; the session."""
+        engine = self.runtime.engine
+        host = self.storage.get_all_hosts()[0]
+        from src.records import ModelTarget, RequestSettings
+        settings = RequestSettings(ModelTarget(host['id'], host['hostname'], 'test'))
+        for index in range(count):
+            self.chat.side_effect = answer(f'Answer {index}')
+            task = engine.send(chat_run.send_params(settings, f'Prompt {index}', (), session))
+            until(lambda: engine.get_task({'id': task['id']})['status']['state'] in rec.TERMINAL, timeout=WAIT)
+            session = task['contextId']
+        return session
+
+    def test_a_long_chat_opens_at_its_end_and_pages_earlier_turns_in_keeping_the_place(self):
+        window, _tab = self.window()
+        session = self.seed(60)
+        # Opened at a search hit in the first turns: shown once its page is in.
+        hit = self.stored(session)[2]
+        uid = next(item['id'] for item in self._items(hit) if item['kind'] == 'message'
+                   and item['fields'].get('role') == 'user').rpartition('message:')[2]
+        tab = window.open_chat_tab(self.storage.conversation_page(session, uid))
+        self.tabs.append(tab)
+        tab.show_message(uid)
+        pump_until(lambda: not tab.loading, timeout=WAIT)
+        # Every page came in; the newest turn was the first drawn.
+        self.assertTrue(tab.timeline.complete)
+        self.assertEqual(len(self.shown(tab, tl.USER)), 60)
+        self.assertEqual(tab.timeline.stats['pieces'][0]['runs'], 30)
+        row = self.shown(tab, tl.USER)[2]
+        pump_until(lambda: tab.timeline.row_widget(row) is not None and tab.timeline.row_widget(row).get_mapped(),
+                   timeout=WAIT)
+        self.assertEqual(tab.timeline.row_widget(row).label.get_text(), 'Prompt 2')
+        self.assertFalse(tab.timeline.following)
+
+        def focused():
+            widget, focus = tab.timeline.row_widget(row), window.get_focus()
+            return widget is not None and focus is not None and (focus is widget or widget.is_ancestor(focus)
+                                                                 or focus.is_ancestor(widget))
+        pump_until(focused, timeout=WAIT)  # the hit takes the focus, as it did
+        # Opened again with no hit: at the end, kept there while the earlier pages come in.
+        self.close_tab(tab)
+        again = self.reopen(window, session)
+        last = self.shown(again, tl.ASSISTANT)[-1]
+        pump_until(lambda: again.timeline.row_widget(last) is not None and again.timeline.row_widget(last).get_mapped(),
+                   timeout=WAIT)
+        self.assertTrue(again.timeline.following)
+
+    def test_a_reply_s_expanders_stay_as_they_were_left_and_lend_nothing_to_another(self):
+        window, _tab = self.window()
+        tab = self.reopen(window, self.seed(40))
+        self.settled(tab)
+        replies = self.shown(tab, tl.ASSISTANT)
+        last = replies[-1]
+        pump_until(lambda: tab.timeline.row_widget(last) is not None
+                   and tab.timeline.row_widget(last).get_mapped(), timeout=WAIT)
+        widget = tab.timeline.row_widget(last)
+        stats, = [expander for expander in find(widget.bubble, Gtk.Expander)
+                  if expander.get_label() == 'Response Statistics']
+        widget.bubble.api_expander.set_expanded(True)  # opened, as a click opens it
+        stats.set_expanded(True)
+
+        def opened(row_id):
+            bubble = tab.timeline.row_widget(row_id).bubble
+            return (bubble.api_expander.get_expanded(),
+                    [e.get_expanded() for e in find(bubble, Gtk.Expander) if e.get_label() == 'Response Statistics'])
+        # Scrolled away to the first turns: the widgets there, some of them the ones the last turns had, show
+        # their own rows' expanders, closed.
+        tab.timeline.show_row(replies[0])
+        pump_until(lambda: tab.timeline.row_widget(replies[0]) is not None
+                   and tab.timeline.row_widget(replies[0]).get_mapped(), timeout=WAIT)
+        shown = [row_id for row_id in replies if tab.timeline.row_widget(row_id) is not None
+                 and tab.timeline.row_widget(row_id).get_mapped()]
+        self.assertNotIn(last, shown)
+        for row_id in shown:
+            self.assertEqual(opened(row_id), (False, [False]), row_id)
+        # And back: the last reply's are open as they were left.
+        tab.timeline.go_to_end()
+        pump_until(lambda: tab.timeline.row_widget(last) is not None
+                   and tab.timeline.row_widget(last).get_mapped(), timeout=WAIT)
+        self.assertEqual(opened(last), (True, [True]))
+        self.assertEqual(opened(replies[-2]), (False, [False]))
+
+    def test_three_hundred_turns_open_without_drawing_everything(self):
+        window, _tab = self.window()
+        session = self.seed(300)
+        started = time.perf_counter()
+        tab = self.reopen(window, session)
+        pump_until(lambda: 'first_rows' in tab.timeline.stats, timeout=WAIT)
+        first_paint = tab.timeline.stats['first_rows'] - tab.timeline.stats['opened']
+        built = sum(tab.timeline.stats['built'].values())
+        shown = len(self.shown(tab))
+        print(f'\n300 turns: open to first rows {first_paint * 1000:.0f} ms, tab made to loaded '
+              f'{(time.perf_counter() - started) * 1000:.0f} ms, rows in the model {shown}, row widgets built {built}')
+        self.assertEqual(shown, 600)  # every turn is in the model, its rows drawn only near the view
+        self.assertLess(built, shown / 2)
+
+    # Session lifecycle.
+
+    def test_reopening_restores_the_panel_and_rejoins_a_working_run_drawing_its_text_once(self):
+        window, tab = self.window()
+        tab.options_panel.system_prompt_entry.set_text('Be brief.')
+        tab.options_panel.temperature_entry.set_text('0.5')
+        self.send(tab, 'Seed')
+        self.settled(tab)
+        session = tab.session_id
+        entered = threading.Event()
+        release = threading.Event()
+
+        def chat(**kwargs):
+            yield piece('Before')
+            entered.set()
+            release.wait(WAIT)
+            yield piece(' after')
+            yield done(eval_count=2)
+        self.chat.side_effect = chat
+        self.send(tab, 'Working')
+        self.assertTrue(entered.wait(WAIT))
+        pump_until(lambda: self.bubbles(tab) and self.bubbles(tab)[-1].full_text == 'Before', timeout=WAIT)
+        # A second tab on the same session (as the window would after a close): it rejoins the working run.
+        from src.widgets.chat_view import ChatTab as Tab
+        again = Tab(self.context, self.runtime.engine, saved=self.storage.conversation_page(session))
+        self.tabs.append(again)
+        window.tab_view.set_selected_page(window.tab_view.append(again))
+        pump_until(lambda: not again.loading and again.task_id == tab.task_id, timeout=WAIT)
+        pump_until(lambda: self.bubbles(again) and self.bubbles(again)[-1].full_text == 'Before', timeout=WAIT)
+        self.assertEqual(again.chat_input.send_button.get_icon_name(), 'media-playback-stop-symbolic')
+        release.set()
+        self.reply(again, 'Before after')
+        self.reply(tab, 'Before after')
+        self.settled(again)
+        self.assertEqual(self.bubbles(again)[-1].full_text, 'Before after')  # drawn once
+        # The panel is the last turn's.
+        self.assertEqual(again.options_panel.system_prompt_entry.get_text(), 'Be brief.')
+        self.assertEqual(again.options_panel.temperature_entry.get_text(), '0.5')
+        self.assertEqual(again.title, 'Seed')
+
+    def test_reopening_shows_the_panel_the_last_turn_was_sent_with_whole(self):
+        # As a chat's stored options came back: the temperature, the schema as written, statistics off,
+        # probabilities on, the output mode, keep-alive, and sources chosen though switched off.
+        window, tab = self.window()
+        panel = tab.options_panel
+        panel.temperature_entry.set_text('0.2')
+        panel.logprobs_check.set_active(True)
+        panel.top_logprobs_entry.set_text('3')
+        panel.stats_check.set_active(False)
+        written = '{\n    "type": "object"\n}'
+        panel.schema_text = written
+        panel.output_dropdown.set_selected(panel.output_modes.index('schema'))
+        panel.keep_alive_dropdown.set_selected(panel.keep_alive_values.index(300))
+        chosen = dict(KNOWLEDGE, enabled=False)
+        tab.knowledge_control.load(copy.deepcopy(chosen))
+        self.chat.side_effect = lambda **kwargs: iter([piece('{}'), done(eval_count=1)])
+        self.send(tab, 'Remember the panel')
+        self.settled(tab)
+        session = tab.session_id
+        self.close_tab(tab)
+        pump_until(lambda: self.storage.writer.idle)
+        self.assertIsNone(self.storage.get_draft(session))  # what comes back is the turn's, not a draft's
+        again = self.reopen(window, session)
+        self.settled(again)
+        panel = again.options_panel
+        pump_until(lambda: panel.temperature_entry.get_text() == '0.2', timeout=WAIT)
+        self.assertEqual(panel.schema_text, written)
+        self.assertFalse(panel.stats_check.get_active())
+        self.assertTrue(panel.logprobs_check.get_active())
+        self.assertEqual(panel.top_logprobs_entry.get_text(), '3')
+        self.assertEqual(panel.output_modes[panel.output_dropdown.get_selected()], 'schema')
+        self.assertEqual(panel.keep_alive_values[panel.keep_alive_dropdown.get_selected()], 300)
+        self.assertEqual(again.knowledge_control.options, chosen)
+
+    def test_a_draft_wins_over_the_last_turn_on_reopen(self):
+        window, tab = self.window()
+        self.send(tab, 'Seed')
+        self.settled(tab)
+        session = tab.session_id
+        tab.options_panel.system_prompt_entry.set_text('Draft system')
+        self.type(tab, 'Unsent')
+        self.close_tab(tab)
+        pump_until(lambda: self.storage.writer.idle)
+        self.assertEqual(self.storage.get_draft(session)['text'], 'Unsent')
+        again = self.reopen(window, session)
+        pump_until(lambda: again.chat_input.entry.read_draft() == 'Unsent', timeout=WAIT)
+        self.assertEqual(again.options_panel.system_prompt_entry.get_text(), 'Draft system')
+        again.knowledge_control.query.set_text('Kept query')
+        again.chat_input.restore_images([GIF])
+        self.click(again.discard_button)
+        self.settled(again)
+        self.assertIsNone(self.storage.get_draft(session))
+        # Discard Draft empties the text and the images; the sources' query stays, as before.
+        self.assertEqual((again.chat_input.entry.read_draft(), again.chat_input.get_images()), ('', []))
+        self.assertEqual(again.knowledge_control.query.get_text(), 'Kept query')
+
+    def test_closing_a_tab_stops_a_working_run_and_leaves_a_waiting_one_waiting(self):
+        window, tab = self.window()
+        entered = threading.Event()
+        self.chat.side_effect = stalled(entered, 'Closed')
+        self.send(tab, 'Close me')
+        self.assertTrue(entered.wait(WAIT))
+        pump_until(lambda: tab.request is not None and tab.task_id is not None, timeout=WAIT)
+        task_id = tab.task_id
+        self.close_tab(tab)
+        until(lambda: self.runtime.engine.get_task({'id': task_id})['status']['state'] == rec.CANCELED, timeout=WAIT)
+        tree = self.stored(tab.session_id)[-1]
+        self.assertEqual([item['fields']['text'] for item in self._items(tree) if item['kind'] == 'message'
+                          and item['fields'].get('role') == 'assistant'], ['Closed'])
+        # A waiting round stays waiting.
+        _window, other = window, window.new_chat_tab()
+        self.tabs.append(other)
+        test_ui.wait_for_model(other)
+        self.tools(other)
+        self.chat.side_effect = calls(call('Leeds'))
+        self.send(other, 'Weather?')
+        self.reach(other, rec.INPUT_REQUIRED)
+        waiting = other.task_id
+        self.close_tab(other)
+        self.settled(other)
+        self.assertEqual(self.runtime.engine.get_task({'id': waiting})['status']['state'], rec.INPUT_REQUIRED)
+
+    def test_closing_a_tab_waits_for_writes_and_image_imports(self):
+        window, tab = self.window()
+        self.send(tab, 'Seed')
+        self.settled(tab)
+        session = tab.session_id
+        release = self.hold_writes()  # an earlier write still being made
+        self.type(tab, 'Typed as it closed')
+        tab.chat_input.pending_imports += 1  # an image still being read
+        seen = []  # the draft as stored when the page is taken away
+        section = window.section_of(tab)
+        section.tab_view.connect('notify::n-pages', lambda *args: seen.append(self.storage.get_draft(session)))
+        window.close_tab(tab)  # as its close button does
+        self.pump(0.5)
+        self.assertIsNotNone(window.section_of(tab), 'the held write holds the close')
+        self.assertFalse(tab._disposed)
+        release.set()
+        pump_until(lambda: self.storage.writer.idle and not self.storage.pending_callbacks, timeout=WAIT)
+        self.pump(0.3)
+        self.assertIsNotNone(window.section_of(tab), 'an image import still holds the close')
+        tab.chat_input.pending_imports -= 1
+        tab.chat_input.emit('attachments-ready')
+        pump_until(lambda: tab._disposed and window.section_of(tab) is None, timeout=WAIT)
+        # The draft was saved before the close was reported.
+        self.assertEqual(seen[0]['text'], 'Typed as it closed')
+
+    def test_quitting_while_a_run_works_closes_at_once_and_keeps_what_it_said(self):
+        window, tab = self.window()
+        entered = threading.Event()
+        self.chat.side_effect = stalled(entered, 'Until quit')
+        self.send(tab, 'Quit')
+        self.assertTrue(entered.wait(WAIT))
+        pump_until(lambda: tab.request is not None and tab.task_id is not None, timeout=WAIT)
+        task_id, session = tab.task_id, tab.session_id
+        started = time.monotonic()
+        with patch.object(self.context, 'shutdown'):  # the store stays open to be read here
+            window.request_shutdown()
+            pump_until(lambda: window._allow_close, timeout=WAIT)
+        self.assertLess(time.monotonic() - started, 10)
+        self.assertEqual(self.storage.db.runs.get_run(task_id)['state'], rec.CANCELED)
+        tree = self.stored(session)[-1]
+        self.assertEqual([item['fields']['text'] for item in self._items(tree) if item['kind'] == 'message'],
+                         ['Quit', 'Until quit'])
+
+    def test_a_turn_working_when_the_application_died_reads_as_failed_with_its_text(self):
+        from test_chat_run import crashed
+        folder = tempfile.TemporaryDirectory(prefix='tureen-chat-')
+        self.addCleanup(folder.cleanup)
+        task_id = crashed(folder.name)
+        runtime = Runtime(folder.name).start()
+        self.addCleanup(runtime.stop)
+        session = runtime.engine.get_task({'id': task_id})['contextId']
+        window, _tab = self.window()
+        tab = ChatTab(runtime.context, runtime.engine, saved=runtime.context.storage.conversation_page(session))
+        window.tab_view.append(tab)
+        self.addCleanup(tab.draft.close, discard=True)
+        pump_until(lambda: not tab.loading and tab.state == 'failed', timeout=WAIT)
+        reply, = self.drawn(tab, tl.ASSISTANT)
+        pump_until(lambda: reply._ended, timeout=WAIT)
+        self.assertEqual(reply.bubble.full_text, 'Half a reply')
+        self.assertTrue(any(text.startswith('Failed') for text in texts(reply.bubble)))
+        self.assertEqual(tab.chat_input.send_button.get_icon_name(), 'system-search-symbolic')
+        closed = []
+        tab.close_session(lambda: closed.append(True))
+        pump_until(lambda: bool(closed), timeout=WAIT)
+
+    def test_delete_and_clear_history_remove_the_session_and_close_its_tab(self):
+        window, tab = self.window()
+        self.send(tab, 'Delete me')
+        self.settled(tab)
+        session = tab.session_id
+        pump_until(lambda: session in window.sections['chats'].history.chat_rows, timeout=WAIT)
+        self.sidebar_delete(window, session).emit('response', 'delete')  # its Delete button
+        pump_until(lambda: self.storage.moved_session(session) is None and tab.closing, timeout=WAIT)
+        self.assertEqual(self.runtime.engine.list_tasks({'contextId': session, 'pageSize': 10})['tasks'], [])
+        other = window.new_chat_tab()
+        self.tabs.append(other)
+        test_ui.wait_for_model(other)
+        self.send(other, 'Clear me')
+        self.settled(other)
+        kept = other.session_id
+        presented = []
+        with patch('src.window.Adw.AlertDialog.present', lambda dialog, parent: presented.append(dialog)):
+            window.activate_action('win.clear_history', None)  # the menu's Clear History
+        dialog, = presented
+        dialog.emit('response', 'delete')
+        pump_until(lambda: self.storage.moved_session(kept) is None and other.closing, timeout=WAIT)
+        fresh, = window.tabs()  # a new chat, as Clear History leaves
+        self.tabs.append(fresh)
+        self.assertIsNone(fresh.session_id)
+
+    def test_a_chat_deleted_while_its_turn_works_is_stopped_and_gone(self):
+        window, tab = self.window()
+        entered = threading.Event()
+        self.chat.side_effect = stalled(entered, 'Deleted')
+        self.send(tab, 'Delete me while answering')
+        self.assertTrue(entered.wait(WAIT))
+        pump_until(lambda: tab.request is not None and tab.session_id is not None, timeout=WAIT)
+        session = tab.session_id
+        pump_until(lambda: session in window.sections['chats'].history.chat_rows, timeout=WAIT)
+        self.sidebar_delete(window, session).emit('response', 'delete')
+        pump_until(lambda: tab._disposed and self.storage.moved_session(session) is None, timeout=WAIT)
+        until(lambda: self.runtime.engine.idle, timeout=WAIT)
+        self.assertEqual(self.runtime.engine.list_tasks({'contextId': session, 'pageSize': 10})['tasks'], [])
+
+    def sidebar_delete(self, window, session):
+        """The chat row's Delete Chat, from its menu: the dialog it asks with."""
+        presented = []
+        with patch('src.window.Adw.AlertDialog.present', lambda dialog, parent: presented.append(dialog)):
+            window.activate_action('win.history_delete', GLib.Variant('s', session))
+        dialog, = presented
+        return dialog
+
+    def details(self, tab, row_id):
+        """The request details a reply shows."""
+        return tab._labels(next(row for row in tab.timeline.store if row.id == row_id))['details']
+
+    def test_a_reply_keeps_the_host_name_and_address_it_was_sent_to(self):
+        # The name recorded with a reply outlives a rename and a removal of its host, as before.
+        window, tab = self.window()
+        host = self.storage.get_all_hosts()[0]
+        self.send(tab, 'First')
+        self.settled(tab)
+        reply = self.shown(tab, tl.ASSISTANT)[0]
+        pump_until(lambda: self.bubbles(tab)[0].header.get_label() == f"{host['name']} (test)", timeout=WAIT)
+        sent = self.details(tab, reply)
+        self.assertIn(host['hostname'], json.dumps(sent))
+        self.storage.update_host(host['id'], 'Renamed', 'http://127.0.0.1:9', True)
+        window.on_hosts_changed()  # what the host manager calls when a host is saved
+        pump_until(lambda: self.storage.writer.idle)
+        tab.timeline.relabel()
+        self.assertEqual(self.bubbles(tab)[0].header.get_label(), f"{host['name']} (test)")
+        self.assertEqual(self.details(tab, reply), sent)
+        session = tab.session_id
+        self.close_tab(tab)
+        again = self.reopen(window, session)
+        self.settled(again)
+        pump_until(lambda: self.bubbles(again) and self.bubbles(again)[0].header.get_label() == f"{host['name']} (test)",
+                   timeout=WAIT)
+        self.storage.delete_host(host['id'])
+        window.on_hosts_changed()
+        pump_until(lambda: again.options_panel.get_selected_host() is None, timeout=WAIT)
+        again.timeline.relabel()
+        self.assertEqual(self.bubbles(again)[0].header.get_label(), f"{host['name']} (test)")
+        self.assertEqual(self.details(again, reply), sent)
+        self.type(again, 'No host')
+        self.enter(again)
+        self.assertEqual(again.notice.get_text(), 'No host configured.')
+        self.assertEqual(len(self.tasks(again)), 1)
+
+    def test_a_reserved_model_refuses_in_today_s_words(self):
+        _window, tab = self.window()
+        host = tab.options_panel.get_selected_host()
+        from src.services import model_key
+        self.context.services.models.reserved.add(model_key(host, 'test'))
+        try:
+            self.type(tab, 'Busy')
+            self.click(tab.chat_input.send_button)
+            self.assertEqual(tab.notice.get_text(), 'Wait for this model to finish unloading before sending.')
+        finally:
+            self.context.services.models.reserved.discard(model_key(host, 'test'))
+        self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 10})['tasks'], [])
+
+    # Round 3: what the window does, through its controls.
+
+    def test_a_prompt_sent_while_its_draft_is_still_being_saved_does_not_come_back_as_the_draft(self):
+        window, tab = self.window()
+        self.send(tab, 'Seed')
+        self.settled(tab)
+        session = tab.session_id
+        release = self.hold_writes()  # the draft's save waits behind it
+        self.type(tab, 'Sent at once')
+        self.enter(tab)
+        pump_until(lambda: tab.sending is not None, timeout=WAIT)
+        self.pump(0.5)
+        release.set()
+        self.settled(tab)
+        self.reply(tab, 'An answer')
+        self.assertEqual(tab.chat_input.entry.read_draft(), '')
+        self.assertIsNone(self.storage.get_draft(session))
+        self.close_tab(tab)
+        again = self.reopen(window, session)
+        self.settled(again)
+        self.assertEqual(again.chat_input.entry.read_draft(), '')
+        self.assertEqual([row.label.get_text() for row in self.drawn(again, tl.USER)], ['Seed', 'Sent at once'])
+
+    def test_a_turn_given_back_to_a_draft_that_already_holds_it_is_shown_once(self):
+        window, tab = self.window()
+        self.send(tab, 'First')
+        self.settled(tab)
+        session = tab.session_id
+        tab.chat_input.restore_images([GIF])
+        with patch('src.chat_run.check_target', side_effect=ValueError('Select an available model before sending.')):
+            self.send(tab, 'Never asked')
+            self.reach(tab, rec.FAILED)
+            self.given_back(tab, 'Never asked', [GIF])
+        self.settled(tab)
+        self.close_tab(tab)
+        # The draft holds the prompt and its image, but not that they were given back (as a save that landed
+        # late left it).
+        draft = self.storage.get_draft(session)
+        draft['settings'].pop('given_back')
+        self.storage.save_draft(draft)
+        pump_until(lambda: self.storage.writer.idle, timeout=WAIT)
+        again = self.reopen(window, session)
+        self.settled(again)
+        pump_until(lambda: again._given_back is not None, timeout=WAIT)
+        self.assertEqual((again.chat_input.entry.read_draft(), again.chat_input.get_images()), ('Never asked', [GIF]))
+
+    def test_a_turn_whose_prompt_only_begins_what_is_typed_is_given_back_all_the_same(self):
+        window, tab = self.window()
+        self.send(tab, 'First')
+        self.settled(tab)
+        session = tab.session_id
+        with patch('src.chat_run.check_target', side_effect=ValueError('Select an available model before sending.')):
+            self.send(tab, 'Why?')
+            self.reach(tab, rec.FAILED)
+            pump_until(lambda: tab.chat_input.entry.read_draft() == 'Why?', timeout=WAIT)
+        self.settled(tab)
+        self.close_tab(tab)
+        # What the composer held is the person's own text, which happens to begin with the prompt.
+        draft = self.storage.get_draft(session)
+        draft['settings'].pop('given_back')
+        draft['text'] = 'Why? Because it is'
+        self.storage.save_draft(draft)
+        pump_until(lambda: self.storage.writer.idle, timeout=WAIT)
+        again = self.reopen(window, session)
+        self.settled(again)
+        pump_until(lambda: again._given_back is not None, timeout=WAIT)
+        self.assertEqual(again.chat_input.entry.read_draft(), 'Why?\n\nWhy? Because it is')
+
+    def ended_rows(self, tab):
+        return [(kind, row_id.partition(':')[0]) for row_id, kind in tab.timeline.rows()]
+
+    def test_cancel_tool_round_shows_only_the_round_s_status_live_and_on_reopen(self):
+        window, tab = self.window()
+        self.tools(tab)
+        self.chat.side_effect = calls(call('Leeds'))
+        self.send(tab, 'Weather?')
+        self.reach(tab, rec.INPUT_REQUIRED)
+        self.settled(tab)
+        self.click(self.round_view(tab).cancel_button)
+        self.reach(tab, rec.CANCELED)
+        self.settled(tab)
+        view = self.round_view(tab)
+        pump_until(lambda: view.status.get_text() == 'Tool round cancelled', timeout=WAIT)
+        self.assertEqual([kind for _id, kind in tab.timeline.rows()], [tl.USER, tl.ASSISTANT])
+        session = tab.session_id
+        self.close_tab(tab)
+        again = self.reopen(window, session)
+        self.settled(again)
+        pump_until(lambda: self.round_view(again).status.get_text() == 'Tool round cancelled', timeout=WAIT)
+        self.assertEqual([kind for _id, kind in again.timeline.rows()], [tl.USER, tl.ASSISTANT])
+
+    def test_a_continuation_stopped_before_its_host_is_asked_shows_no_stopped_row(self):
+        window, tab = self.window()
+        self.tools(tab)
+        self.chat.side_effect = calls(call('Leeds'))
+        self.send(tab, 'Weather?')
+        self.reach(tab, rec.INPUT_REQUIRED)
+        self.settled(tab)
+        self.result(tab, 0, 'Rain')
+        entered = threading.Event()
+
+        def checking(app, target, wire, attached, cancel):
+            entered.set()
+            until(cancel.is_cancelled, timeout=WAIT, message='The continuation was never stopped')
+            raise RequestCancelled()
+        with patch('src.chat_run.check_target', side_effect=checking):
+            self.click(self.round_view(tab).continue_button)
+            self.assertTrue(entered.wait(WAIT))
+            pump_until(lambda: tab.chat_input.send_button.get_icon_name() == STOP_ICON, timeout=WAIT)
+            self.click(tab.chat_input.send_button)  # Stop
+            self.reach(tab, rec.FAILED, rec.CANCELED)
+        self.settled(tab)
+        self.assertEqual(self.chat.call_count, 1)
+        self.assertEqual([kind for _id, kind in tab.timeline.rows()], [tl.USER, tl.ASSISTANT])
+        session = tab.session_id
+        self.close_tab(tab)
+        again = self.reopen(window, session)
+        self.settled(again)
+        self.round_view(again)
+        self.assertEqual([kind for _id, kind in again.timeline.rows()], [tl.USER, tl.ASSISTANT])
+
+    def test_keep_open_after_a_failed_save_leaves_the_chat_working(self):
+        window, tab = self.window()
+        self.send(tab, 'Before')
+        self.settled(tab)
+        self.keep_open(window)
+        self.send(tab, 'After')
+        self.settled(tab)
+        self.reply(tab, 'An answer')
+        self.assertEqual(self.task(tab)['status']['state'], rec.COMPLETED)
+        entered = threading.Event()
+        self.chat.side_effect = stalled(entered, 'Stop me')
+        self.send(tab, 'Long')
+        self.assertTrue(entered.wait(WAIT))
+        pump_until(lambda: tab.chat_input.send_button.get_icon_name() == STOP_ICON, timeout=WAIT)
+        self.click(tab.chat_input.send_button)
+        self.reach(tab, rec.CANCELED)
+        self.settled(tab)
+        self.assertEqual(self.reply(tab, 'Stop me').full_text, 'Stop me')
+        self.assertEqual(len(self.tasks(tab)), 3)
+
+    def test_a_turn_sent_as_the_quit_starts_is_followed_after_keep_open(self):
+        window, tab = self.window()
+        self.send(tab, 'Before')
+        self.settled(tab)
+        entered, go = threading.Event(), threading.Event()
+        self.addCleanup(go.set)
+        real = self.runtime.engine.send
+
+        checked = threading.Event()
+
+        def send(params):
+            entered.set()
+            go.wait(WAIT)
+            task = real(params)
+            # The tab hears of the run once it works: stopped then, before its host is asked.
+            checked.wait(WAIT)
+            return task
+
+        def checking(app, target, wire, attached, cancel):  # the run's check, until it is stopped
+            checked.set()
+            until(cancel.is_cancelled, timeout=WAIT, message='The turn was never stopped')
+            raise RequestCancelled()
+        with patch.object(self.runtime.engine, 'send', side_effect=send), \
+                patch('src.chat_run.check_target', side_effect=checking):
+            self.send(tab, 'In flight')
+            self.assertTrue(entered.wait(WAIT))
+            tab.chat_input.pending_imports += 1  # an image still read holds the quit while the send lands
+            window.request_shutdown()
+            go.set()
+            pump_until(lambda: tab.sending is None and tab.task_id is not None
+                       and self.task(tab)['status']['state'] in rec.TERMINAL and self.storage.writer.idle,
+                       timeout=WAIT)
+        self.storage.submit(self.failing_write())
+        tab.chat_input.pending_imports -= 1
+        tab.chat_input.emit('attachments-ready')
+        self.keep_open(window, quit=False)
+        # The turn the engine took during the quit, stopped as the tab quit before its host was asked, is
+        # followed to its end: it comes back to the composer, and Send is there again.
+        self.given_back(tab, 'In flight', [])
+        self.settled(tab)
+        self.assertEqual(self.task(tab)['status']['state'], rec.CANCELED)
+        self.assertEqual(tab.state, 'cancelled')
+        self.assertEqual([row.label.get_text() for row in self.drawn(tab, tl.USER)], ['Before'])
+        self.assertEqual(tab.chat_input.send_button.get_icon_name(), SEND_ICON)
+        self.assertTrue(tab.chat_input.send_button.get_sensitive())
+        self.assertIsNone(tab.request)
+        self.send(tab, 'After')
+        self.settled(tab)
+        self.assertEqual(self.task(tab)['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.given()[-1], {'role': 'user', 'content': 'After'})
+
+    def test_a_result_saved_after_its_row_was_let_go_reaches_its_round_and_a_close_closes_the_editor(self):
+        window, tab = self.window()
+        self.tools(tab)
+        self.chat.side_effect = calls(call('Leeds'), call('York'))
+        self.send(tab, 'Weather?')
+        self.reach(tab, rec.INPUT_REQUIRED)
+        self.settled(tab)
+        reply = self.drawn(tab, tl.ASSISTANT)[-1]
+        view = self.round_view(tab)
+        self.click(view.buttons[0])
+        editor = view.dialog
+        editor.editor.get_buffer().set_text('Rain')
+        # As the list does when the row scrolls out of sight: the widget lets go of it.
+        row, slot = reply.row, reply.get_parent()
+        tab.timeline._bound.pop(row)
+        reply.unbind()
+        self.click(editor.apply_button)
+        pump_until(lambda: self.storage.writer.idle and list(tab.tool_results.values()) == ['Rain'], timeout=WAIT)
+        reply.bind(row)  # and in sight again
+        tab.timeline._bound[row] = slot
+        self.assertEqual(list(self.storage.get_draft(tab.session_id)['settings']['tool_results']['results'].values()),
+                         ['Rain'])
+        # Closed with an editor open while its row's widget is let go of: the editor closes with the tab.
+        tab.timeline.relabel()
+        view = self.round_view(tab)
+        pump_until(lambda: view.buttons[1].get_sensitive(), timeout=WAIT)
+        self.click(view.buttons[1])
+        editor = view.dialog
+        pump_until(lambda: editor.get_mapped(), timeout=WAIT)
+        tab.timeline._bound.pop(row)
+        reply.unbind()
+        self.assertNotIn(reply, tab.timeline.widgets())
+        self.close_tab(tab)
+        pump_until(lambda: not editor.get_mapped() and view.dialog is None, timeout=WAIT)
+        self.assertIsNone(tab._result_editor)
+
+    def test_a_draft_whose_session_is_gone_opens_as_a_new_chat(self):
+        window, tab = self.window()
+        self.send(tab, 'Seed')
+        self.settled(tab)
+        session = tab.session_id
+        self.type(tab, 'Next, later')
+        self.close_tab(tab)
+        pump_until(lambda: self.storage.writer.idle, timeout=WAIT)
+        draft = self.storage.get_draft(session)
+        self.assertEqual(draft['chat_id'], session)
+        # On the sidebar's own route a session's draft goes with the session: nothing is left to open.
+        self.sidebar_delete(window, session).emit('response', 'delete')
+        pump_until(lambda: self.storage.moved_session(session) is None and self.storage.writer.idle, timeout=WAIT)
+        self.assertIsNone(self.storage.get_draft(session))
+        pump_until(lambda: session not in window.draft_rows and session not in window.chat_rows, timeout=WAIT)
+        # A draft that names a session no longer there (read before it went) opens as a new chat, as before.
+        with patch.object(self.storage, 'get_draft', return_value=draft):
+            window._open_history_item(type('Item', (), {'draft_id': session, 'chat_id': session})())
+            pump_until(lambda: any(t.draft.id == session for t in window.tabs()), timeout=WAIT)
+        opened = next(t for t in window.tabs() if t.draft.id == session)
+        self.tabs.append(opened)
+        test_ui.wait_for_model(opened)
+        self.assertEqual((opened.session_id, opened.strategy.chat_id, opened.draft.chat_id), (None, None, None))
+        self.assertEqual(opened.chat_input.entry.read_draft(), 'Next, later')
+        self.type(opened, 'Next, now')
+        opened.draft.flush()
+        pump_until(lambda: self.storage.writer.idle, timeout=WAIT)
+        saved = self.storage.get_draft(session)
+        self.assertEqual((saved['text'], saved['chat_id']), ('Next, now', None))
+        self.click(opened.chat_input.send_button)
+        self.settled(opened)
+        self.assertNotIn(opened.session_id, (None, session))
+        self.assertEqual([m['content'] for m in self.given()], ['Next, now'])
+        self.assertEqual([row.label.get_text() for row in self.drawn(opened, tl.USER)], ['Next, now'])
+
+    def test_no_model_or_image_support_still_loading_refuses_and_sends_nothing(self):
+        _window, tab = self.window()
+        self.type(tab, 'Keep me')
+        tab.chat_input.set_models([])  # the host lists no model
+        pump_until(lambda: not tab.chat_input.get_selected_model(), timeout=WAIT)
+        self.enter(tab)
+        self.assertEqual(tab.notice.get_text(), 'Select an available model before sending.')
+        self.assertIsNone(tab.sending)
+        self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 10})['tasks'], [])
+        self.assertEqual(self.chat.call_count, 0)
+        self.assertEqual(tab.chat_input.entry.read_draft(), 'Keep me')
+
+    def test_images_while_image_support_is_checked_are_refused(self):
+        # As before: while the model's image support is checked, Send is off and Enter does nothing.
+        _window, tab = self.window()
+        tab.chat_input.restore_images([GIF])
+        self.type(tab, 'Keep me')
+        tab.chat_input.set_model_details(None, loading=True)
+        try:
+            self.assertFalse(tab.chat_input.send_button.get_sensitive())
+            self.enter(tab)
+            self.pump(0.3)
+            self.assertEqual(tab.notice.get_text(), '')
+        finally:
+            tab.chat_input.set_model_details({'capabilities': ['completion', 'thinking', 'tools', 'vision']})
+        self.assertIsNone(tab.sending)
+        self.assertEqual(self.runtime.engine.list_tasks({'pageSize': 10})['tasks'], [])
+        self.assertEqual((tab.chat_input.entry.read_draft(), tab.chat_input.get_images()), ('Keep me', [GIF]))
+
+    def test_a_second_send_while_a_reply_streams_is_refused_and_keeps_what_is_typed(self):
+        _window, tab = self.window()
+        entered = threading.Event()
+        self.chat.side_effect = stalled(entered, 'Streaming')
+        self.send(tab, 'First')
+        self.assertTrue(entered.wait(WAIT))
+        pump_until(lambda: tab.request is not None and tab.task_id is not None, timeout=WAIT)
+        tab.chat_input.entry.set_sensitive(True)  # even were the entry on: Enter refuses
+        self.type(tab, 'Second')
+        self.enter(tab)
+        self.pump(0.3)
+        self.assertEqual(len(self.tasks(tab)), 1)
+        self.assertEqual(tab.chat_input.entry.read_draft(), 'Second')
+        self.click(tab.chat_input.send_button)  # Stop
+        self.reach(tab, rec.CANCELED)
+        self.settled(tab)
+        self.assertEqual(tab.chat_input.entry.read_draft(), 'Second')
+        tab.draft.flush()
+        pump_until(lambda: self.storage.writer.idle, timeout=WAIT)
+        self.assertEqual(self.storage.get_draft(tab.session_id)['text'], 'Second')
+        self.assertEqual(self.chat.call_count, 1)
+
+    def test_a_host_failure_after_the_results_are_sent_is_drawn_failed_with_the_result_kept_once(self):
+        window, tab = self.window()
+        self.tools(tab)
+        self.chat.side_effect = calls(call('Leeds'))
+        self.send(tab, 'Weather?')
+        self.reach(tab, rec.INPUT_REQUIRED)
+        self.settled(tab)
+        self.result(tab, 0, 'Rain')
+
+        def broken(**kwargs):
+            yield piece('Half')
+            raise ProviderError('The model stopped answering.')
+        self.chat.side_effect = broken
+        self.click(self.round_view(tab).continue_button)
+        self.reach(tab, rec.FAILED)
+        self.settled(tab)
+        bubble = self.reply(tab, 'Half')
+        self.assertIn('Failed: The model stopped answering.', texts(bubble))
+        self.assertEqual([(m['role'], m['content']) for m in self.given() if m['role'] == 'tool'], [('tool', 'Rain')])
+        pump_until(lambda: self.round_view(tab).status.get_text() == 'Tool results submitted', timeout=WAIT)
+        self.assertEqual(self.round_view(tab).displays[0].get_text(), 'Saved mock result: Rain')
+        self.assertNotIn('tool_results', (self.storage.get_draft(tab.session_id) or {'settings': {}})['settings'])
+        # The next turn is sent after the result once.
+        self.chat.side_effect = answer('Fine')
+        self.send(tab, 'Next')
+        self.settled(tab)
+        self.assertEqual([(m['role'], m['content']) for m in self.given() if m['role'] == 'tool'], [('tool', 'Rain')])
+
+    def test_a_second_round_is_drawn_as_a_round_of_its_own(self):
+        _window, tab = self.window()
+        self.tools(tab)
+        self.chat.side_effect = calls(call('Leeds'))
+        self.send(tab, 'Weather?')
+        self.reach(tab, rec.INPUT_REQUIRED)
+        self.settled(tab)
+        self.result(tab, 0, 'Rain')
+        first = self.round_view(tab)
+        self.chat.side_effect = calls(call('York'))
+        self.click(first.continue_button)
+        pump_until(lambda: len([r for r in self.drawn(tab, tl.ASSISTANT) if r.round_view is not None]) == 2,
+                   timeout=WAIT)
+        self.reach(tab, rec.INPUT_REQUIRED)
+        self.settled(tab)
+        views = [r.round_view for r in self.drawn(tab, tl.ASSISTANT) if r.round_view is not None]
+        self.assertIsNot(views[0], views[1])
+        pump_until(lambda: views[0].status.get_text() == 'Tool results submitted'
+                   and views[1].status.get_text() == 'Awaiting manual tool results', timeout=WAIT)
+        self.assertEqual([texts(frame)[0] for frame in find(views[1], Gtk.Frame)], ['Tool 1: get_weather'])
+        self.result(tab, 0, 'Sun')
+        self.chat.side_effect = answer('Rain, then sun.')
+        self.click(views[1].continue_button)
+        self.settled(tab)
+        self.reply(tab, 'Rain, then sun.')
+        self.assertEqual([(m['role'], m['content']) for m in self.given() if m['role'] == 'tool'],
+                         [('tool', 'Rain'), ('tool', 'Sun')])
+
+    def test_closing_while_continue_s_write_or_send_is_pending(self):
+        window, tab = self.window()
+        self.tools(tab)
+        self.chat.side_effect = calls(call('Leeds'))
+        self.send(tab, 'Weather?')
+        self.reach(tab, rec.INPUT_REQUIRED)
+        self.settled(tab)
+        self.result(tab, 0, 'Rain')
+        session, task_id = tab.session_id, tab.task_id
+        # Continue, and the tab closed, while the results wait for storage: the close waits for them; they are
+        # kept, and the run they set working is stopped, as a closed tab's turn is.
+        asked = threading.Event()
+        self.chat.side_effect = silent(asked)
+        release = self.hold_writes()
+        self.click(self.round_view(tab).continue_button)
+        pump_until(lambda: tab._answering, timeout=WAIT)
+        window.close_tab(tab)
+        self.pump(0.5)
+        self.assertIsNotNone(window.section_of(tab), 'the results being sent hold the close')
+        release.set()
+        pump_until(lambda: tab._disposed and window.section_of(tab) is None, timeout=WAIT)
+        until(lambda: self.runtime.engine.get_task({'id': task_id})['status']['state'] in rec.TERMINAL, timeout=WAIT)
+        self.assertEqual(self.runtime.engine.get_task({'id': task_id})['status']['state'], rec.CANCELED)
+        tree = self.stored(session)[-1]
+        self.assertEqual([item['fields'].get('result') for item in self._items(tree) if item['kind'] == 'tool_call'
+                          and item['fields'].get('origin') != ev.ENGINE], ['Rain'])
+        self.assertNotIn('tool_results', (self.storage.get_draft(session) or {'settings': {}})['settings'])
+        # A result saved with its write held: the close waits for the write, and the result is kept.
+        other = window.new_chat_tab()
+        self.tabs.append(other)
+        test_ui.wait_for_model(other)
+        self.tools(other)
+        self.chat.side_effect = calls(call('York'))
+        self.send(other, 'Weather there?')
+        self.reach(other, rec.INPUT_REQUIRED)
+        self.settled(other)
+        held = self.hold_writes()
+        self.result(other, 0, 'Sun')
+        window.close_tab(other)
+        self.pump(0.3)
+        self.assertIsNotNone(window.section_of(other))
+        held.set()
+        pump_until(lambda: other._disposed and window.section_of(other) is None, timeout=WAIT)
+        results = self.storage.get_draft(other.session_id)['settings']['tool_results']['results']
+        self.assertEqual(list(results.values()), ['Sun'])
+        self.assertEqual(self.runtime.engine.get_task({'id': other.task_id})['status']['state'], rec.INPUT_REQUIRED)
+
+    def test_tool_definitions_survive_closing_an_unsent_tab_and_come_back_from_drafts(self):
+        window, tab = self.window()
+        self.tools(tab)
+        self.type(tab, 'Unsent with tools')
+        draft_id = tab.draft.id
+        self.close_tab(tab)
+        pump_until(lambda: draft_id in window.draft_rows, timeout=WAIT)
+        window.activate_action('win.draft_open', GLib.Variant('s', draft_id))  # the drafts list's row
+        pump_until(lambda: any(t.draft.id == draft_id for t in window.tabs()), timeout=WAIT)
+        opened = next(t for t in window.tabs() if t.draft.id == draft_id)
+        self.tabs.append(opened)
+        test_ui.wait_for_model(opened)
+        self.assertEqual(json.loads(opened.options_panel.tools_text), [WEATHER])
+        self.assertTrue(opened.options_panel.tools_check.get_active())
+        self.assertEqual(opened.chat_input.entry.read_draft(), 'Unsent with tools')
+
+    def test_sources_stay_on_after_send_without_knowledge_and_a_restored_continuation_keeps_its_sources(self):
+        window, tab = self.window()
+        with patch.object(self.context.knowledge, 'retrieve', side_effect=ValueError('index is missing')), \
+                patch.object(self.context.knowledge, 'hit_images', return_value=[]):
+            self.choose(self.search_failed(tab, 'Without'), 'Send Without Knowledge')
+            self.settled(tab)
+        self.assertEqual(self.given()[-1], {'role': 'user', 'content': 'Without'})
+        self.assertTrue(tab.knowledge_control.toggle.get_active())
+        self.assertTrue(tab.knowledge_control.options['enabled'])
+        # A round after a search, continued after the tab was opened again: its reply keeps the sources.
+        self.tools(tab)
+        self.chat.side_effect = calls(call('Leeds'))
+        with patch.object(self.context.knowledge, 'retrieve', side_effect=lambda *a: copy.deepcopy(FOUND)), \
+                patch.object(self.context.knowledge, 'hit_images', return_value=[]):
+            self.send(tab, 'Weather today?')
+            self.reach(tab, rec.INPUT_REQUIRED)
+            self.settled(tab)
+        self.result(tab, 0, 'Rain')
+        session = tab.session_id
+        self.close_tab(tab)
+        again = self.reopen(window, session)
+        self.settled(again)
+        self.chat.side_effect = answer('Rain, it says.')
+        with patch.object(self.context.knowledge, 'retrieve') as retrieve:
+            self.click(self.round_view(again).continue_button)
+            self.settled(again)
+            retrieve.assert_not_called()
+        bubble = self.reply(again, 'Rain, it says.')
+        sources, = find(bubble, SourcesView)
+        self.assertEqual(sources.get_label(), 'Sources used (1)')
+
+    def test_a_limited_host_s_options_through_a_chat_tab(self):
+        with patch.dict(PROVIDERS, LIMITED):
+            _window, tab = self.window()
+            limited = limited_host(self.storage)
+            tab.options_panel.update_hosts()
+            index = next(i for i, h in enumerate(tab.options_panel.host_list) if h['id'] == limited['id'])
+            tab.options_panel.host_dropdown.set_selected(index)
+            test_ui.wait_for_model(tab)
+            panel = tab.options_panel
+            panel.num_ctx_entry.set_text('4096')
+            panel.temperature_entry.set_text('0.2')
+            panel.top_p_entry.set_text('0.9')
+            panel.logprobs_check.set_active(True)
+            panel.schema_text = json.dumps({'type': 'object'})
+            panel.output_dropdown.set_selected(2)
+            self.tools(tab)
+            self.send(tab, 'Limited')
+            self.settled(tab)
+            # What the host lacks is left out as the panel is read, as before (its fields are off and say why);
+            # what it takes is sent, and nothing is refused.
+            self.assertEqual(tab.notice.get_text(), '')
+            self.assertFalse(panel.num_ctx_entry.get_parent().get_sensitive())
+            self.assertFalse(panel.logprobs_check.get_sensitive() or panel.output_dropdown.get_sensitive())
+            sent = {key: value for key, value in self.chat.call_args.kwargs.items()
+                    if key not in ('messages', 'cancellable', 'host')}
+            self.assertEqual(sent, dict(model='test', tools=[WEATHER], options={'temperature': 0.2, 'top_p': 0.9},
+                                        thinking=None, logprobs=False, top_logprobs=None, format=None,
+                                        keep_alive=None))
+            self.assertEqual(self.chat.call_args.kwargs['host'].url, 'http://localhost:11434')
+            self.storage.delete_host(limited['id'])
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class GenerateViewTests(ViewCase):
+    def single(self, window):
+        tab = window.new_tab()
+        self.tabs.append(tab)
+        test_ui.wait_for_model(tab)
+        return tab
+
+    def sessions(self):
+        return self.storage.sessions_of('generate')
+
+    def test_a_single_response_is_drawn_and_kept_nowhere_once_its_tab_closes(self):
+        window, _chat = self.window()
+        tab = self.single(window)
+        self.assertFalse(tab.knowledge_control.get_visible())
+        self.assertFalse(tab.options_panel.tools_box.get_visible())
+        generate = self.stack.enter_context(provider_patch('generate', side_effect=lambda **kwargs: iter([
+            {'response': 'Re: ' + kwargs['prompt'], 'thinking': '', 'done': False},
+            {'response': '', 'done': True, 'done_reason': 'stop', 'eval_count': 1}])))
+        self.send(tab, 'First')
+        self.settled(tab)
+        self.reply(tab, 'Re: First')
+        self.assertEqual(generate.call_args.kwargs['prompt'], 'First')
+        session = tab.session_id
+        self.assertEqual(self.sessions(), [session])
+        self.assertEqual(self.task(tab)['status']['state'], rec.COMPLETED)
+        # A second prompt is sent alone, with no history; the tab is in no list.
+        self.send(tab, 'Second')
+        self.settled(tab)
+        self.reply(tab, 'Re: Second')
+        self.assertEqual([bubble.full_text for bubble in self.bubbles(tab)], ['Re: First', 'Re: Second'])
+        self.assertEqual(generate.call_args.kwargs['prompt'], 'Second')
+        self.assertNotIn('messages', generate.call_args.kwargs)
+        self.assertNotIn(session, window.sections['chats'].history.chat_rows)
+        self.assertEqual(self.storage.sidebar_snapshot('First')['groups'].get('chat', []), [])
+        self.assertIsNone(tab.strategy.chat_id)
+        # Closed: the session is deleted.
+        closed = []
+        tab.close_session(lambda: closed.append(True))
+        pump_until(lambda: bool(closed), timeout=WAIT)
+        self.assertEqual(self.sessions(), [])
+        self.assertIsNone(self.storage.moved_session(session))
+
+    def test_statistics_as_the_panel_says_no_history_images_and_its_draft_in_the_run_store(self):
+        window, _chat = self.window()
+        tab = self.single(window)
+        self.stack.enter_context(provider_patch('generate', side_effect=lambda **kwargs: iter([
+            {'response': 'One', 'done': False},
+            {'response': '', 'done': True, 'done_reason': 'stop', 'eval_count': 1, 'eval_duration': 10**9}])))
+        tab.options_panel.stats_check.set_active(False)
+        tab.chat_input.restore_images([GIF])
+        self.send(tab, 'With a picture')
+        self.settled(tab)
+        bubble = self.reply(tab, 'One')
+        self.assertFalse(hasattr(bubble, '_stats_label'))  # statistics hidden, as the panel said
+        self.assertFalse(any(text.startswith('Elapsed: ') for text in texts(bubble)))
+        # Each response is alone: an earlier one's image is no history, so nothing waits for or warns of it.
+        self.assertFalse(tab._history_images or tab.chat_input.has_history_images)
+        tab.chat_input.capabilities_loading = True
+        try:
+            self.type(tab, 'Text only')
+            self.enter(tab)
+            pump_until(lambda: tab.sending is None, timeout=WAIT)
+            # Nothing is sent while the support is checked, and nothing warns of the earlier image.
+            self.assertEqual(tab.notice.get_text(), '')
+            self.assertEqual(len(self.tasks(tab)), 1)
+        finally:
+            tab.chat_input.capabilities_loading = False
+        self.enter(tab)
+        self.settled(tab)
+        self.assertEqual(tab.notice.get_text(), '')
+        self.assertEqual(len(self.tasks(tab)), 2)
+        # A draft is kept as every draft is, under the tab's own id, and listed with the drafts as before.
+        self.type(tab, 'Unsent')
+        tab.draft.flush()
+        pump_until(lambda: self.storage.writer.idle)
+        self.assertEqual(self.storage.db.runs.get_draft(tab.draft.id)['text'], 'Unsent')
+        self.assertIsNone(self.storage.db.workspace.get_draft(tab.draft.id))
+        listed = self.storage.sidebar_snapshot('')['groups']['drafts']
+        self.assertIn((tab.draft.id, 'generate'), [(draft['id'], draft['mode']) for draft in listed])
+        self.click(tab.discard_button)
+        self.settled(tab)
+        self.assertIsNone(self.storage.get_draft(tab.draft.id))
+
+    def test_a_host_without_single_responses_refuses_in_today_s_words(self):
+        with patch.dict(PROVIDERS, LIMITED):
+            window, _chat = self.window()
+            limited = limited_host(self.storage)
+            tab = self.single(window)
+            index = next(i for i, h in enumerate(tab.options_panel.host_list) if h['id'] == limited['id'])
+            tab.options_panel.host_dropdown.set_selected(index)  # as chosen in the host dropdown
+            test_ui.wait_for_model(tab)
+            self.assertEqual(tab.chat_input.capability_notice.get_text(),
+                             'This server does not offer single responses. Open a chat to use it.')
+            self.assertFalse(tab.chat_input.send_button.get_sensitive())
+            self.type(tab, 'Refused')
+            self.enter(tab)  # Enter: the tab refuses, and says why
+            self.assertEqual(tab.notice.get_text(), 'This server does not offer single responses. Open a chat to use it.')
+            self.close_tab(tab)
+            self.storage.delete_host(limited['id'])
+        self.assertEqual(self.sessions(), [])
+
+    def test_quitting_deletes_the_session_and_a_crash_left_one_is_deleted_at_the_next_start(self):
+        window, _chat = self.window()
+        tab = self.single(window)
+        self.stack.enter_context(provider_patch('generate', side_effect=lambda **kwargs: iter([
+            {'response': 'One', 'done': False}, {'response': '', 'done': True, 'eval_count': 1}])))
+        self.send(tab, 'Kept a moment')
+        self.settled(tab)
+        with patch.object(self.context, 'shutdown'):
+            window.request_shutdown()
+            pump_until(lambda: window._allow_close, timeout=WAIT)
+        self.assertEqual(self.sessions(), [])
+        # A session a crash left behind (its tab never closed) is deleted as the application starts, before
+        # any window: not when a window is made (a tab may hold one then).
+        self.runtime = Runtime(self.temp.name).start()
+        self.context, self.storage = self.runtime.context, self.runtime.context.storage
+        from src import generate_run
+        from src.records import ModelTarget, RequestSettings
+        host = self.storage.get_all_hosts()[0]
+        task = self.runtime.engine.send(generate_run.send_params(
+            RequestSettings(ModelTarget(host['id'], host['hostname'], 'test'), endpoint='generate'), 'Left'))
+        until(lambda: self.runtime.engine.get_task({'id': task['id']})['status']['state'] in rec.TERMINAL,
+              timeout=WAIT)
+        self.assertEqual(self.sessions(), [task['contextId']])
+        self.window()
+        self.settled(self.tabs[-1])
+        self.assertEqual(self.sessions(), [task['contextId']])
+        self.runtime.delete_single_responses()  # as the start-up window does, once the runtime is open
+        self.assertEqual(self.sessions(), [])
+        # One working is left alone.
+        gate, entered = threading.Event(), threading.Event()
+        self.addCleanup(gate.set)
+
+        def held(**kwargs):
+            entered.set()
+            gate.wait(WAIT)
+            return iter([{'response': 'Late', 'done': False}, {'response': '', 'done': True}])
+        with provider_patch('generate', side_effect=held):
+            working = self.runtime.engine.send(generate_run.send_params(
+                RequestSettings(ModelTarget(host['id'], host['hostname'], 'test'), endpoint='generate'), 'Working'))
+            self.assertTrue(entered.wait(WAIT))
+            self.runtime.delete_single_responses()
+            self.assertEqual(self.sessions(), [working['contextId']])
+            gate.set()
+            until(lambda: self.runtime.engine.get_task({'id': working['id']})['status']['state'] in rec.TERMINAL,
+                  timeout=WAIT)
+        # The sessions cannot be read: said, and the start goes on.
+        from src import runtime as runtime_module
+        with patch.object(self.storage, 'sessions_of', side_effect=OSError('unreadable (a test)')), \
+                self.assertLogs(runtime_module.log, 'ERROR') as said:
+            self.runtime.delete_single_responses()
+        self.assertIn('could not be read', said.output[0])
+        self.assertEqual(self.sessions(), [working['contextId']])
+
+    def test_keep_open_after_a_failed_save_leaves_single_responses_working(self):
+        window, _chat = self.window()
+        tab = self.single(window)
+        self.stack.enter_context(provider_patch('generate', side_effect=lambda **kwargs: iter([
+            {'response': 'Re: ' + kwargs['prompt'], 'done': False}, {'response': '', 'done': True}])))
+        self.send(tab, 'Before')
+        self.settled(tab)
+        self.keep_open(window)
+        self.send(tab, 'After')
+        self.settled(tab)
+        self.reply(tab, 'Re: After')
+        self.assertEqual(self.task(tab)['status']['state'], rec.COMPLETED)
+        self.assertEqual(tab.notice.get_text(), '')
+        # The same session, and the earlier response still shown, as before.
+        self.assertEqual(self.sessions(), [tab.session_id])
+        self.assertEqual([bubble.full_text for bubble in self.bubbles(tab)], ['Re: Before', 'Re: After'])
+        entered = threading.Event()
+
+        def stalling(**kwargs):
+            yield {'response': 'Stop me', 'done': False}
+            entered.set()
+            until(kwargs['cancellable'].is_cancelled, message='The response was never stopped')
+            raise RequestCancelled()
+        with provider_patch('generate', side_effect=stalling):
+            self.send(tab, 'Long')
+            self.assertTrue(entered.wait(WAIT))
+            pump_until(lambda: tab.chat_input.send_button.get_icon_name() == STOP_ICON, timeout=WAIT)
+            self.click(tab.chat_input.send_button)
+            self.reach(tab, rec.CANCELED)
+        self.settled(tab)
+        self.reply(tab, 'Stop me')
+
+    def test_keep_open_while_a_response_streams_leaves_it_to_stop_and_a_new_one_to_send(self):
+        window, _chat = self.window()
+        tab = self.single(window)
+        self.stack.enter_context(provider_patch('generate', side_effect=lambda **kwargs: iter([
+            {'response': 'Re: ' + kwargs['prompt'], 'done': False}, {'response': '', 'done': True}])))
+        self.send(tab, 'Before')
+        self.settled(tab)
+        entered = threading.Event()
+
+        def stalling(**kwargs):
+            yield {'response': 'Streaming', 'done': False}
+            entered.set()
+            until(kwargs['cancellable'].is_cancelled, message='The response was never stopped')
+            raise RequestCancelled()
+        with provider_patch('generate', side_effect=stalling):
+            self.send(tab, 'Long')
+            self.assertTrue(entered.wait(WAIT))
+            pump_until(lambda: tab.chat_input.send_button.get_icon_name() == STOP_ICON, timeout=WAIT)
+            self.keep_open(window, idle=False)
+            # The response still streams, and is the tab's to stop.
+            pump_until(lambda: tab.chat_input.send_button.get_icon_name() == STOP_ICON
+                       and tab.chat_input.send_button.get_sensitive(), timeout=WAIT)
+            self.click(tab.chat_input.send_button)
+            self.reach(tab, rec.CANCELED, rec.FAILED)
+            self.settled(tab)
+        pump_until(lambda: tab.chat_input.send_button.get_icon_name() == SEND_ICON, timeout=WAIT)
+        self.assertIsNone(tab.request)
+        self.send(tab, 'After')
+        self.settled(tab)
+        self.assertEqual(self.task(tab)['status']['state'], rec.COMPLETED)
+        self.assertEqual([bubble.full_text for bubble in self.bubbles(tab)], ['Re: Before', 'Streaming', 'Re: After'])
+        self.assertEqual(self.sessions(), [tab.session_id])
+
+    def test_a_second_send_while_a_response_works_is_refused(self):
+        window, _chat = self.window()
+        tab = self.single(window)
+        entered = threading.Event()
+
+        def stalling(**kwargs):
+            yield {'response': 'Working', 'done': False}
+            entered.set()
+            until(kwargs['cancellable'].is_cancelled, message='The response was never stopped')
+            raise RequestCancelled()
+        with provider_patch('generate', side_effect=stalling) as generate:
+            self.send(tab, 'First')
+            self.assertTrue(entered.wait(WAIT))
+            pump_until(lambda: tab.request is not None and tab.task_id is not None, timeout=WAIT)
+            tab.chat_input.entry.set_sensitive(True)  # even were the entry on: Enter refuses
+            self.type(tab, 'Second')
+            self.enter(tab)
+            self.pump(0.3)
+            self.assertEqual(len(self.tasks(tab)), 1)
+            self.assertEqual(tab.chat_input.entry.read_draft(), 'Second')
+            self.click(tab.chat_input.send_button)  # Stop
+            self.reach(tab, rec.CANCELED)
+            self.settled(tab)
+        self.assertEqual(generate.call_count, 1)
+
+
+if __name__ == '__main__':
+    unittest.main()

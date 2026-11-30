@@ -9,7 +9,7 @@ suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name)
     for name in ('test_storage', 'test_vectors', 'test_transport', 'test_retrieval_reference', 'test_decision',
                  'test_decision_run', 'test_decision_store', 'test_image_generation',
                  'test_image_store', 'test_image_providers', 'test_image_run',
-                 'test_comparison_run', 'test_chat_run', 'test_model_conversation_run', 'test_run_schema', 'test_run_store', 'test_run_derived',
+                 'test_comparison_run', 'test_chat_run', 'test_generate_run', 'test_model_conversation_run', 'test_run_schema', 'test_run_store', 'test_run_derived',
                  'test_artifact_store', 'test_settings_store', 'test_engine_records',
                  'test_runtime', 'test_engine', 'test_reader'))
 result = unittest.TextTestRunner(verbosity=2).run(suite)

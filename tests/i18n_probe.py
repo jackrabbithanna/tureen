@@ -39,7 +39,7 @@ from src.host_manager import HostEditDialog
 from src.widgets.chat_input import ChatInput
 from src.widgets.options_panel import OptionsPanel
 from src.widgets.json_view import code_view
-from src.session import display_chat_title
+from src.history import display_chat_title
 
 app = TureenApplication()
 app.set_application_id('io.github.jackrabbithanna.Tureen.Test' + uuid.uuid4().hex)

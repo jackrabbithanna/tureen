@@ -7,12 +7,12 @@ from unittest.mock import patch
 from gi.repository import Gdk
 
 from provider_fixture import provider_patch
-from src.chat_controller import ChatController, ComposerInput, ModelLimits
-from src.drafts import DraftController
+from src import chat_run
+from src.engine import records as rec
 from src.providers import PROVIDERS, Capabilities, OpenAICompatibleProvider, OpenRouterProvider
 from src.records import WireOptions
-from src.tab import GenerationTab
-from test_chat_controller import RecordingView
+from src.sending import ComposerInput, ModelLimits, check_send
+from src.widgets.chat_view import ChatTab
 from test_lmstudio import HostFixture, recorded
 from test_openrouter import AUDIO, EFFORTS, SWITCH, TEXT, VISION, Catalog
 from test_ui import pump_until, wait_for_model
@@ -167,7 +167,7 @@ class OtherHostTests(unittest.TestCase):
         self.addCleanup(context.shutdown)
         with provider_patch('list_models', return_value=['test']), \
                 provider_patch('show_model', return_value=self.DETAILS):
-            tab = GenerationTab(mode='chat', chat_id=context.storage.create_chat('test')['id'], context=context)
+            tab = ChatTab(context, None)  # a new chat: nothing is sent
             self.addCleanup(tab.chat_input.cancel_fetches)
             self.addCleanup(tab.draft.close, discard=True)
             wait_for_model(tab)
@@ -224,7 +224,6 @@ class RouterTests(Catalog, HostFixture, unittest.TestCase):
 
     def test_held_values_are_stored_not_sent_and_apply_again(self):
         tab = self.make_tab(TEXT)
-        chat_id = tab.controller.chat_id
         self.select(tab, EFFORTS)
         self.fill(tab.options_panel)
         self.assertEqual(tab.advanced.get_label(), 'Options: JSON, Tool Calling')
@@ -237,19 +236,21 @@ class RouterTests(Catalog, HostFixture, unittest.TestCase):
         self.assertEqual({name: body[name] for name in body if name not in ('model', 'messages', 'stream')},
                          dict(temperature=0.5, stream_options={'include_usage': True},
                               provider={'require_parameters': True}))
-        saved = self.storage.get_chat(chat_id)
-        self.assertEqual(saved['options']['unsent'], held)
-        self.assertEqual((saved['options']['temperature'], saved['options']['tools_enabled'],
-                          saved['options']['output_mode'], saved['options']['logprobs']), (0.5, False, 'text', False))
-        self.assertFalse(set(saved['options']) & {'top_k', 'min_p', 'seed', 'num_ctx'})
-        details = saved['messages'][-1]['api_details']
+        session = tab.session_id
+        saved = self.last_request(session)
+        self.assertEqual(saved.view.unsent, held)
+        self.assertEqual((saved.wire.options['temperature'], saved.view.tools_enabled, saved.view.output_mode,
+                          saved.wire.logprobs), (0.5, False, 'text', False))
+        self.assertFalse(set(saved.wire.options) & {'top_k', 'min_p', 'seed', 'num_ctx'})
+        details = self.storage.export_snapshot(session)['messages'][-1]['api_details']
         self.assertEqual((details['options'], details['logprobs'], details['top_logprobs'], details['tools'],
                           details['format'], details['keep_alive']), ({'temperature': 0.5}, False, None, None, None, None))
         self.assertNotIn('unsent', details)
         tab.draft.close(discard=True)
 
-        reopened = GenerationTab(mode='chat', chat_id=chat_id, context=self.context)
+        reopened = ChatTab(self.context, self.runtime.engine, saved=self.storage.conversation_page(session))
         self.tabs.append(reopened)
+        pump_until(lambda: not reopened.loading)
         wait_for_model(reopened, VISION)
         panel = reopened.options_panel
         self.assertEqual({name: getattr(panel, name + '_entry').get_text() for name in
@@ -266,25 +267,22 @@ class RouterTests(Catalog, HostFixture, unittest.TestCase):
                                                          'top_logprobs', 'tools', 'response_format')},
                          dict(top_k=40, min_p=0.05, seed=7, temperature=0.5, logprobs=True, top_logprobs=3,
                               tools=TOOLS, response_format={'type': 'json_object'}))
-        options = self.storage.get_chat(chat_id)['options']
+        saved = self.last_request(session)
         # Only what no model of this host takes is still held.
-        self.assertEqual(options['unsent'], dict(num_ctx='8192', keep_alive=300))
-        self.assertEqual((options['top_k'], options['seed'], options['tools_enabled'], options['output_mode']),
-                         (40, 7, True, 'json'))
+        self.assertEqual(saved.view.unsent, dict(num_ctx='8192', keep_alive=300))
+        self.assertEqual((saved.wire.options['top_k'], saved.wire.options['seed'], saved.view.tools_enabled,
+                          saved.view.output_mode), (40, 7, True, 'json'))
 
-    def controller(self):
-        chat_id = self.storage.create_chat('test')['id']
-        controller = ChatController(self.context, RecordingView(), 'chat', chat_id=chat_id)
-        controller.draft = DraftController(self.storage, 'chat', lambda: dict(text='', images=[], settings={}),
-                                           chat_id=chat_id)
-        self.addCleanup(controller.stop)
-        return controller
+    def last_request(self, session):
+        """What the session's last turn sent and kept, read back from its request record."""
+        runs = self.runtime.engine.read_session({'contextId': session})['runs']
+        return chat_run.settings_from_record(runs[-1]['request'])
 
     def test_a_request_built_without_the_view_cannot_carry_what_the_model_lacks(self):
         connection = self.context.connection(self.host)
         for model in (TEXT, VISION):
             self.context.services.catalog.details(connection, model)
-        controller = self.controller()
+        limits = ModelLimits(self.context)
         cases = [(TEXT, dict(request=dict(tools=TOOLS)), 'Tool Calling'),
                  (TEXT, dict(logprobs=True, top_logprobs=2), 'Return token probabilities'),
                  (VISION, dict(options={'top_k': 5}), 'Top K'),
@@ -293,11 +291,21 @@ class RouterTests(Catalog, HostFixture, unittest.TestCase):
         for model, case, name in cases:
             with self.subTest(case=case), self.assertRaisesRegex(
                     ValueError, r'^Router \({0}\) does not support: {1}'.format(model, name)):
-                controller.send(ComposerInput(prompt='hi', host=self.host, model=model, **case))
-        self.assertEqual((controller.request, controller.view.events, self.chats()), (None, [], []))
-        self.assertTrue(controller.send(ComposerInput(prompt='hi', host=self.host, model=TEXT,
-                                                      options={'top_k': 5, 'min_p': 0.1, 'seed': 1})))
-        pump_until(lambda: controller.request is None and self.storage.writer.idle and self.context.idle)
+                check_send(self.context, limits, ComposerInput(prompt='hi', host=self.host, model=model, **case))
+        # The run checks again what it is given, however the record was made.
+        engine = self.runtime.engine
+        task = engine.send(chat_run.send_params(
+            ComposerInput(prompt='hi', host=self.host, model=TEXT, request=dict(tools=TOOLS)).settings(), 'hi'))
+        pump_until(lambda: engine.get_task({'id': task['id']})['status']['state'] in rec.TERMINAL)
+        status = engine.get_task({'id': task['id']})['status']
+        self.assertEqual(status['state'], rec.FAILED)
+        self.assertIn('does not support: Tool Calling', json.dumps(status['message']))
+        self.assertEqual(self.chats(), [])
+        settings = check_send(self.context, limits, ComposerInput(prompt='hi', host=self.host, model=TEXT,
+                                                                  options={'top_k': 5, 'min_p': 0.1, 'seed': 1}))
+        task = engine.send(chat_run.send_params(settings, 'hi'))
+        pump_until(lambda: engine.get_task({'id': task['id']})['status']['state'] in rec.TERMINAL
+                   and self.context.services.models.active == {})
         self.assertEqual((self.chats()[-1]['top_k'], self.chats()[-1]['seed']), (5, 1))
 
     def test_limits_outlast_the_catalogs_memory_of_a_model(self):
@@ -334,11 +342,8 @@ class RouterTests(Catalog, HostFixture, unittest.TestCase):
                                for p, model in zip(pickers, models)) and self.context.services.idle)
 
     def test_comparison_panel_offers_what_every_target_takes(self):
-        from src.comparison import ComparisonKind
-        from src.engine.engine import Engine
         from src.widgets.comparison_view import ComparisonTab
-        engine = Engine(self.storage, [ComparisonKind(self.context)]).start()
-        self.addCleanup(engine.stop)
+        engine = self.runtime.engine
         tab = ComparisonTab(self.context, engine)
         self.tabs.append(tab)
         self.addCleanup(tab.prepare_shutdown)

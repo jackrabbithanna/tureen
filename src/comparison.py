@@ -21,8 +21,7 @@ from .engine import records as rec
 from .engine.run import RunKind, Stopped
 from .knowledge import augmented_messages
 from .providers import ProviderError, RequestCancelled, supports, validate_url
-from .records import ModelTarget, RequestSettings, ViewState, WireOptions
-from .session import METRIC_KEYS
+from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 from .structured import validate_response
 
 # The engine's own search of the sources chosen, written as this tool's call (engine-protocol.md).

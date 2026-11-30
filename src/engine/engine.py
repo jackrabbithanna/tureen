@@ -702,8 +702,15 @@ class _Run:
         return dataclasses.replace(change, usage=ev.add_usage(self.spent_before, usage))
 
     def _figures(self, usage=None, metadata=None):
-        """What a closing event says the stretch used: the kind's outcome's, or else what it said it had spent."""
+        """What a closing event says the stretch used: the kind's outcome's, or else what it said it had spent
+        (metadata it gave as a function is had now, as the stretch closes)."""
         told_usage, told_metadata = self.told
+        if callable(told_metadata):
+            try:
+                told_metadata = told_metadata() or None
+            except Exception:
+                log.exception('The figures a kind gave for run %s could not be had', self.task_id)
+                told_metadata = None
         return usage or told_usage, metadata or told_metadata
 
     def _wait(self, interrupts, state, said):

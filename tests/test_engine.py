@@ -2739,6 +2739,30 @@ class SpentTests(EngineCase):
                          (ev.cancelled(), self.USAGE, self.FIGURES))
         self.assertWellFormed(task['id'])
 
+    def test_figures_given_as_a_function_are_had_as_the_stretch_closes(self):
+        gate = Gate()
+        asked = []
+
+        def later():
+            asked.append(True)
+            return ev.figures(elapsed_seconds=float(len(asked)))
+        task = self.start([[lambda context: context.spent(self.USAGE, later), gate, finishing]])
+        gate.wait_reached()
+        self.assertEqual(asked, [])  # not had until the stretch closes
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        closing = self.stored(task['id'])[-1][1]
+        self.assertEqual((closing['usage'], closing['metadata']), (self.USAGE, ev.figures(elapsed_seconds=1.0)))
+        # One that raises leaves the figures out, and the stretch closes as it would.
+        def broken():
+            raise RuntimeError('No figures')
+        task = self.start([[lambda context: context.spent(self.USAGE, broken), finishing]])
+        self.reach(task['id'], rec.COMPLETED)
+        closing = self.stored(task['id'])[-1][1]
+        self.assertEqual(closing['usage'], self.USAGE)
+        self.assertNotIn('metadata', closing)
+        self.assertWellFormed(task['id'])
+
     def test_a_failure_a_fault_and_a_finish_keep_what_was_spent_unless_they_say_otherwise(self):
         own = [ev.token_usage('ollama', 'two', 1, 1)]
         endings = {

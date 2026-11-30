@@ -3,7 +3,6 @@ engine, from its request to the messages its model is sent, its events, its rows
 a regenerate and an edit."""
 import base64
 import copy
-import dataclasses
 import json
 import subprocess
 import sys
@@ -20,13 +19,10 @@ import test_engine
 import walkthroughs as walks
 from engine_kind import WAIT, Reader, normal, until
 from src import chat_run
-from src.app_context import AppContext
-from src.chat_controller import ChatController, ComposerInput
 from src.chat_run import (KEEP, RETRY, WITHOUT, ChatKind, agui_tools, edit_params, openai_tool, regenerate_params,
                           request_from_arguments, request_record, search_answer_params, send_params,
                           settings_from_record, tool_results_params, turn_of)
 from src.context import estimate_context
-from src.drafts import DraftController
 from src.engine import engine as engine_module
 from src.engine import events as ev
 from src.engine import run as engine_run
@@ -39,8 +35,8 @@ from src.knowledge import DEFAULT_RAG, SOURCE_INSTRUCTIONS
 from src.providers import ProviderError, RequestCancelled
 from src.records import ModelTarget, RequestSettings, ViewState, WireOptions
 from src.runtime import APP_KINDS, Runtime
+from src.sending import ComposerInput
 from provider_fixture import provider_patch
-from test_chat_controller import RecordingView, pump_until
 
 ROOT = Path(__file__).resolve().parents[1]
 GIF = base64.b64encode(b'GIF89a' + b'a picture').decode('ascii')
@@ -121,7 +117,7 @@ class ChatCase(test_engine.EngineCase):
 
     def setUp(self):
         self.script = []
-        self.calls = []
+        self.calls, self.hosts = [], []
         patcher = provider_patch('chat', side_effect=self.answer)
         self.chat = patcher.start()
         self.addCleanup(patcher.stop)
@@ -130,6 +126,7 @@ class ChatCase(test_engine.EngineCase):
                                       message=f'Models still held: {self.context.services.models.active}'))
 
     def answer(self, host=None, **kwargs):
+        self.hosts.append(getattr(host, 'url', None))
         self.calls.append(json.loads(json.dumps({key: value for key, value in kwargs.items() if key != 'cancellable'})))
         self.calls[-1]['cancellable'] = kwargs['cancellable']
         if self.script:
@@ -595,6 +592,21 @@ class SessionTests(ChatCase):
         self.assertEqual(self.given()[0], {'role': 'user', 'content': 'Weather?'})
         self.assertNotIn('search_collection', json.dumps(self.given()))
 
+    def test_the_hits_images_go_only_to_a_model_that_sees_images(self):
+        found = dict(query='Look?', hits=[dict(title='Reference', text='A shared passage.', id='passage')])
+        for capabilities, sent_images in ((['completion', 'vision'], [GIF]), (['completion'], None), (None, None)):
+            with self.subTest(capabilities=capabilities):
+                details = None if capabilities is None else {'capabilities': capabilities}
+                self.script.append(answering(piece('Seen.'), done()))
+                with patch.object(self.context.knowledge, 'retrieve', return_value=found), \
+                        patch.object(self.context.knowledge, 'hit_images', return_value=[GIF]) as hits, \
+                        patch.object(self.context.services.catalog, 'models', return_value=[('one', details)]), \
+                        patch.object(self.context.services.catalog, 'details', return_value=details):
+                    task = self.made('Look?', settings=self.settings(view=ViewState(knowledge=KNOWLEDGE)))
+                    self.reach(task['id'], rec.COMPLETED)
+                self.assertEqual(self.given()[-1].get('images'), sent_images)
+                self.assertEqual(hits.called, sent_images is not None)
+
     def test_a_regenerate_and_an_edit_take_the_place_of_what_they_replace(self):
         self.script += [answering(piece('A1'), done()), answering(piece('A2'), done()), answering(piece('A2 again'), done()),
                         answering(piece('A1 edited'), done())]
@@ -644,36 +656,21 @@ SCHEMA = {'type': 'object', 'properties': {'story': {'type': 'string'}}, 'requir
 
 
 class ParityTests(ChatCase):
-    """One conversation through today's chat (ChatController, ChatStrategy, api_messages, with the provider's
-    fake) and through the kind: every turn sends its host the same payload."""
+    """One conversation through the kind: every turn sends its host what today's chat (ChatController,
+    ChatStrategy, api_messages, with the provider's fake) sent it, as captured from that path before WP-35
+    removed it and kept in `fixtures/chat_parity.json`."""
 
     def setUp(self):
         super().setUp()
-        temp = tempfile.TemporaryDirectory(prefix='tureen-parity-')
-        self.addCleanup(temp.cleanup)
-        self.app = AppContext(temp.name)
-        self.chat_id = self.app.storage.create_chat('parity')['id']
-        self.window = ChatController(self.app, RecordingView(), 'chat', chat_id=self.chat_id)
-        self.window.draft = DraftController(self.app.storage, 'chat', lambda: dict(text='', images=[], settings={}),
-                                            chat_id=self.chat_id)
-        self.addCleanup(self.close_window)
         self.session = None
-
-    def close_window(self):
-        self.window.stop()
-        pump_until(lambda: self.app.idle and self.app.storage.writer.idle)
-        self.app.shutdown(wait=True)
-
-    def settle(self):
-        pump_until(lambda: self.window.request is None and not self.window.tool_busy
-                   and self.app.storage.writer.idle and self.app.idle)
+        self.expected = json.loads((ROOT / 'tests' / 'fixtures' / 'chat_parity.json').read_text())
 
     def composer(self, turn):
         request = dict(format=turn.get('format'), tools=turn.get('tools'), keep_alive=turn.get('keep_alive'))
         if turn.get('format') is not None:
             request.update(output_mode='json', schema_text=json.dumps(turn['format']))
         return ComposerInput(prompt=turn['prompt'], images=tuple(turn.get('images', ())),
-                             host=self.app.storage.get_all_hosts()[0], model=turn.get('model', 'one'),
+                             host=self.storage.get_all_hosts()[0], model=turn.get('model', 'one'),
                              thinking=turn.get('thinking'), options=dict(turn.get('options', {})), request=request,
                              system=turn.get('system'), knowledge=dict(turn.get('knowledge', DEFAULT_RAG)),
                              logprobs=turn.get('logprobs', False), top_logprobs=turn.get('top_logprobs'),
@@ -688,37 +685,14 @@ class ParityTests(ChatCase):
             return [dict(results=turn['results'], cancel=turn.get('cancel', False))]
         return turn.get('rounds', [])
 
-    def today(self, turn):
-        """The turn through today's chat; returns the payloads it sent."""
-        start = len(self.calls)
-        self.script[:] = [*turn['script']]
-        composer = self.composer(turn)
-        entered = turn.get('entered')
-        self.assertTrue(self.window.send(composer))
-        if entered is not None:
-            pump_until(entered.is_set)
-            entered.clear()
-            self.window.stop()
-        self.settle()
-        for round_ in self.rounds(turn):
-            pending = self.window.pending_round
-            self.assertIsNotNone(pending)
-            for index, text in round_['results']:
-                self.window.save_tool_result(pending, index, text)
-                self.settle()
-            if round_.get('cancel') or round_.get('stop'):
-                self.window.cancel_tool_round()
-            else:
-                self.assertTrue(self.window.send(composer, continuation=True))
-            self.settle()
-        return self.payloads(start)
-
     def kind(self, turn):
         """The turn as runs of the kind; returns the payloads it sent."""
         start = len(self.calls)
         self.script[:] = [*turn['script']]
         sent = self.composer(turn).settings()
-        settings = RequestSettings(target=ModelTarget('a41d', None, turn.get('model', 'one')), wire=sent.wire,
+        # Sent to the host today's chat was given.
+        host = self.storage.get_all_hosts()[0]
+        settings = RequestSettings(target=ModelTarget(host['id'], None, turn.get('model', 'one')), wire=sent.wire,
                                    view=sent.view)
         task = self.send(turn['prompt'], self.session, settings, turn.get('images', ()))
         self.session = task['contextId']
@@ -790,20 +764,64 @@ class ParityTests(ChatCase):
             dict(name='after all', prompt='Thanks', thinking=True, system='Be brief.',
                  script=[answering(piece('Welcome.'), done())]),
         ]
-        with patch.object(self.app.knowledge, 'retrieve', side_effect=lambda *a: json.loads(json.dumps(FOUND))), \
-                patch.object(self.context.knowledge, 'retrieve', side_effect=lambda *a: json.loads(json.dumps(FOUND))), \
-                patch.object(self.app.knowledge, 'hit_images', return_value=[GIF]), \
+        self.assertEqual(sorted(turn['name'] for turn in turns), sorted(self.expected['turns']))
+        with patch.object(self.context.knowledge, 'retrieve', side_effect=lambda *a: json.loads(json.dumps(FOUND))), \
                 patch.object(self.context.knowledge, 'hit_images', return_value=[GIF]):
             for turn in turns:
                 with self.subTest(turn=turn['name']):
-                    today, kind = self.today(turn), self.kind(turn)
-                    self.assertTrue(today)  # a cancelled round sends nothing either way: its turn did
-                    self.assertEqual(kind, today)
-        # The last turn's context, estimated as the window estimated it.
-        saved = self.app.storage.get_chat(self.chat_id)['messages'][-1]['response_metadata']
+                    today = self.expected['turns'][turn['name']]
+                    # Each host call the turn's script answers was made today: a cancelled round sends nothing
+                    # more either way, its turn did.
+                    self.assertEqual(len(today), len(turn['script']))
+                    self.assertEqual(self.kind(turn), today)
+        # Every call went to the host today's chat sent it to.
+        self.assertEqual((len(self.hosts), set(self.hosts)),
+                         (sum(len(today) for today in self.expected['turns'].values()), {'http://localhost:11434'}))
+        # The last turn's context, estimated as the window estimated it and saved.
         ended = self.stored_of(self.last['id'], ev.TEXT_MESSAGE_END)[-1]['metadata'][ev.TUREEN]
-        self.assertEqual(ended['contextEstimate'], saved['context_estimate'])
-        self.assertTrue('historyImagesOmitted' not in ended and 'history_images_omitted' not in saved)
+        self.assertEqual(ended['contextEstimate'], self.expected['estimate'])
+        self.assertNotIn('historyImagesOmitted', ended)
+
+
+class ExportTests(ChatCase):
+    """What export and the view read of a chat session: whether a turn's host was asked, and the messages kept."""
+
+    def test_a_run_was_asked_unless_refused_closed_before_asking_or_cut_off_before_replying(self):
+        self.assertTrue(chat_run.asked({'state': rd.FINISHED_STATE}))
+        self.assertTrue(chat_run.asked({'state': rd.WORKING}))
+        self.assertFalse(chat_run.asked({'state': rd.REJECTED}))
+        self.assertFalse(chat_run.asked({'state': rd.FAILED, 'figures': {'asked': False}}))
+        self.assertTrue(chat_run.asked({'state': rd.CANCELLED, 'figures': {'asked': True}}))
+        self.assertFalse(chat_run.asked({'state': rd.FAILED, 'code': 'interrupted'}, lambda: False))
+        self.assertTrue(chat_run.asked({'state': rd.FAILED, 'code': 'interrupted'}, lambda: True))
+
+    def test_export_writes_each_asked_turn_as_the_chat_kept_it(self):
+        self.script.append(answering(piece('', 'Hmm. '), piece('Blue, from scattering.'), done(5, 4)))
+        first = self.made('Why is the sky blue?', settings=self.settings(system='Be brief.'), images=[GIF])
+        session = first['contextId']
+        refused = self.made('Again', session, settings=self.settings(model='missing'))  # never asked
+        self.assertEqual(self.task(refused['id'])['status']['state'], rec.FAILED)
+        self.script.append(answering(piece(calls=[call()]), done()))
+        asking = self.made('Weather?', session, settings=self.settings(tools=[WEATHER]))
+        self.results(asking, 'Rain')
+        self.reach(asking['id'], rec.COMPLETED)
+        runs, _before = self.db.runs.read_session(session)
+        made = chat_run.snapshot(self.db.runs.get_session(session), runs, self.db.artifacts.read,
+                                 lambda host_id: 'Named host')
+        self.assertEqual((made['id'], made['kind'], made['title']), (session, 'chat', 'Why is the sky blue?'))
+        roles = [(m['role'], m['content']) for m in made['messages']]
+        self.assertEqual(roles[:2], [('user', 'Why is the sky blue?'), ('assistant', 'Blue, from scattering.')])
+        self.assertNotIn(('user', 'Again'), roles)
+        self.assertEqual(roles[2:], [('user', 'Weather?'), ('assistant', ''), ('tool', 'Rain'), ('assistant', 'answer 3')])
+        user, reply = made['messages'][:2]
+        self.assertEqual(user['images'], [GIF])
+        self.assertEqual((reply['thinking_content'], reply['model'], reply['response_metadata']['status']),
+                         ('Hmm. ', 'one', 'complete'))
+        self.assertEqual(reply['response_metadata']['metrics']['eval_count'], 4)
+        self.assertEqual(reply['api_details']['host_name'], 'Named host')
+        self.assertEqual(made['messages'][3]['tool_calls'][0]['function']['name'], 'get_weather')
+        self.assertEqual(made['messages'][4]['tool_name'], 'get_weather')
+        self.assertEqual(json.loads(json.dumps(made)), made)
 
 
 class FixTests(ChatCase):
@@ -835,7 +853,9 @@ class FixTests(ChatCase):
         # A host that fails after it was asked keeps its question, as before.
         self.script.append(broken())
         failed = self.made('Asked and failed', session)
-        self.assertEqual(self.ours(self.closing(failed['id'])), {'asked': True})
+        closed = self.ours(self.closing(failed['id']))
+        self.assertEqual(closed, {'asked': True, 'elapsedSeconds': closed['elapsedSeconds']})
+        self.assertGreater(closed['elapsedSeconds'], 0)  # how long the host was asked, had as it closed
         self.made('Now', session)
         self.assertEqual(self.given(), [{'role': 'user', 'content': 'Asked'}, {'role': 'assistant', 'content': 'answer 1'},
                                         {'role': 'user', 'content': 'Asked and failed'},
@@ -1030,17 +1050,27 @@ class FixTests(ChatCase):
                          tools_text=json.dumps([WEATHER]), draft_settings={'model': 'one'}, unsent={'top_k': 5},
                          extra={'note': 'kept'})
         record = request_record(self.settings(tools=[WEATHER], view=view))
-        # The tools' text is what is sent: it is not kept twice, and comes back written from the tools.
+        # The tools' and the schema's text are kept as they were written, and come back the same.
         self.assertEqual(record['editor'], {'showStats': False, 'outputMode': 'json', 'schemaText': '{"type": "object"}',
-                                            'toolsEnabled': True, 'draftSettings': {'model': 'one'},
+                                            'toolsEnabled': True, 'toolsText': json.dumps([WEATHER]),
+                                            'draftSettings': {'model': 'one'},
                                             'unsent': {'top_k': 5}, 'extra': {'note': 'kept'}})
-        back = settings_from_record(record).view
-        self.assertEqual(json.loads(back.tools_text), [WEATHER])
-        self.assertEqual(dataclasses.replace(back, tools_text=view.tools_text), view)
-        # A schema's text that is the format sent is left out likewise; one edited and not applied is kept.
-        formatted = request_record(self.settings(format=SCHEMA, view=ViewState(schema_text=json.dumps(SCHEMA))))
-        self.assertNotIn('editor', formatted)
-        self.assertEqual(json.loads(settings_from_record(formatted).view.schema_text), SCHEMA)
+        self.assertEqual(settings_from_record(record).view, view)
+        # Sources chosen and switched off are kept with the panel's state, and come back whole; switched on, they
+        # are the record's own.
+        off = dict(KNOWLEDGE, enabled=False)
+        kept = request_record(self.settings(view=ViewState(knowledge=off, query_override='Rain?')))
+        self.assertNotIn('knowledge', kept)
+        self.assertEqual(kept['editor'], {'knowledge': dict(off, query='Rain?')})
+        back = settings_from_record(kept).view
+        self.assertEqual((back.knowledge, back.query_override), (off, 'Rain?'))
+        on = request_record(self.settings(view=ViewState(knowledge=KNOWLEDGE)))
+        self.assertNotIn('knowledge', on.get('editor') or {})
+        self.assertEqual(settings_from_record(on).view.knowledge, KNOWLEDGE)
+        # A schema's text written with its own spacing is kept so.
+        spaced = json.dumps(SCHEMA, indent=4)
+        formatted = request_record(self.settings(format=SCHEMA, view=ViewState(schema_text=spaced)))
+        self.assertEqual(settings_from_record(formatted).view.schema_text, spaced)
         edited = request_record(self.settings(format=SCHEMA, view=ViewState(schema_text='{"type": "array"}')))
         self.assertEqual(edited['editor'], {'schemaText': '{"type": "array"}'})
         self.assertNotIn('editor', request_record(self.settings()))
@@ -1071,6 +1101,17 @@ class FixTests(ChatCase):
             ('user', 'Q1 again'), ('assistant', 'Again.'), ('tool', 'Wet'), ('assistant', 'Rain.'), ('user', 'Q2'),
             ('assistant', 'A2'), ('user', 'Q3')])
 
+
+    def test_the_host_s_name_and_address_as_sent_go_with_the_record(self):
+        # Kept to be shown after a rename or a removal; never used to reach the host.
+        settings = RequestSettings(ModelTarget('a41d', 'http://127.0.0.1:11434', 'one', 'Study box'))
+        record = request_record(settings)
+        self.assertEqual(record['target'], {'hostId': 'a41d', 'model': 'one', 'hostName': 'Study box',
+                                            'hostUrl': 'http://127.0.0.1:11434'})
+        self.assertEqual(settings_from_record(record).target, settings.target)
+        self.assertEqual(self.made(settings=settings)['status']['state'], rec.COMPLETED)
+        self.assertEqual(settings_from_record({'kind': 'chat', 'target': rec.target('a41d', 'one')}).target,
+                         ModelTarget('a41d', None, 'one'))
 
     def test_a_large_pasted_tool_set_still_sends(self):
         tools = [{'type': 'function', 'function': {
@@ -1135,7 +1176,9 @@ class FixTests(ChatCase):
         self.assertTrue(entered.wait(WAIT))
         self.engine.cancel_task({'id': task['id']})
         self.reach(task['id'], rec.CANCELED)
-        self.assertEqual(self.ours(self.closing(task['id'])), {'asked': True})
+        closed = self.ours(self.closing(task['id']))
+        self.assertEqual(closed, {'asked': True, 'elapsedSeconds': closed['elapsedSeconds']})
+        self.assertGreater(closed['elapsedSeconds'], 0)  # how long the host was asked, had as it closed
         self.made('Next', task['contextId'])
         self.assertEqual(self.given(), [{'role': 'user', 'content': 'Asked after the question'},
                                         {'role': 'user', 'content': 'Next'}])
@@ -1147,7 +1190,6 @@ import sys, threading, time
 from unittest.mock import patch
 sys.path[:0] = [sys.argv[1], sys.argv[1] + '/tests']
 from provider_fixture import provider_patch
-from test_chat_controller import RecordingView, pump_until
 from src.chat_run import send_params
 from src.records import ModelTarget, RequestSettings
 from src.runtime import Runtime
@@ -1174,9 +1216,10 @@ threading.Event().wait(60)
 """
 
 
-def crashed(folder):
-    """The task id of a turn left working in `folder` by a process that died while its host answered."""
-    process = subprocess.Popen([sys.executable, '-c', CRASH, str(ROOT), folder], cwd=ROOT,
+def crashed(folder, script=CRASH, *args):
+    """The task id of a turn left working in `folder` by a process that died while its host answered (or while
+    `script`, given `args` after the folder, says it is left working: it prints the task's id, then 'waiting')."""
+    process = subprocess.Popen([sys.executable, '-c', script, str(ROOT), folder, *args], cwd=ROOT,
                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     guard = threading.Timer(60, process.kill)
     guard.start()
