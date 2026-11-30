@@ -19,7 +19,7 @@ HEADLESS = ['app_context.py', 'artifact_store.py', 'chat_run.py', 'collections_s
             'drafts.py', 'export.py', 'history.py', 'image_convert.py', 'knowledge.py', 'knowledge_store.py', 'library_repository.py',
             'model_conversation.py', 'model_summary.py', 'records.py', 'run_derived.py', 'runtime.py', 'run_store.py',
             'sending.py', 'services.py', 'settings_descriptors.py', 'settings_policy.py', 'settings_store.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',
-            'vectors.py', 'web_import.py', 'web_store.py', 'writer.py',
+            'vectors.py', 'web_import.py', 'web_store.py', 'window_state.py', 'writer.py',
             'providers/__init__.py', 'providers/base.py', 'providers/imaging.py', 'providers/inference_manager.py',
             'providers/lmstudio.py', 'providers/ollama.py',
             'providers/openai.py', 'providers/openai_platform.py', 'providers/openrouter.py', 'providers/registry.py', 'providers/systemone.py',

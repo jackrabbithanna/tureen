@@ -46,4 +46,13 @@ configure_file(
   install_dir: get_option('datadir') / 'dbus-1' / 'services'
 )
 
+schema = files('io.github.jackrabbithanna.Tureen.gschema.xml')
+install_data(schema, install_dir: get_option('datadir') / 'glib-2.0' / 'schemas')
+# Compiled into the build directory too, where the test runner points GSETTINGS_SCHEMA_DIR.
+gnome.compile_schemas(build_by_default: true, depend_files: schema)
+
+compile_schemas = find_program('glib-compile-schemas', required: false, disabler: true)
+test('Validate schema file', compile_schemas,
+     args: ['--strict', '--dry-run', meson.current_source_dir()])
+
 subdir('icons')

@@ -59,6 +59,7 @@ class TureenWindow(Adw.ApplicationWindow):
         chats = self.sections['chats']
         # The chats section, by the names the window had before there were several.
         self.tab_view, self.history_sidebar, self.split_view = chats.tab_view, chats.sidebar, chats.split_view
+        self._restore_state()
         from .widgets.knowledge_view import KnowledgeView
         self.knowledge_view = KnowledgeView(self.context)
         self.section_stack.add_titled_with_icon(self.knowledge_view, 'knowledge', _('Knowledge'), 'folder-documents-symbolic')
@@ -87,6 +88,37 @@ class TureenWindow(Adw.ApplicationWindow):
         self.load_css()
         self.load_history_sidebar()
         self.new_chat_tab()
+
+    def _restore_state(self):
+        """Open at the saved size and keep it saved. The three sections' sidebars are one to the user: shown or
+        hidden together, and only while the window is wide; a narrow window hiding them is not the user's choice."""
+        from .window_state import WINDOW_KEYS, window_settings
+        self.settings = window_settings()
+        if self.settings is not None:
+            # GTK keeps the default size as the size the window has when it is not maximized.
+            for key, name in WINDOW_KEYS:
+                self.settings.bind(key, self, name, Gio.SettingsBindFlags.DEFAULT)
+        self._sidebar_shown = self.settings.get_boolean('sidebar-shown') if self.settings is not None else True
+        for section in self.sections.values():
+            # Pinned, so that the split view never shows or hides its sidebar on its own when it collapses.
+            section.split_view.set_pin_sidebar(True)
+            section.split_view.connect('notify::show-sidebar', self._sidebar_toggled)
+            section.split_view.connect('notify::collapsed', lambda *args: self._place_sidebars())
+        self._place_sidebars()
+
+    def _place_sidebars(self):
+        for section in self.sections.values():
+            section.split_view.set_show_sidebar(self._sidebar_shown and not section.split_view.get_collapsed())
+
+    def _sidebar_toggled(self, split_view, pspec):
+        # Over a collapsed window the sidebar is an overlay, opened and closed for the moment.
+        shown = split_view.get_show_sidebar()
+        if split_view.get_collapsed() or shown == self._sidebar_shown:
+            return
+        self._sidebar_shown = shown
+        if self.settings is not None:
+            self.settings.set_boolean('sidebar-shown', shown)
+        self._place_sidebars()
 
     def tabs(self):
         """The tabs of every section."""
@@ -154,6 +186,7 @@ class TureenWindow(Adw.ApplicationWindow):
             if hasattr(tab, 'quit_for_certain'):
                 tab.quit_for_certain()
         self.runtime.stop()
+        Gio.Settings.sync()
         self._allow_close = True
         self.close()
         return False
