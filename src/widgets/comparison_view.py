@@ -125,6 +125,8 @@ class ComparisonTab(Gtk.Box):
         self._found = None
         self._wide = None
         self.targets = []
+        # The targets as last chosen, once every picker has settled on a model; None until then.
+        self._chosen = None
         self.editor = ChatEditor(context, 'generate', discover_models=False)  # no tools, as before; sources below
         self.chat_input, self.options_panel = self.editor.chat_input, self.editor.options_panel
         self.chat_input.cancel_fetches()
@@ -192,6 +194,7 @@ class ComparisonTab(Gtk.Box):
         if self.draft.dirty or self.request:
             return
         self.draft.restoring = True
+        self._chosen = None
         try:
             self.editor.restore_draft(draft)
             self.draft.revision = draft.get('revision', 0)
@@ -233,7 +236,14 @@ class ComparisonTab(Gtk.Box):
             self._targets_changed()
 
     def _targets_changed(self):
-        self.draft.changed()
+        values = [picker.value() for picker in self.targets]
+        # While a list is on its way to the model it was asked for, or selects its first model, it is not a choice:
+        # what the pickers first settle on is not an edit of the draft.
+        if values and all(value['model'] and not picker.input.pending_model_selection
+                          for picker, value in zip(self.targets, values)):
+            if self._chosen is not None and values != self._chosen:
+                self.draft.changed()
+            self._chosen = values
         self._show_limits()
         if hasattr(self, 'again_button'):
             self._changed()

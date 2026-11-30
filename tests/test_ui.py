@@ -760,7 +760,7 @@ class UITests(unittest.TestCase):
             window.activate_action('win.history_delete', GLib.Variant('s', first.strategy.chat_id))  # the row's Delete
         dialog, = presented
         dialog.emit('response', 'delete')
-        pump_until(lambda: self.storage.moved_session(first.strategy.chat_id) is None, timeout=10)
+        pump_until(lambda: self.storage.get_chat(first.strategy.chat_id) is None, timeout=10)
         pump_until(lambda: first.strategy.chat_id not in window.chat_rows, timeout=10)
 
     def test_running_models_refresh_unload_busy_and_close(self):

@@ -120,11 +120,11 @@ class AppContextTests(unittest.TestCase):
         self.assertEqual(str(errors[0]), 'disk full')
         with self.assertRaisesRegex(RuntimeError, 'unsaved'):
             context.shutdown()
-        self.assertIsNone(context.storage.get_chat(chat['id']))
+        self.assertIsNone(context.storage.db.chats.get_chat(chat['id']))
         context.storage.writer.retry()
         pump_until(lambda: bool(saved) and context.storage.writer.idle and context.idle)
         self.assertEqual(len(attempts), 2)
-        self.assertIsNotNone(context.storage.get_chat(chat['id']))
+        self.assertIsNotNone(context.storage.db.chats.get_chat(chat['id']))
         context.shutdown(wait=True)
 
 

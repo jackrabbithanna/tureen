@@ -325,6 +325,28 @@ class ComparisonViewTests(unittest.TestCase):
                     self.assertTrue(drawn.again_button.get_visible())
                 pump_until(lambda: self.context.services.models.active == {})
 
+    def test_a_reopened_session_saves_no_draft_until_a_target_is_chosen(self):
+        self.stack.enter_context(provider_patch('list_models', return_value=['test', 'two']))
+        host = self.storage.get_all_hosts()[0]
+        targets = [dict(host_id=host['id'], model=model) for model in ('test', 'two')]
+        with provider_patch('chat', side_effect=lambda **kwargs: iter([dict(message={'content': 'answer'}, done=True)])):
+            task = self.runtime.engine.send(send_params(RequestSettings(), targets, 'compare this'))
+            until(lambda: self.runtime.engine.get_task({'id': task['id']})['status']['state'] in rec.TERMINAL)
+        session = task['contextId']
+        tab = self.reopen(session)
+        # Its pickers settle on the first host's first model: no choice of the person's.
+        pump_until(lambda: all(p.input.get_selected_model() and not p.input.capabilities_loading for p in tab.targets))
+        tab.draft.flush()
+        pump_until(lambda: self.storage.writer.idle)
+        self.assertIsNone(self.storage.get_draft(session))
+        self.assertFalse(tab.draft.dirty)
+        # A model the person picks is kept as the session's draft.
+        tab.targets[1].input.select_model('two')
+        pump_until(lambda: tab.draft.dirty)
+        tab.draft.flush()
+        pump_until(lambda: self.storage.writer.idle)
+        self.assertEqual([target['model'] for target in self.storage.get_draft(session)['targets']], ['test', 'two'])
+
     # Run Again.
 
     def test_run_again_of_a_run_another_client_started_saves_no_draft(self):

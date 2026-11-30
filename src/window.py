@@ -245,17 +245,18 @@ class TureenWindow(Adw.ApplicationWindow):
             # Every tab with a session: chats, comparisons, model conversations, decisions and images.
             if tab.strategy.chat_id is not None:
                 self.close_tab(tab, delete=True)
-        engine, storage = self.runtime.engine, self.storage
-        # Queued now, before the new tab below saves its chat: the writer keeps the order, so that chat stays.
-        cleared = storage.clear_all_chats()
-        # WP-36: the moved kinds' sessions as they are now, each deleted by the engine, which stops its runs first.
-        moved = storage.moved_session_ids()
+        engine = self.runtime.engine
+        # The sessions as they are now: read on the writer after every write queued before the confirmation and
+        # before any queued after it, such as the new chat below. Each is deleted by the engine, which stops its
+        # runs first.
+        listed = self.storage.listed_sessions()
         def clear():
             try:
-                cleared.result()
+                ids = listed.result()
             except Exception:
-                log.exception('The history could not be cleared')
-            for session_id in moved:
+                log.exception('The history could not be read')
+                ids = []
+            for session_id in ids:
                 try:
                     engine.delete_session({'contextId': session_id})
                 except Exception:
@@ -344,7 +345,7 @@ class TureenWindow(Adw.ApplicationWindow):
         if chat_data.get('kind') == 'comparison':
             from .widgets.comparison_view import ComparisonTab
             return self._add_tab(ComparisonTab(self.context, self.runtime.engine, saved=chat_data))
-        if chat_data.get('kind') == 'model_conversation':
+        if chat_data.get('kind') == 'conversation':
             from .widgets.model_conversation_view import ModelConversationTab
             return self._add_tab(ModelConversationTab(self.context, self.runtime.engine, saved=chat_data))
         if chat_data.get('kind') == 'decision':
@@ -445,7 +446,7 @@ class TureenWindow(Adw.ApplicationWindow):
                 if draft['mode'] == 'comparison':
                     from .widgets.comparison_view import ComparisonTab
                     self._add_tab(ComparisonTab(self.context, self.runtime.engine, draft=draft))
-                elif draft['mode'] == 'model_conversation':
+                elif draft['mode'] == 'conversation':
                     from .widgets.model_conversation_view import ModelConversationTab
                     self._add_tab(ModelConversationTab(self.context, self.runtime.engine, draft=draft))
                 elif draft['mode'] == 'decision':
@@ -548,15 +549,10 @@ class TureenWindow(Adw.ApplicationWindow):
                 self.close_tab(tab, delete=True)
         self._remove_history_item(chat_id)
         engine = self.runtime.engine
-        storage = self.storage
         def delete():
-            # WP-36: a moved kind's session is deleted by the engine, which stops its runs first; a tab on it
-            # closes once its follower ends.
+            # The engine stops the session's runs first; a tab on it closes once its follower ends.
             try:
-                if storage.moved_session(chat_id) is not None:
-                    engine.delete_session({'contextId': chat_id})
-                else:
-                    storage.delete_chat(chat_id).result()
+                engine.delete_session({'contextId': chat_id})
             except Exception:
                 log.exception('The session could not be deleted')
             GLib.idle_add(self._history_changed)

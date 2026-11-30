@@ -55,16 +55,16 @@ class StorageTests(unittest.TestCase):
                     {'role': 'assistant', 'content': 'partial', 'thinking_content': 'reasoning',
                      'response_metadata': {'status': 'stopped', 'metrics': {'prompt_eval_cached_count': 0}}}]
         self.storage.save_chat(self.chat['id'], messages, options={'thinking_val': None}).result(2)
-        chat = self.storage.get_chat(self.chat['id'])
+        chat = self.storage.db.chats.get_chat(self.chat['id'])
         self.assertEqual(chat['messages'], messages)
         self.assertIsNone(chat['options']['thinking_val'])
 
     def test_delete_and_clear_cannot_be_undone_by_late_saves(self):
-        self.storage.delete_chat(self.chat['id'])
+        self.storage.submit(self.storage.db.chats.delete_chat, self.chat['id'])
         self.storage.save_chat(self.chat['id'], [{'role': 'user', 'content': 'late'}]).result(2)
-        self.assertIsNone(self.storage.get_chat(self.chat['id']))
+        self.assertIsNone(self.storage.db.chats.get_chat(self.chat['id']))
         chat = self.storage.create_chat()
-        self.storage.clear_all_chats()
+        self.storage.submit(self.storage.db.chats.clear_all_chats)
         self.storage.save_chat(chat['id'], [{'role': 'user', 'content': 'late'}]).result(2)
         self.assertEqual(self.storage.get_all_chats(), [])
 
@@ -73,7 +73,7 @@ class StorageTests(unittest.TestCase):
         self.storage.save_chat(self.chat['id'], messages, model='old').result(2)
         with self.assertRaises(Exception):
             self.storage.db.chats.save_chat(self.chat['id'], [{'role': 'user', 'content': 'bad', 'images': ['!']}], model='new')
-        chat = self.storage.get_chat(self.chat['id'])
+        chat = self.storage.db.chats.get_chat(self.chat['id'])
         self.assertEqual(chat['messages'], messages)
         self.assertEqual(chat['model'], 'old')
 

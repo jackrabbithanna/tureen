@@ -10,7 +10,7 @@ from gi.repository import GLib
 
 from .database import DatabaseManager
 from .artifact_store import ArtifactError
-from .history import DRAFTS_MOVED, MOVED, STORED_MOVED, category_of
+from .history import is_listed
 from .image_generation import media_type
 from .writer import OrderedWriter
 from .credentials import CredentialStore, CredentialError
@@ -167,36 +167,44 @@ class ChatStorage:
         """Returns all chats, sorted by last update time (descending)."""
         return self.db.chats.get_all_chats()
 
-    def export_snapshot(self, id):
-        session = self.moved_session(id)
-        if session is not None:
-            return self._moved_snapshot(session)
-        return _unmoved(self.db.workspace.export_snapshot(id))
+    # --- History: the run store's listed sessions and drafts ---
 
-    def chat_title(self, id):
-        return self.db.workspace.chat_title(id)
+    def get_chat(self, chat_id: str) -> Optional[Dict[str, Any]]:
+        """A session the history lists, or None; its tab reads the runs from the engine."""
+        session = self.db.runs.get_session(chat_id)
+        return session if is_listed(session) else None
 
     def conversation_page(self, id, match_uid=None):
-        session = self.moved_session(id)
-        if session is not None:
-            # Its tab reads the runs from the engine.
-            return dict(session, match_uid=match_uid)
-        return _unmoved(self.db.workspace.conversation_page(id, match_uid))
+        """A listed session as its tab opens it, with the message a search found; or None."""
+        session = self.get_chat(id)
+        return None if session is None else dict(session, match_uid=match_uid)
 
-    def list_history(self, query='', limit=100, offset=0):
-        return self.db.workspace.list_history(query, limit, offset)
+    def export_snapshot(self, id):
+        """What export writes of a listed session, by its kind's `snapshot` over its runs; or None."""
+        from . import chat_run, comparison, decision_run, image_run, model_conversation
+        session = self.get_chat(id)
+        if session is None:
+            return None
+        exports = {'decision': decision_run.snapshot, 'image': image_run.snapshot, 'comparison': comparison.snapshot,
+                   'conversation': model_conversation.snapshot, 'chat': chat_run.snapshot}
+        runs, _before = self.db.runs.read_session(id)
+        def host_name(host_id):
+            return (self.get_host(host_id) or {}).get('name')
+        return exports[session['kind']](session, runs, self.db.artifacts.read, host_name)
 
     def sidebar_snapshot(self, query='', expanded=(), kinds=None, modes=None):
         from .history import sidebar_snapshot
         return sidebar_snapshot(self.db.connections, query, expanded, kinds, modes)
 
-    def list_drafts(self, limit=100, offset=0):
-        return self.db.workspace.list_drafts(limit, offset)
+    def listed_sessions(self, on_done=None):
+        """On the writer, after every write queued before it: the ids of every listed session."""
+        from .history import listed_sessions
+        return self.submit(listed_sessions, self.db.connections, on_done=on_done)
 
     def get_draft(self, id):
         found = self.db.runs.get_draft(id)
         if found is None:
-            return self.db.workspace.get_draft(id)
+            return None
         files = found.pop('files')
         return dict(found, chat_id=found.pop('session_id'),
                     images=[base64.b64encode(file['data']).decode('ascii') for file in files])
@@ -205,36 +213,17 @@ class ChatStorage:
         return self.submit(self._save_draft, copy.deepcopy(draft), on_done=on_done)
 
     def _save_draft(self, draft):
-        if draft.get('mode') not in DRAFTS_MOVED:
-            return self.db.workspace.save_draft(draft)
         return self.db.runs.save_draft(dict(draft, session_id=draft.get('chat_id')), _files(draft.get('images', [])))
 
     def delete_draft(self, id, revision=None, on_done=None):
-        def delete():
-            self.db.runs.delete_draft(id, revision)
-            self.db.workspace.delete_draft(id, revision)
-        return self.submit(delete, on_done=on_done)
+        return self.submit(self.db.runs.delete_draft, id, revision, on_done=on_done)
 
-    # --- Sessions of the kinds moved to the run store ---
-    # WP-36: until history, search and export read the run store for every kind, this seam routes the sessions
-    # and drafts of the kinds in `history.MOVED` there, and every other kind to the workspace's tables.
+    def update_title(self, chat_id, title, on_done=None):
+        return self.submit(self.db.runs.rename_session, chat_id, title, on_done=on_done)
 
-    def moved_session(self, id):
-        """The run store's session of a moved kind, or None; its `kind` the sidebar's category of it."""
-        session = self.db.runs.get_session(id)
-        if session is None or session['kind'] not in STORED_MOVED:
-            return None
-        return dict(session, kind=category_of(session['kind']))
-
-    def _moved_snapshot(self, session):
-        from . import chat_run, comparison, decision_run, image_run, model_conversation
-        # Each moved kind's export, by its session's kind.
-        exports = {'decision': decision_run.snapshot, 'image': image_run.snapshot, 'comparison': comparison.snapshot,
-                   'model_conversation': model_conversation.snapshot, 'chat': chat_run.snapshot}
-        runs, _before = self.db.runs.read_session(session['id'])
-        def host_name(host_id):
-            return (self.get_host(host_id) or {}).get('name')
-        return exports[session['kind']](session, runs, self.db.artifacts.read, host_name)
+    def update_chat_pinned(self, chat_id, is_pinned, on_done=None):
+        from .history import pin_session
+        return self.submit(pin_session, self.db.connections, chat_id, is_pinned, on_done=on_done)
 
     def chat_context(self, session_id):
         """The messages a chat's next turn is sent after, as `chat_run.context_of` reads them: for an estimate."""
@@ -260,10 +249,6 @@ class ChatStorage:
 
     def get_messages(self, id, limit=None, offset=0, include_ids=False):
         return self.db.chats.get_messages(id, limit, offset, include_ids)
-
-    def get_chat(self, chat_id: str) -> Optional[Dict[str, Any]]:
-        """Returns a specific chat by its ID."""
-        return self.moved_session(chat_id) or self.db.chats.get_chat(chat_id)
 
     def _write_failed(self, error):
         def notify():
@@ -310,37 +295,6 @@ class ChatStorage:
                   host=None, on_done=None):
         return self.submit(self.db.chats.save_chat, chat_id, copy.deepcopy(messages), model,
                             copy.deepcopy(options), system, host, on_done=on_done)
-
-    def update_title(self, chat_id, title, on_done=None):
-        def rename():
-            if not self.db.runs.rename_session(chat_id, title):
-                self.db.chats.update_chat_title(chat_id, title, time.time())
-        return self.submit(rename, on_done=on_done)
-
-    def update_chat_pinned(self, chat_id, is_pinned, on_done=None):
-        from .history import pin_session
-        def pin():
-            if not pin_session(self.db.connections, chat_id, is_pinned):
-                self.db.chats.update_chat_pinned(chat_id, is_pinned)
-        return self.submit(pin, on_done=on_done)
-
-    def delete_chat(self, chat_id, on_done=None):
-        """Delete a session of a kind not moved; a moved kind's is deleted by `Engine.delete_session` (WP-36)."""
-        return self.submit(self.db.chats.delete_chat, chat_id, on_done=on_done)
-
-    def clear_all_chats(self, on_done=None):
-        """Delete every session of a kind not moved; `moved_session_ids` names the others, for the engine (WP-36)."""
-        return self.submit(self.db.chats.clear_all_chats, on_done=on_done)
-
-    def moved_session_ids(self):
-        """The ids of every session of a moved kind (WP-36)."""
-        from .history import moved_sessions
-        return moved_sessions(self.db.connections)
-
-
-def _unmoved(chat):
-    """A workspace session, unless it is of a moved kind: those stored before the move are not read (WP-40)."""
-    return None if chat is None or chat.get('kind') in MOVED else chat
 
 
 def _files(images):

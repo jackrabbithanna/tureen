@@ -9,7 +9,7 @@ from ..history import display_chat_title
 
 ICONS = dict(drafts='tureen-draft-symbolic', pinned='pin-active-symbolic',
              chat='tureen-chats-symbolic', comparison='tureen-comparison-symbolic',
-             model_conversation='tureen-model-conversation-symbolic', decision='tureen-decision-symbolic',
+             conversation='tureen-model-conversation-symbolic', decision='tureen-decision-symbolic',
              image='tureen-image-symbolic')
 
 

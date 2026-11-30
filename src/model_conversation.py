@@ -659,7 +659,7 @@ def snapshot(session, runs, read_artifact=None, host_name=lambda host_id: None):
         stored = settings.to_stored(sparse=True)
         stored['host'] = host_name(settings.target.host_id) or settings.target.host_id
         participants.append(stored)
-    return dict(id=session['id'], title=session['title'], kind='model_conversation', created_at=session['created_at'],
+    return dict(id=session['id'], title=session['title'], kind='conversation', created_at=session['created_at'],
                 updated_at=session['updated_at'], system=None,
                 options=dict(rounds=last['rounds'] if last else 0, participants=participants),
                 run=dict(status=last['status'] if last else 'complete',

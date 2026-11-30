@@ -112,7 +112,7 @@ class WorkspaceTests(unittest.TestCase):
             for event in entered:
                 services.inference.submit(busy, event)
             self.assertTrue(all(event.wait(2) for event in entered))
-            self.assertEqual(services.control.submit(self.storage.list_history).result(1)[0]['id'], self.chat['id'])
+            self.assertEqual(services.control.submit(self.storage.sidebar_snapshot).result(1)['groups']['chat'], [])
             self.assertEqual(services.transfer.submit(lambda: 42).result(1), 42)
         finally:
             gate.set()

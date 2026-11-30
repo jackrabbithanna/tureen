@@ -42,7 +42,7 @@ class ConversationUITests(unittest.TestCase):
     make_window = test_ui.UITests.make_window
 
     def tearDown(self):
-        conversations = [tab for tab in self.tabs if getattr(tab, 'mode', None) == 'model_conversation']
+        conversations = [tab for tab in self.tabs if getattr(tab, 'mode', None) == 'conversation']
         for tab in conversations:
             if tab.run and tab.run['status'] in ('running', 'paused'):
                 try:

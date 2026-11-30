@@ -35,7 +35,7 @@ class ModelConversationTab(Gtk.Box):
 
     def __init__(self, context, engine, saved=None, draft=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        self.context, self.engine, self.mode = context, engine, 'model_conversation'
+        self.context, self.engine, self.mode = context, engine, 'conversation'
         self.storage = context.storage
         self.strategy = SimpleNamespace(chat_id=saved['id'] if saved else None, deleted=False)
         self.title = saved['title'] if saved else _('New Model to Model Conversation')

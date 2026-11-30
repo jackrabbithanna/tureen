@@ -1461,7 +1461,7 @@ class ChatViewTests(ViewCase):
         session = tab.session_id
         pump_until(lambda: session in window.sections['chats'].history.chat_rows, timeout=WAIT)
         self.sidebar_delete(window, session).emit('response', 'delete')  # its Delete button
-        pump_until(lambda: self.storage.moved_session(session) is None and tab.closing, timeout=WAIT)
+        pump_until(lambda: self.storage.get_chat(session) is None and tab.closing, timeout=WAIT)
         self.assertEqual(self.runtime.engine.list_tasks({'contextId': session, 'pageSize': 10})['tasks'], [])
         other = window.new_chat_tab()
         self.tabs.append(other)
@@ -1474,7 +1474,7 @@ class ChatViewTests(ViewCase):
             window.activate_action('win.clear_history', None)  # the menu's Clear History
         dialog, = presented
         dialog.emit('response', 'delete')
-        pump_until(lambda: self.storage.moved_session(kept) is None and other.closing, timeout=WAIT)
+        pump_until(lambda: self.storage.get_chat(kept) is None and other.closing, timeout=WAIT)
         fresh, = window.tabs()  # a new chat, as Clear History leaves
         self.tabs.append(fresh)
         self.assertIsNone(fresh.session_id)
@@ -1489,7 +1489,7 @@ class ChatViewTests(ViewCase):
         session = tab.session_id
         pump_until(lambda: session in window.sections['chats'].history.chat_rows, timeout=WAIT)
         self.sidebar_delete(window, session).emit('response', 'delete')
-        pump_until(lambda: tab._disposed and self.storage.moved_session(session) is None, timeout=WAIT)
+        pump_until(lambda: tab._disposed and self.storage.get_chat(session) is None, timeout=WAIT)
         until(lambda: self.runtime.engine.idle, timeout=WAIT)
         self.assertEqual(self.runtime.engine.list_tasks({'contextId': session, 'pageSize': 10})['tasks'], [])
 
@@ -1791,7 +1791,7 @@ class ChatViewTests(ViewCase):
         self.assertEqual(draft['chat_id'], session)
         # On the sidebar's own route a session's draft goes with the session: nothing is left to open.
         self.sidebar_delete(window, session).emit('response', 'delete')
-        pump_until(lambda: self.storage.moved_session(session) is None and self.storage.writer.idle, timeout=WAIT)
+        pump_until(lambda: self.storage.get_chat(session) is None and self.storage.writer.idle, timeout=WAIT)
         self.assertIsNone(self.storage.get_draft(session))
         pump_until(lambda: session not in window.draft_rows and session not in window.chat_rows, timeout=WAIT)
         # A draft that names a session no longer there (read before it went) opens as a new chat, as before.
@@ -2088,7 +2088,7 @@ class GenerateViewTests(ViewCase):
         tab.close_session(lambda: closed.append(True))
         pump_until(lambda: bool(closed), timeout=WAIT)
         self.assertEqual(self.sessions(), [])
-        self.assertIsNone(self.storage.moved_session(session))
+        self.assertIsNone(self.storage.db.runs.get_session(session))
 
     def test_statistics_as_the_panel_says_no_history_images_and_its_draft_in_the_run_store(self):
         window, _chat = self.window()

@@ -17,6 +17,10 @@ def portable(value):
     return value
 
 
+# A type the file names otherwise than the app does, as the files have named it since they were first written.
+FILE_KINDS = {'conversation': 'model_conversation'}
+
+
 def _portable(snapshot):
     """A decision's questions and answers, and an image's settings, are named by the user and hold no
     credential, so they are kept whole."""
@@ -27,8 +31,11 @@ def _portable(snapshot):
 
 
 def export_json(snapshot):
+    conversation = _portable(copy.deepcopy(snapshot))
+    if 'kind' in conversation:
+        conversation['kind'] = FILE_KINDS.get(conversation['kind'], conversation['kind'])
     return json.dumps({'format': 'tureen-conversation', 'version': 1,
-                       'conversation': _portable(copy.deepcopy(snapshot))}, ensure_ascii=False, indent=2) + '\n'
+                       'conversation': conversation}, ensure_ascii=False, indent=2) + '\n'
 
 
 def _image(index, encoded, kind=None, label='Attachment'):
@@ -142,7 +149,7 @@ def export_markdown(snapshot):
     parts = ['# ' + snapshot['title'], '']
     for run in snapshot.get('runs', []):
         parts += _image_run(run) if snapshot.get('kind') == 'image' else _decision_run(run)
-    model_conversation = snapshot.get('kind') == 'model_conversation'
+    model_conversation = snapshot.get('kind') == 'conversation'
     if model_conversation:
         settings = snapshot['options']
         parts += ['Rounds: ' + str(settings['rounds']), '', 'Status: ' + snapshot['run']['status'], '']

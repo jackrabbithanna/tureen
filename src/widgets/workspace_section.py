@@ -12,7 +12,7 @@ from gi.repository import Adw, GObject, Gtk
 class Kind:
     """What one section holds, and the words it shows."""
     name: str
-    kinds: tuple       # session kinds (chats.kind) listed in its sidebar
+    kinds: tuple       # session kinds (sessions.kind) listed in its sidebar
     modes: tuple       # draft modes listed in its sidebar
     tab_modes: tuple   # tab modes it opens
     icon: str
@@ -20,8 +20,8 @@ class Kind:
 
 
 KINDS = (
-    Kind('chats', ('chat', 'comparison', 'model_conversation'), ('chat', 'generate', 'comparison', 'model_conversation'),
-         ('chat', 'generate', 'comparison', 'model_conversation'), 'tureen-chats-symbolic', 'win.new_chat_tab'),
+    Kind('chats', ('chat', 'comparison', 'conversation'), ('chat', 'generate', 'comparison', 'conversation'),
+         ('chat', 'generate', 'comparison', 'conversation'), 'tureen-chats-symbolic', 'win.new_chat_tab'),
     Kind('decisions', ('decision',), ('decision',), ('decision',), 'tureen-decision-symbolic', 'win.new_decision'),
     Kind('images', ('image',), ('image',), ('image',), 'tureen-image-symbolic', 'win.new_image'),
 )

@@ -372,7 +372,7 @@ class CollectionTests(unittest.TestCase):
         chat = self.storage.create_chat()
         self.drain()
         self.storage.db.chats.save_tool_state(chat['id'], options={'knowledge': chosen})
-        restored = self.storage.get_chat(chat['id'])['options']['knowledge']
+        restored = self.storage.db.chats.get_chat(chat['id'])['options']['knowledge']
         self.assertEqual(restored['collection_ids'], ['Manuals'])
         control.load(restored)
         self.storage.db.knowledge.delete_knowledge_collection('Manuals')
@@ -502,7 +502,7 @@ class CollectionTests(unittest.TestCase):
         chat = self.storage.create_chat()
         self.drain()
         self.storage.db.chats.save_tool_state(chat['id'], options={'knowledge': chosen})
-        saved = self.storage.get_chat(chat['id'])['options']['knowledge']
+        saved = self.storage.db.chats.get_chat(chat['id'])['options']['knowledge']
         restored = SourcePicker(self.context, saved, lambda result: None)
         self.widgets.append(restored)
         self.assertEqual(restored.metric(), 'manhattan')
@@ -511,7 +511,7 @@ class CollectionTests(unittest.TestCase):
         self.assertEqual(snapshot['metric'], 'manhattan')
         self.assertTrue(all(h['score'] <= 1.25 for h in snapshot['hits']))
         self.storage.db.chats.save_messages(chat['id'], [{'role': 'assistant', 'content': 'Answer', 'response_metadata': {'retrieval': snapshot}}])
-        self.assertEqual(self.storage.get_chat(chat['id'])['messages'][0]['response_metadata']['retrieval'], snapshot)
+        self.assertEqual(self.storage.db.chats.get_chat(chat['id'])['messages'][0]['response_metadata']['retrieval'], snapshot)
 
 
 class CollectionMigrationTests(unittest.TestCase):
