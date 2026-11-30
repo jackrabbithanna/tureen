@@ -32,6 +32,83 @@ LAZY_VIEWS = {'export.py'}
 LAZY_GDK = {'image_convert.py'}
 
 
+def _module_file(module):
+    """The file of a module of the repository (`src.engine.records`), or None."""
+    base = ROOT.joinpath(*module.split('.'))
+    return next((path for path in (base.with_suffix('.py'), base / '__init__.py') if path.is_file()), None)
+
+
+def _defined(path):
+    """The names a module binds at its top level, also inside `if`, `try` and `with`."""
+    names = set()
+
+    def bind(target):
+        if isinstance(target, ast.Name):
+            names.add(target.id)
+        elif isinstance(target, (ast.Tuple, ast.List)):
+            for element in target.elts:
+                bind(element)
+
+    def walk(body):
+        for node in body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                names.add(node.name)
+            elif isinstance(node, ast.Assign):
+                for target in node.targets:
+                    bind(target)
+            elif isinstance(node, (ast.AnnAssign, ast.AugAssign)):
+                bind(node.target)
+            elif isinstance(node, (ast.Import, ast.ImportFrom)):
+                names.update((alias.asname or alias.name).partition('.')[0] for alias in node.names)
+            for field in ('body', 'orelse', 'finalbody', 'handlers'):
+                if isinstance(node, (ast.If, ast.Try, ast.With, ast.ExceptHandler)) and hasattr(node, field):
+                    walk(getattr(node, field))
+    walk(ast.parse(path.read_text()).body)
+    return names
+
+
+def _uses(tree):
+    """What a script takes from `src` and `tests`: (module, name or None, line) for each import, each name
+    imported from a module, and each attribute read from a name bound to one of their modules."""
+    ours = ('src', 'tests')
+    bound = {}  # a name in the script -> the module it is
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name.partition('.')[0] in ours:
+                    yield alias.name, None, node.lineno
+                    if alias.asname:
+                        bound[alias.asname] = alias.name
+                    else:
+                        root = alias.name.partition('.')[0]
+                        bound[root] = root
+        elif isinstance(node, ast.ImportFrom) and (node.module or '').partition('.')[0] in ours and not node.level:
+            yield node.module, None, node.lineno
+            for alias in node.names:
+                yield node.module, alias.name, node.lineno
+                if _module_file(node.module + '.' + alias.name):
+                    bound[alias.asname or alias.name] = node.module + '.' + alias.name
+    # A name the script also assigns may hold something else where it is read.
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+            bound.pop(node.id, None)
+
+    def module_of(node):
+        """The module an expression names (`chat_run`, `src.engine.records`), or None."""
+        if isinstance(node, ast.Name):
+            return bound.get(node.id)
+        if isinstance(node, ast.Attribute):
+            outer = module_of(node.value)
+            if outer is not None and _module_file(outer + '.' + node.attr):
+                return outer + '.' + node.attr
+        return None
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute):
+            module = module_of(node.value)
+            if module is not None:
+                yield module, node.attr, node.lineno
+
+
 class ArchitectureTests(unittest.TestCase):
     def test_headless_modules_do_not_import_widgets(self):
         for name in sorted(set(HEADLESS) - LAZY_VIEWS):
@@ -130,6 +207,19 @@ class ArchitectureTests(unittest.TestCase):
         for path in SOURCES:
             with self.subTest(module=str(path.relative_to(ROOT))):
                 self.assertEqual(private.findall(path.read_text()), [])
+
+    def test_tools_use_only_what_the_sources_define(self):
+        # The scripts CI runs after the suite: each module they import from src or tests exists, and so does each
+        # name they import from it or read from it as an attribute. Read, not run.
+        tools = sorted((ROOT / 'tools').glob('*.py'))
+        self.assertTrue(tools)
+        for path in tools:
+            for module, name, line in _uses(ast.parse(path.read_text())):
+                with self.subTest(tool=path.name, line=line, uses=module + (':' + name if name else '')):
+                    found = _module_file(module)
+                    self.assertIsNotNone(found, 'no such module')
+                    if name is not None:
+                        self.assertTrue(_module_file(module + '.' + name) or name in _defined(found), 'not defined')
 
     def test_request_settings_are_typed_records_not_dictionaries(self):
         keyed = re.compile(r'\bstate\.settings(\[|\.get\(|\.items\()')
