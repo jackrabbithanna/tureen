@@ -1062,6 +1062,29 @@ msgstr ""
 "بياناتك جاهزة. حُفظت نسخة احتياطية من قاعدة البيانات السابقة في:\n"
 "{0}"
 
+#: src/main.py:144
+msgid "Earlier History Was Not Carried Over"
+msgstr "لم يُنقل السجل السابق"
+
+#: src/main.py:145
+msgid ""
+"This version of Tureen keeps your history in a new way. Chats, comparisons, "
+"model conversations, decisions, images and unsent drafts from earlier "
+"versions were not carried over. Your hosts, knowledge collections and API "
+"keys were kept.\n"
+"\n"
+"A backup of the previous database, which still holds your earlier history, "
+"was saved to the file below. It is kept until you remove it. Older versions "
+"of Tureen cannot open the upgraded database."
+msgstr ""
+"يحفظ هذا الإصدار من Tureen سجلك بطريقة جديدة. لم تُنقل الدردشات والمقارنات "
+"ومحادثات النماذج والقرارات والصور والمسودات غير المرسلة من الإصدارات "
+"السابقة. احتُفظ بالمضيفين ومجموعات المعرفة ومفاتيح API الخاصة بك.\n"
+"\n"
+"حُفظت نسخة احتياطية من قاعدة البيانات السابقة، لا تزال تحتوي على سجلك "
+"السابق، في الملف أدناه. وتبقى محفوظة إلى أن تزيلها. لا يمكن للإصدارات "
+"الأقدم من Tureen فتح قاعدة البيانات بعد ترقيتها."
+
 #: src/main.py:76
 msgid "translator-credits"
 msgstr "ترجمة بمساعدة الذكاء الاصطناعي"

@@ -1096,6 +1096,31 @@ msgstr ""
 "anterior em:\n"
 "{0}"
 
+#: src/main.py:144
+msgid "Earlier History Was Not Carried Over"
+msgstr "O histórico anterior não foi transferido"
+
+#: src/main.py:145
+msgid ""
+"This version of Tureen keeps your history in a new way. Chats, comparisons, "
+"model conversations, decisions, images and unsent drafts from earlier "
+"versions were not carried over. Your hosts, knowledge collections and API "
+"keys were kept.\n"
+"\n"
+"A backup of the previous database, which still holds your earlier history, "
+"was saved to the file below. It is kept until you remove it. Older versions "
+"of Tureen cannot open the upgraded database."
+msgstr ""
+"Esta versão do Tureen guarda o seu histórico de uma forma nova. As "
+"conversas, comparações, conversas entre modelos, decisões, imagens e "
+"rascunhos não enviados de versões anteriores não foram transferidos. Os "
+"seus servidores, coleções de conhecimento e chaves de API foram mantidos.\n"
+"\n"
+"Foi guardada uma cópia de segurança da base de dados anterior, que ainda "
+"contém o seu histórico anterior, no ficheiro indicado abaixo. É mantida "
+"até a remover. As versões anteriores do Tureen não conseguem abrir a base "
+"de dados atualizada."
+
 #: src/main.py:76
 msgid "translator-credits"
 msgstr "Jackrabbithanna"

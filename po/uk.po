@@ -1086,6 +1086,29 @@ msgstr ""
 "Ваші дані готові. Резервну копію попередньої бази даних збережено тут:\n"
 "{0}"
 
+#: src/main.py:144
+msgid "Earlier History Was Not Carried Over"
+msgstr "Попередню історію не перенесено"
+
+#: src/main.py:145
+msgid ""
+"This version of Tureen keeps your history in a new way. Chats, comparisons, "
+"model conversations, decisions, images and unsent drafts from earlier "
+"versions were not carried over. Your hosts, knowledge collections and API "
+"keys were kept.\n"
+"\n"
+"A backup of the previous database, which still holds your earlier history, "
+"was saved to the file below. It is kept until you remove it. Older versions "
+"of Tureen cannot open the upgraded database."
+msgstr ""
+"Ця версія Tureen зберігає вашу історію по-новому. Чати, порівняння, "
+"розмови моделей, рішення, зображення та ненадіслані чернетки з попередніх "
+"версій не перенесено. Ваші сервери, колекції знань і ключі API збережено.\n"
+"\n"
+"Резервну копію попередньої бази даних, яка досі містить вашу попередню "
+"історію, збережено у файлі нижче. Вона зберігається, доки ви її не "
+"видалите. Старіші версії Tureen не можуть відкрити оновлену базу даних."
+
 #: src/main.py:76
 msgid "translator-credits"
 msgstr "Переклад за допомогою штучного інтелекту, 2026."

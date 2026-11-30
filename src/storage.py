@@ -279,6 +279,15 @@ class ChatStorage:
         """Whether this start's upgrade dropped the sessions of earlier versions; the backup still holds them."""
         return self.db.removed_old_sessions
 
+    def owed_notice(self):
+        """The warning about the removed sessions while the user has not read it, at this start or an earlier one;
+        else None. See `NoticeDatabase.owed`."""
+        return self.db.notices.owed()
+
+    def settle_notice(self, on_done=None):
+        """The user has read the warning: it is not shown again."""
+        return self.submit(self.db.notices.settle, on_done=on_done)
+
 
 def _files(images):
     """Base64 images, a data URL's or bare, as (bytes, media type)."""

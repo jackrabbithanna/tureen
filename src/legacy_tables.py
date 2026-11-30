@@ -2,9 +2,13 @@
 
 Versions 11, 12, 14 and 15 run before version 17, so `messages`, `drafts` and the two search tables they name
 are the old ones, which version 17 renames to `legacy_…` with the triggers that feed them. Version 19 drops
-every one of these tables; the upgrade's backup file still holds them.
+every one of these tables; the upgrade's backup file still holds them. It also makes the table that keeps the
+warning owed to the user, which names that file, until the user has read it.
 """
+import os
 import uuid
+
+from .store_common import Repository
 
 
 # Version 11.
@@ -86,11 +90,40 @@ TABLES = ('message_images', 'decision_runs', 'image_runs', 'model_conversation_a
           'legacy_message_search', 'chats')
 # The version that drops them.
 DROPPED_AT = 19
+# One row while the warning about the removed sessions is owed: the backup that still holds them.
+NOTICE_TABLE = 'CREATE TABLE removed_sessions_notice(backup_path TEXT)'
 
 
 def drop_legacy(conn, progress=None):
-    """Version 19: drop the old sessions' tables, and give drafts of model conversations their type's name."""
+    """Version 19: drop the old sessions' tables, give drafts of model conversations their type's name, and make
+    the table of the warning, empty; an upgrade fills it in the same transaction (`owe_notice`)."""
     for name in TABLES:
         conn.execute(f'DROP TABLE {name}')
     # Written by earlier builds of this branch, before the type was named `conversation` (WP-36).
     conn.execute("UPDATE drafts SET mode='conversation' WHERE mode='model_conversation'")
+    conn.execute(NOTICE_TABLE)
+
+
+def owe_notice(conn, backup_path):
+    """Note, in version 19's transaction, that the warning is owed to whoever used the database before."""
+    conn.execute('INSERT INTO removed_sessions_notice(backup_path) VALUES (?)',
+                 (os.path.abspath(backup_path) if backup_path else None,))
+
+
+class NoticeDatabase(Repository):
+    """The warning about the sessions version 19 removed, kept until the user has read it."""
+
+    def owed(self):
+        """None when nothing is owed; otherwise {'backup_path': the file that holds the old sessions}."""
+        with self._get_conn() as conn:
+            # A development build made version 19 for a day without this table: nothing is owed there.
+            if conn.execute("SELECT 1 FROM sqlite_master WHERE name='removed_sessions_notice'").fetchone() is None:
+                return None
+            row = conn.execute('SELECT backup_path FROM removed_sessions_notice').fetchone()
+        return None if row is None else {'backup_path': row[0]}
+
+    def settle(self):
+        """The user has read the warning."""
+        with self._get_conn() as conn:
+            conn.execute('DELETE FROM removed_sessions_notice')
+            conn.commit()

@@ -187,6 +187,8 @@ class ReleaseUpgradeTests(UpgradeCase):
         self.assertIn('.pre-v19-', db.backup_path)
         self.assertEqual(db.upgraded_from, 16)
         self.assertTrue(db.removed_old_sessions)
+        # The warning is owed, naming the backup, until the user has read it.
+        self.assertEqual(db.notices.owed(), {'backup_path': db.backup_path})
         self.assertEqual(self.version(db.backup_path), 16)
         with sqlite3.connect(f'file:{db.backup_path}?mode=ro', uri=True) as backup:
             self.assertEqual(backup.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
@@ -221,6 +223,9 @@ class ReleaseUpgradeTests(UpgradeCase):
             shape = master(conn)
         again = self.open()
         self.assertEqual((again.backup_path, again.upgraded_from, again.removed_old_sessions), (None, None, False))
+        self.assertEqual(again.notices.owed(), {'backup_path': db.backup_path})
+        again.notices.settle()
+        self.assertIsNone(again.notices.owed())
         with again._get_conn() as conn:
             self.assertEqual(master(conn), shape)
         self.assertEqual(len(list(self.folder.glob('*.bak'))), 1)
@@ -285,6 +290,7 @@ class ReleaseUpgradeTests(UpgradeCase):
         db = self.open()
         self.assertEqual(self.version(self.path), 19)
         self.assertTrue(db.removed_old_sessions)
+        self.assertEqual(db.notices.owed(), {'backup_path': db.backup_path})
 
     def test_a_database_from_a_newer_version_is_refused_and_left_alone(self):
         version_0_21_0(self.path)
@@ -299,8 +305,16 @@ class ReleaseUpgradeTests(UpgradeCase):
         db = self.open()
         self.assertEqual(self.version(self.path), 19)
         self.assertEqual((db.backup_path, db.upgraded_from, db.removed_old_sessions), (None, 0, False))
+        self.assertIsNone(db.notices.owed())
         with db._get_conn() as conn:
             self.assertNoOldTables(conn)
+
+    def test_a_version_19_database_made_before_the_warning_s_table_owes_nothing(self):
+        db = self.open()
+        with db._get_conn() as conn:
+            conn.execute('DROP TABLE removed_sessions_notice')
+            conn.commit()
+        self.assertIsNone(self.open().notices.owed())
 
 
 class DevelopmentUpgradeTests(UpgradeCase):
@@ -359,6 +373,7 @@ class DevelopmentUpgradeTests(UpgradeCase):
         self.assertIn('.pre-v19-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 18)
         self.assertEqual((db.upgraded_from, db.removed_old_sessions), (18, True))
+        self.assertEqual(db.notices.owed(), {'backup_path': db.backup_path})
         with sqlite3.connect(f'file:{db.backup_path}?mode=ro', uri=True) as backup:
             self.assertEqual(backup.execute('SELECT count(*) FROM chats').fetchone()[0], 6)
             self.assertEqual(backup.execute("SELECT mode FROM drafts WHERE id='conversing'").fetchone()[0], 'model_conversation')

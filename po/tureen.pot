@@ -1008,6 +1008,22 @@ msgid ""
 "{0}"
 msgstr ""
 
+#: src/main.py:144
+msgid "Earlier History Was Not Carried Over"
+msgstr ""
+
+#: src/main.py:145
+msgid ""
+"This version of Tureen keeps your history in a new way. Chats, comparisons, "
+"model conversations, decisions, images and unsent drafts from earlier "
+"versions were not carried over. Your hosts, knowledge collections and API "
+"keys were kept.\n"
+"\n"
+"A backup of the previous database, which still holds your earlier history, "
+"was saved to the file below. It is kept until you remove it. Older versions "
+"of Tureen cannot open the upgraded database."
+msgstr ""
+
 #: src/main.py:76
 msgid "translator-credits"
 msgstr ""

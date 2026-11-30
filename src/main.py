@@ -6,7 +6,7 @@ import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 
-from gi.repository import Gtk, Gio, GLib, Adw
+from gi.repository import Gtk, Gio, GLib, Adw, Pango
 from .window import TureenWindow
 from .startup import StartupWindow
 
@@ -101,7 +101,11 @@ class TureenApplication(Adw.Application):
         for name, param in pending:
             self.activate_action(name, param)
         storage = runtime.context.storage
-        if storage.backup_path:
+        # The warning about the sessions version 19 removed is shown in place of the notice of any upgrade, until read.
+        notice = storage.owed_notice()
+        if notice is not None:
+            removed_sessions_dialog(notice['backup_path'], storage.settle_notice).present(win)
+        elif storage.backup_path:
             dialog = Adw.AlertDialog(heading=_('Database Upgraded'),
                                     body=_('Your data is ready. A backup of the previous database was saved at:\n{0}').format(storage.backup_path))
             dialog.add_response('close', _('Close'))
@@ -133,6 +137,24 @@ class TureenApplication(Adw.Application):
         self.add_action(action)
         if shortcuts:
             self.set_accels_for_action(f"app.{name}", shortcuts)
+
+def removed_sessions_dialog(backup_path: Optional[str], read: Callable[[], Any]) -> Adw.AlertDialog:
+    """The warning that sessions of earlier versions were not carried over, naming the backup that holds them.
+    `read` is called when the user closes it."""
+    dialog = Adw.AlertDialog(heading=_('Earlier History Was Not Carried Over'),
+                             body=_('This version of Tureen keeps your history in a new way. Chats, comparisons, '
+                                    'model conversations, decisions, images and unsent drafts from earlier versions '
+                                    'were not carried over. Your hosts, knowledge collections and API keys were kept.'
+                                    '\n\nA backup of the previous database, which still holds your earlier history, '
+                                    'was saved to the file below. It is kept until you remove it. Older versions of '
+                                    'Tureen cannot open the upgraded database.'))
+    if backup_path:
+        path = Gtk.Label(label=backup_path, selectable=True, wrap=True, wrap_mode=Pango.WrapMode.CHAR, xalign=0)
+        path.add_css_class('monospace')
+        dialog.set_extra_child(path)
+    dialog.add_response('close', _('Close'))
+    dialog.connect('response', lambda dialog, response: read())
+    return dialog
 
 def main(version: str) -> int:
     """The application's entry point."""

@@ -1100,6 +1100,32 @@ msgstr ""
 " δεδομένων στο:\n"
 "{0}"
 
+#: src/main.py:144
+msgid "Earlier History Was Not Carried Over"
+msgstr "Το προηγούμενο ιστορικό δεν μεταφέρθηκε"
+
+#: src/main.py:145
+msgid ""
+"This version of Tureen keeps your history in a new way. Chats, comparisons, "
+"model conversations, decisions, images and unsent drafts from earlier "
+"versions were not carried over. Your hosts, knowledge collections and API "
+"keys were kept.\n"
+"\n"
+"A backup of the previous database, which still holds your earlier history, "
+"was saved to the file below. It is kept until you remove it. Older versions "
+"of Tureen cannot open the upgraded database."
+msgstr ""
+"Αυτή η έκδοση του Tureen αποθηκεύει το ιστορικό σας με νέο τρόπο. Οι "
+"συνομιλίες, οι συγκρίσεις, οι συνομιλίες μοντέλων, οι αποφάσεις, οι "
+"εικόνες και τα μη απεσταλμένα πρόχειρα από προηγούμενες εκδόσεις δεν "
+"μεταφέρθηκαν. Οι διακομιστές σας, οι συλλογές γνώσεων και τα κλειδιά API "
+"διατηρήθηκαν.\n"
+"\n"
+"Αποθηκεύτηκε αντίγραφο ασφαλείας της προηγούμενης βάσης δεδομένων, που "
+"εξακολουθεί να περιέχει το προηγούμενο ιστορικό σας, στο παρακάτω αρχείο. "
+"Διατηρείται μέχρι να το αφαιρέσετε. Παλαιότερες εκδόσεις του Tureen δεν "
+"μπορούν να ανοίξουν την αναβαθμισμένη βάση δεδομένων."
+
 #: src/main.py:76
 msgid "translator-credits"
 msgstr "Μετάφραση με τη βοήθεια τεχνητής νοημοσύνης"

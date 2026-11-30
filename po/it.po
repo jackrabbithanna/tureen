@@ -1095,6 +1095,31 @@ msgstr ""
 "I tuoi dati sono pronti. Un backup del database precedente è stato salvato in:\n"
 "{0}"
 
+#: src/main.py:144
+msgid "Earlier History Was Not Carried Over"
+msgstr "La cronologia precedente non è stata trasferita"
+
+#: src/main.py:145
+msgid ""
+"This version of Tureen keeps your history in a new way. Chats, comparisons, "
+"model conversations, decisions, images and unsent drafts from earlier "
+"versions were not carried over. Your hosts, knowledge collections and API "
+"keys were kept.\n"
+"\n"
+"A backup of the previous database, which still holds your earlier history, "
+"was saved to the file below. It is kept until you remove it. Older versions "
+"of Tureen cannot open the upgraded database."
+msgstr ""
+"Questa versione di Tureen conserva la cronologia in un modo nuovo. Chat, "
+"confronti, conversazioni tra modelli, decisioni, immagini e bozze non "
+"inviate delle versioni precedenti non sono stati trasferiti. I tuoi "
+"server, le raccolte di conoscenze e le chiavi API sono stati mantenuti.\n"
+"\n"
+"Un backup del database precedente, che contiene ancora la cronologia "
+"precedente, è stato salvato nel file indicato sotto. Viene conservato "
+"finché non lo rimuovi. Le versioni precedenti di Tureen non possono aprire "
+"il database aggiornato."
+
 #: src/main.py:76
 msgid "translator-credits"
 msgstr "Traduzione assistita dall’IA"

@@ -1089,6 +1089,30 @@ msgstr ""
 "Data yako iko tayari. Nakala ya hifadhidata ya awali imehifadhiwa hapa:\n"
 "{0}"
 
+#: src/main.py:144
+msgid "Earlier History Was Not Carried Over"
+msgstr "Historia ya awali haikuhamishwa"
+
+#: src/main.py:145
+msgid ""
+"This version of Tureen keeps your history in a new way. Chats, comparisons, "
+"model conversations, decisions, images and unsent drafts from earlier "
+"versions were not carried over. Your hosts, knowledge collections and API "
+"keys were kept.\n"
+"\n"
+"A backup of the previous database, which still holds your earlier history, "
+"was saved to the file below. It is kept until you remove it. Older versions "
+"of Tureen cannot open the upgraded database."
+msgstr ""
+"Toleo hili la Tureen linahifadhi historia yako kwa njia mpya. Mazungumzo, "
+"ulinganisho, mazungumzo kati ya modeli, maamuzi, picha na rasimu ambazo "
+"hazijatumwa kutoka matoleo ya awali hazikuhamishwa. Seva zako, mikusanyiko "
+"ya maarifa na funguo za API zimehifadhiwa.\n"
+"\n"
+"Nakala ya hifadhidata ya awali, ambayo bado ina historia yako ya awali, "
+"imehifadhiwa katika faili iliyo hapa chini. Itabaki hadi utakapoiondoa. "
+"Matoleo ya zamani ya Tureen hayawezi kufungua hifadhidata iliyosasishwa."
+
 #: src/main.py:76
 msgid "translator-credits"
 msgstr "Tafsiri kwa usaidizi wa akili bandia, 2026."

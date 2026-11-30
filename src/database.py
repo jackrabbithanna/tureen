@@ -12,7 +12,8 @@ from .collections_store import MIGRATION as COLLECTIONS_MIGRATION
 from .connections import ConnectionProvider
 from .host_store import HostDatabase
 from .knowledge_store import KnowledgeDatabase, MIGRATION as KNOWLEDGE_MIGRATION, MEDIA_MIGRATION
-from .legacy_tables import DECISION_MIGRATION, IMAGE_MIGRATION, drop_legacy, migrate_model_conversations, migrate_workspace
+from .legacy_tables import (DECISION_MIGRATION, IMAGE_MIGRATION, NoticeDatabase, drop_legacy, migrate_model_conversations,
+                            migrate_workspace)
 from .run_store import RunDatabase, migrate_runs
 from .settings_store import SettingsDatabase, migrate_settings
 from .vectors import load_extension, migrate_vectors, preflight_legacy_vectors
@@ -86,10 +87,12 @@ class DatabaseManager:
         self.backup_path: Optional[str] = None
         self.upgraded_from: Optional[int] = None
         # Whether this start dropped the old sessions' tables from a database that had them (version 19).
+        # The warning it owes the user is kept in `notices` until it is read.
         self.removed_old_sessions = False
         self.progress = progress or (lambda message: None)
         self.connections = ConnectionProvider(db_path)
         self.hosts = HostDatabase(self.connections)
+        self.notices = NoticeDatabase(self.connections)
         self.knowledge = KnowledgeDatabase(self.connections)
         self.artifacts = ArtifactDatabase(self.connections, os.path.join(os.path.dirname(db_path), 'artifacts'))
         self.settings = SettingsDatabase(self.connections)
@@ -264,6 +267,8 @@ class DatabaseManager:
             for ver in range(current_version, target_version):
                 migration_idx = ver - 1  # 0-indexed MIGRATIONS list
                 migration_sql = MIGRATIONS[migration_idx]
+                # A new database had no sessions to remove.
+                removing = ver + 1 == legacy_tables.DROPPED_AT and bool(self.upgraded_from)
 
                 try:
                     print(f"Applying database migration to Version {ver + 1}...")
@@ -281,10 +286,12 @@ class DatabaseManager:
                             raise ValueError('Incomplete migration statement')
                     else:
                         migration_sql(conn, progress=self.progress)
+                    if removing:
+                        legacy_tables.owe_notice(conn, self.backup_path)
 
                     self._set_version(conn, ver + 1)
                     conn.commit()
-                    if ver + 1 == legacy_tables.DROPPED_AT and self.upgraded_from:
+                    if removing:
                         self.removed_old_sessions = True
                     print(f"Migration to Version {ver + 1} succeeded.")
                 except Exception as e:

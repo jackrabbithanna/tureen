@@ -1011,6 +1011,26 @@ msgstr ""
 "数据已就绪。先前数据库的备份已保存至：\n"
 "{0}"
 
+#: src/main.py:144
+msgid "Earlier History Was Not Carried Over"
+msgstr "早期版本的历史记录未保留"
+
+#: src/main.py:145
+msgid ""
+"This version of Tureen keeps your history in a new way. Chats, comparisons, "
+"model conversations, decisions, images and unsent drafts from earlier "
+"versions were not carried over. Your hosts, knowledge collections and API "
+"keys were kept.\n"
+"\n"
+"A backup of the previous database, which still holds your earlier history, "
+"was saved to the file below. It is kept until you remove it. Older versions "
+"of Tureen cannot open the upgraded database."
+msgstr ""
+"此版本的 Tureen 以新的方式保存历史记录。早期版本中的聊天、比较、模型间对话、决策、图片和未发送的草稿均未保留。您的主机、知识集合和 API "
+"密钥已保留。\n"
+"\n"
+"先前数据库的备份（其中仍包含您的早期历史记录）已保存至下方的文件。该备份会一直保留，直到您将其删除。旧版本的 Tureen 无法打开升级后的数据库。"
+
 #: src/main.py:76
 msgid "translator-credits"
 msgstr "AI 辅助翻译"

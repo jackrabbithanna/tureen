@@ -1012,6 +1012,27 @@ msgstr ""
 "데이터가 준비되었습니다. 이전 데이터베이스의 백업을 다음 위치에 저장했습니다:\n"
 "{0}"
 
+#: src/main.py:144
+msgid "Earlier History Was Not Carried Over"
+msgstr "이전 기록을 가져오지 않았습니다"
+
+#: src/main.py:145
+msgid ""
+"This version of Tureen keeps your history in a new way. Chats, comparisons, "
+"model conversations, decisions, images and unsent drafts from earlier "
+"versions were not carried over. Your hosts, knowledge collections and API "
+"keys were kept.\n"
+"\n"
+"A backup of the previous database, which still holds your earlier history, "
+"was saved to the file below. It is kept until you remove it. Older versions "
+"of Tureen cannot open the upgraded database."
+msgstr ""
+"이 버전의 Tureen은 기록을 새로운 방식으로 저장합니다. 이전 버전의 채팅, 비교, 모델 간 대화, 판단, 이미지, 보내지 않은 "
+"초안은 가져오지 않았습니다. 호스트, 지식 컬렉션, API 키는 그대로 유지됩니다.\n"
+"\n"
+"이전 기록이 남아 있는 이전 데이터베이스의 백업을 아래 파일에 저장했습니다. 백업은 직접 삭제할 때까지 유지됩니다. 이전 버전의 "
+"Tureen은 업그레이드된 데이터베이스를 열 수 없습니다."
+
 #: src/main.py:76
 msgid "translator-credits"
 msgstr "AI 도움을 받은 번역"

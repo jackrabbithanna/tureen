@@ -1072,6 +1072,30 @@ msgstr ""
 "Verileriniz hazır. Önceki veritabanının yedeği şuraya kaydedildi:\n"
 "{0}"
 
+#: src/main.py:144
+msgid "Earlier History Was Not Carried Over"
+msgstr "Önceki geçmiş aktarılmadı"
+
+#: src/main.py:145
+msgid ""
+"This version of Tureen keeps your history in a new way. Chats, comparisons, "
+"model conversations, decisions, images and unsent drafts from earlier "
+"versions were not carried over. Your hosts, knowledge collections and API "
+"keys were kept.\n"
+"\n"
+"A backup of the previous database, which still holds your earlier history, "
+"was saved to the file below. It is kept until you remove it. Older versions "
+"of Tureen cannot open the upgraded database."
+msgstr ""
+"Tureen'in bu sürümü geçmişinizi yeni bir şekilde saklar. Önceki "
+"sürümlerdeki sohbetler, karşılaştırmalar, model konuşmaları, kararlar, "
+"görüntüler ve gönderilmemiş taslaklar aktarılmadı. Sunucularınız, bilgi "
+"koleksiyonlarınız ve API anahtarlarınız korundu.\n"
+"\n"
+"Önceki geçmişinizi hâlâ içeren önceki veritabanının bir yedeği aşağıdaki "
+"dosyaya kaydedildi. Siz kaldırana kadar saklanır. Tureen'in eski sürümleri "
+"yükseltilmiş veritabanını açamaz."
+
 #: src/main.py:76
 msgid "translator-credits"
 msgstr "Yapay zekâ destekli çeviri"

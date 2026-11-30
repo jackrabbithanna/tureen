@@ -1012,6 +1012,28 @@ msgstr ""
 "データの準備ができました。以前のデータベースのバックアップを次の場所に保存しました:\n"
 "{0}"
 
+#: src/main.py:144
+msgid "Earlier History Was Not Carried Over"
+msgstr "以前の履歴は引き継がれませんでした"
+
+#: src/main.py:145
+msgid ""
+"This version of Tureen keeps your history in a new way. Chats, comparisons, "
+"model conversations, decisions, images and unsent drafts from earlier "
+"versions were not carried over. Your hosts, knowledge collections and API "
+"keys were kept.\n"
+"\n"
+"A backup of the previous database, which still holds your earlier history, "
+"was saved to the file below. It is kept until you remove it. Older versions "
+"of Tureen cannot open the upgraded database."
+msgstr ""
+"このバージョンの Tureen "
+"では、履歴を新しい方法で保存します。以前のバージョンのチャット、比較、モデル間会話、判定、画像、未送信の下書きは引き継がれませんでした。ホスト、ナレッジコレクション、API "
+"キーはそのまま残っています。\n"
+"\n"
+"更新前のデータベースのバックアップ (以前の履歴が含まれています) "
+"を、下のファイルに保存しました。このバックアップは削除するまで残ります。古いバージョンの Tureen では、更新後のデータベースを開けません。"
+
 #: src/main.py:76
 msgid "translator-credits"
 msgstr "AI 支援による翻訳"

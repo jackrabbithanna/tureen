@@ -1062,6 +1062,29 @@ msgstr ""
 "आपका डेटा तैयार है। पिछले डेटाबेस का बैकअप यहाँ सहेजा गया है:\n"
 "{0}"
 
+#: src/main.py:144
+msgid "Earlier History Was Not Carried Over"
+msgstr "पिछला इतिहास आगे नहीं लाया गया"
+
+#: src/main.py:145
+msgid ""
+"This version of Tureen keeps your history in a new way. Chats, comparisons, "
+"model conversations, decisions, images and unsent drafts from earlier "
+"versions were not carried over. Your hosts, knowledge collections and API "
+"keys were kept.\n"
+"\n"
+"A backup of the previous database, which still holds your earlier history, "
+"was saved to the file below. It is kept until you remove it. Older versions "
+"of Tureen cannot open the upgraded database."
+msgstr ""
+"Tureen का यह संस्करण आपका इतिहास एक नए तरीके से रखता है। पिछले संस्करणों "
+"की चैट, तुलनाएँ, मॉडल वार्तालाप, निर्णय, चित्र और न भेजे गए मसौदे आगे नहीं "
+"लाए गए। आपके होस्ट, ज्ञान संग्रह और API कुंजियाँ रखी गई हैं।\n"
+"\n"
+"पिछले डेटाबेस का एक बैकअप, जिसमें आपका पिछला इतिहास अभी भी है, नीचे दी गई "
+"फ़ाइल में सहेजा गया है। यह तब तक रखा रहेगा जब तक आप इसे हटा नहीं देते। "
+"Tureen के पुराने संस्करण अपग्रेड किए गए डेटाबेस को नहीं खोल सकते।"
+
 #: src/main.py:76
 msgid "translator-credits"
 msgstr "AI की सहायता से अनुवाद"
