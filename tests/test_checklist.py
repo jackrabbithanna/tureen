@@ -32,8 +32,8 @@ SRC = ROOT / 'src'
 
 # (kind, point) -> why the point is not met, and what closes it.
 EXCEPTIONS = {
-    ('generate', 8): 'No tool starts a single response: `generate_text` (conductor.md) makes a chat turn '
-                     '(`chat_run.request_from_arguments`); which kind it should start is the Conductor package\'s.',
+    ('generate', 8): 'Does not apply (the user, 2026-11-29): a single response is Ollama\'s own endpoint, so it stays '
+                     'a tab\'s kind; `generate_text` makes a chat turn (`chat_run.request_from_arguments`).',
     ('chat', 3): 'The context estimate reads the session\'s derived rows through `ChatStorage.chat_context` '
                  '(widgets/chat_view.py), not through the engine; a call for it is owed with the daemon (WP-53, WP-56).',
     ('generate', 3): 'Its tab is the chat tab\'s module (widgets/chat_view.py), which holds the chat\'s context '
