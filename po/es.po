@@ -2986,18 +2986,6 @@ msgstr ""
 msgid "Saved source text. Import revised content as a new document."
 msgstr "Texto de origen guardado. Importe el contenido revisado como un documento nuevo."
 
-#: src/widgets/knowledge_view.py:513
-msgid "This Text Is Already Saved"
-msgstr "Este texto ya está guardado"
-
-#: src/widgets/knowledge_view.py:515
-msgid "Open Existing"
-msgstr "Abrir existente"
-
-#: src/widgets/knowledge_view.py:517
-msgid "Add Existing to Collection"
-msgstr "Añadir existente a la colección"
-
 #: src/widgets/knowledge_view.py:555
 msgid "Rename Document"
 msgstr "Renombrar documento"
@@ -4817,3 +4805,23 @@ msgstr "Este servidor no ofrece esta operación."
 #, python-brace-format
 msgid "There is no such job."
 msgstr "No existe esa tarea."
+
+#: src/engine/imports.py
+msgid "Too many documents are waiting for review. Add or skip some, then try again."
+msgstr "Hay demasiados documentos esperando revisión. Añada u omita algunos y vuelva a intentarlo."
+
+#: src/engine/imports.py
+msgid "This preview was discarded. Fetch or choose the document again."
+msgstr "Esta vista previa se descartó. Vuelva a obtener o elegir el documento."
+
+#: src/engine/imports.py
+msgid "This document is still being extracted."
+msgstr "Este documento todavía se está extrayendo."
+
+#: src/engine/imports.py
+msgid "This file cannot be read. Choose it again."
+msgstr "No se puede leer este archivo. Vuelva a elegirlo."
+
+#: src/engine/imports.py
+msgid "This document could not be read: {0}"
+msgstr "No se pudo leer este documento: {0}"

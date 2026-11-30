@@ -58,7 +58,10 @@ WRITES = {'SendMessage', 'CancelTask', 'runs/pause', 'runs/stopSubagent', 'sessi
           'CreateTaskPushNotificationConfig', 'DeleteTaskPushNotificationConfig', 'sessions/update',
           'sessions/deleteAll', 'drafts/save', 'drafts/delete', 'artifacts/write', 'sessions/export',
           'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/unload', 'models/pull', 'models/delete',
-          'jobs/cancel', 'settings/set', 'settings/clear'}
+          'jobs/cancel', 'settings/set', 'settings/clear', 'collections/create', 'collections/update',
+          'collections/build', 'collections/remove', 'collections/delete', 'documents/update', 'documents/delete',
+          'documents/extract', 'documents/fetch', 'documents/discard', 'documents/import', 'documents/saveWeb',
+          'indexes/create', 'indexes/build', 'indexes/delete'}
 REFUSED = {'SendMessage', 'SendMessage#steer', 'SendMessage#answer', 'CancelTask', 'runs/pause',
            'runs/stopSubagent', 'sessions/delete'}
 

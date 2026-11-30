@@ -13,7 +13,9 @@ up only its own lane, and the call answers at that time. Hosts not saved, being 
 An address may hold a user and password (`http://user:pass@host`). The engine keeps it whole for its requests; a
 host record a call returns has them removed from `url` (`public_url`), says so (`urlHasCredentials`), and only the
 window reads the whole address, with `hosts/address`, to show it in the host editor."""
+import concurrent.futures
 import threading
+import time
 from concurrent.futures import TimeoutError as FutureTimeout
 from gettext import gettext as _
 from typing import Any, Optional
@@ -32,6 +34,8 @@ from .errors import (CredentialRefusedError, HostError, HostNotFoundError, HostT
 # How long a call that asks a host waits for it in the engine: a host that has not answered by then is reported
 # as not answering. A client waits longer (`client.HOST_CALL_SECONDS`), so this is what it hears.
 HOST_SECONDS = 20.0
+# How often a call that may be cancelled looks whether it was.
+CANCEL_POLL = 0.1
 # The lane every host being tested before it is saved shares: one per address would make threads without bound.
 UNSAVED = ('unsaved',)
 # Where `hosts/update` changes a host's record (and its key), and not only its short name or whether it is paid.
@@ -114,21 +118,41 @@ class HostCalls(own.Part):
                 pass  # a type this version does not know: it can be sent nothing
         return made
 
-    def on_host(self, connection, work, seconds: Optional[float] = None, lane=None):
+    def on_host(self, connection, work, seconds: Optional[float] = None, lane=None, cancel=None):
         """`work(cancel)` in the lane of `connection`'s server (or `lane`), its answer within `seconds`
         (`HOST_SECONDS`) of starting, after waiting at most `HOST_SECONDS` for the lane: see `wait_for`. For the
-        calls that ask a host; WP-55's will too."""
-        cancel, started = Gio.Cancellable(), threading.Event()
+        calls that ask a host. A `cancel` given (a `Gio.Cancellable`) is the work's, and when it is cancelled the
+        call ends at once with `RequestCancelled`, waiting neither for the lane nor for the work, which sees it."""
+        outside = cancel is not None
+        cancel, started = cancel if outside else Gio.Cancellable(), threading.Event()
 
         def begun(cancel):
             started.set()
             return work(cancel)
         lanes = self._needs_context().services.discovery
         future = lanes.submit(lane or host_key(connection), begun, cancel)
-        if not started.wait(HOST_SECONDS) and future.cancel():
-            raise HostTimedOutError(_('The host did not answer within {0} seconds.').format(round(HOST_SECONDS)),
-                                    {'seconds': HOST_SECONDS})
-        return wait_for(future, HOST_SECONDS if seconds is None else seconds, cancel)
+        if not outside:
+            if not started.wait(HOST_SECONDS) and future.cancel():
+                raise HostTimedOutError(_('The host did not answer within {0} seconds.').format(round(HOST_SECONDS)),
+                                        {'seconds': HOST_SECONDS})
+            return wait_for(future, HOST_SECONDS if seconds is None else seconds, cancel)
+        waited = time.monotonic() + HOST_SECONDS
+        while not started.wait(CANCEL_POLL):
+            if cancel.is_cancelled() and future.cancel():
+                raise RequestCancelled(_('Operation stopped'))
+            if time.monotonic() >= waited and future.cancel():
+                raise HostTimedOutError(_('The host did not answer within {0} seconds.').format(round(HOST_SECONDS)),
+                                        {'seconds': HOST_SECONDS})
+        end = time.monotonic() + (HOST_SECONDS if seconds is None else seconds)
+        while not future.done():
+            if cancel.is_cancelled():
+                raise RequestCancelled(_('Operation stopped'))
+            if time.monotonic() >= end:
+                break
+            concurrent.futures.wait([future], CANCEL_POLL)
+        if cancel.is_cancelled():  # the work saw it first and ended
+            raise RequestCancelled(_('Operation stopped'))
+        return wait_for(future, max(0.0, end - time.monotonic()), cancel)
 
     # Reading.
 

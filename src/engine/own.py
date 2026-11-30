@@ -1,4 +1,4 @@
-"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs and settings: the JSON Schema of each
+"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings and knowledge: the JSON Schema of each
 one's params and result and of each notice, the check the engine makes of what it is sent, and the records they
 share.
 
@@ -10,6 +10,7 @@ import base64
 import binascii
 import dataclasses
 import json
+from datetime import datetime
 from functools import lru_cache
 from typing import Any, Callable, Optional
 
@@ -17,6 +18,7 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import best_match
 
 from ..history import CATEGORIES, DRAFT_MODES, LISTED
+from ..knowledge import PRESETS
 from ..providers import Capabilities
 from . import records as rec
 from .errors import invalid
@@ -33,8 +35,11 @@ MODELS_CHANGED = 'notifications/models/list_changed'
 SETTINGS_CHANGED = 'notifications/settings/changed'
 JOB_PROGRESS = 'notifications/jobs/progress'
 JOBS_CHANGED = 'notifications/jobs/list_changed'
+# Told to every connection when anything of the knowledge library changes (`{}`): a collection, a document, an index
+# or its state, or what uses an embedding model; a client reads again what it shows, as `knowledge.listeners` did.
+COLLECTIONS_CHANGED = 'notifications/collections/list_changed'
 # The notices `Engine.listen_changes` delivers, each as `{method, params}`.
-CHANGES = (HOSTS_CHANGED, MODELS_CHANGED, SETTINGS_CHANGED, JOB_PROGRESS, JOBS_CHANGED)
+CHANGES = (HOSTS_CHANGED, MODELS_CHANGED, SETTINGS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, COLLECTIONS_CHANGED)
 
 # The bytes a client reads or writes in one piece, and the most one piece may hold: base64 makes a piece of the most
 # 11 MiB of text, under the 16 MiB line the daemon reads.
@@ -182,7 +187,8 @@ DEFS.update({
     'Usage': _object({'documents': COUNT, 'indexes': COUNT, 'vectors': COUNT, 'collections': COUNT}),
     'Job': _object({'id': ID, 'kind': ID, 'title': TEXT, 'state': {'enum': list(JOB_STATES)}, 'done': COUNT,
                     'total': COUNT, 'createdAt': TIME},
-                   {'status': TEXT, 'hostId': ID, 'model': ID, 'error': TEXT, 'result': {}}),
+                   {'status': TEXT, 'hostId': ID, 'model': ID, 'error': TEXT, 'result': {},
+                    'about': _object({}, {'documentId': ID, 'indexId': ID, 'collectionId': ID})}),
     # Hosts.
     'hosts/list#params': _object({}),
     'hosts/list#result': _object({'hosts': {'type': 'array', 'items': _ref('Host')},
@@ -246,6 +252,147 @@ DEFS.update({
     JOBS_CHANGED: _object({'id': ID}),
 })
 
+# The most of a document's or a preview's text one read gives, in characters: a piece stays far under the socket's
+# line however its text is written (`wire.LINE_LIMIT`). The longest text the library keeps is 5 million.
+TEXT_PIECE = 1_000_000
+# The longest text a client sends to be kept as a document (`knowledge.make_document`'s own limit). Up to
+# `TEXT_PIECE` characters may be sent in the call; a longer text is written as an artifact first (`textArtifactId`),
+# in pieces as uploads are, since 5 million characters may take more than the socket's line once encoded.
+MOST_TEXT = 5_000_000
+# The most bytes such an artifact may hold: `MOST_TEXT` characters of four bytes each in UTF-8.
+MOST_TEXT_BYTES = 4 * MOST_TEXT
+# A CSS selector of a page to extract.
+SELECTOR = {'type': 'string', 'maxLength': 1000}
+# A test search, or a check of indexes' models, its client names so that it may cancel it (`collections/cancelSearch`).
+SEARCH_ID = {'type': 'string', 'minLength': 1, 'maxLength': 200}
+NULL_TEXT = {'type': ['string', 'null']}
+NULL_COUNT = {'type': ['integer', 'null'], 'minimum': 0}
+NAME = {'type': 'string', 'minLength': 1}
+OFFSET = {'type': 'integer', 'minimum': 0}
+PIECE_LENGTH = {'type': 'integer', 'minimum': 1, 'maximum': TEXT_PIECE}
+# What an index or a collection embeds with: its host's address and type, its model, the model's digest, and the
+# configuration (`knowledge.new_config`), which the engine makes from these.
+EMBEDDING = {'host': NAME, 'model': ID, 'digest': ID}
+EMBEDDING_OPTIONS = {'hostKind': ID, 'preset': {'enum': list(PRESETS)}, 'dimensions': {'type': ['integer', 'null']},
+                     'documentPrefix': TEXT, 'queryPrefix': TEXT, 'chunkSize': {'type': 'integer'},
+                     'overlap': {'type': 'integer'}}
+DOCUMENT_ROW = {'id': ID, 'title': TEXT, 'filename': TEXT, 'contentHash': TEXT, 'createdAt': TIME,
+                'characters': COUNT, 'mediaType': NULL_TEXT}
+# A chat's knowledge options, as its request record holds them (`knowledge.DEFAULT_RAG`, in its own names).
+OPTIONS = {'type': 'object'}
+INDEX_STATES = ('available', 'changed', 'missing', 'error')
+PAGES = {'type': 'array', 'items': _object({'page': COUNT, 'start': COUNT, 'end': COUNT})}
+DEFS.update({
+    # Records.
+    'Collection': _object({'id': ID, 'name': TEXT, 'configId': ID, 'host': TEXT, 'hostKind': ID, 'model': TEXT,
+                           'chunkSize': COUNT, 'overlap': COUNT, 'digest': TEXT, 'dimensions': NULL_COUNT,
+                           'preset': TEXT, 'documents': COUNT, 'ready': COUNT, 'createdAt': TIME, 'updatedAt': TIME}),
+    'Config': _object({'id': ID, 'model': TEXT, 'digest': TEXT, 'dimensions': NULL_COUNT,
+                       'requestedDimensions': NULL_COUNT, 'preset': TEXT, 'documentPrefix': TEXT,
+                       'queryPrefix': TEXT, 'createdAt': TIME}),
+    'Member': _object({'id': ID, 'title': TEXT, 'filename': TEXT, 'characters': COUNT, 'indexId': NULL_TEXT,
+                       'status': NULL_TEXT, 'error': NULL_TEXT, 'chunks': COUNT}),
+    'DocumentRow': _object(DOCUMENT_ROW),
+    'WebSource': _object({'sourceUrl': TEXT, 'finalUrl': TEXT, 'fetchedAt': TIME, 'contentType': TEXT,
+                          'selector': TEXT, 'extractor': TEXT, 'edited': FLAG}),
+    'Document': _object({**DOCUMENT_ROW, 'pages': PAGES,
+        'webSource': {'oneOf': [{'type': 'null'}, _ref('WebSource')]},
+        'collections': {'type': 'array', 'items': _object({'id': ID, 'name': TEXT})},
+        'text': TEXT, 'offset': COUNT}),
+    'Index': _object({'id': ID, 'documentId': ID, 'configId': ID, 'host': TEXT, 'hostKind': ID, 'model': TEXT,
+                      'chunkSize': COUNT, 'overlap': COUNT, 'status': TEXT, 'error': NULL_TEXT, 'createdAt': TIME,
+                      'completedAt': {'oneOf': [{'type': 'null'}, TIME]}, 'title': TEXT, 'digest': TEXT,
+                      'dimensions': NULL_COUNT, 'preset': TEXT, 'chunks': COUNT}),
+    'Chunk': _object({'id': ID, 'ordinal': COUNT, 'start': COUNT, 'end': COUNT, 'text': TEXT, 'mediaType': NULL_TEXT,
+                      'documentId': ID}),
+    # A preview, as the job of `documents/extract` or `documents/fetch` ends with it: what is held for review.
+    'Preview': _object({'previewId': ID, 'title': TEXT, 'filename': TEXT, 'characters': COUNT,
+                        'warnings': {'type': 'array', 'items': TEXT}, 'size': COUNT, 'pages': PAGES},
+                       {'mediaType': ID, 'width': COUNT, 'height': COUNT, 'contentHash': TEXT, 'sourceUrl': TEXT,
+                        'finalUrl': TEXT, 'contentType': TEXT, 'selector': TEXT, 'error': TEXT,
+                        'expected': _object({'id': ID, 'title': TEXT, 'contentHash': TEXT})}),
+    # Collections.
+    'collections/list#params': {'oneOf': [_object({}, {'documentId': ID}), _object({'indexId': ID})]},
+    'collections/list#result': _object({'collections': {'type': 'array', 'items': _ref('Collection')},
+                                        'configs': {'type': 'array', 'items': _ref('Config')}}),
+    'collections/get#params': _object({'id': ID}),
+    'collections/get#result': {'oneOf': [{'type': 'null'}, _object({
+        'collection': _ref('Collection'), 'documents': {'type': 'array', 'items': _ref('Member')}})]},
+    'collections/create#params': _object({'name': TEXT, **EMBEDDING},
+                                         {**EMBEDDING_OPTIONS, 'documentIds': {'type': 'array', 'items': ID}}),
+    'collections/create#result': _object({'id': ID, 'jobId': ID}),
+    'collections/update#params': {'oneOf': [_object({'id': ID, 'name': NAME}),
+                                            _object({'id': ID, **EMBEDDING}, {'hostKind': ID})]},
+    'collections/update#result': _ref('Collection'),
+    'collections/build#params': _object({'id': ID}, {'documentIds': {'type': 'array', 'items': ID}}),
+    'collections/build#result': _object({'jobId': ID}),
+    'collections/remove#params': _object({'id': ID, 'documentId': ID}),
+    'collections/remove#result': _object({}),
+    'collections/delete#params': _object({'id': ID}),
+    'collections/delete#result': _object({'deleted': FLAG}),
+    'collections/search#params': _object({'options': OPTIONS, 'query': TEXT}, {'searchId': SEARCH_ID}),
+    'collections/search#result': _object({'snapshot': {'type': 'object'}}),
+    'collections/check#params': _object({'options': OPTIONS, 'query': TEXT}),
+    'collections/check#result': _object({}),
+    'collections/cancelSearch#params': _object({'searchId': SEARCH_ID}),
+    'collections/cancelSearch#result': _object({'canceled': FLAG}),
+    # Documents.
+    'documents/list#params': _object({}, {'collectionId': ID, 'ungrouped': FLAG, 'notIn': ID, 'query': TEXT,
+                                          'cursor': ID, 'limit': LIMIT}),
+    'documents/list#result': _list('documents', 'DocumentRow'),
+    'documents/get#params': _object({'id': ID}, {'offset': OFFSET, 'length': PIECE_LENGTH}),
+    'documents/get#result': {'oneOf': [{'type': 'null'}, _ref('Document')]},
+    'documents/update#params': {'oneOf': [_object({'id': ID, 'title': NAME}), _object({'id': ID, 'caption': TEXT})]},
+    'documents/update#result': _object({}),
+    'documents/delete#params': _object({'id': ID}),
+    'documents/delete#result': _object({'deleted': FLAG}),
+    'documents/media#params': {'oneOf': [_object({'documentId': ID}), _object({'previewId': ID})]},
+    'documents/media#result': {'oneOf': [{'type': 'null'}, _object({'mediaType': ID, 'width': COUNT,
+                                                                      'height': COUNT, 'data': BASE64})]},
+    'documents/extract#params': _object({'artifactId': ID, 'filename': {'type': 'string', 'maxLength': 4096}}),
+    'documents/extract#result': _object({'jobId': ID}),
+    'documents/fetch#params': {'oneOf': [_object({'url': {'type': 'string', 'maxLength': 8192}},
+                                                 {'selector': SELECTOR}),
+                                         _object({'previewId': ID}, {'selector': SELECTOR})]},
+    'documents/fetch#result': _object({'jobId': ID}),
+    'documents/preview#params': _object({'previewId': ID}, {'offset': OFFSET, 'length': PIECE_LENGTH}),
+    'documents/preview#result': _object({'text': TEXT, 'offset': COUNT, 'characters': COUNT}),
+    'documents/import#params': {'oneOf': [
+        _object({'previewId': ID, 'collectionId': ID}, {'title': TEXT, 'caption': TEXT}),
+        _object({'text': {'type': 'string', 'maxLength': TEXT_PIECE}, 'title': TEXT, 'collectionId': ID}),
+        _object({'textArtifactId': ID, 'title': TEXT, 'collectionId': ID})]},
+    'documents/import#result': _object({'jobId': ID}),
+    'documents/saveWeb#params': {'oneOf': [
+        _object({'previewId': ID, 'collectionId': ID, 'title': TEXT},
+                {'text': {'type': 'string', 'maxLength': TEXT_PIECE}}),
+        _object({'previewId': ID, 'collectionId': ID, 'title': TEXT, 'textArtifactId': ID})]},
+    'documents/saveWeb#result': _object({'jobId': ID}),
+    'documents/discard#params': _object({'previewId': ID}),
+    'documents/discard#result': _object({'discarded': FLAG}),
+    # Indexes.
+    'indexes/list#params': _object({'documentId': ID}),
+    'indexes/list#result': _object({'indexes': {'type': 'array', 'items': _ref('Index')}}),
+    'indexes/create#params': _object({'documentId': ID, **EMBEDDING}, EMBEDDING_OPTIONS),
+    'indexes/create#result': _object({'jobId': ID}),
+    'indexes/build#params': _object({'id': ID}),
+    'indexes/build#result': _object({'jobId': ID}),
+    'indexes/delete#params': _object({'id': ID}),
+    'indexes/delete#result': _object({'deleted': FLAG}),
+    'indexes/chunks#params': _object({'indexId': ID}, {'cursor': ID, 'limit': LIMIT}),
+    'indexes/chunks#result': _list('chunks', 'Chunk'),
+    'indexes/chunkIds#params': _object({'indexId': ID}),
+    'indexes/chunkIds#result': _object({'ids': {'type': 'array', 'items': ID}}),
+    'indexes/vector#params': _object({'chunkId': ID}),
+    'indexes/vector#result': {'oneOf': [{'type': 'null'}, _object({'values': {'type': 'array',
+                                                                               'items': {'type': 'number'}}})]},
+    'indexes/check#params': _object({'ids': {'type': 'array', 'items': ID, 'minItems': 1, 'maxItems': PAGE_MOST,
+                                             'uniqueItems': True}}, {'searchId': SEARCH_ID}),
+    'indexes/check#result': _object({'indexes': {'type': 'array', 'items': _object(
+        {'id': ID, 'state': {'enum': list(INDEX_STATES)}}, {'message': TEXT})}}),
+    # The notice.
+    COLLECTIONS_CHANGED: _object({}),
+})
+
 # Each call, its name on the engine and its class; the engine's own `sessions/get` is here since its record is.
 CALLS = {
     'sessions/get': 'get_session', 'sessions/overview': 'sessions_overview', 'sessions/list': 'list_sessions',
@@ -259,7 +406,20 @@ CALLS = {
     'models/list': 'list_models', 'models/get': 'get_model', 'models/running': 'running_models',
     'models/unload': 'unload_model', 'models/pull': 'pull_model', 'models/delete': 'delete_model',
     'jobs/list': 'list_jobs', 'jobs/get': 'get_job', 'jobs/cancel': 'cancel_job',
-    'settings/get': 'get_settings', 'settings/set': 'set_setting', 'settings/clear': 'clear_setting'}
+    'settings/get': 'get_settings', 'settings/set': 'set_setting', 'settings/clear': 'clear_setting',
+    'collections/list': 'list_collections', 'collections/get': 'get_collection',
+    'collections/create': 'create_collection', 'collections/update': 'update_collection',
+    'collections/build': 'build_collection', 'collections/remove': 'remove_from_collection',
+    'collections/delete': 'delete_collection', 'collections/search': 'search_collections',
+    'collections/check': 'check_sources', 'collections/cancelSearch': 'cancel_search',
+    'documents/list': 'list_documents', 'documents/get': 'get_document', 'documents/update': 'update_document',
+    'documents/delete': 'delete_document', 'documents/media': 'document_media',
+    'documents/extract': 'extract_document', 'documents/fetch': 'fetch_document', 'documents/preview': 'read_preview',
+    'documents/import': 'import_document', 'documents/saveWeb': 'save_web_document',
+    'documents/discard': 'discard_preview',
+    'indexes/list': 'list_indexes', 'indexes/create': 'create_index', 'indexes/build': 'build_index',
+    'indexes/delete': 'delete_index', 'indexes/chunks': 'list_chunks', 'indexes/chunkIds': 'chunk_ids',
+    'indexes/vector': 'read_vector', 'indexes/check': 'check_indexes'}
 # The calls that carry a key inwards: a refusal of their params never quotes what was sent.
 SECRET = {'hosts/test', 'hosts/add', 'hosts/update'}
 
@@ -329,6 +489,11 @@ def page(rows: list, limit: int, place) -> tuple:
         return rows, None
     rows = rows[:limit]
     return rows, cursor(*place(rows[-1]))
+
+
+def seconds(text: str) -> float:
+    """A record's time (RFC 3339) as seconds since the epoch, for a view to show in local time."""
+    return datetime.fromisoformat(text.replace('Z', '+00:00')).timestamp()
 
 
 # Records.

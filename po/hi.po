@@ -2929,18 +2929,6 @@ msgstr ""
 msgid "Saved source text. Import revised content as a new document."
 msgstr "सहेजा गया स्रोत टेक्स्ट। बदली हुई सामग्री को नए दस्तावेज़ के रूप में आयात करें।"
 
-#: src/widgets/knowledge_view.py:513
-msgid "This Text Is Already Saved"
-msgstr "यह टेक्स्ट पहले से सहेजा गया है"
-
-#: src/widgets/knowledge_view.py:515
-msgid "Open Existing"
-msgstr "मौजूदा खोलें"
-
-#: src/widgets/knowledge_view.py:517
-msgid "Add Existing to Collection"
-msgstr "मौजूदा दस्तावेज़ संग्रह में जोड़ें"
-
 #: src/widgets/knowledge_view.py:555
 msgid "Rename Document"
 msgstr "दस्तावेज़ का नाम बदलें"
@@ -4746,3 +4734,23 @@ msgstr "यह सर्वर यह कार्य उपलब्ध नह�
 #, python-brace-format
 msgid "There is no such job."
 msgstr "ऐसा कोई कार्य नहीं है।"
+
+#: src/engine/imports.py
+msgid "Too many documents are waiting for review. Add or skip some, then try again."
+msgstr "समीक्षा के लिए बहुत अधिक दस्तावेज़ प्रतीक्षा में हैं। कुछ जोड़ें या छोड़ें, फिर दोबारा प्रयास करें।"
+
+#: src/engine/imports.py
+msgid "This preview was discarded. Fetch or choose the document again."
+msgstr "यह पूर्वावलोकन हटा दिया गया। दस्तावेज़ को फिर से प्राप्त करें या चुनें।"
+
+#: src/engine/imports.py
+msgid "This document is still being extracted."
+msgstr "यह दस्तावेज़ अभी भी निकाला जा रहा है।"
+
+#: src/engine/imports.py
+msgid "This file cannot be read. Choose it again."
+msgstr "यह फ़ाइल पढ़ी नहीं जा सकती। इसे फिर से चुनें।"
+
+#: src/engine/imports.py
+msgid "This document could not be read: {0}"
+msgstr "यह दस्तावेज़ पढ़ा नहीं जा सका: {0}"

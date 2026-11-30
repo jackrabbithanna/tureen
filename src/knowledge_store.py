@@ -81,9 +81,14 @@ class KnowledgeDatabase(WebSourceDatabase, CollectionDatabase):
             conn.commit()
             return id
 
-    def document_page(self, query='', scope='all', limit=100, offset=0, exclude_collection=None):
+    def document_page(self, query='', scope='all', limit=100, after=None, exclude_collection=None):
+        """The newest documents first, `limit` of them after the place `after` (created_at, id) names."""
         with self._get_conn() as conn:
-            where, args = [], []
+            where: list = []
+            args: list = []
+            if after is not None:
+                where.append('(d.created_at < ? OR (d.created_at = ? AND d.id > ?))')
+                args.extend((after[0], after[0], after[1]))
             if exclude_collection:
                 where.append('NOT EXISTS (SELECT 1 FROM knowledge_collection_documents c WHERE c.document_id=d.id AND c.collection_id=?)')
                 args.append(exclude_collection)
@@ -98,8 +103,8 @@ class KnowledgeDatabase(WebSourceDatabase, CollectionDatabase):
             sql = 'SELECT d.id,d.title,d.filename,d.content_hash,d.created_at,d.media_type,length(d.text) AS characters FROM knowledge_documents d'
             if where:
                 sql += ' WHERE ' + ' AND '.join(where)
-            sql += ' ORDER BY d.created_at DESC,d.id LIMIT ? OFFSET ?'
-            return [dict(r) for r in conn.execute(sql, (*args, limit, offset))]
+            sql += ' ORDER BY d.created_at DESC,d.id LIMIT ?'
+            return [dict(r) for r in conn.execute(sql, (*args, limit))]
 
     def knowledge_documents(self):
         with self._get_conn() as conn:
@@ -263,13 +268,14 @@ class KnowledgeDatabase(WebSourceDatabase, CollectionDatabase):
                 (SELECT id FROM embedding_configs WHERE digest=?)''', (digest,))
             conn.commit()
 
-    def knowledge_chunk_page(self, index_id, offset=0, limit=100):
+    def knowledge_chunk_page(self, index_id, after=-1, limit=100):
+        """`limit` chunks of the index in order, those after the ordinal `after`."""
         with self._get_conn() as conn:
             return [dict(r) for r in conn.execute('''SELECT k.id, k.ordinal, k.start, k.end, d.media_type, d.id AS document_id,
                 CASE WHEN d.media_type IS NULL THEN substr(d.text, k.start+1, k.end-k.start) ELSE d.text END AS text
                 FROM knowledge_chunks k
                 JOIN knowledge_indexes i ON i.id=k.index_id JOIN knowledge_documents d ON d.id=i.document_id
-                WHERE k.index_id=? ORDER BY k.ordinal LIMIT ? OFFSET ?''', (index_id, limit, offset))]
+                WHERE k.index_id=? AND k.ordinal > ? ORDER BY k.ordinal LIMIT ?''', (index_id, after, limit))]
 
     def knowledge_vector(self, chunk_id):
         with self._get_conn() as conn:

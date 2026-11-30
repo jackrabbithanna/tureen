@@ -68,7 +68,7 @@ class TureenWindow(Adw.ApplicationWindow):
         from .widgets.knowledge_view import KnowledgeView
         self.knowledge_view = KnowledgeView(self.context)
         self.section_stack.add_titled_with_icon(self.knowledge_view, 'knowledge', _('Knowledge'), 'folder-documents-symbolic')
-        self.context.knowledge.listeners.append(self._knowledge_changed)
+        self.context.directory.connect('knowledge', self._knowledge_changed)
         self.context.directory.connect('hosts', self.on_hosts_changed)
         self._shutting_down = False
         self._allow_close = False

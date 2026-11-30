@@ -154,6 +154,23 @@ class SettingRefusedError(EngineError):
     code, name = -32063, 'SettingRefusedError'
 
 
+class KnowledgeNotFoundError(EngineError):
+    """Tureen: no collection, document, index, chunk or preview of that id; `data` names which was asked."""
+    code, name = -32064, 'KnowledgeNotFoundError'
+
+
+class KnowledgeBusyError(EngineError):
+    """Tureen: a job of the knowledge library works on what the call would change; the message says what to wait
+    for or cancel."""
+    code, name = -32065, 'KnowledgeBusyError'
+
+
+class KnowledgeRefusedError(EngineError):
+    """Tureen: the knowledge library refused what it was given (a file it cannot read, one too large, a source not
+    ready, a model of another digest); the message is the library's own, for the view to show."""
+    code, name = -32066, 'KnowledgeRefusedError'
+
+
 ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidRequestError, MethodNotFoundError,
                                           InvalidParamsError, TaskNotFoundError, TaskNotCancelableError,
                                           PushNotificationNotSupportedError, UnsupportedOperationError,
@@ -164,7 +181,8 @@ ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidReques
                                           SessionNotFoundError, DraftConflictError, ArtifactNotFoundError,
                                           ArtifactMissingError, ArtifactDamagedError, UploadNotFoundError, HostNotFoundError,
                                           HostError, HostTimedOutError, CredentialRefusedError, ModelBusyError,
-                                          JobNotFoundError, SettingRefusedError)}
+                                          JobNotFoundError, SettingRefusedError, KnowledgeNotFoundError,
+                                          KnowledgeBusyError, KnowledgeRefusedError)}
 
 
 def from_error(error: dict) -> EngineError:

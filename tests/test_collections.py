@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from gi.repository import Gdk, Gio, Gtk
+import window_modes
 from src import database
 from src.providers import ProviderError
 from provider_fixture import provider_patch
@@ -362,6 +363,8 @@ class CollectionTests(unittest.TestCase):
             picker._add()
         self.drain()
         pump_until(lambda: 'Manuals' in view._library_choices)
+        # The view reads the engine; the picker, the window's directory, which the notice of the build brings it.
+        pump_until(lambda: self.context.directory.collection('Manuals') is not None)
         options = self.options('Manuals')
         source = SourcePicker(self.context, options, lambda result: None)
         self.widgets.append(source)
@@ -444,32 +447,51 @@ class CollectionTests(unittest.TestCase):
         self.assertTrue(search.error.get_visible())
 
     @unittest.skipUnless(Gdk.Display.get_default(), 'GTK requires a display')
-    def test_collection_copy_dialog_prefills_settings_and_duplicate_add_keeps_text(self):
+    def test_collection_copy_dialog_prefills_settings(self):
         doc, config, index, opts = indexed(self.storage)
         original = collection(self.storage.db, 'Original', config)
         self.storage.db.knowledge.prepare_collection_indexes('Original', [doc['id']])
+        self.context.directory.load()
         dialog = CollectionDialog(self.context, lambda id: None, original)
         self.widgets.append(dialog)
-        pump_until(lambda: dialog.host_models.model() is not None)
+        pump_until(lambda: dialog.host_models.model() is not None and dialog.document_ids is not None)
         self.assertEqual(dialog.document_ids, [doc['id']])
         self.assertEqual(dialog.settings()[2]['id'], config['id'])
-        collection(self.storage.db, 'Destination', config)
-        view = KnowledgeView(self.context)
-        self.widgets.append(view)
-        with patch.object(view, 'present_dialog') as present:
-            view._save_document(make_document('Duplicate', doc['text']), 'Destination')
-            prompt = present.call_args.args[0]
-            self.assertTrue(prompt.has_response('add'))
-            prompt.emit('response', 'add')
-        self.drain()
-        self.assertEqual(len(self.storage.db.knowledge.knowledge_documents()), 1)
-        self.assertEqual(self.storage.db.knowledge.collection_documents('Destination')[0]['index_id'], index['id'])
+
+    @unittest.skipUnless(Gdk.Display.get_default(), 'GTK requires a display')
+    def test_a_collection_another_client_renames_shows_in_an_open_picker(self):
+        doc, config, index, options = indexed(self.storage)
+        collection(self.storage.db, 'Manuals', config)
+        self.context.directory.load()  # written straight to the store: no notice told the window
+        picker = SourcePicker(self.context, options, lambda result: None)
+        self.widgets.append(picker)
+        pump_until(lambda: picker.host_models.model() is not None)
+
+        def names():
+            found = []
+
+            def visit(widget):
+                if isinstance(widget, Gtk.CheckButton):
+                    found.append(widget.get_child().get_text())
+                child = widget.get_first_child()
+                while child:
+                    visit(child)
+                    child = child.get_next_sibling()
+            visit(picker.box)
+            return found
+        self.assertTrue(any('Manuals' in name for name in names()))
+        # The engine itself, as another client changes it: with no database, not the window's own connection.
+        engine = getattr(self.context.engine, 'inner', self.context.engine)
+        engine.update_collection({'id': 'Manuals', 'name': 'Handbooks'})
+        pump_until(lambda: any('Handbooks' in name for name in names()))
+        self.assertEqual(self.context.directory.collection('Manuals')['name'], 'Handbooks')
 
     @unittest.skipUnless(Gdk.Display.get_default(), 'GTK requires a display')
     def test_collection_only_picker_replaces_legacy_sources_explicitly_and_restores_metric(self):
         doc, config, index, options = indexed(self.storage)
         collection(self.storage.db, 'Manuals', config)
         self.storage.db.knowledge.prepare_collection_indexes('Manuals', [doc['id']])
+        self.context.directory.load()  # written straight to the store: no notice told the window
         original = copy.deepcopy(options)
         picker = SourcePicker(self.context, options, lambda result: None)
         self.widgets.append(picker)
@@ -555,3 +577,14 @@ class CollectionMigrationTests(unittest.TestCase):
                 self.assertIsNone(conn.execute("SELECT name FROM sqlite_master WHERE name='knowledge_collections'").fetchone())
             upgraded = DatabaseManager(str(path))
             self.assertEqual(upgraded.knowledge.knowledge_vector(chunks[0]['id']), chunks[0]['vector'])
+
+
+# With no database connection (`window_modes`): the library's views reach it through the engine's calls alone.
+NO_DATABASE = {'CollectionTests': (
+    'test_library_bulk_picker_and_chat_sources_keep_collection_ids',
+    'test_collection_page_searches_below_its_options_and_keeps_results_across_refreshes',
+    'test_collection_copy_dialog_prefills_settings',
+    'test_a_collection_another_client_renames_shows_in_an_open_picker',
+    'test_collection_only_picker_replaces_legacy_sources_explicitly_and_restores_metric')}
+NO_DATABASE_EXCLUDED: dict = {}
+window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

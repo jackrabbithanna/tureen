@@ -10,7 +10,8 @@ import window_modes
 
 # How many tests run with no database connection, by module: what the tables come to.
 COUNTS = {'test_history_sidebar': 13, 'test_chat_view': 10, 'test_comparison_view': 2, 'test_decision_view': 10,
-          'test_image_view': 10, 'test_model_conversation': 2, 'test_cloud': 9, 'test_ui': 11, 'test_preferences': 19}
+          'test_image_view': 10, 'test_model_conversation': 2, 'test_cloud': 9, 'test_ui': 11, 'test_preferences': 19,
+          'test_knowledge': 1, 'test_collections': 5, 'test_knowledge_hosts': 2, 'test_usability': 2, 'test_web_import': 2}
 
 
 class TableTests(unittest.TestCase):
@@ -40,9 +41,9 @@ class TableTests(unittest.TestCase):
 
     def test_the_guard_gives_what_the_table_lists_and_fails_anything_else(self):
         faults = []
-        store = SimpleNamespace(library='the library')
+        store = SimpleNamespace(writer='the writer')
         guarded = window_modes.Guarded(store, faults)
-        self.assertEqual(guarded.library, 'the library')
+        self.assertEqual(guarded.writer, 'the writer')
         for name in architecture.REPLACED + architecture.ENGINE_ONLY + ('db',):
             with self.assertRaises(AttributeError):
                 getattr(guarded, name)
@@ -51,13 +52,13 @@ class TableTests(unittest.TestCase):
     def test_the_services_and_context_give_a_view_what_the_tables_list_and_a_test_everything(self):
         faults = []
         services = window_modes.GuardedServices(SimpleNamespace(control='pool', models='registry'), faults)
-        context = window_modes._Context(SimpleNamespace(knowledge='library', connection='a provider'), faults)
+        context = window_modes._Context(SimpleNamespace(directory='hosts', connection='a provider'), faults)
         view = os.path.join(architecture.ROOT, 'src', 'widgets', 'chat_input.py')
         self.assertIn(view, window_modes.VIEWS)
 
         def read(text, **names):
             return eval(compile(text, view, 'eval'), names)
-        self.assertEqual((read('s.control', s=services), read('c.knowledge', c=context)), ('pool', 'library'))
+        self.assertEqual((read('s.control', s=services), read('c.directory', c=context)), ('pool', 'hosts'))
         for text in ('s.models', 'c.connection'):
             with self.assertRaises(AttributeError):
                 read(text, s=services, c=context)

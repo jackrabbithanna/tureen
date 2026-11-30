@@ -13,6 +13,7 @@ from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 
+import window_modes
 from src.providers import OllamaProvider, ProviderError, RequestCancelled
 
 from engine_kind import result_of, stored_result
@@ -370,6 +371,7 @@ class KnowledgeUITests(unittest.TestCase):
         self.storage.db.knowledge.create_knowledge_collection(dict(id='sources', name='Sources', config_id=config['id'],
             host=index['host'], model=index['model'], chunk_size=1600, overlap=200, created_at=0, updated_at=0))
         self.storage.db.knowledge.prepare_collection_indexes('sources', [doc['id']])
+        self.context.directory.load()  # written straight to the store: no notice told the window
         options.update(selection={}, collection_ids=['sources'])
         window, tab = self.make_window()
         with provider_patch('list_models', return_value=[TAG]), provider_patch('show_model', return_value={'capabilities': ['embedding']}):
@@ -445,3 +447,9 @@ class KnowledgeUITests(unittest.TestCase):
         self.assertEqual(self.storage.db.knowledge.model_embedding_usage(TAG['digest'])['vectors'], 0)
         self.assertIsNotNone(self.storage.db.knowledge.knowledge_document(doc['id']))
         manager.requests.close()
+
+
+# With no database connection (`window_modes`): the library's views reach it through the engine's calls alone.
+NO_DATABASE = {'KnowledgeUITests': ('test_library_dialogs_select_chunks_validate_hosts_and_search',)}
+NO_DATABASE_EXCLUDED: dict = {}
+window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

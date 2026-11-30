@@ -56,13 +56,24 @@ WRITE_SECONDS = 60.0
 EMBEDDING_SECONDS = 120.0
 HOST_CALL_SECONDS = 2 * HOST_SECONDS + 10.0
 KEYRING_SECONDS = 120.0
+# A test search of collections embeds its query within `engine.library.SEARCH_SECONDS`, and a check of indexes' models
+# is answered within `engine.library.CHECK_SECONDS`, each after waiting for the host's lane.
+SEARCH_SECONDS = 120.0
+LIBRARY_HOST_SECONDS = SEARCH_SECONDS + HOST_SECONDS + 10.0
+# A write of the library waits for the storage writer, which may be deleting many vectors.
+LIBRARY_WRITE_SECONDS = WRITE_SECONDS + CALL_SECONDS
 TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS,
             'sessions/deleteAll': DELETE_ALL_SECONDS,
             'hosts/test': HOST_CALL_SECONDS, 'models/list': EMBEDDING_SECONDS + CALL_SECONDS,
             'models/get': HOST_CALL_SECONDS, 'models/running': HOST_CALL_SECONDS,
             'models/unload': HOST_SECONDS + WRITE_SECONDS + CALL_SECONDS,
             'models/delete': HOST_SECONDS + WRITE_SECONDS + CALL_SECONDS, 'hosts/add': KEYRING_SECONDS,
-            'hosts/update': KEYRING_SECONDS, 'hosts/delete': KEYRING_SECONDS}
+            'hosts/update': KEYRING_SECONDS, 'hosts/delete': KEYRING_SECONDS,
+            'collections/search': LIBRARY_HOST_SECONDS, 'indexes/check': LIBRARY_HOST_SECONDS,
+            'collections/update': LIBRARY_WRITE_SECONDS, 'collections/remove': LIBRARY_WRITE_SECONDS,
+            'collections/delete': LIBRARY_WRITE_SECONDS, 'documents/update': LIBRARY_WRITE_SECONDS,
+            'documents/delete': LIBRARY_WRITE_SECONDS, 'indexes/delete': LIBRARY_WRITE_SECONDS,
+            'documents/extract': LIBRARY_WRITE_SECONDS}
 
 # The engine's public members a client has, and those it has not, with why. A test holds these to `Engine`.
 MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', 'subscribe_events', 'unsubscribe',
@@ -75,7 +86,9 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On hosts, models, jobs and settings, and their notices.
             'list_hosts', 'get_host', 'host_address', 'test_host', 'add_host', 'update_host', 'delete_host', 'list_models',
             'get_model', 'running_models', 'unload_model', 'pull_model', 'delete_model', 'list_jobs', 'get_job',
-            'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'listen_changes')
+            'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'listen_changes',
+            # On the knowledge library.
+            'list_collections', 'get_collection', 'create_collection', 'update_collection', 'build_collection', 'remove_from_collection', 'delete_collection', 'search_collections', 'cancel_search', 'check_sources', 'list_documents', 'get_document', 'update_document', 'delete_document', 'document_media', 'extract_document', 'fetch_document', 'read_preview', 'import_document', 'save_web_document', 'discard_preview', 'list_indexes', 'create_index', 'build_index', 'delete_index', 'list_chunks', 'chunk_ids', 'read_vector', 'check_indexes')
 NOT_MIRRORED = {
     'start': 'The daemon starts its engine; a client is ready once it is made.',
     'stop': "The daemon stops its engine; a client lets go of its connection with `close`, its subscriptions "
@@ -292,6 +305,95 @@ class EngineClient:
 
     def clear_setting(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('settings/clear', params, timeout)
+
+    # On the knowledge library.
+
+    def list_collections(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('collections/list', params or {}, timeout)
+
+    def get_collection(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('collections/get', params, timeout)
+
+    def create_collection(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('collections/create', params, timeout)
+
+    def update_collection(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('collections/update', params, timeout)
+
+    def build_collection(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('collections/build', params, timeout)
+
+    def remove_from_collection(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('collections/remove', params, timeout)
+
+    def delete_collection(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('collections/delete', params, timeout)
+
+    def search_collections(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('collections/search', params, timeout)
+
+    def cancel_search(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('collections/cancelSearch', params, timeout)
+
+    def check_sources(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('collections/check', params, timeout)
+
+    def list_documents(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('documents/list', params or {}, timeout)
+
+    def get_document(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('documents/get', params, timeout)
+
+    def update_document(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('documents/update', params, timeout)
+
+    def delete_document(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('documents/delete', params, timeout)
+
+    def document_media(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('documents/media', params, timeout)
+
+    def extract_document(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('documents/extract', params, timeout)
+
+    def fetch_document(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('documents/fetch', params, timeout)
+
+    def read_preview(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('documents/preview', params, timeout)
+
+    def import_document(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('documents/import', params, timeout)
+
+    def save_web_document(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('documents/saveWeb', params, timeout)
+
+    def discard_preview(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('documents/discard', params, timeout)
+
+    def list_indexes(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('indexes/list', params, timeout)
+
+    def create_index(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('indexes/create', params, timeout)
+
+    def build_index(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('indexes/build', params, timeout)
+
+    def delete_index(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('indexes/delete', params, timeout)
+
+    def list_chunks(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('indexes/chunks', params, timeout)
+
+    def chunk_ids(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('indexes/chunkIds', params, timeout)
+
+    def read_vector(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('indexes/vector', params, timeout)
+
+    def check_indexes(self, params: Any, timeout: Optional[float] = None) -> Any:
+        return self._call('indexes/check', params, timeout)
 
     # Following.
 

@@ -52,13 +52,33 @@ SOME = {
     'models/running': {'hostId': 'x'}, 'models/unload': {'hostId': 'x', 'model': 'm'},
     'models/pull': {'hostId': 'x', 'model': 'm'}, 'models/delete': {'hostId': 'x', 'model': 'm'},
     'jobs/list': {}, 'jobs/get': {'id': 'x'}, 'jobs/cancel': {'id': 'x'}, 'settings/get': {'keys': ['limits.max_turns']},
-    'settings/set': {'key': 'x', 'value': 1}, 'settings/clear': {'key': 'x'}}
+    'settings/set': {'key': 'x', 'value': 1}, 'settings/clear': {'key': 'x'},
+    # The library's: each refused before any host or page is asked (`test_library_calls` makes them work).
+    'collections/list': {}, 'collections/get': {'id': 'x'},
+    'collections/create': {'name': 'n', 'host': 'not a url', 'model': 'm', 'digest': 'd'},
+    'collections/update': {'id': 'x', 'name': 'n'}, 'collections/build': {'id': 'x'},
+    'collections/remove': {'id': 'x', 'documentId': 'y'}, 'collections/delete': {'id': 'x'},
+    'collections/search': {'options': {}, 'query': 'q'}, 'collections/cancelSearch': {'searchId': 'x'},
+    'collections/check': {'options': {}, 'query': 'q'},
+    'documents/list': {}, 'documents/get': {'id': 'x'}, 'documents/update': {'id': 'x', 'title': 't'},
+    'documents/delete': {'id': 'x'}, 'documents/media': {'documentId': 'x'},
+    'documents/extract': {'artifactId': '00000000-0000-4000-8000-000000000000', 'filename': 'a.txt'},
+    'documents/fetch': {'url': 'ftp://example.invalid/'}, 'documents/preview': {'previewId': 'x'},
+    'documents/import': {'previewId': 'x', 'collectionId': 'y'},
+    'documents/saveWeb': {'previewId': 'x', 'collectionId': 'y', 'title': 't'}, 'documents/discard': {'previewId': 'x'},
+    'indexes/list': {'documentId': 'x'},
+    'indexes/create': {'documentId': 'x', 'host': 'not a url', 'model': 'm', 'digest': 'd'},
+    'indexes/build': {'id': 'x'}, 'indexes/delete': {'id': 'x'}, 'indexes/chunks': {'indexId': 'x'},
+    'indexes/chunkIds': {'indexId': 'x'}, 'indexes/vector': {'chunkId': 'x'}, 'indexes/check': {'ids': ['x']}}
 
 # The classes of the calls: these write (export too: it stores its text), and this one is the window's alone.
 WRITES = {'sessions/update', 'sessions/export', 'drafts/save', 'drafts/delete', 'artifacts/write', 'models/unload',
-          'models/pull', 'jobs/cancel'}
+          'models/pull', 'jobs/cancel', 'collections/create', 'collections/update', 'collections/build',
+          'collections/remove', 'collections/delete', 'documents/update', 'documents/delete', 'documents/extract',
+          'documents/import', 'documents/saveWeb', 'documents/discard', 'indexes/create', 'indexes/build',
+          'indexes/delete'}
 WINDOW_CALLS = {'sessions/deleteAll', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
-                'settings/set', 'settings/clear'}
+                'settings/set', 'settings/clear', 'documents/fetch'}
 
 
 def seed(db, count, kind='chat', prefix='s', at=1000.0):

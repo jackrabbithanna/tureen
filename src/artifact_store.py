@@ -306,6 +306,18 @@ class ArtifactDatabase(Repository):
             """SELECT d.artifact_id FROM draft_artifacts d JOIN artifacts a ON a.id=d.artifact_id
                WHERE d.draft_id=? AND a.run_id IS NULL""", (draft_id,))]
 
+    def remove_untaken(self, artifact_id):
+        """Remove the artifact if no session, run or draft holds it: one written only to be read once. Returns
+        whether it was removed."""
+        check_id(artifact_id)
+        with self._transaction(None) as conn:
+            held = conn.execute(
+                """SELECT 1 FROM artifacts WHERE id=? AND (session_id IS NOT NULL OR run_id IS NOT NULL)
+                   UNION SELECT 1 FROM draft_artifacts WHERE artifact_id=?""", (artifact_id, artifact_id)).fetchone()
+            removed = [] if held else self.delete_rows(conn, [artifact_id])
+        self.remove_files(removed)
+        return bool(removed)
+
     @staticmethod
     def delete_rows(conn, ids):
         """Delete the rows, in the caller's transaction; returns the ids that had one."""

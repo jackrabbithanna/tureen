@@ -11,7 +11,10 @@ oftener than `PROGRESS_SECONDS`, but always for a new status and for its end. A 
 
 At most `limit` jobs of a kind work at once (two pulls, as the window's transfer pool allowed); the others wait
 `queued`, in order, and a queued job cancelled ends at once. `ended()`, given with the work, is called after the
-job's end has been told. The last `KEPT` jobs that have ended are kept; older ones are forgotten."""
+job's end has been told, whether its work ran or not (a job cancelled while queued, or when the engine stops). The
+job's `cancel` may be given, for work begun outside the engine that keeps it (the knowledge library's), and what the
+job is `about` (the document, index or collection it works on), for a client to show it with them. The last
+`KEPT` jobs that have ended are kept, each without its work once it has ended; older ones are forgotten."""
 from collections import deque
 import logging
 import threading
@@ -36,15 +39,16 @@ log = logging.getLogger(__name__)
 class Job:
     """One job, as `jobs/get` gives it (`record`)."""
 
-    def __init__(self, engine, kind, title, host_id=None, model=None):
+    def __init__(self, engine, kind, title, host_id=None, model=None, cancel=None, about=None):
         self.engine = engine
+        self.about: Optional[dict] = about
         self.id, self.kind, self.title = str(uuid.uuid4()), kind, title
         self.host_id, self.model = host_id, model
         self.state, self.done, self.total, self.status = QUEUED, 0, 0, ''
         self.error: Optional[str] = None
         self.result: Any = None
         self.created_at = time.time()
-        self.cancel = Gio.Cancellable()
+        self.cancel = cancel if cancel is not None else Gio.Cancellable()
         self.thread: Optional[threading.Thread] = None
         self.work: Optional[Callable] = None
         self.ended: Optional[Callable] = None
@@ -56,7 +60,7 @@ class Job:
             made = {'id': self.id, 'kind': self.kind, 'title': self.title, 'state': self.state, 'done': self.done,
                     'total': self.total, 'createdAt': rec.timestamp(self.created_at), 'status': self.status}
             for name, value in (('hostId', self.host_id), ('model', self.model), ('error', self.error),
-                                ('result', self.result)):
+                                ('result', self.result), ('about', self.about)):
                 if value is not None:
                     made[name] = value
         return made
@@ -94,6 +98,10 @@ class Job:
                 self.ended()
             except Exception:
                 log.exception('A job\'s end could not be told')
+        # What its work held (a document's text) is let go: an ended job keeps only its record.
+        self.work = self.ended = None
+        if self.thread is not None and self.thread.ident is None:  # never started: it holds the work to run
+            self.thread = None
 
     def run(self, work: Callable):
         with self._lock:
@@ -124,11 +132,11 @@ class JobCalls(own.Part):
         self._ended: deque = deque()
 
     def start_job(self, kind: str, title: str, work: Callable, host_id=None, model=None, limit=None,
-                  ended: Optional[Callable] = None) -> str:
+                  ended: Optional[Callable] = None, cancel=None, about=None) -> str:
         """Begin a job running `work(job)` on a thread of its own, or queue it while `limit` of its kind work; its
-        id."""
+        id. `cancel` is the job's `Gio.Cancellable`, made here when none is given."""
         self._check_open()
-        job = Job(self, kind, title, host_id, model)
+        job = Job(self, kind, title, host_id, model, cancel, about)
         job.work, job.ended = work, ended
         job.thread = threading.Thread(target=job.run, args=(work,), name=f'TureenJob-{kind}', daemon=True)
         with self._lock:
@@ -214,5 +222,6 @@ class JobCalls(own.Part):
                     job.state = CANCELED
             job.cancel.cancel()
             if queued:
+                job._end(CANCELED)
                 self._job_ended(job, worked=False)
         return [job.thread for job in jobs if job.thread is not None and job.thread.is_alive()]

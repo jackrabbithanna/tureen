@@ -2971,18 +2971,6 @@ msgstr "Maandishi asili yaliyohifadhiwa. Tumia Pata tena ili kusasisha hati hii 
 msgid "Saved source text. Import revised content as a new document."
 msgstr "Maandishi asili yaliyohifadhiwa. Leta maudhui yaliyorekebishwa kama hati mpya."
 
-#: src/widgets/knowledge_view.py:513
-msgid "This Text Is Already Saved"
-msgstr "Maandishi haya tayari yamehifadhiwa"
-
-#: src/widgets/knowledge_view.py:515
-msgid "Open Existing"
-msgstr "Fungua iliyopo"
-
-#: src/widgets/knowledge_view.py:517
-msgid "Add Existing to Collection"
-msgstr "Ongeza iliyopo kwenye mkusanyiko"
-
 #: src/widgets/knowledge_view.py:555
 msgid "Rename Document"
 msgstr "Badilisha jina la hati"
@@ -4799,3 +4787,23 @@ msgstr "Seva hii haitoi operesheni hii."
 #, python-brace-format
 msgid "There is no such job."
 msgstr "Hakuna kazi kama hiyo."
+
+#: src/engine/imports.py
+msgid "Too many documents are waiting for review. Add or skip some, then try again."
+msgstr "Hati nyingi mno zinasubiri kukaguliwa. Ongeza au ruka baadhi, kisha jaribu tena."
+
+#: src/engine/imports.py
+msgid "This preview was discarded. Fetch or choose the document again."
+msgstr "Onyesho hili la awali limetupwa. Leta au chagua hati tena."
+
+#: src/engine/imports.py
+msgid "This document is still being extracted."
+msgstr "Hati hii bado inatolewa."
+
+#: src/engine/imports.py
+msgid "This file cannot be read. Choose it again."
+msgstr "Faili hii haiwezi kusomwa. Ichague tena."
+
+#: src/engine/imports.py
+msgid "This document could not be read: {0}"
+msgstr "Hati hii haikuweza kusomwa: {0}"

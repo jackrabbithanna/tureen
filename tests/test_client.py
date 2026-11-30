@@ -31,7 +31,7 @@ from engine_kind import WAIT, Reader, normal, until
 from src.engine import client as client_module
 from src.engine import engine as engine_module
 from src.engine import sessions as sessions_module
-from src.engine import hosts, models
+from src.engine import hosts, library, models
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.calls import EngineService
@@ -140,6 +140,11 @@ class MemberTests(unittest.TestCase):
         for method in ('hosts/test', 'models/get', 'models/running'):
             self.assertGreater(client_module.TIMEOUTS[method], 2 * hosts.HOST_SECONDS)
         self.assertGreater(client_module.TIMEOUTS['models/list'], models.EMBEDDING_SECONDS)
+        # A search, or a check of indexes' models, waits for the host's lane, then takes the library's time.
+        self.assertEqual(client_module.SEARCH_SECONDS, library.SEARCH_SECONDS)
+        for method in ('collections/search', 'indexes/check'):
+            self.assertGreater(client_module.TIMEOUTS[method],
+                               hosts.HOST_SECONDS + max(library.SEARCH_SECONDS, library.CHECK_SECONDS))
         for method in ('models/unload', 'models/delete'):
             self.assertGreater(client_module.TIMEOUTS[method], hosts.HOST_SECONDS + models.WRITE_SECONDS)
 
@@ -439,8 +444,14 @@ class DeadlineTests(ClientCase):
             self.assertEqual(found.pop(method), hosts.HOST_SECONDS + models.WRITE_SECONDS + CALL_SECONDS)
         for method in ('hosts/add', 'hosts/update', 'hosts/delete'):
             self.assertEqual(found.pop(method), client_module.KEYRING_SECONDS)
+        # The library's: a search and a check of models in a host's lane, and its writes behind the storage writer.
+        for method in ('collections/search', 'indexes/check'):
+            self.assertEqual(found.pop(method), library.SEARCH_SECONDS + hosts.HOST_SECONDS + 10.0)
+        for method in ('collections/update', 'collections/remove', 'collections/delete', 'documents/update',
+                       'documents/delete', 'indexes/delete', 'documents/extract'):
+            self.assertEqual(found.pop(method), models.WRITE_SECONDS + CALL_SECONDS)
         self.assertEqual(set(found.values()), {CALL_SECONDS})
-        self.assertEqual(len(found), 31)  # with hosts/address
+        self.assertEqual(len(found), 51)  # with hosts/address, and the library's 20 others
 
 
 class LostTests(ClientCase):

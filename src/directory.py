@@ -1,5 +1,5 @@
-"""The window's one copy of the engine's hosts, and its one listener of the notices of hosts, models, settings and
-jobs (`engine.own.CHANGES`), shared by every view.
+"""The window's one copy of the engine's hosts and of the knowledge library's collections, and its one listener of
+the notices of hosts, models, settings, jobs and collections (`engine.own.CHANGES`), shared by every view.
 
 A view reads the hosts (`hosts`, `host`, `default`), the type each is (`type_of`, `capabilities`) and the
 keyring's state from here, on the main loop, without a call. The copy is loaded once before the window is made,
@@ -14,20 +14,31 @@ it began is not made.
 
 A host here is the record the views have always read: `id`, `name`, `hostname`, `provider`, `default`, and
 `has_key`, `session_key`, `short_name`, `paid`, `url_has_credentials`. Its `hostname` holds no user or password;
-the host editor asks for the whole address (`hosts/address`) of a host whose had them."""
+the host editor asks for the whole address (`hosts/address`) of a host whose had them.
+
+The collections (`collections`, `collection`) and the embedding configurations they use (`configs`) are read the same
+way: loaded with the hosts, and again on a worker for each `notifications/collections/list_changed`, after which
+the views are told (`connect('knowledge', ...)`). A collection here is the record the views have always read, with
+`config_id`, `host_kind`, `chunk_size`, `ready` and `documents` and its times in seconds. A view waits for one of
+the library's jobs to end with `wait_job`."""
+import base64
 import threading
 import time
+import uuid
 from concurrent.futures import Future
 from typing import Any, Callable, Optional
 
 from gi.repository import GLib
 
 from .engine import own
-from .providers import Capabilities, RequestCancelled, keeps_key
+from .engine.artifacts import write_whole
+from .providers import Capabilities, ProviderError, RequestCancelled, keeps_key
 from .services import host_key, model_key
 
 # Notices a view may follow by name, and what its callback is given.
-SIGNALS = ('hosts', 'models', 'settings', 'jobs')
+SIGNALS = ('hosts', 'models', 'settings', 'jobs', 'knowledge')
+# The states a job ends in.
+ENDED = frozenset(own.JOB_STATES) - {'queued', 'working'}
 # How long a copy of what `models/get` said of a model is used before it is asked again.
 MODEL_SECONDS = 60
 
@@ -59,6 +70,94 @@ UNKNOWN = HostType({'provider': '', 'label': '', 'defaultUrl': '', 'defaultName'
                     'capabilities': own.capabilities(Capabilities())}, {})
 
 
+def view_collection(record: dict) -> dict:
+    """A collection of `collections/list` as the views read one."""
+    return {'id': record['id'], 'name': record['name'], 'config_id': record['configId'], 'host': record['host'],
+            'host_kind': record['hostKind'], 'model': record['model'], 'chunk_size': record['chunkSize'],
+            'overlap': record['overlap'], 'digest': record['digest'], 'dimensions': record['dimensions'],
+            'preset': record['preset'], 'documents': record['documents'], 'ready': record['ready'],
+            'created_at': own.seconds(record['createdAt']), 'updated_at': own.seconds(record['updatedAt'])}
+
+
+def view_config(record: dict) -> dict:
+    """An embedding configuration of `collections/list` as the views read one."""
+    return {'id': record['id'], 'model': record['model'], 'digest': record['digest'],
+            'dimensions': record['dimensions'], 'requested_dimensions': record['requestedDimensions'],
+            'preset': record['preset'], 'document_prefix': record['documentPrefix'],
+            'query_prefix': record['queryPrefix'], 'created_at': own.seconds(record['createdAt'])}
+
+
+def view_member(record: dict) -> dict:
+    """A document of `collections/get`, with the state of its index, as the views read one."""
+    return {'id': record['id'], 'title': record['title'], 'filename': record['filename'],
+            'characters': record['characters'], 'index_id': record['indexId'], 'status': record['status'],
+            'error': record['error'], 'chunks': record['chunks']}
+
+
+def view_index(record: dict) -> dict:
+    """An index of `indexes/list` as the views read one."""
+    return {'id': record['id'], 'document_id': record['documentId'], 'config_id': record['configId'],
+            'host': record['host'], 'host_kind': record['hostKind'], 'model': record['model'],
+            'chunk_size': record['chunkSize'], 'overlap': record['overlap'], 'status': record['status'],
+            'error': record['error'], 'created_at': own.seconds(record['createdAt']),
+            'completed_at': own.seconds(record['completedAt']) if record['completedAt'] else None,
+            'title': record['title'], 'digest': record['digest'], 'dimensions': record['dimensions'],
+            'preset': record['preset'], 'chunks': record['chunks']}
+
+
+def view_media(record: Optional[dict]) -> Optional[dict]:
+    """An image of `documents/media` as the views read one: its PNG bytes, type and size."""
+    if record is None:
+        return None
+    return {'mime': record['mediaType'], 'data': base64.b64decode(record['data']), 'width': record['width'],
+            'height': record['height']}
+
+
+def read_text(read: Callable, params: dict, offset=0) -> str:
+    """The text of a document (`documents/get`) or a preview (`documents/preview`) from `offset` to its end, read
+    piece by piece."""
+    pieces = []
+    while True:
+        found = read(dict(params, offset=offset))
+        if found is None:
+            return ''
+        pieces.append(found['text'])
+        offset += len(found['text'])
+        if not found['text'] or offset >= found['characters']:
+            return ''.join(pieces)
+
+
+def text_params(engine, text: str) -> dict:
+    """A text for `documents/import` or `documents/saveWeb`: in the call up to `own.TEXT_PIECE` characters, else
+    written first as an artifact, in pieces, which the call names (`textArtifactId`). On a worker."""
+    if len(text) <= own.TEXT_PIECE:
+        return {'text': text}
+    return {'textArtifactId': write_whole(engine, text.encode('utf-8'), 'text/plain')['artifactId']}
+
+
+def read_document(engine, document_id) -> Optional[tuple]:
+    """A document as the views read one (its text whole, its pages, its `web_source` and its image as `media`),
+    and the collections that hold it; or None. On a worker."""
+    found = engine.get_document({'id': document_id})
+    if found is None:
+        return None
+    text = found['text']
+    if len(text) < found['characters']:
+        text += read_text(engine.get_document, {'id': document_id}, len(text))
+    source = found['webSource']
+    document = {'id': found['id'], 'title': found['title'], 'filename': found['filename'],
+                'content_hash': found['contentHash'], 'created_at': own.seconds(found['createdAt']),
+                'characters': found['characters'], 'media_type': found['mediaType'], 'text': text,
+                'pages': found['pages'],
+                'web_source': None if source is None else {
+                    'source_url': source['sourceUrl'], 'final_url': source['finalUrl'],
+                    'fetched_at': own.seconds(source['fetchedAt']), 'content_type': source['contentType'],
+                    'selector': source['selector'], 'extractor': source['extractor'], 'edited': source['edited']}}
+    if document['media_type']:
+        document['media'] = view_media(engine.document_media({'documentId': document_id}))
+    return document, found['collections']
+
+
 def view_host(record: dict) -> dict:
     """A host of `hosts/list` as the views read one."""
     return {'id': record['id'], 'name': record['name'], 'hostname': record['url'], 'provider': record['provider'],
@@ -85,6 +184,9 @@ class Directory:
         self._subscription: Optional[int] = None
         self._lock = threading.Lock()
         self._reloading = self._again = self._noticed = False
+        self.collections: list = []
+        self.configs: dict = {}  # id -> configuration
+        self._library_reloading = self._library_again = False
 
     # Loading.
 
@@ -107,6 +209,45 @@ class Directory:
     def load(self):
         """Fetch and put in place at once: before the window is made, on the thread that opened the engine."""
         self.apply(self.fetch())
+        self.apply_library(self.engine.list_collections())
+
+    def apply_library(self, listing: dict, noticed=False):
+        """Put the collections in place, on the main loop (or before the window is made); the views are told when
+        the listing follows a notice."""
+        self.collections = [view_collection(record) for record in listing['collections']]
+        self.configs = {record['id']: view_config(record) for record in listing['configs']}
+        if noticed:
+            self._emit('knowledge')
+
+    def reload_library(self):
+        """Read the collections again on a worker, then put them in place and tell the views. One at a time; a
+        notice during one reads again after it."""
+        with self._lock:
+            if self._library_reloading:
+                self._library_again = True
+                return
+            self._library_reloading, self._library_again = True, False
+
+        def fetched(listing):
+            with self._lock:
+                self._library_reloading = False
+                again = self._library_again
+            if listing is not None:
+                self.apply_library(listing, noticed=True)
+            if again:
+                self.reload_library()
+            return False
+
+        def work():
+            try:
+                listing = self.engine.list_collections()
+            except Exception:
+                listing = None  # the engine has gone; the window's loss of it is told elsewhere
+            GLib.idle_add(fetched, listing)
+        self.services.control.submit(work)
+
+    def collection(self, collection_id) -> Optional[dict]:
+        return next((collection for collection in self.collections if collection['id'] == collection_id), None)
 
     def ensure_loaded(self):
         if not self.loaded:
@@ -183,6 +324,8 @@ class Directory:
             self._emit('models', params['hostId'])
         elif method == own.SETTINGS_CHANGED:
             self._emit('settings', params['keys'])
+        elif method == own.COLLECTIONS_CHANGED:
+            self.reload_library()
         else:
             self._emit('jobs', params)
         return False
@@ -231,6 +374,85 @@ class Directory:
             return model_key(host, model)
         except ValueError:
             return None
+
+    def call(self, call: Callable, done: Callable, *args):
+        """Make `call(*args)` on a worker, then `done(result, error)` on the main loop."""
+        def work():
+            result = error = None
+            try:
+                result = call(*args)
+            except Exception as exc:
+                error = exc
+            GLib.idle_add(lambda: done(result, error) and False)
+        return self.services.control.submit(work)
+
+    def search(self, address: str, kind: Optional[str], call: Callable, params: dict,
+               done: Callable) -> Callable[[], None]:
+        """Make `call(params)`, a call that waits on the embedding host at `address` (a test search, a check of
+        indexes' models), named so that it may be cancelled (`searchId`), in that server's lane; then
+        `done(result, error)` on the main loop, unless it was stopped first. Returns the stop, which cancels the
+        call in the engine, where it lets go of the host and of the model."""
+        search_id = str(uuid.uuid4())
+        state = {'over': False}
+
+        def work():
+            result = error = None
+            try:
+                result = call(dict(params, searchId=search_id))
+            except Exception as exc:
+                error = exc
+
+            def deliver():
+                if not state['over']:
+                    state['over'] = True
+                    done(result, error)
+                return False
+            GLib.idle_add(deliver)
+        try:
+            self.submit_for({'provider': kind or 'ollama', 'hostname': address}, work)
+        except (ProviderError, TypeError, ValueError):  # an address that names no server: the call says why
+            self.services.control.submit(work)
+
+        def stop():
+            if state['over']:
+                return
+            state['over'] = True
+            engine = self.engine
+
+            def cancel():
+                try:
+                    engine.cancel_search({'searchId': search_id})
+                except Exception:  # gone with the engine: so is the search
+                    pass
+            self.services.control.submit(cancel)
+        return stop
+
+    def wait_job(self, job_id: str, done: Callable) -> Callable[[], None]:
+        """Call `done(job, error)` on the main loop once the job has ended, with its record as `jobs/get` gives it
+        (None for one forgotten), or the error that kept it from being read. Returns what stops the waiting."""
+        state = {'over': False}
+
+        def finish(job, error):
+            if state['over'] or (error is None and job is not None and job['state'] not in ENDED):
+                return
+            state['over'] = True
+            disconnect()
+            done(job, error)
+
+        def check():
+            if not state['over']:
+                self.call(self.engine.get_job, finish, {'id': job_id})
+
+        def noticed(params):
+            if params.get('id') == job_id and params.get('state', 'ended') not in ('queued', 'working'):
+                check()
+        disconnect = self.connect('jobs', noticed)
+        check()
+
+        def stop():
+            state['over'] = True
+            disconnect()
+        return stop
 
     def submit_for(self, host, work: Callable, *args):
         """Run `work(*args)` in the lane of `host`'s server."""

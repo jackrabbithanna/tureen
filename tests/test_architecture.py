@@ -17,7 +17,8 @@ HEADLESS = ['app_context.py', 'artifact_store.py', 'chat_run.py', 'collections_s
             'engine/__init__.py', 'engine/attach.py', 'engine/calls.py', 'engine/client.py', 'engine/connection.py', 'engine/engine.py', 'engine/errors.py',
             'engine/artifacts.py', 'engine/drafts.py', 'engine/events.py', 'engine/feed.py', 'engine/lock.py', 'engine/own.py',
             'engine/ordering.py', 'engine/peer.py', 'engine/sessions.py', 'engine/hosts.py', 'engine/models.py',
-            'engine/jobs.py', 'engine/notices.py', 'engine/settings.py', 'directory.py', 'keys.py',
+            'engine/jobs.py', 'engine/notices.py', 'engine/settings.py', 'engine/library.py', 'engine/imports.py',
+            'directory.py', 'keys.py', 'image_files.py',
             'engine/reaper.py', 'engine/reader.py',
             'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',
             'drafts.py', 'export.py', 'history.py', 'image_convert.py', 'knowledge.py', 'knowledge_store.py', 'library_repository.py',
@@ -38,8 +39,9 @@ SPAWNING = re.compile(r'^\s*(import|from)\s+(subprocess|multiprocessing|pty|asyn
                       r'|\b(Gio\.Subprocess\w*|GLib\.spawn_\w+|create_subprocess_\w+)\b', re.M)
 # These open a dialog on request, importing GTK only inside that function.
 LAZY_VIEWS = {'export.py'}
-# This reads an image with Gdk, which needs no display, only inside its fallback for when GdkPixbuf cannot.
-LAZY_GDK = {'image_convert.py'}
+# These read an image with Gdk, which needs no display, only inside the function that does: the fallback for when
+# GdkPixbuf cannot, and the image a knowledge document keeps.
+LAZY_GDK = {'image_convert.py', 'image_files.py'}
 # The view side: every module that is not headless, and the headless modules a view runs (its drafts, its send's
 # input, its export dialog).
 VIEW_SIDE = {'drafts.py', 'sending.py', 'export.py', 'directory.py'}
@@ -48,14 +50,12 @@ VIEW_SIDE = {'drafts.py', 'sending.py', 'export.py', 'directory.py'}
 REPLACED = ('get_chat', 'conversation_page', 'export_snapshot', 'sidebar_snapshot', 'listed_sessions', 'get_draft',
             'save_draft', 'delete_draft', 'update_title', 'update_chat_pinned', 'chat_context', 'read_artifact',
             'attach', 'after_pending_writes', 'settings', 'set_setting', 'clear_setting')
-# What `ChatStorage` gave views of hosts, replaced by the calls on hosts (WP-54): kept on the store for the engine
-# and its kinds, and named by no view.
+# What `ChatStorage` gave views of hosts, replaced by the calls on hosts (WP-54), and of the knowledge library,
+# replaced by the calls on it (WP-55): kept on the store for the engine and its kinds, and named by no view.
 ENGINE_ONLY = ('get_host', 'get_all_hosts', 'save_host', 'delete_host', 'set_default_host', 'add_host',
-               'update_host', 'credentials', 'hosts_changed')
+               'update_host', 'credentials', 'hosts_changed', 'library', 'submit')
 # What a view may still use of the store, each with the package that owns moving it onto a call.
 STILL_ON_STORAGE = {
-    'library': 'WP-55',
-    'submit': 'WP-55 (widgets/knowledge_view.py)',
     'writer': 'WP-56: the window\'s save errors, retry and quit wait on the writer',
     'on_error': 'WP-56: as `writer`',
     'owed_notice': 'WP-56: the upgrade warning at start (main.py)',
@@ -73,7 +73,6 @@ SERVICES_IN_VIEWS = {
 CONTEXT_IN_VIEWS = {
     'engine': "WP-54: the window's engine, in process or the daemon's", 'directory': "WP-54: the window's hosts",
     'storage': 'As `STILL_ON_STORAGE`', 'services': 'As `SERVICES_IN_VIEWS`',
-    'knowledge': 'WP-55: the knowledge library and its jobs',
     'cancel_requests': "WP-56: the window's quit", 'resume_requests': "WP-56: the window's quit",
     'idle': "WP-56: the window's quit",
 }
@@ -276,7 +275,7 @@ class ArchitectureTests(unittest.TestCase):
         self.assertEqual(set(used), set(STILL_ON_STORAGE), used)
         # Kept for the engine: attributes of a store made, or its methods.
         self.assertEqual([name for name in ENGINE_ONLY if not hasattr(ChatStorage, name)],
-                         ['credentials', 'hosts_changed'])
+                         ['credentials', 'hosts_changed', 'library'])
 
     def _view_attributes(self, base):
         used: dict = {}

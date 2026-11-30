@@ -8,12 +8,13 @@ import unittest
 from unittest.mock import patch
 
 from gi.repository import Adw, Gdk, Gio, Gtk
+import window_modes
 from src.providers import ProviderError
 from provider_fixture import provider_patch
 from src.knowledge import make_document, new_config
 from src.app_context import AppContext
 from src.widgets.knowledge_import import FileImportDialog, TextImportDialog
-from src.widgets.collection_views import CollectionDialog
+from src.widgets.collection_views import CollectionDestination, CollectionDialog
 from src.widgets.knowledge_view import KnowledgeView
 from src.widgets.source_views import SourcePicker
 from src.widgets.url_import import URLImportDialog
@@ -103,12 +104,13 @@ class UsabilityTests(unittest.TestCase):
             dialog.destination.new_collection()
         self.assertTrue(presented.called)
         # Exercise the creation callback without depending on a dialog animation.
-        done = []
-        self.context.knowledge.create_collection('Created while importing', 'http://embed:11434', TAG['name'], self.config,
-            callback=lambda id, error: (done.append((id, error)), dialog.destination.refresh(id)))
-        pump_until(lambda: bool(done))
-        self.assertIsNone(done[0][1])
-        id = done[0][0]
+        job = self.context.knowledge.create_collection('Created while importing', 'http://embed:11434', TAG['name'],
+                                                       self.config)
+        pump_until(lambda: job['done'])
+        self.assertIsNone(job['error'])
+        id = job['result']
+        dialog.destination._created(id)  # chosen once the window's directory has it
+        pump_until(lambda: dialog.destination.selected() is not None)
         self.assertEqual(dialog.destination.require()['id'], id)
         files = self.present(FileImportDialog(self.context, id))
         urls = self.present(URLImportDialog(self.context, id))
@@ -121,6 +123,7 @@ class UsabilityTests(unittest.TestCase):
 
     def test_file_queue_reviews_one_at_a_time_and_recovers_from_bad_file(self):
         collection(self.storage.db, 'Files', self.config)
+        self.context.directory.load()  # written straight to the store: no notice told the window
         files = []
         for name, content in [('guide.md', b'# Guide\nFirst useful document.'), ('bad.txt', b'\xff\xfe\xff'), ('notes.py', b'print("Keep this source code")')]:
             path = Path(self.temp.name) / name
@@ -151,29 +154,202 @@ class UsabilityTests(unittest.TestCase):
         path = Path(self.temp.name) / 'draft.txt'
         path.write_text('Unsaved document')
         entered, release = threading.Event(), threading.Event()
-        from src.widgets import knowledge_import
-        real = knowledge_import.extract_document
+        from src.engine import imports
+        real = imports.extract_document
         def slow(filename, raw, cancel):
             entered.set()
             release.wait(5)
             return real(filename, raw, cancel)
-        with patch.object(knowledge_import, 'extract_document', side_effect=slow):
+        with patch.object(imports, 'extract_document', side_effect=slow):
             dialog = self.present(FileImportDialog(self.context, 'Files'))
             dialog.start_files([Gio.File.new_for_path(str(path))])
             pump_until(entered.is_set)
             dialog.close()
             pump_until(lambda: dialog.closed)
-            self.assertTrue(dialog.job['cancel'].is_cancelled())
+            pump_until(lambda: self.context.knowledge.jobs[dialog.job]['cancel'].is_cancelled())
             release.set()
             self.drain()
         self.assertEqual(self.storage.db.knowledge.knowledge_documents(), [])
+
+    def file_dialog(self, content=b'# Guide\nFirst useful document.'):
+        collection(self.storage.db, 'Files', self.config)
+        self.context.directory.load()  # written straight to the store: no notice told the window
+        path = Path(self.temp.name) / 'guide.md'
+        path.write_bytes(content)
+        dialog = self.present(FileImportDialog(self.context, 'Files'))
+        return dialog, Gio.File.new_for_path(str(path))
+
+    def closed_leaves_nothing(self, dialog):
+        """Closed, the dialog leaves no preview in the engine and no job at work."""
+        if not dialog.closed:
+            dialog.close()
+        pump_until(lambda: dialog.closed)
+        engine = self.context.engine
+        pump_until(lambda: not engine._previews and engine.idle and self.context.services.idle)
+
+    def test_file_review_closed_while_its_extraction_is_asked_for_leaves_no_preview(self):
+        dialog, file = self.file_dialog()
+        engine, knowledge = self.context.engine, self.context.knowledge
+        real, asked, go, jobs = engine.extract_document, threading.Event(), threading.Event(), []
+        from src.engine import imports
+        extracting, release = imports.extract_document, threading.Event()
+
+        def extract(params):
+            made = real(params)
+            jobs.append(made['jobId'])
+            asked.set()
+            go.wait(5)  # its answer arrives once the dialog has closed
+            return made
+
+        def slow(*args):
+            release.wait(5)
+            return extracting(*args)
+        with patch.object(engine, 'extract_document', side_effect=extract), \
+                patch.object(imports, 'extract_document', side_effect=slow):
+            dialog.start_files([file])
+            pump_until(asked.is_set)
+            dialog.close()
+            pump_until(lambda: dialog.closed)
+            go.set()
+            pump_until(lambda: knowledge.jobs[jobs[0]]['cancel'].is_cancelled())  # cancelled once its id came
+            release.set()
+            self.closed_leaves_nothing(dialog)
+        self.assertEqual(engine.get_job({'id': jobs[0]})['state'], 'canceled')
+
+    def test_file_review_closed_while_its_preview_is_read_leaves_no_preview(self):
+        dialog, file = self.file_dialog()
+        from src.widgets import knowledge_import
+        real, reading, go = knowledge_import.read_text, threading.Event(), threading.Event()
+
+        def read(*args):
+            reading.set()
+            go.wait(5)
+            return real(*args)
+        with patch.object(knowledge_import, 'read_text', side_effect=read):
+            dialog.start_files([file])
+            pump_until(reading.is_set)
+            self.assertTrue(self.context.engine._previews)
+            dialog.close()
+            pump_until(lambda: dialog.closed)
+            go.set()
+            self.closed_leaves_nothing(dialog)
+
+    def test_file_review_closed_as_its_extraction_ends_leaves_no_preview(self):
+        dialog, file = self.file_dialog()
+        directory, engine = self.context.directory, self.context.engine
+        real, waits = directory.wait_job, []
+        with patch.object(directory, 'wait_job', side_effect=lambda *args: waits.append(args) or (lambda: None)):
+            dialog.start_files([file])
+            pump_until(lambda: waits)
+        job_id, ended = waits[0]
+        pump_until(lambda: engine.get_job({'id': job_id})['state'] == 'completed')
+        dialog.close()  # its end is told only now
+        pump_until(lambda: dialog.closed)
+        real(job_id, ended)
+        self.closed_leaves_nothing(dialog)
+
+    def test_a_closed_test_search_ends_in_the_engine_and_lets_go_of_the_model(self):
+        collection(self.storage.db, 'A', self.config)
+        doc = make_document('Reference', 'Reference text for the search.')
+        self.storage.db.knowledge.add_knowledge_document(doc)
+        self.context.knowledge.build_collection('A', [doc['id']])
+        self.drain()
+        self.context.directory.load()
+        picker = self.present(SourcePicker(self.context, {}, lambda r: None))
+        picker.collection_checks['A'][0].set_active(True)
+        pump_until(lambda: picker.host_models.model() is not None)
+        entered, release = threading.Event(), threading.Event()
+        self.addCleanup(release.set)
+
+        def hanging(host, model, inputs, cancellable=None, **kwargs):
+            entered.set()
+            while not release.wait(.05):
+                if cancellable is not None and cancellable.is_cancelled():
+                    raise ProviderError('Operation stopped')
+            return {'embeddings': [[1., 0.]]}
+        knowledge = self.context.knowledge
+        with provider_patch('embed', side_effect=hanging):
+            picker.query.set_text('Reference')
+            picker._search()
+            pump_until(lambda: entered.is_set() and knowledge._active)
+            picker.close()
+            pump_until(lambda: picker.closed and not knowledge._active and self.context.services.idle)
+            self.assertFalse(release.is_set())  # let go of while the host still had not answered
+
+    def test_a_second_press_while_a_round_trip_is_pending_is_ignored(self):
+        doc = make_document('Reference', 'Reference text for the pickers.')
+        self.storage.db.knowledge.add_knowledge_document(doc)
+        collection(self.storage.db, 'Picked', self.config)
+        self.context.directory.load()
+        engine = self.context.engine
+        from src.widgets.collection_views import DocumentPicker
+        from src.widgets.knowledge_common import IndexDialog
+        from src.widgets.source_views import ChunkPicker
+        view = KnowledgeView(self.context)
+        self.views.append(view)
+        shown = []
+        with patch.object(view, 'present_dialog', side_effect=shown.append):
+            view._delete(document=doc)
+            view._delete(document=doc)
+            pump_until(lambda: shown and self.context.services.idle)
+        self.assertEqual(len(shown), 1)  # Delete: one confirmation
+        with patch.object(engine, 'build_collection', return_value={'jobId': 'none'}) as build:
+            picker = self.present(DocumentPicker(self.context, 'Picked', lambda: None))
+            picker.selected.add(doc['id'])
+            picker._add()
+            picker._add()
+            pump_until(lambda: build.called and self.context.services.idle)
+            self.assertEqual(build.call_count, 1)  # Add of DocumentPicker
+            del shown[:]
+            from src.widgets import knowledge_view
+            made, places, real = [], [], knowledge_view.button
+            with patch.object(view, 'present_dialog', side_effect=shown.append), \
+                    patch.object(knowledge_view, 'button', side_effect=lambda text, done: made.append(done) or real(text, done)), \
+                    patch.object(knowledge_view, 'CollectionDestination',
+                                 side_effect=lambda *args: places.append(CollectionDestination(*args)) or places[-1]):
+                view.assign_document(doc)
+            shown[0].present(self.window)
+            self.dialogs.append(shown[0])
+            places[0].refresh('Picked')
+            made[-1]()  # Add, twice
+            made[-1]()
+            pump_until(lambda: build.call_count >= 2 and self.context.services.idle)
+        self.assertEqual(build.call_count, 2)  # Add of Add to Collection: one more
+        with patch.object(engine, 'read_vector', return_value={'values': [1.0, 0.0]}) as vector:
+            chunks = self.present(ChunkPicker(self.context, {'id': 'none', 'title': 'Reference'}))
+            chunks._vector({'id': 'chunk'})
+            chunks._vector({'id': 'chunk'})
+            pump_until(lambda: vector.called and self.context.services.idle)
+        self.assertEqual(vector.call_count, 1)  # Inspect vector
+        with patch.object(engine, 'create_index', return_value={'jobId': 'none'}) as create:
+            creator = self.present(IndexDialog(self.context, doc, lambda: None))
+            pump_until(lambda: creator.host_models.model() is not None)
+            creator._start(lambda: None)
+            creator._start(lambda: None)
+            pump_until(lambda: create.called and self.context.services.idle)
+        self.assertEqual(create.call_count, 1)  # Create of the index dialog
+
+    def test_an_index_dialog_whose_configuration_is_gone_opens_with_its_sizes(self):
+        doc = make_document('Reference', 'Reference text.')
+        from src.widgets.knowledge_common import IndexDialog
+        creator = self.present(IndexDialog(self.context, doc, lambda: None,
+                                           defaults={'config_id': 'gone', 'chunk_size': 900, 'overlap': 90}))
+        self.assertEqual((creator.size.get_value(), creator.overlap.get_value()), (900, 90))
+
+    def test_a_destination_stops_waiting_for_a_collection_that_never_appears(self):
+        dialog = self.present(TextImportDialog(self.context))
+        listeners = len(self.context.directory._listeners['knowledge'])
+        from src.widgets import collection_views
+        with patch.object(collection_views, 'CREATED_SECONDS', 1):
+            dialog.destination._created('never-made')
+            self.assertEqual(len(self.context.directory._listeners['knowledge']), listeners + 1)
+            pump_until(lambda: len(self.context.directory._listeners['knowledge']) == listeners, timeout=5)
 
     def test_import_reuses_vectors_and_deleted_destination_does_not_save(self):
         collection(self.storage.db, 'A', self.config)
         collection(self.storage.db, 'B', self.config)
         doc = make_document('Original', 'Content shared by two collections')
-        results = []
-        self.context.knowledge.import_document(doc, 'A', lambda r, e: results.append((r, e)))
+        self.context.knowledge.import_document(doc, 'A')
         self.drain()
         indexes = self.storage.db.knowledge.knowledge_indexes()
         self.context.knowledge.import_document(make_document('Duplicate', doc['text']), 'B')
@@ -257,3 +433,11 @@ class UsabilityTests(unittest.TestCase):
         self.assertTrue(dialog.validation_error.get_visible())
         dialog.hostname_entry.set_text('http://localhost:11434')
         self.assertTrue(dialog.get_response_enabled('save'))
+
+
+# With no database connection (`window_modes`): the library's views reach it through the engine's calls alone.
+NO_DATABASE = {'UsabilityTests': (
+    'test_destination_creation_and_all_imports_share_selected_collection',
+    'test_file_queue_reviews_one_at_a_time_and_recovers_from_bad_file')}
+NO_DATABASE_EXCLUDED: dict = {}
+window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

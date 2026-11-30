@@ -2841,18 +2841,6 @@ msgstr "저장된 원본 텍스트입니다. 이 URL 문서를 업데이트하�
 msgid "Saved source text. Import revised content as a new document."
 msgstr "저장된 원본 텍스트입니다. 수정한 콘텐츠는 새 문서로 가져오세요."
 
-#: src/widgets/knowledge_view.py:513
-msgid "This Text Is Already Saved"
-msgstr "이미 저장된 텍스트입니다"
-
-#: src/widgets/knowledge_view.py:515
-msgid "Open Existing"
-msgstr "기존 문서 열기"
-
-#: src/widgets/knowledge_view.py:517
-msgid "Add Existing to Collection"
-msgstr "기존 문서를 컬렉션에 추가"
-
 #: src/widgets/knowledge_view.py:555
 msgid "Rename Document"
 msgstr "문서 이름 바꾸기"
@@ -4633,3 +4621,23 @@ msgstr "이 서버는 이 작업을 제공하지 않습니다."
 #, python-brace-format
 msgid "There is no such job."
 msgstr "그런 작업이 없습니다."
+
+#: src/engine/imports.py
+msgid "Too many documents are waiting for review. Add or skip some, then try again."
+msgstr "검토를 기다리는 문서가 너무 많습니다. 일부를 추가하거나 건너뛴 다음 다시 시도하세요."
+
+#: src/engine/imports.py
+msgid "This preview was discarded. Fetch or choose the document again."
+msgstr "이 미리 보기는 삭제되었습니다. 문서를 다시 가져오거나 선택하세요."
+
+#: src/engine/imports.py
+msgid "This document is still being extracted."
+msgstr "이 문서는 아직 추출 중입니다."
+
+#: src/engine/imports.py
+msgid "This file cannot be read. Choose it again."
+msgstr "이 파일을 읽을 수 없습니다. 다시 선택하세요."
+
+#: src/engine/imports.py
+msgid "This document could not be read: {0}"
+msgstr "이 문서를 읽을 수 없습니다: {0}"

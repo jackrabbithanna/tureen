@@ -302,8 +302,14 @@ class ModelCallTests(HostCase):
             self.call('delete_model', {'hostId': host['id'], 'model': 'gemma:2b'})
         self.assertEqual((unload.call_count, delete.call_count), (1, 1))
         self.assertFalse(self.runtime.context.services.models.reserved)
-        until(lambda: len(found) >= 2)
-        self.assertEqual([notice['params'] for notice in found], [{'hostId': host['id']}] * 2)
+
+        def models():
+            return [notice['params'] for notice in found if notice['method'] == own.MODELS_CHANGED]
+        until(lambda: len(models()) >= 2)
+        self.assertEqual(models(), [{'hostId': host['id']}] * 2)
+        # The library is told too: what its indexes' models are may have changed with the delete.
+        self.assertEqual([notice['method'] for notice in found if notice['method'] != own.MODELS_CHANGED],
+                         [own.COLLECTIONS_CHANGED])
 
     def pulling(self, chunks, release, failure=None):
         def pull(host, model, insecure=False, cancellable=None, **kwargs):

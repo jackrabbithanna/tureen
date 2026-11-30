@@ -2840,18 +2840,6 @@ msgstr "保存済みの元のテキストです。この URL のドキュメン�
 msgid "Saved source text. Import revised content as a new document."
 msgstr "保存済みの元のテキストです。改訂した内容は新しいドキュメントとしてインポートしてください。"
 
-#: src/widgets/knowledge_view.py:513
-msgid "This Text Is Already Saved"
-msgstr "このテキストは保存済みです"
-
-#: src/widgets/knowledge_view.py:515
-msgid "Open Existing"
-msgstr "既存のドキュメントを開く"
-
-#: src/widgets/knowledge_view.py:517
-msgid "Add Existing to Collection"
-msgstr "既存のドキュメントをコレクションに追加"
-
 #: src/widgets/knowledge_view.py:555
 msgid "Rename Document"
 msgstr "ドキュメント名を変更"
@@ -4632,3 +4620,23 @@ msgstr "このサーバーはこの操作に対応していません。"
 #, python-brace-format
 msgid "There is no such job."
 msgstr "そのジョブはありません。"
+
+#: src/engine/imports.py
+msgid "Too many documents are waiting for review. Add or skip some, then try again."
+msgstr "レビュー待ちのドキュメントが多すぎます。いくつか追加するかスキップしてから、もう一度お試しください。"
+
+#: src/engine/imports.py
+msgid "This preview was discarded. Fetch or choose the document again."
+msgstr "このプレビューは破棄されました。ドキュメントをもう一度取得するか選択してください。"
+
+#: src/engine/imports.py
+msgid "This document is still being extracted."
+msgstr "このドキュメントはまだ抽出中です。"
+
+#: src/engine/imports.py
+msgid "This file cannot be read. Choose it again."
+msgstr "このファイルを読み取れません。もう一度選択してください。"
+
+#: src/engine/imports.py
+msgid "This document could not be read: {0}"
+msgstr "このドキュメントを読み取れませんでした: {0}"

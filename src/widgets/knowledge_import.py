@@ -1,8 +1,12 @@
-"""Collection-aware text imports and a bounded, sequential file review queue."""
+"""Collection-aware text imports and a bounded, sequential file review queue. A file is read here and handed to
+the engine as an artifact, which extracts it as a job (`documents/extract`) and holds it for review; adding is the
+engine's job too (`documents/import`)."""
 from gettext import gettext as _
 from gi.repository import Gdk, Gtk, Gio, GLib
 
-from ..knowledge import check_caption, extract_document, make_document
+from ..directory import read_text, text_params, view_media, view_member
+from ..engine.artifacts import write_whole
+from ..knowledge import MAX_FILE, check_caption, make_document
 from .json_view import TextEditor, code_view, editor_frame
 from .collection_views import CollectionDestination
 from .knowledge_common import WorkDialog, actions, button, field, label, plain_editor, preview_text
@@ -14,9 +18,10 @@ class TextImportDialog(TextEditor):
                          hint=_('Paste text, choose a collection, and review it before adding.'),
                          apply_label=_('Add to Collection'))
         self.context = context
-        self.storage = context.storage
+        self.engine, self.directory = context.engine, context.directory
         self.closed = False
-        self.connect('closed', lambda *args: setattr(self, 'closed', True))
+        self.waiting = None
+        self.connect('closed', self._closed)
         self.destination = CollectionDestination(context, self, collection_id)
         self.title_entry = Gtk.Entry()
         fields = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
@@ -25,14 +30,34 @@ class TextImportDialog(TextEditor):
         self.content_box.prepend(fields)
         plain_editor(self)
 
+    def _closed(self, *args):
+        self.closed = True
+        if self.waiting:
+            self.waiting()
+
     def save(self, text):
         try:
             target = self.destination.require()
-            document = make_document(self.title_entry.get_text(), text)
-            self.context.knowledge.import_document(document, target['id'], self.saved)
+            make_document(self.title_entry.get_text(), text)  # what the engine refuses, said at once
         except ValueError as exc:
             self.show_error(exc)
             return False
+
+        def started(result, error):
+            if error:
+                self.saved(None, error)
+            elif not self.closed:
+                self.waiting = self.directory.wait_job(result['jobId'], ended)
+
+        def ended(job, error):
+            self.waiting = None
+            if error or job is None or job['state'] != 'completed':
+                self.saved(None, error or (job or {}).get('error') or _('Operation stopped'))
+            else:
+                self.saved(job['result'], None)
+        engine, title = self.engine, self.title_entry.get_text()
+        self.directory.call(lambda: engine.import_document(dict(text_params(engine, text), title=title,
+                                                                collectionId=target['id'])), started)
         self.apply_button.set_sensitive(False)
         self.destination.set_sensitive(False)
         self.title_entry.set_sensitive(False)
@@ -61,7 +86,7 @@ class FileImportDialog(WorkDialog):
     def __init__(self, context, collection_id=None):
         super().__init__(_('Add Files'), width=760, height=720)
         self.context = context
-        self.storage = context.storage
+        self.engine, self.directory = context.engine, context.directory
         self.items = []
         self.current = None
         self.job = None
@@ -97,7 +122,7 @@ class FileImportDialog(WorkDialog):
             getattr(self.footer, 'set_margin_' + side)(12)
         self.footer.set_visible(False)
         self.toolbar.add_bottom_bar(self.footer)
-        self.context.knowledge.listeners.append(self.update_saved)
+        self._disconnect = self.directory.connect('knowledge', self.update_saved)
         self.connect('closed', self.stop)
 
     def choose_files(self, *args):
@@ -164,6 +189,31 @@ class FileImportDialog(WorkDialog):
         else:
             self.box.append(label(_('Review complete. Added documents prepare in the background; their status is shown in the collection.')))
 
+    def _job(self, item, call, params, title_error, done, left=None, stop=True):
+        """Make `call(params)` on a worker, which begins the item's job; `done(result, error)` once it has ended,
+        with what the job ended with, or why it did not complete. Closed meanwhile, the job is cancelled once its
+        id arrives (`stop`), and is still followed: `left(job)` is told how it ended, to let go of what it left."""
+        def ended(job, error):
+            if self.closed:
+                if left is not None and job is not None:
+                    left(job)
+                return
+            if error or job is None or job['state'] != 'completed':
+                done(None, error or (job or {}).get('error') or title_error)
+            else:
+                done(job['result'], None)
+
+        def started(result, error):
+            if error:
+                if not self.closed:
+                    done(None, error)
+                return
+            item['job'] = self.job = result['jobId']
+            if self.closed and stop:  # closed while its job was asked for
+                self.directory.call(self.engine.cancel_job, lambda *args: None, {'id': result['jobId']})
+            self.directory.wait_job(result['jobId'], ended)
+        self.directory.call(call, started, params)
+
     def extract(self):
         item = self.current
         self.status(item, 'extracting')
@@ -175,13 +225,47 @@ class FileImportDialog(WorkDialog):
         self.add.set_sensitive(False)
         self.skip_button.set_sensitive(False)
         self.retry_button.set_visible(False)
-        def run(cancel, progress):
+        item['job'] = self.job = None
+        engine, cancel = self.engine, self.cancel
+
+        def extract():
             file = item['file']
             info = file.query_info('standard::size', Gio.FileQueryInfoFlags.NONE, cancel)
-            if info.get_size() > 50 * 1024 * 1024:
+            if info.get_size() > MAX_FILE:
                 raise ValueError(_('Files must be no larger than 50 MiB.'))
             _ok, raw, _etag = file.load_contents(cancel)
-            return extract_document(file.get_basename(), raw, cancel)
+            if len(raw) > MAX_FILE:
+                raise ValueError(_('Files must be no larger than 50 MiB.'))
+            if cancel.is_cancelled():  # closed while the file was read: nothing is sent
+                raise ValueError(_('Operation stopped'))
+            made = write_whole(engine, raw, 'application/octet-stream')
+            return engine.extract_document({'artifactId': made['artifactId'], 'filename': file.get_basename()})
+
+        def preview(record):
+            """The preview as the dialog shows it: its text, and an image document's picture."""
+            text = read_text(engine.read_preview, {'previewId': record['previewId']})
+            media = view_media(engine.document_media({'previewId': record['previewId']})) \
+                if record.get('mediaType') else None
+            return dict(record, text=text, media=media)
+
+        def extracted(record, error):
+            if error:
+                complete(None, error)
+            else:
+                self.directory.call(preview, read, record)
+
+        def read(found, error):
+            if self.closed:  # closed while the preview was read: let go of it
+                if found is not None:
+                    self._discard_preview(found['previewId'])
+                return
+            complete(None if error else (found, found['warnings']), error)
+
+        def left(job):
+            """Closed before the extraction was shown: the preview it made is let go."""
+            if job['state'] == 'completed':
+                self._discard_preview(job['result']['previewId'])
+
         def complete(result, error):
             if self.closed:
                 return
@@ -198,16 +282,14 @@ class FileImportDialog(WorkDialog):
                 self.editor.get_buffer().set_text(preview_text(item['document']))
                 self.notice.set_text('\n'.join(item['warnings']))
                 self.add.set_sensitive(True)
-        try:
-            self.job = self.context.knowledge.submit(_('Import file: {0}').format(item['file'].get_basename()), run, complete, importing=True)
-        except ValueError as exc:
-            complete(None, exc)
+        self._job(item, lambda _params: extract(), None, _('Operation stopped'), extracted, left)
 
     def save(self, *args):
         item = self.current
         if not item or item['status'] != 'ready':
             return
         document = dict(item['document'], title=self.title_entry.get_text().strip() or item['document']['title'])
+        params = {'previewId': document['previewId'], 'collectionId': self.collection_id, 'title': document['title']}
         if document.get('media'):
             buffer = self.editor.get_buffer()
             caption = buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False).strip()
@@ -216,7 +298,7 @@ class FileImportDialog(WorkDialog):
             except ValueError as exc:
                 self.notice.set_text(str(exc))
                 return
-            document['text'] = caption
+            params['caption'] = caption
         def complete(result, error):
             if self.closed:
                 return
@@ -233,13 +315,14 @@ class FileImportDialog(WorkDialog):
                 item['document'] = None
                 self.update_saved()
                 self.advance()
-        try:
-            self.job = self.context.knowledge.import_document(document, self.collection_id, complete)
-            self.status(item, 'saving')
-            self.add.set_sensitive(False)
-            self.skip_button.set_sensitive(False)
-        except ValueError as exc:
-            self.notice.set_text(str(exc))
+        def left(job):
+            """Closed while it was added: a preview the engine kept, as it does when adding failed, is let go."""
+            if job['state'] != 'completed':
+                self._discard_preview(params['previewId'])
+        self._job(item, self.engine.import_document, params, _('Operation stopped'), complete, left, stop=False)
+        self.status(item, 'saving')
+        self.add.set_sensitive(False)
+        self.skip_button.set_sensitive(False)
 
     def show_image(self, media):
         """Show an image document's picture with its editable description, or a text document's content."""
@@ -252,17 +335,32 @@ class FileImportDialog(WorkDialog):
     def skip(self, *args):
         if self.current and self.current['status'] in ('ready', 'failed'):
             self.status(self.current, 'skipped')
-            self.current['document'] = None
+            self._discard(self.current)
             self.advance()
 
     def retry(self, *args):
         if self.current and self.current['status'] == 'failed':
             self.extract()
 
+    def _discard(self, item):
+        """Let the engine go of the item's preview."""
+        document, item['document'] = item['document'], None
+        if document:
+            self._discard_preview(document['previewId'])
+
+    def _discard_preview(self, preview_id):
+        self.directory.call(self.engine.discard_preview, lambda *args: None, {'previewId': preview_id})
+
     def update_saved(self):
         if self.closed or not hasattr(self, 'collection_id'):
             return
-        members = {m['id']: m for m in self.storage.library.collection_documents(self.collection_id)}
+        if any(item['status'] == 'saved' for item in self.items):
+            self.directory.call(self.engine.get_collection, self._show_saved, {'id': self.collection_id})
+
+    def _show_saved(self, found, error):
+        if self.closed or error:
+            return
+        members = {m['id']: view_member(m) for m in (found or {}).get('documents', ())}
         for item in self.items:
             if item['status'] != 'saved':
                 continue
@@ -273,7 +371,11 @@ class FileImportDialog(WorkDialog):
             item['row'].set_text(item['file'].get_basename() + ' · ' + status)
 
     def stop(self, *args):
-        if self.update_saved in self.context.knowledge.listeners:
-            self.context.knowledge.listeners.remove(self.update_saved)
-        if self.job and self.current and self.current['status'] == 'extracting':
-            self.job['cancel'].cancel()
+        """Closed: the extraction at work is cancelled (one whose job is still being asked for, once it is), and
+        every preview held is let go, also those its jobs bring after (`_job`)."""
+        self._disconnect()
+        for item in self.items:
+            if item['status'] == 'extracting' and item.get('job'):
+                self.directory.call(self.engine.cancel_job, lambda *args: None, {'id': item['job']})
+            elif item['status'] == 'ready':
+                self._discard(item)

@@ -43,7 +43,9 @@ from .feed import DELETED, ENDS, FINISHED, STOPPED, UNCLOSED, UNSUBSCRIBED, Feed
 from .artifacts import ArtifactCalls
 from .drafts import DraftCalls
 from .hosts import HostCalls
+from .imports import ImportCalls
 from .jobs import JobCalls
+from .library import LibraryCalls
 from .models import ModelCalls
 from .notices import NoticeCalls
 from .ordering import ACTIVE, OrderViolation, StreamOrder
@@ -965,12 +967,14 @@ class _Timers:
                 log.exception('Something due later could not be done')
 
 
-class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls, NoticeCalls):
+class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls, LibraryCalls,
+             ImportCalls, NoticeCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
-    Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs and settings are its too (`sessions`,
-    `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, and their notices, `notices`). The calls on hosts
-    and models need `context`, the application's services the window or daemon made the storage with."""
+    Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings and the knowledge library
+    are its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `library`, `imports`, and
+    their notices, `notices`). The calls on hosts, models and the library need `context`, the application's
+    services the window or daemon made the storage with; the library's work runs as this engine's jobs."""
 
     def __init__(self, storage, kinds=(), max_running=MAX_RUNNING, queue_limit=QUEUE_LIMIT, round_trip=False,
                  context=None):
@@ -1001,8 +1005,11 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self._init_jobs()
         self._init_notices()
         self._init_settings()
+        self._init_imports()
         if context is not None:
             storage.hosts_changed = self._hosts_changed
+            context.knowledge.attach(self)
+            context.knowledge.listeners.append(self._library_changed)
         for kind in kinds:
             self.register(kind)
 
@@ -1050,6 +1057,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self._timers.stop()
         self._unsubscribe_settings()
         jobs_left = self._stop_jobs()
+        if self.context is not None:
+            self.context.knowledge.detach(self)
         for run in runs:
             run.halt()
         if self.storage.writer.error is not None:
@@ -1075,6 +1084,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         for outbox in outboxes:
             outbox.end(STOPPED)
         self._sweep_uploads(every=True)
+        self._sweep_previews(every=True)
+        self._cancel_searches(every=True)
         if self.storage.writer.error is None:
             self._drop_exports()  # the timer that would have removed them has stopped
         threads = self._workers + [self._timers.thread] + [outbox.thread for outbox in outboxes] + jobs_left
@@ -1087,6 +1098,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         left = [thread.name for thread in threads if thread.is_alive()]
         if left:
             log.warning('Engine threads still running after stop: %s', ', '.join(left))
+        self._remove_downloads()  # once the fetches that wrote there have ended
         return left
 
     @property

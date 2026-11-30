@@ -1,11 +1,14 @@
-"""Adaptive Knowledge Library, source selection, and retrieval inspection."""
+"""Adaptive Knowledge Library, source selection, and retrieval inspection. Everything it reads and changes is the
+engine's calls on the library (`engine.library`), made on workers; it reads again when the library changes
+(the directory's `knowledge` signal) and shows the library's jobs as they move (its `jobs` signal)."""
 import copy
 import json
 import time
 from gettext import gettext as _, ngettext
 from gi.repository import Adw, Gdk, Gtk, Gio, GLib
 
-from ..knowledge import (DEFAULT_RAG, canonical_model, check_caption, model_identity)
+from ..directory import ENDED, read_document, view_collection, view_index, view_member
+from ..knowledge import DEFAULT_RAG, LIMITS, check_caption
 from .json_view import TextEditor
 
 
@@ -20,7 +23,7 @@ class KnowledgeView(Gtk.Box):
     def __init__(self, context):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.context = context
-        self.storage = context.storage
+        self.engine, self.directory = context.engine, context.directory
         self.document_id = None
         self.collection_id = None
         self.collection_search = None  # Kept while one collection is shown, so a rebuild keeps its results.
@@ -37,6 +40,7 @@ class KnowledgeView(Gtk.Box):
         self._availability_loading = set()
         self._file_cancels = []
         self._availability_cancels = []
+        self._asking = set()  # what waits for a round trip before its dialog: asked again, it is ignored
         sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         sidebar.add_css_class('knowledge-sidebar')
         create = button(_('New Collection…'), self.new_collection)
@@ -49,9 +53,10 @@ class KnowledgeView(Gtk.Box):
         self.search = Gtk.SearchEntry(placeholder_text=_('Search documents'))
         self.search.connect('search-changed', self.refresh)
         sidebar.append(self.search)
-        self._document_limit = 100
         self._document_cache = []
+        self._document_cursor = None
         self._append_documents = False
+        self._job_records = []
         self._document_rows = {}
         self.more_documents = button(_('Load More'), self.load_more_documents)
         sidebar.append(self.more_documents)
@@ -76,19 +81,22 @@ class KnowledgeView(Gtk.Box):
         self.jobs_expander.set_child(Gtk.ScrolledWindow(child=self.jobs_box, max_content_height=160, propagate_natural_height=True,
                                        hscrollbar_policy=Gtk.PolicyType.NEVER))
         self.append(self.jobs_expander)
-        self.context.knowledge.listeners.append(self.refresh)
+        self._disconnect = [self.directory.connect('knowledge', self.refresh),
+                            self.directory.connect('jobs', self._job_moved)]
         self.connect('destroy', self._destroyed)
         self.refresh()
 
     def _destroyed(self, *args):
         self.closed = True
-        if self.refresh in self.context.knowledge.listeners:
-            self.context.knowledge.listeners.remove(self.refresh)
+        for disconnect in self._disconnect:
+            disconnect()
         self.close_dialogs()
 
     def close_dialogs(self):
-        for cancel in self._file_cancels + self._availability_cancels:
+        for cancel in self._file_cancels:
             cancel.cancel()
+        for stop in self._availability_cancels:  # the engine lets go of the host
+            stop()
         self._file_cancels.clear()
         self._availability_cancels.clear()
         self._availability_loading.clear()
@@ -105,13 +113,16 @@ class KnowledgeView(Gtk.Box):
         dialog.add_response('close', _('Close'))
         self.present_dialog(dialog)
 
+    def _change(self, call, params):
+        """Make a change on a worker; the library's notice shows it, and a refusal is shown."""
+        self.directory.call(call, lambda result, error: self.error(error) if error and not self.closed else None,
+                            params)
+
     def load_more_documents(self, *args):
         self._append_documents = True
         self.refresh()
 
     def refresh(self, *args):
-        if args and args[0] is self.search:
-            self._document_limit = 100
         if self.closed:
             return
         if self._refresh_pending:
@@ -119,23 +130,39 @@ class KnowledgeView(Gtk.Box):
             return
         self._refresh_pending = True
         previous_docs = list(self._document_cache) if self._append_documents else []
+        cursor = self._document_cursor if self._append_documents else None
         self._append_documents = False
         query, document_id, scope = self.search.get_text().casefold(), self.document_id, self.library_scope
+        engine = self.engine
         def fetch():
+            following = None
             try:
-                docs = self.storage.library.document_page(query, scope, 101, len(previous_docs)) if scope != 'collections' else []
-                collections = self.storage.library.knowledge_collections()
+                docs = []
+                if scope != 'collections':
+                    params = {'limit': 100}
+                    if scope == 'ungrouped':
+                        params['ungrouped'] = True
+                    elif scope != 'all':
+                        params['collectionId'] = scope
+                    if query:
+                        params['query'] = query
+                    if cursor:
+                        params['cursor'] = cursor
+                    page = engine.list_documents(params)
+                    docs, following = page['documents'], page.get('nextCursor')
+                collections = [view_collection(c) for c in engine.list_collections()['collections']]
                 collection = next((c for c in collections if c['id'] == scope), None)
-                members = self.storage.library.collection_documents(scope) if collection else []
-                indexes = self.storage.library.knowledge_indexes(document_id=document_id) if document_id else []
-                document = self.storage.library.knowledge_document(document_id) if document_id else None
-                if document and document.get('media_type'):
-                    document['media'] = self.storage.library.knowledge_media(document_id)
-                memberships = self.storage.library.source_collections(document_id=document_id) if document_id else []
+                found = engine.get_collection({'id': scope}) if collection else None
+                members = [view_member(m) for m in found['documents']] if found else []
+                indexes = [view_index(i) for i in engine.list_indexes({'documentId': document_id})['indexes']] \
+                    if document_id else []
+                read = read_document(engine, document_id) if document_id else None
+                document, memberships = read if read else (None, [])
+                jobs = [job for job in engine.list_jobs()['jobs'] if job['kind'] in LIMITS]
                 error = None
             except Exception as exc:
                 docs, indexes, document, error = [], [], None, exc
-                collections, collection, members, memberships = [], None, [], []
+                collections, collection, members, memberships, jobs = [], None, [], [], self._job_records
             def deliver():
                 nonlocal docs
                 self._refresh_pending = False
@@ -158,8 +185,9 @@ class KnowledgeView(Gtk.Box):
                     if key == 'empty':
                         self.documents.remove(row)
                         del self._document_rows[key]
-                self.more_documents.set_visible(scope != 'collections' and len(docs) > 100)
-                self._document_cache = previous_docs + docs[:100]
+                self.more_documents.set_visible(scope != 'collections' and following is not None)
+                self._document_cache = previous_docs + docs
+                self._document_cursor = following
                 docs = self._document_cache
                 self.search.set_placeholder_text(_('Search collections') if scope == 'collections' else _('Search documents'))
                 shown = 0
@@ -217,6 +245,7 @@ class KnowledgeView(Gtk.Box):
                     else:
                         self._show_collection(collection, members)
                 self._check_availability(indexes)
+                self._job_records = jobs
                 self._jobs()
                 if error:
                     self.error(error)
@@ -239,7 +268,6 @@ class KnowledgeView(Gtk.Box):
             self.open_collection(self._library_choices[n])
 
     def open_collection(self, id):
-        self._document_limit = 100
         self.library_scope = id or 'collections'
         self.collection_id = id if id and id not in ('collections', 'all', 'ungrouped') else None
         self.document_id = None
@@ -308,8 +336,8 @@ class KnowledgeView(Gtk.Box):
             row.connect('activated', lambda row, id=member['id']: self.open_document(id))
             remove = Gtk.Button(icon_name='list-remove-symbolic', tooltip_text=_('Remove from Collection'), valign=Gtk.Align.CENTER)
             remove.add_css_class('flat')
-            remove.connect('clicked', lambda b, id=member['id']: self.storage.submit(
-                self.storage.library.remove_collection_document, collection['id'], id, on_done=self.context.knowledge.changed))
+            remove.connect('clicked', lambda b, id=member['id']: self._change(
+                self.engine.remove_from_collection, {'id': collection['id'], 'documentId': id}))
             row.add_suffix(remove)
             rows.append(row)
 
@@ -340,10 +368,7 @@ class KnowledgeView(Gtk.Box):
             tab.chat_input.entry.grab_focus()
 
     def _build_collection(self, collection):
-        try:
-            self.context.knowledge.build_collection(collection['id'])
-        except ValueError as exc:
-            self.error(exc)
+        self._change(self.engine.build_collection, {'id': collection['id']})
 
     def _rename_collection(self, collection):
         dialog = Adw.AlertDialog(heading=_('Rename Collection'))
@@ -353,8 +378,8 @@ class KnowledgeView(Gtk.Box):
         dialog.add_response('save', _('Save'))
         dialog.set_response_enabled('save', bool(entry.get_text().strip()))
         entry.connect('changed', lambda *args: dialog.set_response_enabled('save', bool(entry.get_text().strip())))
-        dialog.connect('response', lambda d, r: self.storage.submit(self.storage.library.rename_knowledge_collection,
-            collection['id'], entry.get_text().strip(), on_done=self.context.knowledge.changed) if r == 'save' else None)
+        dialog.connect('response', lambda d, r: self._change(self.engine.update_collection, {
+            'id': collection['id'], 'name': entry.get_text().strip()}) if r == 'save' else None)
         self.present_dialog(dialog)
 
     def _delete_collection(self, collection):
@@ -364,8 +389,7 @@ class KnowledgeView(Gtk.Box):
         dialog.set_response_appearance('delete', Adw.ResponseAppearance.DESTRUCTIVE)
         def response(d, choice):
             if choice == 'delete':
-                self.storage.submit(self.storage.library.delete_knowledge_collection, collection['id'],
-                                     on_done=self.context.knowledge.changed)
+                self._change(self.engine.delete_collection, {'id': collection['id']})
         dialog.connect('response', response)
         self.present_dialog(dialog)
 
@@ -380,46 +404,43 @@ class KnowledgeView(Gtk.Box):
             if not model or model.get('digest') != collection['digest']:
                 dialog.show_error(_('Choose a model with the collection’s original digest.'))
                 return
-            self.storage.submit(self.storage.library.update_collection_endpoint, collection['id'], hosts.host(),
-                                 model['name'], model['digest'], hosts.kind(), on_done=self.context.knowledge.changed)
+            self._change(self.engine.update_collection, {'id': collection['id'], 'host': hosts.host(),
+                                                         'model': model['name'], 'digest': model['digest'],
+                                                         'hostKind': hosts.kind()})
             dialog.close()
         dialog.header.pack_end(button(_('Save'), save))
         self.present_dialog(dialog)
 
     def _check_availability(self, indexes):
-        if self.context.knowledge.closed:
+        if not self.get_sensitive():  # the window is closing
             return
         hosts = {(i['host'], i['host_kind']) for i in indexes if i['id'] not in self.availability}
         for host in hosts - self._availability_loading:
             self._availability_loading.add(host)
-            cancel = Gio.Cancellable()
-            self._availability_cancels.append(cancel)
             selected = [i for i in indexes if (i['host'], i['host_kind']) == host]
-            def fetch(host=host, selected=selected, cancel=cancel):
-                states = {}
-                try:
-                    connection = self.context.knowledge.require_host(*host)
-                    # Not every server lists its embedding models with the others, so each is asked for by name.
-                    tags = {}
-                    for index in selected:
-                        name = canonical_model(index['model'])
-                        if name not in tags:
-                            tags[name] = connection.model_tag(index['model'], cancellable=cancel)
-                        match = tags[name]
-                        states[index['id']] = (_('Original model available') if match and match.get('digest') == index['digest']
-                                               else _('Unavailable — the original model changed or was removed. Choose a compatible server for searches.'))
-                except Exception as exc:
-                    states = {i['id']: _('Unavailable: {0}').format(str(exc)) for i in selected}
-                def deliver():
-                    self._availability_loading.discard(host)
-                    if cancel in self._availability_cancels:
-                        self._availability_cancels.remove(cancel)
-                    if not self.closed and not cancel.is_cancelled():
-                        self.availability.update(states)
-                        self.refresh()
-                    return False
-                GLib.idle_add(deliver)
-            self.context.services.control.submit(fetch)
+            stopper = []
+
+            def deliver(result, error, host=host, selected=selected, stopper=stopper):
+                self._availability_loading.discard(host)
+                if stopper and stopper[0] in self._availability_cancels:
+                    self._availability_cancels.remove(stopper[0])
+                if error is not None:
+                    states = {i['id']: _('Unavailable: {0}').format(str(error)) for i in selected}
+                else:
+                    states = {}
+                    for state in result['indexes']:
+                        states[state['id']] = (
+                            _('Original model available') if state['state'] == 'available' else
+                            _('Unavailable: {0}').format(state['message']) if state['state'] == 'error' else
+                            _('Unavailable — the original model changed or was removed. Choose a compatible server for searches.'))
+                if not self.closed:
+                    self.availability.update(states)
+                    self.refresh()
+            # Not every server lists its embedding models with the others, so each is asked for by name.
+            stop = self.directory.search(host[0], host[1], self.engine.check_indexes,
+                                         {'ids': [i['id'] for i in selected]}, deliver)
+            stopper.append(stop)
+            self._availability_cancels.append(stop)
 
     def open_document(self, id):
         self.document_id = id
@@ -439,7 +460,8 @@ class KnowledgeView(Gtk.Box):
             self.detail.append(Gtk.LinkButton(uri=source['final_url'], label=_('Open Source URL'), halign=Gtk.Align.START))
             self.detail.append(label(source['final_url']))
             self.detail.append(label(_('Fetched: {0}').format(time.strftime('%Y-%m-%d %H:%M', time.localtime(source['fetched_at'])))))
-            self.detail.append(button(_('Fetch Again…'), lambda *args: self.add_urls(url=source['source_url'], document_id=document['id'])))
+            self.detail.append(button(_('Fetch Again…'), lambda *args: self.add_urls(
+                url=source['source_url'], collections=memberships)))
         if memberships:
             self.detail.append(label(_('Collections: {0}').format(', '.join(c['name'] for c in memberships))))
         if self.collection_id:
@@ -450,7 +472,7 @@ class KnowledgeView(Gtk.Box):
         else:
             first = button(_('Preview Text'), lambda *args: self._preview(document))
         self.detail.append(actions(first,
-                                   button(_('Create Embeddings'), lambda *args: self.present_dialog(IndexDialog(self.context, document, self.refresh))),
+                                   button(_('Create Embeddings'), lambda *args: self.present_dialog(IndexDialog(self.context, document, lambda: None))),
                                    button(_('Rename'), lambda *args: self._rename(document)),
                                    button(_('Delete Document'), lambda *args: self._delete(document=document))))
         self.detail.append(button(_('Add to Collection…'), lambda *args: self.assign_document(document)))
@@ -480,45 +502,89 @@ class KnowledgeView(Gtk.Box):
         destination = CollectionDestination(self.context, dialog, self.collection_id)
         dialog.box.append(label(document['title']))
         dialog.box.append(destination)
+        adding = []  # the round trip of the Add asked: another waits for it
+
         def add(*args):
+            if adding:
+                return
             try:
                 target = destination.require()
-                self.context.knowledge.build_collection(target['id'], [document['id']])
-                self.open_collection(target['id'])
-                dialog.close()
             except ValueError as exc:
                 dialog.show_error(exc)
+                return
+            adding.append(True)
+
+            def built(result, error):
+                adding.clear()
+                if error:
+                    if not dialog.closed:
+                        dialog.show_error(error)
+                    return
+                if not self.closed:
+                    self.open_collection(target['id'])
+                dialog.close()
+            self.directory.call(self.engine.build_collection, built,
+                                {'id': target['id'], 'documentIds': [document['id']]})
         dialog.header.pack_end(button(_('Add'), add))
         self.present_dialog(dialog)
 
+    def _job_moved(self, notice):
+        """A job's progress is shown as it comes; a job begun or ended reads the library again."""
+        job = next((j for j in self._job_records if j['id'] == notice.get('id')), None)
+        if 'state' not in notice:
+            self.refresh()
+        elif job is not None and not self.closed:
+            job.update(state=notice['state'], status=notice['status'])
+            if 'error' in notice:
+                job['error'] = notice['error']
+            self._jobs()
+
+    @staticmethod
+    def _progress(job):
+        """What HEAD's library said of a job: its status as it works, how it ended once it has."""
+        return {'queued': _('Queued'), 'canceled': _('Stopped'), 'failed': _('Failed'),
+                'completed': _('Complete')}.get(job['state']) or job.get('status') or _('Queued')
+
     def _jobs(self):
         clear(self.jobs_box)
-        jobs = list(self.context.knowledge.jobs.values())
-        active = sum(not j['done'] for j in jobs)
+        jobs = sorted(self._job_records, key=lambda j: j['createdAt'])
+        working = [j for j in jobs if j['state'] not in ENDED]
+        active = len(working)
         self.jobs_expander.set_visible(bool(jobs))
         self.jobs_expander.set_label(_('Background Tasks · {0} running').format(active) if active else _('Recent Background Tasks'))
-        for job in [j for j in jobs if not j['done']] + [j for j in jobs if j['done']][-3:]:
+        for job in working + [j for j in jobs if j['state'] in ENDED][-3:]:
             row = Gtk.Box(spacing=6)
-            row.append(label(job['title'] + ': ' + job['progress'], hexpand=True))
-            if not job['done']:
+            row.append(label(job['title'] + ': ' + self._progress(job), hexpand=True))
+            if job['state'] not in ENDED:
                 row.append(button(_('Cancel'), lambda *args, j=job: self._cancel_job(j)))
-            elif job['error']:
+            elif job.get('error'):
                 row.append(button(_('Details'), lambda *args, j=job: self.error(j['error'])))
             self.jobs_box.append(row)
 
     def _cancel_job(self, job):
-        collections = self.storage.library.source_collections(index_id=job['index_id']) if job.get('index_id') else []
-        if len(collections) < 2:
-            job['cancel'].cancel()
+        def cancel():
+            self._change(self.engine.cancel_job, {'id': job['id']})
+        index_id = job.get('about', {}).get('indexId')
+        if not index_id:
+            cancel()
             return
-        dialog = Adw.AlertDialog(heading=_('Stop Shared Embedding Build?'),
-                                 body=_('These collections use this build: {0}. They will need a retry before chat search can use them.').format(
-                                     ', '.join(c['name'] for c in collections)))
-        dialog.add_response('keep', _('Keep Building'))
-        dialog.add_response('stop', _('Stop Build'))
-        dialog.set_default_response('keep')
-        dialog.connect('response', lambda d, choice: job['cancel'].cancel() if choice == 'stop' else None)
-        self.present_dialog(dialog)
+
+        def found(result, error):
+            if self.closed:
+                return
+            collections = result['collections'] if result else []
+            if len(collections) < 2:
+                cancel()
+                return
+            dialog = Adw.AlertDialog(heading=_('Stop Shared Embedding Build?'),
+                                     body=_('These collections use this build: {0}. They will need a retry before chat search can use them.').format(
+                                         ', '.join(c['name'] for c in collections)))
+            dialog.add_response('keep', _('Keep Building'))
+            dialog.add_response('stop', _('Stop Build'))
+            dialog.set_default_response('keep')
+            dialog.connect('response', lambda d, choice: cancel() if choice == 'stop' else None)
+            self.present_dialog(dialog)
+        self.directory.call(self.engine.list_collections, found, {'indexId': index_id})
 
     def _preview(self, document):
         dialog = TextEditor(preview_text(document), lambda text: None, title=document['title'],
@@ -531,46 +597,13 @@ class KnowledgeView(Gtk.Box):
         from .knowledge_import import TextImportDialog
         self.present_dialog(TextImportDialog(self.context, self.collection_id))
 
-    def add_urls(self, *args, url='', document_id=None):
+    def add_urls(self, *args, url='', collections=()):
+        """Add URLs to the collection shown, or to the first that holds the document fetched again."""
         from .url_import import URLImportDialog
         collection_id = self.collection_id
-        if not collection_id and document_id:
-            groups = self.storage.library.source_collections(document_id=document_id)
-            if groups:
-                collection_id = groups[0]['id']
+        if not collection_id and collections:
+            collection_id = collections[0]['id']
         self.present_dialog(URLImportDialog(self.context, collection_id, url))
-
-    def _save_document(self, document, collection_id=None):
-        existing = next((d for d in self.storage.library.knowledge_documents() if d['content_hash'] == document['content_hash']), None)
-        if existing:
-            dialog = Adw.AlertDialog(heading=_('This Text Is Already Saved'), body=existing['title'])
-            dialog.add_response('cancel', _('Cancel'))
-            dialog.add_response('open', _('Open Existing'))
-            if collection_id:
-                dialog.add_response('add', _('Add Existing to Collection'))
-            def response(d, choice):
-                if choice == 'open':
-                    self.open_document(existing['id'])
-                elif choice == 'add':
-                    self._document_saved(existing['id'], collection_id)
-            dialog.connect('response', response)
-            self.present_dialog(dialog)
-            return
-        self.storage.submit(self.storage.library.add_knowledge_document, document,
-                             on_done=lambda: self._document_saved(document['id'], collection_id))
-
-    def _document_saved(self, document_id, collection_id):
-        self.context.knowledge.changed()
-        if self.closed or self.context.knowledge.closed:
-            return
-        if collection_id:
-            try:
-                self.context.knowledge.build_collection(collection_id, [document_id])
-                self.open_collection(collection_id)
-            except ValueError as exc:
-                self.error(exc)
-        else:
-            self.open_document(document_id)
 
     def import_files(self, *args):
         from .knowledge_import import FileImportDialog
@@ -599,8 +632,7 @@ class KnowledgeView(Gtk.Box):
         self.present_dialog(dialog)
 
     def _save_caption(self, document, text):
-        self.storage.submit(self.storage.library.set_document_caption, document['id'], text.strip(),
-                            on_done=self.context.knowledge.changed)
+        self._change(self.engine.update_document, {'id': document['id'], 'caption': text.strip()})
         return True
 
     def _rename(self, document):
@@ -611,46 +643,67 @@ class KnowledgeView(Gtk.Box):
         dialog.add_response('save', _('Save'))
         def response(d, r):
             if r == 'save' and entry.get_text().strip():
-                self.storage.submit(self.storage.library.rename_knowledge_document, document['id'], entry.get_text().strip(), on_done=self.context.knowledge.changed)
+                self._change(self.engine.update_document, {'id': document['id'], 'title': entry.get_text().strip()})
         dialog.connect('response', response)
         self.present_dialog(dialog)
+
+    def _working(self, document=None, index=None):
+        """Whether a job of the library this view has seen works on the document or the index."""
+        key, value = ('documentId', document['id']) if document else ('indexId', index['id'])
+        return any(j['state'] not in ENDED and j.get('about', {}).get(key) == value for j in self._job_records)
 
     def _delete(self, document=None, index=None):
-        if any(not j['done'] and (j.get('document_id') == (document or {}).get('id') if document else j.get('index_id') == index['id'])
-               for j in self.context.knowledge.jobs.values()):
+        if self._working(document, index):
             self.error(_('Cancel this document’s indexing job before deleting it.'))
             return
-        dialog = Adw.AlertDialog(heading=_('Delete Document?') if document else _('Delete Embedding Index?'),
-                                 body=_('Chats selecting this data will need new sources. Passages already saved with answers remain in chat history.') +
-                                 ('\n' + _('The saved source text and all its indexes will be deleted.') if document else '\n' + _('The saved source text will be kept.')))
-        collections = self.storage.library.source_collections(document_id=document['id']) if document else self.storage.library.source_collections(index_id=index['id'])
-        if collections:
-            dialog.set_body(dialog.get_body() + '\n\n' + _('Affected collections: {0}.').format(', '.join(c['name'] for c in collections)) +
-                            ' ' + (_('This document will be removed from their membership.') if document else
-                                   _('Their documents will need embeddings rebuilt.')))
-        dialog.add_response('cancel', _('Cancel'))
-        dialog.add_response('delete', _('Delete'))
-        dialog.set_response_appearance('delete', Adw.ResponseAppearance.DESTRUCTIVE)
-        def response(d, r):
-            if r == 'delete':
-                self.storage.submit(self.storage.library.delete_knowledge_document if document else self.storage.library.delete_knowledge_index,
-                                     (document or index)['id'], on_done=self.context.knowledge.changed)
-        dialog.connect('response', response)
-        self.present_dialog(dialog)
+        asked = ('delete', (document or index)['id'])
+        if asked in self._asking:
+            return
+        self._asking.add(asked)
+
+        def found(result, error):
+            self._asking.discard(asked)
+            if self.closed:
+                return
+            collections = result['collections'] if result else []
+            dialog = Adw.AlertDialog(heading=_('Delete Document?') if document else _('Delete Embedding Index?'),
+                                     body=_('Chats selecting this data will need new sources. Passages already saved with answers remain in chat history.') +
+                                     ('\n' + _('The saved source text and all its indexes will be deleted.') if document else '\n' + _('The saved source text will be kept.')))
+            if collections:
+                dialog.set_body(dialog.get_body() + '\n\n' + _('Affected collections: {0}.').format(', '.join(c['name'] for c in collections)) +
+                                ' ' + (_('This document will be removed from their membership.') if document else
+                                       _('Their documents will need embeddings rebuilt.')))
+            dialog.add_response('cancel', _('Cancel'))
+            dialog.add_response('delete', _('Delete'))
+            dialog.set_response_appearance('delete', Adw.ResponseAppearance.DESTRUCTIVE)
+            def response(d, r):
+                if r == 'delete':
+                    self._change(self.engine.delete_document if document else self.engine.delete_index,
+                                 {'id': (document or index)['id']})
+            dialog.connect('response', response)
+            self.present_dialog(dialog)
+        self.directory.call(self.engine.list_collections, found,
+                            {'documentId': document['id']} if document else {'indexId': index['id']})
 
     def _retry(self, index):
-        if any(not j['done'] and j.get('index_id') == index['id'] for j in self.context.knowledge.jobs.values()):
+        if self._working(index=index):
             return
-        config = self.storage.library.embedding_config(index['config_id'])
-        self.context.knowledge.create_index(index['document_id'], index['host'], index['model'], config,
-                                             index['chunk_size'], index['overlap'], index_id=index['id'],
-                                             kind=index['host_kind'])
+        self._change(self.engine.build_index, {'id': index['id']})
 
     def _check_model(self, index):
         dialog = WorkDialog(_('Embedding Model Availability'), height=280)
         status = label(_('Checking…'))
         dialog.box.append(status)
-        dialog.run(lambda cancel: model_identity(self.context.knowledge.require_host(index['host'], index['host_kind']),
-                                                 index['model'], cancel, index['digest']),
-                   lambda result, error: status.set_text(str(error) if error else _('The original model is available on this host.')))
+
+        def checked(result, error):
+            found = (result or {}).get('indexes')
+            if error is None and not found:
+                error = _('The reserved embedding index was deleted.')
+            elif error is None and found[0]['state'] != 'available':
+                error = found[0]['message']
+            if not dialog.closed:
+                status.set_text(str(error) if error else _('The original model is available on this host.'))
+        stop = self.directory.search(index['host'], index.get('host_kind'), self.engine.check_indexes,
+                                     {'ids': [index['id']]}, checked)
+        dialog.connect('closed', lambda *args: stop())  # the engine lets go of the host
         self.present_dialog(dialog)

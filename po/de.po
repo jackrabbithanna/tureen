@@ -3010,18 +3010,6 @@ msgstr ""
 msgid "Saved source text. Import revised content as a new document."
 msgstr "Gespeicherter Quelltext. Importieren Sie überarbeitete Inhalte als neues Dokument."
 
-#: src/widgets/knowledge_view.py:513
-msgid "This Text Is Already Saved"
-msgstr "Dieser Text ist bereits gespeichert"
-
-#: src/widgets/knowledge_view.py:515
-msgid "Open Existing"
-msgstr "Vorhandenes öffnen"
-
-#: src/widgets/knowledge_view.py:517
-msgid "Add Existing to Collection"
-msgstr "Vorhandenes zur Sammlung hinzufügen"
-
 #: src/widgets/knowledge_view.py:555
 msgid "Rename Document"
 msgstr "Dokument umbenennen"
@@ -4839,3 +4827,23 @@ msgstr "Dieser Server bietet diesen Vorgang nicht an."
 #, python-brace-format
 msgid "There is no such job."
 msgstr "Diesen Auftrag gibt es nicht."
+
+#: src/engine/imports.py
+msgid "Too many documents are waiting for review. Add or skip some, then try again."
+msgstr "Zu viele Dokumente warten auf Prüfung. Fügen Sie einige hinzu oder überspringen Sie sie und versuchen Sie es dann erneut."
+
+#: src/engine/imports.py
+msgid "This preview was discarded. Fetch or choose the document again."
+msgstr "Diese Vorschau wurde verworfen. Rufen Sie das Dokument erneut ab oder wählen Sie es erneut aus."
+
+#: src/engine/imports.py
+msgid "This document is still being extracted."
+msgstr "Dieses Dokument wird noch extrahiert."
+
+#: src/engine/imports.py
+msgid "This file cannot be read. Choose it again."
+msgstr "Diese Datei kann nicht gelesen werden. Wählen Sie sie erneut aus."
+
+#: src/engine/imports.py
+msgid "This document could not be read: {0}"
+msgstr "Dieses Dokument konnte nicht gelesen werden: {0}"

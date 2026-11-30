@@ -2913,18 +2913,6 @@ msgstr "نص المصدر المحفوظ. استخدم «جلب مجددًا» �
 msgid "Saved source text. Import revised content as a new document."
 msgstr "نص المصدر المحفوظ. استورد المحتوى المعدل كمستند جديد."
 
-#: src/widgets/knowledge_view.py:513
-msgid "This Text Is Already Saved"
-msgstr "هذا النص محفوظ بالفعل"
-
-#: src/widgets/knowledge_view.py:515
-msgid "Open Existing"
-msgstr "فتح الموجود"
-
-#: src/widgets/knowledge_view.py:517
-msgid "Add Existing to Collection"
-msgstr "إضافة الموجود إلى المجموعة"
-
 #: src/widgets/knowledge_view.py:555
 msgid "Rename Document"
 msgstr "إعادة تسمية المستند"
@@ -4724,3 +4712,23 @@ msgstr "لا يوفر هذا الخادم هذه العملية."
 #, python-brace-format
 msgid "There is no such job."
 msgstr "لا توجد مهمة كهذه."
+
+#: src/engine/imports.py
+msgid "Too many documents are waiting for review. Add or skip some, then try again."
+msgstr "هناك مستندات كثيرة جدًا تنتظر المراجعة. أضف بعضها أو تخطَّه، ثم حاول مرة أخرى."
+
+#: src/engine/imports.py
+msgid "This preview was discarded. Fetch or choose the document again."
+msgstr "تم تجاهل هذه المعاينة. اجلب المستند أو اختره مرة أخرى."
+
+#: src/engine/imports.py
+msgid "This document is still being extracted."
+msgstr "لا يزال استخراج هذا المستند جاريًا."
+
+#: src/engine/imports.py
+msgid "This file cannot be read. Choose it again."
+msgstr "تتعذر قراءة هذا الملف. اختره مرة أخرى."
+
+#: src/engine/imports.py
+msgid "This document could not be read: {0}"
+msgstr "تعذرت قراءة هذا المستند: {0}"

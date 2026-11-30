@@ -83,6 +83,13 @@ def preview_text(document):
                        document['text'][page['start']:page['end']] for page in document['pages'])
 
 
+def embedding_params(host, model, config, size, overlap, kind):
+    """What `indexes/create` and `collections/create` take of the settings an `IndexDialog` gives."""
+    return {'host': host, 'model': model, 'digest': config['digest'], 'hostKind': kind, 'preset': config['preset'],
+            'dimensions': config['requested_dimensions'], 'documentPrefix': config['document_prefix'],
+            'queryPrefix': config['query_prefix'], 'chunkSize': size, 'overlap': overlap}
+
+
 def plain_editor(dialog):
     dialog.editor.set_direction(Gtk.TextDirection.NONE)
     buffer = dialog.editor.get_buffer()
@@ -137,7 +144,6 @@ class HostModels(Gtk.Box):
     def __init__(self, context, host='', model='', on_change=lambda: None, kind=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.context, self.on_change = context, on_change
-        self.storage = context.storage
         directory = self.directory = context.directory
         self.hosts = [host for host in directory.hosts if directory.capabilities(host).embeddings]
         self.models = []
@@ -273,7 +279,7 @@ class IndexDialog(WorkDialog):
     def __init__(self, context, document, on_started, defaults=None):
         super().__init__(_('Create Embeddings'))
         self.context, self.document = context, document
-        self.storage = context.storage
+        self.engine = context.engine
         self.defaults = defaults
         self.box.append(label(document['title']))
         self.host_models = HostModels(context, (defaults or {}).get('host', ''), (defaults or {}).get('model', ''),
@@ -300,12 +306,15 @@ class IndexDialog(WorkDialog):
         self.start = button(_('Create'), lambda *args: self._start(on_started))
         self.start.add_css_class('suggested-action')
         self.header.pack_end(self.start)
+        self._starting = False  # the Create asked waits for its round trip
         if defaults:
-            config = context.storage.library.embedding_config(defaults['config_id'])
-            self.preset.set_selected(list(PRESETS).index(config['preset']))
-            self.document_prefix.set_text(config['document_prefix'])
-            self.query_prefix.set_text(config['query_prefix'])
-            self.dimensions.set_text(str(config['requested_dimensions'] or ''))
+            # The configuration as the directory has it; one another client removed leaves the preset as it is.
+            config = context.directory.configs.get(defaults['config_id'])
+            if config is not None:
+                self.preset.set_selected(list(PRESETS).index(config['preset']))
+                self.document_prefix.set_text(config['document_prefix'])
+                self.query_prefix.set_text(config['query_prefix'])
+                self.dimensions.set_text(str(config['requested_dimensions'] or ''))
             self.size.set_value(defaults['chunk_size'])
             self.overlap.set_value(defaults['overlap'])
 
@@ -326,12 +335,27 @@ class IndexDialog(WorkDialog):
         self.query_prefix.set_editable(key == 'custom')
 
     def _start(self, callback):
+        if self._starting:
+            return
         try:
-            self.context.knowledge.create_index(self.document['id'], *self.settings(), kind=self.host_models.kind())
-            callback()
-            self.close()
+            params = dict(embedding_params(*self.settings(), self.host_models.kind()), documentId=self.document['id'])
         except (ValueError, TypeError) as exc:
             self.show_error(exc)
+            return
+        self._starting = True
+        self.start.set_sensitive(False)
+
+        def started(result, error):
+            self._starting = False
+            if self.closed:
+                return
+            self.start.set_sensitive(True)
+            if error:
+                self.show_error(error)
+            else:
+                callback()
+                self.close()
+        self.context.directory.call(self.engine.create_index, started, params)
 
 
     def settings(self):

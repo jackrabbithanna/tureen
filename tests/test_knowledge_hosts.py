@@ -13,6 +13,7 @@ from gi.repository import Gdk, Gio, Gtk
 
 from legacy_schema import begin_index
 from provider_fixture import LIMITED, provider_patch
+import window_modes
 from src import database
 from src.app_context import AppContext
 from src.database import DatabaseManager, DatabaseUpgradeError
@@ -138,14 +139,13 @@ class KnowledgeHostTests(unittest.TestCase):
 
     def test_collection_is_built_and_searched_on_a_fingerprint_host(self):
         document, config = self.document(), new_config(PRINT['name'], PRINT['digest'])
-        done = []
         with provider_patch('list_models', side_effect=tags), provider_patch('embed', side_effect=vectors) as embed, \
                 provider_patch('embedding_context', return_value=None):
-            self.knowledge.create_collection('Guides', URL, PRINT['name'], config, document_ids=[document['id']],
-                                             callback=lambda id, error: done.append((id, error)), kind='fingerprint')
-            pump_until(lambda: done and self.knowledge.idle and self.storage.writer.idle, timeout=8)
+            job = self.knowledge.create_collection('Guides', URL, PRINT['name'], config, document_ids=[document['id']],
+                                                   kind='fingerprint')
+            pump_until(lambda: job['done'] and self.knowledge.idle and self.storage.writer.idle, timeout=8)
             collection = self.storage.db.knowledge.knowledge_collections()[0]
-            self.assertEqual(done, [(collection['id'], None)])
+            self.assertEqual((job['result'], job['error']), (collection['id'], None))
             self.assertEqual((collection['host'], collection['host_kind'], collection['ready']), (URL, 'fingerprint', 1))
             index = self.storage.db.knowledge.knowledge_indexes()[0]
             self.assertEqual((index['host'], index['host_kind'], index['status']), (URL, 'fingerprint', 'complete'))
@@ -392,6 +392,7 @@ class KnowledgeHostUITests(unittest.TestCase):
             dict(id=id + '-chunk', ordinal=0, start=0, end=5, vector=vector_blob([1, 0]))])
         knowledge.finish_knowledge_index(index['id'], 'complete')
         knowledge.prepare_collection_indexes(id)
+        self.context.directory.load()  # written straight to the store: no notice told the window
         return document, config
 
     def test_picker_lists_through_the_provider_and_selects_by_type_and_address(self):
@@ -496,9 +497,12 @@ class KnowledgeHostUITests(unittest.TestCase):
             self.settle(creator.host_models)
             self.assertEqual(creator.host_models.kind(), 'fingerprint')
             self.assertIn(UNVERIFIED, texts(creator.box))
-            with patch.object(self.context.knowledge, 'create_index') as create, patch.object(creator, 'close'):
+            with patch.object(self.context.engine, 'create_index', return_value={'jobId': 'j'}) as create, \
+                    patch.object(creator, 'close') as closed:
                 creator._start(lambda: None)
-            self.assertEqual((create.call_args.args[1], create.call_args.kwargs['kind']), (URL, 'fingerprint'))
+                pump_until(lambda: closed.called)
+            self.assertEqual((create.call_args.args[0]['host'], create.call_args.args[0]['hostKind']),
+                             (URL, 'fingerprint'))
             creator._closed()
             # Changing a collection's model stores the type of the host chosen.
             with patch.object(view, 'present_dialog') as present:
@@ -517,6 +521,14 @@ class KnowledgeHostUITests(unittest.TestCase):
             dialog._closed()
         saved = self.storage.db.knowledge.knowledge_collection('plain')
         self.assertEqual((saved['host'], saved['host_kind']), (URL, 'fingerprint'))
+
+
+# With no database connection (`window_modes`): the library's views reach it through the engine's calls alone.
+NO_DATABASE = {'KnowledgeHostUITests': (
+    'test_picker_lists_through_the_provider_and_selects_by_type_and_address',
+    'test_source_picker_follows_a_collections_type_and_keeps_it_in_the_chat_options')}
+NO_DATABASE_EXCLUDED: dict = {}
+window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)
 
 
 if __name__ == '__main__':

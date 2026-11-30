@@ -151,7 +151,7 @@ def _stream(engine, subscribe, notice) -> Callable:
     return call
 
 
-# Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs and settings, by class
+# Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings and knowledge, by class
 # (engine-protocol.md, "The calls, written out").
 OWN_ACCESS = {
     'sessions/get': READ, 'sessions/overview': READ, 'sessions/list': READ, 'sessions/search': READ,
@@ -163,7 +163,15 @@ OWN_ACCESS = {
     'models/list': READ, 'models/get': READ, 'models/running': READ, 'models/unload': WRITE, 'models/pull': WRITE,
     'models/delete': WINDOW,
     'jobs/list': READ, 'jobs/get': READ, 'jobs/cancel': WRITE,
-    'settings/get': READ, 'settings/set': WINDOW, 'settings/clear': WINDOW}
+    'settings/get': READ, 'settings/set': WINDOW, 'settings/clear': WINDOW,
+    'collections/list': READ, 'collections/get': READ, 'collections/create': WRITE, 'collections/update': WRITE,
+    'collections/build': WRITE, 'collections/remove': WRITE, 'collections/delete': WRITE,
+    'collections/search': READ, 'collections/check': READ, 'collections/cancelSearch': READ,
+    'documents/list': READ, 'documents/get': READ, 'documents/update': WRITE, 'documents/delete': WRITE,
+    'documents/media': READ, 'documents/extract': WRITE, 'documents/fetch': WINDOW, 'documents/preview': READ,
+    'documents/import': WRITE, 'documents/saveWeb': WRITE, 'documents/discard': WRITE,
+    'indexes/list': READ, 'indexes/create': WRITE, 'indexes/build': WRITE, 'indexes/delete': WRITE,
+    'indexes/chunks': READ, 'indexes/chunkIds': READ, 'indexes/vector': READ, 'indexes/check': READ}
 
 
 def _own(engine, name) -> Callable:
@@ -173,11 +181,18 @@ def _own(engine, name) -> Callable:
 
 def own_methods(engine) -> list:
     """Tureen's own calls: each is the engine's call of `own.CALLS`."""
+    owned = {'artifacts/write': engine._write_artifact, 'documents/extract': engine._extract,
+             'documents/fetch': engine._fetch, 'documents/preview': engine._read_preview,
+             'documents/media': engine._document_media, 'documents/discard': engine._discard_preview,
+             'documents/import': engine._import, 'documents/saveWeb': engine._save_web,
+             'collections/search': engine._search, 'indexes/check': engine._check,
+             'collections/cancelSearch': engine._cancel_search}
     made = [Method(method, OWN_ACCESS[method], _own(engine, name)) for method, name in own.CALLS.items()
-            if method != 'artifacts/write']
-    # An upload is its connection's: dropped when it closes (`EngineService.attached`).
-    return made + [Method('artifacts/write', OWN_ACCESS['artifacts/write'],
-                          lambda caller, params: engine._write_artifact(params, caller))]
+            if method not in owned]
+    # An upload, a preview and a named search are their connection's: only it may use them, and they are dropped
+    # when it closes (`EngineService.attached`).
+    return made + [Method(method, OWN_ACCESS[method], lambda caller, params, call=call: call(params, caller))
+                   for method, call in owned.items()]
 
 
 def engine_methods(engine) -> list:
@@ -251,4 +266,6 @@ class EngineService(Service):
             self.engine.unsubscribe(sessions)
             self.engine.unsubscribe(changes)
             self.engine._sweep_uploads(owner=caller)  # what this connection was uploading
+            self.engine._sweep_previews(owner=caller)  # and holding for review
+            self.engine._cancel_searches(owner=caller)  # and searching
         return detach

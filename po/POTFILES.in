@@ -15,7 +15,9 @@ src/decision_run.py
 src/engine/drafts.py
 src/engine/engine.py
 src/engine/hosts.py
+src/engine/imports.py
 src/engine/jobs.py
+src/engine/library.py
 src/engine/lock.py
 src/engine/models.py
 src/engine/sessions.py

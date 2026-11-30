@@ -1,4 +1,10 @@
-"""Extraction, embedding jobs, and retrieval; GTK widgets live in knowledge_view."""
+"""Extraction, embedding jobs, and retrieval, in the engine; the window reaches them through the engine's calls
+(`engine.library`, `engine.imports`).
+
+The library's long work runs as the engine's jobs (`engine.jobs`), at most as many of each kind at once as the
+pools it had before allowed (`LIMITS`): one embedding, one collection being prepared, two imports. Its listeners are
+told of every change (`changed`) on the thread that made it; the engine tells its clients
+`notifications/collections/list_changed`."""
 import base64
 import copy
 import hashlib
@@ -9,13 +15,14 @@ import threading
 import time
 import uuid
 from typing import Any, Dict
-from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from gettext import gettext as _
 
 from gi.repository import Gio, GLib
 from .context import estimate_tokens
-from .providers import ProviderError, RequestCancelled, validate_url
+from .image_files import reduced_png
+from .providers import ProviderError, RequestCancelled, public_url, validate_url
+from .engine.errors import EngineError
 from .services import host_key
 from .vectors import vector_blob, validate_dimensions, validate_search_metric
 
@@ -41,6 +48,13 @@ IMAGE_INSTRUCTIONS = ('Images attached after the question are the reference imag
                       'their image passages.')
 IMAGE_SIDE = 1024  # The longest side of a stored image; embedders scale far smaller.
 IMAGE_MAGIC = ((b'\x89PNG\r\n\x1a\n', 'image/png'), (b'\xff\xd8\xff', 'image/jpeg'), (b'GIF8', 'image/gif'))
+# The kinds of the engine's jobs the library's work runs as, and how many of each work at once.
+EMBEDDING, COLLECTION, IMPORT = 'embedding', 'collection', 'import'
+LIMITS = {EMBEDDING: 1, COLLECTION: 1, IMPORT: 2}
+# How many ended jobs the service keeps (`engine.jobs.KEPT` for the engine's).
+KEPT_JOBS = 100
+# The largest file read for a document.
+MAX_FILE = 50 * 1024 * 1024
 
 
 def check_cancel(cancel):
@@ -81,8 +95,6 @@ def make_image_document(title, caption, media, filename='', file_hash=None):
 
 def extract_image(filename, raw, caption='', cancel=None):
     """An image document of an image file, kept as PNG no longer than IMAGE_SIDE on its longer side."""
-    # Decoding needs GTK's image loaders, so it lives outside this headless module.
-    from .image_files import reduced_png
     check_cancel(cancel)
     try:
         data, width, height = reduced_png(raw, IMAGE_SIDE)
@@ -95,7 +107,7 @@ def extract_image(filename, raw, caption='', cancel=None):
 
 def extract_document(filename, raw, cancel=None):
     check_cancel(cancel)
-    if len(raw) > 50 * 1024 * 1024:
+    if len(raw) > MAX_FILE:
         raise ValueError(_('Files must be no larger than 50 MiB.'))
     if image_mime(raw):
         return extract_image(filename, raw, cancel=cancel), []
@@ -190,13 +202,21 @@ def too_long(text, limit):
     return limit is not None and estimate_tokens(text) > allowed_estimate(limit)
 
 
+def model_missing():
+    return _('The embedding model is unavailable or its digest is missing. Choose a compatible host and model.')
+
+
+def model_changed():
+    return _('The embedding model has changed. Select a model with the original digest or build a new index.')
+
+
 def model_identity(connection, model, cancel=None, digest=None):
     check_cancel(cancel)
     tag = connection.model_tag(model, cancellable=cancel)
     if tag is None or not tag.get('digest'):
-        raise ValueError(_('The embedding model is unavailable or its digest is missing. Choose a compatible host and model.'))
+        raise ValueError(model_missing())
     if digest is not None and tag['digest'] != digest:
-        raise ValueError(_('The embedding model has changed. Select a model with the original digest or build a new index.'))
+        raise ValueError(model_changed())
     return tag
 
 
@@ -268,9 +288,8 @@ def augmented_messages(messages, snapshot, images=None):
 class KnowledgeService:
     def __init__(self, library, services, providers):
         self.library, self.services, self.providers = library, services, providers
-        self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='TureenKnowledge')
-        self.preparations = ThreadPoolExecutor(max_workers=1, thread_name_prefix='TureenCollections')
-        self.imports = ThreadPoolExecutor(max_workers=2, thread_name_prefix='TureenURLs')
+        # The engine whose jobs the work runs as (`attach`).
+        self.engine: Any = None
         self._document_updates = set()
         self._document_committed = set()
         self.jobs = {}
@@ -281,12 +300,21 @@ class KnowledgeService:
         # Waiting jobs count as using their model; running calls hold a claim in `using`.
         services.models.add_source(self.busy)
 
+    def attach(self, engine):
+        """Run the library's work as `engine`'s jobs."""
+        self.engine = engine
+
+    def detach(self, engine):
+        """`engine` has stopped: its jobs have been cancelled, and no more begin."""
+        if self.engine is engine:
+            self.engine = None
+        if engine._library_changed in self.listeners:
+            self.listeners.remove(engine._library_changed)
+
     def changed(self):
-        def notify():
-            for listener in list(self.listeners):
-                listener()
-            return False
-        GLib.idle_add(notify)
+        """Tell every listener, on this thread."""
+        for listener in list(self.listeners):
+            listener()
 
     @property
     def idle(self):
@@ -294,16 +322,25 @@ class KnowledgeService:
             return not self._active and all(j['done'] for j in self.jobs.values())
 
     def busy(self, host, model):
-        """Whether an embedding call or a waiting job uses `model` on a host record or connection."""
+        """Whether an embedding call or a waiting job uses `model` on a host record or connection. A job keeps
+        its host's address without a user and password, so it is compared with the host's address so given."""
         key, name = host_key(host), canonical_model(model)
+        kind, url = (host.get('provider'), host['hostname']) if isinstance(host, dict) else (host.kind, host.url)
+        address = embedding_host_key(public_url(url), kind)
         with self._lock:
             return (key, name) in self._active or any(
-                not j['done'] and j.get('host') and embedding_host_key(j['host'], j.get('host_kind')) == key
+                not j['done'] and j.get('host') and embedding_host_key(j['host'], j.get('host_kind')) == address
                 and canonical_model(j.get('model', '')) == name for j in self.jobs.values())
 
     def indexing_digest(self, digest):
         with self._lock:
             return any(not j['done'] and j.get('digest') == digest for j in self.jobs.values())
+
+    def working(self, document_id=None, index_id=None):
+        """Whether a job not done works on the document, or on the index."""
+        with self._lock:
+            return any(not j['done'] and (j.get('document_id') == document_id if document_id is not None
+                                          else j.get('index_id') == index_id) for j in self.jobs.values())
 
     @contextmanager
     def using(self, connection, model, cancel):
@@ -325,6 +362,8 @@ class KnowledgeService:
                 self.changed()
 
     def _write(self, fn, *args, cancel=None):
+        """`fn(*args)` on the writer, waited for until it is written: a write that fails pauses the writer and is
+        run again by its retry, which this waits through. Told by the write itself, so no main loop is needed."""
         done = threading.Event()
         result: list = []
         def write():
@@ -334,7 +373,8 @@ class KnowledgeService:
                 # Stale UI selections are recoverable job errors, not failed disk
                 # writes that should pause every subsequent storage operation.
                 result.append((None, exc))
-        self.library.submit(write, on_done=done.set)
+            done.set()
+        self.library.submit(write)
         while not done.wait(.05):
             check_cancel(cancel)
         value, error = result[0]
@@ -342,26 +382,62 @@ class KnowledgeService:
             raise error
         return value
 
+    def _finish_index(self, index_id, status, message):
+        """Record an index's end on the writer, and tell the listeners once it is written (again after a retry): on
+        the writer's thread, so the engine's notice needs no main loop."""
+        def finish():
+            self.library.finish_knowledge_index(index_id, status, message)
+            self.changed()
+        self.library.submit(finish)
+
     def require_host(self, host, kind=None):
         """Return the connection of the configured host of type `kind` at the address `host`.
 
-        A host of another type at that address neither answers for it nor hides it.
+        A host of another type at that address neither answers for it nor hides it. An address is compared without
+        a user and password, which only the host's own record holds.
         """
-        key = embedding_host_key(host, kind)
+        key = embedding_host_key(public_url(host), kind) if isinstance(host, str) else None
         for record in self.library.hosts():
-            if key and embedding_host_key(record['hostname'], record.get('provider')) == key \
+            if key and embedding_host_key(public_url(record['hostname']), record.get('provider')) == key \
                     and self.providers.capabilities(record).embeddings:
                 return self.providers.connection(record)
         raise ValueError(_('The embedding host was removed. Choose a configured host before continuing.'))
 
-    def submit(self, title, function, callback=None, host='', model='', index_id=None, document_id=None,
-               preparation=False, metadata=None, importing=False, allow_update=False, kind=None):
-        id = str(uuid.uuid4())
-        job = dict(id=id, title=title, host=host.rstrip('/'), host_kind=kind or 'ollama', model=model, index_id=index_id,
-                   document_id=document_id, progress=_('Queued'), cancel=Gio.Cancellable(), done=False, error=None)
+    def submit(self, title, function, host='', model='', index_id=None, document_id=None,
+               preparation=False, metadata=None, importing=False, allow_update=False, kind=None, outcome=None):
+        """Begin `function(cancel, progress)` as one of the engine's jobs, of the kind its pool was (`LIMITS`);
+        the job, as this service keeps it (its `id` is the engine's job's). The engine's job ends with
+        `outcome(result)`, plain JSON for its clients, or with nothing."""
+        job = dict(id=None, title=title, host=host.rstrip('/'), host_kind=kind or 'ollama', model=model,
+                   index_id=index_id, document_id=document_id, progress=_('Queued'), cancel=Gio.Cancellable(),
+                   done=False, error=None, result=None)
         job.update(metadata or {})
+        pool = IMPORT if importing else COLLECTION if preparation else EMBEDDING
+        started = []
+
+        def work(task):
+            started.append(task)
+
+            def progress(text):
+                job['progress'] = text
+                task.progress(status=text)
+                self.changed()
+            try:
+                check_cancel(job['cancel'])
+                job['result'] = function(job['cancel'], progress)
+                return outcome(job['result']) if outcome is not None else None
+            except Exception as exc:
+                self._failed(job, exc)
+                raise
+            finally:
+                self._finish(job)
+
+        def ended():
+            if not started:  # cancelled while it waited its turn
+                self._failed(job, RequestCancelled(_('Operation stopped')))
+                self._finish(job)
         with self._lock:
-            if self.closed:
+            if self.closed or self.engine is None:
                 raise ValueError(_('The Knowledge Library is closing.'))
             documents = {document_id, *job.get('document_ids', ())}
             if preparation and self._document_updates and job.get('collection_id'):
@@ -369,36 +445,39 @@ class KnowledgeService:
             if (documents & (self._document_updates - self._document_committed)
                     and not allow_update and not job.get('reserved_document')):
                 raise ValueError(_('This document is being replaced. Retry the build when replacement finishes.'))
-            self.jobs[id] = job
-        def progress(text):
-            job['progress'] = text
-            self.changed()
-        def run():
-            result = error = None
+            about = {name: value for name, value in (('documentId', document_id), ('indexId', index_id),
+                                                     ('collectionId', job.get('collection_id'))) if value}
             try:
-                check_cancel(job['cancel'])
-                result = function(job['cancel'], progress)
-            except Exception as exc:
-                error = exc
-                job['error'] = str(exc)
-                if index_id:
-                    self.library.submit(self.library.finish_knowledge_index, index_id,
-                                         'interrupted' if job['cancel'].is_cancelled() else 'failed', str(exc), on_done=self.changed)
-            finally:
-                if job.get('reserved_document'):
-                    with self._lock:
-                        self._document_updates.discard(job['reserved_document'])
-                        self._document_committed.discard(job['reserved_document'])
-                job['done'] = True
-                job['progress'] = _('Stopped') if job['cancel'].is_cancelled() else (_('Failed') if error else _('Complete'))
-                self.changed()
-            if callback:
-                GLib.idle_add(lambda: callback(result, error) or False)
-        (self.imports if importing else self.preparations if preparation else self.executor).submit(run)
+                job['id'] = self.engine.start_job(pool, title, work, limit=LIMITS[pool], ended=ended,
+                                                  cancel=job['cancel'], about=about or None)
+            except EngineError:  # the engine has stopped
+                raise ValueError(_('The Knowledge Library is closing.')) from None
+            self.jobs[job['id']] = job
         self.changed()
         return job
 
-    def save_web_document(self, document, source, collection_id, expected=None, callback=None):
+    def _failed(self, job, exc):
+        job['error'] = str(exc)
+        if job.get('index_id'):
+            self._finish_index(job['index_id'], 'interrupted' if job['cancel'].is_cancelled() else 'failed', str(exc))
+
+    def _finish(self, job):
+        if job.get('reserved_document'):
+            with self._lock:
+                self._document_updates.discard(job['reserved_document'])
+                self._document_committed.discard(job['reserved_document'])
+        job['done'] = True
+        job['progress'] = (_('Stopped') if job['cancel'].is_cancelled() else
+                           _('Failed') if job['error'] is not None else _('Complete'))
+        for after in job.get('after', ()):
+            after()
+        with self._lock:  # the last `KEPT_JOBS` ended are kept, as the engine keeps its own
+            ended = [key for key, kept in self.jobs.items() if kept['done']]
+            for key in ended[:max(0, len(ended) - KEPT_JOBS)]:
+                del self.jobs[key]
+        self.changed()
+
+    def save_web_document(self, document, source, collection_id, expected=None):
         document, source, expected = copy.deepcopy(document), copy.deepcopy(source), copy.deepcopy(expected)
         id = expected['id'] if expected else document['id']
         groups = {c['id'] for c in self.library.source_collections(document_id=id)}
@@ -438,15 +517,15 @@ class KnowledgeService:
             self.changed()
             return result
         try:
-            return self.submit(_('Save web document'), run, callback, document_id=id,
-                               metadata=dict(reserved_document=id))
+            return self.submit(_('Save web document'), run, document_id=id,
+                               metadata=dict(reserved_document=id),
+                               outcome=lambda result: {'id': id, 'warnings': result['warnings']})
         except Exception:
             with self._lock:
                 self._document_updates.discard(id)
             raise
 
-    def create_collection(self, name, host, model, config, size=1600, overlap=200, document_ids=(), callback=None,
-                          kind=None):
+    def create_collection(self, name, host, model, config, size=1600, overlap=200, document_ids=(), kind=None):
         if not name.strip():
             raise ValueError(_('Enter a collection name.'))
         # Validate settings even for an empty collection.
@@ -461,10 +540,11 @@ class KnowledgeService:
             self._write(self.library.create_knowledge_collection, collection, tuple(document_ids), cancel=cancel)
             self._prepare_collection(collection['id'], document_ids, cancel, progress)
             return collection['id']
-        return self.submit(_('Create collection'), run, callback, host, model, preparation=True, kind=kind,
+        return self.submit(_('Create collection'), run, host, model, preparation=True, kind=kind,
+                           outcome=lambda result: {'id': result},
                            metadata=dict(digest=config['digest'], collection_id=collection['id'], document_ids=list(document_ids)))
 
-    def import_document(self, document, collection_id, callback=None):
+    def import_document(self, document, collection_id):
         document = copy.deepcopy(document)
         def run(cancel, progress):
             check_cancel(cancel)
@@ -476,17 +556,17 @@ class KnowledgeService:
                 warning = str(exc)
             self.changed()
             return dict(id=id, warning=warning)
-        return self.submit(_('Add document: {0}').format(document['title']), run, callback,
+        return self.submit(_('Add document: {0}').format(document['title']), run, outcome=dict,
                            preparation=True, metadata=dict(collection_id=collection_id))
 
-    def build_collection(self, id, document_ids=(), callback=None):
+    def build_collection(self, id, document_ids=()):
         collection = self.library.knowledge_collection(id)
         if collection is None:
             raise ValueError(_('The collection was deleted.'))
         config = self.library.embedding_config(collection['config_id'])
         return self.submit(_('Prepare collection: {0}').format(collection['name']),
                           lambda cancel, progress: self._prepare_collection(id, document_ids, cancel, progress),
-                          callback, collection['host'], collection['model'], preparation=True,
+                          collection['host'], collection['model'], preparation=True,
                           kind=collection['host_kind'], metadata=dict(digest=config['digest'], collection_id=id, document_ids=list(document_ids)))
 
     def _prepare_collection(self, id, document_ids, cancel, progress):
@@ -513,12 +593,11 @@ class KnowledgeService:
                 pending.pop(0)
         finally:
             for index in pending:
-                self.library.submit(self.library.finish_knowledge_index, index['id'], 'interrupted',
-                                     _('Build was stopped before it started.'), on_done=self.changed)
+                self._finish_index(index['id'], 'interrupted', _('Build was stopped before it started.'))
             self.changed()
         return id
 
-    def create_index(self, document_id, host, model, config, size=1600, overlap=200, callback=None, index_id=None,
+    def create_index(self, document_id, host, model, config, size=1600, overlap=200, index_id=None,
                      prepared=False, title=None, replacing=False, kind=None):
         with self._lock:
             if index_id:
@@ -608,10 +687,9 @@ class KnowledgeService:
                     self._write(self.library.finish_knowledge_index, index_id, 'complete', cancel=cancel)
                     return index_id
             except Exception as exc:
-                self.library.submit(self.library.finish_knowledge_index, index_id,
-                                     'interrupted' if cancel.is_cancelled() else 'failed', str(exc), on_done=self.changed)
+                self._finish_index(index_id, 'interrupted' if cancel.is_cancelled() else 'failed', str(exc))
                 raise
-        return self.submit(title or _('Create embeddings'), run, callback, host, model, index_id, document_id,
+        return self.submit(title or _('Create embeddings'), run, host, model, index_id, document_id,
                            allow_update=replacing, kind=kind,
                            metadata=dict(digest=config['digest'], config_id=config['id'], chunk_size=size,
                                          overlap=overlap, created_at=time.time()))
@@ -696,15 +774,26 @@ class KnowledgeService:
                     created_at=time.time(), hits=hits, **sources,
                     metrics={k: response[k] for k in ('total_duration', 'load_duration', 'prompt_eval_count') if k in response})
 
+    def cancel(self, job):
+        """Stop a job: one waiting its turn ends at once, one working when its work sees the cancel."""
+        engine = self.engine
+        if engine is not None and job['id'] is not None:
+            try:
+                engine.cancel_job({'id': job['id']})
+                return
+            except Exception:
+                pass  # forgotten by an engine that has stopped
+        job['cancel'].cancel()
+
     def cancel_all(self):
         with self._lock:
             self.closed = True
             jobs = list(self.jobs.values())
         for job in jobs:
             if not job['done']:
-                job['cancel'].cancel()
+                self.cancel(job)
 
     def shutdown(self):
-        self.executor.shutdown(wait=False)
-        self.preparations.shutdown(wait=False)
-        self.imports.shutdown(wait=False)
+        """Take no more work, and let go of the engine."""
+        self.cancel_all()
+        self.engine = None

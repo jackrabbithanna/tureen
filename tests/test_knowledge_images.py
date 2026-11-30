@@ -15,6 +15,7 @@ from src.app_context import AppContext
 from src.knowledge import (IMAGE_SIDE, augmented_messages, extract_document, image_mime,
                            make_document, new_config)
 
+from host_kit import with_engine
 from provider_fixture import provider_patch
 from test_transport import Server as OllamaServer
 from test_openai import Server as OpenAIServer, vectors
@@ -93,6 +94,7 @@ class ImageKnowledgeTests(unittest.TestCase):
         self.storage = self.context.storage
         self.storage.add_host('Embedding host', HOST)
         self.knowledge = self.storage.db.knowledge
+        with_engine(self.context)  # the library's jobs are the engine's
 
     def tearDown(self):
         self.context.knowledge.cancel_all()

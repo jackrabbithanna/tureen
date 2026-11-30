@@ -1,5 +1,5 @@
 """The window's tests with no database connection: the views reach sessions, history, drafts, artifacts, hosts,
-models and settings through the engine's calls alone, made over a real socket.
+models, settings and the knowledge library through the engine's calls alone, made over a real socket.
 
 `no_database(namespace, included, excluded)` makes, for each case class `included` names, its twin
 `<Class>NoDatabase`: the engine (`self.runtime.engine`, or `self.context.engine` for a case with no runtime) is a
@@ -31,7 +31,8 @@ SUFFIX = 'NoDatabase'
 ALL = 'all'
 # The modules that make twins, for `test_window_modes` to read their tables.
 MODULES = ('test_history_sidebar', 'test_chat_view', 'test_comparison_view', 'test_decision_view',
-           'test_image_view', 'test_model_conversation', 'test_cloud', 'test_ui', 'test_preferences')
+           'test_image_view', 'test_model_conversation', 'test_cloud', 'test_ui', 'test_preferences', 'test_knowledge',
+           'test_collections', 'test_knowledge_hosts', 'test_usability', 'test_web_import')
 # The files of the view side, whose reach the guards hold to the tables.
 VIEWS = {str(path) for path in architecture.view_modules()}
 

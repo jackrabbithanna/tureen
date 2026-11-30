@@ -4,6 +4,7 @@ import hashlib
 from collections import OrderedDict
 from dataclasses import dataclass
 from gi.repository import Gdk, GLib, GObject, Gtk
+from ..image_files import reduced
 from ..providers.systemone import bare
 
 # The longest side kept of an image that is shown, in pixels; twice what the largest view of one asks for.
@@ -48,31 +49,6 @@ class Bounded(GObject.Object, Gdk.Paintable):
         self.texture.snapshot(snapshot, width, height)
 
 
-def reduced(texture, side=KEPT_SIDE):
-    """The texture, or a copy no longer than `side` on its longer side."""
-    width, height = texture.get_width(), texture.get_height()
-    scale = side / max(width, height)
-    if scale >= 1:
-        return texture
-    try:
-        import cairo
-    except ImportError:
-        return texture
-    downloader = Gdk.TextureDownloader.new(texture)
-    downloader.set_format(Gdk.MemoryFormat.B8G8R8A8_PREMULTIPLIED)
-    data, stride = downloader.download_bytes()
-    source = cairo.ImageSurface.create_for_data(bytearray(data.get_data()), cairo.FORMAT_ARGB32, width, height, stride)
-    small = cairo.ImageSurface(cairo.FORMAT_ARGB32, max(1, round(width * scale)), max(1, round(height * scale)))
-    context = cairo.Context(small)
-    context.scale(small.get_width() / width, small.get_height() / height)
-    context.set_source_surface(source)
-    context.get_source().set_filter(cairo.FILTER_GOOD)
-    context.paint()
-    small.flush()
-    return Gdk.MemoryTexture.new(small.get_width(), small.get_height(), Gdk.MemoryFormat.B8G8R8A8_PREMULTIPLIED,
-                                 GLib.Bytes.new(bytes(small.get_data())), small.get_stride())
-
-
 def load(image, done, submit=None, read=None):
     """Hand `done` the Seen of an image, or None for one that cannot be read.
 
@@ -104,7 +80,7 @@ def load(image, done, submit=None, read=None):
             texture = Gdk.Texture.new_from_bytes(GLib.Bytes.new(data))
         except (ValueError, GLib.Error):
             return None, True
-        return Seen(reduced(texture), texture.get_width(), texture.get_height()), True
+        return Seen(reduced(texture, KEPT_SIDE), texture.get_width(), texture.get_height()), True
 
     def ready(outcome):
         seen, kept = outcome

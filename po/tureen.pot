@@ -2828,18 +2828,6 @@ msgstr ""
 msgid "Saved source text. Import revised content as a new document."
 msgstr ""
 
-#: src/widgets/knowledge_view.py:513
-msgid "This Text Is Already Saved"
-msgstr ""
-
-#: src/widgets/knowledge_view.py:515
-msgid "Open Existing"
-msgstr ""
-
-#: src/widgets/knowledge_view.py:517
-msgid "Add Existing to Collection"
-msgstr ""
-
 #: src/widgets/knowledge_view.py:555
 msgid "Rename Document"
 msgstr ""
@@ -4615,4 +4603,24 @@ msgstr ""
 #: src/engine/jobs.py
 #, python-brace-format
 msgid "There is no such job."
+msgstr ""
+
+#: src/engine/imports.py
+msgid "Too many documents are waiting for review. Add or skip some, then try again."
+msgstr ""
+
+#: src/engine/imports.py
+msgid "This preview was discarded. Fetch or choose the document again."
+msgstr ""
+
+#: src/engine/imports.py
+msgid "This document is still being extracted."
+msgstr ""
+
+#: src/engine/imports.py
+msgid "This file cannot be read. Choose it again."
+msgstr ""
+
+#: src/engine/imports.py
+msgid "This document could not be read: {0}"
 msgstr ""

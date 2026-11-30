@@ -34,10 +34,6 @@ SRC = ROOT / 'src'
 EXCEPTIONS = {
     ('generate', 8): 'Does not apply (the user, 2026-11-29): a single response is Ollama\'s own endpoint, so it stays '
                      'a tab\'s kind; `generate_text` makes a chat turn (`chat_run.request_from_arguments`).',
-    ('comparison', 7): 'knowledge.extract_image imports image_files lazily, and image_files imports '
-                       'widgets/decision_images (Gtk); no run calls it. Closed when image_files stops importing the widget.',
-    ('chat', 7): 'The same lazy import, through knowledge.',
-    ('generate', 7): 'The same lazy import, through chat_run and knowledge.',
 }
 
 # The events Tureen emits (engine-protocol.md, "Events Tureen emits"). CUSTOM is allowed there but none is defined.

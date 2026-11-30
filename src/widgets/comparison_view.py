@@ -344,7 +344,8 @@ class ComparisonTab(Gtk.Box):
                 # by the run; what can be checked without a host is checked here.
                 check_targets(EngineTargets(self.context.engine), targets, settings.wire, images, request.cancel)
                 if settings.view.knowledge.get('enabled'):
-                    self.context.knowledge.check_sources(settings.view.knowledge, settings.view.query_override or prompt)
+                    self.context.engine.check_sources({'options': settings.view.knowledge,
+                                                       'query': settings.view.query_override or prompt})
                 if request.stop:
                     return
                 self.draft.settle()  # the draft's writes asked before are stored first
