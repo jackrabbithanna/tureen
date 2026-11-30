@@ -417,6 +417,16 @@ class SettingsDatabase(Repository):
         value, layer = self._below_session(descriptor, profile, stored)
         return self._above(descriptor, value, layer, layers, skipped)
 
+    def resolve_global(self, key, profile):
+        """Layers 1 to 3: what `profile` gets from its built-in defaults and the value for every profile, as
+        Preferences shows it. The layer is `global` only where that value is set."""
+        _check_profile(profile)
+        descriptor = self.registry.get(key)
+        with self._get_conn() as conn:
+            stored = self._stored(conn, profile, key).get(key, {})
+        every = {'': stored['']} if '' in stored else {}
+        return Resolved(*self._below_session(descriptor, profile, every))
+
     def resolve_all(self, profile, session=None, recipe=None, request=None, yes=()):
         """Every value a run starts with, as {key: {'value', 'layer'}}, for its request record."""
         _check_profile(profile)

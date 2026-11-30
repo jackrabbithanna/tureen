@@ -3872,6 +3872,34 @@ msgstr "إدارة ال_مضيفين"
 msgid "_Manage models"
 msgstr "إدارة ال_نماذج"
 
+#: src/settings_descriptors.py:73
+msgid "General"
+msgstr "عام"
+
+#: src/preferences.py:14
+msgid "Hosts"
+msgstr "المضيفون"
+
+#: src/preferences.py:25
+msgid "Default Host"
+msgstr "المضيف الافتراضي"
+
+#: src/preferences.py:25
+msgid "New tabs start with this host."
+msgstr "تبدأ الألسنة الجديدة بهذا المضيف."
+
+#: src/preferences.py:66 src/shortcuts-dialog.ui:14
+msgid "Preferences"
+msgstr "التفضيلات"
+
+#: src/widgets/setting_rows.py:33
+msgid "Reset to Default"
+msgstr "إعادة إلى الافتراضي"
+
+#: src/window.ui:82
+msgid "_Preferences"
+msgstr "_التفضيلات"
+
 #: src/window.ui:146
 msgid "_Keyboard Shortcuts"
 msgstr "ا_ختصارات لوحة المفاتيح"

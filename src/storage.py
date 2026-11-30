@@ -14,6 +14,7 @@ from .image_generation import media_type
 from .writer import OrderedWriter
 from .credentials import CredentialStore, CredentialError
 from .providers import provider_class, validate_url
+from .settings_descriptors import SettingRefused
 
 class ChatStorage:
     """Handles persistence for chat history and host configurations using SQLite."""
@@ -82,6 +83,32 @@ class ChatStorage:
     def set_default_host(self, host_id: str) -> None:
         """Sets a host as the default."""
         self.db.hosts.set_default_host(host_id)
+
+    # --- Settings ---
+
+    @property
+    def settings(self):
+        """The settings store, to read and subscribe to. Preferences writes through `set_setting` and `clear_setting`."""
+        return self.db.settings
+
+    def set_setting(self, key, value, on_done=None):
+        """On the writer: a value for every profile, set in Preferences. `on_done(refusal)` is called on the main
+        loop with the store's refusal, or None; a refusal leaves the writer running."""
+        return self._setting_write(self.db.settings.set, (key, value), on_done)
+
+    def clear_setting(self, key, on_done=None):
+        """On the writer: remove the value for every profile, so its default applies again."""
+        return self._setting_write(self.db.settings.clear, (key,), on_done)
+
+    def _setting_write(self, write, args, on_done):
+        refused: list = []
+        def job():
+            try:
+                return write(*args)
+            except SettingRefused as exc:
+                refused.append(exc)
+                return False
+        return self.submit(job, on_done=on_done and (lambda: on_done(refused[0] if refused else None)))
 
     def add_host(self, name: str, hostname: str, is_default: bool = False) -> Optional[Dict[str, Any]]:
         """Adds a new host configuration."""

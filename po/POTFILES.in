@@ -39,6 +39,7 @@ src/providers/openrouter.py
 src/providers/vercel.py
 src/providers/systemone.py
 src/providers/transport.py
+src/preferences.py
 src/pull_model_dialog.ui
 src/run_store.py
 src/sending.py
@@ -74,6 +75,7 @@ src/widgets/knowledge_import.py
 src/widgets/knowledge_view.py
 src/widgets/options_panel.py
 src/widgets/options_panel.ui
+src/widgets/setting_rows.py
 src/widgets/source_views.py
 src/widgets/timeline.py
 src/widgets/tool_view.py

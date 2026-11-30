@@ -2,6 +2,8 @@
 
 A descriptor holds a key's type, its built-in defaults, its label and help, which layers may set it, and,
 for a policy setting, which way is tighter. A registry gathers the parts' descriptors when the store is made.
+A descriptor also says where Preferences places it and whether it is shown there yet: a setting is shown only
+once something reads it, so declaring one never puts a control in the dialog.
 """
 import math
 from dataclasses import dataclass, field
@@ -53,6 +55,25 @@ def _no_text():
 
 
 @dataclass(frozen=True)
+class Page:
+    """A page of Preferences. `title` is called when it is shown."""
+    id: str
+    title: Callable[[], str] = _no_text
+    icon: str = ''
+
+
+@dataclass(frozen=True)
+class Group:
+    """A group of rows on a page of Preferences."""
+    id: str
+    page: Page
+    title: Callable[[], str] = _no_text
+
+
+GENERAL = Page('general', lambda: _('General'), 'preferences-system-symbolic')
+
+
+@dataclass(frozen=True)
 class Descriptor:
     """One setting. `label` and `help` are called when they are shown, so they are translated then."""
     key: str
@@ -69,6 +90,10 @@ class Descriptor:
     per_profile: bool = False
     session: bool = False
     tighter: Optional[str] = None
+    # A choice's labels, in the order of `choices`, called when shown; without them the values are shown.
+    choice_labels: Optional[Callable[[], tuple]] = None
+    group: Optional[Group] = None
+    shown: bool = False
 
     def __post_init__(self):
         if self.kind not in KINDS:
@@ -81,6 +106,10 @@ class Descriptor:
             raise ValueError(f'{self.key}: a default per profile needs a value per profile')
         if set(self.profile_defaults) - set(PROFILES):
             raise ValueError(f'{self.key}: unknown profile in {sorted(self.profile_defaults)}')
+        if self.choice_labels is not None and self.kind != 'choice':
+            raise ValueError(f'{self.key}: labels for choices on a {self.kind}')
+        if self.shown and self.group is None:
+            raise ValueError(f'{self.key}: shown in Preferences with no group to be shown in')
 
     @property
     def is_policy(self):

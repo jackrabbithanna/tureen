@@ -1,0 +1,168 @@
+"""Preferences rows built from settings descriptors: one builder for every kind but `model`.
+
+A row shows what the `tab` profile gets from the global layer and has a reset button while that layer holds a
+value. It writes the value for every profile through the storage writer: a switch or a choice at once, a text or
+a nullable number when applied, a number in a spin row once its edit has settled. A value the descriptor or the
+store refuses is shown on the row, and the stored value stays as it was.
+"""
+from gettext import gettext as _
+
+from gi.repository import Adw, GLib, Gtk
+
+from ..settings_descriptors import SettingRefused, validate
+
+# How long a spin row waits after its last change before it writes.
+SETTLE_MS = 500
+# The range of a spin row whose descriptor gives no bound.
+UNBOUNDED = 10 ** 9
+
+
+class SettingRow:
+    """One descriptor's row, bound to the settings store. `row` is the widget to add to a group."""
+
+    def __init__(self, storage, descriptor):
+        if descriptor.kind == 'model':
+            raise ValueError(f'{descriptor.key}: Preferences has no row for a model setting yet')
+        self.storage, self.descriptor = storage, descriptor
+        self._settle = 0
+        self._closed = False
+        self.row = self._build()
+        self.row.set_title(descriptor.label())
+        self.warning = Gtk.Image(icon_name='dialog-warning-symbolic', visible=False, valign=Gtk.Align.CENTER)
+        self.warning.add_css_class('error')
+        self.reset = Gtk.Button(icon_name='edit-undo-symbolic', tooltip_text=_('Reset to Default'),
+                                valign=Gtk.Align.CENTER, visible=False)
+        self.reset.add_css_class('flat')
+        self.reset.connect('clicked', self._reset)
+        self.row.add_suffix(self.warning)
+        self.row.add_suffix(self.reset)
+        self._show_help()
+        self.refresh()
+
+    @property
+    def key(self):
+        return self.descriptor.key
+
+    def _build(self):
+        descriptor = self.descriptor
+        if descriptor.kind == 'switch':
+            row = Adw.SwitchRow()
+            self._handler = row.connect('notify::active', lambda *args: self._write(row.get_active()))
+        elif descriptor.kind == 'choice':
+            labels = descriptor.choice_labels() if descriptor.choice_labels else descriptor.choices
+            row = Adw.ComboRow(model=Gtk.StringList.new(list(labels)))
+            self._handler = row.connect('notify::selected', lambda *args: self._write(self._choice()))
+        elif descriptor.kind == 'number' and not descriptor.nullable:
+            low = -UNBOUNDED if descriptor.minimum is None else descriptor.minimum
+            high = UNBOUNDED if descriptor.maximum is None else descriptor.maximum
+            row = Adw.SpinRow.new_with_range(low, high, 1)
+            row.set_digits(0 if descriptor.integer else 2)
+            self._handler = row.connect('notify::value', self._spun)
+        else:
+            # Text, and a number that may be emptied: written when applied, never as it is typed.
+            row = Adw.EntryRow(show_apply_button=True)
+            if descriptor.kind == 'number':
+                row.set_input_purpose(Gtk.InputPurpose.NUMBER)
+            self._handler = row.connect('apply', lambda *args: self._write(self._entered()))
+        return row
+
+    def _choice(self):
+        index = self.row.get_selected()
+        choices = self.descriptor.choices
+        return choices[index] if index < len(choices) else None
+
+    def _entered(self):
+        text = self.row.get_text()
+        descriptor = self.descriptor
+        if descriptor.kind == 'text':
+            return None if descriptor.nullable and not text else text
+        text = text.strip()
+        if not text:
+            return None
+        try:
+            return int(text) if descriptor.integer else float(text)
+        except ValueError:
+            # Kept as written, for the descriptor to refuse with its own message.
+            return text
+
+    def _spun(self, *args):
+        if self._settle:
+            GLib.source_remove(self._settle)
+        self._settle = GLib.timeout_add(SETTLE_MS, self._settled)
+
+    def _settled(self):
+        self._settle = 0
+        value = self.row.get_value()
+        self._write(int(round(value)) if self.descriptor.integer else value)
+        return False
+
+    def flush(self):
+        """Write a spin row's edit that has not settled yet."""
+        if self._settle:
+            GLib.source_remove(self._settle)
+            self._settled()
+
+    def close(self):
+        self.flush()
+        self._closed = True
+
+    def _write(self, value):
+        try:
+            validate(self.descriptor, value, 'global')
+        except SettingRefused as exc:
+            self._refused(exc)
+            return
+        self._show_help()
+        self.storage.set_setting(self.key, value, on_done=self._written)
+
+    def _written(self, refusal):
+        if refusal is not None and not self._closed:
+            self._refused(refusal)
+
+    def _reset(self, *args):
+        self._show_help()
+        self.storage.clear_setting(self.key, on_done=self._written)
+
+    def _refused(self, refusal):
+        self.row.add_css_class('error')
+        self.warning.set_tooltip_text(str(refusal))
+        self.warning.set_visible(True)
+        if isinstance(self.row, Adw.ActionRow):
+            self.row.set_subtitle(str(refusal))
+
+    def _show_help(self):
+        self.row.remove_css_class('error')
+        self.warning.set_visible(False)
+        if isinstance(self.row, Adw.ActionRow):
+            self.row.set_subtitle(self.descriptor.help())
+        else:
+            self.row.set_tooltip_text(self.descriptor.help() or None)
+
+    @property
+    def error(self):
+        """The refusal shown on the row, or None."""
+        return self.warning.get_tooltip_text() if self.warning.get_visible() else None
+
+    def refresh(self):
+        """Show the stored value: after a write, here or anywhere else."""
+        if self._closed:
+            return
+        value, layer = self.storage.settings.resolve_global(self.key, 'tab')
+        if self._settle:
+            GLib.source_remove(self._settle)
+            self._settle = 0
+        row = self.row
+        row.handler_block(self._handler)
+        try:
+            if isinstance(row, Adw.SwitchRow):
+                row.set_active(bool(value))
+            elif isinstance(row, Adw.ComboRow):
+                row.set_selected(self.descriptor.choices.index(value))
+            elif isinstance(row, Adw.SpinRow):
+                row.set_value(value)
+            else:
+                row.set_text('' if value is None else str(value))
+        finally:
+            row.handler_unblock(self._handler)
+        self._show_help()
+        self.reset.set_visible(layer == 'global')

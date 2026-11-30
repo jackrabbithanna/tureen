@@ -3956,6 +3956,34 @@ msgstr "Gestisci _server"
 msgid "_Manage models"
 msgstr "Gestisci _modelli"
 
+#: src/settings_descriptors.py:73
+msgid "General"
+msgstr "Generale"
+
+#: src/preferences.py:14
+msgid "Hosts"
+msgstr "Server"
+
+#: src/preferences.py:25
+msgid "Default Host"
+msgstr "Server predefinito"
+
+#: src/preferences.py:25
+msgid "New tabs start with this host."
+msgstr "Le nuove schede iniziano con questo server."
+
+#: src/preferences.py:66 src/shortcuts-dialog.ui:14
+msgid "Preferences"
+msgstr "Preferenze"
+
+#: src/widgets/setting_rows.py:33
+msgid "Reset to Default"
+msgstr "Ripristina predefinito"
+
+#: src/window.ui:82
+msgid "_Preferences"
+msgstr "_Preferenze"
+
 #: src/window.ui:146
 msgid "_Keyboard Shortcuts"
 msgstr "Scorciatoie da _tastiera"

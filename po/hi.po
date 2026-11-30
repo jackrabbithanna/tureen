@@ -3894,6 +3894,34 @@ msgstr "_होस्ट प्रबंधित करें"
 msgid "_Manage models"
 msgstr "_मॉडल प्रबंधित करें"
 
+#: src/settings_descriptors.py:73
+msgid "General"
+msgstr "सामान्य"
+
+#: src/preferences.py:14
+msgid "Hosts"
+msgstr "होस्ट"
+
+#: src/preferences.py:25
+msgid "Default Host"
+msgstr "डिफ़ॉल्ट होस्ट"
+
+#: src/preferences.py:25
+msgid "New tabs start with this host."
+msgstr "नए टैब इसी होस्ट से शुरू होते हैं।"
+
+#: src/preferences.py:66 src/shortcuts-dialog.ui:14
+msgid "Preferences"
+msgstr "वरीयताएँ"
+
+#: src/widgets/setting_rows.py:33
+msgid "Reset to Default"
+msgstr "डिफ़ॉल्ट पर रीसेट करें"
+
+#: src/window.ui:82
+msgid "_Preferences"
+msgstr "_वरीयताएँ"
+
 #: src/window.ui:146
 msgid "_Keyboard Shortcuts"
 msgstr "_कीबोर्ड शॉर्टकट"

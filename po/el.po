@@ -3974,6 +3974,34 @@ msgstr "Διαχείριση _διακομιστών"
 msgid "_Manage models"
 msgstr "Διαχείριση _μοντέλων"
 
+#: src/settings_descriptors.py:73
+msgid "General"
+msgstr "Γενικά"
+
+#: src/preferences.py:14
+msgid "Hosts"
+msgstr "Διακομιστές"
+
+#: src/preferences.py:25
+msgid "Default Host"
+msgstr "Προεπιλεγμένος διακομιστής"
+
+#: src/preferences.py:25
+msgid "New tabs start with this host."
+msgstr "Οι νέες καρτέλες ξεκινούν με αυτόν τον διακομιστή."
+
+#: src/preferences.py:66 src/shortcuts-dialog.ui:14
+msgid "Preferences"
+msgstr "Προτιμήσεις"
+
+#: src/widgets/setting_rows.py:33
+msgid "Reset to Default"
+msgstr "Επαναφορά στην προεπιλογή"
+
+#: src/window.ui:82
+msgid "_Preferences"
+msgstr "Π_ροτιμήσεις"
+
 #: src/window.ui:146
 msgid "_Keyboard Shortcuts"
 msgstr "Συντομεύσεις _πληκτρολογίου"

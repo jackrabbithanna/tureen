@@ -56,10 +56,10 @@ class HostDatabase(Repository):
             conn.commit()
 
     def set_default_host(self, host_id: str) -> None:
-        """Sets a host as the default, clearing other defaults."""
+        """Sets a host as the default, clearing other defaults. A host removed meanwhile changes nothing."""
         with self._get_conn() as conn:
-            conn.execute("UPDATE hosts SET is_default = 0")
-            conn.execute("UPDATE hosts SET is_default = 1 WHERE id = ?", (host_id,))
+            conn.execute("UPDATE hosts SET is_default = (id = ?) WHERE EXISTS (SELECT 1 FROM hosts WHERE id = ?)",
+                         (host_id, host_id))
             conn.commit()
 
     def delete_host(self, host_id: str) -> None:

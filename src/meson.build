@@ -110,6 +110,7 @@ tureen_sources = [
   'bubbles.py',
   'host_manager.py',
   'model_manager.py',
+  'preferences.py',
   'model_summary.py',
 ]
 
@@ -131,6 +132,7 @@ tureen_widget_sources = [
   'widgets/history_sidebar.py',
   'widgets/workspace_section.py',
   'widgets/model_target.py',
+  'widgets/setting_rows.py',
   'widgets/model_conversation_view.py',
   'widgets/chat_input.py',
   'widgets/options_panel.py',

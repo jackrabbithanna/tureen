@@ -3781,6 +3781,34 @@ msgstr "호스트 관리(_H)"
 msgid "_Manage models"
 msgstr "모델 관리(_M)"
 
+#: src/settings_descriptors.py:73
+msgid "General"
+msgstr "일반"
+
+#: src/preferences.py:14
+msgid "Hosts"
+msgstr "호스트"
+
+#: src/preferences.py:25
+msgid "Default Host"
+msgstr "기본 호스트"
+
+#: src/preferences.py:25
+msgid "New tabs start with this host."
+msgstr "새 탭은 이 호스트로 시작합니다."
+
+#: src/preferences.py:66 src/shortcuts-dialog.ui:14
+msgid "Preferences"
+msgstr "기본 설정"
+
+#: src/widgets/setting_rows.py:33
+msgid "Reset to Default"
+msgstr "기본값으로 재설정"
+
+#: src/window.ui:82
+msgid "_Preferences"
+msgstr "기본 설정(_P)"
+
 #: src/window.ui:146
 msgid "_Keyboard Shortcuts"
 msgstr "키보드 단축키(_K)"

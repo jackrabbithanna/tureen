@@ -24,6 +24,7 @@ from collections import ChainMap
 from .history import display_chat_title
 from .host_manager import HostManagerDialog
 from .model_manager import ModelManagerDialog
+from .preferences import PreferencesDialog
 
 log = logging.getLogger(__name__)
 
@@ -69,6 +70,7 @@ class TureenWindow(Adw.ApplicationWindow):
         self._cleanup_future = None
         self._save_error_dialog = None
         self.model_managers = []
+        self.preferences = None
         from .widgets.history_sidebar import HistorySidebar
         self._sidebar_menu = Gio.Menu()
         for section in self.sections.values():
@@ -166,6 +168,8 @@ class TureenWindow(Adw.ApplicationWindow):
         for dialog in [dialogs.get_item(i) for i in range(dialogs.get_n_items())]:
             if hasattr(dialog, 'requests'):
                 dialog.force_close()
+        if self.preferences is not None:
+            self.preferences.force_close()
         GLib.timeout_add(50, self._poll_shutdown)
 
     def _poll_shutdown(self):
@@ -230,6 +234,7 @@ class TureenWindow(Adw.ApplicationWindow):
                    ('clear_history', self.on_clear_history),
                    ('manage_hosts', self.on_manage_hosts),
                    ('manage_models', self.on_manage_models),
+                   ('preferences', self.show_preferences),
                    ('close_tab', self.close_selected_tab),
                    ('next_tab', lambda *args: self._in_section(lambda s: s.tab_view.select_next_page())),
                    ('previous_tab', lambda *args: self._in_section(lambda s: s.tab_view.select_previous_page())),
@@ -305,6 +310,18 @@ class TureenWindow(Adw.ApplicationWindow):
         dialog = HostManagerDialog(self.context, on_hosts_changed_cb=self.on_hosts_changed)
         dialog.present(self)
 
+    def show_preferences(self, *args):
+        """Open Preferences, or return the one already open."""
+        if self.preferences is None:
+            self.preferences = PreferencesDialog(self.storage, hosts_changed=self.on_hosts_changed)
+            self.preferences.connect('closed', self._forget_preferences)
+            self.preferences.present(self)
+        return self.preferences
+
+    def _forget_preferences(self, dialog):
+        if self.preferences is dialog:
+            self.preferences = None
+
     def on_manage_models(self, *args):
         dialog = ModelManagerDialog(self.context)
         self.model_managers.append(dialog)
@@ -326,6 +343,12 @@ class TureenWindow(Adw.ApplicationWindow):
             tab.update_hosts()
         for manager in self.model_managers:
             manager.update_hosts()
+        dialogs = self.get_dialogs()
+        for dialog in [dialogs.get_item(i) for i in range(dialogs.get_n_items())]:
+            if isinstance(dialog, HostManagerDialog) and not dialog.requests.closed:
+                dialog.load_hosts()
+        if self.preferences is not None:
+            self.preferences.hosts_changed()
         self.knowledge_view.refresh()
 
     def _add_tab(self, tab):

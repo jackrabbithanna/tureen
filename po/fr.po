@@ -3993,6 +3993,34 @@ msgstr "Gérer les _hôtes"
 msgid "_Manage models"
 msgstr "Gérer les _modèles"
 
+#: src/settings_descriptors.py:73
+msgid "General"
+msgstr "Général"
+
+#: src/preferences.py:14
+msgid "Hosts"
+msgstr "Hôtes"
+
+#: src/preferences.py:25
+msgid "Default Host"
+msgstr "Hôte par défaut"
+
+#: src/preferences.py:25
+msgid "New tabs start with this host."
+msgstr "Les nouveaux onglets commencent avec cet hôte."
+
+#: src/preferences.py:66 src/shortcuts-dialog.ui:14
+msgid "Preferences"
+msgstr "Préférences"
+
+#: src/widgets/setting_rows.py:33
+msgid "Reset to Default"
+msgstr "Rétablir la valeur par défaut"
+
+#: src/window.ui:82
+msgid "_Preferences"
+msgstr "_Préférences"
+
 #: src/window.ui:146
 msgid "_Keyboard Shortcuts"
 msgstr "Raccourcis _clavier"

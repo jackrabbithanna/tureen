@@ -3947,6 +3947,34 @@ msgstr "_Dhibiti seva"
 msgid "_Manage models"
 msgstr "Dhibiti m_odeli"
 
+#: src/settings_descriptors.py:73
+msgid "General"
+msgstr "Jumla"
+
+#: src/preferences.py:14
+msgid "Hosts"
+msgstr "Seva"
+
+#: src/preferences.py:25
+msgid "Default Host"
+msgstr "Seva chaguomsingi"
+
+#: src/preferences.py:25
+msgid "New tabs start with this host."
+msgstr "Vichupo vipya huanza na seva hii."
+
+#: src/preferences.py:66 src/shortcuts-dialog.ui:14
+msgid "Preferences"
+msgstr "Mapendeleo"
+
+#: src/widgets/setting_rows.py:33
+msgid "Reset to Default"
+msgstr "Rudisha chaguomsingi"
+
+#: src/window.ui:82
+msgid "_Preferences"
+msgstr "Ma_pendeleo"
+
 #: src/window.ui:146
 msgid "_Keyboard Shortcuts"
 msgstr "Mikato ya ki_bodi"

@@ -32,6 +32,7 @@ class TureenApplication(Adw.Application):
         self.set_accels_for_action('win.next_tab', ['<control>Page_Down'])
         self.set_accels_for_action('win.previous_tab', ['<control>Page_Up'])
         self.set_accels_for_action('win.toggle_sidebar', ['F9'])
+        self.set_accels_for_action('win.preferences', ['<control>comma'])
         # Desktop actions, notifications and D-Bus calls open things in the window; they never start runs.
         self._pending: List[tuple] = []
         for name in NEW_TAB_ACTIONS:

@@ -3948,6 +3948,34 @@ msgstr "Керування _серверами"
 msgid "_Manage models"
 msgstr "Керування _моделями"
 
+#: src/settings_descriptors.py:73
+msgid "General"
+msgstr "Загальне"
+
+#: src/preferences.py:14
+msgid "Hosts"
+msgstr "Сервери"
+
+#: src/preferences.py:25
+msgid "Default Host"
+msgstr "Типовий сервер"
+
+#: src/preferences.py:25
+msgid "New tabs start with this host."
+msgstr "Нові вкладки відкриваються з цим сервером."
+
+#: src/preferences.py:66 src/shortcuts-dialog.ui:14
+msgid "Preferences"
+msgstr "Параметри"
+
+#: src/widgets/setting_rows.py:33
+msgid "Reset to Default"
+msgstr "Скинути до типового"
+
+#: src/window.ui:82
+msgid "_Preferences"
+msgstr "П_араметри"
+
 #: src/window.ui:146
 msgid "_Keyboard Shortcuts"
 msgstr "_Клавіатурні скорочення"

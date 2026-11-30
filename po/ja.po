@@ -3780,6 +3780,34 @@ msgstr "ホストを管理(_H)"
 msgid "_Manage models"
 msgstr "モデルを管理(_M)"
 
+#: src/settings_descriptors.py:73
+msgid "General"
+msgstr "全般"
+
+#: src/preferences.py:14
+msgid "Hosts"
+msgstr "ホスト"
+
+#: src/preferences.py:25
+msgid "Default Host"
+msgstr "既定のホスト"
+
+#: src/preferences.py:25
+msgid "New tabs start with this host."
+msgstr "新しいタブはこのホストで始まります。"
+
+#: src/preferences.py:66 src/shortcuts-dialog.ui:14
+msgid "Preferences"
+msgstr "設定"
+
+#: src/widgets/setting_rows.py:33
+msgid "Reset to Default"
+msgstr "既定に戻す"
+
+#: src/window.ui:82
+msgid "_Preferences"
+msgstr "設定(_P)"
+
 #: src/window.ui:146
 msgid "_Keyboard Shortcuts"
 msgstr "キーボードショートカット(_K)"

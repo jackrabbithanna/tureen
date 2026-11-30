@@ -3965,6 +3965,34 @@ msgstr "Administrar _servidores"
 msgid "_Manage models"
 msgstr "Administrar _modelos"
 
+#: src/settings_descriptors.py:73
+msgid "General"
+msgstr "General"
+
+#: src/preferences.py:14
+msgid "Hosts"
+msgstr "Servidores"
+
+#: src/preferences.py:25
+msgid "Default Host"
+msgstr "Servidor predeterminado"
+
+#: src/preferences.py:25
+msgid "New tabs start with this host."
+msgstr "Las pestañas nuevas empiezan con este servidor."
+
+#: src/preferences.py:66 src/shortcuts-dialog.ui:14
+msgid "Preferences"
+msgstr "Preferencias"
+
+#: src/widgets/setting_rows.py:33
+msgid "Reset to Default"
+msgstr "Restablecer al valor predeterminado"
+
+#: src/window.ui:82
+msgid "_Preferences"
+msgstr "_Preferencias"
+
 #: src/window.ui:146
 msgid "_Keyboard Shortcuts"
 msgstr "Atajos de _teclado"

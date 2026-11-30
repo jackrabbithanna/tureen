@@ -15,7 +15,7 @@ from legacy_schema import database_at, old_host
 from src import database, settings_policy, settings_store
 from src.database import DatabaseManager, DatabaseUpgradeError
 from src.providers.registry import PROVIDERS
-from src.settings_descriptors import (LAYERS, Descriptor, InvalidValue, LooserValue, MalformedSettings, NotOverridable,
+from src.settings_descriptors import (GENERAL, LAYERS, Descriptor, Group, InvalidValue, LooserValue, MalformedSettings, NotOverridable,
                                       NotPerProfile, Registry, SettingRefused, UnknownSetting, validate)
 from src.settings_store import (SHORT_NAME, Resolved, SettingsChange, SkipRefused, default_registry, migrate_settings,
                                 short_name_for)
@@ -404,6 +404,16 @@ class DescriptorTests(unittest.TestCase):
             Descriptor('a', 'number', 1, {'web': 2}, per_profile=True)
         with self.assertRaises(InvalidValue):
             Registry([Descriptor('a', 'number', -1, minimum=0)])
+        # Shown in Preferences only with a place there; labels for choices only on a choice.
+        with self.assertRaisesRegex(ValueError, 'no group'):
+            Descriptor('a', 'switch', False, shown=True)
+        with self.assertRaisesRegex(ValueError, 'labels for choices'):
+            Descriptor('a', 'switch', False, choice_labels=lambda: ('On',))
+
+    def test_no_declared_setting_is_shown_in_preferences_until_something_reads_it(self):
+        # Nothing reads default_model, the limits or approval yet; a declared setting is not shown by default.
+        self.assertEqual([d.key for d in default_registry() if d.shown], [])
+        self.assertFalse(Descriptor('a', 'switch', False, group=Group('g', GENERAL)).shown)
 
     def test_each_type_is_validated(self):
         cases = [
@@ -519,6 +529,21 @@ class SingleValueTests(Fixture):
         self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(50, 'profile_default'))
         self.assertEqual(resolve('limits.max_tool_calls', 'cli'), Resolved(20, 'default'))
         self.assertEqual(LAYERS, ('default', 'profile_default', 'global', 'profile', 'session', 'recipe', 'request'))
+
+    def test_preferences_reads_the_layers_up_to_the_value_for_every_profile(self):
+        resolve = self.settings.resolve_global
+        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(20, 'default'))
+        self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(50, 'profile_default'))
+        self.settings.set('limits.max_tool_calls', 40, profile='tab')
+        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(20, 'default'))
+        self.settings.set('limits.max_tool_calls', 30)
+        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(30, 'global'))
+        self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(30, 'global'))
+        self.assertEqual(self.settings.resolve('limits.max_tool_calls', 'tab'), Resolved(40, 'profile'))
+        self.settings.set('limits.cost_budget', None)
+        self.assertEqual(resolve('limits.cost_budget', 'tab'), Resolved(None, 'global'))
+        with self.assertRaises(ValueError):
+            resolve('limits.max_tool_calls', '')
 
     def test_a_key_without_a_value_per_profile_ignores_the_profile_layers(self):
         self.settings.set('approval.wait_seconds', 120)
