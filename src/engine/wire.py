@@ -1,0 +1,168 @@
+"""The framing of the socket: JSON-RPC 2.0, one message to a line, in UTF-8, ended by a newline.
+
+The same framing serves the engine protocol and, later, MCP over standard input and output. A message is
+written with every newline inside it escaped, as JSON does, and with U+0085, U+2028 and U+2029 escaped as well,
+so that a line never holds more or less than one message for a reader that splits on any line separator.
+A line is read whole whatever the reads it arrives in. Batches (a JSON array) are not part of this binding.
+"""
+import json
+from typing import Any, NamedTuple, Optional
+
+from .errors import EngineError, InvalidRequestError, ParseError
+
+VERSION = '2.0'
+# The longest line the daemon takes, the newline included. A line over it closes the connection.
+LINE_LIMIT = 16 * 1024 * 1024
+# The longest line the daemon writes and a client takes: an answer (a run's events, a session read whole) may be
+# far larger than any request.
+ANSWER_LIMIT = 256 * 1024 * 1024
+
+REQUEST, NOTIFICATION, RESPONSE = 'request', 'notification', 'response'
+# What `str.splitlines` also ends a line at and JSON does not escape: next line, line and paragraph separators.
+SEPARATORS = (('\x85', '\\u0085'), ('\u2028', '\\u2028'), ('\u2029', '\\u2029'))
+
+
+class Message(NamedTuple):
+    """A message read: its `kind`, and the fields that kind has (absent ones None)."""
+    kind: str
+    id: Any = None
+    method: Optional[str] = None
+    params: Any = None
+    result: Any = None
+    error: Optional[dict] = None
+
+
+def encode(message: dict, limit: int = LINE_LIMIT) -> bytes:
+    """One message as its line. ValueError for a value JSON cannot hold (NaN, a set) or a line over `limit`."""
+    try:
+        text = json.dumps(message, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
+    except TypeError as error:
+        raise ValueError(f'Not JSON: {error}') from None
+    except RecursionError:
+        raise ValueError('Nested too deeply to write') from None
+    # JSON escapes the control characters; these are the line separators it leaves as they are. Outside strings
+    # JSON has none of them, so only characters inside strings are replaced.
+    for separator, escaped in SEPARATORS:
+        text = text.replace(separator, escaped)
+    line = text.encode('utf-8') + b'\n'
+    if len(line) > limit:
+        raise ValueError(f'A message of {len(line)} bytes is over the limit of {limit}')
+    return line
+
+
+def request(request_id, method: str, params: Any = None) -> dict:
+    made = {'jsonrpc': VERSION, 'id': request_id, 'method': method}
+    if params is not None:
+        made['params'] = params
+    return made
+
+
+def notification(method: str, params: Any = None) -> dict:
+    made: dict = {'jsonrpc': VERSION, 'method': method}
+    if params is not None:
+        made['params'] = params
+    return made
+
+
+def response(request_id, result: Any) -> dict:
+    return {'jsonrpc': VERSION, 'id': request_id, 'result': result}
+
+
+def error_response(request_id, error: EngineError) -> dict:
+    """The error answering `request_id`, which is None when the request could not be read."""
+    return {'jsonrpc': VERSION, 'id': request_id, 'error': error.to_error()}
+
+
+class LineReader:
+    """Gathers what a socket gives into whole lines: any number of lines in one read, a line over many reads.
+
+    `feed` returns the lines completed, each without its newline. A line that grows past `limit` sets
+    `failed`: the lines before it are returned, and nothing more is taken.
+    """
+
+    def __init__(self, limit: int = LINE_LIMIT):
+        self.limit = limit
+        self._pending = bytearray()
+        self._scanned = 0  # how much of what is held has been looked through for a newline
+        self.failed = False
+
+    def feed(self, data: bytes) -> list:
+        if self.failed:
+            return []
+        self._pending += data
+        lines: list = []
+        start, scan = 0, self._scanned
+        while True:
+            end = self._pending.find(b'\n', scan)
+            if end < 0:
+                break
+            if end + 1 - start > self.limit:
+                return self._fail(lines)
+            lines.append(bytes(self._pending[start:end]))
+            start = scan = end + 1
+        del self._pending[:start]
+        self._scanned = len(self._pending)
+        if len(self._pending) >= self.limit:
+            return self._fail(lines)
+        return lines
+
+    def _fail(self, lines):
+        self.failed = True
+        self._pending.clear()
+        self._scanned = 0
+        return lines
+
+    @property
+    def partial(self) -> bool:
+        """Whether part of a line is held: a connection that ends now ended in the middle of a message."""
+        return bool(self._pending)
+
+
+def is_id(value) -> bool:
+    return isinstance(value, str) or (isinstance(value, int) and not isinstance(value, bool))
+
+
+def parse(line: bytes) -> Message:
+    """Read one line as a JSON-RPC message, or raise the error that answers it (with no id: the id is unknown).
+
+    ParseError for a line that is not JSON in UTF-8; InvalidRequestError for one that is not an object (a
+    batch included), or not a request, a notification or a response. An id is a string or a whole number;
+    null is refused, as MCP refuses it.
+    """
+    try:
+        value = json.loads(line.decode('utf-8'))
+    except UnicodeDecodeError:
+        raise ParseError('The line is not UTF-8') from None
+    except ValueError:
+        raise ParseError('The line is not JSON') from None
+    except RecursionError:
+        raise ParseError('The line nests deeper than can be read') from None
+    if isinstance(value, list):
+        raise InvalidRequestError('A batch is not part of this binding: send one message to a line')
+    if not isinstance(value, dict):
+        raise InvalidRequestError('A message is a JSON object')
+    if value.get('jsonrpc') != VERSION:
+        raise InvalidRequestError('jsonrpc must be "2.0"')
+    if 'method' in value:
+        method = value['method']
+        unknown = set(value) - {'jsonrpc', 'id', 'method', 'params'}
+        if not isinstance(method, str) or not method or unknown:
+            raise InvalidRequestError('A request has a method and nothing but id and params')
+        params = value.get('params')
+        if 'params' in value and not isinstance(params, (dict, list)):
+            raise InvalidRequestError('params is an object or an array')
+        if 'id' not in value:
+            return Message(NOTIFICATION, method=method, params=params)
+        if not is_id(value['id']):
+            raise InvalidRequestError('An id is a string or a whole number')
+        return Message(REQUEST, value['id'], method, params)
+    if 'id' in value and ('result' in value) != ('error' in value):
+        unknown = set(value) - {'jsonrpc', 'id', 'result', 'error'}
+        error = value.get('error')
+        if unknown or (value['id'] is not None and not is_id(value['id'])):
+            raise InvalidRequestError('A response has an id and one of result and error')
+        if 'error' in value and not (isinstance(error, dict) and isinstance(error.get('code'), int)
+                                     and isinstance(error.get('message'), str)):
+            raise InvalidRequestError('An error has a code and a message')
+        return Message(RESPONSE, value['id'], result=value.get('result'), error=error)
+    raise InvalidRequestError('Not a request, a notification or a response')

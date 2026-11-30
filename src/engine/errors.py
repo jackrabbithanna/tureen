@@ -23,6 +23,20 @@ class EngineError(Exception):
         return error
 
 
+class ParseError(EngineError):
+    """JSON-RPC: a line that is not JSON in UTF-8."""
+    code, name = -32700, 'JSONParseError'
+
+
+class InvalidRequestError(EngineError):
+    """JSON-RPC: a message that is not a request, a notification or a response; or one this binding refuses."""
+    code, name = -32600, 'InvalidRequestError'
+
+
+class MethodNotFoundError(EngineError):
+    code, name = -32601, 'MethodNotFoundError'
+
+
 class InvalidParamsError(EngineError):
     code, name = -32602, 'InvalidParamsError'
 
@@ -39,8 +53,30 @@ class UnsupportedOperationError(EngineError):
     code, name = -32004, 'UnsupportedOperationError'
 
 
+class PushNotificationNotSupportedError(EngineError):
+    code, name = -32003, 'PushNotificationNotSupportedError'
+
+
 class ContentTypeNotSupportedError(EngineError):
     code, name = -32005, 'ContentTypeNotSupportedError'
+
+
+class InvalidAgentResponseError(EngineError):
+    """A2A: the agent's answer does not hold to the specification."""
+    code, name = -32006, 'InvalidAgentResponseError'
+
+
+class ExtendedAgentCardNotConfiguredError(EngineError):
+    code, name = -32007, 'ExtendedAgentCardNotConfiguredError'
+
+
+class ExtensionSupportRequiredError(EngineError):
+    """A2A: the card marks an extension required and the client did not declare it."""
+    code, name = -32008, 'ExtensionSupportRequiredError'
+
+
+class VersionNotSupportedError(EngineError):
+    code, name = -32009, 'VersionNotSupportedError'
 
 
 class TaskGenerationMismatchError(EngineError):
@@ -48,9 +84,18 @@ class TaskGenerationMismatchError(EngineError):
     code, name = -32010, 'TaskGenerationMismatchError'
 
 
-ERRORS = {error.code: error for error in (EngineError, InvalidParamsError, TaskNotFoundError, TaskNotCancelableError,
-                                          UnsupportedOperationError, ContentTypeNotSupportedError,
-                                          TaskGenerationMismatchError)}
+class ClientNotPermittedError(EngineError):
+    """Tureen: a call that writes, refused to a connection that comes from something the daemon started."""
+    code, name = -32050, 'ClientNotPermittedError'
+
+
+ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidRequestError, MethodNotFoundError,
+                                          InvalidParamsError, TaskNotFoundError, TaskNotCancelableError,
+                                          PushNotificationNotSupportedError, UnsupportedOperationError,
+                                          ContentTypeNotSupportedError, InvalidAgentResponseError,
+                                          ExtendedAgentCardNotConfiguredError,
+                                          ExtensionSupportRequiredError, VersionNotSupportedError,
+                                          TaskGenerationMismatchError, ClientNotPermittedError)}
 
 
 def from_error(error: dict) -> EngineError:

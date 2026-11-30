@@ -1,0 +1,213 @@
+"""The engine's calls as the socket serves them: `initialize`, with the versions and the Agent Card, and the table
+of every call the in-process engine has, each saying whether it writes.
+
+Each call is the engine's own public call, with its records unchanged, but for `SendMessage`, whose result is
+A2A's `SendMessageResponse` (the task under `task`) where the engine gives the bare task. A stream's items
+are the engine's items as notifications; its response, `{reason}`, says why it ended. A2A's calls the engine
+does not have answer with the error the specification gives them.
+"""
+import logging
+import re
+from typing import Any, Callable, Optional
+
+from . import events as ev
+from . import records as rec
+from .errors import (ExtendedAgentCardNotConfiguredError, ExtensionSupportRequiredError, InvalidParamsError,
+                     PushNotificationNotSupportedError, UnsupportedOperationError, VersionNotSupportedError)
+from .server import READ, WRITE, Caller, Method, Methods, Service
+
+log = logging.getLogger(__name__)
+
+# The version of this binding: whole numbers. A client of another is refused, and the upgrade rule decides.
+PROTOCOL_VERSION = '1'
+A2A_VERSION = '1.1'
+BINDING = 'https://github.com/jackrabbithanna/tureen/protocol/binding/unix-jsonrpc/v1'
+# What `clientInfo.kind` may say, and the policy profile a run it starts begins from. A claim: it grants nothing.
+CLIENT_KINDS = {'window': 'tab', 'command': 'cli', 'mcp': 'mcp', 'notification': 'tab', 'search': 'tab'}
+
+EVENT_NOTICE = ev.EVENT_NOTICE
+TASK_NOTICE = 'notifications/task/update'
+LIST_CHANGED = 'notifications/tasks/list_changed'
+# The reason the engine closes a reader that fell behind (`feed.SLOW`; feed is not imported, for it needs GLib).
+SLOW = 'slow'
+# The reason it closes a reader whose function raised (`feed.ERROR`).
+ERROR = 'error'
+
+SKILLS = {
+    'chat': 'A chat turn with one model, with thinking, tools and knowledge sources',
+    'generate': 'A single response from one model, with no history',
+    'comparison': 'One prompt to two to four models side by side',
+    'conversation': 'Two models talking to each other in turns',
+    'decision': 'Questions answered about a text or an image, as structured data',
+    'image': 'An image generated from a prompt',
+    'agent': 'An agent working on a task with tools',
+    'recipe': 'A recipe run with its variables',
+    'tool': 'One tool called with its arguments',
+}
+MODES_IN = ['text/plain', 'image/png', 'image/jpeg', 'image/webp']
+MODES_OUT = ['text/plain', 'application/json', 'image/png']
+VERSION = re.compile(r'(\d+)\.(\d+)')
+
+
+def agent_card(kinds, address: str, version: str) -> dict:
+    """The smallest card A2A allows: one skill for each kind of run `kinds` names."""
+    card = {
+        'name': 'Tureen',
+        'description': "Tureen's engine: runs of local and remote models, followed as AG-UI events",
+        'supportedInterfaces': [{'url': address, 'protocolBinding': BINDING, 'protocolVersion': A2A_VERSION}],
+        'version': version,
+        'capabilities': {'streaming': True, 'pushNotifications': False, 'extendedAgentCard': False,
+                         'extensions': [{'uri': rec.EXT, 'description': "Tureen's request records and calls",
+                                         'required': True}]},
+        'defaultInputModes': MODES_IN,
+        'defaultOutputModes': MODES_OUT,
+        'skills': [{'id': kind, 'name': kind, 'description': SKILLS.get(kind, kind), 'tags': [kind]}
+                   for kind in kinds],
+    }
+    return rec.check('AgentCard', card)
+
+
+def _version(text) -> Optional[tuple]:
+    if not isinstance(text, str):
+        return None
+    found = VERSION.fullmatch(text)
+    return (int(found.group(1)), int(found.group(2))) if found else None
+
+
+def _major(text: str) -> int:
+    return int(text.split('.')[0])
+
+
+def _refused_version(name: str, given, served: str, data: dict):
+    return VersionNotSupportedError(f'{name} {given!r} is not served; this daemon speaks {served}', data)
+
+
+def check_versions(params: dict) -> None:
+    """Refuse another major version of A2A or AG-UI, or another version of this binding; serve a newer minor.
+
+    Checked before anything else in `initialize`, so that a client of another version always learns this
+    daemon's, in the error's data, whatever else it sends. A version that cannot be read as Major.Minor is
+    refused as another version: nothing shows the client speaks one that is served.
+    """
+    if params.get('protocolVersion') != PROTOCOL_VERSION:
+        raise _refused_version('Version of the binding', params.get('protocolVersion'), PROTOCOL_VERSION,
+                               {'protocolVersion': PROTOCOL_VERSION})
+    service = params.get('serviceParameters', {})
+    if not isinstance(service, dict) or not all(isinstance(value, str) for value in service.values()):
+        raise InvalidParamsError('serviceParameters holds strings', {'path': ['serviceParameters']})
+    # A2A: a client that names no version speaks 0.3.
+    given = service.get('A2A-Version', '0.3')
+    a2a = _version(given)
+    if a2a is None or a2a[0] != _major(A2A_VERSION):
+        raise _refused_version('A2A', given, A2A_VERSION, {'A2A-Version': A2A_VERSION})
+    ag_ui = params.get('agUiProtocolVersion')
+    if ag_ui is not None:
+        found = _version(ag_ui)
+        if found is None or found[0] != _major(ev.PROTOCOL_VERSION):
+            raise _refused_version('AG-UI', ag_ui, ev.PROTOCOL_VERSION, {'agUiProtocolVersion': ev.PROTOCOL_VERSION})
+
+
+def check_extensions(params: dict) -> None:
+    """A2A: a client that does not declare an extension the card marks required is refused."""
+    service = params.get('serviceParameters', {})
+    extensions = [uri.strip() for uri in service.get('A2A-Extensions', '').split(',')]
+    if rec.EXT not in extensions:
+        raise ExtensionSupportRequiredError(f'The extension {rec.EXT} is required', {'uri': rec.EXT})
+
+
+def _client(params: dict) -> dict:
+    info = params.get('clientInfo')
+    if not isinstance(info, dict) or set(info) - {'name', 'version', 'kind'}:
+        raise InvalidParamsError('clientInfo has name, version and kind', {'path': ['clientInfo']})
+    for key in ('name', 'version'):
+        if not isinstance(info.get(key), str) or not info[key]:
+            raise InvalidParamsError(f'clientInfo.{key} is a string', {'path': ['clientInfo', key]})
+    if info.get('kind') not in CLIENT_KINDS:
+        raise InvalidParamsError(f'clientInfo.kind is one of {", ".join(CLIENT_KINDS)}',
+                                 {'path': ['clientInfo', 'kind']})
+    return info
+
+
+def _unsupported(error) -> Callable:
+    def call(_caller, _params):
+        raise error
+    return call
+
+
+def _stream(engine, subscribe, notice) -> Callable:
+    def call(_caller, params, stream):
+        def closed(record):
+            if record['reason'] == SLOW:
+                stream.drop(SLOW)
+            else:
+                stream.end({'reason': record['reason']})
+        subscription = subscribe(params, lambda item: stream.notify(notice, item), closed,
+                                 request_id=stream.request_id)
+        return lambda: engine.unsubscribe(subscription)
+    return call
+
+
+def engine_methods(engine) -> list:
+    """Every call the in-process engine has, and A2A's others answered as the specification says."""
+    no_push = PushNotificationNotSupportedError('Push notifications are not supported')
+    return [
+        Method('SendMessage', WRITE, lambda caller, params: {'task': engine.send(params, caller.profile)}),
+        Method('GetTask', READ, lambda _caller, params: engine.get_task(params)),
+        Method('ListTasks', READ, lambda _caller, params: engine.list_tasks(params)),
+        Method('CancelTask', WRITE, lambda _caller, params: engine.cancel_task(params)),
+        Method('SubscribeToTask', READ, _stream(engine, engine.subscribe_task, TASK_NOTICE), stream=True),
+        Method('events/subscribe', READ, _stream(engine, engine.subscribe_events, EVENT_NOTICE), stream=True),
+        Method('runs/pause', WRITE, lambda _caller, params: engine.pause(params)),
+        Method('runs/stopSubagent', WRITE, lambda _caller, params: engine.stop_subagent(params)),
+        Method('runs/get', READ, lambda _caller, params: engine.get_run(params)),
+        Method('events/read', READ, lambda _caller, params: engine.read_events(params)),
+        Method('sessions/get', READ, lambda _caller, params: engine.get_session(params)),
+        Method('sessions/read', READ, lambda _caller, params: engine.read_session(params)),
+        Method('sessions/delete', WRITE, lambda _caller, params: engine.delete_session(params)),
+        Method('SendStreamingMessage', WRITE,
+               _unsupported(UnsupportedOperationError('Send the message, then subscribe to the task'))),
+        Method('CreateTaskPushNotificationConfig', WRITE, _unsupported(no_push)),
+        Method('GetTaskPushNotificationConfig', READ, _unsupported(no_push)),
+        Method('ListTaskPushNotificationConfigs', READ, _unsupported(no_push)),
+        Method('DeleteTaskPushNotificationConfig', WRITE, _unsupported(no_push)),
+        Method('GetExtendedAgentCard', READ, _unsupported(
+            ExtendedAgentCardNotConfiguredError('There is no extended card: the card comes with initialize'))),
+    ]
+
+
+class EngineService(Service):
+    """The engine behind a socket: its calls, and `notifications/tasks/list_changed` to every connection."""
+
+    def __init__(self, engine, address: str, version: str):
+        self.engine = engine
+        self.methods = Methods(engine_methods(engine))
+        self.card = agent_card([name for name in rec.KINDS if engine.kind(name) is not None], address, version)
+        self.version = version
+
+    def initialize(self, params: Any, marked: bool, pid: int) -> tuple:
+        if not isinstance(params, dict):
+            raise InvalidParamsError('The params are a JSON object')
+        check_versions(params)
+        unknown = set(params) - {'protocolVersion', 'clientInfo', 'serviceParameters', 'agUiProtocolVersion'}
+        if unknown:
+            raise InvalidParamsError(f'No field {sorted(unknown)[0]!r}', {'path': [sorted(unknown)[0]]})
+        check_extensions(params)
+        info = _client(params)
+        caller = Caller(info['kind'], CLIENT_KINDS[info['kind']], marked, pid, info['name'], info['version'])
+        result = {'protocolVersion': PROTOCOL_VERSION,
+                  'serverInfo': {'name': 'tureen', 'version': self.version},
+                  'serviceParameters': {'A2A-Version': A2A_VERSION, 'A2A-Extensions': rec.EXT},
+                  'agUiProtocolVersion': ev.PROTOCOL_VERSION,
+                  'agentCard': self.card}
+        return caller, result
+
+    def attached(self, caller: Caller, notify, close) -> Optional[Callable[[], None]]:
+        def closed(record):
+            # A connection that missed notices cannot know what changed: it is closed, and opens again.
+            if record['reason'] in (SLOW, ERROR):
+                close(record['reason'])
+        try:
+            listener = self.engine.listen(lambda item: notify(LIST_CHANGED, item), closed)
+        except UnsupportedOperationError:
+            return None  # the engine has stopped: there is nothing to be told of
+        return lambda: self.engine.unsubscribe(listener)

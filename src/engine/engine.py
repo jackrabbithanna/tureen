@@ -1855,12 +1855,13 @@ class Engine:
                              if outbox.thread.ident is not None and not outbox.thread.is_alive()]:
             del self._subscriptions[subscription]
 
-    def listen(self, deliver: Callable[[dict], Any]) -> int:
+    def listen(self, deliver: Callable[[dict], Any], closed: Optional[Callable] = None) -> int:
         """`notifications/tasks/list_changed`: `deliver` gets `{contextId, taskId}` whenever a run is added to a
-        session or a run's state changes. Returns the subscription, for `unsubscribe`."""
+        session or a run's state changes; `closed`, if given, the record of why it stopped (`slow` when it fell
+        behind and was dropped). Returns the subscription, for `unsubscribe`."""
         self._check_open()
         subscription = next(self._ids)
-        outbox = Outbox(self._wrap(deliver), None, self.queue_limit, {'requestId': subscription},
+        outbox = Outbox(self._wrap(deliver), self._wrap(closed), self.queue_limit, {'requestId': subscription},
                         f'TureenEngineListener{subscription}')
         with self._lock:
             stopped = self._stopped
