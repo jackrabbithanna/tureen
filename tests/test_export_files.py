@@ -24,8 +24,8 @@ WALKS = {'chat': walks.chat_turn, 'tool_call': walks.answered_tool_call, 'decisi
 
 def store(storage, walk):
     """Write a walk into the run store as the engine would, with the hosts it names and the image it makes."""
-    storage.db.chats.add_host('a41d', 'Local', 'http://localhost:11434', True)
-    storage.db.chats.add_host('b52e', 'OpenRouter', 'https://openrouter.ai/api/v1', False, 'openrouter')
+    storage.db.hosts.add_host('a41d', 'Local', 'http://localhost:11434', True)
+    storage.db.hosts.add_host('b52e', 'OpenRouter', 'https://openrouter.ai/api/v1', False, 'openrouter')
     runs = storage.db.runs
     runs.create_session(walk.thread_id, walk.request['kind'], 'A walk', at=walks.AT)
     starts, text, held = {}, {}, None

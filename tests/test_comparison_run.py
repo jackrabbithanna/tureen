@@ -93,8 +93,8 @@ class ComparisonCase(test_engine.EngineCase):
         self.storage = self.context.storage
         self.db = self.storage.db
         for host_id, name in test_engine.HOSTS:
-            if self.db.chats.get_host(host_id) is None:
-                self.db.chats.add_host(host_id, name, 'http://127.0.0.1:9', False)
+            if self.db.hosts.get_host(host_id) is None:
+                self.db.hosts.add_host(host_id, name, 'http://127.0.0.1:9', False)
         catalog = patch.object(self.context.services.catalog, 'models',
                                side_effect=lambda connection, cancel=None, refresh=False: self.listed(connection))
         catalog.start()
@@ -256,7 +256,7 @@ class RequestTests(ComparisonCase):
                                  (rec.FAILED, said))
                 self.assertEqual(self.types(task['id']), [ev.RUN_STARTED, ev.RUN_ERROR])
         # A host's address that is not one, in the words the tab used before.
-        self.db.chats.add_host('c63f', 'Broken', 'ftp://127.0.0.1:9', False)
+        self.db.hosts.add_host('c63f', 'Broken', 'ftp://127.0.0.1:9', False)
         with self.assertRaisesRegex(ProviderError, r'^Enter a valid http:// or https:// server URL\.$'):
             check_targets(self.context, [dict(host_id='c63f', model='one'), dict(host_id='a41d', model='two')],
                           WireOptions())
@@ -741,16 +741,6 @@ class ComparisonRunTests(ComparisonCase):
         self.assertIsNone(self.storage.get_chat(session))
         self.assertEqual(self.db.runs.context_messages(session), [])
         self.assertEqual(self.storage.sidebar_snapshot('bachelor')['groups']['comparison'], [])
-
-    def test_a_comparison_stored_before_the_move_is_not_read_and_nothing_old_is_written(self):
-        from legacy_schema import old_comparison, old_comparison_count
-        old_comparison(self.db, 'old', 'An old blue flower', 'Cornflower')
-        self.assertIsNone(self.storage.conversation_page('old'))
-        self.assertIsNone(self.storage.export_snapshot('old'))
-        self.assertEqual(self.storage.sidebar_snapshot()['groups']['comparison'], [])
-        self.assertEqual(self.storage.sidebar_snapshot('cornflower')['groups']['comparison'], [])
-        self.made()
-        self.assertEqual(old_comparison_count(self.db), (1, 1))
 
     def test_the_models_are_busy_from_the_start_until_each_kind_of_end(self):
         from src import comparison

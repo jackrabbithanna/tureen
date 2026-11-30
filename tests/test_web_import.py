@@ -13,6 +13,7 @@ from src.app_context import AppContext
 from src import database
 from src.providers import ProviderError, RequestCancelled
 from provider_fixture import provider_patch
+from engine_kind import result_of, stored_result
 from src.database import DatabaseManager, DatabaseUpgradeError
 from src.knowledge import augmented_messages, make_document
 from src.web_import import extract_download, extract_html, fetch_url, normalize_url, parse_urls
@@ -238,8 +239,7 @@ class WebKnowledgeTests(unittest.TestCase):
         self.assertEqual(hits[0]['web_source']['source_url'], self.source['source_url'])
         snapshot = {'hits': hits}
         self.assertIn('URL: https://example.com/article', augmented_messages([{'role':'user','content':'question'}], snapshot)[-1]['content'])
-        db.chats.create_chat('saved', 'Saved', 0, 0, 'chat')
-        db.chats.save_messages('saved', [{'role':'assistant', 'content':'Earlier answer', 'response_metadata':{'retrieval':snapshot}}])
+        answered = stored_result(self.temp.name, snapshot)
         candidate = make_document('Updated', 'Different article text.')
         result = db.knowledge.save_web_document(candidate, self.source, 'a', self.doc['id'], self.doc['content_hash'])
         self.assertEqual(set(result['collections']), {'a', 'b'})
@@ -249,7 +249,7 @@ class WebKnowledgeTests(unittest.TestCase):
         self.assertEqual(db.knowledge.knowledge_chunk_ids(self.index['id']), set())
         with self.assertRaises(ValueError):
             db.knowledge.search_knowledge(self.config['id'], {}, [1, 0], collection_ids=['b'])
-        self.assertEqual(db.chats.get_chat('saved')['messages'][0]['response_metadata']['retrieval'], snapshot)
+        self.assertEqual(result_of(db, answered), snapshot)
 
     def test_unchanged_source_reuses_vectors_and_stale_preview_cannot_replace(self):
         db = self.storage.db
@@ -299,7 +299,7 @@ class WebKnowledgeTests(unittest.TestCase):
             new = DatabaseManager(path)
             self.assertEqual(new.knowledge.knowledge_document(self.doc['id'])['text'], self.doc['text'])
             self.assertIsNone(new.knowledge.knowledge_document(self.doc['id'])['web_source'])
-            self.assertIn('.pre-v18-', new.backup_path)
+            self.assertIn('.pre-v19-', new.backup_path)
 
     def test_failed_replacement_rolls_back_text_vectors_and_provenance(self):
         db = self.storage.db

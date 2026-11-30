@@ -140,20 +140,6 @@ class SidebarStorageTests(unittest.TestCase):
         self.assertIsNone(self.storage.export_snapshot('single'))
         self.assertIsNotNone(self.storage.export_snapshot('chat-1'))
 
-    def test_sessions_and_drafts_stored_before_the_engine_are_not_read(self):
-        from legacy_schema import old_comparison
-        old_comparison(self.storage.db, 'old', 'Solar comparison of old', 'Cornflower')
-        with self.storage.db._get_conn() as conn:
-            conn.execute("INSERT INTO legacy_drafts(id,mode,text,settings,targets,revision,updated_at) "
-                         "VALUES ('old-draft','chat','Solar old draft','{}','[]',1,99999)")
-            conn.commit()
-        result = self.storage.sidebar_snapshot('solar', set(CATEGORIES))
-        self.assertNotIn('old', [row['id'] for rows in result['groups'].values() for row in rows])
-        self.assertNotIn('old-draft', [row['id'] for row in result['groups']['drafts']])
-        self.assertNotIn('Solar comparison of old', [s['title'] for s in result['suggestions']])
-        self.assertIsNone(self.storage.get_draft('old-draft'))
-        self.assertIsNone(self.storage.export_snapshot('old'))
-
     def test_draft_search_is_case_and_accent_insensitive(self):
         self.storage.db.runs.save_draft(dict(id='accent', mode='chat', text='Café Überprüfung', settings={}, targets=[], revision=1))
         self.assertEqual([r['id'] for r in self.storage.sidebar_snapshot('CAFE uber')['groups']['drafts']], ['accent'])

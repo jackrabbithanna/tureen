@@ -1,13 +1,9 @@
 """Typed request settings: what is sent, what is only kept, and what is stored."""
 import json
-import tempfile
-import time
 import unittest
 from dataclasses import replace
 
 
-from legacy_schema import downgrade_to_version_three
-from src.database import DatabaseManager
 from src.knowledge import DEFAULT_RAG
 from src.providers.registry import PROVIDERS
 from src.records import ModelTarget, RequestSettings, ViewState, WireOptions
@@ -17,11 +13,22 @@ from src import chat_run, generate_run
 SCHEMA = {'type': 'object'}
 TOOLS = [{'type': 'function', 'function': {'name': 'lookup', 'parameters': {'type': 'object'}}}]
 
-# A chat's options exactly as the old chat saved them before the settings were typed.
+# A chat's options exactly as the old chat saved them before the settings were typed, as a chat's export gives them.
 CHAT_OPTIONS = dict(
     temperature=0.2, num_ctx=4096, stop=['END'], thinking_val='high', logprobs=True, top_logprobs=3,
     show_stats=False, output_mode='schema', schema_text='{"type": "object"}', keep_alive=300,
     tools_enabled=True, tools_text='tools source', knowledge=dict(DEFAULT_RAG, enabled=False))
+# The settings those options are of.
+CHAT_SETTINGS = RequestSettings(None, WireOptions(options={'temperature': 0.2, 'num_ctx': 4096, 'stop': ['END']},
+                                                  thinking='high', logprobs=True, top_logprobs=3, keep_alive=300),
+                                ViewState(show_stats=False, output_mode='schema', schema_text='{"type": "object"}',
+                                          tools_enabled=True, tools_text='tools source',
+                                          knowledge=dict(DEFAULT_RAG, enabled=False)))
+
+
+def chat_settings(unsent=None, extra=None):
+    """`CHAT_SETTINGS` holding values not sent, or keys this version does not know."""
+    return replace(CHAT_SETTINGS, view=replace(CHAT_SETTINGS.view, unsent=unsent or {}, extra=extra or {}))
 
 # A comparison target's settings as prepare_run stored them.
 COMPARISON_TARGET = dict(
@@ -84,29 +91,18 @@ class StoredSettingsTests(unittest.TestCase):
         self.assertEqual(settings.target, ModelTarget('host-id', 'http://localhost:11434', 'one', 'Study box'))
         self.assertEqual(settings.to_stored(), named)
         self.assertEqual(settings.view.extra, {})
-        settings = RequestSettings.from_chat_options(CHAT_OPTIONS)
-        self.assertEqual(settings.to_chat_options(), CHAT_OPTIONS)
-        self.assertEqual(settings.wire.options, {'temperature': 0.2, 'num_ctx': 4096, 'stop': ['END']})
-        self.assertEqual(settings.wire.thinking, 'high')
-        self.assertFalse(settings.view.show_stats)
+        self.assertEqual(CHAT_SETTINGS.to_chat_options(), CHAT_OPTIONS)
         # Records from before unsent values were kept have none, and gain no key for them.
-        self.assertEqual(settings.view.unsent, {})
         for stored in (COMPARISON_TARGET, PARTICIPANT):
             self.assertEqual(RequestSettings.from_stored(stored).view.unsent, {})
 
     def test_values_held_for_a_lacking_host_are_stored_apart_and_never_sent(self):
-        settings = RequestSettings.from_chat_options(dict(CHAT_OPTIONS, unsent=UNSENT, **FUTURE))
-        self.assertEqual(settings.view.unsent, UNSENT)
-        self.assertEqual(settings.view.extra, FUTURE)
+        settings = chat_settings(UNSENT, FUTURE)
         # What is sent is as it was without them.
-        self.assertEqual(settings.wire, RequestSettings.from_chat_options(CHAT_OPTIONS).wire)
         self.assertEqual(settings.to_chat_options(), dict(CHAT_OPTIONS, unsent=UNSENT, **FUTURE))
-        self.assertEqual(RequestSettings.from_chat_options(settings.to_chat_options()), settings)
-        self.assertEqual(settings.api_details(), RequestSettings.from_chat_options(CHAT_OPTIONS).api_details())
-        # A stored null or empty table is none, and is not written back.
-        for empty in (None, {}):
-            self.assertEqual(RequestSettings.from_chat_options(dict(CHAT_OPTIONS, unsent=empty)).to_chat_options(),
-                             CHAT_OPTIONS)
+        self.assertEqual(settings.api_details(), CHAT_SETTINGS.api_details())
+        # None is not written.
+        self.assertNotIn('unsent', chat_settings({}).to_chat_options())
         for stored, sparse in ((COMPARISON_TARGET, False), (PARTICIPANT, True)):
             flat = RequestSettings.from_stored(dict(stored, unsent=UNSENT))
             self.assertEqual(flat.view.unsent, UNSENT)
@@ -117,10 +113,9 @@ class StoredSettingsTests(unittest.TestCase):
         self.assertEqual(composed.settings('http://localhost:11434').wire.options, {'seed': 1})
 
     def test_unknown_stored_keys_survive_and_are_never_sent(self):
-        chat = RequestSettings.from_chat_options(dict(CHAT_OPTIONS, **FUTURE))
-        self.assertEqual(chat.view.extra, FUTURE)
+        chat = chat_settings(extra=FUTURE)
         self.assertEqual(chat.to_chat_options(), dict(CHAT_OPTIONS, **FUTURE))
-        self.assertNotIn('future_option', chat.wire.options)
+        self.assertNotIn('future_option', json.dumps(chat.api_details()))
         flat = RequestSettings.from_stored(dict(COMPARISON_TARGET, **FUTURE))
         self.assertEqual(flat.to_stored(), dict(COMPARISON_TARGET, **FUTURE))
         self.assertNotIn('future_option', json.dumps(flat.api_details()))
@@ -131,7 +126,6 @@ class StoredSettingsTests(unittest.TestCase):
         self.assertEqual(settings.wire, WireOptions())
         self.assertEqual(settings.view, ViewState())
         self.assertEqual(settings.target, ModelTarget(None, 'http://localhost:11434', 'test'))
-        self.assertEqual(RequestSettings.from_chat_options(None), RequestSettings())
 
     def test_details_are_the_destination_and_wire_options_only(self):
         details = RequestSettings.from_stored(COMPARISON_TARGET).api_details()
@@ -251,16 +245,11 @@ class StoredSettingsTests(unittest.TestCase):
 
 
 class StoredChatTests(unittest.TestCase):
-    def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-
-    def test_chat_written_by_this_release_round_trips_through_a_request(self):
-        # A chat the old path saved: its settings become a chat run's request record, which sends the same
-        # wire options and keeps what the panel showed, with nothing unknown sent or kept in the record.
+    def test_chat_settings_round_trip_through_a_request(self):
+        # A chat's settings become a chat run's request record, which sends the same wire options and keeps
+        # what the panel showed, with nothing unknown sent or kept in the record.
         written = dict(CHAT_OPTIONS, **FUTURE)
-        stored = RequestSettings.from_chat_options(json.loads(json.dumps(written)))
-        self.assertEqual(stored.view.extra, FUTURE)
+        stored = chat_settings(extra=FUTURE)
         settings = RequestSettings(ModelTarget('host-id', None, 'test'),
                                    replace(stored.wire, system='Be brief.', format=SCHEMA, tools=TOOLS), stored.view)
         record = chat_run.request_record(settings)
@@ -276,24 +265,6 @@ class StoredChatTests(unittest.TestCase):
         self.assertFalse(settings.view.knowledge.get('enabled'))
         self.assertEqual(again.to_chat_options(), written)
         self.assertEqual(again.target, ModelTarget('host-id', None, 'test'))
-
-    def test_legacy_database_options_survive_load_save_reload(self):
-        legacy = dict(temperature=0.7, seed=42, thinking_val=True, logprobs=False, top_logprobs=None,
-                      show_stats=True, repeat_penalty=1.1)
-        path = self.temp.name + '/v3.db'
-        db = DatabaseManager(path)
-        db.chats.create_chat('chat', 'old chat', 1, 1, 'model')
-        db.chats.update_chat('chat', 'model', legacy, 'system', None, time.time())
-        with db._get_conn() as conn:
-            downgrade_to_version_three(conn)
-        db = DatabaseManager(path)
-        loaded = RequestSettings.from_chat_options(db.chats.get_chat('chat')['options'])
-        self.assertEqual(loaded.wire.options, {'temperature': 0.7, 'seed': 42})
-        self.assertEqual(loaded.view.extra, {'repeat_penalty': 1.1})
-        db.chats.update_chat('chat', 'model', loaded.to_chat_options(), 'system', None, time.time())
-        saved = db.chats.get_chat('chat')['options']
-        self.assertEqual({key: saved[key] for key in legacy}, legacy)
-        self.assertEqual(RequestSettings.from_chat_options(saved), loaded)
 
 
 if __name__ == '__main__':

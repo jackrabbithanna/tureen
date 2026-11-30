@@ -1,11 +1,13 @@
 import copy
 import json
+import sqlite3
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 from gi.repository import Gdk, Gio, Gtk
 from src.providers import OllamaProvider
+from legacy_schema import database_at
 from src.database import DatabaseManager
 from src.widgets.chat_view import GenerateTab
 from src.tool_calling import EXAMPLE_TOOLS, InvalidTools, inspect_calls, parse_tools
@@ -116,35 +118,26 @@ class ToolUITests(unittest.TestCase):
         self.tabs.append(response)
         self.assertFalse(response.options_panel.tools_box.get_visible())
 
-    def test_v4_migration_and_tool_state_merge_preserve_other_settings(self):
+    def test_version_4_upgrades_through_the_tool_columns_and_the_backup_keeps_its_chat(self):
         path = str(Path(self.temp.name) / 'old.db')
-        db = DatabaseManager(path)
-        db.chats.create_chat('old', 'old', 1, 1, 'model')
-        db.chats.save_chat('old', [{'role': 'assistant', 'content': 'answer', 'response_metadata': {'status': 'complete'}}],
-                     options={'temperature': 0.7, 'schema_text': '{}'})
-        with db._get_conn() as conn:
-            from legacy_schema import remove_runs, remove_workspace
-            remove_runs(conn)
-            for column in ('tool_calls', 'tool_name', 'tool_call_id'):
-                conn.execute('ALTER TABLE messages DROP COLUMN ' + column)
-            for table in ('knowledge_media', 'knowledge_web_sources', 'knowledge_collection_documents', 'knowledge_collections', 'knowledge_chunks', 'knowledge_indexes', 'embedding_configs', 'knowledge_documents'):
-                conn.execute('DROP TABLE ' + table)
-            conn.execute('ALTER TABLE hosts DROP COLUMN provider')
-            conn.execute('ALTER TABLE hosts DROP COLUMN credential_id')
-            remove_workspace(conn)
-            conn.execute('PRAGMA user_version = 4')
+        old = database_at(path, 4)
+        with old._get_conn() as conn:
+            self.assertNotIn('tool_calls', [row[1] for row in conn.execute('PRAGMA table_info(messages)')])
+            conn.execute("INSERT INTO chats(id,title,created_at,updated_at,model,options) VALUES ('old','old',1,1,'model',?)",
+                         ('{"temperature": 0.7, "schema_text": "{}"}',))
+            conn.execute("INSERT INTO messages(chat_id,role,content,order_index,response_metadata) "
+                         "VALUES ('old','assistant','answer',0,'{\"status\": \"complete\"}')")
             conn.commit()
+        old.close()
         db = DatabaseManager(path)
-        db.chats.save_tool_state('old', options={'tools_text': EXAMPLE_TOOLS, 'tools_enabled': True})
-        saved = db.chats.get_chat('old')
-        self.assertEqual(saved['options']['temperature'], 0.7)
-        self.assertEqual(saved['options']['schema_text'], '{}')
-        self.assertEqual(saved['messages'][0]['content'], 'answer')
+        self.addCleanup(db.close)
         with db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 18)
-        db.chats.delete_chat('old')
-        db.chats.save_tool_state('old', messages=[], options={'tools_text': EXAMPLE_TOOLS})
-        self.assertIsNone(db.chats.get_chat('old'))
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 19)
+        with sqlite3.connect(db.backup_path) as backup:
+            self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 4)
+            self.assertEqual(backup.execute('SELECT content, response_metadata FROM messages').fetchall(),
+                             [('answer', '{"status": "complete"}')])
+            self.assertEqual(backup.execute('SELECT options FROM chats').fetchone()[0], '{"temperature": 0.7, "schema_text": "{}"}')
 
 
 if __name__ == '__main__':

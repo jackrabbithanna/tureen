@@ -372,3 +372,30 @@ def until(predicate, timeout=WAIT, message='The condition was not met'):
         if time.monotonic() > deadline:
             raise AssertionError(message)
         time.sleep(0.005)
+
+
+def stored_result(folder, result, text='Question'):
+    """A session the engine keeps in `folder`'s database, through a runtime of its own: one run whose tool call
+    gave `result` (JSON), as a chat run keeps what its search found. Returns the task's id once it has finished."""
+    from src.runtime import Runtime
+    found = {kind.name: kind for kind in kinds()}
+    context_id = str(uuid.uuid4())
+
+    def answer(context):
+        call = context.tool_call('search', {'query': text})
+        context.emit(ev.tool_call_result(context.new_id(), call, json.dumps(result)))
+    found['tool'].script(context_id, [[answer]])
+    runtime = Runtime(folder, kinds=found.values()).start()
+    try:
+        message = rec.message(str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part(text)], context_id=context_id)
+        task = runtime.engine.send(rec.send_params(message, {'kind': 'tool', 'name': 'echo'}))
+        until(lambda: runtime.engine.get_task({'id': task['id']})['status']['state'] == rec.COMPLETED)
+        return task['id']
+    finally:
+        runtime.stop()
+
+
+def result_of(db, task_id):
+    """What the tool call of a run `stored_result` made gave, as its log keeps it."""
+    events = [row['event'] for row in db.runs.read_events(task_id)]
+    return json.loads(next(event['content'] for event in events if event['type'] == ev.TOOL_CALL_RESULT))

@@ -19,7 +19,6 @@ from .engine import records as rec
 from .engine.run import RunKind
 from .image_convert import in_formats
 from .image_generation import ImageParameters, check_request, parse_result, told, unavailable, with_defaults
-from .image_store import session_title
 from .providers import RequestCancelled, validate_url
 from .records import ImageSettings, ModelTarget
 
@@ -84,6 +83,11 @@ def prepare(context, host, settings, prompt, references=(), entry=None):
 
 
 # The request.
+
+def session_title(prompt):
+    """The first line of the first prompt."""
+    return next(iter(prompt.strip().splitlines()), '')[:60] or 'Image'
+
 
 def request_record(settings):
     """The request record of an image: its target, and the settings chosen, by the names of `OPTIONS`."""

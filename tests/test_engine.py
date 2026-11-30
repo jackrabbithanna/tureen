@@ -72,8 +72,8 @@ class EngineCase(unittest.TestCase):
         self.engine = runtime.engine
         self.db = runtime.context.storage.db
         for host_id, name in HOSTS:
-            if self.db.chats.get_host(host_id) is None:
-                self.db.chats.add_host(host_id, name, 'http://127.0.0.1:9', False)
+            if self.db.hosts.get_host(host_id) is None:
+                self.db.hosts.add_host(host_id, name, 'http://127.0.0.1:9', False)
         return runtime
 
     def restart(self):

@@ -1,5 +1,6 @@
 """Collection membership, shared builds, live source resolution, and upgrades."""
 import copy
+import json
 import sqlite3
 import tempfile
 import threading
@@ -12,6 +13,7 @@ from gi.repository import Gdk, Gio, Gtk
 from src import database
 from src.providers import ProviderError
 from provider_fixture import provider_patch
+from engine_kind import result_of, stored_result
 from src.database import DatabaseManager, DatabaseUpgradeError
 from src.knowledge import DEFAULT_RAG, make_document, new_config
 from src.app_context import AppContext
@@ -280,8 +282,7 @@ class CollectionTests(unittest.TestCase):
         self.assertEqual(len({h['id'] for h in snapshot['hits']}), 2)
         self.assertEqual(snapshot['selection'], {'index': None})
         self.assertEqual({c['id'] for c in snapshot['collections']}, {'A', 'B'})
-        self.storage.db.chats.create_chat('saved', 'Saved answer', 0, 0, 'chat')
-        self.storage.db.chats.save_messages('saved', [{'role': 'assistant', 'content': 'Answer [S1]', 'response_metadata': {'retrieval': snapshot}}])
+        answered = stored_result(self.temp.name, snapshot)
         original = copy.deepcopy(snapshot)
         self.storage.db.knowledge.prepare_collection_indexes('A', [other['id']])
         self.storage.db.knowledge.remove_collection_document('B', doc['id'])
@@ -289,7 +290,7 @@ class CollectionTests(unittest.TestCase):
         updated = self.context.knowledge.retrieve(options, 'Question', Gio.Cancellable())
         self.assertEqual(len(updated['collections'][0]['members']), 2)
         self.storage.db.knowledge.rename_knowledge_collection('A', 'Renamed')
-        self.assertEqual(self.storage.db.chats.get_messages('saved')[0]['response_metadata']['retrieval'], original)
+        self.assertEqual(result_of(self.storage.db, answered), original)
 
     def test_empty_incomplete_deleted_and_incompatible_collections_block_search(self):
         doc, config, index, opts = indexed(self.storage)
@@ -369,10 +370,9 @@ class CollectionTests(unittest.TestCase):
         self.widgets.append(control)
         control.load(chosen)
         self.assertIn('1/1 ready', control.notice.get_text())
-        chat = self.storage.create_chat()
         self.drain()
-        self.storage.db.chats.save_tool_state(chat['id'], options={'knowledge': chosen})
-        restored = self.storage.db.chats.get_chat(chat['id'])['options']['knowledge']
+        self.storage.db.runs.save_draft(dict(id='chosen', mode='chat', text='', settings={'knowledge': chosen}, revision=1))
+        restored = self.storage.db.runs.get_draft('chosen')['settings']['knowledge']
         self.assertEqual(restored['collection_ids'], ['Manuals'])
         control.load(restored)
         self.storage.db.knowledge.delete_knowledge_collection('Manuals')
@@ -499,10 +499,9 @@ class CollectionTests(unittest.TestCase):
         self.assertEqual(chosen['maximum'], 1.25)
         self.assertIsNone(chosen['minimum'])
         self.assertEqual(options, original)
-        chat = self.storage.create_chat()
         self.drain()
-        self.storage.db.chats.save_tool_state(chat['id'], options={'knowledge': chosen})
-        saved = self.storage.db.chats.get_chat(chat['id'])['options']['knowledge']
+        self.storage.db.runs.save_draft(dict(id='chosen', mode='chat', text='', settings={'knowledge': chosen}, revision=1))
+        saved = self.storage.db.runs.get_draft('chosen')['settings']['knowledge']
         restored = SourcePicker(self.context, saved, lambda result: None)
         self.widgets.append(restored)
         self.assertEqual(restored.metric(), 'manhattan')
@@ -510,28 +509,29 @@ class CollectionTests(unittest.TestCase):
         snapshot = self.context.knowledge.retrieve(chosen, 'Question', Gio.Cancellable())
         self.assertEqual(snapshot['metric'], 'manhattan')
         self.assertTrue(all(h['score'] <= 1.25 for h in snapshot['hits']))
-        self.storage.db.chats.save_messages(chat['id'], [{'role': 'assistant', 'content': 'Answer', 'response_metadata': {'retrieval': snapshot}}])
-        self.assertEqual(self.storage.db.chats.get_chat(chat['id'])['messages'][0]['response_metadata']['retrieval'], snapshot)
+        self.assertEqual(result_of(self.storage.db, stored_result(self.temp.name, snapshot)), snapshot)
 
 
 class CollectionMigrationTests(unittest.TestCase):
-    def test_v7_upgrade_backs_up_and_keeps_vectors_and_chat_options(self):
+    def test_v7_upgrade_backs_up_and_keeps_vectors_and_the_backup_keeps_chat_options(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'v7.db'
             with patch.object(database, 'MIGRATIONS', database.MIGRATIONS[:6]):
                 old = DatabaseManager(str(path))
             doc, config, chunks = add_index(old)
-            old.chats.create_chat('saved', 'Saved chat', 0, 0, 'chat')
             options = {'knowledge': {'config_id': config['id'], 'selection': {'index': None}}}
-            old.chats.save_tool_state('saved', options=options)
+            with old._get_conn() as conn:
+                conn.execute("INSERT INTO chats(id,title,created_at,updated_at,model,options) VALUES ('saved','Saved chat',0,0,'chat',?)",
+                             (json.dumps(options),))
+                conn.commit()
             upgraded = DatabaseManager(str(path))
-            self.assertEqual(upgraded.chats.get_chat('saved')['options'], options)
             self.assertEqual(upgraded.knowledge.knowledge_vector(chunks[0]['id']), chunks[0]['vector'])
             self.assertEqual(upgraded.knowledge.knowledge_collections(), [])
             self.assertEqual(upgraded.knowledge.ungrouped_document_ids(), {doc['id']})
             with sqlite3.connect(upgraded.backup_path) as conn:
                 self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 7)
-            self.assertIn('.pre-v18-', upgraded.backup_path)
+                self.assertEqual(json.loads(conn.execute("SELECT options FROM chats WHERE id='saved'").fetchone()[0]), options)
+            self.assertIn('.pre-v19-', upgraded.backup_path)
             self.assertIsNone(DatabaseManager(str(path)).backup_path)
 
     def test_collection_migration_failure_rolls_back_and_retries(self):

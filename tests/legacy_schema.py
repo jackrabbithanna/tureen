@@ -1,68 +1,131 @@
-"""Remove newer tables when constructing an older-schema migration fixture."""
-# Version 17's tables, children first, and the four it renamed out of their way.
-RUN_TABLES = ('draft_artifacts', 'drafts', 'message_artifacts', 'messages', 'title_search', 'message_search',
-              'artifacts', 'run_changes', 'run_events', 'runs', 'sessions')
-RENAMED = ('messages', 'drafts', 'title_search', 'message_search')
-# Version 18's tables, children first, its indexes, and the columns it gave `hosts`.
-SETTINGS_TABLES = ('approval_rules', 'mcp_server_tools', 'mcp_servers', 'agent_folder_binds', 'agent_folders',
-                   'model_settings', 'roles', 'allowed_models', 'settings')
-SETTINGS_INDEXES = ('hosts_short_name', 'draft_artifacts_by_artifact', 'message_artifacts_by_artifact', 'drafts_by_session',
-                    'artifacts_handle')
+"""Old databases for the migration tests: a version as the migrations make it, 0.21.0's as that release made it, and
+sessions as the stores before the engine wrote them, under whichever names the version gives their tables."""
+import json
+import sqlite3
+import time
+from pathlib import Path
+from unittest.mock import patch
+
+# Version 16 as 0.21.0 made it, statement by statement, from the release's `sqlite_master`; what SQLite makes by
+# itself (automatic indexes, `sqlite_sequence`, the full-text tables' shadow tables) is left out.
+SCHEMA_0_21_0 = json.loads((Path(__file__).parent / 'fixtures' / 'schema_0_21_0.json').read_text())
+# What version 19 dropped: every table of the old sessions, and the indexes and triggers on them.
+OLD_TABLES = ('chats', 'legacy_messages', 'message_images', 'legacy_drafts', 'draft_images', 'comparison_targets',
+              'decision_runs', 'image_runs', 'model_conversation_runs', 'model_conversation_attempts',
+              'legacy_title_search', 'legacy_message_search')
+OLD_INDEXES = ('idx_messages_chat_id', 'idx_message_images_message_id', 'messages_uid', 'messages_order', 'chats_recent',
+               'model_conversation_active', 'model_conversation_completed', 'image_runs_output')
+OLD_TRIGGERS = ('chat_search_insert', 'chat_search_update', 'chat_search_delete',
+                'message_search_insert', 'message_search_update', 'message_search_delete')
+# The run store's tables, which version 17 made and an upgrade leaves empty.
+RUN_TABLES = ('sessions', 'runs', 'run_events', 'run_changes', 'artifacts', 'messages', 'message_artifacts',
+              'drafts', 'draft_artifacts', 'title_search', 'message_search')
 
 
-def remove_settings(conn):
-    """Leave a current database as version 17 stored it: no settings tables, hosts without short names."""
-    if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='settings'").fetchone():
-        return
-    for name in SETTINGS_TABLES:
-        conn.execute('DROP TABLE ' + name)
-    for name in SETTINGS_INDEXES:
-        conn.execute('DROP INDEX ' + name)
-    for column in ('short_name', 'is_paid'):
-        conn.execute('ALTER TABLE hosts DROP COLUMN ' + column)
+def database_at(path, version, progress=None):
+    """A database upgraded no further than `version`, by the migrations as they stand."""
+    from src import database
+    with patch.object(database, 'MIGRATIONS', database.MIGRATIONS[:version - 1]):
+        return database.DatabaseManager(str(path), progress=progress)
 
 
-def remove_runs(conn):
-    """Leave a current database as every version before 17 stored it: no run store, the old tables by their names."""
-    remove_settings(conn)
-    if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='legacy_messages'").fetchone():
-        return
-    for name in RUN_TABLES:
-        conn.execute('DROP TABLE ' + name)
-    for name in RENAMED:
-        conn.execute(f'ALTER TABLE legacy_{name} RENAME TO {name}')
+def version_0_21_0(path):
+    """An empty database as 0.21.0 left it, at version 16, written from the release's schema."""
+    conn = sqlite3.connect(path)
+    try:
+        conn.execute('PRAGMA journal_mode=WAL')
+        for statement in SCHEMA_0_21_0:
+            conn.execute(statement)
+        conn.execute('PRAGMA user_version=16')
+        conn.commit()
+    finally:
+        conn.close()
 
 
-def remove_workspace(conn):
-    remove_runs(conn)
-    for name in ('chat_search_insert', 'chat_search_update', 'chat_search_delete',
-                 'message_search_insert', 'message_search_update', 'message_search_delete'):
-        conn.execute('DROP TRIGGER IF EXISTS ' + name)
-    for name in ('image_runs', 'decision_runs', 'model_conversation_attempts', 'model_conversation_runs', 'message_search', 'title_search', 'comparison_targets', 'draft_images', 'drafts'):
-        conn.execute('DROP TABLE IF EXISTS ' + name)
-    for name in ('messages_uid', 'messages_order', 'chats_recent'):
-        conn.execute('DROP INDEX IF EXISTS ' + name)
-    for table, column in (('messages', 'uid'), ('messages', 'extra'), ('chats', 'kind')):
-        if column in {row[1] for row in conn.execute('PRAGMA table_info(' + table + ')')}:
-            conn.execute('ALTER TABLE ' + table + ' DROP COLUMN ' + column)
-    remove_host_kind(conn)
-    remove_media(conn)
+def table(conn, name):
+    """A table's name in this version: version 17 renamed `messages`, `drafts` and the search tables `legacy_…`."""
+    renamed = 'legacy_' + name
+    return renamed if conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (renamed,)).fetchone() else name
 
 
-def remove_media(conn):
-    """Leave the knowledge tables as every version before 16 stored them, without image documents."""
-    remove_runs(conn)
-    conn.execute('DROP TABLE IF EXISTS knowledge_media')
-    if 'media_type' in {row[1] for row in conn.execute('PRAGMA table_info(knowledge_documents)')}:
-        conn.execute('ALTER TABLE knowledge_documents DROP COLUMN media_type')
+def old_messages(conn, chat_id, messages):
+    """Messages after a chat's last, as the chat store wrote them from version 11: each with a `uid`, its images as
+    rows of `message_images`, and what has no column in `extra`."""
+    messages_table = table(conn, 'messages')
+    start = conn.execute(f'SELECT count(*) FROM {messages_table} WHERE chat_id=?', (chat_id,)).fetchone()[0]
+    columns = ('role', 'content', 'model', 'thinking_content', 'tool_name', 'tool_call_id')
+    for index, message in enumerate(messages, start):
+        extra = {k: v for k, v in message.items()
+                 if k not in columns + ('uid', 'images', 'api_details', 'response_metadata', 'tool_calls')}
+        cursor = conn.execute(
+            f'''INSERT INTO {messages_table}(chat_id,uid,order_index,role,content,model,thinking_content,tool_name,
+                tool_call_id,api_details,response_metadata,tool_calls,extra) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+            (chat_id, message.get('uid') or f'{chat_id}-{index}', index, message['role'], message.get('content', ''),
+             *(message.get(k) for k in columns[2:]),
+             *(json.dumps(message[k]) if k in message else None for k in ('api_details', 'response_metadata', 'tool_calls')),
+             json.dumps(extra)))
+        conn.executemany('INSERT INTO message_images(message_id,image_data) VALUES (?,?)',
+                         [(cursor.lastrowid, image) for image in message.get('images', ())])
 
 
-def remove_host_kind(conn):
-    """Leave the knowledge tables as every version before 13 stored them."""
-    remove_runs(conn)
-    for table in ('knowledge_collections', 'knowledge_indexes'):
-        if 'host_kind' in {row[1] for row in conn.execute('PRAGMA table_info(' + table + ')')}:
-            conn.execute('ALTER TABLE ' + table + ' DROP COLUMN host_kind')
+def old_chat(conn, chat_id, title, messages=(), kind='chat', options=None, pinned=False):
+    """A session as the stores before the engine wrote it, from version 11 on: a row of `chats` and its messages."""
+    now = time.time()
+    conn.execute('INSERT INTO chats(id,title,created_at,updated_at,model,options,is_pinned,kind) VALUES (?,?,?,?,?,?,?,?)',
+                 (chat_id, title, now, now, 'model', json.dumps(options or {}), int(pinned), kind))
+    old_messages(conn, chat_id, messages)
+
+
+def old_draft(conn, draft_id, text, mode='chat', chat_id=None, images=()):
+    """A draft as the workspace store wrote it, with its images as rows of `draft_images`."""
+    conn.execute(f'INSERT INTO {table(conn, "drafts")} VALUES (?,?,?,?,?,?,1,?)',
+                 (draft_id, mode, chat_id, text, '{}', '[]', time.time()))
+    conn.executemany('INSERT INTO draft_images VALUES (?,?,?)', [(draft_id, i, image) for i, image in enumerate(images)])
+
+
+def old_decision(conn, run_id, session_id, state, questions, result=None):
+    """A decision as the decision store wrote one: a chat of kind `decision`, its state as a message, and its row in
+    `decision_runs`, done when it has a `result`."""
+    old_chat(conn, session_id, state[:60], [dict(uid=run_id, role='user', content=state)], 'decision',
+             dict(questions=questions, state_mode='text'))
+    conn.execute("""INSERT INTO decision_runs(id,session_id,position,state_mode,questions,target,status,result,created_at)
+        VALUES (?,?,0,'text',?,'{}',?,?,?)""", (run_id, session_id, json.dumps(questions),
+                                              'done' if result else 'running', json.dumps(result) if result else None,
+                                              time.time()))
+
+
+def old_image(conn, run_id, session_id, prompt, images=(), status='done'):
+    """An image run as the image store wrote one: a chat of kind `image`, its prompt as a message, the images it made
+    on a message of their own, and its row in `image_runs`."""
+    old_chat(conn, session_id, prompt[:60], [dict(uid=run_id, role='user', content=prompt),
+                                             dict(uid=run_id + '-made', role='assistant', content='', images=images)],
+             'image')
+    conn.execute("""INSERT INTO image_runs(id,session_id,position,output_id,options,target,status,created_at)
+        VALUES (?,?,0,?,?,'{}',?,?)""", (run_id, session_id, run_id + '-made', json.dumps({'n': 1}), status, time.time()))
+
+
+def old_comparison(conn, session_id, prompt, answer):
+    """A comparison as the workspace store wrote one: a chat of kind `comparison`, its prompt and one answer as
+    messages, and the answer's row in `comparison_targets`."""
+    old_chat(conn, session_id, prompt[:60], [dict(uid=session_id + '-asked', role='user', content=prompt),
+                                             dict(uid=session_id + '-answer', role='assistant', content=answer,
+                                                  response_metadata={'status': 'complete'})], 'comparison')
+    conn.execute("""INSERT INTO comparison_targets(id,run_id,position,settings,request,status)
+        VALUES (?,?,0,?,?,'complete')""", (session_id + '-answer', session_id, json.dumps({'model': 'a'}),
+                                           json.dumps({'model': 'a'})))
+
+
+def old_conversation(conn, session_id, prompt, answer):
+    """A model conversation as the workspace store wrote one: a chat of kind `model_conversation`, its prompt and one
+    turn as messages, its run and the turn's attempt."""
+    old_chat(conn, session_id, prompt[:60], [dict(uid=session_id + '-opening', role='user', content=prompt),
+                                             dict(uid=session_id + '-turn', role='assistant', content=answer,
+                                                  participant=0, turn=0, attempt=1,
+                                                  response_metadata={'status': 'complete'})],
+             'model_conversation', {'rounds': 1})
+    conn.execute("INSERT INTO model_conversation_runs(id,status,next_turn) VALUES (?,'running',1)", (session_id,))
+    conn.execute("INSERT INTO model_conversation_attempts VALUES (?,?,0,1,?,'complete')",
+                 (session_id + '-turn', session_id, session_id + '-opening'))
 
 
 def begin_index(db, index):
@@ -75,118 +138,6 @@ def begin_index(db, index):
         conn.commit()
 
 
-def downgrade_to_version_three(conn):
-    """Leave a current database as the version 3 schema stored it."""
-    remove_runs(conn)
-    for column in ('response_metadata', 'tool_calls', 'tool_name', 'tool_call_id'):
-        conn.execute('ALTER TABLE messages DROP COLUMN ' + column)
-    for table in ('knowledge_media', 'knowledge_web_sources', 'knowledge_collection_documents', 'knowledge_collections', 'knowledge_chunks', 'knowledge_indexes', 'embedding_configs', 'knowledge_documents'):
-        conn.execute('DROP TABLE ' + table)
-    conn.execute('ALTER TABLE hosts DROP COLUMN provider')
-    conn.execute('ALTER TABLE hosts DROP COLUMN credential_id')
-    remove_workspace(conn)
-    conn.execute('PRAGMA user_version=3')
-    conn.commit()
-
-
-def old_decision(db, run_id, session_id, state, questions, result=None):
-    """A decision as the decision store wrote one before decisions moved to the run store: a chat of kind
-    `decision`, its state as a message, and its row in `decision_runs`, done when it has a `result`."""
-    import json
-    import time
-    from src.store_common import append_messages
-    now = time.time()
-    with db._get_conn() as conn:
-        conn.execute("INSERT INTO chats(id,title,created_at,updated_at,kind,options) VALUES (?,?,?,?,'decision',?)",
-                     (session_id, state[:60], now, now, json.dumps(dict(questions=questions, state_mode='text'))))
-        append_messages(conn, session_id, [dict(uid=run_id, role='user', content=state)], 0)
-        conn.execute("""INSERT INTO decision_runs(id,session_id,position,state_mode,questions,target,status,result,created_at)
-            VALUES (?,?,0,'text',?,'{}',?,?,?)""", (run_id, session_id, json.dumps(questions),
-                                                  'done' if result else 'running', json.dumps(result) if result else None, now))
-        conn.commit()
-
-
-def old_decision_states(db, session_id):
-    """(state, status) of each of a session's runs in `decision_runs`."""
-    with db._get_conn() as conn:
-        return [tuple(row) for row in conn.execute("""SELECT m.content, r.status FROM decision_runs r
-            JOIN legacy_messages m ON m.uid=r.id WHERE r.session_id=? ORDER BY r.position""", (session_id,))]
-
-
-def old_image(db, run_id, session_id, prompt, status='done'):
-    """An image run as the image store wrote one before images moved to the run store: a chat of kind `image`,
-    its prompt as a message, and its row in `image_runs`."""
-    import json
-    import time
-    from src.store_common import append_messages
-    now = time.time()
-    with db._get_conn() as conn:
-        if not conn.execute('SELECT 1 FROM chats WHERE id=?', (session_id,)).fetchone():
-            conn.execute("INSERT INTO chats(id,title,created_at,updated_at,kind,options) VALUES (?,?,?,?,'image','{}')",
-                         (session_id, prompt[:60], now, now))
-        position = conn.execute('SELECT count(*) FROM image_runs WHERE session_id=?', (session_id,)).fetchone()[0]
-        start = conn.execute('SELECT count(*) FROM legacy_messages WHERE chat_id=?', (session_id,)).fetchone()[0]
-        append_messages(conn, session_id, [dict(uid=run_id, role='user', content=prompt)], start)
-        conn.execute("""INSERT INTO image_runs(id,session_id,position,options,target,status,created_at)
-            VALUES (?,?,?,?,'{}',?,?)""", (run_id, session_id, position, json.dumps({'n': 1}), status, now))
-        conn.commit()
-
-
-def old_image_statuses(db, session_id):
-    """(prompt, status) of each of a session's runs in `image_runs`."""
-    with db._get_conn() as conn:
-        return [tuple(row) for row in conn.execute("""SELECT m.content, r.status FROM image_runs r
-            JOIN legacy_messages m ON m.uid=r.id WHERE r.session_id=? ORDER BY r.position""", (session_id,))]
-
-
-def old_comparison(db, session_id, prompt, answer):
-    """A comparison as the workspace wrote one before comparisons moved to the run store: a chat of kind
-    `comparison`, its prompt and one answer as messages, and the answer's row in `comparison_targets`."""
-    import json
-    import time
-    from src.store_common import append_messages
-    now = time.time()
-    with db._get_conn() as conn:
-        conn.execute("INSERT INTO chats(id,title,created_at,updated_at,kind,options) VALUES (?,?,?,?,'comparison','{}')",
-                     (session_id, prompt[:60], now, now))
-        append_messages(conn, session_id, [dict(uid=session_id + '-asked', role='user', content=prompt),
-                                           dict(uid=session_id + '-answer', role='assistant', content=answer,
-                                                response_metadata={'status': 'complete'})], 0)
-        conn.execute("""INSERT INTO comparison_targets(id,run_id,position,settings,request,status)
-            VALUES (?,?,0,?,?,'complete')""", (session_id + '-answer', session_id, json.dumps({'model': 'a'}),
-                                               json.dumps({'model': 'a'})))
-        conn.commit()
-
-
-def old_comparison_count(db):
-    """How many chats of kind `comparison`, and rows of `comparison_targets`, there are."""
-    with db._get_conn() as conn:
-        return (conn.execute("SELECT count(*) FROM chats WHERE kind='comparison'").fetchone()[0],
-                conn.execute('SELECT count(*) FROM comparison_targets').fetchone()[0])
-
-
-def old_conversation(db, session_id, prompt, answer):
-    """A model conversation as the workspace wrote one before conversations moved to the run store: a chat of
-    kind `model_conversation`, its prompt and one turn as messages, its run and the turn's attempt."""
-    import json
-    import time
-    from src.store_common import append_messages
-    now = time.time()
-    with db._get_conn() as conn:
-        conn.execute("INSERT INTO chats(id,title,created_at,updated_at,kind,options) VALUES (?,?,?,?,'model_conversation',?)",
-                     (session_id, prompt[:60], now, now, json.dumps({'rounds': 1})))
-        append_messages(conn, session_id, [dict(uid=session_id + '-opening', role='user', content=prompt),
-                                           dict(uid=session_id + '-turn', role='assistant', content=answer,
-                                                participant=0, turn=0, attempt=1,
-                                                response_metadata={'status': 'complete'})], 0)
-        conn.execute("INSERT INTO model_conversation_runs(id,status,next_turn) VALUES (?,'running',1)", (session_id,))
-        conn.execute("INSERT INTO model_conversation_attempts VALUES (?,?,0,1,?,'complete')",
-                     (session_id + '-turn', session_id, session_id + '-opening'))
-        conn.commit()
-
-
-def old_conversation_count(db):
-    """How many chats of kind `model_conversation`, and rows of `model_conversation_attempts`, there are."""
-    with db._get_conn() as conn:
-        return (conn.execute("SELECT count(*) FROM chats WHERE kind='model_conversation'").fetchone()[0],
-                conn.execute('SELECT count(*) FROM model_conversation_attempts').fetchone()[0])
+def old_host(conn, host_id, name, hostname='http://localhost:11434', is_default=False):
+    """A host as a version before 18 stored it, with no short name."""
+    conn.execute('INSERT INTO hosts(id,name,hostname,is_default) VALUES (?,?,?,?)', (host_id, name, hostname, int(is_default)))

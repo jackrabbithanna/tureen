@@ -155,6 +155,10 @@ class ArtifactDatabase(Repository):
         super().__init__(connections)
         self.folder = folder
 
+    def make_folder(self):
+        """Create the folder the files are kept in, if it is missing."""
+        self._make_folder(self.folder)
+
     # Writing.
 
     def write(self, data, media_type, kind=None):

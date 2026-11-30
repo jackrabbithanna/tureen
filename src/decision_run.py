@@ -12,7 +12,6 @@ import jsonschema
 from gi.repository import Gio
 
 from .artifact_store import ArtifactError, artifact_url, parse_artifact_url
-from .decision_store import session_title
 from .decision import InvalidQuestions, check_request, parse_questions, parse_result, questions_object
 from .engine import events as ev
 from .engine import reader as rd
@@ -103,6 +102,12 @@ def prepare(context, host, settings, text, images=(), entry=None):
 
 
 # The request.
+
+def session_title(state, mode, questions):
+    """The first line of the state, or all of a JSON state on one line; the question names when there is none."""
+    words = ' '.join(state.split()) if mode == 'json' else next(iter(state.strip().splitlines()), '')
+    return (words or ', '.join(questions))[:60] or 'Decision'
+
 
 def request_record(settings):
     """The request record of a decision: its target, its questions, and how its state is read."""

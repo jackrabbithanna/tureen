@@ -1,5 +1,4 @@
 """The run store's tables: their schema, the upgrade to version 17, and the guarantees the database keeps."""
-import base64
 import re
 import sqlite3
 import tempfile
@@ -7,13 +6,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from legacy_schema import (old_comparison, old_comparison_count, old_conversation, old_conversation_count, old_decision,
-                           old_decision_states, old_image, old_image_statuses, remove_runs)
-from src import database, history
+from legacy_schema import OLD_TABLES, database_at, old_chat, version_0_21_0
+from src import database
 from src.database import DatabaseManager, DatabaseUpgradeError
 from src.run_store import migrate_runs
 
-PNG = base64.b64encode(b'\x89PNG\r\n\x1a\n image').decode()
 OPEN = 'TASK_STATE_WORKING'
 
 # The storage schema's tables, written out from its page: (name, type, not null, default, place in the key).
@@ -71,7 +68,6 @@ FOREIGN_KEYS = {
     'drafts': {(('session_id',), 'sessions', ('id',), 'CASCADE')},
     'draft_artifacts': {(('draft_id',), 'drafts', ('id',), 'CASCADE'), (('artifact_id',), 'artifacts', ('id',), 'CASCADE')},
 }
-LEGACY = ('legacy_messages', 'legacy_drafts', 'legacy_title_search', 'legacy_message_search')
 # A table name that, in a trigger or a foreign key of the old tables, would mean a new table.
 NEW_NAME = re.compile(r'(?<![\w"])"?(messages|drafts|title_search|message_search)"?(?![\w])')
 
@@ -113,7 +109,7 @@ class RunSchemaTests(unittest.TestCase):
 
     def test_a_new_database_has_the_schemas_tables_as_written(self):
         db = self.open()
-        self.assertEqual(self.version(self.path), 18)
+        self.assertEqual(self.version(self.path), 19)
         self.assertIsNone(db.backup_path)
         with db._get_conn() as conn:
             for table, columns in COLUMNS.items():
@@ -140,15 +136,14 @@ class RunSchemaTests(unittest.TestCase):
                 'TASK_STATE_SUBMITTED', 'TASK_STATE_WORKING', 'TASK_STATE_INPUT_REQUIRED', 'TASK_STATE_AUTH_REQUIRED'})
             self.assertTrue(conn.execute("SELECT sql FROM sqlite_master WHERE name='messages_current'")
                             .fetchone()[0].endswith('WHERE is_current'))
-            # Today's tables, under their new names, with their own columns.
-            self.assertIn('order_index', [c['name'] for c in conn.execute('PRAGMA table_info(legacy_messages)')])
-            self.assertIn('chat_id', [c['name'] for c in conn.execute('PRAGMA table_info(legacy_drafts)')])
-            for name in LEGACY:
-                self.assertIsNotNone(conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (name,)).fetchone())
+            # The old tables, which version 17 renamed, version 19 dropped (test_upgrade).
+            for name in OLD_TABLES:
+                self.assertIsNone(conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (name,)).fetchone())
             # The settings tables are version 18's, checked in test_settings_store.
 
     def test_the_old_tables_triggers_and_keys_follow_them_to_their_new_names(self):
-        db = self.open()
+        db = database_at(self.path, 18)
+        self.addCleanup(db.close)
         with db._get_conn() as conn:
             triggers = {row['name']: (row['tbl_name'], row['sql']) for row in
                         conn.execute("SELECT name,tbl_name,sql FROM sqlite_master WHERE type='trigger'")}
@@ -174,127 +169,47 @@ class RunSchemaTests(unittest.TestCase):
             for name in ('messages_uid', 'messages_order', 'idx_messages_chat_id'):
                 self.assertEqual(indexes[name], 'legacy_messages')
 
-    def test_legacy_schema_undoes_version_17_to_what_version_16_made(self):
-        made = str(Path(self.temp.name) / 'made.db')
-        with patch.object(database, 'MIGRATIONS', database.MIGRATIONS[:15]):
-            DatabaseManager(made).close()
-        db = self.open()
-        with db._get_conn() as conn:
-            remove_runs(conn)
-            undone = schema(conn)
-        with sqlite3.connect(made) as conn:
-            conn.row_factory = sqlite3.Row
-            self.assertEqual(undone, schema(conn))
-
-    def seed(self, db):
-        """One of each kind of session that version 16 kept, written through today's stores."""
-        chats, workspace = db.chats, db.workspace
-        chats.create_chat('chat', 'Lighthouse keeping notes', 1, 2, 'model')
-        chats.save_chat('chat', [dict(uid='question', role='user', content='How bright is the lantern?', images=[PNG]),
-                                 dict(uid='answer', role='assistant', content='Visible for twenty miles', model='model')])
-        chats.create_chat('pinned', 'Pinned harbour log', 1, 3, 'model')
-        chats.save_chat('pinned', [dict(uid='pinned-question', role='user', content='tide tables')])
-        chats.update_chat_pinned('pinned', True)
-        old_comparison(db, 'comparison', 'Compare the foghorns', 'Both are loud')
-        old_conversation(db, 'conversation', 'Discuss the keeper', 'The keeper sleeps by day')
-        old_decision(db, 'decision', 'decided', 'a stormy state', {'spam': {'type': 'noul'}},
-                     {'answers': {'spam': {'type': 'noul', 'noul': 0}}})
-        old_image(db, 'image', 'pictured', 'A lighthouse at dusk')
-        workspace.save_draft(dict(id='draft', mode='chat', text='unsent beacon', settings={}, revision=1, images=[PNG]))
-
     def version_16(self):
-        """A database as version 16 stored it, holding every kind of session."""
-        db = DatabaseManager(self.path)
-        self.seed(db)
-        with db._get_conn() as conn:
-            remove_runs(conn)
-            conn.execute('PRAGMA user_version=16')
+        """A database as 0.21.0 left it, at version 16, with an old chat."""
+        version_0_21_0(self.path)
+        with sqlite3.connect(self.path) as conn:
+            old_chat(conn, 'chat', 'Kept title', [dict(uid='question', role='user', content='kept words')])
             conn.commit()
-        db.close()
-        self.assertEqual(self.version(self.path), 16)
 
-    def test_upgrade_from_version_16_keeps_every_old_session_readable(self):
+    def test_upgrade_from_version_16_renames_the_old_tables_and_makes_the_new_ones_empty(self):
         self.version_16()
-        db = self.open()
+        db = database_at(self.path, 18)
+        self.addCleanup(db.close)
         self.assertIn('.pre-v18-', db.backup_path)
-        self.assertTrue(Path(db.backup_path).exists())
         self.assertEqual(self.version(db.backup_path), 16)
-        self.assertEqual(self.version(self.path), 18)
-        chat = db.chats.get_chat('chat')
-        self.assertEqual([(m['role'], m['content'], m.get('images')) for m in chat['messages']],
-                         [('user', 'How bright is the lantern?', [PNG]), ('assistant', 'Visible for twenty miles', None)])
-        listed = {row['id']: row for row in db.workspace.list_history()}
-        self.assertEqual(set(listed), {'chat', 'pinned', 'comparison', 'conversation', 'decided', 'pictured'})
-        self.assertTrue(listed['pinned']['is_pinned'])
-        self.assertEqual([row['id'] for row in db.workspace.list_history('harbour')], ['pinned'])
-        self.assertEqual([(row['id'], row['match_uid']) for row in db.workspace.list_history('twenty')], [('chat', 'answer')])
-        # Every kind has moved (WP-35): an old chat is kept, unlisted, until the old tables are read (WP-40).
-        snapshot = history.sidebar_snapshot(db.connections, 'lante')
-        self.assertEqual([row['id'] for row in snapshot['groups']['chat']], [])
-        self.assertEqual([row['id'] for row in history.sidebar_snapshot(db.connections)['groups']['pinned']], [])
-        comparison = db.workspace.conversation_page('comparison')
-        self.assertEqual([m['content'] for m in comparison['messages']], ['Compare the foghorns', 'Both are loud'])
-        # Its target is kept, unread, until the old tables go (WP-40).
-        self.assertEqual(old_comparison_count(db), (1, 1))
-        conversation = db.workspace.conversation_page('conversation')
-        self.assertEqual([m['content'] for m in conversation['messages']], ['Discuss the keeper', 'The keeper sleeps by day'])
-        # Its run and attempt are kept, unread, until the old tables go (WP-40).
-        self.assertEqual(old_conversation_count(db), (1, 1))
-        # A decision as it was stored is kept, unread, until the old tables go (WP-40).
-        self.assertEqual(old_decision_states(db, 'decided'), [('a stormy state', 'done')])
-        # So is an image run (WP-40).
-        self.assertEqual(old_image_statuses(db, 'pictured'), [('A lighthouse at dusk', 'done')])
-        draft = db.workspace.get_draft('draft')
-        self.assertEqual((draft['text'], draft['images']), ('unsent beacon', [PNG]))
-        # An old draft is kept, unlisted, with its chat (WP-40).
-        self.assertEqual([row['id'] for row in history.sidebar_snapshot(db.connections)['groups']['drafts']], [])
-        # The triggers survived the rename: new words and titles are still found.
-        db.chats.append_messages('chat', [dict(uid='later', role='user', content='What about the semaphore?')], 2)
-        self.assertEqual([(row['id'], row['match_uid']) for row in db.workspace.list_history('semaphore')], [('chat', 'later')])
-        db.chats.update_chat_title('chat', 'Renamed watchtower', 4)
-        self.assertEqual([row['id'] for row in db.workspace.list_history('watchtower')], ['chat'])
-        db.chats.delete_chat('chat')
-        # Nothing was written to the new tables.
         with db._get_conn() as conn:
-            self.assertEqual(conn.execute("SELECT count(*) FROM legacy_message_search WHERE chat_id='chat'").fetchone()[0], 0)
-            self.assertEqual(conn.execute("SELECT count(*) FROM legacy_title_search WHERE chat_id='chat'").fetchone()[0], 0)
+            self.assertEqual([tuple(row) for row in conn.execute('SELECT chat_id, uid, content FROM legacy_messages')],
+                             [('chat', 'question', 'kept words')])
+            # The triggers survived the rename: the old search tables are still fed.
+            self.assertEqual(conn.execute("SELECT count(*) FROM legacy_message_search WHERE legacy_message_search MATCH 'kept'")
+                             .fetchone()[0], 1)
+            conn.execute("UPDATE chats SET title='Renamed watchtower' WHERE id='chat'")
+            self.assertEqual(conn.execute("SELECT chat_id FROM legacy_title_search WHERE legacy_title_search MATCH 'watchtower'")
+                             .fetchall()[0][0], 'chat')
+            conn.rollback()
             for table in [*COLUMNS, *SEARCH]:
                 self.assertEqual(conn.execute(f'SELECT count(*) FROM {table}').fetchone()[0], 0, table)
 
-    def test_a_second_start_changes_nothing(self):
-        self.version_16()
-        self.open()
-        with sqlite3.connect(self.path) as conn:
-            conn.row_factory = sqlite3.Row
-            before = schema(conn)
-        again = self.open()
-        self.assertIsNone(again.backup_path)
-        self.assertEqual(self.version(self.path), 18)
-        with again._get_conn() as conn:
-            self.assertEqual(schema(conn), before)
-        self.assertEqual(again.chats.get_chat('chat')['messages'][0]['images'], [PNG])
-        again.chats.create_chat('new', 'New after the upgrade', 5, 5, 'model')
-        again.chats.save_chat('new', [dict(role='user', content='fresh words')])
-        self.assertEqual([row['id'] for row in again.workspace.list_history('fresh')], ['new'])
-
     def test_a_fresh_database_starts_again_unchanged(self):
         first = self.open()
-        first.chats.create_chat('chat', 'First', 1, 1, 'model')
-        first.chats.save_chat('chat', [dict(role='user', content='kept', images=[PNG])])
         with first._get_conn() as conn:
+            self.add_session(conn, 'kept')
+            conn.commit()
             before = schema(conn)
         first.close()
         again = self.open()
         self.assertIsNone(again.backup_path)
         with again._get_conn() as conn:
             self.assertEqual(schema(conn), before)
-        self.assertEqual(again.chats.get_chat('chat')['messages'], [dict(role='user', content='kept', images=[PNG])])
+        self.assertEqual(again.runs.get_session('kept')['title'], 'A title')
 
     def test_a_failed_upgrade_leaves_version_16_and_a_backup(self):
-        with patch.object(database, 'MIGRATIONS', database.MIGRATIONS[:15]):
-            old = DatabaseManager(self.path)
-        old.chats.create_chat('chat', 'Kept title', 1, 1, 'model')
-        old.close()
+        self.version_16()
 
         def fail(conn, progress=None):
             migrate_runs(conn)
@@ -308,9 +223,9 @@ class RunSchemaTests(unittest.TestCase):
             names = {row[0] for row in conn.execute('SELECT name FROM sqlite_master')}
             self.assertFalse(names & {'sessions', 'runs', 'legacy_messages', 'legacy_drafts'})
             self.assertIn('order_index', [c[1] for c in conn.execute('PRAGMA table_info(messages)')])
-        db = self.open()
-        self.assertEqual(self.version(self.path), 18)
-        self.assertEqual([row['id'] for row in db.workspace.list_history('kept')], ['chat'])
+            self.assertEqual(conn.execute('SELECT title FROM chats').fetchall(), [('Kept title',)])
+        self.open()
+        self.assertEqual(self.version(self.path), 19)
 
     def add_session(self, conn, id):
         conn.execute("INSERT INTO sessions(id,kind,title,created_at,updated_at) VALUES (?,'chat','A title',1,1)", (id,))

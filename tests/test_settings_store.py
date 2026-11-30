@@ -11,8 +11,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from legacy_schema import remove_settings
-from test_run_schema import schema as shape
+from legacy_schema import database_at, old_host
 from src import database, settings_policy, settings_store
 from src.database import DatabaseManager, DatabaseUpgradeError
 from src.providers.registry import PROVIDERS
@@ -185,7 +184,7 @@ class Fixture(unittest.TestCase):
 
     def host(self, name='Local Ollama', provider='ollama', host_id=None):
         host_id = host_id or name.lower().replace(' ', '_')
-        self.db.chats.add_host(host_id, name, 'http://localhost:11434', False, provider)
+        self.db.hosts.add_host(host_id, name, 'http://localhost:11434', False, provider)
         return host_id
 
     def version(self, path):
@@ -195,18 +194,20 @@ class Fixture(unittest.TestCase):
 
 class MigrationTests(Fixture):
     def version_17(self, names):
-        """A database as version 17 stored it, with hosts of these names."""
-        for index, name in enumerate(names):
-            self.db.chats.add_host(f'h{index}', name, 'http://localhost:11434', False)
-        with self.db._get_conn() as conn:
-            remove_settings(conn)
-            conn.execute('PRAGMA user_version=17')
-            conn.commit()
+        """A database as version 17 stored it, with hosts of these names, in place of the one `setUp` made."""
         self.db.close()
+        for path in Path(self.temp.name).glob('tureen.db*'):
+            path.unlink()
+        old = database_at(self.path, 17)
+        with old._get_conn() as conn:
+            for index, name in enumerate(names):
+                old_host(conn, f'h{index}', name)
+            conn.commit()
+        old.close()
         self.assertEqual(self.version(self.path), 17)
 
     def test_a_new_database_has_the_tables_and_indexes_as_the_page_writes_them(self):
-        self.assertEqual(self.version(self.path), 18)
+        self.assertEqual(self.version(self.path), 19)
         with self.db._get_conn() as conn:
             stored = schema(conn)
             for statement in statements(PAGE_SQL) + statements(ARTIFACT_INDEXES):
@@ -239,9 +240,9 @@ class MigrationTests(Fixture):
     def test_an_upgrade_from_version_17_names_every_host_and_writes_the_defaults(self):
         self.version_17(['Local Ollama', 'local  ollama', 'LM Studio (10.0.0.136)', '本地', '', 'Local-Ollama'])
         db = self.open()
-        self.assertIn('.pre-v18-', db.backup_path)
+        self.assertIn('.pre-v19-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 17)
-        self.assertEqual(self.version(self.path), 18)
+        self.assertEqual(self.version(self.path), 19)
         names = [db.settings.short_name(f'h{index}') for index in range(6)]
         self.assertEqual(names, ['local-ollama', 'local-ollama-2', 'lm-studio-10-0-0-136', 'host', 'host-2', 'local-ollama-3'])
         for name in names:
@@ -278,17 +279,6 @@ class MigrationTests(Fixture):
             self.assertNotIn('short_name', [row[1] for row in conn.execute('PRAGMA table_info(hosts)')])
         db = self.open()
         self.assertEqual(db.settings.short_name('h0'), 'kept')
-
-    def test_legacy_schema_undoes_version_18(self):
-        made = str(Path(self.temp.name) / 'made.db')
-        with patch.object(database, 'MIGRATIONS', database.MIGRATIONS[:16]):
-            DatabaseManager(made).close()
-        with self.db._get_conn() as conn:
-            remove_settings(conn)
-            undone = shape(conn)
-        with sqlite3.connect(made) as conn:
-            conn.row_factory = sqlite3.Row
-            self.assertEqual(undone, shape(conn))
 
 
 class GuaranteeTests(Fixture):
@@ -359,7 +349,7 @@ class GuaranteeTests(Fixture):
             conn.execute("INSERT INTO agent_folders(id, path, added_by, added_at) VALUES (1, '/work', 'preferences', 1)")
             conn.execute("INSERT INTO agent_folder_binds VALUES (1, '/home/me/.cargo')")
             conn.commit()
-        self.db.chats.delete_host(gone)
+        self.db.hosts.delete_host(gone)
         with self.db._get_conn() as conn:
             for table in ('allowed_models', 'model_settings', 'approval_rules'):
                 with self.subTest(table=table):
@@ -734,7 +724,7 @@ class AllowedModelTests(Fixture):
             self.settings.add_allowed_model('', self.a)
         with self.assertRaises(KeyError):
             self.settings.add_allowed_model('tab', 'no-such-host')
-        self.db.chats.delete_host(self.b)
+        self.db.hosts.delete_host(self.b)
         self.assertEqual([r['host_id'] for r in self.settings.allowed_models('tab')], [self.a])
 
     def test_the_session_and_the_recipe_only_narrow(self):
@@ -819,7 +809,7 @@ class RoleTests(Fixture):
             self.settings.bind_role('nobody', self.a, 'm')
         self.assertTrue(self.settings.remove_role('reviser'))
         self.settings.bind_role('writer', self.b, 'm')
-        self.db.chats.delete_host(self.b)
+        self.db.hosts.delete_host(self.b)
         self.assertEqual(self.settings.resolve_role('writer', 'tab'), Resolved(None, None))
 
 
@@ -827,7 +817,7 @@ class HostTests(Fixture):
     def test_a_new_host_gets_a_short_name_that_renaming_keeps(self):
         first, second = self.host('Local Ollama', host_id='one'), self.host('Local Ollama', host_id='two')
         self.assertEqual((self.settings.short_name(first), self.settings.short_name(second)), ('local-ollama', 'local-ollama-2'))
-        self.db.chats.update_host(first, 'Desk', 'http://localhost:11434', False)
+        self.db.hosts.update_host(first, 'Desk', 'http://localhost:11434', False)
         self.assertEqual(self.settings.short_name(first), 'local-ollama')
         self.assertEqual(self.settings.host_by_short_name('local-ollama-2'), second)
         self.assertIsNone(self.settings.host_by_short_name('desk'))

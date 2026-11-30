@@ -1,5 +1,5 @@
-"""What is particular to decisions in storage: the old table kept until WP-40, a session's title, drafts in the
-run store, and export from the log."""
+"""What is particular to decisions in storage: the old table's upgrades, a session's title, drafts in the run
+store, and export from the log."""
 import base64
 import json
 import sqlite3
@@ -9,10 +9,10 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
-from legacy_schema import remove_media, remove_runs
+from legacy_schema import database_at, old_chat, old_draft
 from src import database, history
 from src.database import DatabaseManager
-from src.decision_store import session_title
+from src.decision_run import session_title
 from src.engine import records as rec
 from src.export import export_json, export_markdown
 from src.providers import OllamaProvider, ProviderError
@@ -50,48 +50,30 @@ class DecisionStoreTests(unittest.TestCase):
         self.db = DatabaseManager(self.path)
         self.addCleanup(lambda: self.db.close())
 
-    def test_a_new_database_has_the_runs_table(self):
-        with self.db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 18)
-            self.assertEqual([row[1] for row in conn.execute('PRAGMA table_info(decision_runs)')],
-                             ['id', 'session_id', 'position', 'state_mode', 'questions', 'target', 'status',
-                              'result', 'error', 'created_at', 'finished_at'])
-        self.assertIsNone(self.db.backup_path)
-
-    def test_upgrade_from_version_13_keeps_what_was_saved(self):
+    def test_upgrade_from_version_13_goes_through_version_14_and_drops_the_old_sessions(self):
         path = str(Path(self.temp.name) / 'old.db')
-        old = DatabaseManager(path)
-        old.chats.create_chat('chat', 'Saved chat', 1, 2, 'model')
-        messages = [dict(uid='question', role='user', content='kept words', images=[PNG]),
-                    dict(uid='answer', role='assistant', content='reply', response_metadata={'status': 'complete'})]
-        old.chats.save_chat('chat', messages, options={'temperature': 0.5})
-        old.workspace.save_draft(dict(id='draft', mode='chat', text='unsent', settings={}, revision=1))
+        old = database_at(path, 13)
         with old._get_conn() as conn:
-            # What was saved, in the tables as version 13 had them.
-            remove_runs(conn)
-            remove_media(conn)
-            conn.execute('DROP TABLE image_runs')
-            conn.execute('DROP TABLE decision_runs')
-            conn.execute('PRAGMA user_version=13')
-            conn.commit()
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 13)
             self.assertIsNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='decision_runs'").fetchone())
+            old_chat(conn, 'chat', 'Saved chat', [dict(uid='question', role='user', content='kept words',
+                                                       images=[base64.b64decode(PNG)])], options={'temperature': 0.5})
+            old_draft(conn, 'draft', 'unsent')
+            conn.commit()
         old.close()
-        upgraded = DatabaseManager(path)
+        progress = []
+        upgraded = DatabaseManager(path, progress=progress.append)
         self.addCleanup(upgraded.close)
-        self.assertIn('.pre-v18-', upgraded.backup_path)
+        self.assertIn('.pre-v19-', upgraded.backup_path)
         with sqlite3.connect(upgraded.backup_path) as backup:
             self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 13)
             self.assertEqual(backup.execute("SELECT content FROM messages WHERE uid='question'").fetchone()[0], 'kept words')
+            self.assertEqual(backup.execute("SELECT text FROM drafts WHERE id='draft'").fetchone()[0], 'unsent')
+        # Version 14 made the table, on the way; version 19 dropped it with the old sessions.
+        self.assertIn('Upgrading the database to version 14…', progress)
         with upgraded._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 18)
-            # Version 14 made the table; nothing writes it any more.
-            self.assertTrue(conn.execute("SELECT 1 FROM sqlite_master WHERE name='decision_runs'").fetchone())
-        chat = upgraded.chats.get_chat('chat')
-        self.assertEqual((chat['title'], chat['kind'], chat['options']), ('Saved chat', 'chat', {'temperature': 0.5}))
-        self.assertEqual(upgraded.chats.get_messages('chat', include_ids=True), messages)
-        self.assertEqual(upgraded.workspace.get_draft('draft')['text'], 'unsent')
-        self.assertEqual(upgraded.workspace.list_history('kept')[0]['match_uid'], 'question')
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 19)
+            for name in ('decision_runs', 'chats', 'legacy_messages', 'legacy_drafts'):
+                self.assertIsNone(conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (name,)).fetchone(), name)
         reopened = DatabaseManager(path)
         self.addCleanup(reopened.close)
         self.assertIsNone(reopened.backup_path)
@@ -156,7 +138,7 @@ class DecisionExportTests(DecisionCase):
 
     def setUp(self):
         super().setUp()
-        self.db.chats.add_host('host-1', 'Router', 'http://127.0.0.1:9', False)
+        self.db.hosts.add_host('host-1', 'Router', 'http://127.0.0.1:9', False)
         self.decide.return_value = result()
         with patch.object(OllamaProvider, 'capabilities', BOXES):
             first = self.decided('The invoice was charged twice.\nPlease refund.', [PNG], host_id='host-1',

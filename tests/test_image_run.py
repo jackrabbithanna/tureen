@@ -85,8 +85,8 @@ class ImageCase(test_engine.EngineCase):
         self.storage = self.context.storage
         self.db = self.storage.db
         for host_id, name in test_engine.HOSTS:
-            if self.db.chats.get_host(host_id) is None:
-                self.db.chats.add_host(host_id, name, 'http://127.0.0.1:9', False)
+            if self.db.hosts.get_host(host_id) is None:
+                self.db.hosts.add_host(host_id, name, 'http://127.0.0.1:9', False)
         self.host = self.storage.get_host('a41d')
         return runtime
 
@@ -689,14 +689,6 @@ class ImageRunTests(ImageCase):
         self.assertEqual(self.db.runs.context_messages(session), [])
         self.assertIsNone(self.db.artifacts.get(image))
         self.assertEqual(self.storage.sidebar_snapshot('zeppel')['groups']['image'], [])
-
-    def test_an_image_stored_before_the_move_is_not_read(self):
-        from legacy_schema import old_image
-        old_image(self.db, 'run', 'old', 'An old lighthouse')
-        self.assertIsNone(self.storage.conversation_page('old'))
-        self.assertIsNone(self.storage.export_snapshot('old'))
-        self.assertEqual(self.storage.sidebar_snapshot()['groups']['image'], [])
-        self.assertEqual(self.storage.sidebar_snapshot('lighthouse')['groups']['image'], [])
 
 
 # An image left working when its process dies. `WAIT` leaves the host never answering; `BETWEEN` answers, and

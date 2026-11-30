@@ -3,6 +3,7 @@ run through the engine, two participants answering in turn, from its request to 
 export."""
 import contextlib
 import json
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -648,16 +649,6 @@ class ConversationRunTests(ConversationCase):
         self.assertEqual(self.db.runs.list_runs()[1], 0)
         self.assertEqual(self.storage.sidebar_snapshot('late')['groups']['conversation'], [])
 
-    def test_a_conversation_stored_before_the_move_is_not_read_and_nothing_old_is_written(self):
-        from legacy_schema import old_conversation, old_conversation_count
-        old_conversation(self.db, 'old', 'An old season talk', 'Winter')
-        self.assertIsNone(self.storage.conversation_page('old'))
-        self.assertIsNone(self.storage.export_snapshot('old'))
-        self.assertEqual(self.storage.sidebar_snapshot()['groups']['conversation'], [])
-        self.assertEqual(self.storage.sidebar_snapshot('winter')['groups']['conversation'], [])
-        self.reach(self.send(rounds=1)['id'], rec.COMPLETED)
-        self.assertEqual(old_conversation_count(self.db), (1, 1))
-
     def test_a_models_is_busy_only_while_it_answers(self):
         seen = []
 
@@ -993,31 +984,29 @@ class RestartTests(unittest.TestCase):
 
 
 class UpgradeTests(unittest.TestCase):
-    def test_upgrade_from_version_11_preserves_existing_chat(self):
+    def test_upgrade_from_version_11_goes_through_version_12_and_the_backup_keeps_the_chat(self):
         """Migration 12, which made the conversation tables before the move, still runs on an old database."""
-        from legacy_schema import remove_host_kind, remove_media
-        from src.app_context import AppContext
+        from legacy_schema import database_at, old_chat
         from src.database import DatabaseManager
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        storage = AppContext(temp.name).storage
-        chat = storage.create_chat()
-        until(lambda: storage.writer.idle)
-        storage.db.chats.append_messages(chat['id'], [dict(uid='existing', role='user', content='retained')], 0)
-        with storage.db._get_conn() as conn:
-            for table in ('image_runs', 'decision_runs', 'model_conversation_attempts', 'model_conversation_runs'):
-                conn.execute('DROP TABLE ' + table)
-            remove_host_kind(conn)
-            remove_media(conn)
-            conn.execute('PRAGMA user_version=11')
+        path = temp.name + '/tureen.db'
+        old = database_at(path, 11)
+        with old._get_conn() as conn:
+            old_chat(conn, 'chat', 'Kept', [dict(uid='existing', role='user', content='retained')])
             conn.commit()
-        upgraded = DatabaseManager(storage.db_path)
+        old.close()
+        progress = []
+        upgraded = DatabaseManager(path, progress=progress.append)
         self.addCleanup(upgraded.close)
-        self.assertEqual(upgraded.chats.get_messages(chat['id'])[0]['content'], 'retained')
+        self.assertIn('Upgrading the database to version 12…', progress)
         with upgraded._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 18)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 19)
             for table in ('model_conversation_runs', 'model_conversation_attempts'):
-                self.assertTrue(conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (table,)).fetchone())
+                self.assertIsNone(conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (table,)).fetchone())
+        with sqlite3.connect(upgraded.backup_path) as backup:
+            self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 11)
+            self.assertEqual(backup.execute("SELECT content FROM messages WHERE uid='existing'").fetchone()[0], 'retained')
 
 
 class KindTests(unittest.TestCase):

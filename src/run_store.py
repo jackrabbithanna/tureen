@@ -1,7 +1,7 @@
 """The run store: sessions, their runs' event logs, artifacts, and the rows derived from them.
 
 Version 17 creates its tables. Four of today's tables had the names the new ones take, so they are
-renamed first and kept under `legacy_` names for the types that have not moved yet.
+renamed first and kept under `legacy_` names while the types moved; version 19 drops them.
 
 A run's log holds the AG-UI events it stored, numbered by `sequence`; `run_changes` holds what A2A saw,
 numbered by `generation`, which the store writes into each change it keeps. An event, the change it brings and

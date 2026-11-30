@@ -2,7 +2,6 @@ import os
 import base64
 import copy
 import uuid
-import time
 from gettext import gettext as _
 from threading import RLock
 from typing import List, Dict, Any, Optional
@@ -46,8 +45,8 @@ class ChatStorage:
         self._handle_legacy_json()
 
         # Add default host if hosts table is empty
-        if not self.db.chats.get_all_hosts():
-            self.db.chats.add_host(
+        if not self.db.hosts.get_all_hosts():
+            self.db.hosts.add_host(
                 host_id=str(uuid.uuid4()),
                 name="localhost",
                 hostname="http://localhost:11434",
@@ -74,32 +73,32 @@ class ChatStorage:
 
     def get_all_hosts(self) -> List[Dict[str, Any]]:
         """Returns all configured hosts."""
-        return self.db.chats.get_all_hosts()
+        return self.db.hosts.get_all_hosts()
 
     def get_host(self, host_id: str) -> Optional[Dict[str, Any]]:
         """Returns a specific host by its ID."""
-        return self.db.chats.get_host(host_id)
+        return self.db.hosts.get_host(host_id)
 
     def set_default_host(self, host_id: str) -> None:
         """Sets a host as the default."""
-        self.db.chats.set_default_host(host_id)
+        self.db.hosts.set_default_host(host_id)
 
     def add_host(self, name: str, hostname: str, is_default: bool = False) -> Optional[Dict[str, Any]]:
         """Adds a new host configuration."""
         self.hosts_changed()
         host_id = str(uuid.uuid4())
-        self.db.chats.add_host(host_id, name, hostname, is_default)
+        self.db.hosts.add_host(host_id, name, hostname, is_default)
         if is_default:
-            self.db.chats.set_default_host(host_id)
-        return self.db.chats.get_host(host_id)
+            self.db.hosts.set_default_host(host_id)
+        return self.db.hosts.get_host(host_id)
 
     def update_host(self, host_id: str, name: str, hostname: str, is_default: bool = False) -> Optional[Dict[str, Any]]:
         """Updates an existing host configuration."""
         self.hosts_changed()
-        self.db.chats.update_host(host_id, name, hostname, is_default)
+        self.db.hosts.update_host(host_id, name, hostname, is_default)
         if is_default:
-            self.db.chats.set_default_host(host_id)
-        return self.db.chats.get_host(host_id)
+            self.db.hosts.set_default_host(host_id)
+        return self.db.hosts.get_host(host_id)
 
     def delete_host(self, host_id: str) -> None:
         """Deletes a host configuration."""
@@ -108,7 +107,7 @@ class ChatStorage:
             host = self.get_host(host_id)
             if host:
                 self.credentials.clear(host.get('credential_id'))
-            self.db.chats.delete_host(host_id)
+            self.db.hosts.delete_host(host_id)
             self.credentials.forget_session(host_id)
 
     def save_host(self, name, hostname, is_default=False, *, host_id=None,
@@ -145,10 +144,10 @@ class ChatStorage:
                 self.credentials.clear(reference)
                 reference = None
             if previous:
-                self.db.chats.update_host(host_id, name.strip(), hostname, is_default, provider, reference)
+                self.db.hosts.update_host(host_id, name.strip(), hostname, is_default, provider, reference)
             else:
                 try:
-                    self.db.chats.add_host(host_id, name.strip(), hostname, is_default, provider, reference)
+                    self.db.hosts.add_host(host_id, name.strip(), hostname, is_default, provider, reference)
                 except Exception:
                     if reference:
                         self.credentials.clear(reference)
@@ -158,14 +157,8 @@ class ChatStorage:
             elif drop or api_key:
                 self.credentials.forget_session(host_id)
             if is_default:
-                self.db.chats.set_default_host(host_id)
+                self.db.hosts.set_default_host(host_id)
             return self.get_host(host_id)
-
-    # --- Chats Management ---
-
-    def get_all_chats(self) -> List[Dict[str, Any]]:
-        """Returns all chats, sorted by last update time (descending)."""
-        return self.db.chats.get_all_chats()
 
     # --- History: the run store's listed sessions and drafts ---
 
@@ -247,9 +240,6 @@ class ChatStorage:
         """On the writer: base64 images as artifacts a request names, as (id, media type); see `RunDatabase.attach`."""
         return self.submit(self.db.runs.attach, _files(images), session_id, draft_id)
 
-    def get_messages(self, id, limit=None, offset=0, include_ids=False):
-        return self.db.chats.get_messages(id, limit, offset, include_ids)
-
     def _write_failed(self, error):
         def notify():
             if self.on_error:
@@ -284,17 +274,10 @@ class ChatStorage:
     def backup_path(self):
         return self.db.backup_path
 
-    def create_chat(self, model=''):
-        chat_id = str(uuid.uuid4())
-        timestamp = time.time()
-        self.submit(self.db.chats.create_chat, chat_id, 'New Chat', timestamp, timestamp, model)
-        return {'id': chat_id, 'title': 'New Chat', 'created_at': timestamp,
-                'updated_at': timestamp, 'model': model, 'messages': [], 'options': {}}
-
-    def save_chat(self, chat_id, messages, model=None, options=None, system=None,
-                  host=None, on_done=None):
-        return self.submit(self.db.chats.save_chat, chat_id, copy.deepcopy(messages), model,
-                            copy.deepcopy(options), system, host, on_done=on_done)
+    @property
+    def removed_old_sessions(self):
+        """Whether this start's upgrade dropped the sessions of earlier versions; the backup still holds them."""
+        return self.db.removed_old_sessions
 
 
 def _files(images):

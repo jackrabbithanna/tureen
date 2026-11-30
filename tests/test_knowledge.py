@@ -2,6 +2,7 @@ import copy
 import io
 import tempfile
 import json
+import sqlite3
 import threading
 import time
 import unittest
@@ -14,6 +15,8 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from src.providers import OllamaProvider, ProviderError, RequestCancelled
 
+from engine_kind import result_of, stored_result
+from legacy_schema import database_at
 from provider_fixture import LIMITED, provider_patch
 from src.providers.registry import PROVIDERS
 from src.database import DatabaseManager
@@ -164,15 +167,13 @@ class KnowledgeTests(unittest.TestCase):
         with provider_patch('list_models', side_effect=[[TAG], [dict(TAG, digest='changed')]]), provider_patch('embed', return_value={'embeddings': [[1, 0]]}):
             with self.assertRaisesRegex(ValueError, 'changed'):
                 self.context.knowledge.retrieve(options, 'Question', Gio.Cancellable())
-        self.storage.db.chats.create_chat('chat', 'Sources', 0, 0, 'model')
-        self.storage.db.chats.save_messages('chat', [{'role': 'assistant', 'content': 'Answer [S1]', 'response_metadata': {'retrieval': snapshot}}])
+        answered = stored_result(self.temp.name, snapshot)
         self.assertEqual(self.storage.db.knowledge.model_embedding_usage(TAG['digest'])['vectors'], 2)
         self.storage.db.knowledge.delete_model_embeddings(TAG['digest'])
         self.assertIsNotNone(self.storage.db.knowledge.knowledge_document(doc['id']))
         self.assertEqual(self.storage.db.knowledge.knowledge_indexes(), [])
         self.storage.db.knowledge.delete_knowledge_document(doc['id'])
-        saved = self.storage.db.chats.get_messages('chat')[0]['response_metadata']['retrieval']
-        self.assertEqual(saved, snapshot)
+        self.assertEqual(result_of(self.storage.db, answered), snapshot)
 
     def test_index_queue_splits_oversized_input_and_retries_interruption(self):
         document = make_document('Long', 'searchable source ' * 80)
@@ -222,27 +223,21 @@ class KnowledgeTests(unittest.TestCase):
         self.assertIsNone(retry['error'])
         self.assertEqual(len(self.storage.db.knowledge.knowledge_indexes()), 2)
 
-    def test_v5_migration_and_empty_chat_selection(self):
+    def test_v5_upgrade_adds_the_knowledge_tables_and_the_backup_keeps_the_chat(self):
         path = self.temp.name + '/v5.db'
-        db = DatabaseManager(path)
-        db.chats.create_chat('old', 'Old', 0, 0, 'chat')
-        db.chats.save_messages('old', [{'role': 'assistant', 'content': 'saved'}])
-        with db._get_conn() as conn:
-            for table in ('knowledge_media', 'knowledge_web_sources', 'knowledge_collection_documents', 'knowledge_collections', 'knowledge_chunks', 'knowledge_indexes', 'embedding_configs', 'knowledge_documents'):
-                conn.execute('DROP TABLE ' + table)
-            conn.execute('ALTER TABLE hosts DROP COLUMN provider')
-            conn.execute('ALTER TABLE hosts DROP COLUMN credential_id')
-            from legacy_schema import remove_workspace
-            remove_workspace(conn)
-            conn.execute('PRAGMA user_version=5')
+        old = database_at(path, 5)
+        with old._get_conn() as conn:
+            conn.execute("INSERT INTO chats(id,title,created_at,updated_at,model) VALUES ('old','Old',0,0,'chat')")
+            conn.execute("INSERT INTO messages(chat_id,role,content,order_index) VALUES ('old','assistant','saved',0)")
             conn.commit()
+        old.close()
         migrated = DatabaseManager(path)
-        self.assertEqual(migrated.chats.get_messages('old')[0]['content'], 'saved')
+        self.addCleanup(migrated.close)
         self.assertEqual(migrated.knowledge.knowledge_documents(), [])
-        migrated.chats.create_chat('empty', 'New Chat', 0, 0, '')
-        migrated.chats.save_tool_state('empty', options={'knowledge': {'selection': {'index': None}}})
-        migrated.chats.cleanup_empty_chats()
-        self.assertIsNotNone(migrated.chats.get_chat('empty'))
+        with migrated._get_conn() as conn:
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 19)
+        with sqlite3.connect(migrated.backup_path) as backup:
+            self.assertEqual(backup.execute('SELECT content FROM messages').fetchall(), [('saved',)])
 
     def test_index_write_failure_waits_for_retry_and_digest_change_never_publishes(self):
         document = make_document('Retryable', 'Saved source text for indexing.')

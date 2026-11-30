@@ -1,10 +1,8 @@
 """Behavioral regressions discovered during the stabilization review."""
-import tempfile
 import unittest
 from unittest.mock import patch
 
 from gi.repository import Gdk
-from src.database import DatabaseManager
 from src.markdown_view import MarkdownView
 from provider_fixture import provider_patch
 import test_ui
@@ -12,25 +10,6 @@ from test_ui import pump_until
 
 
 class CleanupTests(unittest.TestCase):
-    def test_collection_only_chat_survives_cleanup(self):
-        with tempfile.TemporaryDirectory() as directory:
-            db = DatabaseManager(directory + '/test.db')
-            db.chats.create_chat('configured', 'New Chat', 0, 0, '')
-            db.chats.save_tool_state('configured', options={'knowledge': {'selection': {}, 'collection_ids': ['manuals']}})
-            db.chats.create_chat('unused', 'New Chat', 0, 0, '')
-            db.chats.cleanup_empty_chats()
-            self.assertIsNotNone(db.chats.get_chat('configured'))
-            self.assertIsNone(db.chats.get_chat('unused'))
-
-    def test_scoped_cleanup_leaves_other_open_empty_chats(self):
-        with tempfile.TemporaryDirectory() as directory:
-            db = DatabaseManager(directory + '/test.db')
-            for chat_id in ('closing', 'open'):
-                db.chats.create_chat(chat_id, 'New Chat', 0, 0, '')
-            db.chats.cleanup_empty_chats('closing')
-            self.assertIsNone(db.chats.get_chat('closing'))
-            self.assertIsNotNone(db.chats.get_chat('open'))
-
     def test_fences_preserve_literal_content(self):
         class Parser:
             _parse_blocks = MarkdownView._parse_blocks

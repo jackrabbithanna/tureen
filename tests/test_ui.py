@@ -554,7 +554,6 @@ class UITests(unittest.TestCase):
         wait_for_model(tab)
         self.sent(tab, 'single turn')
         self.assertEqual(fixture.server.received[-1][0], '/api/generate')
-        self.assertEqual(self.storage.get_all_chats(), [])
         self.assertEqual(self.storage.sidebar_snapshot()['groups'].get('chat', []), [])
         from src.model_manager import PullModelDialog
         parent = Gtk.Window()

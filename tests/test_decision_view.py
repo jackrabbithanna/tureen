@@ -1271,7 +1271,6 @@ class DecisionTests(unittest.TestCase):
         self.decide.assert_not_called()
         self.assertIsNone(self.storage.conversation_page(session))
         self.assertEqual(tab.notice.get_text(), 'Conversation no longer exists.')
-        self.assertEqual(self.storage.get_all_chats(), [])
 
     def test_closing_during_a_run_cancels_it_and_keeps_the_session(self):
         entered, release = self.stalled()

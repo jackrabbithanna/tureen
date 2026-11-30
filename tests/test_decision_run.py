@@ -67,8 +67,8 @@ class DecisionCase(test_engine.EngineCase):
         self.storage = self.context.storage
         self.db = self.storage.db
         for host_id, name in test_engine.HOSTS:
-            if self.db.chats.get_host(host_id) is None:
-                self.db.chats.add_host(host_id, name, 'http://127.0.0.1:9', False)
+            if self.db.hosts.get_host(host_id) is None:
+                self.db.hosts.add_host(host_id, name, 'http://127.0.0.1:9', False)
         self.host = self.storage.get_host('a41d')
         return runtime
 
@@ -504,13 +504,6 @@ class DecisionRunTests(DecisionCase):
         self.assertEqual(self.db.runs.context_messages(session), [])
         self.assertIsNone(self.db.artifacts.get(attached[0][0]))
         self.assertEqual(self.storage.sidebar_snapshot('aardvark')['groups']['decision'], [])
-
-    def test_a_decision_stored_before_the_move_is_not_read(self):
-        from legacy_schema import old_decision
-        old_decision(self.db, 'run', 'old', 'An old state', QUESTIONS, ANSWER)
-        self.assertIsNone(self.storage.conversation_page('old'))
-        self.assertIsNone(self.storage.export_snapshot('old'))
-        self.assertEqual(self.storage.sidebar_snapshot()['groups']['decision'], [])
 
 
 # A decision left working when its process dies: the host never answers.

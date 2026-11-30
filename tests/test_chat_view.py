@@ -365,12 +365,12 @@ class ChatViewTests(ViewCase):
                                         {'role': 'user', 'content': 'How bright?'}])
         self.assertIsNone(self.storage.get_draft(draft_id))
         self.assertEqual(tab.chat_input.entry.read_draft(), '')
-        # The session is the sidebar's chat, titled by its first prompt; nothing went to the old tables.
+        # The session is the sidebar's chat, titled by its first prompt; the old tables are gone (version 19).
         self.assertEqual(tab.strategy.chat_id, tab.session_id)
         self.assertEqual(tab.title, 'How bright?')
         pump_until(lambda: tab.session_id in window.sections['chats'].history.chat_rows, timeout=WAIT)
         with self.storage.db.connections.connection() as conn:
-            self.assertEqual(conn.execute('SELECT COUNT(*) FROM chats').fetchone()[0], 0)
+            self.assertIsNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='chats'").fetchone())
         # A second turn is sent after the first, as the chat sent it.
         self.chat.side_effect = answer('Twenty miles')
         self.send(tab, 'How far?')
@@ -2124,7 +2124,6 @@ class GenerateViewTests(ViewCase):
         tab.draft.flush()
         pump_until(lambda: self.storage.writer.idle)
         self.assertEqual(self.storage.db.runs.get_draft(tab.draft.id)['text'], 'Unsent')
-        self.assertIsNone(self.storage.db.workspace.get_draft(tab.draft.id))
         listed = self.storage.sidebar_snapshot('')['groups']['drafts']
         self.assertIn((tab.draft.id, 'generate'), [(draft['id'], draft['mode']) for draft in listed])
         self.click(tab.discard_button)

@@ -11,19 +11,21 @@ SOURCES = sorted((ROOT / 'src').rglob('*.py'))
 # Modules that may use the database object directly.
 PERSISTENCE = {'storage.py', 'database.py', 'library_repository.py', 'history.py'}
 # Modules that run without widgets, and import without the application entry point.
-HEADLESS = ['app_context.py', 'artifact_store.py', 'chat_run.py', 'chat_store.py', 'collections_store.py', 'comparison.py',
-            'connections.py', 'context.py', 'credentials.py', 'database.py', 'decision.py', 'decision_run.py', 'decision_store.py',
-            'generate_run.py', 'image_generation.py', 'image_run.py', 'image_store.py',
+HEADLESS = ['app_context.py', 'artifact_store.py', 'chat_run.py', 'collections_store.py', 'comparison.py',
+            'connections.py', 'context.py', 'credentials.py', 'database.py', 'decision.py', 'decision_run.py',
+            'generate_run.py', 'host_store.py', 'image_generation.py', 'image_run.py', 'legacy_tables.py',
             'engine/__init__.py', 'engine/engine.py', 'engine/errors.py', 'engine/events.py', 'engine/feed.py', 'engine/ordering.py',
             'engine/reader.py', 'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py',
             'drafts.py', 'export.py', 'history.py', 'image_convert.py', 'knowledge.py', 'knowledge_store.py', 'library_repository.py',
-            'model_conversation.py', 'model_conversation_store.py', 'model_summary.py', 'records.py', 'run_derived.py', 'runtime.py', 'run_store.py',
+            'model_conversation.py', 'model_summary.py', 'records.py', 'run_derived.py', 'runtime.py', 'run_store.py',
             'sending.py', 'services.py', 'settings_descriptors.py', 'settings_policy.py', 'settings_store.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',
-            'vectors.py', 'web_import.py', 'web_store.py', 'workspace_store.py', 'writer.py',
+            'vectors.py', 'web_import.py', 'web_store.py', 'writer.py',
             'providers/__init__.py', 'providers/base.py', 'providers/imaging.py', 'providers/inference_manager.py',
             'providers/lmstudio.py', 'providers/ollama.py',
             'providers/openai.py', 'providers/openai_platform.py', 'providers/openrouter.py', 'providers/registry.py', 'providers/systemone.py',
             'providers/transport.py', 'providers/vercel.py']
+# The stores of the sessions before the engine, removed with their tables (version 19).
+REMOVED_STORES = ('chat_store', 'workspace_store', 'decision_store', 'image_store', 'model_conversation_store')
 # These open a dialog on request, importing GTK only inside that function.
 LAZY_VIEWS = {'export.py'}
 # This reads an image with Gdk, which needs no display, only inside its fallback for when GdkPixbuf cannot.
@@ -71,14 +73,32 @@ class ArchitectureTests(unittest.TestCase):
         from src.connections import ConnectionProvider
         from src.database import DatabaseManager
         self.assertEqual(DatabaseManager.__bases__, (object,))
-        for name in ('database.py', 'chat_store.py', 'knowledge_store.py', 'collections_store.py',
-                     'web_store.py', 'workspace_store.py', 'model_conversation_store.py', 'decision_store.py', 'image_store.py',
-                     'run_store.py', 'artifact_store.py', 'history.py'):
+        for name in ('database.py', 'host_store.py', 'knowledge_store.py', 'collections_store.py',
+                     'web_store.py', 'run_store.py', 'artifact_store.py', 'settings_store.py', 'legacy_tables.py', 'history.py'):
             with self.subTest(module=name):
                 # Connections come from the shared provider, never from a repository.
                 self.assertNotIn('sqlite3.connect(', (ROOT / 'src' / name).read_text().replace(
                     "sqlite3.connect(Path(self.db_path)", '').replace('sqlite3.connect(backup)', ''))
         self.assertTrue(callable(ConnectionProvider.close))
+
+    def test_no_module_imports_a_removed_store(self):
+        named = re.compile(r'\b(' + '|'.join(REMOVED_STORES) + r')\b')
+        for name in REMOVED_STORES:
+            self.assertFalse((ROOT / 'src' / (name + '.py')).exists(), name)
+        listed = [ROOT / 'src' / 'meson.build', ROOT / 'po' / 'POTFILES.in']
+        for path in SOURCES + sorted((ROOT / 'tests').glob('*.py')) + listed:
+            if path.name == 'test_architecture.py':
+                continue
+            with self.subTest(module=str(path.relative_to(ROOT))):
+                self.assertEqual(named.findall(path.read_text()), [])
+        for path in SOURCES:
+            for node in ast.walk(ast.parse(path.read_text())):
+                modules = ([node.module or ''] + [f"{node.module or ''}.{a.name}" for a in node.names]
+                           if isinstance(node, ast.ImportFrom) else
+                           [a.name for a in node.names] if isinstance(node, ast.Import) else [])
+                for module in modules:
+                    with self.subTest(module=str(path.relative_to(ROOT)), imports=module):
+                        self.assertNotIn(module.rpartition('.')[2], REMOVED_STORES)
 
     def test_only_the_runtime_builds_the_context(self):
         for path in SOURCES:

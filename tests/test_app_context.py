@@ -115,16 +115,16 @@ class AppContextTests(unittest.TestCase):
             if len(attempts) == 1:
                 raise OSError('disk full')
         context.storage.submit(write, on_done=lambda: saved.append(True))
-        chat = context.storage.create_chat('queued behind the failure')
+        context.storage.save_draft(dict(id='queued', mode='chat', text='queued behind the failure', settings={}, revision=1))
         pump_until(lambda: bool(errors))
         self.assertEqual(str(errors[0]), 'disk full')
         with self.assertRaisesRegex(RuntimeError, 'unsaved'):
             context.shutdown()
-        self.assertIsNone(context.storage.db.chats.get_chat(chat['id']))
+        self.assertIsNone(context.storage.get_draft('queued'))
         context.storage.writer.retry()
         pump_until(lambda: bool(saved) and context.storage.writer.idle and context.idle)
         self.assertEqual(len(attempts), 2)
-        self.assertIsNotNone(context.storage.db.chats.get_chat(chat['id']))
+        self.assertEqual(context.storage.get_draft('queued')['text'], 'queued behind the failure')
         context.shutdown(wait=True)
 
 

@@ -1,7 +1,6 @@
 """Workspace persistence, scheduling, and user workflow regressions."""
 import base64
 import copy
-import json
 import tempfile
 import threading
 import unittest
@@ -13,7 +12,6 @@ from provider_fixture import LIMITED, limited_host, provider_patch
 from src.providers.registry import PROVIDERS
 from src.context import estimate_context
 from src.records import WireOptions
-from src.export import export_json, export_markdown
 from src.comparison import check_targets
 from src.widgets.composer import Composer
 import test_ui
@@ -25,8 +23,6 @@ class WorkspaceTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.context = AppContext(self.temp.name)
         self.storage = self.context.storage
-        self.chat = self.storage.create_chat()
-        self.storage.writer.flush().result(5)
 
     def tearDown(self):
         self.storage.writer.flush().result(5)
@@ -34,72 +30,6 @@ class WorkspaceTests(unittest.TestCase):
         self.context.services.shutdown()
         self.context.knowledge.shutdown()
         self.temp.cleanup()
-
-    def test_incremental_retry_preserves_row_and_attachment_identity(self):
-        db, id = self.storage.db, self.chat['id']
-        message = dict(uid='stable', role='user', content='first', images=[base64.b64encode(b'image').decode()])
-        db.chats.append_messages(id, [message], 0)
-        with db._get_conn() as conn:
-            row = tuple(conn.execute('SELECT * FROM message_images').fetchone())
-            conn.execute("CREATE TRIGGER untouched BEFORE UPDATE ON legacy_messages WHEN old.uid='stable' BEGIN SELECT RAISE(ABORT, 'old message rewritten'); END")
-            conn.commit()
-        db.chats.append_messages(id, [dict(uid='answer', role='assistant', content='second')], 1)
-        db.chats.append_messages(id, [dict(uid='answer', role='assistant', content='second')], 1)
-        with db._get_conn() as conn:
-            self.assertEqual(tuple(conn.execute('SELECT * FROM message_images').fetchone()), row)
-        self.assertEqual(len(db.chats.get_messages(id)), 2)
-
-    def test_draft_bytes_revision_and_atomic_consumption(self):
-        db, id = self.storage.db, self.chat['id']
-        draft = dict(id=id, mode='chat', chat_id=id, revision=2, text='  code\n', settings={}, images=[base64.b64encode(b'bytes').decode()])
-        db.workspace.save_draft(draft)
-        db.workspace.save_draft(dict(draft, revision=1, text='stale'))
-        self.assertEqual(db.workspace.get_draft(id)['text'], '  code\n')
-        db.chats.save_chat(id, [dict(uid='user', role='user', content='submitted')], start=0, draft_id=id, draft_revision=1)
-        self.assertEqual(db.workspace.get_draft(id)['images'], draft['images'])
-        db.chats.save_chat(id, [], start=1, draft_id=id, draft_revision=2)
-        self.assertIsNone(db.workspace.get_draft(id))
-        db.chats.delete_chat(id)
-        db.workspace.save_draft(draft)
-        self.assertIsNone(db.workspace.get_draft(id))
-
-    def test_search_is_literal_prefix_and_returns_message_anchor(self):
-        db, id = self.storage.db, self.chat['id']
-        db.chats.append_messages(id, [dict(uid='match', role='assistant', content='Unique aardvark language')], 0)
-        result = db.workspace.list_history('"aardv" OR --')
-        self.assertEqual(result, [])
-        result = db.workspace.list_history('aardv')
-        self.assertEqual(result[0]['id'], id)
-        self.assertEqual(result[0]['match_uid'], 'match')
-        self.assertIn('aardvark', result[0]['snippet'])
-        db.chats.update_message(id, 'match', dict(uid='match', role='assistant', content='updated'))
-        self.assertEqual(db.workspace.list_history('aardv'), [])
-        db.chats.delete_chat(id)
-        self.assertEqual(db.workspace.list_history('updated'), [])
-
-    def test_snapshot_export_preserves_unknown_metadata_and_excludes_secrets(self):
-        db, id = self.storage.db, self.chat['id']
-        text = '```markdown\n# literal\n```'
-        db.chats.append_messages(id, [dict(uid='m', role='assistant', content=text,
-            future_metadata={'x': 1}, response_metadata={'status': 'complete', 'credential_id': 'secret'})], 0)
-        # An old chat is no longer read by the application (WP-35), but its tables still are, for WP-40.
-        self.assertIsNone(self.storage.export_snapshot(id))
-        snapshot = db.workspace.export_snapshot(id)
-        exported = json.loads(export_json(snapshot))
-        self.assertEqual(exported['version'], 1)
-        self.assertEqual(exported['conversation']['messages'][0]['future_metadata'], {'x': 1})
-        self.assertNotIn('secret', export_json(snapshot))
-        self.assertIn(text, export_markdown(snapshot))
-
-    def test_message_pages_are_bounded_and_locate_search_match(self):
-        db, id = self.storage.db, self.chat['id']
-        db.chats.append_messages(id, [dict(uid=str(i), role='user', content=str(i)) for i in range(130)], 0)
-        self.assertIsNone(self.storage.conversation_page(id))  # an old chat, hidden until WP-40
-        page = db.workspace.conversation_page(id)
-        self.assertEqual(len(page['messages']), 50)
-        self.assertEqual(page['message_offset'], 80)
-        page = db.workspace.conversation_page(id, '15')
-        self.assertEqual(page['messages'][10]['uid'], '15')
 
     def test_inference_saturation_does_not_block_control_or_transfers(self):
         services = self.context.services

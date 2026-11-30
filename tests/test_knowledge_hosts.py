@@ -1,5 +1,6 @@
 """An embedding host is its type and address: collections, indexes, and chats keep both."""
 import copy
+import json
 import sqlite3
 import tempfile
 import threading
@@ -278,9 +279,9 @@ class HostKindMigrationTests(unittest.TestCase):
                 (id, name, config_id, host, model, chunk_size, overlap, created_at, updated_at)
                 VALUES ('old', 'Old', ?, ?, ?, 1600, 200, 0, 0)''', (config['id'], URL, TAG['name']))
             conn.execute("INSERT INTO knowledge_collection_documents VALUES ('old', ?, 'index')", (document['id'],))
+            conn.execute("INSERT INTO chats(id,title,created_at,updated_at,model,options) VALUES ('chat','Saved chat',0,0,'model',?)",
+                         (json.dumps({'knowledge': chosen}),))
             conn.commit()
-        old.chats.create_chat('chat', 'Saved chat', 0, 0, 'model')
-        old.chats.save_tool_state('chat', options={'knowledge': chosen})
         old.close()
         return document, chosen
 
@@ -294,19 +295,20 @@ class HostKindMigrationTests(unittest.TestCase):
             context = AppContext(temp)
             try:
                 db = context.storage.db
-                self.assertIn('.pre-v18-', db.backup_path)
+                self.assertIn('.pre-v19-', db.backup_path)
                 with sqlite3.connect(db.backup_path) as backup:
                     self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 12)
                     self.assertNotIn('host_kind', self.columns(backup, 'knowledge_collections'))
                     self.assertEqual(backup.execute('SELECT host FROM knowledge_indexes').fetchone()[0], URL)
+                    # The chat is in the backup only, its options as it saved them.
+                    saved = json.loads(backup.execute("SELECT options FROM chats WHERE id='chat'").fetchone()[0])['knowledge']
                 with db._get_conn() as conn:
-                    self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 18)
+                    self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 19)
                 collection, index = db.knowledge.knowledge_collections()[0], db.knowledge.knowledge_indexes()[0]
                 self.assertEqual((collection['host'], collection['host_kind'], collection['ready']), (URL, 'ollama', 1))
                 self.assertEqual((index['host'], index['host_kind'], index['status']), (URL, 'ollama', 'complete'))
                 self.assertEqual(db.knowledge.knowledge_vector('chunk'), vector_blob([1, 0]))
-                # The chat's options are not rewritten; a missing type reads as Ollama.
-                saved = db.chats.get_chat('chat')['options']['knowledge']
+                # The chat's options were not rewritten; a missing type reads as Ollama.
                 self.assertEqual(saved, chosen)
                 self.assertNotIn('host_kind', saved)
                 self.assertEqual(dict(copy.deepcopy(DEFAULT_RAG), **saved)['host_kind'], 'ollama')

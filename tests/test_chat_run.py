@@ -141,8 +141,8 @@ class ChatCase(test_engine.EngineCase):
         self.storage = self.context.storage
         self.db = self.storage.db
         for host_id, name in test_engine.HOSTS:
-            if self.db.chats.get_host(host_id) is None:
-                self.db.chats.add_host(host_id, name, 'http://127.0.0.1:9', False)
+            if self.db.hosts.get_host(host_id) is None:
+                self.db.hosts.add_host(host_id, name, 'http://127.0.0.1:9', False)
         catalog = patch.object(self.context.services.catalog, 'models',
                                side_effect=lambda connection, cancel=None, refresh=False: [
                                    (name, {'capabilities': ['completion']} if name == 'blind' else

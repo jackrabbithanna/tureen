@@ -6,26 +6,24 @@ from gettext import gettext as _
 from pathlib import Path
 from typing import Callable, List, Optional, Union
 
+from . import legacy_tables
 from .artifact_store import ArtifactDatabase
-from .chat_store import ChatDatabase
 from .collections_store import MIGRATION as COLLECTIONS_MIGRATION
 from .connections import ConnectionProvider
-from .decision_store import MIGRATION as DECISION_MIGRATION
-from .image_store import MIGRATION as IMAGE_MIGRATION
+from .host_store import HostDatabase
 from .knowledge_store import KnowledgeDatabase, MIGRATION as KNOWLEDGE_MIGRATION, MEDIA_MIGRATION
-from .model_conversation_store import migrate_model_conversations
+from .legacy_tables import DECISION_MIGRATION, IMAGE_MIGRATION, drop_legacy, migrate_model_conversations, migrate_workspace
 from .run_store import RunDatabase, migrate_runs
 from .settings_store import SettingsDatabase, migrate_settings
 from .vectors import load_extension, migrate_vectors, preflight_legacy_vectors
 from .web_store import MIGRATION as WEB_MIGRATION
-from .workspace_store import WorkspaceDatabase, migrate_workspace
 
 # Sequential migrations list
 # Add SQL scripts or functions accepting (conn, progress=None) to run sequentially.
 # E.g. MIGRATIONS = ["ALTER TABLE chats ADD COLUMN is_pinned INTEGER DEFAULT 0;"]
 # Versions 1 to 16 run before version 17 renames `messages`, `drafts`, `title_search` and
 # `message_search` to `legacy_…`, so there those four names mean today's tables. From version 17
-# on, and in every store's live SQL, they mean the run store's tables.
+# on, and in every store's live SQL, they mean the run store's tables. Version 19 drops the old ones.
 MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     # Version 2: Add indexes for faster foreign key queries and cascades
     """
@@ -67,6 +65,8 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     migrate_runs,
     # Version 18: the settings tables, and the indexes the artifact store found missing.
     migrate_settings,
+    # Version 19: the old sessions' tables dropped; the backup keeps them.
+    drop_legacy,
 ]
 
 
@@ -81,12 +81,16 @@ class DatabaseManager:
 
     def __init__(self, db_path: str, progress=None) -> None:
         self.db_path: str = db_path
+        # The copy made before this start upgraded the file, and the version it had then (0 for a new file);
+        # both None when it was already up to date.
         self.backup_path: Optional[str] = None
+        self.upgraded_from: Optional[int] = None
+        # Whether this start dropped the old sessions' tables from a database that had them (version 19).
+        self.removed_old_sessions = False
         self.progress = progress or (lambda message: None)
         self.connections = ConnectionProvider(db_path)
-        self.chats = ChatDatabase(self.connections)
+        self.hosts = HostDatabase(self.connections)
         self.knowledge = KnowledgeDatabase(self.connections)
-        self.workspace = WorkspaceDatabase(self.connections)
         self.artifacts = ArtifactDatabase(self.connections, os.path.join(os.path.dirname(db_path), 'artifacts'))
         self.settings = SettingsDatabase(self.connections)
         self.runs = RunDatabase(self.connections, self.artifacts, self.settings)
@@ -94,12 +98,35 @@ class DatabaseManager:
             self._prepare_upgrade()
             self._init_db()
             self._run_migrations()
+            if self.removed_old_sessions:
+                self._reclaim()
         except Exception as exc:
             self.connections.close()
             raise DatabaseUpgradeError(str(exc), self.backup_path) from exc
         finally:
             # A startup progress callback can own the temporary GTK window.
             self.progress = lambda message: None
+
+    def _reclaim(self):
+        """After the old sessions are dropped: give their space back, and make the folder artifacts are kept in.
+
+        Neither is needed to open the database, so a failure is logged and the start goes on.
+        """
+        try:
+            with self._get_conn() as conn:
+                self._vacuum(conn)
+        except sqlite3.Error as exc:
+            print(f"Could not compact the database after the upgrade: {exc}")
+        try:
+            self.artifacts.make_folder()
+        except OSError as exc:
+            print(f"Could not create the artifacts folder: {exc}")
+
+    @staticmethod
+    def _vacuum(conn):
+        conn.execute('VACUUM')
+        # In WAL mode the file shrinks when the log is written back.
+        conn.execute('PRAGMA wal_checkpoint(TRUNCATE)')
 
     def _get_conn(self):
         """This thread's connection, with foreign keys, WAL, and sqlite-vec set up."""
@@ -225,6 +252,7 @@ class DatabaseManager:
                 return  # Database is up-to-date
 
             print(f"Database migration needed: current version {current_version}, target version {target_version}")
+            self.upgraded_from = current_version
 
             # Base case: Fresh database starts at 0. We set it to 1 immediately
             # because _init_db() has already created the baseline schema.
@@ -256,6 +284,8 @@ class DatabaseManager:
 
                     self._set_version(conn, ver + 1)
                     conn.commit()
+                    if ver + 1 == legacy_tables.DROPPED_AT and self.upgraded_from:
+                        self.removed_old_sessions = True
                     print(f"Migration to Version {ver + 1} succeeded.")
                 except Exception as e:
                     conn.rollback()

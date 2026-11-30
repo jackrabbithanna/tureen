@@ -863,7 +863,6 @@ class ImageTests(unittest.TestCase):
         self.generate.assert_not_called()
         self.assertIsNone(self.storage.conversation_page(session))
         self.assertEqual(tab.notice.get_text(), 'Conversation no longer exists.')
-        self.assertEqual(self.storage.get_all_chats(), [])
 
     def test_closing_during_a_run_cancels_it_and_keeps_the_session(self):
         entered, release = self.stalled()
@@ -988,7 +987,6 @@ class ImageWindowTests(unittest.TestCase):
         with self.storage.db._get_conn() as conn:
             self.assertEqual(conn.execute('SELECT count(*) FROM artifacts').fetchone()[0], 0)
         # Nothing is left: the new chat tab makes no session until it sends.
-        self.assertEqual(self.storage.get_all_chats(), [])
         self.assertEqual(self.storage.listed_sessions().result(), [])
         window.load_history_sidebar()
         pump_until(lambda: not window.sections['images'].history.pending)

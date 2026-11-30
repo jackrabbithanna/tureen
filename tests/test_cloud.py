@@ -3,12 +3,14 @@ import json
 import tempfile
 import unittest
 from dataclasses import replace
+from pathlib import Path
 from unittest.mock import patch
 
 from gi.repository import Adw, Gdk, Gio, Gtk
 from src.providers import (Capabilities, CLOUD_URL, LMStudioProvider, OllamaCloudProvider, OllamaProvider,
                            OpenAICompatibleProvider, OpenRouterProvider, PROVIDERS, ProviderError,
                            RequestCancelled, transport)
+from legacy_schema import database_at, old_host
 from provider_fixture import KEYED, OPTIONAL_KEY, OptionalKeyProvider, RequiredKeyProvider, provider_patch
 from src.providers.base import same_address
 from src.credentials import CredentialStore, CredentialError
@@ -138,19 +140,21 @@ class CloudStorageTests(CloudStorageFixture, unittest.TestCase):
         self.assertEqual(self.keys.saved, {})
         self.assertEqual(self.context.connection(local).url, 'http://localhost:11434')
 
-    def test_upgrade_from_v9_preserves_hosts_and_history(self):
-        host = self.storage.get_all_hosts()[0]
-        with self.storage.db._get_conn() as conn:
-            conn.execute('ALTER TABLE hosts DROP COLUMN provider')
-            conn.execute('ALTER TABLE hosts DROP COLUMN credential_id')
-            from legacy_schema import remove_workspace
-            remove_workspace(conn)
-            conn.execute('PRAGMA user_version=9')
+    def test_upgrade_from_v9_preserves_hosts(self):
+        folder = Path(self.temp.name) / 'v9'
+        folder.mkdir()
+        old = database_at(folder / 'tureen.db', 9)
+        with old._get_conn() as conn:
+            old_host(conn, 'old-host', 'Desk', is_default=True)
             conn.commit()
-        upgraded = self.open_context(FakeCredentials()).storage
-        self.assertEqual(upgraded.get_host(host['id']), host)
+        old.close()
+        context = AppContext(str(folder), credentials=FakeCredentials())
+        self.contexts.append(context)
+        upgraded = context.storage
+        self.assertEqual(upgraded.get_all_hosts(), [dict(id='old-host', name='Desk', hostname='http://localhost:11434',
+                                                         provider='ollama', credential_id=None, default=True)])
         with upgraded.db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 18)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 19)
         self.assertIsNotNone(upgraded.db.backup_path)
 
 

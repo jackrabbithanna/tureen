@@ -1,5 +1,5 @@
-"""What is particular to images in storage: the old table kept until WP-40, a session's title, drafts in the run
-store, and export from the log."""
+"""What is particular to images in storage: the old table's upgrades, a session's title, drafts in the run store,
+and export from the log."""
 import base64
 import json
 import sqlite3
@@ -8,12 +8,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from legacy_schema import old_decision, old_decision_states, old_image, old_image_statuses, remove_media, remove_runs
+from legacy_schema import database_at, old_chat, old_decision
 from src import database, history
 from src.database import DatabaseManager
 from src.export import export_json, export_markdown
 from src.engine import records as rec
-from src.image_store import session_title
+from src.image_run import session_title
 from src.providers import ProviderError
 from src.records import ImageSettings, ModelTarget, has_saved_work
 from test_image_run import ImageCase
@@ -40,52 +40,30 @@ class ImageStoreTests(unittest.TestCase):
         self.db = DatabaseManager(self.path)
         self.addCleanup(lambda: self.db.close())
 
-    def count(self, table):
-        with self.db._get_conn() as conn:
-            return conn.execute(f'SELECT count(*) FROM {table}').fetchone()[0]
-
-    def test_a_new_database_has_the_runs_table(self):
-        with self.db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 18)
-            self.assertEqual([row[1] for row in conn.execute('PRAGMA table_info(image_runs)')],
-                             ['id', 'session_id', 'position', 'output_id', 'options', 'target', 'status',
-                              'result', 'error', 'created_at', 'finished_at'])
-        self.assertIsNone(self.db.backup_path)
-
-    def test_upgrade_from_version_14_keeps_what_was_saved(self):
+    def test_upgrade_from_version_14_goes_through_version_15_and_drops_the_old_sessions(self):
         path = str(Path(self.temp.name) / 'old.db')
-        old = DatabaseManager(path)
-        old.chats.create_chat('chat', 'Saved chat', 1, 2, 'model')
-        messages = [dict(uid='question', role='user', content='kept words', images=[PNG]),
-                    dict(uid='answer', role='assistant', content='reply', response_metadata={'status': 'complete'})]
-        old.chats.save_chat('chat', messages, options={'temperature': 0.5})
-        old_decision(old, 'decision', 'decided', 'a state', {'spam': {'type': 'noul'}})
-        old.workspace.save_draft(dict(id='draft', mode='chat', text='unsent', settings={}, revision=1))
+        old = database_at(path, 14)
         with old._get_conn() as conn:
-            # What was saved, in the tables as version 14 had them.
-            remove_runs(conn)
-            remove_media(conn)
-            conn.execute('DROP TABLE image_runs')
-            conn.execute('PRAGMA user_version=14')
-            conn.commit()
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 14)
             self.assertIsNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='image_runs'").fetchone())
+            old_chat(conn, 'chat', 'Saved chat', [dict(uid='question', role='user', content='kept words',
+                                                       images=[base64.b64decode(PNG)])])
+            old_decision(conn, 'decision', 'decided', 'a state', {'spam': {'type': 'noul'}})
+            conn.commit()
         old.close()
-        upgraded = DatabaseManager(path)
+        progress = []
+        upgraded = DatabaseManager(path, progress=progress.append)
         self.addCleanup(upgraded.close)
-        self.assertIn('.pre-v18-', upgraded.backup_path)
+        self.assertIn('.pre-v19-', upgraded.backup_path)
         with sqlite3.connect(upgraded.backup_path) as backup:
             self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 14)
             self.assertEqual(backup.execute("SELECT content FROM messages WHERE uid='question'").fetchone()[0], 'kept words')
+            self.assertEqual(backup.execute("SELECT status FROM decision_runs WHERE id='decision'").fetchone()[0], 'running')
+        # Version 15 made the table, on the way; version 19 dropped it with the old sessions.
+        self.assertIn('Upgrading the database to version 15…', progress)
         with upgraded._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 18)
-        self.assertEqual(upgraded.chats.get_messages('chat', include_ids=True), messages)
-        self.assertEqual(old_decision_states(upgraded, 'decided'), [('a state', 'running')])
-        self.assertEqual(upgraded.workspace.get_draft('draft')['text'], 'unsent')
-        self.assertEqual(upgraded.workspace.list_history('kept')[0]['match_uid'], 'question')
-        with upgraded._get_conn() as conn:
-            # Version 15 made the table; nothing writes it any more.
-            self.assertTrue(conn.execute("SELECT 1 FROM sqlite_master WHERE name='image_runs'").fetchone())
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 19)
+            for name in ('image_runs', 'decision_runs', 'chats', 'legacy_messages'):
+                self.assertIsNone(conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (name,)).fetchone(), name)
         reopened = DatabaseManager(path)
         self.addCleanup(reopened.close)
         self.assertIsNone(reopened.backup_path)
@@ -131,14 +109,6 @@ class ImageStoreTests(unittest.TestCase):
                          {'run_id': None, 'session_id': None})
         self.assertEqual([row['id'] for row in history.sidebar_snapshot(self.db.connections, 'red f')['groups']['drafts']],
                          ['written'])
-        # Nothing is written to the old tables.
-        self.assertEqual(self.count('legacy_drafts'), 0)
-
-    def test_an_old_image_session_is_kept_and_not_read(self):
-        old_image(self.db, 'run-1', 'session', 'A lighthouse at dusk')
-        old_image(self.db, 'run-2', 'session', 'second', 'running')
-        self.assertEqual(old_image_statuses(self.db, 'session'), [('A lighthouse at dusk', 'done'), ('second', 'running')])
-        self.assertEqual(history.sidebar_snapshot(self.db.connections)['groups']['image'], [])
 
 
 class ImageExportTests(ImageCase):
@@ -146,7 +116,7 @@ class ImageExportTests(ImageCase):
 
     def setUp(self):
         super().setUp()
-        self.db.chats.add_host('host-1', 'Router', 'http://127.0.0.1:9', False)
+        self.db.hosts.add_host('host-1', 'Router', 'http://127.0.0.1:9', False)
         self.generate_image.return_value = ANSWER
         options = {'aspect_ratio': '16:9', 'n': 2, 'seed': 7}
         entry = {'name': 'painter/brush-2', 'image_parameters': {
