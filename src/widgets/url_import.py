@@ -287,6 +287,19 @@ class URLImportDialog(WorkDialog):
         item.update(text='', document=None)
         self._render()
         self._schedule()
+        self._advance(item)
+
+    def _advance(self, item):
+        """After a page is saved or skipped: the next one still to review is shown in its place; with none left,
+        and nothing a saved page has to say, the dialog has no more to do and closes."""
+        if self.closed:
+            return
+        left = [i for i in self.items if i['status'] not in ('saved', 'skipped')]
+        if left:
+            if item is self.current:
+                self.rows.select_row(left[0]['row'])
+        elif not any(i['warnings'] for i in self.items if i['status'] == 'saved'):
+            self.close()
 
     def save(self, *args):
         self._capture()
@@ -322,6 +335,8 @@ class URLImportDialog(WorkDialog):
                     self._render()
                 self.update_saved()
                 self._schedule()
+                if not error:
+                    self._advance(item)
 
             def ended(job, error):
                 if error or job is None or job['state'] != 'completed':

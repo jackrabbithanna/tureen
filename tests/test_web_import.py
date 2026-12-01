@@ -369,6 +369,27 @@ class URLDialogTests(unittest.TestCase):
         dialog.start()
         return dialog
 
+    def test_a_page_saved_or_skipped_gives_way_to_the_next_and_the_last_closes_the_dialog(self):
+        fixture = WebServer()
+        self.addCleanup(fixture.close)
+        dialog = self.make_import(fixture.host + '/guide\n' + fixture.host + '/guide?again=1')
+        pump_until(lambda: dialog.active == 0 and all(i['status'] == 'ready' for i in dialog.items), timeout=10)
+        self.assertIs(dialog.current, dialog.items[0])
+        with provider_patch('list_models', return_value=[TAG]), \
+                provider_patch('embed', side_effect=lambda h, m, t, **kw: {'embeddings': [[1, 0] for _ in t]}):
+            dialog.save()
+            pump_until(lambda: dialog.items[0]['status'] == 'saved' and self.context.knowledge.idle
+                       and self.storage.writer.idle)
+            # The page saved has nothing left to do: the one still to review takes its place.
+            pump_until(lambda: dialog.current is dialog.items[1])
+            self.assertFalse(dialog.closed)
+            self.assertTrue(dialog.save_button.get_sensitive())
+            dialog.skip()
+            # Nothing is left to review, and the saved page had nothing to say: the dialog closes.
+            pump_until(lambda: dialog.closed)
+        pump_until(lambda: not self.context.engine._previews)
+        self.assertEqual(self.downloads_left(), [])
+
     def test_cache_pauses_and_skip_resumes_without_losing_another_preview(self):
         fixture = WebServer()
         self.addCleanup(fixture.close)
