@@ -591,7 +591,8 @@ class AccessTests(test_engine.EngineCase):
         client.write_artifact({'mediaType': 'text/plain', 'data': base64.b64encode(b'abc').decode(), 'more': True})
         self.assertEqual(len(self.engine._uploads), 1)
         client.close()
-        until(lambda: not self.engine._uploads, WAIT)
+        # The upload's file goes after its entry does: wait for both.
+        until(lambda: not self.engine._uploads and not stray(self.db), WAIT)
         self.assertEqual(stray(self.db), [])
 
     def test_the_traffic_of_every_call_passes_the_schemas(self):
