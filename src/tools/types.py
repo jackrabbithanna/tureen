@@ -1,6 +1,6 @@
 """What a tool is, what it is handed and what it returns. Every source of tools builds on these."""
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Optional, Union
 
 # The risk classes: what a call may do. A tool gives one for each call, and the policy asks by class.
 READ = 'read'
@@ -9,6 +9,36 @@ EXECUTE = 'execute'
 NETWORK = 'network'
 PAID = 'paid'
 RISKS = (READ, WRITE, EXECUTE, NETWORK, PAID)
+
+
+@dataclass(frozen=True)
+class Risk:
+    """A call's risk with what the policy needs beside its class. `always_ask` marks a call no setting, rule or
+    answer in the run may let through unasked (a private address); `site` is the host name a call reaches, kept in
+    lower case, for a `site` rule and the option that writes one."""
+    risk_class: str
+    always_ask: bool = False
+    site: Optional[str] = None
+
+    def __post_init__(self):
+        if self.risk_class not in RISKS:
+            raise ValueError(f'Unknown risk class {self.risk_class!r}')
+        if not isinstance(self.always_ask, bool):
+            raise ValueError('always_ask is true or false')
+        if self.site is not None:
+            if not isinstance(self.site, str) or not self.site.strip():
+                raise ValueError('A site is a host name')
+            object.__setattr__(self, 'site', self.site.strip().lower())
+
+
+def as_risk(value: Union[str, Risk]) -> Risk:
+    """What `Tool.risk` gave, as a `Risk`: a class alone, or a `Risk`. ValueError for anything else."""
+    if isinstance(value, Risk):
+        return value
+    if isinstance(value, str):
+        return Risk(value)
+    raise ValueError(f'Not a risk: {value!r}')
+
 
 # The kinds of artifact a tool makes; a tool that makes none has the kind None.
 ARTIFACT_KINDS = ('text', 'decision', 'image', 'passages')
@@ -53,8 +83,9 @@ class Tool:
     output_schema: Optional[dict] = None
     kind: Optional[str] = None
 
-    def risk(self, args: dict, ctx: ToolContext) -> str:
-        """The risk class of this call, one of `RISKS`."""
+    def risk(self, args: dict, ctx: ToolContext) -> Union[str, Risk]:
+        """The risk of this call: its class, one of `RISKS`, or a `Risk` where the call is always asked about or
+        reaches a site. `as_risk` reads either."""
         raise NotImplementedError
 
     def run(self, args: dict, ctx: ToolContext, cancel: Any) -> ToolResult:

@@ -6,7 +6,7 @@ import unittest
 
 from src.tool_calling import parse_tools
 from src.tools import (EXECUTE, NETWORK, PAID, READ, RISKS, WRITE, InvalidTool, Tool, ToolContext, ToolRegistry,
-                       ToolResult, UnknownTool, check_arguments)
+                       ToolResult, UnknownTool, as_risk, check_arguments)
 from tool_kit import Cancel, Choosing, Look, Raising, Waiting, kit_registry, kit_tools
 
 
@@ -34,7 +34,7 @@ class RegistryTests(unittest.TestCase):
     def test_the_kit_registers_with_one_tool_of_each_class(self):
         registry = kit_registry()
         tools = registry.tool_set(registry.names('kit'))
-        classes = {tools.get(name).risk({}, ToolContext()) for name in tools.names()}
+        classes = {as_risk(tools.get(name).risk({}, ToolContext())).risk_class for name in tools.names()}
         self.assertEqual(classes, set(RISKS))
         self.assertEqual(RISKS, (READ, WRITE, EXECUTE, NETWORK, PAID))
         self.assertEqual(registry.names(), registry.names('kit'))
@@ -187,7 +187,7 @@ class KitTests(unittest.TestCase):
         choosing = Choosing()
         self.assertEqual(choosing.risk({'prompt': 'p'}, ToolContext()), READ)
         self.assertEqual(choosing.risk({'prompt': 'p', 'paid': True}, ToolContext()), PAID)
-        self.assertEqual(len({type(t) for t in kit_tools()}), 8)
+        self.assertEqual(len({type(t) for t in kit_tools()}), 9)
 
     def test_a_waiting_tool_ends_when_released_or_stopped(self):
         for stop in (False, True):

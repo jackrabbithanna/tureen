@@ -4,9 +4,11 @@ Each tool keeps the arguments of its calls in `calls`. `kit_registry()` register
 'kit'. `Waiting` holds its call until the test releases it or the call is stopped; `Cancel` is a stop for a
 test that has no run (a `Gio.Cancellable` serves as well).
 """
+import ipaddress
 import threading
+from urllib.parse import urlsplit
 
-from src.tools import EXECUTE, NETWORK, PAID, READ, WRITE, Tool, ToolRegistry, ToolResult
+from src.tools import EXECUTE, NETWORK, PAID, READ, WRITE, Risk, Tool, ToolRegistry, ToolResult
 
 WAIT = 10.0  # a waiting tool gives up after this, rather than hang a test
 
@@ -124,8 +126,28 @@ class Choosing(KitTool):
         return PAID if args.get('paid') else READ
 
 
+class Visit(KitTool):
+    """A `network` call that reaches a site, as `fetch_url`'s: its host name is the site, and a loopback or private
+    address (or `localhost`) marks the call always-ask. Nothing is fetched."""
+    name, title, risk_class, kind = 'kit_site', 'Visit', NETWORK, None
+    description = 'Visit a page by its address.'
+    input_schema = _object({'url': {'type': 'string'}}, ['url'])
+
+    def risk(self, args, ctx):
+        host = urlsplit(args.get('url') or '').hostname
+        if not host:
+            return Risk(NETWORK)
+        try:
+            address = ipaddress.ip_address(host)
+        except ValueError:
+            private = host == 'localhost'
+        else:
+            private = address.is_private or address.is_loopback or address.is_link_local or address.is_unspecified
+        return Risk(NETWORK, always_ask=private, site=host)
+
+
 def kit_tools():
-    return [Look(), Note(), Execute(), Fetch(), Spend(), Raising(), Waiting(), Choosing()]
+    return [Look(), Note(), Execute(), Fetch(), Spend(), Raising(), Waiting(), Choosing(), Visit()]
 
 
 def kit_registry(tools=None):
