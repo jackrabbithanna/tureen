@@ -441,11 +441,12 @@ class RunContext:
     # Ending.
 
     def interrupt(self, reason: str, message=None, tool_call_id=None, response_schema=None, options=None, risk=None,
-                  interrupt_id=None, expires=True, subagent=None) -> dict:
-        """An interrupt to ask with; it expires after `approval.wait_seconds` unless `expires` is False."""
+                  interrupt_id=None, expires=True, subagent=None, metadata=None) -> dict:
+        """An interrupt to ask with; it expires after `approval.wait_seconds` unless `expires` is False. `metadata`
+        holds more of Tureen's own members, kept beside the options and the risk."""
         expires_at = self._run.expires_at() if expires else None
         return ev.interrupt(interrupt_id or self.new_id(), reason, message, tool_call_id, response_schema, expires_at,
-                            options, risk, subagent)
+                            options, risk, subagent, metadata)
 
     @staticmethod
     def ask(interrupts: Iterable[dict]) -> Ask:

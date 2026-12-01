@@ -1703,6 +1703,59 @@ msgstr "Domanda"
 msgid "Limit reached"
 msgstr "Limite raggiunto"
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr "Consentire l’esecuzione di {0}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr "Consentire a {0} di usare {1} su {2}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr "Consentire a {0} di raggiungere {1}?"
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr "Consenti una volta"
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr "Consenti per questa esecuzione"
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr "Consenti sempre"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr "Consenti sempre questo sito"
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr "Non consentire mai"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr "Questa esecuzione ha raggiunto il limite di chiamate a strumenti: {0}. Consentirne altrettante?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr "Questa esecuzione ha esaurito il budget di ${0}. Consentire altri ${1}?"
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr "Consenti di più"
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr "Termina qui"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"
@@ -4524,6 +4577,7 @@ msgstr "Confidenza: {0}"
 msgid "Yes"
 msgstr "Sì"
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr "No"

@@ -5,26 +5,31 @@ import os
 import shutil
 import tempfile
 import threading
+import time
 import unittest
 import uuid
+from datetime import datetime
 from unittest.mock import patch
 
+import engine_kind as kit
 import engine_modes
-from engine_kind import WAIT, until
+import walkthroughs as walks
+from engine_kind import WAIT, Emit, Gate, Reader, normal, until
 from src.engine import events as ev
 from src.engine import reader as rd
 from src.engine import records as rec
 from src.engine.calls import EngineService
 from src.engine.client import EngineClient
 from src.engine.connection import Connection, hello
-from src.engine.errors import EngineError
+from src.engine.errors import (ClientNotPermittedError, EngineError, InvalidParamsError, TaskGenerationMismatchError,
+                               UnsupportedOperationError)
 from src.engine.server import Server
 from src.run_store import RunStoreError
-from src.tools import PAID, READ, Risk, Tool, ToolResult
+from src.tools import NETWORK, PAID, READ, Risk, Tool, ToolResult
 from src.tools import executor as executor_module
-from src.tools.executor import APPROVERS, Executor
-from test_engine import TOOL, EngineCase, answer, asking, user
-from tool_kit import _object, kit_tools
+from src.tools.executor import APPROVERS, LIMIT_FINISH, LIMIT_RAISE, Executor
+from test_engine import TOOL, EngineCase, answer, answering, asking, user
+from tool_kit import KitTool, _object, kit_tools
 
 TUREEN = ev.TUREEN
 
@@ -118,6 +123,17 @@ class Held(Tool):
         return ToolResult(summary=f'done {key}', structured={'key': key})
 
 
+class Push(KitTool):
+    """The walk-throughs' `shell` call, as a tool the executor runs: a `network` call that answers as `git push` did."""
+    name, title, risk_class, kind = 'shell', 'Shell', NETWORK, None
+    description = 'Run a command.'
+    input_schema = _object({'command': {'type': 'string'}}, ['command'])
+
+    def run(self, args, ctx, cancel):
+        self.calls.append(args)
+        return ToolResult(summary='Everything up-to-date')
+
+
 def call(name, arguments=None, call_id=None):
     made = {'function': {'name': name, 'arguments': {} if arguments is None else arguments}}
     if call_id is not None:
@@ -133,8 +149,10 @@ class ExecutorCase(EngineCase):
     """A runtime whose registry holds the kit's tools, and the means to run calls through its executor."""
 
     def setUp(self):
-        self.kit = {tool.name: tool for tool in [*kit_tools(), Wrong(), Unsure(), Odd(), Held(['a', 'b', 'c'])]}
-        self.settled: list = []
+        self.kit = {tool.name: tool for tool in [*kit_tools(), Wrong(), Unsure(), Odd(), Held(['a', 'b', 'c']), Push()]}
+        self.settled: list = []  # what each reply handed over settled at once
+        self.rounds: list = []  # each `Round`, from `run_calls` and `resume` alike
+        self.resumed: list = []  # what each `resume` gave, None included
         super().setUp()
 
     def open(self):
@@ -147,11 +165,56 @@ class ExecutorCase(EngineCase):
         return self.runtime.context.executor
 
     def calling(self, calls, parent=None):
-        """An action that hands `calls` to the executor with every kit tool, and keeps what it settled."""
+        """An action that hands `calls` to the executor with every kit tool, keeps what it settled, and ends the
+        stretch to ask when the round asks."""
         def action(context):
             tools = self.runtime.context.tools.tool_set(self.kit)
-            self.settled.append(self.executor.run_calls(context, tools, calls, parent))
+            made = self.executor.run_calls(context, tools, calls, parent)
+            self.rounds.append(made)
+            self.settled.append(made.settled)
+            return made.ask
         return action
+
+    def resuming(self):
+        """An action that has the executor take up what waits on it, and asks again when it does."""
+        def action(context):
+            made = self.executor.resume(context, self.runtime.context.tools.tool_set(self.kit))
+            self.resumed.append(made)
+            if made is not None:
+                self.rounds.append(made)
+            return made.ask if made is not None else None
+        return action
+
+    def asking_script(self, calls):
+        """A reply's calls, then every later stretch taking up what waits: as many askings as it takes."""
+        return [[self.calling(calls)], [self.resuming()]]
+
+    def asked(self, task_id):
+        """The interrupts the run's last stretch ended with."""
+        return self.stored(task_id)[-1][1]['outcome']['interrupts']
+
+    def respond(self, task_id, *answers, generation=None):
+        """Answer every open interrupt, in order: an option id, (option id, message), or None to walk away."""
+        entries = []
+        for item, given in zip(self.asked(task_id), answers):
+            if given is None:
+                entries.append(ev.resume_entry(item['id'], ev.CANCELLED))
+                continue
+            option, message = given if isinstance(given, tuple) else (given, None)
+            payload = {'optionId': option, **({'message': message} if message else {})}
+            entries.append(ev.resume_entry(item['id'], payload=payload))
+        return self.engine.send(answer(task_id, entries, generation))
+
+    def interrupts(self, task_id):
+        """The run's interrupt items as the reader folds the stored log."""
+        reader = rd.RunReader(task_id)
+        reader.feed_rows(self.db.runs.read_events(task_id))
+        return rd.find_all(reader.tree(), rd.INTERRUPT)
+
+    def rule_rows(self):
+        """Every rule, without its id and times."""
+        return [{key: value for key, value in rule.items() if key not in ('id', 'added_at', 'last_used_at')}
+                for rule in self.db.rules.rules()]
 
     def run_script(self, stretches, record=None, profile='tab', state=rec.COMPLETED, context_id=None):
         """Start a run of the scripted kind from `profile`, wait for `state`, and return its id."""
@@ -234,11 +297,14 @@ class AllowedTests(ExecutorCase):
 
     def test_a_rule_names_the_host_and_model_the_call_uses(self):
         rule = self.db.rules.add('tool', 'allow', tool='kit_choose', host_id='a41d', model='m')
-        settled, stored, _items = self.one([call('kit_choose', {'prompt': 'p', 'paid': True, 'host': 'a41d'}),
-                                            call('kit_choose', {'prompt': 'p', 'paid': True, 'host': 'a41d',
-                                                                'model': 'other'})])
-        self.assertEqual([(one.ending, one.code) for one in settled], [('ok', None), ('refused', 'approval')])
-        self.assertEqual(stored[0][2]['allowedBy'], 'rule')
+        task_id = self.run_script([[self.calling([
+            call('kit_choose', {'prompt': 'p', 'paid': True, 'host': 'a41d'}),
+            call('kit_choose', {'prompt': 'p', 'paid': True, 'host': 'a41d', 'model': 'other'}, 'other')])]],
+            state=rec.AUTH_REQUIRED)
+        (made,) = self.rounds
+        self.assertEqual([(one.ending, one.code) for one in made.settled], [('ok', None)])
+        self.assertEqual([one.model_id for one in made.waiting], ['other'])  # no rule covers it: it is asked about
+        self.assertEqual(self.results(task_id)[0][2]['allowedBy'], 'rule')
         self.assertIsNotNone(self.db.rules.get(rule)['last_used_at'])
 
 
@@ -254,11 +320,14 @@ class RefusedTests(ExecutorCase):
         self.assertEqual(self.kit['kit_read'].calls, [])
         self.assertIsNotNone(self.db.rules.get(rule)['last_used_at'])
 
-    def test_a_call_that_would_be_asked_about_is_refused_as_needing_approval(self):
-        (settled,), (stored,), (item,) = self.one([call('kit_network', {'url': 'https://example.org'})])
-        self.assertEqual((settled.ending, settled.code), ('refused', 'approval'))
-        self.assertIn('needs the user', stored[1])
-        self.assertEqual(item['fields']['ending'], 'refused')
+    def test_a_call_the_policy_asks_about_waits_and_is_not_refused(self):
+        task_id = self.run_script([[self.calling([call('kit_network', {'url': 'https://example.org'})])]],
+                                  state=rec.AUTH_REQUIRED)
+        (made,) = self.rounds
+        self.assertEqual((made.settled, len(made.waiting)), ([], 1))
+        self.assertEqual(self.results(task_id), [])
+        (item,) = self.items(task_id)
+        self.assertEqual((item['fields']['state'], item['fields']['ending']), (rd.CALL_APPROVAL, None))
         self.assertEqual(self.kit['kit_network'].calls, [])
 
     def test_a_chat_runs_no_write_tool(self):
@@ -421,29 +490,35 @@ class CancelTests(ExecutorCase):
 
 
 class LimitTests(ExecutorCase):
+    """The limits with nobody to ask (the `cli` profile): the call that reaches one, and every call after it in its
+    reply, is refused at once, and the round tells the kind to finish."""
+
     def test_calls_up_to_the_limit_run_and_the_next_is_refused_across_replies(self):
         self.db.settings.set('limits.max_tool_calls', 2)
         reads = [call('kit_read', {'key': str(n)}) for n in range(2)]
         task_id = self.run_script([[self.calling([call('kit_network', {'url': 'https://example.org'}), reads[0]]),
-                                    self.calling([reads[1], call('kit_read', {'key': 'x'})])]])
+                                    self.calling([reads[1], call('kit_read', {'key': 'x'})])]], profile='cli')
         first, second = self.settled
-        self.assertEqual([(one.ending, one.code) for one in first], [('refused', 'approval'), ('ok', None)])
+        self.assertEqual([(one.ending, one.code) for one in first], [('refused', 'nobody'), ('ok', None)])
         self.assertEqual([(one.ending, one.code) for one in second], [('ok', None), ('refused', 'limit')])
         self.assertEqual(second[1].content, 'The run has reached its limit of tool calls, so kit_read was not run.')
         self.assertEqual(second[1].metadata['limit'], 'limits.max_tool_calls')
+        self.assertEqual([one.limit for one in self.rounds], [None, {'key': 'limits.max_tool_calls', 'value': 2}])
         self.assertEqual(len(self.kit['kit_read'].calls), 2)
         self.assertEqual([m['ending'] for _i, _c, m in self.results(task_id)], ['refused', 'ok', 'ok', 'refused'])
 
     def test_the_count_of_one_reply_includes_the_calls_before_it(self):
         self.db.settings.set('limits.max_tool_calls', 2)
-        settled, _stored, _items = self.one([call('kit_read', {'key': str(n)}) for n in range(3)])
-        self.assertEqual([one.ending for one in settled], ['ok', 'ok', 'refused'])
+        settled, _stored, _items = self.one([call('kit_read', {'key': str(n)}) for n in range(4)], profile='cli')
+        self.assertEqual([one.ending for one in settled], ['ok', 'ok', 'refused', 'refused'])
+        self.assertEqual([one.code for one in settled[2:]], ['limit', 'limit'])
 
     def test_the_count_carries_across_stretches(self):
         self.db.settings.set('limits.max_tool_calls', 2)
         task_id = self.run_script([[self.calling([call('kit_read', {'key': 'a'}), call('kit_read', {'key': 'b'})]),
                                     asking((ev.QUESTION, 'More?'))],
-                                   [self.calling([call('kit_read', {'key': 'c'})])]], state=rec.INPUT_REQUIRED)
+                                   [self.calling([call('kit_read', {'key': 'c'})])]], state=rec.INPUT_REQUIRED,
+                                  profile='cli')
         asked = self.stored(task_id)[-1][1]['outcome']['interrupts']
         self.engine.send(answer(task_id, [ev.resume_entry(asked[0]['id'])]))
         self.reach(task_id, rec.COMPLETED)
@@ -453,7 +528,7 @@ class LimitTests(ExecutorCase):
     def test_calls_run_until_the_cost_passes_the_budget(self):
         self.db.settings.set('limits.cost_budget', 1.0)
         task_id = self.run_script([[self.calling([call('kit_priced', {'cost': 0.6}), call('kit_priced', {'cost': 0.6})]),
-                                    self.calling([call('kit_priced', {'cost': 0.1})])]])
+                                    self.calling([call('kit_priced', {'cost': 0.1})])]], profile='cli')
         first, second = self.settled
         self.assertEqual([one.ending for one in first], ['ok', 'ok'])
         self.assertEqual(first[0].metadata['cost'], {'amount': 0.6, 'currency': 'USD'})
@@ -539,7 +614,7 @@ class IdTests(ExecutorCase):
             tools = self.runtime.context.tools.tool_set(self.kit)
             self.executor.write_calls(context, [call('kit_read', {'key': 'a'}, 'r1'), call('kit_raise', {}, 'r2')])
             found.append(self.executor.open_calls(context))
-            self.settled.append(self.executor.settle(context, tools, found[-1]))
+            self.settled.append(self.executor.settle(context, tools, found[-1]).settled)
             found.append(self.executor.open_calls(context))
         with self.assertLogs('src.tools.executor', 'WARNING'):
             self.run_script([[action]])
@@ -593,6 +668,780 @@ class ProfileTests(ExecutorCase):
             rec.check_request({**TOOL, 'profile': 'agent'})
         self.assertEqual(rec.profile_of(TOOL), 'tab')  # a run kept before profiles were
         self.assertEqual(rec.check_request({**TOOL, 'profile': 'agent'}, from_client=False)['profile'], 'agent')
+
+
+NETWORK_CALL = {'url': 'https://example.org'}
+OPTIONS = ['allow_once', 'allow_run', 'allow_always', 'reject_once', 'reject_always']
+
+
+class AskTests(ExecutorCase):
+    """A call the policy asks about: the interrupt, each answer, and what the model then reads."""
+
+    def test_a_call_asked_about_waits_with_its_question_and_runs_once_allowed(self):
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL, 'n1')]),
+                                  state=rec.AUTH_REQUIRED)
+        (first,) = self.rounds
+        self.assertEqual((first.settled, [one.model_id for one in first.waiting]), ([], ['n1']))
+        call_id = first.waiting[0].call_id
+        (item,) = self.asked(task_id)
+        self.assertEqual((item['reason'], item['toolCallId'], item['message']),
+                         (ev.APPROVAL, call_id, 'Allow Fetch to run?'))
+        self.assertIn('expiresAt', item)
+        ours_ = item['metadata'][TUREEN]
+        self.assertEqual([(o['optionId'], o['name'], o['kind']) for o in ours_['options']],
+                         [('allow_once', 'Allow Once', 'allow_once'), ('allow_run', 'Allow for This Run', 'allow_always'),
+                          ('allow_always', 'Always Allow', 'allow_always'), ('reject_once', 'No', 'reject_once'),
+                          ('reject_always', 'Never Allow', 'reject_always')])
+        self.assertEqual(item['responseSchema'], ev.approval_schema(ours_['options']))
+        # The facts a later stretch takes the answer up by, beside the risk and the options.
+        self.assertEqual({key: value for key, value in ours_.items() if key != 'options'},
+                         {'asker': 'executor', 'risk': 'network', 'tool': 'kit_network', 'alwaysAsk': False})
+        self.assertEqual(self.task(task_id)['status']['message']['parts'][0]['text'], 'Allow Fetch to run?')
+        # The reader: the call waits for its approval, and the interrupt is an item of its own.
+        (folded,) = self.interrupts(task_id)
+        self.assertEqual(folded['fields']['metadata'], ours_)  # the interrupt's metadata whole
+        (waiting,) = self.items(task_id)
+        self.assertEqual((waiting['fields']['state'], waiting['fields']['interrupt']), (rd.CALL_APPROVAL, folded['id']))
+        self.assertEqual((folded['fields']['state'], folded['fields']['toolCallId']), (rd.OPEN, call_id))
+        self.assertEqual(self.kit['kit_network'].calls, [])
+        self.respond(task_id, 'allow_once')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(self.kit['kit_network'].calls, [NETWORK_CALL])
+        (result,) = self.results(task_id)
+        self.assertEqual(result[0], call_id)  # the original call, not written again
+        self.assertEqual(len(self.starts(task_id)), 1)
+        self.assertEqual({key: result[2][key] for key in ('ending', 'allowedBy', 'answer', 'risk')},
+                         {'ending': 'ok', 'allowedBy': 'answer', 'answer': 'allow_once', 'risk': 'network'})
+        (resumed,) = self.resumed
+        self.assertEqual(([one.model_id for one in resumed.settled], resumed.waiting, resumed.ask, resumed.limit,
+                          resumed.unanswered), (['n1'], [], None, None, False))
+        (done,) = self.items(task_id)
+        self.assertEqual((done['fields']['state'], done['fields']['ending']), (rd.CALL_ANSWERED, 'ok'))
+        self.assertEqual(self.interrupts(task_id)[0]['fields']['state'], ev.RESOLVED)
+        self.assertEqual(self.rule_rows(), [])
+
+    def test_allowed_for_this_run_covers_the_same_tool_and_not_another(self):
+        later = [call('kit_network', {'url': 'https://example.org/2'}, 'n2'), call('kit_paid', {'prompt': 'p'}, 'p1')]
+        task_id = self.run_script([[self.calling([call('kit_network', NETWORK_CALL, 'n1')])],
+                                   [self.resuming(), self.calling(later)], [self.resuming()]],
+                                  state=rec.AUTH_REQUIRED)
+        self.respond(task_id, 'allow_run')
+        until(lambda: len(self.rounds) == 3, message='The second reply was not settled')
+        self.reach(task_id, rec.AUTH_REQUIRED)
+        covered, = self.rounds[2].settled
+        self.assertEqual((covered.model_id, covered.metadata['allowedBy']), ('n2', 'answer'))
+        (asked,) = self.asked(task_id)
+        self.assertEqual(asked['metadata'][TUREEN]['tool'], 'kit_paid')
+        self.respond(task_id, 'reject_once')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual([m.get('allowedBy') for _i, _c, m in self.results(task_id)], ['answer', 'answer', None])
+        self.assertEqual(len(self.kit['kit_network'].calls), 2)
+        self.assertEqual(self.rule_rows(), [])  # kept in the run's log, never in a table
+
+    def test_always_allow_writes_a_tool_rule_that_lets_the_next_call_through(self):
+        choose = call('kit_choose', {'prompt': 'p', 'paid': True, 'host': 'a41d'})
+        task_id = self.run_script(self.asking_script([choose]), state=rec.AUTH_REQUIRED)
+        (item,) = self.asked(task_id)
+        self.assertEqual(item['message'], 'Allow Choose to use m on Local?')
+        self.assertEqual({key: item['metadata'][TUREEN].get(key) for key in ('risk', 'hostId', 'model', 'site')},
+                         {'risk': 'paid', 'hostId': 'a41d', 'model': 'm', 'site': None})
+        self.respond(task_id, 'allow_always')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(self.rule_rows(), [{'kind': 'tool', 'effect': 'allow', 'profile': '', 'tool': 'kit_choose',
+                                             'host_id': 'a41d', 'model': 'm', 'server_id': None, 'prefix': None,
+                                             'site': None, 'added_by': 'approval', 'added_ref': task_id,
+                                             'added_profile': 'tab'}])
+        (rule,) = self.db.rules.rules()
+        self.assertIsNone(rule['last_used_at'])
+        self.assertEqual(self.results(task_id)[0][2]['answer'], 'allow_always')
+        # The next run's call is let through by the rule, unasked.
+        (settled,), _stored, _items = self.one([choose])
+        self.assertEqual((settled.ending, settled.metadata['allowedBy']), ('ok', 'rule'))
+        self.assertIsNotNone(self.db.rules.get(rule['id'])['last_used_at'])
+
+    def test_always_allow_this_site_writes_a_site_rule(self):
+        task_id = self.run_script(self.asking_script([call('kit_site', {'url': 'https://Example.org/x'})]),
+                                  state=rec.AUTH_REQUIRED)
+        (item,) = self.asked(task_id)
+        self.assertEqual(item['message'], 'Allow Visit to reach example.org?')
+        options = item['metadata'][TUREEN]['options']
+        self.assertEqual([(o['optionId'], o['name']) for o in options],
+                         [('allow_once', 'Allow Once'), ('allow_run', 'Allow for This Run'),
+                          ('allow_site', 'Always Allow This Site'), ('reject_once', 'No'), ('reject_always', 'Never Allow')])
+        self.assertEqual(item['metadata'][TUREEN]['site'], 'example.org')
+        self.respond(task_id, 'allow_site')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(self.rule_rows(), [{'kind': 'site', 'effect': 'allow', 'profile': '', 'tool': 'kit_site',
+                                             'host_id': None, 'model': None, 'server_id': None, 'prefix': None,
+                                             'site': 'example.org', 'added_by': 'approval', 'added_ref': task_id,
+                                             'added_profile': 'tab'}])
+        self.assertEqual(self.results(task_id)[0][2]['site'], 'example.org')
+        # The rule covers that site only.
+        task_id = self.run_script([[self.calling([call('kit_site', {'url': 'https://example.org/y'}),
+                                                  call('kit_site', {'url': 'https://other.org/'})])]],
+                                  state=rec.AUTH_REQUIRED)
+        self.assertEqual([(one.ending, one.metadata['allowedBy']) for one in self.rounds[-1].settled], [('ok', 'rule')])
+        self.assertEqual(self.asked(task_id)[0]['metadata'][TUREEN]['site'], 'other.org')
+        self.engine.cancel_task({'id': task_id})
+
+    def test_no_with_a_message_is_a_refusal_the_model_reads(self):
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]), state=rec.AUTH_REQUIRED)
+        self.respond(task_id, ('reject_once', 'Use the cache instead.'))
+        self.reach(task_id, rec.COMPLETED)
+        ((_call_id, words, metadata),) = self.results(task_id)
+        self.assertEqual(words, 'The user did not allow the call to kit_network, so it was not run. They said: '
+                                'Use the cache instead.')
+        self.assertEqual({key: metadata.get(key) for key in ('ending', 'code', 'answer', 'allowedBy')},
+                         {'ending': 'refused', 'code': 'rejected', 'answer': 'reject_once', 'allowedBy': None})
+        self.assertEqual(self.kit['kit_network'].calls, [])
+        self.assertEqual(self.rule_rows(), [])
+        self.assertEqual(self.items(task_id)[0]['fields']['ending'], 'refused')
+        # Without a message, the refusal alone.
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]), state=rec.AUTH_REQUIRED)
+        self.respond(task_id, 'reject_once')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(self.results(task_id)[0][1], 'The user did not allow the call to kit_network, so it was not '
+                                                      'run.')
+
+    def test_never_writes_a_deny_rule_of_the_shape_always_would_have(self):
+        cases = {'tool': (call('kit_choose', {'prompt': 'p', 'paid': True, 'host': 'a41d'}),
+                          {'kind': 'tool', 'tool': 'kit_choose', 'host_id': 'a41d', 'model': 'm', 'site': None}),
+                 'site': (call('kit_site', {'url': 'https://example.org/'}),
+                          {'kind': 'site', 'tool': 'kit_site', 'host_id': None, 'model': None, 'site': 'example.org'})}
+        for shape, (made, named) in cases.items():
+            with self.subTest(shape=shape):
+                task_id = self.run_script(self.asking_script([made]), state=rec.AUTH_REQUIRED)
+                self.respond(task_id, 'reject_always')
+                self.reach(task_id, rec.COMPLETED)
+                self.assertEqual(self.results(task_id)[0][2]['code'], 'rejected')
+                row = self.rule_rows()[-1]
+                self.assertEqual(row, {'effect': 'deny', 'profile': '', 'server_id': None, 'prefix': None,
+                                       'added_by': 'approval', 'added_ref': task_id, 'added_profile': 'tab', **named})
+                # The next call of the same is refused by the rule, unasked.
+                (settled,), _stored, _items = self.one([made])
+                self.assertEqual((settled.ending, settled.code), ('refused', 'deny'))
+        self.assertEqual(self.kit['kit_choose'].calls + self.kit['kit_site'].calls, [])
+
+    def test_an_answer_in_the_mcp_profile_writes_a_rule_for_mcp_alone(self):
+        with patch.dict(executor_module.APPROVERS, {'mcp': True}):
+            task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]), profile='mcp',
+                                      state=rec.AUTH_REQUIRED)
+            self.respond(task_id, 'allow_always')
+            self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(self.rule_rows(), [{'kind': 'tool', 'effect': 'allow', 'profile': 'mcp', 'tool': 'kit_network',
+                                             'host_id': None, 'model': None, 'server_id': None, 'prefix': None,
+                                             'site': None, 'added_by': 'approval', 'added_ref': task_id,
+                                             'added_profile': 'mcp'}])
+        # A rule for an outside client never covers the user's own work.
+        task_id = self.run_script([[self.calling([call('kit_network', NETWORK_CALL)])]], state=rec.AUTH_REQUIRED)
+        self.engine.cancel_task({'id': task_id})
+
+    def test_two_calls_asked_in_one_reply_are_answered_together(self):
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL, 'n1'),
+                                                      call('kit_paid', {'prompt': 'p'}, 'p1')]),
+                                  state=rec.AUTH_REQUIRED)
+        (first,) = self.rounds
+        asked = self.asked(task_id)
+        self.assertEqual([item['toolCallId'] for item in asked], [one.call_id for one in first.waiting])
+        self.assertEqual([item['metadata'][TUREEN]['risk'] for item in asked], ['network', 'paid'])
+        self.respond(task_id, 'allow_once', 'reject_once')
+        self.reach(task_id, rec.COMPLETED)
+        results = self.results(task_id)
+        self.assertEqual([(call_id, m['ending']) for call_id, _c, m in results],
+                         [(first.waiting[0].call_id, 'ok'), (first.waiting[1].call_id, 'refused')])
+        (resumed,) = self.resumed
+        self.assertEqual([(one.model_id, one.ending) for one in resumed.settled], [('n1', 'ok'), ('p1', 'refused')])
+        self.assertEqual((self.kit['kit_network'].calls, self.kit['kit_paid'].calls), ([NETWORK_CALL], []))
+
+    def test_a_call_that_needs_no_answer_runs_before_the_stretch_ends(self):
+        task_id = self.run_script(self.asking_script([call('kit_read', {'key': 'a'}, 'r1'),
+                                                      call('kit_network', NETWORK_CALL, 'n1')]),
+                                  state=rec.AUTH_REQUIRED)
+        (first,) = self.rounds
+        self.assertEqual(([one.model_id for one in first.settled], [one.model_id for one in first.waiting]),
+                         (['r1'], ['n1']))
+        types = self.types(task_id)
+        self.assertEqual(types[-2:], [ev.TOOL_CALL_RESULT, ev.RUN_FINISHED])  # written before the stretch ended
+        self.respond(task_id, 'allow_once')
+        self.reach(task_id, rec.COMPLETED)
+        # The round comes back whole and in call order, the first read back from the log.
+        (resumed,) = self.resumed
+        self.assertEqual([one.model_id for one in resumed.settled], ['r1', 'n1'])
+        self.assertEqual((resumed.settled[0].content, resumed.settled[0].metadata, resumed.settled[0].message_id),
+                         (first.settled[0].content, first.settled[0].metadata, first.settled[0].message_id))
+        self.assertEqual([call_id for call_id, _c, _m in self.results(task_id)],
+                         [one.call_id for one in resumed.settled])
+
+    def test_once_per_run_is_asked_once_across_stretches_and_a_restart(self):
+        self.db.settings.set('approval.network', 'once_per_run')
+        task_id = self.run_script([[self.calling([call('kit_network', NETWORK_CALL)])],
+                                   [self.resuming(), self.calling([call('kit_network', {'url': 'https://a.org'})]),
+                                    asking((ev.QUESTION, 'More?'))],
+                                   [self.calling([call('kit_network', {'url': 'https://b.org'})])]],
+                                  state=rec.AUTH_REQUIRED)
+        self.respond(task_id, 'allow_once')
+        self.reach(task_id, rec.INPUT_REQUIRED)
+        self.restart()
+        question = self.asked(task_id)[0]
+        self.engine.send(answer(task_id, [ev.resume_entry(question['id'])]))
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual([m['allowedBy'] for _i, _c, m in self.results(task_id)], ['answer'] * 3)
+        approvals = [item for _s, event in self.stored(task_id) if event['type'] == ev.RUN_FINISHED
+                     for item in (event['outcome'].get('interrupts') or []) if item['reason'] == ev.APPROVAL]
+        self.assertEqual(len(approvals), 1)
+        self.assertEqual(len(self.kit['kit_network'].calls), 3)
+
+    def test_an_always_ask_call_is_offered_once_or_no_and_asked_every_time(self):
+        self.db.settings.set('approval.network', 'never')
+        rule = self.db.rules.add('site', 'allow', tool='kit_site', site='127.0.0.1')
+        private = call('kit_site', {'url': 'http://127.0.0.1:8/'})
+        task_id = self.run_script([[self.calling([private])], [self.resuming(), self.calling([private])],
+                                   [self.resuming()]], state=rec.AUTH_REQUIRED)
+        (item,) = self.asked(task_id)
+        self.assertEqual([(o['optionId'], o['kind']) for o in item['metadata'][TUREEN]['options']],
+                         [('allow_once', 'allow_once'), ('reject_once', 'reject_once')])
+        self.assertTrue(item['metadata'][TUREEN]['alwaysAsk'])
+        # An option it was not offered is refused by the engine, and changes nothing.
+        with self.assertRaises(InvalidParamsError):
+            self.respond(task_id, 'allow_always')
+        self.respond(task_id, 'allow_once')
+        until(lambda: len(self.rounds) == 3, message='The second reply was not settled')
+        self.reach(task_id, rec.AUTH_REQUIRED)
+        (again,) = self.asked(task_id)  # asked again, though it was allowed once and a site rule names it
+        self.assertNotEqual(again['id'], item['id'])
+        self.respond(task_id, 'reject_once')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual([m['ending'] for _i, _c, m in self.results(task_id)], ['ok', 'refused'])
+        self.assertIsNone(self.db.rules.get(rule)['last_used_at'])
+
+
+class RecheckTests(ExecutorCase):
+    """Rules and lists are read live: an answer is taken up after the call is checked again."""
+
+    def test_a_deny_rule_added_while_waiting_refuses_the_call_though_it_was_allowed(self):
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]), state=rec.AUTH_REQUIRED)
+        rule = self.db.rules.add('tool', 'deny', tool='kit_network')
+        self.respond(task_id, 'allow_always')
+        self.reach(task_id, rec.COMPLETED)
+        ((_call_id, _words, metadata),) = self.results(task_id)
+        self.assertEqual((metadata['ending'], metadata['code']), ('refused', 'deny'))
+        self.assertEqual(self.kit['kit_network'].calls, [])
+        # The "always" is not written over the deny.
+        self.assertEqual([(row['id'], row['effect']) for row in self.db.rules.rules()], [(rule, 'deny')])
+        self.assertIsNotNone(self.db.rules.get(rule)['last_used_at'])
+
+    def test_a_call_whose_risk_changed_while_waiting_is_asked_again(self):
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]), state=rec.AUTH_REQUIRED)
+        (first,) = self.asked(task_id)
+        self.kit['kit_network'].risk_class = PAID  # what the call would do is no longer what was asked about
+        self.respond(task_id, 'allow_once')
+        until(lambda: len(self.resumed) == 1, message='The answer was not taken up')
+        self.reach(task_id, rec.AUTH_REQUIRED)
+        (again,) = self.asked(task_id)
+        self.assertNotEqual(again['id'], first['id'])
+        self.assertEqual((again['toolCallId'], again['metadata'][TUREEN]['risk']), (first['toolCallId'], 'paid'))
+        self.assertEqual(self.kit['kit_network'].calls, [])
+        self.respond(task_id, 'allow_once')
+        self.reach(task_id, rec.COMPLETED)
+        ((call_id, _words, metadata),) = self.results(task_id)
+        self.assertEqual((call_id, metadata['ending'], metadata['risk']), (first['toolCallId'], 'ok', 'paid'))
+        self.assertEqual(len(self.starts(task_id)), 1)
+
+
+class LimitAskTests(ExecutorCase):
+    """A limit reached with somebody to ask: raise it, or finish here."""
+
+    def reads(self, *keys):
+        return [call('kit_read', {'key': key}, key) for key in keys]
+
+    def test_a_limit_raised_lets_the_waiting_calls_run_and_is_counted_after_a_restart(self):
+        self.db.settings.set('limits.max_tool_calls', 2)
+        task_id = self.run_script([[self.calling(self.reads('a', 'b', 'c', 'd'))],
+                                   [self.resuming(), asking((ev.QUESTION, 'More?'))],
+                                   [self.calling(self.reads('e'))], [self.resuming()]], state=rec.INPUT_REQUIRED)
+        (first,) = self.rounds
+        self.assertEqual(([one.model_id for one in first.settled], [one.model_id for one in first.waiting]),
+                         (['a', 'b'], ['c', 'd']))
+        (item,) = self.asked(task_id)
+        self.assertEqual((item['reason'], item.get('toolCallId'), item['message']),
+                         (ev.LIMIT, None, 'This run has reached its limit of tool calls: 2. Allow that many more?'))
+        ours_ = item['metadata'][TUREEN]
+        self.assertEqual([(o['optionId'], o['name'], o['kind']) for o in ours_['options']],
+                         [(LIMIT_RAISE, 'Allow More', 'allow_once'), (LIMIT_FINISH, 'Finish Here', 'reject_once')])
+        self.assertEqual(ours_['limit'], {'key': 'limits.max_tool_calls', 'value': 2, 'raised': 0, 'over': 1,
+                                          'raise': 2})
+        self.assertEqual(ours_['calls'], [one.call_id for one in first.waiting])
+        self.assertEqual(self.task(task_id)['status']['state'], rec.INPUT_REQUIRED)
+        # The reader: the limit is an interrupt item; the calls waiting on it wait closed, not for an approval.
+        (folded,) = self.interrupts(task_id)
+        self.assertEqual((folded['fields']['reason'], folded['fields']['state']), (ev.LIMIT, rd.OPEN))
+        self.assertEqual(folded['fields']['metadata'], ours_)
+        self.assertEqual([one['fields']['state'] for one in self.items(task_id)],
+                         [rd.CALL_ANSWERED, rd.CALL_ANSWERED, rd.CALL_ENDED, rd.CALL_ENDED])
+        self.respond(task_id, LIMIT_RAISE)
+        self.reach(task_id, rec.INPUT_REQUIRED)
+        until(lambda: len(self.resumed) == 1)
+        self.assertEqual([one.model_id for one in self.resumed[0].settled], ['a', 'b', 'c', 'd'])
+        self.assertIsNone(self.resumed[0].limit)
+        self.restart()
+        self.engine.send(answer(task_id, [ev.resume_entry(self.asked(task_id)[0]['id'])]))
+        self.reach(task_id, rec.INPUT_REQUIRED)
+        until(lambda: len(self.rounds) == 3)
+        (limit,) = self.asked(task_id)  # the fifth is over the four the raise allows
+        self.assertEqual(limit['metadata'][TUREEN]['limit']['raised'], 2)
+        self.respond(task_id, LIMIT_FINISH)
+        self.reach(task_id, rec.COMPLETED)
+        last = self.resumed[-1]
+        self.assertEqual(last.limit, {'key': 'limits.max_tool_calls', 'value': 2})
+        self.assertEqual([(one.model_id, one.code) for one in last.settled], [('e', 'limit')])
+        self.assertEqual([call_id for call_id, _c, _m in self.results(task_id)],
+                         [one.call_id for one in self.resumed[0].settled] + [last.settled[0].call_id])
+        self.assertEqual(len(self.kit['kit_read'].calls), 4)
+
+    def test_a_limit_nobody_raises_refuses_the_waiting_calls_and_the_kind_is_told_to_finish(self):
+        self.db.settings.set('limits.cost_budget', 1.0)
+        for answered in (LIMIT_FINISH, None):
+            with self.subTest(answered=answered):
+                del self.resumed[:]
+                # Every call of a reply is checked before any runs: the spend bites from the next reply.
+                task_id = self.run_script([[self.calling([call('kit_priced', {'cost': 1.5})]),
+                                            self.calling([call('kit_priced', {}, 'x'), call('kit_read', {'key': 'y'},
+                                                                                            'y')])],
+                                           [self.resuming()]], state=rec.INPUT_REQUIRED)
+                (item,) = self.asked(task_id)
+                # The raise is the budget again beyond what the run spent over it: 1.0 + 0.5.
+                self.assertEqual(item['message'], 'This run has spent its budget of $1. Allow $1.50 more?')
+                self.assertEqual(item['metadata'][TUREEN]['limit'], {'key': 'limits.cost_budget', 'value': 1.0,
+                                                                      'raised': 0, 'over': 0.5, 'raise': 1.5})
+                self.respond(task_id, answered)
+                self.reach(task_id, rec.COMPLETED)
+                (resumed,) = self.resumed
+                self.assertEqual(resumed.limit, {'key': 'limits.cost_budget', 'value': 1.0})
+                self.assertEqual([(one.model_id, one.code) for one in resumed.settled],
+                                 [('x', 'limit'), ('y', 'limit')])
+                self.assertEqual(resumed.settled[0].content, 'The run has reached its cost budget, so kit_priced was '
+                                                             'not run.')
+        self.assertEqual(len(self.kit['kit_priced'].calls), 2)
+
+    def test_a_limit_with_nobody_to_ask_finishes_at_once(self):
+        self.db.settings.set('limits.max_tool_calls', 1)
+        settled, _stored, _items = self.one(self.reads('a', 'b', 'c'), profile='cli')
+        self.assertEqual([(one.ending, one.code) for one in settled], [('ok', None), ('refused', 'limit'),
+                                                                        ('refused', 'limit')])
+        (made,) = self.rounds
+        self.assertEqual((made.ask, made.waiting, made.limit), (None, [], {'key': 'limits.max_tool_calls', 'value': 1}))
+
+    def test_calls_asked_about_and_a_limit_in_one_reply(self):
+        self.db.settings.set('limits.max_tool_calls', 2)
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL, 'n'),
+                                                      *self.reads('r1', 'r2', 'r3')]), state=rec.AUTH_REQUIRED)
+        (first,) = self.rounds
+        asked = self.asked(task_id)
+        self.assertEqual([item['reason'] for item in asked], [ev.APPROVAL, ev.LIMIT])  # the limit's last
+        # The call asked about holds its place: r1 is the second call, and r2 the third.
+        self.assertEqual([one.model_id for one in first.waiting], ['n', 'r2', 'r3'])
+        self.assertEqual(asked[1]['metadata'][TUREEN]['calls'], [one.call_id for one in first.waiting[1:]])
+        self.respond(task_id, 'allow_once', LIMIT_RAISE)
+        self.reach(task_id, rec.COMPLETED)
+        (resumed,) = self.resumed
+        self.assertEqual([(one.model_id, one.ending) for one in resumed.settled],
+                         [('n', 'ok'), ('r1', 'ok'), ('r2', 'ok'), ('r3', 'ok')])
+        ids = {one.model_id: one.call_id for one in resumed.settled}
+        self.assertEqual([call_id for call_id, _c, _m in self.results(task_id)],
+                         [ids['r1'], ids['n'], ids['r2'], ids['r3']])
+
+    def test_an_approval_and_a_finish_of_the_limit_in_one_answer(self):
+        self.db.settings.set('limits.max_tool_calls', 2)
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL, 'n'),
+                                                      *self.reads('r1', 'r2')]), state=rec.AUTH_REQUIRED)
+        self.respond(task_id, 'allow_once', LIMIT_FINISH)
+        self.reach(task_id, rec.COMPLETED)
+        (resumed,) = self.resumed
+        self.assertEqual([(one.model_id, one.ending, one.code) for one in resumed.settled],
+                         [('n', 'ok', None), ('r1', 'ok', None), ('r2', 'refused', 'limit')])
+        self.assertEqual(resumed.limit, {'key': 'limits.max_tool_calls', 'value': 2})
+
+    def test_a_limit_of_no_calls_asks_nothing_and_refuses_every_call(self):
+        self.db.settings.set('limits.max_tool_calls', 0)
+        settled, _stored, _items = self.one([call('kit_read', {'key': 'a'}), call('kit_network', NETWORK_CALL)])
+        self.assertEqual([(one.ending, one.code) for one in settled], [('refused', 'limit'), ('refused', 'limit')])
+        (made,) = self.rounds
+        self.assertEqual((made.ask, made.waiting, made.limit), (None, [], {'key': 'limits.max_tool_calls', 'value': 0}))
+        self.assertEqual(self.kit['kit_read'].calls + self.kit['kit_network'].calls, [])
+
+
+class WaitTests(ExecutorCase):
+    """Nobody answers, the person walks away, the run is stopped, and who may answer."""
+
+    def test_an_approval_nobody_answers_is_refused_when_it_expires(self):
+        self.db.settings.set('approval.wait_seconds', 1)
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]), state=rec.AUTH_REQUIRED)
+        self.reach(task_id, rec.COMPLETED)
+        ((_call_id, words, metadata),) = self.results(task_id)
+        self.assertEqual(words, 'Nobody answered the request to run kit_network, so it was not run.')
+        self.assertEqual((metadata['ending'], metadata['code']), ('refused', 'unanswered'))
+        self.assertTrue(self.resumed[0].unanswered)
+        self.assertEqual(self.interrupts(task_id)[0]['fields']['state'], ev.CANCELLED)
+        self.assertEqual(self.kit['kit_network'].calls, [])
+
+    def test_walking_away_is_a_refusal_that_says_nobody_answered(self):
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]), state=rec.AUTH_REQUIRED)
+        self.respond(task_id, None)
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(self.results(task_id)[0][2]['code'], 'unanswered')
+        self.assertTrue(self.resumed[0].unanswered)
+        self.assertEqual(self.items(task_id)[0]['fields']['ending'], 'refused')
+
+    def test_a_stop_while_waiting_cancels_the_run_and_the_engine_closes_the_call(self):
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]), state=rec.AUTH_REQUIRED)
+        self.engine.cancel_task({'id': task_id})
+        self.reach(task_id, rec.CANCELED)
+        ((_call_id, _words, metadata),) = self.results(task_id)
+        self.assertEqual((metadata['ending'], metadata['origin']), ('cancelled', 'engine'))
+        self.assertEqual((self.resumed, self.kit['kit_network'].calls), ([], []))
+
+    def test_a_marked_client_s_answer_is_refused_and_the_run_still_waits(self):
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]), state=rec.AUTH_REQUIRED)
+        folder = tempfile.mkdtemp(prefix='tc')
+        self.addCleanup(shutil.rmtree, folder, True)
+        path = os.path.join(folder, 's')
+        engine = getattr(self.engine, 'inner', self.engine)
+        server = Server(path, EngineService(engine, f'unix:{path}', '0.0-test'), marks=lambda _sock: True).start()
+        self.addCleanup(server.stop)
+        marked = EngineClient(Connection.open(path, hello('test', '0', 'window')))
+        self.addCleanup(marked.close)
+        (item,) = self.asked(task_id)
+        generation = int(self.task(task_id)['generation'])
+        with self.assertRaises(ClientNotPermittedError):
+            marked.send(answer(task_id, [ev.resume_entry(item['id'], payload={'optionId': 'allow_once'})],
+                               generation))
+        self.assertEqual((self.state(task_id), int(self.task(task_id)['generation'])), (rec.AUTH_REQUIRED, generation))
+        self.respond(task_id, 'reject_once', generation=generation)
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(self.results(task_id)[0][2]['code'], 'rejected')
+
+    def test_answered_and_abandoned_questions_in_one_answer(self):
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL, 'n'),
+                                                      call('kit_paid', {'prompt': 'p'}, 'p')]), state=rec.AUTH_REQUIRED)
+        self.respond(task_id, 'allow_once', None)
+        self.reach(task_id, rec.COMPLETED)
+        (resumed,) = self.resumed
+        self.assertEqual([(one.model_id, one.ending, one.code) for one in resumed.settled],
+                         [('n', 'ok', None), ('p', 'refused', 'unanswered')])
+        self.assertTrue(resumed.unanswered)
+        self.assertEqual([state for state in (item['fields']['state'] for item in self.interrupts(task_id))],
+                         [ev.RESOLVED, ev.CANCELLED])
+
+    def test_a_question_s_time_runs_from_when_it_is_put(self):
+        # The approval is made once the round's tools have run, so its `expiresAt` counts from their end.
+        self.db.settings.set('approval.wait_seconds', 30)
+        held, ended = self.kit['kit_held'], []
+
+        def release():
+            held.entered['a'].wait(WAIT)
+            threading.Event().wait(0.25)  # the tool runs a quarter of a second
+            ended.append(time.time())
+            held.released['a'].set()
+        threading.Thread(target=release, daemon=True).start()
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL), call('kit_held', {'key': 'a'})]),
+                                  state=rec.AUTH_REQUIRED)
+        (item,) = self.asked(task_id)
+        expires = datetime.fromisoformat(item['expiresAt'].replace('Z', '+00:00')).timestamp()
+        self.assertGreaterEqual(expires, ended[0] + 30 - 0.01)
+        self.engine.cancel_task({'id': task_id})
+        self.reach(task_id, rec.CANCELED)
+
+
+class CountTests(ExecutorCase):
+    """A call asked about holds its place in the count of calls, and an answer that does not allow comes first."""
+
+    def asked_with_a_limit(self):
+        """18 calls made of 20; then a reply of two paid calls, asked about under once_per_run, and two reads."""
+        self.db.settings.set('approval.paid', 'once_per_run')
+        self.db.settings.set('limits.max_tool_calls', 20)
+        made = [call('kit_read', {'key': str(n)}) for n in range(18)]
+        reply = [call('kit_paid', {'prompt': 'a'}, 'A'), call('kit_paid', {'prompt': 'b'}, 'B'),
+                 call('kit_read', {'key': 'c'}, 'C'), call('kit_read', {'key': 'd'}, 'D')]
+        task_id = self.run_script([[self.calling(made), self.calling(reply)], [self.resuming()]],
+                                  state=rec.AUTH_REQUIRED)
+        # A and B hold the 19th and 20th places: C and D wait on the limit and do not run.
+        self.assertEqual([one.model_id for one in self.rounds[1].waiting], ['A', 'B', 'C', 'D'])
+        asked = self.asked(task_id)
+        self.assertEqual([item['reason'] for item in asked], [ev.APPROVAL, ev.APPROVAL, ev.LIMIT])
+        self.assertEqual(asked[2]['metadata'][TUREEN]['limit']['over'], 1)
+        self.assertEqual(len(self.kit['kit_read'].calls), 18)
+        return task_id
+
+    def made(self, task_id):
+        return sum(1 for _i, _c, metadata in self.results(task_id) if metadata.get('allowedBy'))
+
+    def test_a_no_stands_and_the_count_stays_within_the_limit_when_the_limit_is_finished(self):
+        task_id = self.asked_with_a_limit()
+        self.restart()  # everything is read from the log
+        self.respond(task_id, 'allow_once', 'reject_once', LIMIT_FINISH)
+        self.reach(task_id, rec.COMPLETED)
+        (resumed,) = self.resumed
+        self.assertEqual([(one.model_id, one.ending, one.code) for one in resumed.settled],
+                         [('A', 'ok', None), ('B', 'refused', 'rejected'), ('C', 'refused', 'limit'),
+                          ('D', 'refused', 'limit')])
+        self.assertEqual(self.kit['kit_paid'].calls, [{'prompt': 'a'}])
+        self.assertEqual(self.made(task_id), 19)
+
+    def test_a_no_stands_and_the_count_stays_within_the_limit_when_the_limit_is_raised(self):
+        task_id = self.asked_with_a_limit()
+        self.respond(task_id, 'allow_once', 'reject_once', LIMIT_RAISE)
+        self.reach(task_id, rec.COMPLETED)
+        (resumed,) = self.resumed
+        # B's no is taken first: A's once_per_run answer never lets B through.
+        self.assertEqual([(one.model_id, one.ending, one.code) for one in resumed.settled],
+                         [('A', 'ok', None), ('B', 'refused', 'rejected'), ('C', 'ok', None), ('D', 'ok', None)])
+        self.assertEqual(self.kit['kit_paid'].calls, [{'prompt': 'a'}])
+        self.assertEqual(self.made(task_id), 21)  # within the 40 the raise allows
+
+    def test_a_budget_passed_while_a_call_waited_loses_its_answer_and_the_raise_is_read_after_a_restart(self):
+        self.db.settings.set('limits.cost_budget', 1.0)
+        for asking_ in ('always', 'once_per_run'):
+            with self.subTest(asking=asking_):
+                self.db.settings.set('approval.network', asking_)
+                del self.resumed[:], self.kit['kit_network'].calls[:]
+                task_id = self.run_script([[self.calling([call('kit_network', NETWORK_CALL, 'n'),
+                                                          call('kit_priced', {'cost': 1.5}, 'p')])],
+                                           [self.resuming()]], state=rec.AUTH_REQUIRED)
+                (approval,) = self.asked(task_id)
+                self.respond(task_id, 'allow_once')
+                until(lambda: len(self.resumed) == 1, message='The answer was not taken up')
+                self.reach(task_id, rec.INPUT_REQUIRED)
+                # The spend passed the budget while the call waited: it waits on the limit, its answer lost.
+                (limit,) = self.asked(task_id)
+                self.assertEqual((limit['reason'], limit['metadata'][TUREEN]['calls']),
+                                 (ev.LIMIT, [approval['toolCallId']]))
+                self.assertEqual(self.kit['kit_network'].calls, [])
+                self.respond(task_id, LIMIT_RAISE)
+                if asking_ == 'always':
+                    # Asked again: no answer of the run covers it.
+                    until(lambda: len(self.resumed) == 2, message='The raise was not taken up')
+                    self.reach(task_id, rec.AUTH_REQUIRED)
+                    (again,) = self.asked(task_id)
+                    self.assertEqual((again['reason'], again['toolCallId']), (ev.APPROVAL, approval['toolCallId']))
+                    self.restart()
+                    self.respond(task_id, 'allow_once')
+                # Under once_per_run the answer, though its call did not run then, stays an answer of the run.
+                self.reach(task_id, rec.COMPLETED)
+                last = self.resumed[-1]
+                self.assertEqual([(one.model_id, one.ending, one.metadata.get('allowedBy')) for one in last.settled],
+                                 [('n', 'ok', 'answer'), ('p', 'ok', 'setting')])
+                self.assertIsNone(last.limit)
+                self.assertEqual(self.kit['kit_network'].calls, [NETWORK_CALL])
+
+
+class AnswerTests(ExecutorCase):
+    """Several answers in one stretch, the rules they write, and taking them up twice."""
+
+    def test_a_never_in_one_stretch_refuses_every_call_its_rule_matches(self):
+        choose = call('kit_choose', {'prompt': 'p', 'paid': True, 'host': 'a41d'})
+        expected = {('reject_always', 'allow_once'): [('refused', 'rejected'), ('refused', 'deny')],
+                    ('allow_always', 'reject_always'): [('refused', 'deny'), ('refused', 'rejected')]}
+        for answers, endings in expected.items():
+            with self.subTest(answers=answers):
+                for rule in self.db.rules.rules():
+                    self.db.rules.remove(rule['id'])
+                task_id = self.run_script(self.asking_script([choose, choose]), state=rec.AUTH_REQUIRED)
+                self.respond(task_id, *answers)
+                self.reach(task_id, rec.COMPLETED)
+                self.assertEqual([(m['ending'], m['code']) for _i, _c, m in self.results(task_id)], endings)
+                self.assertEqual([(row['kind'], row['effect']) for row in self.rule_rows()], [('tool', 'deny')])
+        self.assertEqual(self.kit['kit_choose'].calls, [])
+
+    def test_no_rule_is_written_for_a_call_no_longer_the_one_asked_about(self):
+        self.db.settings.set('approval.paid', 'never')
+        for option, ending in (('allow_always', 'ok'), ('reject_always', 'refused')):
+            with self.subTest(option=option):
+                self.kit['kit_network'].risk_class = NETWORK
+                task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]),
+                                          state=rec.AUTH_REQUIRED)
+                self.kit['kit_network'].risk_class = PAID  # now a paid call, which the setting lets through
+                self.respond(task_id, option)
+                self.reach(task_id, rec.COMPLETED)
+                self.assertEqual(self.results(task_id)[0][2]['ending'], ending)
+                self.assertEqual(self.rule_rows(), [])
+
+    def test_never_replaces_an_allow_and_always_never_replaces_a_deny(self):
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]), state=rec.AUTH_REQUIRED)
+        allow = self.db.rules.add('tool', tool='kit_network')  # given while the call waits
+        self.respond(task_id, 'reject_always')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(self.results(task_id)[0][2]['code'], 'rejected')
+        self.assertEqual([(row['id'], row['effect'], row['added_ref']) for row in self.db.rules.rules()],
+                         [(allow, 'deny', task_id)])
+        # An "always" whose check did not see the deny (as one written between the check and the rule) leaves it.
+        rules = self.executor.rules
+        with patch.object(rules, 'matching', return_value=[]), \
+                self.assertLogs(type(rules).__module__, 'INFO') as logged:
+            second = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]),
+                                     state=rec.AUTH_REQUIRED)
+            self.respond(second, 'allow_always')
+            self.reach(second, rec.COMPLETED)
+        self.assertTrue(any('is not written' in line for line in logged.output))
+        self.assertEqual(self.results(second)[0][2]['ending'], 'ok')
+        self.assertEqual([(row['id'], row['effect'], row['added_ref']) for row in self.db.rules.rules()],
+                         [(allow, 'deny', task_id)])
+
+    def test_a_second_resume_in_the_same_stretch_runs_nothing_twice(self):
+        task_id = self.run_script([[self.calling([call('kit_network', NETWORK_CALL, 'n'),
+                                                  call('kit_network', {'url': 'https://a.org'}, 'm')])],
+                                   [self.resuming(), self.resuming()]], state=rec.AUTH_REQUIRED)
+        self.respond(task_id, 'allow_always', 'allow_once')
+        self.reach(task_id, rec.COMPLETED)
+        first, second = self.resumed
+        self.assertEqual([(one.call_id, one.ending, one.message_id) for one in second.settled],
+                         [(one.call_id, one.ending, one.message_id) for one in first.settled])
+        self.assertEqual((second.ask, second.waiting), (None, []))
+        self.assertEqual((len(self.kit['kit_network'].calls), len(self.results(task_id)), len(self.rule_rows())),
+                         (2, 2, 1))
+
+
+class OwnTests(ExecutorCase):
+    """The executor takes up only the calls its own interrupts name."""
+
+    def test_an_interrupt_the_kind_made_itself_is_left_to_the_kind(self):
+        tools_set = []
+
+        def both(context):
+            own = context.tool_call('shell', {'command': 'ls'})
+            made = self.executor.run_calls(context, self.runtime.context.tools.tool_set(self.kit),
+                                           [call('kit_network', NETWORK_CALL, 'n1')])
+            self.rounds.append(made)
+            tools_set.append(own)
+            # The kind's own question, though it keeps a tool's name as the executor's do, has not the executor's mark.
+            return context.ask([*made.ask.interrupts, context.interrupt(ev.APPROVAL, 'Run ls?', own,
+                                                                        metadata={'tool': 'shell'})])
+
+        def after(context):
+            made = self.executor.resume(context, self.runtime.context.tools.tool_set(self.kit))
+            self.resumed.append(made)
+            context.tool_result(tools_set[0], 'The kind answered its own call.')
+        task_id = self.run_script([[both], [after]], state=rec.AUTH_REQUIRED)
+        self.assertEqual(len(self.asked(task_id)), 2)
+        self.respond(task_id, 'allow_once', 'allow_once')
+        self.reach(task_id, rec.COMPLETED)
+        (resumed,) = self.resumed
+        self.assertEqual([one.model_id for one in resumed.settled], ['n1'])
+        results = self.results(task_id)
+        self.assertEqual([(call_id, words) for call_id, words, _m in results][1],
+                         (tools_set[0], 'The kind answered its own call.'))
+        self.assertEqual(results[0][2]['allowedBy'], 'answer')
+
+    def test_calls_left_to_the_user_are_not_the_executor_s(self):
+        # The engine ends a stretch one way: asking, or leaving calls to the user (`Pending`), never both at once.
+        # Such calls are the kind's own: written with `context.tool_call`, never through the executor.
+        def left(context):
+            return context.pending([context.tool_call('get_weather', '{"city": "Leeds"}')])
+        task_id = self.run_script([[left], [self.resuming()]], state=rec.INPUT_REQUIRED)
+        (open_call,) = [event['toolCallId'] for event in self.starts(task_id)]
+        result = ev.tool_message(str(uuid.uuid4()), open_call, '14°C, rain')
+        self.engine.send(rec.send_params(rec.tool_results_message(str(uuid.uuid4()), task_id, [result])))
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(self.resumed, [None])
+
+
+class WalkTests(ExecutorCase):
+    """Walk-throughs 7 and 9 with the real executor in place of the script's call and answer."""
+
+    def executor_walk(self, walk):
+        """The walk's script, its call made by the executor in the first stretch and its result in the second."""
+        script = kit.script_from(walk)
+        first, second = script[0], script[1]
+        index = next(i for i, action in enumerate(first)
+                     if isinstance(action, Emit) and action.event['type'] == ev.TOOL_CALL_START)
+        start, arguments = first[index].event, first[index + 1].event['delta']
+        first[index:] = [self.calling([call(start['toolCallName'], json.loads(arguments), start['toolCallId'])],
+                                      parent=start['parentMessageId'])]
+        result = next(i for i, action in enumerate(second)
+                      if isinstance(action, Emit) and action.event['type'] == ev.TOOL_CALL_RESULT)
+        second[result] = self.resuming()
+        return script
+
+    @staticmethod
+    def plain(events):
+        """The events with what the walk leaves to the policy set aside: the question's words and options, and the
+        metadata the executor writes on a call and its result."""
+        made = json.loads(json.dumps(events))
+        for item in made:
+            event = item[1]
+            if event['type'] in (ev.TOOL_CALL_START, ev.TOOL_CALL_RESULT):
+                event.pop('metadata', None)
+            if event['type'] == ev.RUN_FINISHED and event['outcome']['type'] == 'interrupt':
+                for asked in event['outcome']['interrupts']:
+                    asked.update(message='?', responseSchema='?', metadata='?')
+        return made
+
+    @staticmethod
+    def plain_changes(changes):
+        made = json.loads(json.dumps(changes))
+        for item in made:
+            said = item.get('statusUpdate', {}).get('status', {}).get('message')
+            if said is not None:
+                said['parts'] = '?'
+        return made
+
+    def test_walk_through_seven_with_the_real_executor(self):
+        walk = kit.fresh(walks.approval())
+        script = self.executor_walk(walk)
+        script[0].insert(0, first := Gate())
+        self.kinds['agent'].script(walk.thread_id, script)
+        task_id = self.engine.send(walk.sent[0])['id']
+        first.wait_reached()
+        reader = Reader(self.engine, task_id)
+        first.open()
+        self.reach(task_id, rec.AUTH_REQUIRED)
+        window, notification = [answering(self, task_id, params) for params in kit.sends(walk, task_id)]
+        self.engine.send(window)
+        # The notification answered against the same generation: refused, whichever came first on the wire.
+        with self.assertRaises((TaskGenerationMismatchError, UnsupportedOperationError)):
+            self.engine.send(notification)
+        self.reach(task_id, rec.COMPLETED)
+        reader.wait()
+        self.assertEqual(normal(self.plain(reader.events())), normal(self.plain(walk.events)))
+        self.assertEqual(normal(self.plain(self.stored(task_id))), normal(self.plain(walk.stored_events())))
+        self.assertEqual(normal(self.plain_changes(self.changes(task_id))), normal(self.plain_changes(walk.changes)))
+        self.assertWellFormed(task_id)
+        # The question has every field the walk's has, and the facts beside its risk and options.
+        (asked,) = next(event for _s, event in self.stored(task_id)
+                        if event['type'] == ev.RUN_FINISHED)['outcome']['interrupts']
+        (walked,) = next(event for _s, event in walk.events if event['type'] == ev.RUN_FINISHED)['outcome']['interrupts']
+        self.assertEqual(set(asked), set(walked))
+        self.assertEqual((asked['message'], asked['metadata'][TUREEN]['risk'], asked['metadata'][TUREEN]['tool']),
+                         ('Allow Shell to run?', 'network', 'shell'))
+        self.assertEqual(self.kit['shell'].calls, [{'command': 'git push origin main'}])
+
+    def test_walk_through_nine_with_the_real_executor_and_a_real_restart(self):
+        walk = kit.fresh(walks.restart_while_waiting())
+        self.kinds['agent'].script(walk.thread_id, self.executor_walk(walk))
+        task_id = self.engine.send(walk.sent[0])['id']
+        self.reach(task_id, rec.AUTH_REQUIRED)
+        (start,) = self.starts(task_id)
+        self.restart()
+        seen = self.task(task_id)
+        for key in ('createdAt', 'updatedAt'):
+            del seen[key]
+        self.assertEqual(normal(self.plain_changes([{'statusUpdate': seen}])),
+                         normal(self.plain_changes([{'statusUpdate': walk.task_seen}])))
+        reader = Reader(self.engine, task_id, after=7)
+        self.engine.send(answering(self, task_id, kit.sends(walk, task_id)[0]))
+        self.reach(task_id, rec.COMPLETED)
+        reader.wait()
+        self.assertEqual(normal(self.plain(reader.events())), normal(self.plain(walk.after(7))))
+        self.assertEqual(normal(self.plain(self.stored(task_id))), normal(self.plain(walk.stored_events())))
+        self.assertEqual(normal(self.plain_changes(self.changes(task_id))), normal(self.plain_changes(walk.changes)))
+        self.assertWellFormed(task_id)
+        # The call ran after the restart, its result against the original id, and it was not written again.
+        self.assertEqual(self.starts(task_id), [start])
+        ((call_id, words, metadata),) = self.results(task_id)
+        self.assertEqual((call_id, words, metadata['allowedBy']), (start['toolCallId'], 'Everything up-to-date',
+                                                                   'answer'))
+        self.assertEqual(self.kit['shell'].calls, [{'command': 'git push origin main'}])
+        (resumed,) = self.resumed
+        self.assertEqual([(one.call_id, one.model_id) for one in resumed.settled], [(start['toolCallId'], 'c4')])
 
 
 class RiskTests(unittest.TestCase):

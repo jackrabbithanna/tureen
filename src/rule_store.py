@@ -9,12 +9,15 @@ client; one with `mcp` covers only those (S19). A `deny` wins over an `allow`. R
 cached. A change is told to the settings store's subscribers as `SettingsChange('approval_rules', row=id)`.
 """
 import json
+import logging
 import time
 from typing import Iterable, Optional, Sequence
 
 from .settings_descriptors import PROFILES
 from .settings_store import SET_BY, SettingsChange
 from .store_common import Repository
+
+log = logging.getLogger(__name__)
 
 KINDS = ('tool', 'mcp_tool', 'command', 'site')
 EFFECTS = ('allow', 'deny')
@@ -130,13 +133,14 @@ class RuleDatabase(Repository):
         self.settings = settings
 
     def add(self, kind, effect='allow', profile='', tool=None, host_id=None, model=None, server_id=None, prefix=None,
-            site=None, added_by='approval', added_ref=None, added_profile=None, at=None) -> int:
+            site=None, added_by='approval', added_ref=None, added_profile=None, at=None, keep_deny=False) -> int:
         """Remember an answer; the rule's id. `prefix` is a list of words; `site` a host name, kept in lower case.
 
         A rule that is already there (the same profile, kind and what it names) stays one row with its id: with the
         same effect nothing changes; with the other, the new effect replaces the old, with how and when it arrived,
-        and it counts as never used. KeyError for a host or a server that is not there; ValueError for a rule
-        malformed for its kind.
+        and it counts as never used; but with `keep_deny`, an `allow` given for a rule that denies leaves the deny as
+        it is (and is logged), as an answer of "always" never undoes a "never". KeyError for a host or a server that
+        is not there; ValueError for a rule malformed for its kind.
         """
         if effect not in EFFECTS:
             raise ValueError(f'Unknown effect {effect!r}')
@@ -164,6 +168,9 @@ class RuleDatabase(Repository):
                        added_by, added_ref, added_profile, added_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
                     (kind, effect, profile, *named, added_by, added_ref, added_profile, at)).lastrowid, True
             if old['effect'] == effect:
+                return old['id'], False
+            if keep_deny and old['effect'] == 'deny':
+                log.info('The rule %s denies; an allow for it from %s is not written', old['id'], added_ref)
                 return old['id'], False
             conn.execute('''UPDATE approval_rules SET effect=?, added_by=?, added_ref=?, added_profile=?, added_at=?,
                             last_used_at=NULL WHERE id=?''',

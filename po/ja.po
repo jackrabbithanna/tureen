@@ -1607,6 +1607,59 @@ msgstr "質問"
 msgid "Limit reached"
 msgstr "上限に達しました"
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr "{0} の実行を許可しますか？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr "{0} が {2} の {1} を使用することを許可しますか？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr "{0} が {1} にアクセスすることを許可しますか？"
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr "今回のみ許可"
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr "この実行中は許可"
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr "常に許可"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr "このサイトを常に許可"
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr "今後も許可しない"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr "この実行はツール呼び出しの上限に達しました: {0}。同じ数だけ追加で許可しますか？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr "この実行は予算の ${0} を使い切りました。さらに ${1} を許可しますか？"
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr "追加で許可"
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr "ここで終了"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"
@@ -4348,6 +4401,7 @@ msgstr "確信度: {0}"
 msgid "Yes"
 msgstr "はい"
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr "いいえ"

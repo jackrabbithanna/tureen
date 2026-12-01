@@ -1709,6 +1709,59 @@ msgstr "Ερώτηση"
 msgid "Limit reached"
 msgstr "Συμπληρώθηκε το όριο"
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr "Να επιτραπεί η εκτέλεση του {0};"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr "Να επιτραπεί στο {0} να χρησιμοποιήσει το {1} στο {2};"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr "Να επιτραπεί στο {0} να συνδεθεί με το {1};"
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr "Να επιτραπεί μία φορά"
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr "Να επιτραπεί για αυτή την εκτέλεση"
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr "Να επιτρέπεται πάντα"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr "Να επιτρέπεται πάντα αυτός ο ιστότοπος"
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr "Να μην επιτρέπεται ποτέ"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr "Αυτή η εκτέλεση έφτασε το όριο κλήσεων εργαλείων: {0}. Να επιτραπούν άλλες τόσες;"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr "Αυτή η εκτέλεση εξάντλησε τον προϋπολογισμό της των ${0}. Να επιτραπούν ακόμη ${1};"
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr "Να επιτραπούν περισσότερα"
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr "Τερματισμός εδώ"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"
@@ -4542,6 +4595,7 @@ msgstr "Βεβαιότητα: {0}"
 msgid "Yes"
 msgstr "Ναι"
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr "Όχι"

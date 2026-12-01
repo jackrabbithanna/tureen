@@ -1662,6 +1662,59 @@ msgstr "سؤال"
 msgid "Limit reached"
 msgstr "تم بلوغ الحد"
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr "هل تسمح بتشغيل {0}؟"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr "هل تسمح لـ{0} باستخدام {1} على {2}؟"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr "هل تسمح لـ{0} بالوصول إلى {1}؟"
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr "السماح مرة واحدة"
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr "السماح لهذا التشغيل"
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr "السماح دائمًا"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr "السماح دائمًا لهذا الموقع"
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr "لا تسمح أبدًا"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr "بلغ هذا التشغيل حده من استدعاءات الأدوات: {0}. هل تسمح بالعدد نفسه مرة أخرى؟"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr "استنفد هذا التشغيل ميزانيته البالغة ${0}. هل تسمح بمبلغ ${1} إضافي؟"
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr "السماح بالمزيد"
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr "الإنهاء هنا"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"
@@ -4440,6 +4493,7 @@ msgstr "الثقة: {0}"
 msgid "Yes"
 msgstr "نعم"
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr "لا"

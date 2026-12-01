@@ -749,7 +749,9 @@ class RunReader:
                     'interruptId': asked['id'], 'reason': asked['reason'], 'message': asked.get('message'),
                     'toolCallId': asked.get('toolCallId'), 'responseSchema': asked.get('responseSchema'),
                     'expiresAt': asked.get('expiresAt'), 'options': ours.get('options'), 'risk': ours.get('risk'),
-                    'owner': asked.get('subagentRunId'), 'state': OPEN, 'payload': None, 'answeredIn': None}))
+                    'owner': asked.get('subagentRunId'), 'state': OPEN, 'payload': None, 'answeredIn': None,
+                    # Tureen's metadata whole: the facts of the call asked about, or a limit and its calls.
+                    'metadata': dict(ours) or None}))
                 self._asked[asked['id']] = item
                 call = self._calls.get(asked.get('toolCallId'))
                 if call is not None:

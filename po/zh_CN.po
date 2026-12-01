@@ -1602,6 +1602,59 @@ msgstr "问题"
 msgid "Limit reached"
 msgstr "已达上限"
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr "允许 {0} 运行吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr "允许 {0} 使用 {2} 上的 {1} 吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr "允许 {0} 访问 {1} 吗？"
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr "允许一次"
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr "本次运行中允许"
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr "始终允许"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr "始终允许此网站"
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr "永不允许"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr "本次运行已达到工具调用上限：{0}。再允许同样多次吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr "本次运行已用完 ${0} 的预算。再允许 ${1} 吗？"
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr "允许更多"
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr "在此结束"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"
@@ -4341,6 +4394,7 @@ msgstr "置信度：{0}"
 msgid "Yes"
 msgstr "是"
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr "否"

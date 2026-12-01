@@ -311,9 +311,14 @@ def approval_schema(options: Iterable[dict]) -> dict:
 
 
 def interrupt(interrupt_id: str, reason: str, message=None, tool_call_id=None, response_schema=None,
-              expires_at=None, options=None, risk=None, subagent_run_id=None) -> dict:
-    """AG-UI's `Interrupt`. The options and the call's risk class go in `metadata` under `TUREEN`."""
-    ours = _clean({'risk': risk, 'options': list(options) if options is not None else None})
+              expires_at=None, options=None, risk=None, subagent_run_id=None, metadata=None) -> dict:
+    """AG-UI's `Interrupt`. The options and the call's risk class go in `metadata` under `TUREEN`, beside the
+    members of `metadata` (what a later stretch needs to take the answer up, such as the facts of the call asked
+    about); absent ones are left out. `risk` and `options` are the interrupt's own: members of `metadata` by those
+    names are refused (ValueError)."""
+    if metadata and ({'risk', 'options'} & set(metadata)):
+        raise ValueError('The metadata of an interrupt may not name risk or options')
+    ours = _clean({**(metadata or {}), 'risk': risk, 'options': list(options) if options is not None else None})
     return validate(_clean({'id': interrupt_id, 'reason': reason, 'message': message, 'toolCallId': tool_call_id,
                             'responseSchema': response_schema, 'expiresAt': expires_at,
                             'subagentRunId': subagent_run_id, 'metadata': {TUREEN: ours} if ours else None}),

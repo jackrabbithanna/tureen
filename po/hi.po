@@ -1664,6 +1664,59 @@ msgstr "प्रश्न"
 msgid "Limit reached"
 msgstr "सीमा पूरी हुई"
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr "{0} को चलने की अनुमति दें?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr "{0} को {2} पर {1} का उपयोग करने की अनुमति दें?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr "{0} को {1} तक पहुँचने की अनुमति दें?"
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr "एक बार अनुमति दें"
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr "इस रन के लिए अनुमति दें"
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr "हमेशा अनुमति दें"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr "इस साइट को हमेशा अनुमति दें"
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr "कभी अनुमति न दें"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr "यह रन टूल कॉल की अपनी सीमा तक पहुँच गया है: {0}। उतनी ही और कॉल की अनुमति दें?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr "यह रन अपना ${0} का बजट खर्च कर चुका है। ${1} और की अनुमति दें?"
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr "और अनुमति दें"
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr "यहीं समाप्त करें"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"
@@ -4462,6 +4515,7 @@ msgstr "विश्वास: {0}"
 msgid "Yes"
 msgstr "हाँ"
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr "नहीं"

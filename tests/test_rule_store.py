@@ -210,6 +210,11 @@ class StoreTests(Fixture):
             server_id=None, prefix=None, site=None, added_by='approval', added_ref='run-2', added_profile='cli',
             added_at=40.0, last_used_at=None)])
         self.assertEqual(verdict(self.rules.matching('tab', tool='fetch_url')), 'deny')
+        # An answer's "always" never undoes a "never": with keep_deny the deny stays, as it was.
+        with self.assertLogs('src.rule_store', 'INFO'):
+            self.assertEqual(self.rules.add('tool', tool='fetch_url', added_ref='run-3', at=50.0, keep_deny=True),
+                             first)
+        self.assertEqual((self.rules.get(first)['effect'], self.rules.get(first)['added_ref']), ('deny', 'run-2'))
         # The same kind for another profile, or naming more, is another rule.
         self.assertNotEqual(self.rules.add('tool', profile='mcp', tool='fetch_url'), first)
         self.assertNotEqual(self.rules.add('tool', tool='fetch_url', host_id=self.a, model='m'), first)

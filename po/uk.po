@@ -1692,6 +1692,59 @@ msgstr "Запитання"
 msgid "Limit reached"
 msgstr "Досягнуто межі"
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr "Дозволити запуск {0}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr "Дозволити {0} використати {1} на {2}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr "Дозволити {0} звернутися до {1}?"
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr "Дозволити один раз"
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr "Дозволити для цього запуску"
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr "Завжди дозволяти"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr "Завжди дозволяти цей сайт"
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr "Ніколи не дозволяти"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr "Цей запуск досяг межі викликів інструментів: {0}. Дозволити ще стільки ж?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr "Цей запуск витратив свій бюджет у ${0}. Дозволити ще ${1}?"
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr "Дозволити більше"
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr "Завершити тут"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"
@@ -4516,6 +4569,7 @@ msgstr "Впевненість: {0}"
 msgid "Yes"
 msgstr "Так"
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr "Ні"

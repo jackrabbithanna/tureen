@@ -1,26 +1,80 @@
 """The executor: the one way a tool call is run. Every kind that runs tools hands it a model reply's calls.
 
-`Executor.run_calls(context, tools, calls)` takes the calls of one reply in a run and gives a `Settled` for each,
-in the order of the calls. It works in two steps, each read from the run's log and from nothing kept between
-stretches, so that a later stretch can settle calls an earlier one wrote:
+A kind codes against two entries, each giving a `Round`:
 
-1. `write_calls` writes each call into the log as the model made it (TOOL_CALL_START, _ARGS, _END), malformed
-   calls included, as the chat writes a call it leaves to the user: under a new id of the log's own, unique in the
-   session, with the model's call as it came (its own id among it) under Tureen's key as `call`. Models give ids
-   such as `call_0` again in every turn; a context is built from the model's call kept there.
-2. `settle` checks each call's name and arguments, gets its risk, gathers the facts and runs the policy check on
-   each in order before any tool starts, runs the allowed ones (up to `limits.parallel_tool_calls` at once, each on
-   a thread of its own with its own cancel, which a stop of the run sets off), and writes TOOL_CALL_RESULT for each
-   in the order of the calls.
+    round = executor.run_calls(context, tools, calls, parent)   # a model reply's calls
+    if round.ask:
+        return round.ask                                         # the stretch ends to ask; the run waits
+    ...
+    round = executor.resume(context, tools)                     # at the start of a later stretch
+    # None when nothing of the executor's waited; else the round of the earlier reply, finished or asking again
+
+A kind makes at most one `run_calls` that asks in a stretch: the stretch ends with that round's `ask`. `resume`
+takes up every round the last stretch's interrupts name, as one `Round`; called again in the same stretch it runs
+nothing twice, as the calls it settled have their results in the log by then. Calls a kind leaves to the user (the
+chat's playground, `Pending`) are never written through `write_calls` or `run_calls`: the executor would take them
+for its own.
+
+A round is complete when `round.ask` is None: `round.settled` then holds a `Settled` for every call of the reply, in
+the order of the calls, those settled in earlier stretches read back from the log, so a kind can answer its model
+after a wait and after a restart alike. When `round.limit` is set, the run reached a limit and nobody raised it: the
+kind finishes the run there, naming the limit (`ev.tureen_metadata(limit=round.limit)` in its figures).
+
+How a reply's calls are settled, each step read from the run's log and from nothing kept between stretches:
+
+1. `write_calls` writes each call into the log as the model made it (TOOL_CALL_START, _ARGS, _END), malformed calls
+   included, as the chat writes a call it leaves to the user: under a new id of the log's own, unique in the session,
+   with the model's call as it came (its own id among it) under Tureen's key as `call`, and the reply's mark as
+   `round`. Models give ids such as `call_0` again in every turn; a context is built from the model's call kept there.
+2. `settle` checks each call's name and arguments, gets its risk, gathers the facts and runs the policy check on each
+   in order before any tool starts. A verdict of `Ask` makes the call wait for an approval interrupt, with the
+   options the policy named and the facts of the call (`tool`, `alwaysAsk`, `site`, `hostId`, `model`) kept beside
+   its `risk`; a verdict of `Limit` makes the call that reached it and every call after it wait, under one
+   `tureen:limit` interrupt that names them (`calls`) and the limit (`limit`). Every interrupt of the executor's
+   carries its mark (`asker: executor`), by which it knows its own again. A call asked about holds its place in the
+   count of calls (see `_settle`). With nobody to ask, the policy refuses where it would ask, and a limit is settled
+   at once: each call waiting on it gets a refusal saying so, and `round.limit` is set. So it is when
+   `limits.max_tool_calls` is 0, which allows no tool call: nothing is asked.
+3. The calls that need no answer run (up to `limits.parallel_tool_calls` at once, each on a thread of its own with its
+   own cancel, which a stop of the run sets off) and TOOL_CALL_RESULT is written for each in the order of the calls,
+   skipping the ones that wait. So the log holds a reply's results in call order, except that an asked call's result
+   comes in a later stretch. The interrupts are made then, once the tools have run, so a question's `expiresAt`
+   counts from when it is put: one for each call asked about, and the limit's last.
+4. `resume`, in the next stretch, reads the answers (`context.asked()` and `context.resume`) and takes up only the
+   calls its own interrupts named: an approval interrupt with the kept facts names its call by `toolCallId`, the
+   limit's names its calls in `calls`. Calls a stretch left to the user (`Pending`) and interrupts a kind made itself
+   are never the executor's. The answers that do not allow are applied first, in call order, whatever else is true
+   of the round (a limit reached included): a no (`reject_once`, `reject_always`) refuses its call, with the
+   person's message when one was given; an abandoned interrupt (expired, or walked away) refuses it as unanswered,
+   and `round.unanswered` is set. Then the calls in call order: an allowing answer has its call checked again, since
+   rules and lists are read live: a refusal now stands; an `Allow` runs it; an `Ask` runs it only if the call is
+   still the call that was asked about (the same class, always-ask mark, site, host and model, worked out again from
+   its logged arguments), and asks again if not. A `Limit` now (the cost budget passed while the call waited) makes
+   the call wait on the limit, and its answer is lost: once the limit is raised, the call is settled as a new
+   reply's call is, and asked again where the policy asks; it never runs on an answer that would not otherwise
+   cover it. "Always" writes its rule (on the storage writer, before the call runs), "never" its `deny` rule, each
+   only for a call still the one asked about; an "always" never replaces a deny, a "never" does replace an allow; a
+   rule that cannot be written is logged and the answer still stands for this call. With several answers in one
+   stretch, a "never" is written before any allowing answer's call is checked again, so a "never" on one call refuses
+   every other call of the stretch its rule matches, though that call was allowed: with two calls of the same tool
+   and model, "never" on either refuses both, and in one stretch a "never" wins over an "always" on a rule's row
+   whatever their order. A raised limit lets the waiting calls be settled as a new reply's are (they may ask in
+   turn); a finish, or no answer, refuses each with the limit named. An answer to an approval and a finish of the
+   limit may come together: each call takes its own.
+
+The answers already given in the run, and the limits raised, are read from the log at every check: every interrupt
+outcome's interrupts with their kept facts, joined with the resume entries of the stretch that followed. An allowing
+answer stays an answer of the run whether its call ran or not (so it satisfies `once_per_run` for a later call). A
+call asked about is checked again without the answers of the stretch now open, whose answers were given to the facts
+on the cards.
 
 What a result is in the log: its `content` is the text the model reads (the tool's summary, then its structured
 result as compact JSON; or the words of a refusal or an error). Its `metadata`, under Tureen's key, says how the
 call ended (`ending`, one of `events.ENDINGS`; `code` for a refusal or a fault) and carries what the tool gave
-beside it: `allowedBy`, `risk`, `site`, `artifact`, `structured`, small `content` parts with no bytes, `host`,
-`model`, `cost`, `elapsedSeconds`.
+beside it: `allowedBy`, `answer` (the option a person chose), `risk`, `site`, `artifact`, `structured`, small
+`content` parts with no bytes, `host`, `model`, `cost`, `elapsedSeconds`, `limit`.
 
-No one is asked yet: a verdict of `Ask` or `Limit` is a refusal (`_not_asked`), and WP-64 replaces exactly that.
-Words a model reads are English and not translated.
+Words a model reads are English and not translated; the questions and options shown to a person are.
 
 Decided, and not to change here: every call of a reply is checked before any tool starts, so a rule changed while
 a reply's calls run bites from the next reply; the spend handed to the check is what tools' results reported (the
@@ -32,12 +86,16 @@ import logging
 import math
 import threading
 import time
+import uuid
 from dataclasses import dataclass, field
+from decimal import Decimal
+from gettext import gettext as _
 from typing import Any, Iterable, Optional
 
 from gi.repository import Gio
 
 from ..engine import events as ev
+from ..model_summary import amount as _amount
 from . import policy
 from .registry import ToolSet
 from .types import Risk, ToolContext, ToolResult, as_risk
@@ -55,32 +113,44 @@ CONTENT_BYTES = 16 * 1024
 # How long the calls still running are waited for once they are told to stop (the run stopped, or a write was
 # refused); a tool that takes no notice by then is given up on and its thread left to end by itself.
 STOP_WAIT_SECONDS = 3.0
+# The answers to a limit: allow as many again as the limit (calls, or money), or finish the run here.
+LIMIT_RAISE = 'limit_raise'
+LIMIT_FINISH = 'limit_finish'
+LIMIT_KINDS = {LIMIT_RAISE: ev.ALLOW_ONCE, LIMIT_FINISH: ev.REJECT_ONCE}
 # The `code` of a result that is not the policy's own refusal.
-NEEDS_APPROVAL = 'approval'  # the policy would ask, and this package does not
-OVER_LIMIT = 'limit'  # the policy says a limit is reached
+OVER_LIMIT = 'limit'  # the run reached a limit and it was not raised
+REJECTED = 'rejected'  # a person answered no
+UNANSWERED = 'unanswered'  # nobody answered: the question expired, or was walked away from
 NO_RISK = 'risk'  # the tool could not say the call's risk
 MALFORMED = 'malformed'  # the call is not a call: no name, or arguments that are not an object
 UNKNOWN = 'unknown'  # no tool of that name in the set
 ARGUMENTS = 'arguments'  # the arguments do not fit the tool's schema
 RAISED = 'raised'  # the tool raised
 NOT_A_RESULT = 'not_a_result'  # the tool returned something that is not a ToolResult
+# What a call waits for.
+_APPROVAL, _LIMIT = 'approval', 'limit'
+# The mark the executor's own interrupts carry under Tureen's key (`asker`), by which it knows them again.
+ASKER = 'executor'
 
 
 @dataclass
 class Written:
     """A call as the log holds it: its id in the log, its name ('' when the model gave none), its arguments as text,
-    and the model's own id for it (None when it gave none), which a provider is answered with."""
+    the model's own id for it (None when it gave none), which a provider is answered with, and the mark of the reply
+    it came in (`round_id`)."""
     call_id: str
     name: str
     arguments: str
     model_id: Optional[str] = None
+    round_id: Optional[str] = None
 
 
 @dataclass
 class Settled:
     """How one call ended. `content` is what the model reads; `metadata` is what the result's metadata holds under
-    Tureen's key; `result` is the tool's own, when it ran and returned one; `message_id` the result's id in the log.
-    `call_id` is the call's id in the log; `model_id` the model's own id for it, None when it gave none."""
+    Tureen's key; `result` is the tool's own, when it ran in this stretch and returned one; `message_id` the
+    result's id in the log. `call_id` is the call's id in the log; `model_id` the model's own id for it, None when it
+    gave none."""
     call_id: str
     name: str
     ending: str
@@ -96,6 +166,30 @@ class Settled:
 
 
 @dataclass
+class Round:
+    """What became of one model reply's calls so far. `settled`: a `Settled` for each call that has its result, in
+    the order of the calls. `waiting`: the calls (`Written`) that wait for an answer. `ask`: None, or the outcome the
+    kind returns from `run` to end the stretch and wait (`context.ask(...)`). `limit`: None, or the limit the run
+    reached and nobody raised (`{'key', 'value'}`), at which the kind finishes the run. `unanswered`: an approval
+    of the round was left unanswered (it expired, or the person walked away), which a kind may take as nobody being
+    there."""
+    settled: list = field(default_factory=list)
+    waiting: list = field(default_factory=list)
+    ask: Any = None
+    limit: Optional[dict] = None
+    unanswered: bool = False
+
+
+@dataclass
+class _Asked:
+    """An answer to an approval interrupt of the executor's: the option chosen (None for no answer, or one not
+    offered), the person's message, the options offered and the facts kept in the interrupt."""
+    option: Optional[str]
+    message: Optional[str]
+    facts: dict
+
+
+@dataclass
 class _Call:
     """One call while it is settled."""
     written: Written
@@ -104,9 +198,29 @@ class _Call:
     risk: Optional[Risk] = None
     allowed_by: Optional[str] = None
     settled: Optional[Settled] = None
+    logged: bool = False  # its result is in the log already
+    asked: Optional[_Asked] = None  # the answer it was given, when it waited on an approval
+    answer: Optional[str] = None  # the option that let it run
+    waits: Optional[str] = None  # _APPROVAL or _LIMIT: it waits for an answer
+    verdict: Any = None  # the policy's Ask, which its approval is worded from once the round's tools have run
     cancel: Any = None
     thread: Optional[threading.Thread] = None
     outcome: Any = None  # what the tool's thread gave: (result or exception, seconds)
+
+
+@dataclass
+class _Log:
+    """What the run's log says, read in one pass: each model's call (`Written`, by id) and each result (by call id);
+    the answers given in the run, and those given to the stretch open now (`latest`); the limits raised; how many of
+    the model's calls the policy let run, and what results cost in all (None when none said)."""
+    starts: dict = field(default_factory=dict)
+    results: dict = field(default_factory=dict)
+    answers: list = field(default_factory=list)
+    latest: list = field(default_factory=list)
+    raised_calls: float = 0
+    raised_budget: float = 0
+    made: int = 0
+    spent: Optional[float] = None
 
 
 def _text(arguments: Any) -> str:
@@ -205,27 +319,76 @@ def _model_call(call: Any) -> Optional[dict]:
         return None
 
 
+def _chosen(entry: Optional[dict], offered: Iterable[str]) -> tuple:
+    """The (option, message) of a resume entry: (None, None) for no entry, one abandoned, or an option not offered."""
+    if entry is None or entry.get('status') != ev.RESOLVED or not isinstance(entry.get('payload'), dict):
+        return None, None
+    payload = entry['payload']
+    option = payload.get('optionId')
+    message = payload.get('message')
+    if option not in offered:
+        return None, None
+    return option, message if isinstance(message, str) and message.strip() else None
+
+
+def _offered(item: dict) -> list:
+    return [option.get('optionId') for option in _ours(item).get('options') or () if isinstance(option, dict)]
+
+
+def _approval_of(item: dict) -> bool:
+    """Whether an interrupt is one of the executor's approvals: it carries the executor's mark, names its call and
+    keeps the call's facts."""
+    ours = _ours(item)
+    return (item.get('reason') == ev.APPROVAL and ours.get('asker') == ASKER and bool(item.get('toolCallId'))
+            and isinstance(ours.get('tool'), str))
+
+
+def _limit_of(item: dict) -> bool:
+    """Whether an interrupt is the executor's limit: it carries the executor's mark and names the limit and the
+    calls waiting on it."""
+    ours = _ours(item)
+    return (item.get('reason') == ev.LIMIT and ours.get('asker') == ASKER and isinstance(ours.get('calls'), list)
+            and isinstance(ours.get('limit'), dict))
+
+
+def _answer_of(option: str, facts: dict) -> policy.Answer:
+    return policy.Answer(option, facts.get('tool', ''), facts.get('risk', ''), facts.get('hostId'), facts.get('model'),
+                         facts.get('site'))
+
+
+def _money(value: float) -> str:
+    """An amount in US dollars, as the app shows a cost (with the dollar sign in the words around it)."""
+    return _amount(Decimal(str(value)))
+
+
+def _option_name(option: str) -> str:
+    return {policy.ALLOW_ONCE: _('Allow Once'), policy.ALLOW_RUN: _('Allow for This Run'),
+            policy.ALLOW_ALWAYS: _('Always Allow'), policy.ALLOW_SITE: _('Always Allow This Site'),
+            policy.REJECT_ONCE: _('No'), policy.REJECT_ALWAYS: _('Never Allow')}[option]
+
+
 class Executor:
     """Made once from the application's parts: `settings` (a `SettingsDatabase`), `rules` (a `RuleDatabase`),
-    `runs` (the `RunDatabase`, for the session's settings and the run's log as stored) and the app's `services`,
-    handed to each tool. Holds no run's state."""
+    `runs` (the `RunDatabase`, for the session's settings and the run's log as stored), the app's `services`,
+    handed to each tool, and `hosts` (a `HostDatabase`, for a host's name on a question). Holds no run's state."""
 
-    def __init__(self, settings, rules, runs, services=None):
-        self.settings, self.rules, self.runs, self.services = settings, rules, runs, services
+    def __init__(self, settings, rules, runs, services=None, hosts=None):
+        self.settings, self.rules, self.runs, self.services, self.hosts = settings, rules, runs, services, hosts
 
-    def run_calls(self, context, tools: ToolSet, calls: Iterable[Any], parent: Optional[str] = None) -> list:
-        """Write the calls of one model reply and settle them: a `Settled` for each, in their order. `calls` are in
-        the wire shape, `{'id'?, 'function': {'name', 'arguments'}}`; `parent` is the reply's message id. Raises
-        `Stopped` when the run is stopped meanwhile: the engine then gives each call left open its result."""
+    def run_calls(self, context, tools: ToolSet, calls: Iterable[Any], parent: Optional[str] = None) -> Round:
+        """Write the calls of one model reply and settle them: the `Round`. `calls` are in the wire shape,
+        `{'id'?, 'function': {'name', 'arguments'}}`; `parent` is the reply's message id. Raises `Stopped` when the
+        run is stopped meanwhile: the engine then gives each call left open its result."""
         return self.settle(context, tools, self.write_calls(context, calls, parent))
 
     # Writing the calls.
 
     def write_calls(self, context, calls: Iterable[Any], parent: Optional[str] = None) -> list:
         """Write each call into the run's log, in order; the `Written` calls. Each gets a new id of the log's own,
-        whatever id the model gave, and keeps the model's call under Tureen's key as `call` (the chat's way). A
-        call with no name is written with the name ''."""
+        whatever id the model gave, and keeps the model's call under Tureen's key as `call` (the chat's way) and the
+        reply's mark as `round`. A call with no name is written with the name ''."""
         written = []
+        round_id = str(uuid.uuid4())
         for call in calls:
             function = call.get('function') if isinstance(call, dict) else None
             name = function.get('name') if isinstance(function, dict) else None
@@ -233,57 +396,146 @@ class Executor:
             text = _text(function.get('arguments') if isinstance(function, dict) else None)
             given = call.get('id') if isinstance(call, dict) else None
             model_id = given if isinstance(given, str) and given else None
-            kept = _model_call(call)
             call_id = context.tool_call(name, text, parent=parent,
-                                        metadata=ev.tureen_metadata(call=kept) if kept is not None else None)
-            written.append(Written(call_id, name, text, model_id))
+                                        metadata=ev.tureen_metadata(call=_model_call(call), round=round_id))
+            written.append(Written(call_id, name, text, model_id, round_id))
         return written
 
     def open_calls(self, context) -> list:
         """The model's calls in the run's log that are closed (their TOOL_CALL_END is stored) and have no result yet,
-        in order, as `Written`, the model's own id read back from the start's `call`: what a later stretch settles.
-        Calls the engine made itself are not among them. Calls a stretch left to the user (`Pending`, the chat's
-        playground) are: a caller must leave those out (WP-64 decides how)."""
-        starts, ended, answered = {}, set(), set()
+        in order, as `Written`, the model's own id read back from the start's `call`. Calls the engine made itself
+        are not among them; calls a stretch left to the user (`Pending`, the chat's playground) are, and so are
+        calls waiting for an answer: `resume` takes up only those its own interrupts name."""
+        found = self._read(context)
+        ended = set()
         for row in self._rows(context):
-            event = row['event']
-            ours = _ours(event)
-            if row['type'] == ev.TOOL_CALL_START and ours.get('origin') != ev.ENGINE:
-                given = (ours.get('call') or {}).get('id') if isinstance(ours.get('call'), dict) else None
-                starts[event['toolCallId']] = Written(event['toolCallId'], event['toolCallName'],
-                                                      row['content'] or '',
-                                                      given if isinstance(given, str) and given else None)
-            elif row['type'] == ev.TOOL_CALL_END:
-                ended.add(event['toolCallId'])
-            elif row['type'] == ev.TOOL_CALL_RESULT:
-                answered.add(event['toolCallId'])
-        return [call for call_id, call in starts.items() if call_id in ended and call_id not in answered]
+            if row['type'] == ev.TOOL_CALL_END:
+                ended.add(row['event']['toolCallId'])
+        return [call for call_id, call in found.starts.items() if call_id in ended and call_id not in found.results]
 
     # Settling them.
 
-    def settle(self, context, tools: ToolSet, written: Iterable[Written]) -> list:
-        """Check, decide, run and answer calls already in the log; a `Settled` for each, in order."""
-        calls = [_Call(one) for one in written]
-        made, spent = self._so_far(context)
+    def settle(self, context, tools: ToolSet, written: Iterable[Written]) -> Round:
+        """Check, decide, run and answer calls already in the log, as one reply's: the `Round`."""
+        return self._settle(context, tools, [_Call(one) for one in written], self._read(context))
+
+    def resume(self, context, tools: ToolSet) -> Optional[Round]:
+        """At the start of a stretch: take up the calls the stretch before left waiting on the executor's own
+        interrupts, with the answers given, and finish their reply's round (or ask again). None when the stretch
+        before asked nothing of the executor's."""
+        entries = {entry.get('interruptId'): entry for entry in context.resume}
+        approvals: dict = {}
+        limit_item = None
+        for item in context.asked():
+            if _approval_of(item):
+                offered = _offered(item)
+                option, message = _chosen(entries.get(item['id']), offered)
+                approvals[item['toolCallId']] = _Asked(option, message, _ours(item))
+            elif _limit_of(item):
+                limit_item = item
+        if not approvals and limit_item is None:
+            return None
+        found = self._read(context)
+        on_limit = [call_id for call_id in (_ours(limit_item)['calls'] if limit_item else ()) if isinstance(call_id, str)]
+        finishing = None  # the limit nobody raised: its key and value
+        if limit_item is not None:
+            limit = _ours(limit_item)['limit']
+            option, _message = _chosen(entries.get(limit_item['id']), _offered(limit_item))
+            if option != LIMIT_RAISE:
+                finishing = {'key': limit.get('key'), 'value': limit.get('value')}
+        waiting = [call_id for call_id in found.starts if call_id in approvals or call_id in on_limit]
+        marks = {found.starts[call_id].round_id for call_id in waiting} - {None}
+        members = [call_id for call_id, written in found.starts.items()
+                   if call_id in waiting or (marks and written.round_id in marks)]
+        calls = []
+        for call_id in members:
+            call = _Call(found.starts[call_id])
+            if call_id in found.results:
+                call.settled, call.logged = self._read_back(call.written, found.results[call_id]), True
+            else:
+                call.asked = approvals.get(call_id)
+                if finishing is not None and call_id in on_limit:
+                    call.settled = self._over(call, finishing['key'])
+            calls.append(call)
+        return self._settle(context, tools, calls, found, finishing)
+
+    def _settle(self, context, tools: ToolSet, calls: list, found: _Log, finishing: Optional[dict] = None) -> Round:
+        """Decide each call not yet settled, in order, before any tool starts; then run the allowed ones, write each
+        result in order, and ask. `finishing` is a limit already answered "finish": a call that reaches a limit now
+        is refused with it.
+
+        How the calls are counted toward `limits.max_tool_calls`, from the log alone: the calls whose result says
+        what allowed them, and every call asked about whose approval is open (one the stretch before asked, which
+        `resume` hands in with its answer). A call asked about holds its place: it is counted when it is asked, for
+        the calls after it in the reply, and checked again with the count of those and of every call that holds a
+        place, itself left out, so the calls of its own reply that ran while it waited never put it over. A call
+        gives its place up when its answer refuses it, or when it is checked again and refused or limited."""
+        made, spent = found.made, found.spent
         session = self._session(context)
         tool_context = ToolContext(profile=context.profile, session_id=context.context_id, run_id=context.task_id,
                                    settings=dict(context.settings), services=self.services)
+        can_ask = APPROVERS.get(context.profile, False)
+        earlier = found.answers[:len(found.answers) - len(found.latest)]
         used: list = []
-        # Checks first, one call at a time and in order, before any tool starts.
+        reached: Optional[policy.Limit] = None
+        limit = finishing
+        held = [call for call in calls if call.settled is None and call.asked is not None]
+        made += len(held)
+        # The answers that do not allow, first and in call order: such an answer stands whatever else is true of
+        # the round, a limit reached included, and a "never" writes its deny rule before any call is checked again.
+        for call in held:
+            if call.asked.option not in policy.ALLOWING:
+                if call.asked.option is not None:
+                    self._check(call, tools, tool_context)
+                call.settled = self._unallowed(context, call, call.asked)
+                made -= 1
+        # Checks next, one call at a time and in order, before any tool starts.
         for call in calls:
-            self._check(call, tools, tool_context)
             if call.settled is not None:
                 continue
-            verdict = policy.check(self._facts(context, call, session, made, spent))
+            asked = call.asked
+            if reached is not None:
+                made -= asked is not None
+                if limit is not None:
+                    call.settled = self._over(call, reached.key)
+                else:
+                    call.waits = _LIMIT
+                continue
+            self._check(call, tools, tool_context)
+            if call.settled is not None:
+                made -= asked is not None
+                continue
+            answers = found.answers if asked is None else earlier
+            counted = made - 1 if asked is not None else made
+            verdict = policy.check(self._facts(context, call, session, counted, spent, answers, found, can_ask))
             if isinstance(verdict, policy.Allow):
+                if asked is not None:
+                    call.answer = asked.option
+                    self._remember(context, call, asked)
                 call.allowed_by = verdict.by
                 used.extend(verdict.rule_ids)
-                made += 1
+                made += asked is None
             elif isinstance(verdict, policy.Refuse):
+                made -= asked is not None
                 used.extend(verdict.rule_ids)
                 call.settled = self._ended(call, ev.ENDED_REFUSED, verdict.reason, code=verdict.code)
+            elif isinstance(verdict, policy.Limit):
+                # The answer, if any, is lost: once the limit is raised, the call is settled as a new one is.
+                made -= asked is not None
+                reached = verdict
+                none_allowed = verdict.key == policy.MAX_TOOL_CALLS and not verdict.value and not verdict.raised
+                if limit is None and (not can_ask or none_allowed):
+                    limit = {'key': verdict.key, 'value': verdict.value}
+                if limit is not None:
+                    call.settled = self._over(call, verdict.key)
+                else:
+                    call.waits = _LIMIT
+            elif asked is not None and self._same(call, asked.facts):
+                self._remember(context, call, asked)
+                call.allowed_by, call.answer = policy.BY_ANSWER, asked.option
             else:
-                call.settled = self._not_asked(call, verdict)
+                made += asked is None
+                call.waits, call.verdict = _APPROVAL, verdict
         if used:
             ids = list(dict.fromkeys(used))
             try:
@@ -292,7 +544,14 @@ class Executor:
                 # Only when a rule was last used is lost; the calls are settled all the same.
                 log.warning('The rules %s could not be marked used', ids, exc_info=True)
         self._run(context, calls, tool_context)
-        return [call.settled for call in calls]
+        # The questions are made once the tools have run, so the time to answer runs from when they are put.
+        waiting = [call for call in calls if call.waits is not None]
+        interrupts = [self._approval(context, call, call.verdict) for call in waiting if call.waits == _APPROVAL]
+        if reached is not None and limit is None:
+            interrupts.append(self._limit(context, reached, [call for call in waiting if call.waits == _LIMIT]))
+        return Round([call.settled for call in calls if call.settled is not None],
+                     [call.written for call in waiting], context.ask(interrupts) if interrupts else None, limit,
+                     any(call.asked is not None and call.asked.option is None for call in calls))
 
     def _check(self, call: _Call, tools: ToolSet, tool_context: ToolContext):
         """The call's tool, arguments and risk; or its ending, settled, when they cannot be had."""
@@ -315,7 +574,8 @@ class Executor:
             call.settled = self._ended(call, ev.ENDED_ERROR, f'The tool {written.name} could not say what this '
                                                              f'call may do: {exc}', code=NO_RISK)
 
-    def _facts(self, context, call: _Call, session: Optional[dict], made: int, spent: Optional[float]):
+    def _facts(self, context, call: _Call, session: Optional[dict], made: int, spent: Optional[float],
+               answers: list, found: _Log, can_ask: bool):
         risk = call.risk
         assert risk is not None and call.tool is not None and call.arguments is not None
         allowed = None
@@ -327,23 +587,116 @@ class Executor:
                                     site=risk.site)
         return policy.Call(call.tool, risk, call.arguments, context.kind, context.profile, context.settings,
                            host_id=risk.host_id, model=risk.model, model_allowed=allowed, rules=rules,
-                           tool_calls=made, spent=spent, can_ask=APPROVERS.get(context.profile, False))
+                           answers=tuple(answers), tool_calls=made, spent=spent, raised_calls=int(found.raised_calls),
+                           raised_budget=found.raised_budget, can_ask=can_ask)
 
-    def _not_asked(self, call: _Call, verdict) -> Settled:
-        """A verdict this package does not ask about, as a refusal the model reads. WP-64 asks instead."""
+    @staticmethod
+    def _same(call: _Call, facts: dict) -> bool:
+        """Whether the call is still the call that was asked about: its risk worked out again has the class, mark,
+        site, host and model the interrupt kept."""
+        risk = call.risk
+        assert risk is not None
+        return ((risk.risk_class, risk.always_ask, risk.site, risk.host_id, risk.model)
+                == (facts.get('risk'), bool(facts.get('alwaysAsk')), facts.get('site'), facts.get('hostId'),
+                    facts.get('model')))
+
+    # Asking.
+
+    def _approval(self, context, call: _Call, verdict: policy.Ask) -> dict:
+        """The approval interrupt for a call the policy asks about, with the facts a later stretch takes it up by."""
+        title = call.tool.title or call.tool.name
+        if verdict.site:
+            message = _('Allow {0} to reach {1}?').format(title, verdict.site)
+        elif verdict.host_id is not None:
+            message = _('Allow {0} to use {1} on {2}?').format(title, verdict.model, self._host_name(verdict.host_id))
+        else:
+            message = _('Allow {0} to run?').format(title)
+        options = [ev.permission_option(option, _option_name(option), policy.OPTION_KINDS[option])
+                   for option in verdict.options]
+        facts = {'asker': ASKER, 'tool': call.tool.name, 'alwaysAsk': verdict.always_ask, 'site': verdict.site,
+                 'hostId': verdict.host_id, 'model': verdict.model}
+        return context.interrupt(ev.APPROVAL, message, call.written.call_id, ev.approval_schema(options), options,
+                                 verdict.risk_class, metadata=facts)
+
+    def _limit(self, context, reached: policy.Limit, waiting: list) -> dict:
+        """The `tureen:limit` interrupt: raise the limit, or finish here. A raise of the calls allows as many again
+        as the limit; of the budget, as much again as the budget beyond what the run has spent over it (`over`), so
+        the waiting calls have the whole budget again to spend."""
+        if reached.key == policy.MAX_TOOL_CALLS:
+            amount: float = int(reached.value)
+            message = _('This run has reached its limit of tool calls: {0}. Allow that many more?').format(amount)
+        else:
+            amount = reached.value + reached.over
+            message = _('This run has spent its budget of ${0}. Allow ${1} more?').format(
+                _money(reached.value), _money(amount))
+        options = [ev.permission_option(LIMIT_RAISE, _('Allow More'), LIMIT_KINDS[LIMIT_RAISE]),
+                   ev.permission_option(LIMIT_FINISH, _('Finish Here'), LIMIT_KINDS[LIMIT_FINISH])]
+        limit = {'key': reached.key, 'value': reached.value, 'raised': reached.raised, 'over': reached.over,
+                 'raise': amount}
+        return context.interrupt(ev.LIMIT, message, None, ev.approval_schema(options), options,
+                                 metadata={'asker': ASKER, 'limit': limit,
+                                           'calls': [call.written.call_id for call in waiting]})
+
+    def _host_name(self, host_id: str) -> str:
+        try:
+            host = self.hosts.get_host(host_id) if self.hosts is not None else None
+        except Exception:
+            host = None
+        return host['name'] if host and host.get('name') else host_id
+
+    def _remember(self, context, call: _Call, asked: _Asked):
+        """Write the rule an answer of "always" or "never" makes: a `site` rule for "always allow this site" and for
+        "never" on a call that reaches a site, else a `tool` rule with the call's host and model, as the card showed
+        them. Only for a call that is still the call the card showed (`_same`): a rule is never written for facts
+        nobody was asked about. A "never" replaces an allow rule of the same key; an "always" never replaces a deny
+        (`RuleDatabase.add(keep_deny=True)`, on the writer, which leaves the deny and logs). A rule that cannot be
+        written is logged; the answer still holds for this call."""
+        option, facts = asked.option, asked.facts
+        if option not in (policy.ALLOW_ALWAYS, policy.ALLOW_SITE, policy.REJECT_ALWAYS):
+            return
+        if call.risk is None or not self._same(call, facts):
+            log.info('No rule is written for %s in run %s: the call is not the call that was asked about',
+                     call.written.name, context.task_id)
+            return
+        effect = 'deny' if option == policy.REJECT_ALWAYS else 'allow'
+        tool = facts.get('tool') or call.written.name
+        if option == policy.ALLOW_SITE or (option == policy.REJECT_ALWAYS and facts.get('site')):
+            named: dict = {'kind': 'site', 'tool': tool, 'site': facts.get('site')}
+        else:
+            named = {'kind': 'tool', 'tool': tool, 'host_id': facts.get('hostId'), 'model': facts.get('model')}
+        profile = 'mcp' if context.profile == 'mcp' else ''
+        try:
+            context.store(lambda: self.rules.add(effect=effect, profile=profile, added_by='approval',
+                                                 added_ref=context.task_id, added_profile=context.profile,
+                                                 keep_deny=True, **named))
+        except Exception:
+            log.warning('The rule answered for %s in run %s could not be written', tool, context.task_id,
+                        exc_info=True)
+
+    def _unallowed(self, context, call: _Call, asked: _Asked) -> Settled:
+        """A call a person answered no to, or that nobody answered, as the refusal the model reads."""
         name = call.written.name
-        if isinstance(verdict, policy.Limit):
-            what = ('its limit of tool calls' if verdict.key == policy.MAX_TOOL_CALLS
-                    else 'its cost budget')
-            return self._ended(call, ev.ENDED_REFUSED, f'The run has reached {what}, so {name} was not run.',
-                               code=OVER_LIMIT, limit=verdict.key)
-        return self._ended(call, ev.ENDED_REFUSED, f'The call to {name} needs the user\'s approval, which was not '
-                                                   'given, so it was not run.', code=NEEDS_APPROVAL)
+        if asked.option is None:
+            return self._ended(call, ev.ENDED_REFUSED, f'Nobody answered the request to run {name}, so it was not '
+                                                       'run.', code=UNANSWERED)
+        self._remember(context, call, asked)
+        words = f'The user did not allow the call to {name}, so it was not run.'
+        if asked.message:
+            words = f'{words} They said: {asked.message}'
+        return self._ended(call, ev.ENDED_REFUSED, words, code=REJECTED, answer=asked.option)
+
+    def _over(self, call: _Call, key: Optional[str]) -> Settled:
+        """A call refused because the run reached a limit nobody raised."""
+        what = 'its cost budget' if key == policy.COST_BUDGET else 'its limit of tool calls'
+        return self._ended(call, ev.ENDED_REFUSED, f'The run has reached {what}, so {call.written.name} was not run.',
+                           code=OVER_LIMIT, limit=key)
 
     def _ended(self, call: _Call, ending: str, words: str, result: Optional[ToolResult] = None, **fields) -> Settled:
         ours: dict = {'ending': ending, **fields}
         if call.allowed_by is not None:
             ours['allowedBy'] = call.allowed_by
+        if call.answer is not None:
+            ours['answer'] = call.answer
         if call.risk is not None:
             ours['risk'] = call.risk.risk_class
             if call.risk.site is not None:
@@ -354,7 +707,7 @@ class Executor:
     # Running the allowed ones, and answering every call in order.
 
     def _run(self, context, calls: list, tool_context: ToolContext):
-        waiting = [call for call in calls if call.settled is None]
+        waiting = [call for call in calls if call.settled is None and call.waits is None]
         at_once = context.settings.get(PARALLEL)
         at_once = at_once if isinstance(at_once, int) and not isinstance(at_once, bool) and at_once >= 1 else \
             policy.DEFAULTS[PARALLEL].default
@@ -374,9 +727,11 @@ class Executor:
                         if call.thread is not None:
                             call.thread.join()
                         call.settled = self._from_tool(call)
-                # Each result as soon as those before it have theirs: the log keeps the order of the calls.
-                while answered < len(calls) and calls[answered].settled is not None:
-                    self._answer(context, calls[answered])
+                # Each result as soon as those before it have theirs: the log keeps the order of the calls. A call
+                # that waits for an answer gets its result in a later stretch; one already in the log is passed.
+                while answered < len(calls) and (calls[answered].settled is not None or calls[answered].waits):
+                    if calls[answered].settled is not None and not calls[answered].logged:
+                        self._answer(context, calls[answered])
                     answered += 1
                 if answered == len(calls):
                     return
@@ -476,33 +831,79 @@ class Executor:
         assert settled is not None
         settled.message_id = context.tool_result(settled.call_id, settled.content,
                                                  metadata=ev.tureen_metadata(**settled.metadata))
+        call.logged = True
 
     # What the run's log says.
 
     def _rows(self, context) -> list:
         return self.runs.read_events(context.task_id)
 
-    def _so_far(self, context) -> tuple:
-        """What the run did before: how many of the model's calls the policy let run, and what the results cost in
-        all (None when none said). A call counts when its result says what allowed it (`allowedBy`); calls the
-        engine made itself (`origin: engine`), refused ones, unfit ones and ones not yet settled do not."""
-        model_calls, made, costs = set(), 0, []
+    def _read(self, context) -> _Log:
+        """The run's log, read in one pass (`_Log`). A call counts toward `limits.max_tool_calls` when its result
+        says what allowed it (`allowedBy`); calls the engine made itself (`origin: engine`), refused ones, unfit ones
+        and ones not yet settled do not. An answer is an executor's approval interrupt with the resume entry the next
+        stretch was given for it, resolved with an option it offered; a raise, its limit interrupt answered so."""
+        found = _Log()
+        costs = []
+        asked: Optional[list] = None
         for row in self._rows(context):
-            event = row['event']
-            if row['type'] == ev.TOOL_CALL_START and _ours(event).get('origin') != ev.ENGINE:
-                model_calls.add(event['toolCallId'])
-            elif row['type'] == ev.TOOL_CALL_RESULT:
+            kind, event = row['type'], row['event']
+            if kind == ev.TOOL_CALL_START and _ours(event).get('origin') != ev.ENGINE:
                 ours = _ours(event)
-                if event['toolCallId'] in model_calls and ours.get('allowedBy'):
-                    made += 1
+                kept = ours.get('call')
+                given = kept.get('id') if isinstance(kept, dict) else None
+                mark = ours.get('round')
+                found.starts[event['toolCallId']] = Written(event['toolCallId'], event['toolCallName'],
+                                                            row['content'] or '',
+                                                            given if isinstance(given, str) and given else None,
+                                                            mark if isinstance(mark, str) else None)
+            elif kind == ev.TOOL_CALL_RESULT:
+                ours = _ours(event)
+                found.results[event['toolCallId']] = event
+                if event['toolCallId'] in found.starts and ours.get('allowedBy'):
+                    found.made += 1
                 cost = ours.get('cost')
                 if isinstance(cost, dict) and _number(cost.get('amount')):
                     costs.append(cost['amount'])
-        return made, (sum(costs) if costs else None)
+            elif kind == ev.RUN_FINISHED:
+                outcome = event.get('outcome') or {}
+                asked = outcome.get('interrupts') if outcome.get('type') == 'interrupt' else None
+            elif kind == ev.RUN_ERROR:
+                asked = None
+            elif kind == ev.RUN_STARTED:
+                entries = {entry.get('interruptId'): entry for entry in event['input'].get('resume') or ()}
+                found.latest = []
+                for item in asked or ():
+                    option, _message = _chosen(entries.get(item.get('id')), _offered(item))
+                    if option is None:
+                        continue
+                    if _approval_of(item):
+                        found.latest.append(_answer_of(option, _ours(item)))
+                    elif _limit_of(item) and option == LIMIT_RAISE:
+                        limit = _ours(item)['limit']
+                        amount = limit.get('raise')
+                        if _number(amount):
+                            if limit.get('key') == policy.MAX_TOOL_CALLS:
+                                found.raised_calls += amount
+                            else:
+                                found.raised_budget += amount
+                found.answers.extend(found.latest)
+                asked = None
+        found.spent = sum(costs) if costs else None
+        return found
+
+    @staticmethod
+    def _read_back(written: Written, event: dict) -> Settled:
+        """A call settled in an earlier stretch, as its result in the log says."""
+        ours = _ours(event)
+        content = event.get('content')
+        return Settled(written.call_id, written.name, ours.get('ending', ''),
+                       content if isinstance(content, str) else json.dumps(content, ensure_ascii=False), dict(ours),
+                       message_id=event.get('messageId', ''), model_id=written.model_id)
 
     def _session(self, context) -> Optional[dict]:
         row = self.runs.get_session(context.context_id)
         return row['settings'] if row else None
 
 
-__all__ = ['APPROVERS', 'Executor', 'Settled', 'Written']
+__all__ = ['APPROVERS', 'Executor', 'LIMIT_FINISH', 'LIMIT_RAISE', 'Round', 'Settled', 'Written']

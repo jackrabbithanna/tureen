@@ -1695,6 +1695,59 @@ msgstr "Swali"
 msgid "Limit reached"
 msgstr "Kikomo kimefikiwa"
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr "Ruhusu {0} iendeshwe?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr "Ruhusu {0} itumie {1} kwenye {2}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr "Ruhusu {0} ifikie {1}?"
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr "Ruhusu mara moja"
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr "Ruhusu kwa uendeshaji huu"
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr "Ruhusu kila wakati"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr "Ruhusu tovuti hii kila wakati"
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr "Usiruhusu kamwe"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr "Uendeshaji huu umefikia kikomo chake cha miito ya zana: {0}. Ruhusu idadi hiyo tena?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr "Uendeshaji huu umetumia bajeti yake ya ${0}. Ruhusu ${1} zaidi?"
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr "Ruhusu zaidi"
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr "Maliza hapa"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"
@@ -4515,6 +4568,7 @@ msgstr "Uhakika: {0}"
 msgid "Yes"
 msgstr "Ndiyo"
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr "Hapana"

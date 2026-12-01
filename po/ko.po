@@ -1606,6 +1606,59 @@ msgstr "질문"
 msgid "Limit reached"
 msgstr "한도에 도달함"
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr "{0}을(를) 실행하도록 허용할까요?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr "{0}이(가) {2}에서 {1}을(를) 사용하도록 허용할까요?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr "{0}이(가) {1}에 접근하도록 허용할까요?"
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr "한 번 허용"
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr "이번 실행에서 허용"
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr "항상 허용"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr "이 사이트 항상 허용"
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr "항상 허용 안 함"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr "이 실행이 도구 호출 한도에 도달했습니다: {0}. 같은 수만큼 더 허용할까요?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr "이 실행이 예산 ${0}을(를) 모두 사용했습니다. ${1}을(를) 더 허용할까요?"
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr "더 허용"
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr "여기서 마치기"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"
@@ -4349,6 +4402,7 @@ msgstr "신뢰도: {0}"
 msgid "Yes"
 msgstr "예"
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr "아니요"

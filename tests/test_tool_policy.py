@@ -140,6 +140,8 @@ def rows():
         ('allow_run not for another model', call(host_id='h1', model='m2', answers=(run,)), asks()),
         ('allow_run not for another host', call(host_id='h2', model='m1', answers=(run,)), asks()),
         ('allow_run not for a call with no model', call(answers=(run,)), asks()),
+        ('allow_run not for another class of the same tool', call(PAID, tool=TOOLS[READ], answers=(answer(ALLOW_RUN),)),
+         asks(PAID)),
         ('allow_run covers the same site', call(tool=VISIT, arguments=PUBLIC,
                                                 answers=(answer(ALLOW_RUN, NETWORK, VISIT.name, site='EXAMPLE.org'),)),
          ('allow', BY_ANSWER, None, (), ALLOW_RUN)),

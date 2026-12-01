@@ -1706,6 +1706,59 @@ msgstr "Pergunta"
 msgid "Limit reached"
 msgstr "Limite atingido"
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr "Permitir que {0} seja executado?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr "Permitir que {0} use {1} em {2}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr "Permitir que {0} acesse {1}?"
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr "Permitir uma vez"
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr "Permitir nesta execução"
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr "Sempre permitir"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr "Sempre permitir este site"
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr "Nunca permitir"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr "Esta execução atingiu seu limite de chamadas de ferramentas: {0}. Permitir outras tantas?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr "Esta execução esgotou seu orçamento de ${0}. Permitir mais ${1}?"
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr "Permitir mais"
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr "Encerrar aqui"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"
@@ -4524,6 +4577,7 @@ msgstr "Confiança: {0}"
 msgid "Yes"
 msgstr "Sim"
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr "Não"

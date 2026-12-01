@@ -1593,6 +1593,59 @@ msgstr ""
 msgid "Limit reached"
 msgstr ""
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr ""
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr ""
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr ""
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr ""
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr ""
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr ""
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr ""
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr ""
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"
@@ -4332,6 +4385,7 @@ msgstr ""
 msgid "Yes"
 msgstr ""
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr ""

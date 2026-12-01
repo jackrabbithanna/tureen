@@ -1676,6 +1676,59 @@ msgstr "Soru"
 msgid "Limit reached"
 msgstr "Sınıra ulaşıldı"
 
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr "{0} çalıştırılsın mı?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr "{0}, {2} üzerinde {1} kullanabilsin mi?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr "{0}, {1} adresine erişebilsin mi?"
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr "Bir kez izin ver"
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr "Bu çalıştırma için izin ver"
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr "Her zaman izin ver"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr "Bu siteye her zaman izin ver"
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr "Asla izin verme"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr "Bu çalıştırma araç çağrısı sınırına ulaştı: {0}. Bir o kadar daha izin verilsin mi?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr "Bu çalıştırma ${0} tutarındaki bütçesini harcadı. ${1} daha izin verilsin mi?"
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr "Daha fazla izin ver"
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr "Burada bitir"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"
@@ -4481,6 +4534,7 @@ msgstr "Güven: {0}"
 msgid "Yes"
 msgstr "Evet"
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr "Hayır"

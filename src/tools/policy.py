@@ -154,9 +154,10 @@ def _site(site: Optional[str]) -> Optional[str]:
 
 
 def _covers(answer: Answer, call: Call, risk: Risk) -> bool:
-    """Whether an answer "for this run" covers the call: the same tool, host and model, and the same site."""
-    return (answer.option_id == ALLOW_RUN and answer.tool == call.tool.name and answer.host_id == call.host_id
-            and answer.model == call.model and _site(answer.site) == risk.site)
+    """Whether an answer "for this run" covers the call: the same tool and class of risk, host and model, and the
+    same site."""
+    return (answer.option_id == ALLOW_RUN and answer.tool == call.tool.name and answer.risk_class == risk.risk_class
+            and answer.host_id == call.host_id and answer.model == call.model and _site(answer.site) == risk.site)
 
 
 def _limit(call: Call) -> Optional[Limit]:
