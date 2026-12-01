@@ -1010,6 +1010,12 @@ class OwnerTests(unittest.TestCase):
     """What an owner adds: the labels of its rows, a signal for each run changed by more than text, and a row
     brought into view."""
 
+    def test_an_event_that_arrives_with_no_object_is_left_alone(self):
+        timeline = tl.Timeline()
+        controller = Gtk.EventControllerLegacy()
+        self.assertFalse(timeline._event(controller, None))
+        self.assertFalse(timeline._pressed)
+
     def test_labels_name_rows_and_a_run_changed_is_said_once_a_batch(self):
         said = []
 

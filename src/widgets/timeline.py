@@ -1511,7 +1511,11 @@ class Timeline(Gtk.Overlay):
             self._stop_going(None)
         return False
 
-    def _event(self, _controller, event):
+    def _event(self, controller, event):
+        if event is None:  # some events reach Python with no object; the controller may still have it
+            event = controller.get_current_event()
+            if event is None:
+                return False
         kind = event.get_event_type()
         if kind in (Gdk.EventType.BUTTON_PRESS, Gdk.EventType.TOUCH_BEGIN):
             self._pressed = True
