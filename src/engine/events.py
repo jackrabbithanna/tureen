@@ -46,6 +46,11 @@ OPTION_KINDS = (ALLOW_ONCE, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)
 MEDIA_KINDS = ('image', 'audio', 'video', 'document')
 # The mark on a tool call the engine made and the model did not ask for, such as a knowledge search.
 ENGINE = 'engine'
+# How a tool call ended, as its result's `metadata` says under `TUREEN` in `ending`: the tool ran and answered, or
+# failed; the policy refused it; the call itself was unfit (no such tool, malformed, arguments that do not fit); or
+# it was stopped.
+ENDED_OK, ENDED_ERROR, ENDED_REFUSED, ENDED_INVALID, ENDED_CANCELLED = 'ok', 'error', 'refused', 'invalid', 'cancelled'
+ENDINGS = (ENDED_OK, ENDED_ERROR, ENDED_REFUSED, ENDED_INVALID, ENDED_CANCELLED)
 
 
 def _clean(fields):

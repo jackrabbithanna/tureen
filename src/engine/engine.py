@@ -564,7 +564,8 @@ class _Run:
         if mode == 'error':
             for call, state in list(order.calls.items()):
                 if state == 'ended':
-                    self._write(ev.tool_call_result(str(uuid.uuid4()), call, message, metadata=ev.tureen_metadata(origin=ev.ENGINE)))
+                    self._write(ev.tool_call_result(str(uuid.uuid4()), call, message,
+                                                    metadata=ev.tureen_metadata(origin=ev.ENGINE, ending=ev.ENDED_ERROR)))
             return
         for message_id, owner in list(order.open['message'].items()):
             self._send_gathered(message_id)
@@ -584,7 +585,8 @@ class _Run:
         if mode == 'cancel':
             for call, state in list(order.calls.items()):
                 if state == 'ended':
-                    self._write(ev.tool_call_result(str(uuid.uuid4()), call, _('Stopped'), metadata=ev.tureen_metadata(origin=ev.ENGINE)))
+                    self._write(ev.tool_call_result(str(uuid.uuid4()), call, _('Stopped'),
+                                                    metadata=ev.tureen_metadata(origin=ev.ENGINE, ending=ev.ENDED_CANCELLED)))
 
     def add_stream(self, streamed):
         self._streams[streamed.id] = streamed
@@ -1430,7 +1432,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                     break
         if refusal is None:
             refusal = kind.refuse(record, resolved)
-        record = rec.with_settings(record, resolved) if refusal is None else record
+        record = rec.with_settings(record, resolved, profile) if refusal is None else record
         # Named artifacts are checked before any bytes are written, so a refusal leaves no file behind.
         taken = self._named_artifacts(message['parts'], context_id, sent.draft)
         title = None if session is not None else self._session_title(kind, record, message)

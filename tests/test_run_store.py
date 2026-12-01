@@ -369,7 +369,7 @@ class RunStoreTests(unittest.TestCase):
         self.assertEqual({stretch for stretch, _event in added[tool]}, {tool_stretch})
         self.assertEqual([r['content'] for r in results], ['Interrupted', 'Interrupted'])
         # Results the store writes say they are the engine's, as the engine's own do.
-        self.assertEqual([r['metadata'] for r in results], [{TUREEN: {'origin': 'engine'}}] * 2)
+        self.assertEqual([r['metadata'] for r in results], [{TUREEN: {'origin': 'engine', 'ending': 'error'}}] * 2)
         self.assertEqual(len({r['messageId'] for r in results}), 2)
         self.assertEqual([(s, e['type']) for s, e in added[text]], [(text_stretch, 'RUN_ERROR')])
         self.assertEqual([(s, e['type']) for s, e in added[answered]], [(answered_stretch, 'RUN_ERROR')])

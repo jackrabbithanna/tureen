@@ -912,7 +912,8 @@ class RunDatabase(Repository):
                 if not ended:
                     self._append(conn, run, stretch, events.tool_call_end(call), at)
                 self._append(conn, run, stretch, events.tool_call_result(
-                    str(uuid.uuid4()), call, message, metadata=events.tureen_metadata(origin=events.ENGINE)), at)
+                    str(uuid.uuid4()), call, message, metadata=events.tureen_metadata(origin=events.ENGINE,
+                                                                ending=events.ENDED_ERROR)), at)
         # With no stretch open, RUN_ERROR is one of its own: a stream may begin with it.
         self._append(conn, run, stretch or str(uuid.uuid4()), events.run_error(message, 'interrupted'), at)
         said = records.message(str(uuid.uuid4()), records.ROLE_AGENT, [records.text_part(message)],

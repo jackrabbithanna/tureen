@@ -4,6 +4,8 @@ from .knowledge_service import KnowledgeService
 from .providers import ProviderRegistry, Transport
 from .services import Services
 from .storage import ChatStorage
+from .tools import ToolRegistry
+from .tools.executor import Executor
 
 
 class AppContext:
@@ -17,6 +19,11 @@ class AppContext:
         self.providers = ProviderRegistry(self.transport, self.credentials)
         self.storage.hosts_changed = lambda host_id=None: self.services.catalog.invalidate()
         self.knowledge = KnowledgeService(self.storage.library, self.services, self.providers)
+        # Every tool the app has, by source, and the one way a call of any of them is run: what the kinds made from
+        # this context take a tool set from and hand their calls to.
+        self.tools = ToolRegistry()
+        db = self.storage.db
+        self.executor = Executor(db.settings, db.rules, db.runs, self.services)
         # The engine, set by `Runtime`; and, for a window over it in process (tests and tools alone), that window's
         # copy of its hosts.
         self.engine = None

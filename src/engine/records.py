@@ -13,7 +13,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any, Callable, Iterable, NamedTuple, Optional
 
-from ..settings_descriptors import LAYERS
+from ..settings_descriptors import LAYERS, PROFILES
 from . import events as ev
 from .schema import SchemaViolation, validate
 
@@ -558,12 +558,15 @@ _object = SCALARS['object']
 # The most a chat's, a comparison's or a conversation's `editor` takes, as UTF-8 JSON.
 EDITOR_BYTES = 64 * 1024
 # Fields every kind may have: what it replaces, the request's own layer of settings (as a session's, checked
-# against the descriptors by the settings store), and the settings the run started with, written by the daemon.
+# against the descriptors by the settings store), and the settings the run started with and the policy profile it
+# started from, both written by the daemon.
 COMMON: dict = {
     'kind': _is_text, 'supersedes': _strings,
     'overrides': _object, 'allowedModels': lambda v: isinstance(v, list) and all(isinstance(i, dict) for i in v),
-    'roles': _object, 'settings': _is_resolved,
+    'roles': _object, 'settings': _is_resolved, 'profile': lambda v: v in PROFILES,
 }
+# What the daemon writes into a request record, and a client may not send.
+DAEMON_FIELDS = ('settings', 'profile')
 # A model's reply as a chat asks for it. `keepAlive` is how long the host keeps the model loaded after (seconds,
 # or the host's own form such as "5m"); `logprobs` asks for each token's log probability, and `topLogprobs` for
 # that many alternatives to each.
@@ -618,7 +621,7 @@ def request_record(kind: str, **fields) -> dict:
 def check_request(record: Any, from_client: bool = True) -> dict:
     """Refuse a request record that is unknown or malformed; return it if not.
 
-    From a client it may not carry `settings`: the daemon writes what the run started with. A chat's, a comparison's or a
+    From a client it may not carry `settings` or `profile`: the daemon writes what the run started with. A chat's, a comparison's or a
     conversation's `editor` is client state, kept and echoed, which no reader but its client reads; it may hold no more than
     `EDITOR_BYTES`.
     """
@@ -637,8 +640,10 @@ def check_request(record: Any, from_client: bool = True) -> dict:
     for key in required:
         if key not in record:
             raise InvalidRequest(f'{key}: a {kind} request requires {key!r}', (key,))
-    if from_client and 'settings' in record:
-        raise InvalidRequest('settings: the daemon writes the settings a run starts with', ('settings',))
+    if from_client:
+        for key in DAEMON_FIELDS:
+            if key in record:
+                raise InvalidRequest(f'{key}: the daemon writes the {key} a run starts with', (key,))
     if 'editor' in record:
         try:
             size = len(json.dumps(record['editor'], ensure_ascii=False).encode('utf-8'))
@@ -649,9 +654,19 @@ def check_request(record: Any, from_client: bool = True) -> dict:
     return record
 
 
-def with_settings(record: dict, resolved: dict) -> dict:
-    """The record a run keeps and echoes: as it was sent, with the settings it started with (`resolve_all`)."""
-    return check_request({**record, 'settings': resolved}, from_client=False)
+def with_settings(record: dict, resolved: dict, profile: Optional[str] = None) -> dict:
+    """The record a run keeps and echoes: as it was sent, with the settings it started with (`resolve_all`) and,
+    given, the policy profile it started from."""
+    kept = {**record, 'settings': resolved}
+    if profile is not None:
+        kept['profile'] = profile
+    return check_request(kept, from_client=False)
+
+
+def profile_of(record: Any) -> str:
+    """The policy profile a run started from, as its kept record says; `tab` for one kept before it was written."""
+    profile = record.get('profile') if isinstance(record, dict) else None
+    return profile if profile in PROFILES else 'tab'
 
 
 def supersedes(record: Any) -> list:

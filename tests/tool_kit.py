@@ -116,14 +116,56 @@ class Waiting(KitTool):
         raise AssertionError('The waiting kit tool was neither released nor stopped')
 
 
+class Stubborn(KitTool):
+    """Takes no notice of its stop: holds the call until `release()`, and ends by itself after `WAIT` whatever
+    happens. `reached` is set once it holds, `ended` once it has returned."""
+    name, title = 'kit_stubborn', 'Stubborn'
+    description = 'Wait until released, whatever is asked.'
+    input_schema = _object({})
+
+    def __init__(self):
+        super().__init__()
+        self.reached = threading.Event()
+        self.released = threading.Event()
+        self.ended = threading.Event()
+
+    def release(self):
+        self.released.set()
+
+    def run(self, args, ctx, cancel):
+        self.calls.append(args)
+        self.reached.set()
+        try:
+            self.released.wait(WAIT)
+            return ToolResult(summary='released')
+        finally:
+            self.ended.set()
+
+
+class Priced(KitTool):
+    """A read that reports what it cost: `cost` in its arguments, 0.5 when not given."""
+    name, title = 'kit_priced', 'Priced'
+    description = 'Look something up, for a price.'
+    input_schema = _object({'cost': {'type': 'number'}})
+
+    def run(self, args, ctx, cancel):
+        self.calls.append(args)
+        return ToolResult(summary='priced', cost=args.get('cost', 0.5))
+
+
 class Choosing(KitTool):
-    """Its class follows its arguments, as a tool that may use a local host or a paid one."""
+    """Its class follows its arguments, as a tool that may use a local host or a paid one; given a `host`, its
+    risk names that host and the `model` (`m` if none is given), as a model tool's does."""
     name, title = 'kit_choose', 'Choose'
     description = 'Ask a model on a host for text.'
-    input_schema = _object({'prompt': {'type': 'string'}, 'paid': {'type': 'boolean'}}, ['prompt'])
+    input_schema = _object({'prompt': {'type': 'string'}, 'paid': {'type': 'boolean'}, 'host': {'type': 'string'},
+                            'model': {'type': 'string'}}, ['prompt'])
 
     def risk(self, args, ctx):
-        return PAID if args.get('paid') else READ
+        risk_class = PAID if args.get('paid') else READ
+        if args.get('host'):
+            return Risk(risk_class, host_id=args['host'], model=args.get('model') or 'm')
+        return risk_class
 
 
 class Visit(KitTool):
@@ -147,7 +189,7 @@ class Visit(KitTool):
 
 
 def kit_tools():
-    return [Look(), Note(), Execute(), Fetch(), Spend(), Raising(), Waiting(), Choosing(), Visit()]
+    return [Look(), Note(), Execute(), Fetch(), Spend(), Raising(), Waiting(), Choosing(), Visit(), Stubborn(), Priced()]
 
 
 def kit_registry(tools=None):

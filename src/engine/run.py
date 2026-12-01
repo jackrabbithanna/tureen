@@ -219,7 +219,8 @@ class RunContext:
 
     `request` is the request record with the settings the run started with; `settings` the values alone.
     `message` is the client's message that started the run, as echoed. `resume` and `tool_results` are the
-    answers this stretch continues with; `first` says whether it is the run's first stretch.
+    answers this stretch continues with; `first` says whether it is the run's first stretch. `profile` is the policy
+    profile the run started from, which the engine wrote into its record (`tab` for a run kept before it did).
     """
 
     def __init__(self, run):
@@ -230,6 +231,7 @@ class RunContext:
         self.kind: str = run.kind_name
         self.request: dict = run.request
         self.settings: dict = {key: item['value'] for key, item in run.request.get('settings', {}).items()}
+        self.profile: str = rec.profile_of(run.request)
         self.message: Optional[dict] = run.message
         self.input: dict = run.input
         self.resume: list = list(run.input.get('resume', []))
@@ -304,6 +306,11 @@ class RunContext:
         event that named it is stored; None for one with no handle. One not the run's raises KeyError."""
         return self._run.handle(artifact_id)
 
+    def store(self, job):
+        """Run `job`, a function of none that writes through a store (a rule marked used), on the storage writer,
+        as the engine's own writes are made, and return what it gave; what it raised is raised here."""
+        return self._run.engine.write(job)
+
     @staticmethod
     def artifact_url(file) -> str:
         return 'tureen:artifact/' + file.id
@@ -332,19 +339,21 @@ class RunContext:
             self._run.add_stream(streamed)  # what it has gathered is sent before the engine closes it
         return streamed
 
-    def tool_call(self, name: str, arguments: Any, parent=None, subagent=None, call_id=None, origin=None) -> str:
-        """Write a whole tool call: its start, its arguments in one piece, its end. Returns its id."""
+    def tool_call(self, name: str, arguments: Any, parent=None, subagent=None, call_id=None, origin=None,
+                  metadata=None) -> str:
+        """Write a whole tool call: its start (with `metadata`, a model's own call under Tureen's key), its
+        arguments in one piece, its end. Returns its id."""
         call_id = call_id or self.new_id()
-        self.emit(ev.tool_call_start(call_id, name, parent, subagent, origin))
+        self.emit(ev.tool_call_start(call_id, name, parent, subagent, origin, metadata))
         text = arguments if isinstance(arguments, str) else json.dumps(arguments, ensure_ascii=False)
         if text:
             self.emit(ev.tool_call_args(call_id, text, subagent))
         self.emit(ev.tool_call_end(call_id, subagent))
         return call_id
 
-    def tool_result(self, call_id: str, content, message_id=None, subagent=None) -> str:
+    def tool_result(self, call_id: str, content, message_id=None, subagent=None, metadata=None) -> str:
         message_id = message_id or self.new_id()
-        self.emit(ev.tool_call_result(message_id, call_id, content, subagent))
+        self.emit(ev.tool_call_result(message_id, call_id, content, subagent, metadata))
         return message_id
 
     @contextmanager

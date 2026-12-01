@@ -187,7 +187,7 @@ class KitTests(unittest.TestCase):
         choosing = Choosing()
         self.assertEqual(choosing.risk({'prompt': 'p'}, ToolContext()), READ)
         self.assertEqual(choosing.risk({'prompt': 'p', 'paid': True}, ToolContext()), PAID)
-        self.assertEqual(len({type(t) for t in kit_tools()}), 9)
+        self.assertEqual(len({type(t) for t in kit_tools()}), 11)
 
     def test_a_waiting_tool_ends_when_released_or_stopped(self):
         for stop in (False, True):

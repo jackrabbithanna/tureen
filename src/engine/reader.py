@@ -827,7 +827,8 @@ class RunReader:
             item = self._add(self._container(owner), Item(self._id(TOOL_CALL, key), TOOL_CALL, {
                 'name': event['toolCallName'], 'arguments': '', 'parent': event.get('parentMessageId'),
                 'owner': owner, 'origin': ours.get('origin'), 'state': CALL_OPEN, 'result': None, 'resultId': None,
-                'artifacts': [], 'interrupt': None, 'metadata': event.get('metadata'), 'encrypted': False}))
+                'ending': None, 'artifacts': [], 'interrupt': None, 'metadata': event.get('metadata'),
+                'encrypted': False}))
             self._calls[key] = item
         self._streamed[(family, key)] = item
         self._open[(family, key)] = [item, len(item.fields[_FIELD[family]]), owner]
@@ -857,8 +858,12 @@ class RunReader:
         if call is None:
             raise Fatal(f"A TOOL_CALL_RESULT for call '{event['toolCallId']}', which was never started")
         found = _artifacts_in(event['content'])
+        # How the call ended (`ev.ENDINGS`), as the result says; None for a result that does not say (one a user
+        # typed, or one written before results said).
+        ending = ((event.get('metadata') or {}).get(ev.TUREEN) or {}).get('ending')
         # The result's metadata is the call's, as an end's is its message's.
         self._set(call, state=CALL_ANSWERED, result=event['content'], resultId=event['messageId'], artifacts=found,
+                  ending=ending if ending in ev.ENDINGS else None,
                   metadata=_merged(call.fields['metadata'], event.get('metadata')))
         self._artifacts(found)
 

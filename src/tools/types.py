@@ -15,10 +15,13 @@ RISKS = (READ, WRITE, EXECUTE, NETWORK, PAID)
 class Risk:
     """A call's risk with what the policy needs beside its class. `always_ask` marks a call no setting, rule or
     answer in the run may let through unasked (a private address); `site` is the host name a call reaches, kept in
-    lower case, for a `site` rule and the option that writes one."""
+    lower case, for a `site` rule and the option that writes one. `host_id` and `model` are the host and model the
+    call will use, both or neither: what allowed models and `tool` rules are checked against."""
     risk_class: str
     always_ask: bool = False
     site: Optional[str] = None
+    host_id: Optional[str] = None
+    model: Optional[str] = None
 
     def __post_init__(self):
         if self.risk_class not in RISKS:
@@ -29,6 +32,10 @@ class Risk:
             if not isinstance(self.site, str) or not self.site.strip():
                 raise ValueError('A site is a host name')
             object.__setattr__(self, 'site', self.site.strip().lower())
+        if (self.host_id is None) != (self.model is None):
+            raise ValueError('A call names a host and a model, or neither')
+        if self.host_id is not None and not all(isinstance(v, str) and v for v in (self.host_id, self.model)):
+            raise ValueError('A host and a model are named by non-empty strings')
 
 
 def as_risk(value: Union[str, Risk]) -> Risk:
