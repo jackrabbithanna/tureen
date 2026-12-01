@@ -1708,6 +1708,11 @@ msgid "Allow {0} to reach {1}?"
 msgstr "Дозволити {0} звернутися до {1}?"
 
 #: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}? This address is on this computer or your local network."
+msgstr "Дозволити {0} звернутися до {1}? Ця адреса на цьому комп’ютері або у вашій локальній мережі."
+
+#: src/tools/executor.py
 msgid "Allow Once"
 msgstr "Дозволити один раз"
 
@@ -1778,6 +1783,10 @@ msgstr "Ухвалити рішення"
 #: src/tools/tureen.py
 msgid "Generate Image"
 msgstr "Створити зображення"
+
+#: src/tools/web.py
+msgid "Fetch Web Page"
+msgstr "Отримати вебсторінку"
 
 #: src/widgets/timeline.py
 #, python-brace-format

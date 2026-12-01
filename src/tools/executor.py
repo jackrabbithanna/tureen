@@ -88,12 +88,24 @@ text first, then the schema, then the values; the risk and the policy see the ar
 log and the approval keep them as the model wrote them, and a handle that no longer fits when an answer arrives ends
 the call `invalid` then. A handle names an artifact of the run's session alone.
 
+Risk, then confirm. A tool's `risk` reaches no network: every call gets it, before the policy. A tool's `confirm`
+(`Tool.confirm`) may reach the network (`fetch_url` resolves its host name there), so it runs only for a call the
+policy has just allowed, on a first check or on a person's allowing answer: never for a call refused, asked about
+for the first time, over a limit, rejected or unanswered. In `_settle`, every call is checked in order first; then the
+confirms of the calls allowed run together, the wait ending at a stop (`_confirm`); then each such call is checked
+again on its confirmed risk and that verdict stands (`_decide`): `Allow` runs it with the confirmed risk as
+`ToolContext.risk`; `Ask` asks, with the confirmed facts and `confirmed` among them (a name that turned out local is
+asked as always-ask); `Refuse` refuses it. A call a person answered is allowed on its confirmed risk when the answer
+covers it (`_covered`: what the card showed, and no always-ask mark the card did not show). A call whose tool
+confirmed it counts toward `limits.max_tool_calls` whatever came of it (`confirmed` in its result's metadata), so the
+lookups a run makes are bounded by the limit.
+
 Words a model reads are English and not translated; the questions and options shown to a person are.
 
 Decided, and not to change here: every call of a reply is checked before any tool starts, so a rule changed while
 a reply's calls run bites from the next reply; the spend handed to the check is what tools' results reported (the
 run's own model cost is added by the kind that knows it); `risk()` runs on the kind's thread with no cancel, so a
-tool keeps it quick.
+tool keeps it quick and off the network.
 """
 import json
 import logging
@@ -113,7 +125,7 @@ from ..engine import events as ev
 from ..model_summary import amount as _amount
 from . import handles, policy
 from .registry import ToolSet
-from .types import ARTIFACT_KINDS, Caller, Risk, ToolContext, ToolError, ToolResult, as_risk
+from .types import ARTIFACT_KINDS, Caller, Risk, Tool, ToolContext, ToolError, ToolResult, as_risk
 
 log = logging.getLogger(__name__)
 
@@ -222,6 +234,9 @@ class _Call:
     answer: Optional[str] = None  # the option that let it run
     waits: Optional[str] = None  # _APPROVAL or _LIMIT: it waits for an answer
     verdict: Any = None  # the policy's Ask, which its approval is worded from once the round's tools have run
+    pending: Any = None  # (verdict, count, answers) of a call the policy allowed, until its tool has confirmed it
+    confirmed: bool = False  # its tool's `confirm` ran for it (in this stretch, or before it was asked about)
+    confirming: Any = None  # what the tool's `confirm` gave: a Risk, or the exception it raised
     cancel: Any = None
     thread: Optional[threading.Thread] = None
     outcome: Any = None  # what the tool's thread gave: (result or exception, seconds)
@@ -603,11 +618,12 @@ class Executor:
         # The answers that do not allow, first and in call order: such an answer stands whatever else is true of
         # the round, a limit reached included, and a "never" writes its deny rule before any call is checked again.
         for call in held:
+            call.confirmed = bool(call.asked.facts.get('confirmed'))
             if call.asked.option not in policy.ALLOWING:
                 if call.asked.option is not None:
                     self._check(call, tools, tool_context, lookup)
                 call.settled = self._unallowed(context, call, call.asked)
-                made -= 1
+                made -= not call.confirmed
         # Checks next, one call at a time and in order, before any tool starts.
         for call in calls:
             if call.settled is not None:
@@ -622,20 +638,17 @@ class Executor:
                 continue
             self._check(call, tools, tool_context, lookup)
             if call.settled is not None:
-                made -= asked is not None
+                made -= asked is not None and not call.confirmed
                 continue
             answers = found.answers if asked is None else earlier
             counted = made - 1 if asked is not None else made
             verdict = policy.check(self._facts(context, call, session, counted, spent, answers, found, can_ask))
             if isinstance(verdict, policy.Allow):
-                if asked is not None:
-                    call.answer = asked.option
-                    self._remember(context, call, asked)
-                call.allowed_by = verdict.by
-                used.extend(verdict.rule_ids)
+                # Allowed on the risk its tool gave without the network: its tool confirms it, then it is decided.
+                call.pending = (verdict, counted, answers)
                 made += asked is None
             elif isinstance(verdict, policy.Refuse):
-                made -= asked is not None
+                made -= asked is not None and not call.confirmed
                 used.extend(verdict.rule_ids)
                 call.settled = self._ended(call, ev.ENDED_REFUSED, verdict.reason, code=verdict.code)
             elif isinstance(verdict, policy.Limit):
@@ -649,12 +662,16 @@ class Executor:
                     call.settled = self._over(call, verdict.key)
                 else:
                     call.waits = _LIMIT
-            elif asked is not None and self._same(call, asked.facts):
-                self._remember(context, call, asked)
-                call.allowed_by, call.answer = policy.BY_ANSWER, asked.option
+            elif asked is not None and self._shown(call, asked.facts):
+                call.pending = (verdict, counted, answers)
             else:
                 made += asked is None
                 call.waits, call.verdict = _APPROVAL, verdict
+        # The calls allowed so far are confirmed by their tools (which may reach the network), and decided again.
+        confirming = [call for call in calls if call.pending is not None]
+        self._confirm(context, confirming, tool_context)
+        for call in confirming:
+            self._decide(context, call, session, spent, found, can_ask, used)
         if used:
             ids = list(dict.fromkeys(used))
             try:
@@ -716,6 +733,82 @@ class Executor:
             call.settled = self._ended(call, ev.ENDED_ERROR, f'The tool {written.name} could not say what this '
                                                              f'call may do: {exc}', code=NO_RISK)
 
+    def _confirm(self, context, calls: list, tool_context: ToolContext):
+        """Have each call's tool confirm its risk (`Tool.confirm`), the calls of the round at once, each on a thread of
+        its own, sharing one `ToolContext.shared`; a tool that keeps the default is not asked. The wait ends at the
+        run's stop, which then ends the stretch (`context.check`); a confirm still running is left to end by itself,
+        as its tool bounds it. A confirm that raised ends its call `error`, with the code `risk`."""
+        needing = [call for call in calls if type(call.tool).confirm is not Tool.confirm]
+        if not needing:
+            return
+        own = replace(tool_context, shared={})
+        done = threading.Condition()
+
+        def work(call: _Call):
+            try:
+                outcome: Any = as_risk(call.tool.confirm(call.arguments, replace(own, risk=call.risk), call.risk))
+            except BaseException as exc:
+                outcome = exc
+            with done:
+                call.confirming = outcome
+                done.notify_all()
+
+        def woken():
+            with done:
+                done.notify_all()
+        context.on_cancel(woken)
+        for call in needing:
+            call.confirmed = True
+            threading.Thread(target=work, args=(call,), name=f'TureenConfirm {call.written.name}', daemon=True).start()
+        with done:
+            while not context.stopping and any(call.confirming is None for call in needing):
+                done.wait()
+        context.check()
+        for call in needing:
+            outcome = call.confirming
+            if isinstance(outcome, Risk):
+                call.risk = outcome
+                continue
+            call.pending = None
+            if isinstance(outcome, ToolError):
+                call.settled = self._ended(call, ev.ENDED_ERROR, str(outcome), code=NO_RISK)
+            else:
+                log.warning('The tool %s could not confirm its call', call.written.name, exc_info=outcome)
+                call.settled = self._ended(call, ev.ENDED_ERROR, f'The tool {call.written.name} could not say what '
+                                                                 f'this call may do: {outcome}', code=NO_RISK)
+
+    def _decide(self, context, call: _Call, session: Optional[dict], spent: Optional[float], found: _Log,
+                can_ask: bool, used: list):
+        """Settle a call the policy allowed on its first risk, once its tool has confirmed it: checked again on the
+        confirmed risk, whose verdict stands (a tool that keeps the default `confirm` keeps the first verdict). An
+        `Ask` on a call a person answered lets it run when the answer covers the confirmed risk (`_covered`), and
+        asks again when it does not, as a call whose name turned out local. The call keeps its place in the count
+        whatever the verdict: its tool may have reached the network for it."""
+        if call.settled is not None:  # its confirm failed
+            return
+        verdict, counted, answers = call.pending
+        call.pending = None
+        if call.confirmed:
+            verdict = policy.check(self._facts(context, call, session, counted, spent, answers, found, can_ask))
+        asked = call.asked
+        if isinstance(verdict, policy.Allow):
+            if asked is not None:
+                call.answer = asked.option
+                self._remember(context, call, asked)
+            call.allowed_by = verdict.by
+            used.extend(verdict.rule_ids)
+        elif isinstance(verdict, policy.Ask):
+            if asked is not None and self._covered(call, asked.facts):
+                self._remember(context, call, asked)
+                call.allowed_by, call.answer = policy.BY_ANSWER, asked.option
+            else:
+                call.waits, call.verdict = _APPROVAL, verdict
+        elif isinstance(verdict, policy.Refuse):
+            used.extend(verdict.rule_ids)
+            call.settled = self._ended(call, ev.ENDED_REFUSED, verdict.reason, code=verdict.code)
+        else:
+            call.settled = self._over(call, verdict.key)
+
     def _facts(self, context, call: _Call, session: Optional[dict], made: int, spent: Optional[float],
                answers: list, found: _Log, can_ask: bool):
         risk = call.risk
@@ -754,12 +847,35 @@ class Executor:
                 == (facts.get('risk'), bool(facts.get('alwaysAsk')), facts.get('site'), facts.get('hostId'),
                     facts.get('model')))
 
+    @staticmethod
+    def _kept(risk: Risk, facts: dict) -> bool:
+        return ((risk.risk_class, risk.site, risk.host_id, risk.model)
+                == (facts.get('risk'), facts.get('site'), facts.get('hostId'), facts.get('model')))
+
+    def _shown(self, call: _Call, facts: dict) -> bool:
+        """Whether a call answered is, by the risk its tool gives without the network, the call that was asked about:
+        `_same`; or, for a question asked on a confirmed risk (`confirmed` in its facts), the same class, site, host
+        and model, its always-ask mark being the confirm's to give again."""
+        assert call.risk is not None
+        return self._kept(call.risk, facts) if facts.get('confirmed') else self._same(call, facts)
+
+    def _covered(self, call: _Call, facts: dict) -> bool:
+        """Whether a person's allowing answer covers the call as now confirmed: the same class, site, host and model,
+        and no always-ask mark unless the question had it. A call shown as local and allowed runs though its name
+        no longer is; a call shown by name that turns out local is asked again, as always-ask."""
+        risk = call.risk
+        assert risk is not None
+        return self._kept(risk, facts) and (bool(facts.get('alwaysAsk')) or not risk.always_ask)
+
     # Asking.
 
     def _approval(self, context, call: _Call, verdict: policy.Ask) -> dict:
         """The approval interrupt for a call the policy asks about, with the facts a later stretch takes it up by."""
         title = call.tool.title or call.tool.name
-        if verdict.site:
+        if verdict.site and verdict.always_ask:
+            message = _('Allow {0} to reach {1}? This address is on this computer or your local network.').format(
+                title, verdict.site)
+        elif verdict.site:
             message = _('Allow {0} to reach {1}?').format(title, verdict.site)
         elif verdict.host_id is not None:
             message = _('Allow {0} to use {1} on {2}?').format(title, verdict.model, self._host_name(verdict.host_id))
@@ -769,6 +885,8 @@ class Executor:
                    for option in verdict.options]
         facts = {'asker': ASKER, 'tool': call.tool.name, 'alwaysAsk': verdict.always_ask, 'site': verdict.site,
                  'hostId': verdict.host_id, 'model': verdict.model}
+        if call.confirmed:
+            facts['confirmed'] = True  # asked on the risk its tool confirmed
         return context.interrupt(ev.APPROVAL, message, call.written.call_id, ev.approval_schema(options), options,
                                  verdict.risk_class, metadata=facts)
 
@@ -847,6 +965,8 @@ class Executor:
 
     def _ended(self, call: _Call, ending: str, words: str, result: Optional[ToolResult] = None, **fields) -> Settled:
         ours: dict = {'ending': ending, **fields}
+        if call.confirmed and call.allowed_by is None:
+            ours['confirmed'] = True  # its tool may have reached the network for it: it counts as made
         if call.allowed_by is not None:
             ours['allowedBy'] = call.allowed_by
         if call.answer is not None:
@@ -976,6 +1096,10 @@ class Executor:
         if outcome.usage is not None:
             figures['usage'] = outcome.usage
         parts = _small_parts(outcome.content)
+        if parts is not None and outcome.summary:
+            # A part whose text the summary already holds is not kept twice.
+            parts = [part for part in parts if not (part.get('type') == 'text' and isinstance(part.get('text'), str)
+                                                    and part['text'] in outcome.summary)] or None
         if parts is not None:
             figures['content'] = parts
         if outcome.error is not None:
@@ -987,8 +1111,8 @@ class Executor:
             size = len(structured.encode('utf-8'))
             if size <= CONTENT_BYTES:
                 figures['structured'] = outcome.structured
-            whole = f'{words}\n{structured}' if words else structured
-            words = whole if len(whole.encode('utf-8')) <= CONTENT_BYTES else \
+            # The structured value is given after the summary unless it alone passes the bound.
+            words = (f'{words}\n{structured}' if words else structured) if size <= CONTENT_BYTES else \
                 _too_large(words, size, outcome.artifact)
         elif not words:
             words = ''.join(part.get('text', '') for part in parts or () if part.get('type') == 'text')
@@ -1029,7 +1153,7 @@ class Executor:
             elif kind == ev.TOOL_CALL_RESULT:
                 ours = _ours(event)
                 found.results[event['toolCallId']] = event
-                if event['toolCallId'] in found.starts and ours.get('allowedBy'):
+                if event['toolCallId'] in found.starts and (ours.get('allowedBy') or ours.get('confirmed')):
                     found.made += 1
                 cost = ours.get('cost')
                 if isinstance(cost, dict) and _number(cost.get('amount')):

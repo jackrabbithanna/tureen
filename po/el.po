@@ -1725,6 +1725,11 @@ msgid "Allow {0} to reach {1}?"
 msgstr "Να επιτραπεί στο {0} να συνδεθεί με το {1};"
 
 #: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}? This address is on this computer or your local network."
+msgstr "Να επιτραπεί στο {0} να συνδεθεί με το {1}; Αυτή η διεύθυνση βρίσκεται σε αυτόν τον υπολογιστή ή στο τοπικό σας δίκτυο."
+
+#: src/tools/executor.py
 msgid "Allow Once"
 msgstr "Να επιτραπεί μία φορά"
 
@@ -1795,6 +1800,10 @@ msgstr "Απόφαση"
 #: src/tools/tureen.py
 msgid "Generate Image"
 msgstr "Δημιουργία εικόνας"
+
+#: src/tools/web.py
+msgid "Fetch Web Page"
+msgstr "Λήψη ιστοσελίδας"
 
 #: src/widgets/timeline.py
 #, python-brace-format

@@ -225,6 +225,7 @@ tureen_tools_sources = [
   'tools/registry.py',
   'tools/tureen.py',
   'tools/types.py',
+  'tools/web.py',
 ]
 
 install_data(tureen_tools_sources, install_dir: moduledir / 'tools')

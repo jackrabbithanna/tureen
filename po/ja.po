@@ -1623,6 +1623,11 @@ msgid "Allow {0} to reach {1}?"
 msgstr "{0} が {1} にアクセスすることを許可しますか？"
 
 #: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}? This address is on this computer or your local network."
+msgstr "{0} が {1} にアクセスすることを許可しますか？このアドレスはこのコンピューターまたはローカルネットワーク上にあります。"
+
+#: src/tools/executor.py
 msgid "Allow Once"
 msgstr "今回のみ許可"
 
@@ -1693,6 +1698,10 @@ msgstr "判定"
 #: src/tools/tureen.py
 msgid "Generate Image"
 msgstr "画像を生成"
+
+#: src/tools/web.py
+msgid "Fetch Web Page"
+msgstr "ウェブページを取得"
 
 #: src/widgets/timeline.py
 #, python-brace-format

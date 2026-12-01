@@ -1618,6 +1618,11 @@ msgid "Allow {0} to reach {1}?"
 msgstr "允许 {0} 访问 {1} 吗？"
 
 #: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}? This address is on this computer or your local network."
+msgstr "允许 {0} 访问 {1} 吗？此地址位于这台计算机或您的本地网络中。"
+
+#: src/tools/executor.py
 msgid "Allow Once"
 msgstr "允许一次"
 
@@ -1688,6 +1693,10 @@ msgstr "判定"
 #: src/tools/tureen.py
 msgid "Generate Image"
 msgstr "生成图片"
+
+#: src/tools/web.py
+msgid "Fetch Web Page"
+msgstr "获取网页"
 
 #: src/widgets/timeline.py
 #, python-brace-format

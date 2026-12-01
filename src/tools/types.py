@@ -16,12 +16,17 @@ class Risk:
     """A call's risk with what the policy needs beside its class. `always_ask` marks a call no setting, rule or
     answer in the run may let through unasked (a private address); `site` is the host name a call reaches, kept in
     lower case, for a `site` rule and the option that writes one. `host_id` and `model` are the host and model the
-    call will use, both or neither: what allowed models and `tool` rules are checked against."""
+    call will use, both or neither: what allowed models and `tool` rules are checked against.
+
+    `carried` is what a tool's `confirm` worked out and `run` must use (`ToolContext.risk`), as `fetch_url` carries
+    the addresses it checked: the executor and the policy never read it, it is in no log, interrupt or rule, and it
+    takes no part in comparing two risks."""
     risk_class: str
     always_ask: bool = False
     site: Optional[str] = None
     host_id: Optional[str] = None
     model: Optional[str] = None
+    carried: Any = field(default=None, compare=False, repr=False)
 
     def __post_init__(self):
         if self.risk_class not in RISKS:
@@ -103,7 +108,10 @@ class ToolContext:
     knows one (`Caller`).
 
     `risk` is the `Risk` the policy checked for this call, given to `run` alone: a tool that asks a model asks the
-    host and model it names, and works out no other, so what runs is what was checked and approved."""
+    host and model it names, and works out no other, so what runs is what was checked and approved.
+
+    `shared` is one dict the `confirm`s of a reply's calls share, so that two calls need not find the same thing
+    twice (`fetch_url` resolves a name once a round). A tool keys what it keeps there by its own name."""
     profile: Optional[str] = None
     session_id: Optional[str] = None
     run_id: Optional[str] = None
@@ -115,6 +123,7 @@ class ToolContext:
     caller: Optional[Caller] = None  # the model whose call this is
     resolve_role: Optional[Callable[[str], Optional[tuple]]] = None  # a role's (host id, model) for the run
     risk: Optional[Risk] = None  # the risk the policy checked for this call, handed to `run`
+    shared: Optional[dict] = None  # what the confirms of one reply's calls share
 
 
 class Tool:
@@ -132,8 +141,20 @@ class Tool:
 
     def risk(self, args: dict, ctx: ToolContext) -> Union[str, Risk]:
         """The risk of this call: its class, one of `RISKS`, or a `Risk` where the call is always asked about or
-        reaches a site. `as_risk` reads either."""
+        reaches a site. `as_risk` reads either. It reaches no network, ever, and is quick: it runs for every call,
+        before the policy, so for a call refused, asked about or over a limit as much as for one that runs. What
+        only the network can tell is `confirm`'s. ToolError, in words a model reads, for a call that cannot be made."""
         raise NotImplementedError
+
+    def confirm(self, args: dict, ctx: ToolContext, risk: Risk) -> Union[str, Risk]:
+        """The risk of a call the policy has just allowed on its `risk`, made exact: what may only be learnt by
+        reaching the network (`fetch_url` resolves its host name here and marks the call always-ask when it is
+        local), with what `run` must use in `Risk.carried`. Called by the executor only for an allowed call (by a
+        setting, a rule or a person's allowing answer), before it runs, never for one refused, asked about, over a
+        limit, rejected or unanswered; the policy then checks the call again on the risk it gives, and that verdict
+        stands. It may block, bounded (a few seconds), and has no cancel: the executor waits for it no longer than
+        the run's stop. ToolError, in words a model reads, ends the call. By default the risk as it was."""
+        return risk
 
     def run(self, args: dict, ctx: ToolContext, cancel: Any) -> ToolResult:
         """Do the call. `cancel` is the run's stop: a `Gio.Cancellable`, or anything with `is_cancelled()`."""

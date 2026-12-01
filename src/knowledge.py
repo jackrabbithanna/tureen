@@ -98,7 +98,17 @@ def extract_image(filename, raw, caption='', cancel=None):
     return make_image_document(filename, caption, media, filename, hashlib.sha256(raw).hexdigest())
 
 
-def extract_document(filename, raw, cancel=None):
+class Bounded(ValueError):
+    """A document past a bound its caller set (`what`: 'pages', 'elements'), beyond the import's own limits."""
+
+    def __init__(self, what):
+        super().__init__(what)
+        self.what = what
+
+
+def extract_document(filename, raw, cancel=None, max_pages=None):
+    """A document of a file's bytes, and its warnings. `max_pages` bounds a PDF's pages below the import's own limit:
+    `Bounded('pages')` past it."""
     check_cancel(cancel)
     if len(raw) > MAX_FILE:
         raise ValueError(_('Files must be no larger than 50 MiB.'))
@@ -113,6 +123,8 @@ def extract_document(filename, raw, cancel=None):
         pieces, position = [], 0
         if len(reader.pages) > 2000:
             raise ValueError(_('PDFs must contain no more than 2,000 pages.'))
+        if max_pages is not None and len(reader.pages) > max_pages:
+            raise Bounded('pages')
         for number, page in enumerate(reader.pages, 1):
             check_cancel(cancel)
             # Bound decompressed content before handing it to the text extractor.

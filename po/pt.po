@@ -1722,6 +1722,11 @@ msgid "Allow {0} to reach {1}?"
 msgstr "Permitir que {0} acesse {1}?"
 
 #: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}? This address is on this computer or your local network."
+msgstr "Permitir que {0} acesse {1}? Este endereço está neste computador ou na sua rede local."
+
+#: src/tools/executor.py
 msgid "Allow Once"
 msgstr "Permitir uma vez"
 
@@ -1792,6 +1797,10 @@ msgstr "Decidir"
 #: src/tools/tureen.py
 msgid "Generate Image"
 msgstr "Gerar imagem"
+
+#: src/tools/web.py
+msgid "Fetch Web Page"
+msgstr "Obter página web"
 
 #: src/widgets/timeline.py
 #, python-brace-format

@@ -1736,6 +1736,11 @@ msgid "Allow {0} to reach {1}?"
 msgstr "Autoriser {0} à accéder à {1} ?"
 
 #: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}? This address is on this computer or your local network."
+msgstr "Autoriser {0} à accéder à {1} ? Cette adresse se trouve sur cet ordinateur ou sur votre réseau local."
+
+#: src/tools/executor.py
 msgid "Allow Once"
 msgstr "Autoriser une fois"
 
@@ -1806,6 +1811,10 @@ msgstr "Décider"
 #: src/tools/tureen.py
 msgid "Generate Image"
 msgstr "Générer une image"
+
+#: src/tools/web.py
+msgid "Fetch Web Page"
+msgstr "Récupérer une page web"
 
 #: src/widgets/timeline.py
 #, python-brace-format

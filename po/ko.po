@@ -1622,6 +1622,11 @@ msgid "Allow {0} to reach {1}?"
 msgstr "{0}이(가) {1}에 접근하도록 허용할까요?"
 
 #: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}? This address is on this computer or your local network."
+msgstr "{0}이(가) {1}에 접근하도록 허용할까요? 이 주소는 이 컴퓨터 또는 로컬 네트워크에 있습니다."
+
+#: src/tools/executor.py
 msgid "Allow Once"
 msgstr "한 번 허용"
 
@@ -1692,6 +1697,10 @@ msgstr "판정"
 #: src/tools/tureen.py
 msgid "Generate Image"
 msgstr "이미지 생성"
+
+#: src/tools/web.py
+msgid "Fetch Web Page"
+msgstr "웹 페이지 가져오기"
 
 #: src/widgets/timeline.py
 #, python-brace-format

@@ -123,9 +123,10 @@ SAID = 500
 _ADDRESS = re.compile(r'(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?(?![\w.])|\[[0-9A-Fa-f:.%]+\](?::\d+)?')
 
 
-def _scrubbed(text: str, urls) -> str:
+def scrubbed(text: str, urls=()) -> str:
     """`text` with the hosts' addresses taken out: each of `urls` whole, its host and port, its host name, and any
-    IP address written out; then cut to `SAID` characters."""
+    IP address written out; then cut to `SAID` characters. Every tool's words of what a host or server said go
+    through it."""
     for url in urls:
         try:
             parts = urlsplit(str(url or ''))
@@ -167,7 +168,7 @@ def host_error(exc: BaseException, subject: str, urls=()) -> str:
         return 'The host did not answer in time.'
     if kind == PROTOCOL:
         return 'The host\'s answer could not be read.'
-    said = _scrubbed(str(found if found is not None else exc), urls)
+    said = scrubbed(str(found if found is not None else exc), urls)
     if kind == STATUS:
         status = found.status
         return f'The host refused the request with status {status}' + (f': {said}' if said else '.')
@@ -884,4 +885,4 @@ def tureen_tools(app) -> list:
 
 __all__ = ['DECIDE', 'GENERATE_IMAGE', 'GENERATE_TEXT', 'HOST_SECONDS', 'IMAGES', 'REF', 'SAID', 'Decide',
            'GenerateImage', 'GenerateText', 'ListModels', 'SOURCE', 'SearchCollection', 'ViewImage', 'host_error',
-           'search', 'tureen_tools']
+           'scrubbed', 'search', 'tureen_tools']

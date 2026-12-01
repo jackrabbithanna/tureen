@@ -1711,6 +1711,11 @@ msgid "Allow {0} to reach {1}?"
 msgstr "Ruhusu {0} ifikie {1}?"
 
 #: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}? This address is on this computer or your local network."
+msgstr "Ruhusu {0} ifikie {1}? Anwani hii iko kwenye kompyuta hii au kwenye mtandao wako wa ndani."
+
+#: src/tools/executor.py
 msgid "Allow Once"
 msgstr "Ruhusu mara moja"
 
@@ -1781,6 +1786,10 @@ msgstr "Amua"
 #: src/tools/tureen.py
 msgid "Generate Image"
 msgstr "Tengeneza picha"
+
+#: src/tools/web.py
+msgid "Fetch Web Page"
+msgstr "Leta ukurasa wa wavuti"
 
 #: src/widgets/timeline.py
 #, python-brace-format

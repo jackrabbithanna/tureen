@@ -453,18 +453,23 @@ class FaultTests(ExecutorCase):
 
     def test_what_a_model_reads_is_bounded_and_says_where_the_whole_result_is(self):
         bound = executor_module.CONTENT_BYTES
-        # The summary and the structured result together at the bound are read whole; a byte past it, not.
-        for extra, whole in ((0, True), (1, False)):
-            with self.subTest(extra=extra):
-                fill = bound - len('s\n{"text":""}') + extra
+        # The structured result at the bound is read whole after the summary, however long the summary; a byte past
+        # it, not.
+        for extra, whole, summary in ((0, True, 's'), (1, False, 's'), (0, True, 's' * (2 * bound))):
+            with self.subTest(extra=extra, summary=len(summary)):
+                fill = bound - len('{"text":""}') + extra
                 value = {'text': 'é' * (fill // 2) + 'x' * (fill % 2)}  # two bytes each, as UTF-8
-                with patch.object(self.kit['kit_read'], 'run', return_value=ToolResult(summary='s', structured=value)):
+                with patch.object(self.kit['kit_read'], 'run', return_value=ToolResult(summary=summary,
+                                                                                       structured=value)):
                     (settled,), (stored,), _items = self.one([call('kit_read', {'key': 'a'})])
                 compact = json.dumps(value, ensure_ascii=False, separators=(',', ':'))
-                self.assertEqual(settled.content == f's\n{compact}', whole)
-                self.assertLessEqual(len(settled.content.encode('utf-8')), bound)
+                self.assertEqual(settled.content == f'{summary}\n{compact}', whole)
                 self.assertEqual(stored[1], settled.content)
-                self.assertEqual(stored[2]['structured'], value)  # the log's rule is its own: kept at this size
+                if whole:
+                    self.assertEqual(stored[2]['structured'], value)  # the log's rule is the same bound
+                else:
+                    self.assertTrue(settled.content.startswith('s\nThe structured result ('), settled.content[:80])
+                    self.assertNotIn('structured', stored[2])
         # With no summary, the note alone; with a handle, how to read it whole or in part.
         self.assertEqual(executor_module._too_large('', 20000, None),
                          'The structured result (20000 bytes as JSON) is too large to give here. It is not stored, so '

@@ -1680,6 +1680,11 @@ msgid "Allow {0} to reach {1}?"
 msgstr "{0} को {1} तक पहुँचने की अनुमति दें?"
 
 #: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}? This address is on this computer or your local network."
+msgstr "{0} को {1} तक पहुँचने की अनुमति दें? यह पता इसी कंप्यूटर या आपके स्थानीय नेटवर्क पर है।"
+
+#: src/tools/executor.py
 msgid "Allow Once"
 msgstr "एक बार अनुमति दें"
 
@@ -1750,6 +1755,10 @@ msgstr "निर्णय लें"
 #: src/tools/tureen.py
 msgid "Generate Image"
 msgstr "चित्र बनाएँ"
+
+#: src/tools/web.py
+msgid "Fetch Web Page"
+msgstr "वेब पेज लाएँ"
 
 #: src/widgets/timeline.py
 #, python-brace-format
