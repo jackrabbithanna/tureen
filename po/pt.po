@@ -1550,6 +1550,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "O máximo que uma execução pode gastar em servidores pagos. Vazio significa sem orçamento."
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "Rodadas de chamadas de ferramentas num chat"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "Quantas vezes o modelo de um chat pode chamar ferramentas num turno antes de o turno terminar."
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "Servidores pagos"
 
@@ -1702,7 +1710,7 @@ msgstr "Aprovação necessária"
 msgid "Question"
 msgstr "Pergunta"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "Limite atingido"
 
@@ -1764,10 +1772,35 @@ msgstr "Permitir mais"
 msgid "Finish Here"
 msgstr "Encerrar aqui"
 
-#: src/tool_run.py
+#: src/chat_run.py src/tool_run.py
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "Não há nenhuma ferramenta chamada {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "Uma ferramenta manual tem o nome de uma das ferramentas do Tureen: {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "Parado após {0} rodada de chamadas de ferramentas."
+msgstr[1] "Parado após {0} rodadas de chamadas de ferramentas."
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "O modelo deu apenas o seu raciocínio, e nenhuma resposta quando lhe foi perguntado de novo."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "{0} enviou uma resposta vazia, embora tenha contado {1} tokens de saída."
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "Parado: uma pergunta sobre uma chamada de ferramenta não foi respondida."
 
 #: src/tool_run.py
 #, python-brace-format

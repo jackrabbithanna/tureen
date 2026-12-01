@@ -1539,6 +1539,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "Kiasi cha juu ambacho uendeshaji unaweza kutumia kwenye seva za kulipia. Tupu inamaanisha hakuna bajeti."
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "Mizunguko ya miito ya zana katika gumzo"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "Ni mara ngapi modeli ya gumzo inaweza kuita zana katika zamu moja kabla zamu haijaisha."
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "Seva za kulipia"
 
@@ -1691,7 +1699,7 @@ msgstr "Idhini inahitajika"
 msgid "Question"
 msgstr "Swali"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "Kikomo kimefikiwa"
 
@@ -1753,10 +1761,35 @@ msgstr "Ruhusu zaidi"
 msgid "Finish Here"
 msgstr "Maliza hapa"
 
-#: src/tool_run.py
+#: src/chat_run.py src/tool_run.py
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "Hakuna zana inayoitwa {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "Zana ya mkono ina jina la mojawapo ya zana za Tureen: {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "Imesimamishwa baada ya mzunguko {0} wa miito ya zana."
+msgstr[1] "Imesimamishwa baada ya mizunguko {0} ya miito ya zana."
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "Modeli ilitoa hoja zake tu, na haikutoa jibu ilipoulizwa tena."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "{0} ilituma jibu tupu, ingawa ilihesabu tokeni {1} za matokeo."
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "Imesimamishwa: swali kuhusu mwito wa zana halikujibiwa."
 
 #: src/tool_run.py
 #, python-brace-format

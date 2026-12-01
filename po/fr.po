@@ -1564,6 +1564,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "Le maximum qu’une exécution peut dépenser sur des serveurs payants. Vide signifie aucun budget."
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "Séries d’appels d’outils dans une discussion"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "Combien de fois le modèle d’une discussion peut appeler des outils en un tour avant que le tour ne se termine."
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "Serveurs payants"
 
@@ -1716,7 +1724,7 @@ msgstr "Approbation requise"
 msgid "Question"
 msgstr "Question"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "Limite atteinte"
 
@@ -1778,10 +1786,35 @@ msgstr "Autoriser davantage"
 msgid "Finish Here"
 msgstr "Terminer ici"
 
-#: src/tool_run.py
+#: src/chat_run.py src/tool_run.py
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "Aucun outil ne s’appelle {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "Un outil manuel porte le nom d’un des outils de Tureen : {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "Arrêté après {0} série d’appels d’outils."
+msgstr[1] "Arrêté après {0} séries d’appels d’outils."
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "Le modèle n’a donné que son raisonnement, et aucune réponse quand on le lui a redemandé."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "{0} a envoyé une réponse vide, bien qu’il ait compté {1} jetons de sortie."
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "Arrêté : une question sur un appel d’outil est restée sans réponse."
 
 #: src/tool_run.py
 #, python-brace-format

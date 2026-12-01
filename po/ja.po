@@ -1451,6 +1451,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "実行が有料サーバーに使える上限額。空欄は予算なしを意味します。"
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "チャットでのツール呼び出しのラウンド数"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "チャットのモデルが1回のターンでツールを呼び出せる回数。これを超えるとターンは終わります。"
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "有料サーバー"
 
@@ -1603,7 +1611,7 @@ msgstr "承認が必要です"
 msgid "Question"
 msgstr "質問"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "上限に達しました"
 
@@ -1665,10 +1673,34 @@ msgstr "追加で許可"
 msgid "Finish Here"
 msgstr "ここで終了"
 
-#: src/tool_run.py
+#: src/chat_run.py src/tool_run.py
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "{0} という名前のツールはありません。"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "手動ツールの名前が Tureen のツールの名前と同じです: {0}。"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "ツール呼び出しを {0} ラウンド行ったところで停止しました。"
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "モデルは推論だけを返し、再度尋ねても回答しませんでした。"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "{0} は空の応答を送りましたが、出力トークンを {1} 個と数えています。"
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "停止しました: ツール呼び出しについての質問に回答がありませんでした。"
 
 #: src/tool_run.py
 #, python-brace-format

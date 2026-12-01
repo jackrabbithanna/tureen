@@ -1562,6 +1562,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "Höchstens so viel darf ein Lauf für kostenpflichtige Hosts ausgeben. Leer bedeutet kein Budget."
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "Runden von Werkzeugaufrufen in einem Chat"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "Wie oft das Modell eines Chats in einem Durchgang Werkzeuge aufrufen darf, bevor der Durchgang endet."
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "Kostenpflichtige Hosts"
 
@@ -1714,7 +1722,7 @@ msgstr "Freigabe erforderlich"
 msgid "Question"
 msgstr "Frage"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "Grenze erreicht"
 
@@ -1776,10 +1784,35 @@ msgstr "Mehr erlauben"
 msgid "Finish Here"
 msgstr "Hier beenden"
 
-#: src/tool_run.py
+#: src/chat_run.py src/tool_run.py
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "Es gibt kein Werkzeug namens {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "Ein manuelles Werkzeug trägt den Namen eines der Werkzeuge von Tureen: {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "Nach {0} Runde von Werkzeugaufrufen angehalten."
+msgstr[1] "Nach {0} Runden von Werkzeugaufrufen angehalten."
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "Das Modell gab nur seine Überlegungen aus und auch auf erneute Anfrage keine Antwort."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "{0} hat eine leere Antwort gesendet, obwohl {1} Ausgabe-Tokens gezählt wurden."
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "Angehalten: Eine Frage zu einem Werkzeugaufruf wurde nicht beantwortet."
 
 #: src/tool_run.py
 #, python-brace-format

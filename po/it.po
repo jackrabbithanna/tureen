@@ -1547,6 +1547,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "Il massimo che un’esecuzione può spendere su server a pagamento. Vuoto significa nessun budget."
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "Giri di chiamate a strumenti in una chat"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "Quante volte il modello di una chat può chiamare strumenti in un turno prima che il turno finisca."
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "Server a pagamento"
 
@@ -1699,7 +1707,7 @@ msgstr "Approvazione necessaria"
 msgid "Question"
 msgstr "Domanda"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "Limite raggiunto"
 
@@ -1761,10 +1769,35 @@ msgstr "Consenti di più"
 msgid "Finish Here"
 msgstr "Termina qui"
 
-#: src/tool_run.py
+#: src/chat_run.py src/tool_run.py
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "Non esiste alcuno strumento chiamato {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "Uno strumento manuale ha il nome di uno degli strumenti di Tureen: {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "Interrotto dopo {0} giro di chiamate a strumenti."
+msgstr[1] "Interrotto dopo {0} giri di chiamate a strumenti."
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "Il modello ha dato solo il suo ragionamento e nessuna risposta quando gli è stato richiesto."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "{0} ha inviato una risposta vuota, pur avendo contato {1} token di output."
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "Interrotto: una domanda su una chiamata a strumento non ha avuto risposta."
 
 #: src/tool_run.py
 #, python-brace-format

@@ -1450,6 +1450,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "실행이 유료 서버에 쓸 수 있는 최대 금액입니다. 비워 두면 예산이 없습니다."
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "채팅의 도구 호출 라운드"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "채팅의 모델이 한 턴에서 도구를 호출할 수 있는 횟수로, 이를 넘으면 턴이 끝납니다."
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "유료 서버"
 
@@ -1602,7 +1610,7 @@ msgstr "승인 필요"
 msgid "Question"
 msgstr "질문"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "한도에 도달함"
 
@@ -1664,10 +1672,34 @@ msgstr "더 허용"
 msgid "Finish Here"
 msgstr "여기서 마치기"
 
-#: src/tool_run.py
+#: src/chat_run.py src/tool_run.py
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "{0}(이)라는 도구가 없습니다."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "수동 도구의 이름이 Tureen 도구 중 하나와 같습니다: {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "도구 호출 {0}라운드 후 중지했습니다."
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "모델이 추론만 제공했고, 다시 요청해도 답변하지 않았습니다."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "{0}이(가) 빈 응답을 보냈지만 출력 토큰은 {1}개로 집계했습니다."
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "중지됨: 도구 호출에 관한 질문에 답하지 않았습니다."
 
 #: src/tool_run.py
 #, python-brace-format

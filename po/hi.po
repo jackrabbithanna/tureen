@@ -1508,6 +1508,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "एक रन सशुल्क सर्वरों पर अधिकतम कितना खर्च कर सकता है। खाली का अर्थ है कोई बजट नहीं।"
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "किसी चैट में टूल कॉल के दौर"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "किसी चैट का मॉडल एक बारी में कितनी बार टूल कॉल कर सकता है, इससे पहले कि बारी समाप्त हो।"
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "सशुल्क सर्वर"
 
@@ -1660,7 +1668,7 @@ msgstr "स्वीकृति आवश्यक"
 msgid "Question"
 msgstr "प्रश्न"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "सीमा पूरी हुई"
 
@@ -1722,10 +1730,35 @@ msgstr "और अनुमति दें"
 msgid "Finish Here"
 msgstr "यहीं समाप्त करें"
 
-#: src/tool_run.py
+#: src/chat_run.py src/tool_run.py
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "{0} नाम का कोई टूल नहीं है।"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "एक मैनुअल टूल का नाम Tureen के किसी टूल जैसा है: {0}।"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "टूल कॉल के {0} दौर के बाद रोका गया।"
+msgstr[1] "टूल कॉल के {0} दौरों के बाद रोका गया।"
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "मॉडल ने केवल अपना तर्क दिया, और दोबारा पूछे जाने पर कोई उत्तर नहीं दिया।"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "{0} ने खाली उत्तर भेजा, हालाँकि उसने {1} आउटपुट टोकन गिने।"
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "रोका गया: किसी टूल कॉल के बारे में पूछे गए प्रश्न का उत्तर नहीं दिया गया।"
 
 #: src/tool_run.py
 #, python-brace-format

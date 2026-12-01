@@ -1506,6 +1506,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "أقصى ما يمكن للتشغيل إنفاقه على الخوادم المدفوعة. الفراغ يعني بلا ميزانية."
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "جولات استدعاء الأدوات في المحادثة"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "عدد المرات التي يمكن فيها لنموذج المحادثة استدعاء الأدوات في دور واحد قبل أن ينتهي الدور."
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "الخوادم المدفوعة"
 
@@ -1658,7 +1666,7 @@ msgstr "الموافقة مطلوبة"
 msgid "Question"
 msgstr "سؤال"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "تم بلوغ الحد"
 
@@ -1720,10 +1728,39 @@ msgstr "السماح بالمزيد"
 msgid "Finish Here"
 msgstr "الإنهاء هنا"
 
-#: src/tool_run.py
+#: src/chat_run.py src/tool_run.py
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "لا توجد أداة باسم {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "أداة يدوية تحمل اسم إحدى أدوات Tureen: {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "توقف بعد {0} جولة من استدعاءات الأدوات."
+msgstr[1] "توقف بعد {0} جولة من استدعاءات الأدوات."
+msgstr[2] "توقف بعد {0} جولة من استدعاءات الأدوات."
+msgstr[3] "توقف بعد {0} جولات من استدعاءات الأدوات."
+msgstr[4] "توقف بعد {0} جولة من استدعاءات الأدوات."
+msgstr[5] "توقف بعد {0} جولة من استدعاءات الأدوات."
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "لم يقدّم النموذج سوى استدلاله، ولم يقدّم أي إجابة عند سؤاله مرة أخرى."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "أرسل {0} ردًا فارغًا، مع أنه احتسب {1} من رموز الإخراج."
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "توقف: لم تتم الإجابة عن سؤال بشأن استدعاء أداة."
 
 #: src/tool_run.py
 #, python-brace-format

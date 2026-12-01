@@ -7,6 +7,8 @@ from gettext import gettext as _
 from .settings_descriptors import Descriptor
 
 ASKING = ('never', 'once_per_run', 'always')
+# How many rounds of Tureen's tool calls a chat's model may make in one turn (`chat_run`).
+CHAT_TOOL_ROUNDS = 'limits.chat_tool_rounds'
 REMEMBERING = ('call', 'run', 'always')
 # The risk classes `--yes` may stop the asking for, for one invocation. Never `execute`, never the `mcp` profile.
 SKIPPABLE = ('paid', 'read', 'write', 'network')
@@ -33,6 +35,10 @@ DESCRIPTORS = (
     Descriptor('limits.cost_budget', 'number', None, minimum=0, nullable=True,
                label=lambda: _('Cost budget'),
                help=lambda: _('The most a run may spend on paid hosts. Empty means no budget.'),
+               per_profile=True, session=True, tighter='smaller'),
+    Descriptor(CHAT_TOOL_ROUNDS, 'number', 8, integer=True, minimum=1, maximum=50,
+               label=lambda: _('Rounds of tool calls in a chat'),
+               help=lambda: _('How many times a chat’s model may call tools in one turn before the turn ends.'),
                per_profile=True, session=True, tighter='smaller'),
     _approval('paid', 'always', lambda: _('Paid hosts'),
               lambda: _('When to ask before a run uses a paid host.')),

@@ -1446,6 +1446,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "一次运行在付费服务器上最多可花费的金额。留空表示没有预算。"
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "聊天中的工具调用轮数"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "聊天的模型在一个回合内可以调用工具的次数，超过后该回合结束。"
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "付费服务器"
 
@@ -1598,7 +1606,7 @@ msgstr "需要批准"
 msgid "Question"
 msgstr "问题"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "已达上限"
 
@@ -1660,10 +1668,34 @@ msgstr "允许更多"
 msgid "Finish Here"
 msgstr "在此结束"
 
-#: src/tool_run.py
+#: src/chat_run.py src/tool_run.py
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "没有名为 {0} 的工具。"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "某个手动工具与 Tureen 的工具同名：{0}。"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "已在 {0} 轮工具调用后停止。"
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "模型只给出了推理过程，再次询问后仍没有回答。"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "{0} 发送了空回复，但计入了 {1} 个输出令牌。"
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "已停止：有关工具调用的问题未得到回答。"
 
 #: src/tool_run.py
 #, python-brace-format

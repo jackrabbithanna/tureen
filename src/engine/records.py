@@ -580,7 +580,9 @@ CHAT: dict = {
 PARTICIPANT = {**CHAT, 'name': _is_text}
 # Each kind's own fields, and those it requires.
 KINDS: dict = {
-    'chat': ({**CHAT, 'editor': _object}, ('target',)),
+    # `toolNames`: the registered tools (Tureen's own, `tools.tureen`) switched on for the turn, by name; `tools`
+    # stays the playground's, the definitions whose calls the user answers by hand.
+    'chat': ({**CHAT, 'editor': _object, 'toolNames': _strings}, ('target',)),
     # `editor` (a chat's, a comparison's, a conversation's) is client state: what the tab's editor held that is not sent (its panel as a draft keeps it, and
     # what the panel holds for options a target lacks), for Run Again. Nothing is sent from it and a reader
     # other than the client ignores it. At most `EDITOR_BYTES` as JSON.

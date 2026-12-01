@@ -143,6 +143,7 @@ KEYS = {
     'limits.max_turns': (12, {}, True, True),
     'limits.parallel_tool_calls': (2, {}, True, True),
     'limits.cost_budget': (None, {}, True, True),
+    'limits.chat_tool_rounds': (8, {}, True, True),
     'approval.paid': ('always', {}, True, True),
     'approval.read': ('never', {}, True, True),
     'approval.write': ('once_per_run', {}, True, True),
@@ -375,7 +376,8 @@ class DescriptorTests(unittest.TestCase):
         registry = default_registry()
         self.assertEqual({d.key: (d.default, dict(d.profile_defaults), d.per_profile, d.session) for d in registry}, KEYS)
         policy = {d.key for d in registry if d.is_policy}
-        self.assertEqual(policy, {'limits.max_tool_calls', 'limits.max_turns', 'limits.cost_budget', 'approval.paid',
+        self.assertEqual(policy, {'limits.max_tool_calls', 'limits.max_turns', 'limits.cost_budget',
+                                  'limits.chat_tool_rounds', 'approval.paid',
                                   'approval.read', 'approval.write', 'approval.execute', 'approval.network', 'approval.remember'})
         self.assertEqual(registry.get('approval.write').choices, ('never', 'once_per_run', 'always'))
         self.assertEqual(registry.get('limits.parallel_tool_calls').maximum, 4)

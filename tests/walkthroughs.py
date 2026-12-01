@@ -3,7 +3,8 @@
 Each builder gives a `Walk`: the events in the order a subscriber from the start receives them (a passing event
 has sequence None), the A2A changes in generation order (each stamped as the store stamps it), and what the
 clients sent. Where a walk-through elides with "…", the gap is filled with what such a run would write.
-Later tests replay these: the engine, the reader, the views.
+Later tests replay these: the engine, the reader, the views. The tenth, `engine_tool_call` (WP-70), needs the chat's
+own kind and the executor, so `test_chat_run` plays it and `all_walks`, whose players script every kind, leaves it out.
 """
 import json
 import uuid
@@ -381,6 +382,47 @@ def restart_while_waiting():
     sent = walk.send(rec.send_params(rec.resume_message(ident('answer'), TASK, entries), if_generation_match=walk.generation))
     walk.change(rec.message_update(TASK, THREAD, sent['message']))
     _resumed(walk, entries)
+    return walk
+
+
+FETCH = ev.tool('kit_network', 'Fetch a page by its address.',
+                {'type': 'object', 'properties': {'url': {'type': 'string'}}, 'required': ['url'],
+                 'additionalProperties': False})
+# What the executor offers for a `network` call that reaches no site, by its option ids (WP-64).
+TOOL_OPTIONS = [ev.permission_option('allow_once', 'Allow Once', ev.ALLOW_ONCE),
+                ev.permission_option('allow_run', 'Allow for This Run', ev.ALLOW_ALWAYS),
+                ev.permission_option('allow_always', 'Always Allow', ev.ALLOW_ALWAYS),
+                ev.permission_option('reject_once', 'No', ev.REJECT_ONCE),
+                ev.permission_option('reject_always', 'Never Allow', ev.REJECT_ALWAYS)]
+FETCHED = 'kit_network ran\n{"tool":"kit_network","arguments":{"url":"https://example.org"}}'
+
+
+def engine_tool_call():
+    """10. A chat turn whose tool call Tureen runs, once the user allows it (WP-70): walk-through 2 with a tool of
+    Tureen's switched on (`toolNames`) in place of the playground's. The executor writes the model's call, asks,
+    and the stretch ends to wait; the answer's stretch runs the tool, writes its result against the call's id, and
+    the model is asked again with it, all in the one run. The test tool `kit_network` stands for `fetch_url`."""
+    walk = Walk('10. A chat turn whose tool call Tureen runs',
+                rec.request_record('chat', target=TARGET, tool_names=['kit_network']))
+    asked = _user('What does example.org say?')
+    walk.start(asked)
+    walk.stretch(ident('S1'), [_given(asked)], tools=[FETCH])
+    walk.text(ident('m1'), 'Let me fetch it.')
+    walk.call('c1', 'kit_network', {'url': 'https://example.org'}, parent=ident('m1'))
+    question = ev.interrupt('i1', ev.APPROVAL, 'Allow Fetch to run?', 'c1', ev.approval_schema(TOOL_OPTIONS),
+                            '2026-11-27T18:30:00Z', TOOL_OPTIONS, 'network',
+                            metadata={'asker': 'executor', 'tool': 'kit_network', 'alwaysAsk': False})
+    walk.finish(ident('S1'), ev.interrupted([question]))
+    walk.state(rec.AUTH_REQUIRED, rec.message(ident('why'), rec.ROLE_AGENT, [rec.text_part('Allow Fetch to run?')]))
+    entries = [ev.resume_entry('i1', payload={'optionId': 'allow_once'})]
+    sent = walk.send(rec.send_params(rec.resume_message(ident('answer'), TASK, entries), if_generation_match=walk.generation))
+    walk.change(rec.message_update(TASK, THREAD, sent['message']))
+    walk.stretch(ident('S2'), resume=entries, tools=[FETCH])
+    walk.stored(ev.tool_call_result(ident('t1'), 'c1', FETCHED))
+    walk.text(ident('m2'), 'It says hello,', ' in a page.')
+    walk.finish(ident('S2'))
+    walk.artifact('text#1', rec.text_part('It says hello, in a page.'))
+    walk.state(rec.COMPLETED)
     return walk
 
 

@@ -1553,6 +1553,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "Το μέγιστο που μπορεί να ξοδέψει μια εκτέλεση σε διακομιστές επί πληρωμή. Κενό σημαίνει χωρίς προϋπολογισμό."
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "Γύροι κλήσεων εργαλείων σε μια συνομιλία"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "Πόσες φορές μπορεί το μοντέλο μιας συνομιλίας να καλέσει εργαλεία σε μία σειρά πριν τελειώσει η σειρά."
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "Διακομιστές επί πληρωμή"
 
@@ -1705,7 +1713,7 @@ msgstr "Απαιτείται έγκριση"
 msgid "Question"
 msgstr "Ερώτηση"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "Συμπληρώθηκε το όριο"
 
@@ -1767,10 +1775,35 @@ msgstr "Να επιτραπούν περισσότερα"
 msgid "Finish Here"
 msgstr "Τερματισμός εδώ"
 
-#: src/tool_run.py
+#: src/chat_run.py src/tool_run.py
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "Δεν υπάρχει εργαλείο με το όνομα {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "Ένα χειροκίνητο εργαλείο έχει το όνομα ενός από τα εργαλεία του Tureen: {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "Διακόπηκε μετά από {0} γύρο κλήσεων εργαλείων."
+msgstr[1] "Διακόπηκε μετά από {0} γύρους κλήσεων εργαλείων."
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "Το μοντέλο έδωσε μόνο τη συλλογιστική του, και καμία απάντηση όταν ρωτήθηκε ξανά."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "Το {0} έστειλε κενή απάντηση, αν και μέτρησε {1} διακριτικά εξόδου."
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "Διακόπηκε: μια ερώτηση για μια κλήση εργαλείου δεν απαντήθηκε."
 
 #: src/tool_run.py
 #, python-brace-format

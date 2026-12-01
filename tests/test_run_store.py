@@ -312,6 +312,24 @@ class RunStoreTests(unittest.TestCase):
         self.assertValidEvents(stream)
         check_stream(self, stream)
 
+    def test_a_restart_answers_a_call_an_earlier_stretch_left_waiting(self):
+        session, call, uid = self.session(), str(uuid.uuid4()), str(uuid.uuid4())
+        run, first = self.make_run(session, [
+            {'type': 'TEXT_MESSAGE_START', 'messageId': uid}, {'type': 'TEXT_MESSAGE_END', 'messageId': uid},
+            {'type': 'TOOL_CALL_START', 'toolCallId': call, 'toolCallName': 'fetch', 'parentMessageId': uid},
+            {'type': 'TOOL_CALL_END', 'toolCallId': call}], 'TASK_STATE_AUTH_REQUIRED')
+        second = str(uuid.uuid4())
+        self.runs.append_event(run, second, started(session, second), at=self.tick(),
+                               change=RunChange(status(WORKING), WORKING))
+        self.runs.close_interrupted(at=5000.0)
+        added = [(e['stretch_id'], e['event']) for e in self.runs.read_events(run)][-2:]
+        self.assertEqual([(stretch, event['type'], event.get('toolCallId')) for stretch, event in added],
+                         [(second, 'TOOL_CALL_RESULT', call), (second, 'RUN_ERROR', None)])
+        self.assertEqual(added[0][1]['content'], 'Interrupted')
+        self.assertEqual(self.runs.get_run(run)['state'], FAILED)
+        sent = [event for _s, event in replay(self.runs.read_events(run))]
+        check_stream(self, sent)
+
     def test_a_restart_closes_working_and_submitted_runs_and_leaves_waiting_ones(self):
         sessions = {name: self.session() for name in ('tool', 'text', 'submitted', 'input', 'auth', 'done', 'answered')}
         answered_call, ended_call, cut_call, uid = (str(uuid.uuid4()) for _ in range(4))

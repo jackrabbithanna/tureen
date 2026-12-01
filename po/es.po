@@ -1552,6 +1552,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "Lo máximo que una ejecución puede gastar en servidores de pago. Vacío significa sin presupuesto."
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "Rondas de llamadas a herramientas en un chat"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "Cuántas veces puede el modelo de un chat llamar a herramientas en un turno antes de que el turno termine."
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "Servidores de pago"
 
@@ -1704,7 +1712,7 @@ msgstr "Se necesita aprobación"
 msgid "Question"
 msgstr "Pregunta"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "Límite alcanzado"
 
@@ -1766,10 +1774,35 @@ msgstr "Permitir más"
 msgid "Finish Here"
 msgstr "Terminar aquí"
 
-#: src/tool_run.py
+#: src/chat_run.py src/tool_run.py
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "No hay ninguna herramienta llamada {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "Una herramienta manual tiene el nombre de una de las herramientas de Tureen: {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "Detenido tras {0} ronda de llamadas a herramientas."
+msgstr[1] "Detenido tras {0} rondas de llamadas a herramientas."
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "El modelo dio solo su razonamiento, y ninguna respuesta al volver a preguntarle."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "{0} envió una respuesta vacía, aunque contó {1} tokens de salida."
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "Detenido: no se respondió a una pregunta sobre una llamada a herramienta."
 
 #: src/tool_run.py
 #, python-brace-format

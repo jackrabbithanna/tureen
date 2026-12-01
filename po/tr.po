@@ -1520,6 +1520,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "Bir çalıştırmanın ücretli sunuculara harcayabileceği en fazla tutar. Boş, bütçe yok demektir."
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "Bir sohbette araç çağrısı turları"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "Bir sohbetin modelinin bir sırada, sıra bitmeden önce kaç kez araç çağırabileceği."
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "Ücretli sunucular"
 
@@ -1672,7 +1680,7 @@ msgstr "Onay gerekli"
 msgid "Question"
 msgstr "Soru"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "Sınıra ulaşıldı"
 
@@ -1734,10 +1742,35 @@ msgstr "Daha fazla izin ver"
 msgid "Finish Here"
 msgstr "Burada bitir"
 
-#: src/tool_run.py
+#: src/chat_run.py src/tool_run.py
 #, python-brace-format
 msgid "There is no tool named {0}."
 msgstr "{0} adlı bir araç yok."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "Elle yanıtlanan bir araç, Tureen’in araçlarından birinin adını taşıyor: {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "{0} tur araç çağrısından sonra durduruldu."
+msgstr[1] "{0} tur araç çağrısından sonra durduruldu."
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "Model yalnızca akıl yürütmesini verdi ve yeniden sorulduğunda yanıt vermedi."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "{0} boş bir yanıt gönderdi, ancak {1} çıktı belirteci saydı."
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "Durduruldu: bir araç çağrısıyla ilgili soru yanıtlanmadı."
 
 #: src/tool_run.py
 #, python-brace-format
