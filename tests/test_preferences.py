@@ -293,6 +293,7 @@ class SettingRowTests(unittest.TestCase):
         number.row.set_value(8)
         number.flush()
         self.settle()
+        pump_until(lambda: number.error is not None)  # the refusal comes back from the call's own thread
         self.assertEqual(number.error, 't.number must be at most 6.')
         self.assertEqual(number.row.get_subtitle(), 't.number must be at most 6.')
         self.assertIsNone(self.storage.writer.error)
