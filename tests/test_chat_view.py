@@ -210,8 +210,11 @@ class ViewCase(unittest.TestCase):
 
     def settled(self, tab):
         """The tab idle, its last run ended or waiting, and every write made."""
+        # The engine is idle before the run's last events have reached the tab, which come by a thread of their
+        # own: the tab has them once it no longer reads its newest run as working.
         pump_until(lambda: tab.sending is None and tab.request is None and not tab._answering
-                   and self.runtime.engine.idle and store_reads.settled(self.storage)
+                   and self.runtime.engine.idle and (tab.closing or tab.state not in (rd.NEW, rd.WORKING))
+                   and store_reads.settled(self.storage)
                    and not self.storage.pending_callbacks and self.context.services.idle, timeout=WAIT)
 
     def task(self, tab):
@@ -316,15 +319,20 @@ class ViewCase(unittest.TestCase):
                 raise OSError('The disk is full (a test)')
         return failing
 
-    def keep_open(self, window, quit=True, idle=True):
-        """A save fails as the application quits (`quit`: the quit is asked here, after the failure), and Keep
-        Open is chosen; then the disk has room again."""
+    def keep_open(self, window, quit=True, idle=True, then=None):
+        """A save fails as the application quits (`quit`: the quit is asked here, after the failure; else it was
+        asked before, and `then` lets it go on), and Keep Open is chosen; then the disk has room again."""
         writer, presented = self.storage.writer, []
         with patch('src.window.Adw.AlertDialog.present', lambda dialog, parent: presented.append(dialog)):
+            writer.submit(self.failing_write())
+            pump_until(lambda: writer.error is not None, timeout=WAIT)
+            # The window hears of it by the engine's notice, in its own time: a quit that goes on before it has
+            # is another case, which ends with nothing said unless something of the window's own is unwritten.
+            pump_until(lambda: window._store_error is not None, timeout=WAIT)
             if quit:
-                writer.submit(self.failing_write())
-                pump_until(lambda: writer.error is not None, timeout=WAIT)
                 window.request_shutdown()
+            elif then is not None:
+                then()
             pump_until(lambda: any(d.get_heading() == 'Changes could not be saved' for d in presented), timeout=WAIT)
         dialog = next(d for d in presented if d.get_heading() == 'Changes could not be saved')
         dialog.emit('response', 'keep')  # its Keep Open
@@ -1887,10 +1895,10 @@ class ChatViewTests(ViewCase):
             pump_until(lambda: tab.sending is None and tab.task_id is not None
                        and self.task(tab)['status']['state'] in rec.TERMINAL and store_reads.settled(self.storage),
                        timeout=WAIT)
-        self.storage.submit(self.failing_write())
-        tab.chat_input.pending_imports -= 1
-        tab.chat_input.emit('attachments-ready')
-        self.keep_open(window, quit=False)
+        def read():  # the image is read: nothing but the failed save holds the quit now
+            tab.chat_input.pending_imports -= 1
+            tab.chat_input.emit('attachments-ready')
+        self.keep_open(window, quit=False, then=read)
         # The turn the engine took during the quit, stopped as the tab quit before its host was asked, is
         # followed to its end: it comes back to the composer, and Send is there again.
         self.given_back(tab, 'In flight', [])
@@ -2299,6 +2307,7 @@ class GenerateViewTests(ViewCase):
             window, _chat = self.window()
             limited = limited_host(self.storage)
             tab = self.single(window)
+            pump_until(lambda: any(h['id'] == limited['id'] for h in tab.options_panel.host_list), timeout=WAIT)
             index = next(i for i, h in enumerate(tab.options_panel.host_list) if h['id'] == limited['id'])
             tab.options_panel.host_dropdown.set_selected(index)  # as chosen in the host dropdown
             test_ui.wait_for_model(tab)

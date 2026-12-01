@@ -117,6 +117,11 @@ class SettingRowTests(unittest.TestCase):
         pump_until(lambda: self.context.services.idle and self.storage.writer.idle
                    and not self.storage.pending_callbacks and not drafts.writing())
 
+    def shows(self, predicate):
+        """Wait for what a row shows of a stored value: it follows the engine's notice, which comes after the
+        write and from a thread `settle` knows nothing of."""
+        pump_until(predicate)
+
     def row(self, key):
         return self.dialog.setting_rows[key]
 
@@ -163,7 +168,7 @@ class SettingRowTests(unittest.TestCase):
         self.settle()
         self.assertEqual(self.stored('t.switch'), {'': True})
         self.assertEqual(self.settings.rows('t.switch')[0]['set_by'], 'preferences')
-        self.assertTrue(self.row('t.switch').reset.get_visible())
+        self.shows(lambda: self.row('t.switch').reset.get_visible())
         self.row('t.choice').row.set_selected(0)
         self.settle()
         self.assertEqual(self.stored('t.choice'), {'': 'a'})
@@ -178,7 +183,7 @@ class SettingRowTests(unittest.TestCase):
         row.get_delegate().emit('activate')
         self.settle()
         self.assertEqual(self.stored('t.text'), {'': 'world'})
-        self.assertTrue(self.row('t.text').reset.get_visible())
+        self.shows(lambda: self.row('t.text').reset.get_visible())
 
     def test_a_spin_row_writes_once_its_edit_has_settled(self):
         changes = []
@@ -306,15 +311,14 @@ class SettingRowTests(unittest.TestCase):
         switch.reset.emit('clicked')
         self.settle()
         self.assertEqual(self.stored('t.switch'), {})
-        self.assertFalse(switch.row.get_active())
-        self.assertFalse(switch.reset.get_visible())
+        self.shows(lambda: not switch.row.get_active() and not switch.reset.get_visible())
         number = self.row('t.number')
         number.row.set_value(2)
         number.flush()
         self.settle()
         number.reset.emit('clicked')
         self.settle()
-        self.assertEqual(number.row.get_value(), 5)
+        self.shows(lambda: number.row.get_value() == 5)
         self.assertEqual(self.stored('t.number'), {})
 
     def test_a_change_made_elsewhere_updates_the_row_until_the_dialog_closes(self):
@@ -367,8 +371,7 @@ class SettingRowTests(unittest.TestCase):
         self.apply(budget.row, '')
         self.apply(note.row, '')
         self.assertEqual((self.stored('t.budget'), self.stored('t.note')), ({'': None}, {'': None}))
-        self.assertTrue(budget.reset.get_visible())
-        self.assertTrue(note.reset.get_visible())
+        self.shows(lambda: budget.reset.get_visible() and note.reset.get_visible())
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')

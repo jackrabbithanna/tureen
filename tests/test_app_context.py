@@ -18,7 +18,9 @@ def pump_until(predicate, timeout=4):
     while time.monotonic() < deadline:
         while context.pending():
             context.iteration(False)
-        if predicate():
+        # A worker hands its result to the main loop before it counts as done, so a predicate that sees the work
+        # done may be read before the result is taken: it holds only once nothing is left for the loop to run.
+        if predicate() and not context.pending():
             return
         time.sleep(0.005)
     raise AssertionError('Timed out waiting for background work')

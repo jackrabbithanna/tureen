@@ -228,16 +228,7 @@ class WindowLink:
         for call, then, _error in calls:
             window._in_worker(call, then)
         # A write the store holds, which no notice told this connection; then each tab's runs, followed again.
-        engine = self.context.engine
-
-        def notices():
-            try:
-                found = engine.get_notices()
-            except Exception:
-                return
-            if 'storageFailed' in found:
-                GLib.idle_add(lambda: window._storage_failed(found['storageFailed']['message']) and False)
-        self.context.services.control.submit(notices)
+        window._storage_noticed()
         if not window._shutting_down:
             for tab in window.tabs():
                 if hasattr(tab, 'rejoin') and not tab.closing:

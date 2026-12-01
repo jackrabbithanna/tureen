@@ -427,6 +427,14 @@ class CollectionTests(unittest.TestCase):
         pump_until(lambda: dialog.host_models.model() is not None)
         dialog.metric_dropdown.set_selected(1)
         dialog.count.set_value(3)
+
+        def complete():
+            # The model, the configuration and the collection each reach the dialog in their own time.
+            try:
+                return bool(dialog.current_options())
+            except (ValueError, TypeError):
+                return False
+        pump_until(complete)
         with patch.object(dialog, 'close') as closed:
             dialog._apply()
         closed.assert_called_once()

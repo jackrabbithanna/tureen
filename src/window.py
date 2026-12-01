@@ -72,7 +72,7 @@ class TureenWindow(Adw.ApplicationWindow):
         self.section_stack.add_titled_with_icon(self.knowledge_view, 'knowledge', _('Knowledge'), 'folder-documents-symbolic')
         self.context.directory.connect('knowledge', self._knowledge_changed)
         self.context.directory.connect('hosts', self.on_hosts_changed)
-        self.context.directory.connect('storage', self._storage_failed)
+        self.context.directory.connect('storage', self._storage_noticed)
         self._shutting_down = False
         self._stop_runs = False
         self._runs_question = None
@@ -86,6 +86,9 @@ class TureenWindow(Adw.ApplicationWindow):
         # one waits for Retry, which asks the engine to make them and waits for its answer.
         self._store_error = None
         self._store_retrying = False
+        self._store_retries = 0  # how many times Retry has asked the engine: a notice read across one is stale
+        # Whether a quit has asked the engine if a write is held: None not yet, False asking, True none is.
+        self._store_asked = None
         self._allow_close = False
         self._drafts_flushed = False
         self._save_error_dialog = None
@@ -200,6 +203,7 @@ class TureenWindow(Adw.ApplicationWindow):
             return
         self._shutting_down = True
         self._stop_runs = stop_runs
+        self._store_asked = None
         self._waited_since = time.monotonic()
         if stop_runs:
             self._stopped_runs = self.working_runs()
@@ -246,6 +250,12 @@ class TureenWindow(Adw.ApplicationWindow):
             return True
         if self._store_error is not None and not self._quit_anyway:
             self._on_save_error(self._store_error)
+            return True
+        if self._store_asked is not True and not self._quit_anyway and self.link.lost is None:
+            # A write that failed a moment ago may not have been told yet (its notice comes in its own time): the
+            # engine is asked before anything of the quit is done, so the failure is said whichever came first.
+            if self._store_asked is None:
+                self._ask_store()
             return True
         if not self._drafts_flushed:
             for tab in self.tabs():
@@ -298,11 +308,62 @@ class TureenWindow(Adw.ApplicationWindow):
         self._store_error = message
         self._on_save_error(message)
 
+    def _storage_noticed(self, _message=None):
+        """The engine's notice that its store could not write, or a connection made again that may have missed one.
+
+        A notice and a Retry's answer come by threads of their own, so a notice may be read after the Retry that
+        made its write: shown as it came, it would hold the window and the quit for a failure that is over. So the
+        engine is asked what stands now, and the answer is dropped if a Retry was on its way or has been asked
+        since, whose own answer says what stands."""
+        if self._store_retrying or self._allow_close:
+            return
+        retries, engine = self._store_retries, self.context.engine
+
+        def work():
+            try:
+                found = engine.get_notices()
+            except Exception:
+                return  # no connection: a connection made again asks
+            GLib.idle_add(lambda: done(found) and False)
+
+        def done(found):
+            failed = found.get('storageFailed')
+            if failed and retries == self._store_retries and not self._store_retrying:
+                self._storage_failed(failed['message'])
+        self.context.services.control.submit(work)
+
+    def _ask_store(self):
+        self._store_asked = False
+        retries, engine = self._store_retries, self.context.engine
+
+        def work():
+            try:
+                found = engine.get_notices()
+            except Exception:
+                found = {}  # no answer: the quit goes on as it would have, and a lost connection is said by its own
+            GLib.idle_add(lambda: done(found) and False)
+
+        def done(found):
+            failed = found.get('storageFailed')
+            if retries != self._store_retries or self._store_retrying:
+                self._store_asked = None  # a Retry since: asked again once it is answered
+            elif failed:
+                self._store_asked = None  # asked again after the Retry this leads to
+                self._storage_failed(failed['message'])
+            else:
+                self._store_asked = True
+        try:
+            self.context.services.control.submit(work)
+        except RuntimeError:
+            self._store_asked = True  # the workers are shut down: nothing can be asked
+
     def _retry_storage(self):
         """Ask the engine to make again what its store could not write (whether or not this window was told it
         failed), and wait for its answer: written, failed again (said), or still writing (asked again)."""
         self._store_error = None
         self._store_retrying = True
+        self._store_retries += 1
+        self._store_asked = None
         engine = self.context.engine
 
         def work():
