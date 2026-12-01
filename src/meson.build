@@ -213,6 +213,14 @@ tureen_engine_sources = [
 
 install_data(tureen_engine_sources, install_dir: moduledir / 'engine')
 
+tureen_tools_sources = [
+  'tools/__init__.py',
+  'tools/registry.py',
+  'tools/types.py',
+]
+
+install_data(tureen_tools_sources, install_dir: moduledir / 'tools')
+
 # AG-UI's schema, vendored with its licence, beside the module that loads it.
 tureen_engine_schema = [
   'engine/schema/__init__.py',
