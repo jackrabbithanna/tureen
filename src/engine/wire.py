@@ -122,13 +122,47 @@ def is_id(value) -> bool:
     return isinstance(value, str) or (isinstance(value, int) and not isinstance(value, bool))
 
 
-def parse(line: bytes) -> Message:
+# How deep a line may nest. Without a bound of its own the depth read would be whatever the thread's stack holds,
+# which differs from one machine to the next, and a value read that deep fails later wherever it is walked.
+# A line is always read to DEPTH_SURE deep and never past DEPTH_LIMIT; between the two it may be refused.
+DEPTH_LIMIT = 128
+DEPTH_SURE = DEPTH_LIMIT // 2
+_NOT_BRACKETS = bytes(set(range(256)) - set(b'[]{}'))
+
+
+def too_deep(line: bytes) -> bool:
+    """Whether `line` nests arrays and objects too deep to be read, counted outside its strings.
+
+    A line with no more opening brackets than the limit is passed at once. Otherwise its brackets are counted a
+    stretch at a time, and a stretch that could reach past the limit, were its opening brackets all ahead of its
+    closing ones, refuses the line: so nothing deeper than DEPTH_LIMIT is read, and nothing as shallow as
+    DEPTH_SURE is refused. A line that is not JSON may be counted deeper than it is, and is refused either way.
+    """
+    if line.count(b'[') + line.count(b'{') <= DEPTH_LIMIT:
+        return False
+    # With the escaped backslashes and quotes gone, every quote left opens or closes a string.
+    outside = b''.join(line.replace(b'\\\\', b'').replace(b'\\"', b'').split(b'"')[::2])
+    brackets = outside.translate(None, _NOT_BRACKETS)
+    depth = 0
+    for start in range(0, len(brackets), DEPTH_SURE):
+        stretch = brackets[start:start + DEPTH_SURE]
+        opened = stretch.count(b'[') + stretch.count(b'{')
+        if depth + opened > DEPTH_LIMIT:
+            return True
+        depth += 2 * opened - len(stretch)
+    return False
+
+
+def parse(line: bytes, bounded: bool = True) -> Message:
     """Read one line as a JSON-RPC message, or raise the error that answers it (with no id: the id is unknown).
 
     ParseError for a line that is not JSON in UTF-8; InvalidRequestError for one that is not an object (a
     batch included), or not a request, a notification or a response. An id is a string or a whole number;
-    null is refused, as MCP refuses it.
+    null is refused, as MCP refuses it. A line nested too deep (`too_deep`) is a ParseError as well, unless
+    `bounded` is false: a client reads its own daemon's answers so, which the daemon made from lines it bounded.
     """
+    if bounded and too_deep(line):
+        raise ParseError('The line nests deeper than can be read')
     try:
         value = json.loads(line.decode('utf-8'))
     except UnicodeDecodeError:

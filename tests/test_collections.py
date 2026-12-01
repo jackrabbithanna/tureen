@@ -364,7 +364,7 @@ class CollectionTests(unittest.TestCase):
         self.drain()
         pump_until(lambda: 'Manuals' in view._library_choices)
         # The view reads the engine; the picker, the window's directory, which the notice of the build brings it.
-        pump_until(lambda: self.context.directory.collection('Manuals') is not None)
+        pump_until(lambda: (self.context.directory.collection('Manuals') or {}).get('ready') == 1)
         options = self.options('Manuals')
         source = SourcePicker(self.context, options, lambda result: None)
         self.widgets.append(source)

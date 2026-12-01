@@ -32,7 +32,7 @@ from src.engine.calls import (A2A_VERSION, BINDING, EVENT_NOTICE, LIST_CHANGED, 
                               TASK_NOTICE, EngineService)
 from src.engine.connection import Connection, ConnectionClosed, Interrupted, Truncated, hello
 from src.engine.engine import Engine
-from src.engine.errors import ERRORS, EngineError
+from src.engine.errors import ERRORS, EngineError, ParseError
 from src.engine.feed import ENDS, PIECES, key_of
 from src.engine.feed import SLOW as FEED_SLOW
 from src.engine.schema import validate_event
@@ -229,6 +229,26 @@ def fold(joins):
 
 
 class WireTests(unittest.TestCase):
+    def test_a_line_is_read_to_a_depth_of_its_own_whatever_the_stack_would_hold(self):
+        sure, limit = wire.DEPTH_SURE, wire.DEPTH_LIMIT
+        deep = lambda levels: b'{"a":' * levels + b'1' + b'}' * levels  # noqa: E731
+        for before in (0, 1, 63, 64, 65, 200):  # wherever the nest falls among the stretches counted
+            flat = b'[' + b'[],' * before
+            self.assertFalse(wire.too_deep(flat + b'[' * (sure - 1) + b']' * (sure - 1) + b',{}' * 300 + b']'), before)
+            self.assertTrue(wire.too_deep(flat + b'[' * (limit + 1) + b']' * (limit + 1) + b',{}' * 300 + b']'), before)
+        self.assertFalse(wire.too_deep(deep(sure)))
+        self.assertTrue(wire.too_deep(deep(limit + 1)))
+        self.assertTrue(wire.too_deep(b'[' * 100000))
+        # Brackets inside strings are text, however the quotes and backslashes around them are escaped.
+        text = '[{' * 5000 + '"[[' + '\\' + '\\"{{{' * 400
+        line = json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'm', 'params': {'text': text, 'k\\': [[1]] * 300}})
+        self.assertFalse(wire.too_deep(line.encode()))
+        self.assertEqual(wire.parse(line.encode()).params['text'], text)
+        with self.assertRaises(ParseError):
+            wire.parse(b'{"jsonrpc":"2.0","id":1,"method":"m","params":' + deep(limit + 1) + b'}')
+        answer = b'{"jsonrpc":"2.0","id":1,"result":' + deep(limit + 1) + b'}'
+        self.assertEqual(wire.parse(answer, bounded=False).kind, wire.RESPONSE)
+
     def test_a_message_holding_newlines_and_line_separators_is_one_line(self):
         text = 'one\ntwo\r\nthree four five\x85six\x0bseven\x0ceight\x1cnine'
         line = wire.encode(wire.notification('x', {'text': text}))

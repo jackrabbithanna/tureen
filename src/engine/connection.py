@@ -345,7 +345,7 @@ class Connection:
         self._lost(why)
 
     def _take(self, line: bytes):
-        message = wire.parse(line)
+        message = wire.parse(line, bounded=False)
         if message.kind == wire.RESPONSE:
             with self._lock:
                 waiting = self._waiting.get(message.id)
