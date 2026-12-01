@@ -71,8 +71,20 @@ on the cards.
 What a result is in the log: its `content` is the text the model reads (the tool's summary, then its structured
 result as compact JSON; or the words of a refusal or an error). Its `metadata`, under Tureen's key, says how the
 call ended (`ending`, one of `events.ENDINGS`; `code` for a refusal or a fault) and carries what the tool gave
-beside it: `allowedBy`, `answer` (the option a person chose), `risk`, `site`, `artifact`, `structured`, small
-`content` parts with no bytes, `host`, `model`, `cost`, `elapsedSeconds`, `limit`.
+beside it: `allowedBy`, `answer` (the option a person chose), `risk`, `site`, `artifact` (the handle of what the tool
+stored, `text#1`) with `artifactUrl` (its `tureen:artifact/<id>`), `structured`, small `content` parts with no bytes,
+`host`, `model`, `cost`, `elapsedSeconds`, `limit`.
+
+Artifacts and handles. A tool stores what it made with `ToolContext.store_artifact`, which writes the bytes and the
+artifact's row, taken by the run, at once (before the result names it, so the tool has its handle to give back), and
+gives the handle, numbered for its kind in the session by the artifact store as the row is inserted on the one
+storage writer: unique when a reply's tools store at once, and kept across a restart. What a tool stores is whole; the
+log's copy of a result is not (see above), so a kind that needs a result's bytes or a large structured value after a
+wait reads them from the artifact. Nothing is stored for a tool that stores nothing itself. Handles in a call's
+arguments (`tools.handles`) are replaced each time the call is checked, from its arguments as the log keeps them:
+text first, then the schema, then the values; the risk and the policy see the arguments as the tool will get them, the
+log and the approval keep them as the model wrote them, and a handle that no longer fits when an answer arrives ends
+the call `invalid` then. A handle names an artifact of the run's session alone.
 
 Words a model reads are English and not translated; the questions and options shown to a person are.
 
@@ -90,15 +102,16 @@ import uuid
 from dataclasses import dataclass, field
 from decimal import Decimal
 from gettext import gettext as _
-from typing import Any, Iterable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 from gi.repository import Gio
 
+from ..artifact_ids import artifact_url
 from ..engine import events as ev
 from ..model_summary import amount as _amount
-from . import policy
+from . import handles, policy
 from .registry import ToolSet
-from .types import Risk, ToolContext, ToolResult, as_risk
+from .types import ARTIFACT_KINDS, Risk, ToolContext, ToolResult, as_risk
 
 log = logging.getLogger(__name__)
 
@@ -127,6 +140,9 @@ UNKNOWN = 'unknown'  # no tool of that name in the set
 ARGUMENTS = 'arguments'  # the arguments do not fit the tool's schema
 RAISED = 'raised'  # the tool raised
 NOT_A_RESULT = 'not_a_result'  # the tool returned something that is not a ToolResult
+# The media types what a tool stores as text, and as structured data, is kept under.
+TEXT_MEDIA = 'text/plain'
+JSON_MEDIA = 'application/json'
 # What a call waits for.
 _APPROVAL, _LIMIT = 'approval', 'limit'
 # The mark the executor's own interrupts carry under Tureen's key (`asker`), by which it knows them again.
@@ -367,6 +383,60 @@ def _option_name(option: str) -> str:
             policy.REJECT_ONCE: _('No'), policy.REJECT_ALWAYS: _('Never Allow')}[option]
 
 
+def _storer(context):
+    """`ToolContext.store_artifact` for a call of the run `context`: what a tool made, kept as an artifact the run has
+    taken, its handle given back (`types.ToolContext`)."""
+    def store_artifact(kind: str, *, text: Optional[str] = None, data: Optional[bytes] = None,
+                       media_type: Optional[str] = None, structured: Any = None) -> str:
+        if kind not in ARTIFACT_KINDS:
+            raise ValueError(f'Not a kind of artifact: {kind!r}')
+        if sum(value is not None for value in (text, data, structured)) != 1:
+            raise ValueError('An artifact is stored from one of text, data or structured')
+        if text is not None:
+            if not isinstance(text, str):
+                raise ValueError('text is a string')
+            body, media = text.encode('utf-8'), TEXT_MEDIA
+        elif data is not None:
+            if not isinstance(data, (bytes, bytearray)) or not isinstance(media_type, str) or not media_type.strip():
+                raise ValueError('data is bytes, stored with its media type')
+            body, media = bytes(data), media_type.strip()
+        else:
+            try:
+                body, media = _compact(structured).encode('utf-8'), JSON_MEDIA
+            except (TypeError, ValueError, RecursionError) as exc:
+                raise ValueError(f'structured is not JSON: {exc}') from None
+        if kind == 'image' and not media.lower().startswith('image/'):
+            raise ValueError(f'An image is stored with an image media type, not {media}')
+        return context.store_artifact(body, media, kind)['name']
+    return store_artifact
+
+
+def _named(context, handle: str) -> Optional[dict]:
+    """The row of the session's artifact `handle`; None for none, or when it cannot be had."""
+    try:
+        return context.artifact_named(handle)
+    except Exception:
+        log.warning('The artifact %s could not be looked up', handle, exc_info=True)
+        return None
+
+
+def _lookup(context) -> handles.Lookup:
+    """The lookup handles are replaced with: the run's session's artifacts, each looked up once, bytes read when
+    wanted (`RunContext.read_artifact`, which reads only what the session holds)."""
+    found: dict = {}
+
+    def reader(artifact_id: str) -> Callable[[], bytes]:
+        return lambda: context.read_artifact(artifact_id)[0]
+
+    def lookup(handle: str) -> Optional[handles.Artifact]:
+        if handle not in found:
+            row = _named(context, handle)
+            found[handle] = None if row is None else handles.Artifact(handle, row['id'], row['media_type'],
+                                                                      row['size'], reader(row['id']))
+        return found[handle]
+    return lookup
+
+
 class Executor:
     """Made once from the application's parts: `settings` (a `SettingsDatabase`), `rules` (a `RuleDatabase`),
     `runs` (the `RunDatabase`, for the session's settings and the run's log as stored), the app's `services`,
@@ -473,7 +543,9 @@ class Executor:
         made, spent = found.made, found.spent
         session = self._session(context)
         tool_context = ToolContext(profile=context.profile, session_id=context.context_id, run_id=context.task_id,
-                                   settings=dict(context.settings), services=self.services)
+                                   settings=dict(context.settings), services=self.services,
+                                   store_artifact=_storer(context), read_artifact=context.read_artifact)
+        lookup = _lookup(context)
         can_ask = APPROVERS.get(context.profile, False)
         earlier = found.answers[:len(found.answers) - len(found.latest)]
         used: list = []
@@ -486,7 +558,7 @@ class Executor:
         for call in held:
             if call.asked.option not in policy.ALLOWING:
                 if call.asked.option is not None:
-                    self._check(call, tools, tool_context)
+                    self._check(call, tools, tool_context, lookup)
                 call.settled = self._unallowed(context, call, call.asked)
                 made -= 1
         # Checks next, one call at a time and in order, before any tool starts.
@@ -501,7 +573,7 @@ class Executor:
                 else:
                     call.waits = _LIMIT
                 continue
-            self._check(call, tools, tool_context)
+            self._check(call, tools, tool_context, lookup)
             if call.settled is not None:
                 made -= asked is not None
                 continue
@@ -553,10 +625,23 @@ class Executor:
                      [call.written for call in waiting], context.ask(interrupts) if interrupts else None, limit,
                      any(call.asked is not None and call.asked.option is None for call in calls))
 
-    def _check(self, call: _Call, tools: ToolSet, tool_context: ToolContext):
-        """The call's tool, arguments and risk; or its ending, settled, when they cannot be had."""
+    def _check(self, call: _Call, tools: ToolSet, tool_context: ToolContext, lookup: handles.Lookup):
+        """The call's tool, arguments and risk; or its ending, settled, when they cannot be had.
+
+        The handles in the arguments are replaced here, each time the call is checked (so again when an answer
+        arrives, from the arguments as the log keeps them, as the model wrote them): `{{handle}}` in text first, so
+        that the schema is checked against the text the tool will get; then each `{"ref": handle}`, which the schema
+        describes as written, once the schema has passed it. The risk is worked out from the arguments as the tool
+        will get them. A handle that cannot be put in ends the call `invalid`, with the code `arguments`."""
         written = call.written
-        checked = tools.check_call({'function': {'name': written.name, 'arguments': _parsed(written.arguments)}})
+        arguments = _parsed(written.arguments)
+        if written.name in tools and isinstance(arguments, dict):
+            try:
+                arguments = handles.resolve_text(arguments, lookup)
+            except handles.HandleError as exc:
+                call.settled = self._ended(call, ev.ENDED_INVALID, str(exc), code=ARGUMENTS)
+                return
+        checked = tools.check_call({'function': {'name': written.name, 'arguments': arguments}})
         if checked.tool is None or checked.arguments is None or checked.error is not None:
             if checked.tool is not None:
                 code = ARGUMENTS
@@ -567,9 +652,14 @@ class Executor:
             call.settled = self._ended(call, ev.ENDED_INVALID, checked.error or 'The tool call is malformed.',
                                        code=code)
             return
-        call.tool, call.arguments = checked.tool, checked.arguments
         try:
-            call.risk = as_risk(checked.tool.risk(checked.arguments, tool_context))
+            resolved = handles.resolve_refs(checked.arguments, lookup)
+        except handles.HandleError as exc:
+            call.settled = self._ended(call, ev.ENDED_INVALID, str(exc), code=ARGUMENTS)
+            return
+        call.tool, call.arguments = checked.tool, resolved
+        try:
+            call.risk = as_risk(checked.tool.risk(resolved, tool_context))
         except Exception as exc:
             call.settled = self._ended(call, ev.ENDED_ERROR, f'The tool {written.name} could not say what this '
                                                              f'call may do: {exc}', code=NO_RISK)
@@ -726,7 +816,7 @@ class Executor:
                         running.remove(call)
                         if call.thread is not None:
                             call.thread.join()
-                        call.settled = self._from_tool(call)
+                        call.settled = self._from_tool(context, call)
                 # Each result as soon as those before it have theirs: the log keeps the order of the calls. A call
                 # that waits for an answer gets its result in a later stretch; one already in the log is passed.
                 while answered < len(calls) and (calls[answered].settled is not None or calls[answered].waits):
@@ -787,8 +877,9 @@ class Executor:
             return
         call.thread = thread
 
-    def _from_tool(self, call: _Call) -> Settled:
-        """What a tool's run gave, as the call's ending."""
+    def _from_tool(self, context, call: _Call) -> Settled:
+        """What a tool's run gave, as the call's ending. The artifact a result names must be one of the session's:
+        its handle and its URL go in the result's metadata."""
         outcome, seconds = call.outcome
         name = call.written.name
         if isinstance(outcome, BaseException):
@@ -804,6 +895,13 @@ class Executor:
         if not outcome.elapsed_seconds:
             outcome.elapsed_seconds = seconds
         figures: dict = {'elapsedSeconds': outcome.elapsed_seconds}
+        if outcome.artifact is not None:
+            row = _named(context, outcome.artifact)
+            if row is None:
+                return self._ended(call, ev.ENDED_ERROR, f'The tool {name} returned a result whose artifact '
+                                                         f'{outcome.artifact} is no artifact of this session.',
+                                   code=NOT_A_RESULT, elapsedSeconds=seconds)
+            figures['artifactUrl'] = artifact_url(row['id'])
         for key, value in (('artifact', outcome.artifact), ('host', outcome.host), ('model', outcome.model)):
             if value:
                 figures[key] = value

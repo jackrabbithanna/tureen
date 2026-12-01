@@ -68,13 +68,24 @@ class ToolResult:
 
 @dataclass
 class ToolContext:
-    """What a tool is handed for a call. Each part may be absent, as in a test."""
+    """What a tool is handed for a call. Each part may be absent, as in a test.
+
+    `store_artifact(kind, *, text=None, data=None, media_type=None, structured=None) -> str` keeps what the tool made
+    as an artifact of the run and gives its handle (`text#1`), the next of `kind` (one of `ARTIFACT_KINDS`) in the
+    session, which the tool puts in `ToolResult.artifact`. It takes one of: `text`, kept as `text/plain`; `structured`,
+    any JSON value, kept as `application/json` (a decision's answers, passages); or `data`, bytes of `media_type`
+    (an image's, `image/...` for the kind `image`). What is stored is kept whole, whatever its size: the log's copy
+    of a result drops parts with bytes and structured values over its bound. ValueError for what does not fit.
+
+    `read_artifact(artifact_id) -> (bytes, media type)` reads an artifact of the session: what a `{"ref": handle}`
+    argument was replaced by names it by `artifactId` (`tools.handles`). KeyError for one it may not read."""
     profile: Optional[str] = None
     session_id: Optional[str] = None
     run_id: Optional[str] = None
     settings: Optional[dict] = None  # the run's resolved settings
     services: Any = None  # the app's services
-    store_artifact: Optional[Callable[..., Any]] = None  # stores what a tool made and gives its handle
+    store_artifact: Optional[Callable[..., str]] = None  # stores what a tool made and gives its handle
+    read_artifact: Optional[Callable[[str], tuple]] = None  # reads an artifact of the session by its id
 
 
 class Tool:

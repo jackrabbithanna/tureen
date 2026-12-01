@@ -220,6 +220,7 @@ install_data(tureen_engine_sources, install_dir: moduledir / 'engine')
 tureen_tools_sources = [
   'tools/__init__.py',
   'tools/executor.py',
+  'tools/handles.py',
   'tools/policy.py',
   'tools/registry.py',
   'tools/types.py',

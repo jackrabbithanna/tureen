@@ -2,13 +2,15 @@
 
 Each tool keeps the arguments of its calls in `calls`. `kit_registry()` registers a fresh set under the source
 'kit'. `Waiting` holds its call until the test releases it or the call is stopped; `Cancel` is a stop for a
-test that has no run (a `Gio.Cancellable` serves as well).
+test that has no run (a `Gio.Cancellable` serves as well). `handle_tools()` are two more, kept out of `kit_tools()`:
+one that stores an artifact and one that takes artifact values.
 """
+import base64
 import ipaddress
 import threading
 from urllib.parse import urlsplit
 
-from src.tools import EXECUTE, NETWORK, PAID, READ, WRITE, Risk, Tool, ToolRegistry, ToolResult
+from src.tools import ARTIFACT_KINDS, EXECUTE, NETWORK, PAID, READ, WRITE, Risk, Tool, ToolRegistry, ToolResult
 
 WAIT = 10.0  # a waiting tool gives up after this, rather than hang a test
 
@@ -186,6 +188,60 @@ class Visit(KitTool):
         else:
             private = address.is_private or address.is_loopback or address.is_link_local or address.is_unspecified
         return Risk(NETWORK, always_ask=private, site=host)
+
+
+# The value form of a handle, as conductor.md's `$defs/ref` has it.
+REF = {'type': 'object', 'properties': {'ref': {'type': 'string', 'pattern': '^[a-z]+#[0-9]+$'}}, 'required': ['ref']}
+
+
+class Keep(KitTool):
+    """Stores what it is given as an artifact of `kind` and answers with its handle: `text`, `structured` (also given
+    back as the result's structured value) or `data` (base64) of `media_type`. Calls that say `together` store only
+    once two of them have reached the store at once."""
+    name, title, risk_class = 'kit_store', 'Keep', READ
+    description = 'Keep something as an artifact.'
+    input_schema = _object({'kind': {'enum': list(ARTIFACT_KINDS)}, 'text': {'type': 'string'},
+                            'structured': {'type': 'object'}, 'data': {'type': 'string'},
+                            'media_type': {'type': 'string'}, 'together': {'type': 'boolean'}}, ['kind'])
+
+    def __init__(self):
+        super().__init__()
+        self.together = threading.Barrier(2, timeout=WAIT)
+
+    def run(self, args, ctx, cancel):
+        self.calls.append(args)
+        if args.get('together'):
+            self.together.wait()
+        given = {key: args[key] for key in ('text', 'structured', 'media_type') if key in args}
+        if 'data' in args:
+            given['data'] = base64.b64decode(args['data'])
+        handle = ctx.store_artifact(args['kind'], **given)
+        return ToolResult(artifact=handle, summary=f'stored {handle}', structured=args.get('structured'))
+
+
+class Take(KitTool):
+    """Takes text, an artifact value and a list of them, and anything else under `options`: keeps what it was given
+    in `calls` and, for each artifact value, (handle, bytes, media type) as read through its context in `read`."""
+    name, title, risk_class, kind = 'kit_take', 'Take', READ, None
+    description = 'Use text and images.'
+    input_schema = _object({'prompt': {'type': 'string', 'minLength': 1, 'maxLength': 40}, 'image': REF,
+                            'images': {'type': 'array', 'items': REF}, 'options': {'type': 'object'}})
+
+    def __init__(self):
+        super().__init__()
+        self.read = []
+
+    def run(self, args, ctx, cancel):
+        self.calls.append(args)
+        for value in [args['image']] if 'image' in args else []:
+            self.read.append((value['ref'], *ctx.read_artifact(value['artifactId'])))
+        for value in args.get('images', []):
+            self.read.append((value['ref'], *ctx.read_artifact(value['artifactId'])))
+        return ToolResult(summary='taken')
+
+
+def handle_tools():
+    return [Keep(), Take()]
 
 
 def kit_tools():

@@ -7,7 +7,9 @@ its schema, reject the run before it starts, in words a person reads; arguments 
 (`tools.registry.check_arguments`) are accepted, and the executor runs the call with them repaired.
 
 A run that completes has the tool's result (`result_of`) as its result: on `RUN_FINISHED.result`, and as the task's
-one artifact, a data part holding the same. A call that did not end `ok` fails the run (`RUN_ERROR`) with the words
+one artifact, a data part holding the same. When the tool stored an artifact, the task's artifact is named by its
+handle (`image#2`) and has a second part, the stored artifact by its URL: one artifact, kept once, which the result
+names and the task points at. A call that did not end `ok` fails the run (`RUN_ERROR`) with the words
 the result gave, what a model would have read, and one of `CODES`. The log holds the call and its result either
 way. Nothing is kept between stretches: a later stretch takes the call up from the log (`Executor.resume`).
 """
@@ -16,6 +18,7 @@ import copy
 import uuid
 from typing import Optional
 
+from .artifact_ids import artifact_url
 from .engine import events as ev
 from .engine import records as rec
 from .engine.run import RunKind
@@ -56,14 +59,15 @@ def result_of(settled) -> dict:
     """What a run whose call ended `ok` gives as its result, from the executor's `Settled`: `tool`, its name; `text`,
     what a model would read; `content`, the tool's MCP content parts that carry no bytes, when small (`executor`'s
     rule), else absent; `structured`, the tool's structured result, when it gave one; and, where the tool said them,
-    `artifact` (the handle of what it stored), `host`, `model`, `cost` (`{amount, currency}`) and `elapsedSeconds`."""
+    `artifact` (the handle of what it stored) with `artifactUrl`, `host`, `model`, `cost` (`{amount, currency}`) and
+    `elapsedSeconds`."""
     ours = settled.metadata
     made: dict = {'tool': settled.name, 'text': settled.content}
     structured = settled.result.structured if settled.result is not None else ours.get('structured')
     for key, value in (('content', ours.get('content')), ('structured', structured)):
         if value is not None:
             made[key] = copy.deepcopy(value)
-    for key in ('artifact', 'host', 'model', 'cost', 'elapsedSeconds'):
+    for key in ('artifact', 'artifactUrl', 'host', 'model', 'cost', 'elapsedSeconds'):
         if ours.get(key) is not None:
             made[key] = copy.deepcopy(ours[key])
     return made
@@ -130,7 +134,12 @@ class ToolKind(RunKind):
                 figures = {ev.TUREEN: {**(figures or {}).get(ev.TUREEN, {}), 'limit': made.limit}}
             return context.fail(settled.content, code_of(settled), metadata=figures)
         result = result_of(settled)
-        return context.finish([context.artifact([rec.data_part(result)])], metadata=figures, result=result)
+        parts, handle = [rec.data_part(result)], result.get('artifact')
+        stored = context.artifact_named(handle) if handle else None
+        if stored is not None:
+            parts.append(rec.url_part(artifact_url(stored['id']), stored['media_type']))
+        return context.finish([context.artifact(parts, name=handle if stored is not None else None)], metadata=figures,
+                              result=result)
 
     def _tools(self, name):
         """The tool set of the one tool `name`; an empty one when no tool has that name now, whose call the executor

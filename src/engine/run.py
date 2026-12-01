@@ -301,6 +301,17 @@ class RunContext:
         """Write bytes as an artifact's file; give it to the `emit` of the event that names it by `artifact_url`."""
         return self._run.write_artifact(data, media_type, kind)
 
+    def store_artifact(self, data: bytes, media_type: str, kind: Optional[str] = None) -> dict:
+        """Store bytes as an artifact the run has taken now, before any event names it (what a tool made, whose
+        handle it must give back at once): its row, `id`, `media_type`, `size` and, with `kind`, `name`, its handle,
+        the next of that kind in the session. Raises `Stopped` once the run is stopped; safe from any thread."""
+        return self._run.store_artifact(data, media_type, kind)
+
+    def artifact_named(self, handle: str) -> Optional[dict]:
+        """The row of the artifact of this run's session with `handle` as its name, taken by a run of the session (a
+        tool's result, a generated image); None for none, and for every handle of another session."""
+        return self._run.artifact_named(handle)
+
     def handle(self, artifact_id: str) -> Optional[str]:
         """The handle (`image#3`) an artifact the run stored was given in its session, which is known once the
         event that named it is stored; None for one with no handle. One not the run's raises KeyError."""

@@ -330,6 +330,26 @@ class _Run:
             raise KeyError(artifact_id)
         return row['name']
 
+    def store_artifact(self, data, media_type, kind=None):
+        """Write bytes as an artifact taken by this run, file then row, the row apart from any event; its row (with
+        its handle as `name` when `kind` is given). Refused with `Stopped` once the run is stopped or ended. A row
+        that could not be written leaves no file."""
+        with self.lock:
+            if self.stop.is_set() or self.terminal:
+                raise Stopped()
+        file = self.artifact_store.write(data, media_type, kind)
+        try:
+            return self.engine.write(lambda: self.artifact_store.add(file, run_id=self.task_id), until=self.write_until)
+        except BaseException:
+            self.artifact_store.remove_files([file.id])  # the row's job never ran, or ran and was rolled back
+            raise
+
+    def artifact_named(self, handle):
+        """The row of the artifact of this run's session with the handle `handle`, one a run of the session took;
+        None for none."""
+        row = self.artifact_store.find(self.context_id, handle)
+        return row if row is not None and row['run_id'] is not None else None
+
     def read_artifact(self, artifact_id):
         """(bytes, media type) of an artifact this run made or its message names, or one another run of its
         session made or was given (a chat sends an earlier turn's images again); KeyError for any other."""
