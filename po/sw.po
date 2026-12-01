@@ -1748,6 +1748,16 @@ msgstr "Ruhusu zaidi"
 msgid "Finish Here"
 msgstr "Maliza hapa"
 
+#: src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr "Hakuna zana inayoitwa {0}."
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr "Hoja haziendani na {0}: {1}"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

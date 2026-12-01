@@ -1660,6 +1660,16 @@ msgstr "追加で許可"
 msgid "Finish Here"
 msgstr "ここで終了"
 
+#: src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr "{0} という名前のツールはありません。"
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr "引数が {0} に合いません: {1}"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

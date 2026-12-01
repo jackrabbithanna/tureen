@@ -1659,6 +1659,16 @@ msgstr "더 허용"
 msgid "Finish Here"
 msgstr "여기서 마치기"
 
+#: src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr "{0}(이)라는 도구가 없습니다."
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr "인수가 {0}에 맞지 않습니다: {1}"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

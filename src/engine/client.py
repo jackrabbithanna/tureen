@@ -90,6 +90,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'listen_changes',
             # On the remembered answers to approvals.
             'list_rules', 'delete_rule',
+            # On Tureen's tools.
+            'list_tools',
             # On the knowledge library.
             'list_collections', 'get_collection', 'create_collection', 'update_collection', 'build_collection', 'remove_from_collection', 'delete_collection', 'search_collections', 'cancel_search', 'check_sources', 'list_documents', 'get_document', 'update_document', 'delete_document', 'document_media', 'extract_document', 'fetch_document', 'read_preview', 'import_document', 'save_web_document', 'discard_preview', 'list_indexes', 'create_index', 'build_index', 'delete_index', 'list_chunks', 'chunk_ids', 'read_vector', 'check_indexes',
             # On the store itself.
@@ -322,6 +324,11 @@ class EngineClient:
 
     def delete_rule(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('rules/delete', params, timeout)
+
+    # On Tureen's tools (`engine.tools`).
+
+    def list_tools(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('tools/list', params or {}, timeout)
 
     # On the knowledge library.
 

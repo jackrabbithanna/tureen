@@ -1717,6 +1717,16 @@ msgstr "और अनुमति दें"
 msgid "Finish Here"
 msgstr "यहीं समाप्त करें"
 
+#: src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr "{0} नाम का कोई टूल नहीं है।"
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr "तर्क {0} के अनुरूप नहीं हैं: {1}"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

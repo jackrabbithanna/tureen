@@ -1,4 +1,4 @@
-"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules and knowledge: the
+"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, tools and knowledge: the
 JSON Schema of each one's params and result and of each notice, the check the engine makes of what it is sent, and
 the records they share.
 
@@ -419,6 +419,14 @@ DEFS.update({
     'rules/delete#result': _object({'deleted': FLAG}),
 })
 
+# Tureen's tools (`engine.tools`), in MCP's shape: what a `tool` run may call. A tool's risk class is not here.
+DEFS.update({
+    'McpTool': _object({'name': NAME, 'title': TEXT, 'description': TEXT, 'inputSchema': {'type': 'object'}},
+                       {'outputSchema': {'type': 'object'}}),
+    'tools/list#params': _object({}, {'contextId': ID}),
+    'tools/list#result': _object({'tools': {'type': 'array', 'items': _ref('McpTool')}}),
+})
+
 # The store itself (`engine.upkeep`): what an upgrade owes the user, and a write that failed.
 BACKUP = _object({'backupPath': {'type': ['string', 'null']}})
 DEFS.update({
@@ -471,7 +479,7 @@ CALLS = {
     'indexes/list': 'list_indexes', 'indexes/create': 'create_index', 'indexes/build': 'build_index',
     'indexes/delete': 'delete_index', 'indexes/chunks': 'list_chunks', 'indexes/chunkIds': 'chunk_ids',
     'indexes/vector': 'read_vector', 'indexes/check': 'check_indexes',
-    'rules/list': 'list_rules', 'rules/delete': 'delete_rule',
+    'rules/list': 'list_rules', 'rules/delete': 'delete_rule', 'tools/list': 'list_tools',
     'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'storage/retry': 'retry_storage'}
 # The calls that carry a key inwards: a refusal of their params never quotes what was sent.
 SECRET = {'hosts/test', 'hosts/add', 'hosts/update'}
@@ -638,7 +646,7 @@ def read_capabilities(value: dict) -> Capabilities:
 
 class Part:
     """What the parts of `Engine` that make Tureen's own calls use of it (`sessions`, `drafts`, `artifacts`,
-    `hosts`, `models`, `jobs`, `settings`, `rules`)."""
+    `hosts`, `models`, `jobs`, `settings`, `rules`, `tools`)."""
     storage: Any
     context: Any
     run_store: Any

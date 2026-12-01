@@ -86,6 +86,7 @@ tureen_sources = [
   'tool_calling.py',
   'decision.py',
   'decision_run.py',
+  'tool_run.py',
   'image_run.py',
   'image_convert.py',
   'image_files.py',
@@ -209,6 +210,7 @@ tureen_engine_sources = [
   'engine/sessions.py',
   'engine/settings.py',
   'engine/rules.py',
+  'engine/tools.py',
   'engine/upkeep.py',
   'engine/wire.py',
 ]

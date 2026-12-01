@@ -1729,6 +1729,16 @@ msgstr "Daha fazla izin ver"
 msgid "Finish Here"
 msgstr "Burada bitir"
 
+#: src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr "{0} adlı bir araç yok."
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr "Bağımsız değişkenler {0} için uygun değil: {1}"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

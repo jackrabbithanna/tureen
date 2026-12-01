@@ -66,6 +66,7 @@ src/structured.py
 src/tab.py
 src/tab.ui
 src/tool_calling.py
+src/tool_run.py
 src/tools/executor.py
 src/vectors.py
 src/web_import.py

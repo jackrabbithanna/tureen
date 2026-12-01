@@ -1756,6 +1756,16 @@ msgstr "Consenti di più"
 msgid "Finish Here"
 msgstr "Termina qui"
 
+#: src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr "Non esiste alcuno strumento chiamato {0}."
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr "Gli argomenti non sono adatti a {0}: {1}"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

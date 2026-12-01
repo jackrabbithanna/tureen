@@ -34,6 +34,7 @@ from src.engine.errors import (ArtifactDamagedError, ArtifactMissingError, Artif
 from src.engine.server import READ, WINDOW, Server
 from src.export import export_json, export_markdown
 from test_socket import Checker
+from tool_kit import kit_tools
 
 # The largest image the window takes (widgets/chat_input.py), written and read back whole.
 LARGEST_IMAGE = 50 * 1024 * 1024
@@ -53,7 +54,7 @@ SOME = {
     'models/pull': {'hostId': 'x', 'model': 'm'}, 'models/delete': {'hostId': 'x', 'model': 'm'},
     'jobs/list': {}, 'jobs/get': {'id': 'x'}, 'jobs/cancel': {'id': 'x'}, 'settings/get': {'keys': ['limits.max_turns']},
     'settings/set': {'key': 'x', 'value': 1}, 'settings/clear': {'key': 'x'},
-    'rules/list': {}, 'rules/delete': {'id': '999'},
+    'rules/list': {}, 'rules/delete': {'id': '999'}, 'tools/list': {},
     # The library's: each refused before any host or page is asked (`test_library_calls` makes them work).
     'collections/list': {}, 'collections/get': {'id': 'x'},
     'collections/create': {'name': 'n', 'host': 'not a url', 'model': 'm', 'digest': 'd'},
@@ -614,6 +615,8 @@ class AccessTests(test_engine.EngineCase):
         exported = client.export_session({'contextId': session_id, 'format': 'markdown'})
         read_whole(client, exported['artifactId'])
         client.delete_draft({'id': 'd'})
+        self.runtime.context.tools.register('kit', kit_tools())
+        self.assertEqual(len(client.list_tools({'contextId': session_id})['tools']), len(kit_tools()))
         client.delete_all_sessions({})
         until(lambda: len(notices) >= 2, WAIT)
         self.assertEqual(self.answers(client)['sessions/get'], 'ok')

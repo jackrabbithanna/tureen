@@ -1655,6 +1655,16 @@ msgstr "允许更多"
 msgid "Finish Here"
 msgstr "在此结束"
 
+#: src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr "没有名为 {0} 的工具。"
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr "参数不符合 {0} 的要求：{1}"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

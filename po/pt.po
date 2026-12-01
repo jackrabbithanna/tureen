@@ -1759,6 +1759,16 @@ msgstr "Permitir mais"
 msgid "Finish Here"
 msgstr "Encerrar aqui"
 
+#: src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr "Não há nenhuma ferramenta chamada {0}."
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr "Os argumentos não servem para {0}: {1}"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

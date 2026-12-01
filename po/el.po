@@ -1762,6 +1762,16 @@ msgstr "Να επιτραπούν περισσότερα"
 msgid "Finish Here"
 msgstr "Τερματισμός εδώ"
 
+#: src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr "Δεν υπάρχει εργαλείο με το όνομα {0}."
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr "Τα ορίσματα δεν ταιριάζουν στο {0}: {1}"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

@@ -1646,6 +1646,16 @@ msgstr ""
 msgid "Finish Here"
 msgstr ""
 
+#: src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr ""
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr ""
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

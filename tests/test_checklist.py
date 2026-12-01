@@ -19,7 +19,8 @@ import test_decision_run as decision_tests
 import test_generate_run as generate_tests
 import test_image_run as image_tests
 import test_model_conversation_run as conversation_tests
-from src import chat_run, comparison, decision_run, generate_run, image_run, model_conversation
+import test_tool_run as tool_tests
+from src import chat_run, comparison, decision_run, generate_run, image_run, model_conversation, tool_run
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.errors import InvalidParamsError
@@ -34,6 +35,9 @@ SRC = ROOT / 'src'
 EXCEPTIONS = {
     ('generate', 8): 'Does not apply (the user, 2026-11-29): a single response is Ollama\'s own endpoint, so it stays '
                      'a tab\'s kind; `generate_text` makes a chat turn (`chat_run.request_from_arguments`).',
+    ('tool', 3): 'Not yet (WP-65): no view draws a tool session; the history lists none, and the window opens no tab '
+                 'for one. Step 3\'s `tureen tools call` prints one and step 5\'s MCP server answers with one; the '
+                 'package that first draws one from its events names its modules in VIEWS.',
 }
 
 # The events Tureen emits (engine-protocol.md, "Events Tureen emits"). CUSTOM is allowed there but none is defined.
@@ -78,6 +82,7 @@ VIEWS = {
     'conversation': ('widgets/model_conversation_view.py', 'widgets/timeline.py'),
     'chat': ('widgets/chat_view.py', 'widgets/timeline.py', 'tab.py'),
     'generate': ('widgets/chat_view.py', 'widgets/timeline.py', 'tab.py'),
+    'tool': (),  # none yet: see EXCEPTIONS
 }
 # What the run store reads of a run: its row, its log and the rows derived from it.
 RUN_READS = frozenset({'get_run', 'read_events', 'read_session', 'read_changes', 'context_details', 'context_messages',
@@ -268,7 +273,15 @@ class GenerateWalk(Walk, generate_tests.GenerateCase):
         return generate_run.send_params(self.settings(), 'Describe a lantern.')
 
 
-WALKS = (DecisionWalk, ImageWalk, ComparisonWalk, ConversationWalk, ChatWalk, GenerateWalk)
+class ToolWalk(Walk, tool_tests.ToolCase):
+    kind = 'tool'
+
+    def from_tool(self):
+        # The record is the call itself: what step 3's command and step 5's MCP server send.
+        return tool_run.send_params('kit_read', {'key': 'a'})
+
+
+WALKS = (DecisionWalk, ImageWalk, ComparisonWalk, ConversationWalk, ChatWalk, GenerateWalk, ToolWalk)
 
 
 class KindsTests(unittest.TestCase):
@@ -288,7 +301,7 @@ class KindsTests(unittest.TestCase):
         self.assertEqual(reads, set())
         reads = reads | set(architecture.REPLACED)
         for kind, names in VIEWS.items():
-            found = []
+            found = [] if names else ['no view draws it']
             for name in names:
                 for node in ast.walk(ast.parse((SRC / name).read_text())):
                     if (isinstance(node, ast.Attribute) and node.attr in reads

@@ -54,6 +54,7 @@ from .run import Ask, Cancel, Fail, Finish, Paused, Pending, RunContext, RunKind
 from .schema import SchemaViolation
 from .sessions import SessionCalls
 from .settings import SettingCalls
+from .tools import ToolCalls
 from .upkeep import UpkeepCalls
 
 log = logging.getLogger(__name__)
@@ -978,13 +979,14 @@ class _Timers:
 
 
 class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls, RuleCalls,
-             LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
+             ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
-    Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, the knowledge library
-    and the store itself are its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `rules`, `library`,
-    `imports`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need `context`, the application's
-    services the window or daemon made the storage with; the library's work runs as this engine's jobs."""
+    Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, tools, the knowledge
+    library and the store itself are its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `rules`,
+    `tools`, `library`, `imports`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
+    `context`, the application's services the window or daemon made the storage with, and `tools/list` lists its tools;
+    the library's work runs as this engine's jobs."""
 
     def __init__(self, storage, kinds=(), max_running=MAX_RUNNING, queue_limit=QUEUE_LIMIT, round_trip=False,
                  context=None):

@@ -1745,6 +1745,16 @@ msgstr "Дозволити більше"
 msgid "Finish Here"
 msgstr "Завершити тут"
 
+#: src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr "Немає інструмента з назвою {0}."
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr "Аргументи не підходять для {0}: {1}"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"
