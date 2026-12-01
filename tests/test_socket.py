@@ -978,14 +978,21 @@ class SameBehaviourTests(unittest.TestCase):
     def script(api):
         record = []
         task = api.send(started('reply'))
-        record.append(('send', task))
+        # The answer shows the run as it was when it was read, which a worker may have taken by then: its state
+        # and the generation that counts its changes are whichever came first, on either side.
+        assert task['status']['state'] in (rec.SUBMITTED, rec.WORKING), task
+        record.append(('send', {key: value for key, value in task.items() if key not in ('status', 'generation')}))
         record.append(('events', api.follow('events', {'taskId': task['id']})))
         record.append(('get', api.call('get_task', {'id': task['id']})))
         record.append(('list', api.call('list_tasks', {'contextId': task['contextId']})))
         record.append(('read', api.call('read_session', {'contextId': task['contextId']})))
         record.append(('watch', api.follow('task', {'id': task['id']})))
         waiting = api.send(started('waits'))
-        until(lambda: api.call('read_events', {'taskId': waiting['id']}))
+        # Cancelled once it has written its text, so what it leaves is the same on both sides: its message is open
+        # when the second event is stored, and the piece is written straight after (it is stored only as the
+        # message closes, so it cannot be waited for itself).
+        until(lambda: len(api.call('read_events', {'taskId': waiting['id']})) >= 2)
+        time.sleep(0.2)
         record.append(('cancel', api.call('cancel_task', {'id': waiting['id']})))
         record.append(('cancelled', api.follow('events', {'taskId': waiting['id']})))
         record.append(('again', api.follow('events', {'taskId': task['id'], 'lastSeenSequence': 2})))
