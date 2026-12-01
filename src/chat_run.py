@@ -37,6 +37,7 @@ from .run_derived import call_uid
 from .lanes import model_key
 from .structured import validate_response
 from .tool_calling import InvalidTools, inspect_calls, parse_tools
+from .tools.tureen import search
 
 log = logging.getLogger(__name__)
 
@@ -797,7 +798,7 @@ class ChatKind(RunKind):
         query = override or prompt
         call = context.tool_call(SEARCH, {'query': query}, origin=ev.ENGINE)
         try:
-            found = self.app.knowledge.retrieve(knowledge, query, cancel)
+            found = search(self.app.knowledge, knowledge, query, cancel)
         except RequestCancelled:
             context.check()
             error = _('Stopped')

@@ -223,6 +223,7 @@ tureen_tools_sources = [
   'tools/handles.py',
   'tools/policy.py',
   'tools/registry.py',
+  'tools/tureen.py',
   'tools/types.py',
 ]
 

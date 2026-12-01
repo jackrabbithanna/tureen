@@ -66,6 +66,16 @@ class ToolResult:
     error: Optional[str] = None  # words a model can read; is_error in MCP
 
 
+@dataclass(frozen=True)
+class Caller:
+    """The model whose call a tool is running, as the kind that asked it knows it: its host and model, and whether it
+    sees images (`providers.supports(details, 'vision')`: True, False, or None where its details are silent). A run
+    with no calling model (a `tool` run) has none."""
+    host_id: str
+    model: str
+    sees_images: Optional[bool] = None
+
+
 @dataclass
 class ToolContext:
     """What a tool is handed for a call. Each part may be absent, as in a test.
@@ -78,7 +88,11 @@ class ToolContext:
     of a result drops parts with bytes and structured values over its bound. ValueError for what does not fit.
 
     `read_artifact(artifact_id) -> (bytes, media type)` reads an artifact of the session: what a `{"ref": handle}`
-    argument was replaced by names it by `artifactId` (`tools.handles`). KeyError for one it may not read."""
+    argument was replaced by names it by `artifactId` (`tools.handles`). KeyError for one it may not read.
+
+    `is_allowed(host_id, model) -> bool` says whether the run may use a model, by the lists the policy checks a call's
+    model against (the profile's, the session's, the request's). `caller` is the model whose call this is, when the
+    kind knows one (`Caller`)."""
     profile: Optional[str] = None
     session_id: Optional[str] = None
     run_id: Optional[str] = None
@@ -86,6 +100,8 @@ class ToolContext:
     services: Any = None  # the app's services
     store_artifact: Optional[Callable[..., str]] = None  # stores what a tool made and gives its handle
     read_artifact: Optional[Callable[[str], tuple]] = None  # reads an artifact of the session by its id
+    is_allowed: Optional[Callable[[str, str], bool]] = None  # whether the run may use a model on a host
+    caller: Optional[Caller] = None  # the model whose call this is
 
 
 class Tool:

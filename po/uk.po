@@ -1755,6 +1755,18 @@ msgstr "Немає інструмента з назвою {0}."
 msgid "The arguments do not fit {0}: {1}"
 msgstr "Аргументи не підходять для {0}: {1}"
 
+#: src/tools/tureen.py
+msgid "Search Collection"
+msgstr "Шукати в колекції"
+
+#: src/tools/tureen.py
+msgid "List Models"
+msgstr "Список моделей"
+
+#: src/tools/tureen.py
+msgid "View Image"
+msgstr "Переглянути зображення"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

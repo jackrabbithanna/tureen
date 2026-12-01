@@ -1769,6 +1769,18 @@ msgstr "Não há nenhuma ferramenta chamada {0}."
 msgid "The arguments do not fit {0}: {1}"
 msgstr "Os argumentos não servem para {0}: {1}"
 
+#: src/tools/tureen.py
+msgid "Search Collection"
+msgstr "Pesquisar numa coleção"
+
+#: src/tools/tureen.py
+msgid "List Models"
+msgstr "Listar modelos"
+
+#: src/tools/tureen.py
+msgid "View Image"
+msgstr "Ver imagem"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

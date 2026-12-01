@@ -1,6 +1,7 @@
 """A run of kind `tool`: one tool call through the executor under the caller's profile, in process and over the
-socket; and `tools/list`, Tureen's tools in MCP's shape. The product's registry is empty until WP-67, so every runtime
-these tests open has the kit's tools registered in it again (`ToolCase.open`), a restart's included."""
+socket; and `tools/list`, Tureen's tools in MCP's shape. Every runtime registers the product's own tools as it starts
+(`tools.tureen`); these tests register the kit's tools beside them in every runtime they open (`ToolCase.open`), a
+restart's included."""
 import json
 import os
 import shutil
@@ -30,6 +31,8 @@ from tool_kit import KitTool, _object, kit_tools
 
 TUREEN = ev.TUREEN
 NETWORK_CALL = {'url': 'https://example.org'}
+# The product's own tools, which every runtime registers as it starts.
+PRODUCT = ['search_collection', 'list_models', 'view_image']
 # The client kind a connection says it is, for the profile a run it starts begins from (`calls.CLIENT_KINDS`).
 CLIENT_KIND = {'cli': 'command', 'mcp': 'mcp'}
 
@@ -97,7 +100,7 @@ class ToolCase(test_engine.EngineCase):
         for host_id, name in test_engine.HOSTS:
             if self.db.hosts.get_host(host_id) is None:
                 self.db.hosts.add_host(host_id, name, 'http://127.0.0.1:9', False)
-        # The product's registry is empty: the kit's tools, the same ones, in every runtime this test opens.
+        # The kit's tools, the same ones, beside the product's in every runtime this test opens.
         runtime.context.tools.register('kit', self.kit.values())
         return runtime
 
@@ -397,7 +400,8 @@ class ListTests(ToolCase):
         found = self.engine.list_tools()
         jsonschema.validate(found, MCP_LIST)
         tools = found['tools']
-        self.assertEqual([tool['name'] for tool in tools], list(self.kit))
+        self.assertEqual([tool['name'] for tool in tools], [*PRODUCT, *self.kit])
+        tools = tools[len(PRODUCT):]
         for tool in tools:
             kit = self.kit[tool['name']]
             with self.subTest(tool=kit.name):
@@ -418,11 +422,16 @@ class ListTests(ToolCase):
 
 
 class ProductListTests(test_engine.EngineCase):
-    """A plain runtime: the product registers no tool yet."""
+    """A plain runtime: the product's own tools, registered as it starts, and nothing else."""
 
-    def test_the_product_s_registry_lists_nothing(self):
-        self.assertEqual(self.engine.list_tools(), {'tools': []})
-        self.assertEqual(self.engine.list_tools({}), {'tools': []})
+    def test_the_product_s_registry_lists_tureen_s_three_lookup_tools(self):
+        found = self.engine.list_tools()
+        jsonschema.validate(found, MCP_LIST)
+        self.assertEqual([(tool['name'], tool['title']) for tool in found['tools']],
+                         [('search_collection', 'Search Collection'), ('list_models', 'List Models'),
+                          ('view_image', 'View Image')])
+        self.assertEqual(self.engine.list_tools({}), found)
+        self.assertEqual(self.runtime.context.tools.names('tureen'), PRODUCT)
 
 
 engine_modes.over_socket(globals(), test_engine.EngineCase, {})

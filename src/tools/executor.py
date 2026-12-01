@@ -9,7 +9,8 @@ A kind codes against two entries, each giving a `Round`:
     round = executor.resume(context, tools)                     # at the start of a later stretch
     # None when nothing of the executor's waited; else the round of the earlier reply, finished or asking again
 
-A kind makes at most one `run_calls` that asks in a stretch: the stretch ends with that round's `ask`. `resume`
+A kind that knows the model whose calls these are passes it to both as `caller=` (`types.Caller`), for a tool that
+must know who looks (`view_image`). A kind makes at most one `run_calls` that asks in a stretch: the stretch ends with that round's `ask`. `resume`
 takes up every round the last stretch's interrupts name, as one `Round`; called again in the same stretch it runs
 nothing twice, as the calls it settled have their results in the log by then. Calls a kind leaves to the user (the
 chat's playground, `Pending`) are never written through `write_calls` or `run_calls`: the executor would take them
@@ -111,7 +112,7 @@ from ..engine import events as ev
 from ..model_summary import amount as _amount
 from . import handles, policy
 from .registry import ToolSet
-from .types import ARTIFACT_KINDS, Risk, ToolContext, ToolResult, as_risk
+from .types import ARTIFACT_KINDS, Caller, Risk, ToolContext, ToolResult, as_risk
 
 log = logging.getLogger(__name__)
 
@@ -445,11 +446,13 @@ class Executor:
     def __init__(self, settings, rules, runs, services=None, hosts=None):
         self.settings, self.rules, self.runs, self.services, self.hosts = settings, rules, runs, services, hosts
 
-    def run_calls(self, context, tools: ToolSet, calls: Iterable[Any], parent: Optional[str] = None) -> Round:
+    def run_calls(self, context, tools: ToolSet, calls: Iterable[Any], parent: Optional[str] = None,
+                  caller: Optional[Caller] = None) -> Round:
         """Write the calls of one model reply and settle them: the `Round`. `calls` are in the wire shape,
-        `{'id'?, 'function': {'name', 'arguments'}}`; `parent` is the reply's message id. Raises `Stopped` when the
+        `{'id'?, 'function': {'name', 'arguments'}}`; `parent` is the reply's message id; `caller` the model that made
+        them, which each tool is handed (`ToolContext.caller`), when the kind knows it. Raises `Stopped` when the
         run is stopped meanwhile: the engine then gives each call left open its result."""
-        return self.settle(context, tools, self.write_calls(context, calls, parent))
+        return self.settle(context, tools, self.write_calls(context, calls, parent), caller)
 
     # Writing the calls.
 
@@ -485,11 +488,11 @@ class Executor:
 
     # Settling them.
 
-    def settle(self, context, tools: ToolSet, written: Iterable[Written]) -> Round:
+    def settle(self, context, tools: ToolSet, written: Iterable[Written], caller: Optional[Caller] = None) -> Round:
         """Check, decide, run and answer calls already in the log, as one reply's: the `Round`."""
-        return self._settle(context, tools, [_Call(one) for one in written], self._read(context))
+        return self._settle(context, tools, [_Call(one) for one in written], self._read(context), caller=caller)
 
-    def resume(self, context, tools: ToolSet) -> Optional[Round]:
+    def resume(self, context, tools: ToolSet, caller: Optional[Caller] = None) -> Optional[Round]:
         """At the start of a stretch: take up the calls the stretch before left waiting on the executor's own
         interrupts, with the answers given, and finish their reply's round (or ask again). None when the stretch
         before asked nothing of the executor's."""
@@ -527,9 +530,10 @@ class Executor:
                 if finishing is not None and call_id in on_limit:
                     call.settled = self._over(call, finishing['key'])
             calls.append(call)
-        return self._settle(context, tools, calls, found, finishing)
+        return self._settle(context, tools, calls, found, finishing, caller)
 
-    def _settle(self, context, tools: ToolSet, calls: list, found: _Log, finishing: Optional[dict] = None) -> Round:
+    def _settle(self, context, tools: ToolSet, calls: list, found: _Log, finishing: Optional[dict] = None,
+                caller: Optional[Caller] = None) -> Round:
         """Decide each call not yet settled, in order, before any tool starts; then run the allowed ones, write each
         result in order, and ask. `finishing` is a limit already answered "finish": a call that reaches a limit now
         is refused with it.
@@ -544,7 +548,9 @@ class Executor:
         session = self._session(context)
         tool_context = ToolContext(profile=context.profile, session_id=context.context_id, run_id=context.task_id,
                                    settings=dict(context.settings), services=self.services,
-                                   store_artifact=_storer(context), read_artifact=context.read_artifact)
+                                   store_artifact=_storer(context), read_artifact=context.read_artifact,
+                                   is_allowed=lambda host_id, model: self._allowed(context, session, host_id, model),
+                                   caller=caller)
         lookup = _lookup(context)
         can_ask = APPROVERS.get(context.profile, False)
         earlier = found.answers[:len(found.answers) - len(found.latest)]
@@ -669,16 +675,21 @@ class Executor:
         risk = call.risk
         assert risk is not None and call.tool is not None and call.arguments is not None
         allowed = None
-        if risk.host_id is not None:
-            layer = context.request.get('allowedModels')
-            allowed = self.settings.is_allowed(context.profile, risk.host_id, risk.model, session=session,
-                                               request={'allowedModels': layer} if layer is not None else None)
+        if risk.host_id is not None and risk.model is not None:
+            allowed = self._allowed(context, session, risk.host_id, risk.model)
         rules = self.rules.matching(context.profile, tool=call.tool.name, host_id=risk.host_id, model=risk.model,
                                     site=risk.site)
         return policy.Call(call.tool, risk, call.arguments, context.kind, context.profile, context.settings,
                            host_id=risk.host_id, model=risk.model, model_allowed=allowed, rules=rules,
                            answers=tuple(answers), tool_calls=made, spent=spent, raised_calls=int(found.raised_calls),
                            raised_budget=found.raised_budget, can_ask=can_ask)
+
+    def _allowed(self, context, session: Optional[dict], host_id: str, model: str) -> bool:
+        """Whether the run may use `model` on `host_id`: allowed by the profile's list, the session's and the
+        request's, each that is given."""
+        layer = context.request.get('allowedModels')
+        return self.settings.is_allowed(context.profile, host_id, model, session=session,
+                                        request={'allowedModels': layer} if layer is not None else None)
 
     @staticmethod
     def _same(call: _Call, facts: dict) -> bool:

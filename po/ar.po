@@ -1725,6 +1725,18 @@ msgstr "لا توجد أداة باسم {0}."
 msgid "The arguments do not fit {0}: {1}"
 msgstr "الوسائط لا تناسب {0}: {1}"
 
+#: src/tools/tureen.py
+msgid "Search Collection"
+msgstr "البحث في مجموعة"
+
+#: src/tools/tureen.py
+msgid "List Models"
+msgstr "سرد النماذج"
+
+#: src/tools/tureen.py
+msgid "View Image"
+msgstr "عرض صورة"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

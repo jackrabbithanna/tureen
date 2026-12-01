@@ -1669,6 +1669,18 @@ msgstr "{0}(이)라는 도구가 없습니다."
 msgid "The arguments do not fit {0}: {1}"
 msgstr "인수가 {0}에 맞지 않습니다: {1}"
 
+#: src/tools/tureen.py
+msgid "Search Collection"
+msgstr "컬렉션 검색"
+
+#: src/tools/tureen.py
+msgid "List Models"
+msgstr "모델 목록"
+
+#: src/tools/tureen.py
+msgid "View Image"
+msgstr "이미지 보기"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

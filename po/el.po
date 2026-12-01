@@ -1772,6 +1772,18 @@ msgstr "Δεν υπάρχει εργαλείο με το όνομα {0}."
 msgid "The arguments do not fit {0}: {1}"
 msgstr "Τα ορίσματα δεν ταιριάζουν στο {0}: {1}"
 
+#: src/tools/tureen.py
+msgid "Search Collection"
+msgstr "Αναζήτηση σε συλλογή"
+
+#: src/tools/tureen.py
+msgid "List Models"
+msgstr "Λίστα μοντέλων"
+
+#: src/tools/tureen.py
+msgid "View Image"
+msgstr "Προβολή εικόνας"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

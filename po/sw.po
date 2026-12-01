@@ -1758,6 +1758,18 @@ msgstr "Hakuna zana inayoitwa {0}."
 msgid "The arguments do not fit {0}: {1}"
 msgstr "Hoja haziendani na {0}: {1}"
 
+#: src/tools/tureen.py
+msgid "Search Collection"
+msgstr "Tafuta katika mkusanyiko"
+
+#: src/tools/tureen.py
+msgid "List Models"
+msgstr "Orodhesha modeli"
+
+#: src/tools/tureen.py
+msgid "View Image"
+msgstr "Tazama picha"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

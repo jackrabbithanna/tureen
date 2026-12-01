@@ -1656,6 +1656,18 @@ msgstr ""
 msgid "The arguments do not fit {0}: {1}"
 msgstr ""
 
+#: src/tools/tureen.py
+msgid "Search Collection"
+msgstr ""
+
+#: src/tools/tureen.py
+msgid "List Models"
+msgstr ""
+
+#: src/tools/tureen.py
+msgid "View Image"
+msgstr ""
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

@@ -1665,6 +1665,18 @@ msgstr "没有名为 {0} 的工具。"
 msgid "The arguments do not fit {0}: {1}"
 msgstr "参数不符合 {0} 的要求：{1}"
 
+#: src/tools/tureen.py
+msgid "Search Collection"
+msgstr "搜索集合"
+
+#: src/tools/tureen.py
+msgid "List Models"
+msgstr "列出模型"
+
+#: src/tools/tureen.py
+msgid "View Image"
+msgstr "查看图片"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

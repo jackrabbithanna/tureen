@@ -1670,6 +1670,18 @@ msgstr "{0} という名前のツールはありません。"
 msgid "The arguments do not fit {0}: {1}"
 msgstr "引数が {0} に合いません: {1}"
 
+#: src/tools/tureen.py
+msgid "Search Collection"
+msgstr "コレクションを検索"
+
+#: src/tools/tureen.py
+msgid "List Models"
+msgstr "モデルを一覧表示"
+
+#: src/tools/tureen.py
+msgid "View Image"
+msgstr "画像を表示"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

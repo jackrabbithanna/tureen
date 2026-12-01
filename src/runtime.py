@@ -16,6 +16,7 @@ from .model_conversation import ConversationKind
 from .decision_run import DecisionKind
 from .image_run import ImageKind
 from .tool_run import ToolKind
+from .tools import tureen as tureen_tools
 from .engine import records as rec
 from .engine.engine import Engine
 from .engine.lock import FolderInUse, data_lock
@@ -88,6 +89,8 @@ class Runtime:
             self._release_lock()
             raise
         self._open_stores(self._context)
+        # Tureen's own tools, before the engine re-arms the runs that wait: such a run must find its tool.
+        self._context.tools.register(tureen_tools.SOURCE, tureen_tools.tureen_tools(self._context))
         kinds = [kind if isinstance(kind, RunKind) else kind(self._context) for kind in self.kinds]
         self._engine = Engine(self._context.storage, kinds, context=self._context).start()
         self._context.engine = self._engine

@@ -46,6 +46,10 @@ LIMITS = {EMBEDDING: 1, COLLECTION: 1, IMPORT: 2}
 MAX_FILE = 50 * 1024 * 1024
 
 
+class NothingFound(ValueError):
+    """A search that found no passage meeting its criteria: the one failure of a search that is not a fault."""
+
+
 def check_cancel(cancel):
     if cancel is not None and cancel.is_cancelled():
         raise RequestCancelled(_('Operation stopped'))

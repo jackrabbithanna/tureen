@@ -1727,6 +1727,18 @@ msgstr "{0} नाम का कोई टूल नहीं है।"
 msgid "The arguments do not fit {0}: {1}"
 msgstr "तर्क {0} के अनुरूप नहीं हैं: {1}"
 
+#: src/tools/tureen.py
+msgid "Search Collection"
+msgstr "संग्रह में खोजें"
+
+#: src/tools/tureen.py
+msgid "List Models"
+msgstr "मॉडल की सूची"
+
+#: src/tools/tureen.py
+msgid "View Image"
+msgstr "चित्र देखें"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

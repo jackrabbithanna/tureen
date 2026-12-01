@@ -24,6 +24,7 @@ from .engine.errors import EngineError
 from .providers import ProviderError, RequestCancelled, supports, validate_url
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 from .structured import validate_response
+from .tools.tureen import search
 
 # The engine's own search of the sources chosen, written as this tool's call (engine-protocol.md).
 SEARCH = 'search_collection'
@@ -350,7 +351,7 @@ class ComparisonKind(RunKind):
         if settings.view.knowledge.get('enabled'):
             query = settings.view.query_override or prompt
             try:
-                retrieval = app.knowledge.retrieve(settings.view.knowledge, query, cancel)
+                retrieval = search(app.knowledge, settings.view.knowledge, query, cancel)
             except RequestCancelled:
                 context.check()
                 return context.fail(_('Stopped'), 'cancelled')
