@@ -51,6 +51,12 @@ class ChatEditor(Gtk.Box):
         self.options_panel.directory = context.directory
         self.chat_input.connection_box.prepend(self.options_panel.host_row)
         self.options_panel.update_hosts()
+        # The settings button stands below the options, always in reach, not folded away with them.
+        button = self.options_panel.settings_button
+        self.options_panel.remove(button)
+        button.set_margin_start(12)
+        button.set_margin_top(6)
+        self.insert_child_after(button, self.advanced)
 
         self.options_panel.host_dropdown.connect('notify::selected-item', self.on_host_changed)
         self.options_panel.connect('tools-options-changed', self._settings_edited)
