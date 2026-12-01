@@ -1739,6 +1739,18 @@ msgstr "मॉडल की सूची"
 msgid "View Image"
 msgstr "चित्र देखें"
 
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr "पाठ बनाएँ"
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr "निर्णय लें"
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr "चित्र बनाएँ"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

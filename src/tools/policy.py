@@ -200,7 +200,8 @@ def check(call: Call) -> Verdict:
                             'tools run in an agent run, in the Agents section, not in a chat.')
     # 2. Allowed models.
     if call.model_allowed is False:
-        return Refuse(MODEL, f'The model {call.model} is not among the allowed models, so {name} may not use it.')
+        return Refuse(MODEL, f'The model {call.model} is not among the allowed models, so {name} may not use it. '
+                             'list_models lists the models this run may use.')
     # 3. A deny rule; a deny wins over an allow (as `rule_store.verdict` has it).
     denying = tuple(rule['id'] for rule in call.rules if rule['effect'] == 'deny')
     if denying:

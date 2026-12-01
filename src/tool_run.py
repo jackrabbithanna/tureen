@@ -22,6 +22,7 @@ from .artifact_ids import artifact_url
 from .engine import events as ev
 from .engine import records as rec
 from .engine.run import RunKind
+from .tools.executor import spent_by
 
 # How a `tool` run whose call did not end `ok` fails: `RUN_ERROR.code`, for a caller to act on (a command's exit
 # status). Fixed: a code may be added, and none taken away or given another meaning.
@@ -59,15 +60,15 @@ def result_of(settled) -> dict:
     """What a run whose call ended `ok` gives as its result, from the executor's `Settled`: `tool`, its name; `text`,
     what a model would read; `content`, the tool's MCP content parts that carry no bytes, when small (`executor`'s
     rule), else absent; `structured`, the tool's structured result, when it gave one; and, where the tool said them,
-    `artifact` (the handle of what it stored) with `artifactUrl`, `host`, `model`, `cost` (`{amount, currency}`) and
-    `elapsedSeconds`."""
+    `artifact` (the handle of what it stored) with `artifactUrl`, `host`, `model`, `cost` (`{amount, currency}`),
+    `usage` (the tokens a model the tool asked used) and `elapsedSeconds`."""
     ours = settled.metadata
     made: dict = {'tool': settled.name, 'text': settled.content}
     structured = settled.result.structured if settled.result is not None else ours.get('structured')
     for key, value in (('content', ours.get('content')), ('structured', structured)):
         if value is not None:
             made[key] = copy.deepcopy(value)
-    for key in ('artifact', 'artifactUrl', 'host', 'model', 'cost', 'elapsedSeconds'):
+    for key in ('artifact', 'artifactUrl', 'host', 'model', 'cost', 'usage', 'elapsedSeconds'):
         if ours.get(key) is not None:
             made[key] = copy.deepcopy(ours[key])
     return made
@@ -129,17 +130,19 @@ class ToolKind(RunKind):
         settled = made.settled[-1]
         cost = settled.metadata.get('cost')
         figures = ev.figures(cost=cost) if cost is not None else None
+        # The tokens the tool's model used are this stretch's when the call ran in it.
+        usage, _cost = spent_by(made)
         if settled.ending != ev.ENDED_OK:
             if made.limit is not None:
                 figures = {ev.TUREEN: {**(figures or {}).get(ev.TUREEN, {}), 'limit': made.limit}}
-            return context.fail(settled.content, code_of(settled), metadata=figures)
+            return context.fail(settled.content, code_of(settled), usage=usage, metadata=figures)
         result = result_of(settled)
         parts, handle = [rec.data_part(result)], result.get('artifact')
         stored = context.artifact_named(handle) if handle else None
         if stored is not None:
             parts.append(rec.url_part(artifact_url(stored['id']), stored['media_type']))
-        return context.finish([context.artifact(parts, name=handle if stored is not None else None)], metadata=figures,
-                              result=result)
+        return context.finish([context.artifact(parts, name=handle if stored is not None else None)], usage=usage,
+                              metadata=figures, result=result)
 
     def _tools(self, name):
         """The tool set of the one tool `name`; an empty one when no tool has that name now, whose call the executor

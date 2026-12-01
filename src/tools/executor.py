@@ -74,7 +74,8 @@ result as compact JSON; or the words of a refusal or an error). Its `metadata`, 
 call ended (`ending`, one of `events.ENDINGS`; `code` for a refusal or a fault) and carries what the tool gave
 beside it: `allowedBy`, `answer` (the option a person chose), `risk`, `site`, `artifact` (the handle of what the tool
 stored, `text#1`) with `artifactUrl` (its `tureen:artifact/<id>`), `structured`, small `content` parts with no bytes,
-`host`, `model`, `cost`, `elapsedSeconds`, `limit`.
+`host`, `model`, `cost`, `usage` (the tokens a model the tool asked used), `elapsedSeconds`, `limit`. What the
+tools of a stretch spent is not the stretch's until the kind says so: `spent_by` adds it up for the kind's close.
 
 Artifacts and handles. A tool stores what it made with `ToolContext.store_artifact`, which writes the bytes and the
 artifact's row, taken by the run, at once (before the result names it, so the tool has its handle to give back), and
@@ -100,7 +101,7 @@ import math
 import threading
 import time
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from gettext import gettext as _
 from typing import Any, Callable, Iterable, Optional
@@ -112,7 +113,7 @@ from ..engine import events as ev
 from ..model_summary import amount as _amount
 from . import handles, policy
 from .registry import ToolSet
-from .types import ARTIFACT_KINDS, Caller, Risk, ToolContext, ToolResult, as_risk
+from .types import ARTIFACT_KINDS, Caller, Risk, ToolContext, ToolError, ToolResult, as_risk
 
 log = logging.getLogger(__name__)
 
@@ -122,7 +123,8 @@ APPROVERS = {'tab': True, 'agent': True, 'cli': False, 'mcp': False}
 
 PARALLEL = 'limits.parallel_tool_calls'
 # Content parts, and the structured result, are kept in a result's metadata when each comes to no more than this,
-# as JSON; the text the model reads always carries the structured result.
+# as JSON. The text the model reads carries the structured result after the summary while the two together come to
+# no more than this (as UTF-8; some four thousand tokens); past it, the summary and where the whole is (`_too_large`).
 CONTENT_BYTES = 16 * 1024
 # How long the calls still running are waited for once they are told to stop (the run stopped, or a write was
 # refused); a tool that takes no notice by then is given up on and its thread left to end by itself.
@@ -268,6 +270,18 @@ def _compact(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
 
 
+def _too_large(summary: str, size: int, artifact: Optional[str]) -> str:
+    """What a model reads of a result whose structured part makes it too long (`CONTENT_BYTES`): the summary, and
+    where the whole is: under the result's handle, read by `{{handle}}` or a part by a path into it."""
+    note = f'The structured result ({size} bytes as JSON) is too large to give here.'
+    if artifact:
+        note += (f' It is stored whole as {artifact}: write {{{{{artifact}}}}} in a later call to put it into text, '
+                 f'or a path such as {{{{{artifact}.name}}}} or {{{{{artifact}.items[0]}}}} for one part of it.')
+    else:
+        note += ' It is not stored, so it cannot be read here.'
+    return f'{summary}\n{note}' if summary else note
+
+
 def _has_bytes(value: Any) -> bool:
     """Whether a content part carries bytes: `data`, `blob`, or a `data:` URL anywhere inside it."""
     if isinstance(value, dict):
@@ -320,6 +334,16 @@ def _ill_typed(result: ToolResult) -> Optional[str]:
         return 'content' if result.structured is None else 'structured'
     if result.cost is not None and not _number(result.cost):
         return 'cost'
+    if result.usage is not None:
+        # One entry of `usage`, as `events.token_usage` makes it: naming its provider and model.
+        usage = result.usage
+        if not isinstance(usage, dict) or not all(isinstance(usage.get(key), str) and usage[key]
+                                                  for key in ('provider', 'model')):
+            return 'usage'
+        try:
+            ev.validate(usage, 'TokenUsage')
+        except Exception:
+            return 'usage'
     if not _number(result.elapsed_seconds):
         return 'elapsed_seconds'
     return None
@@ -438,6 +462,23 @@ def _lookup(context) -> handles.Lookup:
     return lookup
 
 
+def spent_by(settled: Iterable[Settled]) -> tuple:
+    """What the tools of calls settled in this stretch spent: (their token usages added up, or None; their cost in
+    US dollars added up, or None), for the kind to add to the figures its stretch closes with. `settled` is a
+    `Round` or its `Settled` calls. A call settled in an earlier stretch (read back from the log, with no `result`)
+    is left out: that stretch's close counted it already."""
+    calls = settled.settled if isinstance(settled, Round) else list(settled)
+    usages, costs = [], []
+    for call in calls:
+        if call.result is None:
+            continue
+        if call.result.usage is not None:
+            usages.append(call.result.usage)
+        if call.result.cost is not None:
+            costs.append(call.result.cost)
+    return (ev.add_usage(usages) if usages else None), (sum(costs) if costs else None)
+
+
 class Executor:
     """Made once from the application's parts: `settings` (a `SettingsDatabase`), `rules` (a `RuleDatabase`),
     `runs` (the `RunDatabase`, for the session's settings and the run's log as stored), the app's `services`,
@@ -550,7 +591,7 @@ class Executor:
                                    settings=dict(context.settings), services=self.services,
                                    store_artifact=_storer(context), read_artifact=context.read_artifact,
                                    is_allowed=lambda host_id, model: self._allowed(context, session, host_id, model),
-                                   caller=caller)
+                                   caller=caller, resolve_role=lambda name: self._role(context, session, name))
         lookup = _lookup(context)
         can_ask = APPROVERS.get(context.profile, False)
         earlier = found.answers[:len(found.answers) - len(found.latest)]
@@ -638,7 +679,9 @@ class Executor:
         arrives, from the arguments as the log keeps them, as the model wrote them): `{{handle}}` in text first, so
         that the schema is checked against the text the tool will get; then each `{"ref": handle}`, which the schema
         describes as written, once the schema has passed it. The risk is worked out from the arguments as the tool
-        will get them. A handle that cannot be put in ends the call `invalid`, with the code `arguments`."""
+        will get them. A handle that cannot be put in ends the call `invalid`, with the code `arguments`. A risk that
+        cannot be had ends it `error` with the code `risk`: in the tool's own words when it raised `ToolError` (a role
+        with no binding), else saying it could not say what the call may do."""
         written = call.written
         arguments = _parsed(written.arguments)
         if written.name in tools and isinstance(arguments, dict):
@@ -666,6 +709,9 @@ class Executor:
         call.tool, call.arguments = checked.tool, resolved
         try:
             call.risk = as_risk(checked.tool.risk(resolved, tool_context))
+        except ToolError as exc:
+            # The call cannot be made as it stands (a role with no binding): the tool's own words, for the model.
+            call.settled = self._ended(call, ev.ENDED_ERROR, str(exc), code=NO_RISK)
         except Exception as exc:
             call.settled = self._ended(call, ev.ENDED_ERROR, f'The tool {written.name} could not say what this '
                                                              f'call may do: {exc}', code=NO_RISK)
@@ -690,6 +736,13 @@ class Executor:
         layer = context.request.get('allowedModels')
         return self.settings.is_allowed(context.profile, host_id, model, session=session,
                                         request={'allowedModels': layer} if layer is not None else None)
+
+    def _role(self, context, session: Optional[dict], name: str) -> Optional[tuple]:
+        """The (host id, model) the role `name` is bound to for the run, by the request's, the session's and the
+        table's bindings, the nearest first; None for none, or for one the run may not use."""
+        layer = {key: context.request[key] for key in ('roles', 'allowedModels') if context.request.get(key) is not None}
+        binding = self.settings.resolve_role(name, context.profile, session=session, request=layer or None).value
+        return (binding['hostId'], binding['model']) if binding else None
 
     @staticmethod
     def _same(call: _Call, facts: dict) -> bool:
@@ -868,11 +921,13 @@ class Executor:
     def _start(self, context, call: _Call, tool_context: ToolContext, done: threading.Condition):
         call.cancel = Gio.Cancellable()
         context.on_cancel(call.cancel)  # a stop of the run cancels it at once
+        # The call's own context: the risk the policy checked, whose host and model the tool must use.
+        own = replace(tool_context, risk=call.risk)
 
         def work():
             began = time.monotonic()
             try:
-                outcome: Any = call.tool.run(call.arguments, tool_context, call.cancel)
+                outcome: Any = call.tool.run(call.arguments, own, call.cancel)
             except BaseException as exc:
                 log.warning('The tool %s raised', call.written.name, exc_info=True)
                 outcome = exc
@@ -918,6 +973,8 @@ class Executor:
                 figures[key] = value
         if outcome.cost is not None:
             figures['cost'] = ev.cost(outcome.cost)
+        if outcome.usage is not None:
+            figures['usage'] = outcome.usage
         parts = _small_parts(outcome.content)
         if parts is not None:
             figures['content'] = parts
@@ -927,9 +984,12 @@ class Executor:
         words = outcome.summary or ''
         if outcome.structured is not None:
             structured = _compact(outcome.structured)
-            if len(structured.encode('utf-8')) <= CONTENT_BYTES:
+            size = len(structured.encode('utf-8'))
+            if size <= CONTENT_BYTES:
                 figures['structured'] = outcome.structured
-            words = f'{words}\n{structured}' if words else structured
+            whole = f'{words}\n{structured}' if words else structured
+            words = whole if len(whole.encode('utf-8')) <= CONTENT_BYTES else \
+                _too_large(words, size, outcome.artifact)
         elif not words:
             words = ''.join(part.get('text', '') for part in parts or () if part.get('type') == 'text')
         ending = ev.ENDED_CANCELLED if call.cancel.is_cancelled() else ev.ENDED_OK
@@ -1015,4 +1075,4 @@ class Executor:
         return row['settings'] if row else None
 
 
-__all__ = ['APPROVERS', 'Executor', 'LIMIT_FINISH', 'LIMIT_RAISE', 'Round', 'Settled', 'Written']
+__all__ = ['APPROVERS', 'Executor', 'LIMIT_FINISH', 'LIMIT_RAISE', 'Round', 'Settled', 'Written', 'spent_by']

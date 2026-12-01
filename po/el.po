@@ -1784,6 +1784,18 @@ msgstr "Λίστα μοντέλων"
 msgid "View Image"
 msgstr "Προβολή εικόνας"
 
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr "Δημιουργία κειμένου"
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr "Απόφαση"
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr "Δημιουργία εικόνας"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

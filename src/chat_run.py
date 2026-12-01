@@ -37,7 +37,7 @@ from .run_derived import call_uid
 from .lanes import model_key
 from .structured import validate_response
 from .tool_calling import InvalidTools, inspect_calls, parse_tools
-from .tools.tureen import search
+from .tools.tureen import GENERATE_TEXT, search
 
 log = logging.getLogger(__name__)
 
@@ -57,25 +57,6 @@ BATCH_SECONDS = 0.05
 EDITOR = {'showStats': 'show_stats', 'outputMode': 'output_mode', 'schemaText': 'schema_text',
           'toolsEnabled': 'tools_enabled', 'toolsText': 'tools_text', 'draftSettings': 'draft_settings',
           'unsent': 'unsent', 'extra': 'extra'}
-
-# What a `generate_text` tool call takes (conductor.md, its version 1); a role is resolved before the call comes here.
-GENERATE_TEXT = {
-    'type': 'object',
-    'properties': {
-        'role': {'type': 'string'},
-        'model': {'type': 'object', 'properties': {'host': {'type': 'string'}, 'name': {'type': 'string'}},
-                  'required': ['host', 'name'], 'additionalProperties': False},
-        'prompt': {'type': 'string', 'minLength': 1},
-        'system': {'type': 'string'},
-        'images': {'type': 'array', 'items': {'$ref': '#/$defs/ref'}, 'maxItems': 8},
-        'schema': {'type': 'object'},
-        'temperature': {'type': 'number', 'minimum': 0, 'maximum': 2},
-        'max_tokens': {'type': 'integer', 'minimum': 1}},
-    'required': ['prompt'],
-    'additionalProperties': False,
-    '$defs': {'ref': {'type': 'object', 'properties': {'ref': {'type': 'string'}}, 'required': ['ref'],
-                      'additionalProperties': False}},
-}
 
 
 def _not_asked():

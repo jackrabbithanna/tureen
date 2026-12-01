@@ -1737,6 +1737,18 @@ msgstr "سرد النماذج"
 msgid "View Image"
 msgstr "عرض صورة"
 
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr "توليد نص"
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr "اتخاذ قرار"
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr "توليد صورة"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

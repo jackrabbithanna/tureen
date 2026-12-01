@@ -1668,6 +1668,18 @@ msgstr ""
 msgid "View Image"
 msgstr ""
 
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr ""
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr ""
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr ""
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

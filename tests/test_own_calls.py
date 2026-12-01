@@ -616,7 +616,7 @@ class AccessTests(test_engine.EngineCase):
         read_whole(client, exported['artifactId'])
         client.delete_draft({'id': 'd'})
         self.runtime.context.tools.register('kit', kit_tools())
-        self.assertEqual(len(client.list_tools({'contextId': session_id})['tools']), len(kit_tools()) + 3)
+        self.assertEqual(len(client.list_tools({'contextId': session_id})['tools']), len(kit_tools()) + len(self.runtime.context.tools.names('tureen')))
         client.delete_all_sessions({})
         until(lambda: len(notices) >= 2, WAIT)
         self.assertEqual(self.answers(client)['sessions/get'], 'ok')

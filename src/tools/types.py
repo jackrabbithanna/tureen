@@ -64,6 +64,12 @@ class ToolResult:
     cost: Optional[float] = None  # where the host reports it
     elapsed_seconds: float = 0.0
     error: Optional[str] = None  # words a model can read; is_error in MCP
+    usage: Optional[dict] = None  # the tokens a model the tool asked used: one `events.token_usage` entry
+
+
+class ToolError(ValueError):
+    """Raised by `Tool.risk` for a call that cannot be made as it stands (a role with no binding, a host that does
+    not exist): the call ends as an error whose words, these alone, a model reads."""
 
 
 @dataclass(frozen=True)
@@ -91,8 +97,13 @@ class ToolContext:
     argument was replaced by names it by `artifactId` (`tools.handles`). KeyError for one it may not read.
 
     `is_allowed(host_id, model) -> bool` says whether the run may use a model, by the lists the policy checks a call's
-    model against (the profile's, the session's, the request's). `caller` is the model whose call this is, when the
-    kind knows one (`Caller`)."""
+    model against (the profile's, the session's, the request's). `resolve_role(name) -> (host id, model) or None` is
+    the binding of a role for the run, by the same layers (`SettingsDatabase.resolve_role`): None for a role with no
+    binding, or one bound to a model the run may not use. `caller` is the model whose call this is, when the kind
+    knows one (`Caller`).
+
+    `risk` is the `Risk` the policy checked for this call, given to `run` alone: a tool that asks a model asks the
+    host and model it names, and works out no other, so what runs is what was checked and approved."""
     profile: Optional[str] = None
     session_id: Optional[str] = None
     run_id: Optional[str] = None
@@ -102,6 +113,8 @@ class ToolContext:
     read_artifact: Optional[Callable[[str], tuple]] = None  # reads an artifact of the session by its id
     is_allowed: Optional[Callable[[str, str], bool]] = None  # whether the run may use a model on a host
     caller: Optional[Caller] = None  # the model whose call this is
+    resolve_role: Optional[Callable[[str], Optional[tuple]]] = None  # a role's (host id, model) for the run
+    risk: Optional[Risk] = None  # the risk the policy checked for this call, handed to `run`
 
 
 class Tool:

@@ -1770,6 +1770,18 @@ msgstr "Orodhesha modeli"
 msgid "View Image"
 msgstr "Tazama picha"
 
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr "Tengeneza maandishi"
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr "Amua"
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr "Tengeneza picha"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

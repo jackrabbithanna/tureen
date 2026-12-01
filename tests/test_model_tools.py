@@ -1,0 +1,838 @@
+"""Tureen's tools that ask another model (`tools.tureen`): `generate_text`, `decide` and `generate_image`, as `tool` runs
+and through the executor, against the test fixtures (hosts on a loopback port nothing listens on, whose provider calls
+are patched), in process and over the socket. No provider is called."""
+import base64
+import copy
+import json
+import threading
+import time
+import unittest
+import uuid
+from pathlib import Path
+from unittest.mock import patch
+
+import engine_modes
+import test_engine
+import test_tool_executor as executor_tests
+import test_tureen_tools as tureen_tests
+from engine_kind import WAIT, until
+from provider_fixture import provider_patch
+from src import tool_run
+from src.engine import events as ev
+from src.engine import records as rec
+from src.providers import OllamaProvider, ProviderError, RequestCancelled
+from src.tools import PAID, READ, Risk, ToolContext, ToolError
+from src.tools.executor import spent_by
+from src.providers.transport import ANSWER, CONNECTION, STATUS, TIMEOUT
+from src.tools.tureen import IMAGES as IMAGES_AT_MOST, REF, SAID, tureen_tools
+from test_image_run import IMAGING
+
+TUREEN = ev.TUREEN
+FIXTURES = Path(__file__).parent / 'fixtures'
+# The chat models every host lists, and what the catalogue knows of each.
+LISTED = ('one', 'two', 'other', 'blind')
+# A decision host's answer, with the cost a gateway reports beside its tokens.
+DECIDED = json.loads((FIXTURES / 'systemone_ollama.json').read_text())
+DECIDED['usage'] = dict(DECIDED['usage'], cost=0.5)
+QUESTIONS = {'billing': {'type': 'noul', 'criteria': 'Is this about billing?'},
+             'tone': {'type': 'choice', 'options': [{'name': 'angry'}, {'name': 'calm', 'description': 'Quiet'},
+                                                    {'name': 'excited'}]},
+             'urgency': {'type': 'score', 'levels': ['low', 'middle', 'high']}}
+DECISION_MODELS = [{'name': 'seeing', 'capabilities': ['decision', 'vision']},
+                   {'name': 'blind', 'capabilities': ['decision']}]
+IMAGES = json.loads((FIXTURES / 'images_openrouter.json').read_text())['answer']
+PNG = IMAGES['data'][0]['b64_json']
+# Two images, the cost and tokens the host reported.
+TWO = {'data': [{'b64_json': PNG}, {'b64_json': PNG}],
+       'usage': {'prompt_tokens': 9, 'completion_tokens': 30, 'cost': 0.08}}
+IMAGE_MODELS = [{'name': 'painter', 'capabilities': ['image'], 'image_parameters': {
+    'aspect_ratio': {'type': 'enum', 'values': ['1:1', '16:9']}, 'n': {'type': 'range', 'min': 1, 'max': 4},
+    'output_format': {'type': 'enum', 'values': ['png', 'webp']},
+    'input_references': {'type': 'range', 'min': 0, 'max': 2}}}]
+ORIGINAL = OllamaProvider.capabilities
+# What must never be in a result, an error or a log: an address, a key, a secret.
+SECRETS = ('127.0.0.1', 'http://', 'https://', 'hostname', 'credential', 'secret', 'api_key', 'apikey', 'embed:11434')
+
+
+def ours(event):
+    return (event.get('metadata') or {}).get(TUREEN) or {}
+
+
+def piece(content):
+    return {'message': {'content': content}, 'done': False}
+
+
+def done(prompt=None, output=None):
+    counts = {key: value for key, value in (('prompt_eval_count', prompt), ('eval_count', output)) if value is not None}
+    return dict(message={'content': ''}, done=True, done_reason='stop', **counts)
+
+
+class Patched:
+    """The provider calls of every host replaced: `chat` answers from `script` (a function of the call's keywords
+    yielding chunks, or `reply N`), `decide` and `generate_image` with the fixtures, the model lists likewise; image
+    generation offered by the hosts; the chat catalogue answered. Every chat call is kept in `chats`."""
+
+    def setUp(self):
+        self.script: list = []
+        self.chats: list = []
+        for name, value in (('decide', DECIDED), ('list_decision_models', DECISION_MODELS),
+                            ('generate_image', TWO), ('list_image_models', IMAGE_MODELS)):
+            patcher = provider_patch(name, return_value=copy.deepcopy(value))
+            setattr(self, name, patcher.start())
+            self.addCleanup(patcher.stop)
+        patcher = provider_patch('chat', side_effect=self.answer)
+        self.chat = patcher.start()
+        self.addCleanup(patcher.stop)
+        capabilities = patch.object(OllamaProvider, 'capabilities', IMAGING)
+        capabilities.start()
+        self.addCleanup(capabilities.stop)
+        super().setUp()
+        self.addCleanup(lambda: until(lambda: self.runtime.context.services.models.active == {},
+                                      message='a model is still held'))
+
+    def answer(self, host=None, **kwargs):
+        self.chats.append(dict(host=host.host_id, **{key: value for key, value in kwargs.items()
+                                                       if key != 'cancellable'}))
+        if self.script:
+            return self.script.pop(0)(kwargs)
+        return iter([piece(f'reply {len(self.chats)}'), done(5, 7)])
+
+    def open(self):
+        runtime = super().open()
+        catalog = patch.object(runtime.context.services.catalog, 'models',
+                               side_effect=lambda connection, cancel=None, refresh=False: [
+                                   (name, {'capabilities': ['completion']} if name == 'blind' else
+                                    {'capabilities': ['completion', 'vision']}) for name in LISTED])
+        catalog.start()
+        self.addCleanup(catalog.stop)
+        return runtime
+
+
+class ModelCase(Patched, tureen_tests.TureenCase):
+    """`tool` runs of the model tools, the writer, judge and illustrator bound to the local host's models."""
+
+    def open(self):
+        runtime = super().open()
+        settings = self.db.settings
+        if settings.role('writer')['host_id'] is None:
+            settings.bind_role('writer', 'a41d', 'one')
+            settings.bind_role('judge', 'a41d', 'seeing')
+            settings.bind_role('illustrator', 'a41d', 'painter')
+        return runtime
+
+    def asked_question(self, task_id):
+        item, = self.asked(task_id)
+        return item
+
+    def all_logged(self, *tasks) -> str:
+        """Every event of the runs, as one text."""
+        return json.dumps([event for task in tasks for _s, event in self.stored(task['id'])]).lower()
+
+
+class GenerateTextTests(ModelCase):
+    def test_by_role_the_writer_s_model_is_asked_and_the_reply_is_stored_as_text_1(self):
+        session = str(uuid.uuid4())
+        task = self.in_session('generate_text', {'prompt': 'Name a bird.', 'system': 'Be brief.', 'temperature': 0.3,
+                                                 'max_tokens': 50}, session)
+        asked, = self.chats
+        self.assertEqual((asked['host'], asked['model'], asked['tools']), ('a41d', 'one', None))
+        self.assertEqual(asked['messages'], [{'role': 'system', 'content': 'Be brief.'},
+                                             {'role': 'user', 'content': 'Name a bird.'}])
+        self.assertEqual(asked['options'], {'temperature': 0.3, 'num_predict': 50})
+        self.assertIsNone(asked['format'])
+        result = self.result(task)
+        usage = ev.token_usage('ollama', 'one', 5, 7)
+        self.assertEqual((result['artifact'], result['host'], result['model'], result['usage']),
+                         ('text#1', 'a41d', 'one', usage))
+        self.assertEqual(result['text'], 'one on Local replied, stored as text#1:\nreply 1')
+        self.assertNotIn('cost', result)
+        stored = self.db.artifacts.find(session, 'text#1')
+        self.assertEqual((stored['media_type'], self.db.artifacts.read(stored['id'])), ('text/plain', b'reply 1'))
+        # The tokens are the run's, on the event that closes it; a local host is not asked about.
+        finished = self.last(task['id'])
+        self.assertEqual(finished['usage'], [usage])
+        self.assertEqual(self.db.runs.get_run(task['id'])['usage'], [usage])
+        logged, = [ours(event) for _s, event in self.stored(task['id']) if event['type'] == ev.TOOL_CALL_RESULT]
+        self.assertEqual({key: logged.get(key) for key in ('ending', 'risk', 'allowedBy', 'host', 'model', 'usage')},
+                         {'ending': 'ok', 'risk': READ, 'allowedBy': 'setting', 'host': 'a41d', 'model': 'one',
+                          'usage': usage})
+        self.assertEqual(finished['type'], ev.RUN_FINISHED)
+
+    def test_a_named_model_by_host_id_name_or_short_name_wins_over_the_role(self):
+        self.db.settings.set_short_name('b52e', 'router')
+        for host, expected in (('a41d', 'a41d'), ('Local', 'a41d'), ('openrouter', 'b52e'), ('router', 'b52e')):
+            with self.subTest(host=host):
+                task = self.in_session('generate_text', {'prompt': 'Hi', 'role': 'writer',
+                                                         'model': {'host': host, 'name': 'two'}})
+                self.assertEqual((self.chats[-1]['host'], self.chats[-1]['model']), (expected, 'two'))
+                self.assertEqual((self.result(task)['host'], self.result(task)['model']), (expected, 'two'))
+
+    def test_with_a_schema_the_reply_is_checked_and_returned_as_structured_and_a_path_reaches_into_it(self):
+        session = str(uuid.uuid4())
+        schema = {'type': 'object', 'properties': {'title': {'type': 'string'}}, 'required': ['title']}
+        self.script.append(lambda kwargs: iter([piece('{"title": "Owls'), piece(' at night"}'), done(3, 4)]))
+        task = self.in_session('generate_text', {'prompt': 'A title, please.', 'schema': schema}, session)
+        self.assertEqual(self.chats[-1]['format'], schema)
+        result = self.result(task)
+        self.assertEqual((result['structured'], result['artifact']), ({'title': 'Owls at night'}, 'text#1'))
+        self.assertEqual(result['text'], 'one on Local replied with JSON that matches the schema, stored as text#1.'
+                                         '\n{"title":"Owls at night"}')
+        # A later call puts part of it in.
+        self.in_session('generate_text', {'prompt': 'Illustrate: {{text#1.title}}'}, session)
+        self.assertEqual(self.chats[-1]['messages'], [{'role': 'user', 'content': 'Illustrate: Owls at night'}])
+        # A reply that is not an object is held under `value`.
+        self.script.append(lambda kwargs: iter([piece('["a", "b"]'), done()]))
+        task = self.in_session('generate_text', {'prompt': 'Two letters.', 'schema': {'type': 'array'}}, session)
+        self.assertEqual(self.result(task)['structured'], {'value': ['a', 'b']})
+        # A reply that does not match is an error naming the stored reply; one that is no JSON, likewise.
+        for said, words in (('{"name": "Owls"}', "does not match the schema at /: 'title' is a required property."),
+                            ('Owls at night', 'is not JSON: ')):
+            with self.subTest(said=said):
+                self.script.append(lambda kwargs, said=said: iter([piece(said), done()]))
+                task = self.in_session('generate_text', {'prompt': 'A title.', 'schema': schema}, session, rec.FAILED)
+                message, code, _figures = self.failed(task['id'])
+                self.assertEqual(code, tool_run.ERROR)
+                self.assertTrue(message.startswith('The reply of one on Local ' + words.split(':')[0]), message)
+                handle = message.rsplit(' ', 1)[-1].rstrip('.')
+                self.assertTrue(message.endswith(f'It is stored as {handle}.'), message)
+                stored = self.db.artifacts.find(session, handle)
+                self.assertEqual(self.db.artifacts.read(stored['id']).decode(), said)
+
+    def test_images_are_sent_as_the_artifacts_bytes_and_a_model_that_cannot_see_is_refused_before_asking(self):
+        session = str(uuid.uuid4())
+        data = base64.b64decode(PNG)
+        self.in_session('kit_store', {'kind': 'image', 'data': PNG, 'media_type': 'image/png'}, session)
+        self.in_session('generate_text', {'prompt': 'What is it?', 'images': [{'ref': 'image#1'}]}, session)
+        self.assertEqual(self.chats[-1]['messages'],
+                         [{'role': 'user', 'content': 'What is it?', 'images': [base64.b64encode(data).decode()]}])
+        asked = len(self.chats)
+        task = self.in_session('generate_text', {'prompt': 'What is it?', 'images': [{'ref': 'image#1'}],
+                                                 'model': {'host': 'Local', 'name': 'blind'}}, session, rec.FAILED)
+        message, code, _figures = self.failed(task['id'])
+        self.assertEqual(code, tool_run.ERROR)
+        self.assertEqual(message, 'blind on Local cannot see images, so it cannot be sent 1 image.')
+        self.assertEqual(len(self.chats), asked)
+        # A text artifact is no image.
+        self.in_session('kit_store', {'kind': 'text', 'text': 'a fox'}, session)
+        task = self.in_session('generate_text', {'prompt': 'x', 'images': [{'ref': 'text#1'}]}, session, rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[0], 'text#1 is text/plain, not an image.')
+
+    def test_an_empty_reply_a_failure_and_a_busy_model_are_errors_a_model_reads(self):
+        self.script.append(lambda kwargs: iter([{'message': {'content': '', 'thinking': 'hmm'}, 'done': False},
+                                                done(3, 9)]))
+        task = self.in_session('generate_text', {'prompt': 'Hi'}, state=rec.FAILED)
+        message, _code, _figures = self.failed(task['id'])
+        self.assertEqual(message, 'one on Local gave an empty reply.')
+        # What it used is the run's though it failed.
+        self.assertEqual(self.last(task['id'])['usage'], [ev.token_usage('ollama', 'one', 3, 9)])
+
+        def broken(kwargs):
+            yield piece('Half')
+            raise ProviderError('The model stopped answering.')
+        self.script.append(broken)
+        task = self.in_session('generate_text', {'prompt': 'Hi'}, state=rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[0], 'one on Local failed: The model stopped answering.')
+        connection = self.runtime.context.connection(self.db.hosts.get_host('a41d'))
+        models = self.runtime.context.services.models
+        self.assertTrue(models.reserve(connection, 'one'))
+        try:
+            task = self.in_session('generate_text', {'prompt': 'Hi'}, state=rec.FAILED)
+        finally:
+            models.release(connection, 'one')
+        self.assertEqual(self.failed(task['id'])[0], 'one on Local is being loaded, unloaded or deleted, so it cannot '
+                                                     'be asked now. Try again later.')
+
+    def test_a_stop_while_the_model_answers_ends_the_run_cancelled_and_frees_the_model(self):
+        reached = threading.Event()
+
+        def stalled(kwargs):
+            yield piece('Once')
+            reached.set()
+            until(lambda: kwargs['cancellable'].is_cancelled(), message='the request was never stopped')
+            raise RequestCancelled()
+        self.script.append(stalled)
+        task = self.engine.send(tool_run.send_params('generate_text', {'prompt': 'A story.'}))
+        self.assertTrue(reached.wait(WAIT))
+        models = self.runtime.context.services.models
+        self.assertTrue(models.active)  # held while it answers
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        until(lambda: not [thread for thread in threading.enumerate() if thread.name == 'TureenTool generate_text'])
+        until(lambda: models.active == {})
+        call, = self.tool_calls(task['id'])
+        self.assertEqual(call['fields']['ending'], 'cancelled')
+
+    def test_an_invalid_schema_is_an_error_and_no_model_is_asked(self):
+        self.chat.side_effect = AssertionError('the model was asked')
+        for schema, words in (({'type': 'nonsense'}, 'The schema is not a valid JSON Schema: '),
+                              ({'$ref': '#/$defs/missing'}, 'The schema refers to ')):
+            with self.subTest(schema=schema):
+                task = self.in_session('generate_text', {'prompt': 'Hi', 'schema': schema}, state=rec.FAILED)
+                message, code, _figures = self.failed(task['id'])
+                self.assertEqual(code, tool_run.ERROR)
+                self.assertTrue(message.startswith(words), message)
+        self.assertEqual(self.chats, [])
+
+    def test_a_large_json_reply_is_read_as_its_summary_and_where_the_whole_is(self):
+        session = str(uuid.uuid4())
+        items = [f'item number {number}' for number in range(2000)]
+        self.script.append(lambda kwargs: iter([piece(json.dumps({'items': items})), done(1, 2)]))
+        task = self.in_session('generate_text', {'prompt': 'A long list.', 'schema': {'type': 'object'}}, session)
+        text = self.result(task)['text']
+        self.assertLessEqual(len(text.encode('utf-8')), executor_tests.executor_module.CONTENT_BYTES)
+        self.assertTrue(text.startswith('one on Local replied with JSON that matches the schema, stored as text#1.\n'
+                                        'The structured result ('), text)
+        self.assertIn('It is stored whole as text#1: write {{text#1}}', text)
+        self.assertNotIn('item number 1999', text)
+        # The whole is there, and a path reaches into it.
+        self.in_session('generate_text', {'prompt': 'Last: {{text#1.items[1999]}}'}, session)
+        self.assertEqual(self.chats[-1]['messages'][-1]['content'], 'Last: item number 1999')
+
+
+class ResolveTests(ModelCase):
+    """The four steps: a named model, allowed or not; a role's binding; no binding."""
+
+    def refused(self, arguments, name='generate_text', profile='tab'):
+        task = self.in_session(name, arguments, state=rec.FAILED, profile=profile)
+        return self.failed(task['id'])[:2]
+
+    def test_a_named_model_not_allowed_is_the_policy_s_refusal_and_nothing_is_asked(self):
+        self.db.settings.remove_allowed_model('tab')
+        self.db.settings.add_allowed_model('tab', 'a41d', 'one')
+        message, code = self.refused({'prompt': 'Hi', 'model': {'host': 'OpenRouter', 'name': 'two'}})
+        self.assertEqual(code, tool_run.REFUSED)
+        self.assertEqual(message, 'The model two is not among the allowed models, so generate_text may not use it. '
+                                  'list_models lists the models this run may use.')
+        for name, arguments in (('decide', {'state': 'x', 'questions': QUESTIONS}), ('generate_image', {'prompt': 'x'})):
+            with self.subTest(name=name):
+                arguments = dict(arguments, model={'host': 'b52e', 'name': 'seeing'})
+                self.assertEqual(self.refused(arguments, name)[1], tool_run.REFUSED)
+        self.assertEqual((self.chats, self.decide.call_count, self.generate_image.call_count), ([], 0, 0))
+
+    def test_a_role_with_no_binding_an_unknown_role_or_host_and_a_role_of_another_kind_are_errors(self):
+        settings = self.db.settings
+        settings.unbind_role('writer')
+        settings.add_role('critic', 'decision')
+        self.db.hosts.add_host('c63f', 'local', 'http://127.0.0.1:9', False)  # a second "Local", case aside
+        cases = (
+            ({'prompt': 'Hi'}, 'The role writer is not bound to a model this run may use. Name a model instead, as '
+                               '{"host": host, "name": name}; list_models with kind "chat" lists the models this run '
+                               'may use.'),
+            ({'prompt': 'Hi', 'role': 'poet'}, 'There is no role named poet. The chat roles are: writer.'),
+            ({'prompt': 'Hi', 'role': 'judge'}, 'The role judge is for decision models, not chat models. '
+                                                'generate_text takes a chat role, such as writer.'),
+            ({'prompt': 'Hi', 'model': {'host': 'Elsewhere', 'name': 'one'}},
+             'There is no host named Elsewhere. The hosts this run may use are: '),
+            ({'prompt': 'Hi', 'model': {'host': 'LOCAL', 'name': 'one'}},
+             'More than one host is named LOCAL. Name one by its id: '))
+        for arguments, words in cases:
+            with self.subTest(arguments=arguments):
+                message, code = self.refused(arguments)
+                self.assertEqual(code, tool_run.ERROR)
+                self.assertTrue(message.startswith(words), message)
+        self.assertIn('a41d', self.refused({'prompt': 'Hi', 'model': {'host': 'LOCAL', 'name': 'one'}})[0])
+        # The decision roles, for decide.
+        message, _code = self.refused({'state': 'x', 'questions': QUESTIONS, 'role': 'poet'}, 'decide')
+        self.assertEqual(message, 'There is no role named poet. The decision roles are: judge, critic.')
+        self.assertEqual(self.chats, [])
+
+    def test_a_role_bound_to_a_model_the_run_may_not_use_counts_as_unbound(self):
+        self.db.settings.remove_allowed_model('tab')
+        self.db.settings.add_allowed_model('tab', 'b52e')
+        message, code = self.refused({'prompt': 'Hi'})
+        self.assertEqual(code, tool_run.ERROR)
+        self.assertTrue(message.startswith('The role writer is not bound to a model this run may use.'), message)
+        self.assertEqual(self.chats, [])
+
+    def test_an_unknown_host_names_only_the_hosts_this_run_may_use(self):
+        settings = self.db.settings
+        settings.remove_allowed_model('tab')
+        settings.add_allowed_model('tab', 'a41d', 'one')
+        arguments = {'prompt': 'Hi', 'model': {'host': 'Elsewhere', 'name': 'one'}}
+        self.assertEqual(self.refused(arguments)[0], 'There is no host named Elsewhere. The hosts this run may use '
+                                                     'are: Local.')
+        settings.remove_allowed_model('tab', 'a41d', 'one')
+        settings.add_allowed_model('tab', 'a41d', 'gone')  # a model no longer listed, or never: still Local's
+        self.assertEqual(self.refused(arguments)[0], 'There is no host named Elsewhere. The hosts this run may use '
+                                                     'are: Local.')
+        settings.remove_allowed_model('tab', 'a41d', 'gone')
+        self.assertEqual(self.refused(arguments)[0], 'There is no host named Elsewhere. The hosts this run may use '
+                                                     'are: none.')
+
+    def sent(self, name, arguments, roles, session=None):
+        """A `tool` run whose request carries its own layer of role bindings."""
+        record = dict(tool_run.request_record(name, arguments), roles=roles)
+        params = rec.send_params(tool_run.request_message(name, session or str(uuid.uuid4())), record)
+        return self.reach(self.engine.send(params)['id'], rec.COMPLETED)
+
+    def test_a_request_s_binding_wins_and_list_models_names_the_same_roles(self):
+        roles = {'writer': {'hostId': 'b52e', 'model': 'other'}}
+        self.sent('generate_text', {'prompt': 'Hi'}, roles)
+        self.assertEqual((self.chats[-1]['host'], self.chats[-1]['model']), ('b52e', 'other'))
+        with provider_patch('list_models', return_value=[{'name': name} for name in LISTED]):
+            listed = self.result(self.sent('list_models', {}, roles))['structured']['models']
+            plain = self.result(self.in_session('list_models', {}))['structured']['models']
+        bound = {(model['hostId'], model['name']): model['roles'] for model in listed if model['roles']}
+        self.assertEqual(bound, {('b52e', 'other'): ['writer']})
+        self.assertEqual({(model['hostId'], model['name']): model['roles'] for model in plain if model['roles']},
+                         {('a41d', 'one'): ['writer']})
+
+    def test_a_session_s_binding_wins_over_the_table_s(self):
+        session = str(uuid.uuid4())
+        self.in_session('generate_text', {'prompt': 'Hi'}, session)  # makes the session
+        self.db.runs.set_session_settings(session, {'roles': {'writer': {'hostId': 'b52e', 'model': 'other'}}})
+        self.in_session('generate_text', {'prompt': 'Hi'}, session)
+        self.assertEqual((self.chats[-1]['host'], self.chats[-1]['model']), ('b52e', 'other'))
+
+
+class PaidTests(ModelCase):
+    """A paid host asks; a local one does not; what runs is what was checked, and what was asked about."""
+
+    def setUp(self):
+        super().setUp()
+        self.db.settings.set_paid('b52e', True)
+
+    def test_a_paid_host_asks_and_always_writes_a_rule_for_the_tool_host_and_model(self):
+        arguments = {'prompt': 'Hi', 'model': {'host': 'OpenRouter', 'name': 'two'}}
+        task = self.in_session('generate_text', arguments, state=rec.AUTH_REQUIRED)
+        item = self.asked_question(task['id'])
+        self.assertEqual(item['message'], 'Allow Generate Text to use two on OpenRouter?')
+        self.assertEqual({key: ours(item)[key] for key in ('tool', 'risk', 'hostId', 'model')},
+                         {'tool': 'generate_text', 'risk': PAID, 'hostId': 'b52e', 'model': 'two'})
+        self.assertEqual(self.chats, [])  # nothing is asked of the host before the answer
+        self.respond(task['id'], 'allow_always')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual([(one['host'], one['model']) for one in self.chats], [('b52e', 'two')])
+        rule, = self.db.rules.rules()
+        self.assertEqual({key: rule[key] for key in ('kind', 'effect', 'tool', 'host_id', 'model')},
+                         {'kind': 'tool', 'effect': 'allow', 'tool': 'generate_text', 'host_id': 'b52e', 'model': 'two'})
+        # The rule covers the next call, and not another model.
+        self.in_session('generate_text', arguments)
+        self.in_session('generate_text', {'prompt': 'Hi', 'model': {'host': 'b52e', 'name': 'other'}},
+                        state=rec.AUTH_REQUIRED)
+
+    def test_nobody_to_ask_from_the_command_line_and_a_local_host_is_not_asked_about(self):
+        task = self.in_session('decide', {'state': 'x', 'questions': QUESTIONS,
+                                          'model': {'host': 'b52e', 'name': 'seeing'}}, state=rec.FAILED, profile='cli')
+        self.assertEqual(self.failed(task['id'])[1], tool_run.NOBODY)
+        self.assertEqual(self.decide.call_count, 0)
+        for profile in ('tab', 'cli'):
+            with self.subTest(profile=profile):
+                self.in_session('decide', {'state': 'x', 'questions': QUESTIONS}, profile=profile)
+
+    def test_a_binding_changed_between_the_check_and_the_run_does_not_change_what_runs(self):
+        tool = self.product('generate_text')
+        original = tool.risk
+
+        def risk(args, ctx):
+            found = original(args, ctx)
+            self.db.settings.bind_role('writer', 'b52e', 'two')  # after the check, before the run
+            return found
+        with patch.object(tool, 'risk', side_effect=risk):
+            task = self.in_session('generate_text', {'prompt': 'Hi'})
+        self.assertEqual([(one['host'], one['model']) for one in self.chats], [('a41d', 'one')])
+        self.assertEqual(self.result(task)['host'], 'a41d')
+
+    def test_a_binding_changed_while_its_approval_waits_is_asked_about_again_and_never_runs_unasked(self):
+        settings = self.db.settings
+        settings.bind_role('writer', 'b52e', 'two')
+        task = self.in_session('generate_text', {'prompt': 'Hi'}, state=rec.AUTH_REQUIRED)
+        self.assertEqual(ours(self.asked_question(task['id']))['model'], 'two')
+        settings.bind_role('writer', 'b52e', 'other')
+        self.respond(task['id'], 'allow_once')
+        self.reach(task['id'], rec.AUTH_REQUIRED)
+        item = self.asked_question(task['id'])
+        self.assertEqual((item['message'], ours(item)['model']), ('Allow Generate Text to use other on OpenRouter?',
+                                                                  'other'))
+        self.assertEqual(self.chats, [])
+        self.respond(task['id'], 'allow_once')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual([(one['host'], one['model']) for one in self.chats], [('b52e', 'other')])
+
+    def test_a_host_deleted_between_the_check_and_the_run_is_an_error_and_nothing_is_asked(self):
+        tool = self.product('generate_text')
+        original = tool.run
+
+        def run(args, ctx, cancel):
+            self.db.hosts.delete_host('b52e')  # after the policy's check, before the tool runs
+            return original(args, ctx, cancel)
+        with patch.object(tool, 'run', side_effect=run):
+            task = self.in_session('generate_text', {'prompt': 'Hi', 'model': {'host': 'b52e', 'name': 'two'}},
+                                   state=rec.AUTH_REQUIRED)
+            self.respond(task['id'], 'allow_once')
+            self.reach(task['id'], rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[:2], ('The host of two no longer exists.', tool_run.ERROR))
+        self.assertEqual(self.chats, [])
+
+    def test_a_run_waiting_across_a_restart_runs_the_model_it_showed(self):
+        task = self.in_session('generate_image', {'prompt': 'An owl.', 'model': {'host': 'b52e', 'name': 'painter'}},
+                               state=rec.AUTH_REQUIRED)
+        self.restart()
+        self.respond(task['id'], 'allow_once')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.generate_image.call_args.args[1:3], ('painter', 'An owl.'))
+        self.assertEqual(self.generate_image.call_args.args[0].host_id, 'b52e')
+        self.assertEqual(self.result(task)['host'], 'b52e')
+
+
+class DecideTests(ModelCase):
+    def test_the_judge_answers_and_the_answers_are_stored_as_decision_1_with_their_cost_and_tokens(self):
+        session = str(uuid.uuid4())
+        task = self.in_session('decide', {'state': 'The invoice was charged twice.', 'questions': QUESTIONS},
+                               session)
+        args = self.decide.call_args
+        self.assertEqual(args.args[0].host_id, 'a41d')
+        self.assertEqual(args.args[1:3], ('seeing', 'The invoice was charged twice.'))
+        asked = args.args[3]
+        self.assertEqual(asked['billing'], {'type': 'noul', 'instructions': 'Is this about billing?'})
+        self.assertEqual(asked['tone']['criteria'], {'angry': None, 'calm': 'Quiet', 'excited': None})
+        result = self.result(task)
+        answers = result['structured']['answers']
+        self.assertEqual((answers['billing']['type'], answers['billing']['answer']),
+                         ('noul', DECIDED['answers']['billing']['noul']))
+        self.assertEqual((answers['tone']['type'], answers['tone']['answer']), ('choice', 'calm'))
+        self.assertEqual(answers['urgency']['confidence'], DECIDED['answers']['urgency']['confidence'])
+        self.assertEqual(result['structured']['model'], 'd3')
+        self.assertEqual((result['artifact'], result['host'], result['model']), ('decision#1', 'a41d', 'seeing'))
+        self.assertEqual(result['cost'], {'amount': 0.5, 'currency': 'USD'})
+        usage = ev.token_usage('ollama', 'd3', 449, 0)
+        self.assertEqual(result['usage'], usage)
+        self.assertEqual(result['text'].split('\n')[0], 'seeing on Local answered 3 questions, stored as decision#1.')
+        stored = self.db.artifacts.find(session, 'decision#1')
+        self.assertEqual(json.loads(self.db.artifacts.read(stored['id'])), result['structured'])
+        finished = self.last(task['id'])
+        self.assertEqual((finished['usage'], ours(finished)['cost']), ([usage], {'amount': 0.5, 'currency': 'USD'}))
+        # A later call reaches one answer by its path.
+        self.in_session('generate_text', {'prompt': 'Tone: {{decision#1.answers.tone.answer}}'}, session)
+        self.assertEqual(self.chats[-1]['messages'][-1]['content'], 'Tone: calm')
+
+    def test_images_go_to_a_model_that_takes_them_and_one_that_does_not_says_so(self):
+        session = str(uuid.uuid4())
+        self.in_session('kit_store', {'kind': 'image', 'data': PNG, 'media_type': 'image/png'}, session)
+        self.in_session('decide', {'state': 'x', 'questions': {'q': {'type': 'noul'}}, 'images': [{'ref': 'image#1'}]},
+                        session)
+        self.assertEqual(len(self.decide.call_args.kwargs['images']), 1)
+        task = self.in_session('decide', {'state': 'x', 'questions': {'q': {'type': 'noul'}},
+                                          'images': [{'ref': 'image#1'}], 'model': {'host': 'Local', 'name': 'blind'}},
+                               session, rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[0], 'blind on Local cannot see images, so it cannot be sent 1 image.')
+        self.assertEqual(self.decide.call_count, 1)
+
+    def test_the_host_failing_is_an_error_and_no_cost_is_counted(self):
+        self.decide.side_effect = ProviderError('down')
+        task = self.in_session('decide', {'state': 'x', 'questions': QUESTIONS}, state=rec.FAILED)
+        message, code, figures = self.failed(task['id'])
+        self.assertEqual((message, code), ('seeing on Local failed: down', tool_run.ERROR))
+        self.assertNotIn('cost', figures)
+        self.assertIsNone(self.last(task['id']).get('usage'))
+        call, = [ours(event) for _s, event in self.stored(task['id']) if event['type'] == ev.TOOL_CALL_RESULT]
+        self.assertNotIn('cost', call)
+
+    def test_an_answer_that_cannot_be_stored_still_carries_its_cost_and_tokens(self):
+        from src.engine.run import Stopped
+
+        def stopped(kind, **kwargs):
+            raise Stopped()
+        made = self.product('decide').run({'state': 'x', 'questions': QUESTIONS}, ToolContext(
+            risk=Risk(READ, host_id='a41d', model='seeing'), store_artifact=stopped), None)
+        self.assertEqual(made.error, 'seeing on Local answered, but the answer could not be stored, so it is lost.')
+        self.assertEqual((made.host, made.model, made.cost, made.usage, made.artifact),
+                         ('a41d', 'seeing', 0.5, ev.token_usage('ollama', 'd3', 449, 0), None))
+
+    def test_a_stop_between_the_answer_and_the_store_ends_cancelled_and_frees_the_model(self):
+        tool = self.product('decide')
+        original, made = tool.run, []
+        answered = threading.Event()
+
+        def deciding(*args, cancellable=None, **kwargs):
+            answered.set()
+            until(lambda: cancellable.is_cancelled(), message='the request was never stopped')
+            return copy.deepcopy(DECIDED)  # the host answered all the same
+
+        def run(args, ctx, cancel):
+            made.append(original(args, ctx, cancel))
+            return made[-1]
+        self.decide.side_effect = deciding
+        with patch.object(tool, 'run', side_effect=run):
+            task = self.engine.send(tool_run.send_params('decide', {'state': 'x', 'questions': QUESTIONS}))
+            self.assertTrue(answered.wait(WAIT))
+            self.engine.cancel_task({'id': task['id']})
+            self.reach(task['id'], rec.CANCELED)
+            until(lambda: made, message='the tool never ended')
+        result, = made
+        self.assertTrue(result.error.endswith('the answer could not be stored, so it is lost.'), result.error)
+        self.assertEqual((result.cost, result.usage), (0.5, ev.token_usage('ollama', 'd3', 449, 0)))
+        # The run is stopped: nothing the executor writes after a stop is kept, so the tool's result, and its cost,
+        # is not logged; the engine closes the call as stopped.
+        logged, = [event for _s, event in self.stored(task['id']) if event['type'] == ev.TOOL_CALL_RESULT]
+        self.assertEqual((logged['content'], ours(logged)), ('Stopped', {'origin': 'engine', 'ending': 'cancelled'}))
+        call, = self.tool_calls(task['id'])
+        self.assertEqual(call['fields']['ending'], 'cancelled')
+        until(lambda: not [thread for thread in threading.enumerate() if thread.name == 'TureenTool decide'])
+        until(lambda: self.runtime.context.services.models.active == {})
+
+    def test_a_stop_while_the_model_decides_ends_the_run_cancelled_and_frees_the_model(self):
+        reached = threading.Event()
+
+        def stalled(*args, cancellable=None, **kwargs):
+            reached.set()
+            until(lambda: cancellable.is_cancelled(), message='the request was never stopped')
+            raise RequestCancelled()
+        self.decide.side_effect = stalled
+        task = self.engine.send(tool_run.send_params('decide', {'state': 'x', 'questions': QUESTIONS}))
+        self.assertTrue(reached.wait(WAIT))
+        models = self.runtime.context.services.models
+        self.assertTrue(models.active)
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        until(lambda: not [thread for thread in threading.enumerate() if thread.name == 'TureenTool decide'])
+        until(lambda: models.active == {})
+        call, = self.tool_calls(task['id'])
+        self.assertEqual(call['fields']['ending'], 'cancelled')
+
+
+class GenerateImageTests(ModelCase):
+    def test_each_image_is_stored_with_its_bytes_and_the_first_is_the_result_s_artifact(self):
+        session = str(uuid.uuid4())
+        self.in_session('kit_store', {'kind': 'image', 'data': PNG, 'media_type': 'image/png'}, session)
+        task = self.in_session('generate_image', {'prompt': 'Two owls.', 'count': 2, 'aspect_ratio': '16:9',
+                                                  'references': [{'ref': 'image#1'}]}, session)
+        args = self.generate_image.call_args
+        self.assertEqual(args.args[1:], ('painter', 'Two owls.', {'n': 2, 'aspect_ratio': '16:9',
+                                                                  'output_format': 'png'}))
+        self.assertEqual(len(args.kwargs['references']), 1)
+        result = self.result(task)
+        self.assertEqual(result['structured'], {'images': ['image#2', 'image#3']})
+        self.assertEqual((result['artifact'], result['host'], result['model']), ('image#2', 'a41d', 'painter'))
+        self.assertEqual(result['cost'], {'amount': 0.08, 'currency': 'USD'})
+        self.assertEqual(result['usage'], ev.token_usage('ollama', 'painter', 9, 30))
+        self.assertEqual(result['text'].split('\n')[0], 'painter on Local made 2 images, stored as image#2, image#3. '
+                                                        'Pass one on as {"ref": "image#2"}.')
+        for handle in ('image#2', 'image#3'):
+            stored = self.db.artifacts.find(session, handle)
+            self.assertEqual((stored['media_type'], self.db.artifacts.read(stored['id'])),
+                             ('image/png', base64.b64decode(PNG)))
+        self.assertNotIn(PNG, json.dumps([event for _s, event in self.stored(task['id'])]))
+        self.assertNotIn('content', result)
+
+    def test_a_host_type_that_makes_no_images_an_unknown_setting_and_an_answer_with_none_are_errors(self):
+        with patch.object(OllamaProvider, 'capabilities', ORIGINAL):
+            task = self.in_session('generate_image', {'prompt': 'An owl.'}, state=rec.FAILED)
+        self.assertTrue(self.failed(task['id'])[0].startswith('painter on Local cannot make this image: '))
+        task = self.in_session('generate_image', {'prompt': 'An owl.', 'options': {'quality': 'high'}},
+                               state=rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[0], 'painter on Local cannot make this image: This model does not '
+                                                     'take the setting Quality.')
+        task = self.in_session('generate_image', {'prompt': 'x', 'count': 2, 'options': {'n': 3}}, state=rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[0], 'The setting n is given twice, as count and in options.')
+        self.assertEqual(self.generate_image.call_count, 0)
+        self.generate_image.return_value = {'choices': [{'message': {'content': 'I cannot draw.'}}],
+                                            'usage': {'cost': 0.01}}
+        task = self.in_session('generate_image', {'prompt': 'An owl.'}, state=rec.FAILED)
+        message, _code, figures = self.failed(task['id'])
+        self.assertEqual(message, 'painter on Local answered without an image. It wrote: I cannot draw.')
+        self.assertEqual(figures['cost'], {'amount': 0.01, 'currency': 'USD'})
+
+    def test_the_second_image_failing_to_store_is_an_error_with_the_cost_and_the_first_handle(self):
+        stored = []
+
+        def store(kind, **kwargs):
+            if stored:
+                raise OSError('No space left on device: /data/tureen/artifacts')
+            stored.append(kwargs)
+            return 'image#4'
+        with self.assertLogs('src.tools.tureen', 'WARNING'):
+            made = self.product('generate_image').run({'prompt': 'Two owls.', 'count': 2}, ToolContext(
+                risk=Risk(READ, host_id='a41d', model='painter'), store_artifact=store), None)
+        self.assertEqual(made.error, 'painter on Local answered, but only image#4 could be stored; the rest of its '
+                                     'answer is lost.')
+        self.assertEqual((made.artifact, made.host, made.model, made.cost, made.usage),
+                         ('image#4', 'a41d', 'painter', 0.08, ev.token_usage('ollama', 'painter', 9, 30)))
+        self.assertEqual(stored[0]['media_type'], 'image/png')
+
+    def test_a_stop_while_the_image_is_made_ends_the_run_cancelled_and_frees_the_model(self):
+        reached = threading.Event()
+
+        def stalled(*args, cancellable=None, **kwargs):
+            reached.set()
+            until(lambda: cancellable.is_cancelled(), message='the request was never stopped')
+            raise RequestCancelled()
+        self.generate_image.side_effect = stalled
+        task = self.engine.send(tool_run.send_params('generate_image', {'prompt': 'An owl.'}))
+        self.assertTrue(reached.wait(WAIT))
+        models = self.runtime.context.services.models
+        self.assertTrue(models.active)
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        until(lambda: not [thread for thread in threading.enumerate() if thread.name == 'TureenTool generate_image'])
+        until(lambda: models.active == {})
+        call, = self.tool_calls(task['id'])
+        self.assertEqual(call['fields']['ending'], 'cancelled')
+
+
+class LeakTests(ModelCase):
+    def test_no_address_key_or_secret_is_in_any_result_error_or_log(self):
+        tasks = [self.in_session('generate_text', {'prompt': 'Hi'}),
+                 self.in_session('decide', {'state': 'x', 'questions': QUESTIONS}),
+                 self.in_session('generate_image', {'prompt': 'An owl.'}),
+                 self.in_session('generate_text', {'prompt': 'Hi', 'model': {'host': 'Nowhere', 'name': 'x'}},
+                                 state=rec.FAILED),
+                 self.in_session('generate_text', {'prompt': 'Hi', 'role': 'nobody'}, state=rec.FAILED)]
+        self.decide.side_effect = ProviderError('down')
+        tasks.append(self.in_session('decide', {'state': 'x', 'questions': QUESTIONS}, state=rec.FAILED))
+        logged = self.all_logged(*tasks)
+        for word in SECRETS:
+            with self.subTest(word=word):
+                self.assertNotIn(word, logged)
+        self.assertIn('there is no host named nowhere. the hosts this run may use are: ', logged)
+
+    def test_a_host_s_address_and_a_long_error_body_reach_no_event_of_any_tool(self):
+        address = '127.0.0.1:9'
+        said = f'Upstream http://{address}/v1 at {address} failed: ' + 'x' * 3000
+        failures = (
+            (ProviderError(f'Could not connect to {address}: Connection refused', kind=CONNECTION),
+             'Could not connect to the host.'),
+            (ProviderError(f'Socket I/O timed out talking to {address}', kind=TIMEOUT),
+             'The host did not answer in time.'),
+            (ProviderError(said, 500, STATUS), 'The host refused the request with status 500: Upstream [host]/v1 at '
+                                               '[host] failed: x'),
+            (ProviderError(json.dumps({'message': said}), kind=ANSWER),
+             'The host answered with an error: {"message": "Upstream [host]/v1 at [host] failed: x'),
+            (ValueError(f'Wrapped {address}'), 'Wrapped [host]'))
+
+        def like(error, text):
+            """The same failure, its text naming another address."""
+            if isinstance(error, ProviderError):
+                return ProviderError(text, error.status, error.kind)
+            return type(error)(text)
+        for error, words in failures:
+            with self.subTest(error=str(error)[:40]):
+                self.chat.side_effect = self.decide.side_effect = self.generate_image.side_effect = error
+                with self.assertLogs('src.tools.tureen', 'WARNING') as logs:
+                    failed = [self.in_session(name, arguments, state=rec.FAILED) for name, arguments in (
+                        ('generate_text', {'prompt': 'Hi'}), ('decide', {'state': 'x', 'questions': QUESTIONS}),
+                        ('generate_image', {'prompt': 'An owl.'}))]
+                    with provider_patch('list_models', return_value=[tureen_tests.TAG]), \
+                            provider_patch('embed', side_effect=like(error, str(error).replace(address, 'embed:11434'))):
+                        failed.append(self.in_session('search_collection', {'collection': 'Notes', 'query': 'x'},
+                                                      state=rec.FAILED))
+                    with provider_patch('list_models', side_effect=error):
+                        listed = self.in_session('list_models', {'kind': 'chat'})
+                # The whole error is the log's.
+                self.assertTrue(any(address in line for line in logs.output), logs.output)
+                self.assertTrue(any('embed:11434' in line for line in logs.output), logs.output)
+                for task in failed:
+                    message = self.failed(task['id'])[0]
+                    self.assertIn(words, message)
+                    self.assertLess(len(message), SAID + 120, message)
+                self.assertIn('These hosts did not answer: ', self.result(listed)['text'])
+                logged = self.all_logged(*failed, listed)
+                for word in (address, 'embed:11434', 'x' * SAID):
+                    self.assertNotIn(word, logged)
+        self.chat.side_effect = self.answer
+
+
+class RiskTests(Patched, tureen_tests.TureenCase):
+    """`risk` reads the stores alone: no host is asked, and it is quick."""
+
+    def test_risk_asks_no_host_and_names_the_host_and_model_the_call_will_use(self):
+        self.db.settings.set_paid('b52e', True)
+        calls = []
+        failing = [patch.object(self.runtime.context.services.catalog, name, side_effect=AssertionError(name))
+                   for name in ('models', 'request_models', 'request_decision_models', 'request_image_models',
+                                'details')]
+        for patcher in failing:
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.chat.side_effect = self.decide.side_effect = self.generate_image.side_effect = \
+            lambda *args, **kwargs: calls.append(args)
+        context = ToolContext(profile='tab', resolve_role=lambda name: ('a41d', name + '-model'))
+        cases = ((('generate_text', {'prompt': 'x'}), Risk(READ, host_id='a41d', model='writer-model')),
+                 (('decide', {'state': 'x', 'questions': QUESTIONS}), Risk(READ, host_id='a41d', model='judge-model')),
+                 (('generate_image', {'prompt': 'x', 'model': {'host': 'OpenRouter', 'name': 'p'}}),
+                  Risk(PAID, host_id='b52e', model='p')))
+        for (name, arguments), expected in cases:
+            with self.subTest(name=name):
+                began = time.monotonic()
+                self.assertEqual(self.product(name).risk(arguments, context), expected)
+                self.assertLess(time.monotonic() - began, 0.5)
+        with self.assertRaises(ToolError):
+            self.product('generate_text').risk({'prompt': 'x'}, ToolContext(profile='tab', resolve_role=lambda n: None))
+        self.assertEqual((calls, self.chat.call_count, self.decide.call_count), ([], 0, 0))
+
+
+class BudgetTests(Patched, executor_tests.ExecutorCase):
+    """Through the executor itself: the cost a model tool reports is what the run's cost budget counts, and what
+    `spent_by` adds up; each call of a reply runs on its own checked host and model."""
+
+    def open(self):
+        runtime = super().open()
+        settings = runtime.context.storage.db.settings
+        if settings.role('judge')['host_id'] is None:
+            settings.bind_role('judge', 'a41d', 'seeing')
+        return runtime
+
+    def deciding(self):
+        def action(context):
+            tools = self.runtime.context.tools.tool_set(['decide'])
+            made = self.executor.run_calls(context, tools, [executor_tests.call('decide', {'state': 'x',
+                                                                                          'questions': QUESTIONS})])
+            self.rounds.append(made)
+            return made.ask
+        return action
+
+    def test_a_second_decision_past_the_budget_is_refused_and_spent_by_counts_this_stretch_only(self):
+        self.db.settings.set('limits.cost_budget', 0.4)
+        self.run_script([[self.deciding(), self.deciding()]], profile='cli')
+        first, second = self.rounds
+        self.assertEqual(first.settled[0].ending, 'ok')
+        self.assertEqual((second.settled[0].ending, second.settled[0].code), ('refused', 'limit'))
+        self.assertEqual(self.decide.call_count, 1)
+        usage, cost = spent_by(first)
+        self.assertEqual((usage, cost), ([ev.token_usage('ollama', 'd3', 449, 0)], 0.5))
+        self.assertEqual(spent_by(second), (None, None))
+        # A call read back from the log (no result of this stretch) adds nothing.
+        read_back = executor_tests.executor_module.Settled('c', 'decide', 'ok', '', dict(first.settled[0].metadata))
+        self.assertEqual(spent_by([read_back]), (None, None))
+
+
+    def test_two_model_calls_in_one_reply_each_run_their_own_checked_host_and_model(self):
+        def action(context):
+            tools = self.runtime.context.tools.tool_set(['generate_text'])
+            made = self.executor.run_calls(context, tools, [
+                executor_tests.call('generate_text', {'prompt': 'A', 'model': {'host': 'a41d', 'name': 'one'}}),
+                executor_tests.call('generate_text', {'prompt': 'B', 'model': {'host': 'OpenRouter', 'name': 'two'}})])
+            self.rounds.append(made)
+            return made.ask
+        self.run_script([[action]], profile='cli')
+        made, = self.rounds
+        self.assertEqual([(one.ending, one.metadata['host'], one.metadata['model']) for one in made.settled],
+                         [('ok', 'a41d', 'one'), ('ok', 'b52e', 'two')])
+        self.assertEqual(sorted((one['host'], one['model'], one['messages'][-1]['content']) for one in self.chats),
+                         [('a41d', 'one', 'A'), ('b52e', 'two', 'B')])
+
+
+class SourceTests(unittest.TestCase):
+    def test_the_model_tools_are_registered_with_their_titles_schemas_and_roles(self):
+        tools = tureen_tools(type('App', (), {'storage': type('S', (), {'db': type('D', (), {
+            'settings': None, 'runs': None})})}))
+        made = {tool.name: tool for tool in tools[3:]}
+        self.assertEqual(list(made), ['generate_text', 'decide', 'generate_image'])
+        self.assertEqual([tool.title for tool in made.values()], ['Generate Text', 'Decide', 'Generate Image'])
+        self.assertEqual([(tool.kind, tool.role) for tool in made.values()],
+                         [('text', 'writer'), ('decision', 'judge'), ('image', 'illustrator')])
+        for tool in made.values():
+            with self.subTest(tool=tool.name):
+                schema = tool.input_schema
+                self.assertFalse(schema['additionalProperties'])
+                self.assertEqual(schema['properties']['model']['required'], ['host', 'name'])
+                self.assertTrue(tool.description)
+                images = schema['properties'].get('images') or schema['properties']['references']
+                self.assertEqual((images['items'], images['maxItems']), (REF, IMAGES_AT_MOST))
+
+
+engine_modes.over_socket(globals(), test_engine.EngineCase, {})
+
+
+if __name__ == '__main__':
+    unittest.main()

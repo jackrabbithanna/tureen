@@ -1682,6 +1682,18 @@ msgstr "モデルを一覧表示"
 msgid "View Image"
 msgstr "画像を表示"
 
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr "テキストを生成"
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr "判定"
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr "画像を生成"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

@@ -1767,6 +1767,18 @@ msgstr "Список моделей"
 msgid "View Image"
 msgstr "Переглянути зображення"
 
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr "Створити текст"
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr "Ухвалити рішення"
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr "Створити зображення"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

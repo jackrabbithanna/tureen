@@ -1681,6 +1681,18 @@ msgstr "모델 목록"
 msgid "View Image"
 msgstr "이미지 보기"
 
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr "텍스트 생성"
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr "판정"
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr "이미지 생성"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

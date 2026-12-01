@@ -25,7 +25,7 @@ from src.engine.errors import (ClientNotPermittedError, EngineError, InvalidPara
                                UnsupportedOperationError)
 from src.engine.server import Server
 from src.run_store import RunStoreError
-from src.tools import NETWORK, PAID, READ, Risk, Tool, ToolResult
+from src.tools import NETWORK, PAID, READ, Risk, Tool, ToolError, ToolResult
 from src.tools import executor as executor_module
 from src.tools.executor import APPROVERS, LIMIT_FINISH, LIMIT_RAISE, Executor
 from test_engine import TOOL, EngineCase, answer, answering, asking, user
@@ -73,7 +73,8 @@ class Odd(Tool):
            'content not JSON': {'content': [{'type': 'thing', 'value': object()}]},
            'structured': {'structured': [1]}, 'structured NaN': {'structured': {'x': float('nan')}},
            'cost bool': {'cost': True}, 'cost negative': {'cost': -1.0}, 'cost NaN': {'cost': float('nan')},
-           'cost infinite': {'cost': float('inf')}, 'elapsed': {'elapsed_seconds': '1'}, 'host': {'host': None}}
+           'cost infinite': {'cost': float('inf')}, 'elapsed': {'elapsed_seconds': '1'}, 'host': {'host': None},
+           'usage': {'usage': {'provider': 'p'}}, 'usage list': {'usage': [1]}}
 
     def risk(self, args, ctx):
         return READ
@@ -83,6 +84,25 @@ class Odd(Tool):
         for key, value in self.ODD[args['what']].items():
             setattr(result, key, value)
         return result
+
+
+class Certain(Tool):
+    """Names a host and model in its risk, or cannot be made as it stands (`refuse`); keeps the risk each run is
+    handed, and reports the tokens its model used."""
+    name, title, description, kind = 'kit_certain', 'Certain', 'Use a model.', None
+    input_schema = _object({'refuse': {'type': 'boolean'}})
+
+    def __init__(self):
+        self.given = []
+
+    def risk(self, args, ctx):
+        if args.get('refuse'):
+            raise ToolError('The role writer is not bound to a model.')
+        return Risk(READ, host_id='a41d', model='m')
+
+    def run(self, args, ctx, cancel):
+        self.given.append(ctx.risk)
+        return ToolResult(summary='ran', usage=ev.token_usage('ollama', 'm', 1, 2))
 
 
 class Held(Tool):
@@ -149,7 +169,8 @@ class ExecutorCase(EngineCase):
     """A runtime whose registry holds the kit's tools, and the means to run calls through its executor."""
 
     def setUp(self):
-        self.kit = {tool.name: tool for tool in [*kit_tools(), Wrong(), Unsure(), Odd(), Held(['a', 'b', 'c']), Push()]}
+        self.kit = {tool.name: tool for tool in [*kit_tools(), Wrong(), Unsure(), Odd(), Held(['a', 'b', 'c']), Push(),
+                                                 Certain()]}
         self.settled: list = []  # what each reply handed over settled at once
         self.rounds: list = []  # each `Round`, from `run_calls` and `resume` alike
         self.resumed: list = []  # what each `resume` gave, None included
@@ -345,7 +366,8 @@ class RefusedTests(ExecutorCase):
                                             call('kit_choose', {'prompt': 'p', 'host': 'b52e', 'model': 'other'})],
                                            record)
         self.assertEqual([(one.ending, one.code) for one in settled], [('refused', 'model'), ('ok', None)])
-        self.assertEqual(stored[0][1], 'The model m is not among the allowed models, so kit_choose may not use it.')
+        self.assertEqual(stored[0][1], 'The model m is not among the allowed models, so kit_choose may not use it. '
+                                         'list_models lists the models this run may use.')
         self.assertEqual(len(self.kit['kit_choose'].calls), 1)
 
     def test_with_nobody_to_ask_the_refusal_says_so(self):
@@ -425,8 +447,40 @@ class FaultTests(ExecutorCase):
             (settled,), (stored,), _items = self.one([call('kit_read', {'key': 'a'})])
         self.assertEqual(stored[2]['content'], [{'type': 'text', 'text': 'kept'}])
         self.assertNotIn('structured', stored[2])
-        self.assertEqual(settled.content, 's\n' + json.dumps(big, separators=(',', ':')))
+        size = len(json.dumps(big, separators=(',', ':')))
+        self.assertEqual(settled.content, f's\nThe structured result ({size} bytes as JSON) is too large to give here. '
+                                          'It is not stored, so it cannot be read here.')
 
+    def test_what_a_model_reads_is_bounded_and_says_where_the_whole_result_is(self):
+        bound = executor_module.CONTENT_BYTES
+        # The summary and the structured result together at the bound are read whole; a byte past it, not.
+        for extra, whole in ((0, True), (1, False)):
+            with self.subTest(extra=extra):
+                fill = bound - len('s\n{"text":""}') + extra
+                value = {'text': 'é' * (fill // 2) + 'x' * (fill % 2)}  # two bytes each, as UTF-8
+                with patch.object(self.kit['kit_read'], 'run', return_value=ToolResult(summary='s', structured=value)):
+                    (settled,), (stored,), _items = self.one([call('kit_read', {'key': 'a'})])
+                compact = json.dumps(value, ensure_ascii=False, separators=(',', ':'))
+                self.assertEqual(settled.content == f's\n{compact}', whole)
+                self.assertLessEqual(len(settled.content.encode('utf-8')), bound)
+                self.assertEqual(stored[1], settled.content)
+                self.assertEqual(stored[2]['structured'], value)  # the log's rule is its own: kept at this size
+        # With no summary, the note alone; with a handle, how to read it whole or in part.
+        self.assertEqual(executor_module._too_large('', 20000, None),
+                         'The structured result (20000 bytes as JSON) is too large to give here. It is not stored, so '
+                         'it cannot be read here.')
+        self.assertEqual(executor_module._too_large('Done.', 20000, 'text#3'),
+                         'Done.\nThe structured result (20000 bytes as JSON) is too large to give here. It is stored '
+                         'whole as text#3: write {{text#3}} in a later call to put it into text, or a path such as '
+                         '{{text#3.name}} or {{text#3.items[0]}} for one part of it.')
+
+    def test_a_call_that_cannot_be_made_is_an_error_in_the_tool_s_words_and_the_risk_checked_is_handed_to_run(self):
+        settled, stored, _items = self.one([call('kit_certain', {'refuse': True}), call('kit_certain')])
+        self.assertEqual([(one.ending, one.code) for one in settled], [('error', 'risk'), ('ok', None)])
+        self.assertEqual(stored[0][1], 'The role writer is not bound to a model.')
+        self.assertEqual(self.kit['kit_certain'].given, [Risk(READ, host_id='a41d', model='m')])
+        self.assertEqual(stored[1][2]['usage'], ev.token_usage('ollama', 'm', 1, 2))
+        self.assertEqual(executor_module.spent_by(settled), ([ev.token_usage('ollama', 'm', 1, 2)], None))
 
     def test_a_risk_that_cannot_be_had_is_an_error_and_the_tool_does_not_run(self):
         settled, stored, _items = self.one([call('kit_unsure', {'raise': True}), call('kit_unsure')])

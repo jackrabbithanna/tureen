@@ -32,7 +32,7 @@ from tool_kit import KitTool, _object, kit_tools
 TUREEN = ev.TUREEN
 NETWORK_CALL = {'url': 'https://example.org'}
 # The product's own tools, which every runtime registers as it starts.
-PRODUCT = ['search_collection', 'list_models', 'view_image']
+PRODUCT = ['search_collection', 'list_models', 'view_image', 'generate_text', 'decide', 'generate_image']
 # The client kind a connection says it is, for the profile a run it starts begins from (`calls.CLIENT_KINDS`).
 CLIENT_KIND = {'cli': 'command', 'mcp': 'mcp'}
 
@@ -424,12 +424,13 @@ class ListTests(ToolCase):
 class ProductListTests(test_engine.EngineCase):
     """A plain runtime: the product's own tools, registered as it starts, and nothing else."""
 
-    def test_the_product_s_registry_lists_tureen_s_three_lookup_tools(self):
+    def test_the_product_s_registry_lists_tureen_s_lookup_and_model_tools(self):
         found = self.engine.list_tools()
         jsonschema.validate(found, MCP_LIST)
         self.assertEqual([(tool['name'], tool['title']) for tool in found['tools']],
                          [('search_collection', 'Search Collection'), ('list_models', 'List Models'),
-                          ('view_image', 'View Image')])
+                          ('view_image', 'View Image'), ('generate_text', 'Generate Text'), ('decide', 'Decide'),
+                          ('generate_image', 'Generate Image')])
         self.assertEqual(self.engine.list_tools({}), found)
         self.assertEqual(self.runtime.context.tools.names('tureen'), PRODUCT)
 

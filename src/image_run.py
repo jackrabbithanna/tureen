@@ -7,7 +7,7 @@ import copy
 import json
 import uuid
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, Optional
 
 import jsonschema
 from gi.repository import Gio
@@ -16,11 +16,12 @@ from .artifact_ids import ArtifactError, artifact_url, parse_artifact_url
 from .engine import events as ev
 from .engine import reader as rd
 from .engine import records as rec
-from .engine.run import RunKind
+from .engine.run import RunKind, Stopped
 from .image_convert import in_formats
 from .image_generation import ImageParameters, check_request, parse_result, told, unavailable, with_defaults
 from .providers import RequestCancelled, validate_url
 from .records import ImageSettings, ModelTarget
+from .tools.tureen import GENERATE_IMAGE
 
 TOOL = 'generate_image'
 # The handle kind of each image a run makes: `image#3`, numbered in its session.
@@ -28,21 +29,6 @@ HANDLE = 'image'
 # The formats references are sent in. Every image API takes PNG and JPEG; WebP, GIF and the rest that can be
 # attached are not taken by all of them, so they are made PNG rather than refused by one model and not another.
 REFERENCE_FORMATS = ('png', 'jpeg')
-# What a `generate_image` tool call takes (conductor.md); a role or a model is resolved before the call comes here.
-GENERATE_IMAGE = {
-    'type': 'object',
-    'properties': {
-        'role': {}, 'model': {},
-        'prompt': {'type': 'string', 'minLength': 1},
-        'references': {'type': 'array', 'items': {'$ref': '#/$defs/ref'}},
-        'aspect_ratio': {'type': 'string', 'description': 'Such as 1:1, 16:9.'},
-        'count': {'type': 'integer', 'minimum': 1, 'maximum': 4},
-        'options': {'type': 'object', 'description': 'Other settings the model lists; see list_models.'}},
-    'required': ['prompt'],
-    'additionalProperties': False,
-    '$defs': {'ref': {'type': 'object', 'properties': {'ref': {'type': 'string'}}, 'required': ['ref'],
-                      'additionalProperties': False}},
-}
 # The tool's own names for two settings, and the names the settings form and the hosts give them.
 NAMED = {'aspect_ratio': 'aspect_ratio', 'count': 'n'}
 
@@ -157,7 +143,7 @@ def check_options(options):
 
 
 def _usage(provider, model, extra):
-    """`RUN_FINISHED.usage` from the token counts a host reported in its answer's `usage`, or None."""
+    """One usage entry from the token counts a host reported in its answer's `usage`, or None."""
     usage = extra.get('usage') if isinstance(extra.get('usage'), dict) else {}
     def count(*names):
         return next((usage[name] for name in names if type(usage.get(name)) is int and usage[name] >= 0), None)
@@ -165,7 +151,68 @@ def _usage(provider, model, extra):
     if counted == (None, None):
         return None
     named = extra.get('model') if isinstance(extra.get('model'), str) and extra.get('model') else model
-    return [ev.token_usage(provider, named, *counted)]
+    return ev.token_usage(provider, named, *counted)
+
+
+def model_entry(app, connection, model, cancel=None):
+    """The model's entry in the host's list of image models, as the catalogue `app.services.catalog` has it.
+
+    Raises ValueError, saying why, when the list cannot be had or the model is not in it: what the model takes
+    is not known then, and nothing is sent."""
+    try:
+        listed = app.services.catalog.request_image_models(connection, cancel).result()
+    except Exception as exc:
+        # As a model list that failed reads where the models are chosen: the host's own words.
+        # The host's error stays its cause, for what kind of failure it was (`ProviderError.kind`).
+        raise ValueError(str(exc) or _('Error occurred.')) from exc
+    entry = next((entry for entry in listed if isinstance(entry, dict) and entry.get('name') == model), None)
+    if entry is None:
+        raise ValueError(_('Selected model is no longer available.'))
+    return entry
+
+
+def send(app, prepared, model, cancellable, ready=None):
+    """Ask the host of `prepared` (`prepare`) for images from `model`: its answer as it came. The references are
+    made the formats every image API takes first; then `ready()` is called, when given, before anything reaches the
+    host; the model is reserved while it is asked (`ModelUseRegistry.using`, ValueError when it is not free). Raises
+    RequestCancelled when `cancellable` is set off, and the host's error otherwise. The image kind and the
+    `generate_image` tool both send through here; `read_answer` reads what came."""
+    references = prepared.references
+    if references:
+        try:
+            references = in_formats(references, REFERENCE_FORMATS)
+        except Exception:
+            pass  # sent as they are; the server says what it does not take
+    if ready is not None:
+        ready()
+    with app.services.models.using(prepared.connection, model):
+        return prepared.connection.generate_image(model, prepared.prompt, prepared.settings.options,
+                                                  references=references or None, cancellable=cancellable)
+
+
+@dataclass
+class Generated:
+    """A host's answer read: `result` (an `ImageResult`), the tokens it used as one usage entry or None, and its
+    images as (bytes, media type), each typed as its bytes show (the host's word only where they show none). `error`
+    says why there is no image to keep: the model answered with none, or one cannot be read (then none is kept)."""
+    result: Any
+    usage: Optional[dict]
+    images: list
+    error: Optional[str] = None
+
+
+def read_answer(connection, model, raw):
+    """What the host of `connection` answered `model` (`send`), read: the `Generated`. Raises ValueError when the
+    answer is no answer."""
+    result = parse_result(raw)
+    usage = _usage(connection.kind, model, result.extra)
+    if not result.images:
+        return Generated(result, usage, [], _('The model answered without an image.'))
+    try:
+        decoded = [base64.b64decode(image.data, validate=True) for image in result.images]
+    except (ValueError, binascii.Error):
+        return Generated(result, usage, [], _('The server returned an image that cannot be read.'))
+    return Generated(result, usage, [(data, told(data) or image.media_type) for data, image in zip(decoded, result.images)])
 
 
 # The run.
@@ -217,20 +264,16 @@ class ImageKind(RunKind):
             return context.fail(str(exc))
         options = prepared.settings.options
         call = context.tool_call(TOOL, dict(prompt=prompt, **({'options': options} if options else {})))
-        references = prepared.references
-        if references:
-            try:
-                references = in_formats(references, REFERENCE_FORMATS)
-            except Exception:
-                pass  # sent as they are; the server says what it does not take
-        # A stop while the references were made ends the run cancelled, before anything reaches the host.
-        context.check()
         cancellable = Gio.Cancellable()
-        context.on_cancel(cancellable)
+
+        def ready():
+            # A stop while the references were made ends the run cancelled, before anything reaches the host.
+            context.check()
+            context.on_cancel(cancellable)
         try:
-            with app.services.models.using(connection, target['model']):
-                raw = connection.generate_image(target['model'], prompt, options, references=references or None,
-                                                cancellable=cancellable)
+            raw = send(app, prepared, target['model'], cancellable, ready)
+        except Stopped:
+            raise  # stopped while the references were made (`ready`): the run ends cancelled, as the engine stops it
         except RequestCancelled as exc:
             context.check()
             return context.fail(str(exc) or _('Stopped'), 'cancelled')
@@ -245,28 +288,25 @@ class ImageKind(RunKind):
     def _kept(context, connection, model, call, raw):
         """Store what the host answered, and end the run as it says; inside the hold."""
         try:
-            result = parse_result(raw)
+            generated = read_answer(connection, model, raw)
         except Exception as exc:
             return context.fail(str(exc) or _('Error occurred.'))
+        result = generated.result
         metadata = ev.tureen_metadata(extra=result.extra) if result.extra else None
         said = [ev.text_part(result.text)] if result.text else []
         # What it cost and used, however the run ends now.
-        usage = _usage(connection.kind, model, result.extra)
+        usage = [generated.usage] if generated.usage else None
         figures = ev.figures(cost=ev.cost(result.cost)) if result.cost is not None else None
         if not result.images:
             # Whatever the model wrote instead is kept with the run.
-            failure = _('The model answered without an image.')
+            failure = generated.error or _('Error occurred.')
             context.emit(ev.tool_call_result(context.new_id(), call, said or failure, metadata=metadata))
             return context.fail(failure, usage=usage, metadata=figures)
-        try:
-            decoded = [base64.b64decode(image.data, validate=True) for image in result.images]
-        except (ValueError, binascii.Error):
+        if generated.error is not None:
             # An image that is not base64 keeps nothing; the run ends without what came.
-            return context.fail(_('The server returned an image that cannot be read.'), usage=usage, metadata=figures)
-        # The bytes first, then the result that names them, which stores their rows. Each is stored as the type its
-        # bytes show; the host's word for it only where they show none.
-        files = [context.write_artifact(data, told(data) or image.media_type, HANDLE)
-                 for data, image in zip(decoded, result.images)]
+            return context.fail(generated.error, usage=usage, metadata=figures)
+        # The bytes first, then the result that names them, which stores their rows.
+        files = [context.write_artifact(data, media_type, HANDLE) for data, media_type in generated.images]
         content = said + [ev.media_part('image', context.artifact_url(file), file.media_type) for file in files]
         context.emit(ev.tool_call_result(context.new_id(), call, content, metadata=metadata), files)
         artifacts = [context.artifact([rec.url_part(context.artifact_url(file), file.media_type)],
@@ -274,21 +314,10 @@ class ImageKind(RunKind):
         return context.finish(artifacts, usage=usage, metadata=figures)
 
     def _entry(self, connection, model, context):
-        """The model's entry in the host's list of image models, as the catalogue has it.
-
-        Raises ValueError, saying why, when the list cannot be had or the model is not in it: what the model takes
-        is not known then, and nothing is sent."""
+        """The model's entry in the host's list of image models, as the catalogue has it (`model_entry`)."""
         cancel = Gio.Cancellable()
         context.on_cancel(cancel)
-        try:
-            listed = self.app.services.catalog.request_image_models(connection, cancel).result()
-        except Exception as exc:
-            # As a model list that failed reads where the models are chosen: the host's own words.
-            raise ValueError(str(exc) or _('Error occurred.')) from None
-        entry = next((entry for entry in listed if isinstance(entry, dict) and entry.get('name') == model), None)
-        if entry is None:
-            raise ValueError(_('Selected model is no longer available.'))
-        return entry
+        return model_entry(self.app, connection, model, cancel)
 
 
 # A run, read back from its events.

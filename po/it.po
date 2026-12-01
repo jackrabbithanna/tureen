@@ -1778,6 +1778,18 @@ msgstr "Elenca modelli"
 msgid "View Image"
 msgstr "Visualizza immagine"
 
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr "Genera testo"
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr "Decidi"
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr "Genera immagine"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

@@ -23,7 +23,7 @@ from src.engine import records as rec
 from src.knowledge import new_config, passage
 from src.providers import ProviderError, RequestCancelled
 from src.tools import Caller, ToolContext
-from src.tools.tureen import ViewImage, tureen_tools
+from src.tools.tureen import REF, ViewImage, tureen_tools
 from src.vectors import vector_blob
 from tool_kit import handle_tools
 
@@ -291,6 +291,11 @@ class ViewImageTests(TureenCase):
         self.assertEqual(self.failed(task['id'])[:2],
                          ('text#1 is text/plain, not an image, so it cannot be viewed.', tool_run.ERROR))
 
+    def test_a_ref_with_anything_beside_its_handle_does_not_fit_and_the_run_is_rejected(self):
+        session = str(uuid.uuid4())
+        self.store_image(session)
+        self.in_session('view_image', {'image': {'ref': 'image#1', 'artifactId': 'x'}}, session, rec.REJECTED)
+
     def test_an_unknown_handle_is_an_argument_error_from_the_executor(self):
         task = self.in_session('view_image', {'image': {'ref': 'image#9'}}, state=rec.FAILED)
         message, code, _figures = self.failed(task['id'])
@@ -364,7 +369,7 @@ class SourceTests(unittest.TestCase):
 
     def test_three_read_tools_with_titles_descriptions_and_schemas(self):
         stores = SimpleNamespace(settings=None, runs=None)
-        tools = tureen_tools(SimpleNamespace(storage=SimpleNamespace(db=stores)))
+        tools = tureen_tools(SimpleNamespace(storage=SimpleNamespace(db=stores)))[:3]  # then the model tools
         self.assertEqual([tool.name for tool in tools], ['search_collection', 'list_models', 'view_image'])
         self.assertEqual([tool.title for tool in tools], ['Search Collection', 'List Models', 'View Image'])
         self.assertEqual([tool.kind for tool in tools], ['passages', None, 'image'])
@@ -374,6 +379,9 @@ class SourceTests(unittest.TestCase):
                 self.assertTrue(tool.description)
                 self.assertEqual(tool.input_schema['type'], 'object')
                 self.assertFalse(tool.input_schema['additionalProperties'])
+        # One form of a handle as a value, for every tool that takes one.
+        self.assertIs(tools[2].input_schema['properties']['image'], REF)
+        self.assertFalse(REF['additionalProperties'])
 
 
 engine_modes.over_socket(globals(), test_engine.EngineCase, {})

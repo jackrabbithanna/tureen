@@ -1751,6 +1751,18 @@ msgstr "Modelleri listele"
 msgid "View Image"
 msgstr "Görüntüyü göster"
 
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr "Metin oluştur"
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr "Karar ver"
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr "Görüntü oluştur"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

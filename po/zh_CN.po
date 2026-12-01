@@ -1677,6 +1677,18 @@ msgstr "列出模型"
 msgid "View Image"
 msgstr "查看图片"
 
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr "生成文本"
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr "判定"
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr "生成图片"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

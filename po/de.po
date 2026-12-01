@@ -1793,6 +1793,18 @@ msgstr "Modelle auflisten"
 msgid "View Image"
 msgstr "Bild ansehen"
 
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr "Text erzeugen"
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr "Entscheiden"
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr "Bild erzeugen"
+
 #: src/widgets/timeline.py
 #, python-brace-format
 msgid "Answered: {0}"

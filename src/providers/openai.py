@@ -10,7 +10,7 @@ from gi.repository import Soup
 
 from ..keys import CredentialError
 from .base import Capabilities, Provider, check_vectors, embedding_inputs, embedding_texts
-from .transport import ProviderError, RequestCancelled, error_text, validate_url
+from .transport import ANSWER, ProviderError, RequestCancelled, error_text, validate_url
 
 LABEL = 'OpenAI-Compatible Server'
 
@@ -213,7 +213,7 @@ def decode_event(line):
     if not isinstance(event, dict):
         raise ProviderError(_('Invalid JSON received from the server'))
     if event.get('error'):
-        raise ProviderError(error_text(event['error']))
+        raise ProviderError(error_text(event['error']), kind=ANSWER)
     return event
 
 
