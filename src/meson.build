@@ -114,6 +114,7 @@ tureen_sources = [
   'settings_descriptors.py',
   'settings_policy.py',
   'settings_store.py',
+  'rule_store.py',
   'settings_registry.py',
   'markdown_view.py',
   'math_render.py',
@@ -207,6 +208,7 @@ tureen_engine_sources = [
   'engine/server.py',
   'engine/sessions.py',
   'engine/settings.py',
+  'engine/rules.py',
   'engine/upkeep.py',
   'engine/wire.py',
 ]

@@ -2,8 +2,8 @@
 defaults and the value for every profile, as Preferences shows them, and setting or clearing that value.
 
 Each change the store commits, made here or anywhere else, is told to every listener of `listen_changes`:
-`notifications/settings/changed` with its key, or for a host's short name or whether it is paid,
-`notifications/hosts/list_changed` with the host."""
+`notifications/settings/changed` with its key, or for a rule (`rule_store`) with its id in `rules`; for a host's
+short name or whether it is paid, `notifications/hosts/list_changed` with the host."""
 from typing import Any
 
 from ..settings_descriptors import SettingRefused
@@ -23,6 +23,8 @@ class SettingCalls(own.Part):
     def _setting_changed(self, change):
         if change.table == 'settings' and change.key:
             self._changed(own.SETTINGS_CHANGED, {'keys': [change.key]})
+        elif change.table == 'approval_rules':
+            self._changed(own.SETTINGS_CHANGED, {'rules': [str(change.row)]})
         elif change.table == 'hosts' and isinstance(change.row, str):
             self._changed(own.HOSTS_CHANGED, {'hostIds': [change.row]})
 

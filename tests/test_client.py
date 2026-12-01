@@ -451,7 +451,7 @@ class DeadlineTests(ClientCase):
                        'documents/delete', 'indexes/delete', 'documents/extract'):
             self.assertEqual(found.pop(method), models.WRITE_SECONDS + CALL_SECONDS)
         self.assertEqual(set(found.values()), {CALL_SECONDS})
-        self.assertEqual(len(found), 54)  # with hosts/address, the library's 20 others, and the store's 3
+        self.assertEqual(len(found), 56)  # with hosts/address, the library's 20 others, the store's 3 and the rules' 2
 
 
 class LostTests(ClientCase):

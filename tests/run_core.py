@@ -12,6 +12,6 @@ suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name)
                  'test_comparison_run', 'test_chat_run', 'test_generate_run', 'test_model_conversation_run', 'test_run_schema', 'test_run_store', 'test_run_derived',
                  'test_artifact_store', 'test_own_calls', 'test_host_calls', 'test_library_calls', 'test_settings_store', 'test_engine_records',
                  'test_runtime', 'test_engine', 'test_socket', 'test_daemon', 'test_client', 'test_reader', 'test_export_files', 'test_upgrade',
-                 'test_checklist', 'test_tool_registry'))
+                 'test_checklist', 'test_tool_registry', 'test_rule_store'))
 result = unittest.TextTestRunner(verbosity=2).run(suite)
 sys.exit(not result.wasSuccessful())

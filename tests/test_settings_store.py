@@ -1,4 +1,5 @@
-"""The settings store: version 18's tables, the descriptors, the layering rule, and the change notice."""
+"""The settings store: version 18's tables (`approval_rules` as version 20 made it again), the descriptors, the layering
+rule, and the change notice."""
 import gettext
 import json
 import re
@@ -22,7 +23,7 @@ from src.settings_store import SHORT_NAME, Resolved, SettingsChange, SkipRefused
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# The SQL of the storage schema's "Settings" section, as the page writes it.
+# The SQL of the storage schema's "Settings" section, as the page writes it, `approval_rules` as of version 20.
 PAGE_SQL = '''
 CREATE TABLE settings(
     key TEXT NOT NULL,
@@ -54,7 +55,7 @@ CREATE TABLE roles(
     updated_at REAL NOT NULL) WITHOUT ROWID;
 CREATE TABLE approval_rules(
     id INTEGER PRIMARY KEY,
-    kind TEXT NOT NULL CHECK(kind IN ('tool', 'mcp_tool', 'command')),
+    kind TEXT NOT NULL CHECK(kind IN ('tool', 'mcp_tool', 'command', 'site')),
     effect TEXT NOT NULL DEFAULT 'allow' CHECK(effect IN ('allow', 'deny')),
     profile TEXT NOT NULL DEFAULT '' CHECK(profile IN ('', 'mcp')),
     tool TEXT,
@@ -62,19 +63,23 @@ CREATE TABLE approval_rules(
     model TEXT,
     server_id TEXT REFERENCES mcp_servers(id) ON DELETE CASCADE,
     prefix TEXT,
+    site TEXT,
     added_by TEXT NOT NULL CHECK(added_by IN ('preferences', 'approval', 'command', 'import', 'default')),
     added_ref TEXT,
     added_profile TEXT,
     added_at REAL NOT NULL,
     last_used_at REAL,
-    CHECK((kind = 'tool' AND tool IS NOT NULL AND host_id IS NOT NULL AND model IS NOT NULL
-           AND server_id IS NULL AND prefix IS NULL)
+    CHECK((kind = 'tool' AND tool IS NOT NULL AND (host_id IS NULL) = (model IS NULL)
+           AND server_id IS NULL AND prefix IS NULL AND site IS NULL)
        OR (kind = 'mcp_tool' AND tool IS NOT NULL AND server_id IS NOT NULL
-           AND host_id IS NULL AND model IS NULL AND prefix IS NULL)
+           AND host_id IS NULL AND model IS NULL AND prefix IS NULL AND site IS NULL)
        OR (kind = 'command' AND prefix IS NOT NULL
-           AND tool IS NULL AND host_id IS NULL AND model IS NULL AND server_id IS NULL)));
+           AND tool IS NULL AND host_id IS NULL AND model IS NULL AND server_id IS NULL AND site IS NULL)
+       OR (kind = 'site' AND tool IS NOT NULL AND site IS NOT NULL AND site <> '' AND site = lower(site)
+           AND host_id IS NULL AND model IS NULL AND server_id IS NULL AND prefix IS NULL)));
 CREATE UNIQUE INDEX approval_rules_key ON approval_rules(
-    profile, kind, ifnull(tool, ''), ifnull(host_id, ''), ifnull(model, ''), ifnull(server_id, ''), ifnull(prefix, ''));
+    profile, kind, ifnull(tool, ''), ifnull(host_id, ''), ifnull(model, ''), ifnull(server_id, ''), ifnull(prefix, ''),
+    ifnull(site, ''));
 CREATE TABLE agent_folders(
     id INTEGER PRIMARY KEY,
     path TEXT NOT NULL UNIQUE,
@@ -207,7 +212,7 @@ class MigrationTests(Fixture):
         self.assertEqual(self.version(self.path), 17)
 
     def test_a_new_database_has_the_tables_and_indexes_as_the_page_writes_them(self):
-        self.assertEqual(self.version(self.path), 19)
+        self.assertEqual(self.version(self.path), 20)
         with self.db._get_conn() as conn:
             stored = schema(conn)
             for statement in statements(PAGE_SQL) + statements(ARTIFACT_INDEXES):
@@ -240,9 +245,9 @@ class MigrationTests(Fixture):
     def test_an_upgrade_from_version_17_names_every_host_and_writes_the_defaults(self):
         self.version_17(['Local Ollama', 'local  ollama', 'LM Studio (10.0.0.136)', '本地', '', 'Local-Ollama'])
         db = self.open()
-        self.assertIn('.pre-v19-', db.backup_path)
+        self.assertIn('.pre-v20-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 17)
-        self.assertEqual(self.version(self.path), 19)
+        self.assertEqual(self.version(self.path), 20)
         names = [db.settings.short_name(f'h{index}') for index in range(6)]
         self.assertEqual(names, ['local-ollama', 'local-ollama-2', 'lm-studio-10-0-0-136', 'host', 'host-2', 'local-ollama-3'])
         for name in names:

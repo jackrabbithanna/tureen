@@ -152,7 +152,7 @@ def _stream(engine, subscribe, notice) -> Callable:
     return call
 
 
-# Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings and knowledge, by class
+# Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules and knowledge, by class
 # (engine-protocol.md, "The calls, written out").
 OWN_ACCESS = {
     'sessions/get': READ, 'sessions/overview': READ, 'sessions/list': READ, 'sessions/search': READ,
@@ -164,7 +164,7 @@ OWN_ACCESS = {
     'models/list': READ, 'models/get': READ, 'models/running': READ, 'models/unload': WRITE, 'models/pull': WRITE,
     'models/delete': WINDOW,
     'jobs/list': READ, 'jobs/get': READ, 'jobs/cancel': WRITE,
-    'settings/get': READ, 'settings/set': WINDOW, 'settings/clear': WINDOW,
+    'settings/get': READ, 'settings/set': WINDOW, 'settings/clear': WINDOW, 'rules/list': READ, 'rules/delete': WINDOW,
     'collections/list': READ, 'collections/get': READ, 'collections/create': WRITE, 'collections/update': WRITE,
     'collections/build': WRITE, 'collections/remove': WRITE, 'collections/delete': WRITE,
     'collections/search': READ, 'collections/check': READ, 'collections/cancelSearch': READ,

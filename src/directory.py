@@ -344,7 +344,8 @@ class Directory:
             self.forget_models(params['hostId'])
             self._emit('models', params['hostId'])
         elif method == own.SETTINGS_CHANGED:
-            self._emit('settings', params['keys'])
+            if 'keys' in params:  # a notice of the rules alone names no key
+                self._emit('settings', params['keys'])
         elif method == own.COLLECTIONS_CHANGED:
             self.reload_library()
         elif method == own.STORAGE_FAILED:

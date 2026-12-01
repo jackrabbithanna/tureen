@@ -278,6 +278,11 @@ class SettingsDatabase(Repository):
                     self._subscribers.remove(callback)
         return unsubscribe
 
+    def tell(self, change):
+        """Tell every subscriber of a change another store committed whose changes are told with these (the rules,
+        `rule_store`)."""
+        self._notify(change)
+
     def _notify(self, change):
         with self._lock:
             subscribers = list(self._subscribers)

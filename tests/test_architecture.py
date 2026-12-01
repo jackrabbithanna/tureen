@@ -17,14 +17,14 @@ HEADLESS = ['app_context.py', 'artifact_ids.py', 'artifact_store.py', 'chat_run.
             'engine/__init__.py', 'engine/attach.py', 'engine/calls.py', 'engine/client.py', 'engine/connection.py', 'engine/engine.py', 'engine/errors.py',
             'engine/artifacts.py', 'engine/drafts.py', 'engine/events.py', 'engine/feed.py', 'engine/lock.py', 'engine/own.py',
             'engine/ordering.py', 'engine/peer.py', 'engine/sessions.py', 'engine/hosts.py', 'engine/models.py',
-            'engine/jobs.py', 'engine/notices.py', 'engine/settings.py', 'engine/library.py', 'engine/imports.py',
+            'engine/jobs.py', 'engine/notices.py', 'engine/settings.py', 'engine/rules.py', 'engine/library.py', 'engine/imports.py',
             'engine/upkeep.py', 'knowledge_service.py', 'lanes.py', 'settings_registry.py', 'window_context.py',
             'directory.py', 'keys.py', 'image_files.py',
             'engine/reaper.py', 'engine/reader.py',
             'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',
             'tools/__init__.py', 'tools/registry.py', 'tools/types.py',
             'drafts.py', 'export.py', 'history.py', 'image_convert.py', 'knowledge.py', 'knowledge_store.py', 'library_repository.py',
-            'model_conversation.py', 'model_summary.py', 'records.py', 'run_derived.py', 'runtime.py', 'run_store.py',
+            'model_conversation.py', 'model_summary.py', 'records.py', 'rule_store.py', 'run_derived.py', 'runtime.py', 'run_store.py',
             'sending.py', 'services.py', 'settings_descriptors.py', 'settings_policy.py', 'settings_store.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',
             'vectors.py', 'web_import.py', 'web_store.py', 'window_state.py', 'writer.py',
             'providers/__init__.py', 'providers/base.py', 'providers/imaging.py', 'providers/inference_manager.py',
@@ -211,7 +211,8 @@ class ArchitectureTests(unittest.TestCase):
         from src.database import DatabaseManager
         self.assertEqual(DatabaseManager.__bases__, (object,))
         for name in ('database.py', 'host_store.py', 'knowledge_store.py', 'collections_store.py',
-                     'web_store.py', 'run_store.py', 'artifact_store.py', 'settings_store.py', 'legacy_tables.py', 'history.py'):
+                     'web_store.py', 'run_store.py', 'artifact_store.py', 'settings_store.py', 'rule_store.py', 'legacy_tables.py',
+                     'history.py'):
             with self.subTest(module=name):
                 # Connections come from the shared provider, never from a repository.
                 self.assertNotIn('sqlite3.connect(', (ROOT / 'src' / name).read_text().replace(

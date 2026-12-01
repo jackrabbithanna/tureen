@@ -49,6 +49,7 @@ from .library import LibraryCalls
 from .models import ModelCalls
 from .notices import NoticeCalls
 from .ordering import ACTIVE, OrderViolation, StreamOrder
+from .rules import RuleCalls
 from .run import Ask, Cancel, Fail, Finish, Paused, Pending, RunContext, RunKind, Stopped
 from .schema import SchemaViolation
 from .sessions import SessionCalls
@@ -974,12 +975,12 @@ class _Timers:
                 log.exception('Something due later could not be done')
 
 
-class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls, LibraryCalls,
-             ImportCalls, NoticeCalls, UpkeepCalls):
+class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls, RuleCalls,
+             LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
-    Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, the knowledge library and the
-    store itself are its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `library`,
+    Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, the knowledge library
+    and the store itself are its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `rules`, `library`,
     `imports`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need `context`, the application's
     services the window or daemon made the storage with; the library's work runs as this engine's jobs."""
 
@@ -989,7 +990,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self.context = context
         stores = storage.db
         self.run_store, self.settings_store, self.artifact_store = stores.runs, stores.settings, stores.artifacts
-        self.connections, self.host_store = stores.connections, stores.hosts
+        self.connections, self.host_store, self.rule_store = stores.connections, stores.hosts, stores.rules
         self.max_running = max_running
         self.queue_limit = queue_limit
         # A test mode: every argument, result and delivered item goes through JSON and back.

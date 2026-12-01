@@ -53,6 +53,7 @@ SOME = {
     'models/pull': {'hostId': 'x', 'model': 'm'}, 'models/delete': {'hostId': 'x', 'model': 'm'},
     'jobs/list': {}, 'jobs/get': {'id': 'x'}, 'jobs/cancel': {'id': 'x'}, 'settings/get': {'keys': ['limits.max_turns']},
     'settings/set': {'key': 'x', 'value': 1}, 'settings/clear': {'key': 'x'},
+    'rules/list': {}, 'rules/delete': {'id': '999'},
     # The library's: each refused before any host or page is asked (`test_library_calls` makes them work).
     'collections/list': {}, 'collections/get': {'id': 'x'},
     'collections/create': {'name': 'n', 'host': 'not a url', 'model': 'm', 'digest': 'd'},
@@ -79,7 +80,7 @@ WRITES = {'sessions/update', 'sessions/export', 'drafts/save', 'drafts/delete', 
           'documents/import', 'documents/saveWeb', 'documents/discard', 'indexes/create', 'indexes/build',
           'indexes/delete'}
 WINDOW_CALLS = {'sessions/deleteAll', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
-                'settings/set', 'settings/clear', 'documents/fetch', 'notices/get', 'notices/settle', 'storage/retry'}
+                'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'storage/retry'}
 
 
 def seed(db, count, kind='chat', prefix='s', at=1000.0):
@@ -474,6 +475,66 @@ class ControllerTests(OwnCase):
         self.call('delete_draft', {'id': 'g1'})  # by another way than this controller's: its cache is stale
         draft._store({'id': 'g1', 'mode': 'chat', 'text': 'y', 'images': [image], 'revision': 2})
         self.assertEqual(len(self.call('get_draft', {'id': 'g1'})['attachments']), 1)
+
+
+class RuleCallTests(OwnCase):
+    """The remembered answers to approvals: listed, filtered and removed, each removal told."""
+
+    def setUp(self):
+        super().setUp()
+        rules = self.db.rules
+        self.tool = rules.add('tool', tool='generate_text', host_id='a41d', model='qwen3', added_ref='run-1',
+                              added_profile='tab', at=1000.0)
+        self.site = rules.add('site', 'deny', tool='fetch_url', site='Example.org', at=1001.0)
+        self.free = rules.add('tool', profile='mcp', tool='list_models', added_by='import', added_ref='rules.json',
+                              at=1002.0)
+        rules.mark_used([self.tool], at=1003.5)
+
+    def test_rules_are_listed_with_what_each_names_and_how_it_arrived(self):
+        found = self.call('list_rules', {})['rules']
+        self.assertEqual(found, [
+            {'id': str(self.tool), 'kind': 'tool', 'effect': 'allow', 'profile': '', 'tool': 'generate_text',
+             'hostId': 'a41d', 'model': 'qwen3', 'addedBy': 'approval', 'addedRef': 'run-1', 'addedProfile': 'tab',
+             'addedAt': '1970-01-01T00:16:40.000Z', 'lastUsedAt': '1970-01-01T00:16:43.500Z'},
+            {'id': str(self.site), 'kind': 'site', 'effect': 'deny', 'profile': '', 'tool': 'fetch_url',
+             'site': 'example.org', 'addedBy': 'approval', 'addedRef': None, 'addedProfile': None,
+             'addedAt': '1970-01-01T00:16:41.000Z', 'lastUsedAt': None},
+            {'id': str(self.free), 'kind': 'tool', 'effect': 'allow', 'profile': 'mcp', 'tool': 'list_models',
+             'hostId': None, 'model': None, 'addedBy': 'import', 'addedRef': 'rules.json', 'addedProfile': None,
+             'addedAt': '1970-01-01T00:16:42.000Z', 'lastUsedAt': None}])
+        self.assertEqual(self.call('list_rules'), {'rules': found})
+        self.assertEqual(self.call('list_rules', {'kind': 'site'})['rules'], [found[1]])
+        self.assertEqual(self.call('list_rules', {'profile': 'mcp'})['rules'], [found[2]])
+        self.assertEqual(self.call('list_rules', {'kind': 'tool', 'profile': ''})['rules'], [found[0]])
+        self.assertEqual(self.call('list_rules', {'kind': 'command'})['rules'], [])
+        command = self.db.rules.add('command', prefix=['meson', 'test'], at=1004.0)
+        made, = self.call('list_rules', {'kind': 'command'})['rules']
+        self.assertEqual((made['id'], made['prefix']), (str(command), ['meson', 'test']))
+        self.assertNotIn('tool', made)
+        for params in ({'kind': 'url'}, {'profile': 'tab'}, {'kind': 'tool', 'more': 1}):
+            with self.subTest(params=params):
+                with self.assertRaises(InvalidParamsError):
+                    self.engine.list_rules(params)
+
+    def test_a_rule_deleted_is_told_and_gone_and_an_unknown_one_is_no_error(self):
+        notices = []
+        self.engine.listen_changes(notices.append)
+        self.assertEqual(self.call('delete_rule', {'id': str(self.site)}), {'deleted': True})
+        until(lambda: notices, WAIT)
+        self.assertEqual(notices, [{'method': own.SETTINGS_CHANGED, 'params': {'rules': [str(self.site)]}}])
+        self.assertEqual([rule['id'] for rule in self.call('list_rules')['rules']], [str(self.tool), str(self.free)])
+        self.assertIsNone(self.db.rules.get(self.site))
+        self.assertEqual(self.call('delete_rule', {'id': str(self.site)}), {'deleted': False})
+        self.assertEqual(self.call('delete_rule', {'id': '99999999'}), {'deleted': False})
+        for rule_id in ('', 'x', '0', '-1', '01', 7, '1' * 19):
+            with self.subTest(id=rule_id):
+                with self.assertRaises(InvalidParamsError):
+                    self.engine.delete_rule({'id': rule_id})
+        # A rule an answer writes is told the same way.
+        added = self.db.rules.add('site', tool='fetch_url', site='docs.example.org')
+        until(lambda: len(notices) >= 2, WAIT)
+        self.assertEqual(notices[1]['params'], {'rules': [str(added)]})
+        self.assertEqual(len(self.call('list_rules')['rules']), 3)
 
 
 EXCLUDED: dict = {}

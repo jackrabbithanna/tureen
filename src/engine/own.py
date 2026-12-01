@@ -1,6 +1,6 @@
-"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings and knowledge: the JSON Schema of each
-one's params and result and of each notice, the check the engine makes of what it is sent, and the records they
-share.
+"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules and knowledge: the
+JSON Schema of each one's params and result and of each notice, the check the engine makes of what it is sent, and
+the records they share.
 
 Every record is plain JSON in lowerCamelCase: ids as text, times as RFC 3339 in UTC, a list's place as an opaque
 `cursor` (`nextCursor` absent at the end). Bytes cross as base64 in pieces (`artifacts/read`, `artifacts/write`),
@@ -28,8 +28,9 @@ from .errors import invalid
 # session, and a delete, cause both.
 SESSIONS_CHANGED = 'notifications/sessions/list_changed'
 # Told to every connection: a host added, changed or removed, its key among it (`{hostIds}`); a host's models
-# pulled, deleted or unloaded (`{hostId}`); a setting set or cleared (`{keys}`); a job's progress, no oftener than
-# `jobs.PROGRESS_SECONDS` but for a new status and its end; a job begun or ended (`{id}`).
+# pulled, deleted or unloaded (`{hostId}`); a setting set or cleared (`{keys}`), or a rule added, changed or removed
+# (`{rules}`, their ids); a job's progress, no oftener than `jobs.PROGRESS_SECONDS` but for a new status and its end;
+# a job begun or ended (`{id}`).
 HOSTS_CHANGED = 'notifications/hosts/list_changed'
 MODELS_CHANGED = 'notifications/models/list_changed'
 SETTINGS_CHANGED = 'notifications/settings/changed'
@@ -250,7 +251,9 @@ DEFS.update({
     # The notices.
     HOSTS_CHANGED: _object({'hostIds': {'type': 'array', 'items': ID}}),
     MODELS_CHANGED: _object({'hostId': ID}),
-    SETTINGS_CHANGED: _object({'keys': {'type': 'array', 'items': ID, 'minItems': 1}}),
+    # A setting's keys, or the ids of the rules that changed (`rules/list`).
+    SETTINGS_CHANGED: {**_object({}, {'keys': {'type': 'array', 'items': ID, 'minItems': 1},
+                                      'rules': {'type': 'array', 'items': ID, 'minItems': 1}}), 'minProperties': 1},
     JOB_PROGRESS: _object({'id': ID, 'state': {'enum': list(JOB_STATES)}, 'done': COUNT, 'total': COUNT},
                           {'status': TEXT, 'error': TEXT}),
     JOBS_CHANGED: _object({'id': ID}),
@@ -397,6 +400,25 @@ DEFS.update({
     COLLECTIONS_CHANGED: _object({}),
 })
 
+# The remembered answers to approvals (`engine.rules`, `rule_store`): what a rule names is given as its kind fills it.
+RULE_KINDS = ('tool', 'mcp_tool', 'command', 'site')
+RULE_PROFILES = ('', 'mcp')
+ADDED_BY = ('preferences', 'approval', 'command', 'import', 'default')
+RULE_ID = {'type': 'string', 'pattern': '^[1-9][0-9]{0,17}$'}
+DEFS.update({
+    'Rule': _object({'id': RULE_ID, 'kind': {'enum': list(RULE_KINDS)}, 'effect': {'enum': ['allow', 'deny']},
+                     'profile': {'enum': list(RULE_PROFILES)}, 'addedBy': {'enum': list(ADDED_BY)},
+                     'addedRef': NULL_TEXT, 'addedProfile': NULL_TEXT, 'addedAt': TIME,
+                     'lastUsedAt': {'oneOf': [{'type': 'null'}, TIME]}},
+                    {'tool': NAME, 'hostId': {'type': ['string', 'null'], 'minLength': 1},
+                     'model': {'type': ['string', 'null'], 'minLength': 1}, 'serverId': ID,
+                     'prefix': {'type': 'array', 'items': NAME, 'minItems': 1}, 'site': NAME}),
+    'rules/list#params': _object({}, {'kind': {'enum': list(RULE_KINDS)}, 'profile': {'enum': list(RULE_PROFILES)}}),
+    'rules/list#result': _object({'rules': {'type': 'array', 'items': _ref('Rule')}}),
+    'rules/delete#params': _object({'id': RULE_ID}),
+    'rules/delete#result': _object({'deleted': FLAG}),
+})
+
 # The store itself (`engine.upkeep`): what an upgrade owes the user, and a write that failed.
 BACKUP = _object({'backupPath': {'type': ['string', 'null']}})
 DEFS.update({
@@ -449,6 +471,7 @@ CALLS = {
     'indexes/list': 'list_indexes', 'indexes/create': 'create_index', 'indexes/build': 'build_index',
     'indexes/delete': 'delete_index', 'indexes/chunks': 'list_chunks', 'indexes/chunkIds': 'chunk_ids',
     'indexes/vector': 'read_vector', 'indexes/check': 'check_indexes',
+    'rules/list': 'list_rules', 'rules/delete': 'delete_rule',
     'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'storage/retry': 'retry_storage'}
 # The calls that carry a key inwards: a refusal of their params never quotes what was sent.
 SECRET = {'hosts/test', 'hosts/add', 'hosts/update'}
@@ -584,6 +607,23 @@ def context_message(message: dict) -> dict:
     return made
 
 
+# What each kind of rule names, as its record gives it.
+RULE_NAMES = {'tool': ('tool', 'host_id', 'model'), 'mcp_tool': ('tool', 'server_id'), 'command': ('prefix',),
+              'site': ('tool', 'site')}
+RULE_FIELDS = {'tool': 'tool', 'host_id': 'hostId', 'model': 'model', 'server_id': 'serverId', 'prefix': 'prefix',
+               'site': 'site'}
+
+
+def rule(row: dict) -> dict:
+    """A rule's record from its row (`rule_store`)."""
+    made = {'id': str(row['id']), 'kind': row['kind'], 'effect': row['effect'], 'profile': row['profile']}
+    made.update({RULE_FIELDS[name]: row[name] for name in RULE_NAMES[row['kind']]})
+    made.update({'addedBy': row['added_by'], 'addedRef': row['added_ref'], 'addedProfile': row['added_profile'],
+                 'addedAt': rec.timestamp(row['added_at']),
+                 'lastUsedAt': None if row['last_used_at'] is None else rec.timestamp(row['last_used_at'])})
+    return made
+
+
 def capabilities(record: Capabilities) -> dict:
     """A `Capabilities` as JSON."""
     return {name: list(value) if isinstance(value, tuple) else value
@@ -598,11 +638,12 @@ def read_capabilities(value: dict) -> Capabilities:
 
 class Part:
     """What the parts of `Engine` that make Tureen's own calls use of it (`sessions`, `drafts`, `artifacts`,
-    `hosts`, `models`, `jobs`, `settings`)."""
+    `hosts`, `models`, `jobs`, `settings`, `rules`)."""
     storage: Any
     context: Any
     run_store: Any
     settings_store: Any
+    rule_store: Any
     artifact_store: Any
     host_store: Any
     connections: Any
