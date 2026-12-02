@@ -93,8 +93,13 @@ class ChatEditor(Gtk.Box):
             self._summary()
 
     def _summarize_options(self):
-        # The composer is shared with other views, which keep thinking beside the model.
-        self.options_box.prepend(self.chat_input.detach_thinking())
+        # The composer is shared with other views, which keep thinking beside the model. Here it stands above
+        # the options, in sight without opening them.
+        thinking = self.chat_input.detach_thinking()
+        thinking.set_margin_start(12)
+        thinking.set_margin_end(12)
+        thinking.set_margin_bottom(6)
+        self.insert_child_after(thinking, self.chat_input)
         def summary(*args):
             active = []
             # Only what a request is sent with; a held value for an option the model lacks is not active.
@@ -106,11 +111,8 @@ class ChatEditor(Gtk.Box):
                 active.append(ngettext('{0} Tool', '{0} Tools', tools).format(tools))
             if self.options_panel.get_tools_options()['tools_enabled']:
                 active.append(_('Manual Tools'))
-            if self.chat_input.get_thinking_value() is not None:
-                active.append(_('Thinking'))
             self.advanced.set_label(_('Options') + (': ' + ', '.join(active) if active else ''))
         self.options_panel.watch_draft(summary)
-        self.chat_input.thinking_dropdown.connect('notify::selected', summary)
         self._summary = summary
         summary()
 
