@@ -5314,8 +5314,8 @@ msgid "The connection to Tureen’s background service was lost before it answer
 msgstr "З’єднання з фоновою службою Tureen втрачено до того, як вона відповіла."
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools"
-msgstr "Показати інструменти Tureen"
+msgid "List and call Tureen’s tools"
+msgstr "Показати й викликати інструменти Tureen"
 
 #: src/cli/tools.py
 msgid "Tureen’s tools."
@@ -5332,6 +5332,190 @@ msgstr "Показати інструменти Tureen: назву, за яко�
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
 msgstr "Вивести результат виклику як JSON"
+
+#: src/cli/options.py
+msgid "Print the run’s events as JSON, one a line, in place of the answer"
+msgstr "Виводити події запуску як JSON, по одній у рядку, замість відповіді"
+
+#: src/cli/options.py
+msgid "Print the reasoning, the tool calls and their results on standard error"
+msgstr "Виводити міркування, виклики інструментів і їхні результати у стандартний потік помилок"
+
+#: src/cli/options.py
+msgid "Print the answer whole at the end, not as it arrives"
+msgstr "Виводити відповідь повністю наприкінці, а не в міру надходження"
+
+#: src/cli/options.py
+msgid "CLASS"
+msgstr "КЛАС"
+
+#: src/cli/options.py
+msgid "Do not ask about calls of this class for this run: paid, read, write or network. May be given more than once"
+msgstr "Не питати про виклики цього класу в цьому запуску: paid, read, write або network. Можна вказати кілька разів"
+
+#: src/cli/options.py
+msgid "--yes execute is not allowed: a call that runs a program is always asked about."
+msgstr "--yes execute не дозволено: про виклик, що запускає програму, завжди питають."
+
+#: src/cli/options.py
+msgid "--yes takes paid, read, write or network, not “{0}”."
+msgstr "--yes приймає paid, read, write або network, а не «{0}»."
+
+#: src/cli/runner.py
+msgid "Calls {0} with {1}"
+msgstr "Викликає {0} з {1}"
+
+#: src/cli/runner.py
+msgid "{0} answered: {1}"
+msgstr "{0} відповів: {1}"
+
+#: src/cli/runner.py
+msgid "The run stopped to ask a question, and nobody here can answer it, so it was stopped."
+msgstr "Запуск зупинився, щоб поставити запитання, а тут ніхто не може на нього відповісти, тож його зупинено."
+
+#: src/cli/runner.py
+msgid "The run’s events could not be read: {0}"
+msgstr "Не вдалося прочитати події запуску: {0}"
+
+#: src/cli/runner.py
+msgid "Tokens: {0} in, {1} out"
+msgstr "Токени: {0} на вході, {1} на виході"
+
+#: src/cli/runner.py
+msgid "Cost: {0} {1}"
+msgstr "Вартість: {0} {1}"
+
+#: src/cli/runner.py
+msgid "Tureen {0} took over Tureen’s background service before the run ended. The run may have stopped with it."
+msgstr "Tureen {0} перебрав фонову службу Tureen до завершення запуску. Можливо, запуск зупинився разом із нею."
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost before the run ended. The run may have stopped with it."
+msgstr "З’єднання з фоновою службою Tureen втрачено до завершення запуску. Можливо, запуск зупинився разом із нею."
+
+#: src/cli/tools.py
+msgid "Call a tool by its name"
+msgstr "Викликати інструмент за назвою"
+
+#: src/cli/tools.py
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. The call is not asked about: it was typed."
+msgstr "Викликати один з інструментів Tureen за назвою, яку показує tureen tools list, і вивести його результат. Про виклик не питають: його введено вручну."
+
+#: src/cli/tools.py
+msgid "NAME"
+msgstr "НАЗВА"
+
+#: src/cli/tools.py
+msgid "The tool’s name"
+msgstr "Назва інструмента"
+
+#: src/cli/tools.py
+msgid "The arguments, a JSON object; @FILE reads them from a file, and - from standard input. Without it, the tool is given none"
+msgstr "Аргументи, об’єкт JSON; @ФАЙЛ читає їх із файлу, а - зі стандартного вводу. Без цього параметра інструмент не отримує жодних"
+
+#: src/cli/tools.py
+msgid "standard input"
+msgstr "стандартного вводу"
+
+#: src/cli/tools.py
+msgid "The arguments could not be read from {0}: {1}"
+msgstr "Не вдалося прочитати аргументи з {0}: {1}"
+
+#: src/cli/tools.py
+msgid "The arguments are not JSON: {0}"
+msgstr "Аргументи не є JSON: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments are not a JSON object."
+msgstr "Аргументи не є об’єктом JSON."
+
+#: src/cli/runner.py
+msgid "Stopped before Tureen’s background service answered: the run may have started all the same, from the message {0}."
+msgstr "Зупинено до того, як відповіла фонова служба Tureen: можливо, запуск усе одно розпочався з повідомлення {0}."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service did not answer in time, and the run may have started all the same, from the message {0}."
+msgstr "Фонова служба Tureen не відповіла вчасно, і, можливо, запуск усе одно розпочався з повідомлення {0}."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be stopped, and may still be under way: {1}"
+msgstr "Не вдалося зупинити запуск {0}, і він, можливо, ще триває: {1}"
+
+#: src/cli/runner.py
+msgid "The run {0} had not stopped {1} seconds after it was asked to, and may still be under way."
+msgstr "Запуск {0} не зупинився через {1} с після того, як його про це попросили, і, можливо, ще триває."
+
+#: src/cli/runner.py
+msgid "The run {0} was stopped."
+msgstr "Запуск {0} зупинено."
+
+#: src/cli/runner.py
+msgid "The run’s question could not be read: {0}"
+msgstr "Не вдалося прочитати запитання запуску: {0}"
+
+#: src/cli/runner.py
+msgid "it was not stored waiting in time"
+msgstr "його не було вчасно збережено як такий, що чекає"
+
+#: src/cli/runner.py
+msgid "The run’s session was deleted before the run ended."
+msgstr "Сеанс запуску видалено до завершення запуску."
+
+#: src/cli/runner.py
+msgid "Standard output could not be written: {0}"
+msgstr "Не вдалося записати до стандартного виводу: {0}"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost, so whether the run {0} stopped is not known."
+msgstr "З’єднання з фоновою службою Tureen втрачено, тож невідомо, чи зупинився запуск {0}."
+
+#: src/cli/runner.py
+msgid "The run {0} had already ended."
+msgstr "Запуск {0} уже завершився."
+
+#: src/cli/runner.py
+msgid "The run’s question changed under each of {0} answers, so the run was stopped."
+msgstr "Запитання запуску змінювалося з кожною з {0} відповідей, тому запуск зупинено."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."
+msgstr "Не вдалося закрити запуск {0}, коли він завершився. Фонова служба Tureen закриє його під час наступного запуску."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service stopped before the run ended. The run may have stopped with it."
+msgstr "Фонова служба Tureen зупинилася до завершення запуску. Можливо, запуск зупинився разом із нею."
+
+#: src/cli/output.py
+msgid "Something went wrong that Tureen did not expect: {0}"
+msgstr "Сталася помилка, якої Tureen не очікував: {0}"
+
+#: src/cli/service.py
+msgid "The request could not be sent: {0}"
+msgstr "Не вдалося надіслати запит: {0}"
+
+#: src/cli/tools.py
+msgid "{0} may be given only once."
+msgstr "{0} можна вказати лише один раз."
+
+#: src/cli/tools.py
+msgid "{0} is not a number JSON can hold"
+msgstr "{0} не є числом, яке може містити JSON"
+
+#: src/cli/tools.py
+msgid "The arguments in {0} are more than {1} bytes, the most a call can carry."
+msgstr "Аргументи в {0} перевищують {1} байтів — найбільше, що може нести виклик."
+
+#: src/cli/tools.py
+msgid "The arguments are not UTF-8 text: {0}"
+msgstr "Аргументи не є текстом UTF-8: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments nest more than {0} deep."
+msgstr "Аргументи вкладено глибше ніж на {0} рівнів."
+
+#: src/cli/tools.py
+msgid "The call cannot be made: {0}"
+msgstr "Не вдається здійснити виклик: {0}"
 
 #: src/cli/tools.py
 msgid "Title"

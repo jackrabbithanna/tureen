@@ -5128,7 +5128,7 @@ msgid "The connection to Tureen’s background service was lost before it answer
 msgstr ""
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools"
+msgid "List and call Tureen’s tools"
 msgstr ""
 
 #: src/cli/tools.py
@@ -5145,6 +5145,190 @@ msgstr ""
 
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
+msgstr ""
+
+#: src/cli/options.py
+msgid "Print the run’s events as JSON, one a line, in place of the answer"
+msgstr ""
+
+#: src/cli/options.py
+msgid "Print the reasoning, the tool calls and their results on standard error"
+msgstr ""
+
+#: src/cli/options.py
+msgid "Print the answer whole at the end, not as it arrives"
+msgstr ""
+
+#: src/cli/options.py
+msgid "CLASS"
+msgstr ""
+
+#: src/cli/options.py
+msgid "Do not ask about calls of this class for this run: paid, read, write or network. May be given more than once"
+msgstr ""
+
+#: src/cli/options.py
+msgid "--yes execute is not allowed: a call that runs a program is always asked about."
+msgstr ""
+
+#: src/cli/options.py
+msgid "--yes takes paid, read, write or network, not “{0}”."
+msgstr ""
+
+#: src/cli/runner.py
+msgid "Calls {0} with {1}"
+msgstr ""
+
+#: src/cli/runner.py
+msgid "{0} answered: {1}"
+msgstr ""
+
+#: src/cli/runner.py
+msgid "The run stopped to ask a question, and nobody here can answer it, so it was stopped."
+msgstr ""
+
+#: src/cli/runner.py
+msgid "The run’s events could not be read: {0}"
+msgstr ""
+
+#: src/cli/runner.py
+msgid "Tokens: {0} in, {1} out"
+msgstr ""
+
+#: src/cli/runner.py
+msgid "Cost: {0} {1}"
+msgstr ""
+
+#: src/cli/runner.py
+msgid "Tureen {0} took over Tureen’s background service before the run ended. The run may have stopped with it."
+msgstr ""
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost before the run ended. The run may have stopped with it."
+msgstr ""
+
+#: src/cli/tools.py
+msgid "Call a tool by its name"
+msgstr ""
+
+#: src/cli/tools.py
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. The call is not asked about: it was typed."
+msgstr ""
+
+#: src/cli/tools.py
+msgid "NAME"
+msgstr ""
+
+#: src/cli/tools.py
+msgid "The tool’s name"
+msgstr ""
+
+#: src/cli/tools.py
+msgid "The arguments, a JSON object; @FILE reads them from a file, and - from standard input. Without it, the tool is given none"
+msgstr ""
+
+#: src/cli/tools.py
+msgid "standard input"
+msgstr ""
+
+#: src/cli/tools.py
+msgid "The arguments could not be read from {0}: {1}"
+msgstr ""
+
+#: src/cli/tools.py
+msgid "The arguments are not JSON: {0}"
+msgstr ""
+
+#: src/cli/tools.py
+msgid "The arguments are not a JSON object."
+msgstr ""
+
+#: src/cli/runner.py
+msgid "Stopped before Tureen’s background service answered: the run may have started all the same, from the message {0}."
+msgstr ""
+
+#: src/cli/runner.py
+msgid "Tureen’s background service did not answer in time, and the run may have started all the same, from the message {0}."
+msgstr ""
+
+#: src/cli/runner.py
+msgid "The run {0} could not be stopped, and may still be under way: {1}"
+msgstr ""
+
+#: src/cli/runner.py
+msgid "The run {0} had not stopped {1} seconds after it was asked to, and may still be under way."
+msgstr ""
+
+#: src/cli/runner.py
+msgid "The run {0} was stopped."
+msgstr ""
+
+#: src/cli/runner.py
+msgid "The run’s question could not be read: {0}"
+msgstr ""
+
+#: src/cli/runner.py
+msgid "it was not stored waiting in time"
+msgstr ""
+
+#: src/cli/runner.py
+msgid "The run’s session was deleted before the run ended."
+msgstr ""
+
+#: src/cli/runner.py
+msgid "Standard output could not be written: {0}"
+msgstr ""
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost, so whether the run {0} stopped is not known."
+msgstr ""
+
+#: src/cli/runner.py
+msgid "The run {0} had already ended."
+msgstr ""
+
+#: src/cli/runner.py
+msgid "The run’s question changed under each of {0} answers, so the run was stopped."
+msgstr ""
+
+#: src/cli/runner.py
+msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."
+msgstr ""
+
+#: src/cli/runner.py
+msgid "Tureen’s background service stopped before the run ended. The run may have stopped with it."
+msgstr ""
+
+#: src/cli/output.py
+msgid "Something went wrong that Tureen did not expect: {0}"
+msgstr ""
+
+#: src/cli/service.py
+msgid "The request could not be sent: {0}"
+msgstr ""
+
+#: src/cli/tools.py
+msgid "{0} may be given only once."
+msgstr ""
+
+#: src/cli/tools.py
+msgid "{0} is not a number JSON can hold"
+msgstr ""
+
+#: src/cli/tools.py
+msgid "The arguments in {0} are more than {1} bytes, the most a call can carry."
+msgstr ""
+
+#: src/cli/tools.py
+msgid "The arguments are not UTF-8 text: {0}"
+msgstr ""
+
+#: src/cli/tools.py
+msgid "The arguments nest more than {0} deep."
+msgstr ""
+
+#: src/cli/tools.py
+msgid "The call cannot be made: {0}"
 msgstr ""
 
 #: src/cli/tools.py

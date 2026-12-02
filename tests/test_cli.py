@@ -607,11 +607,13 @@ class LauncherTakeOverTests(Launcher):
 PARSER_MODULES = ['src', 'src.cli', 'src.cli.main', 'src.cli.names', 'src.cli.output', 'src.cli.statuses']
 # What a command that calls the daemon loads besides: its command, the client and the words for a failure.
 COMMAND_MODULES = sorted(PARSER_MODULES + [
-    'src.attach_failure', 'src.cli.service', 'src.cli.tools', 'src.engine', 'src.engine.attach',
+    'src.attach_failure', 'src.cli.options', 'src.cli.service', 'src.cli.tools', 'src.engine', 'src.engine.attach',
     'src.engine.client', 'src.engine.connection', 'src.engine.errors', 'src.engine.events', 'src.engine.feed',
     'src.engine.lock', 'src.engine.names', 'src.engine.peer', 'src.engine.records', 'src.engine.schema',
     'src.engine.server', 'src.engine.wire', 'src.settings_descriptors',
     'src.settings_policy'])  # `SKIPPABLE`, for a request's `yes` (WP-82); it loads no more than its descriptors
+# What a command that starts a run loads besides (`tools call`): the runner, and the reader it follows the run with.
+RUN_MODULES = sorted(COMMAND_MODULES + ['src.artifact_ids', 'src.cli.runner', 'src.engine.reader'])
 # Never loaded by a command.
 NEVER = ('gi.repository.Gio', 'gi.repository.Gtk', 'gi.repository.Adw', 'gi.repository.Gdk', 'jsonschema',
          'referencing', 'src.knowledge', 'src.history', 'src.runtime', 'src.engine.engine', 'src.engine.calls')
@@ -639,6 +641,9 @@ class ImportTests(unittest.TestCase):
 
     def test_a_command_imports_the_client_and_no_more(self):
         self.check(self.loaded('src.cli.main', 'src.cli.service', 'src.cli.tools'), COMMAND_MODULES)
+
+    def test_a_command_that_starts_a_run_imports_the_runner_and_the_reader_and_no_more(self):
+        self.check(self.loaded('src.cli.main', 'src.cli.service', 'src.cli.tools', 'src.cli.runner'), RUN_MODULES)
 
 
 if __name__ == '__main__':

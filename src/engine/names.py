@@ -39,3 +39,15 @@ CHANGES = (HOSTS_CHANGED, MODELS_CHANGED, SETTINGS_CHANGED, JOB_PROGRESS, JOBS_C
 # How long a client waits for `sessions/deleteAll`: each session's working runs are given the time one session's
 # delete gives them (the engine's STOP_SECONDS each); a session with none is deleted in a few milliseconds.
 DELETE_ALL_SECONDS = 120.0
+
+# How a `tool` run whose call did not end `ok` fails: `RUN_ERROR.code`, for a caller to act on (a command's exit
+# status, `cli.runner.status_of`). Fixed: a code may be added, and none taken away or given another meaning. Here, and
+# not in `tool_run`, so that a command has them without the executor.
+REFUSED = 'refused'  # the policy refused the call: a deny rule, a model not allowed, a class switched off
+NOBODY = 'nobody'  # the policy would ask, and nobody can be asked: the `mcp` profile, or `cli` without `canAnswer`
+REJECTED = 'rejected'  # a person answered no, or never
+UNANSWERED = 'unanswered'  # nobody answered: the question expired, or was walked away from
+LIMIT = 'limit'  # the run reached a limit (tool calls, the cost budget) and it was not raised
+INVALID = 'invalid'  # the call no longer fits a tool: none of its name is registered now, or its arguments changed
+ERROR = 'error'  # the tool failed: it raised, gave an error or no result, or could not say what the call may do
+CODES = (REFUSED, NOBODY, REJECTED, UNANSWERED, LIMIT, INVALID, ERROR)

@@ -5277,8 +5277,8 @@ msgid "The connection to Tureen’s background service was lost before it answer
 msgstr "Tureen arka plan hizmetiyle bağlantı, hizmet yanıt vermeden kesildi."
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools"
-msgstr "Tureen’in araçlarını listele"
+msgid "List and call Tureen’s tools"
+msgstr "Tureen’in araçlarını listele ve çağır"
 
 #: src/cli/tools.py
 msgid "Tureen’s tools."
@@ -5295,6 +5295,190 @@ msgstr "Tureen’in araçlarını listele: her birinin çağrıldığı ad, baş
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
 msgstr "Çağrının sonucunu JSON olarak yazdır"
+
+#: src/cli/options.py
+msgid "Print the run’s events as JSON, one a line, in place of the answer"
+msgstr "Yanıt yerine çalıştırmanın olaylarını JSON olarak, her satıra bir tane yazdır"
+
+#: src/cli/options.py
+msgid "Print the reasoning, the tool calls and their results on standard error"
+msgstr "Akıl yürütmeyi, araç çağrılarını ve sonuçlarını standart hataya yazdır"
+
+#: src/cli/options.py
+msgid "Print the answer whole at the end, not as it arrives"
+msgstr "Yanıtı geldikçe değil, sonunda bütün olarak yazdır"
+
+#: src/cli/options.py
+msgid "CLASS"
+msgstr "SINIF"
+
+#: src/cli/options.py
+msgid "Do not ask about calls of this class for this run: paid, read, write or network. May be given more than once"
+msgstr "Bu çalıştırmada bu sınıftaki çağrılar için sorma: paid, read, write ya da network. Birden çok kez verilebilir"
+
+#: src/cli/options.py
+msgid "--yes execute is not allowed: a call that runs a program is always asked about."
+msgstr "--yes execute kullanılamaz: bir program çalıştıran çağrı için her zaman sorulur."
+
+#: src/cli/options.py
+msgid "--yes takes paid, read, write or network, not “{0}”."
+msgstr "--yes yalnızca paid, read, write ya da network alır, “{0}” değil."
+
+#: src/cli/runner.py
+msgid "Calls {0} with {1}"
+msgstr "{0}, {1} ile çağrılıyor"
+
+#: src/cli/runner.py
+msgid "{0} answered: {1}"
+msgstr "{0} yanıtladı: {1}"
+
+#: src/cli/runner.py
+msgid "The run stopped to ask a question, and nobody here can answer it, so it was stopped."
+msgstr "Çalıştırma bir soru sormak için durdu ve burada yanıtlayabilecek kimse yok, bu yüzden durduruldu."
+
+#: src/cli/runner.py
+msgid "The run’s events could not be read: {0}"
+msgstr "Çalıştırmanın olayları okunamadı: {0}"
+
+#: src/cli/runner.py
+msgid "Tokens: {0} in, {1} out"
+msgstr "Belirteçler: {0} giriş, {1} çıkış"
+
+#: src/cli/runner.py
+msgid "Cost: {0} {1}"
+msgstr "Maliyet: {0} {1}"
+
+#: src/cli/runner.py
+msgid "Tureen {0} took over Tureen’s background service before the run ended. The run may have stopped with it."
+msgstr "Çalıştırma bitmeden Tureen {0}, Tureen arka plan hizmetini devraldı. Çalıştırma da onunla birlikte durmuş olabilir."
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost before the run ended. The run may have stopped with it."
+msgstr "Çalıştırma bitmeden Tureen arka plan hizmetiyle bağlantı kesildi. Çalıştırma da onunla birlikte durmuş olabilir."
+
+#: src/cli/tools.py
+msgid "Call a tool by its name"
+msgstr "Bir aracı adıyla çağır"
+
+#: src/cli/tools.py
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. The call is not asked about: it was typed."
+msgstr "Tureen’in araçlarından birini, tureen tools list’in verdiği adıyla çağır ve sonucunu yazdır. Çağrı için sorulmaz: elle yazılmıştır."
+
+#: src/cli/tools.py
+msgid "NAME"
+msgstr "AD"
+
+#: src/cli/tools.py
+msgid "The tool’s name"
+msgstr "Aracın adı"
+
+#: src/cli/tools.py
+msgid "The arguments, a JSON object; @FILE reads them from a file, and - from standard input. Without it, the tool is given none"
+msgstr "Argümanlar, bir JSON nesnesi; @FILE onları bir dosyadan, - ise standart girdiden okur. Verilmezse araca hiç argüman verilmez"
+
+#: src/cli/tools.py
+msgid "standard input"
+msgstr "standart girdi"
+
+#: src/cli/tools.py
+msgid "The arguments could not be read from {0}: {1}"
+msgstr "Argümanlar {0} kaynağından okunamadı: {1}"
+
+#: src/cli/tools.py
+msgid "The arguments are not JSON: {0}"
+msgstr "Argümanlar JSON değil: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments are not a JSON object."
+msgstr "Argümanlar bir JSON nesnesi değil."
+
+#: src/cli/runner.py
+msgid "Stopped before Tureen’s background service answered: the run may have started all the same, from the message {0}."
+msgstr "Tureen arka plan hizmeti yanıt vermeden durduruldu: çalıştırma yine de {0} iletisinden başlamış olabilir."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service did not answer in time, and the run may have started all the same, from the message {0}."
+msgstr "Tureen arka plan hizmeti zamanında yanıt vermedi ve çalıştırma yine de {0} iletisinden başlamış olabilir."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be stopped, and may still be under way: {1}"
+msgstr "{0} çalıştırması durdurulamadı ve hâlâ sürüyor olabilir: {1}"
+
+#: src/cli/runner.py
+msgid "The run {0} had not stopped {1} seconds after it was asked to, and may still be under way."
+msgstr "{0} çalıştırması, durması istendikten {1} saniye sonra hâlâ durmamıştı ve hâlâ sürüyor olabilir."
+
+#: src/cli/runner.py
+msgid "The run {0} was stopped."
+msgstr "{0} çalıştırması durduruldu."
+
+#: src/cli/runner.py
+msgid "The run’s question could not be read: {0}"
+msgstr "Çalıştırmanın sorusu okunamadı: {0}"
+
+#: src/cli/runner.py
+msgid "it was not stored waiting in time"
+msgstr "zamanında bekliyor olarak kaydedilmedi"
+
+#: src/cli/runner.py
+msgid "The run’s session was deleted before the run ended."
+msgstr "Çalıştırmanın oturumu, çalıştırma bitmeden silindi."
+
+#: src/cli/runner.py
+msgid "Standard output could not be written: {0}"
+msgstr "Standart çıktıya yazılamadı: {0}"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost, so whether the run {0} stopped is not known."
+msgstr "Tureen arka plan hizmetiyle bağlantı kesildi, bu yüzden {0} çalıştırmasının durup durmadığı bilinmiyor."
+
+#: src/cli/runner.py
+msgid "The run {0} had already ended."
+msgstr "{0} çalıştırması zaten bitmişti."
+
+#: src/cli/runner.py
+msgid "The run’s question changed under each of {0} answers, so the run was stopped."
+msgstr "Çalıştırmanın sorusu {0} yanıtın her birinde değişti, bu yüzden çalıştırma durduruldu."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."
+msgstr "{0} çalıştırması biterken kapatılamadı. Tureen arka plan hizmeti bir sonraki başlangıcında onu kapatır."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service stopped before the run ended. The run may have stopped with it."
+msgstr "Tureen arka plan hizmeti çalıştırma bitmeden durdu. Çalıştırma da onunla birlikte durmuş olabilir."
+
+#: src/cli/output.py
+msgid "Something went wrong that Tureen did not expect: {0}"
+msgstr "Tureen’in beklemediği bir sorun oluştu: {0}"
+
+#: src/cli/service.py
+msgid "The request could not be sent: {0}"
+msgstr "İstek gönderilemedi: {0}"
+
+#: src/cli/tools.py
+msgid "{0} may be given only once."
+msgstr "{0} yalnızca bir kez verilebilir."
+
+#: src/cli/tools.py
+msgid "{0} is not a number JSON can hold"
+msgstr "{0}, JSON’un tutabileceği bir sayı değil"
+
+#: src/cli/tools.py
+msgid "The arguments in {0} are more than {1} bytes, the most a call can carry."
+msgstr "{0} içindeki argümanlar, bir çağrının taşıyabileceği en fazla miktar olan {1} baytı aşıyor."
+
+#: src/cli/tools.py
+msgid "The arguments are not UTF-8 text: {0}"
+msgstr "Argümanlar UTF-8 metin değil: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments nest more than {0} deep."
+msgstr "Argümanlar {0} düzeyden daha derin iç içe."
+
+#: src/cli/tools.py
+msgid "The call cannot be made: {0}"
+msgstr "Çağrı yapılamıyor: {0}"
 
 #: src/cli/tools.py
 msgid "Title"

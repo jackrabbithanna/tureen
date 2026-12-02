@@ -5244,8 +5244,8 @@ msgid "The connection to Tureen’s background service was lost before it answer
 msgstr "انقطع الاتصال بخدمة Tureen الخلفية قبل أن تجيب."
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools"
-msgstr "اعرض أدوات Tureen"
+msgid "List and call Tureen’s tools"
+msgstr "اعرض أدوات Tureen واستدعها"
 
 #: src/cli/tools.py
 msgid "Tureen’s tools."
@@ -5262,6 +5262,190 @@ msgstr "اعرض أدوات Tureen: الاسم الذي تُستدعى به كل
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
 msgstr "اطبع نتيجة الاستدعاء بصيغة JSON"
+
+#: src/cli/options.py
+msgid "Print the run’s events as JSON, one a line, in place of the answer"
+msgstr "اطبع أحداث العملية بصيغة JSON، حدثًا في كل سطر، بدلًا من الإجابة"
+
+#: src/cli/options.py
+msgid "Print the reasoning, the tool calls and their results on standard error"
+msgstr "اطبع الاستدلال واستدعاءات الأدوات ونتائجها في الخطأ القياسي"
+
+#: src/cli/options.py
+msgid "Print the answer whole at the end, not as it arrives"
+msgstr "اطبع الإجابة كاملة في النهاية، لا أثناء وصولها"
+
+#: src/cli/options.py
+msgid "CLASS"
+msgstr "الفئة"
+
+#: src/cli/options.py
+msgid "Do not ask about calls of this class for this run: paid, read, write or network. May be given more than once"
+msgstr "لا تسأل عن استدعاءات هذه الفئة في هذه العملية: paid أو read أو write أو network. يمكن تكراره أكثر من مرة"
+
+#: src/cli/options.py
+msgid "--yes execute is not allowed: a call that runs a program is always asked about."
+msgstr "--yes execute غير مسموح به: يُسأل دائمًا عن الاستدعاء الذي يشغّل برنامجًا."
+
+#: src/cli/options.py
+msgid "--yes takes paid, read, write or network, not “{0}”."
+msgstr "--yes يقبل paid أو read أو write أو network، وليس “{0}”."
+
+#: src/cli/runner.py
+msgid "Calls {0} with {1}"
+msgstr "يستدعي {0} مع {1}"
+
+#: src/cli/runner.py
+msgid "{0} answered: {1}"
+msgstr "أجاب {0}: {1}"
+
+#: src/cli/runner.py
+msgid "The run stopped to ask a question, and nobody here can answer it, so it was stopped."
+msgstr "توقفت العملية لتطرح سؤالًا، ولا أحد هنا يستطيع الإجابة عنه، لذا أُوقفت."
+
+#: src/cli/runner.py
+msgid "The run’s events could not be read: {0}"
+msgstr "تعذّرت قراءة أحداث العملية: {0}"
+
+#: src/cli/runner.py
+msgid "Tokens: {0} in, {1} out"
+msgstr "الرموز: {0} داخلة، {1} خارجة"
+
+#: src/cli/runner.py
+msgid "Cost: {0} {1}"
+msgstr "التكلفة: {0} {1}"
+
+#: src/cli/runner.py
+msgid "Tureen {0} took over Tureen’s background service before the run ended. The run may have stopped with it."
+msgstr "تولّى Tureen {0} خدمة Tureen الخلفية قبل أن تنتهي العملية. ربما توقفت العملية معها."
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost before the run ended. The run may have stopped with it."
+msgstr "انقطع الاتصال بخدمة Tureen الخلفية قبل أن تنتهي العملية. ربما توقفت العملية معها."
+
+#: src/cli/tools.py
+msgid "Call a tool by its name"
+msgstr "استدعِ أداة باسمها"
+
+#: src/cli/tools.py
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. The call is not asked about: it was typed."
+msgstr "استدعِ إحدى أدوات Tureen باسمها، كما يعرضه tureen tools list، واطبع نتيجتها. لا يُسأل عن الاستدعاء: فقد كُتب يدويًا."
+
+#: src/cli/tools.py
+msgid "NAME"
+msgstr "الاسم"
+
+#: src/cli/tools.py
+msgid "The tool’s name"
+msgstr "اسم الأداة"
+
+#: src/cli/tools.py
+msgid "The arguments, a JSON object; @FILE reads them from a file, and - from standard input. Without it, the tool is given none"
+msgstr "الوسائط، كائن JSON؛ @FILE يقرؤها من ملف، و- من الإدخال القياسي. من دونه لا تُعطى الأداة أي وسائط"
+
+#: src/cli/tools.py
+msgid "standard input"
+msgstr "الإدخال القياسي"
+
+#: src/cli/tools.py
+msgid "The arguments could not be read from {0}: {1}"
+msgstr "تعذّرت قراءة الوسائط من {0}: {1}"
+
+#: src/cli/tools.py
+msgid "The arguments are not JSON: {0}"
+msgstr "الوسائط ليست JSON: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments are not a JSON object."
+msgstr "الوسائط ليست كائن JSON."
+
+#: src/cli/runner.py
+msgid "Stopped before Tureen’s background service answered: the run may have started all the same, from the message {0}."
+msgstr "أُوقف قبل أن تجيب خدمة Tureen الخلفية: ربما بدأت العملية رغم ذلك، من الرسالة {0}."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service did not answer in time, and the run may have started all the same, from the message {0}."
+msgstr "لم تُجب خدمة Tureen الخلفية في الوقت المحدد، وربما بدأت العملية رغم ذلك، من الرسالة {0}."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be stopped, and may still be under way: {1}"
+msgstr "تعذّر إيقاف العملية {0}، وربما لا تزال جارية: {1}"
+
+#: src/cli/runner.py
+msgid "The run {0} had not stopped {1} seconds after it was asked to, and may still be under way."
+msgstr "لم تتوقف العملية {0} بعد مرور {1} ثانية على طلب إيقافها، وربما لا تزال جارية."
+
+#: src/cli/runner.py
+msgid "The run {0} was stopped."
+msgstr "أُوقفت العملية {0}."
+
+#: src/cli/runner.py
+msgid "The run’s question could not be read: {0}"
+msgstr "تعذّرت قراءة سؤال العملية: {0}"
+
+#: src/cli/runner.py
+msgid "it was not stored waiting in time"
+msgstr "لم تُخزَّن في حالة انتظار في الوقت المحدد"
+
+#: src/cli/runner.py
+msgid "The run’s session was deleted before the run ended."
+msgstr "حُذفت جلسة العملية قبل أن تنتهي العملية."
+
+#: src/cli/runner.py
+msgid "Standard output could not be written: {0}"
+msgstr "تعذّرت الكتابة في الإخراج القياسي: {0}"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost, so whether the run {0} stopped is not known."
+msgstr "انقطع الاتصال بخدمة Tureen الخلفية، لذا لا يُعرف هل توقفت العملية {0}."
+
+#: src/cli/runner.py
+msgid "The run {0} had already ended."
+msgstr "كانت العملية {0} قد انتهت بالفعل."
+
+#: src/cli/runner.py
+msgid "The run’s question changed under each of {0} answers, so the run was stopped."
+msgstr "تغيّر سؤال العملية مع كل إجابة من {0} إجابات، لذا أُوقفت العملية."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."
+msgstr "تعذّر إغلاق العملية {0} عند انتهائها. ستغلقها خدمة Tureen الخلفية عند بدئها في المرة القادمة."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service stopped before the run ended. The run may have stopped with it."
+msgstr "توقفت خدمة Tureen الخلفية قبل أن تنتهي العملية. ربما توقفت العملية معها."
+
+#: src/cli/output.py
+msgid "Something went wrong that Tureen did not expect: {0}"
+msgstr "حدث خطأ لم يتوقعه Tureen: {0}"
+
+#: src/cli/service.py
+msgid "The request could not be sent: {0}"
+msgstr "تعذّر إرسال الطلب: {0}"
+
+#: src/cli/tools.py
+msgid "{0} may be given only once."
+msgstr "لا يمكن إعطاء {0} إلا مرة واحدة."
+
+#: src/cli/tools.py
+msgid "{0} is not a number JSON can hold"
+msgstr "{0} ليس رقمًا يمكن أن يحمله JSON"
+
+#: src/cli/tools.py
+msgid "The arguments in {0} are more than {1} bytes, the most a call can carry."
+msgstr "الوسائط في {0} أكبر من {1} بايت، وهو أقصى ما يمكن أن يحمله الاستدعاء."
+
+#: src/cli/tools.py
+msgid "The arguments are not UTF-8 text: {0}"
+msgstr "الوسائط ليست نصًا بترميز UTF-8: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments nest more than {0} deep."
+msgstr "الوسائط متداخلة بعمق يزيد على {0}."
+
+#: src/cli/tools.py
+msgid "The call cannot be made: {0}"
+msgstr "لا يمكن إجراء الاستدعاء: {0}"
 
 #: src/cli/tools.py
 msgid "Title"

@@ -5311,8 +5311,8 @@ msgid "The connection to Tureen’s background service was lost before it answer
 msgstr "Muunganisho na huduma ya usuli ya Tureen ulipotea kabla haijajibu."
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools"
-msgstr "Orodhesha zana za Tureen"
+msgid "List and call Tureen’s tools"
+msgstr "Orodhesha na uite zana za Tureen"
 
 #: src/cli/tools.py
 msgid "Tureen’s tools."
@@ -5329,6 +5329,190 @@ msgstr "Orodhesha zana za Tureen: jina la kuiita kila moja, kichwa chake na kile
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
 msgstr "Chapisha matokeo ya mwito kama JSON"
+
+#: src/cli/options.py
+msgid "Print the run’s events as JSON, one a line, in place of the answer"
+msgstr "Chapisha matukio ya uendeshaji kama JSON, moja kwa kila mstari, badala ya jibu"
+
+#: src/cli/options.py
+msgid "Print the reasoning, the tool calls and their results on standard error"
+msgstr "Chapisha hoja, miito ya zana na matokeo yake kwenye hitilafu sanifu"
+
+#: src/cli/options.py
+msgid "Print the answer whole at the end, not as it arrives"
+msgstr "Chapisha jibu lote mwishoni, si linapowasili"
+
+#: src/cli/options.py
+msgid "CLASS"
+msgstr "AINA"
+
+#: src/cli/options.py
+msgid "Do not ask about calls of this class for this run: paid, read, write or network. May be given more than once"
+msgstr "Usiulize kuhusu miito ya aina hii katika uendeshaji huu: paid, read, write au network. Inaweza kutolewa zaidi ya mara moja"
+
+#: src/cli/options.py
+msgid "--yes execute is not allowed: a call that runs a program is always asked about."
+msgstr "--yes execute hairuhusiwi: mwito unaoendesha programu huulizwa kila mara."
+
+#: src/cli/options.py
+msgid "--yes takes paid, read, write or network, not “{0}”."
+msgstr "--yes hupokea paid, read, write au network, si “{0}”."
+
+#: src/cli/runner.py
+msgid "Calls {0} with {1}"
+msgstr "Inaita {0} kwa {1}"
+
+#: src/cli/runner.py
+msgid "{0} answered: {1}"
+msgstr "{0} imejibu: {1}"
+
+#: src/cli/runner.py
+msgid "The run stopped to ask a question, and nobody here can answer it, so it was stopped."
+msgstr "Uendeshaji ulisimama ili kuuliza swali, na hakuna mtu hapa anayeweza kulijibu, kwa hivyo ulisimamishwa."
+
+#: src/cli/runner.py
+msgid "The run’s events could not be read: {0}"
+msgstr "Matukio ya uendeshaji hayakuweza kusomwa: {0}"
+
+#: src/cli/runner.py
+msgid "Tokens: {0} in, {1} out"
+msgstr "Tokeni: {0} za kuingiza, {1} za kutoa"
+
+#: src/cli/runner.py
+msgid "Cost: {0} {1}"
+msgstr "Gharama: {0} {1}"
+
+#: src/cli/runner.py
+msgid "Tureen {0} took over Tureen’s background service before the run ended. The run may have stopped with it."
+msgstr "Tureen {0} ilichukua huduma ya usuli ya Tureen kabla uendeshaji haujaisha. Huenda uendeshaji ulisimama pamoja nayo."
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost before the run ended. The run may have stopped with it."
+msgstr "Muunganisho na huduma ya usuli ya Tureen ulipotea kabla uendeshaji haujaisha. Huenda uendeshaji ulisimama pamoja nayo."
+
+#: src/cli/tools.py
+msgid "Call a tool by its name"
+msgstr "Ita zana kwa jina lake"
+
+#: src/cli/tools.py
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. The call is not asked about: it was typed."
+msgstr "Ita mojawapo ya zana za Tureen kwa jina lake, kama tureen tools list inavyolitoa, na uchapishe matokeo yake. Mwito huu hauulizwi: uliandikwa."
+
+#: src/cli/tools.py
+msgid "NAME"
+msgstr "JINA"
+
+#: src/cli/tools.py
+msgid "The tool’s name"
+msgstr "Jina la zana"
+
+#: src/cli/tools.py
+msgid "The arguments, a JSON object; @FILE reads them from a file, and - from standard input. Without it, the tool is given none"
+msgstr "Hoja, kitu cha JSON; @FILE huzisoma kutoka faili, na - kutoka ingizo sanifu. Bila hiyo, zana haipewi hoja yoyote"
+
+#: src/cli/tools.py
+msgid "standard input"
+msgstr "ingizo sanifu"
+
+#: src/cli/tools.py
+msgid "The arguments could not be read from {0}: {1}"
+msgstr "Hoja hazikuweza kusomwa kutoka {0}: {1}"
+
+#: src/cli/tools.py
+msgid "The arguments are not JSON: {0}"
+msgstr "Hoja si JSON: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments are not a JSON object."
+msgstr "Hoja si kitu cha JSON."
+
+#: src/cli/runner.py
+msgid "Stopped before Tureen’s background service answered: the run may have started all the same, from the message {0}."
+msgstr "Imesimamishwa kabla huduma ya usuli ya Tureen haijajibu: huenda uendeshaji ulianza hata hivyo, kutoka kwa ujumbe {0}."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service did not answer in time, and the run may have started all the same, from the message {0}."
+msgstr "Huduma ya usuli ya Tureen haikujibu kwa wakati, na huenda uendeshaji ulianza hata hivyo, kutoka kwa ujumbe {0}."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be stopped, and may still be under way: {1}"
+msgstr "Uendeshaji {0} haukuweza kusimamishwa, na huenda bado unaendelea: {1}"
+
+#: src/cli/runner.py
+msgid "The run {0} had not stopped {1} seconds after it was asked to, and may still be under way."
+msgstr "Uendeshaji {0} ulikuwa haujasimama sekunde {1} baada ya kuombwa usimame, na huenda bado unaendelea."
+
+#: src/cli/runner.py
+msgid "The run {0} was stopped."
+msgstr "Uendeshaji {0} ulisimamishwa."
+
+#: src/cli/runner.py
+msgid "The run’s question could not be read: {0}"
+msgstr "Swali la uendeshaji halikuweza kusomwa: {0}"
+
+#: src/cli/runner.py
+msgid "it was not stored waiting in time"
+msgstr "haukuhifadhiwa kama unaosubiri kwa wakati"
+
+#: src/cli/runner.py
+msgid "The run’s session was deleted before the run ended."
+msgstr "Kipindi cha uendeshaji kilifutwa kabla uendeshaji haujaisha."
+
+#: src/cli/runner.py
+msgid "Standard output could not be written: {0}"
+msgstr "Haikuwezekana kuandika kwenye towe la kawaida: {0}"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost, so whether the run {0} stopped is not known."
+msgstr "Muunganisho na huduma ya usuli ya Tureen ulipotea, kwa hiyo haijulikani kama uendeshaji {0} ulisimama."
+
+#: src/cli/runner.py
+msgid "The run {0} had already ended."
+msgstr "Uendeshaji {0} ulikuwa tayari umeisha."
+
+#: src/cli/runner.py
+msgid "The run’s question changed under each of {0} answers, so the run was stopped."
+msgstr "Swali la uendeshaji lilibadilika kwa kila jibu kati ya majibu {0}, kwa hiyo uendeshaji ulisimamishwa."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."
+msgstr "Uendeshaji {0} haukuweza kufungwa ulipoisha. Huduma ya usuli ya Tureen itaufunga itakapoanza tena."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service stopped before the run ended. The run may have stopped with it."
+msgstr "Huduma ya usuli ya Tureen ilisimama kabla uendeshaji haujaisha. Huenda uendeshaji ulisimama pamoja nayo."
+
+#: src/cli/output.py
+msgid "Something went wrong that Tureen did not expect: {0}"
+msgstr "Kitu kimeenda vibaya ambacho Tureen haikutarajia: {0}"
+
+#: src/cli/service.py
+msgid "The request could not be sent: {0}"
+msgstr "Ombi halikuweza kutumwa: {0}"
+
+#: src/cli/tools.py
+msgid "{0} may be given only once."
+msgstr "{0} inaweza kutolewa mara moja tu."
+
+#: src/cli/tools.py
+msgid "{0} is not a number JSON can hold"
+msgstr "{0} si nambari ambayo JSON inaweza kubeba"
+
+#: src/cli/tools.py
+msgid "The arguments in {0} are more than {1} bytes, the most a call can carry."
+msgstr "Hoja katika {0} ni zaidi ya baiti {1}, kiwango cha juu ambacho mwito unaweza kubeba."
+
+#: src/cli/tools.py
+msgid "The arguments are not UTF-8 text: {0}"
+msgstr "Hoja si maandishi ya UTF-8: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments nest more than {0} deep."
+msgstr "Hoja zimewekwa ndani kwa kina cha zaidi ya {0}."
+
+#: src/cli/tools.py
+msgid "The call cannot be made: {0}"
+msgstr "Mwito hauwezi kufanywa: {0}"
 
 #: src/cli/tools.py
 msgid "Title"

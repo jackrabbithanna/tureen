@@ -1,10 +1,29 @@
 """What a command prints: the answer on standard output and everything else on standard error, so that a pipe gets
 only the answer. A table is fitted to a terminal's width, or printed plain, a row a line and its cells parted by tabs,
-when the output is not a terminal; `--json` prints one JSON document."""
+when the output is not a terminal; `--json` prints one JSON document.
+
+**Text from outside** (a model's, a tool's, a host's, the daemon's) is printed so that it cannot work the terminal:
+`clean` replaces each control character but the line break and the tab (escape, carriage return, backspace, the bell),
+DEL, the C1 controls and the marks that turn text's direction with `MARK`, U+FFFD, the character a reader knows as
+"something was here that could not be shown". Standard error is for people and their logs, and is cleaned always;
+what is said there is one item, its later lines indented, so that no line of it starts as the program's own
+(`tureen: …`). The answer on standard output is cleaned only for a terminal: a pipe gets what the model wrote, byte
+for byte. A JSON line (`json_line`) holds no raw control character: JSON escapes those below U+0020, and the line
+escapes DEL, the C1 controls, the line and paragraph separators, the direction marks and a lone surrogate too, the same
+for a terminal and a pipe.
+
+**Encoding.** `prepare` makes a stream write what its encoding cannot hold as a backslash escape (`→` on a
+terminal that is ISO-8859-1) rather than fail: a character never ends a command.
+
+Writes from two threads never interleave: each is whole, under the output's lock."""
+import contextlib
 import json
 import os
+import re
 import sys
+import threading
 import unicodedata
+from gettext import gettext as _
 from typing import Any, Optional, Sequence, TextIO
 
 PROGRAM = 'tureen'
@@ -14,6 +33,37 @@ NARROWEST = 20
 SHARE = 3
 GAP = '  '
 INDENT = '  '
+# What replaces a character `clean` takes out.
+MARK = '�'
+# The controls but the line break and the tab, DEL and the C1 controls, and the marks that embed, override or isolate
+# a direction.
+_UNSAFE = re.compile('[\x00-\x08\x0b-\x1f\x7f-\x9f‪-‮⁦-⁩]')
+# What a JSON line escapes beyond what `json.dumps` does: DEL, the C1 controls, the line and paragraph separators, the
+# direction marks and lone surrogates. Each can only be inside a string, where a `\uXXXX` escape stands for it.
+_JSON_UNSAFE = re.compile('[\x7f-\x9f  ‪-‮⁦-⁩\ud800-\udfff]')
+# What a stream does with a character its encoding cannot hold.
+ERRORS = 'backslashreplace'
+
+
+def clean(text: str) -> str:
+    """`text` with nothing in it that works a terminal: see the module."""
+    return _UNSAFE.sub(MARK, text.replace('\r\n', '\n'))
+
+
+def json_line(document: Any) -> str:
+    """`document` as one line of JSON, ending with a line break, with no raw control character: see the module."""
+    text = json.dumps(document, ensure_ascii=False)
+    return _JSON_UNSAFE.sub(lambda found: '\\u%04x' % ord(found.group()), text) + '\n'
+
+
+def prepare(stream):
+    """Make `stream` write a character its encoding cannot hold as an escape (`ERRORS`), where it can be told to."""
+    reconfigure = getattr(stream, 'reconfigure', None)
+    if reconfigure is not None and getattr(stream, 'errors', ERRORS) not in (ERRORS, 'surrogateescape'):
+        try:
+            reconfigure(errors=ERRORS)
+        except (ValueError, OSError):
+            pass  # closed, or not a text file's
 
 
 def width_of(text: str) -> int:
@@ -82,6 +132,10 @@ class Output:
     def __init__(self, out: Optional[TextIO] = None, err: Optional[TextIO] = None):
         self.out = out if out is not None else sys.stdout
         self.err = err if err is not None else sys.stderr
+        self.lock = threading.RLock()
+        # How long the main thread waits for the lock (None: as long as it takes): a command that is stopping does
+        # not wait on a thread stuck writing to an output nobody reads (`held`).
+        self.wait: Optional[float] = None
 
     @property
     def terminal(self) -> bool:
@@ -107,20 +161,58 @@ class Output:
             return 80
 
     def answer(self, text: str = ''):
-        """A line of the answer, on standard output."""
-        self.out.write(text + '\n')
+        """A line of the answer, on standard output: cleaned for a terminal."""
+        self.put(text + '\n', flush=False)
+
+    def put(self, text: str, flush: bool = True, terminal: Optional[bool] = None):
+        """`text` on standard output: as it is, or cleaned when standard output is a terminal (`terminal`, when the
+        caller knows already); in one write, under the lock."""
+        if terminal if terminal is not None else self.terminal:
+            text = clean(text)
+        with self.held():
+            self.out.write(text)
+            if flush:
+                self.out.flush()
 
     def say(self, text: str):
-        """A line for the person, on standard error, after the program's name."""
-        self.err.write(f'{PROGRAM}: {text}\n')
+        """A line for the person, on standard error, after the program's name: cleaned, its later lines indented."""
+        self.tell(f'{PROGRAM}: ' + clean(text).replace('\n', '\n' + INDENT) + '\n')
+
+    def tell(self, text: str):
+        """`text` on standard error as it is (the caller cleaned it), flushed; in one write, under the lock."""
+        with self.held():
+            self.err.write(text)
+            self.err.flush()
+
+    def unexpected(self, error: BaseException):
+        """Say that `error`, which nothing had caught, ended the command: its class and its message; its traceback
+        too when `TUREEN_DEBUG` is set in the environment."""
+        self.say(_('Something went wrong that Tureen did not expect: {0}').format(
+            f'{type(error).__name__}: {error}' if str(error) else type(error).__name__))
+        if os.environ.get('TUREEN_DEBUG'):
+            import traceback
+            self.tell(clean(''.join(traceback.format_exception(error))))
 
     def json(self, document: Any):
-        """One JSON document on standard output, on a line of its own."""
-        self.out.write(json.dumps(document, ensure_ascii=False) + '\n')
+        """One JSON document on standard output, on a line of its own (`json_line`)."""
+        self.put(json_line(document), flush=False, terminal=False)
+
+    @contextlib.contextmanager
+    def held(self):
+        """The lock, for one whole write; on the main thread for `wait` seconds at most, after which TimeoutError
+        (an OSError) is raised and nothing is written."""
+        bound = self.wait if threading.current_thread() is threading.main_thread() else None
+        if not self.lock.acquire(timeout=-1 if bound is None else bound):
+            raise TimeoutError('The output is held by another thread')
+        try:
+            yield
+        finally:
+            self.lock.release()
 
     def flush(self):
-        for stream in (self.out, self.err):
-            stream.flush()
+        with self.held():
+            for stream in (self.out, self.err):
+                stream.flush()
 
     def table(self, headings: Sequence[str], rows: Sequence[Sequence[Any]]):
         """`rows` under `headings`. To a terminal: in columns, the last wrapped to the width, or, when the terminal is

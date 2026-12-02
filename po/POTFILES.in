@@ -6,6 +6,9 @@ src/attach_failure.py
 src/bubbles.py
 src/chat_run.py
 src/cli/main.py
+src/cli/options.py
+src/cli/output.py
+src/cli/runner.py
 src/cli/service.py
 src/cli/tools.py
 src/collections_store.py

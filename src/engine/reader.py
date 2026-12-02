@@ -308,7 +308,9 @@ class RunReader:
     stream with no numbers) and returns the changes it made; `observer`, when given, is called with them too.
     The first changes are the run's own item being added, unless `announce` is False (a session adds it).
     A repeated or older number is ignored, with the pieces after it; a gap is noted in `gap` and nothing more
-    is taken until `rejoin`. `fault` says why a fatal event stopped the reader.
+    is taken until `rejoin`. `fault` says why a fatal event stopped the reader. `taken`, when set, is called with
+    `(sequence, event)` for each event the reader takes, the event as it came, before it is folded: what a command
+    prints (`cli.runner`), in order, each once.
     """
 
     def __init__(self, task_id: Optional[str] = None, observer: Optional[Callable[[list], Any]] = None,
@@ -336,6 +338,7 @@ class RunReader:
         self._streamed: dict = {}  # (family, key) -> item, across the run: a closed message may open again
         self._asked: dict = {}   # interruptId -> item, of the stretch before
         self._changes: list = [Added(None, 0, self.root.plain())] if announce else []
+        self.taken: Optional[Callable[[Optional[int], dict], Any]] = None
         self._new_stretch()
 
     # Feeding.
@@ -471,6 +474,8 @@ class RunReader:
         if sequence is not None:
             self.last, self._skipping = sequence, False
         if checked is not None:
+            if self.taken is not None:
+                self.taken(sequence, event)
             self._apply(checked)
 
     def _warn(self, key, message):

@@ -1,12 +1,26 @@
 """`tureen tools`: Tureen's tools. `tools list` makes one Read call, `tools/list`, and prints each tool's name, title
-and description, or with `--json` the call's result as the protocol gives it."""
+and description, or with `--json` the call's result as the protocol gives it. `tools call NAME` calls one tool, as a
+run of kind `tool` (`runner`): its result's text is printed, or with `--json` the run's events.
+
+The arguments of a call are `--args`, given once: JSON text, `@FILE` for a file's, or `-` for standard input's (read
+only once the other options are found right); none, `{}`. They are read and checked before anything is sent: at most
+the wire's limit of bytes (`wire.LINE_LIMIT`, of which no more than one byte over is read), UTF-8, one JSON object, no
+NaN or Infinity, nested at most `DEPTH` deep; anything else is bad arguments, said in words. A result that is a file
+(an image) prints its handle, as the result's text says it."""
+import argparse
+import json
+import sys
 from gettext import gettext as _
 
-from . import statuses
+from . import options, statuses
+
+# How deep the arguments may nest: well within what the daemon reads of a line (`wire.DEPTH_SURE`), with the
+# message around them.
+DEPTH = 32
 
 
 def add(commands):
-    tools = commands.add_parser('tools', help=_('List Tureen’s tools'), description=_('Tureen’s tools.'))
+    tools = commands.add_parser('tools', help=_('List and call Tureen’s tools'), description=_('Tureen’s tools.'))
     actions = tools.add_subparsers(title=_('Commands'), metavar=_('COMMAND'))
     tools.set_defaults(run=None, parser=tools)
     listing = actions.add_parser('list', help=_('List the tools, with what each does'),
@@ -14,6 +28,15 @@ def add(commands):
                                                'does.'))
     listing.add_argument('--json', action='store_true', help=_('Print the call’s result as JSON'))
     listing.set_defaults(run=list_tools)
+    call = actions.add_parser('call', help=_('Call a tool by its name'),
+                              description=_('Call one of Tureen’s tools by its name, as tureen tools list gives it, '
+                                            'and print its result. The call is not asked about: it was typed.'))
+    call.add_argument('name', metavar=_('NAME'), help=_('The tool’s name'))
+    call.add_argument('--args', dest='arguments', metavar=_('JSON'), action=_Once,
+                      help=_('The arguments, a JSON object; @FILE reads them from a file, and - from standard input. '
+                             'Without it, the tool is given none'))
+    options.add(call)
+    call.set_defaults(run=call_tool)
 
 
 def list_tools(arguments, service) -> int:
@@ -25,3 +48,103 @@ def list_tools(arguments, service) -> int:
                          [[tool.get('name'), tool.get('title') or '', tool.get('description') or '']
                           for tool in result.get('tools', [])])
     return statuses.OK
+
+
+class _Once(argparse.Action):
+    """An option that may be given once: given again, it is bad arguments."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest, None) is not None:
+            parser.error(_('{0} may be given only once.').format(option_string))
+        setattr(namespace, self.dest, values)
+
+
+def _refuse_constant(name):
+    raise ValueError(_('{0} is not a number JSON can hold').format(name))
+
+
+def _depth(value) -> int:
+    """How deep `value` nests, without recursion."""
+    deepest, stack = 0, [(value, 1)]
+    while stack:
+        value, depth = stack.pop()
+        if isinstance(value, (dict, list)):
+            deepest = max(deepest, depth)
+            stack.extend((item, depth + 1) for item in (value.values() if isinstance(value, dict) else value))
+    return deepest
+
+
+def read_arguments(given, output):
+    """The arguments `--args` gives, as a dict; None once what is wrong has been said. At most `wire.LINE_LIMIT`
+    bytes are read, UTF-8, one JSON object with no NaN or Infinity, nested at most `DEPTH` deep."""
+    from ..engine.wire import LINE_LIMIT
+    if given is None:
+        return {}
+    text = given
+    if given == '-' or given.startswith('@'):
+        source = _('standard input') if given == '-' else given[1:]
+        try:
+            if given == '-':
+                stream = getattr(sys.stdin, 'buffer', sys.stdin)
+                read = stream.read(LINE_LIMIT + 1)
+            else:
+                with open(given[1:], 'rb') as file:
+                    read = file.read(LINE_LIMIT + 1)
+        except OSError as error:
+            output.say(_('The arguments could not be read from {0}: {1}').format(source, error.strerror or error))
+            return None
+        if len(read) > LINE_LIMIT:
+            output.say(_('The arguments in {0} are more than {1} bytes, the most a call can carry.').format(
+                source, LINE_LIMIT))
+            return None
+        try:
+            text = read.decode('utf-8') if isinstance(read, bytes) else read
+        except UnicodeDecodeError as error:
+            output.say(_('The arguments are not UTF-8 text: {0}').format(error))
+            return None
+    try:
+        text.encode('utf-8')
+    except UnicodeEncodeError as error:
+        output.say(_('The arguments are not UTF-8 text: {0}').format(error))
+        return None
+    try:
+        found = json.loads(text, parse_constant=_refuse_constant)
+    except RecursionError:
+        output.say(_('The arguments nest more than {0} deep.').format(DEPTH))
+        return None
+    except ValueError as error:
+        output.say(_('The arguments are not JSON: {0}').format(error))
+        return None
+    if not isinstance(found, dict):
+        output.say(_('The arguments are not a JSON object.'))
+        return None
+    if _depth(found) > DEPTH:
+        output.say(_('The arguments nest more than {0} deep.').format(DEPTH))
+        return None
+    try:
+        json.dumps(found, ensure_ascii=False).encode('utf-8')
+    except UnicodeEncodeError as error:  # a lone surrogate, written as an escape
+        output.say(_('The arguments are not UTF-8 text: {0}').format(error))
+        return None
+    return found
+
+
+def call_tool(arguments, service) -> int:
+    chosen = options.read(arguments, service.output)
+    if chosen is None:
+        return statuses.USAGE  # standard input is not read for arguments that will not be sent
+    given = read_arguments(arguments.arguments, service.output)
+    if given is None:
+        return statuses.USAGE
+    from ..engine import records as rec
+    from . import runner
+    try:
+        record = rec.request_record('tool', name=arguments.name, arguments=given, yes=list(chosen.yes) or None)
+    except rec.InvalidRecord as error:
+        service.output.say(_('The call cannot be made: {0}').format(error))
+        return statuses.USAGE
+    return runner.run(service, record, [rec.text_part(arguments.name)], chosen, answer=_result_text)
+
+
+def _result_text(result):
+    return result.get('text') if isinstance(result, dict) and isinstance(result.get('text'), str) else None

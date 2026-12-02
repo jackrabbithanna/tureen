@@ -5357,8 +5357,8 @@ msgid "The connection to Tureen’s background service was lost before it answer
 msgstr "La connexion au service d’arrière-plan de Tureen a été perdue avant sa réponse."
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools"
-msgstr "Lister les outils de Tureen"
+msgid "List and call Tureen’s tools"
+msgstr "Lister et appeler les outils de Tureen"
 
 #: src/cli/tools.py
 msgid "Tureen’s tools."
@@ -5375,6 +5375,190 @@ msgstr "Lister les outils de Tureen : le nom sous lequel appeler chacun, son tit
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
 msgstr "Afficher le résultat de l’appel en JSON"
+
+#: src/cli/options.py
+msgid "Print the run’s events as JSON, one a line, in place of the answer"
+msgstr "Afficher les événements de l’exécution en JSON, un par ligne, à la place de la réponse"
+
+#: src/cli/options.py
+msgid "Print the reasoning, the tool calls and their results on standard error"
+msgstr "Afficher le raisonnement, les appels d’outils et leurs résultats sur la sortie d’erreur standard"
+
+#: src/cli/options.py
+msgid "Print the answer whole at the end, not as it arrives"
+msgstr "Afficher la réponse entière à la fin, et non au fur et à mesure"
+
+#: src/cli/options.py
+msgid "CLASS"
+msgstr "CLASSE"
+
+#: src/cli/options.py
+msgid "Do not ask about calls of this class for this run: paid, read, write or network. May be given more than once"
+msgstr "Ne pas demander pour les appels de cette classe pendant cette exécution : paid, read, write ou network. Peut être donné plusieurs fois"
+
+#: src/cli/options.py
+msgid "--yes execute is not allowed: a call that runs a program is always asked about."
+msgstr "--yes execute n’est pas permis : un appel qui lance un programme est toujours soumis à confirmation."
+
+#: src/cli/options.py
+msgid "--yes takes paid, read, write or network, not “{0}”."
+msgstr "--yes accepte paid, read, write ou network, pas « {0} »."
+
+#: src/cli/runner.py
+msgid "Calls {0} with {1}"
+msgstr "Appelle {0} avec {1}"
+
+#: src/cli/runner.py
+msgid "{0} answered: {1}"
+msgstr "{0} a répondu : {1}"
+
+#: src/cli/runner.py
+msgid "The run stopped to ask a question, and nobody here can answer it, so it was stopped."
+msgstr "L’exécution s’est interrompue pour poser une question, et personne ici ne peut y répondre ; elle a donc été arrêtée."
+
+#: src/cli/runner.py
+msgid "The run’s events could not be read: {0}"
+msgstr "Les événements de l’exécution n’ont pas pu être lus : {0}"
+
+#: src/cli/runner.py
+msgid "Tokens: {0} in, {1} out"
+msgstr "Jetons : {0} en entrée, {1} en sortie"
+
+#: src/cli/runner.py
+msgid "Cost: {0} {1}"
+msgstr "Coût : {0} {1}"
+
+#: src/cli/runner.py
+msgid "Tureen {0} took over Tureen’s background service before the run ended. The run may have stopped with it."
+msgstr "Tureen {0} a pris le relais du service d’arrière-plan de Tureen avant la fin de l’exécution. L’exécution s’est peut-être arrêtée avec lui."
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost before the run ended. The run may have stopped with it."
+msgstr "La connexion au service d’arrière-plan de Tureen a été perdue avant la fin de l’exécution. L’exécution s’est peut-être arrêtée avec lui."
+
+#: src/cli/tools.py
+msgid "Call a tool by its name"
+msgstr "Appeler un outil par son nom"
+
+#: src/cli/tools.py
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. The call is not asked about: it was typed."
+msgstr "Appeler l’un des outils de Tureen par son nom, tel que tureen tools list le donne, et afficher son résultat. L’appel n’est pas soumis à confirmation : il a été saisi."
+
+#: src/cli/tools.py
+msgid "NAME"
+msgstr "NOM"
+
+#: src/cli/tools.py
+msgid "The tool’s name"
+msgstr "Le nom de l’outil"
+
+#: src/cli/tools.py
+msgid "The arguments, a JSON object; @FILE reads them from a file, and - from standard input. Without it, the tool is given none"
+msgstr "Les arguments, un objet JSON ; @FICHIER les lit dans un fichier, et - sur l’entrée standard. Sans cette option, l’outil n’en reçoit aucun"
+
+#: src/cli/tools.py
+msgid "standard input"
+msgstr "l’entrée standard"
+
+#: src/cli/tools.py
+msgid "The arguments could not be read from {0}: {1}"
+msgstr "Les arguments n’ont pas pu être lus depuis {0} : {1}"
+
+#: src/cli/tools.py
+msgid "The arguments are not JSON: {0}"
+msgstr "Les arguments ne sont pas du JSON : {0}"
+
+#: src/cli/tools.py
+msgid "The arguments are not a JSON object."
+msgstr "Les arguments ne sont pas un objet JSON."
+
+#: src/cli/runner.py
+msgid "Stopped before Tureen’s background service answered: the run may have started all the same, from the message {0}."
+msgstr "Arrêté avant que le service d’arrière-plan de Tureen ne réponde : l’exécution a peut-être commencé malgré tout, à partir du message {0}."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service did not answer in time, and the run may have started all the same, from the message {0}."
+msgstr "Le service d’arrière-plan de Tureen n’a pas répondu à temps, et l’exécution a peut-être commencé malgré tout, à partir du message {0}."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be stopped, and may still be under way: {1}"
+msgstr "L’exécution {0} n’a pas pu être arrêtée, et est peut-être encore en cours : {1}"
+
+#: src/cli/runner.py
+msgid "The run {0} had not stopped {1} seconds after it was asked to, and may still be under way."
+msgstr "L’exécution {0} ne s’était pas arrêtée {1} secondes après la demande, et est peut-être encore en cours."
+
+#: src/cli/runner.py
+msgid "The run {0} was stopped."
+msgstr "L’exécution {0} a été arrêtée."
+
+#: src/cli/runner.py
+msgid "The run’s question could not be read: {0}"
+msgstr "La question de l’exécution n’a pas pu être lue : {0}"
+
+#: src/cli/runner.py
+msgid "it was not stored waiting in time"
+msgstr "elle n’a pas été enregistrée en attente à temps"
+
+#: src/cli/runner.py
+msgid "The run’s session was deleted before the run ended."
+msgstr "La session de l’exécution a été supprimée avant la fin de l’exécution."
+
+#: src/cli/runner.py
+msgid "Standard output could not be written: {0}"
+msgstr "La sortie standard n’a pas pu être écrite : {0}"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost, so whether the run {0} stopped is not known."
+msgstr "La connexion au service d’arrière-plan de Tureen a été perdue : on ne sait donc pas si l’exécution {0} s’est arrêtée."
+
+#: src/cli/runner.py
+msgid "The run {0} had already ended."
+msgstr "L’exécution {0} était déjà terminée."
+
+#: src/cli/runner.py
+msgid "The run’s question changed under each of {0} answers, so the run was stopped."
+msgstr "La question de l’exécution a changé à chacune de {0} réponses, l’exécution a donc été arrêtée."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."
+msgstr "L’exécution {0} n’a pas pu être close à sa fin. Le service d’arrière-plan de Tureen la clora à son prochain démarrage."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service stopped before the run ended. The run may have stopped with it."
+msgstr "Le service d’arrière-plan de Tureen s’est arrêté avant la fin de l’exécution. L’exécution s’est peut-être arrêtée avec lui."
+
+#: src/cli/output.py
+msgid "Something went wrong that Tureen did not expect: {0}"
+msgstr "Une erreur que Tureen n’attendait pas s’est produite : {0}"
+
+#: src/cli/service.py
+msgid "The request could not be sent: {0}"
+msgstr "La requête n’a pas pu être envoyée : {0}"
+
+#: src/cli/tools.py
+msgid "{0} may be given only once."
+msgstr "{0} ne peut être donné qu’une fois."
+
+#: src/cli/tools.py
+msgid "{0} is not a number JSON can hold"
+msgstr "{0} n’est pas un nombre que JSON peut contenir"
+
+#: src/cli/tools.py
+msgid "The arguments in {0} are more than {1} bytes, the most a call can carry."
+msgstr "Les arguments de {0} dépassent {1} octets, le maximum qu’un appel peut transporter."
+
+#: src/cli/tools.py
+msgid "The arguments are not UTF-8 text: {0}"
+msgstr "Les arguments ne sont pas du texte UTF-8 : {0}"
+
+#: src/cli/tools.py
+msgid "The arguments nest more than {0} deep."
+msgstr "Les arguments sont imbriqués sur plus de {0} niveaux."
+
+#: src/cli/tools.py
+msgid "The call cannot be made: {0}"
+msgstr "L’appel ne peut pas être fait : {0}"
 
 #: src/cli/tools.py
 msgid "Title"

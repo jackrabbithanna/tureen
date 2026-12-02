@@ -5142,8 +5142,8 @@ msgid "The connection to Tureen’s background service was lost before it answer
 msgstr "Tureen のバックグラウンドサービスが応答する前に接続が切れました。"
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools"
-msgstr "Tureen のツールを一覧表示"
+msgid "List and call Tureen’s tools"
+msgstr "Tureen のツールを一覧表示して呼び出す"
 
 #: src/cli/tools.py
 msgid "Tureen’s tools."
@@ -5160,6 +5160,190 @@ msgstr "Tureen のツールを一覧表示します: 呼び出しに使う名前
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
 msgstr "呼び出しの結果を JSON で出力"
+
+#: src/cli/options.py
+msgid "Print the run’s events as JSON, one a line, in place of the answer"
+msgstr "回答の代わりに、実行のイベントを JSON で 1 行に 1 つずつ出力"
+
+#: src/cli/options.py
+msgid "Print the reasoning, the tool calls and their results on standard error"
+msgstr "推論、ツール呼び出しとその結果を標準エラー出力に出力"
+
+#: src/cli/options.py
+msgid "Print the answer whole at the end, not as it arrives"
+msgstr "回答を届くたびにではなく、最後にまとめて出力"
+
+#: src/cli/options.py
+msgid "CLASS"
+msgstr "クラス"
+
+#: src/cli/options.py
+msgid "Do not ask about calls of this class for this run: paid, read, write or network. May be given more than once"
+msgstr "この実行では、このクラスの呼び出しについて確認しない: paid、read、write、network のいずれか。複数回指定できます"
+
+#: src/cli/options.py
+msgid "--yes execute is not allowed: a call that runs a program is always asked about."
+msgstr "--yes execute は使用できません: プログラムを実行する呼び出しは常に確認されます。"
+
+#: src/cli/options.py
+msgid "--yes takes paid, read, write or network, not “{0}”."
+msgstr "--yes に指定できるのは paid、read、write、network で、「{0}」は指定できません。"
+
+#: src/cli/runner.py
+msgid "Calls {0} with {1}"
+msgstr "{0} を {1} で呼び出します"
+
+#: src/cli/runner.py
+msgid "{0} answered: {1}"
+msgstr "{0} の応答: {1}"
+
+#: src/cli/runner.py
+msgid "The run stopped to ask a question, and nobody here can answer it, so it was stopped."
+msgstr "実行は質問をするために止まりましたが、ここには答えられる人がいないため、停止されました。"
+
+#: src/cli/runner.py
+msgid "The run’s events could not be read: {0}"
+msgstr "実行のイベントを読み取れませんでした: {0}"
+
+#: src/cli/runner.py
+msgid "Tokens: {0} in, {1} out"
+msgstr "トークン: 入力 {0}、出力 {1}"
+
+#: src/cli/runner.py
+msgid "Cost: {0} {1}"
+msgstr "コスト: {0} {1}"
+
+#: src/cli/runner.py
+msgid "Tureen {0} took over Tureen’s background service before the run ended. The run may have stopped with it."
+msgstr "実行が終わる前に、Tureen {0} が Tureen のバックグラウンドサービスを引き継ぎました。実行もそれとともに停止した可能性があります。"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost before the run ended. The run may have stopped with it."
+msgstr "実行が終わる前に、Tureen のバックグラウンドサービスとの接続が切れました。実行もそれとともに停止した可能性があります。"
+
+#: src/cli/tools.py
+msgid "Call a tool by its name"
+msgstr "ツールを名前で呼び出す"
+
+#: src/cli/tools.py
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. The call is not asked about: it was typed."
+msgstr "Tureen のツールの 1 つを、tureen tools list が示す名前で呼び出し、その結果を出力します。この呼び出しは入力されたものなので、確認されません。"
+
+#: src/cli/tools.py
+msgid "NAME"
+msgstr "名前"
+
+#: src/cli/tools.py
+msgid "The tool’s name"
+msgstr "ツールの名前"
+
+#: src/cli/tools.py
+msgid "The arguments, a JSON object; @FILE reads them from a file, and - from standard input. Without it, the tool is given none"
+msgstr "引数 (JSON オブジェクト)。@FILE はファイルから、- は標準入力から読み取ります。指定しない場合、ツールには引数が渡されません"
+
+#: src/cli/tools.py
+msgid "standard input"
+msgstr "標準入力"
+
+#: src/cli/tools.py
+msgid "The arguments could not be read from {0}: {1}"
+msgstr "{0} から引数を読み取れませんでした: {1}"
+
+#: src/cli/tools.py
+msgid "The arguments are not JSON: {0}"
+msgstr "引数が JSON ではありません: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments are not a JSON object."
+msgstr "引数が JSON オブジェクトではありません。"
+
+#: src/cli/runner.py
+msgid "Stopped before Tureen’s background service answered: the run may have started all the same, from the message {0}."
+msgstr "Tureen のバックグラウンドサービスが応答する前に停止しました: それでもメッセージ {0} から実行が始まっている可能性があります。"
+
+#: src/cli/runner.py
+msgid "Tureen’s background service did not answer in time, and the run may have started all the same, from the message {0}."
+msgstr "Tureen のバックグラウンドサービスが時間内に応答しませんでした。それでもメッセージ {0} から実行が始まっている可能性があります。"
+
+#: src/cli/runner.py
+msgid "The run {0} could not be stopped, and may still be under way: {1}"
+msgstr "実行 {0} を停止できませんでした。まだ進行中の可能性があります: {1}"
+
+#: src/cli/runner.py
+msgid "The run {0} had not stopped {1} seconds after it was asked to, and may still be under way."
+msgstr "停止を求めてから {1} 秒経っても実行 {0} は停止していませんでした。まだ進行中の可能性があります。"
+
+#: src/cli/runner.py
+msgid "The run {0} was stopped."
+msgstr "実行 {0} を停止しました。"
+
+#: src/cli/runner.py
+msgid "The run’s question could not be read: {0}"
+msgstr "実行の質問を読み取れませんでした: {0}"
+
+#: src/cli/runner.py
+msgid "it was not stored waiting in time"
+msgstr "時間内に待機中として保存されませんでした"
+
+#: src/cli/runner.py
+msgid "The run’s session was deleted before the run ended."
+msgstr "実行が終わる前に、実行のセッションが削除されました。"
+
+#: src/cli/runner.py
+msgid "Standard output could not be written: {0}"
+msgstr "標準出力に書き込めませんでした: {0}"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost, so whether the run {0} stopped is not known."
+msgstr "Tureen のバックグラウンドサービスとの接続が切れたため、実行 {0} が停止したかどうかはわかりません。"
+
+#: src/cli/runner.py
+msgid "The run {0} had already ended."
+msgstr "実行 {0} はすでに終わっていました。"
+
+#: src/cli/runner.py
+msgid "The run’s question changed under each of {0} answers, so the run was stopped."
+msgstr "{0} 回の回答のたびに実行の質問が変わったため、実行を停止しました。"
+
+#: src/cli/runner.py
+msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."
+msgstr "実行 {0} を終了時に閉じられませんでした。Tureen のバックグラウンドサービスが次に起動するときに閉じます。"
+
+#: src/cli/runner.py
+msgid "Tureen’s background service stopped before the run ended. The run may have stopped with it."
+msgstr "実行が終わる前に Tureen のバックグラウンドサービスが停止しました。実行もそれとともに停止した可能性があります。"
+
+#: src/cli/output.py
+msgid "Something went wrong that Tureen did not expect: {0}"
+msgstr "Tureen が想定していない問題が発生しました: {0}"
+
+#: src/cli/service.py
+msgid "The request could not be sent: {0}"
+msgstr "リクエストを送信できませんでした: {0}"
+
+#: src/cli/tools.py
+msgid "{0} may be given only once."
+msgstr "{0} は一度しか指定できません。"
+
+#: src/cli/tools.py
+msgid "{0} is not a number JSON can hold"
+msgstr "{0} は JSON で表せる数値ではありません"
+
+#: src/cli/tools.py
+msgid "The arguments in {0} are more than {1} bytes, the most a call can carry."
+msgstr "{0} の引数が {1} バイトを超えています。これは 1 回の呼び出しで運べる上限です。"
+
+#: src/cli/tools.py
+msgid "The arguments are not UTF-8 text: {0}"
+msgstr "引数が UTF-8 テキストではありません: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments nest more than {0} deep."
+msgstr "引数の入れ子が {0} 段より深くなっています。"
+
+#: src/cli/tools.py
+msgid "The call cannot be made: {0}"
+msgstr "呼び出しを行えません: {0}"
 
 #: src/cli/tools.py
 msgid "Title"

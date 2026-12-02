@@ -29,7 +29,9 @@ of the application to attach to: every Ollama host lists one model, `test`, whos
 for the file `open` in the data folder (`GATE_SECONDS` at most) before it says ` answer` and ends. Its keys are kept
 in memory (`host_kit.MemoryKeys`): no test reaches the desktop's keyring. With `--fail-open` its engine cannot open
 the data folder, as a database that cannot be upgraded; with `--migrate SECONDS` opening it says what an upgrade
-says, as it would, and takes that long.
+says, as it would, and takes that long. With `--kit` the test tools (`tool_kit.kit_tools`) are registered beside the
+product's as it starts, and `test/rule` adds a rule to its store as the window's answers would (`RuleStore.add`'s
+arguments, as `{args, named}`).
 """
 import argparse
 import ctypes
@@ -103,13 +105,22 @@ def gated_chat(*args, cancellable=None, **named):
     yield {'message': {'role': 'assistant', 'content': ' answer'}, 'done': True}
 
 
-def as_the_application(fail_open: bool, migrate: float = 0.0):
+def as_the_application(fail_open: bool, migrate: float = 0.0, kit: bool = False):
     """The application's kinds, over providers patched in this process and keys in memory: no host is asked
-    anything, and no keyring."""
+    anything, and no keyring. With `kit`, the test tools beside the product's."""
     from host_kit import MemoryKeys
     from provider_fixture import provider_patch
     from src.runtime import Runtime
     made = Runtime.__init__
+    if kit:
+        from tool_kit import kit_tools
+        begun = Runtime.start
+
+        def with_the_kit(self):
+            begun(self)
+            self.context.tools.register('kit', kit_tools())
+            return self
+        Runtime.start = with_the_kit
 
     def kept_in_memory(self, *args, credentials=None, **named):
         made(self, *args, credentials=credentials if credentials is not None else MemoryKeys(), **named)
@@ -260,7 +271,11 @@ def methods(daemon):
         threading.Thread(target=reaper.wait, args=(child,), daemon=True).start()
         return {'pid': child.pid, 'said': said.decode().strip()}
 
-    return [Method('test/state', READ, state), Method('test/orphan', WRITE, orphan),
+    def rule(_caller, params):
+        # A rule, as an answer of always or never would make it.
+        return {'id': daemon.runtime.context.storage.db.rules.add(*params.get('args', []), **params.get('named', {}))}
+
+    return [Method('test/rule', WRITE, rule), Method('test/state', READ, state), Method('test/orphan', WRITE, orphan),
             Method('test/hold', READ, hold), Method('test/failWrites', WRITE, fail_writes),
             Method('test/askExit', READ, ask_exit), Method('test/command', READ, command),
             Method('test/job', WRITE, job)]
@@ -277,6 +292,7 @@ def main(argv):
     parser.add_argument('--stop-delay', type=float, default=0.0)
     parser.add_argument('--app', action='store_true')
     parser.add_argument('--fail-open', action='store_true')
+    parser.add_argument('--kit', action='store_true')
     parser.add_argument('--version', default='0.0-test')
     parser.add_argument('--migrate', type=float, default=0.0)
     parser.add_argument('--ignore-exit', action='store_true')
@@ -305,7 +321,7 @@ def main(argv):
     if '--data' in rest:
         data = rest[rest.index('--data') + 1]
     if options.app or options.fail_open:
-        as_the_application(options.fail_open, options.migrate)
+        as_the_application(options.fail_open, options.migrate, options.kit)
     kinds = None if options.app or options.fail_open else socket_daemon.kinds()
     return daemon.main(rest, options.version, kinds=kinds, methods=methods, reap_seconds=options.reap)
 

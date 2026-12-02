@@ -16,5 +16,5 @@ LIMIT = 4
 # The background service could not be reached, started or taken over: no runtime folder, another version busy, a
 # start that failed.
 NO_SERVICE = 5
-# Stopped with Ctrl+C.
+# Stopped with Ctrl+C. A run stopped by another signal ends with 128 and its number: 143 for SIGTERM (`runner`).
 INTERRUPTED = 130

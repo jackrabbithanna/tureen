@@ -5135,8 +5135,8 @@ msgid "The connection to Tureen’s background service was lost before it answer
 msgstr "在 Tureen 后台服务应答之前，与它的连接已断开。"
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools"
-msgstr "列出 Tureen 的工具"
+msgid "List and call Tureen’s tools"
+msgstr "列出并调用 Tureen 的工具"
 
 #: src/cli/tools.py
 msgid "Tureen’s tools."
@@ -5153,6 +5153,190 @@ msgstr "列出 Tureen 的工具：调用每个工具所用的名称、其标题�
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
 msgstr "以 JSON 形式输出调用结果"
+
+#: src/cli/options.py
+msgid "Print the run’s events as JSON, one a line, in place of the answer"
+msgstr "以 JSON 形式输出运行的事件，每行一个，代替回答"
+
+#: src/cli/options.py
+msgid "Print the reasoning, the tool calls and their results on standard error"
+msgstr "在标准错误上输出推理、工具调用及其结果"
+
+#: src/cli/options.py
+msgid "Print the answer whole at the end, not as it arrives"
+msgstr "在最后完整输出回答，而不是边到达边输出"
+
+#: src/cli/options.py
+msgid "CLASS"
+msgstr "类别"
+
+#: src/cli/options.py
+msgid "Do not ask about calls of this class for this run: paid, read, write or network. May be given more than once"
+msgstr "本次运行中不询问此类别的调用：paid、read、write 或 network。可多次指定"
+
+#: src/cli/options.py
+msgid "--yes execute is not allowed: a call that runs a program is always asked about."
+msgstr "不允许 --yes execute：运行程序的调用总是需要询问。"
+
+#: src/cli/options.py
+msgid "--yes takes paid, read, write or network, not “{0}”."
+msgstr "--yes 只接受 paid、read、write 或 network，不接受“{0}”。"
+
+#: src/cli/runner.py
+msgid "Calls {0} with {1}"
+msgstr "以 {1} 调用 {0}"
+
+#: src/cli/runner.py
+msgid "{0} answered: {1}"
+msgstr "{0} 的回答：{1}"
+
+#: src/cli/runner.py
+msgid "The run stopped to ask a question, and nobody here can answer it, so it was stopped."
+msgstr "运行停下来提出一个问题，而这里没有人能回答，因此已将其停止。"
+
+#: src/cli/runner.py
+msgid "The run’s events could not be read: {0}"
+msgstr "无法读取运行的事件：{0}"
+
+#: src/cli/runner.py
+msgid "Tokens: {0} in, {1} out"
+msgstr "令牌：输入 {0}，输出 {1}"
+
+#: src/cli/runner.py
+msgid "Cost: {0} {1}"
+msgstr "费用：{0} {1}"
+
+#: src/cli/runner.py
+msgid "Tureen {0} took over Tureen’s background service before the run ended. The run may have stopped with it."
+msgstr "在运行结束之前，Tureen {0} 接管了 Tureen 后台服务。运行可能已随之停止。"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost before the run ended. The run may have stopped with it."
+msgstr "在运行结束之前，与 Tureen 后台服务的连接已断开。运行可能已随之停止。"
+
+#: src/cli/tools.py
+msgid "Call a tool by its name"
+msgstr "按名称调用工具"
+
+#: src/cli/tools.py
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. The call is not asked about: it was typed."
+msgstr "按 tureen tools list 给出的名称调用 Tureen 的一个工具，并输出其结果。不会询问此调用：它是手动输入的。"
+
+#: src/cli/tools.py
+msgid "NAME"
+msgstr "名称"
+
+#: src/cli/tools.py
+msgid "The tool’s name"
+msgstr "工具的名称"
+
+#: src/cli/tools.py
+msgid "The arguments, a JSON object; @FILE reads them from a file, and - from standard input. Without it, the tool is given none"
+msgstr "参数，一个 JSON 对象；@FILE 从文件读取，- 从标准输入读取。不指定时，工具不会得到任何参数"
+
+#: src/cli/tools.py
+msgid "standard input"
+msgstr "标准输入"
+
+#: src/cli/tools.py
+msgid "The arguments could not be read from {0}: {1}"
+msgstr "无法从 {0} 读取参数：{1}"
+
+#: src/cli/tools.py
+msgid "The arguments are not JSON: {0}"
+msgstr "参数不是 JSON：{0}"
+
+#: src/cli/tools.py
+msgid "The arguments are not a JSON object."
+msgstr "参数不是 JSON 对象。"
+
+#: src/cli/runner.py
+msgid "Stopped before Tureen’s background service answered: the run may have started all the same, from the message {0}."
+msgstr "在 Tureen 后台服务回应之前已停止：运行可能仍然已从消息 {0} 开始。"
+
+#: src/cli/runner.py
+msgid "Tureen’s background service did not answer in time, and the run may have started all the same, from the message {0}."
+msgstr "Tureen 后台服务未能及时回应，运行可能仍然已从消息 {0} 开始。"
+
+#: src/cli/runner.py
+msgid "The run {0} could not be stopped, and may still be under way: {1}"
+msgstr "无法停止运行 {0}，它可能仍在进行：{1}"
+
+#: src/cli/runner.py
+msgid "The run {0} had not stopped {1} seconds after it was asked to, and may still be under way."
+msgstr "要求停止 {1} 秒后，运行 {0} 仍未停止，它可能仍在进行。"
+
+#: src/cli/runner.py
+msgid "The run {0} was stopped."
+msgstr "运行 {0} 已停止。"
+
+#: src/cli/runner.py
+msgid "The run’s question could not be read: {0}"
+msgstr "无法读取运行的问题：{0}"
+
+#: src/cli/runner.py
+msgid "it was not stored waiting in time"
+msgstr "未能及时保存为等待状态"
+
+#: src/cli/runner.py
+msgid "The run’s session was deleted before the run ended."
+msgstr "在运行结束之前，运行的会话已被删除。"
+
+#: src/cli/runner.py
+msgid "Standard output could not be written: {0}"
+msgstr "无法写入标准输出：{0}"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost, so whether the run {0} stopped is not known."
+msgstr "与 Tureen 后台服务的连接已断开，因此不知道运行 {0} 是否已停止。"
+
+#: src/cli/runner.py
+msgid "The run {0} had already ended."
+msgstr "运行 {0} 已经结束。"
+
+#: src/cli/runner.py
+msgid "The run’s question changed under each of {0} answers, so the run was stopped."
+msgstr "运行的问题在 {0} 次回答中每次都已改变，因此运行已停止。"
+
+#: src/cli/runner.py
+msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."
+msgstr "运行 {0} 结束时无法关闭。Tureen 后台服务会在下次启动时关闭它。"
+
+#: src/cli/runner.py
+msgid "Tureen’s background service stopped before the run ended. The run may have stopped with it."
+msgstr "在运行结束之前，Tureen 后台服务已停止。运行可能已随之停止。"
+
+#: src/cli/output.py
+msgid "Something went wrong that Tureen did not expect: {0}"
+msgstr "发生了 Tureen 未预料到的错误：{0}"
+
+#: src/cli/service.py
+msgid "The request could not be sent: {0}"
+msgstr "无法发送请求：{0}"
+
+#: src/cli/tools.py
+msgid "{0} may be given only once."
+msgstr "{0} 只能指定一次。"
+
+#: src/cli/tools.py
+msgid "{0} is not a number JSON can hold"
+msgstr "{0} 不是 JSON 能容纳的数字"
+
+#: src/cli/tools.py
+msgid "The arguments in {0} are more than {1} bytes, the most a call can carry."
+msgstr "{0} 中的参数超过 {1} 字节，这是一次调用能携带的上限。"
+
+#: src/cli/tools.py
+msgid "The arguments are not UTF-8 text: {0}"
+msgstr "参数不是 UTF-8 文本：{0}"
+
+#: src/cli/tools.py
+msgid "The arguments nest more than {0} deep."
+msgstr "参数的嵌套深度超过 {0} 层。"
+
+#: src/cli/tools.py
+msgid "The call cannot be made: {0}"
+msgstr "无法进行调用：{0}"
 
 #: src/cli/tools.py
 msgid "Title"

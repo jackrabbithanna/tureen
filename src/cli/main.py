@@ -10,14 +10,21 @@ arguments.
 
 Every word the parser prints is translated: the usage line, the headings, every option's help. Only the messages
 `argparse` itself composes for arguments it cannot read (an unknown option, a missing argument, a choice it does not
-know) are its own, in English: their wording differs from one release of Python to the next."""
+know) are its own, in English: their wording differs from one release of Python to the next.
+
+Whatever ends a command, it ends with words and a status and never with a traceback: a failure nothing caught is
+said in one line, its class and message, with the status for a failure (the traceback only with `TUREEN_DEBUG` set);
+Ctrl+C where no run is followed ends with 130. The streams write a character they cannot hold as an escape
+(`output.prepare`), and what the modules log is dropped, or said with `TUREEN_DEBUG` (`_log_to`)."""
 import argparse
 import importlib
+import os
+import sys
 from gettext import gettext as _
 from typing import Optional, Sequence
 
 from . import names, statuses
-from .output import PROGRAM, Output
+from .output import PROGRAM, Output, prepare
 
 
 class Stop(Exception):
@@ -76,16 +83,26 @@ def main(argv: Sequence[str], version: str, launcher: Optional[str] = None, **op
     """Run the command in `argv` (the arguments after the program's name); its exit status. `launcher` is the
     launcher the build installed, which starts the daemon (`attach.LAUNCHER`); `options` go to
     `engine.client.attached` when the command reaches the daemon (tests name their folders and daemon)."""
+    for stream in (sys.stdout, sys.stderr):
+        prepare(stream)  # a character the terminal cannot show is written as an escape, never a failure
     output = Output()
     try:
         return _main(list(argv), version, output, launcher, options)
     except BrokenPipeError:
         # Standard output closed early (`| head`): nothing more is said.
         return statuses.FAILED
+    except KeyboardInterrupt:
+        return statuses.INTERRUPTED  # Ctrl+C where no run was being followed: nothing was under way
+    except Exception as error:  # the last resort: words, and never a traceback unless asked for
+        try:
+            output.unexpected(error)
+        except (OSError, ValueError):
+            pass
+        return statuses.FAILED
     finally:
         try:
             output.flush()
-        except BrokenPipeError:
+        except (OSError, ValueError):
             pass
 
 
@@ -110,9 +127,32 @@ def _main(argv: list, version: str, output: Output, launcher: Optional[str], opt
         return statuses.USAGE
     from .service import Failed, Service
     service = Service(version, output, options, launcher)
+    logs = _log_to(output)
     try:
         return arguments.run(arguments, service)
     except Failed as failed:
         return failed.status
     finally:
-        service.close()
+        try:
+            service.close()
+        finally:
+            logs()
+
+
+def _log_to(output: Output):
+    """What the modules a command runs log (the reader's warnings): dropped, as the command says in its own words
+    what went wrong; with `TUREEN_DEBUG` set in the environment, every line from WARNING up said on standard error,
+    cleaned like the rest. Gives the function that undoes it."""
+    import logging
+
+    class Said(logging.Handler):
+        def emit(self, record):
+            try:
+                output.say(f'{record.levelname.lower()}: {record.name}: {record.getMessage()}')
+            except Exception:
+                pass
+
+    made = Said(logging.WARNING) if os.environ.get('TUREEN_DEBUG') else logging.NullHandler()
+    root = logging.getLogger()
+    root.addHandler(made)
+    return lambda: root.removeHandler(made)

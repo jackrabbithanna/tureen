@@ -5338,8 +5338,8 @@ msgid "The connection to Tureen’s background service was lost before it answer
 msgstr "Η σύνδεση με την υπηρεσία παρασκηνίου του Tureen χάθηκε πριν απαντήσει."
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools"
-msgstr "Εμφάνιση των εργαλείων του Tureen"
+msgid "List and call Tureen’s tools"
+msgstr "Εμφάνιση και κλήση των εργαλείων του Tureen"
 
 #: src/cli/tools.py
 msgid "Tureen’s tools."
@@ -5356,6 +5356,190 @@ msgstr "Εμφάνιση των εργαλείων του Tureen: το όνομ�
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
 msgstr "Εκτύπωση του αποτελέσματος της κλήσης ως JSON"
+
+#: src/cli/options.py
+msgid "Print the run’s events as JSON, one a line, in place of the answer"
+msgstr "Εκτύπωση των συμβάντων της εκτέλεσης ως JSON, ένα ανά γραμμή, στη θέση της απάντησης"
+
+#: src/cli/options.py
+msgid "Print the reasoning, the tool calls and their results on standard error"
+msgstr "Εκτύπωση του συλλογισμού, των κλήσεων εργαλείων και των αποτελεσμάτων τους στο τυπικό σφάλμα"
+
+#: src/cli/options.py
+msgid "Print the answer whole at the end, not as it arrives"
+msgstr "Εκτύπωση της απάντησης ολόκληρης στο τέλος, όχι καθώς φτάνει"
+
+#: src/cli/options.py
+msgid "CLASS"
+msgstr "ΚΑΤΗΓΟΡΙΑ"
+
+#: src/cli/options.py
+msgid "Do not ask about calls of this class for this run: paid, read, write or network. May be given more than once"
+msgstr "Να μη γίνεται ερώτηση για κλήσεις αυτής της κατηγορίας σε αυτή την εκτέλεση: paid, read, write ή network. Μπορεί να δοθεί περισσότερες από μία φορές"
+
+#: src/cli/options.py
+msgid "--yes execute is not allowed: a call that runs a program is always asked about."
+msgstr "Το --yes execute δεν επιτρέπεται: για μια κλήση που εκτελεί πρόγραμμα γίνεται πάντα ερώτηση."
+
+#: src/cli/options.py
+msgid "--yes takes paid, read, write or network, not “{0}”."
+msgstr "Το --yes δέχεται paid, read, write ή network, όχι «{0}»."
+
+#: src/cli/runner.py
+msgid "Calls {0} with {1}"
+msgstr "Καλεί το {0} με {1}"
+
+#: src/cli/runner.py
+msgid "{0} answered: {1}"
+msgstr "Το {0} απάντησε: {1}"
+
+#: src/cli/runner.py
+msgid "The run stopped to ask a question, and nobody here can answer it, so it was stopped."
+msgstr "Η εκτέλεση σταμάτησε για να κάνει μια ερώτηση και κανείς εδώ δεν μπορεί να απαντήσει, οπότε διακόπηκε."
+
+#: src/cli/runner.py
+msgid "The run’s events could not be read: {0}"
+msgstr "Δεν ήταν δυνατή η ανάγνωση των συμβάντων της εκτέλεσης: {0}"
+
+#: src/cli/runner.py
+msgid "Tokens: {0} in, {1} out"
+msgstr "Tokens: {0} εισόδου, {1} εξόδου"
+
+#: src/cli/runner.py
+msgid "Cost: {0} {1}"
+msgstr "Κόστος: {0} {1}"
+
+#: src/cli/runner.py
+msgid "Tureen {0} took over Tureen’s background service before the run ended. The run may have stopped with it."
+msgstr "Το Tureen {0} ανέλαβε την υπηρεσία παρασκηνίου του Tureen πριν τελειώσει η εκτέλεση. Η εκτέλεση μπορεί να σταμάτησε μαζί της."
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost before the run ended. The run may have stopped with it."
+msgstr "Η σύνδεση με την υπηρεσία παρασκηνίου του Tureen χάθηκε πριν τελειώσει η εκτέλεση. Η εκτέλεση μπορεί να σταμάτησε μαζί της."
+
+#: src/cli/tools.py
+msgid "Call a tool by its name"
+msgstr "Κλήση ενός εργαλείου με το όνομά του"
+
+#: src/cli/tools.py
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. The call is not asked about: it was typed."
+msgstr "Κλήση ενός από τα εργαλεία του Tureen με το όνομά του, όπως το δίνει το tureen tools list, και εκτύπωση του αποτελέσματός του. Για την κλήση δεν γίνεται ερώτηση: πληκτρολογήθηκε."
+
+#: src/cli/tools.py
+msgid "NAME"
+msgstr "ΟΝΟΜΑ"
+
+#: src/cli/tools.py
+msgid "The tool’s name"
+msgstr "Το όνομα του εργαλείου"
+
+#: src/cli/tools.py
+msgid "The arguments, a JSON object; @FILE reads them from a file, and - from standard input. Without it, the tool is given none"
+msgstr "Τα ορίσματα, ένα αντικείμενο JSON· το @ΑΡΧΕΙΟ τα διαβάζει από αρχείο και το - από την τυπική είσοδο. Χωρίς αυτό, το εργαλείο δεν παίρνει κανένα"
+
+#: src/cli/tools.py
+msgid "standard input"
+msgstr "την τυπική είσοδο"
+
+#: src/cli/tools.py
+msgid "The arguments could not be read from {0}: {1}"
+msgstr "Δεν ήταν δυνατή η ανάγνωση των ορισμάτων από {0}: {1}"
+
+#: src/cli/tools.py
+msgid "The arguments are not JSON: {0}"
+msgstr "Τα ορίσματα δεν είναι JSON: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments are not a JSON object."
+msgstr "Τα ορίσματα δεν είναι αντικείμενο JSON."
+
+#: src/cli/runner.py
+msgid "Stopped before Tureen’s background service answered: the run may have started all the same, from the message {0}."
+msgstr "Σταμάτησε πριν απαντήσει η υπηρεσία παρασκηνίου του Tureen: η εκτέλεση μπορεί να έχει ξεκινήσει παρ’ όλα αυτά, από το μήνυμα {0}."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service did not answer in time, and the run may have started all the same, from the message {0}."
+msgstr "Η υπηρεσία παρασκηνίου του Tureen δεν απάντησε εγκαίρως, και η εκτέλεση μπορεί να έχει ξεκινήσει παρ’ όλα αυτά, από το μήνυμα {0}."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be stopped, and may still be under way: {1}"
+msgstr "Η εκτέλεση {0} δεν ήταν δυνατό να σταματήσει και μπορεί να είναι ακόμη σε εξέλιξη: {1}"
+
+#: src/cli/runner.py
+msgid "The run {0} had not stopped {1} seconds after it was asked to, and may still be under way."
+msgstr "Η εκτέλεση {0} δεν είχε σταματήσει {1} δευτερόλεπτα αφού ζητήθηκε, και μπορεί να είναι ακόμη σε εξέλιξη."
+
+#: src/cli/runner.py
+msgid "The run {0} was stopped."
+msgstr "Η εκτέλεση {0} σταμάτησε."
+
+#: src/cli/runner.py
+msgid "The run’s question could not be read: {0}"
+msgstr "Δεν ήταν δυνατή η ανάγνωση της ερώτησης της εκτέλεσης: {0}"
+
+#: src/cli/runner.py
+msgid "it was not stored waiting in time"
+msgstr "δεν αποθηκεύτηκε σε αναμονή εγκαίρως"
+
+#: src/cli/runner.py
+msgid "The run’s session was deleted before the run ended."
+msgstr "Η συνεδρία της εκτέλεσης διαγράφηκε πριν τελειώσει η εκτέλεση."
+
+#: src/cli/runner.py
+msgid "Standard output could not be written: {0}"
+msgstr "Δεν ήταν δυνατή η εγγραφή στην τυπική έξοδο: {0}"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost, so whether the run {0} stopped is not known."
+msgstr "Η σύνδεση με την υπηρεσία παρασκηνίου του Tureen χάθηκε, οπότε δεν είναι γνωστό αν σταμάτησε η εκτέλεση {0}."
+
+#: src/cli/runner.py
+msgid "The run {0} had already ended."
+msgstr "Η εκτέλεση {0} είχε ήδη τελειώσει."
+
+#: src/cli/runner.py
+msgid "The run’s question changed under each of {0} answers, so the run was stopped."
+msgstr "Η ερώτηση της εκτέλεσης άλλαξε σε καθεμία από {0} απαντήσεις, οπότε η εκτέλεση σταμάτησε."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."
+msgstr "Η εκτέλεση {0} δεν ήταν δυνατό να κλείσει όταν τελείωσε. Η υπηρεσία παρασκηνίου του Tureen θα την κλείσει την επόμενη φορά που θα ξεκινήσει."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service stopped before the run ended. The run may have stopped with it."
+msgstr "Η υπηρεσία παρασκηνίου του Tureen σταμάτησε πριν τελειώσει η εκτέλεση. Η εκτέλεση μπορεί να σταμάτησε μαζί της."
+
+#: src/cli/output.py
+msgid "Something went wrong that Tureen did not expect: {0}"
+msgstr "Κάτι πήγε στραβά που το Tureen δεν περίμενε: {0}"
+
+#: src/cli/service.py
+msgid "The request could not be sent: {0}"
+msgstr "Δεν ήταν δυνατή η αποστολή του αιτήματος: {0}"
+
+#: src/cli/tools.py
+msgid "{0} may be given only once."
+msgstr "Το {0} μπορεί να δοθεί μόνο μία φορά."
+
+#: src/cli/tools.py
+msgid "{0} is not a number JSON can hold"
+msgstr "Το {0} δεν είναι αριθμός που μπορεί να περιέχει το JSON"
+
+#: src/cli/tools.py
+msgid "The arguments in {0} are more than {1} bytes, the most a call can carry."
+msgstr "Τα ορίσματα στο {0} ξεπερνούν τα {1} byte, το μέγιστο που μπορεί να μεταφέρει μια κλήση."
+
+#: src/cli/tools.py
+msgid "The arguments are not UTF-8 text: {0}"
+msgstr "Τα ορίσματα δεν είναι κείμενο UTF-8: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments nest more than {0} deep."
+msgstr "Τα ορίσματα είναι ένθετα σε βάθος μεγαλύτερο από {0}."
+
+#: src/cli/tools.py
+msgid "The call cannot be made: {0}"
+msgstr "Η κλήση δεν μπορεί να γίνει: {0}"
 
 #: src/cli/tools.py
 msgid "Title"

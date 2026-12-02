@@ -5258,8 +5258,8 @@ msgid "The connection to Tureen’s background service was lost before it answer
 msgstr "Tureen की पृष्ठभूमि सेवा के उत्तर देने से पहले ही उससे कनेक्शन टूट गया।"
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools"
-msgstr "Tureen के टूल की सूची दिखाएँ"
+msgid "List and call Tureen’s tools"
+msgstr "Tureen के टूल की सूची दिखाएँ और उन्हें कॉल करें"
 
 #: src/cli/tools.py
 msgid "Tureen’s tools."
@@ -5276,6 +5276,190 @@ msgstr "Tureen के टूल की सूची दिखाएँ: हर �
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
 msgstr "कॉल का परिणाम JSON के रूप में प्रिंट करें"
+
+#: src/cli/options.py
+msgid "Print the run’s events as JSON, one a line, in place of the answer"
+msgstr "उत्तर की जगह रन की घटनाएँ JSON के रूप में प्रिंट करें, हर पंक्ति में एक"
+
+#: src/cli/options.py
+msgid "Print the reasoning, the tool calls and their results on standard error"
+msgstr "तर्क, टूल कॉल और उनके परिणाम मानक त्रुटि पर प्रिंट करें"
+
+#: src/cli/options.py
+msgid "Print the answer whole at the end, not as it arrives"
+msgstr "उत्तर आते-आते नहीं, अंत में पूरा प्रिंट करें"
+
+#: src/cli/options.py
+msgid "CLASS"
+msgstr "वर्ग"
+
+#: src/cli/options.py
+msgid "Do not ask about calls of this class for this run: paid, read, write or network. May be given more than once"
+msgstr "इस रन में इस वर्ग के कॉल के बारे में न पूछें: paid, read, write या network। एक से अधिक बार दिया जा सकता है"
+
+#: src/cli/options.py
+msgid "--yes execute is not allowed: a call that runs a program is always asked about."
+msgstr "--yes execute की अनुमति नहीं है: कोई प्रोग्राम चलाने वाले कॉल के बारे में हमेशा पूछा जाता है।"
+
+#: src/cli/options.py
+msgid "--yes takes paid, read, write or network, not “{0}”."
+msgstr "--yes केवल paid, read, write या network लेता है, “{0}” नहीं।"
+
+#: src/cli/runner.py
+msgid "Calls {0} with {1}"
+msgstr "{0} को {1} के साथ कॉल करता है"
+
+#: src/cli/runner.py
+msgid "{0} answered: {1}"
+msgstr "{0} ने उत्तर दिया: {1}"
+
+#: src/cli/runner.py
+msgid "The run stopped to ask a question, and nobody here can answer it, so it was stopped."
+msgstr "रन एक प्रश्न पूछने के लिए रुका, और यहाँ कोई उसका उत्तर नहीं दे सकता, इसलिए उसे रोक दिया गया।"
+
+#: src/cli/runner.py
+msgid "The run’s events could not be read: {0}"
+msgstr "रन की घटनाएँ पढ़ी नहीं जा सकीं: {0}"
+
+#: src/cli/runner.py
+msgid "Tokens: {0} in, {1} out"
+msgstr "टोकन: {0} इनपुट, {1} आउटपुट"
+
+#: src/cli/runner.py
+msgid "Cost: {0} {1}"
+msgstr "लागत: {0} {1}"
+
+#: src/cli/runner.py
+msgid "Tureen {0} took over Tureen’s background service before the run ended. The run may have stopped with it."
+msgstr "रन समाप्त होने से पहले Tureen {0} ने Tureen की पृष्ठभूमि सेवा अपने हाथ में ले ली। हो सकता है रन भी उसके साथ रुक गया हो।"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost before the run ended. The run may have stopped with it."
+msgstr "रन समाप्त होने से पहले Tureen की पृष्ठभूमि सेवा से कनेक्शन टूट गया। हो सकता है रन भी उसके साथ रुक गया हो।"
+
+#: src/cli/tools.py
+msgid "Call a tool by its name"
+msgstr "किसी टूल को उसके नाम से कॉल करें"
+
+#: src/cli/tools.py
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. The call is not asked about: it was typed."
+msgstr "Tureen के किसी टूल को उसके नाम से कॉल करें, जैसा tureen tools list बताता है, और उसका परिणाम प्रिंट करें। कॉल के बारे में पूछा नहीं जाता: उसे टाइप किया गया था।"
+
+#: src/cli/tools.py
+msgid "NAME"
+msgstr "नाम"
+
+#: src/cli/tools.py
+msgid "The tool’s name"
+msgstr "टूल का नाम"
+
+#: src/cli/tools.py
+msgid "The arguments, a JSON object; @FILE reads them from a file, and - from standard input. Without it, the tool is given none"
+msgstr "आर्ग्युमेंट, एक JSON ऑब्जेक्ट; @FILE उन्हें फ़ाइल से पढ़ता है, और - मानक इनपुट से। इसके बिना टूल को कोई आर्ग्युमेंट नहीं मिलता"
+
+#: src/cli/tools.py
+msgid "standard input"
+msgstr "मानक इनपुट"
+
+#: src/cli/tools.py
+msgid "The arguments could not be read from {0}: {1}"
+msgstr "{0} से आर्ग्युमेंट पढ़े नहीं जा सके: {1}"
+
+#: src/cli/tools.py
+msgid "The arguments are not JSON: {0}"
+msgstr "आर्ग्युमेंट JSON नहीं हैं: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments are not a JSON object."
+msgstr "आर्ग्युमेंट JSON ऑब्जेक्ट नहीं हैं।"
+
+#: src/cli/runner.py
+msgid "Stopped before Tureen’s background service answered: the run may have started all the same, from the message {0}."
+msgstr "Tureen की पृष्ठभूमि सेवा के उत्तर देने से पहले रोका गया: हो सकता है रन फिर भी संदेश {0} से शुरू हो गया हो।"
+
+#: src/cli/runner.py
+msgid "Tureen’s background service did not answer in time, and the run may have started all the same, from the message {0}."
+msgstr "Tureen की पृष्ठभूमि सेवा ने समय पर उत्तर नहीं दिया, और हो सकता है रन फिर भी संदेश {0} से शुरू हो गया हो।"
+
+#: src/cli/runner.py
+msgid "The run {0} could not be stopped, and may still be under way: {1}"
+msgstr "रन {0} को रोका नहीं जा सका, और हो सकता है वह अब भी चल रहा हो: {1}"
+
+#: src/cli/runner.py
+msgid "The run {0} had not stopped {1} seconds after it was asked to, and may still be under way."
+msgstr "रोकने के लिए कहे जाने के {1} सेकंड बाद भी रन {0} नहीं रुका था, और हो सकता है वह अब भी चल रहा हो।"
+
+#: src/cli/runner.py
+msgid "The run {0} was stopped."
+msgstr "रन {0} रोक दिया गया।"
+
+#: src/cli/runner.py
+msgid "The run’s question could not be read: {0}"
+msgstr "रन का प्रश्न पढ़ा नहीं जा सका: {0}"
+
+#: src/cli/runner.py
+msgid "it was not stored waiting in time"
+msgstr "वह समय पर प्रतीक्षारत के रूप में सहेजा नहीं गया"
+
+#: src/cli/runner.py
+msgid "The run’s session was deleted before the run ended."
+msgstr "रन समाप्त होने से पहले रन का सत्र हटा दिया गया।"
+
+#: src/cli/runner.py
+msgid "Standard output could not be written: {0}"
+msgstr "मानक आउटपुट में लिखा नहीं जा सका: {0}"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost, so whether the run {0} stopped is not known."
+msgstr "Tureen की पृष्ठभूमि सेवा से कनेक्शन टूट गया, इसलिए पता नहीं कि रन {0} रुका या नहीं।"
+
+#: src/cli/runner.py
+msgid "The run {0} had already ended."
+msgstr "रन {0} पहले ही समाप्त हो चुका था।"
+
+#: src/cli/runner.py
+msgid "The run’s question changed under each of {0} answers, so the run was stopped."
+msgstr "रन का प्रश्न {0} उत्तरों में से हर एक के साथ बदल गया, इसलिए रन रोक दिया गया।"
+
+#: src/cli/runner.py
+msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."
+msgstr "रन {0} समाप्त होते समय बंद नहीं किया जा सका। Tureen की पृष्ठभूमि सेवा अगली बार शुरू होने पर इसे बंद करेगी।"
+
+#: src/cli/runner.py
+msgid "Tureen’s background service stopped before the run ended. The run may have stopped with it."
+msgstr "रन समाप्त होने से पहले Tureen की पृष्ठभूमि सेवा रुक गई। हो सकता है रन भी उसके साथ रुक गया हो।"
+
+#: src/cli/output.py
+msgid "Something went wrong that Tureen did not expect: {0}"
+msgstr "कुछ ऐसा गलत हुआ जिसकी Tureen को अपेक्षा नहीं थी: {0}"
+
+#: src/cli/service.py
+msgid "The request could not be sent: {0}"
+msgstr "अनुरोध भेजा नहीं जा सका: {0}"
+
+#: src/cli/tools.py
+msgid "{0} may be given only once."
+msgstr "{0} केवल एक बार दिया जा सकता है।"
+
+#: src/cli/tools.py
+msgid "{0} is not a number JSON can hold"
+msgstr "{0} ऐसी संख्या नहीं है जिसे JSON रख सके"
+
+#: src/cli/tools.py
+msgid "The arguments in {0} are more than {1} bytes, the most a call can carry."
+msgstr "{0} में आर्ग्युमेंट {1} बाइट से अधिक हैं, जो एक कॉल अधिकतम ले जा सकती है।"
+
+#: src/cli/tools.py
+msgid "The arguments are not UTF-8 text: {0}"
+msgstr "आर्ग्युमेंट UTF-8 टेक्स्ट नहीं हैं: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments nest more than {0} deep."
+msgstr "आर्ग्युमेंट {0} स्तर से अधिक गहराई तक नेस्ट किए गए हैं।"
+
+#: src/cli/tools.py
+msgid "The call cannot be made: {0}"
+msgstr "कॉल नहीं की जा सकती: {0}"
 
 #: src/cli/tools.py
 msgid "Title"

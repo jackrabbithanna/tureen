@@ -5143,8 +5143,8 @@ msgid "The connection to Tureen’s background service was lost before it answer
 msgstr "Tureen 백그라운드 서비스가 응답하기 전에 연결이 끊어졌습니다."
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools"
-msgstr "Tureen 도구 목록 표시"
+msgid "List and call Tureen’s tools"
+msgstr "Tureen 도구 목록 표시 및 호출"
 
 #: src/cli/tools.py
 msgid "Tureen’s tools."
@@ -5161,6 +5161,190 @@ msgstr "Tureen의 도구 목록을 표시합니다: 각 도구를 부르는 이�
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
 msgstr "호출 결과를 JSON으로 출력"
+
+#: src/cli/options.py
+msgid "Print the run’s events as JSON, one a line, in place of the answer"
+msgstr "답변 대신 실행 이벤트를 한 줄에 하나씩 JSON으로 출력"
+
+#: src/cli/options.py
+msgid "Print the reasoning, the tool calls and their results on standard error"
+msgstr "추론, 도구 호출과 그 결과를 표준 오류에 출력"
+
+#: src/cli/options.py
+msgid "Print the answer whole at the end, not as it arrives"
+msgstr "답변을 도착하는 대로가 아니라 마지막에 한꺼번에 출력"
+
+#: src/cli/options.py
+msgid "CLASS"
+msgstr "클래스"
+
+#: src/cli/options.py
+msgid "Do not ask about calls of this class for this run: paid, read, write or network. May be given more than once"
+msgstr "이 실행에서 이 클래스의 호출은 묻지 않음: paid, read, write 또는 network. 여러 번 지정할 수 있음"
+
+#: src/cli/options.py
+msgid "--yes execute is not allowed: a call that runs a program is always asked about."
+msgstr "--yes execute는 허용되지 않습니다: 프로그램을 실행하는 호출은 항상 확인합니다."
+
+#: src/cli/options.py
+msgid "--yes takes paid, read, write or network, not “{0}”."
+msgstr "--yes에는 paid, read, write 또는 network만 쓸 수 있으며 “{0}”은(는) 쓸 수 없습니다."
+
+#: src/cli/runner.py
+msgid "Calls {0} with {1}"
+msgstr "{0}을(를) {1}(으)로 호출합니다"
+
+#: src/cli/runner.py
+msgid "{0} answered: {1}"
+msgstr "{0}의 응답: {1}"
+
+#: src/cli/runner.py
+msgid "The run stopped to ask a question, and nobody here can answer it, so it was stopped."
+msgstr "실행이 질문을 하려고 멈췄지만 여기에는 답할 사람이 없어 중지되었습니다."
+
+#: src/cli/runner.py
+msgid "The run’s events could not be read: {0}"
+msgstr "실행 이벤트를 읽을 수 없습니다: {0}"
+
+#: src/cli/runner.py
+msgid "Tokens: {0} in, {1} out"
+msgstr "토큰: 입력 {0}, 출력 {1}"
+
+#: src/cli/runner.py
+msgid "Cost: {0} {1}"
+msgstr "비용: {0} {1}"
+
+#: src/cli/runner.py
+msgid "Tureen {0} took over Tureen’s background service before the run ended. The run may have stopped with it."
+msgstr "실행이 끝나기 전에 Tureen {0}이(가) Tureen 백그라운드 서비스를 넘겨받았습니다. 실행도 함께 중지되었을 수 있습니다."
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost before the run ended. The run may have stopped with it."
+msgstr "실행이 끝나기 전에 Tureen 백그라운드 서비스와의 연결이 끊어졌습니다. 실행도 함께 중지되었을 수 있습니다."
+
+#: src/cli/tools.py
+msgid "Call a tool by its name"
+msgstr "이름으로 도구 호출"
+
+#: src/cli/tools.py
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. The call is not asked about: it was typed."
+msgstr "tureen tools list가 보여 주는 이름으로 Tureen 도구 하나를 호출하고 그 결과를 출력합니다. 직접 입력한 호출이므로 확인하지 않습니다."
+
+#: src/cli/tools.py
+msgid "NAME"
+msgstr "이름"
+
+#: src/cli/tools.py
+msgid "The tool’s name"
+msgstr "도구 이름"
+
+#: src/cli/tools.py
+msgid "The arguments, a JSON object; @FILE reads them from a file, and - from standard input. Without it, the tool is given none"
+msgstr "인수(JSON 객체). @FILE은 파일에서, -는 표준 입력에서 읽습니다. 지정하지 않으면 도구에 인수가 전달되지 않습니다"
+
+#: src/cli/tools.py
+msgid "standard input"
+msgstr "표준 입력"
+
+#: src/cli/tools.py
+msgid "The arguments could not be read from {0}: {1}"
+msgstr "{0}에서 인수를 읽을 수 없습니다: {1}"
+
+#: src/cli/tools.py
+msgid "The arguments are not JSON: {0}"
+msgstr "인수가 JSON이 아닙니다: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments are not a JSON object."
+msgstr "인수가 JSON 객체가 아닙니다."
+
+#: src/cli/runner.py
+msgid "Stopped before Tureen’s background service answered: the run may have started all the same, from the message {0}."
+msgstr "Tureen 백그라운드 서비스가 응답하기 전에 중지되었습니다: 그래도 메시지 {0}에서 실행이 시작되었을 수 있습니다."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service did not answer in time, and the run may have started all the same, from the message {0}."
+msgstr "Tureen 백그라운드 서비스가 제때 응답하지 않았으며, 그래도 메시지 {0}에서 실행이 시작되었을 수 있습니다."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be stopped, and may still be under way: {1}"
+msgstr "실행 {0}을(를) 중지할 수 없었으며, 아직 진행 중일 수 있습니다: {1}"
+
+#: src/cli/runner.py
+msgid "The run {0} had not stopped {1} seconds after it was asked to, and may still be under way."
+msgstr "중지를 요청한 지 {1}초가 지나도 실행 {0}이(가) 중지되지 않았으며, 아직 진행 중일 수 있습니다."
+
+#: src/cli/runner.py
+msgid "The run {0} was stopped."
+msgstr "실행 {0}을(를) 중지했습니다."
+
+#: src/cli/runner.py
+msgid "The run’s question could not be read: {0}"
+msgstr "실행의 질문을 읽을 수 없습니다: {0}"
+
+#: src/cli/runner.py
+msgid "it was not stored waiting in time"
+msgstr "제때 대기 상태로 저장되지 않았습니다"
+
+#: src/cli/runner.py
+msgid "The run’s session was deleted before the run ended."
+msgstr "실행이 끝나기 전에 실행의 세션이 삭제되었습니다."
+
+#: src/cli/runner.py
+msgid "Standard output could not be written: {0}"
+msgstr "표준 출력에 쓸 수 없습니다: {0}"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost, so whether the run {0} stopped is not known."
+msgstr "Tureen 백그라운드 서비스와의 연결이 끊어져 실행 {0}이(가) 중지되었는지 알 수 없습니다."
+
+#: src/cli/runner.py
+msgid "The run {0} had already ended."
+msgstr "실행 {0}은(는) 이미 끝났습니다."
+
+#: src/cli/runner.py
+msgid "The run’s question changed under each of {0} answers, so the run was stopped."
+msgstr "{0}번의 답변마다 실행의 질문이 바뀌어 실행을 중지했습니다."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."
+msgstr "실행 {0}을(를) 끝날 때 닫을 수 없었습니다. Tureen 백그라운드 서비스가 다음에 시작할 때 닫습니다."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service stopped before the run ended. The run may have stopped with it."
+msgstr "실행이 끝나기 전에 Tureen 백그라운드 서비스가 중지되었습니다. 실행도 함께 중지되었을 수 있습니다."
+
+#: src/cli/output.py
+msgid "Something went wrong that Tureen did not expect: {0}"
+msgstr "Tureen이 예상하지 못한 문제가 발생했습니다: {0}"
+
+#: src/cli/service.py
+msgid "The request could not be sent: {0}"
+msgstr "요청을 보낼 수 없습니다: {0}"
+
+#: src/cli/tools.py
+msgid "{0} may be given only once."
+msgstr "{0}은(는) 한 번만 지정할 수 있습니다."
+
+#: src/cli/tools.py
+msgid "{0} is not a number JSON can hold"
+msgstr "{0}은(는) JSON이 담을 수 있는 숫자가 아닙니다"
+
+#: src/cli/tools.py
+msgid "The arguments in {0} are more than {1} bytes, the most a call can carry."
+msgstr "{0}의 인수가 호출 하나가 담을 수 있는 최대치인 {1}바이트를 넘습니다."
+
+#: src/cli/tools.py
+msgid "The arguments are not UTF-8 text: {0}"
+msgstr "인수가 UTF-8 텍스트가 아닙니다: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments nest more than {0} deep."
+msgstr "인수가 {0}단계보다 깊게 중첩되어 있습니다."
+
+#: src/cli/tools.py
+msgid "The call cannot be made: {0}"
+msgstr "호출할 수 없습니다: {0}"
 
 #: src/cli/tools.py
 msgid "Title"

@@ -81,17 +81,26 @@ class Service:
         engine = self.engine()
         try:
             return make(engine)
-        except ConnectionClosed as error:
+        except (EngineError, ValueError) as error:
+            raise self.failure(error) from error
+
+    def failure(self, error: Exception) -> Failed:
+        """Say why a call gave no answer (`error`, which the call raised), and give the `Failed` to raise. A call
+        that could not be written (`ValueError`: a value JSON cannot hold, a message over the wire's limit) fails.
+        One not answered in time is said with "try again", which fits a call that changes nothing; a run's start,
+        which may have been made all the same, is the runner's to say."""
+        if isinstance(error, ConnectionClosed):
             self.output.say(_('The connection to Tureen’s background service was lost before it answered.'))
-            raise Failed(statuses.NO_SERVICE) from error
-        except CallTimedOut as error:
+            return Failed(statuses.NO_SERVICE)
+        if isinstance(error, CallTimedOut):
             self.output.say(_('Tureen’s background service did not answer in time. Try again.'))
-            raise Failed(statuses.FAILED) from error
-        except EngineError as error:
-            self.output.say(str(error))
-            status = statuses.REFUSED if isinstance(error, ClientNotPermittedError) else \
-                statuses.USAGE if isinstance(error, InvalidParamsError) else statuses.FAILED
-            raise Failed(status) from error
+            return Failed(statuses.FAILED)
+        if isinstance(error, ValueError):
+            self.output.say(_('The request could not be sent: {0}').format(error))
+            return Failed(statuses.FAILED)
+        self.output.say(str(error))
+        return Failed(statuses.REFUSED if isinstance(error, ClientNotPermittedError) else
+                      statuses.USAGE if isinstance(error, InvalidParamsError) else statuses.FAILED)
 
     def close(self):
         if self._engine is not None:
