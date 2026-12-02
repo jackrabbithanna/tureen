@@ -6240,3 +6240,399 @@ msgstr "Gönderilirken bağlantı kesildi. Tureen yeniden bağlandığında bu s
 #: src/widgets/chat_view.py
 msgid "It was not received. Send it again."
 msgstr "Alınmadı. Yeniden gönderin."
+
+#: src/cli/service.py
+msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
+msgstr "Bu komutu Tureen’in aracısı başlattı ve böyle bir komut yalnızca okuyabilir: çalıştırma başlatamaz ve hiçbir şeyi değiştiremez."
+
+#: src/cli/history.py
+msgid "List, show and export the sessions Tureen keeps"
+msgstr "Tureen’in tuttuğu oturumları listele, göster ve dışa aktar"
+
+#: src/cli/history.py
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
+msgstr "Tureen’in tuttuğu oturumlar: pencerenin gösterdiği geçmiş ve komutların yaptıkları olan etkinlik."
+
+#: src/cli/history.py
+msgid "List the sessions, newest first"
+msgstr "Oturumları en yeniden başlayarak listele"
+
+#: src/cli/history.py
+msgid "List the sessions of the history, newest first: the id that show, export and chat --continue take, when each was started, its kind and its title."
+msgstr "Geçmişteki oturumları en yeniden başlayarak listele: show, export ve chat --continue komutlarının aldığı kimlik, her birinin ne zaman başladığı, türü ve başlığı."
+
+#: src/cli/history.py
+msgid "List what commands did instead, their tool runs among them"
+msgstr "Bunun yerine komutların yaptıklarını, araç çalıştırmaları dahil listele"
+
+#: src/cli/history.py
+msgid "KIND"
+msgstr "TÜR"
+
+#: src/cli/history.py
+msgid "Only sessions of this kind: {0}"
+msgstr "Yalnızca bu türdeki oturumlar: {0}"
+
+#: src/cli/history.py
+msgid "The most sessions to list, from 1 to {0}; {1} without it"
+msgstr "Listelenecek en fazla oturum sayısı, 1 ile {0} arası; verilmezse {1}"
+
+#: src/cli/history.py
+msgid "Show a session"
+msgstr "Bir oturumu göster"
+
+#: src/cli/history.py
+msgid "Show a session: each turn’s prompt and reply, and what each run did."
+msgstr "Bir oturumu göster: her turun istemi ve yanıtı, her çalıştırmanın yaptıkları."
+
+#: src/cli/history.py
+msgid "The session’s id, as tureen history list gives it"
+msgstr "tureen history list komutunun verdiği şekliyle oturum kimliği"
+
+#: src/cli/history.py
+msgid "Print the session and its runs as JSON"
+msgstr "Oturumu ve çalıştırmalarını JSON olarak yazdır"
+
+#: src/cli/history.py
+msgid "Write a session out as Markdown or JSON"
+msgstr "Bir oturumu Markdown ya da JSON olarak yaz"
+
+#: src/cli/history.py
+msgid "Write a session of the history out, as the window exports it: to standard output, or to a new file with -o."
+msgstr "Geçmişteki bir oturumu pencerenin dışa aktardığı gibi yaz: standart çıktıya ya da -o ile yeni bir dosyaya."
+
+#: src/cli/history.py
+msgid "FORMAT"
+msgstr "BİÇİM"
+
+#: src/cli/history.py
+msgid "markdown or json; markdown without it"
+msgstr "markdown ya da json; verilmezse markdown"
+
+#: src/cli/history.py
+msgid "A new file, or a folder, to write the session to. Without it, standard output"
+msgstr "Oturumun yazılacağı yeni bir dosya ya da klasör. Verilmezse standart çıktı"
+
+#: src/cli/history.py
+msgid "--limit is a number from 1 to {0}."
+msgstr "--limit, 1 ile {0} arasında bir sayıdır."
+
+#: src/cli/history.py
+msgid "Started"
+msgstr "Başlangıç"
+
+#: src/cli/history.py
+msgid "Kind"
+msgstr "Tür"
+
+#: src/cli/history.py
+msgid "Nothing is in the activity."
+msgstr "Etkinlikte hiçbir şey yok."
+
+#: src/cli/history.py
+msgid "No session is in the history."
+msgstr "Geçmişte oturum yok."
+
+#: src/cli/history.py
+msgid "Only the newest {0} are listed; there are older ones."
+msgstr "Yalnızca en yeni {0} tanesi listelendi; daha eskileri var."
+
+#: src/cli/history.py
+msgid "{0} bytes"
+msgstr "{0} bayt"
+
+#: src/cli/history.py
+msgid "{0} KiB"
+msgstr "{0} KiB"
+
+#: src/cli/history.py
+msgid "{0} (its file is gone)"
+msgstr "{0} (dosyası artık yok)"
+
+#: src/cli/history.py
+msgid "Session {0}"
+msgstr "Oturum {0}"
+
+#: src/cli/history.py
+msgid "Title: {0}"
+msgstr "Başlık: {0}"
+
+#: src/cli/history.py
+msgid "Kind: {0}"
+msgstr "Tür: {0}"
+
+#: src/cli/history.py
+msgid "In the history"
+msgstr "Geçmişte"
+
+#: src/cli/history.py
+msgid "In the activity: made by a command"
+msgstr "Etkinlikte: bir komut oluşturdu"
+
+#: src/cli/history.py
+msgid "Started {0}, last active {1}"
+msgstr "Başlangıç {0}, son etkinlik {1}"
+
+#: src/cli/history.py
+msgid "No run is kept in this session."
+msgstr "Bu oturumda tutulan çalıştırma yok."
+
+#: src/cli/history.py
+msgid "Turn {0}"
+msgstr "Tur {0}"
+
+#: src/cli/history.py
+msgid "Model: {0} on {1}"
+msgstr "Model: {1} üzerinde {0}"
+
+#: src/cli/history.py
+msgid "Why: {0}"
+msgstr "Neden: {0}"
+
+#: src/cli/history.py
+msgid "completed"
+msgstr "tamamlandı"
+
+#: src/cli/history.py
+msgid "cancelled"
+msgstr "iptal edildi"
+
+#: src/cli/history.py
+msgid "refused before it started"
+msgstr "başlamadan reddedildi"
+
+#: src/cli/history.py
+msgid "stopped at a limit"
+msgstr "bir sınırda durdu"
+
+#: src/cli/history.py
+msgid "failed"
+msgstr "başarısız oldu"
+
+#: src/cli/history.py
+msgid "waiting for an answer"
+msgstr "yanıt bekliyor"
+
+#: src/cli/history.py
+msgid "waiting for the results of its tool calls"
+msgstr "araç çağrılarının sonuçlarını bekliyor"
+
+#: src/cli/history.py
+msgid "under way"
+msgstr "sürüyor"
+
+#: src/cli/history.py
+msgid "Reasoning: {0}"
+msgstr "Akıl yürütme: {0}"
+
+#: src/cli/history.py
+msgid "Subagent {0}"
+msgstr "Alt aracı {0}"
+
+#: src/cli/history.py
+msgid "State:"
+msgstr "Durum:"
+
+#: src/cli/history.py
+msgid "Prompt:"
+msgstr "İstem:"
+
+#: src/cli/history.py
+msgid "Reply from {0}:"
+msgstr "{0} yanıtı:"
+
+#: src/cli/history.py
+msgid "Reply:"
+msgstr "Yanıt:"
+
+#: src/cli/history.py
+msgid "Attached: {0}"
+msgstr "Ek: {0}"
+
+#: src/cli/history.py
+msgid "Tool call {0} ({1}): {2}"
+msgstr "Araç çağrısı {0} ({1}): {2}"
+
+#: src/cli/history.py
+msgid "Result: {0}"
+msgstr "Sonuç: {0}"
+
+#: src/cli/history.py
+msgid "File: {0}"
+msgstr "Dosya: {0}"
+
+#: src/cli/history.py
+msgid "done"
+msgstr "tamam"
+
+#: src/cli/history.py
+msgid "no longer fits the tool"
+msgstr "artık araca uymuyor"
+
+#: src/cli/history.py
+msgid "waiting for its result"
+msgstr "sonucunu bekliyor"
+
+#: src/cli/history.py
+msgid "no result"
+msgstr "sonuç yok"
+
+#: src/cli/history.py
+msgid "Answers:"
+msgstr "Yanıtlar:"
+
+#: src/cli/history.py
+msgid "Image: {0}"
+msgstr "Görsel: {0}"
+
+#: src/cli/history.py
+msgid "How the call ended: {0}"
+msgstr "Çağrının bitişi: {0}"
+
+#: src/cli/history.py
+msgid "Asked: {0}"
+msgstr "Soruldu: {0}"
+
+#: src/cli/history.py
+msgid "Answer: {0}"
+msgstr "Yanıt: {0}"
+
+#: src/cli/history.py
+msgid "Not answered yet"
+msgstr "Henüz yanıtlanmadı"
+
+#: src/cli/history.py
+msgid "Ending: {0}"
+msgstr "Bitiş: {0}"
+
+#: src/cli/history.py
+msgid "Result:"
+msgstr "Sonuç:"
+
+#: src/cli/history.py
+msgid "A session of the kind {0} cannot be exported. tureen history show {1} --json gives it whole."
+msgstr "{0} türündeki bir oturum dışa aktarılamaz. tureen history show {1} --json onu bütünüyle verir."
+
+#: src/cli/history.py
+msgid "The session could not be written out: {0}"
+msgstr "Oturum yazılamadı: {0}"
+
+#: src/cli/history.py
+msgid "Stopped before the session was written out."
+msgstr "Oturum yazılmadan önce durduruldu."
+
+#: src/cli/settings.py
+msgid "List and read the settings"
+msgstr "Ayarları listele ve oku"
+
+#: src/cli/settings.py
+msgid "Tureen’s settings. They are changed in Tureen’s window."
+msgstr "Tureen’in ayarları. Tureen’in penceresinde değiştirilir."
+
+#: src/cli/settings.py
+msgid "List the settings with their values"
+msgstr "Ayarları değerleriyle listele"
+
+#: src/cli/settings.py
+msgid "List Tureen’s settings: each one’s key, its value, where the value comes from, and what it is."
+msgstr "Tureen’in ayarlarını listele: her birinin anahtarı, değeri, değerin nereden geldiği ve ne olduğu."
+
+#: src/cli/settings.py
+msgid "Read one setting"
+msgstr "Bir ayarı oku"
+
+#: src/cli/settings.py
+msgid "Read one of Tureen’s settings: its value, where the value comes from, and what it is."
+msgstr "Tureen’in ayarlarından birini oku: değeri, değerin nereden geldiği ve ne olduğu."
+
+#: src/cli/settings.py
+msgid "KEY"
+msgstr "ANAHTAR"
+
+#: src/cli/settings.py
+msgid "The setting’s key, as tureen settings list gives it"
+msgstr "tureen settings list komutunun verdiği şekliyle ayarın anahtarı"
+
+#: src/cli/settings.py
+msgid "PROFILE"
+msgstr "PROFİL"
+
+#: src/cli/settings.py
+msgid "The values a profile gets: {0}; cli, the command line’s, without it"
+msgstr "Bir profilin aldığı değerler: {0}; verilmezse komut satırınınki olan cli"
+
+#: src/cli/settings.py
+msgid "Built in"
+msgstr "Yerleşik"
+
+#: src/cli/settings.py
+msgid "Built in for this profile"
+msgstr "Bu profil için yerleşik"
+
+#: src/cli/settings.py
+msgid "Set for every profile"
+msgstr "Her profil için ayarlandı"
+
+#: src/cli/settings.py
+msgid "Set for this profile"
+msgstr "Bu profil için ayarlandı"
+
+#: src/cli/settings.py
+msgid "Not set"
+msgstr "Ayarlanmadı"
+
+#: src/cli/settings.py
+msgid "There is no setting “{0}”. Run tureen settings list for the settings there are."
+msgstr "“{0}” adlı bir ayar yok. Var olan ayarlar için tureen settings list komutunu çalıştırın."
+
+#: src/cli/settings.py
+msgid "Setting"
+msgstr "Ayar"
+
+#: src/cli/settings.py
+msgid "Value"
+msgstr "Değer"
+
+#: src/cli/settings.py
+msgid "From"
+msgstr "Kaynak"
+
+#: src/cli/settings.py
+msgid "What it is"
+msgstr "Ne olduğu"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals"
+msgstr "Onaylara verilen hatırlanan yanıtları listele"
+
+#: src/cli/rules.py
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
+msgstr "Tureen’in tuttuğu, Her zaman izin ver ya da Asla izin verme ile verilmiş onay yanıtları. Tureen’in penceresinde kaldırılır."
+
+#: src/cli/rules.py
+msgid "List the rules"
+msgstr "Kuralları listele"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals: what each allows or refuses, whom it applies to, and when it was last used."
+msgstr "Onaylara verilen hatırlanan yanıtları listele: her birinin neye izin verdiği ya da neyi reddettiği, kime uygulandığı ve en son ne zaman kullanıldığı."
+
+#: src/cli/rules.py
+msgid "Tabs, commands and agent runs"
+msgstr "Sekmeler, komutlar ve aracı çalıştırmaları"
+
+#: src/cli/rules.py
+msgid "No answer to an approval is remembered."
+msgstr "Hatırlanan bir onay yanıtı yok."
+
+#: src/cli/rules.py
+msgid "Rule"
+msgstr "Kural"
+
+#: src/cli/rules.py
+msgid "Applies to"
+msgstr "Uygulandığı yer"
+
+#: src/cli/rules.py
+msgid "Last used"
+msgstr "Son kullanım"

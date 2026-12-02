@@ -17,6 +17,7 @@ from ..engine import attach
 from ..engine.client import CallTimedOut, EngineClient, attached
 from ..engine.connection import ConnectionClosed
 from ..engine.errors import ClientNotPermittedError, EngineError, InvalidParamsError
+from ..engine.names import MARKED
 from . import statuses
 from .output import Output
 
@@ -44,6 +45,18 @@ def engine_of(version: str, **options) -> EngineClient:
         engine.close()
         raise attach.OtherVersion(_served(engine), version)
     return engine
+
+
+def marked(error: Exception) -> bool:
+    """Whether `error` is the daemon's refusal of a call that writes to a command its agent started (C38): such a
+    command may only read."""
+    data = getattr(error, 'data', None)
+    return isinstance(error, ClientNotPermittedError) and isinstance(data, dict) and data.get('reason') == MARKED
+
+
+def marked_words() -> str:
+    return _('This command was started by Tureen’s agent, and such a command may only read: it cannot start a run '
+             'or change anything.')
 
 
 class Failed(Exception):
@@ -86,6 +99,8 @@ class Service:
 
     def failure(self, error: Exception) -> Failed:
         """Say why a call gave no answer (`error`, which the call raised), and give the `Failed` to raise. A call
+        that writes, a run's start among them, refused to a command Tureen's agent started is said in one sentence of
+        the command's own (`marked_words`), with the status for a refusal, whichever command made it. A call
         that could not be written (`ValueError`: a value JSON cannot hold, a message over the wire's limit) fails.
         One not answered in time is said with "try again", which fits a call that changes nothing; a run's start,
         which may have been made all the same, is the runner's to say."""
@@ -98,9 +113,11 @@ class Service:
         if isinstance(error, ValueError):
             self.output.say(_('The request could not be sent: {0}').format(error))
             return Failed(statuses.FAILED)
+        if isinstance(error, ClientNotPermittedError):
+            self.output.say(marked_words() if marked(error) else str(error))
+            return Failed(statuses.REFUSED)
         self.output.say(str(error))
-        return Failed(statuses.REFUSED if isinstance(error, ClientNotPermittedError) else
-                      statuses.USAGE if isinstance(error, InvalidParamsError) else statuses.FAILED)
+        return Failed(statuses.USAGE if isinstance(error, InvalidParamsError) else statuses.FAILED)
 
     def close(self):
         if self._engine is not None:

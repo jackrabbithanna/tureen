@@ -9,6 +9,7 @@ src/cli/approver.py
 src/cli/chat.py
 src/cli/decide.py
 src/cli/files.py
+src/cli/history.py
 src/cli/hosts.py
 src/cli/image.py
 src/cli/main.py
@@ -16,9 +17,11 @@ src/cli/model_options.py
 src/cli/models.py
 src/cli/options.py
 src/cli/output.py
+src/cli/rules.py
 src/cli/runner.py
 src/cli/search.py
 src/cli/service.py
+src/cli/settings.py
 src/cli/tools.py
 src/collections_store.py
 src/comparison.py
@@ -67,6 +70,7 @@ src/providers/vercel.py
 src/providers/systemone.py
 src/providers/transport.py
 src/preferences.py
+src/rule_words.py
 src/pull_model_dialog.ui
 src/run_store.py
 src/sending.py

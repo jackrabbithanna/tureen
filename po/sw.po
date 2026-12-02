@@ -6280,3 +6280,399 @@ msgstr "Muunganisho ulipotea wakati wa kutuma. Tureen ikishaunganishwa upya, kic
 #: src/widgets/chat_view.py
 msgid "It was not received. Send it again."
 msgstr "Hakikupokelewa. Kitume tena."
+
+#: src/cli/service.py
+msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
+msgstr "Amri hii ilianzishwa na wakala wa Tureen, na amri ya aina hiyo inaweza kusoma tu: haiwezi kuanzisha uendeshaji wala kubadilisha chochote."
+
+#: src/cli/history.py
+msgid "List, show and export the sessions Tureen keeps"
+msgstr "Orodhesha, onyesha na hamisha vipindi ambavyo Tureen huhifadhi"
+
+#: src/cli/history.py
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
+msgstr "Vipindi ambavyo Tureen huhifadhi: historia, ambayo dirisha huonyesha, na shughuli, kile ambacho amri zilifanya."
+
+#: src/cli/history.py
+msgid "List the sessions, newest first"
+msgstr "Orodhesha vipindi, vipya zaidi kwanza"
+
+#: src/cli/history.py
+msgid "List the sessions of the history, newest first: the id that show, export and chat --continue take, when each was started, its kind and its title."
+msgstr "Orodhesha vipindi vya historia, vipya zaidi kwanza: kitambulisho ambacho show, export na chat --continue hupokea, kila kimoja kilipoanza, aina yake na kichwa chake."
+
+#: src/cli/history.py
+msgid "List what commands did instead, their tool runs among them"
+msgstr "Badala yake orodhesha kile ambacho amri zilifanya, pamoja na uendeshaji wa zana zao"
+
+#: src/cli/history.py
+msgid "KIND"
+msgstr "AINA"
+
+#: src/cli/history.py
+msgid "Only sessions of this kind: {0}"
+msgstr "Vipindi vya aina hii tu: {0}"
+
+#: src/cli/history.py
+msgid "The most sessions to list, from 1 to {0}; {1} without it"
+msgstr "Idadi kubwa zaidi ya vipindi vya kuorodhesha, kuanzia 1 hadi {0}; {1} bila hiyo"
+
+#: src/cli/history.py
+msgid "Show a session"
+msgstr "Onyesha kipindi"
+
+#: src/cli/history.py
+msgid "Show a session: each turn’s prompt and reply, and what each run did."
+msgstr "Onyesha kipindi: maelekezo na jibu la kila zamu, na kile ambacho kila uendeshaji ulifanya."
+
+#: src/cli/history.py
+msgid "The session’s id, as tureen history list gives it"
+msgstr "Kitambulisho cha kipindi, kama tureen history list kinavyokitoa"
+
+#: src/cli/history.py
+msgid "Print the session and its runs as JSON"
+msgstr "Chapisha kipindi na uendeshaji wake kama JSON"
+
+#: src/cli/history.py
+msgid "Write a session out as Markdown or JSON"
+msgstr "Andika kipindi kama Markdown au JSON"
+
+#: src/cli/history.py
+msgid "Write a session of the history out, as the window exports it: to standard output, or to a new file with -o."
+msgstr "Andika kipindi cha historia kama dirisha linavyokihamisha: kwenye towe la kawaida, au kwenye faili jipya kwa -o."
+
+#: src/cli/history.py
+msgid "FORMAT"
+msgstr "MUUNDO"
+
+#: src/cli/history.py
+msgid "markdown or json; markdown without it"
+msgstr "markdown au json; markdown bila hiyo"
+
+#: src/cli/history.py
+msgid "A new file, or a folder, to write the session to. Without it, standard output"
+msgstr "Faili jipya, au folda, la kuandikia kipindi. Bila hiyo, towe la kawaida"
+
+#: src/cli/history.py
+msgid "--limit is a number from 1 to {0}."
+msgstr "--limit ni nambari kuanzia 1 hadi {0}."
+
+#: src/cli/history.py
+msgid "Started"
+msgstr "Ilianza"
+
+#: src/cli/history.py
+msgid "Kind"
+msgstr "Aina"
+
+#: src/cli/history.py
+msgid "Nothing is in the activity."
+msgstr "Hakuna kitu katika shughuli."
+
+#: src/cli/history.py
+msgid "No session is in the history."
+msgstr "Hakuna kipindi katika historia."
+
+#: src/cli/history.py
+msgid "Only the newest {0} are listed; there are older ones."
+msgstr "Vipya zaidi {0} tu ndivyo vimeorodheshwa; kuna vya zamani zaidi."
+
+#: src/cli/history.py
+msgid "{0} bytes"
+msgstr "baiti {0}"
+
+#: src/cli/history.py
+msgid "{0} KiB"
+msgstr "KiB {0}"
+
+#: src/cli/history.py
+msgid "{0} (its file is gone)"
+msgstr "{0} (faili lake halipo tena)"
+
+#: src/cli/history.py
+msgid "Session {0}"
+msgstr "Kipindi {0}"
+
+#: src/cli/history.py
+msgid "Title: {0}"
+msgstr "Kichwa: {0}"
+
+#: src/cli/history.py
+msgid "Kind: {0}"
+msgstr "Aina: {0}"
+
+#: src/cli/history.py
+msgid "In the history"
+msgstr "Katika historia"
+
+#: src/cli/history.py
+msgid "In the activity: made by a command"
+msgstr "Katika shughuli: imeundwa na amri"
+
+#: src/cli/history.py
+msgid "Started {0}, last active {1}"
+msgstr "Ilianza {0}, shughuli ya mwisho {1}"
+
+#: src/cli/history.py
+msgid "No run is kept in this session."
+msgstr "Hakuna uendeshaji uliohifadhiwa katika kipindi hiki."
+
+#: src/cli/history.py
+msgid "Turn {0}"
+msgstr "Zamu {0}"
+
+#: src/cli/history.py
+msgid "Model: {0} on {1}"
+msgstr "Modeli: {0} kwenye {1}"
+
+#: src/cli/history.py
+msgid "Why: {0}"
+msgstr "Sababu: {0}"
+
+#: src/cli/history.py
+msgid "completed"
+msgstr "imekamilika"
+
+#: src/cli/history.py
+msgid "cancelled"
+msgstr "imeghairiwa"
+
+#: src/cli/history.py
+msgid "refused before it started"
+msgstr "ilikataliwa kabla ya kuanza"
+
+#: src/cli/history.py
+msgid "stopped at a limit"
+msgstr "ilisimama kwenye kikomo"
+
+#: src/cli/history.py
+msgid "failed"
+msgstr "imeshindwa"
+
+#: src/cli/history.py
+msgid "waiting for an answer"
+msgstr "inasubiri jibu"
+
+#: src/cli/history.py
+msgid "waiting for the results of its tool calls"
+msgstr "inasubiri matokeo ya miito yake ya zana"
+
+#: src/cli/history.py
+msgid "under way"
+msgstr "inaendelea"
+
+#: src/cli/history.py
+msgid "Reasoning: {0}"
+msgstr "Hoja: {0}"
+
+#: src/cli/history.py
+msgid "Subagent {0}"
+msgstr "Wakala msaidizi {0}"
+
+#: src/cli/history.py
+msgid "State:"
+msgstr "Hali:"
+
+#: src/cli/history.py
+msgid "Prompt:"
+msgstr "Maelekezo:"
+
+#: src/cli/history.py
+msgid "Reply from {0}:"
+msgstr "Jibu kutoka {0}:"
+
+#: src/cli/history.py
+msgid "Reply:"
+msgstr "Jibu:"
+
+#: src/cli/history.py
+msgid "Attached: {0}"
+msgstr "Kiambatisho: {0}"
+
+#: src/cli/history.py
+msgid "Tool call {0} ({1}): {2}"
+msgstr "Mwito wa zana {0} ({1}): {2}"
+
+#: src/cli/history.py
+msgid "Result: {0}"
+msgstr "Matokeo: {0}"
+
+#: src/cli/history.py
+msgid "File: {0}"
+msgstr "Faili: {0}"
+
+#: src/cli/history.py
+msgid "done"
+msgstr "imefanyika"
+
+#: src/cli/history.py
+msgid "no longer fits the tool"
+msgstr "hailingani tena na zana"
+
+#: src/cli/history.py
+msgid "waiting for its result"
+msgstr "inasubiri matokeo yake"
+
+#: src/cli/history.py
+msgid "no result"
+msgstr "hakuna matokeo"
+
+#: src/cli/history.py
+msgid "Answers:"
+msgstr "Majibu:"
+
+#: src/cli/history.py
+msgid "Image: {0}"
+msgstr "Picha: {0}"
+
+#: src/cli/history.py
+msgid "How the call ended: {0}"
+msgstr "Jinsi mwito ulivyoisha: {0}"
+
+#: src/cli/history.py
+msgid "Asked: {0}"
+msgstr "Iliulizwa: {0}"
+
+#: src/cli/history.py
+msgid "Answer: {0}"
+msgstr "Jibu: {0}"
+
+#: src/cli/history.py
+msgid "Not answered yet"
+msgstr "Bado halijajibiwa"
+
+#: src/cli/history.py
+msgid "Ending: {0}"
+msgstr "Mwisho: {0}"
+
+#: src/cli/history.py
+msgid "Result:"
+msgstr "Matokeo:"
+
+#: src/cli/history.py
+msgid "A session of the kind {0} cannot be exported. tureen history show {1} --json gives it whole."
+msgstr "Kipindi cha aina {0} hakiwezi kuhamishwa. tureen history show {1} --json hukitoa kizima."
+
+#: src/cli/history.py
+msgid "The session could not be written out: {0}"
+msgstr "Kipindi hakikuweza kuandikwa: {0}"
+
+#: src/cli/history.py
+msgid "Stopped before the session was written out."
+msgstr "Ilisimamishwa kabla kipindi hakijaandikwa."
+
+#: src/cli/settings.py
+msgid "List and read the settings"
+msgstr "Orodhesha na soma mipangilio"
+
+#: src/cli/settings.py
+msgid "Tureen’s settings. They are changed in Tureen’s window."
+msgstr "Mipangilio ya Tureen. Hubadilishwa katika dirisha la Tureen."
+
+#: src/cli/settings.py
+msgid "List the settings with their values"
+msgstr "Orodhesha mipangilio pamoja na thamani zake"
+
+#: src/cli/settings.py
+msgid "List Tureen’s settings: each one’s key, its value, where the value comes from, and what it is."
+msgstr "Orodhesha mipangilio ya Tureen: ufunguo wa kila mmoja, thamani yake, thamani inatoka wapi, na ni nini."
+
+#: src/cli/settings.py
+msgid "Read one setting"
+msgstr "Soma mpangilio mmoja"
+
+#: src/cli/settings.py
+msgid "Read one of Tureen’s settings: its value, where the value comes from, and what it is."
+msgstr "Soma mmoja wa mipangilio ya Tureen: thamani yake, thamani inatoka wapi, na ni nini."
+
+#: src/cli/settings.py
+msgid "KEY"
+msgstr "UFUNGUO"
+
+#: src/cli/settings.py
+msgid "The setting’s key, as tureen settings list gives it"
+msgstr "Ufunguo wa mpangilio, kama tureen settings list unavyoutoa"
+
+#: src/cli/settings.py
+msgid "PROFILE"
+msgstr "WASIFU"
+
+#: src/cli/settings.py
+msgid "The values a profile gets: {0}; cli, the command line’s, without it"
+msgstr "Thamani ambazo wasifu hupata: {0}; cli, wa mstari wa amri, bila hiyo"
+
+#: src/cli/settings.py
+msgid "Built in"
+msgstr "Iliyojengwa ndani"
+
+#: src/cli/settings.py
+msgid "Built in for this profile"
+msgstr "Iliyojengwa ndani kwa wasifu huu"
+
+#: src/cli/settings.py
+msgid "Set for every profile"
+msgstr "Imewekwa kwa kila wasifu"
+
+#: src/cli/settings.py
+msgid "Set for this profile"
+msgstr "Imewekwa kwa wasifu huu"
+
+#: src/cli/settings.py
+msgid "Not set"
+msgstr "Haijawekwa"
+
+#: src/cli/settings.py
+msgid "There is no setting “{0}”. Run tureen settings list for the settings there are."
+msgstr "Hakuna mpangilio “{0}”. Endesha tureen settings list kuona mipangilio iliyopo."
+
+#: src/cli/settings.py
+msgid "Setting"
+msgstr "Mpangilio"
+
+#: src/cli/settings.py
+msgid "Value"
+msgstr "Thamani"
+
+#: src/cli/settings.py
+msgid "From"
+msgstr "Chanzo"
+
+#: src/cli/settings.py
+msgid "What it is"
+msgstr "Ni nini"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals"
+msgstr "Orodhesha majibu yaliyokumbukwa kwa idhini"
+
+#: src/cli/rules.py
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
+msgstr "Majibu ya idhini ambayo Tureen huhifadhi, yaliyotolewa kwa Ruhusu kila wakati au Usiruhusu kamwe. Huondolewa katika dirisha la Tureen."
+
+#: src/cli/rules.py
+msgid "List the rules"
+msgstr "Orodhesha kanuni"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals: what each allows or refuses, whom it applies to, and when it was last used."
+msgstr "Orodhesha majibu yaliyokumbukwa kwa idhini: kila moja huruhusu au hukataa nini, linamhusu nani, na lilitumika mara ya mwisho lini."
+
+#: src/cli/rules.py
+msgid "Tabs, commands and agent runs"
+msgstr "Vichupo, amri na uendeshaji wa wakala"
+
+#: src/cli/rules.py
+msgid "No answer to an approval is remembered."
+msgstr "Hakuna jibu la idhini lililokumbukwa."
+
+#: src/cli/rules.py
+msgid "Rule"
+msgstr "Kanuni"
+
+#: src/cli/rules.py
+msgid "Applies to"
+msgstr "Inahusu"
+
+#: src/cli/rules.py
+msgid "Last used"
+msgstr "Ilitumika mwisho"

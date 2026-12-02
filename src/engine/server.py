@@ -32,6 +32,7 @@ from . import peer as peers
 from . import wire
 from .errors import (ClientNotPermittedError, EngineError, InvalidRequestError, MethodNotFoundError,
                      UnsupportedOperationError)
+from .names import MARKED
 
 log = logging.getLogger(__name__)
 
@@ -408,7 +409,8 @@ class _Connection:
         if method is None:
             return MethodNotFoundError(f'No method {message.method}')
         if method.access != READ and caller.marked:
-            return ClientNotPermittedError('This connection comes from a process Tureen started; it may only read')
+            return ClientNotPermittedError('This connection comes from a process Tureen started; it may only read',
+                                           {'reason': MARKED})
         if method.access == WINDOW and caller.kind != 'window':
             return ClientNotPermittedError('Only the window may make this call')
         with self.lock:

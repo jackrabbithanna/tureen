@@ -26,7 +26,8 @@ nothing, as a daemon that hangs would.
 
 With `--app` it serves the application's own kinds (`runtime.APP_KINDS`), as `tureen daemon` does, for a window
 of the application to attach to: every Ollama host lists one model, `test`, whose chat says `Partial`, then waits
-for the file `open` in the data folder (`GATE_SECONDS` at most) before it says ` answer` and ends. A host is told
+for the file `open` in the data folder (`GATE_SECONDS` at most) before it says ` answer` and ends; while the data
+folder holds `chat.json`, its chat gives the replies scripted there instead, and it calls tools. A host is told
 apart by its address (`listed_models`): one holding `down` fails every request, one holding `hostile` lists a model
 whose name holds an escape sequence and a line break, and `EMBED_HOST` lists the embedding model of the collection
 `test/collection` makes, whose embedding is patched; `test/allowed` sets a profile's allowed models. Its keys are
@@ -99,6 +100,8 @@ COMMAND = ('import io, json, sys\n'
            'print(json.dumps({"status": status, "out": out.getvalue(), "err": err.getvalue()}), flush=True)\n')
 data = ''
 GATE_SECONDS = 30.0
+# The replies of the model `test`, while the data folder holds this file; the model then calls tools too.
+SCRIPT = 'chat.json'
 # The embedding host and model of `test/collection`'s collection (`test_tureen_tools.add_collection`).
 EMBED_HOST = 'http://embed:11434'
 EMBED_TAG = {'name': 'embed:latest', 'digest': 'digest-one'}
@@ -107,8 +110,18 @@ HOSTILE_MODEL = 'evil\x1b[2J\nforged\tmodel'
 
 
 def gated_chat(*args, cancellable=None, **named):
-    """A chat answer that waits at the gate (`open` in the data folder), or for its cancel."""
+    """A chat answer that waits at the gate (`open` in the data folder), or for its cancel; or, while the data folder
+    holds `chat.json` (a list of replies, each a list of the host's chunks), its first reply, taken from the file."""
     from src.providers import RequestCancelled
+    scripted = os.path.join(data, SCRIPT)
+    if os.path.exists(scripted):
+        with open(scripted, encoding='utf-8') as file:
+            replies = json.load(file)
+        if replies:
+            with open(scripted, 'w', encoding='utf-8') as file:
+                json.dump(replies[1:], file)
+            yield from replies[0]
+            return
     yield {'message': {'role': 'assistant', 'content': 'Partial'}, 'done': False}
     end = time.monotonic() + GATE_SECONDS
     while not os.path.exists(os.path.join(data, 'open')) and time.monotonic() < end:
@@ -136,6 +149,12 @@ def listed_models(*args, **named):
     if 'hostile' in address:
         return [{'name': HOSTILE_MODEL}]
     return [{'name': 'test'}]
+
+
+def shown_model(*args, **named):
+    """What a host says of its model: it writes text; and calls tools too while the chat is scripted (`SCRIPT`)."""
+    scripted = os.path.exists(os.path.join(data, SCRIPT))
+    return {'capabilities': ['completion', 'tools'] if scripted else ['completion']}
 
 
 def version(*args, **named):
@@ -229,9 +248,9 @@ def as_the_application(fail_open: bool, migrate: float = 0.0, kit: bool = False,
                 time.sleep(migrate / 2)
             return opened(self)
         Runtime.start = migrating
-    for name, value in [('show_model', {'capabilities': ['completion']}), ('list_decision_models', []),
-                        ('list_image_models', []), ('running', [])]:
+    for name, value in [('list_decision_models', []), ('list_image_models', []), ('running', [])]:
         provider_patch(name, return_value=value).start()
+    provider_patch('show_model', side_effect=shown_model).start()
     provider_patch('list_models', side_effect=listed_models).start()
     provider_patch('version', side_effect=version).start()
     provider_patch('embed', return_value={'embeddings': [[1, 0]]}).start()

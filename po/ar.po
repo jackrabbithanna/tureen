@@ -6199,3 +6199,399 @@ msgstr "انقطع الاتصال أثناء الإرسال. بعد أن يعي�
 #: src/widgets/chat_view.py
 msgid "It was not received. Send it again."
 msgstr "لم تُستلم. أرسلها مرة أخرى."
+
+#: src/cli/service.py
+msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
+msgstr "بدأ وكيل Tureen هذا الأمر، ومثل هذا الأمر يمكنه القراءة فقط: لا يمكنه بدء عملية ولا تغيير أي شيء."
+
+#: src/cli/history.py
+msgid "List, show and export the sessions Tureen keeps"
+msgstr "اعرض جلسات Tureen المحفوظة واعرض تفاصيلها وصدّرها"
+
+#: src/cli/history.py
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
+msgstr "الجلسات التي يحفظها Tureen: السجل الذي تعرضه النافذة، والنشاط، أي ما فعلته الأوامر."
+
+#: src/cli/history.py
+msgid "List the sessions, newest first"
+msgstr "اعرض الجلسات، الأحدث أولًا"
+
+#: src/cli/history.py
+msgid "List the sessions of the history, newest first: the id that show, export and chat --continue take, when each was started, its kind and its title."
+msgstr "اعرض جلسات السجل، الأحدث أولًا: المعرّف الذي تأخذه show وexport وchat --continue، ومتى بدأت كل جلسة، ونوعها، وعنوانها."
+
+#: src/cli/history.py
+msgid "List what commands did instead, their tool runs among them"
+msgstr "اعرض بدلًا من ذلك ما فعلته الأوامر، ومنها تشغيلات الأدوات"
+
+#: src/cli/history.py
+msgid "KIND"
+msgstr "النوع"
+
+#: src/cli/history.py
+msgid "Only sessions of this kind: {0}"
+msgstr "الجلسات من هذا النوع فقط: {0}"
+
+#: src/cli/history.py
+msgid "The most sessions to list, from 1 to {0}; {1} without it"
+msgstr "أكبر عدد من الجلسات يُعرض، من 1 إلى {0}؛ و{1} من دونه"
+
+#: src/cli/history.py
+msgid "Show a session"
+msgstr "اعرض جلسة"
+
+#: src/cli/history.py
+msgid "Show a session: each turn’s prompt and reply, and what each run did."
+msgstr "اعرض جلسة: موجّه كل دور وردّه، وما فعلته كل عملية."
+
+#: src/cli/history.py
+msgid "The session’s id, as tureen history list gives it"
+msgstr "معرّف الجلسة كما يعطيه tureen history list"
+
+#: src/cli/history.py
+msgid "Print the session and its runs as JSON"
+msgstr "اطبع الجلسة وعملياتها بصيغة JSON"
+
+#: src/cli/history.py
+msgid "Write a session out as Markdown or JSON"
+msgstr "اكتب جلسة بصيغة Markdown أو JSON"
+
+#: src/cli/history.py
+msgid "Write a session of the history out, as the window exports it: to standard output, or to a new file with -o."
+msgstr "اكتب جلسة من السجل كما تصدّرها النافذة: إلى المخرج القياسي، أو إلى ملف جديد مع -o."
+
+#: src/cli/history.py
+msgid "FORMAT"
+msgstr "الصيغة"
+
+#: src/cli/history.py
+msgid "markdown or json; markdown without it"
+msgstr "markdown أو json؛ وmarkdown من دونه"
+
+#: src/cli/history.py
+msgid "A new file, or a folder, to write the session to. Without it, standard output"
+msgstr "ملف جديد أو مجلد تُكتب فيه الجلسة. من دونه، المخرج القياسي"
+
+#: src/cli/history.py
+msgid "--limit is a number from 1 to {0}."
+msgstr "--limit عدد من 1 إلى {0}."
+
+#: src/cli/history.py
+msgid "Started"
+msgstr "البدء"
+
+#: src/cli/history.py
+msgid "Kind"
+msgstr "النوع"
+
+#: src/cli/history.py
+msgid "Nothing is in the activity."
+msgstr "لا شيء في النشاط."
+
+#: src/cli/history.py
+msgid "No session is in the history."
+msgstr "لا توجد جلسة في السجل."
+
+#: src/cli/history.py
+msgid "Only the newest {0} are listed; there are older ones."
+msgstr "لا يُعرض إلا أحدث {0}؛ وهناك ما هو أقدم."
+
+#: src/cli/history.py
+msgid "{0} bytes"
+msgstr "{0} بايت"
+
+#: src/cli/history.py
+msgid "{0} KiB"
+msgstr "{0} كيبيبايت"
+
+#: src/cli/history.py
+msgid "{0} (its file is gone)"
+msgstr "{0} (ملفه لم يعد موجودًا)"
+
+#: src/cli/history.py
+msgid "Session {0}"
+msgstr "الجلسة {0}"
+
+#: src/cli/history.py
+msgid "Title: {0}"
+msgstr "العنوان: {0}"
+
+#: src/cli/history.py
+msgid "Kind: {0}"
+msgstr "النوع: {0}"
+
+#: src/cli/history.py
+msgid "In the history"
+msgstr "في السجل"
+
+#: src/cli/history.py
+msgid "In the activity: made by a command"
+msgstr "في النشاط: أنشأه أمر"
+
+#: src/cli/history.py
+msgid "Started {0}, last active {1}"
+msgstr "بدأت {0}، وآخر نشاط {1}"
+
+#: src/cli/history.py
+msgid "No run is kept in this session."
+msgstr "لا توجد عملية محفوظة في هذه الجلسة."
+
+#: src/cli/history.py
+msgid "Turn {0}"
+msgstr "الدور {0}"
+
+#: src/cli/history.py
+msgid "Model: {0} on {1}"
+msgstr "النموذج: {0} على {1}"
+
+#: src/cli/history.py
+msgid "Why: {0}"
+msgstr "السبب: {0}"
+
+#: src/cli/history.py
+msgid "completed"
+msgstr "اكتملت"
+
+#: src/cli/history.py
+msgid "cancelled"
+msgstr "أُلغيت"
+
+#: src/cli/history.py
+msgid "refused before it started"
+msgstr "رُفضت قبل أن تبدأ"
+
+#: src/cli/history.py
+msgid "stopped at a limit"
+msgstr "توقفت عند حد"
+
+#: src/cli/history.py
+msgid "failed"
+msgstr "فشلت"
+
+#: src/cli/history.py
+msgid "waiting for an answer"
+msgstr "بانتظار إجابة"
+
+#: src/cli/history.py
+msgid "waiting for the results of its tool calls"
+msgstr "بانتظار نتائج استدعاءات أدواتها"
+
+#: src/cli/history.py
+msgid "under way"
+msgstr "قيد التنفيذ"
+
+#: src/cli/history.py
+msgid "Reasoning: {0}"
+msgstr "الاستدلال: {0}"
+
+#: src/cli/history.py
+msgid "Subagent {0}"
+msgstr "الوكيل الفرعي {0}"
+
+#: src/cli/history.py
+msgid "State:"
+msgstr "الحالة:"
+
+#: src/cli/history.py
+msgid "Prompt:"
+msgstr "الموجّه:"
+
+#: src/cli/history.py
+msgid "Reply from {0}:"
+msgstr "الرد من {0}:"
+
+#: src/cli/history.py
+msgid "Reply:"
+msgstr "الرد:"
+
+#: src/cli/history.py
+msgid "Attached: {0}"
+msgstr "مرفق: {0}"
+
+#: src/cli/history.py
+msgid "Tool call {0} ({1}): {2}"
+msgstr "استدعاء الأداة {0} ({1}): {2}"
+
+#: src/cli/history.py
+msgid "Result: {0}"
+msgstr "النتيجة: {0}"
+
+#: src/cli/history.py
+msgid "File: {0}"
+msgstr "الملف: {0}"
+
+#: src/cli/history.py
+msgid "done"
+msgstr "تمّت"
+
+#: src/cli/history.py
+msgid "no longer fits the tool"
+msgstr "لم تعد تناسب الأداة"
+
+#: src/cli/history.py
+msgid "waiting for its result"
+msgstr "بانتظار نتيجتها"
+
+#: src/cli/history.py
+msgid "no result"
+msgstr "لا نتيجة"
+
+#: src/cli/history.py
+msgid "Answers:"
+msgstr "الإجابات:"
+
+#: src/cli/history.py
+msgid "Image: {0}"
+msgstr "الصورة: {0}"
+
+#: src/cli/history.py
+msgid "How the call ended: {0}"
+msgstr "كيف انتهى الاستدعاء: {0}"
+
+#: src/cli/history.py
+msgid "Asked: {0}"
+msgstr "سُئل: {0}"
+
+#: src/cli/history.py
+msgid "Answer: {0}"
+msgstr "الإجابة: {0}"
+
+#: src/cli/history.py
+msgid "Not answered yet"
+msgstr "لم تُجب بعد"
+
+#: src/cli/history.py
+msgid "Ending: {0}"
+msgstr "النهاية: {0}"
+
+#: src/cli/history.py
+msgid "Result:"
+msgstr "النتيجة:"
+
+#: src/cli/history.py
+msgid "A session of the kind {0} cannot be exported. tureen history show {1} --json gives it whole."
+msgstr "لا يمكن تصدير جلسة من النوع {0}. يعطيها tureen history show {1} --json كاملة."
+
+#: src/cli/history.py
+msgid "The session could not be written out: {0}"
+msgstr "تعذّرت كتابة الجلسة: {0}"
+
+#: src/cli/history.py
+msgid "Stopped before the session was written out."
+msgstr "توقف قبل كتابة الجلسة."
+
+#: src/cli/settings.py
+msgid "List and read the settings"
+msgstr "اعرض الإعدادات واقرأها"
+
+#: src/cli/settings.py
+msgid "Tureen’s settings. They are changed in Tureen’s window."
+msgstr "إعدادات Tureen. تُغيَّر في نافذة Tureen."
+
+#: src/cli/settings.py
+msgid "List the settings with their values"
+msgstr "اعرض الإعدادات مع قيمها"
+
+#: src/cli/settings.py
+msgid "List Tureen’s settings: each one’s key, its value, where the value comes from, and what it is."
+msgstr "اعرض إعدادات Tureen: مفتاح كل إعداد، وقيمته، ومصدر القيمة، وما هو."
+
+#: src/cli/settings.py
+msgid "Read one setting"
+msgstr "اقرأ إعدادًا واحدًا"
+
+#: src/cli/settings.py
+msgid "Read one of Tureen’s settings: its value, where the value comes from, and what it is."
+msgstr "اقرأ أحد إعدادات Tureen: قيمته، ومصدر القيمة، وما هو."
+
+#: src/cli/settings.py
+msgid "KEY"
+msgstr "المفتاح"
+
+#: src/cli/settings.py
+msgid "The setting’s key, as tureen settings list gives it"
+msgstr "مفتاح الإعداد كما يعطيه tureen settings list"
+
+#: src/cli/settings.py
+msgid "PROFILE"
+msgstr "الملف الشخصي"
+
+#: src/cli/settings.py
+msgid "The values a profile gets: {0}; cli, the command line’s, without it"
+msgstr "القيم التي يحصل عليها ملف شخصي: {0}؛ وcli، ملف سطر الأوامر، من دونه"
+
+#: src/cli/settings.py
+msgid "Built in"
+msgstr "مضمّن"
+
+#: src/cli/settings.py
+msgid "Built in for this profile"
+msgstr "مضمّن لهذا الملف الشخصي"
+
+#: src/cli/settings.py
+msgid "Set for every profile"
+msgstr "معيّن لكل الملفات الشخصية"
+
+#: src/cli/settings.py
+msgid "Set for this profile"
+msgstr "معيّن لهذا الملف الشخصي"
+
+#: src/cli/settings.py
+msgid "Not set"
+msgstr "غير معيّن"
+
+#: src/cli/settings.py
+msgid "There is no setting “{0}”. Run tureen settings list for the settings there are."
+msgstr "لا يوجد إعداد ”{0}“. شغّل tureen settings list لمعرفة الإعدادات الموجودة."
+
+#: src/cli/settings.py
+msgid "Setting"
+msgstr "الإعداد"
+
+#: src/cli/settings.py
+msgid "Value"
+msgstr "القيمة"
+
+#: src/cli/settings.py
+msgid "From"
+msgstr "المصدر"
+
+#: src/cli/settings.py
+msgid "What it is"
+msgstr "ما هو"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals"
+msgstr "اعرض الإجابات المحفوظة على طلبات الموافقة"
+
+#: src/cli/rules.py
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
+msgstr "الإجابات على طلبات الموافقة التي يحفظها Tureen، المصنوعة بـ«السماح دائمًا» أو «لا تسمح أبدًا». تُزال في نافذة Tureen."
+
+#: src/cli/rules.py
+msgid "List the rules"
+msgstr "اعرض القواعد"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals: what each allows or refuses, whom it applies to, and when it was last used."
+msgstr "اعرض الإجابات المحفوظة على طلبات الموافقة: ما تسمح به كل منها أو ترفضه، ومن تنطبق عليه، ومتى استُخدمت آخر مرة."
+
+#: src/cli/rules.py
+msgid "Tabs, commands and agent runs"
+msgstr "علامات التبويب والأوامر وعمليات الوكيل"
+
+#: src/cli/rules.py
+msgid "No answer to an approval is remembered."
+msgstr "لا توجد إجابة محفوظة على طلب موافقة."
+
+#: src/cli/rules.py
+msgid "Rule"
+msgstr "القاعدة"
+
+#: src/cli/rules.py
+msgid "Applies to"
+msgstr "ينطبق على"
+
+#: src/cli/rules.py
+msgid "Last used"
+msgstr "آخر استخدام"

@@ -6274,3 +6274,399 @@ msgstr "Під час надсилання з’єднання було втра
 #: src/widgets/chat_view.py
 msgid "It was not received. Send it again."
 msgstr "Його не отримано. Надішліть ще раз."
+
+#: src/cli/service.py
+msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
+msgstr "Цю команду запустив агент Tureen, а така команда може лише читати: вона не може почати запуск чи будь-що змінити."
+
+#: src/cli/history.py
+msgid "List, show and export the sessions Tureen keeps"
+msgstr "Перелічити, показати й експортувати сеанси, які зберігає Tureen"
+
+#: src/cli/history.py
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
+msgstr "Сеанси, які зберігає Tureen: історія, яку показує вікно, і активність — те, що зробили команди."
+
+#: src/cli/history.py
+msgid "List the sessions, newest first"
+msgstr "Перелічити сеанси, найновіші першими"
+
+#: src/cli/history.py
+msgid "List the sessions of the history, newest first: the id that show, export and chat --continue take, when each was started, its kind and its title."
+msgstr "Перелічити сеанси історії, найновіші першими: ідентифікатор, який приймають show, export і chat --continue, коли кожен почався, його вид і назву."
+
+#: src/cli/history.py
+msgid "List what commands did instead, their tool runs among them"
+msgstr "Натомість перелічити, що зробили команди, разом із їхніми запусками інструментів"
+
+#: src/cli/history.py
+msgid "KIND"
+msgstr "ВИД"
+
+#: src/cli/history.py
+msgid "Only sessions of this kind: {0}"
+msgstr "Лише сеанси цього виду: {0}"
+
+#: src/cli/history.py
+msgid "The most sessions to list, from 1 to {0}; {1} without it"
+msgstr "Найбільша кількість сеансів для переліку, від 1 до {0}; без цього {1}"
+
+#: src/cli/history.py
+msgid "Show a session"
+msgstr "Показати сеанс"
+
+#: src/cli/history.py
+msgid "Show a session: each turn’s prompt and reply, and what each run did."
+msgstr "Показати сеанс: запит і відповідь кожного ходу та що зробив кожен запуск."
+
+#: src/cli/history.py
+msgid "The session’s id, as tureen history list gives it"
+msgstr "Ідентифікатор сеансу, як його дає tureen history list"
+
+#: src/cli/history.py
+msgid "Print the session and its runs as JSON"
+msgstr "Вивести сеанс і його запуски як JSON"
+
+#: src/cli/history.py
+msgid "Write a session out as Markdown or JSON"
+msgstr "Записати сеанс як Markdown або JSON"
+
+#: src/cli/history.py
+msgid "Write a session of the history out, as the window exports it: to standard output, or to a new file with -o."
+msgstr "Записати сеанс історії так, як його експортує вікно: у стандартний вивід або з -o у новий файл."
+
+#: src/cli/history.py
+msgid "FORMAT"
+msgstr "ФОРМАТ"
+
+#: src/cli/history.py
+msgid "markdown or json; markdown without it"
+msgstr "markdown або json; без цього markdown"
+
+#: src/cli/history.py
+msgid "A new file, or a folder, to write the session to. Without it, standard output"
+msgstr "Новий файл або тека, куди записати сеанс. Без цього — стандартний вивід"
+
+#: src/cli/history.py
+msgid "--limit is a number from 1 to {0}."
+msgstr "--limit — це число від 1 до {0}."
+
+#: src/cli/history.py
+msgid "Started"
+msgstr "Почато"
+
+#: src/cli/history.py
+msgid "Kind"
+msgstr "Вид"
+
+#: src/cli/history.py
+msgid "Nothing is in the activity."
+msgstr "В активності нічого немає."
+
+#: src/cli/history.py
+msgid "No session is in the history."
+msgstr "В історії немає сеансів."
+
+#: src/cli/history.py
+msgid "Only the newest {0} are listed; there are older ones."
+msgstr "Перелічено лише {0} найновіших; є старіші."
+
+#: src/cli/history.py
+msgid "{0} bytes"
+msgstr "{0} байтів"
+
+#: src/cli/history.py
+msgid "{0} KiB"
+msgstr "{0} КіБ"
+
+#: src/cli/history.py
+msgid "{0} (its file is gone)"
+msgstr "{0} (його файлу вже немає)"
+
+#: src/cli/history.py
+msgid "Session {0}"
+msgstr "Сеанс {0}"
+
+#: src/cli/history.py
+msgid "Title: {0}"
+msgstr "Назва: {0}"
+
+#: src/cli/history.py
+msgid "Kind: {0}"
+msgstr "Вид: {0}"
+
+#: src/cli/history.py
+msgid "In the history"
+msgstr "В історії"
+
+#: src/cli/history.py
+msgid "In the activity: made by a command"
+msgstr "В активності: створено командою"
+
+#: src/cli/history.py
+msgid "Started {0}, last active {1}"
+msgstr "Почато {0}, остання активність {1}"
+
+#: src/cli/history.py
+msgid "No run is kept in this session."
+msgstr "У цьому сеансі не збережено жодного запуску."
+
+#: src/cli/history.py
+msgid "Turn {0}"
+msgstr "Хід {0}"
+
+#: src/cli/history.py
+msgid "Model: {0} on {1}"
+msgstr "Модель: {0} на {1}"
+
+#: src/cli/history.py
+msgid "Why: {0}"
+msgstr "Причина: {0}"
+
+#: src/cli/history.py
+msgid "completed"
+msgstr "завершено"
+
+#: src/cli/history.py
+msgid "cancelled"
+msgstr "скасовано"
+
+#: src/cli/history.py
+msgid "refused before it started"
+msgstr "відхилено до початку"
+
+#: src/cli/history.py
+msgid "stopped at a limit"
+msgstr "зупинено на межі"
+
+#: src/cli/history.py
+msgid "failed"
+msgstr "не вдалося"
+
+#: src/cli/history.py
+msgid "waiting for an answer"
+msgstr "чекає на відповідь"
+
+#: src/cli/history.py
+msgid "waiting for the results of its tool calls"
+msgstr "чекає на результати своїх викликів інструментів"
+
+#: src/cli/history.py
+msgid "under way"
+msgstr "триває"
+
+#: src/cli/history.py
+msgid "Reasoning: {0}"
+msgstr "Міркування: {0}"
+
+#: src/cli/history.py
+msgid "Subagent {0}"
+msgstr "Субагент {0}"
+
+#: src/cli/history.py
+msgid "State:"
+msgstr "Стан:"
+
+#: src/cli/history.py
+msgid "Prompt:"
+msgstr "Запит:"
+
+#: src/cli/history.py
+msgid "Reply from {0}:"
+msgstr "Відповідь від {0}:"
+
+#: src/cli/history.py
+msgid "Reply:"
+msgstr "Відповідь:"
+
+#: src/cli/history.py
+msgid "Attached: {0}"
+msgstr "Вкладення: {0}"
+
+#: src/cli/history.py
+msgid "Tool call {0} ({1}): {2}"
+msgstr "Виклик інструмента {0} ({1}): {2}"
+
+#: src/cli/history.py
+msgid "Result: {0}"
+msgstr "Результат: {0}"
+
+#: src/cli/history.py
+msgid "File: {0}"
+msgstr "Файл: {0}"
+
+#: src/cli/history.py
+msgid "done"
+msgstr "виконано"
+
+#: src/cli/history.py
+msgid "no longer fits the tool"
+msgstr "більше не відповідає інструменту"
+
+#: src/cli/history.py
+msgid "waiting for its result"
+msgstr "чекає на свій результат"
+
+#: src/cli/history.py
+msgid "no result"
+msgstr "немає результату"
+
+#: src/cli/history.py
+msgid "Answers:"
+msgstr "Відповіді:"
+
+#: src/cli/history.py
+msgid "Image: {0}"
+msgstr "Зображення: {0}"
+
+#: src/cli/history.py
+msgid "How the call ended: {0}"
+msgstr "Як завершився виклик: {0}"
+
+#: src/cli/history.py
+msgid "Asked: {0}"
+msgstr "Запитано: {0}"
+
+#: src/cli/history.py
+msgid "Answer: {0}"
+msgstr "Відповідь: {0}"
+
+#: src/cli/history.py
+msgid "Not answered yet"
+msgstr "Ще без відповіді"
+
+#: src/cli/history.py
+msgid "Ending: {0}"
+msgstr "Завершення: {0}"
+
+#: src/cli/history.py
+msgid "Result:"
+msgstr "Результат:"
+
+#: src/cli/history.py
+msgid "A session of the kind {0} cannot be exported. tureen history show {1} --json gives it whole."
+msgstr "Сеанс виду {0} не можна експортувати. tureen history show {1} --json дає його повністю."
+
+#: src/cli/history.py
+msgid "The session could not be written out: {0}"
+msgstr "Не вдалося записати сеанс: {0}"
+
+#: src/cli/history.py
+msgid "Stopped before the session was written out."
+msgstr "Зупинено до того, як сеанс було записано."
+
+#: src/cli/settings.py
+msgid "List and read the settings"
+msgstr "Перелічити й прочитати налаштування"
+
+#: src/cli/settings.py
+msgid "Tureen’s settings. They are changed in Tureen’s window."
+msgstr "Налаштування Tureen. Їх змінюють у вікні Tureen."
+
+#: src/cli/settings.py
+msgid "List the settings with their values"
+msgstr "Перелічити налаштування з їхніми значеннями"
+
+#: src/cli/settings.py
+msgid "List Tureen’s settings: each one’s key, its value, where the value comes from, and what it is."
+msgstr "Перелічити налаштування Tureen: ключ кожного, його значення, звідки походить значення і що це."
+
+#: src/cli/settings.py
+msgid "Read one setting"
+msgstr "Прочитати одне налаштування"
+
+#: src/cli/settings.py
+msgid "Read one of Tureen’s settings: its value, where the value comes from, and what it is."
+msgstr "Прочитати одне з налаштувань Tureen: його значення, звідки походить значення і що це."
+
+#: src/cli/settings.py
+msgid "KEY"
+msgstr "КЛЮЧ"
+
+#: src/cli/settings.py
+msgid "The setting’s key, as tureen settings list gives it"
+msgstr "Ключ налаштування, як його дає tureen settings list"
+
+#: src/cli/settings.py
+msgid "PROFILE"
+msgstr "ПРОФІЛЬ"
+
+#: src/cli/settings.py
+msgid "The values a profile gets: {0}; cli, the command line’s, without it"
+msgstr "Значення, які отримує профіль: {0}; без цього cli, профіль командного рядка"
+
+#: src/cli/settings.py
+msgid "Built in"
+msgstr "Вбудоване"
+
+#: src/cli/settings.py
+msgid "Built in for this profile"
+msgstr "Вбудоване для цього профілю"
+
+#: src/cli/settings.py
+msgid "Set for every profile"
+msgstr "Задано для кожного профілю"
+
+#: src/cli/settings.py
+msgid "Set for this profile"
+msgstr "Задано для цього профілю"
+
+#: src/cli/settings.py
+msgid "Not set"
+msgstr "Не задано"
+
+#: src/cli/settings.py
+msgid "There is no setting “{0}”. Run tureen settings list for the settings there are."
+msgstr "Немає налаштування «{0}». Запустіть tureen settings list, щоб побачити наявні налаштування."
+
+#: src/cli/settings.py
+msgid "Setting"
+msgstr "Налаштування"
+
+#: src/cli/settings.py
+msgid "Value"
+msgstr "Значення"
+
+#: src/cli/settings.py
+msgid "From"
+msgstr "Джерело"
+
+#: src/cli/settings.py
+msgid "What it is"
+msgstr "Що це"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals"
+msgstr "Перелічити запам’ятовані відповіді на схвалення"
+
+#: src/cli/rules.py
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
+msgstr "Відповіді на схвалення, які зберігає Tureen, дані через «Завжди дозволяти» або «Ніколи не дозволяти». Їх вилучають у вікні Tureen."
+
+#: src/cli/rules.py
+msgid "List the rules"
+msgstr "Перелічити правила"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals: what each allows or refuses, whom it applies to, and when it was last used."
+msgstr "Перелічити запам’ятовані відповіді на схвалення: що кожна дозволяє чи відхиляє, до кого застосовується і коли використовувалася востаннє."
+
+#: src/cli/rules.py
+msgid "Tabs, commands and agent runs"
+msgstr "Вкладки, команди та запуски агентів"
+
+#: src/cli/rules.py
+msgid "No answer to an approval is remembered."
+msgstr "Жодної відповіді на схвалення не запам’ятовано."
+
+#: src/cli/rules.py
+msgid "Rule"
+msgstr "Правило"
+
+#: src/cli/rules.py
+msgid "Applies to"
+msgstr "Застосовується до"
+
+#: src/cli/rules.py
+msgid "Last used"
+msgstr "Востаннє використано"

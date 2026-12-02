@@ -56,3 +56,6 @@ CODES = (REFUSED, NOBODY, REJECTED, UNANSWERED, LIMIT, INVALID, ERROR)
 # act on: the session has a run that is not finished, or it was deleted. Fixed, as the codes above.
 SESSION_BUSY = 'busy'
 SESSION_DELETED = 'deleted'
+# Why a call was refused to a connection whose peer this daemon started (`data.reason` of its
+# ClientNotPermittedError): it may only read. A command says so in its own words (`cli.service`).
+MARKED = 'marked'

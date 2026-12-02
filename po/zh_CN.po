@@ -6070,3 +6070,399 @@ msgstr "发送时连接已断开。Tureen 重新连接后，此标签页会显�
 #: src/widgets/chat_view.py
 msgid "It was not received. Send it again."
 msgstr "未收到。请重新发送。"
+
+#: src/cli/service.py
+msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
+msgstr "此命令由 Tureen 的代理启动，这样的命令只能读取：不能开始运行，也不能更改任何内容。"
+
+#: src/cli/history.py
+msgid "List, show and export the sessions Tureen keeps"
+msgstr "列出、显示和导出 Tureen 保存的会话"
+
+#: src/cli/history.py
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
+msgstr "Tureen 保存的会话：窗口显示的历史记录，以及活动，即命令所做的事情。"
+
+#: src/cli/history.py
+msgid "List the sessions, newest first"
+msgstr "列出会话，最新的在前"
+
+#: src/cli/history.py
+msgid "List the sessions of the history, newest first: the id that show, export and chat --continue take, when each was started, its kind and its title."
+msgstr "列出历史记录中的会话，最新的在前：show、export 和 chat --continue 接受的 ID、每个会话的开始时间、类型和标题。"
+
+#: src/cli/history.py
+msgid "List what commands did instead, their tool runs among them"
+msgstr "改为列出命令所做的事情，包括其工具运行"
+
+#: src/cli/history.py
+msgid "KIND"
+msgstr "类型"
+
+#: src/cli/history.py
+msgid "Only sessions of this kind: {0}"
+msgstr "仅此类型的会话：{0}"
+
+#: src/cli/history.py
+msgid "The most sessions to list, from 1 to {0}; {1} without it"
+msgstr "最多列出的会话数，1 到 {0}；不指定时为 {1}"
+
+#: src/cli/history.py
+msgid "Show a session"
+msgstr "显示会话"
+
+#: src/cli/history.py
+msgid "Show a session: each turn’s prompt and reply, and what each run did."
+msgstr "显示会话：每一轮的提示和回复，以及每次运行所做的事情。"
+
+#: src/cli/history.py
+msgid "The session’s id, as tureen history list gives it"
+msgstr "会话的 ID，如 tureen history list 所示"
+
+#: src/cli/history.py
+msgid "Print the session and its runs as JSON"
+msgstr "以 JSON 形式输出会话及其运行"
+
+#: src/cli/history.py
+msgid "Write a session out as Markdown or JSON"
+msgstr "将会话写出为 Markdown 或 JSON"
+
+#: src/cli/history.py
+msgid "Write a session of the history out, as the window exports it: to standard output, or to a new file with -o."
+msgstr "按窗口导出的方式写出历史记录中的会话：写到标准输出，或使用 -o 写到新文件。"
+
+#: src/cli/history.py
+msgid "FORMAT"
+msgstr "格式"
+
+#: src/cli/history.py
+msgid "markdown or json; markdown without it"
+msgstr "markdown 或 json；不指定时为 markdown"
+
+#: src/cli/history.py
+msgid "A new file, or a folder, to write the session to. Without it, standard output"
+msgstr "要写入会话的新文件或文件夹。不指定时为标准输出"
+
+#: src/cli/history.py
+msgid "--limit is a number from 1 to {0}."
+msgstr "--limit 是 1 到 {0} 之间的数字。"
+
+#: src/cli/history.py
+msgid "Started"
+msgstr "开始时间"
+
+#: src/cli/history.py
+msgid "Kind"
+msgstr "类型"
+
+#: src/cli/history.py
+msgid "Nothing is in the activity."
+msgstr "活动中没有任何内容。"
+
+#: src/cli/history.py
+msgid "No session is in the history."
+msgstr "历史记录中没有会话。"
+
+#: src/cli/history.py
+msgid "Only the newest {0} are listed; there are older ones."
+msgstr "仅列出最新的 {0} 个；还有更早的。"
+
+#: src/cli/history.py
+msgid "{0} bytes"
+msgstr "{0} 字节"
+
+#: src/cli/history.py
+msgid "{0} KiB"
+msgstr "{0} KiB"
+
+#: src/cli/history.py
+msgid "{0} (its file is gone)"
+msgstr "{0}（其文件已不存在）"
+
+#: src/cli/history.py
+msgid "Session {0}"
+msgstr "会话 {0}"
+
+#: src/cli/history.py
+msgid "Title: {0}"
+msgstr "标题：{0}"
+
+#: src/cli/history.py
+msgid "Kind: {0}"
+msgstr "类型：{0}"
+
+#: src/cli/history.py
+msgid "In the history"
+msgstr "在历史记录中"
+
+#: src/cli/history.py
+msgid "In the activity: made by a command"
+msgstr "在活动中：由命令创建"
+
+#: src/cli/history.py
+msgid "Started {0}, last active {1}"
+msgstr "开始于 {0}，最近活动于 {1}"
+
+#: src/cli/history.py
+msgid "No run is kept in this session."
+msgstr "此会话中没有保存任何运行。"
+
+#: src/cli/history.py
+msgid "Turn {0}"
+msgstr "第 {0} 轮"
+
+#: src/cli/history.py
+msgid "Model: {0} on {1}"
+msgstr "模型：{1} 上的 {0}"
+
+#: src/cli/history.py
+msgid "Why: {0}"
+msgstr "原因：{0}"
+
+#: src/cli/history.py
+msgid "completed"
+msgstr "已完成"
+
+#: src/cli/history.py
+msgid "cancelled"
+msgstr "已取消"
+
+#: src/cli/history.py
+msgid "refused before it started"
+msgstr "开始前被拒绝"
+
+#: src/cli/history.py
+msgid "stopped at a limit"
+msgstr "在限制处停止"
+
+#: src/cli/history.py
+msgid "failed"
+msgstr "失败"
+
+#: src/cli/history.py
+msgid "waiting for an answer"
+msgstr "等待回答"
+
+#: src/cli/history.py
+msgid "waiting for the results of its tool calls"
+msgstr "等待其工具调用的结果"
+
+#: src/cli/history.py
+msgid "under way"
+msgstr "进行中"
+
+#: src/cli/history.py
+msgid "Reasoning: {0}"
+msgstr "推理：{0}"
+
+#: src/cli/history.py
+msgid "Subagent {0}"
+msgstr "子代理 {0}"
+
+#: src/cli/history.py
+msgid "State:"
+msgstr "状态："
+
+#: src/cli/history.py
+msgid "Prompt:"
+msgstr "提示："
+
+#: src/cli/history.py
+msgid "Reply from {0}:"
+msgstr "来自 {0} 的回复："
+
+#: src/cli/history.py
+msgid "Reply:"
+msgstr "回复："
+
+#: src/cli/history.py
+msgid "Attached: {0}"
+msgstr "附件：{0}"
+
+#: src/cli/history.py
+msgid "Tool call {0} ({1}): {2}"
+msgstr "工具调用 {0}（{1}）：{2}"
+
+#: src/cli/history.py
+msgid "Result: {0}"
+msgstr "结果：{0}"
+
+#: src/cli/history.py
+msgid "File: {0}"
+msgstr "文件：{0}"
+
+#: src/cli/history.py
+msgid "done"
+msgstr "完成"
+
+#: src/cli/history.py
+msgid "no longer fits the tool"
+msgstr "已不再适合该工具"
+
+#: src/cli/history.py
+msgid "waiting for its result"
+msgstr "等待其结果"
+
+#: src/cli/history.py
+msgid "no result"
+msgstr "无结果"
+
+#: src/cli/history.py
+msgid "Answers:"
+msgstr "回答："
+
+#: src/cli/history.py
+msgid "Image: {0}"
+msgstr "图像：{0}"
+
+#: src/cli/history.py
+msgid "How the call ended: {0}"
+msgstr "调用的结束方式：{0}"
+
+#: src/cli/history.py
+msgid "Asked: {0}"
+msgstr "已询问：{0}"
+
+#: src/cli/history.py
+msgid "Answer: {0}"
+msgstr "回答：{0}"
+
+#: src/cli/history.py
+msgid "Not answered yet"
+msgstr "尚未回答"
+
+#: src/cli/history.py
+msgid "Ending: {0}"
+msgstr "结束方式：{0}"
+
+#: src/cli/history.py
+msgid "Result:"
+msgstr "结果："
+
+#: src/cli/history.py
+msgid "A session of the kind {0} cannot be exported. tureen history show {1} --json gives it whole."
+msgstr "无法导出类型为 {0} 的会话。tureen history show {1} --json 会给出完整内容。"
+
+#: src/cli/history.py
+msgid "The session could not be written out: {0}"
+msgstr "无法写出会话：{0}"
+
+#: src/cli/history.py
+msgid "Stopped before the session was written out."
+msgstr "在会话写出之前已停止。"
+
+#: src/cli/settings.py
+msgid "List and read the settings"
+msgstr "列出和读取设置"
+
+#: src/cli/settings.py
+msgid "Tureen’s settings. They are changed in Tureen’s window."
+msgstr "Tureen 的设置。设置在 Tureen 的窗口中更改。"
+
+#: src/cli/settings.py
+msgid "List the settings with their values"
+msgstr "列出设置及其值"
+
+#: src/cli/settings.py
+msgid "List Tureen’s settings: each one’s key, its value, where the value comes from, and what it is."
+msgstr "列出 Tureen 的设置：每项设置的键、值、值的来源以及它是什么。"
+
+#: src/cli/settings.py
+msgid "Read one setting"
+msgstr "读取一项设置"
+
+#: src/cli/settings.py
+msgid "Read one of Tureen’s settings: its value, where the value comes from, and what it is."
+msgstr "读取 Tureen 的一项设置：它的值、值的来源以及它是什么。"
+
+#: src/cli/settings.py
+msgid "KEY"
+msgstr "键"
+
+#: src/cli/settings.py
+msgid "The setting’s key, as tureen settings list gives it"
+msgstr "设置的键，如 tureen settings list 所示"
+
+#: src/cli/settings.py
+msgid "PROFILE"
+msgstr "配置文件"
+
+#: src/cli/settings.py
+msgid "The values a profile gets: {0}; cli, the command line’s, without it"
+msgstr "某个配置文件得到的值：{0}；不指定时为命令行的 cli"
+
+#: src/cli/settings.py
+msgid "Built in"
+msgstr "内置"
+
+#: src/cli/settings.py
+msgid "Built in for this profile"
+msgstr "此配置文件内置"
+
+#: src/cli/settings.py
+msgid "Set for every profile"
+msgstr "为所有配置文件设置"
+
+#: src/cli/settings.py
+msgid "Set for this profile"
+msgstr "为此配置文件设置"
+
+#: src/cli/settings.py
+msgid "Not set"
+msgstr "未设置"
+
+#: src/cli/settings.py
+msgid "There is no setting “{0}”. Run tureen settings list for the settings there are."
+msgstr "没有设置“{0}”。运行 tureen settings list 查看现有的设置。"
+
+#: src/cli/settings.py
+msgid "Setting"
+msgstr "设置"
+
+#: src/cli/settings.py
+msgid "Value"
+msgstr "值"
+
+#: src/cli/settings.py
+msgid "From"
+msgstr "来源"
+
+#: src/cli/settings.py
+msgid "What it is"
+msgstr "说明"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals"
+msgstr "列出已记住的审批回答"
+
+#: src/cli/rules.py
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
+msgstr "Tureen 保存的审批回答，通过“始终允许”或“永不允许”做出。它们在 Tureen 的窗口中移除。"
+
+#: src/cli/rules.py
+msgid "List the rules"
+msgstr "列出规则"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals: what each allows or refuses, whom it applies to, and when it was last used."
+msgstr "列出已记住的审批回答：每条允许或拒绝什么、适用于谁，以及上次使用的时间。"
+
+#: src/cli/rules.py
+msgid "Tabs, commands and agent runs"
+msgstr "标签页、命令和代理运行"
+
+#: src/cli/rules.py
+msgid "No answer to an approval is remembered."
+msgstr "没有记住任何审批回答。"
+
+#: src/cli/rules.py
+msgid "Rule"
+msgstr "规则"
+
+#: src/cli/rules.py
+msgid "Applies to"
+msgstr "适用于"
+
+#: src/cli/rules.py
+msgid "Last used"
+msgstr "上次使用"

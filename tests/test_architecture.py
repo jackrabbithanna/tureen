@@ -12,10 +12,10 @@ SOURCES = sorted((ROOT / 'src').rglob('*.py'))
 PERSISTENCE = {'storage.py', 'database.py', 'library_repository.py', 'history.py'}
 # Modules that run without widgets, and import without the application entry point.
 HEADLESS = ['app_context.py', 'artifact_ids.py', 'artifact_store.py', 'attach_failure.py',
-            'cli/__init__.py', 'cli/approver.py', 'cli/chat.py', 'cli/decide.py', 'cli/files.py', 'cli/hosts.py', 'cli/image.py',
+            'cli/__init__.py', 'cli/approver.py', 'cli/chat.py', 'cli/decide.py', 'cli/files.py', 'cli/history.py', 'cli/hosts.py', 'cli/image.py',
             'cli/main.py', 'cli/model_options.py', 'cli/models.py',
-            'cli/names.py', 'cli/options.py', 'cli/output.py', 'cli/runner.py', 'cli/search.py',
-            'cli/service.py', 'cli/statuses.py',
+            'cli/names.py', 'cli/options.py', 'cli/output.py', 'cli/rules.py', 'cli/runner.py', 'cli/search.py',
+            'cli/service.py', 'cli/settings.py', 'cli/statuses.py',
             'cli/tools.py', 'chat_run.py', 'collections_store.py', 'comparison.py',
             'connections.py', 'context.py', 'credentials.py', 'daemon.py', 'database.py', 'decision.py', 'decision_run.py',
             'generate_run.py', 'host_store.py', 'image_generation.py', 'image_run.py', 'legacy_tables.py',
@@ -23,7 +23,7 @@ HEADLESS = ['app_context.py', 'artifact_ids.py', 'artifact_store.py', 'attach_fa
             'engine/artifacts.py', 'engine/drafts.py', 'engine/events.py', 'engine/feed.py', 'engine/lock.py', 'engine/own.py',
             'engine/ordering.py', 'engine/peer.py', 'engine/sessions.py', 'engine/hosts.py', 'engine/models.py', 'engine/names.py',
             'engine/jobs.py', 'engine/notices.py', 'engine/settings.py', 'engine/rules.py', 'engine/tools.py', 'engine/library.py', 'engine/imports.py',
-            'engine/upkeep.py', 'knowledge_service.py', 'lanes.py', 'settings_registry.py', 'window_context.py',
+            'engine/upkeep.py', 'knowledge_service.py', 'lanes.py', 'settings_registry.py', 'rule_words.py', 'window_context.py',
             'directory.py', 'keys.py', 'image_files.py',
             'engine/reaper.py', 'engine/reader.py',
             'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',

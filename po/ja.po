@@ -6084,3 +6084,399 @@ msgstr "送信中に接続が切れました。Tureen が再接続すると、�
 #: src/widgets/chat_view.py
 msgid "It was not received. Send it again."
 msgstr "受信されませんでした。もう一度送信してください。"
+
+#: src/cli/service.py
+msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
+msgstr "このコマンドは Tureen のエージェントが起動したもので、そうしたコマンドは読み取りしかできません。実行を開始することも、何かを変更することもできません。"
+
+#: src/cli/history.py
+msgid "List, show and export the sessions Tureen keeps"
+msgstr "Tureen が保存しているセッションを一覧、表示、エクスポート"
+
+#: src/cli/history.py
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
+msgstr "Tureen が保存しているセッション: ウィンドウに表示される履歴と、コマンドの内容であるアクティビティです。"
+
+#: src/cli/history.py
+msgid "List the sessions, newest first"
+msgstr "セッションを新しい順に一覧"
+
+#: src/cli/history.py
+msgid "List the sessions of the history, newest first: the id that show, export and chat --continue take, when each was started, its kind and its title."
+msgstr "履歴のセッションを新しい順に一覧します。show、export、chat --continue が受け取る ID、それぞれの開始日時、種類、タイトルです。"
+
+#: src/cli/history.py
+msgid "List what commands did instead, their tool runs among them"
+msgstr "代わりにコマンドの内容を一覧します（ツールの実行を含む）"
+
+#: src/cli/history.py
+msgid "KIND"
+msgstr "種類"
+
+#: src/cli/history.py
+msgid "Only sessions of this kind: {0}"
+msgstr "この種類のセッションのみ: {0}"
+
+#: src/cli/history.py
+msgid "The most sessions to list, from 1 to {0}; {1} without it"
+msgstr "一覧するセッションの最大数（1〜{0}）。指定しない場合は {1}"
+
+#: src/cli/history.py
+msgid "Show a session"
+msgstr "セッションを表示"
+
+#: src/cli/history.py
+msgid "Show a session: each turn’s prompt and reply, and what each run did."
+msgstr "セッションを表示します。各ターンのプロンプトと返答、各実行の内容です。"
+
+#: src/cli/history.py
+msgid "The session’s id, as tureen history list gives it"
+msgstr "tureen history list が示すセッションの ID"
+
+#: src/cli/history.py
+msgid "Print the session and its runs as JSON"
+msgstr "セッションとその実行を JSON で出力"
+
+#: src/cli/history.py
+msgid "Write a session out as Markdown or JSON"
+msgstr "セッションを Markdown または JSON で書き出す"
+
+#: src/cli/history.py
+msgid "Write a session of the history out, as the window exports it: to standard output, or to a new file with -o."
+msgstr "ウィンドウがエクスポートするのと同じ形で、履歴のセッションを書き出します。標準出力へ、または -o で新しいファイルへ。"
+
+#: src/cli/history.py
+msgid "FORMAT"
+msgstr "形式"
+
+#: src/cli/history.py
+msgid "markdown or json; markdown without it"
+msgstr "markdown または json。指定しない場合は markdown"
+
+#: src/cli/history.py
+msgid "A new file, or a folder, to write the session to. Without it, standard output"
+msgstr "セッションを書き出す新しいファイルまたはフォルダー。指定しない場合は標準出力"
+
+#: src/cli/history.py
+msgid "--limit is a number from 1 to {0}."
+msgstr "--limit は 1〜{0} の数値です。"
+
+#: src/cli/history.py
+msgid "Started"
+msgstr "開始"
+
+#: src/cli/history.py
+msgid "Kind"
+msgstr "種類"
+
+#: src/cli/history.py
+msgid "Nothing is in the activity."
+msgstr "アクティビティには何もありません。"
+
+#: src/cli/history.py
+msgid "No session is in the history."
+msgstr "履歴にセッションはありません。"
+
+#: src/cli/history.py
+msgid "Only the newest {0} are listed; there are older ones."
+msgstr "新しい {0} 件のみを一覧しています。より古いものがあります。"
+
+#: src/cli/history.py
+msgid "{0} bytes"
+msgstr "{0} バイト"
+
+#: src/cli/history.py
+msgid "{0} KiB"
+msgstr "{0} KiB"
+
+#: src/cli/history.py
+msgid "{0} (its file is gone)"
+msgstr "{0}（ファイルがありません）"
+
+#: src/cli/history.py
+msgid "Session {0}"
+msgstr "セッション {0}"
+
+#: src/cli/history.py
+msgid "Title: {0}"
+msgstr "タイトル: {0}"
+
+#: src/cli/history.py
+msgid "Kind: {0}"
+msgstr "種類: {0}"
+
+#: src/cli/history.py
+msgid "In the history"
+msgstr "履歴にあります"
+
+#: src/cli/history.py
+msgid "In the activity: made by a command"
+msgstr "アクティビティにあります: コマンドが作成"
+
+#: src/cli/history.py
+msgid "Started {0}, last active {1}"
+msgstr "開始 {0}、最終更新 {1}"
+
+#: src/cli/history.py
+msgid "No run is kept in this session."
+msgstr "このセッションに保存された実行はありません。"
+
+#: src/cli/history.py
+msgid "Turn {0}"
+msgstr "ターン {0}"
+
+#: src/cli/history.py
+msgid "Model: {0} on {1}"
+msgstr "モデル: {1} の {0}"
+
+#: src/cli/history.py
+msgid "Why: {0}"
+msgstr "理由: {0}"
+
+#: src/cli/history.py
+msgid "completed"
+msgstr "完了"
+
+#: src/cli/history.py
+msgid "cancelled"
+msgstr "キャンセル済み"
+
+#: src/cli/history.py
+msgid "refused before it started"
+msgstr "開始前に拒否"
+
+#: src/cli/history.py
+msgid "stopped at a limit"
+msgstr "上限で停止"
+
+#: src/cli/history.py
+msgid "failed"
+msgstr "失敗"
+
+#: src/cli/history.py
+msgid "waiting for an answer"
+msgstr "回答待ち"
+
+#: src/cli/history.py
+msgid "waiting for the results of its tool calls"
+msgstr "ツール呼び出しの結果待ち"
+
+#: src/cli/history.py
+msgid "under way"
+msgstr "実行中"
+
+#: src/cli/history.py
+msgid "Reasoning: {0}"
+msgstr "推論: {0}"
+
+#: src/cli/history.py
+msgid "Subagent {0}"
+msgstr "サブエージェント {0}"
+
+#: src/cli/history.py
+msgid "State:"
+msgstr "状態:"
+
+#: src/cli/history.py
+msgid "Prompt:"
+msgstr "プロンプト:"
+
+#: src/cli/history.py
+msgid "Reply from {0}:"
+msgstr "{0} からの返答:"
+
+#: src/cli/history.py
+msgid "Reply:"
+msgstr "返答:"
+
+#: src/cli/history.py
+msgid "Attached: {0}"
+msgstr "添付: {0}"
+
+#: src/cli/history.py
+msgid "Tool call {0} ({1}): {2}"
+msgstr "ツール呼び出し {0}（{1}）: {2}"
+
+#: src/cli/history.py
+msgid "Result: {0}"
+msgstr "結果: {0}"
+
+#: src/cli/history.py
+msgid "File: {0}"
+msgstr "ファイル: {0}"
+
+#: src/cli/history.py
+msgid "done"
+msgstr "完了"
+
+#: src/cli/history.py
+msgid "no longer fits the tool"
+msgstr "ツールに合わなくなった"
+
+#: src/cli/history.py
+msgid "waiting for its result"
+msgstr "結果待ち"
+
+#: src/cli/history.py
+msgid "no result"
+msgstr "結果なし"
+
+#: src/cli/history.py
+msgid "Answers:"
+msgstr "回答:"
+
+#: src/cli/history.py
+msgid "Image: {0}"
+msgstr "画像: {0}"
+
+#: src/cli/history.py
+msgid "How the call ended: {0}"
+msgstr "呼び出しの終わり方: {0}"
+
+#: src/cli/history.py
+msgid "Asked: {0}"
+msgstr "質問: {0}"
+
+#: src/cli/history.py
+msgid "Answer: {0}"
+msgstr "回答: {0}"
+
+#: src/cli/history.py
+msgid "Not answered yet"
+msgstr "まだ回答されていません"
+
+#: src/cli/history.py
+msgid "Ending: {0}"
+msgstr "終わり方: {0}"
+
+#: src/cli/history.py
+msgid "Result:"
+msgstr "結果:"
+
+#: src/cli/history.py
+msgid "A session of the kind {0} cannot be exported. tureen history show {1} --json gives it whole."
+msgstr "種類 {0} のセッションはエクスポートできません。tureen history show {1} --json で全体を取得できます。"
+
+#: src/cli/history.py
+msgid "The session could not be written out: {0}"
+msgstr "セッションを書き出せませんでした: {0}"
+
+#: src/cli/history.py
+msgid "Stopped before the session was written out."
+msgstr "セッションを書き出す前に停止しました。"
+
+#: src/cli/settings.py
+msgid "List and read the settings"
+msgstr "設定の一覧と読み取り"
+
+#: src/cli/settings.py
+msgid "Tureen’s settings. They are changed in Tureen’s window."
+msgstr "Tureen の設定です。設定は Tureen のウィンドウで変更します。"
+
+#: src/cli/settings.py
+msgid "List the settings with their values"
+msgstr "設定を値とともに一覧"
+
+#: src/cli/settings.py
+msgid "List Tureen’s settings: each one’s key, its value, where the value comes from, and what it is."
+msgstr "Tureen の設定を一覧します。各設定のキー、値、値の出どころ、説明です。"
+
+#: src/cli/settings.py
+msgid "Read one setting"
+msgstr "設定を 1 つ読み取る"
+
+#: src/cli/settings.py
+msgid "Read one of Tureen’s settings: its value, where the value comes from, and what it is."
+msgstr "Tureen の設定を 1 つ読み取ります。値、値の出どころ、説明です。"
+
+#: src/cli/settings.py
+msgid "KEY"
+msgstr "キー"
+
+#: src/cli/settings.py
+msgid "The setting’s key, as tureen settings list gives it"
+msgstr "tureen settings list が示す設定のキー"
+
+#: src/cli/settings.py
+msgid "PROFILE"
+msgstr "プロファイル"
+
+#: src/cli/settings.py
+msgid "The values a profile gets: {0}; cli, the command line’s, without it"
+msgstr "プロファイルが受け取る値: {0}。指定しない場合はコマンドラインの cli"
+
+#: src/cli/settings.py
+msgid "Built in"
+msgstr "組み込み"
+
+#: src/cli/settings.py
+msgid "Built in for this profile"
+msgstr "このプロファイルに組み込み"
+
+#: src/cli/settings.py
+msgid "Set for every profile"
+msgstr "すべてのプロファイルに設定"
+
+#: src/cli/settings.py
+msgid "Set for this profile"
+msgstr "このプロファイルに設定"
+
+#: src/cli/settings.py
+msgid "Not set"
+msgstr "未設定"
+
+#: src/cli/settings.py
+msgid "There is no setting “{0}”. Run tureen settings list for the settings there are."
+msgstr "設定「{0}」はありません。存在する設定は tureen settings list で確認できます。"
+
+#: src/cli/settings.py
+msgid "Setting"
+msgstr "設定"
+
+#: src/cli/settings.py
+msgid "Value"
+msgstr "値"
+
+#: src/cli/settings.py
+msgid "From"
+msgstr "出どころ"
+
+#: src/cli/settings.py
+msgid "What it is"
+msgstr "説明"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals"
+msgstr "承認への記憶された回答を一覧"
+
+#: src/cli/rules.py
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
+msgstr "「常に許可」または「今後も許可しない」で行った、Tureen が保存している承認への回答です。削除は Tureen のウィンドウで行います。"
+
+#: src/cli/rules.py
+msgid "List the rules"
+msgstr "ルールを一覧"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals: what each allows or refuses, whom it applies to, and when it was last used."
+msgstr "承認への記憶された回答を一覧します。それぞれが許可または拒否する内容、適用対象、最後に使われた日時です。"
+
+#: src/cli/rules.py
+msgid "Tabs, commands and agent runs"
+msgstr "タブ、コマンド、エージェントの実行"
+
+#: src/cli/rules.py
+msgid "No answer to an approval is remembered."
+msgstr "記憶された承認への回答はありません。"
+
+#: src/cli/rules.py
+msgid "Rule"
+msgstr "ルール"
+
+#: src/cli/rules.py
+msgid "Applies to"
+msgstr "適用対象"
+
+#: src/cli/rules.py
+msgid "Last used"
+msgstr "最終使用"

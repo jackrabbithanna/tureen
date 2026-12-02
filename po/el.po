@@ -6317,3 +6317,399 @@ msgstr "Η σύνδεση χάθηκε κατά την αποστολή. Μόλ�
 #: src/widgets/chat_view.py
 msgid "It was not received. Send it again."
 msgstr "Δεν παραλήφθηκε. Στείλτε το ξανά."
+
+#: src/cli/service.py
+msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
+msgstr "Αυτή η εντολή ξεκίνησε από τον πράκτορα του Tureen, και μια τέτοια εντολή μπορεί μόνο να διαβάζει: δεν μπορεί να ξεκινήσει εκτέλεση ούτε να αλλάξει τίποτα."
+
+#: src/cli/history.py
+msgid "List, show and export the sessions Tureen keeps"
+msgstr "Λίστα, εμφάνιση και εξαγωγή των συνεδριών που φυλάσσει το Tureen"
+
+#: src/cli/history.py
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
+msgstr "Οι συνεδρίες που φυλάσσει το Tureen: το ιστορικό, που δείχνει το παράθυρο, και η δραστηριότητα, όσα έκαναν οι εντολές."
+
+#: src/cli/history.py
+msgid "List the sessions, newest first"
+msgstr "Λίστα των συνεδριών, οι νεότερες πρώτες"
+
+#: src/cli/history.py
+msgid "List the sessions of the history, newest first: the id that show, export and chat --continue take, when each was started, its kind and its title."
+msgstr "Λίστα των συνεδριών του ιστορικού, οι νεότερες πρώτες: το αναγνωριστικό που δέχονται τα show, export και chat --continue, πότε ξεκίνησε η καθεμία, το είδος και ο τίτλος της."
+
+#: src/cli/history.py
+msgid "List what commands did instead, their tool runs among them"
+msgstr "Λίστα όσων έκαναν οι εντολές αντί γι’ αυτό, μαζί με τις εκτελέσεις εργαλείων τους"
+
+#: src/cli/history.py
+msgid "KIND"
+msgstr "ΕΙΔΟΣ"
+
+#: src/cli/history.py
+msgid "Only sessions of this kind: {0}"
+msgstr "Μόνο συνεδρίες αυτού του είδους: {0}"
+
+#: src/cli/history.py
+msgid "The most sessions to list, from 1 to {0}; {1} without it"
+msgstr "Οι περισσότερες συνεδρίες που θα εμφανιστούν, από 1 έως {0}· {1} χωρίς αυτό"
+
+#: src/cli/history.py
+msgid "Show a session"
+msgstr "Εμφάνιση μιας συνεδρίας"
+
+#: src/cli/history.py
+msgid "Show a session: each turn’s prompt and reply, and what each run did."
+msgstr "Εμφάνιση μιας συνεδρίας: η προτροπή και η απάντηση κάθε γύρου και όσα έκανε κάθε εκτέλεση."
+
+#: src/cli/history.py
+msgid "The session’s id, as tureen history list gives it"
+msgstr "Το αναγνωριστικό της συνεδρίας, όπως το δίνει το tureen history list"
+
+#: src/cli/history.py
+msgid "Print the session and its runs as JSON"
+msgstr "Εκτύπωση της συνεδρίας και των εκτελέσεών της ως JSON"
+
+#: src/cli/history.py
+msgid "Write a session out as Markdown or JSON"
+msgstr "Εξαγωγή μιας συνεδρίας ως Markdown ή JSON"
+
+#: src/cli/history.py
+msgid "Write a session of the history out, as the window exports it: to standard output, or to a new file with -o."
+msgstr "Εξαγωγή μιας συνεδρίας του ιστορικού, όπως την εξάγει το παράθυρο: στην τυπική έξοδο ή σε νέο αρχείο με το -o."
+
+#: src/cli/history.py
+msgid "FORMAT"
+msgstr "ΜΟΡΦΗ"
+
+#: src/cli/history.py
+msgid "markdown or json; markdown without it"
+msgstr "markdown ή json· markdown χωρίς αυτό"
+
+#: src/cli/history.py
+msgid "A new file, or a folder, to write the session to. Without it, standard output"
+msgstr "Ένα νέο αρχείο ή ένας φάκελος όπου θα γραφτεί η συνεδρία. Χωρίς αυτό, η τυπική έξοδος"
+
+#: src/cli/history.py
+msgid "--limit is a number from 1 to {0}."
+msgstr "Το --limit είναι αριθμός από 1 έως {0}."
+
+#: src/cli/history.py
+msgid "Started"
+msgstr "Έναρξη"
+
+#: src/cli/history.py
+msgid "Kind"
+msgstr "Είδος"
+
+#: src/cli/history.py
+msgid "Nothing is in the activity."
+msgstr "Δεν υπάρχει τίποτα στη δραστηριότητα."
+
+#: src/cli/history.py
+msgid "No session is in the history."
+msgstr "Δεν υπάρχει καμία συνεδρία στο ιστορικό."
+
+#: src/cli/history.py
+msgid "Only the newest {0} are listed; there are older ones."
+msgstr "Εμφανίζονται μόνο οι {0} νεότερες· υπάρχουν και παλαιότερες."
+
+#: src/cli/history.py
+msgid "{0} bytes"
+msgstr "{0} byte"
+
+#: src/cli/history.py
+msgid "{0} KiB"
+msgstr "{0} KiB"
+
+#: src/cli/history.py
+msgid "{0} (its file is gone)"
+msgstr "{0} (το αρχείο του δεν υπάρχει πια)"
+
+#: src/cli/history.py
+msgid "Session {0}"
+msgstr "Συνεδρία {0}"
+
+#: src/cli/history.py
+msgid "Title: {0}"
+msgstr "Τίτλος: {0}"
+
+#: src/cli/history.py
+msgid "Kind: {0}"
+msgstr "Είδος: {0}"
+
+#: src/cli/history.py
+msgid "In the history"
+msgstr "Στο ιστορικό"
+
+#: src/cli/history.py
+msgid "In the activity: made by a command"
+msgstr "Στη δραστηριότητα: δημιουργήθηκε από εντολή"
+
+#: src/cli/history.py
+msgid "Started {0}, last active {1}"
+msgstr "Ξεκίνησε {0}, τελευταία δραστηριότητα {1}"
+
+#: src/cli/history.py
+msgid "No run is kept in this session."
+msgstr "Δεν φυλάσσεται καμία εκτέλεση σε αυτή τη συνεδρία."
+
+#: src/cli/history.py
+msgid "Turn {0}"
+msgstr "Γύρος {0}"
+
+#: src/cli/history.py
+msgid "Model: {0} on {1}"
+msgstr "Μοντέλο: {0} στο {1}"
+
+#: src/cli/history.py
+msgid "Why: {0}"
+msgstr "Αιτία: {0}"
+
+#: src/cli/history.py
+msgid "completed"
+msgstr "ολοκληρώθηκε"
+
+#: src/cli/history.py
+msgid "cancelled"
+msgstr "ακυρώθηκε"
+
+#: src/cli/history.py
+msgid "refused before it started"
+msgstr "απορρίφθηκε πριν ξεκινήσει"
+
+#: src/cli/history.py
+msgid "stopped at a limit"
+msgstr "σταμάτησε σε όριο"
+
+#: src/cli/history.py
+msgid "failed"
+msgstr "απέτυχε"
+
+#: src/cli/history.py
+msgid "waiting for an answer"
+msgstr "περιμένει απάντηση"
+
+#: src/cli/history.py
+msgid "waiting for the results of its tool calls"
+msgstr "περιμένει τα αποτελέσματα των κλήσεων εργαλείων της"
+
+#: src/cli/history.py
+msgid "under way"
+msgstr "σε εξέλιξη"
+
+#: src/cli/history.py
+msgid "Reasoning: {0}"
+msgstr "Συλλογισμός: {0}"
+
+#: src/cli/history.py
+msgid "Subagent {0}"
+msgstr "Υποπράκτορας {0}"
+
+#: src/cli/history.py
+msgid "State:"
+msgstr "Κατάσταση:"
+
+#: src/cli/history.py
+msgid "Prompt:"
+msgstr "Προτροπή:"
+
+#: src/cli/history.py
+msgid "Reply from {0}:"
+msgstr "Απάντηση από {0}:"
+
+#: src/cli/history.py
+msgid "Reply:"
+msgstr "Απάντηση:"
+
+#: src/cli/history.py
+msgid "Attached: {0}"
+msgstr "Συνημμένο: {0}"
+
+#: src/cli/history.py
+msgid "Tool call {0} ({1}): {2}"
+msgstr "Κλήση εργαλείου {0} ({1}): {2}"
+
+#: src/cli/history.py
+msgid "Result: {0}"
+msgstr "Αποτέλεσμα: {0}"
+
+#: src/cli/history.py
+msgid "File: {0}"
+msgstr "Αρχείο: {0}"
+
+#: src/cli/history.py
+msgid "done"
+msgstr "έγινε"
+
+#: src/cli/history.py
+msgid "no longer fits the tool"
+msgstr "δεν ταιριάζει πια στο εργαλείο"
+
+#: src/cli/history.py
+msgid "waiting for its result"
+msgstr "περιμένει το αποτέλεσμά της"
+
+#: src/cli/history.py
+msgid "no result"
+msgstr "κανένα αποτέλεσμα"
+
+#: src/cli/history.py
+msgid "Answers:"
+msgstr "Απαντήσεις:"
+
+#: src/cli/history.py
+msgid "Image: {0}"
+msgstr "Εικόνα: {0}"
+
+#: src/cli/history.py
+msgid "How the call ended: {0}"
+msgstr "Πώς τελείωσε η κλήση: {0}"
+
+#: src/cli/history.py
+msgid "Asked: {0}"
+msgstr "Ερωτήθηκε: {0}"
+
+#: src/cli/history.py
+msgid "Answer: {0}"
+msgstr "Απάντηση: {0}"
+
+#: src/cli/history.py
+msgid "Not answered yet"
+msgstr "Δεν έχει απαντηθεί ακόμη"
+
+#: src/cli/history.py
+msgid "Ending: {0}"
+msgstr "Κατάληξη: {0}"
+
+#: src/cli/history.py
+msgid "Result:"
+msgstr "Αποτέλεσμα:"
+
+#: src/cli/history.py
+msgid "A session of the kind {0} cannot be exported. tureen history show {1} --json gives it whole."
+msgstr "Μια συνεδρία του είδους {0} δεν μπορεί να εξαχθεί. Το tureen history show {1} --json τη δίνει ολόκληρη."
+
+#: src/cli/history.py
+msgid "The session could not be written out: {0}"
+msgstr "Η συνεδρία δεν ήταν δυνατό να γραφτεί: {0}"
+
+#: src/cli/history.py
+msgid "Stopped before the session was written out."
+msgstr "Σταμάτησε πριν γραφτεί η συνεδρία."
+
+#: src/cli/settings.py
+msgid "List and read the settings"
+msgstr "Λίστα και ανάγνωση των ρυθμίσεων"
+
+#: src/cli/settings.py
+msgid "Tureen’s settings. They are changed in Tureen’s window."
+msgstr "Οι ρυθμίσεις του Tureen. Αλλάζουν στο παράθυρο του Tureen."
+
+#: src/cli/settings.py
+msgid "List the settings with their values"
+msgstr "Λίστα των ρυθμίσεων με τις τιμές τους"
+
+#: src/cli/settings.py
+msgid "List Tureen’s settings: each one’s key, its value, where the value comes from, and what it is."
+msgstr "Λίστα των ρυθμίσεων του Tureen: το κλειδί καθεμιάς, η τιμή της, από πού προέρχεται η τιμή και τι είναι."
+
+#: src/cli/settings.py
+msgid "Read one setting"
+msgstr "Ανάγνωση μίας ρύθμισης"
+
+#: src/cli/settings.py
+msgid "Read one of Tureen’s settings: its value, where the value comes from, and what it is."
+msgstr "Ανάγνωση μίας από τις ρυθμίσεις του Tureen: η τιμή της, από πού προέρχεται η τιμή και τι είναι."
+
+#: src/cli/settings.py
+msgid "KEY"
+msgstr "ΚΛΕΙΔΙ"
+
+#: src/cli/settings.py
+msgid "The setting’s key, as tureen settings list gives it"
+msgstr "Το κλειδί της ρύθμισης, όπως το δίνει το tureen settings list"
+
+#: src/cli/settings.py
+msgid "PROFILE"
+msgstr "ΠΡΟΦΙΛ"
+
+#: src/cli/settings.py
+msgid "The values a profile gets: {0}; cli, the command line’s, without it"
+msgstr "Οι τιμές που παίρνει ένα προφίλ: {0}· cli, της γραμμής εντολών, χωρίς αυτό"
+
+#: src/cli/settings.py
+msgid "Built in"
+msgstr "Ενσωματωμένη"
+
+#: src/cli/settings.py
+msgid "Built in for this profile"
+msgstr "Ενσωματωμένη για αυτό το προφίλ"
+
+#: src/cli/settings.py
+msgid "Set for every profile"
+msgstr "Ορισμένη για κάθε προφίλ"
+
+#: src/cli/settings.py
+msgid "Set for this profile"
+msgstr "Ορισμένη για αυτό το προφίλ"
+
+#: src/cli/settings.py
+msgid "Not set"
+msgstr "Δεν έχει οριστεί"
+
+#: src/cli/settings.py
+msgid "There is no setting “{0}”. Run tureen settings list for the settings there are."
+msgstr "Δεν υπάρχει ρύθμιση «{0}». Εκτελέστε tureen settings list για τις ρυθμίσεις που υπάρχουν."
+
+#: src/cli/settings.py
+msgid "Setting"
+msgstr "Ρύθμιση"
+
+#: src/cli/settings.py
+msgid "Value"
+msgstr "Τιμή"
+
+#: src/cli/settings.py
+msgid "From"
+msgstr "Προέλευση"
+
+#: src/cli/settings.py
+msgid "What it is"
+msgstr "Τι είναι"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals"
+msgstr "Λίστα των απομνημονευμένων απαντήσεων σε εγκρίσεις"
+
+#: src/cli/rules.py
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
+msgstr "Οι απαντήσεις σε εγκρίσεις που φυλάσσει το Tureen, δοσμένες με «Να επιτρέπεται πάντα» ή «Να μην επιτρέπεται ποτέ». Αφαιρούνται στο παράθυρο του Tureen."
+
+#: src/cli/rules.py
+msgid "List the rules"
+msgstr "Λίστα των κανόνων"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals: what each allows or refuses, whom it applies to, and when it was last used."
+msgstr "Λίστα των απομνημονευμένων απαντήσεων σε εγκρίσεις: τι επιτρέπει ή απορρίπτει η καθεμία, σε ποιον ισχύει και πότε χρησιμοποιήθηκε τελευταία."
+
+#: src/cli/rules.py
+msgid "Tabs, commands and agent runs"
+msgstr "Καρτέλες, εντολές και εκτελέσεις πράκτορα"
+
+#: src/cli/rules.py
+msgid "No answer to an approval is remembered."
+msgstr "Δεν έχει απομνημονευτεί καμία απάντηση σε έγκριση."
+
+#: src/cli/rules.py
+msgid "Rule"
+msgstr "Κανόνας"
+
+#: src/cli/rules.py
+msgid "Applies to"
+msgstr "Ισχύει για"
+
+#: src/cli/rules.py
+msgid "Last used"
+msgstr "Τελευταία χρήση"

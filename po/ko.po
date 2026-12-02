@@ -6085,3 +6085,399 @@ msgstr "보내는 중에 연결이 끊어졌습니다. Tureen이 다시 연결�
 #: src/widgets/chat_view.py
 msgid "It was not received. Send it again."
 msgstr "수신되지 않았습니다. 다시 보내세요."
+
+#: src/cli/service.py
+msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
+msgstr "이 명령은 Tureen의 에이전트가 시작했으며, 그런 명령은 읽기만 할 수 있습니다. 실행을 시작하거나 무엇이든 바꿀 수 없습니다."
+
+#: src/cli/history.py
+msgid "List, show and export the sessions Tureen keeps"
+msgstr "Tureen이 보관한 세션 나열, 표시, 내보내기"
+
+#: src/cli/history.py
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
+msgstr "Tureen이 보관하는 세션: 창에 표시되는 기록과, 명령이 한 일인 활동입니다."
+
+#: src/cli/history.py
+msgid "List the sessions, newest first"
+msgstr "세션을 최신순으로 나열"
+
+#: src/cli/history.py
+msgid "List the sessions of the history, newest first: the id that show, export and chat --continue take, when each was started, its kind and its title."
+msgstr "기록의 세션을 최신순으로 나열합니다. show, export, chat --continue가 받는 ID, 각 세션의 시작 시각, 종류, 제목입니다."
+
+#: src/cli/history.py
+msgid "List what commands did instead, their tool runs among them"
+msgstr "대신 명령이 한 일을 나열합니다(도구 실행 포함)"
+
+#: src/cli/history.py
+msgid "KIND"
+msgstr "종류"
+
+#: src/cli/history.py
+msgid "Only sessions of this kind: {0}"
+msgstr "이 종류의 세션만: {0}"
+
+#: src/cli/history.py
+msgid "The most sessions to list, from 1 to {0}; {1} without it"
+msgstr "나열할 최대 세션 수, 1부터 {0}까지; 없으면 {1}"
+
+#: src/cli/history.py
+msgid "Show a session"
+msgstr "세션 표시"
+
+#: src/cli/history.py
+msgid "Show a session: each turn’s prompt and reply, and what each run did."
+msgstr "세션을 표시합니다. 각 차례의 프롬프트와 답변, 각 실행이 한 일입니다."
+
+#: src/cli/history.py
+msgid "The session’s id, as tureen history list gives it"
+msgstr "tureen history list가 알려 주는 세션 ID"
+
+#: src/cli/history.py
+msgid "Print the session and its runs as JSON"
+msgstr "세션과 그 실행을 JSON으로 출력"
+
+#: src/cli/history.py
+msgid "Write a session out as Markdown or JSON"
+msgstr "세션을 Markdown 또는 JSON으로 내보내기"
+
+#: src/cli/history.py
+msgid "Write a session of the history out, as the window exports it: to standard output, or to a new file with -o."
+msgstr "창이 내보내는 것과 같이 기록의 세션을 내보냅니다. 표준 출력으로, 또는 -o로 새 파일에."
+
+#: src/cli/history.py
+msgid "FORMAT"
+msgstr "형식"
+
+#: src/cli/history.py
+msgid "markdown or json; markdown without it"
+msgstr "markdown 또는 json; 없으면 markdown"
+
+#: src/cli/history.py
+msgid "A new file, or a folder, to write the session to. Without it, standard output"
+msgstr "세션을 쓸 새 파일 또는 폴더. 없으면 표준 출력"
+
+#: src/cli/history.py
+msgid "--limit is a number from 1 to {0}."
+msgstr "--limit는 1부터 {0}까지의 숫자입니다."
+
+#: src/cli/history.py
+msgid "Started"
+msgstr "시작"
+
+#: src/cli/history.py
+msgid "Kind"
+msgstr "종류"
+
+#: src/cli/history.py
+msgid "Nothing is in the activity."
+msgstr "활동에 아무것도 없습니다."
+
+#: src/cli/history.py
+msgid "No session is in the history."
+msgstr "기록에 세션이 없습니다."
+
+#: src/cli/history.py
+msgid "Only the newest {0} are listed; there are older ones."
+msgstr "최신 {0}개만 나열했습니다. 더 오래된 것이 있습니다."
+
+#: src/cli/history.py
+msgid "{0} bytes"
+msgstr "{0}바이트"
+
+#: src/cli/history.py
+msgid "{0} KiB"
+msgstr "{0} KiB"
+
+#: src/cli/history.py
+msgid "{0} (its file is gone)"
+msgstr "{0} (파일이 없어졌습니다)"
+
+#: src/cli/history.py
+msgid "Session {0}"
+msgstr "세션 {0}"
+
+#: src/cli/history.py
+msgid "Title: {0}"
+msgstr "제목: {0}"
+
+#: src/cli/history.py
+msgid "Kind: {0}"
+msgstr "종류: {0}"
+
+#: src/cli/history.py
+msgid "In the history"
+msgstr "기록에 있음"
+
+#: src/cli/history.py
+msgid "In the activity: made by a command"
+msgstr "활동에 있음: 명령이 만듦"
+
+#: src/cli/history.py
+msgid "Started {0}, last active {1}"
+msgstr "시작 {0}, 마지막 활동 {1}"
+
+#: src/cli/history.py
+msgid "No run is kept in this session."
+msgstr "이 세션에 보관된 실행이 없습니다."
+
+#: src/cli/history.py
+msgid "Turn {0}"
+msgstr "차례 {0}"
+
+#: src/cli/history.py
+msgid "Model: {0} on {1}"
+msgstr "모델: {1}의 {0}"
+
+#: src/cli/history.py
+msgid "Why: {0}"
+msgstr "이유: {0}"
+
+#: src/cli/history.py
+msgid "completed"
+msgstr "완료됨"
+
+#: src/cli/history.py
+msgid "cancelled"
+msgstr "취소됨"
+
+#: src/cli/history.py
+msgid "refused before it started"
+msgstr "시작 전에 거부됨"
+
+#: src/cli/history.py
+msgid "stopped at a limit"
+msgstr "한도에서 멈춤"
+
+#: src/cli/history.py
+msgid "failed"
+msgstr "실패함"
+
+#: src/cli/history.py
+msgid "waiting for an answer"
+msgstr "답변 대기 중"
+
+#: src/cli/history.py
+msgid "waiting for the results of its tool calls"
+msgstr "도구 호출 결과 대기 중"
+
+#: src/cli/history.py
+msgid "under way"
+msgstr "진행 중"
+
+#: src/cli/history.py
+msgid "Reasoning: {0}"
+msgstr "추론: {0}"
+
+#: src/cli/history.py
+msgid "Subagent {0}"
+msgstr "하위 에이전트 {0}"
+
+#: src/cli/history.py
+msgid "State:"
+msgstr "상태:"
+
+#: src/cli/history.py
+msgid "Prompt:"
+msgstr "프롬프트:"
+
+#: src/cli/history.py
+msgid "Reply from {0}:"
+msgstr "{0}의 답변:"
+
+#: src/cli/history.py
+msgid "Reply:"
+msgstr "답변:"
+
+#: src/cli/history.py
+msgid "Attached: {0}"
+msgstr "첨부: {0}"
+
+#: src/cli/history.py
+msgid "Tool call {0} ({1}): {2}"
+msgstr "도구 호출 {0} ({1}): {2}"
+
+#: src/cli/history.py
+msgid "Result: {0}"
+msgstr "결과: {0}"
+
+#: src/cli/history.py
+msgid "File: {0}"
+msgstr "파일: {0}"
+
+#: src/cli/history.py
+msgid "done"
+msgstr "완료"
+
+#: src/cli/history.py
+msgid "no longer fits the tool"
+msgstr "도구에 더 이상 맞지 않음"
+
+#: src/cli/history.py
+msgid "waiting for its result"
+msgstr "결과 대기 중"
+
+#: src/cli/history.py
+msgid "no result"
+msgstr "결과 없음"
+
+#: src/cli/history.py
+msgid "Answers:"
+msgstr "답변:"
+
+#: src/cli/history.py
+msgid "Image: {0}"
+msgstr "이미지: {0}"
+
+#: src/cli/history.py
+msgid "How the call ended: {0}"
+msgstr "호출이 끝난 방식: {0}"
+
+#: src/cli/history.py
+msgid "Asked: {0}"
+msgstr "질문: {0}"
+
+#: src/cli/history.py
+msgid "Answer: {0}"
+msgstr "답: {0}"
+
+#: src/cli/history.py
+msgid "Not answered yet"
+msgstr "아직 답변되지 않음"
+
+#: src/cli/history.py
+msgid "Ending: {0}"
+msgstr "종료: {0}"
+
+#: src/cli/history.py
+msgid "Result:"
+msgstr "결과:"
+
+#: src/cli/history.py
+msgid "A session of the kind {0} cannot be exported. tureen history show {1} --json gives it whole."
+msgstr "{0} 종류의 세션은 내보낼 수 없습니다. tureen history show {1} --json이 전체를 보여 줍니다."
+
+#: src/cli/history.py
+msgid "The session could not be written out: {0}"
+msgstr "세션을 내보낼 수 없습니다: {0}"
+
+#: src/cli/history.py
+msgid "Stopped before the session was written out."
+msgstr "세션을 내보내기 전에 중지했습니다."
+
+#: src/cli/settings.py
+msgid "List and read the settings"
+msgstr "설정 나열 및 읽기"
+
+#: src/cli/settings.py
+msgid "Tureen’s settings. They are changed in Tureen’s window."
+msgstr "Tureen의 설정입니다. 설정은 Tureen 창에서 바꿉니다."
+
+#: src/cli/settings.py
+msgid "List the settings with their values"
+msgstr "설정과 값 나열"
+
+#: src/cli/settings.py
+msgid "List Tureen’s settings: each one’s key, its value, where the value comes from, and what it is."
+msgstr "Tureen의 설정을 나열합니다. 각 설정의 키, 값, 값의 출처, 설명입니다."
+
+#: src/cli/settings.py
+msgid "Read one setting"
+msgstr "설정 하나 읽기"
+
+#: src/cli/settings.py
+msgid "Read one of Tureen’s settings: its value, where the value comes from, and what it is."
+msgstr "Tureen의 설정 하나를 읽습니다. 값, 값의 출처, 설명입니다."
+
+#: src/cli/settings.py
+msgid "KEY"
+msgstr "키"
+
+#: src/cli/settings.py
+msgid "The setting’s key, as tureen settings list gives it"
+msgstr "tureen settings list가 알려 주는 설정 키"
+
+#: src/cli/settings.py
+msgid "PROFILE"
+msgstr "프로필"
+
+#: src/cli/settings.py
+msgid "The values a profile gets: {0}; cli, the command line’s, without it"
+msgstr "프로필이 받는 값: {0}; 없으면 명령줄의 cli"
+
+#: src/cli/settings.py
+msgid "Built in"
+msgstr "기본 제공"
+
+#: src/cli/settings.py
+msgid "Built in for this profile"
+msgstr "이 프로필의 기본 제공"
+
+#: src/cli/settings.py
+msgid "Set for every profile"
+msgstr "모든 프로필에 설정됨"
+
+#: src/cli/settings.py
+msgid "Set for this profile"
+msgstr "이 프로필에 설정됨"
+
+#: src/cli/settings.py
+msgid "Not set"
+msgstr "설정 안 됨"
+
+#: src/cli/settings.py
+msgid "There is no setting “{0}”. Run tureen settings list for the settings there are."
+msgstr "설정 “{0}”이(가) 없습니다. 있는 설정은 tureen settings list를 실행해 확인하세요."
+
+#: src/cli/settings.py
+msgid "Setting"
+msgstr "설정"
+
+#: src/cli/settings.py
+msgid "Value"
+msgstr "값"
+
+#: src/cli/settings.py
+msgid "From"
+msgstr "출처"
+
+#: src/cli/settings.py
+msgid "What it is"
+msgstr "설명"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals"
+msgstr "기억된 승인 답변 나열"
+
+#: src/cli/rules.py
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
+msgstr "항상 허용 또는 항상 허용 안 함으로 정한, Tureen이 보관하는 승인 답변입니다. Tureen 창에서 제거합니다."
+
+#: src/cli/rules.py
+msgid "List the rules"
+msgstr "규칙 나열"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals: what each allows or refuses, whom it applies to, and when it was last used."
+msgstr "기억된 승인 답변을 나열합니다. 각각이 허용하거나 거부하는 것, 적용 대상, 마지막으로 사용된 시각입니다."
+
+#: src/cli/rules.py
+msgid "Tabs, commands and agent runs"
+msgstr "탭, 명령, 에이전트 실행"
+
+#: src/cli/rules.py
+msgid "No answer to an approval is remembered."
+msgstr "기억된 승인 답변이 없습니다."
+
+#: src/cli/rules.py
+msgid "Rule"
+msgstr "규칙"
+
+#: src/cli/rules.py
+msgid "Applies to"
+msgstr "적용 대상"
+
+#: src/cli/rules.py
+msgid "Last used"
+msgstr "마지막 사용"
