@@ -1467,12 +1467,12 @@ msgid "When to ask before a run uses a paid host."
 msgstr "実行が有料サーバーを使う前にいつ確認するか。"
 
 #: src/settings_policy.py
-msgid "Reading files"
-msgstr "ファイルの読み取り"
+msgid "Reading"
+msgstr "読み取り"
 
 #: src/settings_policy.py
-msgid "When to ask before a tool reads files."
-msgstr "ツールがファイルを読み取る前にいつ確認するか。"
+msgid "When to ask before a tool reads something, such as a collection, the models or an image."
+msgstr "ツールがコレクション、モデル、画像などを読み取る前にいつ確認するか。"
 
 #: src/settings_policy.py
 msgid "Writing files"
@@ -1513,6 +1513,18 @@ msgstr "承認の待ち時間（秒）"
 #: src/settings_policy.py
 msgid "How long a question waits for an answer before the run is interrupted."
 msgstr "実行が中断されるまで、質問が回答を待つ時間。"
+
+#: src/settings_policy.py
+msgid "Allow Without Asking"
+msgstr "確認せずに許可"
+
+#: src/settings_policy.py
+msgid "Ask Once per Run"
+msgstr "実行ごとに 1 回確認"
+
+#: src/settings_policy.py
+msgid "Ask Every Time"
+msgstr "毎回確認"
 
 #: src/settings_store.py
 msgid "Default model"
@@ -3968,6 +3980,22 @@ msgstr "モデルを管理(_M)"
 msgid "General"
 msgstr "全般"
 
+#: src/settings_descriptors.py
+msgid "When to Ask"
+msgstr "確認するタイミング"
+
+#: src/settings_descriptors.py
+msgid "Limits"
+msgstr "上限"
+
+#: src/settings_descriptors.py
+msgid "Rules"
+msgstr "ルール"
+
+#: src/settings_descriptors.py
+msgid "Answers kept with Always Allow or Never Allow. Remove one to be asked again."
+msgstr "「常に許可」または「今後も許可しない」で記憶された回答です。削除すると再び確認されます。"
+
 #: src/preferences.py:14
 msgid "Hosts"
 msgstr "ホスト"
@@ -3979,6 +4007,108 @@ msgstr "既定のホスト"
 #: src/preferences.py:25
 msgid "New tabs start with this host."
 msgstr "新しいタブはこのホストで始まります。"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to reach {site}"
+msgstr "{tool} が {site} にアクセスすることを常に許可"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to reach {site}"
+msgstr "{tool} が {site} にアクセスすることを許可しない"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to use {model} on {host}"
+msgstr "{tool} が {host} の {model} を使用することを常に許可"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to use {model} on {host}"
+msgstr "{tool} が {host} の {model} を使用することを許可しない"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} of an outside server"
+msgstr "外部サーバーの {tool} を常に許可"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} of an outside server"
+msgstr "外部サーバーの {tool} を許可しない"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow commands starting with {prefix}"
+msgstr "{prefix} で始まるコマンドを常に許可"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow commands starting with {prefix}"
+msgstr "{prefix} で始まるコマンドを許可しない"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool}"
+msgstr "{tool} を常に許可"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool}"
+msgstr "{tool} を許可しない"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Added {date}"
+msgstr "追加日時: {date}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Last used {date}"
+msgstr "最終使用日時: {date}"
+
+#: src/preferences.py
+msgid "Never used"
+msgstr "未使用"
+
+#: src/preferences.py
+msgid "Added from the command line"
+msgstr "コマンドラインから追加"
+
+#: src/preferences.py
+msgid "Added from an MCP client"
+msgstr "MCP クライアントから追加"
+
+#: src/preferences.py
+msgid "Added from an agent run"
+msgstr "エージェントの実行から追加"
+
+#: src/preferences.py
+msgid "For MCP clients only"
+msgstr "MCP クライアントのみ"
+
+#: src/preferences.py
+msgid "a host that was removed"
+msgstr "削除されたホスト"
+
+#: src/preferences.py
+msgid "No remembered rules"
+msgstr "記憶されたルールはありません"
+
+#: src/preferences.py
+msgid "Remove Rule"
+msgstr "ルールを削除"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Remove the rule: {rule}"
+msgstr "ルールを削除: {rule}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "The rule could not be removed: {error}"
+msgstr "ルールを削除できませんでした: {error}"
 
 #: src/preferences.py:66 src/shortcuts-dialog.ui:14
 msgid "Preferences"

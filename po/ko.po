@@ -1466,12 +1466,12 @@ msgid "When to ask before a run uses a paid host."
 msgstr "실행이 유료 서버를 사용하기 전에 언제 물을지 정합니다."
 
 #: src/settings_policy.py
-msgid "Reading files"
-msgstr "파일 읽기"
+msgid "Reading"
+msgstr "읽기"
 
 #: src/settings_policy.py
-msgid "When to ask before a tool reads files."
-msgstr "도구가 파일을 읽기 전에 언제 물을지 정합니다."
+msgid "When to ask before a tool reads something, such as a collection, the models or an image."
+msgstr "도구가 모음, 모델, 이미지 같은 것을 읽기 전에 언제 물을지 정합니다."
 
 #: src/settings_policy.py
 msgid "Writing files"
@@ -1512,6 +1512,18 @@ msgstr "승인 대기 시간(초)"
 #: src/settings_policy.py
 msgid "How long a question waits for an answer before the run is interrupted."
 msgstr "실행이 중단되기 전까지 질문이 답변을 기다리는 시간입니다."
+
+#: src/settings_policy.py
+msgid "Allow Without Asking"
+msgstr "묻지 않고 허용"
+
+#: src/settings_policy.py
+msgid "Ask Once per Run"
+msgstr "실행마다 한 번 묻기"
+
+#: src/settings_policy.py
+msgid "Ask Every Time"
+msgstr "매번 묻기"
 
 #: src/settings_store.py
 msgid "Default model"
@@ -3969,6 +3981,22 @@ msgstr "모델 관리(_M)"
 msgid "General"
 msgstr "일반"
 
+#: src/settings_descriptors.py
+msgid "When to Ask"
+msgstr "물어볼 때"
+
+#: src/settings_descriptors.py
+msgid "Limits"
+msgstr "한도"
+
+#: src/settings_descriptors.py
+msgid "Rules"
+msgstr "규칙"
+
+#: src/settings_descriptors.py
+msgid "Answers kept with Always Allow or Never Allow. Remove one to be asked again."
+msgstr "\"항상 허용\" 또는 \"항상 허용 안 함\"으로 기억된 답입니다. 하나를 제거하면 다시 묻습니다."
+
 #: src/preferences.py:14
 msgid "Hosts"
 msgstr "호스트"
@@ -3980,6 +4008,108 @@ msgstr "기본 호스트"
 #: src/preferences.py:25
 msgid "New tabs start with this host."
 msgstr "새 탭은 이 호스트로 시작합니다."
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to reach {site}"
+msgstr "{tool}이(가) {site}에 접근하도록 항상 허용"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to reach {site}"
+msgstr "{tool}이(가) {site}에 접근하도록 항상 허용 안 함"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to use {model} on {host}"
+msgstr "{tool}이(가) {host}에서 {model}을(를) 사용하도록 항상 허용"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to use {model} on {host}"
+msgstr "{tool}이(가) {host}에서 {model}을(를) 사용하도록 항상 허용 안 함"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} of an outside server"
+msgstr "외부 서버의 {tool} 항상 허용"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} of an outside server"
+msgstr "외부 서버의 {tool} 항상 허용 안 함"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow commands starting with {prefix}"
+msgstr "{prefix}(으)로 시작하는 명령 항상 허용"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow commands starting with {prefix}"
+msgstr "{prefix}(으)로 시작하는 명령 항상 허용 안 함"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool}"
+msgstr "{tool} 항상 허용"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool}"
+msgstr "{tool} 항상 허용 안 함"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Added {date}"
+msgstr "추가됨: {date}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Last used {date}"
+msgstr "마지막 사용: {date}"
+
+#: src/preferences.py
+msgid "Never used"
+msgstr "사용한 적 없음"
+
+#: src/preferences.py
+msgid "Added from the command line"
+msgstr "명령줄에서 추가됨"
+
+#: src/preferences.py
+msgid "Added from an MCP client"
+msgstr "MCP 클라이언트에서 추가됨"
+
+#: src/preferences.py
+msgid "Added from an agent run"
+msgstr "에이전트 실행에서 추가됨"
+
+#: src/preferences.py
+msgid "For MCP clients only"
+msgstr "MCP 클라이언트 전용"
+
+#: src/preferences.py
+msgid "a host that was removed"
+msgstr "제거된 호스트"
+
+#: src/preferences.py
+msgid "No remembered rules"
+msgstr "기억된 규칙 없음"
+
+#: src/preferences.py
+msgid "Remove Rule"
+msgstr "규칙 제거"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Remove the rule: {rule}"
+msgstr "규칙 제거: {rule}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "The rule could not be removed: {error}"
+msgstr "규칙을 제거하지 못했습니다: {error}"
 
 #: src/preferences.py:66 src/shortcuts-dialog.ui:14
 msgid "Preferences"

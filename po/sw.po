@@ -1555,12 +1555,12 @@ msgid "When to ask before a run uses a paid host."
 msgstr "Wakati wa kuuliza kabla uendeshaji haujatumia seva ya kulipia."
 
 #: src/settings_policy.py
-msgid "Reading files"
-msgstr "Kusoma faili"
+msgid "Reading"
+msgstr "Kusoma"
 
 #: src/settings_policy.py
-msgid "When to ask before a tool reads files."
-msgstr "Wakati wa kuuliza kabla zana haijasoma faili."
+msgid "When to ask before a tool reads something, such as a collection, the models or an image."
+msgstr "Wakati wa kuuliza kabla zana haijasoma kitu, kama mkusanyiko, miundo au picha."
 
 #: src/settings_policy.py
 msgid "Writing files"
@@ -1601,6 +1601,18 @@ msgstr "Muda wa kusubiri idhini (sekunde)"
 #: src/settings_policy.py
 msgid "How long a question waits for an answer before the run is interrupted."
 msgstr "Muda ambao swali husubiri jibu kabla uendeshaji haujakatizwa."
+
+#: src/settings_policy.py
+msgid "Allow Without Asking"
+msgstr "Ruhusu bila kuuliza"
+
+#: src/settings_policy.py
+msgid "Ask Once per Run"
+msgstr "Uliza mara moja kwa kila uendeshaji"
+
+#: src/settings_policy.py
+msgid "Ask Every Time"
+msgstr "Uliza kila mara"
 
 #: src/settings_store.py
 msgid "Default model"
@@ -4137,6 +4149,22 @@ msgstr "Dhibiti m_odeli"
 msgid "General"
 msgstr "Jumla"
 
+#: src/settings_descriptors.py
+msgid "When to Ask"
+msgstr "Wakati wa kuuliza"
+
+#: src/settings_descriptors.py
+msgid "Limits"
+msgstr "Mipaka"
+
+#: src/settings_descriptors.py
+msgid "Rules"
+msgstr "Kanuni"
+
+#: src/settings_descriptors.py
+msgid "Answers kept with Always Allow or Never Allow. Remove one to be asked again."
+msgstr "Majibu yaliyohifadhiwa kwa Ruhusu kila wakati au Usiruhusu kamwe. Ondoa moja ili uulizwe tena."
+
 #: src/preferences.py:14
 msgid "Hosts"
 msgstr "Seva"
@@ -4148,6 +4176,108 @@ msgstr "Seva chaguomsingi"
 #: src/preferences.py:25
 msgid "New tabs start with this host."
 msgstr "Vichupo vipya huanza na seva hii."
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to reach {site}"
+msgstr "Ruhusu kila wakati {tool} ifikie {site}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to reach {site}"
+msgstr "Usiruhusu kamwe {tool} ifikie {site}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to use {model} on {host}"
+msgstr "Ruhusu kila wakati {tool} itumie {model} kwenye {host}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to use {model} on {host}"
+msgstr "Usiruhusu kamwe {tool} itumie {model} kwenye {host}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} of an outside server"
+msgstr "Ruhusu kila wakati {tool} ya seva ya nje"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} of an outside server"
+msgstr "Usiruhusu kamwe {tool} ya seva ya nje"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow commands starting with {prefix}"
+msgstr "Ruhusu kila wakati amri zinazoanza na {prefix}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow commands starting with {prefix}"
+msgstr "Usiruhusu kamwe amri zinazoanza na {prefix}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool}"
+msgstr "Ruhusu kila wakati {tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool}"
+msgstr "Usiruhusu kamwe {tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Added {date}"
+msgstr "Iliongezwa {date}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Last used {date}"
+msgstr "Ilitumika mwisho {date}"
+
+#: src/preferences.py
+msgid "Never used"
+msgstr "Haijawahi kutumika"
+
+#: src/preferences.py
+msgid "Added from the command line"
+msgstr "Iliongezwa kutoka mstari wa amri"
+
+#: src/preferences.py
+msgid "Added from an MCP client"
+msgstr "Iliongezwa kutoka mteja wa MCP"
+
+#: src/preferences.py
+msgid "Added from an agent run"
+msgstr "Iliongezwa kutoka uendeshaji wa wakala"
+
+#: src/preferences.py
+msgid "For MCP clients only"
+msgstr "Kwa wateja wa MCP pekee"
+
+#: src/preferences.py
+msgid "a host that was removed"
+msgstr "seva iliyoondolewa"
+
+#: src/preferences.py
+msgid "No remembered rules"
+msgstr "Hakuna kanuni zilizohifadhiwa"
+
+#: src/preferences.py
+msgid "Remove Rule"
+msgstr "Ondoa kanuni"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Remove the rule: {rule}"
+msgstr "Ondoa kanuni: {rule}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "The rule could not be removed: {error}"
+msgstr "Kanuni haikuweza kuondolewa: {error}"
 
 #: src/preferences.py:66 src/shortcuts-dialog.ui:14
 msgid "Preferences"

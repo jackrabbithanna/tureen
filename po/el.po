@@ -1569,12 +1569,12 @@ msgid "When to ask before a run uses a paid host."
 msgstr "Πότε να ρωτάει πριν μια εκτέλεση χρησιμοποιήσει διακομιστή επί πληρωμή."
 
 #: src/settings_policy.py
-msgid "Reading files"
-msgstr "Ανάγνωση αρχείων"
+msgid "Reading"
+msgstr "Ανάγνωση"
 
 #: src/settings_policy.py
-msgid "When to ask before a tool reads files."
-msgstr "Πότε να ρωτάει πριν ένα εργαλείο διαβάσει αρχεία."
+msgid "When to ask before a tool reads something, such as a collection, the models or an image."
+msgstr "Πότε να ρωτάει πριν ένα εργαλείο διαβάσει κάτι, όπως μια συλλογή, τα μοντέλα ή μια εικόνα."
 
 #: src/settings_policy.py
 msgid "Writing files"
@@ -1615,6 +1615,18 @@ msgstr "Αναμονή έγκρισης (δευτερόλεπτα)"
 #: src/settings_policy.py
 msgid "How long a question waits for an answer before the run is interrupted."
 msgstr "Πόσο περιμένει μια ερώτηση απάντηση πριν διακοπεί η εκτέλεση."
+
+#: src/settings_policy.py
+msgid "Allow Without Asking"
+msgstr "Να επιτρέπεται χωρίς ερώτηση"
+
+#: src/settings_policy.py
+msgid "Ask Once per Run"
+msgstr "Ερώτηση μία φορά ανά εκτέλεση"
+
+#: src/settings_policy.py
+msgid "Ask Every Time"
+msgstr "Ερώτηση κάθε φορά"
 
 #: src/settings_store.py
 msgid "Default model"
@@ -4164,6 +4176,22 @@ msgstr "Διαχείριση _μοντέλων"
 msgid "General"
 msgstr "Γενικά"
 
+#: src/settings_descriptors.py
+msgid "When to Ask"
+msgstr "Πότε να ρωτάει"
+
+#: src/settings_descriptors.py
+msgid "Limits"
+msgstr "Όρια"
+
+#: src/settings_descriptors.py
+msgid "Rules"
+msgstr "Κανόνες"
+
+#: src/settings_descriptors.py
+msgid "Answers kept with Always Allow or Never Allow. Remove one to be asked again."
+msgstr "Απαντήσεις που κρατήθηκαν με «Να επιτρέπεται πάντα» ή «Να μην επιτρέπεται ποτέ». Αφαιρέστε μία για να ερωτηθείτε ξανά."
+
 #: src/preferences.py:14
 msgid "Hosts"
 msgstr "Διακομιστές"
@@ -4175,6 +4203,108 @@ msgstr "Προεπιλεγμένος διακομιστής"
 #: src/preferences.py:25
 msgid "New tabs start with this host."
 msgstr "Οι νέες καρτέλες ξεκινούν με αυτόν τον διακομιστή."
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to reach {site}"
+msgstr "Να επιτρέπεται πάντα στο {tool} να συνδέεται με το {site}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to reach {site}"
+msgstr "Να μην επιτρέπεται ποτέ στο {tool} να συνδέεται με το {site}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to use {model} on {host}"
+msgstr "Να επιτρέπεται πάντα στο {tool} να χρησιμοποιεί το {model} στο {host}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to use {model} on {host}"
+msgstr "Να μην επιτρέπεται ποτέ στο {tool} να χρησιμοποιεί το {model} στο {host}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} of an outside server"
+msgstr "Να επιτρέπεται πάντα το {tool} ενός εξωτερικού διακομιστή"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} of an outside server"
+msgstr "Να μην επιτρέπεται ποτέ το {tool} ενός εξωτερικού διακομιστή"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow commands starting with {prefix}"
+msgstr "Να επιτρέπονται πάντα οι εντολές που αρχίζουν με {prefix}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow commands starting with {prefix}"
+msgstr "Να μην επιτρέπονται ποτέ οι εντολές που αρχίζουν με {prefix}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool}"
+msgstr "Να επιτρέπεται πάντα το {tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool}"
+msgstr "Να μην επιτρέπεται ποτέ το {tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Added {date}"
+msgstr "Προστέθηκε στις {date}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Last used {date}"
+msgstr "Τελευταία χρήση στις {date}"
+
+#: src/preferences.py
+msgid "Never used"
+msgstr "Δεν χρησιμοποιήθηκε ποτέ"
+
+#: src/preferences.py
+msgid "Added from the command line"
+msgstr "Προστέθηκε από τη γραμμή εντολών"
+
+#: src/preferences.py
+msgid "Added from an MCP client"
+msgstr "Προστέθηκε από πρόγραμμα-πελάτη MCP"
+
+#: src/preferences.py
+msgid "Added from an agent run"
+msgstr "Προστέθηκε από εκτέλεση πράκτορα"
+
+#: src/preferences.py
+msgid "For MCP clients only"
+msgstr "Μόνο για προγράμματα-πελάτες MCP"
+
+#: src/preferences.py
+msgid "a host that was removed"
+msgstr "έναν διακομιστή που αφαιρέθηκε"
+
+#: src/preferences.py
+msgid "No remembered rules"
+msgstr "Δεν υπάρχουν αποθηκευμένοι κανόνες"
+
+#: src/preferences.py
+msgid "Remove Rule"
+msgstr "Αφαίρεση κανόνα"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Remove the rule: {rule}"
+msgstr "Αφαίρεση του κανόνα: {rule}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "The rule could not be removed: {error}"
+msgstr "Δεν ήταν δυνατή η αφαίρεση του κανόνα: {error}"
 
 #: src/preferences.py:66 src/shortcuts-dialog.ui:14
 msgid "Preferences"

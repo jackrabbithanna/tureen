@@ -1536,12 +1536,12 @@ msgid "When to ask before a run uses a paid host."
 msgstr "Bir çalıştırma ücretli bir sunucu kullanmadan önce ne zaman sorulacağı."
 
 #: src/settings_policy.py
-msgid "Reading files"
-msgstr "Dosya okuma"
+msgid "Reading"
+msgstr "Okuma"
 
 #: src/settings_policy.py
-msgid "When to ask before a tool reads files."
-msgstr "Bir araç dosya okumadan önce ne zaman sorulacağı."
+msgid "When to ask before a tool reads something, such as a collection, the models or an image."
+msgstr "Bir araç bir koleksiyon, modeller veya bir görüntü gibi bir şeyi okumadan önce ne zaman sorulacağı."
 
 #: src/settings_policy.py
 msgid "Writing files"
@@ -1582,6 +1582,18 @@ msgstr "Onay bekleme süresi (saniye)"
 #: src/settings_policy.py
 msgid "How long a question waits for an answer before the run is interrupted."
 msgstr "Çalıştırma kesilmeden önce bir sorunun yanıt için ne kadar bekleyeceği."
+
+#: src/settings_policy.py
+msgid "Allow Without Asking"
+msgstr "Sormadan izin ver"
+
+#: src/settings_policy.py
+msgid "Ask Once per Run"
+msgstr "Her çalıştırmada bir kez sor"
+
+#: src/settings_policy.py
+msgid "Ask Every Time"
+msgstr "Her seferinde sor"
 
 #: src/settings_store.py
 msgid "Default model"
@@ -4103,6 +4115,22 @@ msgstr "_Modelleri yönet"
 msgid "General"
 msgstr "Genel"
 
+#: src/settings_descriptors.py
+msgid "When to Ask"
+msgstr "Ne zaman sorulacağı"
+
+#: src/settings_descriptors.py
+msgid "Limits"
+msgstr "Sınırlar"
+
+#: src/settings_descriptors.py
+msgid "Rules"
+msgstr "Kurallar"
+
+#: src/settings_descriptors.py
+msgid "Answers kept with Always Allow or Never Allow. Remove one to be asked again."
+msgstr "Her zaman izin ver veya Asla izin verme ile saklanan yanıtlar. Yeniden sorulması için birini kaldırın."
+
 #: src/preferences.py:14
 msgid "Hosts"
 msgstr "Sunucular"
@@ -4114,6 +4142,108 @@ msgstr "Varsayılan sunucu"
 #: src/preferences.py:25
 msgid "New tabs start with this host."
 msgstr "Yeni sekmeler bu sunucuyla başlar."
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to reach {site}"
+msgstr "{tool} için {site} erişimine her zaman izin ver"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to reach {site}"
+msgstr "{tool} için {site} erişimine asla izin verme"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to use {model} on {host}"
+msgstr "{tool} için {host} üzerinde {model} kullanımına her zaman izin ver"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to use {model} on {host}"
+msgstr "{tool} için {host} üzerinde {model} kullanımına asla izin verme"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} of an outside server"
+msgstr "Harici bir sunucunun {tool} aracına her zaman izin ver"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} of an outside server"
+msgstr "Harici bir sunucunun {tool} aracına asla izin verme"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow commands starting with {prefix}"
+msgstr "{prefix} ile başlayan komutlara her zaman izin ver"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow commands starting with {prefix}"
+msgstr "{prefix} ile başlayan komutlara asla izin verme"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool}"
+msgstr "{tool} için her zaman izin ver"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool}"
+msgstr "{tool} için asla izin verme"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Added {date}"
+msgstr "Eklenme: {date}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Last used {date}"
+msgstr "Son kullanım: {date}"
+
+#: src/preferences.py
+msgid "Never used"
+msgstr "Hiç kullanılmadı"
+
+#: src/preferences.py
+msgid "Added from the command line"
+msgstr "Komut satırından eklendi"
+
+#: src/preferences.py
+msgid "Added from an MCP client"
+msgstr "Bir MCP istemcisinden eklendi"
+
+#: src/preferences.py
+msgid "Added from an agent run"
+msgstr "Bir ajan çalıştırmasından eklendi"
+
+#: src/preferences.py
+msgid "For MCP clients only"
+msgstr "Yalnızca MCP istemcileri için"
+
+#: src/preferences.py
+msgid "a host that was removed"
+msgstr "kaldırılmış bir sunucu"
+
+#: src/preferences.py
+msgid "No remembered rules"
+msgstr "Hatırlanan kural yok"
+
+#: src/preferences.py
+msgid "Remove Rule"
+msgstr "Kuralı kaldır"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Remove the rule: {rule}"
+msgstr "Kuralı kaldır: {rule}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "The rule could not be removed: {error}"
+msgstr "Kural kaldırılamadı: {error}"
 
 #: src/preferences.py:66 src/shortcuts-dialog.ui:14
 msgid "Preferences"

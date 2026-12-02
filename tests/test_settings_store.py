@@ -418,8 +418,12 @@ class DescriptorTests(unittest.TestCase):
             Descriptor('a', 'switch', False, choice_labels=lambda: ('On',))
 
     def test_no_declared_setting_is_shown_in_preferences_until_something_reads_it(self):
-        # Nothing reads default_model, the limits or approval yet; a declared setting is not shown by default.
-        self.assertEqual([d.key for d in default_registry() if d.shown], [])
+        # What the policy reads is shown (WP-72); default_model, the turns, the budget and what an approval
+        # remembers by default have no reader yet. A declared setting is not shown by default.
+        self.assertEqual([d.key for d in default_registry() if d.shown],
+                         ['limits.max_tool_calls', 'limits.parallel_tool_calls', 'limits.chat_tool_rounds',
+                          'approval.paid', 'approval.read', 'approval.write', 'approval.execute', 'approval.network',
+                          'approval.wait_seconds'])
         self.assertFalse(Descriptor('a', 'switch', False, group=Group('g', GENERAL)).shown)
 
     def test_each_type_is_validated(self):

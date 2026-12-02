@@ -1552,12 +1552,12 @@ msgid "When to ask before a run uses a paid host."
 msgstr "Коли питати, перш ніж запуск використає платний сервер."
 
 #: src/settings_policy.py
-msgid "Reading files"
-msgstr "Читання файлів"
+msgid "Reading"
+msgstr "Читання"
 
 #: src/settings_policy.py
-msgid "When to ask before a tool reads files."
-msgstr "Коли питати, перш ніж інструмент прочитає файли."
+msgid "When to ask before a tool reads something, such as a collection, the models or an image."
+msgstr "Коли питати, перш ніж інструмент прочитає щось, наприклад збірку, моделі чи зображення."
 
 #: src/settings_policy.py
 msgid "Writing files"
@@ -1598,6 +1598,18 @@ msgstr "Очікування схвалення (секунди)"
 #: src/settings_policy.py
 msgid "How long a question waits for an answer before the run is interrupted."
 msgstr "Як довго питання чекає на відповідь, перш ніж запуск буде перервано."
+
+#: src/settings_policy.py
+msgid "Allow Without Asking"
+msgstr "Дозволяти без запитання"
+
+#: src/settings_policy.py
+msgid "Ask Once per Run"
+msgstr "Питати раз за запуск"
+
+#: src/settings_policy.py
+msgid "Ask Every Time"
+msgstr "Питати щоразу"
 
 #: src/settings_store.py
 msgid "Default model"
@@ -4140,6 +4152,22 @@ msgstr "Керування _моделями"
 msgid "General"
 msgstr "Загальне"
 
+#: src/settings_descriptors.py
+msgid "When to Ask"
+msgstr "Коли питати"
+
+#: src/settings_descriptors.py
+msgid "Limits"
+msgstr "Обмеження"
+
+#: src/settings_descriptors.py
+msgid "Rules"
+msgstr "Правила"
+
+#: src/settings_descriptors.py
+msgid "Answers kept with Always Allow or Never Allow. Remove one to be asked again."
+msgstr "Відповіді, збережені як «Завжди дозволяти» або «Ніколи не дозволяти». Вилучіть одну, щоб вас знову запитали."
+
 #: src/preferences.py:14
 msgid "Hosts"
 msgstr "Сервери"
@@ -4151,6 +4179,108 @@ msgstr "Типовий сервер"
 #: src/preferences.py:25
 msgid "New tabs start with this host."
 msgstr "Нові вкладки відкриваються з цим сервером."
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to reach {site}"
+msgstr "Завжди дозволяти {tool} звертатися до {site}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to reach {site}"
+msgstr "Ніколи не дозволяти {tool} звертатися до {site}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to use {model} on {host}"
+msgstr "Завжди дозволяти {tool} використовувати {model} на {host}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to use {model} on {host}"
+msgstr "Ніколи не дозволяти {tool} використовувати {model} на {host}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} of an outside server"
+msgstr "Завжди дозволяти {tool} зовнішнього сервера"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} of an outside server"
+msgstr "Ніколи не дозволяти {tool} зовнішнього сервера"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow commands starting with {prefix}"
+msgstr "Завжди дозволяти команди, що починаються з {prefix}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow commands starting with {prefix}"
+msgstr "Ніколи не дозволяти команди, що починаються з {prefix}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool}"
+msgstr "Завжди дозволяти {tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool}"
+msgstr "Ніколи не дозволяти {tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Added {date}"
+msgstr "Додано {date}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Last used {date}"
+msgstr "Востаннє використано {date}"
+
+#: src/preferences.py
+msgid "Never used"
+msgstr "Ще не використовувалося"
+
+#: src/preferences.py
+msgid "Added from the command line"
+msgstr "Додано з командного рядка"
+
+#: src/preferences.py
+msgid "Added from an MCP client"
+msgstr "Додано з клієнта MCP"
+
+#: src/preferences.py
+msgid "Added from an agent run"
+msgstr "Додано із запуску агента"
+
+#: src/preferences.py
+msgid "For MCP clients only"
+msgstr "Лише для клієнтів MCP"
+
+#: src/preferences.py
+msgid "a host that was removed"
+msgstr "вилученому сервері"
+
+#: src/preferences.py
+msgid "No remembered rules"
+msgstr "Немає збережених правил"
+
+#: src/preferences.py
+msgid "Remove Rule"
+msgstr "Вилучити правило"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Remove the rule: {rule}"
+msgstr "Вилучити правило: {rule}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "The rule could not be removed: {error}"
+msgstr "Не вдалося вилучити правило: {error}"
 
 #: src/preferences.py:66 src/shortcuts-dialog.ui:14
 msgid "Preferences"

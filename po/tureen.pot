@@ -1453,11 +1453,11 @@ msgid "When to ask before a run uses a paid host."
 msgstr ""
 
 #: src/settings_policy.py
-msgid "Reading files"
+msgid "Reading"
 msgstr ""
 
 #: src/settings_policy.py
-msgid "When to ask before a tool reads files."
+msgid "When to ask before a tool reads something, such as a collection, the models or an image."
 msgstr ""
 
 #: src/settings_policy.py
@@ -1498,6 +1498,18 @@ msgstr ""
 
 #: src/settings_policy.py
 msgid "How long a question waits for an answer before the run is interrupted."
+msgstr ""
+
+#: src/settings_policy.py
+msgid "Allow Without Asking"
+msgstr ""
+
+#: src/settings_policy.py
+msgid "Ask Once per Run"
+msgstr ""
+
+#: src/settings_policy.py
+msgid "Ask Every Time"
 msgstr ""
 
 #: src/settings_store.py
@@ -3954,6 +3966,22 @@ msgstr ""
 msgid "General"
 msgstr ""
 
+#: src/settings_descriptors.py
+msgid "When to Ask"
+msgstr ""
+
+#: src/settings_descriptors.py
+msgid "Limits"
+msgstr ""
+
+#: src/settings_descriptors.py
+msgid "Rules"
+msgstr ""
+
+#: src/settings_descriptors.py
+msgid "Answers kept with Always Allow or Never Allow. Remove one to be asked again."
+msgstr ""
+
 #: src/preferences.py:14
 msgid "Hosts"
 msgstr ""
@@ -3964,6 +3992,108 @@ msgstr ""
 
 #: src/preferences.py:25
 msgid "New tabs start with this host."
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to reach {site}"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to reach {site}"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to use {model} on {host}"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to use {model} on {host}"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} of an outside server"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} of an outside server"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow commands starting with {prefix}"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow commands starting with {prefix}"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool}"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool}"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Added {date}"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Last used {date}"
+msgstr ""
+
+#: src/preferences.py
+msgid "Never used"
+msgstr ""
+
+#: src/preferences.py
+msgid "Added from the command line"
+msgstr ""
+
+#: src/preferences.py
+msgid "Added from an MCP client"
+msgstr ""
+
+#: src/preferences.py
+msgid "Added from an agent run"
+msgstr ""
+
+#: src/preferences.py
+msgid "For MCP clients only"
+msgstr ""
+
+#: src/preferences.py
+msgid "a host that was removed"
+msgstr ""
+
+#: src/preferences.py
+msgid "No remembered rules"
+msgstr ""
+
+#: src/preferences.py
+msgid "Remove Rule"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Remove the rule: {rule}"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "The rule could not be removed: {error}"
 msgstr ""
 
 #: src/preferences.py:66 src/shortcuts-dialog.ui:14
@@ -4329,7 +4459,7 @@ msgstr ""
 msgid "No images"
 msgstr ""
 
-#: src/model_summary.py
+#: src/model_summary.py src/settings_descriptors.py
 msgid "Tools"
 msgstr ""
 

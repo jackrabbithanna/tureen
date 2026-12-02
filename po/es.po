@@ -1568,12 +1568,12 @@ msgid "When to ask before a run uses a paid host."
 msgstr "Cuándo preguntar antes de que una ejecución use un servidor de pago."
 
 #: src/settings_policy.py
-msgid "Reading files"
-msgstr "Lectura de archivos"
+msgid "Reading"
+msgstr "Lectura"
 
 #: src/settings_policy.py
-msgid "When to ask before a tool reads files."
-msgstr "Cuándo preguntar antes de que una herramienta lea archivos."
+msgid "When to ask before a tool reads something, such as a collection, the models or an image."
+msgstr "Cuándo preguntar antes de que una herramienta lea algo, como una colección, los modelos o una imagen."
 
 #: src/settings_policy.py
 msgid "Writing files"
@@ -1614,6 +1614,18 @@ msgstr "Espera de aprobación (segundos)"
 #: src/settings_policy.py
 msgid "How long a question waits for an answer before the run is interrupted."
 msgstr "Cuánto espera una pregunta una respuesta antes de interrumpir la ejecución."
+
+#: src/settings_policy.py
+msgid "Allow Without Asking"
+msgstr "Permitir sin preguntar"
+
+#: src/settings_policy.py
+msgid "Ask Once per Run"
+msgstr "Preguntar una vez por ejecución"
+
+#: src/settings_policy.py
+msgid "Ask Every Time"
+msgstr "Preguntar siempre"
 
 #: src/settings_store.py
 msgid "Default model"
@@ -4155,6 +4167,22 @@ msgstr "Administrar _modelos"
 msgid "General"
 msgstr "General"
 
+#: src/settings_descriptors.py
+msgid "When to Ask"
+msgstr "Cuándo preguntar"
+
+#: src/settings_descriptors.py
+msgid "Limits"
+msgstr "Límites"
+
+#: src/settings_descriptors.py
+msgid "Rules"
+msgstr "Reglas"
+
+#: src/settings_descriptors.py
+msgid "Answers kept with Always Allow or Never Allow. Remove one to be asked again."
+msgstr "Respuestas guardadas con Permitir siempre o No permitir nunca. Quite una para que se vuelva a preguntar."
+
 #: src/preferences.py:14
 msgid "Hosts"
 msgstr "Servidores"
@@ -4166,6 +4194,108 @@ msgstr "Servidor predeterminado"
 #: src/preferences.py:25
 msgid "New tabs start with this host."
 msgstr "Las pestañas nuevas empiezan con este servidor."
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to reach {site}"
+msgstr "Permitir siempre que {tool} acceda a {site}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to reach {site}"
+msgstr "No permitir nunca que {tool} acceda a {site}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to use {model} on {host}"
+msgstr "Permitir siempre que {tool} use {model} en {host}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to use {model} on {host}"
+msgstr "No permitir nunca que {tool} use {model} en {host}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} of an outside server"
+msgstr "Permitir siempre {tool} de un servidor externo"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} of an outside server"
+msgstr "No permitir nunca {tool} de un servidor externo"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow commands starting with {prefix}"
+msgstr "Permitir siempre los comandos que empiezan por {prefix}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow commands starting with {prefix}"
+msgstr "No permitir nunca los comandos que empiezan por {prefix}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool}"
+msgstr "Permitir siempre {tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool}"
+msgstr "No permitir nunca {tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Added {date}"
+msgstr "Añadida el {date}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Last used {date}"
+msgstr "Usada por última vez el {date}"
+
+#: src/preferences.py
+msgid "Never used"
+msgstr "Nunca usada"
+
+#: src/preferences.py
+msgid "Added from the command line"
+msgstr "Añadida desde la línea de comandos"
+
+#: src/preferences.py
+msgid "Added from an MCP client"
+msgstr "Añadida desde un cliente MCP"
+
+#: src/preferences.py
+msgid "Added from an agent run"
+msgstr "Añadida desde una ejecución de agente"
+
+#: src/preferences.py
+msgid "For MCP clients only"
+msgstr "Solo para clientes MCP"
+
+#: src/preferences.py
+msgid "a host that was removed"
+msgstr "un servidor que se eliminó"
+
+#: src/preferences.py
+msgid "No remembered rules"
+msgstr "No hay reglas guardadas"
+
+#: src/preferences.py
+msgid "Remove Rule"
+msgstr "Quitar regla"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Remove the rule: {rule}"
+msgstr "Quitar la regla: {rule}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "The rule could not be removed: {error}"
+msgstr "No se pudo quitar la regla: {error}"
 
 #: src/preferences.py:66 src/shortcuts-dialog.ui:14
 msgid "Preferences"

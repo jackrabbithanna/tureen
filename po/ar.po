@@ -1522,12 +1522,12 @@ msgid "When to ask before a run uses a paid host."
 msgstr "متى يُسأل قبل أن يستخدم التشغيل خادمًا مدفوعًا."
 
 #: src/settings_policy.py
-msgid "Reading files"
-msgstr "قراءة الملفات"
+msgid "Reading"
+msgstr "القراءة"
 
 #: src/settings_policy.py
-msgid "When to ask before a tool reads files."
-msgstr "متى يُسأل قبل أن تقرأ أداة ملفات."
+msgid "When to ask before a tool reads something, such as a collection, the models or an image."
+msgstr "متى يُسأل قبل أن تقرأ أداة شيئًا، مثل مجموعة أو النماذج أو صورة."
 
 #: src/settings_policy.py
 msgid "Writing files"
@@ -1568,6 +1568,18 @@ msgstr "انتظار الموافقة (بالثواني)"
 #: src/settings_policy.py
 msgid "How long a question waits for an answer before the run is interrupted."
 msgstr "المدة التي ينتظر فيها السؤال إجابة قبل مقاطعة التشغيل."
+
+#: src/settings_policy.py
+msgid "Allow Without Asking"
+msgstr "السماح دون سؤال"
+
+#: src/settings_policy.py
+msgid "Ask Once per Run"
+msgstr "السؤال مرة واحدة في كل تشغيل"
+
+#: src/settings_policy.py
+msgid "Ask Every Time"
+msgstr "السؤال في كل مرة"
 
 #: src/settings_store.py
 msgid "Default model"
@@ -4070,6 +4082,22 @@ msgstr "إدارة ال_نماذج"
 msgid "General"
 msgstr "عام"
 
+#: src/settings_descriptors.py
+msgid "When to Ask"
+msgstr "متى يُسأل"
+
+#: src/settings_descriptors.py
+msgid "Limits"
+msgstr "الحدود"
+
+#: src/settings_descriptors.py
+msgid "Rules"
+msgstr "القواعد"
+
+#: src/settings_descriptors.py
+msgid "Answers kept with Always Allow or Never Allow. Remove one to be asked again."
+msgstr "إجابات محفوظة بـ«السماح دائمًا» أو «لا تسمح أبدًا». أزل إحداها ليُسأل مرة أخرى."
+
 #: src/preferences.py:14
 msgid "Hosts"
 msgstr "المضيفون"
@@ -4081,6 +4109,108 @@ msgstr "المضيف الافتراضي"
 #: src/preferences.py:25
 msgid "New tabs start with this host."
 msgstr "تبدأ الألسنة الجديدة بهذا المضيف."
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to reach {site}"
+msgstr "السماح دائمًا لـ{tool} بالوصول إلى {site}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to reach {site}"
+msgstr "عدم السماح أبدًا لـ{tool} بالوصول إلى {site}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to use {model} on {host}"
+msgstr "السماح دائمًا لـ{tool} باستخدام {model} على {host}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to use {model} on {host}"
+msgstr "عدم السماح أبدًا لـ{tool} باستخدام {model} على {host}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} of an outside server"
+msgstr "السماح دائمًا بـ{tool} من خادم خارجي"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} of an outside server"
+msgstr "عدم السماح أبدًا بـ{tool} من خادم خارجي"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow commands starting with {prefix}"
+msgstr "السماح دائمًا بالأوامر التي تبدأ بـ{prefix}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow commands starting with {prefix}"
+msgstr "عدم السماح أبدًا بالأوامر التي تبدأ بـ{prefix}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool}"
+msgstr "السماح دائمًا بـ{tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool}"
+msgstr "عدم السماح أبدًا بـ{tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Added {date}"
+msgstr "أُضيفت في {date}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Last used {date}"
+msgstr "آخر استخدام في {date}"
+
+#: src/preferences.py
+msgid "Never used"
+msgstr "لم تُستخدم قط"
+
+#: src/preferences.py
+msgid "Added from the command line"
+msgstr "أُضيفت من سطر الأوامر"
+
+#: src/preferences.py
+msgid "Added from an MCP client"
+msgstr "أُضيفت من عميل MCP"
+
+#: src/preferences.py
+msgid "Added from an agent run"
+msgstr "أُضيفت من تشغيل وكيل"
+
+#: src/preferences.py
+msgid "For MCP clients only"
+msgstr "لعملاء MCP فقط"
+
+#: src/preferences.py
+msgid "a host that was removed"
+msgstr "مضيف أُزيل"
+
+#: src/preferences.py
+msgid "No remembered rules"
+msgstr "لا توجد قواعد محفوظة"
+
+#: src/preferences.py
+msgid "Remove Rule"
+msgstr "إزالة القاعدة"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Remove the rule: {rule}"
+msgstr "إزالة القاعدة: {rule}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "The rule could not be removed: {error}"
+msgstr "تعذّرت إزالة القاعدة: {error}"
 
 #: src/preferences.py:66 src/shortcuts-dialog.ui:14
 msgid "Preferences"

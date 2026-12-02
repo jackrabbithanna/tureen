@@ -1524,12 +1524,12 @@ msgid "When to ask before a run uses a paid host."
 msgstr "रन के किसी सशुल्क सर्वर का उपयोग करने से पहले कब पूछना है।"
 
 #: src/settings_policy.py
-msgid "Reading files"
-msgstr "फ़ाइलें पढ़ना"
+msgid "Reading"
+msgstr "पढ़ना"
 
 #: src/settings_policy.py
-msgid "When to ask before a tool reads files."
-msgstr "किसी टूल के फ़ाइलें पढ़ने से पहले कब पूछना है।"
+msgid "When to ask before a tool reads something, such as a collection, the models or an image."
+msgstr "किसी टूल के कुछ पढ़ने से पहले कब पूछना है, जैसे कोई संग्रह, मॉडल या कोई छवि।"
 
 #: src/settings_policy.py
 msgid "Writing files"
@@ -1570,6 +1570,18 @@ msgstr "स्वीकृति की प्रतीक्षा (सेक�
 #: src/settings_policy.py
 msgid "How long a question waits for an answer before the run is interrupted."
 msgstr "रन बाधित होने से पहले कोई प्रश्न उत्तर की कितनी देर प्रतीक्षा करता है।"
+
+#: src/settings_policy.py
+msgid "Allow Without Asking"
+msgstr "बिना पूछे अनुमति दें"
+
+#: src/settings_policy.py
+msgid "Ask Once per Run"
+msgstr "हर रन में एक बार पूछें"
+
+#: src/settings_policy.py
+msgid "Ask Every Time"
+msgstr "हर बार पूछें"
 
 #: src/settings_store.py
 msgid "Default model"
@@ -4084,6 +4096,22 @@ msgstr "_मॉडल प्रबंधित करें"
 msgid "General"
 msgstr "सामान्य"
 
+#: src/settings_descriptors.py
+msgid "When to Ask"
+msgstr "कब पूछना है"
+
+#: src/settings_descriptors.py
+msgid "Limits"
+msgstr "सीमाएँ"
+
+#: src/settings_descriptors.py
+msgid "Rules"
+msgstr "नियम"
+
+#: src/settings_descriptors.py
+msgid "Answers kept with Always Allow or Never Allow. Remove one to be asked again."
+msgstr "“हमेशा अनुमति दें” या “कभी अनुमति न दें” से रखे गए उत्तर। फिर से पूछे जाने के लिए किसी एक को हटाएँ।"
+
 #: src/preferences.py:14
 msgid "Hosts"
 msgstr "होस्ट"
@@ -4095,6 +4123,108 @@ msgstr "डिफ़ॉल्ट होस्ट"
 #: src/preferences.py:25
 msgid "New tabs start with this host."
 msgstr "नए टैब इसी होस्ट से शुरू होते हैं।"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to reach {site}"
+msgstr "{tool} को {site} तक पहुँचने की हमेशा अनुमति दें"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to reach {site}"
+msgstr "{tool} को {site} तक पहुँचने की कभी अनुमति न दें"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to use {model} on {host}"
+msgstr "{tool} को {host} पर {model} का उपयोग करने की हमेशा अनुमति दें"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to use {model} on {host}"
+msgstr "{tool} को {host} पर {model} का उपयोग करने की कभी अनुमति न दें"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} of an outside server"
+msgstr "किसी बाहरी सर्वर के {tool} को हमेशा अनुमति दें"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} of an outside server"
+msgstr "किसी बाहरी सर्वर के {tool} को कभी अनुमति न दें"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow commands starting with {prefix}"
+msgstr "{prefix} से शुरू होने वाले कमांड को हमेशा अनुमति दें"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow commands starting with {prefix}"
+msgstr "{prefix} से शुरू होने वाले कमांड को कभी अनुमति न दें"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool}"
+msgstr "{tool} को हमेशा अनुमति दें"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool}"
+msgstr "{tool} को कभी अनुमति न दें"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Added {date}"
+msgstr "{date} को जोड़ा गया"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Last used {date}"
+msgstr "अंतिम उपयोग {date} को"
+
+#: src/preferences.py
+msgid "Never used"
+msgstr "कभी उपयोग नहीं हुआ"
+
+#: src/preferences.py
+msgid "Added from the command line"
+msgstr "कमांड लाइन से जोड़ा गया"
+
+#: src/preferences.py
+msgid "Added from an MCP client"
+msgstr "किसी MCP क्लाइंट से जोड़ा गया"
+
+#: src/preferences.py
+msgid "Added from an agent run"
+msgstr "किसी एजेंट रन से जोड़ा गया"
+
+#: src/preferences.py
+msgid "For MCP clients only"
+msgstr "केवल MCP क्लाइंट के लिए"
+
+#: src/preferences.py
+msgid "a host that was removed"
+msgstr "हटाया गया होस्ट"
+
+#: src/preferences.py
+msgid "No remembered rules"
+msgstr "कोई याद रखा गया नियम नहीं"
+
+#: src/preferences.py
+msgid "Remove Rule"
+msgstr "नियम हटाएँ"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Remove the rule: {rule}"
+msgstr "नियम हटाएँ: {rule}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "The rule could not be removed: {error}"
+msgstr "नियम हटाया नहीं जा सका: {error}"
 
 #: src/preferences.py:66 src/shortcuts-dialog.ui:14
 msgid "Preferences"

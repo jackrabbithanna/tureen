@@ -2,20 +2,24 @@
 
 Descriptor-built rows are placed by their descriptors' groups, and only where a descriptor says it is shown.
 Values kept as a column of another table have their own row classes, listed in `COLUMN_ROWS`, with the same
-apply-at-once behaviour. Every row writes the value for every profile; a per-profile editor is not built yet.
-Everything is read and written through the engine's calls (`settings/...`, `hosts/update`) on a worker, and a
-change made anywhere comes back as its notice.
+apply-at-once behaviour, as the remembered answers to approvals have (`RulesList`). Groups stand in the order of
+`ORDER`. Every row writes the value for every profile; a per-profile editor is not built yet. Everything is read and
+written through the engine's calls (`settings/...`, `hosts/update`, `rules/...`) on a worker, and a change made
+anywhere comes back as its notice.
 """
 import logging
+import time
 from gettext import gettext as _
 
 from gi.repository import Adw, GLib, Gtk
 
 from .drafts import Lane
+from .engine import own
 from .engine.errors import EngineError
-from .settings_descriptors import GENERAL, Group
+from .settings_descriptors import APPROVALS, GENERAL, LIMITS, RULES, Group
 from .settings_registry import default_registry
 from .widgets.setting_rows import SettingRow
+from .widgets.timeline import plain
 
 log = logging.getLogger(__name__)
 
@@ -79,8 +83,195 @@ class DefaultHostRow:
         self.closed = True
 
 
+def _when(stamp) -> str:
+    return time.strftime('%Y-%m-%d %H:%M', time.localtime(own.seconds(stamp)))
+
+
+def rule_words(rule: dict, tool_title, host_name) -> str:
+    """What a rule (`rules/list`) says, in words a person reads: `tool_title(name)` gives a tool's title, and
+    `host_name(id)` a host's name. Every part that came from outside is plain text (`plain`)."""
+    allow = rule['effect'] == 'allow'
+    kind = rule['kind']
+    tool = plain(tool_title(rule['tool'])) if rule.get('tool') else ''
+    if kind == 'site':
+        words = _('Always allow {tool} to reach {site}') if allow else _('Never allow {tool} to reach {site}')
+        return words.format(tool=tool, site=plain(rule['site']))
+    if kind == 'tool' and rule.get('model'):
+        words = (_('Always allow {tool} to use {model} on {host}') if allow
+                 else _('Never allow {tool} to use {model} on {host}'))
+        return words.format(tool=tool, model=plain(rule['model']), host=plain(host_name(rule['hostId'])))
+    if kind == 'mcp_tool':
+        words = (_('Always allow {tool} of an outside server') if allow
+                 else _('Never allow {tool} of an outside server'))
+        return words.format(tool=tool)
+    if kind == 'command':
+        words = (_('Always allow commands starting with {prefix}') if allow
+                 else _('Never allow commands starting with {prefix}'))
+        return words.format(prefix=plain(' '.join(rule['prefix'])))
+    return (_('Always allow {tool}') if allow else _('Never allow {tool}')).format(tool=tool)
+
+
+def rule_details(rule: dict) -> str:
+    """When a rule was made and last used, and where it came from when that was not a tab, one to a line."""
+    lines = [_('Added {date}').format(date=_when(rule['addedAt'])),
+             _('Last used {date}').format(date=_when(rule['lastUsedAt'])) if rule['lastUsedAt']
+             else _('Never used')]
+    origin = {'cli': _('Added from the command line'), 'mcp': _('Added from an MCP client'),
+              'agent': _('Added from an agent run')}.get(rule.get('addedProfile') or '')
+    if origin:
+        lines.append(origin)
+    if rule['profile'] == 'mcp':
+        lines.append(_('For MCP clients only'))
+    return '\n'.join(lines)
+
+
+class RulesList:
+    """The remembered answers to approvals (`rules/list`), a row for each with a button that removes it
+    (`rules/delete`). The list is read as it is made, and again for each rules notice, when the hosts change (a host
+    removed takes its rules with no rules notice) and after a removal: a row goes when the list says so. A removal
+    that fails leaves its row, which says so. A rule names a tool by its title (`Directory.tools`) and a host by its
+    name, or as removed."""
+
+    def __init__(self, context) -> None:
+        self.context = context
+        self.engine, self.directory = context.engine, context.directory
+        self.rules = None  # as the last `rules/list` gave them; None until read
+        self.rows: dict = {}  # id -> Adw.ActionRow
+        self.buttons: dict = {}  # id -> its row's remove button
+        self.removing: set = set()
+        self.failures: dict = {}  # id -> why its removal failed
+        self.closed = False
+        self._reading = self._again = False
+        self.row = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        self.row.add_css_class('boxed-list')
+        self.placeholder = Gtk.Label(wrap=True, margin_top=12, margin_bottom=12, margin_start=12, margin_end=12)
+        self.placeholder.add_css_class('dim-label')
+        self.row.set_placeholder(self.placeholder)
+        self._disconnect = [self.directory.connect('rules', lambda ids: self.refresh()),
+                            self.directory.connect('tools', lambda: self._show())]
+        if self.directory.tools is None:
+            self.directory.reload_tools()
+        self.refresh()
+
+    @property
+    def loaded(self):
+        return self.rules is not None
+
+    def refresh(self):
+        """Read the rules again on a worker. One read at a time; asked during one, another follows it."""
+        if self.closed:
+            return
+        if self._reading:
+            self._again = True
+            return
+        self._reading, self._again = True, False
+        engine = self.engine
+
+        def work():
+            listing = error = None
+            try:
+                listing = engine.list_rules()
+            except Exception as exc:
+                log.exception('The rules could not be read')
+                error = str(exc) or _('Error occurred.')
+            GLib.idle_add(self._read, listing, error)
+        self.context.services.control.submit(work)
+
+    def _read(self, listing, error):
+        self._reading = False
+        if self.closed:
+            return False
+        if self._again:
+            self.refresh()
+        if listing is not None:
+            self.rules = listing['rules']
+            ids = {rule['id'] for rule in self.rules}
+            self.failures = {key: value for key, value in self.failures.items() if key in ids}
+            self._show()
+        elif not self.rows:
+            self.placeholder.set_label(error)
+        return False
+
+    def _title(self, name):
+        found = self.directory.tool(name)
+        return found['title'] if found else name
+
+    def _host(self, host_id):
+        found = self.directory.host(host_id)
+        return found['name'] if found else _('a host that was removed')
+
+    def _show(self):
+        if self.closed or self.rules is None:
+            return
+        for row in self.rows.values():
+            self.row.remove(row)
+        self.rows, self.buttons = {}, {}
+        self.placeholder.set_label(_('No remembered rules'))
+        for rule in self.rules:
+            self.rows[rule['id']] = self._make(rule)
+            self.row.append(self.rows[rule['id']])
+
+    def _make(self, rule):
+        words = rule_words(rule, self._title, self._host)
+        failure = self.failures.get(rule['id'])
+        row = Adw.ActionRow(title=words, use_markup=False,
+                            subtitle=failure or rule_details(rule))
+        remove = Gtk.Button(icon_name='user-trash-symbolic', tooltip_text=_('Remove Rule'), valign=Gtk.Align.CENTER,
+                            sensitive=rule['id'] not in self.removing)
+        remove.add_css_class('flat')
+        remove.update_property([Gtk.AccessibleProperty.LABEL], [_('Remove the rule: {rule}').format(rule=words)])
+        remove.connect('clicked', lambda *args: self.remove(rule['id']))
+        if failure:
+            row.add_css_class('error')
+            warning = Gtk.Image(icon_name='dialog-warning-symbolic', valign=Gtk.Align.CENTER, tooltip_text=failure)
+            warning.add_css_class('error')
+            row.add_suffix(warning)
+        row.add_suffix(remove)
+        self.buttons[rule['id']] = remove
+        return row
+
+    def remove(self, rule_id):
+        """Remove a rule on a worker; the list is read again once it is done."""
+        if rule_id in self.removing:
+            return
+        self.removing.add(rule_id)
+        self.failures.pop(rule_id, None)
+        self._show()
+        engine = self.engine
+
+        def work():
+            error = None
+            try:
+                engine.delete_rule({'id': rule_id})
+            except EngineError as exc:
+                error = str(exc)
+            except Exception as exc:  # the connection lost, or anything else: shown, never silent
+                log.exception('The rule could not be removed')
+                error = str(exc) or _('Error occurred.')
+            GLib.idle_add(self._removed, rule_id, error)
+        self.context.services.control.submit(work)
+
+    def _removed(self, rule_id, error):
+        self.removing.discard(rule_id)
+        if self.closed:
+            return False
+        if error is not None:
+            self.failures[rule_id] = _('The rule could not be removed: {error}').format(error=error)
+            self._show()
+        else:
+            self.refresh()
+        return False
+
+    def close(self):
+        self.closed = True
+        for disconnect in self._disconnect:
+            disconnect()
+
+
 # The rows for values that are columns of other tables, by the group they are shown in.
-COLUMN_ROWS = ((HOSTS, DefaultHostRow),)
+COLUMN_ROWS = ((HOSTS, DefaultHostRow), (RULES, RulesList))
+# The groups in the order they stand; any other after them, in the order met.
+ORDER = (HOSTS.id, APPROVALS.id, LIMITS.id, RULES.id)
 
 
 class PreferencesDialog(Adw.PreferencesDialog):
@@ -96,16 +287,18 @@ class PreferencesDialog(Adw.PreferencesDialog):
         self._pages = {}
         self._groups = {}
         self.column_rows = []
-        for group, kind in COLUMN_ROWS:
-            row = kind(context)
-            self._group(group).add(row.row)
-            self.column_rows.append(row)
         self.setting_rows = {}
-        for descriptor in registry or default_registry():
-            if descriptor.shown:
-                row = SettingRow(self.engine, self.lane.submit, descriptor)
-                self._group(descriptor.group).add(row.row)
-                self.setting_rows[descriptor.key] = row
+        placed = [(group, kind) for group, kind in COLUMN_ROWS]
+        placed += [(descriptor.group, descriptor) for descriptor in registry or default_registry() if descriptor.shown]
+        placed.sort(key=lambda item: ORDER.index(item[0].id) if item[0].id in ORDER else len(ORDER))
+        for group, what in placed:
+            if isinstance(what, type):
+                row = what(context)
+                self.column_rows.append(row)
+            else:
+                row = SettingRow(self.engine, self.lane.submit, what)
+                self.setting_rows[what.key] = row
+            self._group(group).add(row.row)
         self.closed = False
         self._unsubscribe = context.directory.connect('settings', self._changed)
         self.connect('closed', self._closed)
@@ -117,7 +310,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
                 page = Adw.PreferencesPage(name=group.page.id, title=group.page.title(), icon_name=group.page.icon)
                 self.add(page)
                 self._pages[group.page.id] = page
-            widget = Adw.PreferencesGroup(title=group.title())
+            widget = Adw.PreferencesGroup(title=group.title(), description=group.description() or None)
             self._pages[group.page.id].add(widget)
             self._groups[group.id] = widget
         return self._groups[group.id]
