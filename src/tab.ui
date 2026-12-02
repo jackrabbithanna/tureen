@@ -14,13 +14,20 @@
         <property name="margin-start">12</property>
         <property name="margin-end">12</property>
         <property name="child">
-          <object class="GtkBox" id="options_box">
-            <property name="orientation">vertical</property>
-            <property name="spacing">6</property>
-            <child>
-              <object class="OptionsPanel" id="options_panel">
+          <object class="GtkScrolledWindow" id="options_scroll">
+            <property name="hscrollbar-policy">never</property>
+            <property name="propagate-natural-height">True</property>
+            <property name="max-content-height">320</property>
+            <property name="child">
+              <object class="GtkBox" id="options_box">
+                <property name="orientation">vertical</property>
+                <property name="spacing">6</property>
+                <child>
+                  <object class="OptionsPanel" id="options_panel">
+                  </object>
+                </child>
               </object>
-            </child>
+            </property>
           </object>
         </property>
       </object>
