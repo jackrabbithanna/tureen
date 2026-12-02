@@ -243,7 +243,7 @@ class FetchTests(FetchCase):
         self.assertEqual(self.said(task), f'Allow Fetch Web Page to reach {self.at()}?')
         self.respond(task['id'], 'reject_once')
         self.reach(task['id'], rec.FAILED)
-        self.fetched({'url': self.url('/page')}, state=rec.FAILED, profile='cli')  # nobody to ask
+        self.fetched({'url': self.url('/page')}, state=rec.FAILED, profile='mcp')  # nobody to ask
         self.db.rules.add('site', 'deny', tool='fetch_url', site=self.at('other.example'))
         self.fetched({'url': self.url('/page', 'other.example')}, state=rec.FAILED)
         self.db.settings.set('limits.max_tool_calls', 0)
@@ -410,18 +410,57 @@ class FetchTests(FetchCase):
                                                        tool_run.REFUSED))
         self.assertEqual((self.lookups, self.site.seen), ([], []))
 
-    def test_the_cli_profile_is_refused_with_nobody_to_ask_and_let_through_by_a_site_rule(self):
-        task = self.fetched({'url': self.url('/page')}, state=rec.FAILED, profile='cli')
-        self.assertEqual(self.failed(task['id'])[1], tool_run.NOBODY)
-        self.assertEqual((self.lookups, self.site.seen), ([], []))
-        self.allow()
-        self.fetched({'url': self.url('/page')}, profile='cli')
-        self.assertEqual(self.site.paths(), ['/page'])
-        # Not a private address, though: the rule lets it be looked up, and then nobody can be asked.
+    def test_a_command_s_typed_fetch_runs_unasked_and_a_name_that_turns_out_local_asks_or_is_refused(self):
+        # The call a command typed is not asked about: looked up, checked and fetched; its result says why.
+        task = self.command('fetch_url', {'url': self.url('/page')})
+        self.assertEqual(ours(self.stored(task['id'])[-2][1])['allowedBy'], 'typed')
+        self.assertEqual((self.lookups, self.dialled, self.site.paths()), (['example.org'], ['93.184.216.34'], ['/page']))
+        # A name that turns out local is asked about after its lookup, typed or not; a site rule does not cover it,
+        # nor does `--yes network`: with nobody to ask (no `canAnswer`) it is refused, and nothing is fetched.
         self.allow('inside.example')
-        task = self.fetched({'url': self.url('/page', 'inside.example')}, state=rec.FAILED, profile='cli')
-        self.assertEqual(self.failed(task['id'])[1], tool_run.NOBODY)
-        self.assertEqual(ours(self.stored(task['id'])[-2][1])['confirmed'], True)
+        for fields in ({}, {'yes': ['network']}):
+            with self.subTest(**fields):
+                task = self.command('fetch_url', {'url': self.url('/page', 'inside.example')}, rec.FAILED, **fields)
+                self.assertEqual(self.failed(task['id'])[1], tool_run.NOBODY)
+                self.assertEqual(ours(self.stored(task['id'])[-2][1])['confirmed'], True)
+        self.assertEqual(self.site.paths(), ['/page'])
+        # A command that can answer is asked, as always-ask, and its answer lets the fetch run.
+        task = self.command('fetch_url', {'url': self.url('/page', 'inside.example')}, rec.AUTH_REQUIRED,
+                            can_answer=True, yes=['network'])
+        facts = ours(self.asked(task['id'])[0])
+        self.assertEqual((facts['alwaysAsk'], facts['confirmed'], [option['optionId'] for option in facts['options']]),
+                         (True, True, ['allow_once', 'reject_once']))
+        self.answered(task['id'], 'allow_once')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(ours(self.stored(task['id'])[-2][1])['allowedBy'], 'answer')
+        self.assertEqual(self.site.seen[-1], ('/page', self.at('inside.example')))
+        self.assertEqual(self.dialled[-1], '127.0.0.1')
+
+    def test_a_typed_fetch_asked_about_then_answered_after_a_restart_is_still_typed(self):
+        # Two typed fetches of names that resolve to the loopback address, each asked about; then a restart.
+        self.names['moved.example'] = ['127.0.0.1']
+        local = self.command('fetch_url', {'url': self.url('/page', 'inside.example')}, rec.AUTH_REQUIRED,
+                             can_answer=True)
+        moved = self.command('fetch_url', {'url': self.url('/text', 'moved.example')}, rec.AUTH_REQUIRED,
+                             can_answer=True)
+        self.restart()
+        for task in (local, moved):
+            request = self.db.runs.get_run(task['id'])['request']
+            self.assertEqual((request['typed'], request['canAnswer'], request['profile']), (True, True, 'cli'))
+        # Still local when the answer comes: it runs on the answer.
+        self.answered(local['id'], 'allow_once')
+        self.reach(local['id'], rec.COMPLETED)
+        self.assertEqual({key: ours(self.stored(local['id'])[-2][1])[key] for key in ('allowedBy', 'answer')},
+                         {'allowedBy': 'answer', 'answer': 'allow_once'})
+        # A name that is public by the time the answer comes is the typed call again, read from the kept record: it
+        # runs on its confirmed risk, and its one reason is still the answer a person gave it.
+        self.names['moved.example'] = ['93.184.216.39']
+        self.answered(moved['id'], 'allow_once')
+        self.reach(moved['id'], rec.COMPLETED)
+        self.assertEqual({key: ours(self.stored(moved['id'])[-2][1])[key] for key in ('allowedBy', 'answer')},
+                         {'allowedBy': 'answer', 'answer': 'allow_once'})
+        self.assertEqual(self.dialled[-2:], ['127.0.0.1', '93.184.216.39'])
+        self.assertEqual(self.site.paths(), ['/page', '/text'])
 
     def test_the_fetched_text_is_put_into_a_later_call_by_its_handle(self):
         self.allow()

@@ -17,6 +17,7 @@ from src.engine import schema
 from src.engine.ordering import OrderViolation, StreamOrder
 from src.engine.schema import InvalidEvent, SchemaViolation, validate_event
 from src.run_store import RunChange, StaleGeneration, replay
+from src.settings_policy import SKIPPABLE
 
 ROOT = Path(__file__).resolve().parents[1]
 SPECIFICATION = ROOT / 'docs' / 'new-features' / 'engine-protocol.md'
@@ -666,6 +667,38 @@ class RecordTests(unittest.TestCase):
         with self.assertRaises(rec.InvalidRequest):
             rec.check_request(dict(talk, participants=[{'target': target, 'editor': {}}, {'target': pair[1]}],
                                    editor={}))
+
+    def test_a_command_s_fields_and_the_typed_mark(self):
+        # `canAnswer` and `yes` are any kind's (whether the sender may send them is the engine's to say), built by the
+        # light builders; `yes` takes the four classes of `SKIPPABLE`, each once.
+        self.assertEqual(rec.COMMAND_FIELDS, ('canAnswer', 'yes'))
+        self.assertEqual(SKIPPABLE, ('paid', 'read', 'write', 'network'))
+        tool = rec.request_record('tool', name='kit_read', arguments={}, can_answer=True, yes=list(SKIPPABLE))
+        self.assertEqual(tool, {'kind': 'tool', 'name': 'kit_read', 'arguments': {}, 'canAnswer': True,
+                                'yes': ['paid', 'read', 'write', 'network']})
+        chat = rec.request_record('chat', target=walks.TARGET, can_answer=False, yes=['paid'])
+        params = rec.send_params(rec.message('m', rec.ROLE_USER, [rec.text_part('Hi')]), chat)
+        self.assertEqual(rec.read_send(json.loads(json.dumps(params))).request, chat)
+        self.assertEqual(rec.check_request({'kind': 'tool', 'name': 'x', 'yes': []})['yes'], [])
+        for value in (['execute'], ['paid', 'paid'], 'paid', ['Paid'], [None], [1], {'paid': True}, ['all']):
+            with self.subTest(yes=value), self.assertRaisesRegex(
+                    rec.InvalidRequest, r'^yes: .* is not a list of paid, read, write, network, each at most once'):
+                rec.check_request({'kind': 'tool', 'name': 'x', 'yes': value})
+        for value in (1, 'true', None, []):
+            with self.subTest(canAnswer=value), self.assertRaises(rec.InvalidRequest):
+                rec.check_request({'kind': 'tool', 'name': 'x', 'canAnswer': value})
+        # The typed mark is the daemon's: refused from a client whatever its value, written by `with_settings`.
+        self.assertIn('typed', rec.DAEMON_FIELDS)
+        for value in (True, False, 1, 'yes'):
+            with self.subTest(typed=value), self.assertRaises(rec.InvalidRequest):
+                rec.check_request({'kind': 'tool', 'name': 'x', 'typed': value})
+        with self.assertRaisesRegex(rec.InvalidRequest, '^typed: the daemon writes'):
+            rec.check_request({'kind': 'tool', 'name': 'x', 'typed': True})
+        kept = rec.with_settings({'kind': 'tool', 'name': 'x'}, {}, 'cli', typed=True)
+        self.assertEqual((kept['typed'], kept['profile']), (True, 'cli'))
+        self.assertNotIn('typed', rec.with_settings({'kind': 'tool', 'name': 'x'}, {}, 'cli'))
+        with self.assertRaises(rec.InvalidRequest):
+            rec.check_request({'kind': 'tool', 'name': 'x', 'typed': False}, from_client=False)
 
 
 class StoreAgreementTests(unittest.TestCase):

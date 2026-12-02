@@ -86,6 +86,8 @@ WAIT_SECONDS = 300
 
 LIST_PAGE, LIST_MOST = 50, 100
 PROFILE_ORIGIN = {'tab': 'window', 'cli': 'cli', 'mcp': 'mcp', 'agent': 'window'}
+# The profile of a client of kind `command` (`names.CLIENT_KINDS`), and of no other kind.
+COMMAND_PROFILE = 'cli'
 TITLE_LENGTH = 80
 
 
@@ -1409,7 +1411,9 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         return lambda item: function(_wire(item))
 
     def send(self, params: Any, profile: str = 'tab') -> dict:
-        """`SendMessage`: start a run, steer a working one, or answer a waiting one. Returns the task."""
+        """`SendMessage`: start a run, steer a working one, or answer a waiting one. Returns the task. `profile` is
+        the sender's, from its kind (`names.CLIENT_KINDS`: `cli` is a command's alone). A marked sender never comes
+        here: `SendMessage` writes, and the server refuses a marked connection every call that writes."""
         self._check_open()
         params = self._in(params)
         try:
@@ -1423,7 +1427,16 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         return self._out(self._answer(sent))
 
     def _start(self, sent, profile) -> dict:
+        """Start a run. A command's own fields (`records.COMMAND_FIELDS`: `canAnswer`, `yes`) are refused from any
+        other sender. The daemon marks the run `typed` when it is a `tool` run a command started (an unmarked one:
+        the server refuses the marked): its one call is the one the user typed, which the policy does not ask about
+        (`tools.policy`). The mark is kept in the run's record beside its settings and profile, never taken from the
+        client (`records.DAEMON_FIELDS`), so a later stretch and a restart read it from the record as kept."""
         record, message = sent.request, sent.message
+        if profile != COMMAND_PROFILE:
+            for key in rec.COMMAND_FIELDS:
+                if key in record:
+                    raise invalid(f'{key}: only a command may send {key}', ('metadata', rec.EXT, key))
         kind = self.kind(record['kind'])
         if kind is None:
             raise invalid(f"kind: no run of kind {record['kind']!r} can be started here", ('metadata', rec.EXT, 'kind'))
@@ -1440,7 +1453,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         refusal, resolved = None, {}
         try:
             resolved = self.settings_store.resolve_all(profile, session=session['settings'] if session else None,
-                                                    request=_request_layer(record))
+                                                    request=_request_layer(record), yes=record.get('yes', ()))
         except MalformedSettings as exc:
             raise invalid(str(exc), ('metadata', rec.EXT)) from None
         except SettingRefused as exc:
@@ -1454,7 +1467,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                     break
         if refusal is None:
             refusal = kind.refuse(record, resolved)
-        record = rec.with_settings(record, resolved, profile) if refusal is None else record
+        typed = record['kind'] == 'tool' and profile == COMMAND_PROFILE
+        record = rec.with_settings(record, resolved, profile, typed) if refusal is None else record
         # Named artifacts are checked before any bytes are written, so a refusal leaves no file behind.
         taken = self._named_artifacts(message['parts'], context_id, sent.draft)
         title = None if session is not None else self._session_title(kind, record, message)

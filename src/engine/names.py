@@ -5,7 +5,10 @@ schemas, the knowledge library and the providers (`calls`, `own` and `sessions` 
 # The version of this binding: whole numbers. A client of another is refused, and the upgrade rule decides.
 PROTOCOL_VERSION = '1'
 A2A_VERSION = '1.1'
-# What `clientInfo.kind` may say, and the policy profile a run it starts begins from. A claim: it grants nothing.
+# What `clientInfo.kind` may say, and the policy profile a run it starts begins from. The kind is the client's own
+# claim, and `command` grants something: the `cli` profile's request fields (`canAnswer`, `yes`) and the typed call of
+# its `tool` runs (`engine._start`). What stands behind it is the socket's owner-only mode and the peer's user id (the
+# same user), and the mark of a process Tureen started, which may only read (`peer`, `server`).
 CLIENT_KINDS = {'window': 'tab', 'command': 'cli', 'mcp': 'mcp', 'notification': 'tab', 'search': 'tab'}
 
 # Told to every connection when a run is added to a session, or its state moves.

@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable, Iterable, NamedTuple, Optional
 
 from ..settings_descriptors import LAYERS, PROFILES
+from ..settings_policy import SKIPPABLE
 from . import events as ev
 from .schema import SchemaViolation, validate
 
@@ -554,19 +555,30 @@ def _between(low, high):
     return lambda v: isinstance(v, int) and not isinstance(v, bool) and low <= v <= high
 
 
+def _is_yes(value):
+    """`yes`: risk classes from `SKIPPABLE`, each once."""
+    return isinstance(value, list) and all(item in SKIPPABLE for item in value) and len(set(value)) == len(value)
+
+
 _object = SCALARS['object']
 # The most a chat's, a comparison's or a conversation's `editor` takes, as UTF-8 JSON.
 EDITOR_BYTES = 64 * 1024
 # Fields every kind may have: what it replaces, the request's own layer of settings (as a session's, checked
 # against the descriptors by the settings store), and the settings the run started with and the policy profile it
-# started from, both written by the daemon.
+# started from, both written by the daemon. A command's own two: `canAnswer`, that a person at a terminal answers
+# the run's approvals, and `yes`, the risk classes `--yes` stops the asking for (`SKIPPABLE`). And `typed`, written
+# by the daemon: the run's one call is the one the user typed (`with_settings`).
 COMMON: dict = {
     'kind': _is_text, 'supersedes': _strings,
     'overrides': _object, 'allowedModels': lambda v: isinstance(v, list) and all(isinstance(i, dict) for i in v),
     'roles': _object, 'settings': _is_resolved, 'profile': lambda v: v in PROFILES,
+    'canAnswer': lambda v: isinstance(v, bool), 'yes': _is_yes, 'typed': lambda v: v is True,
 }
 # What the daemon writes into a request record, and a client may not send.
-DAEMON_FIELDS = ('settings', 'profile')
+DAEMON_FIELDS = ('settings', 'profile', 'typed')
+# What only a client of kind `command` may send (the `cli` profile, `names.CLIENT_KINDS`); from any other the
+# request is refused (`engine`).
+COMMAND_FIELDS = ('canAnswer', 'yes')
 # A model's reply as a chat asks for it. `keepAlive` is how long the host keeps the model loaded after (seconds,
 # or the host's own form such as "5m"); `logprobs` asks for each token's log probability, and `topLogprobs` for
 # that many alternatives to each.
@@ -623,7 +635,8 @@ def request_record(kind: str, **fields) -> dict:
 def check_request(record: Any, from_client: bool = True) -> dict:
     """Refuse a request record that is unknown or malformed; return it if not.
 
-    From a client it may not carry `settings` or `profile`: the daemon writes what the run started with. A chat's, a comparison's or a
+    From a client it may not carry `settings`, `profile` or `typed`: the daemon writes what the run started with. Whether
+    the client may send `canAnswer` and `yes` depends on its kind, which only the engine knows. A chat's, a comparison's or a
     conversation's `editor` is client state, kept and echoed, which no reader but its client reads; it may hold no more than
     `EDITOR_BYTES`.
     """
@@ -638,6 +651,9 @@ def check_request(record: Any, from_client: bool = True) -> dict:
         if accepts is None:
             raise InvalidRequest(f'{key}: a {kind} request has no field {key!r}', (key,))
         if value is None or not accepts(value):
+            if key == 'yes':
+                raise InvalidRequest(f'yes: {value!r} is not a list of {", ".join(SKIPPABLE)}, each at most once',
+                                     (key,))
             raise InvalidRequest(f'{key}: {value!r} is not what a {kind} request takes', (key,))
     for key in required:
         if key not in record:
@@ -656,12 +672,14 @@ def check_request(record: Any, from_client: bool = True) -> dict:
     return record
 
 
-def with_settings(record: dict, resolved: dict, profile: Optional[str] = None) -> dict:
+def with_settings(record: dict, resolved: dict, profile: Optional[str] = None, typed: bool = False) -> dict:
     """The record a run keeps and echoes: as it was sent, with the settings it started with (`resolve_all`) and,
-    given, the policy profile it started from."""
+    given, the policy profile it started from; `typed` when its one call is the one the user typed (`engine`)."""
     kept = {**record, 'settings': resolved}
     if profile is not None:
         kept['profile'] = profile
+    if typed:
+        kept['typed'] = True
     return check_request(kept, from_client=False)
 
 

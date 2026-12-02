@@ -411,11 +411,29 @@ class PaidTests(ModelCase):
         self.in_session('generate_text', {'prompt': 'Hi', 'model': {'host': 'b52e', 'name': 'other'}},
                         state=rec.AUTH_REQUIRED)
 
-    def test_nobody_to_ask_from_the_command_line_and_a_local_host_is_not_asked_about(self):
+    def test_the_call_a_command_typed_on_a_paid_host_runs_unasked_and_a_local_host_is_not_asked_about(self):
+        task = self.command('decide', {'state': 'x', 'questions': QUESTIONS, 'model': {'host': 'b52e', 'name': 'seeing'}})
+        self.assertEqual({key: ours(self.stored(task['id'])[-2][1])[key] for key in ('allowedBy', 'risk')},
+                         {'allowedBy': 'typed', 'risk': PAID})
+        self.assertEqual(self.decide.call_count, 1)
+        # Still refused: a model the run may not use, and a call over the limit; nothing is asked of the host.
+        paid = {'prompt': 'Hi', 'model': {'host': 'OpenRouter', 'name': 'two'}}
+        task = self.command('generate_text', paid, rec.FAILED, allowed_models=[{'hostId': 'a41d', 'model': None}])
+        self.assertEqual(self.failed(task['id'])[:2],
+                         ('The model two is not among the allowed models, so generate_text may not use it. list_models '
+                          'lists the models this run may use.', tool_run.REFUSED))
+        self.db.settings.set('limits.max_tool_calls', 0, profile='cli')
+        task = self.command('generate_text', paid, rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[1], tool_run.LIMIT)
+        self.assertEqual(self.chats, [])
+        self.db.settings.clear('limits.max_tool_calls', profile='cli')
+        # An outside MCP client's call is never typed: allowed the model, it is refused with nobody to ask, and
+        # nothing is asked of the host.
+        self.db.settings.add_allowed_model('mcp', 'b52e', 'seeing')
         task = self.in_session('decide', {'state': 'x', 'questions': QUESTIONS,
-                                          'model': {'host': 'b52e', 'name': 'seeing'}}, state=rec.FAILED, profile='cli')
+                                          'model': {'host': 'b52e', 'name': 'seeing'}}, state=rec.FAILED, profile='mcp')
         self.assertEqual(self.failed(task['id'])[1], tool_run.NOBODY)
-        self.assertEqual(self.decide.call_count, 0)
+        self.assertEqual(self.decide.call_count, 1)
         for profile in ('tab', 'cli'):
             with self.subTest(profile=profile):
                 self.in_session('decide', {'state': 'x', 'questions': QUESTIONS}, profile=profile)

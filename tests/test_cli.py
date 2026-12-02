@@ -610,7 +610,8 @@ COMMAND_MODULES = sorted(PARSER_MODULES + [
     'src.attach_failure', 'src.cli.service', 'src.cli.tools', 'src.engine', 'src.engine.attach',
     'src.engine.client', 'src.engine.connection', 'src.engine.errors', 'src.engine.events', 'src.engine.feed',
     'src.engine.lock', 'src.engine.names', 'src.engine.peer', 'src.engine.records', 'src.engine.schema',
-    'src.engine.server', 'src.engine.wire', 'src.settings_descriptors'])
+    'src.engine.server', 'src.engine.wire', 'src.settings_descriptors',
+    'src.settings_policy'])  # `SKIPPABLE`, for a request's `yes` (WP-82); it loads no more than its descriptors
 # Never loaded by a command.
 NEVER = ('gi.repository.Gio', 'gi.repository.Gtk', 'gi.repository.Adw', 'gi.repository.Gdk', 'jsonschema',
          'referencing', 'src.knowledge', 'src.history', 'src.runtime', 'src.engine.engine', 'src.engine.calls')

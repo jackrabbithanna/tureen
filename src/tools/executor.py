@@ -100,6 +100,13 @@ covers it (`_covered`: what the card showed, and no always-ask mark the card did
 confirmed it counts toward `limits.max_tool_calls` whatever came of it (`confirmed` in its result's metadata), so the
 lookups a run makes are bounded by the limit.
 
+Who is asked. A run has somebody to ask by its profile (`APPROVERS`), or, for a command, by its request's
+`canAnswer` (`answerable`); with nobody, the policy refuses where it would ask. The call a user typed (`typed`: the
+daemon's mark on a command's `tool` run, and the first call of the run that is the record's own tool and arguments)
+and the classes of the request's `yes` are handed to the policy at both checks, the first and the one after
+`confirm`; the policy puts the always-ask mark before either, so a typed call whose name turns out local is asked
+about (or refused with nobody to ask). A typed call a person answered says `allowedBy: answer`: the answer let it run.
+
 Words a model reads are English and not translated; the questions and options shown to a person are.
 
 Decided, and not to change here: every call of a reply is checked before any tool starts, so a rule changed while
@@ -129,9 +136,33 @@ from .types import ARTIFACT_KINDS, Caller, Risk, Tool, ToolContext, ToolError, T
 
 log = logging.getLogger(__name__)
 
-# Whether a profile has somebody to approve a call today: a window for `tab` and `agent`; nobody yet for a command
-# (`cli`) or an outside MCP client (`mcp`).
+# Whether a profile has somebody to approve a call by default: a window for `tab` and `agent`; nobody for an outside
+# MCP client (`mcp`). A command (`cli`) has somebody when its run says so (`answerable`).
 APPROVERS = {'tab': True, 'agent': True, 'cli': False, 'mcp': False}
+# The profiles whose run may say it has somebody to answer: a command's, which sends `canAnswer` from a terminal.
+ANSWERED_BY_REQUEST = ('cli',)
+
+
+def answerable(profile: str, request: dict) -> bool:
+    """Whether a run has somebody to approve a call: its profile's default (`APPROVERS`), or, for a command, its
+    request's `canAnswer` (which the engine takes from a command alone)."""
+    if APPROVERS.get(profile, False):
+        return True
+    return profile in ANSWERED_BY_REQUEST and request.get('canAnswer') is True
+
+
+def typed(context, written: 'Written', starts: Iterable['Written']) -> bool:
+    """Whether a call is the one the user typed: the run's record carries the daemon's mark (`records.with_settings`,
+    only on a `tool` run an unmarked command started), and the call is the first in the run's log (`starts`, the
+    calls in the order written) that is the record's own, its tool and arguments; a later like call is not. Read
+    from the record and the log as kept, so a later stretch and a restart find it the same."""
+    request = context.request
+    if not (request.get('typed') is True and context.kind == 'tool' and context.profile == 'cli'):
+        return False
+    first = next((one for one in starts if one.name == request.get('name')
+                  and _parsed(one.arguments) == request.get('arguments', {})), None)
+    return first is not None and first.call_id == written.call_id
+
 
 PARALLEL = 'limits.parallel_tool_calls'
 # Content parts, and the structured result, are kept in a result's metadata when each comes to no more than this,
@@ -608,7 +639,7 @@ class Executor:
                                    is_allowed=lambda host_id, model: self._allowed(context, session, host_id, model),
                                    caller=caller, resolve_role=lambda name: self._role(context, session, name))
         lookup = _lookup(context)
-        can_ask = APPROVERS.get(context.profile, False)
+        can_ask = answerable(context.profile, context.request)
         earlier = found.answers[:len(found.answers) - len(found.latest)]
         used: list = []
         reached: Optional[policy.Limit] = None
@@ -792,10 +823,12 @@ class Executor:
             verdict = policy.check(self._facts(context, call, session, counted, spent, answers, found, can_ask))
         asked = call.asked
         if isinstance(verdict, policy.Allow):
+            call.allowed_by = verdict.by
             if asked is not None:
                 call.answer = asked.option
                 self._remember(context, call, asked)
-            call.allowed_by = verdict.by
+                if verdict.by == policy.BY_TYPED:
+                    call.allowed_by = policy.BY_ANSWER  # a person answered this call: the answer let it run
             used.extend(verdict.rule_ids)
         elif isinstance(verdict, policy.Ask):
             if asked is not None and self._covered(call, asked.facts):
@@ -821,7 +854,9 @@ class Executor:
         return policy.Call(call.tool, risk, call.arguments, context.kind, context.profile, context.settings,
                            host_id=risk.host_id, model=risk.model, model_allowed=allowed, rules=rules,
                            answers=tuple(answers), tool_calls=made, spent=spent, raised_calls=int(found.raised_calls),
-                           raised_budget=found.raised_budget, can_ask=can_ask)
+                           raised_budget=found.raised_budget, can_ask=can_ask,
+                           typed=typed(context, call.written, found.starts.values()),
+                           yes=frozenset(context.request.get('yes') or ()))
 
     def _allowed(self, context, session: Optional[dict], host_id: str, model: str) -> bool:
         """Whether the run may use `model` on `host_id`: allowed by the profile's list, the session's and the
@@ -1199,4 +1234,5 @@ class Executor:
         return row['settings'] if row else None
 
 
-__all__ = ['APPROVERS', 'Executor', 'LIMIT_FINISH', 'LIMIT_RAISE', 'Round', 'Settled', 'Written', 'spent_by']
+__all__ = ['ANSWERED_BY_REQUEST', 'APPROVERS', 'Executor', 'LIMIT_FINISH', 'LIMIT_RAISE', 'Round', 'Settled', 'Written',
+           'answerable', 'spent_by', 'typed']

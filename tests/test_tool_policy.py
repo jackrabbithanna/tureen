@@ -10,7 +10,8 @@ from types import MappingProxyType
 
 from src.settings_policy import ASKING
 from src.tools import EXECUTE, NETWORK, PAID, READ, RISKS, WRITE, Risk, ToolContext, as_risk
-from src.tools.policy import (ALLOW_ALWAYS, ALLOW_ONCE, ALLOW_RUN, ALLOW_SITE, BY_ANSWER, BY_RULE, BY_SETTING, CHAT,
+from src.tools.policy import (ALLOW_ALWAYS, ALLOW_ONCE, ALLOW_RUN, ALLOW_SITE, BY_ANSWER, BY_RULE, BY_SETTING, BY_TYPED,
+                              BY_YES, CHAT,
                               COST_BUDGET, DENY, MAX_TOOL_CALLS, MODEL, NOBODY, OPTION_IDS, OPTION_KINDS, REJECT_ALWAYS,
                               REJECT_ONCE, SWITCHED_OFF, Allow, Answer, Ask, Call, Limit, Refuse, check)
 from tool_kit import Execute, Fetch, Look, Note, Spend, Visit
@@ -24,6 +25,7 @@ PUBLIC, PRIVATE = {'url': 'https://Example.org/a'}, {'url': 'http://10.0.0.5/'}
 PLAIN = (ALLOW_ONCE, ALLOW_RUN, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)
 SITED = (ALLOW_ONCE, ALLOW_RUN, ALLOW_SITE, REJECT_ONCE, REJECT_ALWAYS)
 BARE = (ALLOW_ONCE, REJECT_ONCE)
+TERMINAL = (ALLOW_ONCE, ALLOW_RUN, REJECT_ONCE)  # a command's: no rule written
 
 
 def settings(**asking):
@@ -72,6 +74,15 @@ def by_setting(risk=READ):
     return ('allow', BY_SETTING, f'approval.{risk}', (), None)
 
 
+def by_yes(risk=READ):
+    return ('allow', BY_YES, f'approval.{risk}', (), None)
+
+
+# The call the user typed: the one call of a `tool` run a command started, which the daemon marks.
+TYPED = {'kind': 'tool', 'profile': 'cli', 'typed': True}
+BY_TYPING = ('allow', BY_TYPED, None, (), None)
+
+
 def refused(code, rule_ids=()):
     return ('refuse', code, rule_ids)
 
@@ -106,7 +117,8 @@ def rows():
         ('7 nobody to ask: refuse', call(can_ask=False), refused(NOBODY)),
         # Each profile, with and without somebody to ask.
         *((f'{profile} can ask {can}', call(NETWORK, profile=profile, can_ask=can),
-           asks(NETWORK) if can else refused(NOBODY)) for profile in PROFILES for can in (True, False)),
+           asks(NETWORK, TERMINAL if profile == 'cli' else PLAIN) if can else refused(NOBODY))
+          for profile in PROFILES for can in (True, False)),
         *((f'{profile} under never, nobody to ask', call(profile=profile, can_ask=False, values=settings(read=NEVER)),
            by_setting()) for profile in PROFILES),
         # Each kind of rule, as allow and as deny.
@@ -181,6 +193,58 @@ def rows():
                                                values=settings(network=NEVER)), refused(NOBODY)),
         ('always-ask on localhost', call(tool=VISIT, arguments={'url': 'http://localhost:8080/'}),
          asks(NETWORK, BARE, True, 'localhost')),
+        # The call the user typed: not asked about in the classes decision 3 covers (paid, network, read), whoever could
+        # be asked; refusals, limits and the always-ask mark come first. A typed write or execute is checked as any.
+        *((f'typed {risk} under always', call(risk, **TYPED), BY_TYPING) for risk in (PAID, NETWORK, READ)),
+        *((f'typed {risk} under always asks', call(risk, **TYPED), asks(risk, TERMINAL)) for risk in (WRITE, EXECUTE)),
+        *((f'typed {risk} with nobody to ask', call(risk, can_ask=False, **TYPED), refused(NOBODY))
+          for risk in (WRITE, EXECUTE)),
+        ('typed write under never', call(WRITE, values=settings(write=NEVER), **TYPED), by_setting(WRITE)),
+        ('typed write with yes write', call(WRITE, can_ask=False, yes=frozenset({WRITE}), **TYPED), by_yes(WRITE)),
+        ('typed execute with yes execute', call(EXECUTE, can_ask=False, yes=frozenset({EXECUTE}), **TYPED),
+         refused(NOBODY)),
+        ('typed with nobody to ask', call(PAID, can_ask=False, **TYPED), BY_TYPING),
+        ('typed beats an allow rule', call(NETWORK, rules=(rule(1),), **TYPED), BY_TYPING),
+        ('typed switched off', call(switched_off=True, **TYPED), refused(SWITCHED_OFF)),
+        ('typed to a model not allowed', call(PAID, host_id='h1', model='m1', model_allowed=False, **TYPED),
+         refused(MODEL)),
+        ('typed against a deny rule', call(NETWORK, rules=(rule(2, 'deny'),), **TYPED), refused(DENY, (2,))),
+        ('typed over the limit', call(tool_calls=20, **TYPED), ('limit', MAX_TOOL_CALLS, 20, 0, 1)),
+        ('typed over the budget', call(PAID, spent=1.5, values={**settings(), COST_BUDGET: 1.0}, **TYPED),
+         ('limit', COST_BUDGET, 1.0, 0, 0.5)),
+        ('typed always-ask asks', call(tool=VISIT, arguments=PRIVATE, **TYPED), asks(NETWORK, BARE, True, '10.0.0.5')),
+        ('typed always-ask with nobody to ask', call(tool=VISIT, arguments=PRIVATE, can_ask=False, **TYPED),
+         refused(NOBODY)),
+        ('typed public site', call(tool=VISIT, arguments=PUBLIC, can_ask=False, **TYPED), BY_TYPING),
+        ('typed beats yes', call(NETWORK, yes=frozenset({NETWORK}), **TYPED), BY_TYPING),
+        # The mark counts only on a tool run of the cli profile.
+        ('typed in a chat asks', call(NETWORK, kind='chat', profile='cli', typed=True), asks(NETWORK, TERMINAL)),
+        *((f'typed from {profile} asks', call(NETWORK, profile=profile, typed=True), asks(NETWORK))
+          for profile in PROFILES if profile != 'cli'),
+        # `--yes`: the four classes, for a command's run; never execute; not over a refusal, a limit or always-ask.
+        *((f'yes {risk}', call(risk, profile='cli', yes=frozenset({risk})), by_yes(risk))
+          for risk in (PAID, READ, WRITE, NETWORK)),
+        *((f'yes {risk} with nobody to ask', call(risk, can_ask=False, profile='cli', yes=frozenset({risk})),
+           by_yes(risk)) for risk in (PAID, READ, WRITE, NETWORK)),
+        ('yes for another class asks', call(NETWORK, profile='cli', yes=frozenset({PAID})), asks(NETWORK, TERMINAL)),
+        ('yes never covers execute', call(EXECUTE, profile='cli', yes=frozenset({EXECUTE})), asks(EXECUTE, TERMINAL)),
+        *((f'yes never for {profile}', call(NETWORK, profile=profile, yes=frozenset({NETWORK})), asks(NETWORK))
+          for profile in PROFILES if profile != 'cli'),
+        ('yes not over a deny rule', call(NETWORK, profile='cli', rules=(rule(3, 'deny'),), yes=frozenset({NETWORK})),
+         refused(DENY, (3,))),
+        ('yes not over a model not allowed', call(PAID, profile='cli', model='m1', model_allowed=False,
+                                                  yes=frozenset({PAID})), refused(MODEL)),
+        ('yes not over the limit', call(tool_calls=20, profile='cli', yes=frozenset({READ})),
+         ('limit', MAX_TOOL_CALLS, 20, 0, 1)),
+        ('yes not over the chat rule', call(WRITE, kind='chat', profile='cli', yes=frozenset({WRITE})), refused(CHAT)),
+        ('yes network not over always-ask', call(tool=VISIT, arguments=PRIVATE, profile='cli',
+                                                 yes=frozenset({NETWORK})), asks(NETWORK, BARE, True, '10.0.0.5')),
+        ('yes network, always-ask, nobody to ask', call(tool=VISIT, arguments=PRIVATE, can_ask=False, profile='cli',
+                                                        yes=frozenset({NETWORK})), refused(NOBODY)),
+        # A terminal's answers write no rule: a command's run is offered once, for this run, or no.
+        ('cli is offered the terminal options', call(NETWORK, profile='cli'), asks(NETWORK, TERMINAL)),
+        ('cli is offered them for a site too', call(tool=VISIT, arguments=PUBLIC, profile='cli'),
+         asks(NETWORK, TERMINAL, site='example.org')),
         # The options offered.
         ('a site-bound call is offered allow_site', call(tool=VISIT, arguments=PUBLIC),
          asks(NETWORK, SITED, site='example.org')),

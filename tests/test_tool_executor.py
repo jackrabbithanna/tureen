@@ -548,6 +548,101 @@ class CancelTests(ExecutorCase):
         self.assertEqual([m['ending'] for _i, _c, m in self.results(task_id)], ['cancelled'])
 
 
+class CommandRunTests(ExecutorCase):
+    """A command's run (`cli`): who is asked (`canAnswer`), the classes `--yes` names (`yes`), and the call the user
+    typed, which is the record's own call of a `tool` run and no other."""
+    NETWORK_CALL = {'url': 'https://example.org'}
+    CLASSES = {'paid': ('kit_paid', {'prompt': 'p'}), 'read': ('kit_read', {'key': 'a'}),
+               'write': ('kit_write', {'key': 'k', 'lines': ['x']}), 'network': ('kit_network', NETWORK_CALL)}
+
+    def test_who_is_asked_is_a_fact_of_the_run(self):
+        self.assertEqual(APPROVERS, {'tab': True, 'agent': True, 'cli': False, 'mcp': False})
+        for profile, request, expected in (('tab', {}, True), ('agent', {}, True), ('cli', {}, False),
+                                           ('cli', {'canAnswer': False}, False), ('cli', {'canAnswer': True}, True),
+                                           ('mcp', {}, False), ('mcp', {'canAnswer': True}, False)):
+            with self.subTest(profile=profile, request=request):
+                self.assertIs(executor_module.answerable(profile, request), expected)
+
+    def test_with_can_answer_a_command_s_run_asks_and_runs_on_the_answer(self):
+        (settled,), _stored, _items = self.one([call('kit_network', self.NETWORK_CALL)], profile='cli')
+        self.assertEqual(settled.code, 'nobody')
+        task_id = self.run_script(self.asking_script([call('kit_network', self.NETWORK_CALL)]),
+                                  {**TOOL, 'canAnswer': True}, profile='cli', state=rec.AUTH_REQUIRED)
+        self.respond(task_id, 'allow_once')
+        self.reach(task_id, rec.COMPLETED)
+        (_id, _content, metadata), = self.results(task_id)
+        self.assertEqual((metadata['ending'], metadata['allowedBy'], metadata['answer']), ('ok', 'answer', 'allow_once'))
+
+    def test_yes_lets_each_of_its_classes_run_unasked_and_says_so(self):
+        for name in ('paid', 'write', 'network', 'execute'):  # every class asks, so that `--yes` is seen deciding
+            self.db.settings.set(f'approval.{name}', 'always')
+        self.db.settings.set('approval.read', 'always')
+        for risk, (tool, arguments) in self.CLASSES.items():
+            with self.subTest(yes=risk):
+                (settled,), _stored, _items = self.one([call(tool, arguments)], {**TOOL, 'yes': [risk]}, 'cli')
+                self.assertEqual((settled.ending, settled.metadata['allowedBy']), ('ok', 'yes'))
+                # Not for another class: with nobody to ask, refused.
+                other = 'paid' if risk != 'paid' else 'read'
+                (settled,), _stored, _items = self.one([call(tool, arguments)], {**TOOL, 'yes': [other]}, 'cli')
+                self.assertEqual(settled.code, 'nobody')
+        with self.assertRaises(rec.InvalidRequest):  # the builder refuses it; the engine does too (test_tool_run)
+            self.run_script([[self.calling([call('kit_execute', {'argv': ['ls']})])]], {**TOOL, 'yes': ['execute']},
+                            profile='cli')
+        self.assertEqual(self.kit['kit_execute'].calls, [])
+
+    def test_yes_does_not_lift_a_deny_rule_or_an_always_ask_address(self):
+        self.db.rules.add('tool', 'deny', tool='kit_network')
+        (settled,), _stored, _items = self.one([call('kit_network', self.NETWORK_CALL)], {**TOOL, 'yes': ['network']},
+                                               'cli')
+        self.assertEqual(settled.code, 'deny')
+        (settled,), _stored, _items = self.one([call('kit_site', {'url': 'http://127.0.0.1/'})],
+                                               {**TOOL, 'yes': ['network']}, 'cli')
+        self.assertEqual(settled.code, 'nobody')
+        task_id = self.run_script(self.asking_script([call('kit_site', {'url': 'http://127.0.0.1/'})]),
+                                  {**TOOL, 'yes': ['network'], 'canAnswer': True}, profile='cli',
+                                  state=rec.AUTH_REQUIRED)
+        self.assertTrue(self.asked(task_id)[0]['metadata'][TUREEN]['alwaysAsk'])
+
+    def test_the_typed_call_is_the_record_s_own_and_no_other(self):
+        # A `tool` run's record names its call; a call the kind makes beside it is not typed, nor is the same tool
+        # with other arguments.
+        record = {'kind': 'tool', 'name': 'kit_network', 'arguments': self.NETWORK_CALL}
+        settled, stored, _items = self.one([call('kit_network', self.NETWORK_CALL),
+                                            call('kit_network', {'url': 'https://example.net'}),
+                                            call('kit_paid', {'prompt': 'p'})], record, 'cli')
+        self.assertEqual([(one.ending, one.code) for one in settled],
+                         [('ok', None), ('refused', 'nobody'), ('refused', 'nobody')])
+        self.assertEqual(stored[0][2]['allowedBy'], 'typed')
+        self.assertEqual(self.db.runs.get_run(self.db.runs.list_runs()[0][0]['id'])['request']['typed'], True)
+        # The one call: the same call made again in the run, in the same reply or a later one, is not typed.
+        settled, _stored, _items = self.one([call('kit_network', self.NETWORK_CALL)] * 2, record, 'cli')
+        self.assertEqual([(one.ending, one.code) for one in settled], [('ok', None), ('refused', 'nobody')])
+        self.run_script([[self.calling([call('kit_network', self.NETWORK_CALL)]),
+                          self.calling([call('kit_network', self.NETWORK_CALL)])]], record, profile='cli')
+        self.assertEqual([[one.code for one in batch] for batch in self.settled[-2:]], [[None], ['nobody']])
+        # The same record of another kind, or from another profile, is not marked.
+        for profile in ('tab', 'mcp', 'agent'):
+            with self.subTest(profile=profile), patch.dict(executor_module.APPROVERS, {profile: False}):
+                (settled,), _stored, _items = self.one([call('kit_network', self.NETWORK_CALL)], record, profile)
+                self.assertEqual(settled.code, 'nobody')
+        chat = {'kind': 'chat', 'target': rec.target('a41d', 'one')}
+        (settled,), _stored, _items = self.one([call('kit_network', self.NETWORK_CALL)], chat, 'cli')
+        self.assertEqual(settled.code, 'nobody')
+
+    def test_a_typed_call_still_meets_the_cost_budget(self):
+        self.db.settings.set('limits.cost_budget', 1.0)
+        record = {'kind': 'tool', 'name': 'kit_priced', 'arguments': {'cost': 0.6}}
+        priced = call('kit_priced', {'cost': 0.6})
+        self.run_script([[self.calling([priced, priced]), self.calling([priced])]], record, profile='cli')
+        first, second = self.settled
+        # The first like call is the typed one; the next is a read, which the setting lets run.
+        self.assertEqual([(one.ending, one.metadata.get('allowedBy')) for one in first],
+                         [('ok', 'typed'), ('ok', 'setting')])
+        (over,) = second
+        self.assertEqual((over.ending, over.code, over.metadata['limit']), ('refused', 'limit', 'limits.cost_budget'))
+        self.assertEqual(len(self.kit['kit_priced'].calls), 2)
+
+
 class LimitTests(ExecutorCase):
     """The limits with nobody to ask (the `cli` profile): the call that reaches one, and every call after it in its
     reply, is refused at once, and the round tells the kind to finish."""

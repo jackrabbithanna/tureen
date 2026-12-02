@@ -18,6 +18,7 @@ from unittest.mock import patch
 import engine_modes
 import engine_kind as kit
 import test_engine
+import test_tool_run
 import walkthroughs as walks
 from engine_kind import WAIT, Reader, normal, until
 from src import chat_run
@@ -1468,6 +1469,80 @@ class LoopAskTests(LoopCase):
         self.assertEqual(self.ended(task['id']), [('kit_network', 'refused', 'nobody')])
         self.assertEqual(self.given()[-1]['role'], 'tool')
         self.assertEqual(self.kit['kit_network'].calls, [])
+
+    def commanded(self, *replies, names, **fields):
+        """A turn a command starts, its record carrying `fields` (`canAnswer`, `yes`): over the socket on a connection
+        of kind `command`, in process from the `cli` profile; the task once it waits or ends."""
+        self.script += [answering(*chunks) for chunks in replies]
+        params = send_params(self.settings(), 'Fetch it.', tool_names=list(names))
+        params['metadata'][rec.EXT].update(fields)
+        if getattr(self, 'mode', None) == 'socket':
+            task = test_tool_run.ToolCase.client_of(self, 'command').send(params)
+        else:
+            task = self.engine.send(params, 'cli')
+        return self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+
+    def test_a_command_s_chat_asks_with_can_answer_and_its_calls_are_never_typed(self):
+        fetch = [piece(calls=[call('kit_network', url='https://example.org')]), done()]
+        task = self.commanded(fetch, names=('kit_network',), canAnswer=True)
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        item, = self.closing(task['id'])['outcome']['interrupts']
+        self.assertEqual((item['reason'], self.ours(item)['tool']), (ev.APPROVAL, 'kit_network'))
+        request = self.db.runs.get_run(task['id'])['request']
+        self.assertEqual((request['profile'], request['canAnswer']), ('cli', True))
+        self.assertNotIn('typed', request)
+        self.script.append(answering(piece('Fetched.'), done()))
+        task = self.respond(task['id'], 'allow_once')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.ended(task['id']), [('kit_network', 'ok', None)])
+        self.assertEqual(self.ours(self.stored_of(task['id'], ev.TOOL_CALL_RESULT)[0])['allowedBy'], 'answer')
+        # Without `canAnswer`, nobody is asked: the model reads the refusal.
+        task = self.commanded(fetch, [piece('Nobody let me.'), done()], names=('kit_network',))
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.ended(task['id']), [('kit_network', 'refused', 'nobody')])
+        self.assertEqual(self.kit['kit_network'].calls, [{'url': 'https://example.org'}])
+
+    def test_yes_lets_a_command_s_chat_run_its_classes_and_lifts_no_refusal(self):
+        self.db.settings.set('approval.read', 'always')  # every class asks, so that `--yes` is seen deciding
+        calls = [call('kit_paid', prompt='p'), call('kit_read', key='a'), call('kit_network', url='https://example.org'),
+                 call('kit_write', key='k', lines=['x']), call('kit_site', url='http://127.0.0.1/')]
+        task = self.commanded([piece(calls=calls), done()], [piece('Done.'), done()],
+                              names=('kit_paid', 'kit_read', 'kit_network', 'kit_write', 'kit_site'),
+                              yes=['paid', 'read', 'network', 'write'])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        # The four classes run unasked by `--yes`; the chat rule still refuses a write, and a local address still
+        # asks, which with nobody to ask is a refusal.
+        self.assertEqual(self.ended(task['id']), [('kit_paid', 'ok', None), ('kit_read', 'ok', None),
+                                                  ('kit_network', 'ok', None), ('kit_write', 'refused', 'chat'),
+                                                  ('kit_site', 'refused', 'nobody')])
+        self.assertEqual([self.ours(event).get('allowedBy') for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT)],
+                         ['yes', 'yes', 'yes', None, None])
+        self.assertEqual(self.db.runs.get_run(task['id'])['request']['settings']['approval.paid'],
+                         {'value': 'never', 'layer': 'request'})
+        # Nor does it lift a deny rule.
+        self.db.rules.add('tool', 'deny', tool='kit_network')
+        task = self.commanded([piece(calls=[call('kit_network', url='https://example.org')]), done()],
+                              [piece('Refused.'), done()], names=('kit_network',), yes=['network'])
+        self.assertEqual(self.ended(task['id']), [('kit_network', 'refused', 'deny')])
+        self.assertEqual((len(self.kit['kit_network'].calls), self.kit['kit_write'].calls, self.kit['kit_site'].calls),
+                         (1, [], []))
+
+    def test_a_command_s_chat_call_is_let_through_by_an_allow_rule_or_a_site_rule_with_nobody_to_ask(self):
+        self.db.rules.add('tool', 'allow', tool='kit_network')
+        self.db.rules.add('site', 'allow', tool='kit_site', site='example.org')
+        calls = [call('kit_network', url='https://example.org'), call('kit_site', url='https://example.org/a')]
+        task = self.commanded([piece(calls=calls), done()], [piece('Both.'), done()], names=('kit_network', 'kit_site'))
+        self.assertEqual(self.ended(task['id']), [('kit_network', 'ok', None), ('kit_site', 'ok', None)])
+        self.assertEqual([self.ours(event)['allowedBy'] for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT)],
+                         ['rule', 'rule'])
+
+    def test_a_window_may_send_neither_field(self):
+        for field, value in (('canAnswer', True), ('yes', ['paid'])):
+            params = send_params(self.settings(), 'Fetch it.', tool_names=['kit_network'])
+            params['metadata'][rec.EXT][field] = value
+            with self.subTest(field=field), self.assertRaises(InvalidParamsError) as raised:
+                self.engine.send(params)
+            self.assertEqual(raised.exception.message, f'{field}: only a command may send {field}')
 
     def test_the_kit_s_write_tool_is_refused_in_a_chat_with_the_pointer_to_agents(self):
         task = self.turn([piece(calls=[call('kit_write', key='a', lines=['x'])]), done()], [piece('Agents, then.'), done()],

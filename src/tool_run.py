@@ -27,7 +27,7 @@ from .tools.executor import spent_by
 # How a `tool` run whose call did not end `ok` fails: `RUN_ERROR.code`, for a caller to act on (a command's exit
 # status). Fixed: a code may be added, and none taken away or given another meaning.
 REFUSED = 'refused'  # the policy refused the call: a deny rule, a model not allowed, a class switched off
-NOBODY = 'nobody'  # the policy would ask, and nobody can be asked from the run's profile (`cli`, `mcp`)
+NOBODY = 'nobody'  # the policy would ask, and nobody can be asked: the `mcp` profile, or `cli` without `canAnswer`
 REJECTED = 'rejected'  # a person answered no, or never
 UNANSWERED = 'unanswered'  # nobody answered: the question expired, or was walked away from
 LIMIT = 'limit'  # the run reached a limit (tool calls, the cost budget) and it was not raised
@@ -87,7 +87,9 @@ def code_of(settled) -> str:
 
 class ToolKind(RunKind):
     """One tool call, run through the executor under the run's profile: asked about where the policy asks, and
-    refused where it asks with nobody to ask. Made with the application's context, for its tools and executor."""
+    refused where it asks with nobody to ask. A command's run is marked `typed` by the engine, and its call is then
+    not asked about unless it must always be (`tools.policy`). Made with the application's context, for its tools and
+    executor."""
     name = 'tool'
     steerable = False  # one call: there is nothing a message could change
     pausable = False  # a call is not cut in two: a pause is refused
