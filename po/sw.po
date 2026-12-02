@@ -5890,17 +5890,21 @@ msgid "List the models a command may use, by host"
 msgstr "Orodhesha modeli ambazo amri inaweza kutumia, kwa seva mwenyeji"
 
 #: src/cli/models.py
-msgid ""
-"List the models of one kind that Tureen’s commands may use, grouped by "
-"host. Only the models allowed for commands are listed."
-msgstr ""
-"Orodhesha modeli za aina moja ambazo amri za Tureen zinaweza kutumia, "
-"zikiwa zimepangwa kwa seva mwenyeji. Ni modeli zinazoruhusiwa kwa amri tu "
-"zinazoorodheshwa."
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "Orodhesha modeli za aina moja ambazo amri za Tureen zinaweza kutumia, zikiwa zimepangwa kwa seva mwenyeji. Ni modeli zinazoruhusiwa kwa amri tu zinazoorodheshwa. Modeli za embedding, ambazo mkusanyiko hutumia, huorodheshwa kutoka kila seva mwenyeji inayoweza kufanya embedding, bila uendeshaji: hapo --json huchapisha kitu kimoja cha JSON."
 
 #: src/cli/models.py
-msgid "The kind of model: chat (without it), decision or image"
-msgstr "Aina ya modeli: chat (bila chaguo hili), decision au image"
+msgid "The kind of model: chat (without it), decision, image or embedding"
+msgstr "Aina ya modeli: chat (bila chaguo hili), decision, image au embedding"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} does not apply to --kind embedding, which starts no run."
+msgstr "{0} haihusiani na --kind embedding, ambayo haianzishi uendeshaji wowote."
+
+#: src/cli/models.py
+msgid "No host that can embed documents listed an embedding model."
+msgstr "Hakuna seva mwenyeji inayoweza kufanya embedding ya hati iliyoorodhesha modeli ya embedding."
 
 #: src/cli/models.py
 msgid "images"

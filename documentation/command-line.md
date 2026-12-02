@@ -1,0 +1,296 @@
+# Command line
+
+`tureen` followed by a command does from a terminal or a script what the window does: ask a model, make a decision or an image, search a collection, and list hosts, models, tools, sessions, settings and rules. `tureen` with no arguments opens the window, as before.
+
+Every command is a client of Tureen's background service, the daemon the window uses too. A command opens no database and reads no keyring; it asks the daemon. When no daemon is running, the command starts one, and the daemon ends by itself once nothing has needed it for a while. The window and the commands share the daemon, the hosts, the settings and the history.
+
+`tureen --help` lists the commands, `tureen COMMAND --help` says what a command takes, and `man tureen` has the whole reference in a native install.
+
+The examples below use a host named **Lab Box** with the short name `lab`, a chat model `small-model`, and a collection named `handbook`. Your names will differ.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `tureen chat [PROMPT]` | Asks a model one turn of a chat and prints the answer as it arrives |
+| `tureen decide` | Asks a decision model questions about a text and prints one answer a line |
+| `tureen image PROMPT` | Makes images and writes each to a file |
+| `tureen search COLLECTION QUERY` | Prints the passages of a collection nearest a query |
+| `tureen models` | Lists the models commands may use, by host |
+| `tureen hosts list`, `hosts test [NAME]` | Lists the hosts; asks whether they answer |
+| `tureen tools list`, `tools call NAME` | Lists Tureen's tools; calls one |
+| `tureen history list`, `show ID`, `export ID` | Lists, shows and exports sessions |
+| `tureen collections list`, `create`, `add`, `build`, `delete` | Manages the knowledge library's collections |
+| `tureen settings list`, `settings get KEY` | Reads the settings |
+| `tureen rules list` | Lists the answers to approvals Tureen remembers |
+
+Hosts, settings and rules are changed in the window only. `chat`, `decide`, `image`, `search`, `models` and `tools call` start a *run* in the daemon and follow it to its end; the others, and `models --kind embedding`, make plain calls.
+
+### Choosing a model
+
+`chat`, `decide` and `image` take `--host NAME --model NAME`, or `--role NAME`:
+
+- `--host` takes a host's name or its short name, as `tureen hosts list` shows them, and needs `--model`.
+- `--model` alone is that model on the default host.
+- `--role` uses the model bound to a role, such as `writer`, `judge` or `illustrator`, in place of the other two.
+- With none of them, `chat` uses the setting `default_model` on the default host. When there is none, it says how to name a model and sends nothing. `decide` uses the role `judge`, and `image` the role `illustrator`.
+
+`tureen models` lists the models a command may use: only those allowed for commands, grouped by host, with whether the host is paid, the roles bound to each and what each takes. `--kind` chooses `chat` (without it), `decision`, `image` or `embedding`.
+
+```sh
+tureen models --kind image
+```
+
+`--kind embedding` lists the embedding models a collection can use (see [collections](#collections)). It starts no run: it asks each host whose type can embed for its list, as `hosts test` asks a host, and prints every model each gives, with its host and whether the host is paid. A host that did not answer is named on standard error. With `--json` it prints one JSON object, `{"hosts": [{"id", "name", "paid", "models": [...]}], "unavailable": [...]}`. `--trace`, `--no-stream`, `--yes`, `--save` and `--no-log` mean nothing here and are refused as bad arguments.
+
+### chat
+
+```sh
+tureen chat "Name three uses for a paper clip."
+```
+
+The answer is printed on standard output as it arrives; `--no-stream` prints it whole at the end.
+
+- **Standard input** is read whenever it is not a terminal. What it holds comes first, then a blank line, then the prompt:
+
+  ```sh
+  git diff | tureen chat "Write a commit message for this change."
+  ```
+
+  A script that leaves a pipe open without writing to it should give `< /dev/null`, or the command waits for its end.
+- `--system TEXT` sets the system prompt.
+- `--image FILE` sends a PNG, JPEG, GIF or WebP image, told by its bytes and not by its name. `--file FILE` puts a UTF-8 text file in the prompt after a line naming it. Both may be given more than once.
+- `--schema FILE` asks for a reply as JSON that fits a JSON Schema. The daemon checks the schema before any host is asked. The reply is printed as it came; when it does not fit, or the chat ended with no reply to check, the command says so on standard error and ends with status 1.
+
+  ```sh
+  tureen chat --host lab --model small-model --schema shape.json "List the planets." > planets.json
+  ```
+- `--tool NAME` lets the model call one of Tureen's tools, as `tureen tools list` names it. It may be given more than once. Each call the model makes is asked about on the terminal (see [Approval](#approval)). A model that cannot call tools, and an unknown tool, are refused before anything is sent.
+- `--continue ID` sends a new turn in a chat session, one a command made or one the window made: `tureen history list` gives the id. The last turn's model and system prompt are used unless given; nothing else of it is carried over. A session with a run still going is refused with status 1, and one that is not there, or not a chat, with status 2.
+
+There is no interactive chat: the window is the place for conversations, and `--continue` gives a follow-up.
+
+### decide
+
+```sh
+tureen decide --state "The parcel arrived torn and wet." \
+    --question damaged=noul --question tone=choice:calm,annoyed,angry
+```
+
+```text
+damaged: 0.97
+tone: annoyed
+```
+
+A question is `NAME=TYPE`. `noul` is yes or no, answered with the probability of yes; `box` is a region of an image; `choice` and `score` take their choices after a colon, parted by commas. `--image FILE` adds an image the questions are also about, up to eight.
+
+### image
+
+```sh
+tureen image "A lighthouse at dawn" -o pictures/
+```
+
+Each image is written to a file and its path printed, one a line. `--count N` asks for 1 to 4 images. See [Files in and out](#files-in-and-out) for where they go.
+
+### search
+
+```sh
+tureen search handbook "When is the maintenance window?"
+```
+
+```text
+[1] Operations guide · page 4
+  The maintenance window is Sunday from 02:00 to 04:00 UTC.
+```
+
+Each passage is printed under a line naming its source: its number, its document's title, its pages, and the address of a web page it came from. A collection is named by its name or its id. `--count` gives the most passages, from 1 to 20 (6 without it), and `--budget` the most tokens they hold together, from 256 to 64000 (8000 without it).
+
+### hosts
+
+`tureen hosts list` prints each host's name, its short name, its type, and whether it is the default, is paid and has a key, then its address:
+
+```text
+Name     Short name  Type    Default  Paid  Key  Address
+Lab Box  lab         Ollama  Yes      No    No   http://192.168.1.20:11434
+```
+
+`tureen hosts test` asks each host whether it answers, or only the one named. Its status is 0 when every host tested answered, 1 when one did not, and 2 for a name that is no host's. When the keyring is locked or cannot be reached, both say so on standard error, and that hosts that need no key still work.
+
+### tools
+
+`tureen tools list` prints each tool's name, title and what it does. `tureen tools call NAME` calls one and prints its result:
+
+```sh
+tureen tools call list_models --args '{"kind": "image"}'
+```
+
+`--args` takes a JSON object, `@FILE` for a file's, or `-` for standard input's. Without it the tool is given no arguments. A tool that stores a file prints its handle; with `-o`, each file it stored is written too.
+
+### history
+
+```sh
+tureen history list
+tureen history list --activity --kind chat --limit 5
+tureen history show 3f0c9a2e-…
+tureen history export 3f0c9a2e-… --format markdown -o notes/
+```
+
+- `history list` prints the window's sessions, newest first: the id that `show`, `export` and `chat --continue` take, when each was started, its kind and its title. `--activity` lists what commands did instead (see [The activity](#the-activity)). `--kind` takes `chat`, `comparison`, `conversation`, `decision`, `image` or `tool`; `--limit` 1 to 100, 20 without it. When there are older sessions, it says so on standard error.
+- `history show` prints a session turn by turn: the prompt, the reasoning, each tool call and how it ended, the reply, a decision's answers, an image's files, and a tool run's call and result.
+- `history export` writes a session as Markdown (without `--format`) or JSON, as the window exports it: to standard output, or with `-o` to a new file. A tool run's session cannot be exported; `history show --json` gives it whole.
+
+### settings and rules
+
+`tureen settings list` prints each setting's key, its value, where the value comes from, and what it is; `tureen settings get KEY` prints one. Both read the values commands get (the `cli` profile) unless `--profile` names `tab`, `mcp` or `agent`.
+
+`tureen rules list` prints the answers to approvals made with **Always Allow** or **Never Allow** in the window: what each allows or refuses, whom it applies to, and when it was last used. They are removed in the window, in Preferences.
+
+### collections
+
+```sh
+tureen models --kind embedding
+tureen collections create handbook --host lab --model embedding-model
+tureen collections add handbook guide.pdf faq.md
+tureen collections build handbook
+tureen collections list
+tureen collections delete handbook
+```
+
+- `create` makes an empty collection whose documents the named host's embedding model prepares, and prints its id. A name another collection has is refused. `tureen models --kind embedding` lists the embedding models, each by the name `--model` takes.
+- `add` adds PDF, UTF-8 text and image files, up to 50 MiB each, and prints each new document's id. A file that fails does not stop the next; the status is then 1. The daemon decides what a file is by its bytes.
+- `build` prepares every document that is not ready and waits until each is, showing how many are ready on standard error. Its status is 0 when every document is ready, else 1 with each one's reason.
+- `delete` removes a collection; its documents stay in the library. On a terminal it asks for the collection's name or id again, and anything else deletes nothing (status 1). Without a terminal it needs `--yes-delete` (status 2 without it).
+- Ctrl+C during `create`, `add` or `build` cancels the work the command is waiting on, then says what was in fact made, added or ready.
+
+A web page cannot be added from the command line.
+
+## Output
+
+The answer goes to standard output, and everything else to standard error, after `tureen:`. A pipe gets only the answer:
+
+- A table on a terminal is in columns fitted to its width, under headings; in a pipe it is a row a line, cells parted by tabs, with no headings.
+- `--trace` prints the reasoning, the tool calls and their results on standard error. Tokens and cost are printed there when it is a terminal, or with `--trace`.
+- Text from a model, a host or a tool is cleaned of control characters on a terminal and always on standard error. A pipe gets the answer as it was written.
+
+### JSON
+
+`--json` is the one stable format; plain output is for people and may change.
+
+- **A command that starts a run** prints the run's events, one JSON object a line, as they came, ending with `RUN_FINISHED` or `RUN_ERROR`. The run's id is said on standard error as `tureen: run ID`. A run refused before it started prints no events.
+- **A command that makes plain calls** (`hosts`, `tools list`, `history`, `settings`, `rules`, `collections list` and `create`, `models --kind embedding`) prints the call's result as one JSON object. `hosts test --json` prints `{"results": [...]}`, each host's id and name with whether it answered.
+
+```sh
+tureen chat --json "Say hello." | jq -c 'select(.type == "TEXT_MESSAGE_CONTENT") | .delta'
+```
+
+## Exit status
+
+| Status | Meaning |
+| --- | --- |
+| 0 | Done |
+| 1 | The request failed: a host, a model or a tool failed, a reply did not fit its schema, a host did not answer (`hosts test`), a file was not added or a document is not ready (`collections`) |
+| 2 | Bad arguments, found by the command or by the daemon before a run started |
+| 3 | Refused: by the policy, by an answer, because nobody could be asked, because the model may not be used, or because Tureen's agent started the command |
+| 4 | A limit on the run was reached, such as the most tool rounds of a chat |
+| 5 | The background service could not be reached, started or taken over, or was lost during the run |
+| 130 | Stopped with Ctrl+C, or the run was stopped from elsewhere, such as the window's **Stop** |
+| 128 + N | Stopped by signal N: 143 for a terminate, 129 for a hangup |
+
+The first Ctrl+C stops the run and waits for it to end; a second ends the command at once.
+
+## Approval
+
+Who chose a call decides whether it is asked about.
+
+- **The call you typed** (`tools call`, `search`, `models`, `decide`, `image`) is not asked about when it reads, reaches the network or uses a paid host.
+- **Any other call**, a call a model chooses (`chat --tool`) or a typed call that changes something or runs a program, is decided as in the window, by the approval settings and the **Always Allow** rules, and asked about where they do not allow it.
+- **A call to an address on this computer or your local network** is asked about every time.
+- Refusals, **Never Allow** rules, the models allowed for commands and the limits on a run always hold.
+
+On a terminal, the question is written to the terminal and the answer read from it, not from standard input, so a prompt piped in does not answer it. It shows the tool, its class, the address, the model and host, and the call's arguments. Answer **y** (yes, once), **a** (yes, for the rest of this run) or **n** (no), then Enter; Enter alone is no. A call asked about every time offers only **y** and **n**. The limit on a run offers **c** (carry on) and **f** (finish here). Keys typed before the question appeared are dropped, an answer from a terminal makes no rule, and Ctrl+C at the question stops the run.
+
+`--yes CLASS` skips the question for calls of that class for this run: `paid`, `read`, `write` or `network`. It may be given more than once. `--yes execute` is refused: a call that runs a program is always asked about.
+
+**With no terminal**, as in a script or a cron job, or when the command runs in the background, nothing can be asked. The call is refused at once, the run says so, and the command adds what would have allowed it, then ends with status 3:
+
+```text
+tureen: fetch_url at 192.168.1.20:8080 needs to be asked about, and there is no terminal here to ask on. A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on.
+```
+
+For other calls, the line names the `--yes` class that would allow the call, or says that an **Always Allow** rule made in the window would. A chat whose tool call was refused may still complete with status 0.
+
+## Files in and out
+
+A command reads and writes files itself: no file name is sent to the daemon.
+
+- **In.** `--image`, `--file`, `--schema`, `--args @FILE` and `collections add` read a regular file, at most 64 MiB (50 MiB for `collections add`, the library's limit). A file too large is refused in words before anything is sent.
+- **Out.** `-o` names a file, or a folder (one that exists, or a path ending in `/`). Without `-o`, `image` writes to the current folder when standard output is a terminal, and otherwise asks for `-o` before anything is sent; `tools call` writes nothing and prints the file's handle; `history export` prints to standard output. A file's name is `-o`'s or the command's own, such as `tureen-image-20261202-101500.png`, never one a model or a tool gave.
+- **Never overwritten.** A file or a link already at a name is never written through: the next free number is added (`name-2.png`). A file being written when the command is stopped is removed; files finished before stay.
+
+## The activity
+
+What commands do is kept apart from the history the window shows. The sidebar and the window's search show the window's sessions only.
+
+- `tureen history list --activity` lists what commands did, tool runs among them, newest first.
+- `--save` keeps a command's session in the history, as the window's own are kept. With `--continue`, it moves a command's session there.
+- `--no-log` keeps nothing: the daemon deletes the session once the run has ended and the command has gone, however it ended. It cannot be given with `--continue` or `--save`.
+
+Two settings, under **Command Line** on the **General** page of Preferences, change this:
+
+- **Record commands** (`activity.record_commands`, on): when off, a command keeps nothing unless given `--save`.
+- **Keep activity for (days)** (`activity.keep_days`, 30): the daemon removes the activity's sessions, and tool runs, not used for longer than this, shortly after it starts and once a day. 0 keeps them for ever. A session in the history, or with a run working or waiting, is never removed.
+
+## A command started by Tureen's agent
+
+A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `history list` and `show`, `settings`, `rules list`, `collections list` and `models --kind embedding` work; `hosts test` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `search`, `models` of the other kinds, `tools call`) or writes (`history export` and the other `collections` commands) ends with status 3 and says:
+
+```text
+tureen: This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything.
+```
+
+## Without a session
+
+A command needs a runtime folder for the daemon's socket: `XDG_RUNTIME_DIR`, or when that is not set, `/run/user/<uid>` if it is a folder of yours alone (mode 700), as a login makes it. From cron or another place with neither, the command starts nothing and ends with status 5:
+
+```text
+tureen: There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set, and /run/user/1000 is not a folder of yours alone. Log in to this computer, or let your services run without a login (loginctl enable-linger), or set XDG_RUNTIME_DIR to a folder only you can enter.
+```
+
+The daemon reads hosts' keys from the keyring. When the keyring is locked or cannot be reached, the hosts that need a key cannot be used, and `tureen hosts list` and `hosts test` say so; hosts that need no key still work.
+
+## Another version running
+
+After an update, a daemon of the earlier version may still be running. A command asks it to make way only when nothing is using it: no window or other client, no run working or waiting for an answer, no import or other job. Otherwise the command says what is in the way and ends with status 5: close the window or wait, then try again. A daemon of a later version than the command is never asked.
+
+## Flatpak
+
+The Flatpak's command is `flatpak run io.github.jackrabbithanna.Tureen`, followed by a command. An alias makes it `tureen`:
+
+```sh
+alias tureen='flatpak run io.github.jackrabbithanna.Tureen'
+```
+
+- Standard input and standard output work as in a native install, so `--args -`, piped prompts and `history export` to standard output work.
+- The Flatpak is given no access to your files, so a path given to `--image`, `--file`, `--schema`, `--args @FILE`, `collections add` or `-o` is looked for inside the Flatpak's sandbox, not in your home folder. Pipe the file in, or give the Flatpak access to a folder with `flatpak override --user --filesystem=…`, which is your choice.
+- The Flatpak keeps its data under `~/.var/app/io.github.jackrabbithanna.Tureen/`, apart from a native install: the two do not share hosts or sessions.
+- The man page and the shell completion are not installed by the Flatpak.
+
+## Shell completion
+
+A native install puts completion for bash, zsh and fish where each shell looks for it:
+
+| Shell | File |
+| --- | --- |
+| bash | `share/bash-completion/completions/tureen` (needs the `bash-completion` package) |
+| zsh | `share/zsh/site-functions/_tureen` |
+| fish | `share/fish/vendor_completions.d/tureen.fish` |
+
+The paths are under the install's prefix, such as `/usr` or `/usr/local`. With a prefix the shell does not look in, load the file yourself: `source` it in bash, add its folder to `fpath` before `compinit` in zsh, or copy it to `~/.config/fish/completions/` for fish.
+
+Commands, options and fixed values complete from the script itself. The names of hosts, collections, tools, sessions and settings come from a Tureen that is already running: completion never starts the background service, so with none running those names are not offered. Model names are not completed, since listing them can make the daemon ask the host.
+
+## Environment
+
+- `XDG_RUNTIME_DIR`: where the daemon's socket is.
+- `XDG_DATA_HOME`: where the data folder is, `~/.local/share/tureen` without it. See [Data and upgrades](data-and-upgrades.md).
+- `TUREEN_DEBUG`: when set, an unexpected failure is printed with its traceback, and the warnings of the modules a command runs are printed on standard error.

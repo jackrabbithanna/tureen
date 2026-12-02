@@ -225,6 +225,7 @@ tureen_cli_sources = [
   'cli/approver.py',
   'cli/chat.py',
   'cli/collections.py',
+  'cli/complete.py',
   'cli/decide.py',
   'cli/files.py',
   'cli/history.py',

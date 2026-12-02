@@ -5852,16 +5852,21 @@ msgid "List the models a command may use, by host"
 msgstr "Bir komutun kullanabileceği modelleri ana makineye göre listele"
 
 #: src/cli/models.py
-msgid ""
-"List the models of one kind that Tureen’s commands may use, grouped by "
-"host. Only the models allowed for commands are listed."
-msgstr ""
-"Tureen komutlarının kullanabileceği tek türdeki modelleri ana makineye göre "
-"gruplayarak listele. Yalnızca komutlara izin verilen modeller listelenir."
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "Tureen komutlarının kullanabileceği tek türdeki modelleri ana makineye göre gruplayarak listele. Yalnızca komutlara izin verilen modeller listelenir. Bir koleksiyonun kullandığı gömme modelleri, gömme yapabilen her ana makineden çalıştırma olmadan listelenir: --json bu durumda tek bir JSON nesnesi yazdırır."
 
 #: src/cli/models.py
-msgid "The kind of model: chat (without it), decision or image"
-msgstr "Model türü: chat (verilmezse), decision ya da image"
+msgid "The kind of model: chat (without it), decision, image or embedding"
+msgstr "Model türü: chat (verilmezse), decision, image ya da embedding"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} does not apply to --kind embedding, which starts no run."
+msgstr "{0}, çalıştırma başlatmayan --kind embedding için geçerli değildir."
+
+#: src/cli/models.py
+msgid "No host that can embed documents listed an embedding model."
+msgstr "Belgeleri gömebilen hiçbir ana makine bir gömme modeli listelemedi."
 
 #: src/cli/models.py
 msgid "images"

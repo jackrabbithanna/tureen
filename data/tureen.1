@@ -1,0 +1,548 @@
+.\" tureen(1): Tureen's command line. Written by hand; tests/test_cli_complete.py checks that every command and
+.\" every long option of the parsers is named here.
+.TH TUREEN 1 "2026-12-02" "Tureen" "User Commands"
+.SH NAME
+tureen \- use Tureen's models, tools and library from a terminal or a script
+.SH SYNOPSIS
+.B tureen
+.br
+.B tureen
+.I COMMAND
+.RI [ OPTION ...]
+.RI [ ARGUMENT ...]
+.br
+.B tureen
+.BR \-\-help " | " \-\-version
+.SH DESCRIPTION
+With no arguments,
+.B tureen
+opens Tureen's window.
+With a
+.IR COMMAND ,
+it does from a terminal or a script what the window does: it asks a model, makes a decision or an image, searches
+a collection, and lists hosts, models, tools, sessions, settings and rules.
+.PP
+Every command is a client of Tureen's background service, the daemon that the window uses too.
+The command opens no database and reads no keyring: it asks the daemon.
+When no daemon serves the data folder, the command starts one
+.RB ( "tureen daemon" ),
+which ends by itself once nothing has needed it for a while.
+A daemon of an earlier version is asked to make way only when nothing is using it: no window or other client, no run
+working or waiting for an answer, no import or other job.
+Otherwise, and for a daemon of a later version, the command says what is in the way and ends with status 5.
+In a native install the daemon may instead be started by systemd
+.RB ( tureen.socket ),
+which nothing enables by itself.
+.PP
+A command needs a runtime folder for the daemon's socket:
+.B XDG_RUNTIME_DIR
+when it is set, else
+.BI /run/user/ UID
+when that is a folder of the user's alone (mode 700), as a login makes it.
+With neither, the command says how to get one and ends with status 5.
+.PP
+.BR chat ,
+.BR decide ,
+.BR image ,
+.BR search ,
+.B models
+and
+.B "tools call"
+start a run in the daemon and follow it to its end; the others, and
+.BR "models \-\-kind embedding" ,
+make plain calls.
+.SH COMMANDS
+.SS "tureen chat [PROMPT]"
+Ask a model one turn of a chat and print its answer as it comes.
+Standard input is read whenever it is not a terminal: what it holds comes first, then a blank line, then
+.IR PROMPT .
+Where a pipe is left open, give
+.BR "< /dev/null" .
+.TP
+.BI \-\-system " TEXT"
+The system prompt.
+.TP
+.BI \-\-image " FILE"
+An image to send with the prompt: PNG, JPEG, GIF or WebP, told by its bytes.
+May be given more than once.
+.TP
+.BI \-\-file " FILE"
+A UTF-8 text file, put in the prompt after a line that names it.
+May be given more than once.
+.TP
+.BI \-\-schema " FILE"
+A JSON Schema the reply must fit.
+The reply is asked for as JSON; it is printed as it came, and one that does not fit ends with status 1.
+.TP
+.BI \-\-tool " NAME"
+One of Tureen's tools the model may call, as
+.B "tureen tools list"
+names it.
+Each call the model makes is asked about on the terminal, or refused when there is none, unless
+.B \-\-yes
+allows its class.
+May be given more than once.
+.TP
+.BI \-\-continue " ID"
+A new turn in this chat session, a command's or the window's.
+Its last turn's model and system prompt are used unless given; nothing else of it is.
+.PP
+It also takes the model options and the run options below.
+With no model option, the model is the setting
+.B default_model
+on the default host.
+.SS "tureen collections list"
+List the collections: the name, how many documents each holds and how many are ready to search, the embedding model
+and the id.
+.BR \-\-json .
+.SS "tureen collections create NAME \-\-host HOST \-\-model MODEL"
+Create an empty collection whose documents the embedding model
+.I MODEL
+of
+.I HOST
+prepares, and print its id.
+.B "tureen models \-\-kind embedding"
+lists the embedding models.
+A name another collection has is refused.
+.BR \-\-json .
+.SS "tureen collections add COLLECTION FILE..."
+Add PDF, UTF-8 text or image files, at most 50 MiB each, to a collection, and print each new document's id.
+A file that fails does not stop the next; the status is then 1.
+.SS "tureen collections build COLLECTION"
+Prepare every document of the collection that is not ready, and wait until each is.
+Progress is shown on standard error.
+The status is 0 when every document is ready, else 1.
+.SS "tureen collections delete COLLECTION"
+Delete a collection; its documents stay in the library.
+On a terminal, the collection's name or id must be typed again.
+.TP
+.B \-\-yes\-delete
+Delete without asking: needed where there is no terminal to ask on.
+.PP
+A collection is named by its id, or by its name, case aside.
+Ctrl+C during
+.BR create ,
+.B add
+or
+.B build
+cancels the work it is waiting on; the command then says what was in fact done.
+.SS "tureen decide \-\-state TEXT \-\-question NAME=TYPE[:CHOICES]... [\-\-image FILE]..."
+Ask a decision model questions about a text, and images if given, and print each answer on a line of its own,
+.IR "name: answer" .
+.TP
+.BI \-\-state " TEXT"
+What the questions are asked about.
+.TP
+.BI \-\-question " NAME=TYPE[:CHOICES]"
+A question: its name and its type,
+.BR noul ,
+.BR choice ,
+.B score
+or
+.BR box ;
+a choice or a score takes its choices after a colon, parted by commas
+.RB ( tone=choice:calm,angry ).
+May be given more than once.
+.TP
+.BI \-\-image " FILE"
+An image the questions are also about; at most eight.
+.PP
+It also takes the model options and the run options.
+With no model option, the tool's own role,
+.BR judge ,
+is used.
+.SS "tureen history list"
+List the sessions of the history, newest first: the id that
+.BR show ,
+.B export
+and
+.B "chat \-\-continue"
+take, when each was started, its kind and its title.
+.TP
+.B \-\-activity
+List what commands did instead, their tool runs among them.
+.TP
+.BI \-\-kind " KIND"
+Only sessions of this kind:
+.BR chat ,
+.BR comparison ,
+.BR conversation ,
+.BR decision ,
+.B image
+or
+.BR tool .
+.TP
+.BI \-\-limit " N"
+The most sessions to list, from 1 to 100; 20 without it.
+.PP
+.BR \-\-json .
+.SS "tureen history show ID"
+Show a session turn by turn: the prompt, the reasoning, each tool call and how it ended, and the reply.
+.B \-\-json
+prints the session and its runs.
+.SS "tureen history export ID"
+Write a session of the history out, as the window exports it, to standard output.
+A tool run's session cannot be exported.
+.TP
+.BI \-\-format " FORMAT"
+.B markdown
+(without it) or
+.BR json .
+.TP
+.BI "\-o, \-\-output" " PATH"
+A new file, or a folder, to write the session to.
+.SS "tureen hosts list"
+List the hosts: the name and the short name that
+.B \-\-host
+takes, the type, whether each is the default, is paid and has a key, and the address.
+Hosts are added and changed in Tureen's window.
+.BR \-\-json .
+.SS "tureen hosts test [NAME]"
+Ask a host, or each host when none is named, whether it answers.
+The status is 0 when every host tested answered, 1 when one did not, and 2 for a name that is no host's.
+.BR \-\-json .
+.SS "tureen image PROMPT"
+Ask an image model for images from a prompt, write each to a file and print its path.
+.TP
+.BI "\-o, \-\-output" " PATH"
+A file or a folder to write to.
+Without it, the current folder when standard output is a terminal; otherwise the command asks for
+.B \-o
+and sends nothing.
+.TP
+.BI \-\-count " N"
+How many images to ask for, from 1 to 4.
+.PP
+It also takes the model options and the run options.
+With no model option, the tool's own role,
+.BR illustrator ,
+is used.
+.SS "tureen models"
+List the models of one kind that commands may use, grouped by host.
+Only the models allowed for commands are listed.
+.TP
+.BI \-\-kind " KIND"
+.B chat
+(without it),
+.BR decision ,
+.B image
+or
+.BR embedding .
+.PP
+It also takes the run options.
+.PP
+.B "\-\-kind embedding"
+starts no run: it asks each host whose type can embed for its embedding models, plain calls as
+.B "hosts test"
+makes, and lists every one, which
+.B "collections create \-\-model"
+takes as printed: the host, the model, and whether the host is paid.
+A host that did not answer is said on standard error.
+.B \-\-json
+prints one JSON object,
+.BR "{hosts: [{id, name, paid, models}], unavailable: [name]}" .
+The run options other than
+.B \-\-json
+are bad arguments with it.
+.SS "tureen rules list"
+List the answers to approvals Tureen keeps, made with Always Allow or Never Allow in the window: what each allows or
+refuses, whom it applies to, and when it was last used.
+They are removed in the window.
+.BR \-\-json .
+.SS "tureen search COLLECTION QUERY"
+Search a collection for the passages nearest a query, and print each with its source.
+.TP
+.BI \-\-count " N"
+The most passages to give, from 1 to 20; 6 without it.
+.TP
+.BI \-\-budget " N"
+The most tokens the passages may hold together, from 256 to 64000; 8000 without it.
+.PP
+It also takes the run options.
+.SS "tureen settings list"
+.SS "tureen settings get KEY"
+List the settings, or read one: each one's key, its value, where the value comes from, and what it is.
+Settings are changed in Tureen's window.
+.TP
+.BI \-\-profile " PROFILE"
+The values a profile gets:
+.BR tab ,
+.B cli
+(without it),
+.B mcp
+or
+.BR agent .
+.PP
+.BR \-\-json .
+.SS "tureen tools list"
+List Tureen's tools: the name to call each by, its title and what it does.
+.BR \-\-json .
+.SS "tureen tools call NAME"
+Call one of Tureen's tools by its name and print its result.
+.TP
+.BI \-\-args " JSON"
+The arguments, a JSON object;
+.BI @ FILE
+reads them from a file, and
+.B \-
+from standard input.
+Without it, the tool is given none.
+.TP
+.BI "\-o, \-\-output" " PATH"
+A file or a folder to write each file the tool stored to.
+Without it, nothing is written and a file's handle is printed.
+.PP
+It also takes the run options.
+.SS "Model options"
+.TP
+.BI \-\-host " NAME"
+The model's host, by its name or its short name, as
+.B "tureen hosts list"
+gives them.
+Needs
+.BR \-\-model .
+.TP
+.BI \-\-model " NAME"
+The model, as
+.B "tureen models"
+lists it; without
+.BR \-\-host ,
+on the default host.
+.TP
+.BI \-\-role " NAME"
+A role whose bound model to use, such as
+.B writer
+or
+.BR judge ,
+in place of
+.B \-\-host
+and
+.BR \-\-model .
+.SS "Run options"
+.TP
+.B \-\-json
+Print the run's events as JSON, one a line, in place of the answer.
+.TP
+.B \-\-trace
+Print the reasoning, the tool calls and their results on standard error.
+.TP
+.B \-\-no\-stream
+Print the answer whole at the end, not as it arrives.
+.TP
+.BI \-\-yes " CLASS"
+Do not ask about calls of this class for this run:
+.BR paid ,
+.BR read ,
+.B write
+or
+.BR network .
+May be given more than once.
+.TP
+.B \-\-save
+Keep this in the history, as the window's own are kept, and not in the activity.
+.TP
+.B \-\-no\-log
+Keep nothing of this once the command ends.
+Not with
+.B \-\-continue
+or
+.BR \-\-save .
+.SS "Other options"
+.TP
+.B \-\-json
+For a command that makes one call, print the call's result as one JSON object.
+.TP
+.BR \-h ", " \-\-help
+Show the help of
+.B tureen
+or of a command, and exit.
+.TP
+.B \-\-version
+Show the version and exit.
+.SH APPROVAL
+A call that the person typed is not asked about when it reads, reaches the network or uses a paid host:
+.BR "tools call" ,
+.BR search ,
+.BR models ,
+.B decide
+and
+.B image
+on a paid host run unasked.
+Any other call, a typed call that changes something or runs a program, or a call a model chooses
+.RB ( "chat \-\-tool" ),
+is decided as in the window, by the approval settings and the Always Allow rules, and asked about where they do not
+allow it.
+A call to an address on this computer or the local network is asked about every time.
+Refusals, rules made in the window with Never Allow, the models allowed for commands and the limits on a run always
+hold.
+.PP
+The question is asked on the terminal the command runs in, read from the terminal itself and not from standard
+input: the tool, its class, the address, the model and host, and the call's arguments.
+The answer is
+.B y
+(yes, once),
+.B a
+(yes, for the rest of this run) or
+.B n
+(no), followed by Enter; Enter alone is no.
+A call asked about every time offers only
+.B y
+and
+.BR n .
+The limit on a run offers
+.B c
+(carry on) and
+.B f
+(finish here).
+An answer from a terminal makes no rule.
+Ctrl+C at the question stops the run.
+.PP
+With no terminal (standard error not a terminal, or the command in the background), nothing can be asked: the call
+is refused at once, the command says which
+.B \-\-yes
+class or which rule made in the window would have allowed it, and ends with status 3.
+.B \-\-yes
+takes
+.BR paid ,
+.BR read ,
+.B write
+and
+.BR network ;
+never
+.BR execute .
+.PP
+A command started by Tureen's own agent may only read: a command that starts a run or changes anything ends with
+status 3.
+.SH "EXIT STATUS"
+.TP
+.B 0
+Done.
+.TP
+.B 1
+The request failed: the host, the model, or a tool failed; a reply did not fit its schema; a host did not answer
+.RB ( "hosts test" );
+a file was not added, or a document is not ready
+.RB ( collections ).
+.TP
+.B 2
+Bad arguments, found by the command or by the daemon before a run started.
+.TP
+.B 3
+Refused: by the policy, by an answer, because nobody could be asked, because the model may not be used, or because
+the command was started by Tureen's agent.
+.TP
+.B 4
+A limit on the run was reached.
+.TP
+.B 5
+The background service could not be reached, started or taken over, or was lost while the run was followed.
+.TP
+.B 130
+Stopped with Ctrl+C, or the run was stopped from elsewhere, such as the window's Stop.
+.TP
+.BI 128+ N
+Stopped by signal
+.IR N :
+143 for a terminate, 129 for a hangup.
+.SH OUTPUT
+The answer goes to standard output, and everything else to standard error: progress, warnings, why something
+failed, and with
+.B \-\-trace
+the reasoning, the tool calls and their results.
+Tokens and cost are said on standard error when it is a terminal, or with
+.BR \-\-trace .
+Text from a model, a host or a tool is cleaned of control characters on a terminal and on standard error always; a
+pipe gets the answer as it was written.
+.PP
+With
+.BR \-\-json ,
+a command that starts a run prints the run's events, one JSON object a line, as they came, ending with
+.B RUN_FINISHED
+or
+.BR RUN_ERROR ;
+the run's id is said on standard error as
+.BI "tureen: run " ID\fR.
+A command that makes one call prints the call's result as one JSON object.
+Only
+.B \-\-json
+is a stable format: plain output is for people.
+.PP
+.B \-\-no\-stream
+prints the answer whole at the end.
+.PP
+A file is never replaced: a name that is taken gets a number
+.RB ( name\-2.png ).
+A file named on the command line is read by the command and sent as bytes, at most 64 MiB.
+.SH "THE ACTIVITY"
+What a command does is kept apart from the history the window shows, in the activity:
+.B "tureen history list \-\-activity"
+lists it.
+.B \-\-save
+keeps a command's session in the history instead.
+.B \-\-no\-log
+keeps nothing: the daemon deletes the session once the run has ended and the command has gone.
+.PP
+Two settings, in Preferences under Command Line, change this:
+.B activity.record_commands
+(on without a value): off, a command keeps nothing unless given
+.BR \-\-save ;
+.B activity.keep_days
+(30 without a value): the daemon removes the activity's sessions and old tool runs older than this many days, at
+its start and once a day; 0 keeps them for ever.
+A session in the history, or with a run working or waiting, is never removed.
+.SH FILES
+.TP
+.I $XDG_RUNTIME_DIR/tureen/tureen.sock
+The background service's socket; in the Flatpak,
+.IR $XDG_RUNTIME_DIR/app/io.github.jackrabbithanna.Tureen/ .
+.TP
+.I $XDG_DATA_HOME/tureen/
+The data folder
+.RI ( ~/.local/share/tureen/
+without
+.BR XDG_DATA_HOME ),
+with the database
+.I tureen.db
+and the daemon's log,
+.IR daemon.log ;
+in the Flatpak,
+.IR ~/.var/app/io.github.jackrabbithanna.Tureen/data/tureen/ .
+.TP
+.I /usr/share/bash\-completion/completions/tureen
+.TQ
+.I /usr/share/zsh/site\-functions/_tureen
+.TQ
+.I /usr/share/fish/vendor_completions.d/tureen.fish
+Completion for bash, zsh and fish, under the install's prefix.
+They complete the names of hosts, collections, tools, sessions and settings from a daemon that is running, and
+never start one.
+.SH ENVIRONMENT
+.TP
+.B XDG_RUNTIME_DIR
+Where the socket's folder is; see DESCRIPTION.
+.TP
+.B XDG_DATA_HOME
+Where the data folder is.
+.TP
+.B TUREEN_DEBUG
+When set, a failure nothing caught is said with its traceback, and the warnings of the modules a command runs are
+said on standard error.
+.SH EXAMPLES
+.nf
+tureen chat "Name three uses for a paper clip."
+git diff | tureen chat "Write a commit message for this change."
+tureen chat \-\-host lab \-\-model small\-model \-\-schema shape.json "..." > answer.json
+tureen decide \-\-state "The parcel arrived torn." \-\-question damaged=noul
+tureen image "A lighthouse at dawn" \-o pictures/
+tureen search handbook "When is the maintenance window?"
+tureen tools call list_models \-\-args \(aq{"kind": "image"}\(aq
+tureen collections add handbook notes.pdf chapter\-2.md
+tureen history list \-\-activity \-\-limit 5
+alias tureen=\(aqflatpak run io.github.jackrabbithanna.Tureen\(aq
+.fi
+.SH "SEE ALSO"
+.BR flatpak (1),
+.BR loginctl (1),
+.BR systemctl (1)
+.PP
+The documentation's page on the command line, documentation/command\-line.md in Tureen's sources.

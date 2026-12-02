@@ -359,7 +359,9 @@ class MarkedTests(HistoryCase):
                  ('hosts', 'test'), ('history', 'list'), ('history', 'list', '--activity', '--json'),
                  ('history', 'show', session), ('history', 'show', session, '--json'), ('settings', 'list'),
                  ('settings', 'get', KEEP_DAYS, '--json'), ('rules', 'list'), ('rules', 'list', '--json'),
-                 ('collections', 'list'), ('collections', 'list', '--json')]
+                 ('collections', 'list'), ('collections', 'list', '--json'),
+                 # Plain calls, which have the daemon ask each host that can embed, as hosts test does.
+                 ('models', '--kind', 'embedding'), ('models', '--kind', 'embedding', '--json')]
         writes = [('tools', 'call', 'kit_read', '--args', READ_ARGS),
                   ('tools', 'call', 'kit_write', '--args', '{"key": "k", "lines": ["x"]}', '--yes', 'write'),
                   ('search', 'Notes', 'lighthouses'), ('models',), ('models', '--json'),

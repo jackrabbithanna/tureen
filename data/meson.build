@@ -57,6 +57,12 @@ if get_option('prefix') != '/app'
   )
 endif
 
+# The command line's completion, where each shell looks for it, and its manual page.
+install_data('completions/tureen', install_dir: get_option('datadir') / 'bash-completion' / 'completions')
+install_data('completions/_tureen', install_dir: get_option('datadir') / 'zsh' / 'site-functions')
+install_data('completions/tureen.fish', install_dir: get_option('datadir') / 'fish' / 'vendor_completions.d')
+install_man('tureen.1')
+
 schema = files('io.github.jackrabbithanna.Tureen.gschema.xml')
 install_data(schema, install_dir: get_option('datadir') / 'glib-2.0' / 'schemas')
 # Compiled into the build directory too, where the test runner points GSETTINGS_SCHEMA_DIR.

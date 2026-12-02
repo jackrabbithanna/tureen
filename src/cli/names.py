@@ -5,6 +5,8 @@ imports nothing, as the launcher reads it before anything else is loaded.
 launcher sends each to the command line. A later command adds its module and its name here."""
 
 COMMANDS = ('chat', 'collections', 'decide', 'history', 'hosts', 'image', 'models', 'rules', 'search', 'settings', 'tools')
+# The hidden command, in no help: the names a shell's completion offers (`cli.complete`).
+COMPLETE = 'complete'
 # The command line's own options with no command, which the window (GApplication) no longer takes: `--help` is the
 # command line's, and GApplication's help stays at `--help-all` and `--help-gapplication`.
 OPTIONS = ('-h', '--help', '--version')
@@ -15,14 +17,14 @@ DAEMON, COMMAND, WINDOW = 'daemon', 'command', 'window'
 def branch(arguments) -> str:
     """Where the launcher sends `arguments` (those after the program's name): `DAEMON` for `tureen daemon`;
     `WINDOW` with none, or when the first is an option of GApplication's (any but `OPTIONS`); else `COMMAND`. That is
-    a known command, an option in `OPTIONS`, and every other first word, which the window never took: it opens no
+    a known command, `COMPLETE`, an option in `OPTIONS`, and every other first word, which the window never took: it opens no
     file, and refuses any argument that is not an option. The command line says what is wrong with such a word."""
     if not arguments:
         return WINDOW
     first = arguments[0]
     if first == 'daemon':
         return DAEMON
-    if first in COMMANDS or first in OPTIONS:
+    if first in COMMANDS or first == COMPLETE or first in OPTIONS:
         return COMMAND
     return WINDOW if first.startswith('-') and first != '-' else COMMAND
 

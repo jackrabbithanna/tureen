@@ -5899,16 +5899,21 @@ msgid "List the models a command may use, by host"
 msgstr "Elencare i modelli che un comando può usare, per host"
 
 #: src/cli/models.py
-msgid ""
-"List the models of one kind that Tureen’s commands may use, grouped by "
-"host. Only the models allowed for commands are listed."
-msgstr ""
-"Elencare i modelli di un tipo che i comandi di Tureen possono usare, "
-"raggruppati per host. Sono elencati solo i modelli consentiti ai comandi."
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "Elencare i modelli di un tipo che i comandi di Tureen possono usare, raggruppati per host. Sono elencati solo i modelli consentiti ai comandi. I modelli di embedding, che una raccolta usa, sono elencati da ogni host che sa calcolare embedding, senza esecuzione: --json stampa allora un solo oggetto JSON."
 
 #: src/cli/models.py
-msgid "The kind of model: chat (without it), decision or image"
-msgstr "Il tipo di modello: chat (senza l’opzione), decision o image"
+msgid "The kind of model: chat (without it), decision, image or embedding"
+msgstr "Il tipo di modello: chat (senza l’opzione), decision, image o embedding"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} does not apply to --kind embedding, which starts no run."
+msgstr "{0} non vale per --kind embedding, che non avvia alcuna esecuzione."
+
+#: src/cli/models.py
+msgid "No host that can embed documents listed an embedding model."
+msgstr "Nessun host in grado di calcolare gli embedding dei documenti ha elencato un modello di embedding."
 
 #: src/cli/models.py
 msgid "images"

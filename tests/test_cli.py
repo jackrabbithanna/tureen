@@ -98,7 +98,9 @@ class BranchTests(unittest.TestCase):
                  ('--gapplication-service',): names.WINDOW, ('--unknown',): names.WINDOW,
                  # The window opens no file and takes no word: these are the command line's to refuse.
                  ('why is the sky blue',): names.COMMAND, ('tols',): names.COMMAND, ('-',): names.COMMAND,
-                 ('notes.txt',): names.COMMAND}
+                 ('notes.txt',): names.COMMAND,
+                 # The hidden helper of the shells' completion is the command line's.
+                 ('complete', 'hosts'): names.COMMAND}
         for arguments, branch in cases.items():
             with self.subTest(arguments=arguments):
                 self.assertEqual(names.branch(list(arguments)), branch)
@@ -135,6 +137,7 @@ class ParserTests(unittest.TestCase):
             self.assertIn('With no arguments, tureen opens its window.', ' '.join(out.split()))
             for command in names.COMMANDS:
                 self.assertIn(command, out)
+            self.assertNotIn(names.COMPLETE, out)  # hidden: the shells' completion's alone
         status, out, err = run(['tools', 'list', '--help'])
         self.assertEqual((status, err), (statuses.OK, ''))
         self.assertIn('--json', out)
@@ -617,6 +620,12 @@ COMMAND_MODULES = sorted(PARSER_MODULES + [
     'src.settings_policy'])  # `SKIPPABLE`, for a request's `yes` (WP-82); it loads no more than its descriptors
 # What a command that starts a run loads besides (`tools call`): the runner, and the reader it follows the run with.
 RUN_MODULES = sorted(COMMAND_MODULES + ['src.artifact_ids', 'src.cli.runner', 'src.engine.reader'])
+# What `tureen complete` loads besides the parser: itself, the socket's client half and the runtime folder's rules
+# (`attach`, never its start of a daemon); no command, no client, no reader, so no `gi`.
+COMPLETE_MODULES = sorted(PARSER_MODULES + [
+    'src.cli.complete', 'src.engine', 'src.engine.attach', 'src.engine.connection', 'src.engine.errors',
+    'src.engine.events', 'src.engine.lock', 'src.engine.names', 'src.engine.peer', 'src.engine.records',
+    'src.engine.schema', 'src.engine.server', 'src.engine.wire', 'src.settings_descriptors', 'src.settings_policy'])
 # Every command's module, and the model options the commands that ask a model share.
 COMMANDS = tuple(f'src.cli.{name}' for name in (*names.COMMANDS, 'model_options'))
 # Never loaded by a command.
@@ -649,6 +658,22 @@ class ImportTests(unittest.TestCase):
 
     def test_a_command_that_starts_a_run_imports_the_runner_and_the_reader_and_no_more(self):
         self.check(self.loaded('src.cli.main', 'src.cli.service', *COMMANDS, 'src.cli.runner'), RUN_MODULES)
+
+    def test_completion_imports_the_connection_and_no_command_and_no_gi(self):
+        # `tureen complete` run whole, its runtime folder one where no daemon is: the lightest path of all.
+        with tempfile.TemporaryDirectory(dir=BASES[0]) as base:
+            script = ('import io, json, sys\n'
+                      'from contextlib import redirect_stdout\n'
+                      'from src.cli import main as cli\n'
+                      'with redirect_stdout(io.StringIO()):\n'
+                      f'    cli.main(["complete", "tools"], "0", runtime={base!r} + "/r", data={base!r} + "/d")\n'
+                      'print(json.dumps(sorted(sys.modules)))')
+            result = subprocess.run([sys.executable, '-c', script], cwd=ROOT, capture_output=True, text=True,
+                                    timeout=60, env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        found = json.loads(result.stdout.splitlines()[-1])
+        self.check(found, COMPLETE_MODULES)
+        self.assertNotIn('gi', found)
 
 
 if __name__ == '__main__':

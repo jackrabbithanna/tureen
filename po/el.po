@@ -5927,17 +5927,21 @@ msgstr ""
 "υπολογιστή"
 
 #: src/cli/models.py
-msgid ""
-"List the models of one kind that Tureen’s commands may use, grouped by "
-"host. Only the models allowed for commands are listed."
-msgstr ""
-"Εμφάνιση των μοντέλων ενός είδους που μπορούν να χρησιμοποιήσουν οι εντολές "
-"του Tureen, ομαδοποιημένα ανά κεντρικό υπολογιστή. Εμφανίζονται μόνο τα "
-"μοντέλα που επιτρέπονται για εντολές."
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "Εμφάνιση των μοντέλων ενός είδους που μπορούν να χρησιμοποιήσουν οι εντολές του Tureen, ομαδοποιημένα ανά κεντρικό υπολογιστή. Εμφανίζονται μόνο τα μοντέλα που επιτρέπονται για εντολές. Τα μοντέλα ενσωμάτωσης, που χρησιμοποιεί μια συλλογή, εμφανίζονται από κάθε κεντρικό υπολογιστή που μπορεί να κάνει ενσωμάτωση, χωρίς εκτέλεση: τότε το --json τυπώνει ένα μόνο αντικείμενο JSON."
 
 #: src/cli/models.py
-msgid "The kind of model: chat (without it), decision or image"
-msgstr "Το είδος του μοντέλου: chat (χωρίς αυτό), decision ή image"
+msgid "The kind of model: chat (without it), decision, image or embedding"
+msgstr "Το είδος του μοντέλου: chat (χωρίς αυτό), decision, image ή embedding"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} does not apply to --kind embedding, which starts no run."
+msgstr "Το {0} δεν ισχύει για το --kind embedding, που δεν ξεκινά εκτέλεση."
+
+#: src/cli/models.py
+msgid "No host that can embed documents listed an embedding model."
+msgstr "Κανένας κεντρικός υπολογιστής που μπορεί να ενσωματώσει έγγραφα δεν εμφάνισε μοντέλο ενσωμάτωσης."
 
 #: src/cli/models.py
 msgid "images"

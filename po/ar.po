@@ -5814,16 +5814,21 @@ msgid "List the models a command may use, by host"
 msgstr "اعرض النماذج التي يمكن لأمر أن يستخدمها، حسب المضيف"
 
 #: src/cli/models.py
-msgid ""
-"List the models of one kind that Tureen’s commands may use, grouped by "
-"host. Only the models allowed for commands are listed."
-msgstr ""
-"اعرض نماذج نوع واحد يمكن لأوامر Tureen أن تستخدمها، مجمّعة حسب المضيف. لا "
-"تُعرض إلا النماذج المسموح بها للأوامر."
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "اعرض نماذج نوع واحد يمكن لأوامر Tureen أن تستخدمها، مجمّعة حسب المضيف. لا تُعرض إلا النماذج المسموح بها للأوامر. تُعرض نماذج التضمين، التي تستخدمها المجموعة، من كل مضيف يستطيع التضمين، دون تشغيل: عندها يطبع --json كائن JSON واحدًا."
 
 #: src/cli/models.py
-msgid "The kind of model: chat (without it), decision or image"
-msgstr "نوع النموذج: chat (دونه)، أو decision، أو image"
+msgid "The kind of model: chat (without it), decision, image or embedding"
+msgstr "نوع النموذج: chat (دونه)، أو decision، أو image، أو embedding"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} does not apply to --kind embedding, which starts no run."
+msgstr "لا ينطبق {0} على --kind embedding، الذي لا يبدأ أي تشغيل."
+
+#: src/cli/models.py
+msgid "No host that can embed documents listed an embedding model."
+msgstr "لم يعرض أي مضيف يستطيع تضمين المستندات نموذج تضمين."
 
 #: src/cli/models.py
 msgid "images"

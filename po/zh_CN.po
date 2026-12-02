@@ -5690,14 +5690,21 @@ msgid "List the models a command may use, by host"
 msgstr "按主机列出命令可以使用的模型"
 
 #: src/cli/models.py
-msgid ""
-"List the models of one kind that Tureen’s commands may use, grouped by "
-"host. Only the models allowed for commands are listed."
-msgstr "列出 Tureen 的命令可以使用的某一类模型，按主机分组。只列出允许命令使用的模型。"
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "列出 Tureen 的命令可以使用的某一类模型，按主机分组。只列出允许命令使用的模型。集合使用的嵌入模型，从每个能做嵌入的主机列出，不启动运行：此时 --json 输出一个 JSON 对象。"
 
 #: src/cli/models.py
-msgid "The kind of model: chat (without it), decision or image"
-msgstr "模型类型：chat（省略时）、decision 或 image"
+msgid "The kind of model: chat (without it), decision, image or embedding"
+msgstr "模型类型：chat（省略时）、decision、image 或 embedding"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} does not apply to --kind embedding, which starts no run."
+msgstr "{0} 不适用于 --kind embedding，它不启动运行。"
+
+#: src/cli/models.py
+msgid "No host that can embed documents listed an embedding model."
+msgstr "能嵌入文档的主机都没有列出嵌入模型。"
 
 #: src/cli/models.py
 msgid "images"

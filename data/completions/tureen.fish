@@ -1,0 +1,181 @@
+# fish completion for tureen, Tureen's command line. Installed where fish looks for vendors' completions
+# (data/meson.build). The commands and their options are fixed text, kept in step with the command line's parsers
+# by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions and settings come from
+# `tureen complete`, which asks a Tureen that is running and never starts one: with none running, nothing is
+# offered. fish escapes each name as one word as it inserts it.
+
+# Whether the command line is at the command PATH (the command, and the command of a group: "collections add"),
+# with COUNT arguments typed after it: a number, or +N for N or more; any number when COUNT is not given.
+function __tureen_at
+    set -l words (commandline -opc)
+    set -e words[1]
+    set -l groups collections history hosts rules settings tools
+    set -l path
+    set -l count 0
+    set -l skip 0
+    for word in $words
+        if test $skip -eq 1
+            set skip 0
+            continue
+        end
+        switch $word
+            case '--*=*'
+            case --args --budget --continue --count --file --format --host --image --kind --limit --model -o --output --profile --question --role --schema --state --system --tool --yes
+                set skip 1
+            case '-*'
+            case '*'
+                if test (count $path) -eq 0
+                    set path $word
+                else if test (count $path) -eq 1; and contains -- $path[1] $groups
+                    set -a path $word
+                else
+                    set count (math $count + 1)
+                end
+        end
+    end
+    test "$path" = "$argv[1]"; or return 1
+    switch "$argv[2]"
+        case ''
+            return 0
+        case '+*'
+            test $count -ge (string sub -s 2 -- $argv[2])
+        case '*'
+            test $count -eq $argv[2]
+    end
+end
+
+function __tureen_names
+    tureen complete $argv[1] 2>/dev/null </dev/null
+end
+
+# --args @FILE: the files, after the @.
+function __tureen_argument_files
+    set -l typed (commandline -ct)
+    string match -q -- '@*' $typed; or return
+    for found in (__fish_complete_path (string sub -s 2 -- $typed))
+        echo "@$found"
+    end
+end
+
+complete -c tureen -f
+
+# tureen
+complete -c tureen -n '__tureen_at ""' -s h -l help -d 'Show the help and exit'
+complete -c tureen -n '__tureen_at ""' -l version -d 'Show the version and exit'
+complete -c tureen -n '__tureen_at ""' -a chat -d 'Ask a model, as a chat does'
+complete -c tureen -n '__tureen_at ""' -a collections -d 'List, create, fill, build and delete collections'
+complete -c tureen -n '__tureen_at ""' -a decide -d 'Ask a decision model questions about a text'
+complete -c tureen -n '__tureen_at ""' -a history -d 'List, show and export sessions'
+complete -c tureen -n '__tureen_at ""' -a hosts -d 'List and test the hosts'
+complete -c tureen -n '__tureen_at ""' -a image -d 'Make images from a prompt'
+complete -c tureen -n '__tureen_at ""' -a models -d 'List the models a command may use'
+complete -c tureen -n '__tureen_at ""' -a rules -d 'List the remembered answers to approvals'
+complete -c tureen -n '__tureen_at ""' -a search -d 'Search a collection for passages'
+complete -c tureen -n '__tureen_at ""' -a settings -d 'List and read the settings'
+complete -c tureen -n '__tureen_at ""' -a tools -d 'List and call tools'
+
+# What every command that starts a run takes.
+for command in chat decide image models search 'tools call'
+    complete -c tureen -n "__tureen_at '$command'" -l json -d 'Print the events of the run as JSON'
+    complete -c tureen -n "__tureen_at '$command'" -l trace -d 'Print the reasoning, the tool calls and their results'
+    complete -c tureen -n "__tureen_at '$command'" -l no-stream -d 'Print the answer whole at the end'
+    complete -c tureen -n "__tureen_at '$command'" -l yes -x -a 'paid read write network' -d 'Do not ask about calls of this class'
+    complete -c tureen -n "__tureen_at '$command'" -l save -d 'Keep this in the history'
+    complete -c tureen -n "__tureen_at '$command'" -l no-log -d 'Keep nothing of this'
+end
+# What every command and every command of a group takes.
+for command in chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history export' hosts 'hosts list' 'hosts test' image models rules 'rules list' search settings 'settings list' 'settings get' tools 'tools list' 'tools call'
+    complete -c tureen -n "__tureen_at '$command'" -s h -l help -d 'Show the help and exit'
+end
+
+# tureen chat
+complete -c tureen -n '__tureen_at "chat"' -l system -x -d 'System prompt'
+complete -c tureen -n '__tureen_at "chat"' -l image -r -F -d 'An image to send'
+complete -c tureen -n '__tureen_at "chat"' -l file -r -F -d 'A text file to send'
+complete -c tureen -n '__tureen_at "chat"' -l schema -r -F -d 'A JSON Schema the reply must fit'
+complete -c tureen -n '__tureen_at "chat"' -l tool -x -a '(__tureen_names tools)' -d 'A tool the model may call'
+complete -c tureen -n '__tureen_at "chat"' -l continue -x -a '(__tureen_names sessions)' -d 'A new turn in this session'
+complete -c tureen -n '__tureen_at "chat"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
+complete -c tureen -n '__tureen_at "chat"' -l model -x -d 'The model'
+complete -c tureen -n '__tureen_at "chat"' -l role -x -a writer -d 'A role whose model to use'
+
+# tureen collections
+complete -c tureen -n '__tureen_at "collections"' -a list -d 'List the collections'
+complete -c tureen -n '__tureen_at "collections"' -a create -d 'Create a collection'
+complete -c tureen -n '__tureen_at "collections"' -a add -d 'Add files to a collection'
+complete -c tureen -n '__tureen_at "collections"' -a build -d 'Prepare the documents of a collection for search'
+complete -c tureen -n '__tureen_at "collections"' -a delete -d 'Delete a collection'
+complete -c tureen -n '__tureen_at "collections list"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "collections create"' -l host -x -a '(__tureen_names hosts)' -d 'The host'
+complete -c tureen -n '__tureen_at "collections create"' -l model -x -d 'The embedding model of the host'
+complete -c tureen -n '__tureen_at "collections create"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "collections add" 0' -a '(__tureen_names collections)'
+complete -c tureen -n '__tureen_at "collections add" +1' -F
+complete -c tureen -n '__tureen_at "collections build" 0' -a '(__tureen_names collections)'
+complete -c tureen -n '__tureen_at "collections delete" 0' -a '(__tureen_names collections)'
+complete -c tureen -n '__tureen_at "collections delete"' -l yes-delete -d 'Delete without asking'
+
+# tureen decide
+complete -c tureen -n '__tureen_at "decide"' -l state -x -d 'What the questions are asked about'
+complete -c tureen -n '__tureen_at "decide"' -l question -x -d 'A question: NAME=TYPE[:CHOICES]'
+complete -c tureen -n '__tureen_at "decide"' -l image -r -F -d 'An image the questions are also about'
+complete -c tureen -n '__tureen_at "decide"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
+complete -c tureen -n '__tureen_at "decide"' -l model -x -d 'The model'
+complete -c tureen -n '__tureen_at "decide"' -l role -x -a judge -d 'A role whose model to use'
+
+# tureen history
+complete -c tureen -n '__tureen_at "history"' -a list -d 'List the sessions, newest first'
+complete -c tureen -n '__tureen_at "history"' -a show -d 'Show a session'
+complete -c tureen -n '__tureen_at "history"' -a export -d 'Write a session out as Markdown or JSON'
+complete -c tureen -n '__tureen_at "history list"' -l activity -d 'List what commands did'
+complete -c tureen -n '__tureen_at "history list"' -l kind -x -a 'chat comparison conversation decision image tool' -d 'Only sessions of this kind'
+complete -c tureen -n '__tureen_at "history list"' -l limit -x -d 'The most sessions to list'
+complete -c tureen -n '__tureen_at "history list"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "history show"' -l json -d 'Print the session and its runs as JSON'
+complete -c tureen -n '__tureen_at "history show" 0' -a '(__tureen_names sessions)'
+complete -c tureen -n '__tureen_at "history export"' -l format -x -a 'markdown json' -d 'markdown or json'
+complete -c tureen -n '__tureen_at "history export"' -s o -l output -r -F -d 'A new file, or a folder'
+complete -c tureen -n '__tureen_at "history export" 0' -a '(__tureen_names sessions)'
+
+# tureen hosts
+complete -c tureen -n '__tureen_at "hosts"' -a list -d 'List the hosts'
+complete -c tureen -n '__tureen_at "hosts"' -a test -d 'Test whether the hosts answer'
+complete -c tureen -n '__tureen_at "hosts list"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "hosts test"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "hosts test" 0' -a '(__tureen_names hosts)'
+
+# tureen image
+complete -c tureen -n '__tureen_at "image"' -s o -l output -r -F -d 'A file or a folder to write to'
+complete -c tureen -n '__tureen_at "image"' -l count -x -d 'How many images, from 1 to 4'
+complete -c tureen -n '__tureen_at "image"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
+complete -c tureen -n '__tureen_at "image"' -l model -x -d 'The model'
+complete -c tureen -n '__tureen_at "image"' -l role -x -a illustrator -d 'A role whose model to use'
+
+# tureen models
+complete -c tureen -n '__tureen_at "models"' -l kind -x -a 'chat decision image embedding' -d 'The kind of model'
+
+# tureen rules
+complete -c tureen -n '__tureen_at "rules"' -a list -d 'List the rules'
+complete -c tureen -n '__tureen_at "rules list"' -l json -d 'Print the result as JSON'
+
+# tureen search
+complete -c tureen -n '__tureen_at "search"' -l count -x -d 'The most passages, from 1 to 20'
+complete -c tureen -n '__tureen_at "search"' -l budget -x -d 'The most tokens, from 256 to 64000'
+complete -c tureen -n '__tureen_at "search" 0' -a '(__tureen_names collections)'
+
+# tureen settings
+complete -c tureen -n '__tureen_at "settings"' -a list -d 'List the settings with their values'
+complete -c tureen -n '__tureen_at "settings"' -a get -d 'Read one setting'
+complete -c tureen -n '__tureen_at "settings list"' -l profile -x -a 'tab cli mcp agent' -d 'The values a profile gets'
+complete -c tureen -n '__tureen_at "settings list"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "settings get"' -l profile -x -a 'tab cli mcp agent' -d 'The values a profile gets'
+complete -c tureen -n '__tureen_at "settings get"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "settings get" 0' -a '(__tureen_names settings)'
+
+# tureen tools
+complete -c tureen -n '__tureen_at "tools"' -a list -d 'List the tools'
+complete -c tureen -n '__tureen_at "tools"' -a call -d 'Call a tool by its name'
+complete -c tureen -n '__tureen_at "tools list"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "tools call"' -l args -x -a '(__tureen_argument_files)' -d 'The arguments: JSON, @FILE or -'
+complete -c tureen -n '__tureen_at "tools call"' -s o -l output -r -F -d 'A file or a folder to write each file to'
+complete -c tureen -n '__tureen_at "tools call" 0' -a '(__tureen_names tools)'

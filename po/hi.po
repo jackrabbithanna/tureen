@@ -5833,16 +5833,21 @@ msgid "List the models a command may use, by host"
 msgstr "वे मॉडल दिखाएँ जिन्हें कोई कमांड इस्तेमाल कर सकता है, होस्ट के अनुसार"
 
 #: src/cli/models.py
-msgid ""
-"List the models of one kind that Tureen’s commands may use, grouped by "
-"host. Only the models allowed for commands are listed."
-msgstr ""
-"एक प्रकार के वे मॉडल दिखाएँ जिन्हें Tureen के कमांड इस्तेमाल कर सकते हैं, "
-"होस्ट के अनुसार समूहित। केवल कमांड के लिए अनुमत मॉडल दिखाए जाते हैं।"
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "एक प्रकार के वे मॉडल दिखाएँ जिन्हें Tureen के कमांड इस्तेमाल कर सकते हैं, होस्ट के अनुसार समूहित। केवल कमांड के लिए अनुमत मॉडल दिखाए जाते हैं। एम्बेडिंग मॉडल, जिन्हें संग्रह इस्तेमाल करता है, एम्बेड कर सकने वाले हर होस्ट से दिखाए जाते हैं, बिना रन के: तब --json एक ही JSON ऑब्जेक्ट छापता है।"
 
 #: src/cli/models.py
-msgid "The kind of model: chat (without it), decision or image"
-msgstr "मॉडल का प्रकार: chat (इसके बिना), decision या image"
+msgid "The kind of model: chat (without it), decision, image or embedding"
+msgstr "मॉडल का प्रकार: chat (इसके बिना), decision, image या embedding"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} does not apply to --kind embedding, which starts no run."
+msgstr "{0} --kind embedding पर लागू नहीं होता, जो कोई रन शुरू नहीं करता।"
+
+#: src/cli/models.py
+msgid "No host that can embed documents listed an embedding model."
+msgstr "दस्तावेज़ एम्बेड कर सकने वाले किसी होस्ट ने कोई एम्बेडिंग मॉडल नहीं दिखाया।"
 
 #: src/cli/models.py
 msgid "images"

@@ -43,6 +43,8 @@ HOSTILE = 'http://hostile.test:11434'
 HOSTILE_NAME = 'Evil\x1b[31m\nInjected\tname'
 # What `daemon_child` lists on a host whose address holds `hostile`.
 HOSTILE_MODEL = 'evil\x1b[2J\nforged\tmodel'
+# The embedding host of `daemon_child` (`EMBED_HOST`), which lists `embed:latest`.
+EMBED_HOST = 'http://embed:11434'
 
 
 def setUpModule():
@@ -296,8 +298,6 @@ class ModelsTests(Case):
         status, out, err = self.tureen('models', '--kind', 'image')
         self.assertEqual((status, out), (statuses.OK, ''))
         self.assertIn('No model of this kind may be used', err)
-        status, out, err = self.tureen('models', '--kind', 'embedding')
-        self.assertEqual((status, out), (statuses.USAGE, ''))
 
     def test_hostile_names_forge_no_line_and_work_no_terminal(self):
         self.add_host(HOSTILE_NAME, HOSTILE)
@@ -431,3 +431,53 @@ class KeyringWordsTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class EmbeddingModelsTests(Case):
+    """`models --kind embedding`: plain calls, `models/list` of each host whose type can embed, no run."""
+
+    def test_in_words_and_as_one_json_object(self):
+        host = self.add_host('Embedding host', EMBED_HOST)
+        status, out, err = self.tureen('models', '--kind', 'embedding')
+        self.assertEqual((status, out, err), (statuses.OK, 'Embedding host\tembed:latest\tNo\n', ''))
+        status, out, err = self.tureen('models', '--kind', 'embedding', '--json')
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertEqual(len(out.splitlines()), 1)
+        found = json.loads(out)
+        listed = self.client().list_models({'hostId': host['id'], 'kind': 'embedding'})['models']
+        self.assertEqual(found, {'hosts': [{'id': host['id'], 'name': 'Embedding host', 'paid': False,
+                                            'models': listed}], 'unavailable': []})
+        self.assertEqual(self.client().list_tasks({})['tasks'], [])  # no run
+
+    def test_a_host_that_does_not_answer_is_said(self):
+        self.add_host('Embedding host', EMBED_HOST)
+        self.add_host('Down', DOWN)
+        status, out, err = self.tureen('models', '--kind', 'embedding')
+        self.assertEqual((status, out), (statuses.OK, 'Embedding host\tembed:latest\tNo\n'))
+        self.assertEqual(err, 'tureen: These hosts did not answer: Down\n')
+        status, out, _err = self.tureen('models', '--kind', 'embedding', '--json')
+        self.assertEqual(json.loads(out)['unavailable'], ['Down'])
+
+    def test_no_embedding_host_is_said_in_words(self):
+        status, out, err = self.tureen('models', '--kind', 'embedding')
+        self.assertEqual((status, out), (statuses.OK, ''))
+        self.assertEqual(err, 'tureen: No host that can embed documents listed an embedding model.\n')
+        status, out, err = self.tureen('models', '--kind', 'embedding', '--json')
+        self.assertEqual((status, json.loads(out), err), (statuses.OK, {'hosts': [], 'unavailable': []}, ''))
+
+    def test_a_run_option_is_bad_arguments(self):
+        self.add_host('Embedding host', EMBED_HOST)
+        for given in (['--trace'], ['--no-stream'], ['--yes', 'read'], ['--save'], ['--no-log']):
+            with self.subTest(given=given):
+                status, out, err = self.tureen('models', '--kind', 'embedding', *given)
+                self.assertEqual((status, out), (statuses.USAGE, ''))
+                self.assertEqual(err, f'tureen: {given[0]} does not apply to --kind embedding, which starts no '
+                                      'run.\n')
+
+    def test_the_name_printed_is_what_collections_create_takes(self):
+        self.add_host('Embedding host', EMBED_HOST)
+        _status, out, _err = self.tureen('models', '--kind', 'embedding')
+        host, model, _paid = out.splitlines()[0].split('\t')
+        status, out, err = self.tureen('collections', 'create', 'Notes', '--host', host, '--model', model)
+        self.assertEqual((status, err), (statuses.OK, ''), err)
+        self.assertTrue(out.strip())

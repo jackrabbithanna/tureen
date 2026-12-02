@@ -6,7 +6,7 @@ A command is a module of this package named in `names.COMMANDS`, with `add(comma
 service)`, which returns the exit status; `service.call(make)` reaches the daemon, and when it cannot, says why and
 raises `service.Failed`, which ends the command with its status. A parser that only groups others (`tureen tools`)
 sets `run` to None and `parser` to itself, and prints its help on standard error, with the status for bad
-arguments.
+arguments. The hidden `tureen complete` (`names.COMPLETE`) goes to `complete` before the parser is built.
 
 Every word the parser prints is translated: the usage line, the headings, every option's help. Only the messages
 `argparse` itself composes for arguments it cannot read (an unknown option, a missing argument, a choice it does not
@@ -108,6 +108,9 @@ def main(argv: Sequence[str], version: str, launcher: Optional[str] = None, **op
 
 def _main(argv: list, version: str, output: Output, launcher: Optional[str], options: dict) -> int:
     first = argv[0] if argv else None
+    if first == names.COMPLETE:
+        from . import complete  # before the parser, whose commands it does not need
+        return complete.main(argv[1:], version, options)
     if first is None:
         parser(version, output).print_help(output.err)
         return statuses.USAGE
