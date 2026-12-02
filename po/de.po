@@ -1726,6 +1726,51 @@ msgstr "Frage"
 msgid "Limit reached"
 msgstr "Grenze erreicht"
 
+#: src/tab.py src/widgets/options_panel.ui
+msgid "Manual Tools"
+msgstr "Manuelle Werkzeuge"
+
+#: src/widgets/options_panel.ui
+msgid "Use Manual Tools"
+msgstr "Manuelle Werkzeuge verwenden"
+
+#: src/tab.py
+#, python-brace-format
+msgid "{0} Tool"
+msgid_plural "{0} Tools"
+msgstr[0] "{0} Werkzeug"
+msgstr[1] "{0} Werkzeuge"
+
+#: src/widgets/timeline.py
+msgid "Not run"
+msgstr "Nicht ausgeführt"
+
+#: src/widgets/timeline.py
+msgid "Refused"
+msgstr "Abgelehnt"
+
+#: src/widgets/timeline.py
+msgid "Waiting"
+msgstr "Wartet"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "The whole text is {0}."
+msgstr "Der ganze Text ist {0}."
+
+#: src/widgets/chat_view.py
+msgid "This question has already been answered."
+msgstr "Diese Frage wurde bereits beantwortet."
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "Chosen: {0}. Sent once every question here is answered."
+msgstr "Gewählt: {0}. Wird gesendet, sobald jede Frage hier beantwortet ist."
+
+#: src/widgets/chat_view.py
+msgid "Tureen's tools could not be read. Try again."
+msgstr "Die Werkzeuge von Tureen konnten nicht gelesen werden. Versuchen Sie es erneut."
+
 #: src/tools/executor.py
 #, python-brace-format
 msgid "Allow {0} to run?"

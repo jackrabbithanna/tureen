@@ -77,4 +77,5 @@
 
 .timeline-card { padding: 10px 12px; }
 .timeline-chip { padding: 2px 8px; border-radius: 9999px; background-color: alpha(var(--window-fg-color), 0.08); }
+.timeline-chosen { outline: 2px solid var(--accent-color); outline-offset: 1px; }
 .timeline-nested { border-left: 2px solid alpha(var(--window-fg-color), 0.15); padding-left: 10px; }

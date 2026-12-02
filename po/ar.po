@@ -1670,6 +1670,55 @@ msgstr "سؤال"
 msgid "Limit reached"
 msgstr "تم بلوغ الحد"
 
+#: src/tab.py src/widgets/options_panel.ui
+msgid "Manual Tools"
+msgstr "الأدوات اليدوية"
+
+#: src/widgets/options_panel.ui
+msgid "Use Manual Tools"
+msgstr "استخدام الأدوات اليدوية"
+
+#: src/tab.py
+#, python-brace-format
+msgid "{0} Tool"
+msgid_plural "{0} Tools"
+msgstr[0] "{0} أداة"
+msgstr[1] "{0} أداة"
+msgstr[2] "{0} أداتان"
+msgstr[3] "{0} أدوات"
+msgstr[4] "{0} أداة"
+msgstr[5] "{0} أداة"
+
+#: src/widgets/timeline.py
+msgid "Not run"
+msgstr "لم تُشغَّل"
+
+#: src/widgets/timeline.py
+msgid "Refused"
+msgstr "مرفوضة"
+
+#: src/widgets/timeline.py
+msgid "Waiting"
+msgstr "قيد الانتظار"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "The whole text is {0}."
+msgstr "النص الكامل هو {0}."
+
+#: src/widgets/chat_view.py
+msgid "This question has already been answered."
+msgstr "سبقت الإجابة عن هذا السؤال."
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "Chosen: {0}. Sent once every question here is answered."
+msgstr "تم الاختيار: {0}. سيُرسل بعد الإجابة عن كل سؤال هنا."
+
+#: src/widgets/chat_view.py
+msgid "Tureen's tools could not be read. Try again."
+msgstr "تعذّرت قراءة أدوات Tureen. حاول مرة أخرى."
+
 #: src/tools/executor.py
 #, python-brace-format
 msgid "Allow {0} to run?"

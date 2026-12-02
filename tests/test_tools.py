@@ -2,10 +2,16 @@ import copy
 import json
 import sqlite3
 import unittest
+import uuid
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from gi.repository import Gdk, Gio, Gtk
+from gettext import gettext as _
+from gi.repository import Gdk, Gio, GLib, Gtk
+from src.artifact_ids import artifact_url
+from src.engine import events as ev
+from src.engine import reader as rd
+from src.widgets import tool_view
 from src.providers import OllamaProvider
 from legacy_schema import database_at
 from src.database import DatabaseManager
@@ -139,6 +145,123 @@ class ToolUITests(unittest.TestCase):
             self.assertEqual(backup.execute('SELECT content, response_metadata FROM messages').fetchall(),
                              [('answer', '{"status": "complete"}')])
             self.assertEqual(backup.execute('SELECT options FROM chats').fetchone()[0], '{"temperature": 0.7, "schema_text": "{}"}')
+
+
+def answered(name, result, ending=ev.ENDED_OK, **ours):
+    """A call of one of Tureen's tools as the reader holds it once its result came."""
+    return {'name': name, 'state': rd.CALL_ANSWERED, 'result': result, 'ending': ending,
+            'metadata': ev.tureen_metadata(ending=ending, **ours)}
+
+
+def widgets(widget, kind):
+    found = [widget] if isinstance(widget, kind) else []
+    child = widget.get_first_child()
+    while child is not None:
+        found += widgets(child, kind)
+        child = child.get_next_sibling()
+    return found
+
+
+def labels(widget):
+    return [label.get_text() for label in widgets(widget, Gtk.Label) if label.get_visible()]
+
+
+# A PNG of one pixel, as an artifact of the session holds an image.
+PIXEL = Gdk.MemoryTexture.new(1, 1, Gdk.MemoryFormat.R8G8B8A8, GLib.Bytes.new(bytes([0, 255, 0, 255])),
+                              4).save_to_png_bytes().get_data() if Gdk.Display.get_default() else b''
+HOSTILE = '<b>bold</b> &amp; <a href="javascript:alert(1)">click</a> <span foreground="red">red</span>'
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class ToolResultTests(unittest.TestCase):
+    """How the result of each of Tureen's tools is shown on its card: images as images, passages as a list, a page
+    with its title and address, the text of the model tools with their host, model and cost; and all of it as plain
+    text, an address never a link."""
+
+    def render(self, fields, read=None):
+        renderers = tool_view.tool_renderers(read or (lambda artifact_id: PIXEL), None,
+                                             lambda host_id: {'h1': 'Local'}.get(host_id))
+        widget = renderers[fields['name']](fields)
+        for label in widgets(widget, Gtk.Label):
+            self.assertFalse(label.get_use_markup(), label.get_text())
+        self.assertEqual(widgets(widget, Gtk.LinkButton), [])
+        return widget
+
+    def test_images_are_read_from_their_artifacts_and_the_handles_named(self):
+        image = str(uuid.uuid4())
+        read = []
+        widget = self.render(answered('view_image', 'image#1', artifact='image#1', artifactUrl=artifact_url(image)),
+                             read=lambda artifact_id: read.append(artifact_id) or PIXEL)
+        picture, = widgets(widget, Gtk.Picture)
+        self.assertEqual(read, [image])
+        self.assertIsNotNone(picture.get_paintable())
+        self.assertIn('image#1', labels(widget))
+        made = self.render(answered('generate_image', 'Made two.', artifact='image#2', artifactUrl=artifact_url(str(uuid.uuid4())),
+                                    structured={'images': ['image#2', 'image#3']}, host='h1', model='flux',
+                                    cost={'amount': '0.04', 'currency': 'USD'}))
+        self.assertEqual(len(widgets(made, Gtk.Picture)), 1)
+        self.assertIn('image#2, image#3', labels(made))
+        self.assertIn('Local · flux\n' + _('Cost: ${0}').format('0.04'), labels(made))
+        # A call that failed shows what the model read, and no image.
+        failed = self.render(answered('view_image', 'No such image.', ending=ev.ENDED_ERROR))
+        self.assertEqual(widgets(failed, Gtk.Picture), [])
+        self.assertEqual(labels(failed), ['No such image.'])
+
+    def test_an_image_is_shown_at_most_its_side_and_a_small_one_at_its_own_size(self):
+        large = Gdk.MemoryTexture.new(1200, 600, Gdk.MemoryFormat.R8G8B8A8, GLib.Bytes.new(bytes(1200 * 600 * 4)),
+                                      1200 * 4).save_to_png_bytes().get_data()
+        sizes = []
+        for raw in (PIXEL, large):
+            widget = self.render(answered('view_image', 'image#1', artifact='image#1',
+                                          artifactUrl=artifact_url(str(uuid.uuid4()))), read=lambda _id, raw=raw: raw)
+            picture, = widgets(widget, Gtk.Picture)
+            paintable = picture.get_paintable()
+            sizes.append((paintable.get_intrinsic_width(), paintable.get_intrinsic_height()))
+        self.assertEqual(sizes, [(1, 1), (tool_view.IMAGE_SIDE, tool_view.IMAGE_SIDE // 2)])
+
+    def test_passages_are_a_list_and_their_text_and_addresses_plain(self):
+        hits = [{'title': HOSTILE, 'text': 'A passage <i>in italics</i>.', 'score': 0.5, 'pages': [1, 2],
+                 'document_id': 'd', 'web_source': {'final_url': 'javascript:alert(1)'}},
+                {'title': 'Second', 'text': 'Another.', 'score': 0.25, 'pages': [], 'document_id': 'e'}]
+        widget = self.render(answered('search_collection', 'Found 2.', structured={'hits': hits}, artifact='passages#1'))
+        shown = labels(widget)
+        self.assertEqual(shown[:3], ['[1] ' + HOSTILE + ' · ' + _('Similarity: {0:.4f}').format(0.5) + ' · '
+                                     + _('Pages: {0}').format('1, 2'), 'javascript:alert(1)',
+                                     'A passage <i>in italics</i>.'])
+        self.assertIn('[2] Second · ' + _('Similarity: {0:.4f}').format(0.25), shown)
+        # With no passages kept (too large for the log), the words the model read.
+        self.assertEqual(labels(self.render(answered('search_collection', 'Found 300.'))), ['Found 300.'])
+
+    def test_a_page_shows_its_title_its_address_as_text_and_its_text_cut_with_its_handle(self):
+        text = 'x' * 50_000 + ' end'
+        structured = {'url': 'file:///etc/passwd', 'title': HOSTILE, 'truncated': True, 'contentType': 'text/html'}
+        words = (f'{HOSTILE}\nfile:///etc/passwd (text/html, {len(text)} characters, stored as text#4)\n\n{text}'
+                 '\n' + json.dumps(structured, ensure_ascii=False, separators=(',', ':')))
+        widget = self.render(answered('fetch_url', words, structured=structured, artifact='text#4'))
+        shown = labels(widget)
+        self.assertEqual(shown[:2], [HOSTILE, 'file:///etc/passwd'])
+        address = next(label for label in widgets(widget, Gtk.Label) if label.get_text() == 'file:///etc/passwd')
+        self.assertTrue(address.get_selectable())
+        self.assertEqual(widgets(widget, Gtk.LinkButton), [])
+        self.assertIn(_('The whole text is {0}.').format('text#4'), shown)
+        # The text is cut, its whole behind an expander, and nothing of the header or the JSON is in it.
+        self.assertFalse(any(label.endswith(' end') for label in shown))
+        self.assertTrue(widgets(widget, Gtk.Expander))
+        self.assertFalse(any('"contentType"' in label for label in shown))
+        refused = self.render(answered('fetch_url', 'The user did not allow it.', ending=ev.ENDED_REFUSED))
+        self.assertEqual(labels(refused), ['The user did not allow it.'])
+
+    def test_model_tools_show_their_text_host_model_and_cost(self):
+        for name in ('generate_text', 'decide', 'list_models'):
+            with self.subTest(name=name):
+                widget = self.render(answered(name, HOSTILE + '\n' + 'y' * 5000, host='h1', model='qwen',
+                                              cost={'amount': '0.0012', 'currency': 'USD'}))
+                shown = labels(widget)
+                self.assertTrue(shown[0].startswith(HOSTILE))
+                self.assertEqual(shown[-1], 'Local · qwen\n' + _('Cost: ${0}').format('0.0012'))
+        # A host no longer known is named by its id; a call with no host names neither.
+        self.assertEqual(labels(self.render(answered('generate_text', 'Hi.', host='gone', model='m')))[-1], 'gone · m')
+        self.assertEqual(labels(self.render(answered('list_models', 'Two models.'))), ['Two models.'])
 
 
 if __name__ == '__main__':

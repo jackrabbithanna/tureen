@@ -20,7 +20,12 @@ The collections (`collections`, `collection`) and the embedding configurations t
 way: loaded with the hosts, and again on a worker for each `notifications/collections/list_changed`, after which
 the views are told (`connect('knowledge', ...)`). A collection here is the record the views have always read, with
 `config_id`, `host_kind`, `chunk_size`, `ready` and `documents` and its times in seconds. A view waits for one of
-the library's jobs to end with `wait_job`."""
+the library's jobs to end with `wait_job`.
+
+Tureen's own tools (`tools`, `tool`), as `tools/list` gives them (`name`, `title`, `description`, `inputSchema`), are
+read with the hosts and kept: the engine registers them as it starts and they do not change while it runs. A list
+that could not be read is None, and is read again on a worker when a view asks (`reload_tools`) and after attaching
+again; the views are told (`connect('tools', ...)`) once it is in place."""
 import base64
 import threading
 import time
@@ -37,7 +42,7 @@ from .providers import Capabilities, ProviderError, RequestCancelled, keeps_key
 from .lanes import host_key, model_key
 
 # Notices a view may follow by name, and what its callback is given.
-SIGNALS = ('hosts', 'models', 'settings', 'jobs', 'knowledge', 'storage')
+SIGNALS = ('hosts', 'models', 'settings', 'jobs', 'knowledge', 'storage', 'tools')
 # The `jobs` notice given once attached again (`restart`).
 REATTACHED = 'reattached'
 
@@ -166,6 +171,13 @@ def read_document(engine, document_id) -> Optional[tuple]:
     return document, found['collections']
 
 
+def view_tool(record: dict) -> dict:
+    """A tool of `tools/list` as the views read one: its name, its title (translated), the description and input
+    schema its model is given."""
+    return {'name': record['name'], 'title': record.get('title') or record['name'],
+            'description': record.get('description') or '', 'inputSchema': record.get('inputSchema') or {}}
+
+
 def view_host(record: dict) -> dict:
     """A host of `hosts/list` as the views read one."""
     return {'id': record['id'], 'name': record['name'], 'hostname': record['url'], 'provider': record['provider'],
@@ -195,6 +207,8 @@ class Directory:
         self.collections: list = []
         self.configs: dict = {}  # id -> configuration
         self._library_reloading = self._library_again = False
+        self.tools: Optional[list] = None
+        self._tools_reading = False
 
     # Loading.
 
@@ -218,6 +232,10 @@ class Directory:
         """Fetch and put in place at once: before the window is made, on the thread that opened the engine."""
         self.apply(self.fetch())
         self.apply_library(self.engine.list_collections())
+        try:
+            self.apply_tools(self.engine.list_tools())
+        except Exception:
+            self.tools = None  # read again when a view asks
 
     def apply_library(self, listing: dict, noticed=False):
         """Put the collections in place, on the main loop (or before the window is made); the views are told when
@@ -253,6 +271,41 @@ class Directory:
                 listing = None  # the engine has gone; the window's loss of it is told elsewhere
             GLib.idle_add(fetched, listing)
         self.services.control.submit(work)
+
+    def apply_tools(self, listing: dict, noticed=False):
+        """Put Tureen's tools in place; the views are told when the list follows a read they waited for."""
+        self.tools = [view_tool(record) for record in listing['tools']]
+        if noticed:
+            self._emit('tools')
+
+    def reload_tools(self):
+        """Read Tureen's tools again on a worker, then put them in place and tell the views. One at a time."""
+        with self._lock:
+            if self._tools_reading:
+                return
+            self._tools_reading = True
+
+        def fetched(listing):
+            with self._lock:
+                self._tools_reading = False
+            if listing is not None:
+                self.apply_tools(listing, noticed=True)
+            return False
+
+        def work():
+            try:
+                listing = self.engine.list_tools()
+            except Exception:
+                listing = None  # the engine has gone; asked again when a view next asks, or once attached
+            GLib.idle_add(fetched, listing)
+        try:
+            self.services.control.submit(work)
+        except RuntimeError:  # the workers were shut down as the application quit
+            with self._lock:
+                self._tools_reading = False
+
+    def tool(self, name) -> Optional[dict]:
+        return next((tool for tool in self.tools or () if tool['name'] == name), None)
 
     def collection(self, collection_id) -> Optional[dict]:
         return next((collection for collection in self.collections if collection['id'] == collection_id), None)
@@ -304,6 +357,7 @@ class Directory:
         self.start()
         self.reload(noticed=True)
         self.reload_library()
+        self.reload_tools()
         # A job's notices were told to no one meanwhile, and a daemon that ended took its jobs with it: whoever
         # waits for one asks again.
         GLib.idle_add(lambda: self._emit('jobs', {REATTACHED: True}) and False)

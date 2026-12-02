@@ -16,6 +16,7 @@ under the tab's draft id as every draft is.
 """
 from gettext import gettext as _
 import base64
+import dataclasses
 import json
 import logging
 import uuid
@@ -40,7 +41,7 @@ from ..tool_calling import InvalidTools
 from . import timeline as tl
 from .decision_images import load
 from .source_views import SourcesView
-from .tool_view import ToolCallsView
+from .tool_view import ToolCallsView, tool_renderers
 
 log = logging.getLogger(__name__)
 
@@ -78,6 +79,32 @@ def _items(reader):
     for stretch in reader.root.children:
         for item in stretch.children:
             yield stretch, item
+
+
+def _manual(item):
+    """Whether an item is a call of the playground's, answered by hand: written with how it was checked."""
+    return item.kind == rd.TOOL_CALL and item.fields.get('origin') != ev.ENGINE and 'check' in _ours(item.fields)
+
+
+def _tureens(reader, item):
+    """Whether an item is a call of Tureen's tools, which the executor runs: of a turn that switched some on, and
+    not the engine's own (the search) or the playground's."""
+    return (item.kind == rd.TOOL_CALL and item.fields.get('origin') != ev.ENGINE and 'check' not in _ours(item.fields)
+            and bool(chat_run.tool_names_of(reader.root.fields.get('request') or {})))
+
+
+def _call_id(item):
+    return item.id.rpartition(rd.TOOL_CALL + ':')[2]
+
+
+def _executors_fields(fields):
+    """Whether an interrupt is the executor's: an approval of a call, or the limit of a run's calls."""
+    return fields.get('reason') in (ev.APPROVAL, ev.LIMIT) and (fields.get('metadata') or {}).get(
+        'asker') == 'executor'
+
+
+def _executors(item):
+    return _executors_fields(item.fields)
 
 
 class ChatUserRow(tl.RowWidget):
@@ -199,6 +226,7 @@ class ChatReplyRow(tl.RowWidget):
                 button.connect_after('clicked', lambda *args, view=view: view.dialog is not None
                                      and self._round_action('editing', view))
             bubble.bubble_box.append(self.round_view)
+        self.footnote(said.get('note'))
         if said.get('save_result') is not None:
             self._actions = {name: said[name] for name in ('save_result', 'continue_round', 'cancel_round', 'editing')}
         if self.round_view is not None and shown:
@@ -276,9 +304,57 @@ class ChatEndingRow(tl.EndingRow):
 
 class SearchQuestionRow(tl.InterruptRow):
     """A failed search: why, and the four choices the chat's dialog gave. Retry, Send Without Knowledge and Keep
-    Draft answer the run; Adjust Sources answers it as Keep Draft, and the sources are opened."""
+    Draft answer the run; Adjust Sources answers it as Keep Draft, and the sources are opened.
+
+    A question of the executor's is drawn here too, as its own line (`_draw_options`): the limit of a run's tool
+    calls (`tureen:limit`), and an approval whose call has no card. Its words, cleaned, and a button for each of
+    its options, made insensitive at a press until the owner says they may be pressed again; a choice kept until
+    the run's other questions have theirs is marked, the other buttons left to change it; once answered, how."""
+
+    def _choose(self, option_id):
+        for button in self.buttons:
+            button.set_sensitive(False)  # at once; the owner says when they may be pressed again
+        self._send({'optionId': option_id})
+
+    def _draw_options(self, fields):
+        said = self.said()
+        waiting = fields.get('state') == rd.OPEN and not fields.get('ended')
+        title = _('Limit reached') if fields.get('reason') == ev.LIMIT else _('Approval needed')
+        self.title.set_text(title)
+        self.card.update_property([Gtk.AccessibleProperty.LABEL], [title])
+        words = tl.plain(fields.get('message'))
+        self.message.set_text(words)
+        self.message.set_visible(bool(words))
+        self.entry.set_visible(False)
+        options = fields.get('options') or []
+        offered = waiting and said.get('offered', True)
+        key = (self.row.id, offered, json.dumps(options))
+        if key != self._shown:
+            self._shown = key
+            self.actions.remove_all()
+            self.buttons = []
+            for option in options if offered else ():
+                self._button(option.get('name') or option.get('optionId'),
+                             lambda option_id=option.get('optionId'): self._choose(option_id),
+                             *(('destructive-action',) if str(option.get('kind', '')).startswith('reject') else ()))
+        ready = bool(said.get('ready'))
+        for button, option in zip(self.buttons, options):
+            button.set_sensitive(ready)
+            tl.mark(button, waiting and option.get('optionId') == said.get('choice'))
+        self.actions.set_visible(bool(self.buttons))
+        if waiting:
+            self.answered.set_text(said.get('chosen') or '')
+            self.answered.set_visible(bool(said.get('chosen')))
+        else:
+            self.answered.set_text(self._how(fields, options))
+            self.answered.set_visible(True)
+        self.footnote(said.get('note'))
 
     def draw(self, fields):
+        if _executors_fields(fields):
+            self._draw_options(fields)
+            return
+        self.footnote(None)
         waiting = fields.get('state') == rd.OPEN and not fields.get('ended')
         title = _('Could Not Retrieve Sources')
         self.title.set_text(title)
@@ -366,14 +442,22 @@ class ChatTab(Gtk.Box):
         self._estimated = None
         # The generation each waiting run had when it began to wait: what an answer to it is sent with.
         self._generations = {}
+        # The options chosen on the cards of a waiting run, by run and interrupt id, until every question of its
+        # stretch has one: they are sent together, as one answer.
+        self._choices = {}
+        self._hidden_replies = set()
 
-        self.timeline = tl.Timeline(labels=self._labels, hide=self._hidden, vexpand=True, visible=False,
+        renderers = tool_renderers(lambda artifact_id: read_image(self.engine, artifact_id), self._submit,
+                                   lambda host_id: (self.context.directory.host(host_id) or {}).get('name'))
+        self.timeline = tl.Timeline(renderers=renderers, labels=self._labels, hide=self._hidden, vexpand=True,
+                                    visible=False,
                                     row_widgets={tl.USER: ChatUserRow, tl.ASSISTANT: ChatReplyRow,
-                                                 tl.INTERRUPT: SearchQuestionRow, tl.ENDING: ChatEndingRow})
+                                                 tl.TOOL: tl.CompactToolRow, tl.INTERRUPT: SearchQuestionRow,
+                                                 tl.ENDING: ChatEndingRow})
         self.timeline.connect('run-changed', lambda _timeline, task_id: self._run_changed(task_id))
         self.timeline.connect('loaded', lambda *args: self._loaded())
         self.timeline.connect('answer', lambda _timeline, task_id, interrupt_id, payload:
-                              self._search_answered(task_id, interrupt_id, payload))
+                              self._card_answered(task_id, interrupt_id, payload))
         self.timeline.connect('stop', lambda *args: self.stop())
         self.empty = Adw.StatusPage(
             title=_('Start a Conversation'), icon_name='tureen-chats-symbolic', css_classes=['compact'], vexpand=True,
@@ -511,6 +595,12 @@ class ChatTab(Gtk.Box):
         prompt = self.chat_input.entry.read_draft()
         if not prompt.strip():
             return
+        if self.mode == 'chat' and self.options_panel.tools_unread():
+            # Not sent without the tools the person switched on: their list is asked for again.
+            self.error = _("Tureen's tools could not be read. Try again.")
+            self.context.directory.reload_tools()
+            self._changed()
+            return
         try:
             # In the order the chat made them: the target first, then the panel as it is read, then the rest.
             check_target(self.context, self.options_panel.get_selected_host(), self.chat_input.get_selected_model())
@@ -539,7 +629,8 @@ class ChatTab(Gtk.Box):
         self.error = ''
         if self._estimate_source:
             GLib.source_remove(self._estimate_source)
-        self._estimate_now(prompt, settings.wire, expand=True, images=images)  # as the request starts
+        tool_names = self.options_panel.tool_names() if self.mode == 'chat' else []
+        self._estimate_now(prompt, self._with_tureens(settings.wire), expand=True, images=images)  # as it starts
         self._changed()
 
         def work():
@@ -555,7 +646,8 @@ class ChatTab(Gtk.Box):
                     return
                 if chat:
                     # The run consumes the draft it was written in, in the transaction that stores it.
-                    params = chat_run.send_params(settings, prompt, attached, context, draft=(draft_id, revision))
+                    params = chat_run.send_params(settings, prompt, attached, context, draft=(draft_id, revision),
+                                                  tool_names=tool_names or None)
                 else:
                     params = generate_run.send_params(settings, prompt, attached, context)
                 sent.params = params
@@ -716,6 +808,7 @@ class ChatTab(Gtk.Box):
                 self._read_generation(task_id)  # the controls are drawn again as the run is now
             else:
                 self.error = str(error) if error is not None else ''
+            self.timeline.relabel()  # a card pressed is drawn again: answered, or to be answered again
             self._changed()
         self._call(lambda: self.engine.send(make(generation)), answered)
 
@@ -736,10 +829,11 @@ class ChatTab(Gtk.Box):
     # The tool round.
 
     def _round_of(self, reader, message_uid):
-        """The round of calls a reply made, as the playground shows it, or None."""
+        """The round of the playground's calls a reply made, as the playground shows it, or None. A call of
+        Tureen's tools has a card of its own."""
         calls = [item for _stretch, item in _items(reader)
                  if item.kind == rd.TOOL_CALL and item.fields.get('parent') == message_uid
-                 and item.fields.get('origin') != ev.ENGINE]
+                 and item.fields.get('origin') != ev.ENGINE and not _tureens(reader, item)]
         if not calls:
             return None
         task_id = reader.task_id
@@ -792,7 +886,7 @@ class ChatTab(Gtk.Box):
         session = self.timeline.session
         reader = session.runs.get(self.results_task) if session is not None else None
         if reader is not None and reader.root.fields.get('state') in (rd.WAITING, rd.PENDING) and any(
-                item.kind == rd.TOOL_CALL and item.fields.get('origin') != ev.ENGINE
+                item.kind == rd.TOOL_CALL and item.fields.get('origin') != ev.ENGINE and not _tureens(reader, item)
                 and item.fields.get('state') != rd.CALL_ANSWERED for _s, item in _items(reader)):
             return
         self._results_sent()
@@ -812,7 +906,75 @@ class ChatTab(Gtk.Box):
                                                                               cancel_rest=rest),
                      self._results_sent, _('This tool round has already been submitted.'))
 
-    # A failed search.
+    # A failed search, an approval and a limit.
+
+    def _card_answered(self, task_id, interrupt_id, payload):
+        """A card's button: an approval or a limit of the executor's is collected (`_choose`), a failed search
+        answered as it always was."""
+        session = self.timeline.session
+        reader = session.runs.get(task_id) if session is not None else None
+        asked = next((item for _s, item in _items(reader) if item.kind == rd.INTERRUPT
+                      and item.fields.get('interruptId') == interrupt_id), None) if reader is not None else None
+        if asked is not None and _executors(asked):
+            self._choose(reader, interrupt_id, payload)
+        else:
+            self._search_answered(task_id, interrupt_id, payload)
+
+    def _open_questions(self, reader):
+        """The interrupts a waiting run asks now, in order: those of its last stretch still open, which one answer
+        must cover (the engine refuses one that leaves any out)."""
+        stretch = reader.root.children[-1] if reader.root.children else None
+        return [item for item in (stretch.children if stretch is not None else ())
+                if item.kind == rd.INTERRUPT and item.fields.get('state') == rd.OPEN and not item.fields.get('ended')]
+
+    def _ready(self, task_id):
+        """Whether a waiting run's questions may be answered from here now: it is the tab's newest, still
+        followed (not cut off with its connection), its generation read, and no answer in flight."""
+        return (task_id in self._generations and task_id == self.task_id and self.waiting and not self._answering
+                and not self.closing and not self._shutting_down and self.timeline.followed(task_id))
+
+    def _choose(self, reader, interrupt_id, payload):
+        """Keep the option chosen for one of a waiting run's questions; once every question of its stretch has
+        one, send them all as one answer. Until then a choice may be changed. Sent, the choices are let go: the
+        run's events show what follows; an answer refused (the run moved on, another client answered) leaves the
+        cards as the run now stands, and one that failed otherwise leaves the buttons to be pressed again."""
+        task_id = reader.task_id
+        option = payload.get('optionId') if isinstance(payload, dict) else None
+        if not isinstance(option, str) or not self._ready(task_id):
+            self.timeline.relabel()
+            return
+        asked = self._open_questions(reader)
+        if interrupt_id not in [item.fields.get('interruptId') for item in asked]:
+            self.timeline.relabel()
+            return
+        choices = self._choices.setdefault(task_id, {})
+        choices[interrupt_id] = option
+        if any(item.fields.get('interruptId') not in choices for item in asked):
+            self.timeline.relabel()
+            return
+        entries = [ev.resume_entry(item.fields['interruptId'], payload={'optionId': choices[item.fields['interruptId']]})
+                   for item in asked]
+        self._choices.pop(task_id, None)
+        sent = self._generations.get(task_id)
+
+        def answered():
+            # Spent: read again when the run next waits; one read meanwhile (a question asked at once) is kept.
+            if self._generations.get(task_id) == sent:
+                self._generations.pop(task_id, None)
+
+        self._answer(task_id, lambda generation: rec.send_params(
+            rec.resume_message(str(uuid.uuid4()), task_id, entries), if_generation_match=int(generation)),
+            answered, _('This question has already been answered.'))
+        self.timeline.relabel()
+
+    def _chosen(self, task_id, interrupt_id, options):
+        """The option chosen for a question and not yet sent, and the words its card says it with: a dict for
+        the card's labels (`choice`, `chosen`), empty when none is."""
+        option = (self._choices.get(task_id) or {}).get(interrupt_id)
+        if option is None:
+            return {}
+        name = next((each.get('name') for each in options or () if each.get('optionId') == option), option)
+        return {'choice': option, 'chosen': _('Chosen: {0}. Sent once every question here is answered.').format(name)}
 
     def _search_answered(self, task_id, interrupt_id, payload):
         choice = (payload or {}).get('optionId') if isinstance(payload, dict) else None
@@ -838,8 +1000,18 @@ class ChatTab(Gtk.Box):
         if not_asked(reader):
             return True
         if row.kind == tl.TOOL:
-            return True
+            # A call of Tureen's tools is a card of its own; the playground's are drawn in their reply.
+            item = reader.item(row.id)
+            return item is None or not _tureens(reader, item)
+        if row.kind == tl.ASSISTANT:
+            return self._retried(reader, row) or self._calls_only(reader, row)
         if row.kind == tl.INTERRUPT:
+            item = reader.item(row.id)
+            if item is not None and _executors(item):
+                # An approval is drawn on its call's card; the limit of the run's calls is a line of its own.
+                return item.fields.get('reason') == ev.APPROVAL and any(
+                    each.kind == rd.TOOL_CALL and _call_id(each) == item.fields.get('toolCallId')
+                    for _s, each in _items(reader))
             # A failed search's question is shown while it waits, as its dialog was, and gone once answered.
             if row.fields.get('state') == rd.OPEN and not row.fields.get('ended') and reader.root.fields.get(
                     'state') in (rd.NEW, rd.WORKING, rd.WAITING, rd.PENDING):
@@ -858,10 +1030,95 @@ class ChatTab(Gtk.Box):
             stretches = reader.root.children
             place = stretches.index(stretch)
             after_round = place > 0 and any(item.kind == rd.TOOL_CALL and item.fields.get('origin') != ev.ENGINE
-                                            for item in stretches[place - 1].children)
+                                            and not _tureens(reader, item) for item in stretches[place - 1].children)
             stopped = row.fields.get('reason') == 'cancelled' or row.fields.get('code') == 'cancelled'
             return after_round and stopped and not (stretch.fields.get('figures') or {}).get('asked')
         return False
+
+    @staticmethod
+    def _retried(reader, row):
+        """Whether a reply is the empty one of reasoning alone that was asked again: it said nothing and called
+        nothing, ended, and a reply follows it in its stretch."""
+        fields = row.fields
+        if fields.get('text') or fields.get('open') or _ours(fields).get('status') != 'complete':
+            return False
+        uid = row.id.rpartition(rd.MESSAGE + ':')[2]
+        stretch = next((s for s, item in _items(reader) if item.id == row.id), None)
+        if stretch is None:
+            return False
+        children = stretch.children
+        place = next(index for index, item in enumerate(children) if item.id == row.id)
+        if any(item.kind == rd.TOOL_CALL and item.fields.get('parent') == uid for item in children):
+            return False
+        return any(item.kind == rd.MESSAGE and item.fields.get('role') == 'assistant' for item in children[place + 1:])
+
+    def _calls_only(self, reader, row):
+        """Whether a reply is only calls of Tureen's tools, each drawn as a card: it ended said nothing, and its
+        bubble would be empty. Its reasoning is a row of its own, and stays; a reply that holds its turn's sources
+        stays, for them."""
+        fields = row.fields
+        ours = _ours(fields)
+        if fields.get('text') or fields.get('open') or ours.get('status') != 'complete' or ours.get('manualCalls'):
+            return False  # the playground's calls it made are drawn in it, once Tureen's are settled
+        uid = row.id.rpartition(rd.MESSAGE + ':')[2]
+        calls = [item for _s, item in _items(reader) if item.kind == rd.TOOL_CALL and item.fields.get('parent') == uid]
+        if not calls or not all(_tureens(reader, item) for item in calls):
+            return False
+        stretch = next((s for s, item in _items(reader) if item.id == row.id), None)
+        first = next((item for item in stretch.children if item.kind == rd.MESSAGE
+                      and item.fields.get('role') == 'assistant'), None) if stretch is not None else None
+        return not (first is not None and first.id == row.id and self.mode == 'chat' and self._sources(reader, stretch))
+
+    def _note(self, reader):
+        """How a run's turn ended, where it says (`note`): (the id of the row it is shown under, its words), or
+        None. It stands under the turn's last row of a reply, a card or a question of the executor's; not when it
+        only says again the title of the limit's question right above it."""
+        notes = [note for stretch in reader.root.children
+                 for note in [(stretch.fields.get('figures') or {}).get('note')] if isinstance(note, str) and note]
+        if not notes:
+            return None
+        kinds = {rd.TOOL_CALL: tl.TOOL, rd.INTERRUPT: tl.INTERRUPT, rd.MESSAGE: tl.ASSISTANT}
+        last = None
+        for _s, item in _items(reader):
+            kind = kinds.get(item.kind)
+            if kind is None or (kind == tl.ASSISTANT and item.fields.get('role') != 'assistant') or (
+                    kind == tl.INTERRUPT and not _executors(item)):
+                continue
+            if not self._hidden(SimpleNamespace(kind=kind, id=item.id, task_id=reader.task_id, fields=item.fields)):
+                last = item
+        if last is None:
+            return None
+        if last.kind == rd.INTERRUPT and last.fields.get('reason') == ev.LIMIT:
+            notes = [note for note in notes if note != _('Limit reached')]
+        return (last.id, '\n'.join(notes)) if notes else None
+
+    def _note_of(self, row):
+        session = self.timeline.session
+        reader = session.runs.get(row.task_id) if session is not None else None
+        found = self._note(reader) if reader is not None else None
+        return found[1] if found is not None and found[0] == row.id else None
+
+    def _tool_labels(self, row):
+        """What a call of Tureen's tools' card says: its tool's title, whether its run works, and while it waits
+        for approval the question, its options and whether they may be pressed, or the option chosen."""
+        session = self.timeline.session
+        reader = session.runs.get(row.task_id) if session is not None else None
+        if reader is None:
+            return None
+        tool = self.context.directory.tool(row.fields.get('name'))
+        state = reader.root.fields.get('state')
+        said = {'title': tool['title'] if tool else row.fields.get('name'),
+                'working': state in (rd.NEW, rd.WORKING) and not reader.root.fields.get('truncated')
+                and self.timeline.followed(row.task_id), 'note': self._note_of(row)}
+        asked = reader.item(row.fields['interrupt']) if row.fields.get('interrupt') else None
+        if asked is not None and asked.fields.get('state') == rd.OPEN:
+            interrupt_id = asked.fields.get('interruptId')
+            options = asked.fields.get('options') or []
+            said.update(question=asked.fields.get('message'), interruptId=interrupt_id,
+                        ready=self._ready(row.task_id), **self._chosen(row.task_id, interrupt_id, options))
+            if state == rd.WAITING and row.task_id == self.task_id:
+                said['options'] = options
+        return said
 
     @staticmethod
     def _stretch_of(reader, row):
@@ -885,8 +1142,14 @@ class ChatTab(Gtk.Box):
     def _labels(self, row):
         if row.kind == tl.USER:
             return {'read': lambda artifact_id: read_image(self.engine, artifact_id), 'submit': self._submit}
+        if row.kind == tl.TOOL:
+            return self._tool_labels(row)
         if row.kind == tl.INTERRUPT:
-            return {'ready': row.task_id in self._generations and not self.closing}
+            if not _executors_fields(row.fields):
+                return {'ready': row.task_id in self._generations and not self.closing}
+            return {'ready': self._ready(row.task_id), 'offered': row.task_id == self.task_id,
+                    'note': self._note_of(row),
+                    **self._chosen(row.task_id, row.fields.get('interruptId'), row.fields.get('options'))}
         if row.kind not in (tl.ASSISTANT, tl.ENDING):
             return None
         record, reader = self._record(row.task_id)
@@ -911,6 +1174,7 @@ class ChatTab(Gtk.Box):
             found = self._sources(reader, stretch) if first is not None and first.id == row.id else None
             if found:
                 said['sources'] = found
+            said['note'] = self._note_of(row)
             round_ = self._round_of(reader, uid)
             if round_ is not None:
                 ids, task_id = round_.pop('ids'), row.task_id
@@ -1041,7 +1305,7 @@ class ChatTab(Gtk.Box):
                 if state in (rd.WAITING, rd.PENDING):
                     self._read_generation(task_id)
             self._round_waits = state in (rd.WAITING, rd.PENDING) and any(
-                item.kind == rd.TOOL_CALL and item.fields.get('origin') != ev.ENGINE
+                item.kind == rd.TOOL_CALL and item.fields.get('origin') != ev.ENGINE and not _tureens(reader, item)
                 and item.fields.get('state') != rd.CALL_ANSWERED for _s, item in _items(reader))
             self._searching = any(item.kind == rd.TOOL_CALL and item.fields.get('name') == chat_run.SEARCH
                                   and item.fields.get('origin') == ev.ENGINE
@@ -1051,7 +1315,13 @@ class ChatTab(Gtk.Box):
                 self._panel_set = True
                 self.draft.restoring = True
                 try:
-                    self.editor.load_settings(chat_run.settings_from_record(record))
+                    settings = chat_run.settings_from_record(record)
+                    self.editor.load_settings(settings)
+                    # The tools of Tureen's its last turn switched on, or held for a model that could not call
+                    # them; one no longer registered is dropped.
+                    held = (settings.view.unsent or {}).get('tool_names')
+                    self.options_panel.set_tool_names(chat_run.tool_names_of(record)
+                                                      or (held if isinstance(held, list) else []))
                 finally:
                     self.draft.restoring = False
             ended = next((item for _s, item in reversed(list(_items(reader))) if item.kind == rd.MESSAGE
@@ -1061,6 +1331,15 @@ class ChatTab(Gtk.Box):
                 self.editor.show_estimate(_ours(ended.fields)['contextEstimate'], task_id in self._live)
             if before[1] != state and state in (rd.FINISHED_STATE, rd.FAILED, rd.CANCELLED) and self.mode == 'chat':
                 self.emit('chat-updated', self.strategy.chat_id or '', self.title)
+        quiet = {item.id for _s, item in _items(reader) if item.kind == rd.MESSAGE
+                  and item.fields.get('role') == 'assistant'
+                  and (self._retried(reader, item) or self._calls_only(reader, item))}
+        if not quiet <= self._hidden_replies:
+            # An empty reply of reasoning alone asked again, or one of calls each drawn as a card, once it ends.
+            self._hidden_replies |= quiet
+            self.timeline.refilter()
+        if task_id in self._choices and (state != rd.WAITING or task_id != self.task_id):
+            del self._choices[task_id]  # no longer waits here: what was chosen is not sent
         self._drop_ended_results()
         self.timeline.relabel()
         self._changed()
@@ -1153,6 +1432,16 @@ class ChatTab(Gtk.Box):
         if self._estimate_source:
             GLib.source_remove(self._estimate_source)
         self._estimate_source = GLib.timeout_add(ESTIMATE_DELAY, self._estimate_now, prompt, wire)
+
+    def _with_tureens(self, wire):
+        """A turn's options with the definitions of Tureen's tools switched on beside the playground's: what the
+        context estimate counts."""
+        tureens = self.options_panel.tool_definitions() if self.mode == 'chat' else []
+        if not tureens:
+            return wire
+        if isinstance(wire.tools, str):
+            return dataclasses.replace(wire, tools=wire.tools + json.dumps(tureens, ensure_ascii=False))
+        return dataclasses.replace(wire, tools=list(wire.tools or []) + tureens)
 
     def _estimate_now(self, prompt, wire, expand=False, images=()):
         """Estimate the context a prompt would use after the chat's history; `expand` opens the estimate when it
@@ -1269,6 +1558,9 @@ class ChatTab(Gtk.Box):
             self._find_unanswered()
         elif self.timeline.session is not None:
             self.timeline.rejoin()
+            if self.waiting:
+                self._read_generation(self.task_id)  # it may have moved on while the connection was lost
+            self.timeline.relabel()  # a card's buttons may be pressed again
 
     def _find_unanswered(self):
         """Whether the engine stored the send whose answer was lost, by its message's id, which no other message
@@ -1329,6 +1621,7 @@ class ChatTab(Gtk.Box):
         self._close_dialogs()
         if self.sending is not None:
             self.sending.cancel.cancel()
+        self.timeline.relabel()  # no card is answered from here as the application quits
         self._changed()
 
     def quit_for_certain(self):
@@ -1360,6 +1653,7 @@ class ChatTab(Gtk.Box):
         if self.task_id is not None and self.state in (rd.NEW, rd.WORKING):
             self.timeline.follow(self.task_id)
         self._give_back_left()  # a turn that ended unasked while the tab quit comes back now
+        self.timeline.relabel()
         self._changed()
 
     def _delete_session(self, then=None):
@@ -1402,6 +1696,7 @@ class ChatTab(Gtk.Box):
         self._close_dialogs()
         if self.sending is not None:
             self.sending.cancel.cancel()
+        self.timeline.relabel()  # its cards answer nothing more: the run waits for the chat opened again
         self._changed()
 
     def _finish_close(self):

@@ -1684,6 +1684,51 @@ msgstr "Soru"
 msgid "Limit reached"
 msgstr "Sınıra ulaşıldı"
 
+#: src/tab.py src/widgets/options_panel.ui
+msgid "Manual Tools"
+msgstr "Elle araçlar"
+
+#: src/widgets/options_panel.ui
+msgid "Use Manual Tools"
+msgstr "Elle araçları kullan"
+
+#: src/tab.py
+#, python-brace-format
+msgid "{0} Tool"
+msgid_plural "{0} Tools"
+msgstr[0] "{0} araç"
+msgstr[1] "{0} araç"
+
+#: src/widgets/timeline.py
+msgid "Not run"
+msgstr "Çalıştırılmadı"
+
+#: src/widgets/timeline.py
+msgid "Refused"
+msgstr "Reddedildi"
+
+#: src/widgets/timeline.py
+msgid "Waiting"
+msgstr "Bekliyor"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "The whole text is {0}."
+msgstr "Metnin tamamı {0}."
+
+#: src/widgets/chat_view.py
+msgid "This question has already been answered."
+msgstr "Bu soru zaten yanıtlandı."
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "Chosen: {0}. Sent once every question here is answered."
+msgstr "Seçildi: {0}. Buradaki her soru yanıtlandığında gönderilir."
+
+#: src/widgets/chat_view.py
+msgid "Tureen's tools could not be read. Try again."
+msgstr "Tureen'in araçları okunamadı. Yeniden deneyin."
+
 #: src/tools/executor.py
 #, python-brace-format
 msgid "Allow {0} to run?"

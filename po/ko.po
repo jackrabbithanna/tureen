@@ -1614,6 +1614,50 @@ msgstr "질문"
 msgid "Limit reached"
 msgstr "한도에 도달함"
 
+#: src/tab.py src/widgets/options_panel.ui
+msgid "Manual Tools"
+msgstr "수동 도구"
+
+#: src/widgets/options_panel.ui
+msgid "Use Manual Tools"
+msgstr "수동 도구 사용"
+
+#: src/tab.py
+#, python-brace-format
+msgid "{0} Tool"
+msgid_plural "{0} Tools"
+msgstr[0] "도구 {0}개"
+
+#: src/widgets/timeline.py
+msgid "Not run"
+msgstr "실행 안 됨"
+
+#: src/widgets/timeline.py
+msgid "Refused"
+msgstr "거부됨"
+
+#: src/widgets/timeline.py
+msgid "Waiting"
+msgstr "대기 중"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "The whole text is {0}."
+msgstr "전체 텍스트는 {0}입니다."
+
+#: src/widgets/chat_view.py
+msgid "This question has already been answered."
+msgstr "이 질문에는 이미 답했습니다."
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "Chosen: {0}. Sent once every question here is answered."
+msgstr "선택함: {0}. 여기의 모든 질문에 답하면 보냅니다."
+
+#: src/widgets/chat_view.py
+msgid "Tureen's tools could not be read. Try again."
+msgstr "Tureen의 도구를 읽을 수 없습니다. 다시 시도하세요."
+
 #: src/tools/executor.py
 #, python-brace-format
 msgid "Allow {0} to run?"

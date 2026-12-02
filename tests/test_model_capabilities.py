@@ -228,7 +228,7 @@ class RouterTests(Catalog, HostFixture, unittest.TestCase):
         tab = self.make_tab(TEXT)
         self.select(tab, EFFORTS)
         self.fill(tab.options_panel)
-        self.assertEqual(tab.advanced.get_label(), 'Options: JSON, Tool Calling')
+        self.assertEqual(tab.advanced.get_label(), 'Options: JSON, Manual Tools')
         self.select(tab, VISION)
         self.assertEqual(tab.advanced.get_label(), 'Options')
         held = dict(top_k='40', min_p='0.05', seed='7', num_ctx='8192', logprobs=True, top_logprobs='3',

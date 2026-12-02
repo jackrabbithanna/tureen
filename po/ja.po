@@ -1615,6 +1615,50 @@ msgstr "質問"
 msgid "Limit reached"
 msgstr "上限に達しました"
 
+#: src/tab.py src/widgets/options_panel.ui
+msgid "Manual Tools"
+msgstr "手動ツール"
+
+#: src/widgets/options_panel.ui
+msgid "Use Manual Tools"
+msgstr "手動ツールを使用"
+
+#: src/tab.py
+#, python-brace-format
+msgid "{0} Tool"
+msgid_plural "{0} Tools"
+msgstr[0] "{0} 個のツール"
+
+#: src/widgets/timeline.py
+msgid "Not run"
+msgstr "未実行"
+
+#: src/widgets/timeline.py
+msgid "Refused"
+msgstr "拒否"
+
+#: src/widgets/timeline.py
+msgid "Waiting"
+msgstr "待機中"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "The whole text is {0}."
+msgstr "全文は {0} です。"
+
+#: src/widgets/chat_view.py
+msgid "This question has already been answered."
+msgstr "この質問にはすでに回答済みです。"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "Chosen: {0}. Sent once every question here is answered."
+msgstr "選択済み: {0}。ここのすべての質問に回答すると送信されます。"
+
+#: src/widgets/chat_view.py
+msgid "Tureen's tools could not be read. Try again."
+msgstr "Tureen のツールを読み込めませんでした。もう一度お試しください。"
+
 #: src/tools/executor.py
 #, python-brace-format
 msgid "Allow {0} to run?"
