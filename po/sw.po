@@ -5089,6 +5089,38 @@ msgstr "Seva haikujibu ndani ya sekunde {0}."
 msgid "This server does not offer this operation."
 msgstr "Seva hii haitoi operesheni hii."
 
+#: src/engine/models.py
+msgid "More than one host is named {0}. Name one by its id: {1}."
+msgstr "Seva zaidi ya moja zinaitwa {0}. Taja moja kwa kitambulisho chake: {1}."
+
+#: src/engine/models.py
+msgid "There is no host named {0}."
+msgstr "Hakuna seva inayoitwa {0}."
+
+#: src/engine/models.py
+msgid "There is no role named {0}."
+msgstr "Hakuna jukumu linaloitwa {0}."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for chatting."
+msgstr "Jukumu {0} si jukumu la mazungumzo."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for deciding."
+msgstr "Jukumu {0} si jukumu la kuamua."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for making images."
+msgstr "Jukumu {0} si jukumu la kutengeneza picha."
+
+#: src/engine/models.py
+msgid "The role {0} is not bound to a model."
+msgstr "Jukumu {0} halijafungwa kwa modeli yoyote."
+
+#: src/chat_run.py
+msgid "The schema nests too deep."
+msgstr "Skima imeingiliana kwa kina kupita kiasi."
+
 #: src/engine/jobs.py
 #, python-brace-format
 msgid "There is no such job."
@@ -6016,6 +6048,130 @@ msgstr "Faili au folda ya kuandikia. Bila hilo, folda ya sasa, matokeo ya kawaid
 #: src/cli/image.py
 msgid "How many images to ask for, from 1 to 4"
 msgstr "Idadi ya picha za kuomba, kutoka 1 hadi 4"
+
+#: src/cli/chat.py
+msgid "Ask a model, as a chat does, and print its answer as it comes"
+msgstr "Uliza modeli, kama mazungumzo yanavyofanya, na uchapishe jibu lake linapofika"
+
+#: src/cli/chat.py
+msgid "Ask a model one turn of a chat, and print its answer as it comes. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT. The model may call the tools --tool names: each call is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Uliza modeli zamu moja ya mazungumzo, na uchapishe jibu lake linapofika. Ingizo sanifu husomwa kila linapokuwa si terminal (toa < /dev/null pale ambapo ni bomba lililoachwa wazi): kilichomo huja kwanza, kisha mstari mtupu, kisha PROMPT. Modeli inaweza kuita zana ambazo --tool inazitaja: kila wito huulizwa kwenye terminal, au hukataliwa pasipo terminal, isipokuwa --yes iruhusu aina yake."
+
+#: src/cli/chat.py
+msgid "What to ask"
+msgstr "Kinachoulizwa"
+
+#: src/cli/chat.py
+msgid "An image to send with the prompt. May be given more than once"
+msgstr "Picha ya kutuma pamoja na ingizo. Inaweza kutolewa zaidi ya mara moja"
+
+#: src/cli/chat.py
+msgid "A text file to send after the prompt. May be given more than once"
+msgstr "Faili ya maandishi ya kutuma baada ya ingizo. Inaweza kutolewa zaidi ya mara moja"
+
+#: src/cli/chat.py
+msgid "A JSON Schema the reply must fit: the reply is asked for as JSON, and a reply that does not fit ends with status 1"
+msgstr "JSON Schema ambayo jibu lazima lilingane nayo: jibu huombwa kama JSON, na jibu lisilolingana huisha na hali 1"
+
+#: src/cli/chat.py
+msgid "One of Tureen’s tools the model may call, as tureen tools list names it. May be given more than once"
+msgstr "Mojawapo ya zana za Tureen ambazo modeli inaweza kuita, kama tureen tools list inavyoitaja. Inaweza kutolewa zaidi ya mara moja"
+
+#: src/cli/chat.py
+msgid "ID"
+msgstr "KITAMBULISHO"
+
+#: src/cli/chat.py
+msgid "A new turn in this chat session, a command’s or the window’s. Its last turn’s model and system prompt are used unless given; nothing else of it is"
+msgstr "Zamu mpya katika kipindi hiki cha mazungumzo, cha amri au cha dirisha. Modeli na kidokezo cha mfumo cha zamu yake ya mwisho hutumika visipotolewa; hakuna kingine chake"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not UTF-8 text: {1}"
+msgstr "Schema katika {0} si maandishi ya UTF-8: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} nests too deep."
+msgstr "Schema katika {0} imefungamana kwa kina mno."
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not JSON: {1}"
+msgstr "Schema katika {0} si JSON: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not a JSON object."
+msgstr "Schema katika {0} si kitu cha JSON."
+
+#: src/cli/chat.py
+msgid "{0} is not UTF-8 text. --file takes text files; an image goes with --image."
+msgstr "{0} si maandishi ya UTF-8. --file huchukua faili za maandishi; picha huenda na --image."
+
+#: src/cli/chat.py
+msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
+msgstr "{0} si picha ya PNG, JPEG, GIF au WebP. --image huchukua hizo; faili ya maandishi huenda na --file."
+
+#: src/cli/chat.py src/cli/model_options.py
+msgid "{0} cannot be empty."
+msgstr "{0} haiwezi kuwa tupu."
+
+#: src/cli/chat.py
+msgid "The message is larger than {0}, the most one request can carry. Send less text, or fewer or smaller images."
+msgstr "Ujumbe ni mkubwa kuliko {0}, kiwango cha juu ambacho ombi moja linaweza kubeba. Tuma maandishi machache, au picha chache au ndogo zaidi."
+
+#: src/cli/chat.py
+msgid "The chat ended with no reply to check against the schema."
+msgstr "Mazungumzo yaliisha bila jibu la kukaguliwa dhidi ya skima."
+
+#: src/cli/chat.py
+msgid "Standard input could not be read: {0}"
+msgstr "Ingizo sanifu halikuweza kusomwa: {0}"
+
+#: src/cli/chat.py
+msgid "Standard input holds more than {0} bytes, the most a request can carry."
+msgstr "Ingizo sanifu lina zaidi ya baiti {0}, kiwango cha juu ambacho ombi linaweza kubeba."
+
+#: src/cli/chat.py
+msgid "Standard input is not UTF-8 text: {0}"
+msgstr "Ingizo sanifu si maandishi ya UTF-8: {0}"
+
+#: src/cli/runner.py
+msgid "There is no session {0}."
+msgstr "Hakuna kipindi {0}."
+
+#: src/cli/chat.py
+msgid "The session {0} is not a chat, so a chat turn cannot be added to it."
+msgstr "Kipindi {0} si mazungumzo, kwa hivyo zamu ya mazungumzo haiwezi kuongezwa kwake."
+
+#: src/cli/runner.py
+msgid "The session {0} has a run that has not ended. Wait for it to end, or stop it, then try again."
+msgstr "Kipindi {0} kina uendeshaji ambao haujaisha. Subiri uishe, au usimamishe, kisha ujaribu tena."
+
+#: src/cli/chat.py
+msgid "Give a prompt: as an argument, on standard input, or both."
+msgstr "Toa ingizo: kama hoja, kwenye ingizo sanifu, au vyote viwili."
+
+#: src/cli/chat.py
+msgid "There is no tool named {0}. tureen tools list gives the tools."
+msgstr "Hakuna zana inayoitwa {0}. tureen tools list hutoa zana."
+
+#: src/cli/chat.py
+msgid "{0} cannot call tools, so --tool cannot be given for it."
+msgstr "{0} haiwezi kuita zana, kwa hivyo --tool haiwezi kutolewa kwa ajili yake."
+
+#: src/cli/chat.py
+msgid "The chat cannot be asked: {0}"
+msgstr "Mazungumzo hayawezi kuulizwa: {0}"
+
+#: src/cli/chat.py
+msgid "The reply is not JSON: {0}"
+msgstr "Jibu si JSON: {0}"
+
+#: src/cli/chat.py
+msgid "The reply does not fit the schema at {0}: {1}"
+msgstr "Jibu halilingani na schema katika {0}: {1}"
+
+#: src/cli/chat.py
+msgid "The reply could not be checked against the schema: {0}"
+msgstr "Jibu halikuweza kukaguliwa dhidi ya schema: {0}"
 
 #: src/cli/tools.py
 msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"

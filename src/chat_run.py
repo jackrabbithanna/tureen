@@ -46,7 +46,7 @@ from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireO
 from .run_derived import call_uid
 from .lanes import model_key
 from .settings_policy import CHAT_TOOL_ROUNDS, DESCRIPTORS
-from .structured import validate_response
+from .structured import schema_validator, validate_response
 from .tool_calling import InvalidTools, inspect_calls, parse_tools, valid_call
 from .tools.tureen import GENERATE_TEXT, search
 from .tools.types import Caller
@@ -975,6 +975,13 @@ class ChatKind(RunKind):
         self.check_record(record)
 
     def refuse(self, record, settings):
+        # A schema the reply is to fit is checked as a schema before any host is asked, as the window checks it
+        # before it sends (`structured.request_format`): one that is not is refused in words.
+        if isinstance(record.get('format'), dict):
+            try:
+                schema_validator(record['format'])
+            except (ValueError, RecursionError) as exc:
+                return str(exc) if isinstance(exc, ValueError) else _('The schema nests too deep.')
         registered = set(self.app.tools.names())
         names = tool_names_of(record)
         for name in names:

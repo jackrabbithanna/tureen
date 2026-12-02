@@ -140,7 +140,7 @@ class ParserTests(unittest.TestCase):
         self.assertIn('--json', out)
 
     def test_an_unknown_command_is_a_usage_error_naming_help(self):
-        for argv in (['tols'], ['chat', 'why is the sky blue'], ['tols', 'list']):
+        for argv in (['tols'], ['ask', 'why is the sky blue'], ['tols', 'list']):
             with self.subTest(argv=argv):
                 status, out, err = run(argv)
                 self.assertEqual((status, out), (statuses.USAGE, ''))
@@ -608,8 +608,8 @@ PARSER_MODULES = ['src', 'src.cli', 'src.cli.main', 'src.cli.names', 'src.cli.ou
 # What a command that calls the daemon loads besides: the commands (the parser registers each), the model options,
 # the client and the words for a failure.
 COMMAND_MODULES = sorted(PARSER_MODULES + [
-    'src.attach_failure', 'src.cli.decide', 'src.cli.files', 'src.cli.hosts', 'src.cli.image', 'src.cli.model_options',
-    'src.cli.models', 'src.cli.options',
+    'src.attach_failure', 'src.cli.chat', 'src.cli.decide', 'src.cli.files', 'src.cli.hosts', 'src.cli.image',
+    'src.cli.model_options', 'src.cli.models', 'src.cli.options',
     'src.cli.search', 'src.cli.service', 'src.cli.tools', 'src.engine', 'src.engine.attach',
     'src.engine.client', 'src.engine.connection', 'src.engine.errors', 'src.engine.events', 'src.engine.feed',
     'src.engine.lock', 'src.engine.names', 'src.engine.peer', 'src.engine.records', 'src.engine.schema',

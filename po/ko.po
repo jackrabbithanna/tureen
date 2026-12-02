@@ -4921,6 +4921,38 @@ msgstr "호스트가 {0}초 안에 응답하지 않았습니다."
 msgid "This server does not offer this operation."
 msgstr "이 서버는 이 작업을 제공하지 않습니다."
 
+#: src/engine/models.py
+msgid "More than one host is named {0}. Name one by its id: {1}."
+msgstr "이름이 {0}인 호스트가 둘 이상입니다. ID로 하나를 지정하세요: {1}."
+
+#: src/engine/models.py
+msgid "There is no host named {0}."
+msgstr "이름이 {0}인 호스트가 없습니다."
+
+#: src/engine/models.py
+msgid "There is no role named {0}."
+msgstr "이름이 {0}인 역할이 없습니다."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for chatting."
+msgstr "역할 {0}은(는) 채팅용 역할이 아닙니다."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for deciding."
+msgstr "역할 {0}은(는) 결정용 역할이 아닙니다."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for making images."
+msgstr "역할 {0}은(는) 이미지 생성용 역할이 아닙니다."
+
+#: src/engine/models.py
+msgid "The role {0} is not bound to a model."
+msgstr "역할 {0}은(는) 어떤 모델에도 연결되어 있지 않습니다."
+
+#: src/chat_run.py
+msgid "The schema nests too deep."
+msgstr "스키마가 너무 깊이 중첩되어 있습니다."
+
 #: src/engine/jobs.py
 #, python-brace-format
 msgid "There is no such job."
@@ -5821,6 +5853,130 @@ msgstr "쓸 파일 또는 폴더. 없으면 표준 출력이 터미널일 때 �
 #: src/cli/image.py
 msgid "How many images to ask for, from 1 to 4"
 msgstr "요청할 이미지 수(1~4)"
+
+#: src/cli/chat.py
+msgid "Ask a model, as a chat does, and print its answer as it comes"
+msgstr "채팅처럼 모델에 묻고, 답변이 도착하는 대로 출력합니다"
+
+#: src/cli/chat.py
+msgid "Ask a model one turn of a chat, and print its answer as it comes. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT. The model may call the tools --tool names: each call is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "모델에 채팅 한 턴을 묻고, 답변이 도착하는 대로 출력합니다. 표준 입력은 터미널이 아닐 때마다 읽습니다(열린 채로 남은 파이프라면 < /dev/null을 지정하세요). 그 내용이 먼저 오고, 그다음 빈 줄, 그다음 PROMPT가 옵니다. 모델은 --tool로 지정한 도구를 호출할 수 있습니다. 각 호출은 터미널에서 확인을 받으며, 터미널이 없으면 --yes가 그 클래스를 허용하지 않는 한 거부됩니다."
+
+#: src/cli/chat.py
+msgid "What to ask"
+msgstr "물어볼 내용"
+
+#: src/cli/chat.py
+msgid "An image to send with the prompt. May be given more than once"
+msgstr "프롬프트와 함께 보낼 이미지. 여러 번 지정할 수 있습니다"
+
+#: src/cli/chat.py
+msgid "A text file to send after the prompt. May be given more than once"
+msgstr "프롬프트 다음에 보낼 텍스트 파일. 여러 번 지정할 수 있습니다"
+
+#: src/cli/chat.py
+msgid "A JSON Schema the reply must fit: the reply is asked for as JSON, and a reply that does not fit ends with status 1"
+msgstr "답변이 맞아야 하는 JSON Schema. 답변은 JSON으로 요청되며, 맞지 않는 답변은 상태 1로 끝납니다"
+
+#: src/cli/chat.py
+msgid "One of Tureen’s tools the model may call, as tureen tools list names it. May be given more than once"
+msgstr "모델이 호출할 수 있는 Tureen 도구 중 하나로, tureen tools list에 나오는 이름입니다. 여러 번 지정할 수 있습니다"
+
+#: src/cli/chat.py
+msgid "ID"
+msgstr "ID"
+
+#: src/cli/chat.py
+msgid "A new turn in this chat session, a command’s or the window’s. Its last turn’s model and system prompt are used unless given; nothing else of it is"
+msgstr "이 채팅 세션의 새 턴. 명령의 세션이든 창의 세션이든 됩니다. 지정하지 않으면 마지막 턴의 모델과 시스템 프롬프트를 쓰며, 그 밖의 것은 이어받지 않습니다"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not UTF-8 text: {1}"
+msgstr "{0}의 스키마가 UTF-8 텍스트가 아닙니다: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} nests too deep."
+msgstr "{0}의 스키마가 너무 깊이 중첩되어 있습니다."
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not JSON: {1}"
+msgstr "{0}의 스키마가 JSON이 아닙니다: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not a JSON object."
+msgstr "{0}의 스키마가 JSON 객체가 아닙니다."
+
+#: src/cli/chat.py
+msgid "{0} is not UTF-8 text. --file takes text files; an image goes with --image."
+msgstr "{0}은(는) UTF-8 텍스트가 아닙니다. --file은 텍스트 파일을 받습니다. 이미지는 --image로 보내세요."
+
+#: src/cli/chat.py
+msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
+msgstr "{0}은(는) PNG, JPEG, GIF, WebP 이미지가 아닙니다. --image는 이것들을 받습니다. 텍스트 파일은 --file로 보내세요."
+
+#: src/cli/chat.py src/cli/model_options.py
+msgid "{0} cannot be empty."
+msgstr "{0}은(는) 비워 둘 수 없습니다."
+
+#: src/cli/chat.py
+msgid "The message is larger than {0}, the most one request can carry. Send less text, or fewer or smaller images."
+msgstr "메시지가 요청 하나가 실을 수 있는 최대치인 {0}보다 큽니다. 텍스트를 줄이거나, 이미지 수나 크기를 줄이세요."
+
+#: src/cli/chat.py
+msgid "The chat ended with no reply to check against the schema."
+msgstr "스키마와 대조할 답변 없이 채팅이 끝났습니다."
+
+#: src/cli/chat.py
+msgid "Standard input could not be read: {0}"
+msgstr "표준 입력을 읽을 수 없습니다: {0}"
+
+#: src/cli/chat.py
+msgid "Standard input holds more than {0} bytes, the most a request can carry."
+msgstr "표준 입력이 {0}바이트를 넘습니다. 요청 하나가 담을 수 있는 최대치입니다."
+
+#: src/cli/chat.py
+msgid "Standard input is not UTF-8 text: {0}"
+msgstr "표준 입력이 UTF-8 텍스트가 아닙니다: {0}"
+
+#: src/cli/runner.py
+msgid "There is no session {0}."
+msgstr "세션 {0}이(가) 없습니다."
+
+#: src/cli/chat.py
+msgid "The session {0} is not a chat, so a chat turn cannot be added to it."
+msgstr "세션 {0}은(는) 채팅이 아니므로 채팅 턴을 추가할 수 없습니다."
+
+#: src/cli/runner.py
+msgid "The session {0} has a run that has not ended. Wait for it to end, or stop it, then try again."
+msgstr "세션 {0}에 아직 끝나지 않은 실행이 있습니다. 끝날 때까지 기다리거나 중지한 뒤 다시 시도하세요."
+
+#: src/cli/chat.py
+msgid "Give a prompt: as an argument, on standard input, or both."
+msgstr "프롬프트를 주세요: 인수로, 표준 입력으로, 또는 둘 다로."
+
+#: src/cli/chat.py
+msgid "There is no tool named {0}. tureen tools list gives the tools."
+msgstr "{0}(이)라는 도구가 없습니다. tureen tools list에서 도구를 확인하세요."
+
+#: src/cli/chat.py
+msgid "{0} cannot call tools, so --tool cannot be given for it."
+msgstr "{0}은(는) 도구를 호출할 수 없으므로 --tool을 지정할 수 없습니다."
+
+#: src/cli/chat.py
+msgid "The chat cannot be asked: {0}"
+msgstr "채팅에 물을 수 없습니다: {0}"
+
+#: src/cli/chat.py
+msgid "The reply is not JSON: {0}"
+msgstr "답변이 JSON이 아닙니다: {0}"
+
+#: src/cli/chat.py
+msgid "The reply does not fit the schema at {0}: {1}"
+msgstr "답변이 {0}에서 스키마와 맞지 않습니다: {1}"
+
+#: src/cli/chat.py
+msgid "The reply could not be checked against the schema: {0}"
+msgstr "답변을 스키마로 확인할 수 없습니다: {0}"
 
 #: src/cli/tools.py
 msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"

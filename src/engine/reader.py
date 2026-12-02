@@ -293,6 +293,14 @@ def find(item: Optional[dict], kind: Optional[str] = None, **fields) -> Optional
     return found[0] if found else None
 
 
+def _said_code(message: Any) -> Optional[str]:
+    """Why a task's status message says it ended, for a client: the code under Tureen's key in its metadata (a
+    rejection for a model not allowed says `refused`), or None."""
+    ours = ((message.get('metadata') or {}) if isinstance(message, dict) else {}).get(rec.EXT)
+    code = ours.get('code') if isinstance(ours, dict) else None
+    return code if isinstance(code, str) else None
+
+
 def _said_text(message: Any) -> Optional[str]:
     """The text of an A2A status message, or None."""
     if not isinstance(message, dict):
@@ -321,7 +329,7 @@ class RunReader:
         self.root = Item(f'run:{self.scope}', RUN, {
             'taskId': task_id, 'threadId': None, 'state': NEW, 'request': None, 'outcome': None, 'usage': None,
             'figures': None, 'error': None, 'code': None, 'artifacts': [], 'truncated': False, 'taskState': None,
-            'statusMessage': None, 'fault': None})
+            'statusMessage': None, 'statusCode': None, 'fault': None})
         self.items: dict = {self.root.id: self.root}
         self.last = 0            # the last sequence taken
         self.gap: Optional[tuple] = None  # (last taken, the number that came instead of the next)
@@ -416,12 +424,13 @@ class RunReader:
 
     def know_task(self, state: Optional[str], request: Optional[dict] = None, status_message: Any = None) -> list:
         """What the task says of the run, which its events may not: its A2A `state` (`taskState`), the text of
-        its status message (`statusMessage`), and `request` where no `RUN_STARTED` gave one. A task that ended
-        with no stretch begun (refused, or closed before its first event) is drawn as that ending, with the
-        status message as its error; it is never `new` once the task is terminal."""
+        its status message (`statusMessage`) and the code its metadata gives (`statusCode`), and `request` where no
+        `RUN_STARTED` gave one. A task that ended with no stretch begun (refused, or closed before its first event)
+        is drawn as that ending, with the status message as its error; it is never `new` once the task is
+        terminal."""
         text = _said_text(status_message)
         root = self.root
-        self._set(root, taskState=state, statusMessage=text)
+        self._set(root, taskState=state, statusMessage=text, statusCode=_said_code(status_message))
         if request is not None and root.fields['request'] is None:
             self._set(root, request=request)
         ended = _ENDED_EMPTY.get(state) if state is not None else None

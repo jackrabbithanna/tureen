@@ -36,6 +36,7 @@ from ..artifact_ids import URL_PREFIX, ArtifactError, parse_artifact_url
 from ..run_store import RunChange, RunFinished, SessionBusy, StaleGeneration
 from ..settings_descriptors import MalformedSettings, SettingRefused
 from . import events as ev
+from . import names
 from . import records as rec
 from .errors import (ContentTypeNotSupportedError, EngineError, TaskGenerationMismatchError,
                      TaskNotCancelableError, TaskNotFoundError, UnsupportedOperationError, invalid)
@@ -100,9 +101,12 @@ def _wire(value):
     return json.loads(json.dumps(value, ensure_ascii=False, allow_nan=False))
 
 
-def _said(text: str) -> dict:
-    """`status.message`: a person is told why the run waits or failed."""
-    return rec.message(str(uuid.uuid4()), rec.ROLE_AGENT, [rec.text_part(text)])
+def _said(text: str, code: Optional[str] = None) -> dict:
+    """`status.message`: a person is told why the run waits or failed; with `code` (`names.CODES`), a client is
+    told why in its metadata, under Tureen's key (`{EXT: {code}}`): a rejection for a model not allowed says
+    `refused`, which a command's exit status reads (`cli.runner`)."""
+    return rec.message(str(uuid.uuid4()), rec.ROLE_AGENT, [rec.text_part(text)],
+                       metadata={rec.EXT: {'code': code}} if code else None)
 
 
 def _status(task_id, context_id, state, said=None) -> RunChange:
@@ -1450,7 +1454,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         session = self.run_store.get_session(context_id) if context_id else None
         if self.run_store.known_messages([message['messageId']]):
             raise invalid('message/messageId: the id is already used', ('message', 'messageId'))
-        refusal, resolved = None, {}
+        refusal, code, resolved = None, None, {}
         try:
             resolved = self.settings_store.resolve_all(profile, session=session['settings'] if session else None,
                                                     request=_request_layer(record), yes=record.get('yes', ()))
@@ -1463,7 +1467,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             for target in _targets(record):
                 if not self.settings_store.is_allowed(profile, target['hostId'], target['model'],
                                                    session=session['settings'] if session else None, request=layer):
-                    refusal = _('This model is not allowed.')
+                    refusal, code = _('This model is not allowed.'), names.REFUSED
                     break
         if refusal is None:
             refusal = kind.refuse(record, resolved)
@@ -1504,7 +1508,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         if stopped:
             self.artifact_store.remove_files([file.id for file in files])
             if self.deleted(context_id):
-                raise UnsupportedOperationError('contextId: the session was deleted')
+                raise UnsupportedOperationError('contextId: the session was deleted',
+                                                {'reason': names.SESSION_DELETED})
             raise UnsupportedOperationError('The engine is not running')
         at = time.time()
 
@@ -1513,7 +1518,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             first = rec.task_item(rec.task(task_id, context_id, rec.status(rec.SUBMITTED), 1))
             following = [RunChange(rec.message_update(task_id, context_id, echoed))]
             if refusal is not None:
-                following.append(_status(task_id, context_id, rec.REJECTED, _said(refusal)))
+                following.append(_status(task_id, context_id, rec.REJECTED, _said(refusal, code)))
             new = None if session is not None else {'kind': record['kind'], 'title': title,
                                                     'origin': PROFILE_ORIGIN.get(profile, 'window')}
             self.run_store.start_run(context_id, task_id, record['kind'], record, first, at, changes=following,
@@ -1539,7 +1544,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                     raise
         except SessionBusy:
             self._forget(task_id, run, files)
-            raise UnsupportedOperationError('contextId: the session has a run that is not finished') from None
+            raise UnsupportedOperationError('contextId: the session has a run that is not finished',
+                                            {'reason': names.SESSION_BUSY}) from None
         except Exception as exc:
             # The write ran and failed, or was abandoned before it ran: either way no row names the files.
             self._forget(task_id, run, files)

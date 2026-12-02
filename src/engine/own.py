@@ -49,6 +49,8 @@ FLAG = {'type': 'boolean'}
 COUNT = {'type': 'integer', 'minimum': 0}
 # Where a model's list is read from: a chat's, a decision's, an image's or an embedding's.
 MODEL_KINDS = ('chat', 'decision', 'image', 'embedding')
+# The kinds of model a role is bound to.
+ROLE_KINDS = ('chat', 'decision', 'image')
 JOB_STATES = ('queued', 'working', 'completed', 'failed', 'canceled')
 KEYRING = ('available', 'locked', 'absent')
 
@@ -202,6 +204,13 @@ DEFS.update({
     'models/get#params': _object({'hostId': ID, 'model': ID}, {'digest': TEXT, 'details': FLAG}),
     'models/get#result': _object({'model': ID, 'busy': FLAG, 'unloading': FLAG, 'usedBy': _ref('Usage')},
                                  {'details': {'type': ['object', 'null']}, 'capabilities': _ref('Capabilities')}),
+    # The host's id and the model a client names, as the tools that ask a model find them (`tools.target`): a host
+    # by its id, its name or its short name, or a role of `kind` (chat by default) bound to a model the caller's
+    # profile may use. Whether the model may be used is the policy's to say when a run names it.
+    'models/resolve#params': {'oneOf': [_object({'model': _object({'host': ID, 'name': ID})},
+                                                {'kind': {'enum': list(ROLE_KINDS)}}),
+                                        _object({'role': ID}, {'kind': {'enum': list(ROLE_KINDS)}})]},
+    'models/resolve#result': _object({'hostId': ID, 'model': ID}),
     'models/running#params': _object({'hostId': ID}),
     'models/running#result': _object({'models': {'type': 'array', 'items': {
         'allOf': [_ref('Entry'), {'type': 'object', 'properties': {'busy': FLAG, 'unloading': FLAG},
@@ -448,7 +457,8 @@ CALLS = {
     'artifacts/write': 'write_artifact',
     'hosts/list': 'list_hosts', 'hosts/get': 'get_host', 'hosts/address': 'host_address', 'hosts/test': 'test_host', 'hosts/add': 'add_host',
     'hosts/update': 'update_host', 'hosts/delete': 'delete_host',
-    'models/list': 'list_models', 'models/get': 'get_model', 'models/running': 'running_models',
+    'models/list': 'list_models', 'models/get': 'get_model', 'models/resolve': 'resolve_model',
+    'models/running': 'running_models',
     'models/unload': 'unload_model', 'models/pull': 'pull_model', 'models/delete': 'delete_model',
     'jobs/list': 'list_jobs', 'jobs/get': 'get_job', 'jobs/cancel': 'cancel_job',
     'settings/get': 'get_settings', 'settings/set': 'set_setting', 'settings/clear': 'clear_setting',

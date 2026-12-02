@@ -9,8 +9,9 @@ message's parts, `options` the run options a command added with `options.add` an
 gives the answer's text from the run's result (`RUN_FINISHED.result`), for a run whose answer is not a message of its
 own (a `tool` run's result's `text`); without it, the answer is the agent's messages, as they arrive. `result` is
 given the run's result when it completed, with `--json` too, before the answer is printed (the files a command
-writes from it, `cli.files`). A caller that
-wants more than the status makes a `Runner` and reads it after `run`: `refusal`, the last call the run refused.
+writes from it, `cli.files`). A caller that wants more than the status makes a `Runner` and reads it after `run`:
+`refusal`, the last call the run refused; `validation`, the last reply's check against the schema it was asked to fit
+(`approver.run`'s `after` is given the runner).
 
 **Following.** The run is followed from its first event with `reader.Follower`: the stored log, then the subscription
 after its last number, joining again by number when the subscription is dropped (`slow`, a gap). The reader hands over
@@ -133,17 +134,39 @@ _ENDS = {ev.TEXT_MESSAGE_END: ev.TEXT_MESSAGE_CONTENT, ev.REASONING_MESSAGE_END:
 _CLOSED_OUTPUT = (errno.EPIPE, errno.EIO, errno.EBADF)
 
 
+def no_session_words(session_id: str) -> str:
+    return _('There is no session {0}.').format(session_id)
+
+
+def busy_words(session_id: str) -> str:
+    return _('The session {0} has a run that has not ended. Wait for it to end, or stop it, then try again.').format(
+        session_id)
+
+
+def session_refused(say, error, session_id: str) -> None:
+    """When the daemon refused a new turn in the session `session_id` for the session's sake (`error`'s
+    `data.reason`, `names.SESSION_BUSY` or `SESSION_DELETED`), say so as a command's check before sending does, and
+    raise `Failed` with the same status: a failure for a run not ended, bad arguments for a session not there."""
+    reason = error.data.get('reason') if isinstance(getattr(error, 'data', None), dict) else None
+    if reason == names.SESSION_BUSY:
+        say(busy_words(session_id))
+        raise Failed(statuses.FAILED) from error
+    if reason == names.SESSION_DELETED:
+        say(no_session_words(session_id))
+        raise Failed(statuses.USAGE) from error
+
+
 def status_of(state: Optional[str], code: Optional[str] = None) -> int:
     """The exit status of a run that ended in the A2A `state`, failed with `code` (`names.CODES`) where it failed:
     completed 0; refused, nobody, rejected, unanswered 3; a limit 4; invalid 2, as a run refused before it started
-    is; any other failure 1; cancelled 130; still waiting for an answer, with nobody to give it, 3; no ending at all
-    (the service went) 5."""
+    is, unless the refusal's code (its status message's) is a refusal's: a model not allowed, 3; any other failure 1;
+    cancelled 130; still waiting for an answer, with nobody to give it, 3; no ending at all (the service went) 5."""
     if state == rec.COMPLETED:
         return statuses.OK
     if state == rec.CANCELED:
         return statuses.INTERRUPTED
     if state == rec.REJECTED:
-        return statuses.USAGE
+        return statuses.REFUSED if code in _REFUSALS else statuses.USAGE
     if state == rec.FAILED:
         if code in _REFUSALS:
             return statuses.REFUSED
@@ -274,6 +297,8 @@ class Printer:
         self.fault: Optional[BaseException] = None  # what `take` raised: the run is no longer printed
         self.question: Optional[Question] = None
         self.refusal: Optional[Refusal] = None
+        self.validation: Optional[dict] = None  # the agent's last reply's check against the schema it was to fit
+        self._replies: set = set()    # the ids of the agent's messages, in every mode (`_track`)
         self._open: dict = {}         # (piece type, id) -> the text given since its start
         self._replaying: set = set()  # open ones whose next piece is their whole text so far
         self._answers: set = set()    # the ids of the agent's messages
@@ -334,8 +359,21 @@ class Printer:
         return event
 
     def _track(self, kind, event):
-        """What the end and an approver need, in every mode: the calls, and the last refused one."""
-        if kind == ev.TOOL_CALL_START:
+        """What the end and an approver need, in every mode: the calls, the last refused one, and the agent's last
+        reply's check against a schema (`validation`, in its end's metadata). Each new message of the agent's clears
+        the check, so that a reply asked again, or one that called tools, leaves none of an earlier reply's; a
+        subagent's message is not the agent's."""
+        if kind == ev.TEXT_MESSAGE_START:
+            if event.get('role', 'assistant') == 'assistant' and 'subagentRunId' not in event:
+                self._replies.add(event.get('messageId'))
+                self.validation = None
+        elif kind == ev.TEXT_MESSAGE_END:
+            if 'subagentRunId' in event or event.get('messageId') not in self._replies:
+                return
+            found = ((event.get('metadata') or {}).get(ev.TUREEN) or {}).get('validation')
+            if isinstance(found, dict):
+                self.validation = found
+        elif kind == ev.TOOL_CALL_START:
             self.calls[event['toolCallId']] = [event.get('toolCallName', ''), '']
         elif kind == ev.TOOL_CALL_ARGS and event.get('toolCallId') in self.calls:
             self.calls[event['toolCallId']][1] += event['delta']
@@ -500,7 +538,8 @@ class _Unreadable(Exception):
 
 
 class Runner:
-    """One run of a command: see the module. After `run`, `refusal` is the last call the run refused, if any."""
+    """One run of a command: see the module. After `run`, `refusal` is the last call the run refused, if any, and
+    `validation` the last reply's check against a schema."""
 
     def __init__(self, service, options: Options, approver: Optional[Approver] = None,
                  answer: Optional[Callable[[Any], Optional[str]]] = None,
@@ -533,6 +572,13 @@ class Runner:
     @property
     def refusal(self) -> Optional[Refusal]:
         return self.printer.refusal
+
+    @property
+    def validation(self) -> Optional[dict]:
+        """The last reply's check against the schema it was asked to fit (`status`: `valid`, `invalid_json`,
+        `schema_mismatch`, `validation_error`, `incomplete`; `message` and `path` where it failed), as the daemon
+        made it; None when no reply was checked."""
+        return self.printer.validation
 
     # Waking, and signals.
 
@@ -725,6 +771,8 @@ class Runner:
                                    'started all the same, from the message {0}.').format(message_id))
                 return self._interrupted() if self._stopping is not None else statuses.FAILED
             except (EngineError, ValueError) as error:
+                if context_id is not None:
+                    session_refused(self.printer.say, error, context_id)
                 raise self.service.failure(error) from error
             self._react()  # a signal that came while the request was on its way stops the run now
             if self.options.json or self.options.trace:
@@ -1052,6 +1100,8 @@ class Runner:
         if task_state is None or (task_state in rec.WAITING and stored in rec.TERMINAL):
             task_state = stored
         code = closing.get('code') if closing.get('type') == ev.RUN_ERROR else None
+        if task_state == rec.REJECTED:
+            code = fields.get('statusCode')  # why it was refused before it started: a model not allowed
         if task_state == rec.COMPLETED:
             if self.result is not None:
                 self.result(closing.get('result'))

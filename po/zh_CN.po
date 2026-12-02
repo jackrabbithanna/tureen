@@ -4913,6 +4913,38 @@ msgstr "主机在 {0} 秒内没有响应。"
 msgid "This server does not offer this operation."
 msgstr "此服务器不提供此操作。"
 
+#: src/engine/models.py
+msgid "More than one host is named {0}. Name one by its id: {1}."
+msgstr "有多个主机名为 {0}。请用 ID 指定其中一个：{1}。"
+
+#: src/engine/models.py
+msgid "There is no host named {0}."
+msgstr "没有名为 {0} 的主机。"
+
+#: src/engine/models.py
+msgid "There is no role named {0}."
+msgstr "没有名为 {0} 的角色。"
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for chatting."
+msgstr "角色 {0} 不是用于聊天的角色。"
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for deciding."
+msgstr "角色 {0} 不是用于决策的角色。"
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for making images."
+msgstr "角色 {0} 不是用于生成图像的角色。"
+
+#: src/engine/models.py
+msgid "The role {0} is not bound to a model."
+msgstr "角色 {0} 未绑定到任何模型。"
+
+#: src/chat_run.py
+msgid "The schema nests too deep."
+msgstr "该模式嵌套过深。"
+
 #: src/engine/jobs.py
 #, python-brace-format
 msgid "There is no such job."
@@ -5806,6 +5838,130 @@ msgstr "要写入的文件或文件夹。省略时，若标准输出是终端，
 #: src/cli/image.py
 msgid "How many images to ask for, from 1 to 4"
 msgstr "请求的图像数量，1 到 4"
+
+#: src/cli/chat.py
+msgid "Ask a model, as a chat does, and print its answer as it comes"
+msgstr "像聊天那样询问模型，并在回答到达时输出"
+
+#: src/cli/chat.py
+msgid "Ask a model one turn of a chat, and print its answer as it comes. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT. The model may call the tools --tool names: each call is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "向模型询问一轮聊天，并在回答到达时输出。只要标准输入不是终端就会读取它（如果它是一个保持打开的管道，请给出 < /dev/null）：其内容在前，然后是一个空行，然后是 PROMPT。模型可以调用 --tool 指定的工具：每次调用都会在终端上询问，没有终端时则被拒绝，除非 --yes 允许其类别。"
+
+#: src/cli/chat.py
+msgid "What to ask"
+msgstr "要询问的内容"
+
+#: src/cli/chat.py
+msgid "An image to send with the prompt. May be given more than once"
+msgstr "随提示词一起发送的图像。可多次指定"
+
+#: src/cli/chat.py
+msgid "A text file to send after the prompt. May be given more than once"
+msgstr "在提示词之后发送的文本文件。可多次指定"
+
+#: src/cli/chat.py
+msgid "A JSON Schema the reply must fit: the reply is asked for as JSON, and a reply that does not fit ends with status 1"
+msgstr "回答必须符合的 JSON Schema：回答会以 JSON 形式请求，不符合的回答以状态 1 结束"
+
+#: src/cli/chat.py
+msgid "One of Tureen’s tools the model may call, as tureen tools list names it. May be given more than once"
+msgstr "模型可调用的 Tureen 工具之一，名称与 tureen tools list 所列相同。可多次指定"
+
+#: src/cli/chat.py
+msgid "ID"
+msgstr "ID"
+
+#: src/cli/chat.py
+msgid "A new turn in this chat session, a command’s or the window’s. Its last turn’s model and system prompt are used unless given; nothing else of it is"
+msgstr "此聊天会话中的新一轮，无论会话由命令还是窗口创建。未指定时使用其最后一轮的模型和系统提示，其他内容都不沿用"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not UTF-8 text: {1}"
+msgstr "{0} 中的模式不是 UTF-8 文本：{1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} nests too deep."
+msgstr "{0} 中的模式嵌套过深。"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not JSON: {1}"
+msgstr "{0} 中的模式不是 JSON：{1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not a JSON object."
+msgstr "{0} 中的模式不是 JSON 对象。"
+
+#: src/cli/chat.py
+msgid "{0} is not UTF-8 text. --file takes text files; an image goes with --image."
+msgstr "{0} 不是 UTF-8 文本。--file 接受文本文件；图像请用 --image。"
+
+#: src/cli/chat.py
+msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
+msgstr "{0} 不是 PNG、JPEG、GIF 或 WebP 图像。--image 只接受这些；文本文件请用 --file。"
+
+#: src/cli/chat.py src/cli/model_options.py
+msgid "{0} cannot be empty."
+msgstr "{0} 不能为空。"
+
+#: src/cli/chat.py
+msgid "The message is larger than {0}, the most one request can carry. Send less text, or fewer or smaller images."
+msgstr "消息大于 {0}，即一个请求所能携带的上限。请发送更少的文本，或更少、更小的图像。"
+
+#: src/cli/chat.py
+msgid "The chat ended with no reply to check against the schema."
+msgstr "聊天结束时没有可按模式检查的回复。"
+
+#: src/cli/chat.py
+msgid "Standard input could not be read: {0}"
+msgstr "无法读取标准输入：{0}"
+
+#: src/cli/chat.py
+msgid "Standard input holds more than {0} bytes, the most a request can carry."
+msgstr "标准输入超过 {0} 字节，这是一个请求能携带的上限。"
+
+#: src/cli/chat.py
+msgid "Standard input is not UTF-8 text: {0}"
+msgstr "标准输入不是 UTF-8 文本：{0}"
+
+#: src/cli/runner.py
+msgid "There is no session {0}."
+msgstr "没有会话 {0}。"
+
+#: src/cli/chat.py
+msgid "The session {0} is not a chat, so a chat turn cannot be added to it."
+msgstr "会话 {0} 不是聊天，因此无法向其添加聊天轮次。"
+
+#: src/cli/runner.py
+msgid "The session {0} has a run that has not ended. Wait for it to end, or stop it, then try again."
+msgstr "会话 {0} 有一个尚未结束的运行。请等待其结束或将其停止，然后重试。"
+
+#: src/cli/chat.py
+msgid "Give a prompt: as an argument, on standard input, or both."
+msgstr "请提供提示词：作为参数、通过标准输入，或两者兼用。"
+
+#: src/cli/chat.py
+msgid "There is no tool named {0}. tureen tools list gives the tools."
+msgstr "没有名为 {0} 的工具。tureen tools list 会列出工具。"
+
+#: src/cli/chat.py
+msgid "{0} cannot call tools, so --tool cannot be given for it."
+msgstr "{0} 无法调用工具，因此不能为其指定 --tool。"
+
+#: src/cli/chat.py
+msgid "The chat cannot be asked: {0}"
+msgstr "无法询问聊天：{0}"
+
+#: src/cli/chat.py
+msgid "The reply is not JSON: {0}"
+msgstr "回答不是 JSON：{0}"
+
+#: src/cli/chat.py
+msgid "The reply does not fit the schema at {0}: {1}"
+msgstr "回答在 {0} 处不符合模式：{1}"
+
+#: src/cli/chat.py
+msgid "The reply could not be checked against the schema: {0}"
+msgstr "无法按模式检查回答：{0}"
 
 #: src/cli/tools.py
 msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"

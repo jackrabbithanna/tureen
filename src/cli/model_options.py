@@ -15,7 +15,9 @@ default host (`hosts/list`'s `isDefault`), given by the host's id. `--model` alo
 With no default host, or no default model, the command says how to name one, and asks nothing.
 
 `Chosen.arguments()` is what a tool's arguments take: `{'model': {'host': …, 'name': …}}` or `{'role': …}`. A chat's
-request names its `target` by the host's id, which a host as typed is not: see `Chosen.host_id`."""
+request names its `target` by the host's id, which a host as typed is not: `Chosen.target(service)` asks the daemon
+(`models/resolve`, the tools' own lookup) for a host as typed and for a role, and takes the default host's id as it
+is. An option given empty is bad arguments, in the command's words."""
 from gettext import gettext as _
 from typing import NamedTuple, Optional
 
@@ -42,6 +44,18 @@ class Chosen(NamedTuple):
             return {}
         return {'model': {'host': self.host, 'name': self.model}}
 
+    def target(self, service) -> dict:
+        """A chat's `target`, `{hostId, model}`: the default host's id as it is, else as the daemon finds the host as
+        typed, or the role's binding in the settings table (`models/resolve`, which the tools' lookup answers),
+        whether or not its model may be used: the run's policy says that, with its code. An unknown host or role,
+        or a role with no binding, is said in the daemon's words and raises `service.Failed` with the status for bad
+        arguments."""
+        if self.host_id and self.model is not None:
+            return {'hostId': self.host, 'model': self.model}
+        params = {'role': self.role} if self.role is not None else {'model': {'host': self.host, 'name': self.model}}
+        found = service.call(lambda engine: engine.resolve_model(params))
+        return {'hostId': found['hostId'], 'model': found['model']}
+
 
 def add(parser):
     """Add `--host`, `--model` and `--role` to a command's parser."""
@@ -61,6 +75,10 @@ def read(arguments, service, default: bool = True) -> Optional[Chosen]:
     (`decide`'s judge, `generate_image`'s illustrator) and its binding, and nothing is asked of the daemon."""
     output = service.output
     host, model, role = arguments.host, arguments.model, arguments.role
+    for flag, given in (('--host', host), ('--model', model), ('--role', role)):
+        if given is not None and not given.strip():
+            output.say(_('{0} cannot be empty.').format(flag))
+            return None
     if not default and host is None and model is None and role is None:
         return Chosen()
     if role is not None:

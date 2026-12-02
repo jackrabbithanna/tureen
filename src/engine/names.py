@@ -51,3 +51,8 @@ LIMIT = 'limit'  # the run reached a limit (tool calls, the cost budget) and it 
 INVALID = 'invalid'  # the call no longer fits a tool: none of its name is registered now, or its arguments changed
 ERROR = 'error'  # the tool failed: it raised, gave an error or no result, or could not say what the call may do
 CODES = (REFUSED, NOBODY, REJECTED, UNANSWERED, LIMIT, INVALID, ERROR)
+
+# Why `SendMessage` refused a new turn in a session (`data.reason` of its UnsupportedOperationError), for a caller to
+# act on: the session has a run that is not finished, or it was deleted. Fixed, as the codes above.
+SESSION_BUSY = 'busy'
+SESSION_DELETED = 'deleted'

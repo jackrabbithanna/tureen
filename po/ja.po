@@ -4920,6 +4920,38 @@ msgstr "ホストが {0} 秒以内に応答しませんでした。"
 msgid "This server does not offer this operation."
 msgstr "このサーバーはこの操作に対応していません。"
 
+#: src/engine/models.py
+msgid "More than one host is named {0}. Name one by its id: {1}."
+msgstr "{0} という名前のホストが複数あります。ID で 1 つを指定してください: {1}。"
+
+#: src/engine/models.py
+msgid "There is no host named {0}."
+msgstr "{0} という名前のホストはありません。"
+
+#: src/engine/models.py
+msgid "There is no role named {0}."
+msgstr "{0} という名前のロールはありません。"
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for chatting."
+msgstr "ロール {0} はチャット用のロールではありません。"
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for deciding."
+msgstr "ロール {0} は判定用のロールではありません。"
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for making images."
+msgstr "ロール {0} は画像生成用のロールではありません。"
+
+#: src/engine/models.py
+msgid "The role {0} is not bound to a model."
+msgstr "ロール {0} はどのモデルにも割り当てられていません。"
+
+#: src/chat_run.py
+msgid "The schema nests too deep."
+msgstr "スキーマの入れ子が深すぎます。"
+
 #: src/engine/jobs.py
 #, python-brace-format
 msgid "There is no such job."
@@ -5820,6 +5852,130 @@ msgstr "書き込み先のファイルまたはフォルダー。省略すると
 #: src/cli/image.py
 msgid "How many images to ask for, from 1 to 4"
 msgstr "依頼する画像の枚数（1〜4）"
+
+#: src/cli/chat.py
+msgid "Ask a model, as a chat does, and print its answer as it comes"
+msgstr "チャットと同じようにモデルに尋ね、届くそばから回答を出力します"
+
+#: src/cli/chat.py
+msgid "Ask a model one turn of a chat, and print its answer as it comes. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT. The model may call the tools --tool names: each call is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "チャットの 1 ターンをモデルに尋ね、届くそばから回答を出力します。標準入力は端末でない限り常に読み込まれます (開いたままのパイプの場合は < /dev/null を指定してください)。その内容が先に来て、次に空行、その後に PROMPT が続きます。モデルは --tool で指定したツールを呼び出せます。各呼び出しは端末で確認され、端末がない場合は --yes がそのクラスを許可しない限り拒否されます。"
+
+#: src/cli/chat.py
+msgid "What to ask"
+msgstr "尋ねる内容"
+
+#: src/cli/chat.py
+msgid "An image to send with the prompt. May be given more than once"
+msgstr "プロンプトと一緒に送る画像。複数回指定できます"
+
+#: src/cli/chat.py
+msgid "A text file to send after the prompt. May be given more than once"
+msgstr "プロンプトの後に送るテキストファイル。複数回指定できます"
+
+#: src/cli/chat.py
+msgid "A JSON Schema the reply must fit: the reply is asked for as JSON, and a reply that does not fit ends with status 1"
+msgstr "回答が従うべき JSON Schema。回答は JSON として求められ、従わない回答はステータス 1 で終了します"
+
+#: src/cli/chat.py
+msgid "One of Tureen’s tools the model may call, as tureen tools list names it. May be given more than once"
+msgstr "モデルが呼び出せる Tureen のツールの 1 つ。tureen tools list に表示される名前で指定します。複数回指定できます"
+
+#: src/cli/chat.py
+msgid "ID"
+msgstr "ID"
+
+#: src/cli/chat.py
+msgid "A new turn in this chat session, a command’s or the window’s. Its last turn’s model and system prompt are used unless given; nothing else of it is"
+msgstr "このチャットセッションの新しいターン。コマンドのセッションでもウィンドウのセッションでも構いません。指定しない場合は最後のターンのモデルとシステムプロンプトを使い、それ以外は引き継ぎません"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not UTF-8 text: {1}"
+msgstr "{0} のスキーマが UTF-8 テキストではありません: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} nests too deep."
+msgstr "{0} のスキーマの入れ子が深すぎます。"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not JSON: {1}"
+msgstr "{0} のスキーマが JSON ではありません: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not a JSON object."
+msgstr "{0} のスキーマが JSON オブジェクトではありません。"
+
+#: src/cli/chat.py
+msgid "{0} is not UTF-8 text. --file takes text files; an image goes with --image."
+msgstr "{0} は UTF-8 テキストではありません。--file はテキストファイルを受け取ります。画像は --image で渡してください。"
+
+#: src/cli/chat.py
+msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
+msgstr "{0} は PNG、JPEG、GIF、WebP のいずれの画像でもありません。--image はこれらを受け取ります。テキストファイルは --file で渡してください。"
+
+#: src/cli/chat.py src/cli/model_options.py
+msgid "{0} cannot be empty."
+msgstr "{0} は空にできません。"
+
+#: src/cli/chat.py
+msgid "The message is larger than {0}, the most one request can carry. Send less text, or fewer or smaller images."
+msgstr "メッセージが {0} を超えています。これは 1 つのリクエストで送れる上限です。テキストを減らすか、画像の数やサイズを減らしてください。"
+
+#: src/cli/chat.py
+msgid "The chat ended with no reply to check against the schema."
+msgstr "スキーマと照合する返答がないままチャットが終了しました。"
+
+#: src/cli/chat.py
+msgid "Standard input could not be read: {0}"
+msgstr "標準入力を読み取れませんでした: {0}"
+
+#: src/cli/chat.py
+msgid "Standard input holds more than {0} bytes, the most a request can carry."
+msgstr "標準入力が {0} バイトを超えています。これは 1 つのリクエストで運べる上限です。"
+
+#: src/cli/chat.py
+msgid "Standard input is not UTF-8 text: {0}"
+msgstr "標準入力が UTF-8 テキストではありません: {0}"
+
+#: src/cli/runner.py
+msgid "There is no session {0}."
+msgstr "セッション {0} はありません。"
+
+#: src/cli/chat.py
+msgid "The session {0} is not a chat, so a chat turn cannot be added to it."
+msgstr "セッション {0} はチャットではないため、チャットのターンを追加できません。"
+
+#: src/cli/runner.py
+msgid "The session {0} has a run that has not ended. Wait for it to end, or stop it, then try again."
+msgstr "セッション {0} にはまだ終わっていない実行があります。終わるのを待つか停止してから、もう一度お試しください。"
+
+#: src/cli/chat.py
+msgid "Give a prompt: as an argument, on standard input, or both."
+msgstr "プロンプトを指定してください: 引数、標準入力、またはその両方で。"
+
+#: src/cli/chat.py
+msgid "There is no tool named {0}. tureen tools list gives the tools."
+msgstr "{0} という名前のツールはありません。ツールは tureen tools list で確認できます。"
+
+#: src/cli/chat.py
+msgid "{0} cannot call tools, so --tool cannot be given for it."
+msgstr "{0} はツールを呼び出せないため、--tool は指定できません。"
+
+#: src/cli/chat.py
+msgid "The chat cannot be asked: {0}"
+msgstr "チャットに尋ねられません: {0}"
+
+#: src/cli/chat.py
+msgid "The reply is not JSON: {0}"
+msgstr "回答が JSON ではありません: {0}"
+
+#: src/cli/chat.py
+msgid "The reply does not fit the schema at {0}: {1}"
+msgstr "回答が {0} でスキーマに従っていません: {1}"
+
+#: src/cli/chat.py
+msgid "The reply could not be checked against the schema: {0}"
+msgstr "回答をスキーマで検証できませんでした: {0}"
 
 #: src/cli/tools.py
 msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"

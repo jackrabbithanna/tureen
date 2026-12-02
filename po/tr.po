@@ -5055,6 +5055,38 @@ msgstr "Sunucu {0} saniye içinde yanıt vermedi."
 msgid "This server does not offer this operation."
 msgstr "Bu sunucu bu işlemi sunmuyor."
 
+#: src/engine/models.py
+msgid "More than one host is named {0}. Name one by its id: {1}."
+msgstr "Birden fazla ana makinenin adı {0}. Birini kimliğiyle belirtin: {1}."
+
+#: src/engine/models.py
+msgid "There is no host named {0}."
+msgstr "{0} adlı bir ana makine yok."
+
+#: src/engine/models.py
+msgid "There is no role named {0}."
+msgstr "{0} adlı bir rol yok."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for chatting."
+msgstr "{0} rolü sohbet için bir rol değil."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for deciding."
+msgstr "{0} rolü karar vermek için bir rol değil."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for making images."
+msgstr "{0} rolü görsel oluşturmak için bir rol değil."
+
+#: src/engine/models.py
+msgid "The role {0} is not bound to a model."
+msgstr "{0} rolü hiçbir modele bağlı değil."
+
+#: src/chat_run.py
+msgid "The schema nests too deep."
+msgstr "Şema çok derin iç içe geçmiş."
+
 #: src/engine/jobs.py
 #, python-brace-format
 msgid "There is no such job."
@@ -5976,6 +6008,130 @@ msgstr "Yazılacak bir dosya veya klasör. Verilmezse, standart çıktı bir ter
 #: src/cli/image.py
 msgid "How many images to ask for, from 1 to 4"
 msgstr "Kaç görsel isteneceği, 1 ile 4 arası"
+
+#: src/cli/chat.py
+msgid "Ask a model, as a chat does, and print its answer as it comes"
+msgstr "Bir modele sohbetin yaptığı gibi sor ve yanıtını geldikçe yazdır"
+
+#: src/cli/chat.py
+msgid "Ask a model one turn of a chat, and print its answer as it comes. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT. The model may call the tools --tool names: each call is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Bir modele bir sohbet turu sor ve yanıtını geldikçe yazdır. Standart girdi, terminal olmadığı her durumda okunur (açık bırakılmış bir boru olduğunda < /dev/null verin): içerdiği önce gelir, sonra boş bir satır, sonra PROMPT. Model --tool ile adlandırılan araçları çağırabilir: her çağrı terminalde sorulur ya da terminal yoksa reddedilir, --yes sınıfına izin vermedikçe."
+
+#: src/cli/chat.py
+msgid "What to ask"
+msgstr "Ne sorulacağı"
+
+#: src/cli/chat.py
+msgid "An image to send with the prompt. May be given more than once"
+msgstr "İstemle birlikte gönderilecek bir görsel. Birden fazla kez verilebilir"
+
+#: src/cli/chat.py
+msgid "A text file to send after the prompt. May be given more than once"
+msgstr "İstemden sonra gönderilecek bir metin dosyası. Birden fazla kez verilebilir"
+
+#: src/cli/chat.py
+msgid "A JSON Schema the reply must fit: the reply is asked for as JSON, and a reply that does not fit ends with status 1"
+msgstr "Yanıtın uyması gereken bir JSON Schema: yanıt JSON olarak istenir ve uymayan bir yanıt 1 durumuyla biter"
+
+#: src/cli/chat.py
+msgid "One of Tureen’s tools the model may call, as tureen tools list names it. May be given more than once"
+msgstr "Modelin çağırabileceği Tureen araçlarından biri, tureen tools list onu nasıl adlandırıyorsa. Birden fazla kez verilebilir"
+
+#: src/cli/chat.py
+msgid "ID"
+msgstr "Kimlik"
+
+#: src/cli/chat.py
+msgid "A new turn in this chat session, a command’s or the window’s. Its last turn’s model and system prompt are used unless given; nothing else of it is"
+msgstr "Bu sohbet oturumunda yeni bir tur; bir komutun ya da pencerenin oturumu. Son turunun modeli ve sistem istemi, verilmedikçe kullanılır; ondan başka hiçbir şey kullanılmaz"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not UTF-8 text: {1}"
+msgstr "{0} içindeki şema UTF-8 metin değil: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} nests too deep."
+msgstr "{0} içindeki şema çok derin iç içe."
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not JSON: {1}"
+msgstr "{0} içindeki şema JSON değil: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not a JSON object."
+msgstr "{0} içindeki şema bir JSON nesnesi değil."
+
+#: src/cli/chat.py
+msgid "{0} is not UTF-8 text. --file takes text files; an image goes with --image."
+msgstr "{0} UTF-8 metin değil. --file metin dosyalarını alır; bir görsel --image ile verilir."
+
+#: src/cli/chat.py
+msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
+msgstr "{0} bir PNG, JPEG, GIF ya da WebP görseli değil. --image bunları alır; bir metin dosyası --file ile verilir."
+
+#: src/cli/chat.py src/cli/model_options.py
+msgid "{0} cannot be empty."
+msgstr "{0} boş olamaz."
+
+#: src/cli/chat.py
+msgid "The message is larger than {0}, the most one request can carry. Send less text, or fewer or smaller images."
+msgstr "İleti {0} boyutundan büyük; bu, bir isteğin taşıyabileceği en fazla boyut. Daha az metin ya da daha az veya daha küçük görseller gönderin."
+
+#: src/cli/chat.py
+msgid "The chat ended with no reply to check against the schema."
+msgstr "Sohbet, şemaya göre denetlenecek bir yanıt olmadan sona erdi."
+
+#: src/cli/chat.py
+msgid "Standard input could not be read: {0}"
+msgstr "Standart girdi okunamadı: {0}"
+
+#: src/cli/chat.py
+msgid "Standard input holds more than {0} bytes, the most a request can carry."
+msgstr "Standart girdi {0} bayttan fazlasını tutuyor, bir isteğin taşıyabileceği en fazla miktar bu."
+
+#: src/cli/chat.py
+msgid "Standard input is not UTF-8 text: {0}"
+msgstr "Standart girdi UTF-8 metin değil: {0}"
+
+#: src/cli/runner.py
+msgid "There is no session {0}."
+msgstr "{0} adlı bir oturum yok."
+
+#: src/cli/chat.py
+msgid "The session {0} is not a chat, so a chat turn cannot be added to it."
+msgstr "{0} oturumu bir sohbet değil, bu yüzden ona bir sohbet turu eklenemez."
+
+#: src/cli/runner.py
+msgid "The session {0} has a run that has not ended. Wait for it to end, or stop it, then try again."
+msgstr "{0} oturumunun bitmemiş bir çalıştırması var. Bitmesini bekleyin ya da durdurun, sonra yeniden deneyin."
+
+#: src/cli/chat.py
+msgid "Give a prompt: as an argument, on standard input, or both."
+msgstr "Bir istem verin: argüman olarak, standart girdide ya da ikisiyle."
+
+#: src/cli/chat.py
+msgid "There is no tool named {0}. tureen tools list gives the tools."
+msgstr "{0} adlı bir araç yok. tureen tools list araçları verir."
+
+#: src/cli/chat.py
+msgid "{0} cannot call tools, so --tool cannot be given for it."
+msgstr "{0} araç çağıramaz, bu yüzden onun için --tool verilemez."
+
+#: src/cli/chat.py
+msgid "The chat cannot be asked: {0}"
+msgstr "Sohbete sorulamıyor: {0}"
+
+#: src/cli/chat.py
+msgid "The reply is not JSON: {0}"
+msgstr "Yanıt JSON değil: {0}"
+
+#: src/cli/chat.py
+msgid "The reply does not fit the schema at {0}: {1}"
+msgstr "Yanıt şemaya {0} konumunda uymuyor: {1}"
+
+#: src/cli/chat.py
+msgid "The reply could not be checked against the schema: {0}"
+msgstr "Yanıt şemaya göre denetlenemedi: {0}"
 
 #: src/cli/tools.py
 msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"

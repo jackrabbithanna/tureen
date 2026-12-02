@@ -5036,6 +5036,38 @@ msgstr "होस्ट ने {0} सेकंड में उत्तर न
 msgid "This server does not offer this operation."
 msgstr "यह सर्वर यह कार्य उपलब्ध नहीं कराता।"
 
+#: src/engine/models.py
+msgid "More than one host is named {0}. Name one by its id: {1}."
+msgstr "एक से अधिक होस्ट का नाम {0} है। एक को उसकी ID से बताएँ: {1}।"
+
+#: src/engine/models.py
+msgid "There is no host named {0}."
+msgstr "{0} नाम का कोई होस्ट नहीं है।"
+
+#: src/engine/models.py
+msgid "There is no role named {0}."
+msgstr "{0} नाम की कोई भूमिका नहीं है।"
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for chatting."
+msgstr "भूमिका {0} चैट करने की भूमिका नहीं है।"
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for deciding."
+msgstr "भूमिका {0} निर्णय लेने की भूमिका नहीं है।"
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for making images."
+msgstr "भूमिका {0} छवियाँ बनाने की भूमिका नहीं है।"
+
+#: src/engine/models.py
+msgid "The role {0} is not bound to a model."
+msgstr "भूमिका {0} किसी मॉडल से बंधी नहीं है।"
+
+#: src/chat_run.py
+msgid "The schema nests too deep."
+msgstr "स्कीमा बहुत गहराई तक नेस्टेड है।"
+
 #: src/engine/jobs.py
 #, python-brace-format
 msgid "There is no such job."
@@ -5957,6 +5989,130 @@ msgstr "लिखने के लिए फ़ाइल या फ़ोल्�
 #: src/cli/image.py
 msgid "How many images to ask for, from 1 to 4"
 msgstr "कितनी छवियाँ माँगनी हैं, 1 से 4 तक"
+
+#: src/cli/chat.py
+msgid "Ask a model, as a chat does, and print its answer as it comes"
+msgstr "किसी मॉडल से पूछें, जैसे चैट पूछती है, और उसका उत्तर आते ही प्रिंट करें"
+
+#: src/cli/chat.py
+msgid "Ask a model one turn of a chat, and print its answer as it comes. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT. The model may call the tools --tool names: each call is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "किसी मॉडल से चैट की एक बारी पूछें और उसका उत्तर आते ही प्रिंट करें। मानक इनपुट तब भी पढ़ा जाता है जब वह टर्मिनल न हो (जहाँ वह खुला छोड़ा गया पाइप हो, वहाँ < /dev/null दें): उसमें जो है वह पहले आता है, फिर एक खाली पंक्ति, फिर PROMPT। मॉडल उन टूल को कॉल कर सकता है जिन्हें --tool नाम देता है: हर कॉल के बारे में टर्मिनल पर पूछा जाता है, या टर्मिनल न होने पर उसे अस्वीकार किया जाता है, जब तक --yes उसकी श्रेणी की अनुमति न दे।"
+
+#: src/cli/chat.py
+msgid "What to ask"
+msgstr "क्या पूछना है"
+
+#: src/cli/chat.py
+msgid "An image to send with the prompt. May be given more than once"
+msgstr "प्रॉम्प्ट के साथ भेजी जाने वाली एक छवि। एक से अधिक बार दी जा सकती है"
+
+#: src/cli/chat.py
+msgid "A text file to send after the prompt. May be given more than once"
+msgstr "प्रॉम्प्ट के बाद भेजी जाने वाली एक टेक्स्ट फ़ाइल। एक से अधिक बार दी जा सकती है"
+
+#: src/cli/chat.py
+msgid "A JSON Schema the reply must fit: the reply is asked for as JSON, and a reply that does not fit ends with status 1"
+msgstr "एक JSON Schema जिसमें उत्तर को फिट होना चाहिए: उत्तर JSON के रूप में माँगा जाता है, और जो उत्तर फिट नहीं होता वह स्थिति 1 के साथ समाप्त होता है"
+
+#: src/cli/chat.py
+msgid "One of Tureen’s tools the model may call, as tureen tools list names it. May be given more than once"
+msgstr "Tureen के टूल में से एक जिसे मॉडल कॉल कर सकता है, जैसा tureen tools list उसे नाम देता है। एक से अधिक बार दिया जा सकता है"
+
+#: src/cli/chat.py
+msgid "ID"
+msgstr "ID"
+
+#: src/cli/chat.py
+msgid "A new turn in this chat session, a command’s or the window’s. Its last turn’s model and system prompt are used unless given; nothing else of it is"
+msgstr "इस चैट सत्र में एक नई बारी, किसी कमांड का या विंडो का। उसकी पिछली बारी का मॉडल और सिस्टम प्रॉम्प्ट उपयोग होते हैं जब तक दिए न जाएँ; उसका और कुछ नहीं"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not UTF-8 text: {1}"
+msgstr "{0} में स्कीमा UTF-8 टेक्स्ट नहीं है: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} nests too deep."
+msgstr "{0} में स्कीमा बहुत गहराई तक नेस्ट है।"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not JSON: {1}"
+msgstr "{0} में स्कीमा JSON नहीं है: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not a JSON object."
+msgstr "{0} में स्कीमा JSON ऑब्जेक्ट नहीं है।"
+
+#: src/cli/chat.py
+msgid "{0} is not UTF-8 text. --file takes text files; an image goes with --image."
+msgstr "{0} UTF-8 टेक्स्ट नहीं है। --file टेक्स्ट फ़ाइलें लेता है; छवि --image के साथ जाती है।"
+
+#: src/cli/chat.py
+msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
+msgstr "{0} PNG, JPEG, GIF या WebP छवि नहीं है। --image यही लेता है; टेक्स्ट फ़ाइल --file के साथ जाती है।"
+
+#: src/cli/chat.py src/cli/model_options.py
+msgid "{0} cannot be empty."
+msgstr "{0} खाली नहीं हो सकता।"
+
+#: src/cli/chat.py
+msgid "The message is larger than {0}, the most one request can carry. Send less text, or fewer or smaller images."
+msgstr "संदेश {0} से बड़ा है, जो एक अनुरोध अधिकतम ले जा सकता है। कम टेक्स्ट भेजें, या कम या छोटी छवियाँ।"
+
+#: src/cli/chat.py
+msgid "The chat ended with no reply to check against the schema."
+msgstr "चैट बिना ऐसे उत्तर के समाप्त हुई जिसे स्कीमा से जाँचा जा सके।"
+
+#: src/cli/chat.py
+msgid "Standard input could not be read: {0}"
+msgstr "मानक इनपुट पढ़ा नहीं जा सका: {0}"
+
+#: src/cli/chat.py
+msgid "Standard input holds more than {0} bytes, the most a request can carry."
+msgstr "मानक इनपुट में {0} बाइट से अधिक है, जो एक अनुरोध ले जा सकने वाली अधिकतम सीमा है।"
+
+#: src/cli/chat.py
+msgid "Standard input is not UTF-8 text: {0}"
+msgstr "मानक इनपुट UTF-8 टेक्स्ट नहीं है: {0}"
+
+#: src/cli/runner.py
+msgid "There is no session {0}."
+msgstr "कोई सत्र {0} नहीं है।"
+
+#: src/cli/chat.py
+msgid "The session {0} is not a chat, so a chat turn cannot be added to it."
+msgstr "सत्र {0} चैट नहीं है, इसलिए उसमें चैट की बारी नहीं जोड़ी जा सकती।"
+
+#: src/cli/runner.py
+msgid "The session {0} has a run that has not ended. Wait for it to end, or stop it, then try again."
+msgstr "सत्र {0} में एक रन है जो अभी समाप्त नहीं हुआ है। उसके समाप्त होने की प्रतीक्षा करें, या उसे रोकें, फिर दोबारा प्रयास करें।"
+
+#: src/cli/chat.py
+msgid "Give a prompt: as an argument, on standard input, or both."
+msgstr "एक प्रॉम्प्ट दें: आर्ग्युमेंट के रूप में, मानक इनपुट पर, या दोनों।"
+
+#: src/cli/chat.py
+msgid "There is no tool named {0}. tureen tools list gives the tools."
+msgstr "{0} नाम का कोई टूल नहीं है। tureen tools list टूल देता है।"
+
+#: src/cli/chat.py
+msgid "{0} cannot call tools, so --tool cannot be given for it."
+msgstr "{0} टूल कॉल नहीं कर सकता, इसलिए उसके लिए --tool नहीं दिया जा सकता।"
+
+#: src/cli/chat.py
+msgid "The chat cannot be asked: {0}"
+msgstr "चैट से पूछा नहीं जा सकता: {0}"
+
+#: src/cli/chat.py
+msgid "The reply is not JSON: {0}"
+msgstr "उत्तर JSON नहीं है: {0}"
+
+#: src/cli/chat.py
+msgid "The reply does not fit the schema at {0}: {1}"
+msgstr "उत्तर {0} पर स्कीमा में फिट नहीं होता: {1}"
+
+#: src/cli/chat.py
+msgid "The reply could not be checked against the schema: {0}"
+msgstr "उत्तर को स्कीमा के विरुद्ध जाँचा नहीं जा सका: {0}"
 
 #: src/cli/tools.py
 msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"

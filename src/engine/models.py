@@ -17,8 +17,9 @@ from gi.repository import Gio
 from ..providers import provider_class
 from ..providers.base import Provider
 from ..lanes import model_key
+from ..tools import target as targets
 from . import own
-from .errors import HostError, HostTimedOutError, ModelBusyError, UnsupportedOperationError
+from .errors import HostError, HostTimedOutError, ModelBusyError, UnsupportedOperationError, invalid
 from . import hosts
 from .hosts import wait_for
 
@@ -31,6 +32,25 @@ WRITE_SECONDS = 60.0
 EMBEDDING_SECONDS = 120.0
 # How many pulls download at once; more wait, queued.
 PULLS = 2
+
+
+def _missing(missing, kind: str) -> str:
+    """Why `models/resolve` names no model, in words a person reads."""
+    named = missing.named
+    if missing.reason == targets.TWO_HOSTS:
+        return _('More than one host is named {0}. Name one by its id: {1}.').format(
+            named, ', '.join(host['id'] for host in missing.found))
+    if missing.reason == targets.UNKNOWN_HOST:
+        return _('There is no host named {0}.').format(named)
+    if missing.reason == targets.NO_ROLE:
+        return _('There is no role named {0}.').format(named)
+    if missing.reason == targets.OTHER_KIND:
+        if kind == 'decision':
+            return _('The role {0} is not a role for deciding.').format(named)
+        if kind == 'image':
+            return _('The role {0} is not a role for making images.').format(named)
+        return _('The role {0} is not a role for chatting.').format(named)
+    return _('The role {0} is not bound to a model.').format(named)
 
 
 def _entries(found) -> list:
@@ -145,6 +165,25 @@ class ModelCalls(own.Part):
         digest = params.get('digest')
         made['usedBy'] = dict(self.storage.library.model_embedding_usage(digest)) if digest else dict(UNUSED)
         return self._out(made)
+
+    def resolve_model(self, params: Any) -> dict:
+        """`models/resolve`: the host's id and the model `params` name, found as the tools
+        that ask a model find them (`tools.target`): a host by its id, its name or its short name, or a role of
+        `kind` and its binding (`settings_store.role_binding`). Whether the model may be used is not checked here:
+        the run that names it is refused by the policy, with its code. Refused in words for an unknown host, a name
+        two hosts have, an unknown role, one of another kind, or one bound to no model. The same for every
+        caller: no profile binds a role of its own."""
+        params = own.params('models/resolve', self._in(params))
+        kind = params.get('kind', 'chat')
+
+        def bound(name):
+            found = self.settings_store.role_binding(name).value
+            return (found['hostId'], found['model']) if found else None
+        try:
+            host_id, model = targets.target(params, kind, '', self.storage.get_all_hosts, self.settings_store, bound)
+        except targets.NoTarget as missing:
+            raise invalid(_missing(missing, kind), ('model', 'host') if 'model' in params else ('role',)) from None
+        return self._out({'hostId': host_id, 'model': model})
 
     def _use(self, row, name) -> dict:
         models = self._needs_context().services.models

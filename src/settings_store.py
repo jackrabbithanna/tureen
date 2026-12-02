@@ -577,6 +577,16 @@ class SettingsDatabase(Repository):
     def resolve_role(self, name, profile, session=None, recipe=None, request=None):
         """A role's binding as {'hostId', 'model'} and its layer: the request's, the recipe's, the session's, then
         the table's. The nearest binding decides; one to a model that is not allowed counts as no binding."""
+        found = self.role_binding(name, session, recipe, request)
+        if found.value is None:
+            return found
+        if not self.is_allowed(profile, found.value['hostId'], found.value['model'], session, recipe, request):
+            return Resolved(None, None)
+        return found
+
+    def role_binding(self, name, session=None, recipe=None, request=None):
+        """A role's binding as `resolve_role` finds it, whether or not its model may be used (that is the policy's to
+        say when a run names it): `models/resolve`'s."""
         layers = self._layers(session, recipe, request)
         found = None
         for layer, values in reversed(layers):
@@ -589,8 +599,6 @@ class SettingsDatabase(Repository):
             if row is None or row['host_id'] is None:
                 return Resolved(None, None)
             found = Resolved({'hostId': row['host_id'], 'model': row['model']}, 'global')
-        if not self.is_allowed(profile, found.value['hostId'], found.value['model'], session, recipe, request):
-            return Resolved(None, None)
         return found
 
     # Values on a thing: a host's `is_paid` over its type's, a model's own setting over the default.

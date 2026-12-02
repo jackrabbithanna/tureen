@@ -45,6 +45,7 @@ from ..knowledge import DEFAULT_RAG, NothingFound, passage
 from ..lanes import model_key
 from ..providers import ProviderError, RequestCancelled, supports
 from ..providers.transport import ANSWER, CONNECTION, PROTOCOL, STATUS, TIMEOUT
+from . import target as targets
 from .types import PAID, READ, Risk, Tool, ToolContext, ToolError, ToolResult
 
 log = logging.getLogger(__name__)
@@ -503,44 +504,31 @@ class _AsksAModel(Tool):
         return Risk(PAID if self.settings.is_paid(host_id) else READ, host_id=host_id, model=model)
 
     def target(self, args: dict, ctx: ToolContext) -> tuple:
-        """(host id, model) the call names: its `model` when given, else its role's binding for the run. Reads the
-        stores alone. ToolError, in words a model reads, when there is none."""
-        kind = self.model_kind
-        named = args.get('model')
-        if named is not None:
-            return self._host(named['host'], ctx), named['name']
-        role = args.get('role', self.role)
-        row = self.settings.role(role)
-        if row is None:
-            names = [found['name'] for found in self.settings.roles() if found['kind'] == kind]
-            raise ToolError(f'There is no role named {role}. The {kind} roles are: {", ".join(names) or "none"}.')
-        if row['kind'] != kind:
-            raise ToolError(f'The role {role} is for {row["kind"]} models, not {kind} models. {self.name} takes a '
-                            f'{kind} role, such as {self.role}.')
-        bound = ctx.resolve_role(role) if ctx.resolve_role is not None else None
-        if bound is None:
-            raise ToolError(f'The role {role} is not bound to a model this run may use. Name a model instead, as '
-                            f'{{"host": host, "name": name}}; list_models with kind "{kind}" lists the models this run '
-                            'may use.')
-        return bound
+        """(host id, model) the call names: its `model` when given, else its role's binding for the run
+        (`tools.target`). Reads the stores alone. ToolError, in words a model reads, when there is none."""
+        try:
+            return targets.target(args, self.model_kind, self.role, self.app.storage.get_all_hosts, self.settings,
+                                  ctx.resolve_role or (lambda _name: None))
+        except targets.NoTarget as missing:
+            raise ToolError(self._missing(missing, ctx)) from None
 
-    def _host(self, named: str, ctx: ToolContext) -> str:
-        """The id of the host `named`: by its id, else its name (case aside), else its short name."""
-        hosts = self.app.storage.get_all_hosts()
-        if any(host['id'] == named for host in hosts):
-            return named
-        wanted = named.strip().casefold()
-        found = [host for host in hosts if str(host.get('name') or '').strip().casefold() == wanted]
-        if len(found) == 1:
-            return found[0]['id']
-        if found:
-            raise ToolError(f'More than one host is named {named}. Name one by its id: '
-                            f'{", ".join(host["id"] for host in found)}.')
-        short = self.settings.host_by_short_name(named.strip())
-        if short is not None:
-            return short
-        raise ToolError(f'There is no host named {named}. The hosts this run may use are: '
-                        f'{_names(self._usable(hosts, ctx))}.')
+    def _missing(self, missing: targets.NoTarget, ctx: ToolContext) -> str:
+        """Why the call names no model, in words a model reads."""
+        kind, named = self.model_kind, missing.named
+        if missing.reason == targets.TWO_HOSTS:
+            return f'More than one host is named {named}. Name one by its id: ' \
+                   f'{", ".join(host["id"] for host in missing.found)}.'
+        if missing.reason == targets.UNKNOWN_HOST:
+            return f'There is no host named {named}. The hosts this run may use are: ' \
+                   f'{_names(self._usable(self.app.storage.get_all_hosts(), ctx))}.'
+        if missing.reason == targets.NO_ROLE:
+            names = [found['name'] for found in self.settings.roles() if found['kind'] == kind]
+            return f'There is no role named {named}. The {kind} roles are: {", ".join(names) or "none"}.'
+        if missing.reason == targets.OTHER_KIND:
+            return f'The role {named} is for {missing.role_kind} models, not {kind} models. {self.name} takes a ' \
+                   f'{kind} role, such as {self.role}.'
+        return f'The role {named} is not bound to a model this run may use. Name a model instead, as ' \
+               f'{{"host": host, "name": name}}; list_models with kind "{kind}" lists the models this run may use.'
 
     def _usable(self, hosts: list, ctx: ToolContext) -> list:
         """The hosts with a model this run may use, as far as the allowed list says without asking a host: every

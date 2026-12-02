@@ -5022,6 +5022,38 @@ msgstr "لم يستجب المضيف خلال {0} ثانية."
 msgid "This server does not offer this operation."
 msgstr "لا يوفر هذا الخادم هذه العملية."
 
+#: src/engine/models.py
+msgid "More than one host is named {0}. Name one by its id: {1}."
+msgstr "يحمل أكثر من مضيف الاسم {0}. سمِّ واحدًا بمعرّفه: {1}."
+
+#: src/engine/models.py
+msgid "There is no host named {0}."
+msgstr "لا يوجد مضيف باسم {0}."
+
+#: src/engine/models.py
+msgid "There is no role named {0}."
+msgstr "لا يوجد دور باسم {0}."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for chatting."
+msgstr "الدور {0} ليس دورًا للمحادثة."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for deciding."
+msgstr "الدور {0} ليس دورًا لاتخاذ القرار."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for making images."
+msgstr "الدور {0} ليس دورًا لإنشاء الصور."
+
+#: src/engine/models.py
+msgid "The role {0} is not bound to a model."
+msgstr "الدور {0} غير مربوط بأي نموذج."
+
+#: src/chat_run.py
+msgid "The schema nests too deep."
+msgstr "المخطط متداخل بعمق زائد."
+
 #: src/engine/jobs.py
 #, python-brace-format
 msgid "There is no such job."
@@ -5935,6 +5967,130 @@ msgstr "ملف أو مجلد للكتابة فيه. بدونه، المجلد ا
 #: src/cli/image.py
 msgid "How many images to ask for, from 1 to 4"
 msgstr "عدد الصور المطلوبة، من 1 إلى 4"
+
+#: src/cli/chat.py
+msgid "Ask a model, as a chat does, and print its answer as it comes"
+msgstr "اسأل نموذجًا كما تفعل المحادثة، واطبع إجابته فور وصولها"
+
+#: src/cli/chat.py
+msgid "Ask a model one turn of a chat, and print its answer as it comes. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT. The model may call the tools --tool names: each call is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "اسأل نموذجًا دورًا واحدًا من محادثة، واطبع إجابته فور وصولها. يُقرأ الإدخال القياسي كلما لم يكن طرفية (أعطِ < /dev/null حيث يكون أنبوبًا متروكًا مفتوحًا): يأتي ما يحويه أولًا، ثم سطر فارغ، ثم PROMPT. يمكن للنموذج استدعاء الأدوات التي يسمّيها --tool: يُسأل عن كل استدعاء في الطرفية، أو يُرفض حين لا توجد طرفية، ما لم يسمح --yes بفئته."
+
+#: src/cli/chat.py
+msgid "What to ask"
+msgstr "ما يُسأل عنه"
+
+#: src/cli/chat.py
+msgid "An image to send with the prompt. May be given more than once"
+msgstr "صورة تُرسل مع المطالبة. يمكن إعطاؤها أكثر من مرة"
+
+#: src/cli/chat.py
+msgid "A text file to send after the prompt. May be given more than once"
+msgstr "ملف نصي يُرسل بعد المطالبة. يمكن إعطاؤه أكثر من مرة"
+
+#: src/cli/chat.py
+msgid "A JSON Schema the reply must fit: the reply is asked for as JSON, and a reply that does not fit ends with status 1"
+msgstr "مخطط JSON Schema يجب أن تطابقه الإجابة: تُطلب الإجابة بصيغة JSON، والإجابة التي لا تطابقه تنتهي بالحالة 1"
+
+#: src/cli/chat.py
+msgid "One of Tureen’s tools the model may call, as tureen tools list names it. May be given more than once"
+msgstr "إحدى أدوات Tureen التي يمكن للنموذج استدعاؤها، كما يسمّيها tureen tools list. يمكن إعطاؤها أكثر من مرة"
+
+#: src/cli/chat.py
+msgid "ID"
+msgstr "المعرّف"
+
+#: src/cli/chat.py
+msgid "A new turn in this chat session, a command’s or the window’s. Its last turn’s model and system prompt are used unless given; nothing else of it is"
+msgstr "دور جديد في جلسة المحادثة هذه، سواء أنشأها أمر أم النافذة. يُستخدم نموذج دورها الأخير وموجّه النظام فيه ما لم يُعطيا؛ ولا شيء غير ذلك منه"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not UTF-8 text: {1}"
+msgstr "المخطط في {0} ليس نصًا بترميز UTF-8: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} nests too deep."
+msgstr "المخطط في {0} متداخل بعمق زائد."
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not JSON: {1}"
+msgstr "المخطط في {0} ليس JSON: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not a JSON object."
+msgstr "المخطط في {0} ليس كائن JSON."
+
+#: src/cli/chat.py
+msgid "{0} is not UTF-8 text. --file takes text files; an image goes with --image."
+msgstr "{0} ليس نصًا بترميز UTF-8. يأخذ --file ملفات نصية؛ والصورة تُعطى مع --image."
+
+#: src/cli/chat.py
+msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
+msgstr "{0} ليس صورة PNG أو JPEG أو GIF أو WebP. يأخذ --image هذه الأنواع؛ والملف النصي يُعطى مع --file."
+
+#: src/cli/chat.py src/cli/model_options.py
+msgid "{0} cannot be empty."
+msgstr "لا يمكن أن يكون {0} فارغًا."
+
+#: src/cli/chat.py
+msgid "The message is larger than {0}, the most one request can carry. Send less text, or fewer or smaller images."
+msgstr "الرسالة أكبر من {0}، وهو أقصى ما يمكن أن يحمله طلب واحد. أرسل نصًا أقل، أو صورًا أقل عددًا أو أصغر حجمًا."
+
+#: src/cli/chat.py
+msgid "The chat ended with no reply to check against the schema."
+msgstr "انتهت المحادثة دون رد يمكن التحقق منه مقابل المخطط."
+
+#: src/cli/chat.py
+msgid "Standard input could not be read: {0}"
+msgstr "تعذّرت قراءة الإدخال القياسي: {0}"
+
+#: src/cli/chat.py
+msgid "Standard input holds more than {0} bytes, the most a request can carry."
+msgstr "يحمل الإدخال القياسي أكثر من {0} بايت، وهو أقصى ما يمكن أن يحمله الطلب."
+
+#: src/cli/chat.py
+msgid "Standard input is not UTF-8 text: {0}"
+msgstr "الإدخال القياسي ليس نصًا بترميز UTF-8: {0}"
+
+#: src/cli/runner.py
+msgid "There is no session {0}."
+msgstr "لا توجد جلسة {0}."
+
+#: src/cli/chat.py
+msgid "The session {0} is not a chat, so a chat turn cannot be added to it."
+msgstr "الجلسة {0} ليست محادثة، لذا لا يمكن إضافة دور محادثة إليها."
+
+#: src/cli/runner.py
+msgid "The session {0} has a run that has not ended. Wait for it to end, or stop it, then try again."
+msgstr "في الجلسة {0} تشغيل لم ينتهِ بعد. انتظر حتى ينتهي، أو أوقفه، ثم حاول مجددًا."
+
+#: src/cli/chat.py
+msgid "Give a prompt: as an argument, on standard input, or both."
+msgstr "أعطِ مطالبة: كوسيط، أو على الإدخال القياسي، أو كليهما."
+
+#: src/cli/chat.py
+msgid "There is no tool named {0}. tureen tools list gives the tools."
+msgstr "لا توجد أداة باسم {0}. يعرض tureen tools list الأدوات."
+
+#: src/cli/chat.py
+msgid "{0} cannot call tools, so --tool cannot be given for it."
+msgstr "لا يستطيع {0} استدعاء الأدوات، لذا لا يمكن إعطاء --tool له."
+
+#: src/cli/chat.py
+msgid "The chat cannot be asked: {0}"
+msgstr "تعذّر سؤال المحادثة: {0}"
+
+#: src/cli/chat.py
+msgid "The reply is not JSON: {0}"
+msgstr "الإجابة ليست JSON: {0}"
+
+#: src/cli/chat.py
+msgid "The reply does not fit the schema at {0}: {1}"
+msgstr "الإجابة لا تطابق المخطط عند {0}: {1}"
+
+#: src/cli/chat.py
+msgid "The reply could not be checked against the schema: {0}"
+msgstr "تعذّر التحقق من الإجابة مقابل المخطط: {0}"
 
 #: src/cli/tools.py
 msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"

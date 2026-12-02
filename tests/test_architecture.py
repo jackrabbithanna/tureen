@@ -12,7 +12,7 @@ SOURCES = sorted((ROOT / 'src').rglob('*.py'))
 PERSISTENCE = {'storage.py', 'database.py', 'library_repository.py', 'history.py'}
 # Modules that run without widgets, and import without the application entry point.
 HEADLESS = ['app_context.py', 'artifact_ids.py', 'artifact_store.py', 'attach_failure.py',
-            'cli/__init__.py', 'cli/approver.py', 'cli/decide.py', 'cli/files.py', 'cli/hosts.py', 'cli/image.py',
+            'cli/__init__.py', 'cli/approver.py', 'cli/chat.py', 'cli/decide.py', 'cli/files.py', 'cli/hosts.py', 'cli/image.py',
             'cli/main.py', 'cli/model_options.py', 'cli/models.py',
             'cli/names.py', 'cli/options.py', 'cli/output.py', 'cli/runner.py', 'cli/search.py',
             'cli/service.py', 'cli/statuses.py',
@@ -27,7 +27,7 @@ HEADLESS = ['app_context.py', 'artifact_ids.py', 'artifact_store.py', 'attach_fa
             'directory.py', 'keys.py', 'image_files.py',
             'engine/reaper.py', 'engine/reader.py',
             'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',
-            'tool_run.py', 'tools/__init__.py', 'tools/executor.py', 'tools/handles.py', 'tools/policy.py', 'tools/registry.py', 'tools/tureen.py', 'tools/types.py', 'tools/web.py',
+            'tool_run.py', 'tools/__init__.py', 'tools/executor.py', 'tools/handles.py', 'tools/policy.py', 'tools/registry.py', 'tools/target.py', 'tools/tureen.py', 'tools/types.py', 'tools/web.py',
             'drafts.py', 'export.py', 'history.py', 'image_convert.py', 'knowledge.py', 'knowledge_store.py', 'library_repository.py',
             'model_conversation.py', 'model_summary.py', 'records.py', 'rule_store.py', 'run_derived.py', 'runtime.py', 'run_store.py',
             'sending.py', 'services.py', 'settings_descriptors.py', 'settings_policy.py', 'settings_store.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',

@@ -120,9 +120,11 @@ def terminal(output, device: Optional[str] = None) -> Optional['Terminal']:
 
 
 def run(service, record: dict, parts: list, options, answer=None, context_id: Optional[str] = None,
-        result=None) -> int:
+        result=None, after=None) -> int:
     """Start a run of `record` and follow it to its end (`runner.Runner`), asking its questions on the terminal when
-    there is one; the exit status. With no terminal, a call refused for want of one is explained (`explain`)."""
+    there is one; the exit status. With no terminal, a call refused for want of one is explained (`explain`), after
+    a run that completed too (a chat goes on past a refused call). `after(runner, status)`, when given, is called
+    last, and gives the exit status in its place (a chat's reply checked against its schema)."""
     from .runner import Runner
     asking = terminal(service.output)
     if asking is not None:
@@ -135,7 +137,7 @@ def run(service, record: dict, parts: list, options, answer=None, context_id: Op
             asking.close()
     if asking is None:
         explain(service.output, made.refusal)
-    return status
+    return after(made, status) if after is not None else status
 
 
 def explain(output, refusal):

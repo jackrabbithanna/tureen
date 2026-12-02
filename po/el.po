@@ -5116,6 +5116,38 @@ msgstr "Ο διακομιστής δεν απάντησε μέσα σε {0} δε
 msgid "This server does not offer this operation."
 msgstr "Αυτός ο διακομιστής δεν προσφέρει αυτή τη λειτουργία."
 
+#: src/engine/models.py
+msgid "More than one host is named {0}. Name one by its id: {1}."
+msgstr "Περισσότεροι από ένας κεντρικοί υπολογιστές ονομάζονται {0}. Ονομάστε έναν με το ID του: {1}."
+
+#: src/engine/models.py
+msgid "There is no host named {0}."
+msgstr "Δεν υπάρχει κεντρικός υπολογιστής με όνομα {0}."
+
+#: src/engine/models.py
+msgid "There is no role named {0}."
+msgstr "Δεν υπάρχει ρόλος με όνομα {0}."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for chatting."
+msgstr "Ο ρόλος {0} δεν είναι ρόλος για συνομιλία."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for deciding."
+msgstr "Ο ρόλος {0} δεν είναι ρόλος για αποφάσεις."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for making images."
+msgstr "Ο ρόλος {0} δεν είναι ρόλος για δημιουργία εικόνων."
+
+#: src/engine/models.py
+msgid "The role {0} is not bound to a model."
+msgstr "Ο ρόλος {0} δεν είναι συνδεδεμένος με κανένα μοντέλο."
+
+#: src/chat_run.py
+msgid "The schema nests too deep."
+msgstr "Το σχήμα είναι εμφωλευμένο υπερβολικά βαθιά."
+
 #: src/engine/jobs.py
 #, python-brace-format
 msgid "There is no such job."
@@ -6053,6 +6085,130 @@ msgstr "Ένα αρχείο ή ένας φάκελος όπου θα γραφτ�
 #: src/cli/image.py
 msgid "How many images to ask for, from 1 to 4"
 msgstr "Πόσες εικόνες να ζητηθούν, από 1 έως 4"
+
+#: src/cli/chat.py
+msgid "Ask a model, as a chat does, and print its answer as it comes"
+msgstr "Ερώτηση σε ένα μοντέλο, όπως κάνει μια συνομιλία, και εκτύπωση της απάντησής του καθώς φτάνει"
+
+#: src/cli/chat.py
+msgid "Ask a model one turn of a chat, and print its answer as it comes. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT. The model may call the tools --tool names: each call is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Ερώτηση σε ένα μοντέλο για έναν γύρο συνομιλίας και εκτύπωση της απάντησής του καθώς φτάνει. Η τυπική είσοδος διαβάζεται όποτε δεν είναι τερματικό (δώστε < /dev/null όπου είναι σωλήνας που μένει ανοιχτός): ό,τι περιέχει έρχεται πρώτο, μετά μια κενή γραμμή, μετά το PROMPT. Το μοντέλο μπορεί να καλέσει τα εργαλεία που ονομάζει το --tool: κάθε κλήση ερωτάται στο τερματικό, ή απορρίπτεται όταν δεν υπάρχει, εκτός αν το --yes επιτρέπει την κατηγορία της."
+
+#: src/cli/chat.py
+msgid "What to ask"
+msgstr "Τι να ερωτηθεί"
+
+#: src/cli/chat.py
+msgid "An image to send with the prompt. May be given more than once"
+msgstr "Μια εικόνα που αποστέλλεται με την προτροπή. Μπορεί να δοθεί περισσότερες από μία φορές"
+
+#: src/cli/chat.py
+msgid "A text file to send after the prompt. May be given more than once"
+msgstr "Ένα αρχείο κειμένου που αποστέλλεται μετά την προτροπή. Μπορεί να δοθεί περισσότερες από μία φορές"
+
+#: src/cli/chat.py
+msgid "A JSON Schema the reply must fit: the reply is asked for as JSON, and a reply that does not fit ends with status 1"
+msgstr "Ένα JSON Schema στο οποίο πρέπει να ταιριάζει η απάντηση: η απάντηση ζητείται ως JSON, και μια απάντηση που δεν ταιριάζει τελειώνει με κατάσταση 1"
+
+#: src/cli/chat.py
+msgid "One of Tureen’s tools the model may call, as tureen tools list names it. May be given more than once"
+msgstr "Ένα από τα εργαλεία του Tureen που μπορεί να καλέσει το μοντέλο, όπως το ονομάζει το tureen tools list. Μπορεί να δοθεί περισσότερες από μία φορές"
+
+#: src/cli/chat.py
+msgid "ID"
+msgstr "ID"
+
+#: src/cli/chat.py
+msgid "A new turn in this chat session, a command’s or the window’s. Its last turn’s model and system prompt are used unless given; nothing else of it is"
+msgstr "Ένας νέος γύρος σε αυτή τη συνεδρία συνομιλίας, μιας εντολής ή του παραθύρου. Το μοντέλο και η προτροπή συστήματος του τελευταίου γύρου της χρησιμοποιούνται αν δεν δοθούν· τίποτε άλλο από αυτόν"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not UTF-8 text: {1}"
+msgstr "Το σχήμα στο {0} δεν είναι κείμενο UTF-8: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} nests too deep."
+msgstr "Το σχήμα στο {0} είναι εμφωλευμένο πολύ βαθιά."
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not JSON: {1}"
+msgstr "Το σχήμα στο {0} δεν είναι JSON: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not a JSON object."
+msgstr "Το σχήμα στο {0} δεν είναι αντικείμενο JSON."
+
+#: src/cli/chat.py
+msgid "{0} is not UTF-8 text. --file takes text files; an image goes with --image."
+msgstr "Το {0} δεν είναι κείμενο UTF-8. Το --file δέχεται αρχεία κειμένου· μια εικόνα πηγαίνει με το --image."
+
+#: src/cli/chat.py
+msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
+msgstr "Το {0} δεν είναι εικόνα PNG, JPEG, GIF ή WebP. Το --image δέχεται αυτές· ένα αρχείο κειμένου πηγαίνει με το --file."
+
+#: src/cli/chat.py src/cli/model_options.py
+msgid "{0} cannot be empty."
+msgstr "Το {0} δεν μπορεί να είναι κενό."
+
+#: src/cli/chat.py
+msgid "The message is larger than {0}, the most one request can carry. Send less text, or fewer or smaller images."
+msgstr "Το μήνυμα είναι μεγαλύτερο από {0}, το μέγιστο που μπορεί να μεταφέρει ένα αίτημα. Στείλτε λιγότερο κείμενο, ή λιγότερες ή μικρότερες εικόνες."
+
+#: src/cli/chat.py
+msgid "The chat ended with no reply to check against the schema."
+msgstr "Η συνομιλία τελείωσε χωρίς απάντηση προς έλεγχο με το σχήμα."
+
+#: src/cli/chat.py
+msgid "Standard input could not be read: {0}"
+msgstr "Δεν ήταν δυνατή η ανάγνωση της τυπικής εισόδου: {0}"
+
+#: src/cli/chat.py
+msgid "Standard input holds more than {0} bytes, the most a request can carry."
+msgstr "Η τυπική είσοδος περιέχει περισσότερα από {0} byte, το μέγιστο που μπορεί να μεταφέρει ένα αίτημα."
+
+#: src/cli/chat.py
+msgid "Standard input is not UTF-8 text: {0}"
+msgstr "Η τυπική είσοδος δεν είναι κείμενο UTF-8: {0}"
+
+#: src/cli/runner.py
+msgid "There is no session {0}."
+msgstr "Δεν υπάρχει συνεδρία {0}."
+
+#: src/cli/chat.py
+msgid "The session {0} is not a chat, so a chat turn cannot be added to it."
+msgstr "Η συνεδρία {0} δεν είναι συνομιλία, οπότε δεν μπορεί να προστεθεί σε αυτήν γύρος συνομιλίας."
+
+#: src/cli/runner.py
+msgid "The session {0} has a run that has not ended. Wait for it to end, or stop it, then try again."
+msgstr "Η συνεδρία {0} έχει μια εκτέλεση που δεν έχει τελειώσει. Περιμένετε να τελειώσει, ή σταματήστε την, και δοκιμάστε ξανά."
+
+#: src/cli/chat.py
+msgid "Give a prompt: as an argument, on standard input, or both."
+msgstr "Δώστε μια προτροπή: ως όρισμα, στην τυπική είσοδο, ή και τα δύο."
+
+#: src/cli/chat.py
+msgid "There is no tool named {0}. tureen tools list gives the tools."
+msgstr "Δεν υπάρχει εργαλείο με όνομα {0}. Το tureen tools list δίνει τα εργαλεία."
+
+#: src/cli/chat.py
+msgid "{0} cannot call tools, so --tool cannot be given for it."
+msgstr "Το {0} δεν μπορεί να καλέσει εργαλεία, οπότε το --tool δεν μπορεί να δοθεί για αυτό."
+
+#: src/cli/chat.py
+msgid "The chat cannot be asked: {0}"
+msgstr "Η συνομιλία δεν μπορεί να ερωτηθεί: {0}"
+
+#: src/cli/chat.py
+msgid "The reply is not JSON: {0}"
+msgstr "Η απάντηση δεν είναι JSON: {0}"
+
+#: src/cli/chat.py
+msgid "The reply does not fit the schema at {0}: {1}"
+msgstr "Η απάντηση δεν ταιριάζει στο σχήμα στο {0}: {1}"
+
+#: src/cli/chat.py
+msgid "The reply could not be checked against the schema: {0}"
+msgstr "Η απάντηση δεν μπόρεσε να ελεγχθεί έναντι του σχήματος: {0}"
 
 #: src/cli/tools.py
 msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"
