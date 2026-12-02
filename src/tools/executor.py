@@ -72,9 +72,9 @@ on the cards.
 What a result is in the log: its `content` is the text the model reads (the tool's summary, then its structured
 result as compact JSON; or the words of a refusal or an error). Its `metadata`, under Tureen's key, says how the
 call ended (`ending`, one of `events.ENDINGS`; `code` for a refusal or a fault) and carries what the tool gave
-beside it: `allowedBy`, `answer` (the option a person chose), `risk`, `site`, `artifact` (the handle of what the tool
-stored, `text#1`) with `artifactUrl` (its `tureen:artifact/<id>`), `structured`, small `content` parts with no bytes,
-`host`, `model`, `cost`, `usage` (the tokens a model the tool asked used), `elapsedSeconds`, `limit`. What the
+beside it: `allowedBy`, `answer` (the option a person chose), `risk`, `site`, `alwaysAsk` (on a refused call that
+is asked about every time), `artifact` (the handle of what the tool stored, `text#1`) with `artifactUrl` (its
+`tureen:artifact/<id>`), `structured`, small `content` parts with no bytes, `host`, `model`, `cost`, `usage` (the tokens a model the tool asked used), `elapsedSeconds`, `limit`. What the
 tools of a stretch spent is not the stretch's until the kind says so: `spent_by` adds it up for the kind's close.
 
 Artifacts and handles. A tool stores what it made with `ToolContext.store_artifact`, which writes the bytes and the
@@ -1010,6 +1010,8 @@ class Executor:
             ours['risk'] = call.risk.risk_class
             if call.risk.site is not None:
                 ours['site'] = call.risk.site
+            if call.risk.always_ask and ending == ev.ENDED_REFUSED:
+                ours['alwaysAsk'] = True  # asked every time: no `--yes` and no rule would have let it run
         return Settled(call.written.call_id, call.written.name, ending, words, ours, result,
                        model_id=call.written.model_id)
 

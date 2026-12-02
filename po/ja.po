@@ -5226,8 +5226,8 @@ msgid "Call a tool by its name"
 msgstr "ツールを名前で呼び出す"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. The call is not asked about: it was typed."
-msgstr "Tureen のツールの 1 つを、tureen tools list が示す名前で呼び出し、その結果を出力します。この呼び出しは入力されたものなので、確認されません。"
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Tureen のツールの 1 つを、tureen tools list が示す名前で呼び出し、その結果を出力します。読み取り、ネットワークへのアクセス、有料ホストの利用を行う呼び出しは確認なしで実行されます。何かを変更する、プログラムを実行する、このコンピューターやローカルネットワークにアクセスする呼び出しは端末で確認され、端末がなければ拒否されます。ただし --yes でその種類が許可されている場合は除きます。"
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -5304,6 +5304,142 @@ msgstr "実行 {0} はすでに終わっていました。"
 #: src/cli/runner.py
 msgid "The run’s question changed under each of {0} answers, so the run was stopped."
 msgstr "{0} 回の回答のたびに実行の質問が変わったため、実行を停止しました。"
+
+#: src/cli/approver.py
+msgid "{0} at {1}"
+msgstr "{1} への {0}"
+
+#: src/cli/approver.py
+msgid "{0} needs to be asked about, and there is no terminal here to ask on."
+msgstr "{0} は確認が必要ですが、ここには確認できる端末がありません。"
+
+#: src/cli/approver.py
+msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
+msgstr "このコンピューターまたはローカル ネットワーク上のアドレスへの呼び出しは毎回確認されるため、確認できる端末が必要です。"
+
+#: src/cli/approver.py
+msgid "--yes {0} would allow it for this command, and so would a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes {0} を付けるとこのコマンドで許可されます。Tureen のウィンドウで作成したルール (常に許可) でも許可されます。"
+
+#: src/cli/approver.py
+msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes ではこのクラスの呼び出しを許可できません。確認できる端末か、Tureen のウィンドウで作成したルール (常に許可) が必要です。"
+
+#: src/cli/approver.py
+msgid "reads, and changes nothing"
+msgstr "読み取るだけで何も変更しない"
+
+#: src/cli/approver.py
+msgid "changes files or data"
+msgstr "ファイルやデータを変更する"
+
+#: src/cli/approver.py
+msgid "reaches the network"
+msgstr "ネットワークにアクセスする"
+
+#: src/cli/approver.py
+msgid "uses a paid host, which may cost money"
+msgstr "有料のサーバーを使い、料金がかかる場合がある"
+
+#: src/cli/approver.py
+msgid "runs a program"
+msgstr "プログラムを実行する"
+
+#: src/cli/approver.py
+msgid "yes, once"
+msgstr "はい、今回のみ"
+
+#: src/cli/approver.py
+msgid "yes, for the rest of this run"
+msgstr "はい、この実行の残りすべて"
+
+#: src/cli/approver.py
+msgid "no"
+msgstr "いいえ"
+
+#: src/cli/approver.py
+msgid "finish here"
+msgstr "ここで終了"
+
+#: src/cli/approver.py
+msgid "carry on, the budget raised by ${0}"
+msgstr "続行 (予算を ${0} 引き上げる)"
+
+#: src/cli/approver.py
+msgid "carry on, the limit of tool calls raised by {0}"
+msgstr "続行 (ツール呼び出しの上限を {0} 引き上げる)"
+
+#: src/cli/approver.py
+msgid "carry on"
+msgstr "続行"
+
+#: src/cli/approver.py
+msgid "Question {0} of {1}: {2}"
+msgstr "質問 {0}/{1}: {2}"
+
+#: src/cli/approver.py
+msgid "Tool: {0}"
+msgstr "ツール: {0}"
+
+#: src/cli/approver.py
+msgid "Class: {0}"
+msgstr "クラス: {0}"
+
+#: src/cli/approver.py
+msgid "Address: {0}"
+msgstr "アドレス: {0}"
+
+#: src/cli/approver.py
+msgid "Model: {0}"
+msgstr "モデル: {0}"
+
+#: src/cli/approver.py
+msgid "Host: {0}"
+msgstr "サーバー: {0}"
+
+#: src/cli/approver.py
+msgid "Asked about every time: it can be allowed for this call only."
+msgstr "毎回確認されます: 許可はこの呼び出しに限られます。"
+
+#: src/cli/approver.py
+msgid "Arguments: {0}"
+msgstr "引数: {0}"
+
+#: src/cli/approver.py
+msgid "(Shortened: --trace shows the whole call.)"
+msgstr "(省略しました: --trace で呼び出し全体を表示します。)"
+
+#: src/cli/approver.py
+msgid "Your answer [{0}, Enter = {1}]: "
+msgstr "回答 [{0}、Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "This question cannot be answered on a terminal, so it is answered no."
+msgstr "この質問には端末で回答できないため、いいえと回答しました。"
+
+#: src/cli/approver.py
+msgid "Answer with one of {0}."
+msgstr "次のいずれかで回答してください: {0}。"
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the answer is no."
+msgstr "回答を理解できなかったため、回答はいいえです。"
+
+#: src/cli/approver.py
+msgid "Answered: {0}."
+msgstr "回答: {0}。"
+
+#: src/cli/approver.py
+msgid "The question was answered elsewhere."
+msgstr "質問は別の場所で回答されました。"
+
+#: src/cli/approver.py
+msgid "The question expired."
+msgstr "質問の期限が切れました。"
+
+#: src/cli/approver.py
+msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
+msgstr "端末を 1 行ずつ読む設定にできないため、何も確認せず、答えは「いいえ」になります。"
 
 #: src/cli/runner.py
 msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."

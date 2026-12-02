@@ -5395,8 +5395,8 @@ msgid "Call a tool by its name"
 msgstr "Ita zana kwa jina lake"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. The call is not asked about: it was typed."
-msgstr "Ita mojawapo ya zana za Tureen kwa jina lake, kama tureen tools list inavyolitoa, na uchapishe matokeo yake. Mwito huu hauulizwi: uliandikwa."
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Ita mojawapo ya zana za Tureen kwa jina lake, kama tureen tools list inavyolitoa, na uchapishe matokeo yake. Mwito unaosoma, unaofikia mtandao au unaotumia mwenyeji wa kulipia huendeshwa bila kuulizwa; ule unaobadilisha kitu, unaoendesha programu au unaofikia kompyuta hii au mtandao wa karibu huulizwa kwenye terminali, au hukataliwa kusipokuwa na terminali, isipokuwa --yes iruhusu aina yake."
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -5473,6 +5473,142 @@ msgstr "Uendeshaji {0} ulikuwa tayari umeisha."
 #: src/cli/runner.py
 msgid "The run’s question changed under each of {0} answers, so the run was stopped."
 msgstr "Swali la uendeshaji lilibadilika kwa kila jibu kati ya majibu {0}, kwa hiyo uendeshaji ulisimamishwa."
+
+#: src/cli/approver.py
+msgid "{0} at {1}"
+msgstr "{0} kwa {1}"
+
+#: src/cli/approver.py
+msgid "{0} needs to be asked about, and there is no terminal here to ask on."
+msgstr "{0} kinahitaji kuulizwa, na hapa hakuna terminali ya kuulizia."
+
+#: src/cli/approver.py
+msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
+msgstr "Mwito kwa anwani iliyo kwenye kompyuta hii au mtandao wako wa ndani huulizwa kila mara, kwa hiyo unahitaji terminali ya kuulizia."
+
+#: src/cli/approver.py
+msgid "--yes {0} would allow it for this command, and so would a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes {0} ingeuruhusu kwa amri hii, na vivyo hivyo kanuni iliyoundwa kwenye dirisha la Tureen (Ruhusu kila wakati)."
+
+#: src/cli/approver.py
+msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes hairuhusu mwito wa aina hii: unahitaji terminali ya kuulizia, au kanuni iliyoundwa kwenye dirisha la Tureen (Ruhusu kila wakati)."
+
+#: src/cli/approver.py
+msgid "reads, and changes nothing"
+msgstr "husoma, na haibadilishi chochote"
+
+#: src/cli/approver.py
+msgid "changes files or data"
+msgstr "hubadilisha faili au data"
+
+#: src/cli/approver.py
+msgid "reaches the network"
+msgstr "hufikia mtandao"
+
+#: src/cli/approver.py
+msgid "uses a paid host, which may cost money"
+msgstr "hutumia seva ya kulipia, ambayo inaweza kugharimu pesa"
+
+#: src/cli/approver.py
+msgid "runs a program"
+msgstr "huendesha programu"
+
+#: src/cli/approver.py
+msgid "yes, once"
+msgstr "ndiyo, mara moja"
+
+#: src/cli/approver.py
+msgid "yes, for the rest of this run"
+msgstr "ndiyo, kwa sehemu iliyobaki ya uendeshaji huu"
+
+#: src/cli/approver.py
+msgid "no"
+msgstr "hapana"
+
+#: src/cli/approver.py
+msgid "finish here"
+msgstr "maliza hapa"
+
+#: src/cli/approver.py
+msgid "carry on, the budget raised by ${0}"
+msgstr "endelea, bajeti ikiongezwa kwa ${0}"
+
+#: src/cli/approver.py
+msgid "carry on, the limit of tool calls raised by {0}"
+msgstr "endelea, kikomo cha miito ya zana kikiongezwa kwa {0}"
+
+#: src/cli/approver.py
+msgid "carry on"
+msgstr "endelea"
+
+#: src/cli/approver.py
+msgid "Question {0} of {1}: {2}"
+msgstr "Swali {0} kati ya {1}: {2}"
+
+#: src/cli/approver.py
+msgid "Tool: {0}"
+msgstr "Zana: {0}"
+
+#: src/cli/approver.py
+msgid "Class: {0}"
+msgstr "Aina: {0}"
+
+#: src/cli/approver.py
+msgid "Address: {0}"
+msgstr "Anwani: {0}"
+
+#: src/cli/approver.py
+msgid "Model: {0}"
+msgstr "Modeli: {0}"
+
+#: src/cli/approver.py
+msgid "Host: {0}"
+msgstr "Seva: {0}"
+
+#: src/cli/approver.py
+msgid "Asked about every time: it can be allowed for this call only."
+msgstr "Huulizwa kila mara: unaweza kuruhusiwa kwa mwito huu tu."
+
+#: src/cli/approver.py
+msgid "Arguments: {0}"
+msgstr "Hoja: {0}"
+
+#: src/cli/approver.py
+msgid "(Shortened: --trace shows the whole call.)"
+msgstr "(Imefupishwa: --trace huonyesha mwito wote.)"
+
+#: src/cli/approver.py
+msgid "Your answer [{0}, Enter = {1}]: "
+msgstr "Jibu lako [{0}, Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "This question cannot be answered on a terminal, so it is answered no."
+msgstr "Swali hili haliwezi kujibiwa kwenye terminali, kwa hiyo limejibiwa hapana."
+
+#: src/cli/approver.py
+msgid "Answer with one of {0}."
+msgstr "Jibu kwa mojawapo ya {0}."
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the answer is no."
+msgstr "Hakuna jibu lililoeleweka, kwa hiyo jibu ni hapana."
+
+#: src/cli/approver.py
+msgid "Answered: {0}."
+msgstr "Limejibiwa: {0}."
+
+#: src/cli/approver.py
+msgid "The question was answered elsewhere."
+msgstr "Swali lilijibiwa mahali pengine."
+
+#: src/cli/approver.py
+msgid "The question expired."
+msgstr "Muda wa swali umekwisha."
+
+#: src/cli/approver.py
+msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
+msgstr "Terminali haiwezi kuwekwa kusoma mstari, kwa hiyo hakuna kinachoulizwa na jibu ni hapana."
 
 #: src/cli/runner.py
 msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."

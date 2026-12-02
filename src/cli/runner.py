@@ -47,7 +47,9 @@ ends. A second signal ends the process at once with 128 and its number, after gi
 sent and ending a line of the answer that was cut, when the output takes a write at once. Once the run has ended or
 is given up, any signal ends the process that way: what is left (printing, closing) may block on an output nobody
 reads, and the main thread waits on the output's lock and on the follower's close only `LOCK_SECONDS` and
-`CLOSE_SECONDS`. A signal its starter ignored (`nohup`, a background job) stays ignored. The handlers are this
+`CLOSE_SECONDS`; the follower's start, which hands over the stored log, is given up `CLOSE_SECONDS` after a signal,
+the stop's outcome then waited for (`CANCEL_SECONDS` at most) and said, and the status 0 when the run had completed
+as the signal came (`_given_up`). A signal its starter ignored (`nohup`, a background job) stays ignored. The handlers are this
 module's while a run is followed, and the launcher's again after. A standard output that closes (`| head`) cancels
 the run too, and the
 command ends saying nothing more, with the status for a failure. A failure of the command's own after the run started
@@ -63,7 +65,11 @@ another change came first (the generation moved on) and the same question still 
 carried no `canAnswer` and the daemon refuses rather than asks; a run that asks all the same is cancelled, and that
 is confirmed (the end is waited for, bounded) and said in words; it ends with the status for a refusal. The answer
 stops being wanted (`Asked.over`) when the run moves on (another client answers, the question expires, a window
-stops it: each opens a stretch), when the run is no longer followed (the service gone), or on a signal.
+stops it: each opens a stretch), when the run is no longer followed (the service gone), or on a signal; `Asked.why`
+then says which (`OVER_*`). Before the approver is called, a line of the answer that was cut is ended on a terminal,
+and so is one of the reasoning on standard error, so that the question starts a line of its own. A process ended at
+once (a second signal) first lets the approver put its terminal back as it found it (`Approver.restore`, when it has
+one).
 """
 import errno
 import functools
@@ -111,6 +117,11 @@ READ_SECONDS = 5.0
 # The signals that stop a run: Ctrl+C, a polite end, the terminal closing.
 STOPPING = tuple(getattr(signal, name) for name in ('SIGINT', 'SIGTERM', 'SIGHUP') if hasattr(signal, name))
 
+# Why an answer stopped being wanted (`Asked.why`): a signal came; standard output closed; the run is no longer
+# followed (the service gone); another client answered; the question expired; the run was stopped or ended otherwise.
+OVER_SIGNAL, OVER_CLOSED, OVER_LOST = 'signal', 'closed', 'lost'
+OVER_ANSWERED, OVER_EXPIRED, OVER_ENDED = 'answered', 'expired', 'ended'
+
 _REFUSALS = frozenset({names.REFUSED, names.NOBODY, names.REJECTED, names.UNANSWERED})
 # Each piece's type, and the field that names what it belongs to.
 _PIECES = {piece: key for piece, key in ev.CONTENT.values()}
@@ -144,6 +155,19 @@ def status_of(state: Optional[str], code: Optional[str] = None) -> int:
     return statuses.NO_SERVICE
 
 
+def _expired(interrupts: list) -> bool:
+    """Whether the time to answer one of `interrupts` (`expiresAt`) has passed."""
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc)
+    for interrupt in interrupts:
+        try:
+            if datetime.fromisoformat(str(interrupt['expiresAt']).replace('Z', '+00:00')) <= now:
+                return True
+        except (KeyError, ValueError, TypeError):
+            continue  # none, unreadable, or with no zone (which cannot be compared with now)
+    return False
+
+
 def amount(value) -> str:
     """A cost's amount as people write it: decimals, never an exponent, the trailing zeros dropped."""
     return f'{float(value):.8f}'.rstrip('0').rstrip('.') or '0'
@@ -161,7 +185,7 @@ class Asked(NamedTuple):
     answered, the question expired, it ended), a signal asked the command to stop, or standard output closed.
     `wake`: a file descriptor that is readable when something happened that the runner must look at, for an
     approver's `select` beside the terminal's. `poll(seconds)`: one turn of the runner's loop (see `Approver`); True
-    once `over` is set."""
+    once `over` is set. `why()`: once `over` is set, why (`OVER_*`); None when it is not known."""
     task_id: str
     interrupts: list
     generation: int
@@ -169,6 +193,7 @@ class Asked(NamedTuple):
     calls: dict
     wake: int
     poll: Callable[[float], bool]
+    why: Callable[[], Optional[str]] = lambda: None
 
 
 class Approver(Protocol):
@@ -184,7 +209,10 @@ class Approver(Protocol):
 
     It returns the AG-UI resume entries (`events.resume_entry`), one for each interrupt, or None to walk away, which
     answers each `cancelled` (the run then fails `unanswered`). Once `asked.over` is set, what it returns is dropped.
-    When another change came first and the question still stands, it is called again with the new generation."""
+    When another change came first and the question still stands, it is called again with the new generation.
+
+    An approver that changes its terminal's modes may also have `restore()`, which puts them back: the runner calls it
+    before the process ends at once (a second signal while it waits), where its own `finally` would not run."""
 
     def answer(self, asked: Asked) -> Optional[list]: ...
 
@@ -201,10 +229,12 @@ class Refusal(NamedTuple):
 
 class Question(NamedTuple):
     """A stretch that ended asking, published by the printer in one assignment: its interrupts, the event set once
-    the run moves on from it, and its closing event's number."""
+    the run moves on from it, its closing event's number, and the event that moved the run on (`moved`, empty until
+    one came)."""
     interrupts: list
     over: threading.Event
     sequence: Optional[int]
+    moved: list
 
 
 def run(service, record: dict, parts: list, options: Options, approver: Optional[Approver] = None,
@@ -276,7 +306,8 @@ class Printer:
             self._open.pop((pieces, event.get(_PIECES[pieces])), None)
         if kind in (ev.RUN_STARTED, ev.RUN_FINISHED, ev.RUN_ERROR):
             question = self.question
-            if question is not None:
+            if question is not None and not question.over.is_set():
+                question.moved.append(event)
                 question.over.set()  # the run moved on from its question
         self._track(kind, event)
         if kind in (ev.RUN_FINISHED, ev.RUN_ERROR):
@@ -364,7 +395,7 @@ class Printer:
             self.refusal = self.refusal._replace(code=event['code'])
         outcome = event.get('outcome') or {}
         if kind == ev.RUN_FINISHED and outcome.get('type') == 'interrupt':
-            self.question = Question(list(outcome.get('interrupts') or []), threading.Event(), sequence)
+            self.question = Question(list(outcome.get('interrupts') or []), threading.Event(), sequence, [])
         self.wake()
 
     # Writing.
@@ -615,6 +646,12 @@ class Runner:
                     self.output.err.flush()
             except Exception:
                 pass
+        restore = getattr(self.approver, 'restore', None)
+        if restore is not None:
+            try:
+                restore()
+            except Exception:
+                pass
         os._exit(status)
 
     def _io(self, call: Callable[[], Any], patience: Optional[float] = None) -> Any:
@@ -692,7 +729,12 @@ class Runner:
             try:
                 follower = Following(self.engine, task_id, _Reader(task_id, self.printer), ended=self._follower_ended)
                 try:
-                    self._io(follower.start)
+                    # The start hands over the stored log, and may be stuck writing it to an output nobody reads: after
+                    # a signal (the run stopped by then) it is given up, and the process ends (`run`).
+                    self._io(follower.start, patience=CLOSE_SECONDS)
+                except _Abandoned:
+                    self._stuck = True
+                    return self._given_up()
                 except ConnectionClosed:
                     return self._lost()
                 except EngineError as error:
@@ -708,7 +750,7 @@ class Runner:
             try:
                 self._finishing()
                 if follower is not None:
-                    self._stuck = not self._close(follower)
+                    self._stuck = not self._close(follower) or self._stuck
             finally:
                 self._restore()
 
@@ -816,6 +858,38 @@ class Runner:
         self.printer.say(_('The run {0} had not stopped {1} seconds after it was asked to, and may still be under '
                            'way.').format(self.task_id, int(seconds)))
 
+    def _given_up(self) -> int:
+        """The follower's start was given up after a signal (it may be stuck writing to an output nobody reads, or
+        slow): the stop's outcome is waited for, `CANCEL_SECONDS` at most, and said, as when the run is stopped after
+        a failure; 0 when the run had completed as the signal came, else 128 and the signal's number."""
+        if self.task_id is not None and self._cancel_at is None:
+            self._cancel()
+        end = time.monotonic() + CANCEL_SECONDS
+        while self._cancel_at is not None and not self._cancelled.is_set() and time.monotonic() < end:
+            self._wait(POLL_SECONDS)
+        self._finishing()
+        state = self._state_now() if self._cancel_outcome == 'ended' else None
+        self._say_stop(state)
+        if self.printer.broken:
+            self._quiet()
+        return statuses.OK if state == rec.COMPLETED else self._interrupted()
+
+    def _say_stop(self, state: Optional[str] = None):
+        """Say how the stop asked for went (`_cancel`), once its outcome came or the wait for it ended; `state` is
+        the task's, read after an outcome of `ended`."""
+        if self._said_cancel_error() or self.printer.broken:
+            return
+        outcome = self._cancel_outcome
+        if outcome == 'accepted' or self._ended == Follower.FINISHED:
+            self.printer.say(_('The run {0} was stopped.').format(self.task_id))
+        elif outcome == 'lost':
+            self.printer.say(_('The connection to Tureen’s background service was lost, so whether the run {0} '
+                               'stopped is not known.').format(self.task_id))
+        elif outcome == 'ended' and (state or self._state_now()) in rec.TERMINAL:
+            self.printer.say(_('The run {0} had already ended.').format(self.task_id))
+        else:
+            self._say_not_stopped(CANCEL_SECONDS)
+
     def _stop_after_failure(self) -> int:
         """The command failed after the run started: the run is stopped, bounded by `CANCEL_SECONDS`, and that is
         said; 128 and the signal's number when one came, else the status for a failure."""
@@ -827,17 +901,7 @@ class Runner:
             while not self._cancelled.is_set() and time.monotonic() < end:
                 self._wait(POLL_SECONDS)
             self._finishing()
-            if not self._said_cancel_error() and not self.printer.broken:
-                outcome = self._cancel_outcome
-                if outcome == 'accepted' or self._ended == Follower.FINISHED:
-                    self.printer.say(_('The run {0} was stopped.').format(self.task_id))
-                elif outcome == 'lost':
-                    self.printer.say(_('The connection to Tureen’s background service was lost, so whether the run '
-                                       '{0} stopped is not known.').format(self.task_id))
-                elif outcome == 'ended' and self._state_now() in rec.TERMINAL:
-                    self.printer.say(_('The run {0} had already ended.').format(self.task_id))
-                else:
-                    self._say_not_stopped(CANCEL_SECONDS)
+            self._say_stop()
         else:
             self._finishing()
         if self.printer.broken:
@@ -875,7 +939,12 @@ class Runner:
                 if call is not None:
                     calls[interrupt['toolCallId']] = {'name': call[0], 'arguments': call[1]}
             asked = Asked(self.task_id or '', list(question.interrupts), generation, question.over, calls,
-                          self._wake[0] if self._wake else -1, functools.partial(self._poll, question.over))
+                          self._wake[0] if self._wake else -1, functools.partial(self._poll, question.over),
+                          functools.partial(self._why, question))
+            if self.output.terminal:
+                self.printer.end_line()  # a line of the answer cut by the question is ended: it starts its own
+            if self.printer._reasoning not in ('', '\n'):
+                self.printer._reason('\n')  # and so is a line of reasoning on standard error
             entries = self.approver.answer(asked)
             self._react()
             if question.over.is_set():
@@ -902,6 +971,24 @@ class Runner:
             ANSWERS))
         self.failed = True
         self._cancel()
+
+    def _why(self, question: Question) -> Optional[str]:
+        """Why the answer to `question` is no longer wanted (`Asked.why`)."""
+        if self._stopping is not None or self.signals:
+            return OVER_SIGNAL
+        if self.printer.broken:
+            return OVER_CLOSED
+        if question.moved:
+            event = question.moved[0]
+            resume = (event.get('input') or {}).get('resume') if event.get('type') == ev.RUN_STARTED else None
+            if not resume:
+                return OVER_ENDED
+            if all(entry.get('status') == ev.CANCELLED for entry in resume) and _expired(question.interrupts):
+                return OVER_EXPIRED
+            return OVER_ANSWERED
+        if self._ended is not None:
+            return OVER_LOST
+        return None
 
     def _generation(self, question: Question) -> Optional[int]:
         """The task's generation once it is stored waiting; None when it moved on or ended. A task that cannot be

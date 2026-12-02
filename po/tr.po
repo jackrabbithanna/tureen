@@ -5361,8 +5361,8 @@ msgid "Call a tool by its name"
 msgstr "Bir aracı adıyla çağır"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. The call is not asked about: it was typed."
-msgstr "Tureen’in araçlarından birini, tureen tools list’in verdiği adıyla çağır ve sonucunu yazdır. Çağrı için sorulmaz: elle yazılmıştır."
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Tureen’in araçlarından birini, tureen tools list’in verdiği adıyla çağır ve sonucunu yazdır. Okuyan, ağa erişen ya da ücretli bir ana makine kullanan çağrı sorulmadan çalışır; bir şeyi değiştiren, bir program çalıştıran ya da bu bilgisayara veya yerel ağa erişen çağrı uçbirimde sorulur, uçbirim yoksa reddedilir; --yes sınıfına izin veriyorsa bu geçerli değildir."
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -5439,6 +5439,142 @@ msgstr "{0} çalıştırması zaten bitmişti."
 #: src/cli/runner.py
 msgid "The run’s question changed under each of {0} answers, so the run was stopped."
 msgstr "Çalıştırmanın sorusu {0} yanıtın her birinde değişti, bu yüzden çalıştırma durduruldu."
+
+#: src/cli/approver.py
+msgid "{0} at {1}"
+msgstr "{1} için {0}"
+
+#: src/cli/approver.py
+msgid "{0} needs to be asked about, and there is no terminal here to ask on."
+msgstr "{0} için sorulması gerekiyor ve burada sorulabilecek bir uçbirim yok."
+
+#: src/cli/approver.py
+msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
+msgstr "Bu bilgisayardaki ya da yerel ağınızdaki bir adrese yapılan çağrı her seferinde sorulur, bu yüzden sorulabilecek bir uçbirim gerekir."
+
+#: src/cli/approver.py
+msgid "--yes {0} would allow it for this command, and so would a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes {0} bu komut için buna izin verirdi; Tureen penceresinde oluşturulan bir kural (Her zaman izin ver) da verirdi."
+
+#: src/cli/approver.py
+msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes bu sınıftaki bir çağrıya izin vermez: sorulabilecek bir uçbirim ya da Tureen penceresinde oluşturulan bir kural (Her zaman izin ver) gerekir."
+
+#: src/cli/approver.py
+msgid "reads, and changes nothing"
+msgstr "okur ve hiçbir şeyi değiştirmez"
+
+#: src/cli/approver.py
+msgid "changes files or data"
+msgstr "dosyaları ya da verileri değiştirir"
+
+#: src/cli/approver.py
+msgid "reaches the network"
+msgstr "ağa erişir"
+
+#: src/cli/approver.py
+msgid "uses a paid host, which may cost money"
+msgstr "ücretli bir sunucu kullanır, bu para tutabilir"
+
+#: src/cli/approver.py
+msgid "runs a program"
+msgstr "bir program çalıştırır"
+
+#: src/cli/approver.py
+msgid "yes, once"
+msgstr "evet, bir kez"
+
+#: src/cli/approver.py
+msgid "yes, for the rest of this run"
+msgstr "evet, bu çalıştırmanın geri kalanı için"
+
+#: src/cli/approver.py
+msgid "no"
+msgstr "hayır"
+
+#: src/cli/approver.py
+msgid "finish here"
+msgstr "burada bitir"
+
+#: src/cli/approver.py
+msgid "carry on, the budget raised by ${0}"
+msgstr "devam et, bütçe ${0} artırılarak"
+
+#: src/cli/approver.py
+msgid "carry on, the limit of tool calls raised by {0}"
+msgstr "devam et, araç çağrısı sınırı {0} artırılarak"
+
+#: src/cli/approver.py
+msgid "carry on"
+msgstr "devam et"
+
+#: src/cli/approver.py
+msgid "Question {0} of {1}: {2}"
+msgstr "Soru {0}/{1}: {2}"
+
+#: src/cli/approver.py
+msgid "Tool: {0}"
+msgstr "Araç: {0}"
+
+#: src/cli/approver.py
+msgid "Class: {0}"
+msgstr "Sınıf: {0}"
+
+#: src/cli/approver.py
+msgid "Address: {0}"
+msgstr "Adres: {0}"
+
+#: src/cli/approver.py
+msgid "Model: {0}"
+msgstr "Model: {0}"
+
+#: src/cli/approver.py
+msgid "Host: {0}"
+msgstr "Sunucu: {0}"
+
+#: src/cli/approver.py
+msgid "Asked about every time: it can be allowed for this call only."
+msgstr "Her seferinde sorulur: yalnızca bu çağrı için izin verilebilir."
+
+#: src/cli/approver.py
+msgid "Arguments: {0}"
+msgstr "Argümanlar: {0}"
+
+#: src/cli/approver.py
+msgid "(Shortened: --trace shows the whole call.)"
+msgstr "(Kısaltıldı: --trace çağrının tamamını gösterir.)"
+
+#: src/cli/approver.py
+msgid "Your answer [{0}, Enter = {1}]: "
+msgstr "Yanıtınız [{0}, Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "This question cannot be answered on a terminal, so it is answered no."
+msgstr "Bu soru bir uçbirimde yanıtlanamaz, bu yüzden hayır olarak yanıtlandı."
+
+#: src/cli/approver.py
+msgid "Answer with one of {0}."
+msgstr "Şunlardan biriyle yanıtlayın: {0}."
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the answer is no."
+msgstr "Hiçbir yanıt anlaşılmadı, bu yüzden yanıt hayır."
+
+#: src/cli/approver.py
+msgid "Answered: {0}."
+msgstr "Yanıtlandı: {0}."
+
+#: src/cli/approver.py
+msgid "The question was answered elsewhere."
+msgstr "Soru başka bir yerde yanıtlandı."
+
+#: src/cli/approver.py
+msgid "The question expired."
+msgstr "Sorunun süresi doldu."
+
+#: src/cli/approver.py
+msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
+msgstr "Uçbirim bir satır okuyacak biçimde ayarlanamıyor; bu yüzden hiçbir şey sorulmaz ve yanıt hayırdır."
 
 #: src/cli/runner.py
 msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."

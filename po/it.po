@@ -5404,8 +5404,8 @@ msgid "Call a tool by its name"
 msgstr "Chiama uno strumento per nome"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. The call is not asked about: it was typed."
-msgstr "Chiama uno degli strumenti di Tureen per nome, come lo indica tureen tools list, e stampa il risultato. Per la chiamata non si chiede: è stata digitata."
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Chiama uno degli strumenti di Tureen per nome, come lo indica tureen tools list, e stampa il risultato. Una chiamata che legge, raggiunge la rete o usa un host a pagamento viene eseguita senza chiedere; una che modifica qualcosa, esegue un programma o raggiunge questo computer o la rete locale viene chiesta nel terminale, o rifiutata se non ce n’è uno, a meno che --yes ne consenta la classe."
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -5482,6 +5482,142 @@ msgstr "L’esecuzione {0} era già finita."
 #: src/cli/runner.py
 msgid "The run’s question changed under each of {0} answers, so the run was stopped."
 msgstr "La domanda dell’esecuzione è cambiata a ciascuna di {0} risposte, quindi l’esecuzione è stata fermata."
+
+#: src/cli/approver.py
+msgid "{0} at {1}"
+msgstr "{0} verso {1}"
+
+#: src/cli/approver.py
+msgid "{0} needs to be asked about, and there is no terminal here to ask on."
+msgstr "Per {0} bisogna chiedere, e qui non c’è un terminale su cui chiedere."
+
+#: src/cli/approver.py
+msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
+msgstr "Per una chiamata a un indirizzo di questo computer o della tua rete locale si chiede ogni volta, quindi serve un terminale su cui chiedere."
+
+#: src/cli/approver.py
+msgid "--yes {0} would allow it for this command, and so would a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes {0} la consentirebbe per questo comando, e così una regola creata nella finestra di Tureen (Consenti sempre)."
+
+#: src/cli/approver.py
+msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes non consente una chiamata di questa classe: serve un terminale su cui chiedere, o una regola creata nella finestra di Tureen (Consenti sempre)."
+
+#: src/cli/approver.py
+msgid "reads, and changes nothing"
+msgstr "legge, e non cambia nulla"
+
+#: src/cli/approver.py
+msgid "changes files or data"
+msgstr "cambia file o dati"
+
+#: src/cli/approver.py
+msgid "reaches the network"
+msgstr "accede alla rete"
+
+#: src/cli/approver.py
+msgid "uses a paid host, which may cost money"
+msgstr "usa un server a pagamento, che può costare denaro"
+
+#: src/cli/approver.py
+msgid "runs a program"
+msgstr "esegue un programma"
+
+#: src/cli/approver.py
+msgid "yes, once"
+msgstr "sì, una volta"
+
+#: src/cli/approver.py
+msgid "yes, for the rest of this run"
+msgstr "sì, per il resto di questa esecuzione"
+
+#: src/cli/approver.py
+msgid "no"
+msgstr "no"
+
+#: src/cli/approver.py
+msgid "finish here"
+msgstr "termina qui"
+
+#: src/cli/approver.py
+msgid "carry on, the budget raised by ${0}"
+msgstr "continua, con il budget aumentato di ${0}"
+
+#: src/cli/approver.py
+msgid "carry on, the limit of tool calls raised by {0}"
+msgstr "continua, con il limite di chiamate agli strumenti aumentato di {0}"
+
+#: src/cli/approver.py
+msgid "carry on"
+msgstr "continua"
+
+#: src/cli/approver.py
+msgid "Question {0} of {1}: {2}"
+msgstr "Domanda {0} di {1}: {2}"
+
+#: src/cli/approver.py
+msgid "Tool: {0}"
+msgstr "Strumento: {0}"
+
+#: src/cli/approver.py
+msgid "Class: {0}"
+msgstr "Classe: {0}"
+
+#: src/cli/approver.py
+msgid "Address: {0}"
+msgstr "Indirizzo: {0}"
+
+#: src/cli/approver.py
+msgid "Model: {0}"
+msgstr "Modello: {0}"
+
+#: src/cli/approver.py
+msgid "Host: {0}"
+msgstr "Server: {0}"
+
+#: src/cli/approver.py
+msgid "Asked about every time: it can be allowed for this call only."
+msgstr "Si chiede ogni volta: può essere consentita solo per questa chiamata."
+
+#: src/cli/approver.py
+msgid "Arguments: {0}"
+msgstr "Argomenti: {0}"
+
+#: src/cli/approver.py
+msgid "(Shortened: --trace shows the whole call.)"
+msgstr "(Abbreviati: --trace mostra la chiamata intera.)"
+
+#: src/cli/approver.py
+msgid "Your answer [{0}, Enter = {1}]: "
+msgstr "La tua risposta [{0}, Invio = {1}]: "
+
+#: src/cli/approver.py
+msgid "This question cannot be answered on a terminal, so it is answered no."
+msgstr "A questa domanda non si può rispondere su un terminale, quindi la risposta è no."
+
+#: src/cli/approver.py
+msgid "Answer with one of {0}."
+msgstr "Rispondi con uno di questi: {0}."
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the answer is no."
+msgstr "Nessuna risposta è stata capita, quindi la risposta è no."
+
+#: src/cli/approver.py
+msgid "Answered: {0}."
+msgstr "Risposta: {0}."
+
+#: src/cli/approver.py
+msgid "The question was answered elsewhere."
+msgstr "Alla domanda è stato risposto altrove."
+
+#: src/cli/approver.py
+msgid "The question expired."
+msgstr "La domanda è scaduta."
+
+#: src/cli/approver.py
+msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
+msgstr "Il terminale non può essere impostato per leggere una riga, quindi non si chiede nulla e la risposta è no."
 
 #: src/cli/runner.py
 msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."

@@ -5219,8 +5219,8 @@ msgid "Call a tool by its name"
 msgstr "按名称调用工具"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. The call is not asked about: it was typed."
-msgstr "按 tureen tools list 给出的名称调用 Tureen 的一个工具，并输出其结果。不会询问此调用：它是手动输入的。"
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "按 tureen tools list 给出的名称调用 Tureen 的一个工具，并输出其结果。读取、访问网络或使用付费主机的调用无需询问即可运行；更改内容、运行程序或访问本机或局域网的调用会在终端上询问，没有终端时则被拒绝，除非 --yes 允许其类别。"
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -5297,6 +5297,142 @@ msgstr "运行 {0} 已经结束。"
 #: src/cli/runner.py
 msgid "The run’s question changed under each of {0} answers, so the run was stopped."
 msgstr "运行的问题在 {0} 次回答中每次都已改变，因此运行已停止。"
+
+#: src/cli/approver.py
+msgid "{0} at {1}"
+msgstr "访问 {1} 的 {0}"
+
+#: src/cli/approver.py
+msgid "{0} needs to be asked about, and there is no terminal here to ask on."
+msgstr "{0} 需要询问，但这里没有可以询问的终端。"
+
+#: src/cli/approver.py
+msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
+msgstr "对本机或本地网络上地址的调用每次都会询问，因此需要可以询问的终端。"
+
+#: src/cli/approver.py
+msgid "--yes {0} would allow it for this command, and so would a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes {0} 可以在此命令中允许它，在 Tureen 窗口中创建的规则（始终允许）也可以。"
+
+#: src/cli/approver.py
+msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes 不能允许此类别的调用：需要可以询问的终端，或在 Tureen 窗口中创建的规则（始终允许）。"
+
+#: src/cli/approver.py
+msgid "reads, and changes nothing"
+msgstr "只读取，不做任何更改"
+
+#: src/cli/approver.py
+msgid "changes files or data"
+msgstr "更改文件或数据"
+
+#: src/cli/approver.py
+msgid "reaches the network"
+msgstr "访问网络"
+
+#: src/cli/approver.py
+msgid "uses a paid host, which may cost money"
+msgstr "使用付费服务器，可能产生费用"
+
+#: src/cli/approver.py
+msgid "runs a program"
+msgstr "运行程序"
+
+#: src/cli/approver.py
+msgid "yes, once"
+msgstr "是，仅此一次"
+
+#: src/cli/approver.py
+msgid "yes, for the rest of this run"
+msgstr "是，本次运行余下的部分"
+
+#: src/cli/approver.py
+msgid "no"
+msgstr "否"
+
+#: src/cli/approver.py
+msgid "finish here"
+msgstr "在此结束"
+
+#: src/cli/approver.py
+msgid "carry on, the budget raised by ${0}"
+msgstr "继续，预算提高 ${0}"
+
+#: src/cli/approver.py
+msgid "carry on, the limit of tool calls raised by {0}"
+msgstr "继续，工具调用上限提高 {0}"
+
+#: src/cli/approver.py
+msgid "carry on"
+msgstr "继续"
+
+#: src/cli/approver.py
+msgid "Question {0} of {1}: {2}"
+msgstr "问题 {0}/{1}：{2}"
+
+#: src/cli/approver.py
+msgid "Tool: {0}"
+msgstr "工具：{0}"
+
+#: src/cli/approver.py
+msgid "Class: {0}"
+msgstr "类别：{0}"
+
+#: src/cli/approver.py
+msgid "Address: {0}"
+msgstr "地址：{0}"
+
+#: src/cli/approver.py
+msgid "Model: {0}"
+msgstr "模型：{0}"
+
+#: src/cli/approver.py
+msgid "Host: {0}"
+msgstr "服务器：{0}"
+
+#: src/cli/approver.py
+msgid "Asked about every time: it can be allowed for this call only."
+msgstr "每次都会询问：只能允许这一次调用。"
+
+#: src/cli/approver.py
+msgid "Arguments: {0}"
+msgstr "参数：{0}"
+
+#: src/cli/approver.py
+msgid "(Shortened: --trace shows the whole call.)"
+msgstr "（已缩短：--trace 显示完整调用。）"
+
+#: src/cli/approver.py
+msgid "Your answer [{0}, Enter = {1}]: "
+msgstr "你的回答 [{0}，Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "This question cannot be answered on a terminal, so it is answered no."
+msgstr "此问题无法在终端上回答，因此回答为否。"
+
+#: src/cli/approver.py
+msgid "Answer with one of {0}."
+msgstr "请用以下之一回答：{0}。"
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the answer is no."
+msgstr "没有能理解的回答，因此回答为否。"
+
+#: src/cli/approver.py
+msgid "Answered: {0}."
+msgstr "已回答：{0}。"
+
+#: src/cli/approver.py
+msgid "The question was answered elsewhere."
+msgstr "此问题已在别处回答。"
+
+#: src/cli/approver.py
+msgid "The question expired."
+msgstr "此问题已过期。"
+
+#: src/cli/approver.py
+msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
+msgstr "无法将终端设为按行读取，因此不作询问，回答为否。"
 
 #: src/cli/runner.py
 msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."

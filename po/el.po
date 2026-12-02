@@ -5422,8 +5422,8 @@ msgid "Call a tool by its name"
 msgstr "Κλήση ενός εργαλείου με το όνομά του"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. The call is not asked about: it was typed."
-msgstr "Κλήση ενός από τα εργαλεία του Tureen με το όνομά του, όπως το δίνει το tureen tools list, και εκτύπωση του αποτελέσματός του. Για την κλήση δεν γίνεται ερώτηση: πληκτρολογήθηκε."
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Κλήση ενός από τα εργαλεία του Tureen με το όνομά του, όπως το δίνει το tureen tools list, και εκτύπωση του αποτελέσματός του. Μια κλήση που διαβάζει, φτάνει στο δίκτυο ή χρησιμοποιεί πληρωμένο host εκτελείται χωρίς ερώτηση· μια κλήση που αλλάζει κάτι, εκτελεί πρόγραμμα ή φτάνει σε αυτόν τον υπολογιστή ή στο τοπικό δίκτυο ερωτάται στο τερματικό, ή απορρίπτεται όταν δεν υπάρχει τερματικό, εκτός αν το --yes επιτρέπει την κατηγορία της."
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -5500,6 +5500,142 @@ msgstr "Η εκτέλεση {0} είχε ήδη τελειώσει."
 #: src/cli/runner.py
 msgid "The run’s question changed under each of {0} answers, so the run was stopped."
 msgstr "Η ερώτηση της εκτέλεσης άλλαξε σε καθεμία από {0} απαντήσεις, οπότε η εκτέλεση σταμάτησε."
+
+#: src/cli/approver.py
+msgid "{0} at {1}"
+msgstr "{0} προς {1}"
+
+#: src/cli/approver.py
+msgid "{0} needs to be asked about, and there is no terminal here to ask on."
+msgstr "Για το {0} πρέπει να γίνει ερώτηση, και εδώ δεν υπάρχει τερματικό για να γίνει."
+
+#: src/cli/approver.py
+msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
+msgstr "Για μια κλήση σε διεύθυνση σε αυτόν τον υπολογιστή ή στο τοπικό σας δίκτυο γίνεται ερώτηση κάθε φορά, οπότε χρειάζεται τερματικό για να γίνει."
+
+#: src/cli/approver.py
+msgid "--yes {0} would allow it for this command, and so would a rule made in Tureen’s window (Always Allow)."
+msgstr "Το --yes {0} θα την επέτρεπε για αυτή την εντολή, όπως και ένας κανόνας που δημιουργείται στο παράθυρο του Tureen (Να επιτρέπεται πάντα)."
+
+#: src/cli/approver.py
+msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
+msgstr "Το --yes δεν επιτρέπει κλήση αυτής της κατηγορίας: χρειάζεται τερματικό για να γίνει η ερώτηση ή έναν κανόνα που δημιουργείται στο παράθυρο του Tureen (Να επιτρέπεται πάντα)."
+
+#: src/cli/approver.py
+msgid "reads, and changes nothing"
+msgstr "διαβάζει και δεν αλλάζει τίποτα"
+
+#: src/cli/approver.py
+msgid "changes files or data"
+msgstr "αλλάζει αρχεία ή δεδομένα"
+
+#: src/cli/approver.py
+msgid "reaches the network"
+msgstr "συνδέεται στο δίκτυο"
+
+#: src/cli/approver.py
+msgid "uses a paid host, which may cost money"
+msgstr "χρησιμοποιεί διακομιστή επί πληρωμή, που μπορεί να κοστίσει χρήματα"
+
+#: src/cli/approver.py
+msgid "runs a program"
+msgstr "εκτελεί ένα πρόγραμμα"
+
+#: src/cli/approver.py
+msgid "yes, once"
+msgstr "ναι, μία φορά"
+
+#: src/cli/approver.py
+msgid "yes, for the rest of this run"
+msgstr "ναι, για την υπόλοιπη εκτέλεση"
+
+#: src/cli/approver.py
+msgid "no"
+msgstr "όχι"
+
+#: src/cli/approver.py
+msgid "finish here"
+msgstr "τερματισμός εδώ"
+
+#: src/cli/approver.py
+msgid "carry on, the budget raised by ${0}"
+msgstr "συνέχεια, με τον προϋπολογισμό αυξημένο κατά ${0}"
+
+#: src/cli/approver.py
+msgid "carry on, the limit of tool calls raised by {0}"
+msgstr "συνέχεια, με το όριο κλήσεων εργαλείων αυξημένο κατά {0}"
+
+#: src/cli/approver.py
+msgid "carry on"
+msgstr "συνέχεια"
+
+#: src/cli/approver.py
+msgid "Question {0} of {1}: {2}"
+msgstr "Ερώτηση {0} από {1}: {2}"
+
+#: src/cli/approver.py
+msgid "Tool: {0}"
+msgstr "Εργαλείο: {0}"
+
+#: src/cli/approver.py
+msgid "Class: {0}"
+msgstr "Κατηγορία: {0}"
+
+#: src/cli/approver.py
+msgid "Address: {0}"
+msgstr "Διεύθυνση: {0}"
+
+#: src/cli/approver.py
+msgid "Model: {0}"
+msgstr "Μοντέλο: {0}"
+
+#: src/cli/approver.py
+msgid "Host: {0}"
+msgstr "Διακομιστής: {0}"
+
+#: src/cli/approver.py
+msgid "Asked about every time: it can be allowed for this call only."
+msgstr "Γίνεται ερώτηση κάθε φορά: μπορεί να επιτραπεί μόνο για αυτή την κλήση."
+
+#: src/cli/approver.py
+msgid "Arguments: {0}"
+msgstr "Ορίσματα: {0}"
+
+#: src/cli/approver.py
+msgid "(Shortened: --trace shows the whole call.)"
+msgstr "(Συντομευμένα: το --trace δείχνει ολόκληρη την κλήση.)"
+
+#: src/cli/approver.py
+msgid "Your answer [{0}, Enter = {1}]: "
+msgstr "Η απάντησή σας [{0}, Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "This question cannot be answered on a terminal, so it is answered no."
+msgstr "Αυτή η ερώτηση δεν μπορεί να απαντηθεί σε τερματικό, οπότε απαντάται αρνητικά."
+
+#: src/cli/approver.py
+msgid "Answer with one of {0}."
+msgstr "Απαντήστε με ένα από τα {0}."
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the answer is no."
+msgstr "Δεν κατανοήθηκε καμία απάντηση, οπότε η απάντηση είναι όχι."
+
+#: src/cli/approver.py
+msgid "Answered: {0}."
+msgstr "Απαντήθηκε: {0}."
+
+#: src/cli/approver.py
+msgid "The question was answered elsewhere."
+msgstr "Η ερώτηση απαντήθηκε αλλού."
+
+#: src/cli/approver.py
+msgid "The question expired."
+msgstr "Η ερώτηση έληξε."
+
+#: src/cli/approver.py
+msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
+msgstr "Το τερματικό δεν μπορεί να ρυθμιστεί ώστε να διαβάζει μια γραμμή, οπότε δεν γίνεται ερώτηση και η απάντηση είναι όχι."
 
 #: src/cli/runner.py
 msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."

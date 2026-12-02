@@ -5328,8 +5328,8 @@ msgid "Call a tool by its name"
 msgstr "استدعِ أداة باسمها"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. The call is not asked about: it was typed."
-msgstr "استدعِ إحدى أدوات Tureen باسمها، كما يعرضه tureen tools list، واطبع نتيجتها. لا يُسأل عن الاستدعاء: فقد كُتب يدويًا."
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "استدعِ إحدى أدوات Tureen باسمها، كما يعرضه tureen tools list، واطبع نتيجتها. الاستدعاء الذي يقرأ أو يصل إلى الشبكة أو يستخدم خادمًا مدفوعًا يعمل دون سؤال؛ أما الذي يغيّر شيئًا أو يشغّل برنامجًا أو يصل إلى هذا الحاسوب أو إلى الشبكة المحلية فيُسأل عنه على الطرفية، أو يُرفض إن لم تكن هناك طرفية، ما لم يسمح --yes بفئته."
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -5406,6 +5406,142 @@ msgstr "كانت العملية {0} قد انتهت بالفعل."
 #: src/cli/runner.py
 msgid "The run’s question changed under each of {0} answers, so the run was stopped."
 msgstr "تغيّر سؤال العملية مع كل إجابة من {0} إجابات، لذا أُوقفت العملية."
+
+#: src/cli/approver.py
+msgid "{0} at {1}"
+msgstr "{0} إلى {1}"
+
+#: src/cli/approver.py
+msgid "{0} needs to be asked about, and there is no terminal here to ask on."
+msgstr "يجب السؤال عن {0}، ولا توجد هنا طرفية يمكن السؤال عليها."
+
+#: src/cli/approver.py
+msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
+msgstr "يُسأل دائمًا عن كل استدعاء لعنوان على هذا الحاسوب أو على شبكتك المحلية، لذا يحتاج إلى طرفية يُسأل عليها."
+
+#: src/cli/approver.py
+msgid "--yes {0} would allow it for this command, and so would a rule made in Tureen’s window (Always Allow)."
+msgstr "سيسمح به --yes {0} لهذا الأمر، وكذلك قاعدة تُنشأ في نافذة Tureen (السماح دائمًا)."
+
+#: src/cli/approver.py
+msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
+msgstr "لا يسمح --yes باستدعاء من هذه الفئة: يحتاج إلى طرفية يُسأل عليها، أو إلى قاعدة تُنشأ في نافذة Tureen (السماح دائمًا)."
+
+#: src/cli/approver.py
+msgid "reads, and changes nothing"
+msgstr "يقرأ، ولا يغيّر شيئًا"
+
+#: src/cli/approver.py
+msgid "changes files or data"
+msgstr "يغيّر ملفات أو بيانات"
+
+#: src/cli/approver.py
+msgid "reaches the network"
+msgstr "يصل إلى الشبكة"
+
+#: src/cli/approver.py
+msgid "uses a paid host, which may cost money"
+msgstr "يستخدم خادمًا مدفوعًا، وقد يكلّف مالًا"
+
+#: src/cli/approver.py
+msgid "runs a program"
+msgstr "يشغّل برنامجًا"
+
+#: src/cli/approver.py
+msgid "yes, once"
+msgstr "نعم، مرة واحدة"
+
+#: src/cli/approver.py
+msgid "yes, for the rest of this run"
+msgstr "نعم، لبقية هذه العملية"
+
+#: src/cli/approver.py
+msgid "no"
+msgstr "لا"
+
+#: src/cli/approver.py
+msgid "finish here"
+msgstr "الإنهاء هنا"
+
+#: src/cli/approver.py
+msgid "carry on, the budget raised by ${0}"
+msgstr "المتابعة، مع رفع الميزانية بمقدار ${0}"
+
+#: src/cli/approver.py
+msgid "carry on, the limit of tool calls raised by {0}"
+msgstr "المتابعة، مع رفع حد استدعاءات الأدوات بمقدار {0}"
+
+#: src/cli/approver.py
+msgid "carry on"
+msgstr "المتابعة"
+
+#: src/cli/approver.py
+msgid "Question {0} of {1}: {2}"
+msgstr "السؤال {0} من {1}: {2}"
+
+#: src/cli/approver.py
+msgid "Tool: {0}"
+msgstr "الأداة: {0}"
+
+#: src/cli/approver.py
+msgid "Class: {0}"
+msgstr "الفئة: {0}"
+
+#: src/cli/approver.py
+msgid "Address: {0}"
+msgstr "العنوان: {0}"
+
+#: src/cli/approver.py
+msgid "Model: {0}"
+msgstr "النموذج: {0}"
+
+#: src/cli/approver.py
+msgid "Host: {0}"
+msgstr "الخادم: {0}"
+
+#: src/cli/approver.py
+msgid "Asked about every time: it can be allowed for this call only."
+msgstr "يُسأل عنه في كل مرة: يمكن السماح به لهذا الاستدعاء فقط."
+
+#: src/cli/approver.py
+msgid "Arguments: {0}"
+msgstr "الوسائط: {0}"
+
+#: src/cli/approver.py
+msgid "(Shortened: --trace shows the whole call.)"
+msgstr "(مختصرة: يعرض --trace الاستدعاء كاملًا.)"
+
+#: src/cli/approver.py
+msgid "Your answer [{0}, Enter = {1}]: "
+msgstr "إجابتك [{0}، Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "This question cannot be answered on a terminal, so it is answered no."
+msgstr "لا يمكن الإجابة عن هذا السؤال على طرفية، لذا أُجيب عنه بلا."
+
+#: src/cli/approver.py
+msgid "Answer with one of {0}."
+msgstr "أجب بأحد هذه: {0}."
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the answer is no."
+msgstr "لم تُفهم أي إجابة، لذا فالإجابة لا."
+
+#: src/cli/approver.py
+msgid "Answered: {0}."
+msgstr "الإجابة: {0}."
+
+#: src/cli/approver.py
+msgid "The question was answered elsewhere."
+msgstr "أُجيب عن السؤال في مكان آخر."
+
+#: src/cli/approver.py
+msgid "The question expired."
+msgstr "انتهت مهلة السؤال."
+
+#: src/cli/approver.py
+msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
+msgstr "لا يمكن ضبط الطرفية لقراءة سطر، لذا لا يُسأل شيء والجواب لا."
 
 #: src/cli/runner.py
 msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."

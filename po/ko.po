@@ -5227,8 +5227,8 @@ msgid "Call a tool by its name"
 msgstr "이름으로 도구 호출"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. The call is not asked about: it was typed."
-msgstr "tureen tools list가 보여 주는 이름으로 Tureen 도구 하나를 호출하고 그 결과를 출력합니다. 직접 입력한 호출이므로 확인하지 않습니다."
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "tureen tools list가 보여 주는 이름으로 Tureen 도구 하나를 호출하고 그 결과를 출력합니다. 읽기, 네트워크 접근, 유료 호스트 사용을 하는 호출은 묻지 않고 실행됩니다. 무언가를 바꾸거나, 프로그램을 실행하거나, 이 컴퓨터나 로컬 네트워크에 접근하는 호출은 터미널에서 묻고, 터미널이 없으면 거부합니다. 단, --yes가 그 종류를 허용하면 예외입니다."
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -5305,6 +5305,142 @@ msgstr "실행 {0}은(는) 이미 끝났습니다."
 #: src/cli/runner.py
 msgid "The run’s question changed under each of {0} answers, so the run was stopped."
 msgstr "{0}번의 답변마다 실행의 질문이 바뀌어 실행을 중지했습니다."
+
+#: src/cli/approver.py
+msgid "{0} at {1}"
+msgstr "{1}에 대한 {0}"
+
+#: src/cli/approver.py
+msgid "{0} needs to be asked about, and there is no terminal here to ask on."
+msgstr "{0}은(는) 물어봐야 하지만, 여기에는 물어볼 터미널이 없습니다."
+
+#: src/cli/approver.py
+msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
+msgstr "이 컴퓨터나 로컬 네트워크의 주소에 대한 호출은 매번 묻기 때문에, 물어볼 터미널이 필요합니다."
+
+#: src/cli/approver.py
+msgid "--yes {0} would allow it for this command, and so would a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes {0}을(를) 주면 이 명령에서 허용되며, Tureen 창에서 만든 규칙(항상 허용)으로도 허용됩니다."
+
+#: src/cli/approver.py
+msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes로는 이 클래스의 호출을 허용할 수 없습니다. 물어볼 터미널이나 Tureen 창에서 만든 규칙(항상 허용)이 필요합니다."
+
+#: src/cli/approver.py
+msgid "reads, and changes nothing"
+msgstr "읽기만 하고 아무것도 바꾸지 않음"
+
+#: src/cli/approver.py
+msgid "changes files or data"
+msgstr "파일이나 데이터를 바꿈"
+
+#: src/cli/approver.py
+msgid "reaches the network"
+msgstr "네트워크에 접근함"
+
+#: src/cli/approver.py
+msgid "uses a paid host, which may cost money"
+msgstr "유료 서버를 사용하며 비용이 들 수 있음"
+
+#: src/cli/approver.py
+msgid "runs a program"
+msgstr "프로그램을 실행함"
+
+#: src/cli/approver.py
+msgid "yes, once"
+msgstr "예, 한 번"
+
+#: src/cli/approver.py
+msgid "yes, for the rest of this run"
+msgstr "예, 이번 실행의 나머지 동안"
+
+#: src/cli/approver.py
+msgid "no"
+msgstr "아니요"
+
+#: src/cli/approver.py
+msgid "finish here"
+msgstr "여기서 마치기"
+
+#: src/cli/approver.py
+msgid "carry on, the budget raised by ${0}"
+msgstr "계속, 예산을 ${0} 늘림"
+
+#: src/cli/approver.py
+msgid "carry on, the limit of tool calls raised by {0}"
+msgstr "계속, 도구 호출 한도를 {0} 늘림"
+
+#: src/cli/approver.py
+msgid "carry on"
+msgstr "계속"
+
+#: src/cli/approver.py
+msgid "Question {0} of {1}: {2}"
+msgstr "질문 {0}/{1}: {2}"
+
+#: src/cli/approver.py
+msgid "Tool: {0}"
+msgstr "도구: {0}"
+
+#: src/cli/approver.py
+msgid "Class: {0}"
+msgstr "클래스: {0}"
+
+#: src/cli/approver.py
+msgid "Address: {0}"
+msgstr "주소: {0}"
+
+#: src/cli/approver.py
+msgid "Model: {0}"
+msgstr "모델: {0}"
+
+#: src/cli/approver.py
+msgid "Host: {0}"
+msgstr "서버: {0}"
+
+#: src/cli/approver.py
+msgid "Asked about every time: it can be allowed for this call only."
+msgstr "매번 묻습니다: 이번 호출에만 허용할 수 있습니다."
+
+#: src/cli/approver.py
+msgid "Arguments: {0}"
+msgstr "인수: {0}"
+
+#: src/cli/approver.py
+msgid "(Shortened: --trace shows the whole call.)"
+msgstr "(줄임: --trace로 호출 전체를 볼 수 있습니다.)"
+
+#: src/cli/approver.py
+msgid "Your answer [{0}, Enter = {1}]: "
+msgstr "답변 [{0}, Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "This question cannot be answered on a terminal, so it is answered no."
+msgstr "이 질문은 터미널에서 답할 수 없으므로 아니요로 답했습니다."
+
+#: src/cli/approver.py
+msgid "Answer with one of {0}."
+msgstr "다음 중 하나로 답하세요: {0}."
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the answer is no."
+msgstr "이해한 답변이 없어 답은 아니요입니다."
+
+#: src/cli/approver.py
+msgid "Answered: {0}."
+msgstr "답변: {0}."
+
+#: src/cli/approver.py
+msgid "The question was answered elsewhere."
+msgstr "질문에 다른 곳에서 답했습니다."
+
+#: src/cli/approver.py
+msgid "The question expired."
+msgstr "질문이 만료되었습니다."
+
+#: src/cli/approver.py
+msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
+msgstr "터미널을 한 줄씩 읽도록 설정할 수 없으므로 아무것도 묻지 않으며 답은 아니요입니다."
 
 #: src/cli/runner.py
 msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."

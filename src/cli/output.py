@@ -4,12 +4,12 @@ when the output is not a terminal; `--json` prints one JSON document.
 
 **Text from outside** (a model's, a tool's, a host's, the daemon's) is printed so that it cannot work the terminal:
 `clean` replaces each control character but the line break and the tab (escape, carriage return, backspace, the bell),
-DEL, the C1 controls and the marks that turn text's direction with `MARK`, U+FFFD, the character a reader knows as
-"something was here that could not be shown". Standard error is for people and their logs, and is cleaned always;
-what is said there is one item, its later lines indented, so that no line of it starts as the program's own
-(`tureen: …`). The answer on standard output is cleaned only for a terminal: a pipe gets what the model wrote, byte
-for byte. A JSON line (`json_line`) holds no raw control character: JSON escapes those below U+0020, and the line
-escapes DEL, the C1 controls, the line and paragraph separators, the direction marks and a lone surrogate too, the same
+DEL, the C1 controls, the line and paragraph separators and the marks that turn text's direction with `MARK`, U+FFFD,
+the character a reader knows as "something was here that could not be shown". Standard error is for people and their
+logs, and is cleaned always; what is said there is one item, its later lines indented, so that no line of it starts
+as the program's own (`tureen: …`). The answer on standard output is cleaned only for a terminal: a pipe gets what
+the model wrote, byte for byte. A JSON line (`json_line`) holds no raw control character: JSON escapes those below
+U+0020, and the line escapes DEL, the C1 controls, the line and paragraph separators, the direction marks and a lone surrogate too, the same
 for a terminal and a pipe.
 
 **Encoding.** `prepare` makes a stream write what its encoding cannot hold as a backslash escape (`→` on a
@@ -35,9 +35,9 @@ GAP = '  '
 INDENT = '  '
 # What replaces a character `clean` takes out.
 MARK = '�'
-# The controls but the line break and the tab, DEL and the C1 controls, and the marks that embed, override or isolate
-# a direction.
-_UNSAFE = re.compile('[\x00-\x08\x0b-\x1f\x7f-\x9f‪-‮⁦-⁩]')
+# The controls but the line break and the tab, DEL and the C1 controls, the line and paragraph separators (which some
+# terminals and every JSON reader take as a line break), and the marks that embed, override or isolate a direction.
+_UNSAFE = re.compile('[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]')
 # What a JSON line escapes beyond what `json.dumps` does: DEL, the C1 controls, the line and paragraph separators, the
 # direction marks and lone surrogates. Each can only be inside a string, where a `\uXXXX` escape stands for it.
 _JSON_UNSAFE = re.compile('[\x7f-\x9f  ‪-‮⁦-⁩\ud800-\udfff]')
@@ -91,12 +91,14 @@ def cut(text: str, width: int) -> str:
     return ''.join(kept).rstrip() + '…'
 
 
-def wrap(text: str, width: int) -> list:
-    """`text` in lines of at most `width` cells, broken at spaces, and inside a word only when the word is longer."""
-    width = max(1, width)
+def wrap(text: str, width: int, later: Optional[int] = None) -> list:
+    """`text` in lines of at most `width` cells (`later` for each line after the first, when given), broken at
+    spaces, and inside a word only when the word is longer."""
+    first, later = max(1, width), max(1, later if later is not None else width)
     lines: list = []
     line, used = '', 0
     for word in text.split(' '):
+        width = later if lines else first
         size = width_of(word)
         if line and used + 1 + size <= width:
             line, used = line + ' ' + word, used + 1 + size
@@ -105,6 +107,7 @@ def wrap(text: str, width: int) -> list:
             lines.append(line)
         line, used = '', 0
         for character in word:
+            width = later if lines else first
             step = width_of(character)
             if used + step > width and line:
                 lines.append(line)

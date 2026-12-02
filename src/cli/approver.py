@@ -1,0 +1,528 @@
+"""The terminal's approver: a run's questions (an approval, the limit) asked on the terminal the command runs in, and
+answered there. `run(service, record, parts, options, answer=…)` is how a command starts a run that may ask: it finds
+the terminal, sends `canAnswer` only when there is one, runs the run (`runner.Runner`) with this approver, and, when
+there is none, says what would have let a refused call run.
+
+**Is there a terminal?** (`terminal`) Standard error is a terminal, the terminal device (`DEVICE`, the process's own
+controlling terminal) opens for reading and writing, and the process is not in the background there (`foreground`):
+reading a terminal from a background process group stops the process. Standard input may be a pipe carrying the
+prompt or the arguments, so the answer is never read from it. With no terminal, the request carries no `canAnswer`
+and the daemon refuses at once what it would ask (decision 8 of step 3): `explain` then says which `--yes` class
+would have allowed it, or that a rule made in the window would, or that it needs a terminal to be asked on.
+
+**The question** is written to the terminal device and the answer read from it, so that both are on one device,
+under the output's lock, so that no line of standard error comes between. It is the daemon's own words (the
+interrupt's `message`, translated there), then the facts: the tool, its class in words, the address, the model and
+host, that an always-ask call is asked every time, and the call's arguments as JSON, each string and the whole cut,
+saying so (`--trace` shows the whole call). Everything that came from outside is cleaned (`output.clean`): no escape
+sequence, carriage return, line separator or direction mark reaches the terminal; the message and each fact are kept
+to one line and cut to a bounded length, and a cut shows the head and the tail, so that the end of an address or a
+command is seen. Every line is broken to the terminal's width (TIOCGWINSZ, `WIDTH` when it does not say), a line
+broken to fit going on indented by `MORE`, so that the terminal never wraps text from outside to the start of a line,
+and nothing from outside starts a line where the program's own lines start (`tureen: `, the facts' indent); the
+prompt's last line is always the program's own, at the start of a line. The keys are fixed
+ASCII letters, never translated (a script's answers and a keyboard without the letter would not survive a translated
+key), and only those of options the interrupt offers are shown: **y** `allow_once`, **a** `allow_run` (the rest of
+this run), **n** `reject_once`; the limit's **c** `limit_raise` and **f** `limit_finish`. Enter alone, or the end of
+input (Ctrl+D) on an empty line, is no (the question's `reject_once` or `limit_finish`); a question offering no option
+the terminal knows is answered by walking away (`cancelled`), which the daemon takes as no. Anything else, a line not
+ended by Enter among it (keys and then Ctrl+D), is asked again, `TRIES` times at most, and is then no. A short line
+then says what was answered.
+
+**Typed-ahead input never answers:** the terminal's input queue is flushed (`TCIFLUSH`) just before each prompt line,
+so keys typed or pasted before the question appeared are dropped. A line is read in canonical mode with echo: the
+person sees what they type and confirms with Enter; a stray key alone answers nothing. Where the terminal is not in
+that mode (another program left it raw), it is put so while asking and put back afterwards on every path, a signal's
+included (`restore`, which the runner calls before ending the process at once); the mode is read back, and where it
+is still not canonical nothing is asked: that is said, and the answer is no (walking away). When the answer is no
+longer wanted, what was typed meanwhile is dropped too, so that a late **y** does not reach the shell.
+
+**Waiting** is never a blocking read: the terminal and the runner's wake-up descriptor are watched together, briefly,
+and the runner's loop is turned (`Asked.poll`) after each wait. When the answer is no longer wanted (`Asked.over`:
+another client answered, the question expired, the run ended, the service went, a signal came), the prompt's line is
+ended, why is said when it is the question's own (answered elsewhere, expired; a signal and an ending the runner
+says), and None is returned. A process put in the background while asking waits, without reading, until it is in
+the foreground again or the answer is no longer wanted; it is looked at before each question and each prompt, and
+from the background the terminal's modes and its input are left alone (setting or flushing them there would stop the
+process). A terminal that went (hung up, closed: `foreground` says `GONE`) is walked away from: the answer is no.
+
+**Several questions in one stretch** (two calls of one reply) are asked in turn and answered in one message, as the
+window answers. An answer of **a** on the first does not answer the second: the daemon's "for this run" covers later
+calls, and a question already open is asked too.
+"""
+import errno
+import json
+import locale
+import os
+import select
+import termios
+from gettext import gettext as _
+from typing import Optional
+
+from ..engine import events as ev
+from ..engine import names
+from .output import INDENT, MARK, PROGRAM, clean, width_of, wrap
+
+# The process's own controlling terminal. A test names a pseudo-terminal of its own.
+DEVICE = '/dev/tty'
+# The answers a terminal gives, by option id (the policy's and the executor's): fixed letters, in the order shown.
+ALLOW_ONCE, ALLOW_RUN, REJECT_ONCE = 'allow_once', 'allow_run', 'reject_once'
+LIMIT_RAISE, LIMIT_FINISH = 'limit_raise', 'limit_finish'
+KEYS = {ALLOW_ONCE: 'y', ALLOW_RUN: 'a', REJECT_ONCE: 'n', LIMIT_RAISE: 'c', LIMIT_FINISH: 'f'}
+# The options that say no: the answer to Enter alone, to the end of input and to what is never understood.
+SAYS_NO = (REJECT_ONCE, LIMIT_FINISH)
+# How many times an answer not understood is asked for again.
+TRIES = 3
+# The longest a string of the arguments is shown, and the whole of them, in characters: a longer one is shown as its
+# head and its tail (`middle_cut`). How deep the arguments are shown, and how long a fact (the tool, the address, the
+# model, the host) and the message are.
+VALUE_WIDTH = 80
+ARGUMENTS_WIDTH = 400
+DEPTH = 32
+FACT_WIDTH = 200
+MESSAGE_WIDTH = 400
+# A terminal's width when it does not say; the narrowest a question is fitted to; how a line broken to fit goes on.
+WIDTH = 80
+NARROWEST = 24
+MORE = INDENT * 2
+CUT = '…'
+# The longest one wait for the terminal lasts before the runner's loop is turned.
+POLL_SECONDS = 0.1
+_LINE_FLAGS = termios.ICANON | termios.ECHO | termios.ECHOE | termios.ECHOK | termios.ISIG
+_OVER, _GONE, _PART = object(), object(), object()
+# Where this process is on a terminal (`foreground`).
+FRONT, BACK, GONE = 'front', 'back', 'gone'
+
+
+def foreground(fd: int) -> str:
+    """Where this process is on the terminal `fd`: `FRONT` when it may read and set it without being stopped (in its
+    foreground process group, or the terminal is not its controlling terminal, to which no job control applies),
+    `BACK` in the background there, `GONE` when the terminal went (hung up, closed)."""
+    try:
+        return FRONT if os.tcgetpgrp(fd) == os.getpgrp() else BACK
+    except OSError as error:
+        return FRONT if error.errno == errno.ENOTTY else GONE
+
+
+def terminal(output, device: Optional[str] = None) -> Optional['Terminal']:
+    """The terminal to ask on, opened; None when there is none: standard error is not a terminal, the device does not
+    open, is no terminal, or this process is in the background there."""
+    if not output.person:
+        return None
+    try:
+        fd = os.open(device or DEVICE, os.O_RDWR | os.O_NOCTTY | os.O_CLOEXEC)
+    except OSError:
+        return None
+    if not os.isatty(fd) or foreground(fd) != FRONT:
+        os.close(fd)
+        return None
+    return Terminal(fd, output)
+
+
+def run(service, record: dict, parts: list, options, answer=None, context_id: Optional[str] = None) -> int:
+    """Start a run of `record` and follow it to its end (`runner.Runner`), asking its questions on the terminal when
+    there is one; the exit status. With no terminal, a call refused for want of one is explained (`explain`)."""
+    from .runner import Runner
+    asking = terminal(service.output)
+    if asking is not None:
+        record = {**record, 'canAnswer': True}
+    made = Runner(service, options, asking, answer)
+    try:
+        status = made.run(record, parts, context_id)
+    finally:
+        if asking is not None:
+            asking.close()
+    if asking is None:
+        explain(service.output, made.refusal)
+    return status
+
+
+def explain(output, refusal):
+    """Say, for a call refused because nobody could be asked (`refusal`, the runner's), what would have let it run:
+    `--yes` of its class, or a rule made in the window; for a call asked about every time (an address on this
+    computer or the local network) or of a class `--yes` does not take, that it needs a terminal or a rule."""
+    if refusal is None or refusal.facts.get('code') != names.NOBODY:
+        return
+    from ..settings_policy import SKIPPABLE
+    facts = refusal.facts
+    named = _one(refusal.tool)
+    if isinstance(facts.get('site'), str) and facts['site']:
+        named = _('{0} at {1}').format(named, _one(facts['site']))
+    said = _('{0} needs to be asked about, and there is no terminal here to ask on.').format(named)
+    risk = facts.get('risk')
+    if facts.get('alwaysAsk'):
+        then = _('A call to an address on this computer or your local network is asked about every time, so it '
+                 'needs a terminal to be asked on.')
+    elif risk in SKIPPABLE:
+        then = _('--yes {0} would allow it for this command, and so would a rule made in Tureen’s window (Always '
+                 'Allow).').format(risk)
+    else:
+        then = _('--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in '
+                 'Tureen’s window (Always Allow).')
+    output.say(f'{said} {then}')
+
+
+def _one(text, width: int = FACT_WIDTH) -> str:
+    """Text from outside on one line: cleaned, its line breaks and tabs shown as marks and spaces, and cut to `width`
+    characters (`middle_cut`)."""
+    return middle_cut(clean(str(text)).replace('\n', MARK).replace('\t', ' '), width)
+
+
+def middle_cut(text: str, width: int) -> str:
+    """`text` in `width` characters at most: when longer, its head and its tail with `CUT` between, so that the end
+    of an address or a command is seen as its start is."""
+    if len(text) <= width:
+        return text
+    kept = max(1, width - len(CUT))
+    head = (kept * 2 + 2) // 3
+    return text[:head] + CUT + (text[-(kept - head):] if kept > head else '')
+
+
+def _shortened(value, depth: int = 0):
+    """`value` with each string longer than `VALUE_WIDTH` cut (`middle_cut`) and what is nested deeper than `DEPTH`
+    shown as `CUT`, and whether anything was."""
+    if depth >= DEPTH and isinstance(value, (list, dict)):
+        return CUT, True
+    if isinstance(value, str):
+        return (middle_cut(value, VALUE_WIDTH), True) if len(value) > VALUE_WIDTH else (value, False)
+    if isinstance(value, list):
+        items = [_shortened(item, depth + 1) for item in value]
+        return [item for item, _cut in items], any(cut for _item, cut in items)
+    if isinstance(value, dict):
+        pairs = {key: _shortened(item, depth + 1) for key, item in value.items()}
+        return {middle_cut(str(key), VALUE_WIDTH): item for key, (item, _cut) in pairs.items()}, \
+            any(cut for _item, cut in pairs.values()) or any(len(str(key)) > VALUE_WIDTH for key in value)
+    return value, False
+
+
+def arguments_shown(text) -> tuple:
+    """A call's arguments (JSON text, as the run gave them) as one line to show, and whether they were cut: JSON,
+    each string cut, what is too deep cut, the whole cut, cleaned. Text that is not JSON is shown as a JSON string;
+    JSON too deep to read is shown as `CUT`."""
+    deep = False
+    try:
+        value = json.loads(text) if text else {}
+    except RecursionError:
+        value, deep = CUT, True
+    except ValueError:
+        value = str(text)
+    try:
+        value, cut = _shortened(value)
+        shown = json.dumps(value, ensure_ascii=False)  # escapes every control below U+0020; `clean` the rest
+    except (RecursionError, ValueError):
+        shown, cut = json.dumps(CUT, ensure_ascii=False), True
+    cut = cut or deep
+    shown = clean(shown)
+    if len(shown) > ARGUMENTS_WIDTH:
+        shown, cut = middle_cut(shown, ARGUMENTS_WIDTH), True
+    return shown, cut
+
+
+_CLASSES = {'read': lambda: _('reads, and changes nothing'), 'write': lambda: _('changes files or data'),
+            'network': lambda: _('reaches the network'), 'paid': lambda: _('uses a paid host, which may cost money'),
+            'execute': lambda: _('runs a program')}
+
+
+def class_words(risk) -> str:
+    words = _CLASSES.get(risk)
+    return words() if words is not None else _one(risk, VALUE_WIDTH)
+
+
+def _facts(interrupt) -> dict:
+    return (interrupt.get('metadata') or {}).get(ev.TUREEN) or {}
+
+
+def choices(interrupt) -> list:
+    """The answers the terminal offers for `interrupt`: (key, option id, words), for the options it offers that the
+    terminal knows, in the order of `KEYS`."""
+    facts = _facts(interrupt)
+    offered = {option.get('optionId') for option in facts.get('options') or () if isinstance(option, dict)}
+    made = []
+    for option, key in KEYS.items():
+        if option in offered:
+            made.append((key, option, _option_words(option, facts)))
+    return made
+
+
+def _option_words(option: str, facts: dict) -> str:
+    if option == ALLOW_ONCE:
+        return _('yes, once')
+    if option == ALLOW_RUN:
+        return _('yes, for the rest of this run')
+    if option == REJECT_ONCE:
+        return _('no')
+    if option == LIMIT_FINISH:
+        return _('finish here')
+    limit: dict = facts['limit'] if isinstance(facts.get('limit'), dict) else {}
+    by = limit.get('raise')
+    if limit.get('key') == 'limits.cost_budget' and isinstance(by, (int, float)):
+        from .runner import amount
+        return _('carry on, the budget raised by ${0}').format(amount(by))
+    if isinstance(by, (int, float)):
+        return _('carry on, the limit of tool calls raised by {0}').format(int(by))
+    return _('carry on')
+
+
+def fitted(lead: str, text: str, width: int) -> list:
+    """`lead` and `text` as lines of at most `width` cells (`NARROWEST` at least): broken at spaces, each line after
+    the first starting with `MORE`, so that nothing broken to fit starts a line as the program's own lines do."""
+    width = max(NARROWEST, width)
+    rows = wrap(text, width - width_of(lead), width - width_of(MORE))
+    return [lead + rows[0]] + [MORE + row for row in rows[1:]]
+
+
+def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int = 1, width: int = WIDTH) -> list:
+    """The lines that put `interrupt` (with `call`, the call it asks about, `{name, arguments}`) to a person, ending
+    with the keys offered, fitted to `width` cells (`fitted`); what came from outside cleaned, on one line, and cut."""
+    facts = _facts(interrupt)
+    message = _one(interrupt.get('message') or '', MESSAGE_WIDTH)
+    lead = _('Question {0} of {1}: {2}').format(number, total, message) if total > 1 else message
+    items = [(f'{PROGRAM}: ', lead)]
+    if interrupt.get('reason') != ev.LIMIT:
+        tool = facts.get('tool') or (call or {}).get('name')
+        if tool:
+            items.append((INDENT, _('Tool: {0}').format(_one(tool))))
+        if facts.get('risk'):
+            items.append((INDENT, _('Class: {0}').format(class_words(facts['risk']))))
+        if facts.get('site'):
+            items.append((INDENT, _('Address: {0}').format(_one(facts['site']))))
+        if facts.get('model'):
+            items.append((INDENT, _('Model: {0}').format(_one(facts['model']))))
+        if facts.get('hostId'):
+            items.append((INDENT, _('Host: {0}').format(_one(facts['hostId']))))
+        if facts.get('alwaysAsk'):
+            items.append((INDENT, _('Asked about every time: it can be allowed for this call only.')))
+        if call is not None:
+            shown, cut = arguments_shown(call.get('arguments'))
+            items.append((INDENT, _('Arguments: {0}').format(shown)))
+            if cut:
+                items.append((INDENT, _('(Shortened: --trace shows the whole call.)')))
+    for key, _option, words in choices(interrupt):
+        items.append((INDENT, f'{key} = {words}'))
+    return [line for lead_text, text in items for line in fitted(lead_text, text, width)]
+
+
+def prompt_line(offered: list) -> str:
+    """The prompt's last line, the program's own: the keys, and what Enter alone answers."""
+    keys = '/'.join(key for key, _option, _words in offered)
+    default = next((key for key, option, _words in offered if option in SAYS_NO), None)
+    return _('Your answer [{0}, Enter = {1}]: ').format(keys, default or _('no'))
+
+
+class Terminal:
+    """The approver on one terminal, open as `fd`: see the module. `output` is the command's, whose lock is held
+    while the question is written."""
+
+    def __init__(self, fd: int, output):
+        self.fd, self.output = fd, output
+        self.encoding = locale.getpreferredencoding(False) or 'utf-8'
+        self._saved: Optional[list] = None
+
+    def close(self):
+        self.restore()
+        if self.fd >= 0:
+            os.close(self.fd)
+            self.fd = -1
+
+    def restore(self):
+        """The terminal's modes as they were before it was asked on; not from the background, where setting them
+        would stop the process (they are put back once it is in front again, or left to the job in front)."""
+        if self._saved is None or self.fd < 0 or foreground(self.fd) != FRONT:
+            return
+        saved, self._saved = self._saved, None
+        try:
+            termios.tcsetattr(self.fd, termios.TCSANOW, saved)
+        except (termios.error, OSError):
+            pass
+
+    def _line_mode(self) -> bool:
+        """Canonical mode with echo and signals, a line break read as one and written as one, while asking: whether
+        the terminal is in canonical mode now, read back."""
+        try:
+            now = termios.tcgetattr(self.fd)
+        except (termios.error, OSError):
+            return False
+        wanted = list(now)
+        wanted[6] = list(now[6])
+        wanted[0] |= termios.ICRNL
+        wanted[0] &= ~termios.INLCR & ~termios.IGNCR
+        wanted[1] |= termios.OPOST | termios.ONLCR
+        wanted[3] |= _LINE_FLAGS
+        if wanted != now:
+            if self._saved is None:
+                self._saved = now
+            try:
+                termios.tcsetattr(self.fd, termios.TCSANOW, wanted)
+            except (termios.error, OSError):
+                pass
+        try:
+            return bool(termios.tcgetattr(self.fd)[3] & termios.ICANON)
+        except (termios.error, OSError):
+            return False
+
+    def width(self) -> int:
+        """The terminal's width in cells, as it says (TIOCGWINSZ); `WIDTH` when it does not."""
+        try:
+            return os.get_terminal_size(self.fd).columns or WIDTH
+        except (OSError, ValueError):
+            return WIDTH
+
+    def _write(self, text: str):
+        data = text.encode(self.encoding, 'backslashreplace')
+        try:
+            with self.output.held():
+                self._put(data)
+        except TimeoutError:
+            self._put(data)  # the output's lock is held by a stuck thread: the question is not kept from the person
+
+    def _say(self, text: str):
+        """A line of the program's own, fitted to the terminal's width."""
+        self._write('\n'.join(fitted(f'{PROGRAM}: ', text, self.width())) + '\n')
+
+    def _put(self, data: bytes):
+        while data:
+            try:
+                data = data[os.write(self.fd, data):]
+            except InterruptedError:
+                continue
+            except OSError:
+                return  # the terminal went: the read says so
+
+    def _flush_input(self):
+        """What was typed and not read is dropped; not from the background, where it would stop the process."""
+        if foreground(self.fd) != FRONT:
+            return
+        try:
+            termios.tcflush(self.fd, termios.TCIFLUSH)
+        except (termios.error, OSError):
+            pass
+
+    # Asking.
+
+    def answer(self, asked) -> Optional[list]:
+        try:
+            if self._in_front(asked) is not FRONT:
+                return None
+            if not self._line_mode():
+                self._say(_('The terminal cannot be set to read a line, so nothing is asked and the answer is no.'))
+                return None
+            entries = []
+            total = len(asked.interrupts)
+            for number, interrupt in enumerate(asked.interrupts, 1):
+                entry = self._ask(asked, interrupt, number, total)
+                if entry is None:
+                    return None
+                entries.append(entry)
+            return entries
+        finally:
+            self.restore()
+
+    def _in_front(self, asked):
+        """Wait, without touching the terminal, while this process is in the background there: `FRONT` once it is in
+        front, `_OVER` once the answer is no longer wanted, `_GONE` when the terminal went."""
+        while True:
+            if asked.over.is_set():
+                return _OVER
+            where = foreground(self.fd)
+            if where == FRONT:
+                return FRONT
+            if where == GONE:
+                return _GONE
+            if asked.poll(POLL_SECONDS):
+                return _OVER
+
+    def _ask(self, asked, interrupt, number: int, total: int) -> Optional[dict]:
+        """One question asked and answered: its resume entry, or None once the answer is no longer wanted or the
+        terminal went."""
+        offered = choices(interrupt)
+        say_no = next((option for _key, option, _words in offered if option in SAYS_NO), None)
+        if self._in_front(asked) is not FRONT:
+            return None
+        lines = question_lines(interrupt, asked.calls.get(interrupt.get('toolCallId')), number, total, self.width())
+        if not offered:
+            self._write('\n'.join(lines) + '\n')
+            self._say(_('This question cannot be answered on a terminal, so it is answered no.'))
+            return ev.resume_entry(interrupt['id'], ev.CANCELLED)
+        self._write('\n'.join(lines) + '\n')
+        chosen: Optional[str] = None
+        for _try in range(TRIES):
+            line = self._in_front(asked)
+            if line is FRONT:
+                self._flush_input()
+                self._write(prompt_line(offered))
+                line = self._read_line(asked)
+            if line is _OVER or line is _GONE:
+                self._over(asked, line)
+                return None
+            if line is None:
+                self._write('\n')  # the end of input leaves the cursor on the prompt's line
+                chosen = say_no
+                break
+            if line is not _PART:
+                assert isinstance(line, str)
+                given = line.strip().lower()
+                if not given:
+                    chosen = say_no
+                    break
+                found = next((option for key, option, _words in offered if key == given), None)
+                if found is not None:
+                    chosen = found
+                    break
+            self._say(_('Answer with one of {0}.').format(', '.join(key for key, _option, _words in offered)))
+        else:
+            self._say(_('No answer was understood, so the answer is no.'))
+            chosen = say_no
+        words = next((words for _key, option, words in offered if option == chosen), _('no'))
+        self._say(_('Answered: {0}.').format(words))
+        if chosen is None:
+            return ev.resume_entry(interrupt['id'], ev.CANCELLED)
+        return ev.resume_entry(interrupt['id'], payload={'optionId': chosen})
+
+    def _over(self, asked, why):
+        """The answer is no longer wanted (`why` is `_OVER`), or the terminal went (`_GONE`): the prompt's line
+        ended, why said when it is the question's own, and what was typed meanwhile dropped, so that it does not
+        reach the shell."""
+        if why is _GONE:
+            return
+        from . import runner
+        reason = asked.why()
+        said = {runner.OVER_ANSWERED: _('The question was answered elsewhere.'),
+                runner.OVER_EXPIRED: _('The question expired.')}.get(reason)
+        self._write('\n')
+        if said:
+            self._say(said)
+        self._flush_input()
+
+    def _read_line(self, asked):
+        """A line the person typed, without its line break; None at the end of input; `_PART` for what was ended
+        without a line break (Ctrl+D after some keys), which answers nothing; `_OVER` once the answer is no longer
+        wanted, `_GONE` when the terminal went."""
+        while True:
+            where = self._in_front(asked)
+            if where is not FRONT:
+                return where
+            watched = [self.fd] + ([asked.wake] if asked.wake >= 0 else [])
+            try:
+                ready = select.select(watched, [], [], POLL_SECONDS)[0]
+            except InterruptedError:
+                ready = []
+            except (OSError, ValueError):
+                return _GONE
+            if asked.poll(0.0):
+                return _OVER
+            if self.fd not in ready or foreground(self.fd) != FRONT:
+                continue  # nothing typed; or put in the background meanwhile: not read from there
+            try:
+                piece = os.read(self.fd, 4096)
+            except InterruptedError:
+                continue
+            except OSError:
+                return _GONE
+            if not piece:
+                return None
+            # A read in canonical mode gives one line: with its line break, or without one when the person ended it
+            # with Ctrl+D, whose line is then ended here, and which is no answer.
+            if not piece.endswith(b'\n'):
+                self._write('\n')
+                return _PART
+            return piece.decode(self.encoding, 'replace')[:-1]

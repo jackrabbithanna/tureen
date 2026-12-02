@@ -1,6 +1,7 @@
 """`tureen tools`: Tureen's tools. `tools list` makes one Read call, `tools/list`, and prints each tool's name, title
 and description, or with `--json` the call's result as the protocol gives it. `tools call NAME` calls one tool, as a
-run of kind `tool` (`runner`): its result's text is printed, or with `--json` the run's events.
+run of kind `tool` (`approver.run`: a question it asks is asked on the terminal, or refused with none): its
+result's text is printed, or with `--json` the run's events.
 
 The arguments of a call are `--args`, given once: JSON text, `@FILE` for a file's, or `-` for standard input's (read
 only once the other options are found right); none, `{}`. They are read and checked before anything is sent: at most
@@ -30,7 +31,11 @@ def add(commands):
     listing.set_defaults(run=list_tools)
     call = actions.add_parser('call', help=_('Call a tool by its name'),
                               description=_('Call one of Tureen’s tools by its name, as tureen tools list gives it, '
-                                            'and print its result. The call is not asked about: it was typed.'))
+                                            'and print its result. A call that reads, reaches the network or uses a '
+                                            'paid host runs without being asked about; one that changes something, '
+                                            'runs a program or reaches this computer or the local network is asked '
+                                            'about on the terminal, or refused when there is none, unless --yes '
+                                            'allows its class.'))
     call.add_argument('name', metavar=_('NAME'), help=_('The tool’s name'))
     call.add_argument('--args', dest='arguments', metavar=_('JSON'), action=_Once,
                       help=_('The arguments, a JSON object; @FILE reads them from a file, and - from standard input. '
@@ -137,13 +142,13 @@ def call_tool(arguments, service) -> int:
     if given is None:
         return statuses.USAGE
     from ..engine import records as rec
-    from . import runner
+    from . import approver
     try:
         record = rec.request_record('tool', name=arguments.name, arguments=given, yes=list(chosen.yes) or None)
     except rec.InvalidRecord as error:
         service.output.say(_('The call cannot be made: {0}').format(error))
         return statuses.USAGE
-    return runner.run(service, record, [rec.text_part(arguments.name)], chosen, answer=_result_text)
+    return approver.run(service, record, [rec.text_part(arguments.name)], chosen, answer=_result_text)
 
 
 def _result_text(result):

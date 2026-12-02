@@ -13,6 +13,7 @@ suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name)
                  'test_artifact_store', 'test_own_calls', 'test_host_calls', 'test_library_calls', 'test_settings_store', 'test_engine_records',
                  'test_runtime', 'test_engine', 'test_socket', 'test_daemon', 'test_client', 'test_reader', 'test_export_files', 'test_upgrade',
                  'test_checklist', 'test_tool_registry', 'test_rule_store', 'test_tool_policy', 'test_tool_executor', 'test_tool_run',
-                 'test_tool_handles', 'test_tureen_tools', 'test_model_tools', 'test_fetch_tool', 'test_cli', 'test_cli_run'))
+                 'test_tool_handles', 'test_tureen_tools', 'test_model_tools', 'test_fetch_tool', 'test_cli', 'test_cli_run',
+                 'test_cli_approval'))
 result = unittest.TextTestRunner(verbosity=2).run(suite)
 sys.exit(not result.wasSuccessful())

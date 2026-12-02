@@ -5398,8 +5398,8 @@ msgid "Call a tool by its name"
 msgstr "Викликати інструмент за назвою"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. The call is not asked about: it was typed."
-msgstr "Викликати один з інструментів Tureen за назвою, яку показує tureen tools list, і вивести його результат. Про виклик не питають: його введено вручну."
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Викликати один з інструментів Tureen за назвою, яку показує tureen tools list, і вивести його результат. Виклик, що читає, звертається до мережі або використовує платний хост, виконується без запитання; виклик, що щось змінює, запускає програму або звертається до цього комп’ютера чи локальної мережі, запитують у терміналі, а без термінала відхиляють, якщо --yes не дозволяє його клас."
 
 #: src/cli/tools.py
 msgid "NAME"
@@ -5476,6 +5476,142 @@ msgstr "Запуск {0} уже завершився."
 #: src/cli/runner.py
 msgid "The run’s question changed under each of {0} answers, so the run was stopped."
 msgstr "Запитання запуску змінювалося з кожною з {0} відповідей, тому запуск зупинено."
+
+#: src/cli/approver.py
+msgid "{0} at {1}"
+msgstr "{0} до {1}"
+
+#: src/cli/approver.py
+msgid "{0} needs to be asked about, and there is no terminal here to ask on."
+msgstr "Про {0} треба запитати, а тут немає термінала, де можна запитати."
+
+#: src/cli/approver.py
+msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
+msgstr "Про виклик адреси на цьому комп’ютері або у вашій локальній мережі питають щоразу, тож потрібен термінал, де можна запитати."
+
+#: src/cli/approver.py
+msgid "--yes {0} would allow it for this command, and so would a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes {0} дозволив би це для цієї команди, як і правило, створене у вікні Tureen (Завжди дозволяти)."
+
+#: src/cli/approver.py
+msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes не дозволяє виклик цього класу: потрібен термінал, де можна запитати, або правило, створене у вікні Tureen (Завжди дозволяти)."
+
+#: src/cli/approver.py
+msgid "reads, and changes nothing"
+msgstr "читає й нічого не змінює"
+
+#: src/cli/approver.py
+msgid "changes files or data"
+msgstr "змінює файли або дані"
+
+#: src/cli/approver.py
+msgid "reaches the network"
+msgstr "звертається до мережі"
+
+#: src/cli/approver.py
+msgid "uses a paid host, which may cost money"
+msgstr "використовує платний сервер, що може коштувати грошей"
+
+#: src/cli/approver.py
+msgid "runs a program"
+msgstr "запускає програму"
+
+#: src/cli/approver.py
+msgid "yes, once"
+msgstr "так, один раз"
+
+#: src/cli/approver.py
+msgid "yes, for the rest of this run"
+msgstr "так, до кінця цього запуску"
+
+#: src/cli/approver.py
+msgid "no"
+msgstr "ні"
+
+#: src/cli/approver.py
+msgid "finish here"
+msgstr "завершити тут"
+
+#: src/cli/approver.py
+msgid "carry on, the budget raised by ${0}"
+msgstr "продовжити, збільшивши бюджет на ${0}"
+
+#: src/cli/approver.py
+msgid "carry on, the limit of tool calls raised by {0}"
+msgstr "продовжити, збільшивши обмеження викликів інструментів на {0}"
+
+#: src/cli/approver.py
+msgid "carry on"
+msgstr "продовжити"
+
+#: src/cli/approver.py
+msgid "Question {0} of {1}: {2}"
+msgstr "Запитання {0} з {1}: {2}"
+
+#: src/cli/approver.py
+msgid "Tool: {0}"
+msgstr "Інструмент: {0}"
+
+#: src/cli/approver.py
+msgid "Class: {0}"
+msgstr "Клас: {0}"
+
+#: src/cli/approver.py
+msgid "Address: {0}"
+msgstr "Адреса: {0}"
+
+#: src/cli/approver.py
+msgid "Model: {0}"
+msgstr "Модель: {0}"
+
+#: src/cli/approver.py
+msgid "Host: {0}"
+msgstr "Сервер: {0}"
+
+#: src/cli/approver.py
+msgid "Asked about every time: it can be allowed for this call only."
+msgstr "Питають щоразу: можна дозволити лише для цього виклику."
+
+#: src/cli/approver.py
+msgid "Arguments: {0}"
+msgstr "Аргументи: {0}"
+
+#: src/cli/approver.py
+msgid "(Shortened: --trace shows the whole call.)"
+msgstr "(Скорочено: --trace показує весь виклик.)"
+
+#: src/cli/approver.py
+msgid "Your answer [{0}, Enter = {1}]: "
+msgstr "Ваша відповідь [{0}, Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "This question cannot be answered on a terminal, so it is answered no."
+msgstr "На це запитання не можна відповісти в терміналі, тому відповідь — ні."
+
+#: src/cli/approver.py
+msgid "Answer with one of {0}."
+msgstr "Відповідайте одним із: {0}."
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the answer is no."
+msgstr "Жодної відповіді не зрозуміло, тому відповідь — ні."
+
+#: src/cli/approver.py
+msgid "Answered: {0}."
+msgstr "Відповідь: {0}."
+
+#: src/cli/approver.py
+msgid "The question was answered elsewhere."
+msgstr "На запитання відповіли деінде."
+
+#: src/cli/approver.py
+msgid "The question expired."
+msgstr "Час на запитання минув."
+
+#: src/cli/approver.py
+msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
+msgstr "Термінал не вдається налаштувати на читання рядка, тож нічого не питають, і відповідь — ні."
 
 #: src/cli/runner.py
 msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."

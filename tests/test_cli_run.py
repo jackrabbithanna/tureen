@@ -56,7 +56,8 @@ PRIVATE = {'url': 'http://10.0.0.5/'}
 RUN_ID = re.compile(r'^tureen: run ([0-9a-f-]+)$', re.MULTILINE)
 # A command as a child of the test: `cli.main` with the options given as JSON, its status the process's.
 # With `slow` in the options, the daemon is slow to stop the run: the cancel is sent that many seconds late; with
-# `refuse`, every cancel is refused.
+# `refuse`, every cancel is refused; with `slow_start`, the follower's start (which hands over the stored log) begins
+# that many seconds late.
 COMMAND = ('import json, sys, time\n'
            'sys.path[:0] = [sys.argv[1], sys.argv[1] + "/tests"]\n'
            'from src.cli import main as cli\n'
@@ -73,6 +74,14 @@ COMMAND = ('import json, sys, time\n'
            '    return cancel(self, *args, **named)\n'
            'if slow or refuse:\n'
            '    EngineClient.cancel_task = late\n'
+           'slow_start = options.pop("slow_start", 0)\n'
+           'if slow_start:\n'
+           '    from src.cli import runner\n'
+           '    start = runner.Following.start\n'
+           '    def late_start(self, *args, **named):\n'
+           '        time.sleep(slow_start)\n'
+           '        return start(self, *args, **named)\n'
+           '    runner.Following.start = late_start\n'
            'sys.exit(cli.main(sys.argv[3:], "0.0-test", **options))\n')
 
 
@@ -220,7 +229,8 @@ class EndingTests(Daemon):
     def test_a_call_that_would_ask_with_nobody_to_ask_is_refused_with_status_3(self):
         status, out, err = self.call('kit_site', '--args', json.dumps(PRIVATE))
         self.assertEqual((status, out), (statuses.REFUSED, ''))
-        self.assertTrue(err.startswith('tureen: ') and 'kit_site' in err and err.count('\n') == 1, err)
+        # The run's words, then what would have allowed it (`approver.explain`): two lines.
+        self.assertTrue(err.startswith('tureen: ') and 'kit_site' in err and err.count('\n') == 2, err)
         events = self.client().read_events({'taskId': self.last_task()['id']})
         self.assertEqual((events[-1]['event']['type'], events[-1]['event']['code']), (ev.RUN_ERROR, names.NOBODY))
 
@@ -517,10 +527,10 @@ class ApproverTests(Daemon):
 class Child:
     """A command run as a child of the test, its output in pipes; signalled by its own process id only."""
 
-    def __init__(self, test, argv, close_stdout=False, slow=0, refuse=False):
+    def __init__(self, test, argv, close_stdout=False, slow=0, refuse=False, slow_start=0):
         self.process = subprocess.Popen(
-            [sys.executable, '-c', COMMAND, str(ROOT), json.dumps({**test.options(), 'slow': slow, 'refuse': refuse}),
-             *argv],
+            [sys.executable, '-c', COMMAND, str(ROOT),
+             json.dumps({**test.options(), 'slow': slow, 'refuse': refuse, 'slow_start': slow_start}), *argv],
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=ROOT,
             env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'})
         test.addCleanup(self.end)
@@ -649,11 +659,36 @@ class StopTests(Daemon):
                 self.assertIsNone(child.process.poll())
                 at = time.monotonic()
                 child.signal(signal.SIGTERM)
-                self.assertEqual(child.process.wait(10), 128 + signal.SIGTERM)
-                self.assertLess(time.monotonic() - at, 8.0)
+                # The run had completed: 0 when the command learns so (its start given up, the task read), else 143,
+                # the end it saw being held by the stuck thread.
+                self.assertIn(child.process.wait(15), (128 + signal.SIGTERM, statuses.OK))
+                self.assertLess(time.monotonic() - at, 13.0)
                 client = self.client()
                 for task in client.list_tasks({})['tasks']:
                     client.delete_session({'contextId': task['contextId']})  # the next round finds its own
+
+    def test_a_signal_during_a_slow_start_says_how_the_stop_went_and_a_completed_run_ends_with_0(self):
+        # The follower's start begins 8 s late (slow, not stuck): it is given up `CLOSE_SECONDS` after the signal, and
+        # the stop is waited for and said; a run that had completed as the signal came ends with 0.
+        for name, extra, status, said in (
+                ('kit_wait', [], 128 + signal.SIGTERM, 'tureen: The run {0} was stopped.\n'),
+                ('kit_read', ['--args', READ_ARGS], statuses.OK, 'tureen: The run {0} had already ended.\n')):
+            with self.subTest(name=name):
+                child = Child(self, ['tools', 'call', name, '--json', *extra], slow_start=8)
+                task_id = RUN_ID.match(child.line()).group(1)
+                client = self.client()
+                if name == 'kit_read':
+                    until(lambda: self.state(task_id) == rec.COMPLETED, WAIT, 'The run did not end')
+                else:
+                    until(lambda: any(row['event']['type'] == ev.TOOL_CALL_END
+                                      for row in client.read_events({'taskId': task_id})), WAIT,
+                          'The call did not start')
+                at = time.monotonic()
+                child.signal(signal.SIGTERM)
+                self.assertEqual(child.wait()[0::2], (status, said.format(task_id)))
+                self.assertLess(time.monotonic() - at, 7.0)  # before the start began: it was not waited for
+                until(lambda: self.state(task_id) in rec.TERMINAL, WAIT, 'The run was left going')
+                self.assertEqual(self.state(task_id), rec.COMPLETED if name == 'kit_read' else rec.CANCELED)
 
     def test_a_cancel_that_is_refused_is_said_at_once_with_the_runs_id(self):
         child, task_id = self.started('kit_wait', refuse=True)

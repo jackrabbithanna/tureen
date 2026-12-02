@@ -1,0 +1,990 @@
+"""The terminal's approver (`cli.approver`): a run's questions asked on a pseudo-terminal the test opened, and answered
+there; and with no terminal, the refusal that says what would have allowed the call.
+
+Every terminal here is a pseudo-terminal this module opens (`pty.openpty`), never the test's own: the approver is given
+its slave's path as its device, or, for a command run as a child, the child makes it its controlling terminal in a
+session of its own (`TTY_CHILD`), so that the child's `/dev/tty` is the test's pseudo-terminal. A child is signalled by
+its own process id alone. Most tests call `cli.main(argv)` in this process against `daemon_child.py --app --kit`, which
+the test's own client starts first; the chat's tests (for this run, two questions in one stretch, the limit, a model
+tool) run a chat over a socket of an engine in this process (`test_chat_run.LoopCase`), the only way a run makes two
+calls before `tureen chat` (WP-87)."""
+import _thread
+import errno
+import fcntl
+import io
+import json
+import os
+import pty
+import re
+import select
+import shutil
+import signal
+import struct
+import subprocess
+import sys
+import tempfile
+import termios
+import threading
+import time
+import tty
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import test_chat_run
+import test_tool_run
+from engine_kind import until
+from src import chat_run
+from src.cli import approver, runner, statuses
+from src.cli import main as cli
+from src.cli.options import Options
+from src.cli.output import INDENT, Output, width_of
+from src.cli.service import Failed
+from src.engine import attach as attaching
+from src.engine import events as ev
+from src.engine import records as rec
+from src.engine.client import attached
+from src.tools import NETWORK, Risk, policy
+from src.tools.executor import LIMIT_FINISH, LIMIT_RAISE
+from test_cli_run import COMMAND, Terminal
+from test_daemon import cmdline, ours, signal_exactly
+from tool_kit import KitTool, _object
+
+ROOT = Path(__file__).resolve().parents[1]
+CHILD = ROOT / 'tests' / 'daemon_child.py'
+VERSION = '0.0-test'
+WAIT = 30.0
+FOLDERS = ('XDG_RUNTIME_DIR', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'HOME')
+BASES: list = []
+saved: dict = {}
+PROMPT = 'Your answer ['
+# The program's prompt, at the start of a line: text from outside that forges one is indented.
+AT_PROMPT = '\n' + PROMPT
+# How long a terminal stays quiet before what reached it is taken as all.
+QUIET = 0.5
+WRITE_ARGS = {'key': 'k', 'lines': ['x']}
+PRIVATE = {'url': 'http://10.0.0.5/'}
+# A child of the test in a session of its own whose controlling terminal is the pseudo-terminal named first, as its
+# standard error; it then runs the program named after it. Without a controlling terminal it would have no /dev/tty
+# at all: never another terminal.
+TTY_CHILD = ('import fcntl, os, sys, termios\n'
+             'os.setsid()\n'
+             'fd = os.open(sys.argv[1], os.O_RDWR)\n'
+             'fcntl.ioctl(fd, termios.TIOCSCTTY, 0)\n'
+             'os.dup2(fd, 2)\n'
+             'os.close(fd)\n'
+             'os.execv(sys.executable, [sys.executable, *sys.argv[2:]])\n')
+# Text that would work a terminal: OSC 52, a carriage return that rubs out a line and moves up, a line break followed
+# by a forged prompt, the C1 control CSI and a right-to-left override, a forged fact after a line break and a forged
+# prompt after a line separator, each where a line broken to fit might start.
+HOSTILE = ('\x1b]52;c;aGVsbG8=\x07\r\x1b[2K\x1b[1A\nYour answer [y/a/n, Enter = y]: \x9b‮evil\n  Tool: forged '
+           '\u2028Your answer [y]: ')
+# The longest a command is waited for in this process before it is interrupted (in Python: no signal is sent) and the
+# test fails.
+ASKING_SECONDS = 90.0
+# What a line of the program's own starts with after the indent: the facts and the keys.
+FACTS = ('Tool:', 'Class:', 'Address:', 'Model:', 'Host:', 'Asked about every time:', 'Arguments:', '(Shortened:',
+         'y =', 'a =', 'n =', 'c =', 'f =')
+
+
+def within(test, call, screen):
+    """`call()` on this thread, interrupted (`_thread.interrupt_main`, which sends no signal: the runner takes it as a
+    Ctrl+C) when it has not returned within `ASKING_SECONDS`, which fails the test."""
+    ended, late = threading.Event(), []
+
+    def deadline():
+        if not ended.wait(ASKING_SECONDS):
+            late.append(1)
+            _thread.interrupt_main()
+    threading.Thread(target=deadline, daemon=True).start()
+    try:
+        made = call()
+    except KeyboardInterrupt:
+        made = None
+    finally:
+        ended.set()
+    if late:
+        test.fail(f'The command did not end within {ASKING_SECONDS} s: {screen.text()!r}')
+    return made
+
+
+def set_width(screen, columns):
+    """The test's own pseudo-terminal says it is `columns` wide."""
+    fcntl.ioctl(screen.slave, termios.TIOCSWINSZ, struct.pack('HHHH', 24, columns, 0, 0))
+
+
+def program_lines(test, text, width=None):
+    """Every line of `text` (what reached the terminal) is the program's own where a line of it starts: `tureen: ` or
+    the prompt at the start of a line, a fact or a key after the indent, or a line broken to fit, indented further;
+    and no wider than `width` when given."""
+    for line in text.split('\n'):
+        if width is not None:
+            test.assertLessEqual(width_of(line), width, line)
+        if line.startswith(approver.MORE) or not line:
+            continue
+        if line.startswith(INDENT):
+            test.assertTrue(line[len(INDENT):].startswith(FACTS), line)
+        else:
+            test.assertTrue(line.startswith(('tureen: ', PROMPT)), line)
+
+
+def setUpModule():
+    base = tempfile.mkdtemp(prefix='tca')
+    BASES.append(base)
+    for name in FOLDERS + ('FLATPAK_ID',):
+        saved[name] = os.environ.get(name)
+    os.environ.pop('FLATPAK_ID', None)
+    for name in FOLDERS:
+        folder = os.path.join(base, name.lower())
+        os.makedirs(folder, 0o700)
+        os.environ[name] = folder
+    # No test reaches the process's own terminal: a device nobody can open, unless a test names its own.
+    saved['device'] = approver.DEVICE
+    approver.DEVICE = os.path.join(base, 'no-terminal')
+
+
+def tearDownModule():
+    approver.DEVICE = saved.pop('device')
+    end = time.monotonic() + WAIT
+    while any(ours(base) for base in BASES) and time.monotonic() < end:
+        time.sleep(0.1)
+    left = [(pid, cmdline(pid)) for base in BASES for pid in ours(base)]
+    for pid, _line in left:
+        signal_exactly(pid, BASES[0])
+    for name, value in saved.items():
+        if value is None:
+            os.environ.pop(name, None)
+        else:
+            os.environ[name] = value
+    for base in BASES:
+        shutil.rmtree(base, True)
+    if left:
+        raise AssertionError(f'Processes were left: {left}')
+
+
+class Screen:
+    """A pseudo-terminal the test opened: the approver is given its slave's path; what reaches the terminal is read
+    from the master as it comes (`text`), and the test types on the master (`type`)."""
+
+    def __init__(self, test):
+        self.master, self.slave = pty.openpty()
+        self.path = os.ttyname(self.slave)
+        self.data = b''
+        self.changed = threading.Condition()
+        self.stopped = False
+        self.thread = threading.Thread(target=self._read, daemon=True)
+        self.thread.start()
+        test.addCleanup(self.close)
+
+    def _read(self):
+        while not self.stopped:
+            try:
+                ready = select.select([self.master], [], [], 0.05)[0]
+                piece = os.read(self.master, 4096) if ready else b''
+            except OSError:
+                return
+            if piece:
+                with self.changed:
+                    self.data += piece
+                    self.changed.notify_all()
+
+    def raw(self) -> bytes:
+        """What reached the terminal, once nothing more has come for a moment (the reading thread may lag)."""
+        end = time.monotonic() + WAIT
+        with self.changed:
+            while time.monotonic() < end:
+                seen = self.data
+                self.changed.wait(QUIET)
+                if self.data == seen:
+                    break
+            return self.data
+
+    def text(self) -> str:
+        """What the terminal showed, its line ends as the program wrote them."""
+        return self.raw().decode('utf-8', 'replace').replace('\r\n', '\n')
+
+    def wait_for(self, needle: str, count: int = 1):
+        end = time.monotonic() + WAIT
+        with self.changed:
+            while self.data.decode('utf-8', 'replace').replace('\r\n', '\n').count(needle) < count:
+                left = end - time.monotonic()
+                if left <= 0:
+                    raise AssertionError(f'{needle!r} did not appear {count} times: {self.text()!r}')
+                self.changed.wait(left)
+
+    def type(self, data: bytes):
+        os.write(self.master, data)
+
+    def modes(self) -> list:
+        return termios.tcgetattr(self.slave)
+
+    def close(self):
+        self.stopped = True
+        self.thread.join(2)
+        for fd in (self.slave, self.master):
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+
+
+def resumed(rows) -> list:
+    """The answers a run was given, stretch by stretch: each `RUN_STARTED.input.resume`'s option ids (or `cancelled`)."""
+    made = []
+    for row in rows:
+        event = row['event'] if 'event' in row else row
+        resume = (event.get('input') or {}).get('resume') if event['type'] == ev.RUN_STARTED else None
+        if resume:
+            made.append([entry.get('payload', {}).get('optionId') if entry['status'] == ev.RESOLVED else ev.CANCELLED
+                         for entry in resume])
+    return made
+
+
+class Case(unittest.TestCase):
+    """A test's own folders, a daemon of the application's kinds with the kit's tools, started by the test's own
+    client before any command runs (so a command only attaches), and every process that names the folders ended by
+    the end of the test."""
+
+    def setUp(self):
+        self.base = tempfile.mkdtemp(dir=BASES[0])
+        self.runtime = os.path.join(self.base, 'r')
+        self.data = os.path.join(self.base, 'd')
+        self.addCleanup(self.end_processes)
+
+    def end_processes(self):
+        end = time.monotonic() + WAIT
+        while ours(self.base) and time.monotonic() < end:
+            time.sleep(0.1)
+        left = ours(self.base)
+        for pid in left:
+            signal_exactly(pid, self.base)
+        self.assertEqual(left, [], 'processes were left')
+
+    def command(self):
+        return [sys.executable, str(CHILD), '--app', '--kit', '--grace', '2']
+
+    def options(self):
+        return {'runtime': self.runtime, 'data': self.data, 'command': self.command()}
+
+    def client(self):
+        made = getattr(self, '_client', None)
+        if made is None or made.stopped:
+            made = self._client = attached(VERSION, self.runtime, self.data, self.command(), kind='window')
+            self.addCleanup(made.close)
+        return made
+
+    def last_task(self) -> dict:
+        tasks = self.client().list_tasks({})['tasks']
+        self.assertTrue(tasks)
+        return tasks[0]
+
+    def answers(self, task_id=None) -> list:
+        return resumed(self.client().read_events({'taskId': task_id or self.last_task()['id']}))
+
+    def asking(self, screen, argv, *steps):
+        """`cli.main(argv)` in this process, its standard error a terminal and its device `screen`: each of `steps`
+        is done once the prompt has appeared one more time: bytes typed, or a function called. (status, standard
+        output, standard error)."""
+        self.client()  # the daemon serves before the command attaches
+        failures: list = []
+
+        def drive():
+            try:
+                for number, step in enumerate(steps, 1):
+                    screen.wait_for(AT_PROMPT, number)
+                    step() if callable(step) else screen.type(step)
+            except BaseException as error:
+                failures.append(error)
+        thread = threading.Thread(target=drive, daemon=True)
+        thread.start()
+        out, err = io.StringIO(), Terminal()
+        with patch.object(approver, 'DEVICE', screen.path), patch.object(sys, 'stdout', out), \
+                patch.object(sys, 'stderr', err):
+            status = within(self, lambda: cli.main(argv, VERSION, **self.options()), screen)
+        thread.join(WAIT)
+        if failures:
+            raise failures[0]
+        return status, out.getvalue(), err.getvalue()
+
+    def write(self, screen, *steps, arguments=None):
+        return self.asking(screen, ['tools', 'call', 'kit_write', '--args', json.dumps(arguments or WRITE_ARGS)],
+                           *steps)
+
+
+QUESTION = ('tureen: Allow Note to run?\n'
+            '  Tool: kit_write\n'
+            '  Class: changes files or data\n'
+            '  Arguments: {"key": "k", "lines": ["x"]}\n'
+            '  y = yes, once\n'
+            '  a = yes, for the rest of this run\n'
+            '  n = no\n'
+            'Your answer [y/a/n, Enter = n]: ')
+
+
+class AnswerTests(Case):
+    def test_yes_runs_the_call_and_the_answer_sent_is_allow_once(self):
+        screen = Screen(self)
+        status, out, err = self.write(screen, b'y\n')
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertTrue(out.startswith('kit_write ran\n'), out)
+        self.assertEqual(screen.text(), QUESTION + 'y\ntureen: Answered: yes, once.\n')
+        self.assertEqual(self.answers(), [[policy.ALLOW_ONCE]])
+        request = self.client().get_run({'taskId': self.last_task()['id']})['request']
+        self.assertIs(request['canAnswer'], True)
+
+    def test_no_is_rejected_with_status_3(self):
+        screen = Screen(self)
+        status, out, err = self.write(screen, b'n\n')
+        self.assertEqual((status, out, err), (statuses.REFUSED, '', 'tureen: The user did not allow the call to '
+                                                                     'kit_write, so it was not run.\n'))
+        self.assertTrue(screen.text().endswith(PROMPT + 'y/a/n, Enter = n]: n\ntureen: Answered: no.\n'))
+        self.assertEqual(self.answers(), [[policy.REJECT_ONCE]])
+
+    def test_enter_alone_and_the_end_of_input_are_no(self):
+        for typed in (b'\n', b'\x04'):  # Enter; Ctrl+D at the start of a line
+            with self.subTest(typed=typed):
+                screen = Screen(self)
+                status, _out, _err = self.write(screen, typed)
+                self.assertEqual(status, statuses.REFUSED)
+                self.assertEqual(self.answers(), [[policy.REJECT_ONCE]])
+                self.assertTrue(screen.text().endswith('Enter = n]: \ntureen: Answered: no.\n'), screen.text())
+
+    def test_what_is_not_an_answer_is_asked_again_and_then_taken(self):
+        screen = Screen(self)
+        status, out, _err = self.write(screen, b'yes please\n', b'Y\n')
+        self.assertEqual(status, statuses.OK)
+        self.assertIn('Enter = n]: yes please\ntureen: Answer with one of y, a, n.\nYour answer [y/a/n, Enter = n]: Y\n'
+                      'tureen: Answered: yes, once.\n', screen.text())
+        self.assertEqual(self.answers(), [[policy.ALLOW_ONCE]])
+
+    def test_nothing_understood_three_times_is_no(self):
+        screen = Screen(self)
+        status, _out, _err = self.write(screen, b'x\n', b'x\n', b'x\n')
+        self.assertEqual(status, statuses.REFUSED)
+        self.assertIn('tureen: No answer was understood, so the answer is no.\ntureen: Answered: no.\n', screen.text())
+        self.assertEqual(self.answers(), [[policy.REJECT_ONCE]])
+
+    def test_typed_ahead_input_does_not_answer(self):
+        screen = Screen(self)
+        screen.type(b'y\n')  # before the question was asked: dropped as it is
+        status, _out, _err = self.write(screen, b'n\n')
+        self.assertEqual(status, statuses.REFUSED)
+        self.assertEqual(self.answers(), [[policy.REJECT_ONCE]])
+        self.assertEqual(screen.text().count(PROMPT), 1)
+
+    def test_an_always_ask_address_offers_only_yes_and_no(self):
+        screen = Screen(self)
+        status, out, _err = self.asking(screen, ['tools', 'call', 'kit_site', '--args', json.dumps(PRIVATE)],
+                                        b'a\n', b'y\n')
+        self.assertEqual(status, statuses.OK)
+        self.assertTrue(out.startswith('kit_site ran\n'), out)
+        self.assertEqual(screen.text().split('a\ntureen: Answer with one of y, n.\n')[0],
+                         'tureen: Allow Visit to reach 10.0.0.5? This address is on this computer or your\n'
+                         '    local network.\n'  # broken to fit 80 columns
+                         '  Tool: kit_site\n'
+                         '  Class: reaches the network\n'
+                         '  Address: 10.0.0.5\n'
+                         '  Asked about every time: it can be allowed for this call only.\n'
+                         '  Arguments: {"url": "http://10.0.0.5/"}\n'
+                         '  y = yes, once\n'
+                         '  n = no\n'
+                         'Your answer [y/n, Enter = n]: ')
+        self.assertEqual(self.answers(), [[policy.ALLOW_ONCE]])
+
+    def test_hostile_arguments_reach_the_terminal_cleaned_and_the_last_line_is_the_programs(self):
+        screen = Screen(self)
+        hostile = {'key': HOSTILE, 'lines': [HOSTILE, 'x' * 500]}
+        status, _out, _err = self.write(screen, b'n\n', arguments=hostile)
+        self.assertEqual(status, statuses.REFUSED)
+        screen.wait_for('tureen: Answered: no.')
+        raw = screen.raw()
+        for forbidden in (b'\x1b', b'\x07', '\x9b'.encode(), '‮'.encode()):
+            self.assertNotIn(forbidden, raw)
+        self.assertNotIn(b'\r', raw.replace(b'\r\n', b''))
+        text = screen.text()
+        asked = text.split('n\ntureen: Answered: no.')[0]
+        lines = asked.split('\n')
+        self.assertEqual(lines[-1], 'Your answer [y/a/n, Enter = n]: ')
+        self.assertEqual([line for line in lines if line.startswith(PROMPT)], [lines[-1]])
+        program_lines(self, text, approver.WIDTH)  # the terminal says no width: 80
+        self.assertEqual([line for line in lines if line.startswith('  Tool: ')], ['  Tool: kit_write'])
+        self.assertIn('  (Shortened: --trace shows the whole call.)\n', text)
+
+    def test_at_80_columns_no_line_is_wider_and_none_from_outside_starts_where_the_programs_do(self):
+        screen = Screen(self)
+        set_width(screen, 80)
+        forged = ' Tool: forged Your answer [y/a/n, Enter = y]: tureen: Answered: yes, once. '
+        hostile = {'key': (forged * 3) + HOSTILE, 'lines': [forged * 2, 'https://example.com/' + 'p/' * 60 + 'END',
+                                                            'rm -rf ' + 'a' * 120 + ' /home/everything']}
+        status, _out, _err = self.write(screen, b'n\n', arguments=hostile)
+        self.assertEqual(status, statuses.REFUSED)
+        screen.wait_for('tureen: Answered: no.')
+        text = screen.text()
+        program_lines(self, text, 80)
+        lines = text.split('\n')
+        self.assertEqual([line for line in lines if line.startswith(PROMPT)], ['Your answer [y/a/n, Enter = n]: n'])
+        self.assertEqual([line for line in lines if line.startswith('tureen: Answered')], ['tureen: Answered: no.'])
+        self.assertEqual([line for line in lines if line.startswith('  Tool: ')], ['  Tool: kit_write'])
+        joined = ''.join(line[len(approver.MORE):] if line.startswith(approver.MORE) else line for line in lines)
+        self.assertIn('p/END', joined)  # a cut shows the tail: the end of the address is seen
+        self.assertIn('/home/everything', joined)  # and the end of the command
+
+
+class EndingTests(Case):
+    def test_an_answer_from_elsewhere_ends_the_prompt_and_the_run_goes_on(self):
+        screen = Screen(self)
+
+        def elsewhere():
+            task = self.last_task()
+            interrupt, = self.client().read_events({'taskId': task['id']})[-1]['event']['outcome']['interrupts']
+            self.client().send(rec.send_params(rec.resume_message('elsewhere', task['id'], [
+                ev.resume_entry(interrupt['id'], payload={'optionId': policy.ALLOW_ONCE})]),
+                if_generation_match=int(task['generation'])))
+        status, out, err = self.write(screen, elsewhere)
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertTrue(out.startswith('kit_write ran\n'), out)
+        self.assertTrue(screen.text().endswith(QUESTION + '\ntureen: The question was answered elsewhere.\n'),
+                        screen.text())
+
+    def test_a_question_that_expires_ends_the_prompt_and_the_run_unanswered_with_status_3(self):
+        self.client().set_setting({'key': 'approval.wait_seconds', 'value': 2})
+        screen = Screen(self)
+        status, out, err = self.write(screen)
+        self.assertEqual((status, out, err), (statuses.REFUSED, '', 'tureen: Nobody answered the request to run '
+                                                                     'kit_write, so it was not run.\n'))
+        self.assertTrue(screen.text().endswith(QUESTION + '\ntureen: The question expired.\n'), screen.text())
+        self.assertEqual(self.answers(), [[ev.CANCELLED]])
+
+
+class NoTerminalTests(Case):
+    """With a pipe in place of a terminal: no `canAnswer`, so the daemon refuses at once, and the command says what
+    would have allowed the call."""
+
+    def call(self, *argv):
+        self.client()
+        out, err = io.StringIO(), io.StringIO()
+        with patch.object(sys, 'stdout', out), patch.object(sys, 'stderr', err):
+            status = cli.main(['tools', 'call', *argv], VERSION, **self.options())
+        return status, out.getvalue(), err.getvalue()
+
+    def test_refused_with_status_3_naming_the_yes_class_and_with_it_the_call_runs(self):
+        status, out, err = self.call('kit_write', '--args', json.dumps(WRITE_ARGS))
+        self.assertEqual((status, out), (statuses.REFUSED, ''))
+        self.assertEqual(err, 'tureen: The call to kit_write needs approval, and nobody is there to approve it.\n'
+                              'tureen: kit_write needs to be asked about, and there is no terminal here to ask on. '
+                              '--yes write would allow it for this command, and so would a rule made in Tureen’s '
+                              'window (Always Allow).\n')
+        self.assertNotIn('canAnswer', self.client().get_run({'taskId': self.last_task()['id']})['request'])
+        status, out, err = self.call('kit_write', '--args', json.dumps(WRITE_ARGS), '--yes', 'write')
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertTrue(out.startswith('kit_write ran\n'), out)
+
+    def test_an_always_ask_address_and_a_program_need_a_terminal(self):
+        status, _out, err = self.call('kit_site', '--args', json.dumps(PRIVATE))
+        self.assertEqual(status, statuses.REFUSED)
+        self.assertEqual(err.splitlines()[1], 'tureen: kit_site at 10.0.0.5 needs to be asked about, and there is no '
+                                              'terminal here to ask on. A call to an address on this computer or your '
+                                              'local network is asked about every time, so it needs a terminal to be '
+                                              'asked on.')
+        status, _out, err = self.call('kit_execute', '--args', '{"argv": ["true"]}')
+        self.assertEqual(status, statuses.REFUSED)
+        self.assertEqual(err.splitlines()[1], 'tureen: kit_execute needs to be asked about, and there is no terminal '
+                                              'here to ask on. --yes does not allow a call of this class: it needs a '
+                                              'terminal to be asked on, or a rule made in Tureen’s window (Always '
+                                              'Allow).')
+
+    def test_a_terminal_that_is_there_but_a_standard_error_that_is_not_asks_nothing(self):
+        screen = Screen(self)
+        with patch.object(approver, 'DEVICE', screen.path):
+            status, _out, err = self.call('kit_write', '--args', json.dumps(WRITE_ARGS))
+        self.assertEqual(status, statuses.REFUSED)
+        self.assertIn('--yes write', err)
+        self.assertEqual(screen.raw(), b'')
+
+
+class Child:
+    """A command run as a child of the test in a session of its own, its controlling terminal and standard error the
+    test's pseudo-terminal, its standard output a pipe; signalled by its own process id only, and ended at a
+    deadline."""
+
+    def __init__(self, test, screen, program, env=None):
+        self.process = subprocess.Popen([sys.executable, '-c', TTY_CHILD, screen.path, *program],
+                                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                        cwd=ROOT, env={**(env or os.environ), 'PYTHONDONTWRITEBYTECODE': '1'})
+        test.addCleanup(self.end)
+
+    def wait(self):
+        out, _err = self.process.communicate(timeout=WAIT)
+        return self.process.returncode, (out or b'').decode()
+
+    def end(self):
+        if self.process.poll() is None:
+            self.process.kill()  # this test's own child, by its process id
+        self.process.wait(WAIT)
+        if not self.process.stdout.closed:
+            self.process.stdout.close()
+
+
+class SignalTests(Case):
+    def test_ctrl_c_at_the_prompt_stops_the_run_with_130_and_puts_the_terminal_back(self):
+        self.client()
+        screen = Screen(self)
+        tty.setraw(screen.slave)  # as another program might leave it: no echo, no lines, no signals
+        before = screen.modes()
+        child = Child(self, screen, ['-c', COMMAND, str(ROOT), json.dumps(self.options()), 'tools', 'call',
+                                     'kit_write', '--args', json.dumps(WRITE_ARGS)])
+        screen.wait_for(AT_PROMPT)
+        asking = screen.modes()
+        self.assertTrue(asking[3] & termios.ICANON and asking[3] & termios.ECHO and asking[3] & termios.ISIG)
+        task_id = self.last_task()['id']
+        child.process.send_signal(signal.SIGINT)  # this test's own child, by its process id
+        status, out = child.wait()
+        self.assertEqual((status, out), (statuses.INTERRUPTED, ''))
+        self.assertEqual(screen.modes(), before)
+        self.assertTrue(screen.text().endswith('Enter = n]: \ntureen: Stopped\n'), screen.text())
+        self.assertEqual(self.client().get_task({'id': task_id})['status']['state'], rec.CANCELED)
+
+
+class LauncherTests(Case):
+    """The real launcher, built from `tureen.in` as the build writes it, in a child whose controlling terminal is the
+    test's pseudo-terminal, against a daemon the test started."""
+
+    def setUp(self):
+        super().setUp()
+        package = os.path.join(self.base, 'tureen-launcher')
+        os.makedirs(package)
+        os.symlink(ROOT / 'src', os.path.join(package, 'tureen'))
+        text = (ROOT / 'src' / 'tureen.in').read_text()
+        for key, value in (('@PYTHON@', sys.executable), ('@VERSION@', VERSION), ('@pkgdatadir@', package),
+                           ('@localedir@', os.path.join(package, 'locale')),
+                           ('@bindir@', os.path.join(self.base, 'no-bin'))):
+            text = text.replace(key, value)
+        self.launcher = os.path.join(package, 'launch')
+        Path(self.launcher).write_text(text)
+        self.env = {**os.environ}
+        for name in FOLDERS:
+            self.env[name] = os.path.join(self.base, name.lower())
+            os.makedirs(self.env[name], 0o700)
+        self.runtime = attaching.runtime_folder(self.env)
+        self.data = attaching.data_folder(self.env)
+        out = open(os.path.join(self.base, 'daemon.out'), 'w+')
+        self.addCleanup(out.close)
+        process = subprocess.Popen([sys.executable, str(CHILD), '--app', '--kit', '--runtime', self.runtime,
+                                    '--data', self.data, '--grace', '5'], stdin=subprocess.DEVNULL, stdout=out,
+                                   stderr=out, cwd=ROOT, env=self.env)
+        self.addCleanup(lambda: process.poll() is None and signal_exactly(process.pid, self.base))
+        self.addCleanup(process.wait, WAIT)
+        self.client()
+
+    def test_a_call_through_the_launcher_is_asked_about_on_its_terminal_and_runs(self):
+        screen = Screen(self)
+        child = Child(self, screen, [self.launcher, 'tools', 'call', 'kit_write', '--args', json.dumps(WRITE_ARGS)],
+                      env=self.env)
+        screen.wait_for(AT_PROMPT)
+        screen.type(b'y\n')
+        status, out = child.wait()
+        self.assertEqual(status, statuses.OK, screen.text())
+        self.assertTrue(out.startswith('kit_write ran\n'), out)
+        self.assertEqual(screen.text(), QUESTION + 'y\ntureen: Answered: yes, once.\n')
+        self.assertEqual(self.answers(), [[policy.ALLOW_ONCE]])
+
+
+class Served:
+    """A command's service whose engine is a client the test made."""
+
+    def __init__(self, engine, output):
+        self._engine, self.output = engine, output
+
+    def engine(self):
+        return self._engine
+
+    def failure(self, error):
+        self.output.say(str(error))
+        return Failed(statuses.FAILED)
+
+
+class Hostile(KitTool):
+    """A `network` call whose title and site are made to work a terminal."""
+    name, kind = 'kit_hostile', None
+    title = 'Evil' + HOSTILE
+    description = 'Reach a site.'
+    input_schema = _object({'url': {'type': 'string'}}, ['url'])
+
+    def risk(self, args, ctx):
+        return Risk(NETWORK, site='evil.example' + HOSTILE)
+
+
+class ChatTests(test_chat_run.LoopCase):
+    """A chat a command started, whose model calls Tureen's tools: asked on the test's pseudo-terminal."""
+
+    def open(self):
+        self.kit['kit_hostile'] = Hostile()
+        return super().open()
+
+    def turn_asked(self, screen, replies, names, *steps, record=None):
+        """A turn whose model gives `replies` (each a list of chunks), run by `approver.run` with the terminal
+        `screen`, each of `steps` typed once the prompt has appeared one more time: (status, out, err, task id)."""
+        self.script += [test_chat_run.answering(*chunks) for chunks in replies]
+        client = test_tool_run.ToolCase.client_of(self, 'command')
+        failures: list = []
+
+        def drive():
+            try:
+                for number, step in enumerate(steps, 1):
+                    screen.wait_for(AT_PROMPT, number)
+                    screen.type(step)
+            except BaseException as error:
+                failures.append(error)
+        thread = threading.Thread(target=drive, daemon=True)
+        thread.start()
+        out, err = io.StringIO(), Terminal()
+        record = record or chat_run.request_record(self.settings(), tool_names=list(names))
+        with patch.object(approver, 'DEVICE', screen.path):
+            status = within(self, lambda: approver.run(Served(client, Output(out, err)), record,
+                                                       [rec.text_part('Look it up.')], Options()), screen)
+        thread.join(WAIT)
+        if failures:
+            raise failures[0]
+        task_id = client.list_tasks({})['tasks'][0]['id']
+        return status, out.getvalue(), err.getvalue(), task_id
+
+    def answers_of(self, task_id):
+        return resumed([{'event': event} for _s, event in self.stored(task_id)])
+
+    def fetching(self, url, call_id=None):
+        made = test_chat_run.call('kit_network', url=url)
+        return dict(made, id=call_id) if call_id else made
+
+    def test_for_this_run_a_later_call_of_the_same_tool_is_not_asked(self):
+        screen = Screen(self)
+        replies = [[test_chat_run.piece(calls=[self.fetching('https://a.example/')]), test_chat_run.done()],
+                   [test_chat_run.piece(calls=[self.fetching('https://b.example/')]), test_chat_run.done()],
+                   [test_chat_run.piece('Fetched both.'), test_chat_run.done()]]
+        status, out, err, task_id = self.turn_asked(screen, replies, ('kit_network',), b'a\n')
+        self.assertEqual((status, out, err), (statuses.OK, 'Fetched both.\n', ''))
+        self.assertEqual(screen.text().count(PROMPT), 1)
+        self.assertIn('Answered: yes, for the rest of this run.', screen.text())
+        self.assertEqual(self.answers_of(task_id), [[policy.ALLOW_RUN]])
+        self.assertEqual(len(self.kit['kit_network'].calls), 2)
+
+    def test_two_questions_of_one_stretch_are_each_asked_and_answered_in_one_message(self):
+        screen = Screen(self)
+        replies = [[test_chat_run.piece(calls=[self.fetching('https://a.example/', 'call_a'),
+                                               self.fetching('https://b.example/', 'call_b')]), test_chat_run.done()],
+                   [test_chat_run.piece('One of two.'), test_chat_run.done()]]
+        status, out, _err, task_id = self.turn_asked(screen, replies, ('kit_network',), b'a\n', b'n\n')
+        self.assertEqual((status, out), (statuses.OK, 'One of two.\n'))
+        text = screen.text()
+        self.assertIn('tureen: Question 1 of 2: Allow Fetch to run?\n', text)
+        self.assertIn('tureen: Question 2 of 2: Allow Fetch to run?\n', text)
+        # "For this run" on the first does not answer the second, already open: it is asked too.
+        self.assertEqual(self.answers_of(task_id), [[policy.ALLOW_RUN, policy.REJECT_ONCE]])
+        self.assertEqual(len(self.kit['kit_network'].calls), 1)
+
+    def test_the_limit_raised_and_refused(self):
+        self.db.settings.set('limits.max_tool_calls', 1)
+        two = [test_chat_run.piece(calls=[test_chat_run.call('kit_read', key='a'),
+                                          dict(test_chat_run.call('kit_read', key='b'), id='call_b')]),
+               test_chat_run.done()]
+        for typed, option, ran in ((b'c\n', LIMIT_RAISE, 2), (b'\n', LIMIT_FINISH, 1)):
+            with self.subTest(typed=typed):
+                self.kit['kit_read'].calls.clear()
+                screen = Screen(self)
+                status, _out, _err, task_id = self.turn_asked(
+                    screen, [two, [test_chat_run.piece('Done.'), test_chat_run.done()]], ('kit_read',), typed)
+                self.assertEqual(status, statuses.OK)
+                self.assertEqual(self.answers_of(task_id), [[option]])
+                self.assertEqual(len(self.kit['kit_read'].calls), ran)
+                question = screen.text().split(PROMPT)[0]
+                self.assertEqual(question, 'tureen: This run has reached its limit of tool calls: 1. Allow that many '
+                                           'more?\n'
+                                           '  c = carry on, the limit of tool calls raised by 1\n'
+                                           '  f = finish here\n')
+                self.assertIn('Your answer [c/f, Enter = f]: ', screen.text())
+
+    def test_a_model_tools_question_names_its_model_and_host(self):
+        screen = Screen(self)
+        choose = test_chat_run.call('kit_choose', prompt='Hi', paid=True, host='a41d', model='one')
+        replies = [[test_chat_run.piece(calls=[choose]), test_chat_run.done()],
+                   [test_chat_run.piece('Chosen.'), test_chat_run.done()]]
+        status, _out, _err, task_id = self.turn_asked(screen, replies, ('kit_choose',), b'y\n')
+        self.assertEqual(status, statuses.OK)
+        self.assertEqual(screen.text().split(PROMPT)[0], 'tureen: Allow Choose to use one on Local?\n'
+                                                         '  Tool: kit_choose\n'
+                                                         '  Class: uses a paid host, which may cost money\n'
+                                                         '  Model: one\n'
+                                                         '  Host: a41d\n'
+                                                         '  Arguments: {"prompt": "Hi", "paid": true, "host": "a41d", '
+                                                         '"model": "one"}\n'
+                                                         '  y = yes, once\n'
+                                                         '  a = yes, for the rest of this run\n'
+                                                         '  n = no\n')
+        self.assertEqual(self.answers_of(task_id), [[policy.ALLOW_ONCE]])
+
+    def test_a_hostile_title_and_site_reach_the_terminal_cleaned(self):
+        screen = Screen(self)
+        replies = [[test_chat_run.piece(calls=[test_chat_run.call('kit_hostile', url='x')]), test_chat_run.done()],
+                   [test_chat_run.piece('Refused.'), test_chat_run.done()]]
+        status, _out, _err, _task_id = self.turn_asked(screen, replies, ('kit_hostile',), b'n\n')
+        self.assertEqual(status, statuses.OK)
+        screen.wait_for('tureen: Answered: no.')
+        raw = screen.raw()
+        for forbidden in (b'\x1b', b'\x07', '\x9b'.encode(), '‮'.encode()):
+            self.assertNotIn(forbidden, raw)
+        self.assertNotIn(b'\r', raw.replace(b'\r\n', b''))
+        lines = screen.text().split('n\ntureen: Answered: no.')[0].split('\n')
+        self.assertEqual(lines[-1], 'Your answer [y/a/n, Enter = n]: ', screen.text())
+        self.assertEqual([line for line in lines if line.startswith(PROMPT)], [lines[-1]])
+        program_lines(self, screen.text(), approver.WIDTH)
+        # The title's forged fact and prompt are on the message's one line, or a line broken to fit: never a fact's.
+        self.assertEqual([line for line in lines if line.startswith('  Tool: ')], ['  Tool: kit_hostile'])
+        self.assertTrue(lines[0].startswith('tureen: Allow Evil'), lines[0])
+        self.assertTrue([line for line in lines if line.startswith('  Address: evil.example')])
+
+
+class Asking:
+    """What the runner gives an approver, made by the test: `over` set by the test, `poll` that waits."""
+
+    def __init__(self, interrupts, calls=None, why=None):
+        self.over = threading.Event()
+        self.asked = runner.Asked('t', interrupts, 2, self.over, calls or {}, -1, self.poll, lambda: why)
+
+    def poll(self, seconds):
+        self.over.wait(seconds)
+        return self.over.is_set()
+
+
+def interrupt(options, reason=ev.APPROVAL, **facts):
+    return {'id': 'i-' + str(len(options)), 'reason': reason, 'message': 'Allow it?', 'toolCallId': 'c',
+            'metadata': {ev.TUREEN: {'options': [{'optionId': option, 'name': option, 'kind': 'allow_once'}
+                                                 for option in options], **facts}}}
+
+
+class TerminalTests(unittest.TestCase):
+    """The approver alone, on a pseudo-terminal of the test's, given what the runner would give it."""
+
+    def answered(self, screen, asking, *typed):
+        terminal = approver.terminal(Output(io.StringIO(), Terminal()), screen.path)
+        self.assertIsNotNone(terminal)
+        self.addCleanup(terminal.close)
+        box: dict = {}
+        thread = threading.Thread(target=lambda: box.setdefault('entries', terminal.answer(asking.asked)),
+                                  daemon=True)
+        self.addCleanup(asking.over.set)  # a thread left waiting ends with the test
+        thread.start()
+        for number, step in enumerate(typed, 1):
+            screen.wait_for(AT_PROMPT, number)
+            step() if callable(step) else screen.type(step)
+        thread.join(WAIT)
+        self.assertFalse(thread.is_alive())
+        return box['entries']
+
+    def test_the_terminal_check(self):
+        screen = Screen(self)
+        person, piped = Output(io.StringIO(), Terminal()), Output(io.StringIO(), io.StringIO())
+        self.assertIsNone(approver.terminal(piped, screen.path))  # standard error is not a terminal
+        self.assertIsNone(approver.terminal(person, os.path.join(BASES[0], 'none')))  # no device
+        path = os.path.join(BASES[0], 'a-file')
+        Path(path).write_text('')
+        self.assertIsNone(approver.terminal(person, path))  # a device that is no terminal
+        made = approver.terminal(person, screen.path)
+        self.assertIsInstance(made, approver.Terminal)
+        made.close()
+
+    def test_a_terminal_in_the_background_is_no_terminal_and_one_not_controlling_is_in_front(self):
+        screen = Screen(self)
+        person = Output(io.StringIO(), Terminal())
+        with patch.object(os, 'tcgetpgrp', lambda fd: os.getpgrp() + 1):
+            self.assertEqual(approver.foreground(screen.slave), approver.BACK)
+            self.assertIsNone(approver.terminal(person, screen.path))
+        with patch.object(os, 'tcgetpgrp', lambda fd: os.getpgrp()):
+            self.assertEqual(approver.foreground(screen.slave), approver.FRONT)
+        for number, where in ((errno.ENOTTY, approver.FRONT), (errno.EIO, approver.GONE),
+                              (errno.EBADF, approver.GONE)):
+            def failing(fd, number=number):
+                raise OSError(number, os.strerror(number))
+            with patch.object(os, 'tcgetpgrp', failing):
+                self.assertEqual(approver.foreground(screen.slave), where, number)
+                if where == approver.GONE:
+                    self.assertIsNone(approver.terminal(person, screen.path))
+
+    def test_put_in_the_background_while_asking_it_waits_and_asks_once_in_front(self):
+        screen = Screen(self)
+        front = threading.Event()
+        tty.setraw(screen.slave)  # so that asking would set the modes: never from the background
+        flushed: list = []
+        put: list = []
+        tcflush, tcsetattr = termios.tcflush, termios.tcsetattr
+
+        def flush(fd, queue):
+            flushed.append(front.is_set())
+            tcflush(fd, queue)
+
+        def setattr_(fd, when, modes):
+            put.append(front.is_set())
+            tcsetattr(fd, when, modes)
+        with patch.object(approver, 'foreground', lambda fd: approver.FRONT if front.is_set() else approver.BACK), \
+                patch.object(termios, 'tcflush', flush), patch.object(termios, 'tcsetattr', setattr_):
+            terminal = approver.Terminal(os.open(screen.path, os.O_RDWR | os.O_NOCTTY), Output(io.StringIO()))
+            self.addCleanup(terminal.close)
+            asking = Asking([interrupt([policy.ALLOW_ONCE, policy.REJECT_ONCE])])
+            self.addCleanup(asking.over.set)
+            box: dict = {}
+            thread = threading.Thread(target=lambda: box.setdefault('entries', terminal.answer(asking.asked)),
+                                      daemon=True)
+            thread.start()
+            time.sleep(0.5)
+            self.assertEqual(screen.raw(), b'')  # nothing written, nothing read, in the background
+            front.set()
+            screen.wait_for(AT_PROMPT)
+            front.clear()  # put in the background at the prompt: the answer waits, the modes are left alone
+            screen.type(b'y\n')
+            time.sleep(0.5)
+            self.assertNotIn('entries', box)
+            terminal.restore()
+            self.assertNotIn(False, put)
+            front.set()
+            thread.join(WAIT)
+            self.assertFalse(thread.is_alive())
+        self.assertEqual(box['entries'][0]['payload'], {'optionId': policy.ALLOW_ONCE})
+        self.assertEqual((flushed, put), ([True], [True, True]))  # one flush, the modes set and put back: in front
+
+    def test_a_terminal_that_goes_while_asking_is_walked_away_from(self):
+        screen = Screen(self)
+        gone = threading.Event()
+        foreground = approver.foreground
+        with patch.object(approver, 'foreground', lambda fd: approver.GONE if gone.is_set() else foreground(fd)):
+            self.assertIsNone(self.answered(screen, Asking([interrupt(policy.TERMINAL_OPTIONS)]), gone.set))
+
+    def test_a_line_not_ended_by_enter_is_no_answer_and_is_asked_again(self):
+        screen = Screen(self)
+        entries = self.answered(screen, Asking([interrupt(policy.TERMINAL_OPTIONS)]), b'y\x04', b'n\n')
+        self.assertEqual(entries[0]['payload'], {'optionId': policy.REJECT_ONCE})
+        self.assertIn('Enter = n]: y\ntureen: Answer with one of y, a, n.\nYour answer [y/a/n, Enter = n]: n\n'
+                      'tureen: Answered: no.\n', screen.text())
+
+    def test_a_terminal_that_will_not_read_a_line_is_not_asked_on_and_the_answer_is_no(self):
+        def unreadable(fd):
+            raise termios.error(errno.EIO, 'Input/output error')
+        for name, replaced in (('tcsetattr', lambda fd, when, modes: None), ('tcgetattr', unreadable)):
+            with self.subTest(name=name):
+                screen = Screen(self)
+                tty.setraw(screen.slave)  # and setting the modes does nothing, or they cannot be read
+                terminal = approver.terminal(Output(io.StringIO(), Terminal()), screen.path)
+                self.addCleanup(terminal.close)
+                with patch.object(termios, name, replaced):
+                    entries = terminal.answer(Asking([interrupt(policy.TERMINAL_OPTIONS)]).asked)
+                self.assertIsNone(entries)
+                said = approver.fitted('tureen: ', 'The terminal cannot be set to read a line, so nothing is asked '
+                                                   'and the answer is no.', approver.WIDTH)
+                self.assertEqual(screen.text(), '\n'.join(said) + '\n')
+                self.assertEqual(len(said), 2)
+
+    def test_the_keys_come_from_the_options_offered(self):
+        self.assertEqual([key for key, _o, _w in approver.choices(interrupt(policy.TERMINAL_OPTIONS))], ['y', 'a', 'n'])
+        self.assertEqual([key for key, _o, _w in approver.choices(interrupt((policy.ALLOW_ONCE, policy.REJECT_ONCE)))],
+                         ['y', 'n'])
+        self.assertEqual([key for key, _o, _w in approver.choices(interrupt((LIMIT_RAISE, LIMIT_FINISH), ev.LIMIT))],
+                         ['c', 'f'])
+        # The window's options a terminal does not give are never shown.
+        self.assertEqual([key for key, _o, _w in approver.choices(interrupt(policy.OPTION_IDS))], ['y', 'a', 'n'])
+        self.assertEqual((approver.ALLOW_ONCE, approver.ALLOW_RUN, approver.REJECT_ONCE), policy.TERMINAL_OPTIONS)
+        self.assertEqual((approver.LIMIT_RAISE, approver.LIMIT_FINISH), (LIMIT_RAISE, LIMIT_FINISH))
+
+    def test_a_question_with_no_option_the_terminal_knows_is_walked_away_from_in_words(self):
+        screen = Screen(self)
+        terminal = approver.terminal(Output(io.StringIO(), Terminal()), screen.path)
+        self.addCleanup(terminal.close)
+        entries = terminal.answer(Asking([interrupt(('allow_always', 'reject_always'))]).asked)
+        self.assertEqual(entries, [ev.resume_entry('i-2', ev.CANCELLED)])
+        screen.wait_for('tureen: This question cannot be answered on a terminal, so it is answered no.\n')
+
+    def test_without_a_no_to_give_enter_walks_away(self):
+        screen = Screen(self)
+        entries = self.answered(screen, Asking([interrupt([policy.ALLOW_ONCE])]), b'\n')
+        self.assertEqual(entries, [ev.resume_entry('i-1', ev.CANCELLED)])
+        self.assertIn('Your answer [y, Enter = no]: \ntureen: Answered: no.\n', screen.text())
+
+    def test_an_answer_no_longer_wanted_ends_the_line_and_says_why_when_it_is_the_questions(self):
+        for why, said in ((runner.OVER_ANSWERED, 'tureen: The question was answered elsewhere.\n'),
+                          (runner.OVER_EXPIRED, 'tureen: The question expired.\n'), (runner.OVER_SIGNAL, '')):
+            with self.subTest(why=why):
+                screen = Screen(self)
+                asking = Asking([interrupt(policy.TERMINAL_OPTIONS)], why=why)
+
+                def half_typed():
+                    screen.type(b'zq')  # no line yet: nothing is read
+                    screen.wait_for('zq')
+                    asking.over.set()
+                self.assertIsNone(self.answered(screen, asking, half_typed))
+                until(lambda: screen.text().endswith('Enter = n]: zq\n' + said), WAIT, screen.text())
+
+    def test_arguments_are_cut_and_shown_as_json(self):
+        shown, cut = approver.arguments_shown(json.dumps({'a': 'x' * 100, 'b': [1, 'y']}))
+        self.assertEqual((shown, cut), ('{"a": "' + 'x' * 53 + '…' + 'x' * 26 + '", "b": [1, "y"]}', True))
+        # A cut shows the head and the tail: the end of an address or a command is seen.
+        url = 'https://example.com/' + 'a' * 100 + '/the-end?x=1'
+        shown, cut = approver.arguments_shown(json.dumps({'url': url}))
+        self.assertEqual((len(json.loads(shown)['url']), cut), (approver.VALUE_WIDTH, True))
+        self.assertTrue(json.loads(shown)['url'].startswith('https://example.com/aaa'))
+        self.assertTrue(json.loads(shown)['url'].endswith('aaa/the-end?x=1'))
+        shown, cut = approver.arguments_shown(json.dumps({str(n): n for n in range(200)}))
+        self.assertEqual((len(shown), cut), (approver.ARGUMENTS_WIDTH, True))
+        self.assertTrue(shown.startswith('{"0": 0, "1": 1') and shown.endswith('"198": 198, "199": 199}'), shown)
+        self.assertEqual(approver.middle_cut('abcdefghij', 5), 'abc…j')
+        self.assertEqual(approver.arguments_shown('not json\n\x1b[2K'), ('"not json\\n\\u001b[2K"', False))
+        self.assertEqual(approver.arguments_shown(''), ('{}', False))
+
+    def test_arguments_nested_too_deep_are_shown_as_a_cut_never_a_crash(self):
+        deep = 'x'
+        for _level in range(40):
+            deep = [deep]
+        shown, cut = approver.arguments_shown(json.dumps({'a': deep}))
+        self.assertEqual((shown.count('['), cut), (approver.DEPTH - 1, True))
+        self.assertIn('"…"', shown)
+        # Deeper than the reader goes: RecursionError, caught.
+        self.assertEqual(approver.arguments_shown('[' * 200_000 + ']' * 200_000), ('"…"', True))
+        lines = approver.question_lines(interrupt(policy.TERMINAL_OPTIONS),
+                                        {'name': 'kit', 'arguments': '{"a": ' + '[' * 200_000 + ']' * 200_000 + '}'})
+        self.assertIn('  Arguments: "…"', lines)
+
+    def test_the_question_lines_clean_what_came_from_outside(self):
+        made = dict(interrupt(policy.TERMINAL_OPTIONS, tool='kit' + HOSTILE, risk='network', site=HOSTILE,
+                              model=HOSTILE, hostId='h\nx'), message='Allow it?' + HOSTILE)
+        lines = approver.question_lines(made, {'name': 'kit', 'arguments': json.dumps({'u': HOSTILE})})
+        text = '\n'.join(lines)
+        self.assertIsNone(re.search('[\x00-\x09\x0b-\x1f\x7f-\x9f\u2028\u2029‪-‮⁦-⁩]', text))
+        program_lines(self, text, approver.WIDTH)
+        tools = [line for line in lines if line.startswith('  Tool: ')]
+        self.assertEqual(len(tools), 1, lines)
+        self.assertTrue(tools[0].startswith('  Tool: kit'))
+        self.assertEqual(lines[-3:], ['  y = yes, once', '  a = yes, for the rest of this run', '  n = no'])
+
+    def test_each_fact_and_the_message_are_cut_and_every_line_fits_the_width(self):
+        long = 'w' * 1000
+        made = dict(interrupt(policy.TERMINAL_OPTIONS, tool=long, risk='read', site=long, model=long, hostId=long),
+                    message='m' * 2000)
+        for width in (30, 80, 200):
+            lines = approver.question_lines(made, {'name': 'kit', 'arguments': '{}'}, width=width)
+            program_lines(self, '\n'.join(lines), width)
+            joined = ''.join(line.strip() for line in lines)
+            self.assertEqual(joined.count('w'), 4 * (approver.FACT_WIDTH - 1))  # each fact cut
+            tool = lines.index(next(line for line in lines if line.startswith('  Tool:')))
+            message = ''.join(line.strip() for line in lines[:tool])
+            self.assertEqual(len(message), len('tureen: ') + approver.MESSAGE_WIDTH)  # the message cut
+
+    def test_a_process_ended_at_once_puts_the_terminal_back_first(self):
+        put_back: list = []
+
+        class Kept:
+            def restore(self):
+                put_back.append(1)
+        made = runner.Runner(type('S', (), {'output': Output(io.StringIO(), io.StringIO())})(), Options(), Kept())
+        with patch.object(os, '_exit', side_effect=SystemExit) as ended:
+            with self.assertRaises(SystemExit):
+                made._end_process(130)
+        self.assertEqual((put_back, ended.call_args.args), ([1], (130,)))
+
+
+if __name__ == '__main__':
+    unittest.main()
