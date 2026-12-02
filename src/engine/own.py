@@ -421,14 +421,20 @@ DEFS.update({
 })
 
 # The daemon's own call, served by the daemon and not the engine (`daemon.Daemon`): an older daemon asked by a window
-# of a later version to exit (`attach.EXIT`), with the notice it gives every connection as it goes. Fixed for every
-# release to come: a field may be added, which a daemon of today passes over, and none taken away or given another
-# meaning.
+# or a command of a later version to exit (`attach.EXIT`), with the notice it gives every connection as it goes. Fixed
+# for every release to come: a field may be added, which a daemon of today passes over, and none taken away or given
+# another meaning.
 VERSION_TEXT = {'type': 'string', 'minLength': 1, 'maxLength': 64}
 DEFS.update({
     'daemon/exit#params': {**_object({'version': VERSION_TEXT, 'reason': {'enum': ['update']}}),
                            'additionalProperties': True},
     'daemon/exit#result': _object({'exiting': {'const': True}, 'version': TEXT, 'working': COUNT}),
+    # The data of its refusal (-32004): not later; or, to a command (step 3), what is in use.
+    'daemon/exit#refused': {**_object({'reason': {'enum': ['notLater', 'inUse']}, 'version': TEXT}, {
+        'held': {'type': 'array', 'minItems': 1, 'uniqueItems': True,
+                 'items': {'enum': ['clients', 'working', 'waiting', 'jobs']}},
+        'clients': {'type': 'object', 'additionalProperties': {'type': 'integer', 'minimum': 1}}}),
+        'additionalProperties': True},
     'notifications/daemon/exiting': _object({'reason': {'enum': ['update']}, 'version': TEXT}),
 })
 

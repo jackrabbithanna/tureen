@@ -4967,6 +4967,54 @@ msgstr ""
 msgid "Tureen’s background service stopped as it started. Its log is {0}."
 msgstr ""
 
+#: src/attach_failure.py
+msgid "a window is open"
+msgstr ""
+
+#: src/attach_failure.py
+msgid "another command is using it"
+msgstr ""
+
+#: src/attach_failure.py
+msgid "another program is connected to it"
+msgstr ""
+
+#: src/attach_failure.py
+msgid "a run is working"
+msgstr ""
+
+#: src/attach_failure.py
+msgid "a run is waiting for an answer"
+msgstr ""
+
+#: src/attach_failure.py
+msgid "an import or another job is running"
+msgstr ""
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, which is newer than this command, of Tureen {1}. This command is the older one, perhaps from an earlier installation or a terminal opened before an update: use the newer tureen."
+msgstr ""
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, and which of it and this command, of Tureen {1}, is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr ""
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is still running. Wait until it exits, and try again."
+msgstr ""
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running, and a command Tureen itself started may not ask it to exit. Wait until it exits, and try again."
+msgstr ""
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close it or wait, then try again."
+msgstr ""
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
+msgstr ""
+
 #: src/startup.py
 msgid "Still opening the database…"
 msgstr ""

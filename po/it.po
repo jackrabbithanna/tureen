@@ -5159,6 +5159,54 @@ msgstr "Il servizio in background di Tureen non ha risposto in tempo. Riprova."
 msgid "Tureen’s background service stopped as it started. Its log is {0}."
 msgstr "Il servizio in background di Tureen si è arrestato all’avvio. Il suo registro è {0}."
 
+#: src/attach_failure.py
+msgid "a window is open"
+msgstr "una finestra è aperta"
+
+#: src/attach_failure.py
+msgid "another command is using it"
+msgstr "un altro comando lo sta usando"
+
+#: src/attach_failure.py
+msgid "another program is connected to it"
+msgstr "un altro programma è collegato"
+
+#: src/attach_failure.py
+msgid "a run is working"
+msgstr "un’esecuzione è in corso"
+
+#: src/attach_failure.py
+msgid "a run is waiting for an answer"
+msgstr "un’esecuzione attende una risposta"
+
+#: src/attach_failure.py
+msgid "an import or another job is running"
+msgstr "è in corso un’importazione o un’altra attività"
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, which is newer than this command, of Tureen {1}. This command is the older one, perhaps from an earlier installation or a terminal opened before an update: use the newer tureen."
+msgstr "È in esecuzione Tureen {0}, più recente di questo comando, di Tureen {1}. Questo comando è il più vecchio, forse da un’installazione precedente o da un terminale aperto prima di un aggiornamento: usa il tureen più recente."
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, and which of it and this command, of Tureen {1}, is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr "È in esecuzione Tureen {0} e non è possibile stabilire quale sia il più recente, esso o questo comando, di Tureen {1}. Chiudi tutte le finestre di Tureen, attendi che si chiuda e riprova."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is still running. Wait until it exits, and try again."
+msgstr "Una versione precedente di Tureen, {0}, è ancora in esecuzione. Attendi che si chiuda e riprova."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running, and a command Tureen itself started may not ask it to exit. Wait until it exits, and try again."
+msgstr "È in esecuzione una versione precedente di Tureen, {0}, e un comando avviato da Tureen stesso non può chiederle di chiudersi. Attendi che si chiuda e riprova."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close it or wait, then try again."
+msgstr "È in esecuzione una versione precedente di Tureen, {0}, ed è in uso ({1}). Chiudila o attendi, poi riprova."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
+msgstr "È in esecuzione una versione precedente di Tureen, {0}, e non ha lasciato spazio a questo comando. Chiudila o attendi, poi riprova."
+
 #: src/startup.py
 msgid "Still opening the database…"
 msgstr "Apertura del database ancora in corso…"

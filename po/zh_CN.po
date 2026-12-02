@@ -4974,6 +4974,54 @@ msgstr "Tureen 后台服务未及时响应。请重试。"
 msgid "Tureen’s background service stopped as it started. Its log is {0}."
 msgstr "Tureen 后台服务在启动时停止了。其日志为 {0}。"
 
+#: src/attach_failure.py
+msgid "a window is open"
+msgstr "有窗口处于打开状态"
+
+#: src/attach_failure.py
+msgid "another command is using it"
+msgstr "另一个命令正在使用它"
+
+#: src/attach_failure.py
+msgid "another program is connected to it"
+msgstr "另一个程序已连接到它"
+
+#: src/attach_failure.py
+msgid "a run is working"
+msgstr "有运行正在进行"
+
+#: src/attach_failure.py
+msgid "a run is waiting for an answer"
+msgstr "有运行正在等待回答"
+
+#: src/attach_failure.py
+msgid "an import or another job is running"
+msgstr "有导入或其他任务正在运行"
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, which is newer than this command, of Tureen {1}. This command is the older one, perhaps from an earlier installation or a terminal opened before an update: use the newer tureen."
+msgstr "Tureen {0} 正在运行，它比此命令（Tureen {1}）更新。此命令是较旧的那个，可能来自较早的安装，或更新前打开的终端：请使用较新的 tureen。"
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, and which of it and this command, of Tureen {1}, is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr "Tureen {0} 正在运行，无法判断它与此命令（Tureen {1}）哪个更新。请关闭所有 Tureen 窗口，等待它退出后再试。"
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is still running. Wait until it exits, and try again."
+msgstr "较早版本的 Tureen {0} 仍在运行。请等待它退出后再试。"
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running, and a command Tureen itself started may not ask it to exit. Wait until it exits, and try again."
+msgstr "较早版本的 Tureen {0} 正在运行，由 Tureen 自己启动的命令不能要求它退出。请等待它退出后再试。"
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close it or wait, then try again."
+msgstr "较早版本的 Tureen {0} 正在运行且正在使用中（{1}）。请关闭它或等待，然后再试。"
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
+msgstr "较早版本的 Tureen {0} 正在运行，未为此命令让位。请关闭它或等待，然后再试。"
+
 #: src/startup.py
 msgid "Still opening the database…"
 msgstr "仍在打开数据库…"

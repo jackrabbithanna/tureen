@@ -17,12 +17,15 @@ grace period, which a client attaching cancels. A daemon nobody attaches to exit
 that waits for an answer is no run in progress: it stays stored as it waits, and the next daemon takes it up.
 SIGTERM and SIGINT stop it at once: working runs are closed as cancelled, the socket removed, exit 0.
 
-A window of a later version takes it over (PM7, C41) by `daemon/exit` (`attach.EXIT`), a call of the window's class
-that this daemon refuses to an earlier or the same version. It answers, then on its main loop: takes no client,
-tells every connection it goes for the update (`attach.EXITING`), closes its working runs as interrupted by the
-update (failed, the code `interrupted`, the restart rule's own record) while those waiting for an answer stay
-stored as they wait, closes every connection and removes the socket, lets its writes be made and its stores close,
-lets go of its locks, and exits with `TAKEN_OVER`; all of it within `STOP_DEADLINE`, as any stop. A
+A window of a later version takes it over (PM7, C41) by `daemon/exit` (`attach.EXIT`), which this daemon refuses to
+an earlier or the same version. A command of a later version that is not marked may ask too, and is granted only
+while no other client counts, no run works or waits for an answer and no job works (decision 7 of step 3): the
+look and the decision are one step of `Life`, which no client attaching comes between, and once granted a client
+that attaches is refused as stopping and tries again, to find the later daemon. It answers, then on its main loop:
+takes no client, tells every connection it goes for the update (`attach.EXITING`), closes its working runs as
+interrupted by the update (failed, the code `interrupted`, the restart rule's own record) while those waiting for an
+answer stay stored as they wait, closes every connection and removes the socket, lets its writes be made and its
+stores close, lets go of its locks, and exits with `TAKEN_OVER`; all of it within `STOP_DEADLINE`, as any stop. A
 client counts only if it is not marked (C38): something the daemon started never keeps it alive. Writes the
 store holds (a write that failed, and those after it) keep it as runs do: with nobody attached it retries them each
 `WRITES_RETRY_SECONDS`, and after `WRITES_HELD_SECONDS` exits, logging how many were not made and why.
@@ -45,6 +48,7 @@ import stat
 import sys
 import threading
 import time
+from collections import Counter
 from gettext import gettext as _
 from typing import TYPE_CHECKING, Callable, Optional
 
@@ -54,8 +58,8 @@ from .engine import lock as locks
 from .engine import own, peer
 from .engine import records as rec
 from .engine.calls import EngineService
-from .engine.errors import UnsupportedOperationError
-from .engine.server import WINDOW, Caller, Method, Server, Service, check_path, own_folder
+from .engine.errors import ClientNotPermittedError, UnsupportedOperationError
+from .engine.server import WRITE, Caller, Method, Server, Service, check_path, own_folder
 
 if TYPE_CHECKING:
     from .runtime import Runtime
@@ -177,26 +181,31 @@ def listened_on(path: str, table: str = '/proc/net/unix') -> bool:
 
 
 class Life:
-    """When the daemon has nothing left to do. `attach` counts a client in (False once it is ending), `leave`
-    out; `watch` returns why it ends: the grace passed with nobody attached, or the runs it finished alone."""
+    """When the daemon has nothing left to do. `attach` counts a client in (False once it is ending), as `who` it
+    is (its kind and version), `leave` out; `watch` returns why it ends: the grace passed with nobody attached, or the
+    runs it finished alone. `end_if(held)` ends it only when `held(clients)`, called with the clients counted by who
+    they are, finds nothing in the way: one decision, which no client attaching can come between."""
 
     def __init__(self, idle: Callable[[], bool], grace: float, look: float = LOOK_SECONDS):
         self.idle, self.grace, self.look = idle, grace, look
         self.attached = 0
+        self.clients: Counter = Counter()
         self.ending = False
         self._cond = threading.Condition()
 
-    def attach(self) -> bool:
+    def attach(self, who: tuple = ('', '')) -> bool:
         with self._cond:
             if self.ending:
                 return False
             self.attached += 1
+            self.clients[who] += 1
             self._cond.notify_all()
             return True
 
-    def leave(self):
+    def leave(self, who: tuple = ('', '')):
         with self._cond:
             self.attached -= 1
+            self.clients[who] -= 1
             self._cond.notify_all()
 
     def end(self):
@@ -204,6 +213,18 @@ class Life:
         with self._cond:
             self.ending = True
             self._cond.notify_all()
+
+    def end_if(self, held: Callable[[dict], Optional[dict]]) -> Optional[dict]:
+        """End now, as `end`, unless `held({(kind, version): clients})` says what is in the way, which is returned.
+        Already ending: nothing is asked. Clients wait to attach meanwhile, and the watch does not look."""
+        with self._cond:
+            if not self.ending:
+                found = held({who: count for who, count in self.clients.items() if count > 0})
+                if found is not None:
+                    return found
+                self.ending = True
+                self._cond.notify_all()
+            return None
 
     def watch(self) -> str:
         alone_since: Optional[float] = time.monotonic()
@@ -248,7 +269,7 @@ class Counted(Service):
 
     def initialize(self, params, marked: bool, pid: int) -> tuple:
         caller, result = self.inner.initialize(params, marked, pid)
-        if not self.life.attach() if self.counts(caller) else self.life.ending:
+        if not self.life.attach((caller.kind, caller.version)) if self.counts(caller) else self.life.ending:
             raise UnsupportedOperationError('The engine is stopping', {'reason': attach.STOPPING})
         return caller, {**result, 'dataFolder': self.folder}
 
@@ -270,7 +291,7 @@ class Counted(Service):
                     ends()
             finally:
                 if self.counts(caller):
-                    self.life.leave()
+                    self.life.leave((caller.kind, caller.version))
         return detach
 
     def tell(self, method: str, params: dict):
@@ -465,7 +486,7 @@ class Daemon:
             assert folder is not None, 'the data lock is held'
             self.counted = Counted(service, self.life, folder, self.version)
             self.server = Server(self.path, self.counted, listening=listening)
-            service.methods.add(Method(attach.EXIT, WINDOW, self.exit_asked))
+            service.methods.add(Method(attach.EXIT, WRITE, self.exit_asked))
             for method in (methods(self) if methods is not None else ()):
                 service.methods.add(method)
             try:
@@ -541,14 +562,24 @@ class Daemon:
         log.info('The runs in progress finished with no client attached')
 
     def exit_asked(self, caller: Caller, params) -> dict:
-        """`daemon/exit` (`attach.EXIT`): a window of a later version takes this daemon over. Refused to an earlier
-        or the same version, or one that cannot be ordered against this one; answered again while it goes."""
+        """`daemon/exit` (`attach.EXIT`): a later version takes this daemon over. Refused to an earlier or the same
+        version, or one that cannot be ordered against this one; answered again while it goes. A window is granted
+        it whatever runs (C41). A command only when nothing is in use (`in_use`): it never interrupts anything."""
+        if caller.kind not in attach.TAKERS:
+            raise ClientNotPermittedError('Only the window or a command may make this call')
         found = own.params(attach.EXIT, params)
         asked = found['version']
         if attach.compare_versions(asked, self.version) != 1:
             raise UnsupportedOperationError(f'Tureen {asked} does not take over Tureen {self.version}: only a later '
-                                            'version does', {'reason': 'notLater', 'version': self.version})
-        assert self.runtime is not None
+                                            'version does', {'reason': attach.NOT_LATER, 'version': self.version})
+        assert self.runtime is not None and self.life is not None
+        if caller.kind == 'command':
+            held = self.life.end_if(self.in_use)
+            if held is not None:
+                log.info('Tureen %s (%s, a command) may not take this daemon over: %s', asked, caller.name,
+                         ', '.join(held['held']))
+                raise UnsupportedOperationError(f'Tureen {self.version} is in use: {", ".join(held["held"])}',
+                                                {'reason': attach.IN_USE, 'version': self.version, **held})
         working = 0
         try:
             for state in (rec.WORKING, rec.SUBMITTED):
@@ -559,6 +590,36 @@ class Daemon:
         from gi.repository import GLib
         GLib.idle_add(self.stop, asked)
         return {'exiting': True, 'version': self.version, 'working': working}
+
+    def in_use(self, counted: dict) -> Optional[dict]:
+        """What keeps a command from taking this daemon over, given the clients counted (`{(kind, version): n}`):
+        `{held, clients}`, `held` naming each of `attach.HELD` that holds and `clients` the others attached by kind,
+        or None. A command of a later version is no other client: it is the asker, or another that asks too. Called
+        by `Life.end_if`, so no client attaches meanwhile; with no other attached, no run can start, and a run or a
+        job the engine has from before is found here: a run by its stored state, a job by the engine's list."""
+        assert self.runtime is not None
+        engine = self.runtime.engine
+        clients: Counter = Counter()
+        for (kind, version), count in counted.items():
+            if not (kind == 'command' and attach.compare_versions(version, self.version) == 1):
+                clients[kind] += count
+        held = []
+        if clients:
+            held.append(attach.CLIENTS)
+        try:
+            stored = {state: engine.list_tasks({'status': state, 'pageSize': 1})['totalSize']
+                      for state in (rec.WORKING, rec.SUBMITTED, *rec.WAITING)}
+            jobs = sum(1 for job in engine.list_jobs()['jobs'] if job['state'] in own.JOB_STATES[:2])  # queued, working
+        except Exception:
+            log.exception('What is in progress could not be read: a command does not take this daemon over')
+            stored, jobs = {rec.WORKING: 1}, 0
+        if stored[rec.WORKING] or stored.get(rec.SUBMITTED):
+            held.append(attach.WORKING)
+        if any(stored.get(state) for state in rec.WAITING):
+            held.append(attach.WAITING)
+        if jobs:
+            held.append(attach.JOBS)
+        return {'held': held, 'clients': dict(clients)} if held else None
 
     def _signalled(self, number) -> bool:
         """Kept for every signal after the first, which the stop already under way covers."""

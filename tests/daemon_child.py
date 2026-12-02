@@ -7,11 +7,13 @@ its own, as a client starts it.
 
 It ends itself after `--life` seconds whatever happens (`signal.alarm`). With `--listen-fd`, it plays systemd:
 the descriptor becomes 3 and `LISTEN_PID` names this process (or another, with `other`). The delays hold the
-opening of the stores (as a long migration would) and their closing. Five calls are added to the table:
+opening of the stores (as a long migration would) and their closing. Seven calls are added to the table:
 `test/state` says how the daemon is, `test/orphan` starts a child that leaves an orphan, and `test/hold`
 starts a child that connects to the daemon and holds its connection until the daemon closes it; `test/failWrites`
 makes the store's next write fail `times` times, as a full disk would; `test/askExit` starts a child that asks the
-daemon to exit for a later version (`daemon/exit`) and says what it was answered.
+daemon to exit for a later version (`daemon/exit`), as a window or as the `kind` given, and says what it was
+answered; `test/command` runs `tureen tools list` of the `version` given as a child of the daemon (so marked) and
+says how it ended; `test/job` starts a job that works until a file `job-open` is made in the data folder.
 A session whose id begins `gated:` works until a file `open` is made in the data folder; one whose id begins
 `pauses:` says a word and waits for an answer.
 
@@ -31,6 +33,7 @@ says, as it would, and takes that long.
 """
 import argparse
 import ctypes
+import json
 import os
 import subprocess
 import sys
@@ -67,13 +70,23 @@ ASK_EXIT = ('import sys\n'
             'sys.path[:0] = [sys.argv[1], sys.argv[1] + "/tests"]\n'
             'from src.engine.connection import Connection, hello\n'
             'from src.engine.errors import EngineError\n'
-            'connection = Connection.open(sys.argv[2], hello("asker", "9.9", "window"))\n'
+            'connection = Connection.open(sys.argv[2], hello("asker", "9.9", sys.argv[3]))\n'
             'try:\n'
             '    connection.call("daemon/exit", {"version": "9.9", "reason": "update"}, 10)\n'
             '    print("accepted", flush=True)\n'
             'except EngineError as error:\n'
             '    print(error.code, flush=True)\n'
             'connection.close()\n')
+# A command (`cli.main`) run by the daemon, and so marked, against the daemon's own folders: what it ended with.
+COMMAND = ('import io, json, sys\n'
+           'sys.path[:0] = [sys.argv[1], sys.argv[1] + "/tests"]\n'
+           'from contextlib import redirect_stderr, redirect_stdout\n'
+           'from src.cli import main as cli\n'
+           'out, err = io.StringIO(), io.StringIO()\n'
+           'with redirect_stdout(out), redirect_stderr(err):\n'
+           '    status = cli.main(["tools", "list"], sys.argv[4], runtime=sys.argv[2], data=sys.argv[3],\n'
+           '                      command=["false"], deadline=10)\n'
+           'print(json.dumps({"status": status, "out": out.getvalue(), "err": err.getvalue()}), flush=True)\n')
 data = ''
 GATE_SECONDS = 30.0
 
@@ -212,13 +225,32 @@ def methods(daemon):
             child.stdout.close()
         return {'orphan': grandchild, 'child': child.pid, 'code': code}
 
-    def ask_exit(_caller, _params):
-        child = reaper.spawn([sys.executable, '-c', ASK_EXIT, str(ROOT), daemon.path], stdin=subprocess.DEVNULL,
-                             stdout=subprocess.PIPE)
+    def ask_exit(_caller, params):
+        child = reaper.spawn([sys.executable, '-c', ASK_EXIT, str(ROOT), daemon.path, params.get('kind', 'window')],
+                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
         said = child.stdout.readline()
         child.stdout.close()
         reaper.wait(child, 10)
         return {'said': said.decode().strip()}
+
+    def command(_caller, params):
+        child = reaper.spawn([sys.executable, '-c', COMMAND, str(ROOT), daemon.runtime_folder, daemon.data,
+                              params['version']], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
+        said = child.stdout.readline()
+        child.stdout.close()
+        reaper.wait(child, 20)
+        return json.loads(said)
+
+    def job(_caller, _params):
+        # A job that works until the file `job-open` is made in the data folder, or it is cancelled.
+        def work(job):
+            end = time.monotonic() + GATE_SECONDS
+            while not os.path.exists(os.path.join(daemon.data, 'job-open')) and time.monotonic() < end:
+                if job.cancel.is_cancelled():
+                    return None
+                time.sleep(0.05)
+            return None
+        return {'id': daemon.runtime.engine.start_job('test', 'A test job', work)}
 
     def hold(_caller, _params):
         child = reaper.spawn([sys.executable, '-c', HOLD, str(ROOT), daemon.path], stdin=subprocess.DEVNULL,
@@ -230,7 +262,8 @@ def methods(daemon):
 
     return [Method('test/state', READ, state), Method('test/orphan', WRITE, orphan),
             Method('test/hold', READ, hold), Method('test/failWrites', WRITE, fail_writes),
-            Method('test/askExit', READ, ask_exit)]
+            Method('test/askExit', READ, ask_exit), Method('test/command', READ, command),
+            Method('test/job', WRITE, job)]
 
 
 def main(argv):

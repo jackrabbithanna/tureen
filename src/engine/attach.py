@@ -30,7 +30,7 @@ from typing import Any, Callable, Mapping, Optional, Sequence
 from . import lock as locks
 from .connection import CONNECT_SECONDS, Connection, ConnectionClosed
 from .server import INITIALIZE
-from .errors import EngineError, UnsupportedOperationError
+from .errors import ClientNotPermittedError, EngineError, UnsupportedOperationError
 
 APP_ID = 'io.github.jackrabbithanna.Tureen'
 # Where the system makes each user's runtime folder for a login (`/run/user/<uid>`), looked in when
@@ -57,6 +57,13 @@ ANOTHER = (4, 6)
 EXIT = 'daemon/exit'
 EXITING = 'notifications/daemon/exiting'
 UPDATE = 'update'
+# Who may ask: a window of a later version, granted whatever is in progress (C41), and a command of a later version
+# that is not marked, granted only an idle daemon (decision 7 of step 3). A refusal is -32004 with `{reason, version}`:
+# `NOT_LATER`, or, to a command, `IN_USE` with `held`, a list of `HELD`, and `clients`, those attached by kind.
+TAKERS = ('window', 'command')
+NOT_LATER, IN_USE = 'notLater', 'inUse'
+CLIENTS, WORKING, WAITING, JOBS = 'clients', 'working', 'waiting', 'jobs'
+HELD = (CLIENTS, WORKING, WAITING, JOBS)
 # How long a window waits for an older daemon to close its connections once asked: beyond the daemon's own bound on
 # a stop (`daemon.STOP_DEADLINE`), after which it ends itself.
 TAKE_OVER_SECONDS = 40.0
@@ -84,31 +91,47 @@ def compare_versions(first, second) -> Optional[int]:
 
 
 class OtherVersion(RuntimeError):
-    """The daemon serving the data folder is another version of Tureen's, which this client does not take over and
-    leaves serving: `newer` when it is later than this client's (Tureen was updated while this window was open),
-    `unordered` when which is later cannot be told; else it is earlier and refused to make way."""
+    """The daemon serving the data folder is another version of Tureen's, which this client (of version `mine`) does
+    not take over and leaves serving: `newer` when it is later than this client's (Tureen was updated while this
+    window was open), `unordered` when which is later cannot be told; else it is earlier and refused to make way."""
 
     def __init__(self, version: str, mine: str = ''):
         super().__init__(f'The daemon serving this data folder is Tureen {version}')
-        self.version = version
+        self.version, self.mine = version, mine
         order = compare_versions(version, mine)
         self.newer, self.unordered = order == 1, order is None
 
 
 class TakeOverFailed(RuntimeError):
     """An older daemon serving the data folder did not make way for this version: it refused (`refused`, a
-    daemon that has no `EXIT`), or did not close its connections within `TAKE_OVER_SECONDS`."""
+    daemon that has no `EXIT`), or did not close its connections within `TAKE_OVER_SECONDS`. A refusal to a command
+    says what is in use (`held`, of `HELD`, and `clients`, those attached by kind); `permitted` is False when this
+    client may not ask at all (a client Tureen started, which may only read)."""
 
-    def __init__(self, version: str, refused: bool, seconds: float = 0.0):
+    def __init__(self, version: str, refused: bool, seconds: float = 0.0, held: Sequence[str] = (),
+                 clients: Optional[Mapping[str, int]] = None, permitted: bool = True):
         super().__init__(f'Tureen {version} in the background ' + ('refused to exit' if refused
                                                                   else f'did not exit in {seconds:.0f} s'))
         self.version, self.refused, self.seconds = version, refused, seconds
+        self.held, self.clients, self.permitted = tuple(held), dict(clients or {}), permitted
+
+
+def _refusal(served: str, error: EngineError) -> TakeOverFailed:
+    """What the refusal of `EXIT` says, read leniently: a daemon of another release may say less, or more."""
+    data = error.data if isinstance(error.data, dict) else {}
+    held = data.get('held') if data.get('reason') == IN_USE else None
+    held = [item for item in held if item in HELD] if isinstance(held, list) else []
+    found = data.get('clients')
+    clients = {kind: count for kind, count in (found.items() if isinstance(found, dict) else ())
+               if isinstance(kind, str) and isinstance(count, int) and count > 0}
+    return TakeOverFailed(served, True, held=held, clients=clients,
+                          permitted=not isinstance(error, ClientNotPermittedError))
 
 
 def take_over(connection: Connection, version: str, served: str, bound: Optional[float] = None) -> dict:
-    """Ask the older daemon at the other end of `connection` (a window's, initialized) to exit for `version`, and
-    wait for it to close the connection, which it does once its runs are closed; it then lets go of its locks,
-    which the next `attach` waits for. Its answer (`{exiting, version, working}`), or {} when it went as it
+    """Ask the older daemon at the other end of `connection` (a window's or a command's, initialized) to exit for
+    `version`, and wait for it to close the connection, which it does once its runs are closed; it then lets go of
+    its locks, which the next `attach` waits for. Its answer (`{exiting, version, working}`), or {} when it went as it
     answered. `TakeOverFailed` when it refused or stayed: it is left as it is, never signalled."""
     bound = TAKE_OVER_SECONDS if bound is None else bound
     end = time.monotonic() + bound
@@ -119,7 +142,7 @@ def take_over(connection: Connection, version: str, served: str, bound: Optional
     except TimeoutError:
         raise TakeOverFailed(served, False, bound) from None
     except EngineError as error:
-        raise TakeOverFailed(served, True) from error
+        raise _refusal(served, error) from error
     if not connection.closed.wait(max(0.0, end - time.monotonic())):
         raise TakeOverFailed(served, False, bound)
     return answer if isinstance(answer, dict) else {}

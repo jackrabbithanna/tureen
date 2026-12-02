@@ -4981,6 +4981,54 @@ msgstr "Tureen のバックグラウンドサービスが時間内に応答し�
 msgid "Tureen’s background service stopped as it started. Its log is {0}."
 msgstr "Tureen のバックグラウンドサービスは起動時に停止しました。ログは {0} です。"
 
+#: src/attach_failure.py
+msgid "a window is open"
+msgstr "ウィンドウが開いています"
+
+#: src/attach_failure.py
+msgid "another command is using it"
+msgstr "別のコマンドが使用しています"
+
+#: src/attach_failure.py
+msgid "another program is connected to it"
+msgstr "別のプログラムが接続しています"
+
+#: src/attach_failure.py
+msgid "a run is working"
+msgstr "実行が進行中です"
+
+#: src/attach_failure.py
+msgid "a run is waiting for an answer"
+msgstr "実行が回答を待っています"
+
+#: src/attach_failure.py
+msgid "an import or another job is running"
+msgstr "インポートなどのジョブが実行中です"
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, which is newer than this command, of Tureen {1}. This command is the older one, perhaps from an earlier installation or a terminal opened before an update: use the newer tureen."
+msgstr "Tureen {0} が実行中で、このコマンド（Tureen {1}）より新しいバージョンです。このコマンドのほうが古く、以前のインストールや更新前に開いた端末のものかもしれません。新しい tureen を使ってください。"
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, and which of it and this command, of Tureen {1}, is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr "Tureen {0} が実行中ですが、それとこのコマンド（Tureen {1}）のどちらが新しいか判断できません。Tureen のウィンドウをすべて閉じ、終了するまで待ってから、もう一度お試しください。"
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is still running. Wait until it exits, and try again."
+msgstr "以前のバージョンの Tureen {0} がまだ実行中です。終了するまで待ってから、もう一度お試しください。"
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running, and a command Tureen itself started may not ask it to exit. Wait until it exits, and try again."
+msgstr "以前のバージョンの Tureen {0} が実行中で、Tureen 自身が起動したコマンドはその終了を求めることができません。終了するまで待ってから、もう一度お試しください。"
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close it or wait, then try again."
+msgstr "以前のバージョンの Tureen {0} が実行中で、使用されています（{1}）。閉じるか待ってから、もう一度お試しください。"
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
+msgstr "以前のバージョンの Tureen {0} が実行中で、このコマンドのために終了しませんでした。閉じるか待ってから、もう一度お試しください。"
+
 #: src/startup.py
 msgid "Still opening the database…"
 msgstr "データベースを開いています…"

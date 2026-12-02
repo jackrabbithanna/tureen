@@ -5150,6 +5150,54 @@ msgstr "Huduma ya usuli ya Tureen haikujibu kwa wakati. Jaribu tena."
 msgid "Tureen’s background service stopped as it started. Its log is {0}."
 msgstr "Huduma ya usuli ya Tureen ilisimama ilipokuwa ikianza. Kumbukumbu yake ni {0}."
 
+#: src/attach_failure.py
+msgid "a window is open"
+msgstr "dirisha liko wazi"
+
+#: src/attach_failure.py
+msgid "another command is using it"
+msgstr "amri nyingine inaitumia"
+
+#: src/attach_failure.py
+msgid "another program is connected to it"
+msgstr "programu nyingine imeunganishwa nayo"
+
+#: src/attach_failure.py
+msgid "a run is working"
+msgstr "uendeshaji unaendelea"
+
+#: src/attach_failure.py
+msgid "a run is waiting for an answer"
+msgstr "uendeshaji unasubiri jibu"
+
+#: src/attach_failure.py
+msgid "an import or another job is running"
+msgstr "uingizaji au kazi nyingine inaendelea"
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, which is newer than this command, of Tureen {1}. This command is the older one, perhaps from an earlier installation or a terminal opened before an update: use the newer tureen."
+msgstr "Tureen {0} inaendeshwa, na ni mpya kuliko amri hii ya Tureen {1}. Amri hii ndiyo ya zamani, huenda kutoka kwa usakinishaji wa awali au terminal iliyofunguliwa kabla ya sasisho: tumia tureen mpya zaidi."
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, and which of it and this command, of Tureen {1}, is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr "Tureen {0} inaendeshwa, na haiwezekani kujua ni ipi mpya zaidi, hiyo au amri hii ya Tureen {1}. Funga madirisha yote ya Tureen, subiri hadi ifungwe, kisha ujaribu tena."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is still running. Wait until it exits, and try again."
+msgstr "Toleo la awali la Tureen, {0}, bado linaendeshwa. Subiri hadi lifungwe, kisha ujaribu tena."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running, and a command Tureen itself started may not ask it to exit. Wait until it exits, and try again."
+msgstr "Toleo la awali la Tureen, {0}, linaendeshwa, na amri iliyoanzishwa na Tureen yenyewe haiwezi kuliomba lifungwe. Subiri hadi lifungwe, kisha ujaribu tena."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close it or wait, then try again."
+msgstr "Toleo la awali la Tureen, {0}, linaendeshwa na linatumika ({1}). Lifunge au usubiri, kisha ujaribu tena."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
+msgstr "Toleo la awali la Tureen, {0}, linaendeshwa na halikupisha amri hii. Lifunge au usubiri, kisha ujaribu tena."
+
 #: src/startup.py
 msgid "Still opening the database…"
 msgstr "Bado inafungua hifadhidata…"

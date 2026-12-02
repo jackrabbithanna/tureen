@@ -11,6 +11,7 @@ import io
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -20,12 +21,15 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
+from engine_kind import until
+from src.attach_failure import COMMAND, explain
 from src.cli import main as cli
 from src.cli import names, output, statuses
 from src.cli.service import Failed, Service
 from src.engine import attach as attaching
 from src.engine.client import attached
-from test_daemon import cmdline, ours, signal_exactly
+from src.engine.connection import Connection, hello
+from test_daemon import cmdline, ours, settled, signal_exactly, started, without_text
 
 ROOT = Path(__file__).resolve().parents[1]
 CHILD = ROOT / 'tests' / 'daemon_child.py'
@@ -73,12 +77,12 @@ class Terminal(io.StringIO):
         return True
 
 
-def run(argv, out=None, **options):
+def run(argv, out=None, version=VERSION, **options):
     """`cli.main(argv)` in this process: (status, standard output, standard error)."""
     out = out if out is not None else io.StringIO()
     err = io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
-        status = cli.main(argv, VERSION, **options)
+        status = cli.main(argv, version, **options)
     return status, out.getvalue(), err.getvalue()
 
 
@@ -302,9 +306,9 @@ class RuntimeFolderTests(Folders):
         self.assertTrue(os.path.exists(attaching.lock_path(self.runtime)))
 
 
-class LauncherTests(Folders):
-    """The real launcher, built from `tureen.in` as the build writes it. It cannot start a daemon (its `@bindir@` is
-    a folder with no launcher): each test starts its own and the launcher attaches to it."""
+class Launcher(Folders):
+    """The real launcher, built from `tureen.in` as the build writes it, at `VERSION`."""
+    VERSION = VERSION
 
     def setUp(self):
         super().setUp()
@@ -312,7 +316,7 @@ class LauncherTests(Folders):
         os.makedirs(package)
         os.symlink(ROOT / 'src', os.path.join(package, 'tureen'))
         text = (ROOT / 'src' / 'tureen.in').read_text()
-        for key, value in (('@PYTHON@', sys.executable), ('@VERSION@', VERSION), ('@pkgdatadir@', package),
+        for key, value in (('@PYTHON@', sys.executable), ('@VERSION@', self.VERSION), ('@pkgdatadir@', package),
                            ('@localedir@', os.path.join(package, 'locale')),
                            ('@bindir@', os.path.join(self.base, 'no-bin'))):
             text = text.replace(key, value)
@@ -341,6 +345,11 @@ class LauncherTests(Folders):
         self.addCleanup(process.wait, WAIT)
         self.listed()  # attaches, and so serves
         return process
+
+
+class LauncherTests(Launcher):
+    """The launcher cannot start a daemon (its `@bindir@` is a folder with no launcher): each test starts its own and
+    the launcher attaches to it."""
 
     def test_tools_list_through_the_launcher_in_words_and_in_json(self):
         self.serve()
@@ -377,6 +386,221 @@ class LauncherTests(Folders):
         unknown = self.launch('tols')
         self.assertEqual((unknown.returncode, unknown.stdout), (statuses.USAGE, ''))
         self.assertIn('tureen --help', unknown.stderr)
+
+
+class OlderDaemonTests(Folders):
+    """A command meeting a daemon of another version (WP-81). An earlier one is taken over only while nothing is in
+    use; otherwise the command says what is in the way and stops with the status for no service, and the daemon
+    serves on with every run as it was. A later one, or one whose order cannot be told, is never asked. The earlier
+    daemon is `daemon_child` (the scripted kinds) at an earlier `--version`, started by the test and ended by its
+    process id; the command's own daemon is the application's kinds at the command's version."""
+    OLD, NEW = '0.1-test', '0.2-test'
+
+    def old(self, version=OLD):
+        """The earlier daemon, serving, and its log's path."""
+        out = open(os.path.join(self.base, 'old.out'), 'w+')
+        self.addCleanup(out.close)
+        process = subprocess.Popen([sys.executable, str(CHILD), '--version', version, '--runtime', self.runtime,
+                                    '--data', self.data, '--grace', '30'], stdin=subprocess.DEVNULL, stdout=out,
+                                   stderr=out, cwd=ROOT)
+        self.addCleanup(process.wait, WAIT)
+        self.addCleanup(lambda: process.poll() is None and signal_exactly(process.pid, self.base, signal.SIGTERM))
+        self.client(version).close()  # serving
+        return process
+
+    def client(self, version=OLD, kind='window'):
+        end = time.monotonic() + WAIT
+        while True:
+            try:
+                made = Connection.open(attaching.socket_path(self.runtime), hello('test', version, kind))
+                self.addCleanup(made.close)
+                return made
+            except OSError:
+                self.assertLess(time.monotonic(), end, 'The daemon did not serve')
+                time.sleep(0.05)
+
+    def command_run(self, version=NEW):
+        """`tureen tools list --json` of `version`: (status, out, err)."""
+        return run(['tools', 'list', '--json'], version=version, runtime=self.runtime, data=self.data,
+                   command=self.command('--version', version))
+
+    def log(self) -> str:
+        return Path(self.data, 'daemon.log').read_text()
+
+    def counted(self) -> dict:
+        """The daemon's state, read by a window of another version, which the daemon does not count, once every
+        client closed has been let go."""
+        probe = self.client('9.9')
+        try:
+            until(lambda: probe.call('test/state', {}, WAIT)['attached'] == 0, WAIT, 'A client closed was counted')
+            return probe.call('test/state', {}, WAIT)
+        finally:
+            probe.close()
+
+    def refused(self, process, words):
+        self.counted()
+        status, out, err = self.command_run()
+        self.assertEqual((status, out), (statuses.NO_SERVICE, ''))
+        self.assertEqual(err, f'tureen: An earlier version of Tureen, {self.OLD}, is running and is in use ({words}). '
+                              'Close it or wait, then try again.\n')
+        self.assertIsNone(process.poll())
+        self.assertEqual(self.counted()['pid'], process.pid)  # serving still, the command let go
+
+    def test_an_idle_earlier_daemon_is_taken_over_and_the_call_served_by_the_commands_version(self):
+        process = self.old()
+        status, out, err = self.command_run()
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertTrue(json.loads(out)['tools'])
+        self.assertEqual(process.wait(WAIT), 7)  # the daemon's TAKEN_OVER
+        log = self.log()
+        took = log.index(f'Tureen {self.NEW} (tureen) takes this daemon over: exiting, 0 runs in progress')
+        self.assertIn(f'Tureen {self.NEW} daemon', log[took:])
+        self.assertNotIn(f'Tureen {self.OLD} daemon', log[took:])
+
+    def test_another_client_of_any_kind_is_in_the_way(self):
+        process = self.old()
+        for kind, words in (('window', 'a window is open'), ('command', 'another command is using it'),
+                            ('mcp', 'another program is connected to it')):
+            with self.subTest(kind=kind):
+                held = self.client(kind=kind)
+                status, out, err = self.command_run()
+                self.assertEqual((status, out), (statuses.NO_SERVICE, ''))
+                self.assertIn(f'is running and is in use ({words}).', err)
+                self.assertEqual(held.call('test/state', {}, WAIT)['pid'], process.pid)
+                held.close()
+                self.counted()
+
+    def test_a_working_run_is_in_the_way_and_goes_on_to_finish(self):
+        process = self.old()
+        client = self.client()
+        task = client.call('SendMessage', started('gated'), WAIT)['task']
+        before = settled(client, task)
+        client.close()
+        self.refused(process, 'a run is working')
+        watcher = self.client()
+        self.assertEqual(watcher.call('events/read', {'taskId': task['id']}, WAIT), before)
+        self.assertEqual(watcher.call('GetTask', {'id': task['id']}, WAIT)['status']['state'], 'TASK_STATE_WORKING')
+        Path(self.data, 'open').touch()
+        until(lambda: watcher.call('GetTask', {'id': task['id']}, WAIT)['status']['state'] == 'TASK_STATE_COMPLETED',
+              WAIT, 'The run did not finish')
+        self.assertEqual(without_text(watcher.call('events/read', {'taskId': task['id']}, WAIT)[:len(before)]),
+                         without_text(before))
+
+    def test_a_run_waiting_for_an_answer_is_in_the_way_and_waits_on(self):
+        process = self.old()
+        client = self.client()
+        task = client.call('SendMessage', started('pauses'), WAIT)['task']
+        until(lambda: client.call('GetTask', {'id': task['id']}, WAIT)['status']['state']
+              == 'TASK_STATE_INPUT_REQUIRED', WAIT)
+        before = client.call('events/read', {'taskId': task['id']}, WAIT)
+        client.close()
+        self.refused(process, 'a run is waiting for an answer')
+        watcher = self.client()
+        self.assertEqual(watcher.call('events/read', {'taskId': task['id']}, WAIT), before)
+        self.assertEqual(watcher.call('GetTask', {'id': task['id']}, WAIT)['status']['state'],
+                         'TASK_STATE_INPUT_REQUIRED')
+
+    def test_a_job_is_in_the_way(self):
+        process = self.old()
+        client = self.client()
+        job = client.call('test/job', {}, WAIT)['id']
+        client.close()
+        self.refused(process, 'an import or another job is running')
+        self.assertEqual(self.client().call('jobs/get', {'id': job}, WAIT)['state'], 'working')
+        Path(self.data, 'job-open').touch()
+
+    def test_a_command_tureen_started_is_refused_and_stops(self):
+        process = self.old()
+        client = self.client()
+        found = client.call('test/command', {'version': self.NEW}, WAIT)
+        self.assertEqual((found['status'], found['out']), (statuses.NO_SERVICE, ''))
+        self.assertEqual(found['err'], f'tureen: An earlier version of Tureen, {self.OLD}, is running, and a command '
+                                       'Tureen itself started may not ask it to exit. Wait until it exits, and try '
+                                       'again.\n')
+        self.assertIsNone(process.poll())
+        self.assertNotIn('takes this daemon over', self.log())
+
+    def test_a_later_daemon_is_never_asked(self):
+        process = self.old('0.3-test')
+        status, out, err = self.command_run()
+        self.assertEqual((status, out), (statuses.NO_SERVICE, ''))
+        self.assertEqual(err, 'tureen: Tureen 0.3-test is running, which is newer than this command, of Tureen '
+                              f'{self.NEW}. This command is the older one, perhaps from an earlier installation or a '
+                              'terminal opened before an update: use the newer tureen.\n')
+        self.assertIsNone(process.poll())
+        self.assertNotIn('take this daemon over', self.log())
+        self.assertNotIn('takes this daemon over', self.log())
+
+    def test_a_daemon_whose_order_cannot_be_told_is_never_asked(self):
+        process = self.old(f'{self.NEW}-dev')
+        status, out, err = self.command_run()
+        self.assertEqual((status, out), (statuses.NO_SERVICE, ''))
+        self.assertIn(f'Tureen {self.NEW}-dev is running, and which of it and this command, of Tureen {self.NEW}, is '
+                      'the later cannot be told.', err)
+        self.assertIsNone(process.poll())
+        self.assertNotIn('take this daemon over', self.log())
+        self.assertNotIn('takes this daemon over', self.log())
+
+    def test_the_words_for_each_way_a_take_over_fails(self):
+        def said(error):
+            return explain(error, self.data, COMMAND)[1]
+        self.assertEqual(said(attaching.TakeOverFailed('0.1', True, held=list(attaching.HELD),
+                                                       clients={'window': 2, 'command': 1, 'search': 1})),
+                         'An earlier version of Tureen, 0.1, is running and is in use (a window is open; another '
+                         'command is using it; another program is connected to it; a run is working; a run is waiting '
+                         'for an answer; an import or another job is running). Close it or wait, then try again.')
+        self.assertIn('did not make way for this command', said(attaching.TakeOverFailed('0.1', True)))
+        self.assertIn('within 40 seconds', said(attaching.TakeOverFailed('0.1', False, 40.0)))
+        self.assertEqual(said(attaching.OtherVersion('0.1', '0.2')),
+                         'An earlier version of Tureen, 0.1, is still running. Wait until it exits, and try again.')
+        # The window's words are as they were.
+        self.assertIn('while this window was open', explain(attaching.OtherVersion('0.3', '0.2'), self.data)[1])
+
+
+class LauncherTakeOverTests(Launcher):
+    """Two commands of a later version, through the real launcher, meet one idle earlier daemon at once. Its
+    `@bindir@` holds a `tureen` that starts `daemon_child` at the launcher's version, as the installed launcher starts
+    `tureen daemon`."""
+    VERSION = '0.2-test'
+
+    def setUp(self):
+        super().setUp()
+        bindir = os.path.join(self.base, 'no-bin')
+        os.makedirs(bindir)
+        Path(bindir, 'tureen').write_text(
+            'import os, sys\n'
+            f'os.execv(sys.executable, [sys.executable, {str(CHILD)!r}, "--app", "--version", {self.VERSION!r}, '
+            '"--grace", "5", *sys.argv[2:]])\n')
+
+    def test_two_later_commands_race_to_take_over_one_idle_daemon(self):
+        out = open(os.path.join(self.base, 'old.out'), 'w+')
+        self.addCleanup(out.close)
+        old = subprocess.Popen([sys.executable, str(CHILD), '--version', '0.1-test', '--runtime', self.runtime,
+                                '--data', self.data, '--grace', '30'], stdin=subprocess.DEVNULL, stdout=out,
+                               stderr=out, cwd=ROOT, env=self.env)
+        self.addCleanup(old.wait, WAIT)
+        self.addCleanup(lambda: old.poll() is None and signal_exactly(old.pid, self.base, signal.SIGTERM))
+        until(lambda: os.path.exists(attaching.socket_path(self.runtime)), WAIT, 'The earlier daemon did not serve')
+        commands = [subprocess.Popen([sys.executable, self.launcher, 'tools', 'list', '--json'],
+                                     stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                     text=True, cwd=self.base, env=self.env) for _ in range(2)]
+        ended = []
+        for command in commands:
+            try:
+                ended.append((command.wait(WAIT),) + command.communicate(timeout=WAIT))
+            finally:
+                if command.poll() is None:
+                    command.kill()  # this test's own child, by its own process id
+                    command.wait(WAIT)
+        self.assertEqual(old.wait(WAIT), 7, ended)  # taken over
+        for status, out, err in ended:
+            self.assertEqual((status, err), (0, ''), ended)
+            self.assertTrue(json.loads(out)['tools'])
+        # One daemon of the later version served both: a second, started by the other command, found the lock held.
+        log = Path(self.data, 'daemon.log').read_text()
+        self.assertEqual(log.count(f'Tureen {self.VERSION} daemon'), 1, log)
+        # Each asked and was granted, or found it gone already.
+        self.assertIn(log.count('takes this daemon over'), (1, 2), log)
 
 
 # What `import src.cli.main` may load of the application: the parser and the output, nothing of the engine.
