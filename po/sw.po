@@ -1622,6 +1622,30 @@ msgstr "Modeli chaguo-msingi"
 msgid "The model commands and quick ask use on the default host."
 msgstr "Modeli ambayo amri na swali la haraka hutumia kwenye seva chaguo-msingi."
 
+#: src/settings_registry.py
+msgid "Record commands"
+msgstr "Rekodi amri"
+
+#: src/settings_registry.py
+msgid "Keep what each command did in the activity, apart from the history. A command run with --save is kept in the history all the same."
+msgstr "Hifadhi katika shughuli kile ambacho kila amri ilifanya, kando na historia. Amri iliyoendeshwa kwa --save huhifadhiwa katika historia hata hivyo."
+
+#: src/settings_registry.py
+msgid "Keep activity for (days)"
+msgstr "Hifadhi shughuli kwa (siku)"
+
+#: src/settings_registry.py
+msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
+msgstr "Muda ambao amri na uendeshaji wa zana huhifadhiwa kabla ya kuondolewa. 0 huzihifadhi milele."
+
+#: src/settings_descriptors.py
+msgid "Command Line"
+msgstr "Mstari wa Amri"
+
+#: src/settings_descriptors.py
+msgid "What commands run from a terminal do is kept apart from the history."
+msgstr "Kile ambacho amri zinazoendeshwa kutoka terminali hufanya huhifadhiwa kando na historia."
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "The {part} part of these settings is malformed."
@@ -5390,6 +5414,18 @@ msgstr "--yes execute hairuhusiwi: mwito unaoendesha programu huulizwa kila mara
 msgid "--yes takes paid, read, write or network, not “{0}”."
 msgstr "--yes hupokea paid, read, write au network, si “{0}”."
 
+#: src/cli/options.py
+msgid "Keep this in the history, as the window’s own are kept, and not in the activity"
+msgstr "Hifadhi hili katika historia, kama vile vya dirisha vinavyohifadhiwa, na si katika shughuli"
+
+#: src/cli/options.py
+msgid "Keep nothing of this once the command ends"
+msgstr "Usihifadhi chochote cha hili amri ikiisha"
+
+#: src/cli/options.py
+msgid "--save and --no-log cannot be given together."
+msgstr "--save na --no-log haviwezi kutolewa pamoja."
+
 #: src/cli/runner.py
 msgid "Calls {0} with {1}"
 msgstr "Inaita {0} kwa {1}"
@@ -5525,6 +5561,10 @@ msgstr "--yes {0} ingeuruhusu kwa amri hii, na vivyo hivyo kanuni iliyoundwa kwe
 #: src/cli/approver.py
 msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
 msgstr "--yes hairuhusu mwito wa aina hii: unahitaji terminali ya kuulizia, au kanuni iliyoundwa kwenye dirisha la Tureen (Ruhusu kila wakati)."
+
+#: src/cli/approver.py
+msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
+msgstr "--no-log haiwezi kutolewa pamoja na --continue: inafuta tu kipindi ambacho amri inaunda, na kipindi hicho tayari kipo."
 
 #: src/cli/approver.py
 msgid "reads, and changes nothing"

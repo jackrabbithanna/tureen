@@ -7,8 +7,11 @@ login. In order: it makes itself not dumpable (C38: any process of the user coul
 otherwise; `TUREEN_DAEMON_DUMPABLE=1` leaves it dumpable, for development), takes the lock beside the socket
 (another daemon holds it: exit 4), removes a stale socket unless something listens on it (exit 6), takes the
 data folder's lock (another engine holds it: exit 5), and only then opens its log, opens the engine, binds its
-socket or takes the one it was handed, and adopts its orphans. A refusal is said on standard error only. The
-process keeps the umask it was given, for what its runs write; its own files get their modes explicitly.
+socket or takes the one it was handed, and adopts its orphans. As the engine opens it deletes the sessions a stop
+or a crash left that are not to be kept (a tab of single responses', a command's with `--no-log`); once it serves, it
+sweeps the activity record on the engine's timer, then once a day (`engine.sessions`). A refusal is said on standard
+error only. The process keeps the umask it was given, for what its runs write; its own files get their modes
+explicitly.
 
 It never serves with nothing to do. A client is attached from its `initialize` to the end of its connection; a
 window of another version, which takes this daemon over or leaves, is not.
@@ -478,6 +481,10 @@ class Daemon:
             finally:
                 record_status(self.data, None)
             runtime.delete_single_responses()  # what a crash left of a tab of single responses
+            try:
+                runtime.engine.delete_unkept()  # and of a command's session not to be kept (`--no-log`)
+            except Exception:
+                log.exception('The sessions not to be kept could not be read')
             self.adopts = peer.adopt_orphans()
             self.reaper = reaper.Reaper(self.reap_seconds).start()
             self.life = Life(self._idle, self.grace)
@@ -495,6 +502,7 @@ class Daemon:
                 log.exception('The socket could not be bound')
                 return FAILED
             log.info('Serving %s%s', self.path, ' (handed by systemd)' if self.passed else '')
+            runtime.engine.start_sweeping()  # the activity's sweep, on the engine's timer: now, then once a day
             threading.Thread(target=self._watch, name='TureenDaemonLife', daemon=True).start()
             try:
                 runtime.run()

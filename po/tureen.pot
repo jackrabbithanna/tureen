@@ -1520,6 +1520,30 @@ msgstr ""
 msgid "The model commands and quick ask use on the default host."
 msgstr ""
 
+#: src/settings_registry.py
+msgid "Record commands"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Keep what each command did in the activity, apart from the history. A command run with --save is kept in the history all the same."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Keep activity for (days)"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
+msgstr ""
+
+#: src/settings_descriptors.py
+msgid "Command Line"
+msgstr ""
+
+#: src/settings_descriptors.py
+msgid "What commands run from a terminal do is kept apart from the history."
+msgstr ""
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "The {part} part of these settings is malformed."
@@ -5207,6 +5231,18 @@ msgstr ""
 msgid "--yes takes paid, read, write or network, not “{0}”."
 msgstr ""
 
+#: src/cli/options.py
+msgid "Keep this in the history, as the window’s own are kept, and not in the activity"
+msgstr ""
+
+#: src/cli/options.py
+msgid "Keep nothing of this once the command ends"
+msgstr ""
+
+#: src/cli/options.py
+msgid "--save and --no-log cannot be given together."
+msgstr ""
+
 #: src/cli/runner.py
 msgid "Calls {0} with {1}"
 msgstr ""
@@ -5341,6 +5377,10 @@ msgstr ""
 
 #: src/cli/approver.py
 msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
+msgstr ""
+
+#: src/cli/approver.py
+msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
 msgstr ""
 
 #: src/cli/approver.py

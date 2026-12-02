@@ -1529,6 +1529,30 @@ msgstr "默认模型"
 msgid "The model commands and quick ask use on the default host."
 msgstr "命令和快速提问在默认服务器上使用的模型。"
 
+#: src/settings_registry.py
+msgid "Record commands"
+msgstr "记录命令"
+
+#: src/settings_registry.py
+msgid "Keep what each command did in the activity, apart from the history. A command run with --save is kept in the history all the same."
+msgstr "将每条命令所做的事情保存在活动中，与历史记录分开。使用 --save 运行的命令仍会保存在历史记录中。"
+
+#: src/settings_registry.py
+msgid "Keep activity for (days)"
+msgstr "活动保留天数"
+
+#: src/settings_registry.py
+msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
+msgstr "命令和工具运行在被删除之前保留多长时间。0 表示永久保留。"
+
+#: src/settings_descriptors.py
+msgid "Command Line"
+msgstr "命令行"
+
+#: src/settings_descriptors.py
+msgid "What commands run from a terminal do is kept apart from the history."
+msgstr "从终端运行的命令所做的事情与历史记录分开保存。"
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "The {part} part of these settings is malformed."
@@ -5214,6 +5238,18 @@ msgstr "不允许 --yes execute：运行程序的调用总是需要询问。"
 msgid "--yes takes paid, read, write or network, not “{0}”."
 msgstr "--yes 只接受 paid、read、write 或 network，不接受“{0}”。"
 
+#: src/cli/options.py
+msgid "Keep this in the history, as the window’s own are kept, and not in the activity"
+msgstr "将此保存在历史记录中（与窗口自己的一样），而不是保存在活动中"
+
+#: src/cli/options.py
+msgid "Keep nothing of this once the command ends"
+msgstr "命令结束后不保留任何相关内容"
+
+#: src/cli/options.py
+msgid "--save and --no-log cannot be given together."
+msgstr "--save 和 --no-log 不能同时给出。"
+
 #: src/cli/runner.py
 msgid "Calls {0} with {1}"
 msgstr "以 {1} 调用 {0}"
@@ -5349,6 +5385,10 @@ msgstr "--yes {0} 可以在此命令中允许它，在 Tureen 窗口中创建的
 #: src/cli/approver.py
 msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
 msgstr "--yes 不能允许此类别的调用：需要可以询问的终端，或在 Tureen 窗口中创建的规则（始终允许）。"
+
+#: src/cli/approver.py
+msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
+msgstr "--no-log 不能与 --continue 一起给出：它只删除命令创建的会话，而该会话已经存在。"
 
 #: src/cli/approver.py
 msgid "reads, and changes nothing"

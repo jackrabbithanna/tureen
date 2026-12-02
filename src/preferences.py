@@ -16,7 +16,7 @@ from gi.repository import Adw, GLib, Gtk
 from .drafts import Lane
 from .engine import own
 from .engine.errors import EngineError
-from .settings_descriptors import APPROVALS, GENERAL, LIMITS, RULES, Group
+from .settings_descriptors import ACTIVITY, APPROVALS, GENERAL, LIMITS, RULES, Group
 from .settings_registry import default_registry
 from .widgets.setting_rows import SettingRow
 from .widgets.timeline import plain
@@ -271,7 +271,7 @@ class RulesList:
 # The rows for values that are columns of other tables, by the group they are shown in.
 COLUMN_ROWS = ((HOSTS, DefaultHostRow), (RULES, RulesList))
 # The groups in the order they stand; any other after them, in the order met.
-ORDER = (HOSTS.id, APPROVALS.id, LIMITS.id, RULES.id)
+ORDER = (HOSTS.id, ACTIVITY.id, APPROVALS.id, LIMITS.id, RULES.id)
 
 
 class PreferencesDialog(Adw.PreferencesDialog):

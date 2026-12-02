@@ -1636,6 +1636,30 @@ msgstr "Προεπιλεγμένο μοντέλο"
 msgid "The model commands and quick ask use on the default host."
 msgstr "Το μοντέλο που χρησιμοποιούν οι εντολές και η γρήγορη ερώτηση στον προεπιλεγμένο διακομιστή."
 
+#: src/settings_registry.py
+msgid "Record commands"
+msgstr "Καταγραφή εντολών"
+
+#: src/settings_registry.py
+msgid "Keep what each command did in the activity, apart from the history. A command run with --save is kept in the history all the same."
+msgstr "Φύλαξη στη δραστηριότητα όσων έκανε κάθε εντολή, χωριστά από το ιστορικό. Μια εντολή που εκτελείται με --save φυλάσσεται στο ιστορικό έτσι κι αλλιώς."
+
+#: src/settings_registry.py
+msgid "Keep activity for (days)"
+msgstr "Φύλαξη δραστηριότητας για (ημέρες)"
+
+#: src/settings_registry.py
+msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
+msgstr "Πόσο καιρό φυλάσσονται οι εντολές και οι εκτελέσεις εργαλείων πριν αφαιρεθούν. Το 0 τις φυλάσσει για πάντα."
+
+#: src/settings_descriptors.py
+msgid "Command Line"
+msgstr "Γραμμή εντολών"
+
+#: src/settings_descriptors.py
+msgid "What commands run from a terminal do is kept apart from the history."
+msgstr "Ό,τι κάνουν οι εντολές που εκτελούνται από τερματικό φυλάσσεται χωριστά από το ιστορικό."
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "The {part} part of these settings is malformed."
@@ -5417,6 +5441,18 @@ msgstr "Το --yes execute δεν επιτρέπεται: για μια κλήσ
 msgid "--yes takes paid, read, write or network, not “{0}”."
 msgstr "Το --yes δέχεται paid, read, write ή network, όχι «{0}»."
 
+#: src/cli/options.py
+msgid "Keep this in the history, as the window’s own are kept, and not in the activity"
+msgstr "Φύλαξη στο ιστορικό, όπως φυλάσσονται όσα κάνει το παράθυρο, και όχι στη δραστηριότητα"
+
+#: src/cli/options.py
+msgid "Keep nothing of this once the command ends"
+msgstr "Να μη φυλαχτεί τίποτα από αυτό όταν τελειώσει η εντολή"
+
+#: src/cli/options.py
+msgid "--save and --no-log cannot be given together."
+msgstr "Τα --save και --no-log δεν μπορούν να δοθούν μαζί."
+
 #: src/cli/runner.py
 msgid "Calls {0} with {1}"
 msgstr "Καλεί το {0} με {1}"
@@ -5552,6 +5588,10 @@ msgstr "Το --yes {0} θα την επέτρεπε για αυτή την εν�
 #: src/cli/approver.py
 msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
 msgstr "Το --yes δεν επιτρέπει κλήση αυτής της κατηγορίας: χρειάζεται τερματικό για να γίνει η ερώτηση ή έναν κανόνα που δημιουργείται στο παράθυρο του Tureen (Να επιτρέπεται πάντα)."
+
+#: src/cli/approver.py
+msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
+msgstr "Το --no-log δεν μπορεί να δοθεί με το --continue: διαγράφει μόνο μια συνεδρία που δημιουργεί η εντολή, και αυτή η συνεδρία υπάρχει ήδη."
 
 #: src/cli/approver.py
 msgid "reads, and changes nothing"

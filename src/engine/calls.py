@@ -9,6 +9,7 @@ does not have answer with the error the specification gives them.
 import functools
 import logging
 import re
+import threading
 from typing import Any, Callable, Optional
 
 from . import events as ev
@@ -192,11 +193,13 @@ def own_methods(engine) -> list:
                    for method, call in owned.items()]
 
 
-def engine_methods(engine) -> list:
-    """Every call the in-process engine has, and A2A's others answered as the specification says."""
+def engine_methods(engine, holder_of: Callable = lambda caller: None) -> list:
+    """Every call the in-process engine has, and A2A's others answered as the specification says. `holder_of(caller)`
+    is the connection's holder of the sessions it asks not to keep (`Engine.holder`), or None."""
     no_push = PushNotificationNotSupportedError('Push notifications are not supported')
     return [
-        Method('SendMessage', WRITE, lambda caller, params: {'task': engine.send(params, caller.profile)}),
+        Method('SendMessage', WRITE,
+               lambda caller, params: {'task': engine.send(params, caller.profile, holder_of(caller))}),
         Method('GetTask', READ, lambda _caller, params: engine.get_task(params)),
         Method('ListTasks', READ, lambda _caller, params: engine.list_tasks(params)),
         Method('CancelTask', WRITE, lambda _caller, params: engine.cancel_task(params)),
@@ -227,11 +230,14 @@ def _change(caller: Caller, notify, item: dict):
 
 class EngineService(Service):
     """The engine behind a socket: its calls, Tureen's own, and `notifications/tasks/list_changed` and
-    `notifications/sessions/list_changed` to every connection."""
+    `notifications/sessions/list_changed` to every connection. A command's connection holds the sessions its runs
+    make that are not kept (`Engine.holder`), each deleted once its run has ended and the connection has closed."""
 
     def __init__(self, engine, address: str, version: str):
         self.engine = engine
-        self.methods = Methods(engine_methods(engine) + own_methods(engine))
+        self._holders: dict = {}  # id(caller) -> (caller, Holder), while the command's connection is open
+        self._holders_lock = threading.Lock()
+        self.methods = Methods(engine_methods(engine, self._holder_of) + own_methods(engine))
         self.card = agent_card([name for name in rec.KINDS if engine.kind(name) is not None], address, version)
         self.version = version
 
@@ -252,6 +258,11 @@ class EngineService(Service):
                   'agentCard': self.card}
         return caller, result
 
+    def _holder_of(self, caller: Caller):
+        with self._holders_lock:
+            found = self._holders.get(id(caller))
+        return found[1] if found is not None and found[0] is caller else None
+
     def attached(self, caller: Caller, notify, close) -> Optional[Callable[[], None]]:
         def closed(record):
             # A connection that missed notices cannot know what changed: it is closed, and opens again.
@@ -263,8 +274,16 @@ class EngineService(Service):
             changes = self.engine.listen_changes(functools.partial(_change, caller, notify), closed)
         except UnsupportedOperationError:
             return None  # the engine has stopped: there is nothing to be told of
+        holder = self.engine.holder() if caller.profile == CLIENT_KINDS['command'] else None
+        if holder is not None:
+            with self._holders_lock:
+                self._holders[id(caller)] = (caller, holder)
 
         def detach():
+            if holder is not None:
+                with self._holders_lock:
+                    self._holders.pop(id(caller), None)
+                self.engine.let_go(holder)  # the sessions it asked not to keep, whose runs have ended
             self.engine.unsubscribe(listener)
             self.engine.unsubscribe(sessions)
             self.engine.unsubscribe(changes)

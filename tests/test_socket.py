@@ -53,7 +53,8 @@ CALLS = {'send': 'SendMessage', 'get_task': 'GetTask', 'list_tasks': 'ListTasks'
          # And on hosts, models, jobs and settings (WP-54): their notices, each one a listener has.
          'listen_changes': own.HOSTS_CHANGED}
 NOT_CALLS = {'register', 'kind', 'start', 'stop', 'idle', 'stopped', 'write', 'submit', 'published', 'ended',
-             'later', 'arm', 'deleted', 'on_host', 'start_job', 'find_job'}
+             'later', 'arm', 'deleted', 'on_host', 'start_job', 'find_job', 'delete_unkept', 'kept', 'holder',
+             'let_go', 'unkept_ended', 'start_sweeping', 'sweep_activity'}
 WRITES = {'SendMessage', 'CancelTask', 'runs/pause', 'runs/stopSubagent', 'sessions/delete', 'SendStreamingMessage',
           'CreateTaskPushNotificationConfig', 'DeleteTaskPushNotificationConfig', 'sessions/update',
           'sessions/deleteAll', 'drafts/save', 'drafts/delete', 'artifacts/write', 'sessions/export',

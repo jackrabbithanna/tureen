@@ -1619,6 +1619,30 @@ msgstr "Типова модель"
 msgid "The model commands and quick ask use on the default host."
 msgstr "Модель, яку команди та швидке питання використовують на типовому сервері."
 
+#: src/settings_registry.py
+msgid "Record commands"
+msgstr "Записувати команди"
+
+#: src/settings_registry.py
+msgid "Keep what each command did in the activity, apart from the history. A command run with --save is kept in the history all the same."
+msgstr "Зберігати в активності те, що зробила кожна команда, окремо від історії. Команда, запущена з --save, однаково зберігається в історії."
+
+#: src/settings_registry.py
+msgid "Keep activity for (days)"
+msgstr "Зберігати активність (днів)"
+
+#: src/settings_registry.py
+msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
+msgstr "Скільки зберігаються команди та запуски інструментів, перш ніж їх буде видалено. 0 зберігає їх назавжди."
+
+#: src/settings_descriptors.py
+msgid "Command Line"
+msgstr "Командний рядок"
+
+#: src/settings_descriptors.py
+msgid "What commands run from a terminal do is kept apart from the history."
+msgstr "Те, що роблять команди, запущені з термінала, зберігається окремо від історії."
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "The {part} part of these settings is malformed."
@@ -5393,6 +5417,18 @@ msgstr "--yes execute не дозволено: про виклик, що зап�
 msgid "--yes takes paid, read, write or network, not “{0}”."
 msgstr "--yes приймає paid, read, write або network, а не «{0}»."
 
+#: src/cli/options.py
+msgid "Keep this in the history, as the window’s own are kept, and not in the activity"
+msgstr "Зберегти це в історії, як зберігається те, що робить вікно, а не в активності"
+
+#: src/cli/options.py
+msgid "Keep nothing of this once the command ends"
+msgstr "Не зберігати нічого з цього, коли команда завершиться"
+
+#: src/cli/options.py
+msgid "--save and --no-log cannot be given together."
+msgstr "--save і --no-log не можна вказувати разом."
+
 #: src/cli/runner.py
 msgid "Calls {0} with {1}"
 msgstr "Викликає {0} з {1}"
@@ -5528,6 +5564,10 @@ msgstr "--yes {0} дозволив би це для цієї команди, я�
 #: src/cli/approver.py
 msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
 msgstr "--yes не дозволяє виклик цього класу: потрібен термінал, де можна запитати, або правило, створене у вікні Tureen (Завжди дозволяти)."
+
+#: src/cli/approver.py
+msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
+msgstr "--no-log не можна вказувати з --continue: він видаляє лише сеанс, який створює команда, а цей сеанс уже існує."
 
 #: src/cli/approver.py
 msgid "reads, and changes nothing"

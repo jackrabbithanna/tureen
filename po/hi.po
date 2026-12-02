@@ -1591,6 +1591,30 @@ msgstr "डिफ़ॉल्ट मॉडल"
 msgid "The model commands and quick ask use on the default host."
 msgstr "डिफ़ॉल्ट सर्वर पर कमांड और त्वरित प्रश्न जिस मॉडल का उपयोग करते हैं।"
 
+#: src/settings_registry.py
+msgid "Record commands"
+msgstr "कमांड रिकॉर्ड करें"
+
+#: src/settings_registry.py
+msgid "Keep what each command did in the activity, apart from the history. A command run with --save is kept in the history all the same."
+msgstr "हर कमांड ने जो किया, उसे इतिहास से अलग गतिविधि में रखें। --save के साथ चलाया गया कमांड फिर भी इतिहास में रखा जाता है।"
+
+#: src/settings_registry.py
+msgid "Keep activity for (days)"
+msgstr "गतिविधि रखने की अवधि (दिन)"
+
+#: src/settings_registry.py
+msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
+msgstr "कमांड और टूल रन हटाए जाने से पहले कितने समय तक रखे जाते हैं। 0 उन्हें हमेशा के लिए रखता है।"
+
+#: src/settings_descriptors.py
+msgid "Command Line"
+msgstr "कमांड लाइन"
+
+#: src/settings_descriptors.py
+msgid "What commands run from a terminal do is kept apart from the history."
+msgstr "टर्मिनल से चलाए गए कमांड जो करते हैं, वह इतिहास से अलग रखा जाता है।"
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "The {part} part of these settings is malformed."
@@ -5337,6 +5361,18 @@ msgstr "--yes execute की अनुमति नहीं है: कोई �
 msgid "--yes takes paid, read, write or network, not “{0}”."
 msgstr "--yes केवल paid, read, write या network लेता है, “{0}” नहीं।"
 
+#: src/cli/options.py
+msgid "Keep this in the history, as the window’s own are kept, and not in the activity"
+msgstr "इसे गतिविधि में नहीं, बल्कि विंडो के अपने सत्रों की तरह इतिहास में रखें"
+
+#: src/cli/options.py
+msgid "Keep nothing of this once the command ends"
+msgstr "कमांड समाप्त होने पर इसका कुछ भी न रखें"
+
+#: src/cli/options.py
+msgid "--save and --no-log cannot be given together."
+msgstr "--save और --no-log एक साथ नहीं दिए जा सकते।"
+
 #: src/cli/runner.py
 msgid "Calls {0} with {1}"
 msgstr "{0} को {1} के साथ कॉल करता है"
@@ -5472,6 +5508,10 @@ msgstr "--yes {0} इस कमांड के लिए इसकी अनु
 #: src/cli/approver.py
 msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
 msgstr "--yes इस वर्ग के कॉल की अनुमति नहीं देता: पूछने के लिए टर्मिनल चाहिए, या Tureen की विंडो में बना नियम (हमेशा अनुमति दें)।"
+
+#: src/cli/approver.py
+msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
+msgstr "--no-log को --continue के साथ नहीं दिया जा सकता: यह केवल वही सत्र हटाता है जो कमांड बनाता है, और वह सत्र पहले से मौजूद है।"
 
 #: src/cli/approver.py
 msgid "reads, and changes nothing"

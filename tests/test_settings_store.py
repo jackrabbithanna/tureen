@@ -151,6 +151,8 @@ KEYS = {
     'approval.network': ('always', {}, True, True),
     'approval.remember': ('call', {}, True, False),
     'approval.wait_seconds': (300, {}, False, False),
+    'activity.record_commands': (True, {}, False, False),
+    'activity.keep_days': (30, {}, False, False),
 }
 PAID = {'ollama': False, 'lmstudio': False, 'openai': False, 'inference_manager': False,
         'ollama_cloud': True, 'openrouter': True, 'vercel': True, 'openai_official': True}
@@ -423,7 +425,7 @@ class DescriptorTests(unittest.TestCase):
         self.assertEqual([d.key for d in default_registry() if d.shown],
                          ['limits.max_tool_calls', 'limits.parallel_tool_calls', 'limits.chat_tool_rounds',
                           'approval.paid', 'approval.read', 'approval.write', 'approval.execute', 'approval.network',
-                          'approval.wait_seconds'])
+                          'approval.wait_seconds', 'activity.record_commands', 'activity.keep_days'])
         self.assertFalse(Descriptor('a', 'switch', False, group=Group('g', GENERAL)).shown)
 
     def test_each_type_is_validated(self):

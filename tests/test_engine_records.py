@@ -669,9 +669,17 @@ class RecordTests(unittest.TestCase):
                                    editor={}))
 
     def test_a_command_s_fields_and_the_typed_mark(self):
-        # `canAnswer` and `yes` are any kind's (whether the sender may send them is the engine's to say), built by the
-        # light builders; `yes` takes the four classes of `SKIPPABLE`, each once.
-        self.assertEqual(rec.COMMAND_FIELDS, ('canAnswer', 'yes'))
+        # `canAnswer`, `yes` and `keep` are any kind's (whether the sender may send them is the engine's to say), built
+        # by the light builders; `yes` takes the four classes of `SKIPPABLE`, each once; `keep` one of `KEEPS`.
+        self.assertEqual(rec.COMMAND_FIELDS, ('canAnswer', 'yes', 'keep'))
+        self.assertEqual(rec.KEEPS, ('none', 'activity', 'history'))
+        for keep in rec.KEEPS:
+            made = rec.request_record('chat', target=walks.TARGET, keep=keep)
+            self.assertEqual((made['keep'], rec.keep_of(made)), (keep, keep))
+        self.assertIsNone(rec.keep_of({'kind': 'tool', 'name': 'x'}))
+        for value in (False, True, None, 'None', 'saved', ['none']):
+            with self.subTest(keep=value), self.assertRaises(rec.InvalidRequest):
+                rec.check_request({'kind': 'tool', 'name': 'x', 'keep': value})
         self.assertEqual(SKIPPABLE, ('paid', 'read', 'write', 'network'))
         tool = rec.request_record('tool', name='kit_read', arguments={}, can_answer=True, yes=list(SKIPPABLE))
         self.assertEqual(tool, {'kind': 'tool', 'name': 'kit_read', 'arguments': {}, 'canAnswer': True,

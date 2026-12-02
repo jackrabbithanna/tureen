@@ -1589,6 +1589,30 @@ msgstr "النموذج الافتراضي"
 msgid "The model commands and quick ask use on the default host."
 msgstr "النموذج الذي تستخدمه الأوامر والسؤال السريع على الخادم الافتراضي."
 
+#: src/settings_registry.py
+msgid "Record commands"
+msgstr "تسجيل الأوامر"
+
+#: src/settings_registry.py
+msgid "Keep what each command did in the activity, apart from the history. A command run with --save is kept in the history all the same."
+msgstr "احتفظ في النشاط بما فعله كل أمر، منفصلًا عن السجل. الأمر المُشغَّل مع --save يُحفظ في السجل على أي حال."
+
+#: src/settings_registry.py
+msgid "Keep activity for (days)"
+msgstr "الاحتفاظ بالنشاط لمدة (أيام)"
+
+#: src/settings_registry.py
+msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
+msgstr "المدة التي تُحفظ فيها الأوامر وتشغيلات الأدوات قبل إزالتها. القيمة 0 تحفظها إلى الأبد."
+
+#: src/settings_descriptors.py
+msgid "Command Line"
+msgstr "سطر الأوامر"
+
+#: src/settings_descriptors.py
+msgid "What commands run from a terminal do is kept apart from the history."
+msgstr "ما تفعله الأوامر المُشغَّلة من طرفية يُحفظ منفصلًا عن السجل."
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "The {part} part of these settings is malformed."
@@ -5323,6 +5347,18 @@ msgstr "--yes execute غير مسموح به: يُسأل دائمًا عن ال�
 msgid "--yes takes paid, read, write or network, not “{0}”."
 msgstr "--yes يقبل paid أو read أو write أو network، وليس “{0}”."
 
+#: src/cli/options.py
+msgid "Keep this in the history, as the window’s own are kept, and not in the activity"
+msgstr "احتفظ بهذا في السجل، كما يُحفظ ما تفعله النافذة، لا في النشاط"
+
+#: src/cli/options.py
+msgid "Keep nothing of this once the command ends"
+msgstr "لا تحتفظ بشيء من هذا عند انتهاء الأمر"
+
+#: src/cli/options.py
+msgid "--save and --no-log cannot be given together."
+msgstr "لا يمكن إعطاء --save و--no-log معًا."
+
 #: src/cli/runner.py
 msgid "Calls {0} with {1}"
 msgstr "يستدعي {0} مع {1}"
@@ -5458,6 +5494,10 @@ msgstr "سيسمح به --yes {0} لهذا الأمر، وكذلك قاعدة ت
 #: src/cli/approver.py
 msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
 msgstr "لا يسمح --yes باستدعاء من هذه الفئة: يحتاج إلى طرفية يُسأل عليها، أو إلى قاعدة تُنشأ في نافذة Tureen (السماح دائمًا)."
+
+#: src/cli/approver.py
+msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
+msgstr "لا يمكن إعطاء --no-log مع --continue: فهو يحذف فقط جلسة ينشئها الأمر، وهذه الجلسة موجودة بالفعل."
 
 #: src/cli/approver.py
 msgid "reads, and changes nothing"

@@ -72,6 +72,9 @@ class Group:
 
 
 GENERAL = Page('general', lambda: _('General'), 'preferences-system-symbolic')
+# What commands leave behind (`activity.*`): kept apart from the history, and removed after a time.
+ACTIVITY = Group('activity', GENERAL, lambda: _('Command Line'),
+                 lambda: _('What commands run from a terminal do is kept apart from the history.'))
 # The policy's page: when to ask (`approval.*`), the limits on a run, and the remembered answers (`preferences`).
 TOOLS = Page('tools', lambda: _('Tools'), 'applications-engineering-symbolic')
 APPROVALS = Group('approvals', TOOLS, lambda: _('When to Ask'))

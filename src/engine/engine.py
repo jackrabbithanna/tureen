@@ -33,7 +33,8 @@ from typing import Any, Callable, Optional
 import jsonschema
 
 from ..artifact_ids import URL_PREFIX, ArtifactError, parse_artifact_url
-from ..run_store import RunChange, RunFinished, SessionBusy, StaleGeneration
+from ..run_store import RunChange, RunFinished, SessionBusy, SessionTaken, StaleGeneration
+from ..settings_registry import RECORD_COMMANDS
 from ..settings_descriptors import MalformedSettings, SettingRefused
 from . import events as ev
 from . import names
@@ -94,6 +95,16 @@ TITLE_LENGTH = 80
 
 class EngineFault(EngineError):
     """A write the engine could not make: the storage refused it or did not answer. An internal error (-32603)."""
+
+
+class Holder:
+    """A connection of a command, for the sessions its runs make that are not kept (`keep: none`): such a session
+    is deleted once its run has ended and its holder has let go (`Engine.let_go`, as the connection closes), so the
+    command reads what the run left before it goes. `gone` once let go."""
+    __slots__ = ('gone',)
+
+    def __init__(self):
+        self.gone = False
 
 
 def _wire(value):
@@ -765,10 +776,13 @@ class _Run:
         self.engine.arm(self)
 
     def _closing(self, event: dict, changes: list):
-        """The stretch's last event with the terminal state, in one transaction; then every stream ends."""
+        """The stretch's last event with the terminal state, in one transaction; then every stream ends, and a
+        session not kept goes (`Engine.unkept_ended`)."""
         self._write(event, *changes, then=self.feed.finish)
         self.terminal, self.stretch_open = True, False
         self.engine.ended(self)
+        if rec.keep_of(self.request) == rec.NOT_KEPT:
+            self.engine.unkept_ended(self.context_id)
 
     def _fail(self, failure: Fail, detail: Optional[str] = None):
         """RUN_ERROR, after the calls the stretch leaves unanswered are given the failure as their result."""
@@ -1032,6 +1046,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self._subscriptions: dict = {}  # id -> (Feed or None, Outbox)
         self._listeners: dict = {}      # id -> Outbox
         self._deleted: set = set()      # sessions deleted while the engine runs: no run starts in them again
+        # Sessions not kept (`keep: none`) whose run started here: id -> [its Holder or None, whether the run ended].
+        self._unkept: dict = {}
         self._ids = itertools.count(1)
         self._queue: queue.Queue = queue.Queue()
         self._workers: list = []
@@ -1414,10 +1430,12 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             return function
         return lambda item: function(_wire(item))
 
-    def send(self, params: Any, profile: str = 'tab') -> dict:
+    def send(self, params: Any, profile: str = 'tab', holder: Optional[Holder] = None) -> dict:
         """`SendMessage`: start a run, steer a working one, or answer a waiting one. Returns the task. `profile` is
         the sender's, from its kind (`names.CLIENT_KINDS`: `cli` is a command's alone). A marked sender never comes
-        here: `SendMessage` writes, and the server refuses a marked connection every call that writes."""
+        here: `SendMessage` writes, and the server refuses a marked connection every call that writes. `holder` is
+        the sender's connection (`holder()`), which a session not kept waits for; without one (in process) such a
+        session is deleted as its run ends."""
         self._check_open()
         params = self._in(params)
         try:
@@ -1425,17 +1443,21 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         except rec.InvalidRecord as exc:
             raise invalid(str(exc), exc.path) from None
         if sent.use == 'start':
-            return self._out(self._start(sent, profile))
+            return self._out(self._start(sent, profile, holder))
         if sent.use == 'steer':
             return self._out(self._steer(sent))
         return self._out(self._answer(sent))
 
-    def _start(self, sent, profile) -> dict:
-        """Start a run. A command's own fields (`records.COMMAND_FIELDS`: `canAnswer`, `yes`) are refused from any
-        other sender. The daemon marks the run `typed` when it is a `tool` run a command started (an unmarked one:
+    def _start(self, sent, profile, holder=None) -> dict:
+        """Start a run. A command's own fields (`records.COMMAND_FIELDS`: `canAnswer`, `yes`, `keep`) are refused from
+        any other sender. The daemon marks the run `typed` when it is a `tool` run a command started (an unmarked one:
         the server refuses the marked): its one call is the one the user typed, which the policy does not ask about
         (`tools.policy`). The mark is kept in the run's record beside its settings and profile, never taken from the
-        client (`records.DAEMON_FIELDS`), so a later stretch and a restart read it from the record as kept."""
+        client (`records.DAEMON_FIELDS`), so a later stretch and a restart read it from the record as kept.
+
+        Where a command's session is kept (`keep`, `_keeping`): `none` only for a session the request makes, and
+        then the session is deleted once the run has ended, however it ends, and `holder` has let go; `history`
+        makes the session the history's (origin `window`), or moves a command's session there."""
         record, message = sent.request, sent.message
         if profile != COMMAND_PROFILE:
             for key in rec.COMMAND_FIELDS:
@@ -1454,6 +1476,9 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         session = self.run_store.get_session(context_id) if context_id else None
         if self.run_store.known_messages([message['messageId']]):
             raise invalid('message/messageId: the id is already used', ('message', 'messageId'))
+        keep = self._keeping(record, profile, session)
+        if keep is not None:
+            record = {**record, 'keep': keep}
         refusal, code, resolved = None, None, {}
         try:
             resolved = self.settings_store.resolve_all(profile, session=session['settings'] if session else None,
@@ -1492,6 +1517,9 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         row = {'id': task_id, 'session_id': context_id, 'kind': record['kind'], 'request': record,
                'state': rec.SUBMITTED}
         run = None
+        if keep == rec.NOT_KEPT:
+            with self._lock:  # an entry another request of the same new id holds is left to it
+                self._unkept.setdefault(context_id, [holder, False, task_id])
         if refusal is None:
             # Made and found before the run is stored, so a cancel or a steer that reads the new row finds
             # this one; its lock is held until the row is stored, so they wait for it.
@@ -1506,6 +1534,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                 if run is not None:
                     self._runs[task_id] = run
         if stopped:
+            self._unkeep(context_id, keep, task_id)
             self.artifact_store.remove_files([file.id for file in files])
             if self.deleted(context_id):
                 raise UnsupportedOperationError('contextId: the session was deleted',
@@ -1519,10 +1548,15 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             following = [RunChange(rec.message_update(task_id, context_id, echoed))]
             if refusal is not None:
                 following.append(_status(task_id, context_id, rec.REJECTED, _said(refusal, code)))
-            new = None if session is not None else {'kind': record['kind'], 'title': title,
-                                                    'origin': PROFILE_ORIGIN.get(profile, 'window')}
+            new = None if session is not None else {
+                'kind': record['kind'], 'title': title,
+                'origin': 'window' if keep == rec.HISTORY else PROFILE_ORIGIN.get(profile, 'window')}
             self.run_store.start_run(context_id, task_id, record['kind'], record, first, at, changes=following,
-                                     artifacts=files, session=new, taken=taken, draft=sent.draft)
+                                     artifacts=files, session=new, taken=taken, draft=sent.draft,
+                                     new_only=keep == rec.NOT_KEPT)
+            # Moved only with a run that starts: a rejected turn changes nothing of where the session is kept.
+            moved = (new is None and keep == rec.HISTORY and refusal is None
+                     and self.run_store.move_to_history(context_id))
             changes: list = [(1, rec.stamp(first, 1, at), rec.SUBMITTED)]
             changes += [(generation, rec.stamp(change.record, generation, at), change.state)
                         for generation, change in enumerate(following, 2)]
@@ -1530,7 +1564,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                 feed.change(generation, item)
                 if state is not None:
                     self._notice(context_id, task_id)
-            if new is not None:
+            if new is not None or moved:
                 self._sessions_changed([context_id])
             if refusal is not None:
                 feed.finish()
@@ -1544,20 +1578,142 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                     raise
         except SessionBusy:
             self._forget(task_id, run, files)
+            self._unkeep(context_id, keep, task_id)
             raise UnsupportedOperationError('contextId: the session has a run that is not finished',
                                             {'reason': names.SESSION_BUSY}) from None
+        except SessionTaken:
+            self._forget(task_id, run, files)
+            self._unkeep(context_id, keep, task_id)
+            raise invalid('keep: none is for a session the request makes, and this one is there already',
+                          ('metadata', rec.EXT, 'keep')) from None
         except Exception as exc:
             # The write ran and failed, or was abandoned before it ran: either way no row names the files.
             self._forget(task_id, run, files)
+            self._unkeep(context_id, keep, task_id)
             if isinstance(exc, EngineError):
                 raise
             raise EngineFault(f'The request could not be stored: {exc}') from exc
+        if session is not None:
+            self.kept(context_id)  # a session not kept that has a second turn is kept from now on
+        task = self._task(task_id)  # as stored: a session not kept may be gone once the run has ended
         if run is not None:
             self._enqueue(run)  # a stop that came first has cancelled it
         else:
             with self._lock:
                 self._feeds.pop(task_id, None)
-        return self._task(task_id)
+            if keep == rec.NOT_KEPT:
+                self.unkept_ended(context_id)  # rejected: the run has ended
+        return task
+
+    def _keeping(self, record, profile, session) -> Optional[str]:
+        """Where a command's session is kept (`records.KEEPS`), as its request is to be stored; None for any other
+        sender's. A command that says nothing is given `activity` for a new session, or `none` with the setting
+        `activity.record_commands` off; for a session there already, nothing. `none` for a session there already is
+        refused: a command deletes only the session it makes."""
+        if profile != COMMAND_PROFILE:
+            return None
+        keep = rec.keep_of(record)
+        if session is not None:
+            if keep == rec.NOT_KEPT:
+                raise invalid('keep: none is for a session the request makes, and this one is there already',
+                              ('metadata', rec.EXT, 'keep'))
+            return keep
+        if keep is not None:
+            return keep
+        try:
+            recording = self.settings_store.resolve(RECORD_COMMANDS, profile).value
+        except Exception:
+            log.exception('Whether to record commands could not be read; this one is recorded')
+            recording = True
+        return rec.ACTIVITY if recording else rec.NOT_KEPT
+
+    def _unkeep(self, context_id, keep, task_id):
+        """Forget a session not kept whose run was never stored: the entry this request made, and no other's."""
+        if keep == rec.NOT_KEPT:
+            with self._lock:
+                held = self._unkept.get(context_id)
+                if held is not None and held[2] == task_id:
+                    del self._unkept[context_id]
+
+    # Sessions not kept.
+
+    def holder(self) -> Holder:
+        """A holder for a command's connection, given with each run it starts (`send`) and let go as it closes."""
+        return Holder()
+
+    def kept(self, context_id: str):
+        """Something else was done in a session not kept (a second turn, a move to the history): it is kept from now
+        on, and nothing here deletes it. The store says the same (`RunStore.unkept_sessions`), for the next start."""
+        with self._lock:
+            self._unkept.pop(context_id, None)
+
+    def unkept_ended(self, context_id: str):
+        """A run of a session not kept has ended: the session is deleted now, unless the connection that started it
+        is still open, whose closing deletes it (`let_go`). One whose run ended as the engine stops is left to the
+        next start (`delete_unkept`), and so is one whose run ended through neither `_Run._closing` nor a rejection:
+        a run that could not be closed (`_Run._close_failed`, closed at the next start) or one another run in memory
+        closed (`RunFinished`, whose closing calls this)."""
+        with self._lock:
+            held = self._unkept.get(context_id)
+            if held is not None and held[0] is not None and not held[0].gone:
+                held[1] = True
+                return
+            self._unkept.pop(context_id, None)
+            if self._stopped:
+                return
+        self._drop_unkept(context_id)
+
+    def let_go(self, holder: Holder):
+        """The connection `holder` stands for has closed: each session not kept whose run has ended is deleted, and
+        each whose run has not is deleted when it ends."""
+        with self._lock:
+            holder.gone = True
+            ended = [context_id for context_id, (held, done, _task) in self._unkept.items() if held is holder and done]
+            for context_id in ended:
+                del self._unkept[context_id]
+            if self._stopped:
+                return
+        for context_id in ended:
+            self._drop_unkept(context_id)
+
+    def _drop_unkept(self, context_id: str) -> bool:
+        """Delete a session not kept, if the store says it is one still (`RunStore.unkept_sessions`)."""
+        try:
+            return self._delete_if(context_id, lambda: bool(self.run_store.unkept_sessions(session_id=context_id)))
+        except Exception:
+            log.exception('A session not to be kept could not be deleted; it is when Tureen starts again')
+            return False
+
+    def _delete_if(self, context_id: str, still, tell: bool = True) -> bool:
+        """Delete the session if `still()`, asked in the writer once the session is marked (`_deleted`), so that no
+        run starts in it from then: a run started before is seen there, or here in memory (its feed). Unmarked when
+        it is not deleted, however that comes about. Returns whether it was deleted."""
+        with self._lock:
+            if context_id in self._deleted:
+                return False  # deleted already, or being deleted
+            self._deleted.add(context_id)
+            busy = any(feed.context_id == context_id for feed in self._feeds.values())
+        deleted = False
+        try:
+            if not busy and self.write(still):
+                deleted = self._delete_session(context_id, tell=tell)
+        finally:
+            if not deleted:
+                with self._lock:
+                    self._deleted.discard(context_id)
+        return deleted
+
+    def delete_unkept(self) -> int:
+        """Delete the sessions not kept whose runs have all ended, and that no open connection waits for: what a
+        stop or a crash left. For the daemon to call as it starts. Returns how many were deleted."""
+        deleted = 0
+        for context_id in self.run_store.unkept_sessions():
+            with self._lock:
+                if context_id in self._unkept:
+                    continue
+            if self._drop_unkept(context_id):
+                deleted += 1
+        return deleted
 
     # Sessions.
 

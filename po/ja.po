@@ -1534,6 +1534,30 @@ msgstr "既定のモデル"
 msgid "The model commands and quick ask use on the default host."
 msgstr "コマンドとクイック質問が既定のサーバーで使うモデル。"
 
+#: src/settings_registry.py
+msgid "Record commands"
+msgstr "コマンドを記録"
+
+#: src/settings_registry.py
+msgid "Keep what each command did in the activity, apart from the history. A command run with --save is kept in the history all the same."
+msgstr "各コマンドの内容を履歴とは別にアクティビティに保存します。--save を付けて実行したコマンドはどちらの場合も履歴に保存されます。"
+
+#: src/settings_registry.py
+msgid "Keep activity for (days)"
+msgstr "アクティビティの保存期間 (日)"
+
+#: src/settings_registry.py
+msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
+msgstr "コマンドとツールの実行を削除するまで保存しておく期間です。0 にすると無期限に保存します。"
+
+#: src/settings_descriptors.py
+msgid "Command Line"
+msgstr "コマンドライン"
+
+#: src/settings_descriptors.py
+msgid "What commands run from a terminal do is kept apart from the history."
+msgstr "端末から実行したコマンドの内容は、履歴とは別に保存されます。"
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "The {part} part of these settings is malformed."
@@ -5221,6 +5245,18 @@ msgstr "--yes execute は使用できません: プログラムを実行する�
 msgid "--yes takes paid, read, write or network, not “{0}”."
 msgstr "--yes に指定できるのは paid、read、write、network で、「{0}」は指定できません。"
 
+#: src/cli/options.py
+msgid "Keep this in the history, as the window’s own are kept, and not in the activity"
+msgstr "これをアクティビティではなく、ウィンドウのものと同じく履歴に保存"
+
+#: src/cli/options.py
+msgid "Keep nothing of this once the command ends"
+msgstr "コマンドの終了後、これについて何も保存しない"
+
+#: src/cli/options.py
+msgid "--save and --no-log cannot be given together."
+msgstr "--save と --no-log は同時に指定できません。"
+
 #: src/cli/runner.py
 msgid "Calls {0} with {1}"
 msgstr "{0} を {1} で呼び出します"
@@ -5356,6 +5392,10 @@ msgstr "--yes {0} を付けるとこのコマンドで許可されます。Turee
 #: src/cli/approver.py
 msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
 msgstr "--yes ではこのクラスの呼び出しを許可できません。確認できる端末か、Tureen のウィンドウで作成したルール (常に許可) が必要です。"
+
+#: src/cli/approver.py
+msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
+msgstr "--no-log は --continue と同時に指定できません。削除するのはコマンドが作成するセッションだけですが、このセッションはすでに存在します。"
 
 #: src/cli/approver.py
 msgid "reads, and changes nothing"

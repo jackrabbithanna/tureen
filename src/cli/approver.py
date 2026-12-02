@@ -61,6 +61,7 @@ from typing import Optional
 
 from ..engine import events as ev
 from ..engine import names
+from . import statuses
 from .output import INDENT, MARK, PROGRAM, clean, width_of, wrap
 
 # The process's own controlling terminal. A test names a pseudo-terminal of its own.
@@ -124,8 +125,16 @@ def run(service, record: dict, parts: list, options, answer=None, context_id: Op
     """Start a run of `record` and follow it to its end (`runner.Runner`), asking its questions on the terminal when
     there is one; the exit status. With no terminal, a call refused for want of one is explained (`explain`), after
     a run that completed too (a chat goes on past a refused call). `after(runner, status)`, when given, is called
-    last, and gives the exit status in its place (a chat's reply checked against its schema)."""
+    last, and gives the exit status in its place (a chat's reply checked against its schema). Where the session is
+    kept (`options.keep`, `--save` or `--no-log`) goes in the request here, for every command; `--no-log` is for a
+    new session alone, and with `context_id` is bad arguments, said before anything is sent."""
+    from . import options as given
     from .runner import Runner
+    if options.keep == given.NOT_KEPT and context_id is not None:
+        service.output.say(no_log_words())
+        return statuses.USAGE
+    if options.keep is not None:
+        record = {**record, 'keep': options.keep}
     asking = terminal(service.output)
     if asking is not None:
         record = {**record, 'canAnswer': True}
@@ -138,6 +147,12 @@ def run(service, record: dict, parts: list, options, answer=None, context_id: Op
     if asking is None:
         explain(service.output, made.refusal)
     return after(made, status) if after is not None else status
+
+
+def no_log_words() -> str:
+    """Why `--no-log` is refused with `--continue`."""
+    return _('--no-log cannot be given with --continue: it deletes only a session the command makes, and that '
+             'session is there already.')
 
 
 def explain(output, refusal):

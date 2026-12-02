@@ -17,7 +17,7 @@ from typing import Any, Callable, Optional
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import best_match
 
-from ..history import CATEGORIES, DRAFT_MODES, LISTED
+from ..history import ACTIVITY_KINDS, CATEGORIES, DRAFT_MODES, LISTED
 from ..knowledge import PRESETS
 from ..providers import Capabilities
 from . import records as rec
@@ -43,6 +43,9 @@ TIME = {'type': 'string', 'pattern': '^' + rec.TIME.pattern + '$'}  # the whole 
 BASE64 = {'type': 'string', 'pattern': r'^[A-Za-z0-9+/]*={0,2}$'}
 LIMIT = {'type': 'integer', 'minimum': 1, 'maximum': PAGE_MOST}
 KINDS = {'type': 'array', 'items': {'enum': list(LISTED)}, 'uniqueItems': True}
+# What `sessions/list` may list: the listed kinds and a `tool` run's, which the activity record holds.
+LIST_KINDS = {'type': 'array', 'items': {'enum': [*LISTED, *ACTIVITY_KINDS]}, 'uniqueItems': True}
+ORIGINS = ['window', 'cli', 'mcp']
 MODES = {'type': 'array', 'items': {'enum': list(DRAFT_MODES)}, 'uniqueItems': True}
 TEXT = {'type': 'string'}
 FLAG = {'type': 'boolean'}
@@ -77,7 +80,7 @@ def _list(name: str, item: str) -> dict:
 DEFS: dict = {
     # Records.
     'Session': _object({'contextId': ID, 'kind': ID, 'title': {'type': 'string'}, 'isPinned': {'type': 'boolean'},
-                        'origin': {'enum': ['window', 'cli', 'mcp']}, 'settings': {'type': 'object'},
+                        'origin': {'enum': ORIGINS}, 'settings': {'type': 'object'},
                         'createdAt': TIME, 'updatedAt': TIME}),
     'SessionRow': _object({'contextId': ID, 'kind': {'enum': list(LISTED)}, 'title': {'type': 'string'},
                            'isPinned': {'type': 'boolean'}, 'updatedAt': TIME},
@@ -112,14 +115,15 @@ DEFS: dict = {
                                                           'uniqueItems': True}}),
     'sessions/overview#result': _object({'sections': {'type': 'array', 'items': _ref('Section')},
                                          'suggestions': {'type': 'array', 'items': _ref('Suggestion')}}),
-    'sessions/list#params': _object({}, {'kinds': KINDS, 'pinned': {'type': 'boolean'},
-                                         'origin': {'enum': ['window', 'cli', 'mcp']}, 'cursor': ID, 'limit': LIMIT}),
+    'sessions/list#params': _object({}, {'kinds': LIST_KINDS, 'pinned': {'type': 'boolean'},
+                                         'origin': {'enum': ORIGINS}, 'cursor': ID, 'limit': LIMIT}),
     'sessions/list#result': _list('sessions', 'Session'),
     'sessions/search#params': _object({'query': {'type': 'string'}}, {'contextId': ID, 'cursor': ID, 'limit': LIMIT}),
     'sessions/search#result': _list('hits', 'Hit'),
     'sessions/update#params': {**_object({'contextId': ID}, {'title': {'type': 'string', 'minLength': 1},
                                                              'isPinned': {'type': 'boolean'},
-                                                             'settings': {'type': 'object'}}),
+                                                             'settings': {'type': 'object'},
+                                                             'origin': {'enum': ORIGINS}}),
                                'minProperties': 2},
     'sessions/update#result': _ref('Session'),
     'sessions/deleteAll#params': _object({}, {'kinds': KINDS, 'until': TIME}),
@@ -655,6 +659,7 @@ class Part:
     _lock: Any
     _ids: Any
     _stopped: bool
+    _deleted: set
     _in: Callable[[Any], Any]
     _out: Callable[[Any], Any]
     _wrap: Callable[[Any], Any]
@@ -662,6 +667,8 @@ class Part:
     write: Callable[..., Any]
     delete_session: Callable[..., dict]
     _delete_session: Callable[..., bool]
+    _delete_if: Callable[..., bool]
+    kept: Callable[[str], None]
     later: Callable[..., None]
     _exports: set
     _drop_export: Callable[[str], None]

@@ -1633,6 +1633,30 @@ msgstr "Modelo predefinido"
 msgid "The model commands and quick ask use on the default host."
 msgstr "O modelo que os comandos e a pergunta rápida usam no servidor predefinido."
 
+#: src/settings_registry.py
+msgid "Record commands"
+msgstr "Registar os comandos"
+
+#: src/settings_registry.py
+msgid "Keep what each command did in the activity, apart from the history. A command run with --save is kept in the history all the same."
+msgstr "Guardar na atividade o que cada comando fez, à parte do histórico. Um comando executado com --save é guardado no histórico na mesma."
+
+#: src/settings_registry.py
+msgid "Keep activity for (days)"
+msgstr "Guardar a atividade durante (dias)"
+
+#: src/settings_registry.py
+msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
+msgstr "Durante quanto tempo os comandos e as execuções de ferramentas são guardados antes de serem removidos. 0 guarda-os para sempre."
+
+#: src/settings_descriptors.py
+msgid "Command Line"
+msgstr "Linha de comandos"
+
+#: src/settings_descriptors.py
+msgid "What commands run from a terminal do is kept apart from the history."
+msgstr "O que os comandos executados a partir de um terminal fazem é guardado à parte do histórico."
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "The {part} part of these settings is malformed."
@@ -5399,6 +5423,18 @@ msgstr "--yes execute não é permitido: uma chamada que executa um programa é 
 msgid "--yes takes paid, read, write or network, not “{0}”."
 msgstr "--yes aceita paid, read, write ou network, não «{0}»."
 
+#: src/cli/options.py
+msgid "Keep this in the history, as the window’s own are kept, and not in the activity"
+msgstr "Guardar isto no histórico, como os da janela, e não na atividade"
+
+#: src/cli/options.py
+msgid "Keep nothing of this once the command ends"
+msgstr "Não guardar nada disto quando o comando terminar"
+
+#: src/cli/options.py
+msgid "--save and --no-log cannot be given together."
+msgstr "--save e --no-log não podem ser indicados em conjunto."
+
 #: src/cli/runner.py
 msgid "Calls {0} with {1}"
 msgstr "Chama {0} com {1}"
@@ -5534,6 +5570,10 @@ msgstr "--yes {0} a permitiria para este comando, assim como uma regra criada na
 #: src/cli/approver.py
 msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
 msgstr "--yes não permite uma chamada desta classe: ela precisa de um terminal onde perguntar, ou de uma regra criada na janela do Tureen (Sempre permitir)."
+
+#: src/cli/approver.py
+msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
+msgstr "--no-log não pode ser indicado com --continue: só elimina uma sessão que o comando cria, e essa sessão já existe."
 
 #: src/cli/approver.py
 msgid "reads, and changes nothing"

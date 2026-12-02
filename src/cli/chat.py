@@ -41,9 +41,10 @@ JSON, or the chat completed with no reply checked (at the limit on tool rounds, 
 says so on standard error and ends with the status for a failure. The command loads no JSON Schema library: the
 checks are the daemon's.
 
-**`--continue ID`:** a new turn in the chat session `ID`, one a command made or one the window made. A session that
-is not there, or is not a chat, is bad arguments; one with a run that has not ended is refused before anything is
-sent, with the status for a failure. Should that change between the check and the request (the session deleted, a
+**`--continue ID`:** a new turn in the chat session `ID`, one a command made or one the window made. `--no-log` is
+bad arguments with it (a command deletes only the session it makes), and `--save` moves a command's session to the
+history. A session that is not there, or is not a chat, is bad arguments; one with a run that has not ended is
+refused before anything is sent, with the status for a failure. Should that change between the check and the request (the session deleted, a
 run started), the daemon's refusal is said in the same words, with the same status (`runner.session_refused`)."""
 import json
 import os
@@ -252,6 +253,10 @@ def run_chat(arguments, service) -> int:
         if given is not None and not given.strip():
             output.say(_('{0} cannot be empty.').format(flag))
             return statuses.USAGE
+    if chosen.keep == options.NOT_KEPT and arguments.session is not None:
+        from .approver import no_log_words
+        output.say(no_log_words())
+        return statuses.USAGE
     schema = read_schema(arguments.schema, output) if arguments.schema is not None else None
     if arguments.schema is not None and schema is None:
         return statuses.USAGE

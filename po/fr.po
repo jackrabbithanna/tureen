@@ -1647,6 +1647,30 @@ msgstr "Modèle par défaut"
 msgid "The model commands and quick ask use on the default host."
 msgstr "Le modèle qu’utilisent les commandes et la question rapide sur le serveur par défaut."
 
+#: src/settings_registry.py
+msgid "Record commands"
+msgstr "Enregistrer les commandes"
+
+#: src/settings_registry.py
+msgid "Keep what each command did in the activity, apart from the history. A command run with --save is kept in the history all the same."
+msgstr "Conserver dans l’activité ce que chaque commande a fait, à part de l’historique. Une commande lancée avec --save est conservée dans l’historique malgré tout."
+
+#: src/settings_registry.py
+msgid "Keep activity for (days)"
+msgstr "Conserver l’activité pendant (jours)"
+
+#: src/settings_registry.py
+msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
+msgstr "Durée pendant laquelle les commandes et les exécutions d’outils sont conservées avant d’être supprimées. 0 les conserve pour toujours."
+
+#: src/settings_descriptors.py
+msgid "Command Line"
+msgstr "Ligne de commande"
+
+#: src/settings_descriptors.py
+msgid "What commands run from a terminal do is kept apart from the history."
+msgstr "Ce que font les commandes lancées depuis un terminal est conservé à part de l’historique."
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "The {part} part of these settings is malformed."
@@ -5436,6 +5460,18 @@ msgstr "--yes execute n’est pas permis : un appel qui lance un programme est t
 msgid "--yes takes paid, read, write or network, not “{0}”."
 msgstr "--yes accepte paid, read, write ou network, pas « {0} »."
 
+#: src/cli/options.py
+msgid "Keep this in the history, as the window’s own are kept, and not in the activity"
+msgstr "Conserver ceci dans l’historique, comme ce que fait la fenêtre, et non dans l’activité"
+
+#: src/cli/options.py
+msgid "Keep nothing of this once the command ends"
+msgstr "Ne rien conserver de ceci une fois la commande terminée"
+
+#: src/cli/options.py
+msgid "--save and --no-log cannot be given together."
+msgstr "--save et --no-log ne peuvent pas être donnés ensemble."
+
 #: src/cli/runner.py
 msgid "Calls {0} with {1}"
 msgstr "Appelle {0} avec {1}"
@@ -5571,6 +5607,10 @@ msgstr "--yes {0} l’autoriserait pour cette commande, tout comme une règle cr
 #: src/cli/approver.py
 msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
 msgstr "--yes n’autorise pas un appel de cette classe : il faut un terminal où poser la question, ou une règle créée dans la fenêtre de Tureen (Toujours autoriser)."
+
+#: src/cli/approver.py
+msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
+msgstr "--no-log ne peut pas être donné avec --continue : il ne supprime qu’une session que la commande crée, et cette session existe déjà."
 
 #: src/cli/approver.py
 msgid "reads, and changes nothing"

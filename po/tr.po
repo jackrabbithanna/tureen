@@ -1603,6 +1603,30 @@ msgstr "Varsayılan model"
 msgid "The model commands and quick ask use on the default host."
 msgstr "Komutların ve hızlı sorunun varsayılan sunucuda kullandığı model."
 
+#: src/settings_registry.py
+msgid "Record commands"
+msgstr "Komutları kaydet"
+
+#: src/settings_registry.py
+msgid "Keep what each command did in the activity, apart from the history. A command run with --save is kept in the history all the same."
+msgstr "Her komutun yaptığını geçmişten ayrı olarak etkinlikte tut. --save ile çalıştırılan bir komut yine de geçmişte tutulur."
+
+#: src/settings_registry.py
+msgid "Keep activity for (days)"
+msgstr "Etkinliği tutma süresi (gün)"
+
+#: src/settings_registry.py
+msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
+msgstr "Komutların ve araç çalıştırmalarının kaldırılmadan önce ne kadar süre tutulacağı. 0 onları süresiz tutar."
+
+#: src/settings_descriptors.py
+msgid "Command Line"
+msgstr "Komut Satırı"
+
+#: src/settings_descriptors.py
+msgid "What commands run from a terminal do is kept apart from the history."
+msgstr "Bir uçbirimden çalıştırılan komutların yaptıkları geçmişten ayrı tutulur."
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "The {part} part of these settings is malformed."
@@ -5356,6 +5380,18 @@ msgstr "--yes execute kullanılamaz: bir program çalıştıran çağrı için h
 msgid "--yes takes paid, read, write or network, not “{0}”."
 msgstr "--yes yalnızca paid, read, write ya da network alır, “{0}” değil."
 
+#: src/cli/options.py
+msgid "Keep this in the history, as the window’s own are kept, and not in the activity"
+msgstr "Bunu etkinlikte değil, pencerenin kendi kayıtları gibi geçmişte tut"
+
+#: src/cli/options.py
+msgid "Keep nothing of this once the command ends"
+msgstr "Komut bittiğinde bundan hiçbir şey tutma"
+
+#: src/cli/options.py
+msgid "--save and --no-log cannot be given together."
+msgstr "--save ve --no-log birlikte verilemez."
+
 #: src/cli/runner.py
 msgid "Calls {0} with {1}"
 msgstr "{0}, {1} ile çağrılıyor"
@@ -5491,6 +5527,10 @@ msgstr "--yes {0} bu komut için buna izin verirdi; Tureen penceresinde oluştur
 #: src/cli/approver.py
 msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
 msgstr "--yes bu sınıftaki bir çağrıya izin vermez: sorulabilecek bir uçbirim ya da Tureen penceresinde oluşturulan bir kural (Her zaman izin ver) gerekir."
+
+#: src/cli/approver.py
+msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
+msgstr "--no-log, --continue ile verilemez: yalnızca komutun oluşturduğu bir oturumu siler ve bu oturum zaten var."
 
 #: src/cli/approver.py
 msgid "reads, and changes nothing"
