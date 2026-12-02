@@ -1,0 +1,161 @@
+"""What a tool is, what it is handed and what it returns. Every source of tools builds on these."""
+from dataclasses import dataclass, field
+from typing import Any, Callable, Optional, Union
+
+# The risk classes: what a call may do. A tool gives one for each call, and the policy asks by class.
+READ = 'read'
+WRITE = 'write'
+EXECUTE = 'execute'
+NETWORK = 'network'
+PAID = 'paid'
+RISKS = (READ, WRITE, EXECUTE, NETWORK, PAID)
+
+
+@dataclass(frozen=True)
+class Risk:
+    """A call's risk with what the policy needs beside its class. `always_ask` marks a call no setting, rule or
+    answer in the run may let through unasked (a private address); `site` is the host name a call reaches, kept in
+    lower case, for a `site` rule and the option that writes one. `host_id` and `model` are the host and model the
+    call will use, both or neither: what allowed models and `tool` rules are checked against.
+
+    `carried` is what a tool's `confirm` worked out and `run` must use (`ToolContext.risk`), as `fetch_url` carries
+    the addresses it checked: the executor and the policy never read it, it is in no log, interrupt or rule, and it
+    takes no part in comparing two risks."""
+    risk_class: str
+    always_ask: bool = False
+    site: Optional[str] = None
+    host_id: Optional[str] = None
+    model: Optional[str] = None
+    carried: Any = field(default=None, compare=False, repr=False)
+
+    def __post_init__(self):
+        if self.risk_class not in RISKS:
+            raise ValueError(f'Unknown risk class {self.risk_class!r}')
+        if not isinstance(self.always_ask, bool):
+            raise ValueError('always_ask is true or false')
+        if self.site is not None:
+            if not isinstance(self.site, str) or not self.site.strip():
+                raise ValueError('A site is a host name')
+            object.__setattr__(self, 'site', self.site.strip().lower())
+        if (self.host_id is None) != (self.model is None):
+            raise ValueError('A call names a host and a model, or neither')
+        if self.host_id is not None and not all(isinstance(v, str) and v for v in (self.host_id, self.model)):
+            raise ValueError('A host and a model are named by non-empty strings')
+
+
+def as_risk(value: Union[str, Risk]) -> Risk:
+    """What `Tool.risk` gave, as a `Risk`: a class alone, or a `Risk`. ValueError for anything else."""
+    if isinstance(value, Risk):
+        return value
+    if isinstance(value, str):
+        return Risk(value)
+    raise ValueError(f'Not a risk: {value!r}')
+
+
+# The kinds of artifact a tool makes; a tool that makes none has the kind None.
+ARTIFACT_KINDS = ('text', 'decision', 'image', 'passages')
+
+
+@dataclass
+class ToolResult:
+    """The one result every tool returns. The model sees `summary` and `structured`, the timeline `content`
+    (MCP content parts), an MCP client `content`, `structured` and whether there is an `error`."""
+    artifact: Optional[str] = None  # the handle of what was stored, 'image#3'
+    content: list = field(default_factory=list)
+    structured: Optional[dict] = None
+    summary: str = ''  # short, for a model; never base64
+    host: str = ''
+    model: str = ''
+    cost: Optional[float] = None  # where the host reports it
+    elapsed_seconds: float = 0.0
+    error: Optional[str] = None  # words a model can read; is_error in MCP
+    usage: Optional[dict] = None  # the tokens a model the tool asked used: one `events.token_usage` entry
+
+
+class ToolError(ValueError):
+    """Raised by `Tool.risk` for a call that cannot be made as it stands (a role with no binding, a host that does
+    not exist): the call ends as an error whose words, these alone, a model reads."""
+
+
+@dataclass(frozen=True)
+class Caller:
+    """The model whose call a tool is running, as the kind that asked it knows it: its host and model, and whether it
+    sees images (`providers.supports(details, 'vision')`: True, False, or None where its details are silent). A run
+    with no calling model (a `tool` run) has none."""
+    host_id: str
+    model: str
+    sees_images: Optional[bool] = None
+
+
+@dataclass
+class ToolContext:
+    """What a tool is handed for a call. Each part may be absent, as in a test.
+
+    `store_artifact(kind, *, text=None, data=None, media_type=None, structured=None) -> str` keeps what the tool made
+    as an artifact of the run and gives its handle (`text#1`), the next of `kind` (one of `ARTIFACT_KINDS`) in the
+    session, which the tool puts in `ToolResult.artifact`. It takes one of: `text`, kept as `text/plain`; `structured`,
+    any JSON value, kept as `application/json` (a decision's answers, passages); or `data`, bytes of `media_type`
+    (an image's, `image/...` for the kind `image`). What is stored is kept whole, whatever its size: the log's copy
+    of a result drops parts with bytes and structured values over its bound. ValueError for what does not fit.
+
+    `read_artifact(artifact_id) -> (bytes, media type)` reads an artifact of the session: what a `{"ref": handle}`
+    argument was replaced by names it by `artifactId` (`tools.handles`). KeyError for one it may not read.
+
+    `is_allowed(host_id, model) -> bool` says whether the run may use a model, by the lists the policy checks a call's
+    model against (the profile's, the session's, the request's). `resolve_role(name) -> (host id, model) or None` is
+    the binding of a role for the run, by the same layers (`SettingsDatabase.resolve_role`): None for a role with no
+    binding, or one bound to a model the run may not use. `caller` is the model whose call this is, when the kind
+    knows one (`Caller`).
+
+    `risk` is the `Risk` the policy checked for this call, given to `run` alone: a tool that asks a model asks the
+    host and model it names, and works out no other, so what runs is what was checked and approved.
+
+    `shared` is one dict the `confirm`s of a reply's calls share, so that two calls need not find the same thing
+    twice (`fetch_url` resolves a name once a round). A tool keys what it keeps there by its own name."""
+    profile: Optional[str] = None
+    session_id: Optional[str] = None
+    run_id: Optional[str] = None
+    settings: Optional[dict] = None  # the run's resolved settings
+    services: Any = None  # the app's services
+    store_artifact: Optional[Callable[..., str]] = None  # stores what a tool made and gives its handle
+    read_artifact: Optional[Callable[[str], tuple]] = None  # reads an artifact of the session by its id
+    is_allowed: Optional[Callable[[str, str], bool]] = None  # whether the run may use a model on a host
+    caller: Optional[Caller] = None  # the model whose call this is
+    resolve_role: Optional[Callable[[str], Optional[tuple]]] = None  # a role's (host id, model) for the run
+    risk: Optional[Risk] = None  # the risk the policy checked for this call, handed to `run`
+    shared: Optional[dict] = None  # what the confirms of one reply's calls share
+
+
+class Tool:
+    """One tool. A subclass sets the attributes and gives `risk` and `run`.
+
+    `title` is translated, for the timeline and the approval card; `description` is for the model and is not.
+    `input_schema` is a JSON Schema of object type; `output_schema`, when set, is one too. `kind` is the kind
+    of artifact the tool makes (`ARTIFACT_KINDS`), or None."""
+    name: str = ''
+    title: str = ''
+    description: str = ''
+    input_schema: dict = {}
+    output_schema: Optional[dict] = None
+    kind: Optional[str] = None
+
+    def risk(self, args: dict, ctx: ToolContext) -> Union[str, Risk]:
+        """The risk of this call: its class, one of `RISKS`, or a `Risk` where the call is always asked about or
+        reaches a site. `as_risk` reads either. It reaches no network, ever, and is quick: it runs for every call,
+        before the policy, so for a call refused, asked about or over a limit as much as for one that runs. What
+        only the network can tell is `confirm`'s. ToolError, in words a model reads, for a call that cannot be made."""
+        raise NotImplementedError
+
+    def confirm(self, args: dict, ctx: ToolContext, risk: Risk) -> Union[str, Risk]:
+        """The risk of a call the policy has just allowed on its `risk`, made exact: what may only be learnt by
+        reaching the network (`fetch_url` resolves its host name here and marks the call always-ask when it is
+        local), with what `run` must use in `Risk.carried`. Called by the executor only for an allowed call (by a
+        setting, a rule or a person's allowing answer), before it runs, never for one refused, asked about, over a
+        limit, rejected or unanswered; the policy then checks the call again on the risk it gives, and that verdict
+        stands. It may block, bounded (a few seconds), and has no cancel: the executor waits for it no longer than
+        the run's stop. ToolError, in words a model reads, ends the call. By default the risk as it was."""
+        return risk
+
+    def run(self, args: dict, ctx: ToolContext, cancel: Any) -> ToolResult:
+        """Do the call. `cancel` is the run's stop: a `Gio.Cancellable`, or anything with `is_cancelled()`."""
+        raise NotImplementedError

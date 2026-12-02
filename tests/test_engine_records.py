@@ -364,6 +364,11 @@ class ConstructorTests(unittest.TestCase):
         self.assertEqual(asked['metadata'], {ev.TUREEN: {'risk': 'network', 'options': options}})
         self.assertEqual(asked['responseSchema']['properties']['optionId'], {'enum': ['yes', 'no']})
         self.assertEqual(ev.interrupt('i2', ev.PAUSED), {'id': 'i2', 'reason': 'tureen:paused'})
+        kept = ev.interrupt('i4', ev.APPROVAL, 'May I?', 'c1', None, None, options, 'network', metadata={'tool': 'x'})
+        self.assertEqual(kept['metadata'], {ev.TUREEN: {'tool': 'x', 'risk': 'network', 'options': options}})
+        for name in ('risk', 'options'):  # the interrupt's own, never the caller's metadata
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                ev.interrupt('i5', ev.APPROVAL, 'May I?', 'c1', None, None, options, 'network', metadata={name: 'x'})
         with self.assertRaises(ValueError):
             ev.permission_option('maybe', 'Maybe', 'allow_sometimes')
         self.assertEqual(ev.resume_entry('i1', payload={'optionId': 'yes'}),

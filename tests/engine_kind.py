@@ -238,7 +238,7 @@ TIME_KEYS = {'expiresAt', 'timestamp', 'createdAt', 'updatedAt'}
 
 def normal(value, names=None):
     """`value` with each id replaced by its order of first appearance and each time by `T`, and the settings a
-    run started with left out of its request record."""
+    run started with and the profile it started from left out of its request record."""
     names = {} if names is None else names
 
     def name(found):
@@ -248,7 +248,7 @@ def normal(value, names=None):
         if isinstance(item, dict):
             made = {}
             for field, inner in item.items():
-                if field == 'settings' and key == 'request':
+                if field in ('settings', 'profile') and key == 'request':
                     continue
                 made[field] = walk_value(inner, field)
             return made

@@ -1,0 +1,380 @@
+"""Artifacts a tool stores, and handles in a call's arguments: `tools.handles` alone, then through the executor in real
+runs (`tool` runs, and a scripted kind for one reply's calls at once), in process and over the socket."""
+import base64
+import json
+import unittest
+import uuid
+
+import engine_modes
+import test_engine
+import test_tool_executor as executor_tests
+import test_tool_run as run_tests
+from src import tool_run
+from src.artifact_ids import artifact_url
+from src.engine import events as ev
+from src.engine import records as rec
+from src.engine.artifacts import read_whole
+from src.knowledge import passage
+from src.tools import ToolResult, handles
+from src.tools.handles import HandleError, resolve_refs, resolve_text
+from tool_kit import handle_tools
+
+TUREEN = ev.TUREEN
+PNG = b'\x89PNG\r\n\x1a\n' + bytes(range(64))
+ANSWERS = {'age_fit': {'answer': 'yes', 'probability': 0.9}, 'tone': {'answer': 'calm', 'probability': 0.6}}
+HITS = [{'title': 'Foxes', 'text': 'Foxes are quick.'}, {'title': 'Dogs', 'text': 'Dogs are lazy.'}]
+
+
+def artifact(handle, data, media_type):
+    return handles.Artifact(handle, str(uuid.uuid4()), media_type, len(data), lambda: data)
+
+
+def lookup_of(*found):
+    table = {one.handle: one for one in found}
+    return table.get
+
+
+def ours(event):
+    return (event.get('metadata') or {}).get(TUREEN) or {}
+
+
+class PureTests(unittest.TestCase):
+    """The replacing alone, with a lookup over a table."""
+
+    def setUp(self):
+        self.text = artifact('text#1', 'a quick fox'.encode(), 'text/plain')
+        self.json_text = artifact('text#2', b'{"title": "Fox", "pages": [3, 4]}', 'text/plain')
+        self.image = artifact('image#2', PNG, 'image/png')
+        self.decision = artifact('decision#3', json.dumps({'answers': ANSWERS}).encode(), 'application/json')
+        self.passages = artifact('passages#4', json.dumps({'hits': HITS}).encode(), 'application/json')
+        self.lookup = lookup_of(self.text, self.json_text, self.image, self.decision, self.passages)
+
+    def test_a_handle_in_text_is_replaced_by_the_artifact_s_text_several_in_one_string(self):
+        value = 'Draw {{text#1}}, then {{ text#1 }} again; {{text#1}}!'
+        self.assertEqual(resolve_text(value, self.lookup), 'Draw a quick fox, then a quick fox again; a quick fox!')
+
+    def test_a_decision_is_its_answers_as_short_json_and_passages_are_joined_as_a_search_joins_them(self):
+        self.assertEqual(resolve_text('{{decision#3}}', self.lookup), json.dumps(ANSWERS, separators=(',', ':')))
+        joined = '\n\n'.join(passage(number, hit) for number, hit in enumerate(HITS, 1))
+        self.assertEqual(resolve_text('Read: {{passages#4}}', self.lookup), 'Read: ' + joined)
+
+    def test_a_path_reaches_into_an_artifact(self):
+        for written, expected in (('{{decision#3.answers.age_fit.answer}}', 'yes'),
+                                  ('p={{decision#3.answers.age_fit.probability}}', 'p=0.9'),
+                                  ('{{decision#3.answers.tone}}', '{"answer":"calm","probability":0.6}'),
+                                  ('{{passages#4.hits[1].text}}', 'Dogs are lazy.'),
+                                  ('{{passages#4.hits.0.title}}', 'Foxes'),
+                                  ('{{text#2.pages[1]}}', '4')):
+            with self.subTest(written=written):
+                self.assertEqual(resolve_text(written, self.lookup), expected)
+
+    def test_nested_values_and_lists_are_replaced_and_the_value_given_is_left_as_it_was(self):
+        given = {'prompt': 'x {{text#1}}', 'options': {'list': ['{{text#1}}', 3, None, {'deep': ['{{decision#3.answers'
+                                                                                               '.tone.answer}}']}]},
+                 '{{text#1}}': 'keys are not read'}
+        before = json.loads(json.dumps(given))
+        made = resolve_text(given, self.lookup)
+        self.assertEqual(made, {'prompt': 'x a quick fox',
+                                'options': {'list': ['a quick fox', 3, None, {'deep': ['calm']}]},
+                                '{{text#1}}': 'keys are not read'})
+        self.assertEqual(given, before)
+
+    def test_braces_that_hold_no_handle_are_left_as_they_are(self):
+        for value in ('{{ name }}', 'Hello {{name}}', '{{x#y}}', '{{TEXT#1}}', '{text#1}', '{{text#}}', '{{text#1 x}}',
+                      '{{#1}}'):
+            with self.subTest(value=value):
+                self.assertEqual(resolve_text(value, self.lookup), value)
+
+    def test_text_put_in_is_not_read_again(self):
+        braces = artifact('text#9', b'{{text#1}} stays', 'text/plain')
+        self.assertEqual(resolve_text({'a': '{{text#9}}'}, lookup_of(braces, self.text)), {'a': '{{text#1}} stays'})
+        self.assertEqual(resolve_refs({'a': '{{text#1}}'}, self.lookup), {'a': '{{text#1}}'})
+
+    def test_a_ref_is_replaced_by_the_artifact_as_a_tool_takes_one_wherever_it_is(self):
+        image = self.image
+        expected = {'ref': 'image#2', 'artifactId': image.artifact_id, 'url': artifact_url(image.artifact_id),
+                    'mediaType': 'image/png', 'size': len(PNG)}
+        given = {'image': {'ref': 'image#2'}, 'images': [{'ref': 'image#2'}, {'ref': 'text#1'}],
+                 'nested': {'deeper': [{'ref': 'image#2'}]}}
+        made = resolve_refs(given, self.lookup)
+        self.assertEqual(made['image'], expected)
+        self.assertEqual(made['images'][0], expected)
+        self.assertEqual(made['images'][1]['ref'], 'text#1')
+        self.assertEqual(made['nested']['deeper'][0], expected)
+        self.assertEqual(given['image'], {'ref': 'image#2'})
+        # Text is left to resolve_text, and resolve_text leaves a ref.
+        self.assertEqual(resolve_text({'image': {'ref': 'image#2'}}, self.lookup), {'image': {'ref': 'image#2'}})
+        # An object that is not the value form is left as it is.
+        for value in ({'ref': 'image'}, {'ref': 'image#2', 'also': 1}, {'ref': 3}, {'reference': 'image#2'}):
+            with self.subTest(value=value):
+                self.assertEqual(resolve_refs(value, self.lookup), value)
+
+    def test_what_cannot_be_put_in_is_an_error_that_names_the_handle(self):
+        def gone():
+            raise KeyError('gone')
+        unreadable = handles.Artifact('text#7', str(uuid.uuid4()), 'text/plain', 3, gone)
+        lookup = lookup_of(self.text, self.json_text, self.image, self.decision, unreadable)
+        for value, words in (
+                ('{{text#5}}', 'There is no artifact text#5 in this session.'),
+                ({'ref': 'image#9'}, 'There is no artifact image#9 in this session.'),
+                ('{{decision#3.answers.age}}', 'The path .answers.age leads nowhere in decision#3: there is no .age '
+                                               'in decision#3.answers.'),
+                ('{{decision#3.answers.age_fit.answer.more}}', 'there is no .more in decision#3.answers.age_fit.answer'),
+                ('{{passages#4.hits[0]}}', 'There is no artifact passages#4'),
+                ('{{text#2.pages[5]}}', 'there is no [5] in text#2.pages'),
+                ('{{text#1.title}}', 'text#1 holds plain text, not structured data, so the path .title cannot'),
+                ('Look: {{image#2}}', 'image#2 is image/png, not text, so it cannot be put into text. Pass it as '
+                                      '{"ref": "image#2"}'),
+                ('{{image#2.width}}', 'image#2 is image/png, not structured data'),
+                ('{{text#7}}', 'The artifact text#7 cannot be read.')):
+            with self.subTest(value=value):
+                with self.assertRaises(HandleError) as raised:
+                    resolve_refs(resolve_text(value, lookup), lookup)
+                self.assertIn(words, str(raised.exception))
+
+
+class HandleCase(run_tests.ToolCase):
+    """`tool` runs with the kit's tools and the two that store and take artifacts."""
+
+    def open(self):
+        self.kit.update((tool.name, tool) for tool in self.__dict__.setdefault('extra', handle_tools()))
+        return super().open()
+
+    def in_session(self, name, arguments, context_id, state=rec.COMPLETED):
+        """A `tool` run in the session `context_id` (made by the run when new), reached `state`."""
+        task = self.engine.send(tool_run.send_params(name, arguments, context_id=context_id))
+        return self.reach(task['id'], state)
+
+    def store(self, context_id, kind='text', **given):
+        """Store through `kit_store` in the session; the finished task."""
+        return self.in_session('kit_store', {'kind': kind, **given}, context_id)
+
+    def handle_of(self, task):
+        return self.last(task['id'])['result']['artifact']
+
+    def result_metadata(self, task_id):
+        event, = [event for _s, event in self.stored(task_id) if event['type'] == ev.TOOL_CALL_RESULT]
+        return ours(event)
+
+    def bytes_of(self, task):
+        """The stored artifact the task points at, read through the engine's `artifacts/read`."""
+        url = [part for part in task['artifacts'][0]['parts'] if 'url' in part][0]['url']
+        return read_whole(self.engine, url[len('tureen:artifact/'):])
+
+    def invalid(self, task, words):
+        """The call ended `invalid` with the code `arguments` and words holding `words`; the run failed so."""
+        message, code, _figures = self.failed(task['id'])
+        self.assertEqual(code, tool_run.INVALID)
+        self.assertIn(words, message)
+        metadata = self.result_metadata(task['id'])
+        self.assertEqual((metadata['ending'], metadata['code']), ('invalid', 'arguments'))
+
+
+class StoreTests(HandleCase):
+    def test_a_stored_text_s_handle_is_the_result_s_artifact_and_names_the_task_s_one_artifact(self):
+        session = str(uuid.uuid4())
+        task = self.store(session, text='a quick fox')
+        result = self.last(task['id'])['result']
+        stored = self.db.artifacts.find(session, 'text#1')
+        url = artifact_url(stored['id'])
+        self.assertEqual((result['artifact'], result['artifactUrl'], result['text']), ('text#1', url, 'stored text#1'))
+        metadata = self.result_metadata(task['id'])
+        self.assertEqual((metadata['artifact'], metadata['artifactUrl']), ('text#1', url))
+        # The task's one artifact is named by the handle and points at the stored artifact: one, kept once.
+        made, = task['artifacts']
+        self.assertEqual(made['name'], 'text#1')
+        data, link = made['parts']
+        self.assertEqual(data['data']['artifact'], 'text#1')
+        self.assertEqual((link['url'], link['mediaType']), (url, 'text/plain'))
+        self.assertEqual(self.bytes_of(task), (b'a quick fox', 'text/plain'))
+        self.assertEqual((stored['run_id'], stored['session_id']), (task['id'], session))
+        # The call reads back as one tool call whose result's metadata names it.
+        item, = self.tool_calls(task['id'])
+        self.assertEqual(item['fields']['metadata'][TUREEN]['artifact'], 'text#1')
+
+    def test_an_image_and_structured_data_are_stored_and_read_back_whole(self):
+        session = str(uuid.uuid4())
+        image = self.store(session, 'image', data=base64.b64encode(PNG).decode(), media_type='image/png')
+        self.assertEqual(self.handle_of(image), 'image#1')
+        self.assertEqual(self.bytes_of(image), (PNG, 'image/png'))
+        value = {'answers': ANSWERS}
+        decision = self.store(session, 'decision', structured=value)
+        self.assertEqual(self.handle_of(decision), 'decision#1')
+        data, media_type = self.bytes_of(decision)
+        self.assertEqual((json.loads(data), media_type), (value, 'application/json'))
+
+    def test_a_stored_value_too_big_for_the_log_is_whole_in_the_store(self):
+        session = str(uuid.uuid4())
+        value = {'hits': [{'title': f'Page {n}', 'text': 'x' * 1000} for n in range(40)]}
+        task = self.store(session, 'passages', structured=value)
+        self.assertNotIn('structured', self.result_metadata(task['id']))  # the log keeps no more than its bound
+        data, media_type = self.bytes_of(task)
+        self.assertEqual((json.loads(data), media_type), (value, 'application/json'))
+        self.assertGreater(len(data), 16 * 1024)
+
+    def test_what_a_tool_stores_wrongly_fails_its_call_as_an_error(self):
+        session = str(uuid.uuid4())
+        for given, words in (({'kind': 'image', 'text': 'no'}, 'An image is stored with an image media type'),
+                             ({'kind': 'text'}, 'one of text, data or structured'),
+                             ({'kind': 'text', 'text': 'a', 'structured': {}}, 'one of text, data or structured'),
+                             ({'kind': 'text', 'data': 'AA=='}, 'data is bytes, stored with its media type')):
+            with self.subTest(given=given):
+                task = self.in_session('kit_store', given, session, rec.FAILED)
+                message, code, _figures = self.failed(task['id'])
+                self.assertEqual(code, tool_run.ERROR)
+                self.assertIn(words, message)
+        self.assertIsNone(self.db.artifacts.find(session, 'text#1'))
+
+    def test_a_result_naming_an_artifact_the_session_has_not_is_an_error(self):
+        class Claims(type(self.kit['kit_read'])):
+            name, title, kind = 'kit_claims', 'Claims', 'text'
+            description = 'Claim an artifact.'
+
+            def run(self, args, ctx, cancel):
+                return ToolResult(artifact='text#40', summary='claimed')
+        self.runtime.context.tools.register('claims', [Claims()])
+        task = self.in_session('kit_claims', {'key': 'a'}, str(uuid.uuid4()), rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[:2], ('The tool kit_claims returned a result whose artifact text#40 is '
+                                                       'no artifact of this session.', tool_run.ERROR))
+
+    def test_handles_are_numbered_by_kind_within_their_session_and_kept_across_a_restart(self):
+        first, second = str(uuid.uuid4()), str(uuid.uuid4())
+        made = [self.handle_of(self.store(first, 'text', text='one')),
+                self.handle_of(self.store(first, 'text', text='two')),
+                self.handle_of(self.store(first, 'decision', structured={'answers': {}})),
+                self.handle_of(self.store(second, 'text', text='other')),
+                self.handle_of(self.store(first, 'image', data=base64.b64encode(PNG).decode(),
+                                          media_type='image/png'))]
+        self.assertEqual(made, ['text#1', 'text#2', 'decision#1', 'text#1', 'image#1'])
+        kept = {handle: self.db.artifacts.find(first, handle)['id'] for handle in ('text#1', 'text#2', 'decision#1')}
+        self.restart()
+        self.assertEqual({handle: self.db.artifacts.find(first, handle)['id'] for handle in kept}, kept)
+        self.assertEqual(self.handle_of(self.store(first, 'text', text='three')), 'text#3')
+        task = self.in_session('kit_take', {'prompt': '{{text#1}}+{{text#2}}'}, first)
+        self.assertEqual(self.kit['kit_take'].calls[-1]['prompt'], 'one+two')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+
+
+class ReplaceTests(HandleCase):
+    def setUp(self):
+        super().setUp()
+        self.session = str(uuid.uuid4())
+        self.store(self.session, text='a quick fox')
+        self.store(self.session, 'image', data=base64.b64encode(PNG).decode(), media_type='image/png')
+        self.store(self.session, 'decision', structured={'answers': ANSWERS})
+        self.take = self.kit['kit_take']
+
+    def test_a_handle_in_text_from_an_earlier_run_of_the_session_is_replaced_and_the_log_keeps_it_as_written(self):
+        written = {'prompt': 'Draw {{text#1}}', 'options': {'notes': ['{{ text#1 }} twice: {{text#1}}', 7]}}
+        task = self.in_session('kit_take', written, self.session)
+        self.assertEqual(self.take.calls, [{'prompt': 'Draw a quick fox',
+                                            'options': {'notes': ['a quick fox twice: a quick fox', 7]}}])
+        item, = self.tool_calls(task['id'])
+        self.assertEqual(json.loads(item['fields']['arguments']), written)
+        self.assertEqual(self.db.runs.get_run(task['id'])['request']['arguments'], written)
+
+    def test_a_ref_is_replaced_by_the_artifact_and_the_tool_reads_its_bytes(self):
+        stored = self.db.artifacts.find(self.session, 'image#1')
+        expected = {'ref': 'image#1', 'artifactId': stored['id'], 'url': artifact_url(stored['id']),
+                    'mediaType': 'image/png', 'size': len(PNG)}
+        self.in_session('kit_take', {'image': {'ref': 'image#1'}, 'images': [{'ref': 'image#1'}],
+                                     'options': {'deep': [{'ref': 'image#1'}]}}, self.session)
+        given, = self.take.calls
+        self.assertEqual((given['image'], given['images'], given['options']), (expected, [expected],
+                                                                              {'deep': [expected]}))
+        self.assertEqual(self.take.read, [('image#1', PNG, 'image/png'), ('image#1', PNG, 'image/png')])
+
+    def test_a_lone_ref_is_wrapped_into_a_list_before_it_is_replaced(self):
+        self.in_session('kit_take', {'images': {'ref': 'image#1'}}, self.session)
+        self.assertEqual([value['ref'] for value in self.take.calls[0]['images']], ['image#1'])
+
+    def test_a_path_reaches_into_a_decision(self):
+        self.in_session('kit_take', {'prompt': '{{decision#1.answers.age_fit.answer}}'}, self.session)
+        self.in_session('kit_take', {'options': {'all': '{{decision#1}}'}}, self.session)
+        self.assertEqual(self.take.calls[0]['prompt'], 'yes')
+        self.assertEqual(json.loads(self.take.calls[1]['options']['all']), ANSWERS)
+
+    def test_braces_that_hold_no_handle_reach_the_tool_as_written(self):
+        self.in_session('kit_take', {'prompt': 'Hi {{ name }} {{x#y}}'}, self.session)
+        self.assertEqual(self.take.calls, [{'prompt': 'Hi {{ name }} {{x#y}}'}])
+
+    def test_an_unknown_handle_a_bad_path_and_an_image_in_text_end_the_call_invalid(self):
+        for arguments, words in (
+                ({'prompt': '{{text#4}}'}, 'There is no artifact text#4 in this session.'),
+                ({'image': {'ref': 'image#3'}}, 'There is no artifact image#3 in this session.'),
+                ({'prompt': '{{decision#1.answers.mood}}'}, 'The path .answers.mood leads nowhere in decision#1'),
+                ({'prompt': 'See {{image#1}}'}, 'image#1 is image/png, not text, so it cannot be put into text.')):
+            with self.subTest(arguments=arguments):
+                self.invalid(self.in_session('kit_take', arguments, self.session, rec.FAILED), words)
+        self.assertEqual(self.take.calls, [])
+
+    def test_the_schema_is_checked_against_the_text_put_in(self):
+        self.store(self.session, text='far too long a text to fit the forty characters a prompt may have')
+        task = self.in_session('kit_take', {'prompt': '{{text#2}}'}, self.session, rec.FAILED)
+        message, code, _figures = self.failed(task['id'])
+        self.assertEqual((code, self.result_metadata(task['id'])['code']), (tool_run.INVALID, 'arguments'))
+        self.assertEqual(self.take.calls, [])
+
+    def test_a_handle_of_another_session_is_never_found(self):
+        other = str(uuid.uuid4())
+        for arguments, words in (({'prompt': '{{text#1}}'}, 'There is no artifact text#1 in this session.'),
+                                 ({'image': {'ref': 'image#1'}}, 'There is no artifact image#1 in this session.')):
+            with self.subTest(arguments=arguments):
+                self.invalid(self.in_session('kit_take', arguments, other, rec.FAILED), words)
+        # Nor when the other session has an artifact of its own under the same handle: its own is used.
+        self.store(other, text='another fox')
+        self.in_session('kit_take', {'prompt': '{{text#1}}'}, other)
+        self.assertEqual(self.take.calls, [{'prompt': 'another fox'}])
+
+
+class AskTests(HandleCase):
+    def test_an_approval_for_a_call_with_a_handle_is_answered_after_a_restart(self):
+        session = str(uuid.uuid4())
+        self.store(session, text='https://example.org/page')
+        written = {'url': '{{text#1}}'}
+        task = self.engine.send(tool_run.send_params('kit_site', written, context_id=session))
+        self.reach(task['id'], rec.AUTH_REQUIRED)
+        item, = self.asked(task['id'])
+        self.assertEqual(ours(item)['site'], 'example.org')  # the risk was worked out from the text put in
+        self.restart()
+        self.respond(task['id'], 'allow_site')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_site'].calls, [{'url': 'https://example.org/page'}])
+        call, = self.tool_calls(task['id'])
+        self.assertEqual(json.loads(call['fields']['arguments']), written)
+        rule, = self.db.rules.rules()
+        self.assertEqual((rule['kind'], rule['site']), ('site', 'example.org'))
+
+
+class ParallelTests(executor_tests.ExecutorCase):
+    """One reply's calls through a scripted kind: two store at the same moment, a third after."""
+
+    def open(self):
+        self.kit.update((tool.name, tool) for tool in self.__dict__.setdefault('extra', handle_tools()))
+        return super().open()
+
+    def test_handles_are_unique_when_a_reply_s_tools_store_at_once(self):
+        session = str(uuid.uuid4())
+        calls = [executor_tests.call('kit_store', {'kind': 'text', 'text': f'n{index}', 'together': index < 2})
+                 for index in range(3)]
+        task_id = self.run_script([[self.calling(calls)]], context_id=session)
+        settled, = self.settled
+        handles_made = [one.metadata['artifact'] for one in settled]
+        self.assertEqual(sorted(handles_made), ['text#1', 'text#2', 'text#3'])
+        for one, index in zip(settled, range(3)):
+            row = self.db.artifacts.find(session, one.metadata['artifact'])
+            self.assertEqual((row['run_id'], self.db.artifacts.read(row['id'])), (task_id, f'n{index}'.encode()))
+        self.assertEqual(self.kit['kit_store'].together.n_waiting, 0)
+        self.assertFalse(self.kit['kit_store'].together.broken)
+        # A later run of the session reads them by handle.
+        texts = {one.metadata['artifact']: f'n{index}' for index, one in enumerate(settled)}
+        self.run_script([[self.calling([executor_tests.call('kit_take', {'prompt': '{{text#1}}{{text#2}}{{text#3}}'})])]],
+                        context_id=session)
+        self.assertEqual(self.kit['kit_take'].calls[0]['prompt'], texts['text#1'] + texts['text#2'] + texts['text#3'])
+
+
+engine_modes.over_socket(globals(), test_engine.EngineCase, {})
+
+
+if __name__ == '__main__':
+    unittest.main()

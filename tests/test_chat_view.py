@@ -2,6 +2,7 @@
 window, over a real engine with the hosts' chat and generate replaced, and both what is drawn and what the engine
 holds asserted. The turn itself is tested in test_chat_run.py and the single response in test_generate_run.py.
 Needs a display."""
+from gettext import gettext as _
 import base64
 import copy
 import json
@@ -23,7 +24,7 @@ from src.engine import records as rec
 from src.engine import reader as rd
 from src.engine.reader import SessionReader
 from src.knowledge import DEFAULT_RAG
-from src.providers import PROVIDERS, ProviderError, RequestCancelled
+from src.providers import PROVIDERS, Capabilities, OllamaProvider, ProviderError, RequestCancelled
 from src.runtime import Runtime
 from src import window as window_module
 from src.widgets import chat_view
@@ -34,6 +35,12 @@ from src.window import TureenWindow
 from test_ui import pump_until
 import store_reads
 import window_modes
+from src.engine.feed import LOST
+from test_timeline import Log, shown
+from tool_kit import KitTool, kit_tools
+from src.tools import NETWORK, Risk
+from src.tools.executor import Executor
+from urllib.parse import urlsplit
 
 WAIT = 15
 # A 1x1 PNG, as an attachment is held.
@@ -2463,6 +2470,808 @@ class GenerateViewTests(ViewCase):
             self.reach(tab, rec.CANCELED)
             self.settled(tab)
         self.assertEqual(generate.call_count, 1)
+
+
+def fetch(url='https://example.org/', name='kit_network'):
+    """A call of one of the kit's tools, as a host makes it."""
+    return {'function': {'name': name, 'arguments': {'url': url}}}
+
+
+def look(key='a'):
+    return {'function': {'name': 'kit_read', 'arguments': {'key': key}}}
+
+
+def script(*replies):
+    """A host that answers each turn's asking with the next of `replies` (each a host as `answer` makes one), the
+    last again and again."""
+    left = list(replies)
+
+    def chat(**kwargs):
+        return (left.pop(0) if len(left) > 1 else left[0])(**kwargs)
+    return chat
+
+
+def reasoning_alone(**kwargs):
+    """A host that thinks and says nothing."""
+    yield piece(thinking='Thinking it over.')
+    yield done(eval_count=4)
+
+
+class ToolCase(ViewCase):
+    """A chat whose model may call Tureen's tools: the kit's, registered beside the product's before the window is
+    made, as tools/list then gives them."""
+
+    def setUp(self):
+        self.kit = {tool.name: tool for tool in [*kit_tools(), Resolving()]}
+        super().setUp()
+        self.runtime.context.tools.register('kit', self.kit.values())
+        self.context.directory.apply_tools(self.runtime.engine.list_tools())
+
+    def switch(self, tab, *names):
+        for name in names:
+            tab.options_panel._tool_switches[name].set_active(True)
+
+    def turn(self, tab, prompt, *replies, names=('kit_network',)):
+        """Send `prompt` with Tureen's `names` switched on; the host gives `replies` in order."""
+        self.switch(tab, *names)
+        self.chat.side_effect = script(*replies)
+        self.send(tab, prompt)
+
+    def cards(self, tab, name=None):
+        return [card for card in self.drawn(tab, tl.TOOL) if name is None or card.row.fields.get('name') == name]
+
+    def card(self, tab, name, count=1):
+        """The cards of calls of `name`, once there are `count`; the first when `count` is 1."""
+        pump_until(lambda: len(self.cards(tab, name)) >= count, timeout=WAIT)
+        found = self.cards(tab, name)
+        return found[0] if count == 1 else found
+
+    def button(self, card, label):
+        pump_until(lambda: label in [button.get_label() for button in card.buttons], timeout=WAIT)
+        return next(button for button in card.buttons if button.get_label() == label)
+
+    def labels(self, card):
+        return [button.get_label() for button in card.buttons]
+
+    def waiting(self, tab):
+        """The run waits for approval and its cards may be answered."""
+        task = self.reach(tab, rec.AUTH_REQUIRED, rec.INPUT_REQUIRED)
+        pump_until(lambda: tab._ready(tab.task_id), timeout=WAIT)
+        return task
+
+    def state(self, card, word):
+        pump_until(lambda: card.state.get_text() == word, timeout=WAIT)
+
+    def answers(self, tab):
+        """What each resume of the tab's newest run answered: {interrupt id: payload}, a stretch each."""
+        tree = self.stored(tab.session_id)[-1]
+        return [{entry['interruptId']: entry.get('payload') for entry in stretch['fields'].get('resume') or ()}
+                for stretch in tree['children'] if stretch['fields'].get('resume')]
+
+    def interrupts(self, tab):
+        """The questions the newest run asks now, in order: id and option ids."""
+        tree = self.stored(tab.session_id)[-1]
+        return [(item['fields']['interruptId'], [option['optionId'] for option in item['fields']['options'] or ()])
+                for item in tree['children'][-1]['children'] if item['kind'] == rd.INTERRUPT]
+
+    def notes(self, tab):
+        """The notes shown under the rows of the turn, by row: {row id: words}."""
+        found = {}
+        for kind in (tl.ASSISTANT, tl.TOOL, tl.INTERRUPT):
+            for widget in self.drawn(tab, kind):
+                if widget.note is not None and widget.note.get_visible():
+                    found[widget.row.id] = widget.note.get_text()
+        return found
+
+    def lose(self, tab, task_id):
+        """The connection to the run lost, as the client says of a socket gone: its follower cut off."""
+        follower = tab.timeline._followers[task_id]
+        follower._closed({'requestId': follower.subscription, 'reason': LOST})
+        pump_until(lambda: not tab.timeline.followed(task_id), timeout=WAIT)
+
+    def gone(self, card):
+        """No live buttons: none shown, or none pressable."""
+        pump_until(lambda: not card.actions.get_visible() or not any(b.get_sensitive() for b in card.buttons),
+                   timeout=WAIT)
+        self.assertFalse(card.spinner.get_visible())
+
+
+class Resolving(KitTool):
+    """A `network` call by a host name, as `fetch_url`'s: asked about by its name, then, once allowed, the name is
+    found to be on this computer, which is asked about again (its confirmed risk is always-ask)."""
+    name, title, risk_class, kind = 'kit_resolve', 'Resolve', NETWORK, None
+    description = 'Visit a page by a name that resolves.'
+    input_schema = {'type': 'object', 'properties': {'url': {'type': 'string'}}, 'required': ['url'],
+                    'additionalProperties': False}
+
+    def risk(self, args, ctx):
+        return Risk(NETWORK, site=urlsplit(args['url']).hostname)
+
+    def confirm(self, args, ctx, risk):
+        return Risk(NETWORK, always_ask=True, site=urlsplit(args['url']).hostname)
+
+
+class Toolless(OllamaProvider):
+    """A host whose models cannot call tools."""
+    kind = 'toolless'
+    capabilities = Capabilities()
+
+
+ALLOW = [_('Allow Once'), _('Allow for This Run'), _('Always Allow'), _('No'), _('Never Allow')]
+
+
+class ToolSwitchTests(window_modes.NoDatabase, ToolCase):
+    """The switches of Tureen's tools in the options panel, with no database behind the window."""
+
+    def titles(self, tab):
+        return [row.get_title() for row in tab.options_panel._tool_switches.values()]
+
+    def test_each_tool_has_a_switch_off_by_default_and_the_names_switched_on_are_sent(self):
+        window, tab = self.window()
+        panel = tab.options_panel
+        listed = self.runtime.engine.list_tools()['tools']
+        self.assertEqual(self.titles(tab), [tool['title'] for tool in listed])
+        self.assertIn('Look', self.titles(tab))
+        self.assertFalse(any(row.get_active() for row in panel._tool_switches.values()))
+        self.assertTrue(panel.tureen_tools_heading.get_visible() and panel.tureen_tools_list.get_visible())
+        self.assertEqual(panel._tool_switches['kit_read'].get_tooltip_text(), 'Read a value by its key.')
+        self.assertFalse(panel._tool_switches['kit_read'].get_use_markup())
+        self.assertEqual(panel.tools_check.get_label(), _('Use Manual Tools'))
+        self.assertEqual(tab.advanced.get_label(), _('Options'))
+        self.switch(tab, 'kit_network')
+        self.assertEqual(tab.advanced.get_label(), _('Options') + ': ' + _('{0} Tool').format(1))
+        self.switch(tab, 'kit_read')
+        self.tools(tab)
+        self.assertEqual(tab.advanced.get_label(),
+                         _('Options') + ': ' + _('{0} Tools').format(2) + ', ' + _('Manual Tools'))
+        # The estimate counts their definitions.
+        seen = []
+        tab.editor.estimate = lambda prompt, wire: seen.append(wire)
+        tab.context_expander.set_expanded(True)
+        tab.editor.update_context()
+        self.assertIn('"kit_read"', seen[-1].tools)
+        self.assertIn('Read a value by its key.', seen[-1].tools)
+        self.assertIn('get_weather', seen[-1].tools)
+        panel.tools_check.set_active(False)
+        self.chat.side_effect = answer('Fine.')
+        self.send(tab, 'With tools')
+        self.settled(tab)
+        record = self.stored(tab.session_id)[-1]['fields']['request']
+        # In the list's order, whatever order they were switched on in.
+        self.assertEqual(record['toolNames'], ['kit_read', 'kit_network'])
+        self.assertEqual(chat_run.tool_names_of(record), tab.options_panel.tool_names())
+
+    def test_the_draft_keeps_the_switches_and_a_name_not_registered_is_dropped(self):
+        window, tab = self.window()
+        self.switch(tab, 'kit_read')
+        self.type(tab, 'Unsent with a tool')
+        self.assertEqual(tab.read_draft()['settings']['panel']['tool_names'], ['kit_read'])
+        draft_id = tab.draft.id
+        self.close_tab(tab)
+        pump_until(lambda: draft_id in window.draft_rows, timeout=WAIT)
+        window.activate_action('win.draft_open', GLib.Variant('s', draft_id))
+        pump_until(lambda: any(t.draft.id == draft_id for t in window.tabs()), timeout=WAIT)
+        opened = next(t for t in window.tabs() if t.draft.id == draft_id)
+        self.tabs.append(opened)
+        test_ui.wait_for_model(opened)
+        self.assertEqual(opened.options_panel.tool_names(), ['kit_read'])
+        self.assertTrue(opened.options_panel._tool_switches['kit_read'].get_active())
+        # A draft naming a tool no longer registered: the name is dropped, silently, and never sent.
+        draft = opened.read_draft()
+        draft['settings']['panel']['tool_names'] = ['gone', 'kit_network']
+        opened.draft.restoring = True
+        opened.editor.restore_draft(draft)
+        opened.draft.restoring = False
+        self.assertEqual(opened.options_panel.tool_names(), ['kit_network'])
+        self.chat.side_effect = answer('Fine.')
+        self.click(opened.chat_input.send_button)
+        self.settled(opened)
+        self.assertEqual(self.stored(opened.session_id)[-1]['fields']['request']['toolNames'], ['kit_network'])
+        self.assertEqual(opened.error, '')
+
+    def test_a_reopened_session_shows_what_its_last_turn_had_switched_on(self):
+        window, tab = self.window()
+        self.turn(tab, 'Look', answer('Seen.'), names=('kit_read', 'kit_network'))
+        self.settled(tab)
+        session = tab.session_id
+        self.close_tab(tab)
+        pump_until(lambda: store_reads.settled(self.storage))
+        again = self.reopen(window, session)
+        self.settled(again)
+        pump_until(lambda: again.options_panel.tool_names() == ['kit_read', 'kit_network'], timeout=WAIT)
+        self.assertFalse(again.options_panel._tool_switches['kit_site'].get_active())
+        # A turn sent without them: reopened, none is on.
+        for row in again.options_panel._tool_switches.values():
+            row.set_active(False)
+        self.chat.side_effect = answer('Plain.')
+        self.send(again, 'No tools')
+        self.settled(again)
+        self.assertNotIn('toolNames', self.stored(session)[-1]['fields']['request'])
+        self.close_tab(again)
+        third = self.reopen(window, session)
+        self.settled(third)
+        self.assertEqual(third.options_panel.tool_names(), [])
+
+    def test_a_host_that_cannot_call_tools_greys_the_list_and_none_is_sent(self):
+        self.stack.enter_context(patch.dict(PROVIDERS, {'toolless': Toolless}))
+        host = self.storage.save_host('Toolless', 'http://localhost:11434', provider='toolless')
+        window, tab = self.window()
+        panel = tab.options_panel
+        pump_until(lambda: any(h['id'] == host['id'] for h in panel.host_list), timeout=WAIT)
+        self.assertTrue(panel.tureen_tools_list.get_sensitive())
+        panel.host_dropdown.set_selected(next(i for i, h in enumerate(panel.host_list) if h['id'] == host['id']))
+        test_ui.wait_for_model(tab)
+        pump_until(lambda: not panel.tureen_tools_list.get_sensitive(), timeout=WAIT)
+        self.assertFalse(panel.tools_check.get_sensitive())
+        self.switch(tab, 'kit_read')  # as a draft written for another model would have it
+        self.assertEqual(panel.tool_names(), [])
+        self.assertEqual(tab.advanced.get_label(), _('Options'))
+        self.chat.side_effect = answer('Plain.')
+        self.send(tab, 'No tools here')
+        self.settled(tab)
+        session = tab.session_id
+        self.assertNotIn('toolNames', self.stored(session)[-1]['fields']['request'])
+        # Held, not sent: the switch comes back on with the session, greyed while its host cannot call tools.
+        self.close_tab(tab)
+        again = self.reopen(window, session)
+        self.settled(again)
+        pump_until(lambda: again.options_panel._tool_switches['kit_read'].get_active(), timeout=WAIT)
+        self.assertEqual(again.options_panel.tool_names(), [])
+        self.assertFalse(again.options_panel.tureen_tools_list.get_sensitive())
+
+    def test_a_list_not_read_when_the_tab_opens_comes_when_it_is_and_drops_what_it_lacks(self):
+        directory = self.context.directory
+        directory.tools = None
+        with patch.object(directory, 'reload_tools') as reload:
+            window, tab = self.window()
+        reload.assert_called()
+        panel = tab.options_panel
+        self.assertFalse(panel.tureen_tools_list.get_visible())
+        panel.set_tool_names(['kit_read', 'gone'])  # a draft's, or a turn's, before the list is read
+        self.assertEqual(panel._tool_names, ['kit_read', 'gone'])
+        directory.reload_tools()
+        pump_until(lambda: panel.tureen_tools_list.get_visible(), timeout=WAIT)
+        self.assertEqual(panel.tool_names(), ['kit_read'])
+        self.assertTrue(panel._tool_switches['kit_read'].get_active())
+        self.assertEqual(tab.advanced.get_label(), _('Options') + ': ' + _('{0} Tool').format(1))
+        self.assertFalse(tab.draft.dirty, 'the list coming is no edit')
+
+    def test_the_switches_stay_usable_in_a_narrow_window(self):
+        window, tab = self.window()
+        window.set_default_size(360, 800)
+        tab.advanced.set_expanded(True)
+        rows = list(tab.options_panel._tool_switches.values())
+        pump_until(lambda: all(row.get_mapped() for row in rows[:3]) and window.get_width() <= 400, timeout=WAIT)
+        for row in rows[:3]:
+            found, box = row.compute_bounds(window)
+            self.assertTrue(found)
+            self.assertLessEqual(box.get_x() + box.get_width(), window.get_width() + 1)
+        self.switch(tab, 'kit_read')
+        self.assertEqual(tab.options_panel.tool_names(), ['kit_read'])
+
+
+class ToolCardTests(window_modes.NoDatabase, ToolCase):
+    """A call of Tureen's tools in the chat: one line, its approval's buttons on it, every way it ends; with no
+    database behind the window."""
+
+    def test_allow_once_runs_the_call_and_the_card_says_done(self):
+        window, tab = self.window()
+        self.turn(tab, 'Fetch it', calls(fetch()), answer('Fetched.'))
+        self.waiting(tab)
+        card = self.card(tab, 'kit_network')
+        self.assertEqual((card.name.get_text(), card.state.get_text()), ('Fetch', _('Waiting for approval')))
+        self.assertEqual(card.question.get_text(), _('Allow {0} to run?').format('Fetch'))
+        (interrupt_id, options), = self.interrupts(tab)
+        self.assertEqual(self.labels(card), ALLOW)
+        self.assertEqual(len(options), len(ALLOW))
+        self.assertEqual([b.has_css_class('destructive-action') for b in card.buttons], [False] * 3 + [True] * 2)
+        self.assertFalse(any(b.has_css_class('suggested-action') or b.has_focus() for b in card.buttons))
+        # What it would do, in view while it asks.
+        self.assertEqual((card.arguments.get_text(), card.arguments.get_visible()), ('url: https://example.org/', True))
+        self.assertEqual(self.shown(tab, tl.INTERRUPT), [], 'the approval is on the card, not drawn twice')
+        self.assertEqual(tab.chat_input.send_button.get_icon_name(), STOP_ICON, 'Send is Stop while it waits')
+        self.click(self.button(card, _('Allow Once')))
+        self.reach(tab, rec.COMPLETED)
+        self.reply(tab, 'Fetched.')
+        self.assertEqual(self.answers(tab), [{interrupt_id: {'optionId': 'allow_once'}}])
+        self.state(card, _('Done'))
+        self.gone(card)
+        self.assertEqual(self.kit['kit_network'].calls, [{'url': 'https://example.org/'}])
+        self.assertFalse(card.arguments.get_visible())
+        # Its arguments and result open, as the model wrote and read them.
+        card.expander.set_expanded(True)
+        shown = texts(card.result)
+        self.assertEqual(shown[:2], [_('Arguments'), '{\n  "url": "https://example.org/"\n}'])
+        self.assertTrue(any('kit_network' in text for text in shown))
+        self.assertEqual(len(self.cards(tab)), 1)
+        # The reply that only made the call has no bubble of its own: the card is it.
+        self.assertEqual(len(self.shown(tab, tl.ASSISTANT)), 1)
+
+    def test_allow_for_this_run_lets_its_next_call_run_unasked(self):
+        window, tab = self.window()
+        self.turn(tab, 'Fetch twice', calls(fetch()), calls(fetch('https://example.org/2')), answer('Both.'))
+        self.waiting(tab)
+        self.click(self.button(self.card(tab, 'kit_network'), _('Allow for This Run')))
+        self.reach(tab, rec.COMPLETED)
+        (interrupt_id, _options), = [(key, None) for key in self.answers(tab)[0]]
+        self.assertEqual(self.answers(tab), [{interrupt_id: {'optionId': 'allow_run'}}])
+        first, second = self.card(tab, 'kit_network', 2)
+        self.state(first, _('Done'))
+        self.state(second, _('Done'))
+        self.assertEqual(len(self.kit['kit_network'].calls), 2)
+        self.assertEqual(self.storage.db.rules.rules(), [])
+
+    def test_always_allow_writes_a_rule_and_no_refuses_the_call(self):
+        window, tab = self.window()
+        self.turn(tab, 'Fetch it', calls(fetch()), answer('Fetched.'))
+        self.waiting(tab)
+        self.click(self.button(self.card(tab, 'kit_network'), _('Always Allow')))
+        self.reach(tab, rec.COMPLETED)
+        self.assertEqual(list(self.answers(tab)[0].values()), [{'optionId': 'allow_always'}])
+        self.state(self.card(tab, 'kit_network'), _('Done'))
+        rule, = self.storage.db.rules.rules()
+        self.assertEqual((rule['tool'], rule['effect']), ('kit_network', 'allow'))
+        self.storage.db.rules.remove(rule['id'])
+        # No: the call is refused, and the model reads that.
+        self.chat.side_effect = script(calls(fetch('https://example.org/no')), answer('As you wish.'))
+        self.send(tab, 'Fetch another')
+        self.waiting(tab)
+        card = self.card(tab, 'kit_network', 2)[-1]
+        pump_until(lambda: card.buttons, timeout=WAIT)
+        self.click(self.button(card, _('No')))
+        self.reach(tab, rec.COMPLETED)
+        self.assertEqual(list(self.answers(tab)[0].values()), [{'optionId': 'reject_once'}])
+        self.state(card, _('Refused'))
+        self.gone(card)
+        self.assertEqual(len(self.kit['kit_network'].calls), 1)
+        self.assertEqual(self.given()[-1]['role'], 'tool')
+        self.assertEqual(self.storage.db.rules.rules(), [])
+
+    def test_stop_while_a_call_waits_ends_the_turn_and_the_card_says_cancelled(self):
+        window, tab = self.window()
+        self.turn(tab, 'Fetch it', calls(fetch()), answer('Never.'))
+        self.waiting(tab)
+        card = self.card(tab, 'kit_network')
+        self.click(tab.chat_input.send_button)  # Stop
+        self.reach(tab, rec.CANCELED)
+        self.settled(tab)
+        self.state(card, _('Cancelled'))
+        self.gone(card)
+        self.assertEqual(self.kit['kit_network'].calls, [])
+        # The stop abandoned the question (the engine's own resume, cancelled), which is answering nothing.
+        self.assertEqual([list(answered.values()) for answered in self.answers(tab)], [[None]])
+
+    def test_two_approvals_in_one_reply_are_answered_together_and_a_choice_can_be_changed(self):
+        window, tab = self.window()
+        self.turn(tab, 'Fetch both', calls(fetch('https://example.org/a'), fetch('https://example.org/b')),
+                  answer('Both seen.'))
+        task = self.waiting(tab)
+        first, second = self.card(tab, 'kit_network', 2)
+        self.assertEqual((self.labels(first), self.labels(second)), (ALLOW, ALLOW))
+        asked = self.interrupts(tab)
+        self.assertEqual(len(asked), 2)
+        buttons = list(first.buttons)
+        self.click(self.button(first, _('Allow Once')))
+        # Kept for the second: the choice marked and said, every button where it was and pressable, nothing sent.
+        pump_until(lambda: first.chosen.get_visible() and all(b.get_sensitive() for b in first.buttons), timeout=WAIT)
+        self.assertEqual(first.chosen.get_text(),
+                         _('Chosen: {0}. Sent once every question here is answered.').format(_('Allow Once')))
+        self.assertEqual(first.buttons, buttons)
+        self.assertTrue(first.actions.get_visible())
+        self.assertEqual([b.has_css_class('timeline-chosen') for b in first.buttons], [True] + [False] * 4)
+        self.assertEqual(first.state.get_text(), _('Waiting for approval'))
+        self.assertEqual(self.answers(tab), [])
+        self.assertEqual(self.task(tab)['generation'], task['generation'])
+        # Changed: the later choice is the one kept.
+        self.click(self.button(first, _('No')))
+        pump_until(lambda: first.buttons[3].has_css_class('timeline-chosen')
+                   and all(b.get_sensitive() for b in first.buttons), timeout=WAIT)
+        self.assertEqual(first.chosen.get_text(),
+                         _('Chosen: {0}. Sent once every question here is answered.').format(_('No')))
+        self.assertFalse(first.buttons[0].has_css_class('timeline-chosen'))
+        self.assertEqual(self.answers(tab), [])
+        self.assertTrue(all(button.get_sensitive() for button in second.buttons))
+        self.click(self.button(second, _('Allow Once')))
+        self.reach(tab, rec.COMPLETED)
+        self.assertEqual(self.answers(tab), [{asked[0][0]: {'optionId': 'reject_once'},
+                                              asked[1][0]: {'optionId': 'allow_once'}}])
+        self.state(first, _('Refused'))
+        self.state(second, _('Done'))
+        self.assertEqual(self.kit['kit_network'].calls, [{'url': 'https://example.org/b'}])
+        self.assertFalse(first.chosen.get_visible())
+
+    def test_an_always_ask_call_offers_once_or_no_and_says_the_address_is_local(self):
+        window, tab = self.window()
+        self.turn(tab, 'Visit it', calls(fetch('http://127.0.0.1:8080/', 'kit_site')), answer('Visited.'),
+                  names=('kit_site',))
+        self.waiting(tab)
+        card = self.card(tab, 'kit_site')
+        self.assertEqual(card.question.get_text(), _('Allow {0} to reach {1}? This address is on this computer or '
+                                                     'your local network.').format('Visit', '127.0.0.1'))
+        self.assertEqual(self.labels(card), [_('Allow Once'), _('No')])
+        self.click(self.button(card, _('Allow Once')))
+        self.reach(tab, rec.COMPLETED)
+        self.assertEqual(list(self.answers(tab)[0].values()), [{'optionId': 'allow_once'}])
+        self.state(card, _('Done'))
+
+    def limited(self, tab, prompt):
+        self.storage.db.settings.set('limits.max_tool_calls', 1)
+        self.turn(tab, prompt, calls(look('a'), look('b')), answer('Both.'), names=('kit_read',))
+        self.waiting(tab)
+        pump_until(lambda: self.shown(tab, tl.INTERRUPT), timeout=WAIT)
+        question, = self.drawn(tab, tl.INTERRUPT)
+        self.assertEqual(question.title.get_text(), _('Limit reached'))
+        self.assertEqual([button.get_label() for button in question.buttons], [_('Allow More'), _('Finish Here')])
+        return question
+
+    def test_the_limit_question_is_its_own_line_and_allow_more_runs_the_rest(self):
+        window, tab = self.window()
+        question = self.limited(tab, 'Look twice')
+        self.assertIn('1', question.message.get_text())
+        first, second = self.card(tab, 'kit_read', 2)
+        self.state(first, _('Done'))
+        self.assertEqual(second.buttons, [])
+        self.click(question.buttons[0])
+        self.reach(tab, rec.COMPLETED)
+        self.assertEqual(list(self.answers(tab)[0].values()), [{'optionId': 'limit_raise'}])
+        self.state(second, _('Done'))
+        pump_until(lambda: question.answered.get_text() == _('Answered: {0}').format(_('Allow More')), timeout=WAIT)
+        self.assertFalse(question.actions.get_visible())
+        self.assertEqual(len(self.kit['kit_read'].calls), 2)
+
+    def test_finish_here_leaves_the_rest_not_run_and_the_turn_says_so(self):
+        window, tab = self.window()
+        question = self.limited(tab, 'Look twice')
+        self.click(question.buttons[1])
+        self.reach(tab, rec.COMPLETED)
+        self.assertEqual(list(self.answers(tab)[0].values()), [{'optionId': 'limit_finish'}])
+        first, second = self.card(tab, 'kit_read', 2)
+        self.state(second, _('Not run'))
+        pump_until(lambda: question.answered.get_text() == _('Answered: {0}').format(_('Finish Here')), timeout=WAIT)
+        # The turn's note would only say again the title of the question right above where it would stand.
+        self.assertEqual(self.notes(tab), {})
+        self.assertEqual(len(self.kit['kit_read'].calls), 1)
+
+    def test_a_mixed_round_draws_each_call_once(self):
+        window, tab = self.window()
+        self.tools(tab)
+        self.turn(tab, 'Look and weather', calls(look(), call('Leeds')), answer('Both.'), names=('kit_read',))
+        self.reach(tab, rec.INPUT_REQUIRED)
+        self.settled(tab)
+        card = self.card(tab, 'kit_read')
+        self.state(card, _('Done'))
+        self.assertEqual([c.row.fields['name'] for c in self.cards(tab)], ['kit_read'])
+        reply = self.drawn(tab, tl.ASSISTANT)[-1]
+        pump_until(lambda: reply.round_view is not None, timeout=WAIT)
+        self.assertEqual([made['function']['name'] for made in reply.said()['round']['calls']], ['get_weather'])
+        self.assertTrue(tab._round_waits)
+        self.assertEqual(tab.chat_input.send_button.get_icon_name(), SEND_ICON, 'a round waits, as before')
+        self.assertEqual(self.shown(tab, tl.INTERRUPT), [])
+
+    def test_the_round_limit_note_stands_after_the_turn_s_last_row(self):
+        window, tab = self.window()
+        self.storage.db.settings.set('limits.chat_tool_rounds', 1)
+        self.turn(tab, 'Look again and again', calls(look('a')), calls(look('b')), answer('Never.'),
+                  names=('kit_read',))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        first, second = self.card(tab, 'kit_read', 2)
+        self.state(first, _('Done'))
+        self.state(second, _('Not run'))
+        # Under the card it explains, the turn's last row; the replies of calls alone have no bubble.
+        pump_until(lambda: self.notes(tab) == {second.row.id: chat_run.round_limit_note(1)}, timeout=WAIT)
+        self.assertEqual(self.shown(tab, tl.ASSISTANT), [])
+        self.assertEqual(tab.timeline.rows()[-1][0], second.row.id)
+
+    def test_an_empty_reply_of_reasoning_alone_asked_again_is_hidden(self):
+        window, tab = self.window()
+        self.turn(tab, 'Think', reasoning_alone, answer('Said at last.'), names=('kit_read',))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.reply(tab, 'Said at last.')
+        replies = [row_id for row_id, kind in tab.timeline.rows() if kind == tl.ASSISTANT]
+        stored = [item for stretch in self.stored(tab.session_id)[-1]['children'] for item in stretch['children']
+                  if item['kind'] == rd.MESSAGE and item['fields']['role'] == 'assistant']
+        self.assertEqual(len(stored), 2)
+        self.assertEqual(len(replies), 1)
+        self.assertEqual(self.chat.call_count, 2)
+
+    def test_a_call_that_fails_says_failed(self):
+        window, tab = self.window()
+        self.turn(tab, 'Fail', calls({'function': {'name': 'kit_raise', 'arguments': {}}}), answer('It failed.'),
+                  names=('kit_raise',))
+        self.reach(tab, rec.COMPLETED)
+        card = self.card(tab, 'kit_raise')
+        self.state(card, _('Failed'))
+        card.expander.set_expanded(True)
+        self.assertTrue(any('failed on purpose' in text for text in texts(card.result)))
+
+    def test_an_answer_another_client_gave_first_shows_what_stands(self):
+        window, tab = self.window()
+        self.turn(tab, 'Fetch it', calls(fetch()), answer('Fetched.'))
+        task = self.waiting(tab)
+        card = self.card(tab, 'kit_network')
+        # The run moved on since the tab read it: the answer is refused, read again, and can be given.
+        stale = tab._generations[task['id']]
+        tab._generations[task['id']] = int(stale) - 1
+        self.click(self.button(card, _('No')))
+        pump_until(lambda: tab.error == _('This question has already been answered.'), timeout=WAIT)
+        pump_until(lambda: tab._generations.get(task['id']) == int(stale), timeout=WAIT)
+        self.assertEqual(self.task(tab)['status']['state'], rec.AUTH_REQUIRED)
+        pump_until(lambda: all(button.get_sensitive() for button in card.buttons), timeout=WAIT)
+        # Another client answers first: the card shows what follows, with no buttons.
+        (interrupt_id, _options), = self.interrupts(tab)
+        self.runtime.engine.send(chat_run.search_answer_params(task['id'], interrupt_id, 'allow_once', stale))
+        self.reach(tab, rec.COMPLETED)
+        self.state(card, _('Done'))
+        self.gone(card)
+        self.assertEqual(self.answers(tab), [{interrupt_id: {'optionId': 'allow_once'}}])
+
+    def test_a_question_nobody_answered_ends_the_turn_and_says_so(self):
+        window, tab = self.window()
+        self.turn(tab, 'Fetch it', calls(fetch()), answer('Never.'))
+        task = self.waiting(tab)
+        card = self.card(tab, 'kit_network')
+        (interrupt_id, _options), = self.interrupts(tab)
+        # As an expired question is: walked away from.
+        self.runtime.engine.send(rec.send_params(rec.resume_message('away', task['id'], [
+            ev.resume_entry(interrupt_id, ev.CANCELLED)]), if_generation_match=int(task['generation'])))
+        self.reach(tab, rec.COMPLETED)
+        self.state(card, _('Not answered'))
+        self.gone(card)
+        pump_until(lambda: self.notes(tab) == {card.row.id: _('Stopped: a question about a tool call was not answered.')},
+                   timeout=WAIT)
+
+    def test_the_daemon_gone_leaves_no_live_buttons_and_attached_again_they_answer(self):
+        window, tab = self.window()
+        self.turn(tab, 'Fetch it', calls(fetch()), answer('Fetched.'))
+        task = self.waiting(tab)
+        card = self.card(tab, 'kit_network')
+        self.lose(tab, task['id'])
+        self.gone(card)
+        self.assertEqual(card.state.get_text(), _('Waiting for approval'))
+        # Meanwhile the run may have moved on: attached again, its generation is read again before a press.
+        tab._generations[task['id']] = int(task['generation']) - 1
+        tab.rejoin()
+        pump_until(lambda: tab.timeline.followed(task['id'])
+                   and tab._generations.get(task['id']) == int(task['generation']), timeout=WAIT)
+        self.click(self.button(card, _('Allow Once')))
+        self.reach(tab, rec.COMPLETED)
+        self.state(card, _('Done'))
+        self.assertEqual(tab.error, '')
+
+    def test_quitting_or_closing_leaves_no_live_buttons_and_reopened_the_card_has_them(self):
+        window, tab = self.window()
+        self.turn(tab, 'Fetch it', calls(fetch()), answer('Fetched.'))
+        task = self.waiting(tab)
+        card = self.card(tab, 'kit_network')
+        tab.prepare_shutdown()
+        self.gone(card)
+        tab.cancel_shutdown()
+        pump_until(lambda: all(button.get_sensitive() for button in card.buttons), timeout=WAIT)
+        session = tab.session_id
+        self.close_tab(tab)
+        self.assertEqual(self.runtime.engine.get_task({'id': task['id']})['status']['state'], rec.AUTH_REQUIRED)
+        again = self.reopen(window, session)
+        card = self.card(again, 'kit_network')
+        self.assertEqual(self.labels(card), ALLOW)
+        self.click(self.button(card, _('Allow Once')))
+        self.reach(again, rec.COMPLETED)
+        self.state(card, _('Done'))
+        self.assertEqual(self.kit['kit_network'].calls, [{'url': 'https://example.org/'}])
+
+    def test_a_call_running_shows_a_spinner_and_a_stop_ends_it(self):
+        window, tab = self.window()
+        self.turn(tab, 'Wait', calls({'function': {'name': 'kit_wait', 'arguments': {}}}), answer('Waited.'),
+                  names=('kit_wait',))
+        self.assertTrue(self.kit['kit_wait'].reached.wait(WAIT))
+        card = self.card(tab, 'kit_wait')
+        pump_until(lambda: card.spinner.get_visible() and card.state.get_text() == _('Running'), timeout=WAIT)
+        self.click(tab.chat_input.send_button)  # Stop
+        self.reach(tab, rec.CANCELED)
+        self.settled(tab)
+        pump_until(lambda: card.state.get_text() in (_('Cancelled'), _('Stopped')), timeout=WAIT)
+        self.gone(card)
+
+    def test_the_card_shows_the_whole_address_asked_for_and_cuts_a_huge_argument_harmlessly(self):
+        window, tab = self.window()
+        address = 'https://example.org/a/b?q=1&r=two'
+        huge = 'https://example.org/' + 'x' * 5000 + '\u202e\x1b[31m'
+        self.turn(tab, 'Fetch them', calls(fetch(address), fetch(huge)), answer('Fetched.'))
+        self.waiting(tab)
+        first, second = self.card(tab, 'kit_network', 2)
+        self.assertEqual(first.arguments.get_text(), 'url: ' + address)
+        self.assertFalse(first.whole.get_visible())
+        shown = second.arguments.get_text()
+        self.assertLessEqual(len(shown), tl.ARGUMENTS_CHARS + 1)
+        self.assertTrue(shown.endswith('…'))
+        self.assertTrue(second.whole.get_visible())
+        whole = second.whole.get_child().get_text()
+        self.assertIn('x' * 5000, whole)
+        self.assertNotIn('\u202e', whole)
+        self.assertNotIn('\x1b', whole)
+        self.assertIn('\ufffd', whole)
+        self.assertFalse(second.arguments.get_use_markup())
+
+    def test_a_question_asked_again_on_the_same_card_once_allowed_has_its_own_words_and_answers(self):
+        window, tab = self.window()
+        self.turn(tab, 'Resolve it', calls(fetch('https://printer.example/', 'kit_resolve')), answer('Resolved.'),
+                  names=('kit_resolve',))
+        self.waiting(tab)
+        card = self.card(tab, 'kit_resolve')
+        self.assertEqual(card.question.get_text(), _('Allow {0} to reach {1}?').format('Resolve', 'printer.example'))
+        self.click(self.button(card, _('Allow Once')))
+        # Allowed, the name proves local: asked again at once, on the same card, with its own words and two buttons.
+        local = _('Allow {0} to reach {1}? This address is on this computer or your local network.').format(
+            'Resolve', 'printer.example')
+        pump_until(lambda: card.question.get_text() == local and self.labels(card) == [_('Allow Once'), _('No')]
+                   and all(button.get_sensitive() for button in card.buttons), timeout=WAIT)
+        self.click(self.button(card, _('Allow Once')))
+        self.reach(tab, rec.COMPLETED)
+        self.state(card, _('Done'))
+        self.assertEqual(self.kit['kit_resolve'].calls, [{'url': 'https://printer.example/'}])
+        self.assertEqual(len(self.answers(tab)), 2)
+        self.assertEqual(tab.error, '')
+
+    def test_an_answer_that_fails_leaves_the_buttons_to_press_again(self):
+        window, tab = self.window()
+        self.turn(tab, 'Fetch it', calls(fetch()), answer('Fetched.'))
+        self.waiting(tab)
+        card = self.card(tab, 'kit_network')
+        real, tries = self.runtime.engine.send, []
+
+        def send(params):
+            tries.append(params)
+            if len(tries) == 1:
+                raise TimeoutError('The engine did not answer in time (a test)')
+            return real(params)
+        with patch.object(self.runtime.engine, 'send', side_effect=send):
+            self.click(self.button(card, _('Allow Once')))
+            pump_until(lambda: tab.error == 'The engine did not answer in time (a test)', timeout=WAIT)
+            # The choice is let go; the buttons are live again, to be pressed again.
+            pump_until(lambda: all(button.get_sensitive() for button in card.buttons), timeout=WAIT)
+            self.assertFalse(card.chosen.get_visible())
+            self.assertEqual(self.task(tab)['status']['state'], rec.AUTH_REQUIRED)
+            self.click(self.button(card, _('Allow Once')))
+            self.reach(tab, rec.COMPLETED)
+        self.state(card, _('Done'))
+        self.assertEqual(len(tries), 2)
+        self.assertEqual(tab.error, '')
+
+    def test_never_allow_and_always_allow_this_site_write_their_rules(self):
+        window, tab = self.window()
+        self.turn(tab, 'Visit it', calls(fetch('https://example.org/', 'kit_site')), answer('Visited.'),
+                  names=('kit_site', 'kit_network'))
+        self.waiting(tab)
+        card = self.card(tab, 'kit_site')
+        self.click(self.button(card, _('Always Allow This Site')))
+        self.reach(tab, rec.COMPLETED)
+        self.assertEqual(list(self.answers(tab)[0].values()), [{'optionId': 'allow_site'}])
+        self.state(card, _('Done'))
+        rule, = self.storage.db.rules.rules()
+        self.assertEqual(rule['effect'], 'allow')
+        self.assertIn('example.org', json.dumps(rule))
+        self.chat.side_effect = script(calls(fetch()), answer('As you wish.'))
+        self.send(tab, 'Fetch it')
+        self.waiting(tab)
+        never = self.card(tab, 'kit_network')
+        self.click(self.button(never, _('Never Allow')))
+        self.reach(tab, rec.COMPLETED)
+        self.assertEqual(list(self.answers(tab)[0].values()), [{'optionId': 'reject_always'}])
+        self.state(never, _('Refused'))
+        denied = [each for each in self.storage.db.rules.rules() if each['effect'] == 'deny']
+        self.assertEqual([each['tool'] for each in denied], ['kit_network'])
+        self.assertEqual(self.kit['kit_network'].calls, [])
+
+    def test_a_call_running_when_the_connection_is_lost_runs_on_once_attached_and_the_next_is_asked(self):
+        window, tab = self.window()
+        self.turn(tab, 'Wait, then fetch', calls({'function': {'name': 'kit_wait', 'arguments': {}}}, fetch()),
+                  answer('Both.'), names=('kit_wait', 'kit_network'))
+        self.assertTrue(self.kit['kit_wait'].reached.wait(WAIT))
+        slow = self.card(tab, 'kit_wait')
+        pump_until(lambda: slow.spinner.get_visible(), timeout=WAIT)
+        task_id = tab.task_id
+        self.lose(tab, task_id)
+        pump_until(lambda: slow.state.get_text() == _('Interrupted') and not slow.spinner.get_visible(), timeout=WAIT)
+        tab.rejoin()
+        # Followed again: what it left open is no longer cut off.
+        pump_until(lambda: slow.state.get_text() == _('Running') and slow.spinner.get_visible(), timeout=WAIT)
+        self.kit['kit_wait'].release()
+        self.waiting(tab)
+        asked = self.card(tab, 'kit_network')
+        pump_until(lambda: asked.question.get_text() == _('Allow {0} to run?').format('Fetch')
+                   and all(button.get_sensitive() for button in asked.buttons), timeout=WAIT)
+        self.state(slow, _('Done'))
+        self.click(self.button(asked, _('Allow Once')))
+        self.reach(tab, rec.COMPLETED)
+        self.state(asked, _('Done'))
+        self.assertEqual(self.kit['kit_network'].calls, [{'url': 'https://example.org/'}])
+
+    def test_a_run_that_fails_with_a_call_open_leaves_no_spinner_and_no_buttons(self):
+        window, tab = self.window()
+        with patch.object(Executor, '_from_tool', side_effect=RuntimeError('The executor broke (a test)')):
+            self.turn(tab, 'Wait', calls({'function': {'name': 'kit_wait', 'arguments': {}}}), answer('Never.'),
+                      names=('kit_wait',))
+            self.assertTrue(self.kit['kit_wait'].reached.wait(WAIT))
+            card = self.card(tab, 'kit_wait')
+            pump_until(lambda: card.spinner.get_visible(), timeout=WAIT)
+            self.kit['kit_wait'].release()
+            self.reach(tab, rec.FAILED)
+        self.settled(tab)
+        pump_until(lambda: not card.spinner.get_visible() and card.state.get_text() in (_('Failed'), _('Interrupted')),
+                   timeout=WAIT)
+        self.assertFalse(card.actions.get_visible())
+
+    def test_the_connection_lost_and_the_tab_closed_while_a_call_runs_leaves_nothing_running_here(self):
+        window, tab = self.window()
+        self.turn(tab, 'Wait', calls({'function': {'name': 'kit_wait', 'arguments': {}}}), answer('Waited.'),
+                  names=('kit_wait',))
+        self.assertTrue(self.kit['kit_wait'].reached.wait(WAIT))
+        card = self.card(tab, 'kit_wait')
+        pump_until(lambda: card.spinner.get_visible(), timeout=WAIT)
+        task_id = tab.task_id
+        self.lose(tab, task_id)
+        # Cut off, the tab no longer knows the run works: no spinner, no buttons, and nothing it would stop.
+        pump_until(lambda: not card.spinner.get_visible() and card.state.get_text() == _('Interrupted'), timeout=WAIT)
+        self.assertIsNone(tab.state)
+        self.assertFalse(card.actions.get_visible())
+        self.close_tab(tab)
+        self.assertTrue(tab._disposed)
+        self.assertFalse(card.spinner.get_visible())
+        # The engine, still there, runs it on: what it ends with is the run's own.
+        self.kit['kit_wait'].release()
+        until(lambda: self.runtime.engine.get_task({'id': task_id})['status']['state'] == rec.COMPLETED, timeout=WAIT)
+
+    def test_sending_while_the_tools_switched_on_are_not_read_says_so_and_sends_nothing(self):
+        directory = self.context.directory
+        window, tab = self.window()
+        directory.tools = None
+        tab.options_panel.set_tool_list(None)
+        tab.options_panel.set_tool_names(['kit_read'])  # a draft's, waiting for the list
+        with patch.object(directory, 'reload_tools') as reload:
+            self.type(tab, 'With my tool')
+            self.click(tab.chat_input.send_button)
+            pump_until(lambda: tab.error == _("Tureen's tools could not be read. Try again."), timeout=WAIT)
+        reload.assert_called_once_with()
+        self.assertIsNone(tab.task_id)
+        self.assertEqual(self.chat.call_count, 0)
+        self.assertEqual(tab.chat_input.entry.read_draft(), 'With my tool')
+        # Once read, it is sent with them.
+        directory.reload_tools()
+        pump_until(lambda: tab.options_panel.tool_names() == ['kit_read'], timeout=WAIT)
+        self.chat.side_effect = answer('With it.')
+        self.click(tab.chat_input.send_button)
+        self.settled(tab)
+        self.assertEqual(self.stored(tab.session_id)[-1]['fields']['request']['toolNames'], ['kit_read'])
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class QuestionRowTests(unittest.TestCase):
+    """A question of the executor's drawn on a line of its own: titled by what it asks."""
+
+    def row(self, reason, message, tool_call_id=None):
+        options = [ev.permission_option('allow_once', 'Allow Once', ev.ALLOW_ONCE),
+                   ev.permission_option('reject_once', 'No', ev.REJECT_ONCE)]
+        log = Log('q', 'q').start(ev.user_message('q-u', 'Ask'))
+        log.finish(ev.interrupted([ev.interrupt('q-i', reason, message, tool_call_id, ev.approval_schema(options),
+                                                options=options, metadata={'asker': 'executor'})]))
+        timeline = tl.Timeline(row_widgets={tl.INTERRUPT: SearchQuestionRow},
+                               labels=lambda row: {'ready': True, 'offered': True})
+        timeline.apply(SessionReader('q').add_page([log.run(rec.AUTH_REQUIRED)], None))
+        shown(self, timeline, width=600, height=400)
+        row_id = next(row_id for row_id, kind in timeline.rows() if kind == tl.INTERRUPT)
+        timeline.show_row(row_id)
+        pump_until(lambda: timeline.row_widget(row_id) is not None, timeout=WAIT)
+        return timeline.row_widget(row_id)
+
+    def test_each_question_is_titled_by_what_it_asks_and_its_words_are_cleaned(self):
+        limit = self.row(ev.LIMIT, 'This run has reached its limit of tool calls: 8. Allow that many more?')
+        self.assertEqual(limit.title.get_text(), _('Limit reached'))
+        approval = self.row(ev.APPROVAL, 'Allow Spend to use \u202emodel\x07 on Cloud?', 'gone-call')
+        self.assertEqual(approval.title.get_text(), _('Approval needed'))
+        self.assertEqual(approval.message.get_text(), 'Allow Spend to use \ufffdmodel\ufffd on Cloud?')
+        self.assertEqual([button.get_label() for button in approval.buttons], ['Allow Once', 'No'])
+        self.assertFalse(any(button.has_css_class('suggested-action') for button in approval.buttons))
 
 
 # The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store

@@ -1506,6 +1506,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "أقصى ما يمكن للتشغيل إنفاقه على الخوادم المدفوعة. الفراغ يعني بلا ميزانية."
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "جولات استدعاء الأدوات في المحادثة"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "عدد المرات التي يمكن فيها لنموذج المحادثة استدعاء الأدوات في دور واحد قبل أن ينتهي الدور."
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "الخوادم المدفوعة"
 
@@ -1514,12 +1522,12 @@ msgid "When to ask before a run uses a paid host."
 msgstr "متى يُسأل قبل أن يستخدم التشغيل خادمًا مدفوعًا."
 
 #: src/settings_policy.py
-msgid "Reading files"
-msgstr "قراءة الملفات"
+msgid "Reading"
+msgstr "القراءة"
 
 #: src/settings_policy.py
-msgid "When to ask before a tool reads files."
-msgstr "متى يُسأل قبل أن تقرأ أداة ملفات."
+msgid "When to ask before a tool reads something, such as a collection, the models or an image."
+msgstr "متى يُسأل قبل أن تقرأ أداة شيئًا، مثل مجموعة أو النماذج أو صورة."
 
 #: src/settings_policy.py
 msgid "Writing files"
@@ -1560,6 +1568,18 @@ msgstr "انتظار الموافقة (بالثواني)"
 #: src/settings_policy.py
 msgid "How long a question waits for an answer before the run is interrupted."
 msgstr "المدة التي ينتظر فيها السؤال إجابة قبل مقاطعة التشغيل."
+
+#: src/settings_policy.py
+msgid "Allow Without Asking"
+msgstr "السماح دون سؤال"
+
+#: src/settings_policy.py
+msgid "Ask Once per Run"
+msgstr "السؤال مرة واحدة في كل تشغيل"
+
+#: src/settings_policy.py
+msgid "Ask Every Time"
+msgstr "السؤال في كل مرة"
 
 #: src/settings_store.py
 msgid "Default model"
@@ -1658,9 +1678,183 @@ msgstr "الموافقة مطلوبة"
 msgid "Question"
 msgstr "سؤال"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "تم بلوغ الحد"
+
+#: src/tab.py src/widgets/options_panel.ui
+msgid "Manual Tools"
+msgstr "الأدوات اليدوية"
+
+#: src/widgets/options_panel.ui
+msgid "Use Manual Tools"
+msgstr "استخدام الأدوات اليدوية"
+
+#: src/tab.py
+#, python-brace-format
+msgid "{0} Tool"
+msgid_plural "{0} Tools"
+msgstr[0] "{0} أداة"
+msgstr[1] "{0} أداة"
+msgstr[2] "{0} أداتان"
+msgstr[3] "{0} أدوات"
+msgstr[4] "{0} أداة"
+msgstr[5] "{0} أداة"
+
+#: src/widgets/timeline.py
+msgid "Not run"
+msgstr "لم تُشغَّل"
+
+#: src/widgets/timeline.py
+msgid "Refused"
+msgstr "مرفوضة"
+
+#: src/widgets/timeline.py
+msgid "Waiting"
+msgstr "قيد الانتظار"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "The whole text is {0}."
+msgstr "النص الكامل هو {0}."
+
+#: src/widgets/chat_view.py
+msgid "This question has already been answered."
+msgstr "سبقت الإجابة عن هذا السؤال."
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "Chosen: {0}. Sent once every question here is answered."
+msgstr "تم الاختيار: {0}. سيُرسل بعد الإجابة عن كل سؤال هنا."
+
+#: src/widgets/chat_view.py
+msgid "Tureen's tools could not be read. Try again."
+msgstr "تعذّرت قراءة أدوات Tureen. حاول مرة أخرى."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr "هل تسمح بتشغيل {0}؟"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr "هل تسمح لـ{0} باستخدام {1} على {2}؟"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr "هل تسمح لـ{0} بالوصول إلى {1}؟"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}? This address is on this computer or your local network."
+msgstr "هل تسمح لـ{0} بالوصول إلى {1}؟ هذا العنوان على هذا الحاسوب أو على شبكتك المحلية."
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr "السماح مرة واحدة"
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr "السماح لهذا التشغيل"
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr "السماح دائمًا"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr "السماح دائمًا لهذا الموقع"
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr "لا تسمح أبدًا"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr "بلغ هذا التشغيل حده من استدعاءات الأدوات: {0}. هل تسمح بالعدد نفسه مرة أخرى؟"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr "استنفد هذا التشغيل ميزانيته البالغة ${0}. هل تسمح بمبلغ ${1} إضافي؟"
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr "السماح بالمزيد"
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr "الإنهاء هنا"
+
+#: src/chat_run.py src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr "لا توجد أداة باسم {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "أداة يدوية تحمل اسم إحدى أدوات Tureen: {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "توقف بعد {0} جولة من استدعاءات الأدوات."
+msgstr[1] "توقف بعد {0} جولة من استدعاءات الأدوات."
+msgstr[2] "توقف بعد {0} جولة من استدعاءات الأدوات."
+msgstr[3] "توقف بعد {0} جولات من استدعاءات الأدوات."
+msgstr[4] "توقف بعد {0} جولة من استدعاءات الأدوات."
+msgstr[5] "توقف بعد {0} جولة من استدعاءات الأدوات."
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "لم يقدّم النموذج سوى استدلاله، ولم يقدّم أي إجابة عند سؤاله مرة أخرى."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "أرسل {0} ردًا فارغًا، مع أنه احتسب {1} من رموز الإخراج."
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "توقف: لم تتم الإجابة عن سؤال بشأن استدعاء أداة."
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr "الوسائط لا تناسب {0}: {1}"
+
+#: src/tools/tureen.py
+msgid "Search Collection"
+msgstr "البحث في مجموعة"
+
+#: src/tools/tureen.py
+msgid "List Models"
+msgstr "سرد النماذج"
+
+#: src/tools/tureen.py
+msgid "View Image"
+msgstr "عرض صورة"
+
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr "توليد نص"
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr "اتخاذ قرار"
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr "توليد صورة"
+
+#: src/tools/web.py
+msgid "Fetch Web Page"
+msgstr "جلب صفحة ويب"
 
 #: src/widgets/timeline.py
 #, python-brace-format
@@ -3888,6 +4082,22 @@ msgstr "إدارة ال_نماذج"
 msgid "General"
 msgstr "عام"
 
+#: src/settings_descriptors.py
+msgid "When to Ask"
+msgstr "متى يُسأل"
+
+#: src/settings_descriptors.py
+msgid "Limits"
+msgstr "الحدود"
+
+#: src/settings_descriptors.py
+msgid "Rules"
+msgstr "القواعد"
+
+#: src/settings_descriptors.py
+msgid "Answers kept with Always Allow or Never Allow. Remove one to be asked again."
+msgstr "إجابات محفوظة بـ«السماح دائمًا» أو «لا تسمح أبدًا». أزل إحداها ليُسأل مرة أخرى."
+
 #: src/preferences.py:14
 msgid "Hosts"
 msgstr "المضيفون"
@@ -3899,6 +4109,108 @@ msgstr "المضيف الافتراضي"
 #: src/preferences.py:25
 msgid "New tabs start with this host."
 msgstr "تبدأ الألسنة الجديدة بهذا المضيف."
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to reach {site}"
+msgstr "السماح دائمًا لـ{tool} بالوصول إلى {site}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to reach {site}"
+msgstr "عدم السماح أبدًا لـ{tool} بالوصول إلى {site}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to use {model} on {host}"
+msgstr "السماح دائمًا لـ{tool} باستخدام {model} على {host}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to use {model} on {host}"
+msgstr "عدم السماح أبدًا لـ{tool} باستخدام {model} على {host}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} of an outside server"
+msgstr "السماح دائمًا بـ{tool} من خادم خارجي"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} of an outside server"
+msgstr "عدم السماح أبدًا بـ{tool} من خادم خارجي"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow commands starting with {prefix}"
+msgstr "السماح دائمًا بالأوامر التي تبدأ بـ{prefix}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow commands starting with {prefix}"
+msgstr "عدم السماح أبدًا بالأوامر التي تبدأ بـ{prefix}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool}"
+msgstr "السماح دائمًا بـ{tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool}"
+msgstr "عدم السماح أبدًا بـ{tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Added {date}"
+msgstr "أُضيفت في {date}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Last used {date}"
+msgstr "آخر استخدام في {date}"
+
+#: src/preferences.py
+msgid "Never used"
+msgstr "لم تُستخدم قط"
+
+#: src/preferences.py
+msgid "Added from the command line"
+msgstr "أُضيفت من سطر الأوامر"
+
+#: src/preferences.py
+msgid "Added from an MCP client"
+msgstr "أُضيفت من عميل MCP"
+
+#: src/preferences.py
+msgid "Added from an agent run"
+msgstr "أُضيفت من تشغيل وكيل"
+
+#: src/preferences.py
+msgid "For MCP clients only"
+msgstr "لعملاء MCP فقط"
+
+#: src/preferences.py
+msgid "a host that was removed"
+msgstr "مضيف أُزيل"
+
+#: src/preferences.py
+msgid "No remembered rules"
+msgstr "لا توجد قواعد محفوظة"
+
+#: src/preferences.py
+msgid "Remove Rule"
+msgstr "إزالة القاعدة"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Remove the rule: {rule}"
+msgstr "إزالة القاعدة: {rule}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "The rule could not be removed: {error}"
+msgstr "تعذّرت إزالة القاعدة: {error}"
 
 #: src/preferences.py:66 src/shortcuts-dialog.ui:14
 msgid "Preferences"
@@ -4440,6 +4752,7 @@ msgstr "الثقة: {0}"
 msgid "Yes"
 msgstr "نعم"
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr "لا"

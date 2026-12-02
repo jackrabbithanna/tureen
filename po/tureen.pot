@@ -1437,6 +1437,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr ""
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr ""
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr ""
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr ""
 
@@ -1445,11 +1453,11 @@ msgid "When to ask before a run uses a paid host."
 msgstr ""
 
 #: src/settings_policy.py
-msgid "Reading files"
+msgid "Reading"
 msgstr ""
 
 #: src/settings_policy.py
-msgid "When to ask before a tool reads files."
+msgid "When to ask before a tool reads something, such as a collection, the models or an image."
 msgstr ""
 
 #: src/settings_policy.py
@@ -1490,6 +1498,18 @@ msgstr ""
 
 #: src/settings_policy.py
 msgid "How long a question waits for an answer before the run is interrupted."
+msgstr ""
+
+#: src/settings_policy.py
+msgid "Allow Without Asking"
+msgstr ""
+
+#: src/settings_policy.py
+msgid "Ask Once per Run"
+msgstr ""
+
+#: src/settings_policy.py
+msgid "Ask Every Time"
 msgstr ""
 
 #: src/settings_store.py
@@ -1589,8 +1609,174 @@ msgstr ""
 msgid "Question"
 msgstr ""
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
+msgstr ""
+
+#: src/tab.py src/widgets/options_panel.ui
+msgid "Manual Tools"
+msgstr ""
+
+#: src/widgets/options_panel.ui
+msgid "Use Manual Tools"
+msgstr ""
+
+#: src/tab.py
+#, python-brace-format
+msgid "{0} Tool"
+msgid_plural "{0} Tools"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/timeline.py
+msgid "Not run"
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "Refused"
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "Waiting"
+msgstr ""
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "The whole text is {0}."
+msgstr ""
+
+#: src/widgets/chat_view.py
+msgid "This question has already been answered."
+msgstr ""
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "Chosen: {0}. Sent once every question here is answered."
+msgstr ""
+
+#: src/widgets/chat_view.py
+msgid "Tureen's tools could not be read. Try again."
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}? This address is on this computer or your local network."
+msgstr ""
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr ""
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr ""
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr ""
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr ""
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr ""
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr ""
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr ""
+
+#: src/chat_run.py src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr ""
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr ""
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr ""
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr ""
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr ""
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr ""
+
+#: src/tools/tureen.py
+msgid "Search Collection"
+msgstr ""
+
+#: src/tools/tureen.py
+msgid "List Models"
+msgstr ""
+
+#: src/tools/tureen.py
+msgid "View Image"
+msgstr ""
+
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr ""
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr ""
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr ""
+
+#: src/tools/web.py
+msgid "Fetch Web Page"
 msgstr ""
 
 #: src/widgets/timeline.py
@@ -3780,6 +3966,22 @@ msgstr ""
 msgid "General"
 msgstr ""
 
+#: src/settings_descriptors.py
+msgid "When to Ask"
+msgstr ""
+
+#: src/settings_descriptors.py
+msgid "Limits"
+msgstr ""
+
+#: src/settings_descriptors.py
+msgid "Rules"
+msgstr ""
+
+#: src/settings_descriptors.py
+msgid "Answers kept with Always Allow or Never Allow. Remove one to be asked again."
+msgstr ""
+
 #: src/preferences.py:14
 msgid "Hosts"
 msgstr ""
@@ -3790,6 +3992,108 @@ msgstr ""
 
 #: src/preferences.py:25
 msgid "New tabs start with this host."
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to reach {site}"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to reach {site}"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to use {model} on {host}"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to use {model} on {host}"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} of an outside server"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} of an outside server"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow commands starting with {prefix}"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow commands starting with {prefix}"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool}"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool}"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Added {date}"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Last used {date}"
+msgstr ""
+
+#: src/preferences.py
+msgid "Never used"
+msgstr ""
+
+#: src/preferences.py
+msgid "Added from the command line"
+msgstr ""
+
+#: src/preferences.py
+msgid "Added from an MCP client"
+msgstr ""
+
+#: src/preferences.py
+msgid "Added from an agent run"
+msgstr ""
+
+#: src/preferences.py
+msgid "For MCP clients only"
+msgstr ""
+
+#: src/preferences.py
+msgid "a host that was removed"
+msgstr ""
+
+#: src/preferences.py
+msgid "No remembered rules"
+msgstr ""
+
+#: src/preferences.py
+msgid "Remove Rule"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Remove the rule: {rule}"
+msgstr ""
+
+#: src/preferences.py
+#, python-brace-format
+msgid "The rule could not be removed: {error}"
 msgstr ""
 
 #: src/preferences.py:66 src/shortcuts-dialog.ui:14
@@ -4155,7 +4459,7 @@ msgstr ""
 msgid "No images"
 msgstr ""
 
-#: src/model_summary.py
+#: src/model_summary.py src/settings_descriptors.py
 msgid "Tools"
 msgstr ""
 
@@ -4332,6 +4636,7 @@ msgstr ""
 msgid "Yes"
 msgstr ""
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr ""

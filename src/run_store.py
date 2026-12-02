@@ -565,7 +565,7 @@ class RunDatabase(Repository):
     def close_interrupted(self, at=None):
         """Close the runs a stopped daemon left unfinished. Called by the process that owns the store, as it opens it.
 
-        A working run's open stretch has each tool call it left unanswered closed and given an error result,
+        A working run's open stretch has each tool call of the run left unanswered closed and given an error result,
         then ends with RUN_ERROR; a submitted run gets RUN_ERROR as a stretch of its own. Both become failed.
         Runs waiting for an answer or an approval are left as they are. Returns the runs closed.
         """
@@ -912,7 +912,8 @@ class RunDatabase(Repository):
                 if not ended:
                     self._append(conn, run, stretch, events.tool_call_end(call), at)
                 self._append(conn, run, stretch, events.tool_call_result(
-                    str(uuid.uuid4()), call, message, metadata=events.tureen_metadata(origin=events.ENGINE)), at)
+                    str(uuid.uuid4()), call, message, metadata=events.tureen_metadata(origin=events.ENGINE,
+                                                                ending=events.ENDED_ERROR)), at)
         # With no stretch open, RUN_ERROR is one of its own: a stream may begin with it.
         self._append(conn, run, stretch or str(uuid.uuid4()), events.run_error(message, 'interrupted'), at)
         said = records.message(str(uuid.uuid4()), records.ROLE_AGENT, [records.text_part(message)],
@@ -922,13 +923,15 @@ class RunDatabase(Repository):
 
     @staticmethod
     def _open_stretch(conn, run):
-        """The stretch the log leaves open, if any, and its calls with no result, in order, with whether each ended."""
+        """The stretch the log leaves open, if any, and the run's calls with no result, in order, with whether each
+        ended: those of earlier stretches too, which a stretch that ended to ask left open and the open one was to
+        answer."""
         stretch, calls, answered = None, {}, set()
         for row in conn.execute('SELECT type, event FROM run_events WHERE session_id=? AND ordinal=? ORDER BY sequence',
                                 (run['session_id'], run['ordinal'])):
             kind = row['type']
             if kind == 'RUN_STARTED':
-                stretch, calls, answered = json.loads(row['event'])['runId'], {}, set()
+                stretch = json.loads(row['event'])['runId']
             elif kind in ('RUN_FINISHED', 'RUN_ERROR'):
                 stretch = None
             elif kind == 'TOOL_CALL_START':

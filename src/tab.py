@@ -1,8 +1,9 @@
 """The editor a chat, a single response and a comparison share: the composer, its connection, the options
 panel, the sources, the context estimate and Discard Draft. It sends nothing and stores nothing: its owner
 reads it, keeps its draft (`draft`, a DraftController the owner makes) and sends."""
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 import copy
+import json
 from typing import Any, Callable, Optional
 from gi.repository import Gtk
 from .context import describe_context
@@ -49,8 +50,23 @@ class ChatEditor(Gtk.Box):
         self.options_panel.tools_available = mode == 'chat'
         self.options_panel.tools_box.set_visible(mode == 'chat')
         self.options_panel.directory = context.directory
+        self._tools_heard = None
+        if mode == 'chat':
+            # Tureen's tools, as the window's directory keeps them; read again if it could not read them, and shown
+            # when they come. The names a draft or a turn switched on wait for them.
+            directory = context.directory
+            self.options_panel.set_tool_list(directory.tools)
+            self._tools_heard = directory.connect('tools', self._tools_listed)
+            if directory.tools is None:
+                directory.reload_tools()
         self.chat_input.connection_box.prepend(self.options_panel.host_row)
         self.options_panel.update_hosts()
+        # The settings button stands below the options, always in reach, not folded away with them.
+        button = self.options_panel.settings_button
+        self.options_panel.remove(button)
+        button.set_margin_start(12)
+        button.set_margin_top(6)
+        self.insert_child_after(button, self.advanced)
 
         self.options_panel.host_dropdown.connect('notify::selected-item', self.on_host_changed)
         self.options_panel.connect('tools-options-changed', self._settings_edited)
@@ -64,6 +80,18 @@ class ChatEditor(Gtk.Box):
         self.context_expander.connect('notify::expanded', lambda *args: self.update_context())
         self.chat_input.entry.connect('changed', lambda *args: self.update_context())
 
+    def _tools_listed(self):
+        restoring = self.draft.restoring if self.draft is not None else False
+        if self.draft is not None:
+            self.draft.restoring = True  # the list coming is no edit of the person's
+        try:
+            self.options_panel.set_tool_list(self.context.directory.tools)
+        finally:
+            if self.draft is not None:
+                self.draft.restoring = restoring
+        if hasattr(self, '_summary'):
+            self._summary()
+
     def _summarize_options(self):
         # The composer is shared with other views, which keep thinking beside the model.
         self.options_box.prepend(self.chat_input.detach_thinking())
@@ -73,8 +101,11 @@ class ChatEditor(Gtk.Box):
             mode = self.options_panel.output_dropdown.get_selected_item()
             if mode and self.options_panel.output_mode() != 'text':
                 active.append(mode.get_string())
+            tools = len(self.options_panel.tool_names())
+            if tools:
+                active.append(ngettext('{0} Tool', '{0} Tools', tools).format(tools))
             if self.options_panel.get_tools_options()['tools_enabled']:
-                active.append(_('Tool Calling'))
+                active.append(_('Manual Tools'))
             if self.chat_input.get_thinking_value() is not None:
                 active.append(_('Thinking'))
             self.advanced.set_label(_('Options') + (': ' + ', '.join(active) if active else ''))
@@ -96,9 +127,11 @@ class ChatEditor(Gtk.Box):
                 options[name] = int(getattr(panel, name + '_entry').get_text())
             except ValueError:
                 pass
-        # A draft is measured by the text of its tools and schema, valid or not.
+        # A draft is measured by the text of its tools and schema, valid or not, and Tureen's tools switched on.
+        tureens = panel.tool_definitions()
         wire = WireOptions(options=options, system=panel.system_prompt_entry.get_text(),
-                           tools=panel.tools_text, format=panel.schema_text)
+                           tools=panel.tools_text + (json.dumps(tureens, ensure_ascii=False) if tureens else ''),
+                           format=panel.schema_text)
         self.estimate(self.chat_input.entry.read_draft(), wire)
 
     def show_estimate(self, estimate, expand):
@@ -236,4 +269,7 @@ class ChatEditor(Gtk.Box):
         """Close for good: a dialog that saves as it closes is not listened to."""
         self.knowledge_control.close_dialog(dispose=True)
         self.close_dialogs()
+        if self._tools_heard is not None:
+            self._tools_heard()
+            self._tools_heard = None
         self.set_sensitive(False)

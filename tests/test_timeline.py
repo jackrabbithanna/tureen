@@ -1138,6 +1138,192 @@ class OwnerTests(unittest.TestCase):
         pump_until(focused, WAIT)
 
 
+
+def compact_calls(session_id):
+    """Runs of calls of one tool, `look`, as the executor ends them, fed by hand: (runs, the call ids by how each
+    ended). One run waits for approval of a call, one works on a call, and one was stopped with a call open."""
+    ended = {'ok': (ev.ENDED_OK, None), 'error': (ev.ENDED_ERROR, None), 'rounds': (ev.ENDED_REFUSED, 'rounds'),
+             'deny': (ev.ENDED_REFUSED, 'deny'), 'unanswered': (ev.ENDED_REFUSED, 'unanswered'),
+             'limit': (ev.ENDED_REFUSED, 'limit'), 'cancelled': (ev.ENDED_CANCELLED, None),
+             'invalid': (ev.ENDED_INVALID, 'malformed')}
+    done = Log('done', session_id).start(ev.user_message('d-u', 'Look'))
+    done.text('d-a', '')
+    for how, (ending, code) in ended.items():
+        done.add(ev.tool_call_start(f'd-{how}', 'look', 'd-a'), '{}').add(ev.tool_call_end(f'd-{how}'))
+        done.add(ev.tool_call_result(f'd-{how}-r', f'd-{how}', HOSTILE if how == 'ok' else f'{how} said',
+                                     metadata=ev.tureen_metadata(ending=ending, code=code)))
+    done.finish()
+    asking = Log('asking', session_id).start(ev.user_message('a-u', 'Look'))
+    asking.text('a-a', '')
+    asking.add(ev.tool_call_start('a-c', 'look', 'a-a'), '{}').add(ev.tool_call_end('a-c'))
+    asking.finish(ev.interrupted([ev.interrupt('a-i', ev.APPROVAL, 'Allow Look to run?', 'a-c',
+                                               ev.approval_schema(walks.OPTIONS), options=walks.OPTIONS, risk='read')]))
+    working = Log('working', session_id).start(ev.user_message('w-u', 'Look'))
+    working.text('w-a', '')
+    working.add(ev.tool_call_start('w-c', 'look', 'w-a'), '{}').add(ev.tool_call_end('w-c'))
+    stopped = Log('stopped', session_id).start(ev.user_message('s-u', 'Look'))
+    stopped.text('s-a', '')
+    stopped.add(ev.tool_call_start('s-c', 'look', 's-a'), '{}').add(ev.tool_call_end('s-c')).finish(ev.cancelled())
+    return [done.run(), asking.run(rec.AUTH_REQUIRED), working.run(rec.WORKING), stopped.run(rec.CANCELED)], ended
+
+
+# Text a result may hold that must never be read as markup, nor its address opened.
+HOSTILE = '<b>bold</b> <a href="javascript:alert(1)">click</a> file:///etc/passwd ' + 'w' * 3000
+
+
+@unittest.skipUnless(DISPLAY, 'GTK tests require a display')
+class CompactCardTests(unittest.TestCase):
+    """A call of one of Tureen's tools drawn small (`CompactToolRow`): one line saying how it stands, its result
+    opened only when asked, and while it waits for approval the question and a button for each option."""
+
+    def timeline(self, said=None, width=900, renderers=None):
+        session = SessionReader('compact')
+        said = said if said is not None else {}
+        timeline = tl.Timeline(renderers=renderers, row_widgets={tl.TOOL: tl.CompactToolRow},
+                               labels=lambda row: said.get(row.id, {'title': 'Look'}) if row.kind == tl.TOOL else None)
+        runs, ended = compact_calls('compact')
+        timeline.apply(session.add_page(runs, None))
+        shown(self, timeline, width=width, height=900)
+        return timeline, ended
+
+    def card(self, timeline, call_id):
+        row_id = next(row_id for row_id, _kind in timeline.rows() if row_id.endswith(f'/tool_call:{call_id}'))
+        timeline.show_row(row_id)
+        pump_until(lambda: timeline.row_widget(row_id) is not None, WAIT)
+        return timeline.row_widget(row_id)
+
+    def test_each_call_says_how_it_stands_in_one_line(self):
+        timeline, ended = self.timeline(said={'working/tool_call:w-c': {'title': 'Look', 'working': True}})
+        words = {'ok': _('Done'), 'error': _('Failed'), 'rounds': _('Not run'), 'deny': _('Refused'),
+                 'unanswered': _('Not answered'), 'limit': _('Not run'), 'cancelled': _('Cancelled'),
+                 'invalid': _('Not run')}
+        for how in ended:
+            card = self.card(timeline, f'd-{how}')
+            with self.subTest(how=how):
+                self.assertIsInstance(card, tl.CompactToolRow)
+                self.assertEqual((card.name.get_text(), card.state.get_text()), ('Look', words[how]))
+                self.assertFalse(card.spinner.get_visible())
+                self.assertFalse(card.actions.get_visible())
+                self.assertTrue(card.expander.get_visible(), 'its result opens')
+        # Working, it runs, with a spinner; a stopped run's call is no longer running, and has no result to open.
+        running = self.card(timeline, 'w-c')
+        self.assertEqual(running.state.get_text(), _('Running'))
+        self.assertTrue(running.spinner.get_visible() and running.spinner.get_spinning())
+        self.assertFalse(running.expander.get_visible())
+        stopped = self.card(timeline, 's-c')
+        self.assertEqual(stopped.state.get_text(), _('Stopped'))
+        self.assertFalse(stopped.spinner.get_visible())
+        # Its owner's labels missing (the run not read yet), the call is named by its tool's name.
+        timeline.labels = None
+        stopped.refresh()
+        self.assertEqual(stopped.name.get_text(), 'look')
+
+    def test_a_result_is_made_only_when_opened_and_is_plain_text(self):
+        made = []
+        timeline, _ended = self.timeline(renderers={'look': lambda fields: made.append(fields['result'])
+                                                    or tl.default_result(fields)})
+        card = self.card(timeline, 'd-ok')
+        self.assertEqual((made, texts(card.result)), ([], []))
+        card.expander.set_expanded(True)
+        self.assertEqual(made, [HOSTILE])
+        result = [label for label in find_labels(card.result)]
+        self.assertTrue(result)
+        self.assertTrue(all(not label.get_use_markup() for label in result))
+        self.assertTrue(any(label.get_text().startswith('<b>bold</b> <a href="javascript:') for label in result))
+        self.assertFalse(any(isinstance(widget, Gtk.LinkButton) for widget in all_widgets(card)))
+        # Opened stays opened as the row is drawn again, and the result is not made twice.
+        card.refresh()
+        self.assertEqual(len(made), 1)
+        self.assertTrue(card.row.ui['expanded'])
+
+    def test_an_approval_puts_the_question_and_its_options_on_the_line_and_one_press_answers(self):
+        options = walks.OPTIONS
+        said = {'asking/tool_call:a-c': {'title': 'Look', 'question': 'Allow Look to run?', 'interruptId': 'a-i',
+                                          'options': options, 'ready': False}}
+        timeline, _ended = self.timeline(said=said)
+        signals = []
+        timeline.connect('answer', lambda _t, *args: signals.append(args))
+        card = self.card(timeline, 'a-c')
+        self.assertEqual(card.state.get_text(), _('Waiting for approval'))
+        self.assertEqual(card.question.get_text(), 'Allow Look to run?')
+        self.assertEqual([button.get_label() for button in card.buttons], [option['name'] for option in options])
+        self.assertEqual([button.has_css_class('destructive-action') for button in card.buttons],
+                         [False, False, False, True])
+        # Not ready (its generation not read, an answer in flight, the run not followed): offered, not pressable.
+        self.assertFalse(any(button.get_sensitive() for button in card.buttons))
+        said['asking/tool_call:a-c']['ready'] = True
+        timeline.relabel()
+        pump_until(lambda: all(button.get_sensitive() for button in card.buttons), WAIT)
+        card.buttons[1].emit('clicked')
+        self.assertEqual(signals, [('asking', 'a-i', {'optionId': 'allow_run'})])
+        self.assertFalse(any(button.get_sensitive() for button in card.buttons), 'insensitive at once')
+        # Chosen and waiting for the run's other questions: the choice marked and said, the buttons where they were,
+        # to change it.
+        buttons = list(card.buttons)
+        said['asking/tool_call:a-c'].update(choice='allow_run', chosen='Chosen: Allow for this run.')
+        timeline.relabel()
+        pump_until(lambda: card.chosen.get_visible() and all(button.get_sensitive() for button in card.buttons), WAIT)
+        self.assertEqual(card.chosen.get_text(), 'Chosen: Allow for this run.')
+        self.assertEqual(card.buttons, buttons)
+        self.assertTrue(card.actions.get_visible())
+        self.assertEqual([button.has_css_class('timeline-chosen') for button in card.buttons],
+                         [False, True, False, False])
+
+    def test_the_card_stays_inside_a_narrow_window(self):
+        options = walks.OPTIONS
+        said = {'asking/tool_call:a-c': {'title': 'A tool with a long title ' * 4, 'question': 'Allow it? ' * 30,
+                                          'interruptId': 'a-i', 'options': options, 'ready': True}}
+        timeline, _ended = self.timeline(said=said, width=360)
+        card = self.card(timeline, 'a-c')
+        pump_until(lambda: card.get_width() > 0 and all(button.get_mapped() for button in card.buttons), WAIT)
+        window = timeline.get_root()
+        for widget in [card, card.line, card.question, card.actions, *card.buttons]:
+            found, box = widget.compute_bounds(window)
+            self.assertTrue(found)
+            self.assertLessEqual(box.get_x() + box.get_width(), window.get_width() + 1, widget)
+        self.assertEqual(card.name.get_ellipsize(), tl.Pango.EllipsizeMode.END)
+
+    def test_a_followed_run_cut_off_is_said_and_is_no_longer_followed(self):
+        timeline = tl.Timeline()
+        timeline.session = SessionReader('cut')
+        changed = []
+        timeline.connect('run-changed', lambda _t, task_id: changed.append(task_id))
+        ended = {}
+
+        class Follower:
+            TRUNCATED = 'truncated'
+
+            def __init__(self, engine, task_id, reader=None, observer=None, ended=None, main_loop=None):
+                self.ended = ended
+
+            def start(self):
+                return self
+        timeline.session.add_run('cut')
+        self.assertFalse(timeline.followed('cut'))
+        with patch.object(tl, 'Follower', Follower):
+            timeline.engine = object()
+            timeline._follow('cut')
+            follower = timeline._followers['cut']
+            ended['call'] = follower.ended
+        self.assertTrue(timeline.followed('cut'))
+        ended['call'](Follower.TRUNCATED)
+        self.assertFalse(timeline.followed('cut'))
+        self.assertEqual(changed[-1], 'cut')
+
+
+def find_labels(widget):
+    return [child for child in all_widgets(widget) if isinstance(child, Gtk.Label)]
+
+
+def all_widgets(widget):
+    found = [widget]
+    child = widget.get_first_child()
+    while child is not None:
+        found += all_widgets(child)
+        child = child.get_next_sibling()
+    return found
+
+
 def left_open(session_id, task_id, how):
     """A run that ends `how` with things in it left open, as each ending leaves them: cut off, everything is
     still open; failed, the reader closes what was open; stopped, the engine closed all but a call's result."""

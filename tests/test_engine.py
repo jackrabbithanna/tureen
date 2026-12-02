@@ -1048,7 +1048,7 @@ class KindHookTests(EngineCase):
         self.reach(task_id, rec.INPUT_REQUIRED)
         self.engine.cancel_task({'id': task_id})
         result, = [event for event in self.assertWellFormed(task_id) if event['type'] == ev.TOOL_CALL_RESULT]
-        self.assertEqual((result['content'], result['metadata']), ('Stopped', ev.tureen_metadata(origin=ev.ENGINE)))
+        self.assertEqual((result['content'], result['metadata']), ('Stopped', ev.tureen_metadata(origin=ev.ENGINE, ending=ev.ENDED_CANCELLED)))
 
 
 class AnswerTests(EngineCase):

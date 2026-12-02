@@ -3,8 +3,9 @@ the request a tab or a call fills in, the context a turn is sent with, and the k
 
 A turn's context is built as the chat before the engine built it (`session.api_messages`, `ChatStrategy.begin`):
 the session's current messages in their order, the system prompt first, a reply with nothing said and no calls
-left out, thinking sent back, a host's calls as it made them followed by their results, the images of every turn
-unless the model is known not to see them, and the passages found for this turn added to its message alone.
+left out, thinking sent back, a host's calls as the log keeps them followed by their results (`context_of`), the
+images of every turn unless the model is known not to see them, and the passages found for this turn added to its
+message alone.
 The messages are the run store's derived rows; what the rows leave out (thinking, a call as the host made it,
 which results a stop wrote, which runs never reached their host) comes from one bounded read of the logs
 (`RunStore.context_details`), never from folding them.
@@ -12,10 +13,19 @@ which results a stop wrote, which runs never reached their host) comes from one 
 A run that ends before its host is asked (a check fails, its search is given up, it is stopped meanwhile) says
 so on the event that closes it (`asked: false` under Tureen's key), and its messages are never sent again: as
 before, nothing of such a turn was kept.
+
+A reply that calls Tureen's tools and the playground's keeps the playground's calls on its end (`manualCalls`, the
+kind's own: no view draws them from there) until the executor's round is complete; they are then written, each with
+its check (`check` on its start, which marks it as the playground's), and the stretch ends `Pending` for them. A turn
+that ends before that, at the round limit, at a limit of the executor nobody raised, or at an approval nobody
+answered, writes them all the same, each with a refusal as its result (code `rounds` at the round limit, `ended` at
+the other two), so that every call of a reply is in the log with a result, once, and a view draws each call from its
+start alone. A stop or a failure meanwhile leaves them unwritten, with the rest of the reply's round.
 """
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 import base64
 import copy
+import dataclasses
 import json
 import logging
 import time
@@ -35,8 +45,11 @@ from .providers import ProviderError, RequestCancelled, supports, validate_url
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 from .run_derived import call_uid
 from .lanes import model_key
+from .settings_policy import CHAT_TOOL_ROUNDS, DESCRIPTORS
 from .structured import validate_response
-from .tool_calling import InvalidTools, inspect_calls, parse_tools
+from .tool_calling import InvalidTools, inspect_calls, parse_tools, valid_call
+from .tools.tureen import GENERATE_TEXT, search
+from .tools.types import Caller
 
 log = logging.getLogger(__name__)
 
@@ -56,25 +69,22 @@ BATCH_SECONDS = 0.05
 EDITOR = {'showStats': 'show_stats', 'outputMode': 'output_mode', 'schemaText': 'schema_text',
           'toolsEnabled': 'tools_enabled', 'toolsText': 'tools_text', 'draftSettings': 'draft_settings',
           'unsent': 'unsent', 'extra': 'extra'}
-
-# What a `generate_text` tool call takes (conductor.md, its version 1); a role is resolved before the call comes here.
-GENERATE_TEXT = {
-    'type': 'object',
-    'properties': {
-        'role': {'type': 'string'},
-        'model': {'type': 'object', 'properties': {'host': {'type': 'string'}, 'name': {'type': 'string'}},
-                  'required': ['host', 'name'], 'additionalProperties': False},
-        'prompt': {'type': 'string', 'minLength': 1},
-        'system': {'type': 'string'},
-        'images': {'type': 'array', 'items': {'$ref': '#/$defs/ref'}, 'maxItems': 8},
-        'schema': {'type': 'object'},
-        'temperature': {'type': 'number', 'minimum': 0, 'maximum': 2},
-        'max_tokens': {'type': 'integer', 'minimum': 1}},
-    'required': ['prompt'],
-    'additionalProperties': False,
-    '$defs': {'ref': {'type': 'object', 'properties': {'ref': {'type': 'string'}}, 'required': ['ref'],
-                      'additionalProperties': False}},
-}
+# The tool whose image a model is shown after its result (`context_of`).
+VIEW_IMAGE = 'view_image'
+# The mark on a message a turn's context adds beside what was said (`context_of`): what a model reads of a call it
+# could not make (True), an image it asked to view (`VIEW_IMAGE`). The search's passages never go to one; it is
+# joined to a user message beside it and the mark taken off before sending (`_joined`).
+NOTE = 'tureen:note'
+# The `code` of a call's result at the round limit: the turn ended, and the call was not run.
+ROUNDS_CODE = 'rounds'
+# The `code` of a playground call's result when the turn ended before it was left to the user (`ChatKind._ended`).
+ENDED_CODE = 'ended'
+# The executor's code for a call's result when the person asked about it did not answer (`tools.executor`).
+UNANSWERED = 'unanswered'
+# The executor's code for a call that is no call: no name, or arguments that are not an object (`tools.executor`).
+MALFORMED = 'malformed'
+# What a model reads for a call of its reply that has no result in the log (`context_of`).
+NO_RESULT = 'This call has no result.'
 
 
 def _not_asked():
@@ -161,10 +171,10 @@ def _editor_of(view, wire):
     return made or None
 
 
-def request_record(settings, supersedes=None):
+def request_record(settings, supersedes=None, tool_names=None):
     """The request record of a chat turn: its target and what `settings` (a RequestSettings, its tools in
-    OpenAI's form) sends, the sources it searches (`query` the override), the panel's state as `editor`, and the
-    messages it replaces."""
+    OpenAI's form) sends, the sources it searches (`query` the override), the panel's state as `editor`, the
+    messages it replaces, and `tool_names`, Tureen's tools switched on (`toolNames`; the playground's are `tools`)."""
     wire, view, target = settings.wire, settings.view, settings.target
     knowledge = None
     if view.knowledge.get('enabled'):
@@ -176,7 +186,14 @@ def request_record(settings, supersedes=None):
         thinking=wire.thinking, options=copy.deepcopy(wire.options) or None, format=copy.deepcopy(wire.format),
         tools=agui_tools(wire.tools) or None, knowledge=knowledge, keep_alive=wire.keep_alive,
         logprobs=True if wire.logprobs else None, top_logprobs=wire.top_logprobs if wire.logprobs else None,
-        editor=_editor_of(view, wire), supersedes=list(supersedes) if supersedes else None)
+        editor=_editor_of(view, wire), supersedes=list(supersedes) if supersedes else None,
+        tool_names=list(tool_names) if tool_names else None)
+
+
+def tool_names_of(record):
+    """The names of Tureen's tools a request switches on, in their order; none for a record without them."""
+    names = record.get('toolNames') if isinstance(record, dict) else None
+    return [name for name in names if isinstance(name, str)] if isinstance(names, list) else []
 
 
 def record_target(target):
@@ -222,10 +239,11 @@ def request_message(prompt, attachments=(), context_id=None, message_id=None, dr
                        metadata=rec.draft_metadata(*draft) if draft else None)
 
 
-def send_params(settings, prompt, attachments=(), context_id=None, draft=None, supersedes=None):
-    """`SendMessage` params that start a turn in the session `context_id`, or in a new one."""
+def send_params(settings, prompt, attachments=(), context_id=None, draft=None, supersedes=None, tool_names=None):
+    """`SendMessage` params that start a turn in the session `context_id`, or in a new one; `tool_names` are the
+    tools of Tureen's the turn's model may call."""
     return rec.send_params(request_message(prompt, attachments, context_id, draft=draft),
-                           request_record(settings, supersedes))
+                           request_record(settings, supersedes, tool_names))
 
 
 def tool_results_params(task_id, results, generation=None, message_id=None, cancel_rest=()):
@@ -269,19 +287,32 @@ def turn_of(tree):
     return asked.get('text', ''), attachments, uids
 
 
-def regenerate_params(settings, turns, context_id):
+def regenerate_params(settings, turns, context_id, tool_names=None):
     """A new run asking the first of `turns` (the trees of the current runs from that one on, every one of
     them) again: it repeats the prompt and its attachments and replaces their messages. Not used by any view
-    yet: today's chat has no regenerate."""
+    yet: today's chat has no regenerate. Tureen's tools are those `tool_names` names, else the first turn's."""
     prompt, attachments, _uids = turn_of(turns[0])
-    return edit_params(settings, turns, prompt, attachments, context_id)
+    return edit_params(settings, turns, prompt, attachments, context_id, tool_names)
 
 
-def edit_params(settings, turns, prompt, attachments, context_id):
+def edit_params(settings, turns, prompt, attachments, context_id, tool_names=None):
     """A new run asking `prompt` with `attachments` in place of the first of `turns` and all after it. Not used by
-    any view yet: today's chat has no edit."""
+    any view yet: today's chat has no edit. Tureen's tools switched on are those `tool_names` names, else those the
+    first of `turns` had."""
     supersedes = [uid for tree in turns for uid in turn_of(tree)[2]]
-    return send_params(settings, prompt, attachments, context_id, supersedes=supersedes)
+    if tool_names is None:
+        tool_names = tool_names_of(turns[0]['fields'].get('request') or {})
+    return send_params(settings, prompt, attachments, context_id, supersedes=supersedes, tool_names=tool_names)
+
+
+def tool_names_in(trees):
+    """Tureen's tools switched on in the last chat turn of `trees` (a session's runs' trees, in order; a reader's
+    `tree()` each): what a tab opening the session, or a draft in it, starts with. None when no turn is a chat's."""
+    for tree in reversed(trees):
+        record = tree['fields'].get('request') or {}
+        if record.get('kind') == 'chat':
+            return tool_names_of(record)
+    return None
 
 
 def request_from_arguments(arguments, target=None, resolve=None, context_id=None):
@@ -394,9 +425,22 @@ def context_of(details, run_id=None):
     a run that replaces a turn takes its place with all it said, though its later messages were given places
     after the turns that follow it; and its own context is what came before it and its own, never a later turn
     left current. Returns (messages, retrieval): what the engine's search in the run `run_id` found, for its
-    continuation to send again."""
-    calls, results, thinking, firsts = {}, {}, {}, {}
-    stretch_of = {}
+    continuation to send again.
+
+    A reply's thinking goes with it: what a stretch thought before a reply began is that reply's, and what it
+    thought after its last reply began is that one's, unless a call or a result came between (a later ask's).
+
+    A call the model made is sent back as the log keeps it, whatever its ending and whoever answered it: its name,
+    its arguments (an object), and the model's own id where it gave a string, else one made from the log's id
+    (`_call_id`), each result after its reply with the same id. What decides is the result, not the call as the
+    model sent it: a call the executor settled as no call at all (`invalid`, code `malformed`) is not sent, and the
+    model reads why, in fixed words naming the call (`_malformed_note`), after the results of its reply. A call
+    with no result, which no run leaves now but an older log may, is answered with fixed words (`NO_RESULT`), so
+    that what a host is sent is always a call and its result. The image `view_image` gave a model follows the
+    results of its reply as a user's message with that image (a host takes no image in a tool's result), read
+    again from its artifact. Such added messages carry `NOTE` (`_sendable` joins them to a user message beside
+    them)."""
+    calls, results, thinking, unspoken, last, moved = {}, {}, {}, {}, {}, set()
     for event in details['events']:
         kind, owner = event['type'], event['owner']
         if owner is not None:
@@ -404,25 +448,35 @@ def context_of(details, run_id=None):
         stretch = (event['run_id'], event['stretch_id'])
         if kind == ev.TOOL_CALL_START:
             calls[event['call_id']] = event
+            moved.add(stretch)
         elif kind == ev.TOOL_CALL_RESULT:
-            results[event['message_id']] = event
+            results[event['call_id']] = event
+            moved.add(stretch)
         elif kind == ev.REASONING_MESSAGE_START:
-            thinking[stretch] = thinking.get(stretch, '') + (event['content'] or '')
+            unspoken[stretch] = unspoken.get(stretch, '') + (event['content'] or '')
         elif kind == ev.TEXT_MESSAGE_START and event['role'] != 'user':
-            firsts.setdefault(stretch, event['message_id'])
-            stretch_of[event['message_id']] = stretch
+            if unspoken.get(stretch):
+                thinking[event['message_id']] = unspoken.pop(stretch)
+            last[stretch] = event['message_id']
+            moved.discard(stretch)
+    for stretch, text in unspoken.items():
+        # What was thought after the last reply began is its own, unless calls came between: then it was a later
+        # ask's, stopped before it said anything, which nothing is sent of.
+        if text and stretch in last and stretch not in moved:
+            thinking[last[stretch]] = thinking.get(last[stretch], '') + text
     dropped = _not_asked_runs(details)
     state = details['runs']
     first = {}
     for row in details['messages']:
         first[row['run_id']] = min(first.get(row['run_id'], row['position']), row['position'])
     before = first.get(run_id)
-    made, children, order = {}, {}, []
+    made, children, notes, order, holder, sent_ids, answered = {}, {}, {}, [], {}, {}, set()
     retrieval = None
     for row in sorted(details['messages'], key=lambda row: (first[row['run_id']], row['position'])):
         if row['run_id'] in dropped or (before is not None and first[row['run_id']] > before):
             continue
         uid, role = row['uid'], row['role']
+        added = []
         if role == 'user':
             message = {'role': 'user', 'content': row['content']}
             if row['artifacts']:
@@ -431,24 +485,29 @@ def context_of(details, run_id=None):
             sent = []
             for call in row['tool_calls'] or []:
                 started = calls.get(call.get('id'))
-                ours = (started or {}).get('ours') or {}
-                if started is not None and ours.get('origin') != ev.ENGINE and 'call' in ours:
-                    sent.append(copy.deepcopy(ours['call']))
+                if started is None or ((started['ours'] or {}).get('origin')) == ev.ENGINE:
+                    continue
+                holder[call['id']] = uid
+                if _malformed(results.get(call['id'])):
+                    continue
+                made_call = _sent_call(call, started)
+                sent_ids[call['id']] = made_call.get('id')
+                sent.append(made_call)
             message = {'role': 'assistant', 'content': row['content']}
-            stretch = stretch_of.get(uid)
-            if stretch is not None and firsts.get(stretch) == uid and thinking.get(stretch):
-                message['thinking'] = thinking[stretch]
+            if thinking.get(uid):
+                message['thinking'] = thinking[uid]
             if sent:
                 message['tool_calls'] = sent
             if not row['content'] and not sent:
                 continue  # nothing said and no call: left out, as before (an engine's own call among them)
         elif role == 'tool':
-            started = calls.get(row['tool_call_id'])
+            call_id = row['tool_call_id']
+            started = calls.get(call_id)
             ours = (started or {}).get('ours') or {}
             if started is None:
                 continue
+            result = (results.get(call_id) or {}).get('ours') or {}
             if ours.get('origin') == ev.ENGINE:
-                result = (results.get(uid) or {}).get('ours') or {}
                 if started['name'] == SEARCH and 'error' not in result and row['run_id'] == run_id:
                     try:
                         retrieval = json.loads(row['content'])
@@ -456,25 +515,133 @@ def context_of(details, run_id=None):
                         retrieval = None
                 continue
             content = row['content']
-            if (((results.get(uid) or {}).get('ours') or {}).get('origin') == ev.ENGINE
-                    and state.get(row['run_id']) == rec.CANCELED):
+            if result.get('origin') == ev.ENGINE and state.get(row['run_id']) == rec.CANCELED:
                 # Written by the stop of a run that waited for its results: as a round cancelled was sent.
                 content = _('Tool result not provided: tool round cancelled by user.')
-            message = {'role': 'tool', 'content': content, 'tool_name': started['name']}
-            if isinstance(ours.get('call', {}).get('id'), str):
-                message['tool_call_id'] = ours['call']['id']
-            if started['parent'] in made:
-                children.setdefault(started['parent'], []).append(message)
+            if _malformed(results.get(call_id)):
+                message = {'role': 'user', 'content': _malformed_note(started['name']), NOTE: True}
+            elif call_id in sent_ids:
+                answered.add(call_id)
+                message = _tool_message(content, started['name'], sent_ids[call_id])
+                image = _viewed(started, result)
+                if image is not None:
+                    added.append({'role': 'user', 'content': f'The image {result.get("artifact")}, from {VIEW_IMAGE}.',
+                                  'images': [image], NOTE: VIEW_IMAGE})
+            else:
+                continue  # its reply is not sent: neither is its result
+            parent = holder.get(call_id)
+            if parent in made:
+                held = notes if message['role'] == 'user' else children
+                held.setdefault(parent, []).append(message)
+                notes.setdefault(parent, []).extend(added)
                 continue
+            if message['role'] == 'tool':
+                continue  # a result whose reply is not sent: no host takes it alone
         else:
             continue
         made[uid] = message
         order.append(uid)
+        for number, extra in enumerate(added):
+            made[f'{uid}#{number}'] = extra
+            order.append(f'{uid}#{number}')
+    # A call sent with no result is answered, so that a host is never sent a call left open.
+    for call_id, model_id in sent_ids.items():
+        if call_id not in answered and holder.get(call_id) in made:
+            children.setdefault(holder[call_id], []).append(
+                _tool_message(NO_RESULT, calls[call_id]['name'], model_id))
     messages = []
     for uid in order:
         messages.append(made[uid])
         messages += children.get(uid, [])  # a call's result follows its reply, whatever came between
+        messages += notes.get(uid, [])  # and what the model reads beside its results, after them all
     return messages, retrieval
+
+
+def _malformed(result):
+    """Whether the result event (as `context_details` reads it) settled its call as no call at all."""
+    ours = (result or {}).get('ours') or {}
+    return ours.get('ending') == ev.ENDED_INVALID and ours.get('code') == MALFORMED
+
+
+def _malformed_note(name):
+    """What a model reads of a call of its reply that was no call: fixed words, naming the call by at most 64
+    characters of its name on one line, never what a host or a tool said of it."""
+    name = ' '.join(str(name or '').split())[:64]
+    named = f' to {name}' if name else ''
+    return (f'A tool call{named} in your reply could not be read, so it was not run: a call needs the name of one '
+            'of the tools and its arguments as a JSON object.')
+
+
+def _call_id(call_id, model_id):
+    """The id a call is sent back with: the model's own when it gave a string, else one made from the log's id."""
+    if isinstance(model_id, str) and model_id:
+        return model_id
+    return 'call_' + ''.join(char for char in call_id if char.isalnum())[:24]
+
+
+def _sent_call(call, started):
+    """A call as a host is sent it back, from the log: the start's name, the arguments as logged (an object; the
+    empty one when they are not), and the id (`_call_id`); no id where the model gave none, as before."""
+    try:
+        arguments = json.loads(call['function'].get('arguments') or '{}')
+    except (TypeError, ValueError, RecursionError):
+        arguments = {}
+    if not isinstance(arguments, dict):
+        arguments = {}
+    made = {'function': {'name': started['name'], 'arguments': arguments}}
+    model_call = (started['ours'] or {}).get('call')
+    if isinstance(model_call, dict) and 'id' in model_call:
+        made['id'] = _call_id(call['id'], model_call['id'])
+    return made
+
+
+def _tool_message(content, name, model_id):
+    message = {'role': 'tool', 'content': content, 'tool_name': name}
+    if model_id is not None:
+        message['tool_call_id'] = model_id
+    return message
+
+
+def _viewed(started, result):
+    """The artifact id of the image `view_image` gave a model, from its call's start and its result's metadata;
+    None for any other call, or one that did not end `ok`."""
+    if started['name'] != VIEW_IMAGE or result.get('ending') != ev.ENDED_OK:
+        return None
+    try:
+        return parse_artifact_url(result.get('artifactUrl'))
+    except ValueError:
+        return None
+
+
+def _sendable(messages):
+    """`messages` with the passages' place kept off the notes: (head, tail), the head ending with the last user
+    message that is no note, which gets them (`knowledge.augmented_messages`), and the notes after it."""
+    index = next((i for i in range(len(messages) - 1, -1, -1)
+                  if messages[i]['role'] == 'user' and not messages[i].get(NOTE)), len(messages) - 1)
+    return messages[:index + 1], messages[index + 1:]
+
+
+def _joined(messages):
+    """`messages` with each note joined to a user message beside it, so that a host is never sent two user messages
+    in a row because of one (chat templates that insist on turns taking their place): its text after the one before
+    it, or before the one after it, with a blank line between, and its images after theirs. The marks are taken
+    off."""
+    joined = []
+    for message in messages:
+        before = joined[-1] if joined else None
+        if (before is not None and message['role'] == 'user' and before['role'] == 'user'
+                and (message.get(NOTE) or before.get(NOTE))):
+            before['content'] = '\n\n'.join(text for text in (before['content'], message['content']) if text)
+            images = [*(before.get('images') or []), *(message.get('images') or [])]
+            if images:
+                before['images'] = images
+            if not message.get(NOTE):
+                before.pop(NOTE, None)
+            continue
+        joined.append(message)
+    for message in joined:
+        message.pop(NOTE, None)
+    return joined
 
 
 def retrieval_of(tree):
@@ -628,6 +795,7 @@ class _Reply:
         self.first = None
         self.reasoning = self.message = None
         self.text = ''
+        self.thought = ''
         self.logprobs = []
         self.calls = []
         self.waiting = []  # log probabilities that came before any text
@@ -639,6 +807,7 @@ class _Reply:
         if thinking:
             self.reasoning = self.reasoning or context.reasoning(batch=BATCH_SECONDS)
             self.reasoning.write(thinking)
+            self.thought += thinking
         self.logprobs.extend(logprobs)
         self.calls.extend(calls)
         if content:
@@ -684,13 +853,109 @@ class _Reply:
         self.message.end(metadata=self.metadata(status, **figures))
 
 
+class _Spent:
+    """What a stretch has used so far, told to the engine as it grows so that its close says it however the
+    stretch ends: each reply's token usage and the usage of what its rounds' tools asked (`executor.spent_by`),
+    each once, their cost, and the figures of the last reply."""
+
+    def __init__(self):
+        self.usages, self.cost, self.figures = [], None, {}
+
+    def replied(self, usage, figures):
+        if usage:
+            self.usages.append([usage])
+        self.figures = dict(figures.get(ev.TUREEN) or {})
+
+    def ran(self, spent):
+        usage, cost = spent
+        if usage:
+            self.usages.append(usage)
+        if cost is not None:
+            self.cost = (self.cost or 0) + cost
+
+    def usage(self):
+        return self.usages[0] if len(self.usages) == 1 else ev.add_usage(*self.usages)
+
+    def metadata(self, **more):
+        values = dict(self.figures)
+        if self.cost is not None:
+            values['cost'] = ev.cost(self.cost)
+        values.update(more)
+        return ev.tureen_metadata(**values)
+
+
+def _arguments_text(call):
+    """A call's arguments as a log keeps them, the empty object for none; '' for what JSON cannot hold."""
+    function = call.get('function') if isinstance(call, dict) else None
+    arguments = function.get('arguments') if isinstance(function, dict) else None
+    if arguments is None or arguments == '':
+        return '{}'
+    if isinstance(arguments, str):
+        return arguments
+    try:
+        return json.dumps(arguments, ensure_ascii=False, allow_nan=False)
+    except (TypeError, ValueError, RecursionError):
+        return ''
+
+
+def _kept_call(call):
+    """The model's call as a start keeps it under Tureen's key, when JSON can hold it; else None."""
+    try:
+        kept = json.loads(json.dumps(call, ensure_ascii=False, allow_nan=False))
+    except (TypeError, ValueError, RecursionError):
+        return None
+    return kept if isinstance(kept, dict) else None
+
+
+def _no_call(call):
+    """Whether a model's call is no call at all, as the executor settles one (`malformed`): no name, or arguments
+    that are not an object."""
+    if not _name_of(call).strip():
+        return True
+    text = _arguments_text(call)
+    try:
+        return not isinstance(json.loads(text), dict)
+    except (TypeError, ValueError, RecursionError):
+        return True
+
+
+def _name_of(call):
+    function = call.get('function') if isinstance(call, dict) else None
+    name = function.get('name') if isinstance(function, dict) else None
+    return name if isinstance(name, str) else ''
+
+
+def round_limit_note(rounds):
+    """What a person reads of a turn ended at the round limit (the closing's `note`)."""
+    return ngettext('Stopped after {0} round of tool calls.', 'Stopped after {0} rounds of tool calls.',
+                    rounds).format(rounds)
+
+
 class ChatKind(RunKind):
     """A turn of a chat: the session's current messages and this turn's sent to one model, its reply streamed
-    with its reasoning. Calls to the tools offered are left to the user to answer (the tool playground); with
-    the answers the next stretch sends the reply and the results, and the model goes on. A failed search asks
-    whether to search again, go on without it, or give the turn up. A chat takes no message while it works.
+    with its reasoning. A failed search asks whether to search again, go on without it, or give the turn up. A chat
+    takes no message while it works.
 
-    Constructed with the application's context, for its hosts, providers, model claims, catalogue and sources.
+    Two kinds of tool. Calls to the playground's (the record's `tools`) are left to the user to answer by hand
+    (`Pending`); with the answers the next stretch sends the reply and the results, and the model goes on. Calls
+    to Tureen's tools switched on (`toolNames`) go to the executor, one `run_calls` for a reply's calls, and the
+    model is asked again with the results, for at most `limits.chat_tool_rounds` rounds in the turn: a round is a
+    reply that called one of Tureen's tools, counted from the log as the executor's round marks of the run, so the
+    count holds across stretches and a restart. A reply over the limit stands: each of its calls is written with a
+    refusal saying so (`ROUNDS_CODE`) and the turn ends, its closing naming the limit and a note for a person.
+
+    A reply that calls both runs Tureen's first, across as many stretches as their questions take; once the
+    executor's round is complete, the playground's calls are written and the stretch ends `Pending` for them (kept
+    till then on the reply's end as `manualCalls`). Every later stretch first takes up what the executor left
+    waiting (`Executor.resume`): a question asked again ends the stretch again; an approval nobody answered ends
+    the turn (`unanswered` on the closing); a limit nobody raised completes it with the limit named (`limit`).
+    What the tools of a stretch spent is added to the stretch's figures before it ends, as the model's own.
+
+    A reply with reasoning and nothing else is asked again once, then reported as a failure; an empty reply whose
+    host counted output tokens is a failure that names the host.
+
+    Constructed with the application's context, for its hosts, providers, model claims, catalogue, sources, tools
+    and executor.
     """
     name = 'chat'
     steerable = False
@@ -702,12 +967,39 @@ class ChatKind(RunKind):
     @staticmethod
     def check_record(record):
         check_tools(record.get('tools'))
+        names = tool_names_of(record)
+        if len(set(names)) != len(names):
+            raise rec.InvalidRequest('toolNames: a tool is named more than once', ('toolNames',))
 
     def check(self, record):
         self.check_record(record)
 
+    def refuse(self, record, settings):
+        registered = set(self.app.tools.names())
+        names = tool_names_of(record)
+        for name in names:
+            if name not in registered:
+                return _('There is no tool named {0}.').format(name)
+        manual = {tool.get('name') for tool in record.get('tools') or []}
+        for name in names:
+            if name in manual:
+                return _('A manual tool has the name of one of Tureen’s tools: {0}.').format(name)
+        return None
+
+    def tools(self, record):
+        """The playground's tools, then Tureen's switched on, as the model is offered them."""
+        offered = list(record.get('tools') or []) + agui_tools(self._tool_set(record).wire_tools())
+        return offered or None
+
     def title(self, record, message):
         return chat_title(''.join(part['text'] for part in message.get('parts', []) if 'text' in part))
+
+    def _tool_set(self, record):
+        """Tureen's tools the record switches on that are registered now; a name no longer registered is left out,
+        and a call to it is settled as unknown."""
+        registry = self.app.tools
+        known = set(registry.names())
+        return registry.tool_set([name for name in tool_names_of(record) if name in known])
 
     def run(self, context):
         """The model is counted in use from here until the stretch ends, however it ends."""
@@ -726,27 +1018,43 @@ class ChatKind(RunKind):
                 claim.release()
 
     def _run(self, context):
+        from .tools.executor import spent_by  # the engine's side alone: the window's process never loads it
         app, record = self.app, context.request
         settings = settings_from_record(record)
         wire, knowledge = settings.wire, settings.view.knowledge
+        tools = self._tool_set(record)
         # A round answered in part and cancelled: what was given is kept, and the model is asked nothing.
         if any(message.get('error') == CANCELLED_RESULT for message in context.tool_results):
             return context.cancelled()
         choice = None
-        if context.resume:  # the answer to a failed search
-            entry = context.resume[0]
+        if context.resume and any(item.get('reason') == ev.QUESTION for item in context.asked()):
+            entry = context.resume[0]  # the answer to a failed search
             choice = (entry.get('payload') or {}).get('optionId') if entry.get('status') == ev.RESOLVED else KEEP
             if choice not in (RETRY, WITHOUT):
                 return context.cancelled(metadata=_not_asked())
         asking = context.first or choice is not None  # the host has not been asked in this run yet
         if asking:
             context.spent(None, _not_asked())  # a stop before the host is asked says so
+        model = record['target']['model']
+        spent = _Spent()
+        # What the model is offered: the playground's tools and Tureen's, which the host is checked for as well.
+        offered = [*(wire.tools or []), *tools.wire_tools()] or None
+        sending = dataclasses.replace(wire, tools=offered)
+        if not context.first and choice is None:
+            # What the executor left waiting is taken up first, before the host is asked anything: a turn that ends
+            # here (an approval nobody answered, a limit nobody raised) needs no host. Whether the model sees images
+            # is not known yet: a tool refuses only a model known not to.
+            waited = app.executor.resume(context, tools, caller=Caller(record['target']['hostId'], model, None))
+            if waited is not None:
+                outcome = self._after(context, waited, spent, spent_by)
+                if outcome is not None:
+                    return outcome
         cancel = Gio.Cancellable()
         context.on_cancel(cancel)
         parts = (context.message or {}).get('parts', [])
         attached = asking and any('url' in part for part in parts)
         try:
-            _host, connection, sees = check_target(app, record['target'], wire, attached, cancel)
+            host, connection, sees = check_target(app, record['target'], sending, attached, cancel)
             if asking and knowledge.get('enabled') and choice != WITHOUT:
                 validate_rag(knowledge)
         except RequestCancelled:
@@ -754,18 +1062,55 @@ class ChatKind(RunKind):
             return context.fail(_('Stopped'), 'cancelled', metadata=_not_asked() if asking else None)
         except (ValueError, ProviderError) as exc:
             return context.fail(str(exc) or _('Error occurred.'), metadata=_not_asked() if asking else None)
-        details = context.context_details()
-        said, retrieval = context_of(details, context.task_id)
+        caller = Caller(record['target']['hostId'], model, sees)
+        said, retrieval = context_of(context.context_details(), context.task_id)
         if asking and knowledge.get('enabled') and choice != WITHOUT:
             retrieval = self._search(context, knowledge, settings.view.query_override, parts, cancel)
             if isinstance(retrieval, str):
                 return self._ask_again(context, retrieval)
         elif asking:
             retrieval = None
+        name = host.get('name') or record['target']['hostId']
+        asked_at, retried = None, False
+        while True:
+            prepared = self._prepare(context, said, sending, retrieval, sees, asking)
+            if not isinstance(prepared, tuple):
+                return prepared
+            messages, base = prepared
+            # The host is asked from here: a stop before it says anything closes the run with how long it was
+            # asked, and what the stretch had used by then.
+            asked_at = asked_at or time.monotonic()
+            self._asking(context, spent, asked_at, base)
+            asking = False
+            given = self._ask(context, connection, model, messages, sending, cancel, base)
+            if not isinstance(given, tuple):
+                return given
+            reply, piece, done = given
+            try:
+                step, value = self._answered(context, connection, model, reply, piece, done, wire, tools, spent,
+                                             name, retried)
+                if step == 'done':
+                    return value
+                retried = step == 'retry'
+                if step == 'calls':
+                    outcome = self._round(context, reply, value, tools, caller, spent, spent_by)
+                    if outcome is not None:
+                        return outcome
+            except Exception as exc:
+                context.check()
+                log.exception('Chat %s: the answer could not be written', context.task_id)
+                return context.fail(str(exc) or _('Error occurred.'))
+            said = context_of(context.context_details(), context.task_id)[0]
+
+    def _prepare(self, context, said, wire, retrieval, sees, asking):
+        """(messages, base): what the host is sent, the system prompt first and the passages on the turn's own
+        message, and what its reply's end says however it ends; or the failure of the run."""
+        app = self.app
         # As the window estimated it: over the history it kept, its images among it.
         estimate = estimate_context(said, wire, retrieval)
         # A model known not to see images is sent none of the history's (it was refused one of its own).
         omitted = sees is False and any('images' in message for message in said)
+        said = copy.deepcopy(said)
         if omitted:
             for message in said:
                 message.pop('images', None)
@@ -778,17 +1123,21 @@ class ChatKind(RunKind):
                         del message['images']
         except KeyError:
             return context.fail(_('Error occurred.'), 'artifact', metadata=_not_asked() if asking else None)
-        messages = copy.deepcopy(said)
+        # An image `view_image` showed that is not sent (gone, or the model does not see): nor are the words about it.
+        messages = [message for message in said if not (message.get(NOTE) == VIEW_IMAGE and not message.get('images'))]
         if wire.system:
             messages.insert(0, {'role': 'system', 'content': wire.system})
         pictures = app.knowledge.hit_images(retrieval) if retrieval and sees is True else None
-        messages = augmented_messages(messages, retrieval, pictures or None)
-        base = {'contextEstimate': estimate, 'historyImagesOmitted': True if omitted else None}
-        # The host is asked from here: a stop before it says anything closes the run with how long it was asked.
-        asked_at = time.monotonic()
-        context.spent(None, lambda: ev.tureen_metadata(asked=True, elapsedSeconds=time.monotonic() - asked_at,
-                                                       historyImagesOmitted=base['historyImagesOmitted']))
-        return self._ask(context, connection, record['target']['model'], messages, wire, cancel, base)
+        head, tail = _sendable(messages)
+        messages = _joined(augmented_messages(head, retrieval, pictures or None) + tail)
+        return messages, {'contextEstimate': estimate, 'historyImagesOmitted': True if omitted else None}
+
+    @staticmethod
+    def _asking(context, spent, asked_at, base):
+        carried = {'cost': ev.cost(spent.cost)} if spent.cost is not None else {}
+        context.spent(spent.usage(), lambda: ev.tureen_metadata(
+            asked=True, elapsedSeconds=time.monotonic() - asked_at, historyImagesOmitted=base['historyImagesOmitted'],
+            **carried))
 
     def _search(self, context, knowledge, override, parts, cancel):
         """Search the sources: the call is written before it is made, its result or its error after. Returns
@@ -797,7 +1146,7 @@ class ChatKind(RunKind):
         query = override or prompt
         call = context.tool_call(SEARCH, {'query': query}, origin=ev.ENGINE)
         try:
-            found = self.app.knowledge.retrieve(knowledge, query, cancel)
+            found = search(self.app.knowledge, knowledge, query, cancel)
         except RequestCancelled:
             context.check()
             error = _('Stopped')
@@ -833,15 +1182,17 @@ class ChatKind(RunKind):
             log.warning('Chat %s: an earlier turn\'s image %s is gone; it is not sent', context.task_id, artifact_id)
             return None
 
-    def _ask(self, context, connection, model, messages, wire, cancel, base):
-        reply = _Reply(context, wire, base)
-        tools = wire.tools or None
+    def _ask(self, context, connection, model, messages, sending, cancel, base):
+        """(the reply, its last piece, the host's last chunk), the reply written all but its end; or the run's
+        end when the host failed or was stopped. `sending` is the wire with every tool offered: a stopped reply's
+        calls are checked against all of them."""
+        reply = _Reply(context, sending, base)
         try:
             if cancel.is_cancelled():
                 raise RequestCancelled()
             with self.app.services.models.using(connection, model):
-                for chunk in connection.chat(model=model, messages=messages, cancellable=cancel, tools=tools,
-                                             **wire.provider_args()):
+                for chunk in connection.chat(model=model, messages=messages, cancellable=cancel, tools=sending.tools,
+                                             **sending.provider_args()):
                     # A chunk is taken before a stop is looked at: a stop that comes with the last one does not
                     # lose the answer it ends.
                     piece = _piece(chunk)
@@ -862,24 +1213,36 @@ class ChatKind(RunKind):
             error = str(exc) or _('Error occurred.')
             reply.end(FAILED, error=error)
             return context.fail(error)
-        try:
-            return self._answered(context, connection, model, reply, piece, done, wire, tools)
-        except Exception as exc:
-            context.check()
-            log.exception('Chat %s: the answer could not be written', context.task_id)
-            return context.fail(str(exc) or _('Error occurred.'))
+        return reply, piece, done
 
-    def _answered(self, context, connection, model, reply, piece, done, wire, tools):
+    @staticmethod
+    def _split(calls, tools, wire):
+        """A reply's calls as (Tureen's, the playground's). With none of Tureen's switched on, every call is the
+        playground's, as before. Else a call is Tureen's when it names one of them, when there is no playground, or
+        when it is no call at all (the executor settles it, and the model reads why); the rest are the user's."""
+        if not len(tools):
+            return [], list(calls)
+        ours, manual = [], []
+        for call in calls:
+            name = _name_of(call)
+            (ours if name in tools or not wire.tools or not valid_call(call) else manual).append(call)
+        return ours, manual
+
+    def _answered(self, context, connection, model, reply, piece, done, wire, tools, spent, host_name, retried):
+        """End the reply and say what comes of it: ('done', the run's outcome), ('retry', None) for a reply with
+        reasoning alone asked once, or ('calls', (Tureen's calls, the playground's as (call, check))) for a round."""
         metrics = {key: done[key] for key in METRIC_KEYS if key in done}
         usage = _usage(connection.kind, model, metrics)
         figures = ev.figures(first_token_seconds=reply.first, elapsed_seconds=time.monotonic() - reply.started,
                              done_reason=done.get('done_reason'))
         # What it cost is the stretch's at once, before its reply's end: a stop that comes now keeps it.
-        context.spent([usage] if usage else None, figures)
+        spent.replied(usage, figures)
+        context.spent(spent.usage(), spent.metadata())
         with context.holding():
             reply.write(*piece)
             calls = reply.calls
-            round_ = inspect_calls(calls, tools, COMPLETE) if calls else None
+            ours, manual = self._split(calls, tools, wire)
+            round_ = inspect_calls(manual, wire.tools, COMPLETE) if manual else None
             validation = None
             if not calls and wire.format is not None:
                 try:
@@ -887,18 +1250,100 @@ class ChatKind(RunKind):
                 except Exception as exc:
                     validation = {'status': 'incomplete', 'error': str(exc)}
             invalid = round_ is not None and round_['state'] != 'pending'
-            reply.end(COMPLETE, metrics=metrics or None, doneReason=done.get('done_reason'), validation=validation,
+            # Nothing said: no text at all (a reply of spaces is a reply) and no call. With reasoning, it is asked
+            # again once, unless the host cut it short at its length (`done_reason` `length`, as every provider
+            # reports it), which ends as a reply cut short always did; without, and with output tokens counted, it
+            # is an error.
+            unsaid = not calls and reply.text == ''
+            reasoned = unsaid and bool(reply.thought) and done.get('done_reason') != 'length'
+            counted = done.get('eval_count')
+            failure = None
+            if reasoned and retried:
+                failure = _('The model gave only its reasoning, and no answer when asked again.')
+            elif unsaid and not reply.thought and type(counted) is int and counted > 0:
+                failure = _('{0} sent an empty reply, though it counted {1} output tokens.').format(host_name, counted)
+            kept = [(call, check) for call, check in zip(manual, round_['validation'])] if ours and manual else []
+            reply.end(FAILED if failure else COMPLETE, error=failure, metrics=metrics or None,
+                      doneReason=done.get('done_reason'), validation=validation,
                       toolRound={'state': round_['state'], 'calls': calls, 'validation': round_['validation']}
-                      if invalid else None)
+                      if invalid else None,
+                      manualCalls=[{'call': call, 'check': check} for call, check in kept] or None)
             pending = []
-            if round_ is not None and not invalid:
-                for call, check in zip(calls, round_['validation']):
+            if not ours and round_ is not None and not invalid:
+                for call, check in zip(manual, round_['validation']):
                     pending.append(self._call(context, reply.message.id, call, check))
+        if failure:
+            return 'done', context.fail(failure, 'empty', usage=spent.usage(), metadata=spent.metadata())
         if pending:
-            return context.pending(pending)
+            return 'done', context.pending(pending)
+        if ours:
+            return 'calls', (ours, kept)
+        if reasoned:
+            return 'retry', None
         with context.keeping():
-            return context.finish([context.artifact([rec.text_part(reply.text)], name=f'{HANDLE}#1')],
-                                  usage=[usage] if usage else None, metadata=figures)
+            return 'done', self._close(context, reply.text, spent)
+
+    def _round(self, context, reply, value, tools, caller, spent, spent_by):
+        """Run a reply's calls of Tureen's tools: through the executor, or, over the round limit, not at all."""
+        ours, manual = value
+        parent = reply.message.id
+        limit = _round_limit(context)
+        if _rounds(context) >= limit:
+            said = 'The turn has reached its limit of {0} rounds of tool calls, so {1} was not run.'
+            kept = {id(call): check for call, check in manual}
+            with context.keeping():
+                for call in reply.calls:
+                    name = _name_of(call)
+                    if id(call) in kept:
+                        call_id = self._call(context, parent, call, kept[id(call)])
+                    else:
+                        call_id = context.tool_call(name, _arguments_text(call), parent=parent,
+                                                    metadata=ev.tureen_metadata(call=_kept_call(call)))
+                    if _no_call(call):
+                        context.tool_result(call_id, 'The tool call is malformed.',
+                                            metadata=ev.tureen_metadata(ending=ev.ENDED_INVALID, code=MALFORMED))
+                    else:
+                        context.tool_result(call_id, said.format(limit, name),
+                                            metadata=ev.tureen_metadata(ending=ev.ENDED_REFUSED, code=ROUNDS_CODE))
+                return self._close(context, reply.text, spent, limit={'key': CHAT_TOOL_ROUNDS, 'value': limit},
+                                   note=round_limit_note(limit))
+        made = self.app.executor.run_calls(context, tools, ours, parent=parent, caller=caller)
+        return self._after(context, made, spent, spent_by, parent, reply.text, manual)
+
+    def _after(self, context, made, spent, spent_by, parent=None, text=None, manual=None):
+        """What follows the executor's round `made`: the stretch ends to ask again, the turn ends (an approval
+        nobody answered, a limit nobody raised), the playground's calls of the reply are left to the user, or None:
+        the model is asked again. What the round's tools spent is the stretch's first."""
+        spent.ran(spent_by(made))
+        context.spent(spent.usage(), spent.metadata())
+        if made.ask is not None:
+            return made.ask
+        if parent is None:
+            parent = _parent_of(context, made)
+        if manual is None:
+            manual = _manual_of(context, parent)
+        # An approval of the round nobody answered, in this stretch or an earlier one of it.
+        unanswered = made.unanswered or any(settled.code == UNANSWERED for settled in made.settled)
+        if unanswered or made.limit is not None:
+            note = _('Limit reached') if made.limit is not None else _('Stopped: a question about a tool call was '
+                                                                         'not answered.')
+            with context.keeping():
+                for call, check in manual:
+                    call_id = self._call(context, parent, call, check)
+                    context.tool_result(call_id, f'The turn ended before this call was given to the user, so '
+                                                 f'{call["function"]["name"]} was not run.',
+                                        metadata=ev.tureen_metadata(ending=ev.ENDED_REFUSED, code=ENDED_CODE))
+                return self._close(context, _said_in(context, parent) if text is None else text, spent,
+                                   limit=made.limit, unanswered=True if unanswered else None, note=note)
+        if manual:
+            return context.pending([self._call(context, parent, call, check) for call, check in manual])
+        return None
+
+    @staticmethod
+    def _close(context, text, spent, **figures):
+        """Complete the turn with `text`, the last reply's, as its answer; call inside `context.keeping()`."""
+        return context.finish([context.artifact([rec.text_part(text)], name=f'{HANDLE}#1')], usage=spent.usage(),
+                              metadata=spent.metadata(**figures))
 
     @staticmethod
     def _call(context, parent, call, check):
@@ -911,3 +1356,58 @@ class ChatKind(RunKind):
         context.emit(ev.tool_call_args(call_id, json.dumps(function['arguments'], ensure_ascii=False)))
         context.emit(ev.tool_call_end(call_id))
         return call_id
+
+
+# What a stretch reads of its run's log: each from the log alone, nothing being kept between stretches.
+
+def _ours_of(event):
+    return (event.get('metadata') or {}).get(ev.TUREEN) or {}
+
+
+def _round_limit(context):
+    """The run's `limits.chat_tool_rounds`; the built-in default for its profile where it carries none."""
+    value = context.settings.get(CHAT_TOOL_ROUNDS)
+    if type(value) is int and value >= 1:
+        return value
+    descriptor = next(item for item in DESCRIPTORS if item.key == CHAT_TOOL_ROUNDS)
+    return descriptor.profile_defaults.get(context.profile, descriptor.default)
+
+
+def _rounds(context):
+    """How many rounds of Tureen's tools the run has made: the executor's round marks on its calls' starts, one for
+    each reply whose calls it was handed."""
+    return len({_ours_of(event).get('round') for _s, event in context.history()
+                if event['type'] == ev.TOOL_CALL_START and _ours_of(event).get('origin') != ev.ENGINE
+                and isinstance(_ours_of(event).get('round'), str)})
+
+
+def _parent_of(context, made):
+    """The reply whose calls the executor's round `made` settled: the message their starts name."""
+    ids = {settled.call_id for settled in made.settled} | {written.call_id for written in made.waiting}
+    for _s, event in context.history():
+        if event['type'] == ev.TOOL_CALL_START and event['toolCallId'] in ids:
+            return event.get('parentMessageId')
+    return None
+
+
+def _manual_of(context, parent):
+    """The playground's calls of the reply `parent` as (call, check), kept on its end, when none is written yet."""
+    kept, written = [], False
+    for _s, event in context.history():
+        if event['type'] == ev.TEXT_MESSAGE_END and event['messageId'] == parent:
+            kept = _ours_of(event).get('manualCalls') or []
+        elif (event['type'] == ev.TOOL_CALL_START and event.get('parentMessageId') == parent
+              and 'check' in _ours_of(event)):
+            written = True
+    if written:
+        return []
+    return [(item['call'], item.get('check')) for item in kept
+            if isinstance(item, dict) and valid_call(item.get('call'))]
+
+
+def _said_in(context, message_id):
+    """The text of the run's message `message_id`."""
+    for item in rd.find_all(context.tree(), rd.MESSAGE):
+        if item['id'].rpartition(rd.MESSAGE + ':')[2] == message_id:
+            return item['fields'].get('text') or ''
+    return ''

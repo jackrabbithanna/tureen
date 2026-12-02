@@ -3,6 +3,7 @@ engine, from its request to the messages its model is sent, its events, its rows
 a regenerate and an edit."""
 import base64
 import copy
+import dataclasses
 import json
 import subprocess
 import sys
@@ -37,7 +38,12 @@ from src.providers import ProviderError, RequestCancelled
 from src.records import ModelTarget, RequestSettings, ViewState, WireOptions
 from src.runtime import APP_KINDS, Runtime
 from src.sending import ComposerInput
+from src.engine.ordering import StreamOrder
+from src.engine.schema import validate_event
+from src.providers.openai import wire_messages
+from src.tools import ToolResult
 from provider_fixture import provider_patch
+from tool_kit import KitTool, _object, handle_tools, kit_tools
 import store_reads
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -1186,6 +1192,885 @@ class FixTests(ChatCase):
                                         {'role': 'user', 'content': 'Next'}])
 
 
+# The chat's loop over Tureen's tools (WP-70): the kit's tools, registered beside the product's in every runtime.
+
+class Counted(KitTool):
+    """A read whose tool asked a model of its own: it reports that model's tokens and a cost."""
+    name, title = 'kit_counted', 'Counted'
+    description = 'Ask another model, which counts its tokens.'
+    input_schema = _object({})
+
+    def run(self, args, ctx, cancel):
+        self.calls.append(args)
+        return ToolResult(summary='counted', usage=ev.token_usage('ollama', 'other', 3, 4), cost=0.25)
+
+
+# How the notes a turn's context adds begin (`chat_run.context_of`): never a user message of their own beside another.
+NOTES = ('A tool call', 'The image ')
+
+
+def wire_checked(test, messages):
+    """Check `messages` as a provider is sent them in OpenAI's chat shape (`providers.openai.wire_messages`): each
+    assistant's calls have a name, a string id and an object's arguments, and are answered, each by its id, before
+    anything else comes; nothing answers a call that was not made; and no note is a user message beside another
+    user message."""
+    for before, after in zip(messages, messages[1:]):
+        if before['role'] == after['role'] == 'user':
+            test.assertFalse(any(str(one['content']).startswith(NOTES) for one in (before, after)), (before, after))
+    made = wire_messages(messages)
+    waiting = []
+    for item in made:
+        if item['role'] == 'tool':
+            test.assertIn(item['tool_call_id'], waiting, item)
+            waiting.remove(item['tool_call_id'])
+            continue
+        test.assertEqual(waiting, [], f'calls left unanswered before {item}')
+        for one in item.get('tool_calls') or []:
+            test.assertTrue(one['function']['name'])
+            test.assertIsInstance(one['id'], str)
+            test.assertIsInstance(json.loads(one['function']['arguments']), dict)
+        waiting = [one['id'] for one in item.get('tool_calls') or []]
+    test.assertEqual(waiting, [])
+    return made
+
+
+class LoopCase(ChatCase):
+    """A chat whose model may call Tureen's tools: the kit's, registered beside the product's in every runtime
+    this test opens, a restart's included."""
+
+    def setUp(self):
+        self.kit = {tool.name: tool for tool in [*kit_tools(), *handle_tools(), Counted()]}
+        self.host_down = False
+        super().setUp()
+
+    def open(self):
+        """Beside the models of every chat test, `seeless`, which calls tools and does not see. With `host_down`, the
+        host cannot list its models."""
+        runtime = super().open()
+        runtime.context.tools.register('kit', self.kit.values())
+        listed = runtime.context.services.catalog.models.side_effect
+
+        def models(connection, cancel=None, refresh=False):
+            if self.host_down:
+                raise ProviderError('The host is down.')
+            return [*listed(connection, cancel, refresh), ('seeless', {'capabilities': ['completion', 'tools']})]
+        catalog = patch.object(runtime.context.services.catalog, 'models', side_effect=models)
+        catalog.start()
+        self.addCleanup(catalog.stop)
+        return runtime
+
+    def turn(self, *replies, prompt='Look it up.', names=('kit_read',), context_id=None, settings=None):
+        """A turn whose model gives `replies` in order (each a list of chunks), with Tureen's `names` switched on;
+        the task once it waits or ends."""
+        self.script += [answering(*chunks) for chunks in replies]
+        return self.made(prompt, context_id, settings, tool_names=list(names))
+
+    def respond(self, task_id, given, index=0):
+        """Answer the run's question `index`: an option id, (option id, message), or None to walk away."""
+        item = self.stored(task_id)[-1][1]['outcome']['interrupts'][index]
+        if given is None:
+            entry = ev.resume_entry(item['id'], ev.CANCELLED)
+        else:
+            option, message = given if isinstance(given, tuple) else (given, None)
+            entry = ev.resume_entry(item['id'], payload={'optionId': option, **({'message': message} if message else {})})
+        self.engine.send(test_engine.answer(task_id, [entry], int(self.task(task_id)['generation'])))
+        return self.reach(task_id, *rec.TERMINAL, *rec.WAITING)
+
+    def ours(self, event):
+        return (event.get('metadata') or {}).get(ev.TUREEN) or {}
+
+    def closing(self, task_id):
+        return self.stored(task_id)[-1][1]
+
+    def results(self, task, *texts):
+        """Answer a waiting run's pending calls, in their order, with `texts`."""
+        until(lambda: self.closing(task['id'])['type'] == ev.RUN_FINISHED)
+        return super().results(task, *texts)
+
+    def ended(self, task_id):
+        """Each call's (name, ending, code) in the order of their results."""
+        return [(self.starts(task_id)[event['toolCallId']]['toolCallName'], self.ours(event).get('ending'),
+                 self.ours(event).get('code')) for event in self.stored_of(task_id, ev.TOOL_CALL_RESULT)]
+
+    def starts(self, task_id):
+        return {event['toolCallId']: event for event in self.stored_of(task_id, ev.TOOL_CALL_START)}
+
+
+def bare(name):
+    """A call with no arguments (`call` gives the weather's when none are named)."""
+    return {'function': {'name': name, 'arguments': {}}}
+
+
+READ_CALL = dict(call('kit_read', key='sky'), id='call_1')
+READ_WORDS = 'kit_read ran\n{"tool":"kit_read","arguments":{"key":"sky"}}'
+
+
+class LoopTests(LoopCase):
+    """Rounds of Tureen's tools in one turn: run by the executor, the model asked again with the results."""
+
+    def test_one_round_runs_the_call_and_asks_the_model_again_with_its_result(self):
+        task = self.turn([piece('Let me look.'), piece(calls=[READ_CALL]), done(10, 5)],
+                         [piece('The sky is blue.'), done(20, 7)])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'sky'}])
+        # The model is offered Tureen's tools switched on, in OpenAI's shape, and is sent its own call back.
+        self.assertEqual([tool['function']['name'] for tool in self.calls[0]['tools']], ['kit_read'])
+        self.assertEqual(self.calls[1]['tools'], self.calls[0]['tools'])
+        self.assertEqual(self.given(), [
+            {'role': 'user', 'content': 'Look it up.'},
+            {'role': 'assistant', 'content': 'Let me look.', 'tool_calls': [READ_CALL]},
+            {'role': 'tool', 'content': READ_WORDS, 'tool_name': 'kit_read', 'tool_call_id': 'call_1'}])
+        wire_checked(self, self.given())
+        start, = self.stored_of(task['id'], ev.TOOL_CALL_START)
+        self.assertNotEqual(start['toolCallId'], 'call_1')  # the log's own id; the model's is kept
+        self.assertEqual(self.ours(start)['call'], READ_CALL)
+        self.assertEqual(self.ended(task['id']), [('kit_read', 'ok', None)])
+        artifact, = [item['artifactUpdate']['artifact'] for item in self.changes(task['id']) if 'artifactUpdate' in item]
+        self.assertEqual(artifact['parts'], [rec.text_part('The sky is blue.')])
+        # One stretch: the closing says what both replies used, once.
+        self.assertEqual(len(self.stored_of(task['id'], ev.RUN_STARTED)), 1)
+        self.assertEqual(self.closing(task['id'])['usage'], [ev.token_usage('ollama', 'one', 30, 12)])
+        self.assertWellFormed(task['id'])
+        echoed = self.stored_of(task['id'], ev.RUN_STARTED)[0]['input']['tools']
+        self.assertEqual([tool['name'] for tool in echoed], ['kit_read'])
+
+    def test_three_rounds_each_send_every_result_before_them(self):
+        task = self.turn([piece(calls=[call('kit_read', key='a')]), done()],
+                         [piece('Then b.', calls=[call('kit_read', key='b'), call('kit_read', key='c')]), done()],
+                         [piece(calls=[call('kit_read', key='d')]), done()],
+                         [piece('All four.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': key} for key in 'abcd'])
+        self.assertEqual(len(self.calls), 4)
+        self.assertEqual([m['role'] for m in self.given()],
+                         ['user', 'assistant', 'tool', 'assistant', 'tool', 'tool', 'assistant', 'tool'])
+        self.assertEqual([m['tool_calls'] for m in self.given() if m['role'] == 'assistant'],
+                         [[call('kit_read', key='a')], [call('kit_read', key='b'), call('kit_read', key='c')],
+                          [call('kit_read', key='d')]])
+        wire_checked(self, self.given())
+        rounds = {self.ours(start)['round'] for start in self.stored_of(task['id'], ev.TOOL_CALL_START)}
+        self.assertEqual(len(rounds), 3)
+        self.assertWellFormed(task['id'])
+
+    def test_the_round_limit_ends_the_turn_with_the_last_reply_and_a_note(self):
+        self.db.settings.set('limits.chat_tool_rounds', 2)
+        task = self.turn([piece(calls=[call('kit_read', key='a')]), done()],
+                         [piece(calls=[call('kit_read', key='b')]), done()],
+                         [piece('One more.', calls=[call('kit_read', key='c'), bare('kit_wait')]), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}, {'key': 'b'}])
+        self.assertEqual(self.kit['kit_wait'].calls, [])
+        self.assertEqual(len(self.calls), 3)  # not asked again once the limit is reached
+        self.assertEqual(self.ended(task['id'])[2:], [('kit_read', 'refused', 'rounds'), ('kit_wait', 'refused', 'rounds')])
+        refusal = self.stored_of(task['id'], ev.TOOL_CALL_RESULT)[2]['content']
+        self.assertEqual(refusal, 'The turn has reached its limit of 2 rounds of tool calls, so kit_read was not run.')
+        figures = self.ours(self.closing(task['id']))
+        self.assertEqual((figures['limit'], figures['note']),
+                         ({'key': 'limits.chat_tool_rounds', 'value': 2}, 'Stopped after 2 rounds of tool calls.'))
+        self.assertEqual(chat_run.round_limit_note(1), 'Stopped after 1 round of tool calls.')
+        artifact, = [item['artifactUpdate']['artifact'] for item in self.changes(task['id']) if 'artifactUpdate' in item]
+        self.assertEqual(artifact['parts'], [rec.text_part('One more.')])
+        self.assertWellFormed(task['id'])
+        # The next turn sends the last reply with its calls, and the refusals as their results.
+        self.turn([piece('Fine.'), done()], prompt='Go on', context_id=task['contextId'])
+        self.assertEqual(self.given()[-4:-1], [
+            {'role': 'assistant', 'content': 'One more.', 'tool_calls': [call('kit_read', key='c'), bare('kit_wait')]},
+            {'role': 'tool', 'content': refusal, 'tool_name': 'kit_read'},
+            {'role': 'tool', 'content': refusal.replace('kit_read', 'kit_wait'), 'tool_name': 'kit_wait'}])
+        wire_checked(self, self.given())
+
+    def test_the_round_count_holds_across_a_restart_while_a_call_waits(self):
+        self.db.settings.set('limits.chat_tool_rounds', 2)
+        task = self.turn([piece(calls=[call('kit_read', key='a')]), done()],
+                         [piece(calls=[call('kit_network', url='https://example.org')]), done()],
+                         names=('kit_read', 'kit_network'))
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        self.restart()
+        self.script += [answering(piece('Again.', calls=[call('kit_read', key='b')]), done())]
+        task = self.respond(task['id'], 'allow_once')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_network'].calls, [{'url': 'https://example.org'}])
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}])
+        self.assertEqual(self.ended(task['id'])[-1], ('kit_read', 'refused', 'rounds'))
+        self.assertEqual(self.ours(self.closing(task['id']))['limit']['value'], 2)
+        self.assertWellFormed(task['id'])
+
+    def test_a_reply_with_tureen_s_calls_and_the_user_s_runs_tureen_s_first_then_waits_for_the_user(self):
+        settings = self.settings(tools=[WEATHER])
+        task = self.turn([piece('Both.', calls=[call(), call('kit_network', url='https://example.org')]), done()],
+                         names=('kit_network',), settings=settings)
+        # Tureen's call asks first; the user's is not written yet.
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        self.assertEqual([start['toolCallName'] for start in self.stored_of(task['id'], ev.TOOL_CALL_START)],
+                         ['kit_network'])
+        end, = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)
+        kept, = self.ours(end)['manualCalls']
+        self.assertEqual((kept['call'], kept['check']['status']), (call(), 'valid'))
+        task = self.respond(task['id'], 'allow_once')
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        self.assertEqual(self.kit['kit_network'].calls, [{'url': 'https://example.org'}])
+        pending = self.closing(task['id'])['outcome']['pendingToolCallIds']
+        self.assertEqual([self.starts(task['id'])[one]['toolCallName'] for one in pending], ['get_weather'])
+        self.assertEqual(len(self.calls), 1)
+        self.script.append(answering(piece('Rain, and the page.'), done()))
+        self.results(task, 'Rain')
+        self.reach(task['id'], rec.COMPLETED)
+        network = 'kit_network ran\n{"tool":"kit_network","arguments":{"url":"https://example.org"}}'
+        self.assertEqual(self.given(), [
+            {'role': 'user', 'content': 'Look it up.'},
+            {'role': 'assistant', 'content': 'Both.',
+             'tool_calls': [call('kit_network', url='https://example.org'), call()]},
+            {'role': 'tool', 'content': network, 'tool_name': 'kit_network'},
+            {'role': 'tool', 'content': 'Rain', 'tool_name': 'get_weather'}])
+        wire_checked(self, self.given())
+        self.assertEqual([tool['function']['name'] for tool in self.calls[-1]['tools']], ['get_weather', 'kit_network'])
+        self.assertWellFormed(task['id'])
+
+    def test_a_playground_call_written_after_a_wait_goes_back_with_the_model_s_own_id(self):
+        settings = self.settings(tools=[WEATHER])
+        task = self.turn([piece(calls=[dict(call('kit_network', url='https://example.org'), id='call_a'),
+                                       dict(call(), id='call_b')]), done()], names=('kit_network',), settings=settings)
+        task = self.respond(task['id'], 'allow_once')
+        self.script.append(answering(piece('Done.'), done()))
+        self.results(task, 'Sun')
+        self.reach(task['id'], rec.COMPLETED)
+        made = wire_checked(self, self.given())
+        self.assertEqual([one['id'] for one in made[1]['tool_calls']], ['call_a', 'call_b'])
+        self.assertEqual([item['tool_call_id'] for item in made[2:]], ['call_a', 'call_b'])
+
+    def test_calls_of_the_user_s_alone_are_left_to_the_user_as_before(self):
+        task = self.turn([piece(calls=[call()]), done()], names=('kit_read',), settings=self.settings(tools=[WEATHER]))
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        self.assertEqual(self.kit['kit_read'].calls, [])
+        self.assertNotIn('manualCalls', self.ours(self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[0]))
+
+
+class LoopAskTests(LoopCase):
+    """What the model reads when the policy or a person says no, and what a question in the middle of a turn does."""
+
+    def test_a_deny_rule_is_a_refusal_the_model_reads(self):
+        self.db.rules.add('tool', 'deny', tool='kit_read')
+        task = self.turn([piece(calls=[call('kit_read', key='a')]), done()], [piece('I may not.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_read'].calls, [])
+        self.assertEqual(self.ended(task['id']), [('kit_read', 'refused', 'deny')])
+        said = self.given()[-1]
+        self.assertEqual((said['role'], said['content']),
+                         ('tool', self.stored_of(task['id'], ev.TOOL_CALL_RESULT)[0]['content']))
+
+    def test_with_nobody_to_ask_a_call_that_would_ask_is_refused_and_the_model_reads_it(self):
+        self.script += [answering(piece(calls=[call('kit_network', url='https://example.org')]), done()),
+                        answering(piece('Nobody let me.'), done())]
+        engine = getattr(self.engine, 'inner', self.engine)
+        task = engine.send(send_params(self.settings(), 'Fetch it.', tool_names=['kit_network']), 'cli')
+        task = self.reach(task['id'], *rec.TERMINAL)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.ended(task['id']), [('kit_network', 'refused', 'nobody')])
+        self.assertEqual(self.given()[-1]['role'], 'tool')
+        self.assertEqual(self.kit['kit_network'].calls, [])
+
+    def test_the_kit_s_write_tool_is_refused_in_a_chat_with_the_pointer_to_agents(self):
+        task = self.turn([piece(calls=[call('kit_write', key='a', lines=['x'])]), done()], [piece('Agents, then.'), done()],
+                         names=('kit_write',))
+        self.assertEqual(self.ended(task['id']), [('kit_write', 'refused', 'chat')])
+        self.assertIn('Agents section', self.given()[-1]['content'])
+        self.assertEqual(self.kit['kit_write'].calls, [])
+
+    def test_an_approval_in_the_middle_of_a_turn_lets_the_loop_go_on(self):
+        task = self.turn([piece(calls=[call('kit_read', key='a')]), done()],
+                         [piece(calls=[call('kit_network', url='https://example.org')]), done(4, 2)],
+                         names=('kit_read', 'kit_network'))
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        item, = self.closing(task['id'])['outcome']['interrupts']
+        self.assertEqual((item['reason'], self.ours(item)['tool']), (ev.APPROVAL, 'kit_network'))
+        self.script.append(answering(piece('Both seen.'), done()))
+        task = self.respond(task['id'], 'allow_once')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_network'].calls, [{'url': 'https://example.org'}])
+        self.assertEqual(len(self.calls), 3)
+        self.assertEqual([m['role'] for m in self.given()], ['user', 'assistant', 'tool', 'assistant', 'tool'])
+        wire_checked(self, self.given())
+        self.assertWellFormed(task['id'])
+
+    def test_a_no_with_a_message_is_read_by_the_model_which_answers(self):
+        task = self.turn([piece(calls=[call('kit_network', url='https://example.org')]), done()], names=('kit_network',))
+        self.script.append(answering(piece('As you wish.'), done()))
+        task = self.respond(task['id'], ('reject_once', 'Not that site'))
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.given()[-1]['content'],
+                         'The user did not allow the call to kit_network, so it was not run. They said: Not that site')
+        self.assertEqual(self.kit['kit_network'].calls, [])
+
+    def test_walking_away_from_a_question_ends_the_turn_without_asking_the_model(self):
+        task = self.turn([piece('Fetching.', calls=[call('kit_network', url='https://example.org')]), done()],
+                         names=('kit_network',))
+        task = self.respond(task['id'], None)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(self.ended(task['id']), [('kit_network', 'refused', 'unanswered')])
+        self.assertIs(self.ours(self.closing(task['id']))['unanswered'], True)
+        artifact, = [item['artifactUpdate']['artifact'] for item in self.changes(task['id']) if 'artifactUpdate' in item]
+        self.assertEqual(artifact['parts'], [rec.text_part('Fetching.')])
+        self.assertWellFormed(task['id'])
+
+    def test_a_restart_while_a_call_waits_runs_it_once_after_the_answer(self):
+        task = self.turn([piece(calls=[call('kit_network', url='https://example.org')]), done()], names=('kit_network',))
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        self.restart()
+        self.assertEqual(self.state(task['id']), rec.AUTH_REQUIRED)
+        self.script.append(answering(piece('Fetched.'), done()))
+        task = self.respond(task['id'], 'allow_once')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_network'].calls, [{'url': 'https://example.org'}])
+        self.assertEqual(self.ended(task['id']), [('kit_network', 'ok', None)])
+        self.assertWellFormed(task['id'])
+
+    def test_a_stop_during_a_call_ends_the_turn_and_leaves_nothing_running(self):
+        waiting = self.kit['kit_wait']
+        self.script.append(answering(piece('Waiting.', calls=[bare('kit_wait')]), done(5, 1)))
+        task = self.send(tool_names=['kit_wait'])
+        self.assertTrue(waiting.reached.wait(WAIT))
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        self.assertTrue(waiting.stopped.wait(WAIT))
+        self.assertEqual(self.ended(task['id']), [('kit_wait', 'cancelled', None)])
+        self.assertEqual(self.closing(task['id'])['usage'], [ev.token_usage('ollama', 'one', 5, 1)])
+        self.assertWellFormed(task['id'])
+        self.made('Never mind', task['contextId'], tool_names=['kit_wait'])
+        self.assertEqual(self.given()[1:], [
+            {'role': 'assistant', 'content': 'Waiting.', 'tool_calls': [bare('kit_wait')]},
+            {'role': 'tool', 'content': CANCELLED, 'tool_name': 'kit_wait'},
+            {'role': 'user', 'content': 'Never mind'}])
+
+    def test_the_limit_of_tool_calls_counts_in_a_chat_and_is_asked_about(self):
+        self.db.settings.set('limits.max_tool_calls', 1)
+        two = [call('kit_read', key='a'), call('kit_read', key='b')]
+        task = self.turn([piece(calls=two), done()])
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        item, = self.closing(task['id'])['outcome']['interrupts']
+        self.assertEqual(item['reason'], ev.LIMIT)
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}])
+        self.script.append(answering(piece('Both.'), done()))
+        task = self.respond(task['id'], 'limit_raise')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}, {'key': 'b'}])
+        # Finished: the turn completes, the limit named, and the model is not asked again.
+        task = self.turn([piece('Again.', calls=two), done()], context_id=task['contextId'])
+        asked = len(self.calls)
+        task = self.respond(task['id'], 'limit_finish')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(len(self.calls), asked)
+        self.assertEqual(self.ours(self.closing(task['id']))['limit'], {'key': 'limits.max_tool_calls', 'value': 1})
+        self.assertEqual(self.ended(task['id']), [('kit_read', 'ok', None), ('kit_read', 'refused', 'limit')])
+        self.assertWellFormed(task['id'])
+
+    def test_the_user_s_calls_do_not_count_toward_the_limit(self):
+        self.db.settings.set('limits.max_tool_calls', 1)
+        task = self.turn([piece(calls=[call(), call(city='York'), call('kit_read', key='a')]), done()],
+                         settings=self.settings(tools=[WEATHER]))
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}])
+
+
+class LoopRecordTests(LoopCase):
+    """The record's tools of Tureen's, what refuses them, and what the model reads of calls it could not make."""
+
+    def test_the_names_go_with_the_record_and_both_kinds_of_tool_are_offered(self):
+        record = request_record(self.settings(tools=[WEATHER]), tool_names=['kit_read', 'view_image'])
+        self.assertEqual(record['toolNames'], ['kit_read', 'view_image'])
+        self.assertEqual(chat_run.tool_names_of(record), ['kit_read', 'view_image'])
+        self.assertNotIn('toolNames', request_record(self.settings()))
+        kind = ChatKind(self.context)
+        offered = kind.tools(record)
+        self.assertEqual([tool['name'] for tool in offered], ['get_weather', 'kit_read', 'view_image'])
+        self.assertEqual(openai_tool(offered[1]), self.context.tools.tool_set(['kit_read']).wire_tools()[0])
+        self.assertIsNone(kind.tools(request_record(self.settings())))
+        twice = dict(record, toolNames=['kit_read', 'kit_read'])
+        for bad in (twice, dict(record, toolNames=[3]), dict(record, toolNames='kit_read')):
+            with self.subTest(bad=bad), self.assertRaises(InvalidParamsError):
+                self.engine.send({'message': test_engine.user('Hi'), 'configuration': {'returnImmediately': True},
+                                  'metadata': {rec.EXT: bad}})
+
+    def test_an_unknown_name_and_one_a_manual_tool_also_has_are_refused_at_start(self):
+        manual = dict(WEATHER, function=dict(WEATHER['function'], name='kit_read'))
+        for names, settings, said in (
+                (['kit_none'], self.settings(), 'There is no tool named kit_none.'),
+                (['kit_read'], self.settings(tools=[manual]),
+                 'A manual tool has the name of one of Tureen’s tools: kit_read.')):
+            with self.subTest(said=said):
+                task = self.send(settings=settings, tool_names=names)
+                done_ = self.reach(task['id'], rec.REJECTED)
+                self.assertEqual(''.join(part.get('text', '') for part in done_['status']['message']['parts']), said)
+        self.assertEqual(self.chat.call_count, 0)
+
+    def test_a_malformed_call_is_not_sent_back_and_the_model_reads_why(self):
+        bad = {'function': {'name': 'kit_read', 'arguments': 'not an object'}}
+        task = self.turn([piece('Trying.', calls=[bad, call('kit_read', key='a')]), done()],
+                         [piece('Fixed.', calls=[call('kit_read', key='b')]), done()], [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.ended(task['id'])[0], ('kit_read', 'invalid', 'malformed'))
+        words = ('A tool call to kit_read in your reply could not be read, so it was not run: a call needs the name of '
+                 'one of the tools and its arguments as a JSON object.')
+        second = self.calls[1]['messages']
+        self.assertEqual(second, [
+            {'role': 'user', 'content': 'Look it up.'},
+            {'role': 'assistant', 'content': 'Trying.', 'tool_calls': [call('kit_read', key='a')]},
+            {'role': 'tool', 'content': 'kit_read ran\n{"tool":"kit_read","arguments":{"key":"a"}}',
+             'tool_name': 'kit_read'},
+            {'role': 'user', 'content': words}])
+        wire_checked(self, second)
+        wire_checked(self, self.given())
+        # A reply that is nothing but such a call is left out, and the model reads why all the same: joined to the
+        # user's message before it, as two user messages in a row are never sent for a note.
+        task = self.turn([piece(calls=[{'function': {'name': '', 'arguments': {}}}]), done()],
+                         [piece('Sorry.'), done()], prompt='Again')
+        self.assertEqual(self.given(), [{'role': 'user', 'content': 'Again\n\nA tool call in your reply could not be '
+                                         'read, so it was not run: a call needs the name of one of the tools and its '
+                                         'arguments as a JSON object.'}])
+        wire_checked(self, self.given())
+
+    def test_a_handle_from_an_earlier_round_is_put_into_a_later_call(self):
+        task = self.turn([piece(calls=[call('kit_store', kind='text', text='Blue light scatters.')]), done()],
+                         [piece(calls=[call('kit_take', prompt='{{text#1}}')]), done()], [piece('Taken.'), done()],
+                         names=('kit_store', 'kit_take'))
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_take'].calls, [{'prompt': 'Blue light scatters.'}])
+        # The model reads its call as it wrote it.
+        self.assertEqual(self.given()[3]['tool_calls'], [call('kit_take', prompt='{{text#1}}')])
+
+    def test_view_image_shows_a_model_that_sees_the_image_after_the_results(self):
+        stored = call('kit_store', kind='image', data=GIF, media_type='image/gif')
+        task = self.turn([piece(calls=[stored]), done()],
+                         [piece(calls=[call('view_image', image={'ref': 'image#1'})]), done()],
+                         [piece('A picture.'), done()], names=('kit_store', 'view_image'))
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.ended(task['id']), [('kit_store', 'ok', None), ('view_image', 'ok', None)])
+        last = self.given()
+        self.assertEqual(last[-2]['role'], 'tool')
+        self.assertEqual(last[-1], {'role': 'user', 'content': 'The image image#1, from view_image.', 'images': [GIF]})
+        wire_checked(self, last)
+        # The next turn reads it again from its artifact.
+        self.turn([piece('Still.'), done()], prompt='And?', context_id=task['contextId'])
+        self.assertEqual(self.given()[-3:], [last[-1], {'role': 'assistant', 'content': 'A picture.'},
+                                             {'role': 'user', 'content': 'And?'}])
+
+    def test_view_image_refuses_a_model_that_cannot_see(self):
+        stored = call('kit_store', kind='image', data=GIF, media_type='image/gif')
+        task = self.turn([piece(calls=[stored]), done()],
+                         [piece(calls=[call('view_image', image={'ref': 'image#1'})]), done()],
+                         [piece('Blind.'), done()], names=('kit_store', 'view_image'), settings=self.settings('seeless'))
+        self.assertEqual(self.ended(task['id'])[1], ('view_image', 'error', None))
+        self.assertEqual(self.given()[-1]['content'], 'The model seeless cannot see images, so it cannot view image#1.')
+        self.assertFalse(any('images' in message for message in self.given()))
+
+    def test_usage_and_cost_add_the_model_s_turns_and_the_tools_each_once(self):
+        task = self.turn([piece(calls=[bare('kit_counted')]), done(10, 5)],
+                         [piece(calls=[call('kit_network', url='https://example.org')]), done(20, 7)],
+                         names=('kit_counted', 'kit_network'))
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        waited = self.closing(task['id'])
+        first = ev.add_usage([ev.token_usage('ollama', 'one', 30, 12)], [ev.token_usage('ollama', 'other', 3, 4)])
+        self.assertEqual(waited['usage'], first)
+        self.assertEqual(self.ours(waited)['cost'], ev.cost(0.25))
+        self.script.append(answering(piece('Done.'), done(40, 9)))
+        task = self.respond(task['id'], 'allow_once')
+        closing = self.closing(task['id'])
+        self.assertEqual(closing['usage'], [ev.token_usage('ollama', 'one', 40, 9)])
+        self.assertNotIn('cost', self.ours(closing))
+        whole = self.tree(task['id'])['fields']
+        self.assertEqual(whole['usage'], ev.add_usage(first, [ev.token_usage('ollama', 'one', 40, 9)]))
+        self.assertEqual(whole['figures']['cost'], ev.cost(0.25))
+
+    def test_the_next_turn_sends_the_earlier_turn_s_calls_as_they_were(self):
+        task = self.turn([piece('Looking.', calls=[READ_CALL]), done()], [piece('Blue.'), done()])
+        self.turn([piece('Still blue.'), done()], prompt='And now?', context_id=task['contextId'])
+        self.assertEqual(self.given(), [
+            {'role': 'user', 'content': 'Look it up.'},
+            {'role': 'assistant', 'content': 'Looking.', 'tool_calls': [READ_CALL]},
+            {'role': 'tool', 'content': READ_WORDS, 'tool_name': 'kit_read', 'tool_call_id': 'call_1'},
+            {'role': 'assistant', 'content': 'Blue.'},
+            {'role': 'user', 'content': 'And now?'}])
+        wire_checked(self, self.given())
+
+    def test_a_tool_call_tureen_runs_is_walk_through_ten(self):
+        walk = walks.engine_tool_call()
+        self.script.append(answering(piece('Let me fetch it.'), piece(calls=[call('kit_network', url='https://example.org')]),
+                                     done()))
+        task = self.send('What does example.org say?', settings=RequestSettings(target=ModelTarget('a41d', None,
+                                                                                                  'qwen3.5:0.8b')),
+                         tool_names=['kit_network'])
+        reader = Reader(self.engine, task['id'])
+        self.reach(task['id'], rec.AUTH_REQUIRED)
+        self.script.append(answering(piece('It says hello,'), piece(' in a page.'), done()))
+        self.respond(task['id'], 'allow_once')
+        self.reach(task['id'], rec.COMPLETED)
+        reader.wait()
+        self.assertEqual(comparable([event for _s, event in reader.events()]), comparable(walk.stream()))
+        self.assertEqual(spoken([event for _s, event in reader.events()]), spoken(walk.stream()))
+        self.assertEqual([state for _g, state in walk.states],
+                         [(item.get('statusUpdate') or item['task'])['status']['state'] for item in self.changes(task['id'])
+                          if 'statusUpdate' in item or 'task' in item])
+        for _s, event in walk.events:
+            validate_event(event)
+        StreamOrder(walk.thread_id).check_all(walk.stream())
+        self.assertEqual(self.given()[-1], {'role': 'tool', 'content': walks.FETCHED, 'tool_name': 'kit_network'})
+        self.assertWellFormed(task['id'])
+
+
+class SmallModelTests(LoopCase):
+    """What the loop takes from small local models (architecture.md): reasoning alone is asked again once, and an
+    empty reply after output tokens is a failure that names the host."""
+
+    def test_a_reply_with_reasoning_alone_is_asked_again_once(self):
+        task = self.turn([piece('', 'The answer is blue.'), done()], [piece('Blue.'), done()], names=())
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(len(self.calls), 2)
+        self.assertEqual(self.calls[1]['messages'], self.calls[0]['messages'])
+        task = self.turn([piece('', 'Hmm.'), done()], [piece('', 'Hmm again.'), done()], prompt='Again', names=())
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        self.assertEqual(self.closing(task['id'])['message'],
+                         'The model gave only its reasoning, and no answer when asked again.')
+        self.assertWellFormed(task['id'])
+
+    def test_an_empty_reply_after_output_tokens_is_a_failure_naming_the_host(self):
+        task = self.turn([piece(''), done(10, 30)], names=())
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        self.assertEqual(self.closing(task['id'])['message'], 'Local sent an empty reply, though it counted 30 output tokens.')
+        ended = self.ours(self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[0])
+        self.assertEqual(ended['status'], 'failed')
+        # With no tokens counted, an empty reply stands, as before.
+        task = self.turn([piece(''), done()], names=())
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+
+    def test_both_apply_inside_a_round(self):
+        task = self.turn([piece(calls=[call('kit_read', key='a')]), done()], [piece('', 'Now what?'), done()],
+                         [piece('Blue.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(len(self.calls), 3)
+
+    def test_a_reply_of_spaces_is_a_reply_with_tools_or_without(self):
+        for names in ((), ('kit_read',)):
+            with self.subTest(names=names):
+                task = self.turn([piece('  '), done(5, 3)], names=names)
+                self.assertEqual(task['status']['state'], rec.COMPLETED)
+
+    def test_reasoning_cut_short_at_its_length_is_not_asked_again(self):
+        for names in ((), ('kit_read',)):
+            with self.subTest(names=names):
+                asked = len(self.calls)
+                task = self.turn([piece('', 'Thinking on and'), dict(done(5, 64), done_reason='length')], names=names)
+                self.assertEqual(task['status']['state'], rec.COMPLETED)
+                self.assertEqual(len(self.calls), asked + 1)
+                end, = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)
+                self.assertEqual(self.ours(end)['doneReason'], 'length')
+
+    def test_a_reply_of_calls_alone_is_never_empty(self):
+        task = self.turn([piece(calls=[call()]), done(5, 8)], names=(), settings=self.settings(tools=[WEATHER]))
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        task = self.turn([piece(calls=[call('kit_read', key='a')]), done(5, 8)], [piece('Read.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+
+
+MALFORMED_WORDS = ('A tool call to kit_read in your reply could not be read, so it was not run: a call needs the name '
+                   'of one of the tools and its arguments as a JSON object.')
+UNANSWERED_NOTE = 'Stopped: a question about a tool call was not answered.'
+
+
+class ReplayTests(LoopCase):
+    """What a model is sent of the calls of earlier rounds and turns: from the log and the results, never as the host
+    wrote them."""
+
+    def test_calls_the_executor_ran_go_back_as_calls_however_the_host_wrote_them(self):
+        as_text = {'function': {'name': 'kit_read', 'arguments': '{"key": "a"}'}}
+        as_none = {'function': {'name': 'kit_counted', 'arguments': None}}
+        odd_id = {'id': 5, 'function': {'name': 'kit_read', 'arguments': {'key': 'b'}}}
+        task = self.turn([piece(calls=[as_text, as_none, odd_id]), done()], [piece('All three.'), done()],
+                         names=('kit_read', 'kit_counted'))
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}, {'key': 'b'}])
+        self.assertEqual(self.kit['kit_counted'].calls, [{}])
+        self.assertEqual([ending for _name, ending, _code in self.ended(task['id'])], ['ok'] * 3)
+        given = self.given()
+        self.assertEqual([m['role'] for m in given], ['user', 'assistant', 'tool', 'tool', 'tool'])
+        sent = given[1]['tool_calls']
+        self.assertEqual([one['function'] for one in sent], [{'name': 'kit_read', 'arguments': {'key': 'a'}},
+                                                             {'name': 'kit_counted', 'arguments': {}},
+                                                             {'name': 'kit_read', 'arguments': {'key': 'b'}}])
+        self.assertNotIn('id', sent[0])
+        self.assertNotIn('id', sent[1])
+        self.assertTrue(sent[2]['id'].startswith('call_'))
+        self.assertEqual(given[4]['tool_call_id'], sent[2]['id'])
+        self.assertNotIn('tool_call_id', given[2])
+        wire_checked(self, given)
+        # The next turn sends them the same way.
+        self.turn([piece('Again.'), done()], prompt='And?', context_id=task['contextId'])
+        self.assertEqual(self.given()[1:5], given[1:5])
+        wire_checked(self, self.given())
+
+    def test_a_view_image_whose_artifact_is_gone_sends_no_words_about_it(self):
+        stored = call('kit_store', kind='image', data=GIF, media_type='image/gif')
+        task = self.turn([piece(calls=[stored]), done()],
+                         [piece(calls=[call('view_image', image={'ref': 'image#1'})]), done()],
+                         [piece('A picture.'), done()], names=('kit_store', 'view_image'))
+        result = self.stored_of(task['id'], ev.TOOL_CALL_RESULT)[1]
+        self.assertTrue(self.db.artifacts.remove(chat_run.parse_artifact_url(self.ours(result)['artifactUrl'])))
+        self.turn([piece('Gone.'), done()], prompt='And?', context_id=task['contextId'])
+        self.assertFalse(any(str(m['content']).startswith('The image ') for m in self.given()))
+        self.assertEqual([m['role'] for m in self.given()],
+                         ['user', 'assistant', 'tool', 'assistant', 'tool', 'assistant', 'user'])
+        wire_checked(self, self.given())
+
+    def test_a_note_left_at_the_end_of_a_turn_leads_the_next_message(self):
+        self.db.settings.set('limits.chat_tool_rounds', 1)
+        bad = {'function': {'name': 'kit_read', 'arguments': 'oops'}}
+        task = self.turn([piece(calls=[call('kit_read', key='a')]), done()],
+                         [piece('Over.', calls=[bad, call('kit_read', key='b')]), done()])
+        self.assertEqual(self.ended(task['id'])[1:], [('kit_read', 'invalid', 'malformed'), ('kit_read', 'refused', 'rounds')])
+        self.turn([piece('Fine.'), done()], prompt='Next', context_id=task['contextId'])
+        self.assertEqual(self.given()[-1], {'role': 'user', 'content': f'{MALFORMED_WORDS}\n\nNext'})
+        self.assertEqual(self.given()[-3]['tool_calls'], [call('kit_read', key='b')])
+        wire_checked(self, self.given())
+
+    def test_a_new_turn_waits_for_a_session_s_run_that_waits(self):
+        task = self.turn([piece(calls=[call('kit_network', url='https://example.org')]), done()], names=('kit_network',))
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        with self.assertRaises(UnsupportedOperationError):
+            self.send('Meanwhile', task['contextId'], tool_names=['kit_network'])
+
+
+class EndingTests(LoopCase):
+    """How a turn ends before its round is done, with the playground's calls of the reply and a note for a person."""
+
+    def kept(self, task_id):
+        end = [event for event in self.stored_of(task_id, ev.TEXT_MESSAGE_END) if 'manualCalls' in self.ours(event)]
+        return [item['call'] for item in self.ours(end[-1])['manualCalls']]
+
+    def written(self, task_id, name):
+        """The starts of the calls named `name`: once each, and each with its check."""
+        starts = [event for event in self.stored_of(task_id, ev.TOOL_CALL_START) if event['toolCallName'] == name]
+        self.assertTrue(all('check' in self.ours(event) for event in starts))
+        return starts
+
+    def test_a_mixed_round_over_the_round_limit_writes_the_user_s_calls_refused(self):
+        self.db.settings.set('limits.chat_tool_rounds', 1)
+        task = self.turn([piece(calls=[call('kit_read', key='a')]), done()],
+                         [piece('Both.', calls=[call(), call('kit_read', key='b')]), done()],
+                         settings=self.settings(tools=[WEATHER]))
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.ended(task['id']), [('kit_read', 'ok', None), ('get_weather', 'refused', 'rounds'),
+                                                  ('kit_read', 'refused', 'rounds')])
+        self.assertEqual(self.kept(task['id']), [call()])
+        self.assertEqual(len(self.written(task['id'], 'get_weather')), 1)
+        self.assertEqual(self.ours(self.closing(task['id']))['note'], 'Stopped after 1 round of tool calls.')
+        self.turn([piece('Fine.'), done()], prompt='Next', context_id=task['contextId'])
+        wire_checked(self, self.given())
+
+    def test_a_mixed_round_at_a_limit_nobody_raised_writes_the_user_s_calls_refused(self):
+        self.db.settings.set('limits.max_tool_calls', 1)
+        task = self.turn([piece('Three.', calls=[call('kit_read', key='a'), call('kit_read', key='b'), call()]),
+                          done()], settings=self.settings(tools=[WEATHER]))
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        self.assertEqual(self.written(task['id'], 'get_weather'), [])
+        task = self.respond(task['id'], 'limit_finish')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.ended(task['id']), [('kit_read', 'ok', None), ('kit_read', 'refused', 'limit'),
+                                                  ('get_weather', 'refused', 'ended')])
+        self.assertEqual(len(self.written(task['id'], 'get_weather')), 1)
+        figures = self.ours(self.closing(task['id']))
+        self.assertEqual((figures['limit'], figures['note']), ({'key': 'limits.max_tool_calls', 'value': 1}, 'Limit reached'))
+        self.assertEqual(len(self.calls), 1)
+        self.turn([piece('Fine.'), done()], prompt='Next', context_id=task['contextId'])
+        wire_checked(self, self.given())
+
+    def test_a_mixed_round_nobody_answered_writes_the_user_s_calls_refused(self):
+        task = self.turn([piece('Both.', calls=[call('kit_network', url='https://example.org'), call()]), done()],
+                         names=('kit_network',), settings=self.settings(tools=[WEATHER]))
+        task = self.respond(task['id'], None)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.ended(task['id']), [('kit_network', 'refused', 'unanswered'),
+                                                  ('get_weather', 'refused', 'ended')])
+        self.assertEqual(len(self.written(task['id'], 'get_weather')), 1)
+        figures = self.ours(self.closing(task['id']))
+        self.assertEqual((figures['unanswered'], figures['note']), (True, UNANSWERED_NOTE))
+        self.assertEqual(len(self.calls), 1)
+        self.turn([piece('Fine.'), done()], prompt='Next', context_id=task['contextId'], names=('kit_network',),
+                  settings=self.settings(tools=[WEATHER]))
+        wire_checked(self, self.given())
+
+    def test_an_approval_nobody_answered_ends_the_turn_though_its_round_ends_later(self):
+        self.db.settings.set('limits.max_tool_calls', 1)
+        four = [call('kit_read', key='a'), *(call('kit_network', url=f'https://{name}.example') for name in 'abc')]
+        task = self.turn([piece('Four.', calls=four), done()], names=('kit_read', 'kit_network'))
+        # Each question as it comes: the first call's approval left, the others allowed, the limit raised; till the
+        # round ends, in a later stretch than the one the first was left in.
+        for _ in range(8):
+            if task['status']['state'] not in rec.WAITING:
+                break
+            entries = []
+            for item in self.closing(task['id'])['outcome']['interrupts']:
+                if item['reason'] == ev.LIMIT:
+                    entries.append(ev.resume_entry(item['id'], payload={'optionId': 'limit_raise'}))
+                elif self.starts(task['id'])[item['toolCallId']]['toolCallName'] == 'kit_network' and \
+                        'a.example' in json.dumps(self.ours(self.starts(task['id'])[item['toolCallId']])['call']):
+                    entries.append(ev.resume_entry(item['id'], ev.CANCELLED))
+                else:
+                    entries.append(ev.resume_entry(item['id'], payload={'optionId': 'allow_once'}))
+            self.engine.send(test_engine.answer(task['id'], entries, int(self.task(task['id'])['generation'])))
+            task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        stored = self.stored(task['id'])
+        stretch_of, stretch = {}, 0
+        for _s, event in stored:
+            stretch += event['type'] == ev.RUN_STARTED
+            if event['type'] == ev.TOOL_CALL_RESULT:
+                stretch_of[self.ours(event).get('code')] = stretch
+        self.assertLess(stretch_of['unanswered'], stretch)
+        self.assertEqual(self.kit['kit_network'].calls, [{'url': 'https://b.example'}, {'url': 'https://c.example'}])
+        self.assertEqual(len(self.calls), 1)
+        self.assertIs(self.ours(self.closing(task['id']))['unanswered'], True)
+        self.assertWellFormed(task['id'])
+
+
+class HostTests(LoopCase):
+    """The host is checked for Tureen's tools as for the playground's, and only once the model will be asked."""
+
+    def test_a_host_that_cannot_call_tools_is_refused_with_tureen_s_tools_alone_as_with_the_playground_s(self):
+        provider = type(self.context.connection(self.db.hosts.get_host('a41d')))
+        cannot = patch.object(provider, 'capabilities', dataclasses.replace(provider.capabilities, tools=False))
+        cannot.start()
+        self.addCleanup(cannot.stop)
+        refused = []
+        for names, settings in ((('kit_read',), self.settings()), ((), self.settings(tools=[WEATHER]))):
+            task = self.turn(names=names, settings=settings)
+            self.assertEqual(task['status']['state'], rec.FAILED)
+            refused.append(self.closing(task['id'])['message'])
+        self.assertEqual(refused, ['Local does not support: Tool Calling.'] * 2)
+        self.assertEqual(self.calls, [])
+        task = self.turn([piece('Plain.'), done()], names=())
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+
+    def test_the_estimate_counts_tureen_s_tools(self):
+        estimates = []
+        for names in ((), ('kit_read', 'kit_network')):
+            task = self.turn([piece('Hi.'), done()], names=names)
+            end, = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)
+            estimates.append(self.ours(end)['contextEstimate']['parts']['tools_schema'])
+        self.assertEqual(estimates[0], 0)
+        self.assertGreater(estimates[1], 0)
+
+    def test_an_approval_that_expires_while_the_host_is_down_ends_the_turn_unanswered(self):
+        self.db.settings.set('approval.wait_seconds', 1)
+        task = self.turn([piece('Fetching.', calls=[call('kit_network', url='https://example.org')]), done()],
+                         names=('kit_network',))
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        self.host_down = True
+        task = self.reach(task['id'], *rec.TERMINAL)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        figures = self.ours(self.closing(task['id']))
+        self.assertEqual((figures['unanswered'], figures['note']), (True, UNANSWERED_NOTE))
+        self.assertEqual(self.ended(task['id']), [('kit_network', 'refused', 'unanswered')])
+        self.assertEqual(len(self.calls), 1)
+
+    def test_run_again_and_an_edit_keep_tureen_s_tools(self):
+        task = self.turn([piece('Hi.'), done()], names=('kit_read', 'kit_network'))
+        tree = self.tree(task['id'])
+        self.assertEqual(chat_run.tool_names_in([tree]), ['kit_read', 'kit_network'])
+        self.assertIsNone(chat_run.tool_names_in([]))
+        for params in (regenerate_params(self.settings(), [tree], task['contextId']),
+                       edit_params(self.settings(), [tree], 'Other', [], task['contextId'])):
+            self.assertEqual(rec.read_send(params).request['toolNames'], ['kit_read', 'kit_network'])
+        params = regenerate_params(self.settings(), [tree], task['contextId'], tool_names=[])
+        self.assertNotIn('toolNames', rec.read_send(params).request)
+
+
+class LoopCountTests(LoopCase):
+    """What counts toward the limits, and from when."""
+
+    def test_the_user_s_answered_calls_do_not_count_toward_the_limit_of_tool_calls(self):
+        self.db.settings.set('limits.max_tool_calls', 1)
+        task = self.turn([piece(calls=[call(), call(city='York')]), done()], settings=self.settings(tools=[WEATHER]))
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        self.script += [answering(piece(calls=[call('kit_read', key='a')]), done()), answering(piece('Done.'), done())]
+        self.results(task, 'Rain', 'Sun')
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}])
+        wire_checked(self, self.given())
+
+    def test_a_session_may_lower_the_round_limit(self):
+        first = self.turn([piece('Hi.'), done()])
+        self.assertTrue(self.db.runs.set_session_settings(first['contextId'],
+                                                         {'overrides': {'limits.chat_tool_rounds': 1}}))
+        task = self.turn([piece(calls=[call('kit_read', key='a')]), done()],
+                         [piece(calls=[call('kit_read', key='b')]), done()], context_id=first['contextId'])
+        self.assertEqual(self.ended(task['id']), [('kit_read', 'ok', None), ('kit_read', 'refused', 'rounds')])
+        self.assertEqual(self.ours(self.closing(task['id']))['limit'], {'key': 'limits.chat_tool_rounds', 'value': 1})
+
+    def test_each_turn_counts_its_rounds_from_none(self):
+        self.db.settings.set('limits.chat_tool_rounds', 1)
+        task = self.turn([piece(calls=[call('kit_read', key='a')]), done()], [piece('One.'), done()])
+        task = self.turn([piece(calls=[call('kit_read', key='b')]), done()], [piece('Two.'), done()],
+                         context_id=task['contextId'])
+        self.assertEqual(self.ended(task['id']), [('kit_read', 'ok', None)])
+        self.assertNotIn('limit', self.ours(self.closing(task['id'])))
+
+    def test_the_empty_reply_rule_applies_inside_a_round(self):
+        task = self.turn([piece(calls=[call('kit_read', key='a')]), done()], [piece(''), done(5, 9)])
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        self.assertEqual(self.closing(task['id'])['message'], 'Local sent an empty reply, though it counted 9 output tokens.')
+        self.turn([piece('Next.'), done()], prompt='Next', context_id=task['contextId'])
+        wire_checked(self, self.given())
+
+
+class LoopStopTests(LoopCase):
+    """A stop at each place a turn of rounds can be."""
+
+    def test_a_stop_while_an_approval_waits_ends_the_turn(self):
+        task = self.turn([piece(calls=[call('kit_network', url='https://example.org')]), done()], names=('kit_network',))
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        self.assertEqual(self.ended(task['id']), [('kit_network', 'cancelled', None)])
+        self.assertWellFormed(task['id'])
+        self.turn([piece('Fine.'), done()], prompt='Next', context_id=task['contextId'], names=('kit_network',))
+        wire_checked(self, self.given())
+
+    def test_a_stop_while_the_user_s_calls_wait_after_a_round_ends_the_turn(self):
+        task = self.turn([piece(calls=[call('kit_read', key='a'), call()]), done()], settings=self.settings(tools=[WEATHER]))
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        self.assertEqual(self.ended(task['id']), [('kit_read', 'ok', None), ('get_weather', 'cancelled', None)])
+        self.turn([piece('Fine.'), done()], prompt='Next', context_id=task['contextId'])
+        self.assertEqual([m['role'] for m in self.given()], ['user', 'assistant', 'tool', 'tool', 'user'])
+        wire_checked(self, self.given())
+
+    def test_a_reply_stopped_while_it_calls_tureen_s_tools_checks_them_as_tureen_s(self):
+        entered = threading.Event()
+        self.script.append(waiting(entered, (piece('Let me', calls=[call('kit_read', key='a')]),)))
+        task = self.send(tool_names=['kit_read'])
+        self.assertTrue(entered.wait(WAIT))
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        end, = self.stored_of(task['id'], ev.TEXT_MESSAGE_END)
+        round_ = self.ours(end)['toolRound']
+        self.assertEqual((round_['state'], [check['status'] for check in round_['validation']]), ('incomplete', ['valid']))
+        self.assertEqual(self.stored_of(task['id'], ev.TOOL_CALL_START), [])
+        self.assertEqual(self.kit['kit_read'].calls, [])
+
+    def test_the_thinking_of_an_ask_stopped_before_it_said_anything_is_not_the_reply_s_before(self):
+        entered = threading.Event()
+        self.script += [answering(piece('', 'First thought.', calls=[call('kit_read', key='a')]), done()),
+                        waiting(entered, (piece('', 'Second thought.'),))]
+        task = self.send(tool_names=['kit_read'])
+        self.assertTrue(entered.wait(WAIT))
+        self.engine.cancel_task({'id': task['id']})
+        self.reach(task['id'], rec.CANCELED)
+        self.turn([piece('Fine.'), done()], prompt='Next', context_id=task['contextId'])
+        self.assertEqual(self.given()[1]['thinking'], 'First thought.')
+        self.assertEqual([m['role'] for m in self.given()], ['user', 'assistant', 'tool', 'user'])
+        wire_checked(self, self.given())
+
+
 # A turn left working when its process dies: its host streams a piece and waits.
 CRASH = """
 import sys, threading, time
@@ -1256,6 +2141,93 @@ class RestartTests(unittest.TestCase):
         self.assertEqual([(m['role'], m['content']) for m in store.context_messages(session)],
                          [('user', 'Left working'), ('assistant', 'Half a reply')])
         self.assertEqual(runtime.context.services.models.active, {})
+
+
+# A turn whose call Tureen runs, answered, and running when its process dies: the answer's stretch is left working.
+LOOP_CRASH = """
+import sys, threading, time, uuid
+from unittest.mock import patch
+sys.path[:0] = [sys.argv[1], sys.argv[1] + '/tests']
+from provider_fixture import provider_patch
+from tool_kit import KitTool, _object
+from src.chat_run import send_params
+from src.engine import events as ev
+from src.engine import records as rec
+from src.records import ModelTarget, RequestSettings
+from src.runtime import Runtime
+from src.tools import NETWORK
+
+class Hang(KitTool):
+    name, title, risk_class, kind = 'kit_hang', 'Hang', NETWORK, None
+    description = 'Hang until the process ends.'
+    input_schema = _object({})
+
+    def run(self, args, ctx, cancel):
+        print('waiting', flush=True)
+        threading.Event().wait(60)
+
+def chat(host=None, **kwargs):
+    yield dict(message={'content': 'Calling', 'tool_calls': [{'function': {'name': 'kit_hang', 'arguments': {}}}]},
+               done=False)
+    yield dict(message={'content': ''}, done=True, done_reason='stop')
+provider_patch('chat', side_effect=chat).start()
+runtime = Runtime(sys.argv[2]).start()
+runtime.context.tools.register('kit', [Hang()])
+patch.object(runtime.context.services.catalog, 'models', return_value=[('one', {'capabilities': ['tools']})]).start()
+host = runtime.context.storage.get_all_hosts()[0]
+task = runtime.engine.send(send_params(RequestSettings(target=ModelTarget(host['id'], None, 'one')), 'Hang',
+                                       tool_names=['kit_hang']))
+print(task['id'], flush=True)
+for _ in range(1000):
+    found = runtime.engine.get_task({'id': task['id']})
+    if found['status']['state'] == rec.AUTH_REQUIRED:
+        break
+    time.sleep(0.01)
+store = runtime.context.storage.db.runs
+item, = store.read_events(task['id'])[-1]['event']['outcome']['interrupts']
+entries = [ev.resume_entry(item['id'], payload={'optionId': 'allow_once'})]
+runtime.engine.send(rec.send_params(rec.resume_message(str(uuid.uuid4()), task['id'], entries),
+                                    if_generation_match=int(found['generation'])))
+threading.Event().wait(60)
+"""
+
+
+class LoopRestartTests(unittest.TestCase):
+    def test_a_call_running_when_its_process_dies_has_a_result_and_the_next_context_is_whole(self):
+        temp = tempfile.TemporaryDirectory(prefix='tureen-chat-')
+        self.addCleanup(temp.cleanup)
+        task_id = crashed(temp.name, LOOP_CRASH)
+        self.assertIsNotNone(task_id)
+        runtime = Runtime(temp.name).start()
+        self.addCleanup(runtime.stop)
+        self.assertEqual(runtime.engine.get_task({'id': task_id})['status']['state'], rec.FAILED)
+        store = runtime.context.storage.db.runs
+        events = [row['event'] for row in store.read_events(task_id)]
+        start, = [event for event in events if event['type'] == ev.TOOL_CALL_START]
+        result, = [event for event in events if event['type'] == ev.TOOL_CALL_RESULT]
+        self.assertEqual((result['toolCallId'], result['content']), (start['toolCallId'], 'Interrupted'))
+        self.assertEqual([event['type'] for event in events].count(ev.RUN_STARTED), 2)
+        session = store.get_run(task_id)['session_id']
+        messages, _retrieval = chat_run.context_of(store.context_details(session))
+        self.assertEqual([m['role'] for m in messages], ['user', 'assistant', 'tool'])
+        self.assertEqual(messages[2]['content'], 'Interrupted')
+        wire_checked(self, messages)
+
+    def test_a_call_with_no_result_in_an_older_log_is_answered_with_fixed_words(self):
+        details = {'runs': {'r': rec.FAILED}, 'messages': [
+            {'uid': 'u', 'run_id': 'r', 'position': 1, 'role': 'user', 'content': 'Go', 'tool_calls': None,
+             'tool_call_id': None, 'artifacts': []},
+            {'uid': 'm', 'run_id': 'r', 'position': 2, 'role': 'assistant', 'content': 'Calling', 'tool_call_id': None,
+             'artifacts': [], 'tool_calls': [{'id': 'c', 'type': 'function',
+                                              'function': {'name': 'kit_read', 'arguments': '{"key":"a"}'}}]}],
+            'events': [{'run_id': 'r', 'stretch_id': 's', 'type': ev.TOOL_CALL_START, 'owner': None, 'call_id': 'c',
+                        'name': 'kit_read', 'parent': 'm', 'content': None, 'message_id': None, 'role': None,
+                        'code': None, 'ours': {'call': {'id': 'call_9', 'function': {'name': 'kit_read',
+                                                                                    'arguments': {'key': 'a'}}}}}]}
+        messages, _retrieval = chat_run.context_of(details)
+        self.assertEqual(messages[2], {'role': 'tool', 'content': 'This call has no result.', 'tool_name': 'kit_read',
+                                       'tool_call_id': 'call_9'})
+        wire_checked(self, messages)
 
 
 class KindTests(unittest.TestCase):

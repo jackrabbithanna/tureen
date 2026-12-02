@@ -822,7 +822,7 @@ class ProcessTests(DaemonCase):
         card = client.server['agentCard']
         self.assertEqual(client.server['serverInfo']['version'], '0.0-launcher')
         self.assertEqual({skill['id'] for skill in card['skills']},
-                         {'decision', 'image', 'comparison', 'conversation', 'chat', 'generate'})
+                         {'decision', 'image', 'comparison', 'conversation', 'chat', 'generate', 'tool'})
         maps = Path(f'/proc/{process.pid}/maps').read_text()
         for library in ('libgtk-4', 'libadwaita'):
             self.assertNotIn(library, maps)

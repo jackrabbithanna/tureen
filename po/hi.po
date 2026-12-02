@@ -1508,6 +1508,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "एक रन सशुल्क सर्वरों पर अधिकतम कितना खर्च कर सकता है। खाली का अर्थ है कोई बजट नहीं।"
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "किसी चैट में टूल कॉल के दौर"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "किसी चैट का मॉडल एक बारी में कितनी बार टूल कॉल कर सकता है, इससे पहले कि बारी समाप्त हो।"
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "सशुल्क सर्वर"
 
@@ -1516,12 +1524,12 @@ msgid "When to ask before a run uses a paid host."
 msgstr "रन के किसी सशुल्क सर्वर का उपयोग करने से पहले कब पूछना है।"
 
 #: src/settings_policy.py
-msgid "Reading files"
-msgstr "फ़ाइलें पढ़ना"
+msgid "Reading"
+msgstr "पढ़ना"
 
 #: src/settings_policy.py
-msgid "When to ask before a tool reads files."
-msgstr "किसी टूल के फ़ाइलें पढ़ने से पहले कब पूछना है।"
+msgid "When to ask before a tool reads something, such as a collection, the models or an image."
+msgstr "किसी टूल के कुछ पढ़ने से पहले कब पूछना है, जैसे कोई संग्रह, मॉडल या कोई छवि।"
 
 #: src/settings_policy.py
 msgid "Writing files"
@@ -1562,6 +1570,18 @@ msgstr "स्वीकृति की प्रतीक्षा (सेक�
 #: src/settings_policy.py
 msgid "How long a question waits for an answer before the run is interrupted."
 msgstr "रन बाधित होने से पहले कोई प्रश्न उत्तर की कितनी देर प्रतीक्षा करता है।"
+
+#: src/settings_policy.py
+msgid "Allow Without Asking"
+msgstr "बिना पूछे अनुमति दें"
+
+#: src/settings_policy.py
+msgid "Ask Once per Run"
+msgstr "हर रन में एक बार पूछें"
+
+#: src/settings_policy.py
+msgid "Ask Every Time"
+msgstr "हर बार पूछें"
 
 #: src/settings_store.py
 msgid "Default model"
@@ -1660,9 +1680,175 @@ msgstr "स्वीकृति आवश्यक"
 msgid "Question"
 msgstr "प्रश्न"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "सीमा पूरी हुई"
+
+#: src/tab.py src/widgets/options_panel.ui
+msgid "Manual Tools"
+msgstr "मैनुअल टूल"
+
+#: src/widgets/options_panel.ui
+msgid "Use Manual Tools"
+msgstr "मैनुअल टूल का उपयोग करें"
+
+#: src/tab.py
+#, python-brace-format
+msgid "{0} Tool"
+msgid_plural "{0} Tools"
+msgstr[0] "{0} टूल"
+msgstr[1] "{0} टूल"
+
+#: src/widgets/timeline.py
+msgid "Not run"
+msgstr "नहीं चलाया गया"
+
+#: src/widgets/timeline.py
+msgid "Refused"
+msgstr "अस्वीकृत"
+
+#: src/widgets/timeline.py
+msgid "Waiting"
+msgstr "प्रतीक्षा में"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "The whole text is {0}."
+msgstr "पूरा पाठ {0} है।"
+
+#: src/widgets/chat_view.py
+msgid "This question has already been answered."
+msgstr "इस प्रश्न का उत्तर पहले ही दिया जा चुका है।"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "Chosen: {0}. Sent once every question here is answered."
+msgstr "चुना गया: {0}। यहाँ हर प्रश्न का उत्तर मिलते ही भेजा जाएगा।"
+
+#: src/widgets/chat_view.py
+msgid "Tureen's tools could not be read. Try again."
+msgstr "Tureen के टूल पढ़े नहीं जा सके। फिर से कोशिश करें।"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr "{0} को चलने की अनुमति दें?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr "{0} को {2} पर {1} का उपयोग करने की अनुमति दें?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr "{0} को {1} तक पहुँचने की अनुमति दें?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}? This address is on this computer or your local network."
+msgstr "{0} को {1} तक पहुँचने की अनुमति दें? यह पता इसी कंप्यूटर या आपके स्थानीय नेटवर्क पर है।"
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr "एक बार अनुमति दें"
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr "इस रन के लिए अनुमति दें"
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr "हमेशा अनुमति दें"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr "इस साइट को हमेशा अनुमति दें"
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr "कभी अनुमति न दें"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr "यह रन टूल कॉल की अपनी सीमा तक पहुँच गया है: {0}। उतनी ही और कॉल की अनुमति दें?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr "यह रन अपना ${0} का बजट खर्च कर चुका है। ${1} और की अनुमति दें?"
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr "और अनुमति दें"
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr "यहीं समाप्त करें"
+
+#: src/chat_run.py src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr "{0} नाम का कोई टूल नहीं है।"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "एक मैनुअल टूल का नाम Tureen के किसी टूल जैसा है: {0}।"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "टूल कॉल के {0} दौर के बाद रोका गया।"
+msgstr[1] "टूल कॉल के {0} दौरों के बाद रोका गया।"
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "मॉडल ने केवल अपना तर्क दिया, और दोबारा पूछे जाने पर कोई उत्तर नहीं दिया।"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "{0} ने खाली उत्तर भेजा, हालाँकि उसने {1} आउटपुट टोकन गिने।"
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "रोका गया: किसी टूल कॉल के बारे में पूछे गए प्रश्न का उत्तर नहीं दिया गया।"
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr "तर्क {0} के अनुरूप नहीं हैं: {1}"
+
+#: src/tools/tureen.py
+msgid "Search Collection"
+msgstr "संग्रह में खोजें"
+
+#: src/tools/tureen.py
+msgid "List Models"
+msgstr "मॉडल की सूची"
+
+#: src/tools/tureen.py
+msgid "View Image"
+msgstr "चित्र देखें"
+
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr "पाठ बनाएँ"
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr "निर्णय लें"
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr "चित्र बनाएँ"
+
+#: src/tools/web.py
+msgid "Fetch Web Page"
+msgstr "वेब पेज लाएँ"
 
 #: src/widgets/timeline.py
 #, python-brace-format
@@ -3910,6 +4096,22 @@ msgstr "_मॉडल प्रबंधित करें"
 msgid "General"
 msgstr "सामान्य"
 
+#: src/settings_descriptors.py
+msgid "When to Ask"
+msgstr "कब पूछना है"
+
+#: src/settings_descriptors.py
+msgid "Limits"
+msgstr "सीमाएँ"
+
+#: src/settings_descriptors.py
+msgid "Rules"
+msgstr "नियम"
+
+#: src/settings_descriptors.py
+msgid "Answers kept with Always Allow or Never Allow. Remove one to be asked again."
+msgstr "“हमेशा अनुमति दें” या “कभी अनुमति न दें” से रखे गए उत्तर। फिर से पूछे जाने के लिए किसी एक को हटाएँ।"
+
 #: src/preferences.py:14
 msgid "Hosts"
 msgstr "होस्ट"
@@ -3921,6 +4123,108 @@ msgstr "डिफ़ॉल्ट होस्ट"
 #: src/preferences.py:25
 msgid "New tabs start with this host."
 msgstr "नए टैब इसी होस्ट से शुरू होते हैं।"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to reach {site}"
+msgstr "{tool} को {site} तक पहुँचने की हमेशा अनुमति दें"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to reach {site}"
+msgstr "{tool} को {site} तक पहुँचने की कभी अनुमति न दें"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to use {model} on {host}"
+msgstr "{tool} को {host} पर {model} का उपयोग करने की हमेशा अनुमति दें"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to use {model} on {host}"
+msgstr "{tool} को {host} पर {model} का उपयोग करने की कभी अनुमति न दें"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} of an outside server"
+msgstr "किसी बाहरी सर्वर के {tool} को हमेशा अनुमति दें"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} of an outside server"
+msgstr "किसी बाहरी सर्वर के {tool} को कभी अनुमति न दें"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow commands starting with {prefix}"
+msgstr "{prefix} से शुरू होने वाले कमांड को हमेशा अनुमति दें"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow commands starting with {prefix}"
+msgstr "{prefix} से शुरू होने वाले कमांड को कभी अनुमति न दें"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool}"
+msgstr "{tool} को हमेशा अनुमति दें"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool}"
+msgstr "{tool} को कभी अनुमति न दें"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Added {date}"
+msgstr "{date} को जोड़ा गया"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Last used {date}"
+msgstr "अंतिम उपयोग {date} को"
+
+#: src/preferences.py
+msgid "Never used"
+msgstr "कभी उपयोग नहीं हुआ"
+
+#: src/preferences.py
+msgid "Added from the command line"
+msgstr "कमांड लाइन से जोड़ा गया"
+
+#: src/preferences.py
+msgid "Added from an MCP client"
+msgstr "किसी MCP क्लाइंट से जोड़ा गया"
+
+#: src/preferences.py
+msgid "Added from an agent run"
+msgstr "किसी एजेंट रन से जोड़ा गया"
+
+#: src/preferences.py
+msgid "For MCP clients only"
+msgstr "केवल MCP क्लाइंट के लिए"
+
+#: src/preferences.py
+msgid "a host that was removed"
+msgstr "हटाया गया होस्ट"
+
+#: src/preferences.py
+msgid "No remembered rules"
+msgstr "कोई याद रखा गया नियम नहीं"
+
+#: src/preferences.py
+msgid "Remove Rule"
+msgstr "नियम हटाएँ"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Remove the rule: {rule}"
+msgstr "नियम हटाएँ: {rule}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "The rule could not be removed: {error}"
+msgstr "नियम हटाया नहीं जा सका: {error}"
 
 #: src/preferences.py:66 src/shortcuts-dialog.ui:14
 msgid "Preferences"
@@ -4462,6 +4766,7 @@ msgstr "विश्वास: {0}"
 msgid "Yes"
 msgstr "हाँ"
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr "नहीं"

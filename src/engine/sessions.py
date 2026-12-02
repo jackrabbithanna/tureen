@@ -16,9 +16,6 @@ from .feed import STOPPED, UNSUBSCRIBED, Outbox
 
 log = logging.getLogger(__name__)
 
-# How long a client waits for `sessions/deleteAll`: each session's working runs are given the time one session's
-# delete gives them (the engine's STOP_SECONDS each); a session with none is deleted in a few milliseconds.
-DELETE_ALL_SECONDS = 120.0
 # An export's text no one reads to its end is removed this long after it is made.
 EXPORT_SECONDS = 300.0
 FORMATS = {'markdown': ('text/markdown', export_markdown), 'json': ('application/json', export_json)}

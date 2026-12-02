@@ -20,7 +20,7 @@ from test_upgrade import UpgradeCase
 
 HEADING = 'Earlier History Was Not Carried Over'
 UPGRADED = 'Database Upgraded'
-# A later version than 19, as a future upgrade would add.
+# A later version than today's, as a future upgrade would add.
 LATER = database.MIGRATIONS + ['CREATE TABLE later(id INTEGER PRIMARY KEY);']
 
 
@@ -113,7 +113,7 @@ class UpgradeWarningTests(UpgradeCase):
         self.assertTrue(path.get_selectable())
         self.assertEqual(path.get_label(), backup)
         self.assertTrue(Path(backup).is_absolute())
-        self.assertIn('.pre-v19-', backup)
+        self.assertIn('.pre-v20-', backup)
         # The file named holds the old sessions.
         with contextlib.closing(sqlite3.connect(f'file:{backup}?mode=ro', uri=True)) as conn:
             self.assertEqual(conn.execute('SELECT count(*) FROM chats').fetchone()[0], 6)
@@ -136,7 +136,7 @@ class UpgradeWarningTests(UpgradeCase):
         # A later upgrade has its own notice, and only that.
         window, presented = self.start(LATER)
         later = self.storage.backup_path
-        self.assertIn('.pre-v20-', later)
+        self.assertIn('.pre-v21-', later)
         self.assertEqual([dialog.get_heading() for dialog in presented], [UPGRADED])
         self.assertIn(later, presented[0].get_body())
 
@@ -162,9 +162,9 @@ class UpgradeWarningTests(UpgradeCase):
         self.release_0_21_0()
         DatabaseManager(str(self.path)).close()
         window, presented = self.start(LATER)
-        self.assertIn('.pre-v20-', self.storage.backup_path)
-        self.assertEqual(len(list(self.folder.glob('*.pre-v19-*.bak'))), 1)
-        self.assertWarning(window, presented, str(next(self.folder.glob('*.pre-v19-*.bak'))))
+        self.assertIn('.pre-v21-', self.storage.backup_path)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v20-*.bak'))), 1)
+        self.assertWarning(window, presented, str(next(self.folder.glob('*.pre-v20-*.bak'))))
 
     def test_a_new_database_warns_of_nothing(self):
         window, presented = self.start()
@@ -172,14 +172,14 @@ class UpgradeWarningTests(UpgradeCase):
         self.assertIsNone(self.storage.owed_notice())
 
     def test_an_upgrade_that_removes_no_sessions_shows_the_upgrade_notice(self):
-        database_at(self.path, 19).close()
+        database_at(self.path, 20).close()
         window, presented = self.start(LATER)
         self.assertEqual([dialog.get_heading() for dialog in presented], [UPGRADED])
         self.assertIn(self.storage.backup_path, presented[0].get_body())
         self.assertIsNone(self.storage.owed_notice())
 
     def test_the_upgrade_notice_is_given_until_a_window_has_shown_it(self):
-        database_at(self.path, 19).close()
+        database_at(self.path, 20).close()
         window, presented = self.start(LATER)
         engine = window.context.engine
         # Asked again before it was read (an answer lost, a window closed first): given again.

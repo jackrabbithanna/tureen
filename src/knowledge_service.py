@@ -18,8 +18,9 @@ from typing import Any
 from gi.repository import Gio
 from .context import estimate_tokens
 from .engine.errors import EngineError
-from .knowledge import (COLLECTION, EMBEDDING, IMPORT, LIMITS, allowed_estimate, canonical_model, check_cancel,
-                        chunk_text, embedding_host_key, input_limit, model_identity, too_long, validate_rag)
+from .knowledge import (COLLECTION, EMBEDDING, IMPORT, LIMITS, NothingFound, allowed_estimate, canonical_model,
+                        check_cancel, chunk_text, embedding_host_key, input_limit, model_identity, too_long,
+                        validate_rag)
 from .lanes import host_key
 from .providers import ProviderError, RequestCancelled, public_url
 from .vectors import validate_dimensions, vector_blob
@@ -512,7 +513,7 @@ class KnowledgeService:
                                             collection_ids=options.get('collection_ids', []), source_snapshot=sources,
                                             metric=options.get('metric', 'cosine'), maximum=options.get('maximum'))
         if not hits:
-            raise ValueError(_('No passages met the search criteria. Adjust the query, sources, or minimum similarity.'))
+            raise NothingFound(_('No passages met the search criteria. Adjust the query, sources, or minimum similarity.'))
         return dict(query=query, config=copy.deepcopy(config), host=host, model=model,
                     created_at=time.time(), hits=hits, **sources,
                     metrics={k: response[k] for k in ('total_duration', 'load_duration', 'prompt_eval_count') if k in response})

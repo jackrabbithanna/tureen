@@ -49,10 +49,12 @@ from .library import LibraryCalls
 from .models import ModelCalls
 from .notices import NoticeCalls
 from .ordering import ACTIVE, OrderViolation, StreamOrder
+from .rules import RuleCalls
 from .run import Ask, Cancel, Fail, Finish, Paused, Pending, RunContext, RunKind, Stopped
 from .schema import SchemaViolation
 from .sessions import SessionCalls
 from .settings import SettingCalls
+from .tools import ToolCalls
 from .upkeep import UpkeepCalls
 
 log = logging.getLogger(__name__)
@@ -328,6 +330,26 @@ class _Run:
             raise KeyError(artifact_id)
         return row['name']
 
+    def store_artifact(self, data, media_type, kind=None):
+        """Write bytes as an artifact taken by this run, file then row, the row apart from any event; its row (with
+        its handle as `name` when `kind` is given). Refused with `Stopped` once the run is stopped or ended. A row
+        that could not be written leaves no file."""
+        with self.lock:
+            if self.stop.is_set() or self.terminal:
+                raise Stopped()
+        file = self.artifact_store.write(data, media_type, kind)
+        try:
+            return self.engine.write(lambda: self.artifact_store.add(file, run_id=self.task_id), until=self.write_until)
+        except BaseException:
+            self.artifact_store.remove_files([file.id])  # the row's job never ran, or ran and was rolled back
+            raise
+
+    def artifact_named(self, handle):
+        """The row of the artifact of this run's session with the handle `handle`, one a run of the session took;
+        None for none."""
+        row = self.artifact_store.find(self.context_id, handle)
+        return row if row is not None and row['run_id'] is not None else None
+
     def read_artifact(self, artifact_id):
         """(bytes, media type) of an artifact this run made or its message names, or one another run of its
         session made or was given (a chat sends an earlier turn's images again); KeyError for any other."""
@@ -563,7 +585,8 @@ class _Run:
         if mode == 'error':
             for call, state in list(order.calls.items()):
                 if state == 'ended':
-                    self._write(ev.tool_call_result(str(uuid.uuid4()), call, message, metadata=ev.tureen_metadata(origin=ev.ENGINE)))
+                    self._write(ev.tool_call_result(str(uuid.uuid4()), call, message,
+                                                    metadata=ev.tureen_metadata(origin=ev.ENGINE, ending=ev.ENDED_ERROR)))
             return
         for message_id, owner in list(order.open['message'].items()):
             self._send_gathered(message_id)
@@ -583,7 +606,8 @@ class _Run:
         if mode == 'cancel':
             for call, state in list(order.calls.items()):
                 if state == 'ended':
-                    self._write(ev.tool_call_result(str(uuid.uuid4()), call, _('Stopped'), metadata=ev.tureen_metadata(origin=ev.ENGINE)))
+                    self._write(ev.tool_call_result(str(uuid.uuid4()), call, _('Stopped'),
+                                                    metadata=ev.tureen_metadata(origin=ev.ENGINE, ending=ev.ENDED_CANCELLED)))
 
     def add_stream(self, streamed):
         self._streams[streamed.id] = streamed
@@ -974,14 +998,15 @@ class _Timers:
                 log.exception('Something due later could not be done')
 
 
-class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls, LibraryCalls,
-             ImportCalls, NoticeCalls, UpkeepCalls):
+class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls, RuleCalls,
+             ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
-    Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, the knowledge library and the
-    store itself are its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `library`,
-    `imports`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need `context`, the application's
-    services the window or daemon made the storage with; the library's work runs as this engine's jobs."""
+    Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, tools, the knowledge
+    library and the store itself are its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `rules`,
+    `tools`, `library`, `imports`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
+    `context`, the application's services the window or daemon made the storage with, and `tools/list` lists its tools;
+    the library's work runs as this engine's jobs."""
 
     def __init__(self, storage, kinds=(), max_running=MAX_RUNNING, queue_limit=QUEUE_LIMIT, round_trip=False,
                  context=None):
@@ -989,7 +1014,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self.context = context
         stores = storage.db
         self.run_store, self.settings_store, self.artifact_store = stores.runs, stores.settings, stores.artifacts
-        self.connections, self.host_store = stores.connections, stores.hosts
+        self.connections, self.host_store, self.rule_store = stores.connections, stores.hosts, stores.rules
         self.max_running = max_running
         self.queue_limit = queue_limit
         # A test mode: every argument, result and delivered item goes through JSON and back.
@@ -1429,7 +1454,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                     break
         if refusal is None:
             refusal = kind.refuse(record, resolved)
-        record = rec.with_settings(record, resolved) if refusal is None else record
+        record = rec.with_settings(record, resolved, profile) if refusal is None else record
         # Named artifacts are checked before any bytes are written, so a refusal leaves no file behind.
         taken = self._named_artifacts(message['parts'], context_id, sent.draft)
         title = None if session is not None else self._session_title(kind, record, message)

@@ -11,12 +11,20 @@ gi.require_version('Soup', '3.0')
 from gi.repository import Gio, GLib, Soup
 
 
+# What kind of failure a `ProviderError` from the transport was, when it knows (`ProviderError.kind`): the host
+# could not be reached or the connection broke (`CONNECTION`), it did not answer in time (`TIMEOUT`), it answered with
+# an HTTP error status (`STATUS`, with `status`), its answer said an error (`ANSWER`), or its answer could not be read
+# (`PROTOCOL`). None for an error raised elsewhere (a check of the app's own, a provider's own words).
+CONNECTION, TIMEOUT, STATUS, ANSWER, PROTOCOL = 'connection', 'timeout', 'status', 'answer', 'protocol'
+
+
 class ProviderError(Exception):
     """A server, protocol, or connection error."""
 
-    def __init__(self, message='', status=None):
+    def __init__(self, message='', status=None, kind=None):
         super().__init__(message)
         self.status = status
+        self.kind = kind
 
 
 class RequestCancelled(ProviderError):
@@ -76,9 +84,9 @@ def json_object(raw):
     try:
         result = json.loads(raw)
     except (ValueError, UnicodeError) as exc:
-        raise ProviderError(_('Invalid JSON received from the server')) from exc
+        raise ProviderError(_('Invalid JSON received from the server'), kind=PROTOCOL) from exc
     if not isinstance(result, dict):
-        raise ProviderError(_('Expected a JSON object from the server'))
+        raise ProviderError(_('Expected a JSON object from the server'), kind=PROTOCOL)
     return result
 
 
@@ -135,18 +143,20 @@ class Transport:
                 status = int(message.get_status())
                 if explain is not None:
                     detail = explain(status, detail)
-                raise ProviderError(str(detail or f'HTTP Error {int(status)}: {message.get_reason_phrase()}'), status)
+                raise ProviderError(str(detail or f'HTTP Error {int(status)}: {message.get_reason_phrase()}'), status,
+                                    STATUS)
             yield stream, cancellable
         except RequestCancelled:
             raise
         except ProviderError as exc:
             if secret:
-                raise ProviderError(str(exc).replace(secret, '[redacted]'), exc.status) from None
+                raise ProviderError(str(exc).replace(secret, '[redacted]'), exc.status, exc.kind) from None
             raise
         except GLib.Error as exc:
             if exc.matches(Gio.io_error_quark(), Gio.IOErrorEnum.CANCELLED):
                 raise RequestCancelled(_('Request stopped')) from exc
-            raise ProviderError(str(exc).replace(secret, '[redacted]') if secret else str(exc)) from None
+            kind = TIMEOUT if exc.matches(Gio.io_error_quark(), Gio.IOErrorEnum.TIMED_OUT) else CONNECTION
+            raise ProviderError(str(exc).replace(secret, '[redacted]') if secret else str(exc), kind=kind) from None
         finally:
             if stream is not None:
                 try:
@@ -162,7 +172,7 @@ class Transport:
             raw = read_all(stream, cancel)
             result = json_object(raw) if raw.strip() else {}
             if result.get('error'):
-                raise ProviderError(error_text(result['error']))
+                raise ProviderError(error_text(result['error']), kind=ANSWER)
             return result
 
     def stream_lines(self, url, data, timeout=300, cancellable=None, decode=None, **hooks):
@@ -190,6 +200,6 @@ class Transport:
         def decode(line):
             chunk = json_object(line)
             if 'error' in chunk:
-                raise ProviderError(str(chunk['error']))
+                raise ProviderError(str(chunk['error']), kind=ANSWER)
             return chunk
         return self.stream_lines(url, data, timeout, cancellable, decode, **hooks)

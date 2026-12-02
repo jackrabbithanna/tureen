@@ -16,21 +16,15 @@ from . import own
 from . import records as rec
 from .errors import (ExtendedAgentCardNotConfiguredError, ExtensionSupportRequiredError, InvalidParamsError,
                      PushNotificationNotSupportedError, UnsupportedOperationError, VersionNotSupportedError)
+from .names import A2A_VERSION, CLIENT_KINDS, LIST_CHANGED, PROTOCOL_VERSION, SESSIONS_CHANGED
 from .server import READ, WINDOW, WRITE, Caller, Method, Methods, Service
 
 log = logging.getLogger(__name__)
 
-# The version of this binding: whole numbers. A client of another is refused, and the upgrade rule decides.
-PROTOCOL_VERSION = '1'
-A2A_VERSION = '1.1'
 BINDING = 'https://github.com/jackrabbithanna/tureen/protocol/binding/unix-jsonrpc/v1'
-# What `clientInfo.kind` may say, and the policy profile a run it starts begins from. A claim: it grants nothing.
-CLIENT_KINDS = {'window': 'tab', 'command': 'cli', 'mcp': 'mcp', 'notification': 'tab', 'search': 'tab'}
 
 EVENT_NOTICE = ev.EVENT_NOTICE
 TASK_NOTICE = 'notifications/task/update'
-LIST_CHANGED = 'notifications/tasks/list_changed'
-SESSIONS_CHANGED = own.SESSIONS_CHANGED
 # The reason the engine closes a reader that fell behind (`feed.SLOW`; feed is not imported, for it needs GLib).
 SLOW = 'slow'
 # The reason it closes a reader whose function raised (`feed.ERROR`).
@@ -152,7 +146,7 @@ def _stream(engine, subscribe, notice) -> Callable:
     return call
 
 
-# Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings and knowledge, by class
+# Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules and knowledge, by class
 # (engine-protocol.md, "The calls, written out").
 OWN_ACCESS = {
     'sessions/get': READ, 'sessions/overview': READ, 'sessions/list': READ, 'sessions/search': READ,
@@ -164,7 +158,8 @@ OWN_ACCESS = {
     'models/list': READ, 'models/get': READ, 'models/running': READ, 'models/unload': WRITE, 'models/pull': WRITE,
     'models/delete': WINDOW,
     'jobs/list': READ, 'jobs/get': READ, 'jobs/cancel': WRITE,
-    'settings/get': READ, 'settings/set': WINDOW, 'settings/clear': WINDOW,
+    'settings/get': READ, 'settings/set': WINDOW, 'settings/clear': WINDOW, 'rules/list': READ, 'rules/delete': WINDOW,
+    'tools/list': READ,
     'collections/list': READ, 'collections/get': READ, 'collections/create': WRITE, 'collections/update': WRITE,
     'collections/build': WRITE, 'collections/remove': WRITE, 'collections/delete': WRITE,
     'collections/search': READ, 'collections/check': READ, 'collections/cancelSearch': READ,

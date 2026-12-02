@@ -1550,6 +1550,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "O máximo que uma execução pode gastar em servidores pagos. Vazio significa sem orçamento."
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "Rodadas de chamadas de ferramentas num chat"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "Quantas vezes o modelo de um chat pode chamar ferramentas num turno antes de o turno terminar."
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "Servidores pagos"
 
@@ -1558,12 +1566,12 @@ msgid "When to ask before a run uses a paid host."
 msgstr "Quando perguntar antes de uma execução usar um servidor pago."
 
 #: src/settings_policy.py
-msgid "Reading files"
-msgstr "Leitura de ficheiros"
+msgid "Reading"
+msgstr "Leitura"
 
 #: src/settings_policy.py
-msgid "When to ask before a tool reads files."
-msgstr "Quando perguntar antes de uma ferramenta ler ficheiros."
+msgid "When to ask before a tool reads something, such as a collection, the models or an image."
+msgstr "Quando perguntar antes de uma ferramenta ler algo, como uma coleção, os modelos ou uma imagem."
 
 #: src/settings_policy.py
 msgid "Writing files"
@@ -1604,6 +1612,18 @@ msgstr "Espera de aprovação (segundos)"
 #: src/settings_policy.py
 msgid "How long a question waits for an answer before the run is interrupted."
 msgstr "Quanto tempo uma pergunta espera por uma resposta antes de a execução ser interrompida."
+
+#: src/settings_policy.py
+msgid "Allow Without Asking"
+msgstr "Permitir sem perguntar"
+
+#: src/settings_policy.py
+msgid "Ask Once per Run"
+msgstr "Perguntar uma vez por execução"
+
+#: src/settings_policy.py
+msgid "Ask Every Time"
+msgstr "Perguntar sempre"
 
 #: src/settings_store.py
 msgid "Default model"
@@ -1702,9 +1722,175 @@ msgstr "Aprovação necessária"
 msgid "Question"
 msgstr "Pergunta"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "Limite atingido"
+
+#: src/tab.py src/widgets/options_panel.ui
+msgid "Manual Tools"
+msgstr "Ferramentas manuais"
+
+#: src/widgets/options_panel.ui
+msgid "Use Manual Tools"
+msgstr "Usar ferramentas manuais"
+
+#: src/tab.py
+#, python-brace-format
+msgid "{0} Tool"
+msgid_plural "{0} Tools"
+msgstr[0] "{0} ferramenta"
+msgstr[1] "{0} ferramentas"
+
+#: src/widgets/timeline.py
+msgid "Not run"
+msgstr "Não executada"
+
+#: src/widgets/timeline.py
+msgid "Refused"
+msgstr "Recusada"
+
+#: src/widgets/timeline.py
+msgid "Waiting"
+msgstr "Aguardando"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "The whole text is {0}."
+msgstr "O texto completo é {0}."
+
+#: src/widgets/chat_view.py
+msgid "This question has already been answered."
+msgstr "Esta pergunta já foi respondida."
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "Chosen: {0}. Sent once every question here is answered."
+msgstr "Escolhido: {0}. Enviado quando todas as perguntas aqui forem respondidas."
+
+#: src/widgets/chat_view.py
+msgid "Tureen's tools could not be read. Try again."
+msgstr "Não foi possível ler as ferramentas do Tureen. Tente novamente."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr "Permitir que {0} seja executado?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr "Permitir que {0} use {1} em {2}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr "Permitir que {0} acesse {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}? This address is on this computer or your local network."
+msgstr "Permitir que {0} acesse {1}? Este endereço está neste computador ou na sua rede local."
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr "Permitir uma vez"
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr "Permitir nesta execução"
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr "Sempre permitir"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr "Sempre permitir este site"
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr "Nunca permitir"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr "Esta execução atingiu seu limite de chamadas de ferramentas: {0}. Permitir outras tantas?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr "Esta execução esgotou seu orçamento de ${0}. Permitir mais ${1}?"
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr "Permitir mais"
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr "Encerrar aqui"
+
+#: src/chat_run.py src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr "Não há nenhuma ferramenta chamada {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "Uma ferramenta manual tem o nome de uma das ferramentas do Tureen: {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "Parado após {0} rodada de chamadas de ferramentas."
+msgstr[1] "Parado após {0} rodadas de chamadas de ferramentas."
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "O modelo deu apenas o seu raciocínio, e nenhuma resposta quando lhe foi perguntado de novo."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "{0} enviou uma resposta vazia, embora tenha contado {1} tokens de saída."
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "Parado: uma pergunta sobre uma chamada de ferramenta não foi respondida."
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr "Os argumentos não servem para {0}: {1}"
+
+#: src/tools/tureen.py
+msgid "Search Collection"
+msgstr "Pesquisar numa coleção"
+
+#: src/tools/tureen.py
+msgid "List Models"
+msgstr "Listar modelos"
+
+#: src/tools/tureen.py
+msgid "View Image"
+msgstr "Ver imagem"
+
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr "Gerar texto"
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr "Decidir"
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr "Gerar imagem"
+
+#: src/tools/web.py
+msgid "Fetch Web Page"
+msgstr "Obter página web"
 
 #: src/widgets/timeline.py
 #, python-brace-format
@@ -3972,6 +4158,22 @@ msgstr "Gerir _modelos"
 msgid "General"
 msgstr "Geral"
 
+#: src/settings_descriptors.py
+msgid "When to Ask"
+msgstr "Quando perguntar"
+
+#: src/settings_descriptors.py
+msgid "Limits"
+msgstr "Limites"
+
+#: src/settings_descriptors.py
+msgid "Rules"
+msgstr "Regras"
+
+#: src/settings_descriptors.py
+msgid "Answers kept with Always Allow or Never Allow. Remove one to be asked again."
+msgstr "Respostas guardadas com Sempre permitir ou Nunca permitir. Remova uma para voltar a ser perguntado."
+
 #: src/preferences.py:14
 msgid "Hosts"
 msgstr "Servidores"
@@ -3983,6 +4185,108 @@ msgstr "Servidor predefinido"
 #: src/preferences.py:25
 msgid "New tabs start with this host."
 msgstr "Os novos separadores começam com este servidor."
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to reach {site}"
+msgstr "Sempre permitir que {tool} aceda a {site}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to reach {site}"
+msgstr "Nunca permitir que {tool} aceda a {site}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to use {model} on {host}"
+msgstr "Sempre permitir que {tool} use {model} em {host}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to use {model} on {host}"
+msgstr "Nunca permitir que {tool} use {model} em {host}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} of an outside server"
+msgstr "Sempre permitir {tool} de um servidor externo"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} of an outside server"
+msgstr "Nunca permitir {tool} de um servidor externo"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow commands starting with {prefix}"
+msgstr "Sempre permitir comandos que comecem por {prefix}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow commands starting with {prefix}"
+msgstr "Nunca permitir comandos que comecem por {prefix}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool}"
+msgstr "Sempre permitir {tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool}"
+msgstr "Nunca permitir {tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Added {date}"
+msgstr "Adicionada em {date}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Last used {date}"
+msgstr "Usada pela última vez em {date}"
+
+#: src/preferences.py
+msgid "Never used"
+msgstr "Nunca usada"
+
+#: src/preferences.py
+msgid "Added from the command line"
+msgstr "Adicionada a partir da linha de comandos"
+
+#: src/preferences.py
+msgid "Added from an MCP client"
+msgstr "Adicionada a partir de um cliente MCP"
+
+#: src/preferences.py
+msgid "Added from an agent run"
+msgstr "Adicionada a partir de uma execução de agente"
+
+#: src/preferences.py
+msgid "For MCP clients only"
+msgstr "Só para clientes MCP"
+
+#: src/preferences.py
+msgid "a host that was removed"
+msgstr "um servidor que foi removido"
+
+#: src/preferences.py
+msgid "No remembered rules"
+msgstr "Nenhuma regra guardada"
+
+#: src/preferences.py
+msgid "Remove Rule"
+msgstr "Remover regra"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Remove the rule: {rule}"
+msgstr "Remover a regra: {rule}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "The rule could not be removed: {error}"
+msgstr "Não foi possível remover a regra: {error}"
 
 #: src/preferences.py:66 src/shortcuts-dialog.ui:14
 msgid "Preferences"
@@ -4524,6 +4828,7 @@ msgstr "Confiança: {0}"
 msgid "Yes"
 msgstr "Sim"
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr "Não"

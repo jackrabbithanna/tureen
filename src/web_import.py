@@ -18,11 +18,13 @@ import gi
 gi.require_version('Soup', '3.0')
 from gi.repository import Gio, GLib, Soup
 
-from .knowledge import check_cancel, extract_document, make_document
+from .knowledge import Bounded, check_cancel, extract_document, make_document
 
 MAX_DOWNLOAD = 50 * 1024 * 1024
 MAX_CACHE = 200 * 1024 * 1024
 MAX_URLS = 20
+MAX_REDIRECTS = 5
+REDIRECTS = (301, 302, 303, 307, 308)
 REQUEST_TIMEOUT = 60
 
 
@@ -81,7 +83,7 @@ def fetch_url(url, directory, cancel, progress=lambda text: None):
     path = None
     timer.start()
     try:
-        for redirect in range(6):
+        for redirect in range(MAX_REDIRECTS + 1):
             check_cancel(cancel)
             progress(_('Downloading {0}').format(current))
             message = Soup.Message.new('GET', current)
@@ -91,9 +93,9 @@ def fetch_url(url, directory, cancel, progress=lambda text: None):
             stream = session.send(message, request_cancel)
             status = int(message.get_status())  # an older PyGObject gives the enumeration, not its number
             headers = message.get_response_headers()
-            if status in (301, 302, 303, 307, 308):
+            if status in REDIRECTS:
                 location = headers.get_one('Location')
-                if not location or redirect == 5:
+                if not location or redirect == MAX_REDIRECTS:
                     raise ValueError(_('The URL has an invalid redirect or exceeds five redirects.'))
                 current = normalize_url(urljoin(current, location))
                 stream.close(None)
@@ -190,7 +192,9 @@ def html_string(tree):
     return html.tostring(tree, encoding='unicode')
 
 
-def extract_html(raw, url, selector='', charset=None):
+def extract_html(raw, url, selector='', charset=None, max_elements=None):
+    """(title, Markdown text, extractor) of an HTML page. `max_elements` bounds the elements parsed, before the
+    costly passes: `knowledge.Bounded('elements')` past it. The import sets no such bound."""
     from lxml import html
     from lxml.etree import ParserError
     from cssselect import SelectorError
@@ -210,6 +214,8 @@ def extract_html(raw, url, selector='', charset=None):
         tree = html.fromstring(raw, parser=html.HTMLParser(encoding=charset, no_network=True, huge_tree=False))
     except (ParserError, LookupError, ValueError) as exc:
         raise ValueError(_('The page does not contain readable HTML.')) from exc
+    if max_elements is not None and sum(1 for _node in tree.iter()) > max_elements:
+        raise Bounded('elements')
     title = ' '.join(tree.xpath('//title/text()')).strip()[:500]
     if not title:
         title = ' '.join(tree.xpath('//h1//text()')).strip()[:500]
@@ -252,20 +258,28 @@ def extract_html(raw, url, selector='', charset=None):
     return title or url, text, extractor
 
 
-def extract_download(download, selector='', cancel=None):
+def is_html(raw, mime):
+    """Whether a body of the type `mime` is an HTML page: by its type, or as a body of no type that starts as one."""
+    return mime in ('text/html', 'application/xhtml+xml') or (
+        mime == 'application/octet-stream' and re.match(br'\s*(?:<!doctype\s+html|<html\b)', raw, re.I) is not None)
+
+
+def extract_bytes(raw, content_type, charset, url, selector='', cancel=None, file_hash=None, max_elements=None,
+                  max_pages=None):
+    """A downloaded body's document, by its type: HTML (or a body that starts as HTML), a PDF, or UTF-8 text.
+    `(document, warnings, extractor, content type)`, the type `text/html` for any HTML. ValueError for anything
+    else. The import's `extract_download` and the tool `fetch_url` (`tools.web`) both read a page this way; the tool
+    bounds an HTML page's elements and a PDF's pages (`knowledge.Bounded`), the import does not."""
     check_cancel(cancel)
-    raw = Path(download.path).read_bytes()
-    mime = download.content_type
-    filename = unquote(urlsplit(download.final_url).path.rsplit('/', 1)[-1]) or _('Web document')
-    is_html = mime in ('text/html', 'application/xhtml+xml')
-    if mime == 'application/octet-stream' and re.match(br'\s*(?:<!doctype\s+html|<html\b)', raw, re.I):
-        is_html = True
-    if is_html:
-        download.content_type = 'text/html'
-        title, text, extractor = extract_html(raw, download.final_url, selector, download.charset)
-        document, warnings = make_document(title, text, filename, file_hash=download.file_hash), []
+    mime = content_type
+    filename = unquote(urlsplit(url).path.rsplit('/', 1)[-1]) or _('Web document')
+    html_page = is_html(raw, mime)
+    if html_page:
+        title, text, extractor = extract_html(raw, url, selector, charset, max_elements)
+        document, warnings = make_document(title, text, filename, file_hash=file_hash), []
     elif mime == 'application/pdf' or raw.startswith(b'%PDF-'):
-        document, warnings = extract_document(filename if filename.lower().endswith('.pdf') else filename + '.pdf', raw, cancel)
+        document, warnings = extract_document(filename if filename.lower().endswith('.pdf') else filename + '.pdf', raw, cancel,
+                                              max_pages)
         extractor = 'pypdf-' + version('pypdf')
     elif mime.startswith('text/') or mime in ('application/json', 'application/xml', 'application/octet-stream'):
         document, warnings = extract_document(filename, raw, cancel)
@@ -273,7 +287,18 @@ def extract_download(download, selector='', cancel=None):
     else:
         raise ValueError(_('This URL must provide an HTML page, PDF, or UTF-8 text document.'))
     check_cancel(cancel)
+    return document, warnings, extractor, 'text/html' if html_page else mime
+
+
+def extract_download(download, selector='', cancel=None):
+    check_cancel(cancel)
+    raw = Path(download.path).read_bytes()
+    html_page = is_html(raw, download.content_type)
+    if html_page:
+        download.content_type = 'text/html'
+    document, warnings, extractor, mime = extract_bytes(raw, download.content_type, download.charset,
+                                                        download.final_url, selector, cancel, download.file_hash)
     source = dict(source_url=download.source_url, final_url=download.final_url, fetched_at=download.fetched_at,
-                  content_type='text/html' if is_html else mime, selector=selector.strip() if is_html else '',
+                  content_type=mime, selector=selector.strip() if html_page else '',
                   extractor=extractor, edited=False)
     return document, source, warnings

@@ -1451,6 +1451,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "実行が有料サーバーに使える上限額。空欄は予算なしを意味します。"
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "チャットでのツール呼び出しのラウンド数"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "チャットのモデルが1回のターンでツールを呼び出せる回数。これを超えるとターンは終わります。"
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "有料サーバー"
 
@@ -1459,12 +1467,12 @@ msgid "When to ask before a run uses a paid host."
 msgstr "実行が有料サーバーを使う前にいつ確認するか。"
 
 #: src/settings_policy.py
-msgid "Reading files"
-msgstr "ファイルの読み取り"
+msgid "Reading"
+msgstr "読み取り"
 
 #: src/settings_policy.py
-msgid "When to ask before a tool reads files."
-msgstr "ツールがファイルを読み取る前にいつ確認するか。"
+msgid "When to ask before a tool reads something, such as a collection, the models or an image."
+msgstr "ツールがコレクション、モデル、画像などを読み取る前にいつ確認するか。"
 
 #: src/settings_policy.py
 msgid "Writing files"
@@ -1505,6 +1513,18 @@ msgstr "承認の待ち時間（秒）"
 #: src/settings_policy.py
 msgid "How long a question waits for an answer before the run is interrupted."
 msgstr "実行が中断されるまで、質問が回答を待つ時間。"
+
+#: src/settings_policy.py
+msgid "Allow Without Asking"
+msgstr "確認せずに許可"
+
+#: src/settings_policy.py
+msgid "Ask Once per Run"
+msgstr "実行ごとに 1 回確認"
+
+#: src/settings_policy.py
+msgid "Ask Every Time"
+msgstr "毎回確認"
 
 #: src/settings_store.py
 msgid "Default model"
@@ -1603,9 +1623,173 @@ msgstr "承認が必要です"
 msgid "Question"
 msgstr "質問"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "上限に達しました"
+
+#: src/tab.py src/widgets/options_panel.ui
+msgid "Manual Tools"
+msgstr "手動ツール"
+
+#: src/widgets/options_panel.ui
+msgid "Use Manual Tools"
+msgstr "手動ツールを使用"
+
+#: src/tab.py
+#, python-brace-format
+msgid "{0} Tool"
+msgid_plural "{0} Tools"
+msgstr[0] "{0} 個のツール"
+
+#: src/widgets/timeline.py
+msgid "Not run"
+msgstr "未実行"
+
+#: src/widgets/timeline.py
+msgid "Refused"
+msgstr "拒否"
+
+#: src/widgets/timeline.py
+msgid "Waiting"
+msgstr "待機中"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "The whole text is {0}."
+msgstr "全文は {0} です。"
+
+#: src/widgets/chat_view.py
+msgid "This question has already been answered."
+msgstr "この質問にはすでに回答済みです。"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "Chosen: {0}. Sent once every question here is answered."
+msgstr "選択済み: {0}。ここのすべての質問に回答すると送信されます。"
+
+#: src/widgets/chat_view.py
+msgid "Tureen's tools could not be read. Try again."
+msgstr "Tureen のツールを読み込めませんでした。もう一度お試しください。"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr "{0} の実行を許可しますか？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr "{0} が {2} の {1} を使用することを許可しますか？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr "{0} が {1} にアクセスすることを許可しますか？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}? This address is on this computer or your local network."
+msgstr "{0} が {1} にアクセスすることを許可しますか？このアドレスはこのコンピューターまたはローカルネットワーク上にあります。"
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr "今回のみ許可"
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr "この実行中は許可"
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr "常に許可"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr "このサイトを常に許可"
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr "今後も許可しない"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr "この実行はツール呼び出しの上限に達しました: {0}。同じ数だけ追加で許可しますか？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr "この実行は予算の ${0} を使い切りました。さらに ${1} を許可しますか？"
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr "追加で許可"
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr "ここで終了"
+
+#: src/chat_run.py src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr "{0} という名前のツールはありません。"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "手動ツールの名前が Tureen のツールの名前と同じです: {0}。"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "ツール呼び出しを {0} ラウンド行ったところで停止しました。"
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "モデルは推論だけを返し、再度尋ねても回答しませんでした。"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "{0} は空の応答を送りましたが、出力トークンを {1} 個と数えています。"
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "停止しました: ツール呼び出しについての質問に回答がありませんでした。"
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr "引数が {0} に合いません: {1}"
+
+#: src/tools/tureen.py
+msgid "Search Collection"
+msgstr "コレクションを検索"
+
+#: src/tools/tureen.py
+msgid "List Models"
+msgstr "モデルを一覧表示"
+
+#: src/tools/tureen.py
+msgid "View Image"
+msgstr "画像を表示"
+
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr "テキストを生成"
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr "判定"
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr "画像を生成"
+
+#: src/tools/web.py
+msgid "Fetch Web Page"
+msgstr "ウェブページを取得"
 
 #: src/widgets/timeline.py
 #, python-brace-format
@@ -3796,6 +3980,22 @@ msgstr "モデルを管理(_M)"
 msgid "General"
 msgstr "全般"
 
+#: src/settings_descriptors.py
+msgid "When to Ask"
+msgstr "確認するタイミング"
+
+#: src/settings_descriptors.py
+msgid "Limits"
+msgstr "上限"
+
+#: src/settings_descriptors.py
+msgid "Rules"
+msgstr "ルール"
+
+#: src/settings_descriptors.py
+msgid "Answers kept with Always Allow or Never Allow. Remove one to be asked again."
+msgstr "「常に許可」または「今後も許可しない」で記憶された回答です。削除すると再び確認されます。"
+
 #: src/preferences.py:14
 msgid "Hosts"
 msgstr "ホスト"
@@ -3807,6 +4007,108 @@ msgstr "既定のホスト"
 #: src/preferences.py:25
 msgid "New tabs start with this host."
 msgstr "新しいタブはこのホストで始まります。"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to reach {site}"
+msgstr "{tool} が {site} にアクセスすることを常に許可"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to reach {site}"
+msgstr "{tool} が {site} にアクセスすることを許可しない"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to use {model} on {host}"
+msgstr "{tool} が {host} の {model} を使用することを常に許可"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to use {model} on {host}"
+msgstr "{tool} が {host} の {model} を使用することを許可しない"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} of an outside server"
+msgstr "外部サーバーの {tool} を常に許可"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} of an outside server"
+msgstr "外部サーバーの {tool} を許可しない"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow commands starting with {prefix}"
+msgstr "{prefix} で始まるコマンドを常に許可"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow commands starting with {prefix}"
+msgstr "{prefix} で始まるコマンドを許可しない"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool}"
+msgstr "{tool} を常に許可"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool}"
+msgstr "{tool} を許可しない"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Added {date}"
+msgstr "追加日時: {date}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Last used {date}"
+msgstr "最終使用日時: {date}"
+
+#: src/preferences.py
+msgid "Never used"
+msgstr "未使用"
+
+#: src/preferences.py
+msgid "Added from the command line"
+msgstr "コマンドラインから追加"
+
+#: src/preferences.py
+msgid "Added from an MCP client"
+msgstr "MCP クライアントから追加"
+
+#: src/preferences.py
+msgid "Added from an agent run"
+msgstr "エージェントの実行から追加"
+
+#: src/preferences.py
+msgid "For MCP clients only"
+msgstr "MCP クライアントのみ"
+
+#: src/preferences.py
+msgid "a host that was removed"
+msgstr "削除されたホスト"
+
+#: src/preferences.py
+msgid "No remembered rules"
+msgstr "記憶されたルールはありません"
+
+#: src/preferences.py
+msgid "Remove Rule"
+msgstr "ルールを削除"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Remove the rule: {rule}"
+msgstr "ルールを削除: {rule}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "The rule could not be removed: {error}"
+msgstr "ルールを削除できませんでした: {error}"
 
 #: src/preferences.py:66 src/shortcuts-dialog.ui:14
 msgid "Preferences"
@@ -4348,6 +4650,7 @@ msgstr "確信度: {0}"
 msgid "Yes"
 msgstr "はい"
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr "いいえ"

@@ -1450,6 +1450,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "실행이 유료 서버에 쓸 수 있는 최대 금액입니다. 비워 두면 예산이 없습니다."
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "채팅의 도구 호출 라운드"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "채팅의 모델이 한 턴에서 도구를 호출할 수 있는 횟수로, 이를 넘으면 턴이 끝납니다."
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "유료 서버"
 
@@ -1458,12 +1466,12 @@ msgid "When to ask before a run uses a paid host."
 msgstr "실행이 유료 서버를 사용하기 전에 언제 물을지 정합니다."
 
 #: src/settings_policy.py
-msgid "Reading files"
-msgstr "파일 읽기"
+msgid "Reading"
+msgstr "읽기"
 
 #: src/settings_policy.py
-msgid "When to ask before a tool reads files."
-msgstr "도구가 파일을 읽기 전에 언제 물을지 정합니다."
+msgid "When to ask before a tool reads something, such as a collection, the models or an image."
+msgstr "도구가 모음, 모델, 이미지 같은 것을 읽기 전에 언제 물을지 정합니다."
 
 #: src/settings_policy.py
 msgid "Writing files"
@@ -1504,6 +1512,18 @@ msgstr "승인 대기 시간(초)"
 #: src/settings_policy.py
 msgid "How long a question waits for an answer before the run is interrupted."
 msgstr "실행이 중단되기 전까지 질문이 답변을 기다리는 시간입니다."
+
+#: src/settings_policy.py
+msgid "Allow Without Asking"
+msgstr "묻지 않고 허용"
+
+#: src/settings_policy.py
+msgid "Ask Once per Run"
+msgstr "실행마다 한 번 묻기"
+
+#: src/settings_policy.py
+msgid "Ask Every Time"
+msgstr "매번 묻기"
 
 #: src/settings_store.py
 msgid "Default model"
@@ -1602,9 +1622,173 @@ msgstr "승인 필요"
 msgid "Question"
 msgstr "질문"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "한도에 도달함"
+
+#: src/tab.py src/widgets/options_panel.ui
+msgid "Manual Tools"
+msgstr "수동 도구"
+
+#: src/widgets/options_panel.ui
+msgid "Use Manual Tools"
+msgstr "수동 도구 사용"
+
+#: src/tab.py
+#, python-brace-format
+msgid "{0} Tool"
+msgid_plural "{0} Tools"
+msgstr[0] "도구 {0}개"
+
+#: src/widgets/timeline.py
+msgid "Not run"
+msgstr "실행 안 됨"
+
+#: src/widgets/timeline.py
+msgid "Refused"
+msgstr "거부됨"
+
+#: src/widgets/timeline.py
+msgid "Waiting"
+msgstr "대기 중"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "The whole text is {0}."
+msgstr "전체 텍스트는 {0}입니다."
+
+#: src/widgets/chat_view.py
+msgid "This question has already been answered."
+msgstr "이 질문에는 이미 답했습니다."
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "Chosen: {0}. Sent once every question here is answered."
+msgstr "선택함: {0}. 여기의 모든 질문에 답하면 보냅니다."
+
+#: src/widgets/chat_view.py
+msgid "Tureen's tools could not be read. Try again."
+msgstr "Tureen의 도구를 읽을 수 없습니다. 다시 시도하세요."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr "{0}을(를) 실행하도록 허용할까요?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr "{0}이(가) {2}에서 {1}을(를) 사용하도록 허용할까요?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr "{0}이(가) {1}에 접근하도록 허용할까요?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}? This address is on this computer or your local network."
+msgstr "{0}이(가) {1}에 접근하도록 허용할까요? 이 주소는 이 컴퓨터 또는 로컬 네트워크에 있습니다."
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr "한 번 허용"
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr "이번 실행에서 허용"
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr "항상 허용"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr "이 사이트 항상 허용"
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr "항상 허용 안 함"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr "이 실행이 도구 호출 한도에 도달했습니다: {0}. 같은 수만큼 더 허용할까요?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr "이 실행이 예산 ${0}을(를) 모두 사용했습니다. ${1}을(를) 더 허용할까요?"
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr "더 허용"
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr "여기서 마치기"
+
+#: src/chat_run.py src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr "{0}(이)라는 도구가 없습니다."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "수동 도구의 이름이 Tureen 도구 중 하나와 같습니다: {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "도구 호출 {0}라운드 후 중지했습니다."
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "모델이 추론만 제공했고, 다시 요청해도 답변하지 않았습니다."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "{0}이(가) 빈 응답을 보냈지만 출력 토큰은 {1}개로 집계했습니다."
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "중지됨: 도구 호출에 관한 질문에 답하지 않았습니다."
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr "인수가 {0}에 맞지 않습니다: {1}"
+
+#: src/tools/tureen.py
+msgid "Search Collection"
+msgstr "컬렉션 검색"
+
+#: src/tools/tureen.py
+msgid "List Models"
+msgstr "모델 목록"
+
+#: src/tools/tureen.py
+msgid "View Image"
+msgstr "이미지 보기"
+
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr "텍스트 생성"
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr "판정"
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr "이미지 생성"
+
+#: src/tools/web.py
+msgid "Fetch Web Page"
+msgstr "웹 페이지 가져오기"
 
 #: src/widgets/timeline.py
 #, python-brace-format
@@ -3797,6 +3981,22 @@ msgstr "모델 관리(_M)"
 msgid "General"
 msgstr "일반"
 
+#: src/settings_descriptors.py
+msgid "When to Ask"
+msgstr "물어볼 때"
+
+#: src/settings_descriptors.py
+msgid "Limits"
+msgstr "한도"
+
+#: src/settings_descriptors.py
+msgid "Rules"
+msgstr "규칙"
+
+#: src/settings_descriptors.py
+msgid "Answers kept with Always Allow or Never Allow. Remove one to be asked again."
+msgstr "\"항상 허용\" 또는 \"항상 허용 안 함\"으로 기억된 답입니다. 하나를 제거하면 다시 묻습니다."
+
 #: src/preferences.py:14
 msgid "Hosts"
 msgstr "호스트"
@@ -3808,6 +4008,108 @@ msgstr "기본 호스트"
 #: src/preferences.py:25
 msgid "New tabs start with this host."
 msgstr "새 탭은 이 호스트로 시작합니다."
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to reach {site}"
+msgstr "{tool}이(가) {site}에 접근하도록 항상 허용"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to reach {site}"
+msgstr "{tool}이(가) {site}에 접근하도록 항상 허용 안 함"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to use {model} on {host}"
+msgstr "{tool}이(가) {host}에서 {model}을(를) 사용하도록 항상 허용"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to use {model} on {host}"
+msgstr "{tool}이(가) {host}에서 {model}을(를) 사용하도록 항상 허용 안 함"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} of an outside server"
+msgstr "외부 서버의 {tool} 항상 허용"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} of an outside server"
+msgstr "외부 서버의 {tool} 항상 허용 안 함"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow commands starting with {prefix}"
+msgstr "{prefix}(으)로 시작하는 명령 항상 허용"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow commands starting with {prefix}"
+msgstr "{prefix}(으)로 시작하는 명령 항상 허용 안 함"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool}"
+msgstr "{tool} 항상 허용"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool}"
+msgstr "{tool} 항상 허용 안 함"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Added {date}"
+msgstr "추가됨: {date}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Last used {date}"
+msgstr "마지막 사용: {date}"
+
+#: src/preferences.py
+msgid "Never used"
+msgstr "사용한 적 없음"
+
+#: src/preferences.py
+msgid "Added from the command line"
+msgstr "명령줄에서 추가됨"
+
+#: src/preferences.py
+msgid "Added from an MCP client"
+msgstr "MCP 클라이언트에서 추가됨"
+
+#: src/preferences.py
+msgid "Added from an agent run"
+msgstr "에이전트 실행에서 추가됨"
+
+#: src/preferences.py
+msgid "For MCP clients only"
+msgstr "MCP 클라이언트 전용"
+
+#: src/preferences.py
+msgid "a host that was removed"
+msgstr "제거된 호스트"
+
+#: src/preferences.py
+msgid "No remembered rules"
+msgstr "기억된 규칙 없음"
+
+#: src/preferences.py
+msgid "Remove Rule"
+msgstr "규칙 제거"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Remove the rule: {rule}"
+msgstr "규칙 제거: {rule}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "The rule could not be removed: {error}"
+msgstr "규칙을 제거하지 못했습니다: {error}"
 
 #: src/preferences.py:66 src/shortcuts-dialog.ui:14
 msgid "Preferences"
@@ -4349,6 +4651,7 @@ msgstr "신뢰도: {0}"
 msgid "Yes"
 msgstr "예"
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr "아니요"

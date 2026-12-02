@@ -1446,6 +1446,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "一次运行在付费服务器上最多可花费的金额。留空表示没有预算。"
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "聊天中的工具调用轮数"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "聊天的模型在一个回合内可以调用工具的次数，超过后该回合结束。"
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "付费服务器"
 
@@ -1454,12 +1462,12 @@ msgid "When to ask before a run uses a paid host."
 msgstr "运行使用付费服务器之前何时询问。"
 
 #: src/settings_policy.py
-msgid "Reading files"
-msgstr "读取文件"
+msgid "Reading"
+msgstr "读取"
 
 #: src/settings_policy.py
-msgid "When to ask before a tool reads files."
-msgstr "工具读取文件之前何时询问。"
+msgid "When to ask before a tool reads something, such as a collection, the models or an image."
+msgstr "工具读取集合、模型或图像等内容之前何时询问。"
 
 #: src/settings_policy.py
 msgid "Writing files"
@@ -1500,6 +1508,18 @@ msgstr "批准等待时间（秒）"
 #: src/settings_policy.py
 msgid "How long a question waits for an answer before the run is interrupted."
 msgstr "问题在运行被中断之前等待回答的时长。"
+
+#: src/settings_policy.py
+msgid "Allow Without Asking"
+msgstr "无需询问即允许"
+
+#: src/settings_policy.py
+msgid "Ask Once per Run"
+msgstr "每次运行询问一次"
+
+#: src/settings_policy.py
+msgid "Ask Every Time"
+msgstr "每次都询问"
 
 #: src/settings_store.py
 msgid "Default model"
@@ -1598,9 +1618,173 @@ msgstr "需要批准"
 msgid "Question"
 msgstr "问题"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "已达上限"
+
+#: src/tab.py src/widgets/options_panel.ui
+msgid "Manual Tools"
+msgstr "手动工具"
+
+#: src/widgets/options_panel.ui
+msgid "Use Manual Tools"
+msgstr "使用手动工具"
+
+#: src/tab.py
+#, python-brace-format
+msgid "{0} Tool"
+msgid_plural "{0} Tools"
+msgstr[0] "{0} 个工具"
+
+#: src/widgets/timeline.py
+msgid "Not run"
+msgstr "未运行"
+
+#: src/widgets/timeline.py
+msgid "Refused"
+msgstr "已拒绝"
+
+#: src/widgets/timeline.py
+msgid "Waiting"
+msgstr "等待中"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "The whole text is {0}."
+msgstr "全文为 {0}。"
+
+#: src/widgets/chat_view.py
+msgid "This question has already been answered."
+msgstr "此问题已被回答。"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "Chosen: {0}. Sent once every question here is answered."
+msgstr "已选择：{0}。此处的所有问题都回答后即发送。"
+
+#: src/widgets/chat_view.py
+msgid "Tureen's tools could not be read. Try again."
+msgstr "无法读取 Tureen 的工具。请重试。"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr "允许 {0} 运行吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr "允许 {0} 使用 {2} 上的 {1} 吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr "允许 {0} 访问 {1} 吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}? This address is on this computer or your local network."
+msgstr "允许 {0} 访问 {1} 吗？此地址位于这台计算机或您的本地网络中。"
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr "允许一次"
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr "本次运行中允许"
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr "始终允许"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr "始终允许此网站"
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr "永不允许"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr "本次运行已达到工具调用上限：{0}。再允许同样多次吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr "本次运行已用完 ${0} 的预算。再允许 ${1} 吗？"
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr "允许更多"
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr "在此结束"
+
+#: src/chat_run.py src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr "没有名为 {0} 的工具。"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "某个手动工具与 Tureen 的工具同名：{0}。"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "已在 {0} 轮工具调用后停止。"
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "模型只给出了推理过程，再次询问后仍没有回答。"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "{0} 发送了空回复，但计入了 {1} 个输出令牌。"
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "已停止：有关工具调用的问题未得到回答。"
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr "参数不符合 {0} 的要求：{1}"
+
+#: src/tools/tureen.py
+msgid "Search Collection"
+msgstr "搜索集合"
+
+#: src/tools/tureen.py
+msgid "List Models"
+msgstr "列出模型"
+
+#: src/tools/tureen.py
+msgid "View Image"
+msgstr "查看图片"
+
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr "生成文本"
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr "判定"
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr "生成图片"
+
+#: src/tools/web.py
+msgid "Fetch Web Page"
+msgstr "获取网页"
 
 #: src/widgets/timeline.py
 #, python-brace-format
@@ -3789,6 +3973,22 @@ msgstr "管理模型(_M)"
 msgid "General"
 msgstr "常规"
 
+#: src/settings_descriptors.py
+msgid "When to Ask"
+msgstr "何时询问"
+
+#: src/settings_descriptors.py
+msgid "Limits"
+msgstr "限制"
+
+#: src/settings_descriptors.py
+msgid "Rules"
+msgstr "规则"
+
+#: src/settings_descriptors.py
+msgid "Answers kept with Always Allow or Never Allow. Remove one to be asked again."
+msgstr "通过“始终允许”或“永不允许”记住的回答。移除一条后将再次询问。"
+
 #: src/preferences.py:14
 msgid "Hosts"
 msgstr "主机"
@@ -3800,6 +4000,108 @@ msgstr "默认主机"
 #: src/preferences.py:25
 msgid "New tabs start with this host."
 msgstr "新标签页默认使用此主机。"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to reach {site}"
+msgstr "始终允许 {tool} 访问 {site}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to reach {site}"
+msgstr "永不允许 {tool} 访问 {site}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to use {model} on {host}"
+msgstr "始终允许 {tool} 使用 {host} 上的 {model}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to use {model} on {host}"
+msgstr "永不允许 {tool} 使用 {host} 上的 {model}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} of an outside server"
+msgstr "始终允许外部服务器的 {tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} of an outside server"
+msgstr "永不允许外部服务器的 {tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow commands starting with {prefix}"
+msgstr "始终允许以 {prefix} 开头的命令"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow commands starting with {prefix}"
+msgstr "永不允许以 {prefix} 开头的命令"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool}"
+msgstr "始终允许 {tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool}"
+msgstr "永不允许 {tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Added {date}"
+msgstr "添加于 {date}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Last used {date}"
+msgstr "上次使用于 {date}"
+
+#: src/preferences.py
+msgid "Never used"
+msgstr "从未使用"
+
+#: src/preferences.py
+msgid "Added from the command line"
+msgstr "从命令行添加"
+
+#: src/preferences.py
+msgid "Added from an MCP client"
+msgstr "从 MCP 客户端添加"
+
+#: src/preferences.py
+msgid "Added from an agent run"
+msgstr "从智能体运行添加"
+
+#: src/preferences.py
+msgid "For MCP clients only"
+msgstr "仅限 MCP 客户端"
+
+#: src/preferences.py
+msgid "a host that was removed"
+msgstr "已移除的主机"
+
+#: src/preferences.py
+msgid "No remembered rules"
+msgstr "没有记住的规则"
+
+#: src/preferences.py
+msgid "Remove Rule"
+msgstr "移除规则"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Remove the rule: {rule}"
+msgstr "移除规则：{rule}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "The rule could not be removed: {error}"
+msgstr "无法移除规则：{error}"
 
 #: src/preferences.py:66 src/shortcuts-dialog.ui:14
 msgid "Preferences"
@@ -4341,6 +4643,7 @@ msgstr "置信度：{0}"
 msgid "Yes"
 msgstr "是"
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr "否"

@@ -1,4 +1,5 @@
-"""Preferences: rows built from descriptors, the default host row, and how the dialog is opened."""
+"""Preferences: rows built from descriptors, the default host row, the Tools page with the remembered answers to
+approvals, and how the dialog is opened."""
 import tempfile
 import threading
 import time
@@ -15,18 +16,24 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 from host_kit import MemoryKeys, with_engine
 from src import drafts
 from src.app_context import AppContext
+from src import tool_run
+from src.engine import events as ev
+from src.engine import records as rec
 from src.engine.client import EngineClient
 from src.engine.settings import SettingCalls
 from src.host_manager import HostEditDialog, HostManagerDialog
 from src.main import TureenApplication
-from src.preferences import PreferencesDialog
+from src.preferences import PreferencesDialog, RulesList
 from src.runtime import Runtime
+from src import settings_policy
 from src.settings_descriptors import Descriptor, Group, Page, Registry
+from src.tools import RISKS
 from src.widgets import setting_rows
 from src.widgets.setting_rows import SettingRow
 from src.window import TureenWindow
 from provider_fixture import provider_patch
 from test_ui import pump_until
+from tool_kit import kit_tools
 import window_modes
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,6 +71,18 @@ def titles(widget):
         if isinstance(child, Adw.PreferencesRow):
             found.append(child.get_title())
         found.extend(titles(child))
+        child = child.get_next_sibling()
+    return found
+
+
+def groups(widget):
+    """The titles of the groups inside `widget`, in order."""
+    found = []
+    child = widget.get_first_child()
+    while child is not None:
+        if isinstance(child, Adw.PreferencesGroup) and child.get_title():  # the dialog's search has one untitled
+            found.append(child.get_title())
+        found.extend(groups(child))
         child = child.get_next_sibling()
     return found
 
@@ -350,7 +369,7 @@ class SettingRowTests(unittest.TestCase):
     def test_choosing_a_host_removed_meanwhile_keeps_the_default(self):
         first = self.storage.get_all_hosts()[0]
         other = self.storage.add_host('Other', 'http://other:11434', False)
-        row, = self.dialog.column_rows
+        row = self.dialog.column_rows[0]
         self.context.directory.load()  # the host the store was given straight, as its notice brings it
         row.refresh()
         self.storage.delete_host(other['id'])
@@ -385,6 +404,8 @@ class PreferencesWindowTests(unittest.TestCase):
         self.runtime = Runtime(self.temp.name).start()
         self.context = self.runtime.context
         self.storage = self.context.storage
+        self.kit = {tool.name: tool for tool in kit_tools()}
+        self.context.tools.register('kit', self.kit.values())
         self.stack = ExitStack()
         for name, value in [('list_models', ['test']), ('show_model', {'capabilities': ['completion']}),
                             ('list_decision_models', []), ('list_image_models', [])]:
@@ -422,8 +443,7 @@ class PreferencesWindowTests(unittest.TestCase):
         return dialog
 
     def default_row(self, dialog):
-        row, = dialog.column_rows
-        return row
+        return dialog.column_rows[0]
 
     def names(self, row):
         model = row.row.get_model()
@@ -436,14 +456,66 @@ class PreferencesWindowTests(unittest.TestCase):
         self.assertEqual(self.window.get_dialogs().get_n_items(), 1)
         self.assertIs(self.window.preferences, dialog)
         self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 1)
-        # Nothing the app reads yet is shown: the General page, its Hosts group and the default host.
-        self.assertEqual(titles(dialog), ['Default Host'])
+        # What the app reads: the General page with the default host, and the Tools page with the policy.
+        self.assertEqual(titles(dialog), ['Default Host', 'Paid hosts', 'Reading', 'Writing files', 'Running commands',
+                                          'Network access', 'Approval wait (seconds)', 'Maximum tool calls',
+                                          'Tool calls at once', 'Rounds of tool calls in a chat'])
+        self.assertEqual(groups(dialog), ['Hosts', 'When to Ask', 'Limits', 'Rules'])
         page = dialog.get_visible_page()
         self.assertEqual((page.get_name(), page.get_title()), ('general', 'General'))
         dialog.close()
         pump_until(lambda: self.window.preferences is None)
         self.assertEqual(len(self.context.directory._listeners['settings']), subscribers)
         self.assertEqual(self.window.get_dialogs().get_n_items(), 0)
+
+    def rules(self, dialog):
+        return next(row for row in dialog.column_rows if isinstance(row, RulesList))
+
+    def words(self, rules):
+        return [row.get_title() for row in rules.rows.values()]
+
+    def test_a_rule_another_client_s_answer_makes_appears_and_is_removed_here(self):
+        dialog = self.open()
+        rules = self.rules(dialog)
+        pump_until(lambda: rules.loaded)
+        self.assertEqual(self.words(rules), [])
+        # Another client of the engine, not the window's, runs a tool that asks, and answers Always Allow.
+        engine = getattr(self.runtime.engine, 'inner', self.runtime.engine)
+        task = engine.send(tool_run.send_params('kit_network', {'url': 'https://example.org'}))
+
+        def state():
+            return engine.get_task({'id': task['id']})['status']['state']
+        pump_until(lambda: state() == rec.AUTH_REQUIRED)
+        item, = self.storage.db.runs.read_events(task['id'])[-1]['event']['outcome']['interrupts']
+        entry = ev.resume_entry(item['id'], payload={'optionId': 'allow_always'})
+        engine.send(rec.send_params(rec.resume_message(str(uuid.uuid4()), task['id'], [entry])))
+        pump_until(lambda: self.words(rules) == ['Always allow Fetch'])
+        pump_until(lambda: state() == rec.COMPLETED)
+        rule, = self.storage.db.rules.rules()
+        self.assertEqual((rule['tool'], rule['added_by'], rule['added_ref']), ('kit_network', 'approval', task['id']))
+        # Removed here: gone from the store and from the list.
+        rules.buttons[str(rule['id'])].emit('clicked')
+        pump_until(lambda: self.words(rules) == [])
+        self.assertEqual(self.storage.db.rules.rules(), [])
+        self.assertEqual(rules.placeholder.get_label(), 'No remembered rules')
+        # The run's session notices came before the rule's: the window reads its sessions again after a pause, which
+        # is let end before the test does.
+        pump_until(lambda: not self.window.link._reload_source and self.context.services.idle)
+        dialog.force_close()
+
+    def test_a_host_removed_takes_its_rules_from_the_list(self):
+        other = self.storage.add_host('Other', 'http://other:11434', False)
+        pump_until(lambda: self.context.directory.host(other['id']) is not None)
+        self.storage.submit(self.storage.db.rules.add, 'tool', 'allow', tool='generate_text', host_id=other['id'],
+                            model='tiny')
+        self.settle()
+        dialog = self.open()
+        rules = self.rules(dialog)
+        pump_until(lambda: self.words(rules) == ['Always allow Generate Text to use tiny on Other'])
+        # Removing a host removes its rules and tells only the hosts' notice: the list reads again on it.
+        self.storage.delete_host(other['id'])
+        pump_until(lambda: self.words(rules) == [])
+        dialog.force_close()
 
     def test_the_accelerator_menu_item_and_shortcut(self):
         self.assertEqual(self.app.get_accels_for_action('win.preferences'), ['<Control>comma'])
@@ -502,7 +574,246 @@ class PreferencesWindowTests(unittest.TestCase):
         manager.force_close()
 
 
+# What a remembered rule's row says of when it was made and used.
+WHEN = r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}'
+ASKING_WORDS = ['Allow Without Asking', 'Ask Once per Run', 'Ask Every Time']
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
+class ToolsPageTests(unittest.TestCase):
+    """The Tools page with the application's own descriptors, and the remembered answers to approvals."""
+
+    def setUp(self):
+        self.prepare()
+        self.make_views()
+
+    def prepare(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.context = AppContext(self.temp.name, credentials=MemoryKeys())
+        with_engine(self.context)
+        self.kit = {tool.name: tool for tool in kit_tools()}
+        self.context.tools.register('kit', self.kit.values())
+        self.storage = self.context.storage
+        self.settings = self.storage.db.settings
+        self.host = self.storage.get_all_hosts()[0]
+        self.addCleanup(self.cleanup)
+
+    def make_views(self):
+        self.window = Adw.Window()
+        self.window.set_content(Gtk.Box())
+        self.window.present()
+        self.open()
+
+    def open(self):
+        self.dialog = PreferencesDialog(self.context)
+        self.dialog.present(self.window)
+        pump_until(lambda: self.dialog.get_mapped() and self.dialog.loaded and self.rules().loaded)
+
+    def cleanup(self):
+        if hasattr(self, 'dialog'):
+            self.dialog.force_close()
+        self.settle()
+        if hasattr(self, 'window'):
+            self.window.destroy()
+        self.context.shutdown(wait=True)
+        self.temp.cleanup()
+
+    def settle(self):
+        pump_until(lambda: self.context.services.idle and self.storage.writer.idle
+                   and not self.storage.pending_callbacks and not drafts.writing())
+
+    def row(self, key):
+        return self.dialog.setting_rows[key]
+
+    def stored(self, key):
+        return {row['profile']: row['value'] for row in self.settings.rows(key)}
+
+    def rules(self):
+        return next(row for row in self.dialog.column_rows if isinstance(row, RulesList))
+
+    def shown(self):
+        """(title, subtitle) of each rule's row, in order."""
+        return [(row.get_title(), row.get_subtitle()) for row in self.rules().rows.values()]
+
+    def words(self):
+        return [title for title, _subtitle in self.shown()]
+
+    def add(self, *args, **kwargs):
+        """A rule written as an answer writes one; its id."""
+        made = self.storage.submit(self.storage.db.rules.add, *args, **kwargs)
+        self.settle()
+        return made.result(5)
+
+    def test_every_class_has_a_row_and_only_what_something_reads_is_shown(self):
+        classes = [f'approval.{name}' for name in RISKS]
+        shown = [d.key for d in settings_policy.DESCRIPTORS if d.shown]
+        self.assertEqual(sorted(set(classes) - set(shown)), [])
+        # The policy's order within each group, the groups in the page's order.
+        self.assertEqual(list(self.dialog.setting_rows),
+                         [key for key in shown if key.startswith('approval.')] + [key for key in shown if key.startswith('limits.')])
+        for key in ('limits.max_turns', 'limits.cost_budget', 'approval.remember'):
+            self.assertNotIn(key, self.dialog.setting_rows)
+        self.assertEqual(groups(self.dialog), ['Hosts', 'When to Ask', 'Limits', 'Rules'])
+        limits = [key for key in shown if self.settings.registry.get(key).group.id == 'limits']
+        self.assertEqual(limits, ['limits.max_tool_calls', 'limits.parallel_tool_calls', 'limits.chat_tool_rounds'])
+        for key in shown:
+            with self.subTest(key=key):
+                descriptor = self.settings.registry.get(key)
+                self.assertEqual(self.row(key).row.get_title(), descriptor.label())
+                self.assertEqual(self.row(key).row.get_subtitle(), descriptor.help())
+
+    def test_each_approval_row_offers_every_value_the_policy_allows_in_words_and_writes_each(self):
+        for key in [f'approval.{name}' for name in RISKS]:
+            with self.subTest(key=key):
+                row = self.row(key).row
+                choices = self.settings.registry.get(key).choices
+                self.assertEqual(choices, settings_policy.ASKING)
+                model = row.get_model()
+                self.assertEqual([model.get_string(i) for i in range(model.get_n_items())], ASKING_WORDS)
+                current = row.get_selected()
+                for index in [*(i for i in range(len(choices)) if i != current), current]:
+                    row.set_selected(index)
+                    self.settle()
+                    self.assertEqual(self.stored(key), {'': choices[index]})
+                    self.assertEqual(self.settings.resolve(key, 'tab').value, choices[index])
+
+    def test_the_limits_and_the_wait_are_written_within_their_bounds(self):
+        bounds = {'limits.max_tool_calls': (0, 10 ** 9), 'limits.parallel_tool_calls': (1, 4),
+                  'limits.chat_tool_rounds': (1, 50), 'approval.wait_seconds': (1, 10 ** 9)}
+        for key, (low, high) in bounds.items():
+            with self.subTest(key=key):
+                setting = self.row(key)
+                row = setting.row
+                self.assertEqual((row.get_adjustment().get_lower(), row.get_adjustment().get_upper()), (low, high))
+                for asked, kept in ((low, low), (high, high), (high + 1, high), (low - 1, low), (low + 1, low + 1)):
+                    row.set_value(asked)
+                    setting.flush()
+                    self.settle()
+                    self.assertEqual(self.stored(key), {'': kept})
+
+    def test_stored_values_are_shown_on_opening(self):
+        self.dialog.force_close()
+        self.settle()
+        values = {'approval.read': 'always', 'approval.network': 'never', 'approval.paid': 'once_per_run',
+                  'limits.max_tool_calls': 7, 'limits.parallel_tool_calls': 3, 'limits.chat_tool_rounds': 12,
+                  'approval.wait_seconds': 60}
+        for key, value in values.items():
+            self.storage.submit(self.settings.set, key, value, set_by='command')
+        self.settle()
+        self.open()
+        for key, value in values.items():
+            with self.subTest(key=key):
+                row = self.row(key)
+                if isinstance(value, str):
+                    self.assertEqual(row.row.get_selected(), settings_policy.ASKING.index(value))
+                else:
+                    self.assertEqual(row.row.get_value(), value)
+                self.assertTrue(row.reset.get_visible())
+
+    def test_no_rule_shows_the_placeholder(self):
+        self.dialog.set_visible_page_name('tools')
+        pump_until(lambda: self.rules().placeholder.get_mapped())
+        self.assertEqual(self.shown(), [])
+        self.assertEqual(self.rules().placeholder.get_label(), 'No remembered rules')
+        self.assertTrue(self.rules().placeholder.get_mapped())
+
+    def test_each_kind_of_rule_in_words_with_when_and_where_it_came_from(self):
+        self.add('tool', 'allow', tool='kit_read')
+        self.add('tool', 'deny', tool='kit_write', added_profile='cli')
+        self.add('site', 'allow', tool='kit_network', site='Example.org')
+        self.add('site', 'deny', tool='kit_network', site='other.example')
+        self.add('tool', 'allow', tool='kit_paid', host_id=self.host['id'], model='tiny', added_profile='tab')
+        used = self.add('tool', 'deny', tool='kit_paid', host_id=self.host['id'], model='large', added_profile='agent')
+        self.add('tool', 'allow', profile='mcp', tool='gone_tool', added_profile='mcp')
+        self.add('command', 'allow', prefix=['git', 'status'])
+        self.storage.submit(self.storage.db.rules.mark_used, [used])
+        self.settle()
+        host = self.host['name']
+        # Each answer was told by its notice: the list read them with nothing reopened.
+        pump_until(lambda: len(self.shown()) == 8)
+        self.rules().refresh()  # the use is told to nobody: read when listed
+        pump_until(lambda: 'Last used' in self.shown()[5][1])
+        self.assertEqual(self.words(), [
+            'Always allow Look', 'Never allow Note', 'Always allow Fetch to reach example.org',
+            'Never allow Fetch to reach other.example', f'Always allow Spend to use tiny on {host}',
+            f'Never allow Spend to use large on {host}', 'Always allow gone_tool',
+            'Always allow commands starting with git status'])
+        details = [subtitle.split('\n') for _title, subtitle in self.shown()]
+        for lines in details:
+            self.assertRegex(lines[0], f'^Added {WHEN}$')
+        self.assertEqual([lines[1:] for lines in details], [
+            ['Never used'], ['Never used', 'Added from the command line'], ['Never used'], ['Never used'],
+            ['Never used'], [details[5][1], 'Added from an agent run'],
+            ['Never used', 'Added from an MCP client', 'For MCP clients only'], ['Never used']])
+        self.assertRegex(details[5][1], f'^Last used {WHEN}$')
+        for button in self.rules().buttons.values():
+            self.assertEqual(button.get_tooltip_text(), 'Remove Rule')
+            # The button's accessible name says which rule (`Remove the rule: …`); GTK reads back only that it has one.
+            if hasattr(Gtk, 'test_accessible_has_property'):
+                self.assertTrue(Gtk.test_accessible_has_property(button, Gtk.AccessibleProperty.LABEL))
+
+    def test_text_from_outside_is_plain_and_a_host_removed_is_named_so(self):
+        self.add('site', 'allow', tool='kit_network', site='evil\u202eexample.org<b>x</b>')
+        self.add('tool', 'deny', tool='kit_paid', host_id=self.host['id'], model='m\x1b[31m<i>x</i>\u2066')
+        pump_until(lambda: len(self.shown()) == 2)
+        site, model = self.words()
+        self.assertEqual(site, 'Always allow Fetch to reach evil\ufffdexample.org<b>x</b>')
+        self.assertEqual(model, f'Never allow Spend to use m\ufffd[31m<i>x</i>\ufffd on {self.host["name"]}')
+        for row in self.rules().rows.values():
+            self.assertFalse(row.get_use_markup())
+        # The directory has not yet heard of the host's removal: the rule names the host as removed.
+        directory = self.context.directory
+        kept = directory.hosts
+        directory.hosts = [host for host in kept if host['id'] != self.host['id']]
+        self.addCleanup(setattr, directory, 'hosts', kept)
+        self.dialog.hosts_changed()
+        pump_until(lambda: self.words()[1].endswith(' on a host that was removed'))
+
+    def test_removing_a_rule_sends_its_id_and_the_row_goes_when_the_list_says_so(self):
+        first = self.add('tool', 'allow', tool='kit_read')
+        second = self.add('site', 'allow', tool='kit_network', site='example.org')
+        pump_until(lambda: len(self.shown()) == 2)
+        rules = self.rules()
+        sent = []
+        real = rules.engine
+
+        def delete_rule(params):
+            sent.append(params)
+            return real.delete_rule(params)
+        rules.engine = SimpleNamespace(list_rules=real.list_rules, delete_rule=delete_rule)
+        rules.buttons[str(first)].emit('clicked')
+        pump_until(lambda: self.words() == ['Always allow Fetch to reach example.org'])
+        self.assertEqual(sent, [{'id': str(first)}])
+        self.assertEqual([rule['id'] for rule in self.storage.db.rules.rules()], [second])
+        rules.buttons[str(second)].emit('clicked')
+        pump_until(lambda: self.shown() == [])
+        self.assertEqual(self.storage.db.rules.rules(), [])
+        self.assertEqual(rules.placeholder.get_label(), 'No remembered rules')
+
+    def test_a_removal_that_fails_leaves_the_row_and_says_so(self):
+        rule_id = self.add('tool', 'allow', tool='kit_read')
+        pump_until(lambda: len(self.shown()) == 1)
+        rules = self.rules()
+        real = rules.engine
+
+        def lost(params):
+            raise OSError('The connection to the engine was lost.')
+        rules.engine = SimpleNamespace(list_rules=real.list_rules, delete_rule=lost)
+        rules.buttons[str(rule_id)].emit('clicked')
+        pump_until(lambda: 'could not be removed' in self.shown()[0][1])
+        self.assertEqual(self.shown(), [('Always allow Look',
+                                         'The rule could not be removed: The connection to the engine was lost.')])
+        self.assertTrue(rules.rows[str(rule_id)].has_css_class('error'))
+        self.assertTrue(rules.buttons[str(rule_id)].get_sensitive())
+        self.assertEqual(len(self.storage.db.rules.rules()), 1)
+        # Tried again, and it works.
+        rules.engine = real
+        rules.buttons[str(rule_id)].emit('clicked')
+        pump_until(lambda: self.shown() == [])
+
+
 # Preferences with no database connection (`window_modes`).
-NO_DATABASE = {'SettingRowTests': window_modes.ALL, 'PreferencesWindowTests': window_modes.ALL}
+NO_DATABASE = {'SettingRowTests': window_modes.ALL, 'ToolsPageTests': window_modes.ALL,
+               'PreferencesWindowTests': window_modes.ALL}
 NO_DATABASE_EXCLUDED: dict = {}
 window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

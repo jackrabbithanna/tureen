@@ -29,6 +29,8 @@ class OptionsPanel(Gtk.Box):
     tools_check = Gtk.Template.Child()
     tools_button = Gtk.Template.Child()
     tools_notice = Gtk.Template.Child()
+    tureen_tools_heading = Gtk.Template.Child()
+    tureen_tools_list = Gtk.Template.Child()
     settings_button = Gtk.Template.Child()
 
     def __init__(self, **kwargs: Any) -> None:
@@ -49,6 +51,11 @@ class OptionsPanel(Gtk.Box):
         self.tools_available = False
         self.tool_support = None
         self.tools_loading = False
+        # Tureen's own tools: those `tools/list` gives (None until it is read), a switch for each, and the names
+        # switched on, in the order chosen. A name the list does not have is dropped once the list is read.
+        self.tool_list: Optional[List[Dict[str, Any]]] = None
+        self._tool_switches: Dict[str, Adw.SwitchRow] = {}
+        self._tool_names: List[str] = []
         self.output_modes = ['text', 'json', 'schema']
         self.keep_alive_values = [None, 0, 300, 1800, -1, 'custom']
         self.output_dropdown.set_model(Gtk.StringList.new([_('Text'), _('JSON'), _('JSON Schema')]))
@@ -86,6 +93,8 @@ class OptionsPanel(Gtk.Box):
         self._logprobs_changed()
         for widget in (self.tools_check, self.tools_button):
             widget.set_sensitive(capabilities.tools)
+        self.tureen_tools_list.set_sensitive(capabilities.tools)
+        self.tureen_tools_list.set_tooltip_text(None if capabilities.tools else self._why('tools'))
         self.update_tools_notice()
         self.provider_notice.set_text(_(capabilities.options_notice) if capabilities.options_notice else '')
         self.provider_notice.set_visible(bool(capabilities.options_notice))
@@ -132,6 +141,8 @@ class OptionsPanel(Gtk.Box):
             held['keep_alive'] = self.keep_alive_entry.get_text().strip() if value == 'custom' else value
         if self.tools_available and not limits.tools and self.tools_check.get_active():
             held['tools_enabled'] = True
+        if self.tools_available and not limits.tools and self._tool_names:
+            held['tool_names'] = list(self._tool_names)
         # Zero is a retention time; the rest are the defaults of an untouched panel.
         return {key: value for key, value in held.items() if value not in ('', None, 'text')}
 
@@ -139,7 +150,8 @@ class OptionsPanel(Gtk.Box):
         return dict(fields={name: getattr(self, name).get_text() for name in self.field_errors},
             output=self.output_dropdown.get_selected(), retention=self.keep_alive_dropdown.get_selected(),
             stats=self.stats_check.get_active(), logprobs=self.logprobs_check.get_active(),
-            tools=self.tools_check.get_active(), tools_text=self.tools_text, schema_text=self.schema_text)
+            tools=self.tools_check.get_active(), tools_text=self.tools_text, schema_text=self.schema_text,
+            tool_names=list(self._tool_names))
 
     def restore_draft(self, settings):
         self._restoring_options = True
@@ -153,6 +165,7 @@ class OptionsPanel(Gtk.Box):
                 widget.set_selected(settings.get(key, 0))
             for key, widget in [('stats', self.stats_check), ('logprobs', self.logprobs_check), ('tools', self.tools_check)]:
                 widget.set_active(settings.get(key, key == 'stats'))
+            self.set_tool_names(settings.get('tool_names') or [])
         finally:
             self._restoring_options = False
 
@@ -345,6 +358,73 @@ class OptionsPanel(Gtk.Box):
                 notice += ' ' + _('Tool support is unknown.')
         self.tools_notice.set_text(notice)
         self.tools_notice.set_visible(enabled)
+
+    # Tureen's own tools.
+
+    def set_tool_list(self, tools):
+        """Show a switch for each of Tureen's tools (`tools/list`, as the directory keeps it; None while it is not
+        read). The names switched on that the list does not have are dropped, silently."""
+        self.tool_list = list(tools) if tools is not None else None
+        child = self.tureen_tools_list.get_first_child()
+        while child is not None:
+            following = child.get_next_sibling()
+            self.tureen_tools_list.remove(child)
+            child = following
+        self._tool_switches = {}
+        for tool in self.tool_list or ():
+            row = Adw.SwitchRow(title=tool['title'], use_markup=False, title_lines=2,
+                                tooltip_text=tool.get('description') or None)
+            row.set_active(tool['name'] in self._tool_names)
+            row.connect('notify::active', self._tool_switched, tool['name'])
+            self.tureen_tools_list.append(row)
+            self._tool_switches[tool['name']] = row
+        shown = bool(self.tool_list)
+        self.tureen_tools_heading.set_visible(shown)
+        self.tureen_tools_list.set_visible(shown)
+        if self.tool_list is not None:
+            self._tool_names = [name for name in self._tool_names if name in self._tool_switches]
+
+    def set_tool_names(self, names):
+        """Switch on Tureen's tools `names` and no other: a draft's, or a turn's as it was sent. Before the list is
+        read they are kept as given."""
+        wanted = [name for name in names if isinstance(name, str)]
+        if self.tool_list is not None:
+            wanted = [name for name in wanted if name in self._tool_switches]
+        self._tool_names = list(dict.fromkeys(wanted))
+        restoring, self._restoring_options = self._restoring_options, True
+        try:
+            for name, row in self._tool_switches.items():
+                row.set_active(name in self._tool_names)
+        finally:
+            self._restoring_options = restoring
+
+    def _tool_switched(self, row, _spec, name):
+        if row.get_active() and name not in self._tool_names:
+            self._tool_names.append(name)
+        elif not row.get_active() and name in self._tool_names:
+            self._tool_names.remove(name)
+        if not self._restoring_options:
+            self.emit('tools-options-changed')
+
+    def tool_names(self):
+        """The names of Tureen's tools a turn is sent with: those switched on, in the list's order; none where the
+        host or model cannot call tools."""
+        if not self.tools_available or not self.capabilities.tools:
+            return []
+        return [tool['name'] for tool in self.tool_list or () if tool['name'] in self._tool_names]
+
+    def tools_unread(self):
+        """Whether Tureen's tools are switched on (by a draft, or a turn reopened) while their list is not read:
+        a turn sent now would go without them."""
+        return (self.tool_list is None and bool(self._tool_names) and self.tools_available
+                and self.capabilities.tools)
+
+    def tool_definitions(self):
+        """The tools a turn is sent with, as a model is offered them: for the context estimate."""
+        found = {tool['name']: tool for tool in self.tool_list or ()}
+        return [{'type': 'function', 'function': {'name': name, 'description': found[name]['description'],
+                                                  'parameters': found[name]['inputSchema']}}
+                for name in self.tool_names()]
 
     def edit_tools(self, *args, error=None):
         if not self.tools_available or not isinstance(self.get_root(), Gtk.Window):

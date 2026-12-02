@@ -6,7 +6,7 @@ import copy
 import json
 import uuid
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, Optional
 
 import jsonschema
 from gi.repository import Gio
@@ -16,39 +16,16 @@ from .decision import InvalidQuestions, check_request, parse_questions, parse_re
 from .engine import events as ev
 from .engine import reader as rd
 from .engine import records as rec
-from .engine.run import RunKind
+from .engine.run import RunKind, Stopped
 from .image_convert import in_formats
 from .providers import RequestCancelled, validate_url
 from .records import DecisionSettings, ModelTarget
 from .structured import parse_json
+from .tools.tureen import DECIDE
 
 TOOL = 'decide'
 # A decision run gives one result, the first of its kind in the run.
 HANDLE = 'decision#1'
-# What a `decide` tool call takes (conductor.md); a role or a model is resolved before the call comes here.
-DECIDE = {
-    'type': 'object',
-    'properties': {
-        'role': {}, 'model': {},
-        'state': {'type': 'string', 'minLength': 1},
-        'images': {'type': 'array', 'items': {'$ref': '#/$defs/ref'}},
-        'questions': {
-            'type': 'object', 'minProperties': 1,
-            'additionalProperties': {
-                'type': 'object',
-                'properties': {
-                    'type': {'enum': ['noul', 'choice', 'score', 'box']},
-                    'criteria': {'type': 'string'},
-                    'options': {'type': 'array', 'items': {
-                        'type': 'object', 'properties': {'name': {'type': 'string'}, 'description': {'type': 'string'}},
-                        'required': ['name']}},
-                    'levels': {'type': 'array', 'items': {'type': 'string'}, 'minItems': 1, 'maxItems': 10}},
-                'required': ['type']}}},
-    'required': ['state', 'questions'],
-    'additionalProperties': False,
-    '$defs': {'ref': {'type': 'object', 'properties': {'ref': {'type': 'string'}}, 'required': ['ref'],
-                      'additionalProperties': False}},
-}
 
 
 @dataclass
@@ -99,6 +76,50 @@ def prepare(context, host, settings, text, images=(), entry=None):
         host['id'], validate_url(host['hostname']), target.model, host.get('name')))
     return Prepared(connection, resolved, questions, state, copy.deepcopy(list(images)),
                     capabilities.decision_image_formats)
+
+
+def model_entry(app, connection, model, cancel=None):
+    """The model's entry in the host's list of decision models, as the catalogue `app.services.catalog` has it;
+    None if unknown, or when the list cannot be had. Asks the host when the list is not cached."""
+    try:
+        listed = app.services.catalog.request_decision_models(connection, cancel).result()
+    except Exception:
+        return None
+    return next((entry for entry in listed if isinstance(entry, dict) and entry.get('name') == model), None)
+
+
+@dataclass
+class Decided:
+    """What a host answered a decision: its answer as it came (`raw`), read (`result`, a `decision.Result`), and the
+    tokens it used as one usage entry (None when it reported none)."""
+    raw: Any
+    result: Any
+    usage: Optional[dict]
+
+
+def send(app, prepared, model, cancellable, ready=None):
+    """Ask the host of `prepared` (`prepare`) to decide with `model`: the `Decided`. The images are made the formats
+    the host takes first; then `ready()` is called, when given, before anything reaches the host; the model is
+    reserved while it is asked (`ModelUseRegistry.using`, ValueError when it is not free). Raises RequestCancelled
+    when `cancellable` is set off, and the host's or the reading's error otherwise. The decision kind and the
+    `decide` tool both send through here."""
+    connection = prepared.connection
+    images = prepared.images
+    if images and prepared.formats:
+        try:
+            images = in_formats(images, prepared.formats)
+        except Exception:
+            pass  # sent as they are; the server says what it does not take
+    if ready is not None:
+        ready()
+    with app.services.models.using(connection, model):
+        raw = connection.decide(model, prepared.state, questions_object(prepared.questions), images=images or None,
+                                cancellable=cancellable)
+    result = parse_result(raw, prepared.questions)
+    counted = (result.input_tokens, result.output_tokens) != (None, None)
+    usage = ev.token_usage(connection.kind, result.model or model, result.input_tokens,
+                           result.output_tokens) if counted else None
+    return Decided(raw, result, usage)
 
 
 # The request.
@@ -227,44 +248,34 @@ class DecisionKind(RunKind):
             prepared = prepare(app, host, settings, text, images, self._entry(connection, target['model'], context))
         except ValueError as exc:
             return context.fail(str(exc))
-        asked = questions_object(prepared.questions)
-        call = context.tool_call(TOOL, {'questions': asked})
-        images = prepared.images
-        if images and prepared.formats:
-            try:
-                images = in_formats(images, prepared.formats)
-            except Exception:
-                pass  # sent as they are; the server says what it does not take
-        # A stop while the images were made ends the run cancelled, before anything reaches the host.
-        context.check()
+        call = context.tool_call(TOOL, {'questions': questions_object(prepared.questions)})
         cancellable = Gio.Cancellable()
-        context.on_cancel(cancellable)
+
+        def ready():
+            # A stop while the images were made ends the run cancelled, before anything reaches the host.
+            context.check()
+            context.on_cancel(cancellable)
         try:
-            with app.services.models.using(connection, target['model']):
-                raw = connection.decide(target['model'], prepared.state, asked, images=images or None,
-                                        cancellable=cancellable)
-            result = parse_result(raw, prepared.questions)
+            decided = send(app, prepared, target['model'], cancellable, ready)
+        except Stopped:
+            raise  # stopped while the images were made (`ready`): the run ends cancelled, as the engine stops it
         except RequestCancelled as exc:
             context.check()
             return context.fail(str(exc) or _('Stopped'), 'cancelled')
         except Exception as exc:
             return context.fail(str(exc) or _('Error occurred.'))
-        context.tool_result(call, json.dumps(raw, ensure_ascii=False))
-        counted = (result.input_tokens, result.output_tokens) != (None, None)
-        usage = [ev.token_usage(connection.kind, result.model or target['model'], *(
-            result.input_tokens, result.output_tokens))] if counted else None
-        metadata = ev.figures(cost=ev.cost(result.cost)) if result.cost is not None else None
-        return context.finish([context.artifact([rec.data_part(raw)], name=HANDLE)], usage=usage, metadata=metadata)
+        context.tool_result(call, json.dumps(decided.raw, ensure_ascii=False))
+        usage = [decided.usage] if decided.usage else None
+        cost = decided.result.cost
+        metadata = ev.figures(cost=ev.cost(cost)) if cost is not None else None
+        return context.finish([context.artifact([rec.data_part(decided.raw)], name=HANDLE)], usage=usage,
+                              metadata=metadata)
 
     def _entry(self, connection, model, context):
         """The model's entry in the host's list of decision models, as the catalogue has it; None if unknown."""
         cancel = Gio.Cancellable()
         context.on_cancel(cancel)
-        try:
-            listed = self.app.services.catalog.request_decision_models(connection, cancel).result()
-        except Exception:
-            return None
-        return next((entry for entry in listed if entry.get('name') == model), None)
+        return model_entry(self.app, connection, model, cancel)
 
 
 # A run, read back from its events.

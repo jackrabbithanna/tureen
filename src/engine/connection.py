@@ -18,7 +18,7 @@ import threading
 from collections import deque
 from typing import Any, Callable, Optional
 
-from . import calls, wire
+from . import names, wire
 from . import events as ev
 from . import records as rec
 from .errors import EngineError, MethodNotFoundError, from_error
@@ -57,9 +57,9 @@ class Interrupted(EngineError):
 
 def hello(name: str, version: str, kind: str) -> dict:
     """`initialize`'s params for a client of this binding."""
-    return {'protocolVersion': calls.PROTOCOL_VERSION,
+    return {'protocolVersion': names.PROTOCOL_VERSION,
             'clientInfo': {'name': name, 'version': version, 'kind': kind},
-            'serviceParameters': {'A2A-Version': calls.A2A_VERSION, 'A2A-Extensions': rec.EXT},
+            'serviceParameters': {'A2A-Version': names.A2A_VERSION, 'A2A-Extensions': rec.EXT},
             'agUiProtocolVersion': ev.PROTOCOL_VERSION}
 
 

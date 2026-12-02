@@ -239,7 +239,7 @@ class KnowledgeTests(unittest.TestCase):
         self.addCleanup(migrated.close)
         self.assertEqual(migrated.knowledge.knowledge_documents(), [])
         with migrated._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 19)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 20)
         with sqlite3.connect(migrated.backup_path) as backup:
             self.assertEqual(backup.execute('SELECT content FROM messages').fetchall(), [('saved',)])
 

@@ -1536,6 +1536,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "Найбільша сума, яку запуск може витратити на платні сервери. Порожнє поле означає без бюджету."
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "Раунди викликів інструментів у чаті"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "Скільки разів модель чату може викликати інструменти за один хід, перш ніж хід завершиться."
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "Платні сервери"
 
@@ -1544,12 +1552,12 @@ msgid "When to ask before a run uses a paid host."
 msgstr "Коли питати, перш ніж запуск використає платний сервер."
 
 #: src/settings_policy.py
-msgid "Reading files"
-msgstr "Читання файлів"
+msgid "Reading"
+msgstr "Читання"
 
 #: src/settings_policy.py
-msgid "When to ask before a tool reads files."
-msgstr "Коли питати, перш ніж інструмент прочитає файли."
+msgid "When to ask before a tool reads something, such as a collection, the models or an image."
+msgstr "Коли питати, перш ніж інструмент прочитає щось, наприклад збірку, моделі чи зображення."
 
 #: src/settings_policy.py
 msgid "Writing files"
@@ -1590,6 +1598,18 @@ msgstr "Очікування схвалення (секунди)"
 #: src/settings_policy.py
 msgid "How long a question waits for an answer before the run is interrupted."
 msgstr "Як довго питання чекає на відповідь, перш ніж запуск буде перервано."
+
+#: src/settings_policy.py
+msgid "Allow Without Asking"
+msgstr "Дозволяти без запитання"
+
+#: src/settings_policy.py
+msgid "Ask Once per Run"
+msgstr "Питати раз за запуск"
+
+#: src/settings_policy.py
+msgid "Ask Every Time"
+msgstr "Питати щоразу"
 
 #: src/settings_store.py
 msgid "Default model"
@@ -1688,9 +1708,177 @@ msgstr "Потрібне схвалення"
 msgid "Question"
 msgstr "Запитання"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "Досягнуто межі"
+
+#: src/tab.py src/widgets/options_panel.ui
+msgid "Manual Tools"
+msgstr "Ручні інструменти"
+
+#: src/widgets/options_panel.ui
+msgid "Use Manual Tools"
+msgstr "Використовувати ручні інструменти"
+
+#: src/tab.py
+#, python-brace-format
+msgid "{0} Tool"
+msgid_plural "{0} Tools"
+msgstr[0] "{0} інструмент"
+msgstr[1] "{0} інструменти"
+msgstr[2] "{0} інструментів"
+
+#: src/widgets/timeline.py
+msgid "Not run"
+msgstr "Не виконано"
+
+#: src/widgets/timeline.py
+msgid "Refused"
+msgstr "Відхилено"
+
+#: src/widgets/timeline.py
+msgid "Waiting"
+msgstr "Очікує"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "The whole text is {0}."
+msgstr "Повний текст — {0}."
+
+#: src/widgets/chat_view.py
+msgid "This question has already been answered."
+msgstr "На це питання вже відповіли."
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "Chosen: {0}. Sent once every question here is answered."
+msgstr "Вибрано: {0}. Буде надіслано, щойно на кожне питання тут буде відповідь."
+
+#: src/widgets/chat_view.py
+msgid "Tureen's tools could not be read. Try again."
+msgstr "Не вдалося прочитати інструменти Tureen. Спробуйте ще раз."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr "Дозволити запуск {0}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr "Дозволити {0} використати {1} на {2}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr "Дозволити {0} звернутися до {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}? This address is on this computer or your local network."
+msgstr "Дозволити {0} звернутися до {1}? Ця адреса на цьому комп’ютері або у вашій локальній мережі."
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr "Дозволити один раз"
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr "Дозволити для цього запуску"
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr "Завжди дозволяти"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr "Завжди дозволяти цей сайт"
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr "Ніколи не дозволяти"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr "Цей запуск досяг межі викликів інструментів: {0}. Дозволити ще стільки ж?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr "Цей запуск витратив свій бюджет у ${0}. Дозволити ще ${1}?"
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr "Дозволити більше"
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr "Завершити тут"
+
+#: src/chat_run.py src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr "Немає інструмента з назвою {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "Ручний інструмент має назву одного з інструментів Tureen: {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "Зупинено після {0} раунду викликів інструментів."
+msgstr[1] "Зупинено після {0} раундів викликів інструментів."
+msgstr[2] "Зупинено після {0} раундів викликів інструментів."
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "Модель надала лише свої міркування і не дала відповіді, коли її запитали знову."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "{0} надіслав порожню відповідь, хоча нарахував {1} вихідних токенів."
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "Зупинено: на запитання про виклик інструмента не відповіли."
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr "Аргументи не підходять для {0}: {1}"
+
+#: src/tools/tureen.py
+msgid "Search Collection"
+msgstr "Шукати в колекції"
+
+#: src/tools/tureen.py
+msgid "List Models"
+msgstr "Список моделей"
+
+#: src/tools/tureen.py
+msgid "View Image"
+msgstr "Переглянути зображення"
+
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr "Створити текст"
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr "Ухвалити рішення"
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr "Створити зображення"
+
+#: src/tools/web.py
+msgid "Fetch Web Page"
+msgstr "Отримати вебсторінку"
 
 #: src/widgets/timeline.py
 #, python-brace-format
@@ -3964,6 +4152,22 @@ msgstr "Керування _моделями"
 msgid "General"
 msgstr "Загальне"
 
+#: src/settings_descriptors.py
+msgid "When to Ask"
+msgstr "Коли питати"
+
+#: src/settings_descriptors.py
+msgid "Limits"
+msgstr "Обмеження"
+
+#: src/settings_descriptors.py
+msgid "Rules"
+msgstr "Правила"
+
+#: src/settings_descriptors.py
+msgid "Answers kept with Always Allow or Never Allow. Remove one to be asked again."
+msgstr "Відповіді, збережені як «Завжди дозволяти» або «Ніколи не дозволяти». Вилучіть одну, щоб вас знову запитали."
+
 #: src/preferences.py:14
 msgid "Hosts"
 msgstr "Сервери"
@@ -3975,6 +4179,108 @@ msgstr "Типовий сервер"
 #: src/preferences.py:25
 msgid "New tabs start with this host."
 msgstr "Нові вкладки відкриваються з цим сервером."
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to reach {site}"
+msgstr "Завжди дозволяти {tool} звертатися до {site}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to reach {site}"
+msgstr "Ніколи не дозволяти {tool} звертатися до {site}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to use {model} on {host}"
+msgstr "Завжди дозволяти {tool} використовувати {model} на {host}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to use {model} on {host}"
+msgstr "Ніколи не дозволяти {tool} використовувати {model} на {host}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} of an outside server"
+msgstr "Завжди дозволяти {tool} зовнішнього сервера"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} of an outside server"
+msgstr "Ніколи не дозволяти {tool} зовнішнього сервера"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow commands starting with {prefix}"
+msgstr "Завжди дозволяти команди, що починаються з {prefix}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow commands starting with {prefix}"
+msgstr "Ніколи не дозволяти команди, що починаються з {prefix}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool}"
+msgstr "Завжди дозволяти {tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool}"
+msgstr "Ніколи не дозволяти {tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Added {date}"
+msgstr "Додано {date}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Last used {date}"
+msgstr "Востаннє використано {date}"
+
+#: src/preferences.py
+msgid "Never used"
+msgstr "Ще не використовувалося"
+
+#: src/preferences.py
+msgid "Added from the command line"
+msgstr "Додано з командного рядка"
+
+#: src/preferences.py
+msgid "Added from an MCP client"
+msgstr "Додано з клієнта MCP"
+
+#: src/preferences.py
+msgid "Added from an agent run"
+msgstr "Додано із запуску агента"
+
+#: src/preferences.py
+msgid "For MCP clients only"
+msgstr "Лише для клієнтів MCP"
+
+#: src/preferences.py
+msgid "a host that was removed"
+msgstr "вилученому сервері"
+
+#: src/preferences.py
+msgid "No remembered rules"
+msgstr "Немає збережених правил"
+
+#: src/preferences.py
+msgid "Remove Rule"
+msgstr "Вилучити правило"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Remove the rule: {rule}"
+msgstr "Вилучити правило: {rule}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "The rule could not be removed: {error}"
+msgstr "Не вдалося вилучити правило: {error}"
 
 #: src/preferences.py:66 src/shortcuts-dialog.ui:14
 msgid "Preferences"
@@ -4516,6 +4822,7 @@ msgstr "Впевненість: {0}"
 msgid "Yes"
 msgstr "Так"
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr "Ні"

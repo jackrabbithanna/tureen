@@ -30,7 +30,7 @@ import test_reader
 from engine_kind import WAIT, Reader, normal, until
 from src.engine import client as client_module
 from src.engine import engine as engine_module
-from src.engine import sessions as sessions_module
+from src.engine import names
 from src.engine import hosts, library, models
 from src.engine import events as ev
 from src.engine import records as rec
@@ -435,7 +435,7 @@ class DeadlineTests(ClientCase):
         found = dict(said)
         self.assertEqual(found.pop('CancelTask'), engine_module.HOLD_SECONDS + CALL_SECONDS)
         self.assertEqual(found.pop('sessions/delete'), engine_module.STOP_SECONDS + CALL_SECONDS)
-        self.assertEqual(found.pop('sessions/deleteAll'), sessions_module.DELETE_ALL_SECONDS)
+        self.assertEqual(found.pop('sessions/deleteAll'), names.DELETE_ALL_SECONDS)
         # A call that asks a host outlasts the engine's own deadline on it; a host's write, the keyring's prompt.
         for method in ('hosts/test', 'models/get', 'models/running'):
             self.assertEqual(found.pop(method), 2 * hosts.HOST_SECONDS + 10.0)
@@ -451,7 +451,7 @@ class DeadlineTests(ClientCase):
                        'documents/delete', 'indexes/delete', 'documents/extract'):
             self.assertEqual(found.pop(method), models.WRITE_SECONDS + CALL_SECONDS)
         self.assertEqual(set(found.values()), {CALL_SECONDS})
-        self.assertEqual(len(found), 54)  # with hosts/address, the library's 20 others, and the store's 3
+        self.assertEqual(len(found), 57)  # with hosts/address, the library's 20 others, the store's 3, the rules' 2, tools/list
 
 
 class LostTests(ClientCase):

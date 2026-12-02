@@ -86,6 +86,7 @@ tureen_sources = [
   'tool_calling.py',
   'decision.py',
   'decision_run.py',
+  'tool_run.py',
   'image_run.py',
   'image_convert.py',
   'image_files.py',
@@ -114,6 +115,7 @@ tureen_sources = [
   'settings_descriptors.py',
   'settings_policy.py',
   'settings_store.py',
+  'rule_store.py',
   'settings_registry.py',
   'markdown_view.py',
   'math_render.py',
@@ -196,6 +198,7 @@ tureen_engine_sources = [
   'engine/library.py',
   'engine/lock.py',
   'engine/models.py',
+  'engine/names.py',
   'engine/notices.py',
   'engine/ordering.py',
   'engine/own.py',
@@ -207,11 +210,26 @@ tureen_engine_sources = [
   'engine/server.py',
   'engine/sessions.py',
   'engine/settings.py',
+  'engine/rules.py',
+  'engine/tools.py',
   'engine/upkeep.py',
   'engine/wire.py',
 ]
 
 install_data(tureen_engine_sources, install_dir: moduledir / 'engine')
+
+tureen_tools_sources = [
+  'tools/__init__.py',
+  'tools/executor.py',
+  'tools/handles.py',
+  'tools/policy.py',
+  'tools/registry.py',
+  'tools/tureen.py',
+  'tools/types.py',
+  'tools/web.py',
+]
+
+install_data(tureen_tools_sources, install_dir: moduledir / 'tools')
 
 # AG-UI's schema, vendored with its licence, beside the module that loads it.
 tureen_engine_schema = [

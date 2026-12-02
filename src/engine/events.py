@@ -46,6 +46,11 @@ OPTION_KINDS = (ALLOW_ONCE, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)
 MEDIA_KINDS = ('image', 'audio', 'video', 'document')
 # The mark on a tool call the engine made and the model did not ask for, such as a knowledge search.
 ENGINE = 'engine'
+# How a tool call ended, as its result's `metadata` says under `TUREEN` in `ending`: the tool ran and answered, or
+# failed; the policy refused it; the call itself was unfit (no such tool, malformed, arguments that do not fit); or
+# it was stopped.
+ENDED_OK, ENDED_ERROR, ENDED_REFUSED, ENDED_INVALID, ENDED_CANCELLED = 'ok', 'error', 'refused', 'invalid', 'cancelled'
+ENDINGS = (ENDED_OK, ENDED_ERROR, ENDED_REFUSED, ENDED_INVALID, ENDED_CANCELLED)
 
 
 def _clean(fields):
@@ -306,9 +311,14 @@ def approval_schema(options: Iterable[dict]) -> dict:
 
 
 def interrupt(interrupt_id: str, reason: str, message=None, tool_call_id=None, response_schema=None,
-              expires_at=None, options=None, risk=None, subagent_run_id=None) -> dict:
-    """AG-UI's `Interrupt`. The options and the call's risk class go in `metadata` under `TUREEN`."""
-    ours = _clean({'risk': risk, 'options': list(options) if options is not None else None})
+              expires_at=None, options=None, risk=None, subagent_run_id=None, metadata=None) -> dict:
+    """AG-UI's `Interrupt`. The options and the call's risk class go in `metadata` under `TUREEN`, beside the
+    members of `metadata` (what a later stretch needs to take the answer up, such as the facts of the call asked
+    about); absent ones are left out. `risk` and `options` are the interrupt's own: members of `metadata` by those
+    names are refused (ValueError)."""
+    if metadata and ({'risk', 'options'} & set(metadata)):
+        raise ValueError('The metadata of an interrupt may not name risk or options')
+    ours = _clean({**(metadata or {}), 'risk': risk, 'options': list(options) if options is not None else None})
     return validate(_clean({'id': interrupt_id, 'reason': reason, 'message': message, 'toolCallId': tool_call_id,
                             'responseSchema': response_schema, 'expiresAt': expires_at,
                             'subagentRunId': subagent_run_id, 'metadata': {TUREEN: ours} if ours else None}),

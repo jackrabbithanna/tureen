@@ -64,13 +64,20 @@ class Page:
 
 @dataclass(frozen=True)
 class Group:
-    """A group of rows on a page of Preferences."""
+    """A group of rows on a page of Preferences. `title` and `description` are called when it is shown."""
     id: str
     page: Page
     title: Callable[[], str] = _no_text
+    description: Callable[[], str] = _no_text
 
 
 GENERAL = Page('general', lambda: _('General'), 'preferences-system-symbolic')
+# The policy's page: when to ask (`approval.*`), the limits on a run, and the remembered answers (`preferences`).
+TOOLS = Page('tools', lambda: _('Tools'), 'applications-engineering-symbolic')
+APPROVALS = Group('approvals', TOOLS, lambda: _('When to Ask'))
+LIMITS = Group('limits', TOOLS, lambda: _('Limits'))
+RULES = Group('rules', TOOLS, lambda: _('Rules'),
+              lambda: _('Answers kept with Always Allow or Never Allow. Remove one to be asked again.'))
 
 
 @dataclass(frozen=True)

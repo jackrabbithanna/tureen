@@ -1520,6 +1520,14 @@ msgid "The most a run may spend on paid hosts. Empty means no budget."
 msgstr "Bir çalıştırmanın ücretli sunuculara harcayabileceği en fazla tutar. Boş, bütçe yok demektir."
 
 #: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "Bir sohbette araç çağrısı turları"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "Bir sohbetin modelinin bir sırada, sıra bitmeden önce kaç kez araç çağırabileceği."
+
+#: src/settings_policy.py
 msgid "Paid hosts"
 msgstr "Ücretli sunucular"
 
@@ -1528,12 +1536,12 @@ msgid "When to ask before a run uses a paid host."
 msgstr "Bir çalıştırma ücretli bir sunucu kullanmadan önce ne zaman sorulacağı."
 
 #: src/settings_policy.py
-msgid "Reading files"
-msgstr "Dosya okuma"
+msgid "Reading"
+msgstr "Okuma"
 
 #: src/settings_policy.py
-msgid "When to ask before a tool reads files."
-msgstr "Bir araç dosya okumadan önce ne zaman sorulacağı."
+msgid "When to ask before a tool reads something, such as a collection, the models or an image."
+msgstr "Bir araç bir koleksiyon, modeller veya bir görüntü gibi bir şeyi okumadan önce ne zaman sorulacağı."
 
 #: src/settings_policy.py
 msgid "Writing files"
@@ -1574,6 +1582,18 @@ msgstr "Onay bekleme süresi (saniye)"
 #: src/settings_policy.py
 msgid "How long a question waits for an answer before the run is interrupted."
 msgstr "Çalıştırma kesilmeden önce bir sorunun yanıt için ne kadar bekleyeceği."
+
+#: src/settings_policy.py
+msgid "Allow Without Asking"
+msgstr "Sormadan izin ver"
+
+#: src/settings_policy.py
+msgid "Ask Once per Run"
+msgstr "Her çalıştırmada bir kez sor"
+
+#: src/settings_policy.py
+msgid "Ask Every Time"
+msgstr "Her seferinde sor"
 
 #: src/settings_store.py
 msgid "Default model"
@@ -1672,9 +1692,175 @@ msgstr "Onay gerekli"
 msgid "Question"
 msgstr "Soru"
 
-#: src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py
 msgid "Limit reached"
 msgstr "Sınıra ulaşıldı"
+
+#: src/tab.py src/widgets/options_panel.ui
+msgid "Manual Tools"
+msgstr "Elle araçlar"
+
+#: src/widgets/options_panel.ui
+msgid "Use Manual Tools"
+msgstr "Elle araçları kullan"
+
+#: src/tab.py
+#, python-brace-format
+msgid "{0} Tool"
+msgid_plural "{0} Tools"
+msgstr[0] "{0} araç"
+msgstr[1] "{0} araç"
+
+#: src/widgets/timeline.py
+msgid "Not run"
+msgstr "Çalıştırılmadı"
+
+#: src/widgets/timeline.py
+msgid "Refused"
+msgstr "Reddedildi"
+
+#: src/widgets/timeline.py
+msgid "Waiting"
+msgstr "Bekliyor"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "The whole text is {0}."
+msgstr "Metnin tamamı {0}."
+
+#: src/widgets/chat_view.py
+msgid "This question has already been answered."
+msgstr "Bu soru zaten yanıtlandı."
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "Chosen: {0}. Sent once every question here is answered."
+msgstr "Seçildi: {0}. Buradaki her soru yanıtlandığında gönderilir."
+
+#: src/widgets/chat_view.py
+msgid "Tureen's tools could not be read. Try again."
+msgstr "Tureen'in araçları okunamadı. Yeniden deneyin."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr "{0} çalıştırılsın mı?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr "{0}, {2} üzerinde {1} kullanabilsin mi?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr "{0}, {1} adresine erişebilsin mi?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}? This address is on this computer or your local network."
+msgstr "{0}, {1} adresine erişebilsin mi? Bu adres bu bilgisayarda ya da yerel ağınızda."
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr "Bir kez izin ver"
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr "Bu çalıştırma için izin ver"
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr "Her zaman izin ver"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr "Bu siteye her zaman izin ver"
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr "Asla izin verme"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgstr "Bu çalıştırma araç çağrısı sınırına ulaştı: {0}. Bir o kadar daha izin verilsin mi?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr "Bu çalıştırma ${0} tutarındaki bütçesini harcadı. ${1} daha izin verilsin mi?"
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr "Daha fazla izin ver"
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr "Burada bitir"
+
+#: src/chat_run.py src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr "{0} adlı bir araç yok."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "Elle yanıtlanan bir araç, Tureen’in araçlarından birinin adını taşıyor: {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "{0} tur araç çağrısından sonra durduruldu."
+msgstr[1] "{0} tur araç çağrısından sonra durduruldu."
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "Model yalnızca akıl yürütmesini verdi ve yeniden sorulduğunda yanıt vermedi."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "{0} boş bir yanıt gönderdi, ancak {1} çıktı belirteci saydı."
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "Durduruldu: bir araç çağrısıyla ilgili soru yanıtlanmadı."
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr "Bağımsız değişkenler {0} için uygun değil: {1}"
+
+#: src/tools/tureen.py
+msgid "Search Collection"
+msgstr "Koleksiyonda ara"
+
+#: src/tools/tureen.py
+msgid "List Models"
+msgstr "Modelleri listele"
+
+#: src/tools/tureen.py
+msgid "View Image"
+msgstr "Görüntüyü göster"
+
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr "Metin oluştur"
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr "Karar ver"
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr "Görüntü oluştur"
+
+#: src/tools/web.py
+msgid "Fetch Web Page"
+msgstr "Web sayfasını getir"
 
 #: src/widgets/timeline.py
 #, python-brace-format
@@ -3929,6 +4115,22 @@ msgstr "_Modelleri yönet"
 msgid "General"
 msgstr "Genel"
 
+#: src/settings_descriptors.py
+msgid "When to Ask"
+msgstr "Ne zaman sorulacağı"
+
+#: src/settings_descriptors.py
+msgid "Limits"
+msgstr "Sınırlar"
+
+#: src/settings_descriptors.py
+msgid "Rules"
+msgstr "Kurallar"
+
+#: src/settings_descriptors.py
+msgid "Answers kept with Always Allow or Never Allow. Remove one to be asked again."
+msgstr "Her zaman izin ver veya Asla izin verme ile saklanan yanıtlar. Yeniden sorulması için birini kaldırın."
+
 #: src/preferences.py:14
 msgid "Hosts"
 msgstr "Sunucular"
@@ -3940,6 +4142,108 @@ msgstr "Varsayılan sunucu"
 #: src/preferences.py:25
 msgid "New tabs start with this host."
 msgstr "Yeni sekmeler bu sunucuyla başlar."
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to reach {site}"
+msgstr "{tool} için {site} erişimine her zaman izin ver"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to reach {site}"
+msgstr "{tool} için {site} erişimine asla izin verme"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to use {model} on {host}"
+msgstr "{tool} için {host} üzerinde {model} kullanımına her zaman izin ver"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to use {model} on {host}"
+msgstr "{tool} için {host} üzerinde {model} kullanımına asla izin verme"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} of an outside server"
+msgstr "Harici bir sunucunun {tool} aracına her zaman izin ver"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} of an outside server"
+msgstr "Harici bir sunucunun {tool} aracına asla izin verme"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow commands starting with {prefix}"
+msgstr "{prefix} ile başlayan komutlara her zaman izin ver"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow commands starting with {prefix}"
+msgstr "{prefix} ile başlayan komutlara asla izin verme"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool}"
+msgstr "{tool} için her zaman izin ver"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool}"
+msgstr "{tool} için asla izin verme"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Added {date}"
+msgstr "Eklenme: {date}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Last used {date}"
+msgstr "Son kullanım: {date}"
+
+#: src/preferences.py
+msgid "Never used"
+msgstr "Hiç kullanılmadı"
+
+#: src/preferences.py
+msgid "Added from the command line"
+msgstr "Komut satırından eklendi"
+
+#: src/preferences.py
+msgid "Added from an MCP client"
+msgstr "Bir MCP istemcisinden eklendi"
+
+#: src/preferences.py
+msgid "Added from an agent run"
+msgstr "Bir ajan çalıştırmasından eklendi"
+
+#: src/preferences.py
+msgid "For MCP clients only"
+msgstr "Yalnızca MCP istemcileri için"
+
+#: src/preferences.py
+msgid "a host that was removed"
+msgstr "kaldırılmış bir sunucu"
+
+#: src/preferences.py
+msgid "No remembered rules"
+msgstr "Hatırlanan kural yok"
+
+#: src/preferences.py
+msgid "Remove Rule"
+msgstr "Kuralı kaldır"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Remove the rule: {rule}"
+msgstr "Kuralı kaldır: {rule}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "The rule could not be removed: {error}"
+msgstr "Kural kaldırılamadı: {error}"
 
 #: src/preferences.py:66 src/shortcuts-dialog.ui:14
 msgid "Preferences"
@@ -4481,6 +4785,7 @@ msgstr "Güven: {0}"
 msgid "Yes"
 msgstr "Evet"
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr "Hayır"

@@ -30,14 +30,12 @@ import logging
 import threading
 from typing import Any, Callable, Optional, Sequence
 
-from . import calls
 from .attach import EXITING, attach
-from .calls import LIST_CHANGED, SESSIONS_CHANGED
-from .own import CHANGES
-from .sessions import DELETE_ALL_SECONDS
 from .connection import CALL_SECONDS, Connection, ConnectionClosed, hello
 from .errors import EngineError
 from .feed import ERROR, LOST, SLOW, STOPPED, UNSUBSCRIBED, Outbox
+# The names alone: the engine's calls bring the records' schemas, the knowledge library and the providers.
+from .names import CHANGES, CLIENT_KINDS, DELETE_ALL_SECONDS, LIST_CHANGED, SESSIONS_CHANGED
 
 log = logging.getLogger(__name__)
 
@@ -88,6 +86,10 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'list_hosts', 'get_host', 'host_address', 'test_host', 'add_host', 'update_host', 'delete_host', 'list_models',
             'get_model', 'running_models', 'unload_model', 'pull_model', 'delete_model', 'list_jobs', 'get_job',
             'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'listen_changes',
+            # On the remembered answers to approvals.
+            'list_rules', 'delete_rule',
+            # On Tureen's tools.
+            'list_tools',
             # On the knowledge library.
             'list_collections', 'get_collection', 'create_collection', 'update_collection', 'build_collection', 'remove_from_collection', 'delete_collection', 'search_collections', 'cancel_search', 'check_sources', 'list_documents', 'get_document', 'update_document', 'delete_document', 'document_media', 'extract_document', 'fetch_document', 'read_preview', 'import_document', 'save_web_document', 'discard_preview', 'list_indexes', 'create_index', 'build_index', 'delete_index', 'list_chunks', 'chunk_ids', 'read_vector', 'check_indexes',
             # On the store itself.
@@ -112,6 +114,7 @@ NOT_MIRRORED = {
     'artifact_store': 'A view never opens the store.',
     'connections': 'A view never opens the store.',
     'host_store': 'A view never opens the store.',
+    'rule_store': 'A view never opens the store.',
     'max_running': "The daemon's pool of workers.",
     'round_trip': 'A test mode of the in-process engine; over the socket every message is JSON.',
     'context': "The application's services the daemon made its engine with.",
@@ -142,7 +145,7 @@ class CallTimedOut(EngineError, TimeoutError):
 
 class EngineClient:
     """The engine's calls, made over `connection` (open and initialized). `profile` is the one the connection's
-    `clientInfo.kind` chose (`calls.CLIENT_KINDS`): a run it starts begins from it."""
+    `clientInfo.kind` chose (`names.CLIENT_KINDS`): a run it starts begins from it."""
 
     def __init__(self, connection: Connection, profile: str = 'tab', queue_limit: int = QUEUE_LIMIT):
         self.connection = connection
@@ -311,6 +314,19 @@ class EngineClient:
 
     def clear_setting(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('settings/clear', params, timeout)
+
+    # On the remembered answers to approvals (`engine.rules`).
+
+    def list_rules(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('rules/list', params or {}, timeout)
+
+    def delete_rule(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('rules/delete', params, timeout)
+
+    # On Tureen's tools (`engine.tools`).
+
+    def list_tools(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('tools/list', params or {}, timeout)
 
     # On the knowledge library.
 
@@ -498,7 +514,7 @@ class EngineClient:
         return self._listen(self._session_listeners, deliver, closed, 'TureenClientSessions')
 
     def listen_changes(self, deliver: Callable[[dict], Any], closed: Optional[Callable] = None) -> int:
-        """The notices of hosts, models, settings and jobs (`own.CHANGES`): as the engine's. Returns the
+        """The notices of hosts, models, settings and jobs (`names.CHANGES`): as the engine's. Returns the
         subscription, for `unsubscribe`."""
         return self._listen(self._change_listeners, deliver, closed, 'TureenClientChanges')
 
@@ -608,4 +624,4 @@ def attached(version: str, runtime: Optional[str] = None, data: Optional[str] = 
     """An engine for this process: a client of the daemon serving `data`, started with `command` when none is
     there (`attach`, whose `options` these are). The one way a frontend gets an engine over the socket."""
     connection = attach(hello(name, version, kind), runtime, data, command, **options)
-    return EngineClient(connection, calls.CLIENT_KINDS[kind])
+    return EngineClient(connection, CLIENT_KINDS[kind])
