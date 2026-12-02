@@ -2,7 +2,8 @@
 its own, as a client starts it.
 
     python3 tests/daemon_child.py [--life SECONDS] [--listen-fd FD [--listen-pid self|other]]
-        [--start-delay SECONDS] [--stop-delay SECONDS] [--version VERSION] [--ignore-exit] DAEMON-OPTIONS
+        [--start-delay SECONDS] [--stop-delay SECONDS] [--version VERSION] [--ignore-exit] [--run-user FOLDER]
+        DAEMON-OPTIONS
 
 It ends itself after `--life` seconds whatever happens (`signal.alarm`). With `--listen-fd`, it plays systemd:
 the descriptor becomes 3 and `LISTEN_PID` names this process (or another, with `other`). The delays hold the
@@ -17,6 +18,9 @@ A session whose id begins `gated:` works until a file `open` is made in the data
 `--version` is the version the daemon says it is: a test's "old" daemon is this one with an earlier version, as
 there is no earlier release with a daemon. With `--ignore-exit` it answers `daemon/exit` as accepted and does
 nothing, as a daemon that hangs would.
+
+`--run-user` is where it looks for the user's runtime folder when `XDG_RUNTIME_DIR` is not set, in place of
+`/run/user`: a test names a folder of its own, never the real one.
 
 With `--app` it serves the application's own kinds (`runtime.APP_KINDS`), as `tureen daemon` does, for a window
 of the application to attach to: every Ollama host lists one model, `test`, whose chat says `Partial`, then waits
@@ -243,7 +247,11 @@ def main(argv):
     parser.add_argument('--version', default='0.0-test')
     parser.add_argument('--migrate', type=float, default=0.0)
     parser.add_argument('--ignore-exit', action='store_true')
+    parser.add_argument('--run-user')
     options, rest = parser.parse_known_args(argv)
+    if options.run_user:
+        from src.engine import attach
+        attach.RUN_USER = options.run_user
     from src import daemon
     if options.ignore_exit:
         daemon.Daemon.exit_asked = lambda self, caller, params: {'exiting': True, 'version': self.version,

@@ -655,7 +655,7 @@ msgstr "Зберегти"
 msgid "Host type"
 msgstr "Тип сервера"
 
-#: src/host_edit_dialog.ui:47 src/model_manager.py:638
+#: src/host_edit_dialog.ui:47 src/model_manager.py:638 src/cli/tools.py
 msgid "Name"
 msgstr "Назва"
 
@@ -1688,7 +1688,7 @@ msgstr "Інший сервер уже має коротку назву {name}."
 msgid "Attachment {0}"
 msgstr "Вкладення {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/cli/main.py
 msgid "Arguments"
 msgstr "Аргументи"
 
@@ -1967,11 +1967,11 @@ msgstr "Повторити"
 msgid "Checking the database…"
 msgstr "Перевірка бази даних…"
 
-#: src/startup.py:91
+#: src/attach_failure.py
 msgid "Could Not Open the Database"
 msgstr "Не вдалося відкрити базу даних"
 
-#: src/startup.py:95
+#: src/attach_failure.py
 #, python-brace-format
 msgid "Database backup: {0}"
 msgstr "Резервна копія бази даних: {0}"
@@ -1980,10 +1980,6 @@ msgstr "Резервна копія бази даних: {0}"
 #, python-brace-format
 msgid "Another Tureen engine is using the data folder {0}."
 msgstr "Інший рушій Tureen використовує теку даних {0}."
-
-#: src/daemon.py
-msgid "There is no runtime folder for the daemon’s socket: XDG_RUNTIME_DIR is not set."
-msgstr "Немає теки часу виконання для сокета демона: XDG_RUNTIME_DIR не задано."
 
 #: src/daemon.py
 #, python-brace-format
@@ -2060,7 +2056,7 @@ msgstr "Нова відповідь"
 msgid "Discard Draft"
 msgstr "Відкинути чернетку"
 
-#: src/tab.py:131 src/tab.py:142
+#: src/tab.py:131 src/tab.py:142 src/cli/main.py
 msgid "Options"
 msgstr "Параметри"
 
@@ -5121,39 +5117,39 @@ msgstr "Не вдається прочитати цей файл. Виберіт
 msgid "This document could not be read: {0}"
 msgstr "Не вдалося прочитати цей документ: {0}"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Could Not Start Tureen"
 msgstr "Не вдалося запустити Tureen"
 
-#: src/startup.py
-msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
-msgstr "Немає теки для сокета фонової служби Tureen: XDG_RUNTIME_DIR не встановлено."
+#: src/attach_failure.py src/daemon.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set, and {0} is not a folder of yours alone. Log in to this computer, or let your services run without a login (loginctl enable-linger), or set XDG_RUNTIME_DIR to a folder only you can enter."
+msgstr "Немає теки для сокета фонової служби Tureen: XDG_RUNTIME_DIR не встановлено, а {0} не є текою лише для вас. Увійдіть у систему на цьому комп’ютері, дозвольте вашим службам працювати без входу (loginctl enable-linger) або встановіть XDG_RUNTIME_DIR на теку, до якої можете входити лише ви."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
 msgstr "Фонова служба Tureen цього сеансу використовує іншу теку даних. Закрийте те, що її використовує, і спробуйте ще раз."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
 msgstr "Tureen {0} ще працює у фоновому режимі. Зачекайте, доки його робота завершиться: приблизно за пів хвилини після цього він закриється, і Tureen зможе відкритися."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
 msgstr "Tureen {0} працює у фоновому режимі, і неможливо визначити, яка версія новіша. Закрийте всі вікна Tureen, зачекайте, доки він закриється, і спробуйте ще раз."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
 msgstr "Tureen {0} ще працює у фоновому режимі й не закрився протягом {1} секунд, щоб поступитися цій версії. Спробуйте ще раз за мить; якщо він і далі працює, вийдіть із сеансу та увійдіть знову, щоб завершити його."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "У фоні працює інша версія Tureen. Спробуйте ще раз, коли вона завершить роботу й закриється."
 
-#: src/startup.py
+#: src/attach_failure.py src/cli/service.py
 msgid "Tureen’s background service did not answer in time. Try again."
 msgstr "Фонова служба Tureen не відповіла вчасно. Спробуйте ще раз."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen’s background service stopped as it started. Its log is {0}."
 msgstr "Фонова служба Tureen зупинилася під час запуску. Її журнал: {0}."
 
@@ -5213,7 +5209,7 @@ msgstr "Вийти, поки запуски чекають на відповід
 msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
 msgstr "Запуски, що чекають на відповідь, і далі чекатимуть: дайте відповідь, коли знову відкриєте Tureen."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "Tureen оновлено до версії {0}, поки це вікно було відкрите. Закрийте Tureen і запустіть його знову."
 
@@ -5228,6 +5224,74 @@ msgstr "Фонова служба Tureen зупинилася, поки це в�
 #: src/engine/attach.py
 msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
 msgstr "Не вдається запустити фонову службу Tureen: цей процес запущено не засобом запуску tureen."
+
+#: src/cli/main.py
+msgid "Usage: "
+msgstr "Використання: "
+
+#: src/cli/main.py
+msgid "Show this help and exit"
+msgstr "Показати цю довідку й вийти"
+
+#: src/cli/main.py
+msgid "Tureen from a terminal or a script. With no arguments, tureen opens its window."
+msgstr "Tureen із термінала або скрипту. Без аргументів tureen відкриває своє вікно."
+
+#: src/cli/main.py
+msgid "Run tureen COMMAND --help for what a command takes."
+msgstr "Запустіть tureen КОМАНДА --help, щоб побачити, що приймає команда."
+
+#: src/cli/main.py
+msgid "Show the version and exit"
+msgstr "Показати версію й вийти"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "Commands"
+msgstr "Команди"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "COMMAND"
+msgstr "КОМАНДА"
+
+#: src/cli/main.py
+msgid "There is no command “{0}”. Run tureen --help for the commands there are."
+msgstr "Команди «{0}» немає. Запустіть tureen --help, щоб побачити наявні команди."
+
+#: src/cli/main.py
+msgid "A question needs a command first: tureen chat followed by the question."
+msgstr "Питанню спершу потрібна команда: tureen chat, а далі питання."
+
+#: src/cli/service.py
+msgid "The connection to Tureen’s background service was lost before it answered."
+msgstr "З’єднання з фоновою службою Tureen втрачено до того, як вона відповіла."
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools"
+msgstr "Показати інструменти Tureen"
+
+#: src/cli/tools.py
+msgid "Tureen’s tools."
+msgstr "Інструменти Tureen."
+
+#: src/cli/tools.py
+msgid "List the tools, with what each does"
+msgstr "Показати інструменти й те, що робить кожен"
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools: the name to call each by, its title and what it does."
+msgstr "Показати інструменти Tureen: назву, за якою викликати кожен, його заголовок і що він робить."
+
+#: src/cli/tools.py
+msgid "Print the call’s result as JSON"
+msgstr "Вивести результат виклику як JSON"
+
+#: src/cli/tools.py
+msgid "Title"
+msgstr "Заголовок"
+
+#: src/cli/tools.py
+msgid "Description"
+msgstr "Опис"
 
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."

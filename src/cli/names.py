@@ -1,0 +1,34 @@
+"""The command line's commands by name, and which branch of the launcher (`tureen.in`) the arguments go to. It
+imports nothing, as the launcher reads it before anything else is loaded.
+
+`COMMANDS` is the one list: the parser (`cli.main`) registers a module of this package for each name, and the
+launcher sends each to the command line. A later command adds its module and its name here."""
+
+COMMANDS = ('tools',)
+# The command line's own options with no command, which the window (GApplication) no longer takes: `--help` is the
+# command line's, and GApplication's help stays at `--help-all` and `--help-gapplication`.
+OPTIONS = ('-h', '--help', '--version')
+
+DAEMON, COMMAND, WINDOW = 'daemon', 'command', 'window'
+
+
+def branch(arguments) -> str:
+    """Where the launcher sends `arguments` (those after the program's name): `DAEMON` for `tureen daemon`;
+    `WINDOW` with none, or when the first is an option of GApplication's (any but `OPTIONS`); else `COMMAND`. That is
+    a known command, an option in `OPTIONS`, and every other first word, which the window never took: it opens no
+    file, and refuses any argument that is not an option. The command line says what is wrong with such a word."""
+    if not arguments:
+        return WINDOW
+    first = arguments[0]
+    if first == 'daemon':
+        return DAEMON
+    if first in COMMANDS or first in OPTIONS:
+        return COMMAND
+    return WINDOW if first.startswith('-') and first != '-' else COMMAND
+
+
+def looks_like_command(word: str) -> bool:
+    """Whether a first word not in `COMMANDS` was meant as a command (a word in lower case: `tols`, `chats`) rather
+    than a question (`"why is the sky blue"`, anything with a space or any other character)."""
+    return bool(word) and word[0].isascii() and word[0].isalpha() and all(
+        character.isascii() and (character.isalnum() or character == '-') for character in word) and word.islower()

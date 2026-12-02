@@ -23,6 +23,7 @@ import threading
 from gettext import gettext as _
 
 from gi.repository import Adw, GLib, Gtk
+from .attach_failure import explain
 from .engine import attach
 from .engine import records as rec
 from .engine.connection import ConnectionClosed
@@ -197,7 +198,6 @@ class WindowLink:
         if self.closed:
             return False
         self.failed_once = True
-        from .startup import explain
         self.banner.set_title(_('Could not reconnect to Tureen’s background service: {0}').format(
             explain(error, getattr(self.window.get_application(), 'data', None) or attach.data_folder())[1]
             if error is not None else ''))

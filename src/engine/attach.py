@@ -1,9 +1,11 @@
 """Where the daemon is found, and attaching to it: the client's half of starting on demand (process model, PM4).
 
 The socket's folder is the discovery: `$XDG_RUNTIME_DIR/tureen/` natively, `$XDG_RUNTIME_DIR/app/<app id>/`
-in the Flatpak, which every instance of the app shares (D10). The data folder is the one the window opens,
-`$XDG_DATA_HOME/tureen` or `~/.local/share/tureen`, which GLib gives the window; each data folder has its own
-daemon. With no runtime folder there is no daemon to reach or start, and nothing here falls back to `/tmp`.
+in the Flatpak, which every instance of the app shares (D10). With `XDG_RUNTIME_DIR` unset, as from cron, the
+user's `/run/user/<uid>` is used when it is theirs alone (D11), so such a command reaches the daemon the desktop
+uses. The data folder is the one the window opens, `$XDG_DATA_HOME/tureen` or `~/.local/share/tureen`, which GLib
+gives the window; each data folder has its own daemon. With no runtime folder there is no daemon to reach or
+start, and nothing here falls back to `/tmp`.
 
 `attach` follows the lock (PM4): a client that connects is attached; one that cannot, and finds the lock
 held, waits for the engine that is starting; one that cannot, and could take the lock, starts the daemon
@@ -31,6 +33,9 @@ from .server import INITIALIZE
 from .errors import EngineError, UnsupportedOperationError
 
 APP_ID = 'io.github.jackrabbithanna.Tureen'
+# Where the system makes each user's runtime folder for a login (`/run/user/<uid>`), looked in when
+# `XDG_RUNTIME_DIR` is not set (D11, decided on 2026-12-01). Tests name a folder of their own.
+RUN_USER = '/run/user'
 SOCKET = 'tureen.sock'
 LOCK = 'tureen.lock'
 # What `initialize` is refused with by a daemon that is about to exit: the client tries again.
@@ -78,6 +83,18 @@ def compare_versions(first, second) -> Optional[int]:
     return 1 if one > other else -1
 
 
+class OtherVersion(RuntimeError):
+    """The daemon serving the data folder is another version of Tureen's, which this client does not take over and
+    leaves serving: `newer` when it is later than this client's (Tureen was updated while this window was open),
+    `unordered` when which is later cannot be told; else it is earlier and refused to make way."""
+
+    def __init__(self, version: str, mine: str = ''):
+        super().__init__(f'The daemon serving this data folder is Tureen {version}')
+        self.version = version
+        order = compare_versions(version, mine)
+        self.newer, self.unordered = order == 1, order is None
+
+
 class TakeOverFailed(RuntimeError):
     """An older daemon serving the data folder did not make way for this version: it refused (`refused`, a
     daemon that has no `EXIT`), or did not close its connections within `TAKE_OVER_SECONDS`."""
@@ -109,7 +126,12 @@ def take_over(connection: Connection, version: str, served: str, bound: Optional
 
 
 class NoRuntimeFolder(RuntimeError):
-    """There is no runtime folder, so no daemon can be reached or started."""
+    """There is no runtime folder, so no daemon can be reached or started: `XDG_RUNTIME_DIR` is not set, and
+    `looked` (the user's folder under `RUN_USER`) is not a folder of the user's alone."""
+
+    def __init__(self, looked: str):
+        super().__init__(f'XDG_RUNTIME_DIR is not set, and {looked} is not a folder of this user\'s alone')
+        self.looked = looked
 
 
 class WrongDataFolder(RuntimeError):
@@ -182,14 +204,26 @@ def read_status(data: str) -> Optional[str]:
     return message if isinstance(message, str) and message else None
 
 
-def runtime_folder(environ: Optional[Mapping[str, str]] = None) -> Optional[str]:
-    """The socket's folder, or None when `XDG_RUNTIME_DIR` is not set to an absolute path."""
+def runtime_folder(environ: Optional[Mapping[str, str]] = None, users: Optional[str] = None) -> str:
+    """The socket's folder, found in two steps (D11): under `XDG_RUNTIME_DIR` when it is set to an absolute path;
+    else under `<users>/<uid>` (`RUN_USER` by default) when that is a folder, not a link, of this user's own and of
+    mode 700 exactly, as the system makes it for a login. `NoRuntimeFolder` otherwise: nothing falls back to `/tmp`."""
     environ = os.environ if environ is None else environ
     base = environ.get('XDG_RUNTIME_DIR', '')
     if not os.path.isabs(base):
-        return None
+        base = os.path.join(RUN_USER if users is None else users, str(os.getuid()))
+        if not _own_folder(base):
+            raise NoRuntimeFolder(base)
     app = environ.get('FLATPAK_ID', '')
     return os.path.join(base, 'app', app) if app else os.path.join(base, 'tureen')
+
+
+def _own_folder(path: str) -> bool:
+    try:
+        found = os.lstat(path)
+    except OSError:
+        return False
+    return stat.S_ISDIR(found.st_mode) and found.st_uid == os.getuid() and stat.S_IMODE(found.st_mode) == 0o700
 
 
 def data_folder(environ: Optional[Mapping[str, str]] = None) -> str:
@@ -293,8 +327,6 @@ def attach(params: dict, runtime: Optional[str] = None, data: Optional[str] = No
     says it is doing (`read_status`), from this thread. A refusal of `initialize` is raised; `WrongDataFolder` when the
     daemon there serves another data folder; `NoRuntimeFolder`, `DaemonFailed`, or TimeoutError."""
     runtime = runtime or runtime_folder(environ)
-    if runtime is None:
-        raise NoRuntimeFolder('XDG_RUNTIME_DIR is not set: there is no folder for the daemon\'s socket')
     data = os.path.abspath(data or data_folder(environ))
     path, held = socket_path(runtime), lock_path(runtime)
     began = time.monotonic()

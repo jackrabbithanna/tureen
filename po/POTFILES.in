@@ -2,8 +2,12 @@
 data/io.github.jackrabbithanna.Tureen.desktop.in
 data/io.github.jackrabbithanna.Tureen.metainfo.xml.in
 src/ai_bubble.ui
+src/attach_failure.py
 src/bubbles.py
 src/chat_run.py
+src/cli/main.py
+src/cli/service.py
+src/cli/tools.py
 src/collections_store.py
 src/comparison.py
 src/context.py

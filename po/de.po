@@ -660,7 +660,7 @@ msgstr "Speichern"
 msgid "Host type"
 msgstr "Host-Typ"
 
-#: src/host_edit_dialog.ui:47 src/model_manager.py:638
+#: src/host_edit_dialog.ui:47 src/model_manager.py:638 src/cli/tools.py
 msgid "Name"
 msgstr "Name"
 
@@ -1714,7 +1714,7 @@ msgstr "Ein anderer Host hat bereits den Kurznamen {name}."
 msgid "Attachment {0}"
 msgstr "Anhang {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/cli/main.py
 msgid "Arguments"
 msgstr "Argumente"
 
@@ -1991,11 +1991,11 @@ msgstr "Erneut versuchen"
 msgid "Checking the database…"
 msgstr "Datenbank wird geprüft…"
 
-#: src/startup.py:91
+#: src/attach_failure.py
 msgid "Could Not Open the Database"
 msgstr "Datenbank konnte nicht geöffnet werden"
 
-#: src/startup.py:95
+#: src/attach_failure.py
 #, python-brace-format
 msgid "Database backup: {0}"
 msgstr "Datenbanksicherung: {0}"
@@ -2004,10 +2004,6 @@ msgstr "Datenbanksicherung: {0}"
 #, python-brace-format
 msgid "Another Tureen engine is using the data folder {0}."
 msgstr "Eine andere Tureen-Engine verwendet den Datenordner {0}."
-
-#: src/daemon.py
-msgid "There is no runtime folder for the daemon’s socket: XDG_RUNTIME_DIR is not set."
-msgstr "Es gibt keinen Laufzeitordner für den Socket des Daemons: XDG_RUNTIME_DIR ist nicht gesetzt."
 
 #: src/daemon.py
 #, python-brace-format
@@ -2088,7 +2084,7 @@ msgstr "Neue Antwort"
 msgid "Discard Draft"
 msgstr "Entwurf verwerfen"
 
-#: src/tab.py:131 src/tab.py:142
+#: src/tab.py:131 src/tab.py:142 src/cli/main.py
 msgid "Options"
 msgstr "Optionen"
 
@@ -5158,39 +5154,39 @@ msgstr "Diese Datei kann nicht gelesen werden. Wählen Sie sie erneut aus."
 msgid "This document could not be read: {0}"
 msgstr "Dieses Dokument konnte nicht gelesen werden: {0}"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Could Not Start Tureen"
 msgstr "Tureen konnte nicht gestartet werden"
 
-#: src/startup.py
-msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
-msgstr "Es gibt keinen Ordner für den Socket des Tureen-Hintergrunddienstes: XDG_RUNTIME_DIR ist nicht gesetzt."
+#: src/attach_failure.py src/daemon.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set, and {0} is not a folder of yours alone. Log in to this computer, or let your services run without a login (loginctl enable-linger), or set XDG_RUNTIME_DIR to a folder only you can enter."
+msgstr "Es gibt keinen Ordner für den Socket des Tureen-Hintergrunddienstes: XDG_RUNTIME_DIR ist nicht gesetzt, und {0} ist kein Ordner, der nur Ihnen gehört. Melden Sie sich an diesem Computer an, lassen Sie Ihre Dienste ohne Anmeldung laufen (loginctl enable-linger) oder setzen Sie XDG_RUNTIME_DIR auf einen Ordner, den nur Sie öffnen können."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
 msgstr "Der Tureen-Hintergrunddienst dieser Sitzung verwendet einen anderen Datenordner. Schließen Sie, was ihn verwendet, und versuchen Sie es dann erneut."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
 msgstr "Tureen {0} läuft noch im Hintergrund. Warten Sie, bis seine Arbeit beendet ist: Etwa eine halbe Minute danach beendet es sich, und Tureen kann geöffnet werden."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
 msgstr "Tureen {0} läuft im Hintergrund, und es lässt sich nicht feststellen, welche Version die neuere ist. Schließen Sie alle Tureen-Fenster, warten Sie, bis es sich beendet hat, und versuchen Sie es erneut."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
 msgstr "Tureen {0} läuft noch im Hintergrund und hat sich nicht innerhalb von {1} Sekunden beendet, um dieser Version Platz zu machen. Versuchen Sie es gleich noch einmal; läuft es dann noch, melden Sie sich ab und wieder an, um es zu beenden."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "Eine andere Version von Tureen läuft im Hintergrund. Versuchen Sie es erneut, sobald sie ihre Arbeit beendet hat und geschlossen ist."
 
-#: src/startup.py
+#: src/attach_failure.py src/cli/service.py
 msgid "Tureen’s background service did not answer in time. Try again."
 msgstr "Der Tureen-Hintergrunddienst hat nicht rechtzeitig geantwortet. Versuchen Sie es erneut."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen’s background service stopped as it started. Its log is {0}."
 msgstr "Der Tureen-Hintergrunddienst wurde beim Start beendet. Sein Protokoll ist {0}."
 
@@ -5250,7 +5246,7 @@ msgstr "Beenden, während Ausführungen auf eine Antwort warten?"
 msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
 msgstr "Ausführungen, die auf eine Antwort warten, warten weiter: Beantworten Sie sie, wenn Sie Tureen wieder öffnen."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "Tureen wurde auf Version {0} aktualisiert, während dieses Fenster geöffnet war. Schließen Sie Tureen und starten Sie es erneut."
 
@@ -5265,6 +5261,74 @@ msgstr "Der Tureen-Hintergrunddienst wurde beendet, während dies lief. Versuche
 #: src/engine/attach.py
 msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
 msgstr "Der Tureen-Hintergrunddienst kann nicht gestartet werden: Dieser Prozess wurde nicht vom Tureen-Starter gestartet."
+
+#: src/cli/main.py
+msgid "Usage: "
+msgstr "Aufruf: "
+
+#: src/cli/main.py
+msgid "Show this help and exit"
+msgstr "Diese Hilfe anzeigen und beenden"
+
+#: src/cli/main.py
+msgid "Tureen from a terminal or a script. With no arguments, tureen opens its window."
+msgstr "Tureen aus einem Terminal oder einem Skript. Ohne Argumente öffnet tureen sein Fenster."
+
+#: src/cli/main.py
+msgid "Run tureen COMMAND --help for what a command takes."
+msgstr "Führen Sie tureen BEFEHL --help aus, um zu sehen, was ein Befehl annimmt."
+
+#: src/cli/main.py
+msgid "Show the version and exit"
+msgstr "Die Version anzeigen und beenden"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "Commands"
+msgstr "Befehle"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "COMMAND"
+msgstr "BEFEHL"
+
+#: src/cli/main.py
+msgid "There is no command “{0}”. Run tureen --help for the commands there are."
+msgstr "Es gibt keinen Befehl „{0}“. Führen Sie tureen --help aus, um die vorhandenen Befehle zu sehen."
+
+#: src/cli/main.py
+msgid "A question needs a command first: tureen chat followed by the question."
+msgstr "Eine Frage braucht zuerst einen Befehl: tureen chat, gefolgt von der Frage."
+
+#: src/cli/service.py
+msgid "The connection to Tureen’s background service was lost before it answered."
+msgstr "Die Verbindung zum Tureen-Hintergrunddienst wurde unterbrochen, bevor er geantwortet hat."
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools"
+msgstr "Die Werkzeuge von Tureen auflisten"
+
+#: src/cli/tools.py
+msgid "Tureen’s tools."
+msgstr "Die Werkzeuge von Tureen."
+
+#: src/cli/tools.py
+msgid "List the tools, with what each does"
+msgstr "Die Werkzeuge auflisten, mit dem, was jedes tut"
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools: the name to call each by, its title and what it does."
+msgstr "Die Werkzeuge von Tureen auflisten: den Namen, unter dem jedes aufgerufen wird, seinen Titel und was es tut."
+
+#: src/cli/tools.py
+msgid "Print the call’s result as JSON"
+msgstr "Das Ergebnis des Aufrufs als JSON ausgeben"
+
+#: src/cli/tools.py
+msgid "Title"
+msgstr "Titel"
+
+#: src/cli/tools.py
+msgid "Description"
+msgstr "Beschreibung"
 
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."

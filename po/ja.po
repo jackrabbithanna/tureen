@@ -599,7 +599,7 @@ msgstr "保存"
 msgid "Host type"
 msgstr "サーバーの種類"
 
-#: src/host_edit_dialog.ui:47 src/model_manager.py:638
+#: src/host_edit_dialog.ui:47 src/model_manager.py:638 src/cli/tools.py
 msgid "Name"
 msgstr "名前"
 
@@ -1603,7 +1603,7 @@ msgstr "別のサーバーがすでに短い名前 {name} を使っています�
 msgid "Attachment {0}"
 msgstr "添付ファイル {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/cli/main.py
 msgid "Arguments"
 msgstr "引数"
 
@@ -1878,11 +1878,11 @@ msgstr "再試行"
 msgid "Checking the database…"
 msgstr "データベースを確認中…"
 
-#: src/startup.py:91
+#: src/attach_failure.py
 msgid "Could Not Open the Database"
 msgstr "データベースを開けませんでした"
 
-#: src/startup.py:95
+#: src/attach_failure.py
 #, python-brace-format
 msgid "Database backup: {0}"
 msgstr "データベースのバックアップ: {0}"
@@ -1891,10 +1891,6 @@ msgstr "データベースのバックアップ: {0}"
 #, python-brace-format
 msgid "Another Tureen engine is using the data folder {0}."
 msgstr "別の Tureen エンジンがデータフォルダー {0} を使用しています。"
-
-#: src/daemon.py
-msgid "There is no runtime folder for the daemon’s socket: XDG_RUNTIME_DIR is not set."
-msgstr "デーモンのソケット用のランタイムフォルダーがありません: XDG_RUNTIME_DIR が設定されていません。"
 
 #: src/daemon.py
 #, python-brace-format
@@ -1971,7 +1967,7 @@ msgstr "新しい返信"
 msgid "Discard Draft"
 msgstr "下書きを破棄"
 
-#: src/tab.py:131 src/tab.py:142
+#: src/tab.py:131 src/tab.py:142 src/cli/main.py
 msgid "Options"
 msgstr "オプション"
 
@@ -4949,39 +4945,39 @@ msgstr "このファイルを読み取れません。もう一度選択してく
 msgid "This document could not be read: {0}"
 msgstr "このドキュメントを読み取れませんでした: {0}"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Could Not Start Tureen"
 msgstr "Tureen を起動できませんでした"
 
-#: src/startup.py
-msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
-msgstr "Tureen のバックグラウンドサービスのソケット用フォルダーがありません: XDG_RUNTIME_DIR が設定されていません。"
+#: src/attach_failure.py src/daemon.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set, and {0} is not a folder of yours alone. Log in to this computer, or let your services run without a login (loginctl enable-linger), or set XDG_RUNTIME_DIR to a folder only you can enter."
+msgstr "Tureen のバックグラウンドサービスのソケット用フォルダーがありません: XDG_RUNTIME_DIR が設定されておらず、{0} はあなた専用のフォルダーではありません。このコンピューターにログインするか、ログインなしでサービスを実行できるようにする (loginctl enable-linger) か、XDG_RUNTIME_DIR をあなただけが入れるフォルダーに設定してください。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
 msgstr "このセッションの Tureen バックグラウンドサービスは別のデータフォルダーを使用しています。それを使用しているものを閉じてから、もう一度お試しください。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
 msgstr "Tureen {0} がまだバックグラウンドで実行中です。その処理が終わるまでお待ちください。終わってから約 30 秒後に終了し、Tureen を開けるようになります。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
 msgstr "Tureen {0} がバックグラウンドで実行中ですが、どちらのバージョンが新しいか判断できません。Tureen のウィンドウをすべて閉じ、終了するまで待ってから、もう一度お試しください。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
 msgstr "Tureen {0} がまだバックグラウンドで実行中で、このバージョンのために {1} 秒以内に終了しませんでした。少し待ってからもう一度お試しください。それでも実行中の場合は、ログアウトして再度ログインすると終了します。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "別のバージョンの Tureen がバックグラウンドで実行中です。処理を終えて終了してから、もう一度お試しください。"
 
-#: src/startup.py
+#: src/attach_failure.py src/cli/service.py
 msgid "Tureen’s background service did not answer in time. Try again."
 msgstr "Tureen のバックグラウンドサービスが時間内に応答しませんでした。もう一度お試しください。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen’s background service stopped as it started. Its log is {0}."
 msgstr "Tureen のバックグラウンドサービスは起動時に停止しました。ログは {0} です。"
 
@@ -5041,7 +5037,7 @@ msgstr "応答を待っている処理がある状態で終了しますか？"
 msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
 msgstr "応答を待っている処理は待機を続けます。Tureen を次に開いたときに応答してください。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "このウィンドウを開いている間に Tureen がバージョン {0} に更新されました。Tureen を閉じて、もう一度起動してください。"
 
@@ -5056,6 +5052,74 @@ msgstr "この処理の実行中に Tureen のバックグラウンドサービ�
 #: src/engine/attach.py
 msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
 msgstr "Tureen のバックグラウンドサービスを起動できません: このプロセスは tureen ランチャーから起動されていません。"
+
+#: src/cli/main.py
+msgid "Usage: "
+msgstr "使い方: "
+
+#: src/cli/main.py
+msgid "Show this help and exit"
+msgstr "このヘルプを表示して終了"
+
+#: src/cli/main.py
+msgid "Tureen from a terminal or a script. With no arguments, tureen opens its window."
+msgstr "端末やスクリプトから使う Tureen。引数なしで実行すると、tureen はウィンドウを開きます。"
+
+#: src/cli/main.py
+msgid "Run tureen COMMAND --help for what a command takes."
+msgstr "コマンドが受け付けるものは tureen コマンド --help で確認できます。"
+
+#: src/cli/main.py
+msgid "Show the version and exit"
+msgstr "バージョンを表示して終了"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "Commands"
+msgstr "コマンド"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "COMMAND"
+msgstr "コマンド"
+
+#: src/cli/main.py
+msgid "There is no command “{0}”. Run tureen --help for the commands there are."
+msgstr "「{0}」というコマンドはありません。使えるコマンドは tureen --help で確認できます。"
+
+#: src/cli/main.py
+msgid "A question needs a command first: tureen chat followed by the question."
+msgstr "質問の前にコマンドが必要です: tureen chat に続けて質問を書いてください。"
+
+#: src/cli/service.py
+msgid "The connection to Tureen’s background service was lost before it answered."
+msgstr "Tureen のバックグラウンドサービスが応答する前に接続が切れました。"
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools"
+msgstr "Tureen のツールを一覧表示"
+
+#: src/cli/tools.py
+msgid "Tureen’s tools."
+msgstr "Tureen のツール。"
+
+#: src/cli/tools.py
+msgid "List the tools, with what each does"
+msgstr "ツールとそれぞれの働きを一覧表示"
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools: the name to call each by, its title and what it does."
+msgstr "Tureen のツールを一覧表示します: 呼び出しに使う名前、タイトル、その働き。"
+
+#: src/cli/tools.py
+msgid "Print the call’s result as JSON"
+msgstr "呼び出しの結果を JSON で出力"
+
+#: src/cli/tools.py
+msgid "Title"
+msgstr "タイトル"
+
+#: src/cli/tools.py
+msgid "Description"
+msgstr "説明"
 
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."

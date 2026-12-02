@@ -660,7 +660,7 @@ msgstr "Hifadhi"
 msgid "Host type"
 msgstr "Aina ya seva"
 
-#: src/host_edit_dialog.ui:47 src/model_manager.py:638
+#: src/host_edit_dialog.ui:47 src/model_manager.py:638 src/cli/tools.py
 msgid "Name"
 msgstr "Jina"
 
@@ -1691,7 +1691,7 @@ msgstr "Seva nyingine tayari ina jina fupi {name}."
 msgid "Attachment {0}"
 msgstr "Kiambatisho {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/cli/main.py
 msgid "Arguments"
 msgstr "Hoja"
 
@@ -1968,11 +1968,11 @@ msgstr "Jaribu tena"
 msgid "Checking the database…"
 msgstr "Inakagua hifadhidata…"
 
-#: src/startup.py:91
+#: src/attach_failure.py
 msgid "Could Not Open the Database"
 msgstr "Imeshindwa kufungua hifadhidata"
 
-#: src/startup.py:95
+#: src/attach_failure.py
 #, python-brace-format
 msgid "Database backup: {0}"
 msgstr "Nakala ya hifadhidata: {0}"
@@ -1981,10 +1981,6 @@ msgstr "Nakala ya hifadhidata: {0}"
 #, python-brace-format
 msgid "Another Tureen engine is using the data folder {0}."
 msgstr "Injini nyingine ya Tureen inatumia folda ya data {0}."
-
-#: src/daemon.py
-msgid "There is no runtime folder for the daemon’s socket: XDG_RUNTIME_DIR is not set."
-msgstr "Hakuna folda ya muda wa kuendesha kwa soketi ya daemoni: XDG_RUNTIME_DIR haijawekwa."
 
 #: src/daemon.py
 #, python-brace-format
@@ -2061,7 +2057,7 @@ msgstr "Jibu jipya"
 msgid "Discard Draft"
 msgstr "Tupa Rasimu"
 
-#: src/tab.py:131 src/tab.py:142
+#: src/tab.py:131 src/tab.py:142 src/cli/main.py
 msgid "Options"
 msgstr "Chaguo"
 
@@ -5118,39 +5114,39 @@ msgstr "Faili hii haiwezi kusomwa. Ichague tena."
 msgid "This document could not be read: {0}"
 msgstr "Hati hii haikuweza kusomwa: {0}"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Could Not Start Tureen"
 msgstr "Imeshindwa kuanzisha Tureen"
 
-#: src/startup.py
-msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
-msgstr "Hakuna folda ya soketi ya huduma ya usuli ya Tureen: XDG_RUNTIME_DIR haijawekwa."
+#: src/attach_failure.py src/daemon.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set, and {0} is not a folder of yours alone. Log in to this computer, or let your services run without a login (loginctl enable-linger), or set XDG_RUNTIME_DIR to a folder only you can enter."
+msgstr "Hakuna folda ya soketi ya huduma ya usuli ya Tureen: XDG_RUNTIME_DIR haijawekwa, na {0} si folda yako peke yako. Ingia kwenye kompyuta hii, ruhusu huduma zako ziendeshwe bila kuingia (loginctl enable-linger), au weka XDG_RUNTIME_DIR kwenye folda ambayo ni wewe tu unaweza kuingia."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
 msgstr "Huduma ya usuli ya Tureen ya kipindi hiki inatumia folda nyingine ya data. Funga kinachoitumia, kisha jaribu tena."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
 msgstr "Tureen {0} bado inaendeshwa chinichini. Subiri hadi kazi yake iishe: takriban nusu dakika baada ya hapo, itafungwa na Tureen inaweza kufunguka."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
 msgstr "Tureen {0} inaendeshwa chinichini, na haiwezekani kujua ni toleo lipi jipya zaidi. Funga madirisha yote ya Tureen, subiri hadi ifungwe, kisha ujaribu tena."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
 msgstr "Tureen {0} bado inaendeshwa chinichini na haikufungwa ndani ya sekunde {1} ili kupisha toleo hili. Jaribu tena baada ya muda mfupi; ikiendelea kuendeshwa, toka kisha uingie tena ili kuifunga."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "Toleo jingine la Tureen linaendeshwa chinichini. Jaribu tena likishamaliza kazi yake na kufungwa."
 
-#: src/startup.py
+#: src/attach_failure.py src/cli/service.py
 msgid "Tureen’s background service did not answer in time. Try again."
 msgstr "Huduma ya usuli ya Tureen haikujibu kwa wakati. Jaribu tena."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen’s background service stopped as it started. Its log is {0}."
 msgstr "Huduma ya usuli ya Tureen ilisimama ilipokuwa ikianza. Kumbukumbu yake ni {0}."
 
@@ -5210,7 +5206,7 @@ msgstr "Ungependa kuondoka huku kazi zikisubiri jibu?"
 msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
 msgstr "Kazi zinazosubiri jibu zitaendelea kusubiri: zijibu utakapofungua Tureen tena."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "Tureen ilisasishwa hadi toleo {0} dirisha hili likiwa wazi. Funga Tureen kisha uianzishe tena."
 
@@ -5225,6 +5221,74 @@ msgstr "Huduma ya usuli ya Tureen ilisimama hili likiendelea. Jaribu tena."
 #: src/engine/attach.py
 msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
 msgstr "Huduma ya usuli ya Tureen haiwezi kuanzishwa: mchakato huu haukuanzishwa na kizinduzi cha tureen."
+
+#: src/cli/main.py
+msgid "Usage: "
+msgstr "Matumizi: "
+
+#: src/cli/main.py
+msgid "Show this help and exit"
+msgstr "Onyesha msaada huu kisha uondoke"
+
+#: src/cli/main.py
+msgid "Tureen from a terminal or a script. With no arguments, tureen opens its window."
+msgstr "Tureen kutoka kwenye terminali au hati. Bila hoja, tureen hufungua dirisha lake."
+
+#: src/cli/main.py
+msgid "Run tureen COMMAND --help for what a command takes."
+msgstr "Endesha tureen AMRI --help kuona amri inapokea nini."
+
+#: src/cli/main.py
+msgid "Show the version and exit"
+msgstr "Onyesha toleo kisha uondoke"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "Commands"
+msgstr "Amri"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "COMMAND"
+msgstr "AMRI"
+
+#: src/cli/main.py
+msgid "There is no command “{0}”. Run tureen --help for the commands there are."
+msgstr "Hakuna amri “{0}”. Endesha tureen --help kuona amri zilizopo."
+
+#: src/cli/main.py
+msgid "A question needs a command first: tureen chat followed by the question."
+msgstr "Swali linahitaji amri kwanza: tureen chat ikifuatiwa na swali."
+
+#: src/cli/service.py
+msgid "The connection to Tureen’s background service was lost before it answered."
+msgstr "Muunganisho na huduma ya usuli ya Tureen ulipotea kabla haijajibu."
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools"
+msgstr "Orodhesha zana za Tureen"
+
+#: src/cli/tools.py
+msgid "Tureen’s tools."
+msgstr "Zana za Tureen."
+
+#: src/cli/tools.py
+msgid "List the tools, with what each does"
+msgstr "Orodhesha zana, pamoja na kile kila moja inafanya"
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools: the name to call each by, its title and what it does."
+msgstr "Orodhesha zana za Tureen: jina la kuiita kila moja, kichwa chake na kile inachofanya."
+
+#: src/cli/tools.py
+msgid "Print the call’s result as JSON"
+msgstr "Chapisha matokeo ya mwito kama JSON"
+
+#: src/cli/tools.py
+msgid "Title"
+msgstr "Kichwa"
+
+#: src/cli/tools.py
+msgid "Description"
+msgstr "Maelezo"
 
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."

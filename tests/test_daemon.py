@@ -441,14 +441,17 @@ class LockTests(DaemonCase):
         self.assertEqual(os.stat(self.path).st_ino, inode)
 
     def test_with_no_runtime_folder_it_refuses_and_a_client_starts_nothing(self):
+        # The user's folder looked in is the test's own, and missing: never the real `/run/user`.
+        users = os.path.join(self.base, 'run-user')
         env = {key: value for key, value in os.environ.items() if key not in ('XDG_RUNTIME_DIR', 'FLATPAK_ID')}
-        process = subprocess.Popen([*self.command(), '--data', self.data], stdin=subprocess.DEVNULL,
-                                   stderr=subprocess.PIPE, cwd=ROOT, env=env)
+        process = subprocess.Popen([*self.command(), '--run-user', users, '--data', self.data],
+                                   stdin=subprocess.DEVNULL, stderr=subprocess.PIPE, cwd=ROOT, env=env)
         self.processes.append(process)
         _out, said = process.communicate(timeout=START)
         self.assertEqual(process.returncode, 3)
         self.assertIn(b'XDG_RUNTIME_DIR', said)
-        with self.assertRaises(attaching.NoRuntimeFolder):
+        self.assertIn(os.path.join(users, str(os.getuid())).encode(), said)
+        with patch.object(attaching, 'RUN_USER', users), self.assertRaises(attaching.NoRuntimeFolder):
             attaching.attach(hello('test', '0', 'command'), environ={'HOME': self.base}, command=['false'])
         self.assertFalse(os.path.exists(self.data))
 
@@ -456,8 +459,45 @@ class LockTests(DaemonCase):
         self.assertEqual(attaching.runtime_folder({'XDG_RUNTIME_DIR': '/run/user/7'}), '/run/user/7/tureen')
         self.assertEqual(attaching.runtime_folder({'XDG_RUNTIME_DIR': '/run/user/7', 'FLATPAK_ID': attaching.APP_ID}),
                          f'/run/user/7/app/{attaching.APP_ID}')
+        # With none set, the user's own folder under the base given (the test's, never the real `/run/user`),
+        # when it is a folder of the user's alone: mode 700, no link, not a file.
+        users = os.path.join(self.base, 'run-user')
+        mine = os.path.join(users, str(os.getuid()))
         for environ in ({}, {'XDG_RUNTIME_DIR': ''}, {'XDG_RUNTIME_DIR': 'run/user/7'}):
-            self.assertIsNone(attaching.runtime_folder(environ))
+            with self.assertRaises(attaching.NoRuntimeFolder) as missing:
+                attaching.runtime_folder(environ, users)
+            self.assertEqual(missing.exception.looked, mine)
+        os.makedirs(mine, 0o700)
+        os.chmod(mine, 0o700)
+        self.assertEqual(attaching.runtime_folder({}, users), os.path.join(mine, 'tureen'))
+        self.assertEqual(attaching.runtime_folder({'XDG_RUNTIME_DIR': 'run/user/7'}, users),
+                         os.path.join(mine, 'tureen'))
+        self.assertEqual(attaching.runtime_folder({'FLATPAK_ID': attaching.APP_ID}, users),
+                         os.path.join(mine, 'app', attaching.APP_ID))
+        # A set XDG_RUNTIME_DIR is taken as it is, as before.
+        self.assertEqual(attaching.runtime_folder({'XDG_RUNTIME_DIR': '/run/user/7'}, users), '/run/user/7/tureen')
+        with patch.object(attaching, 'RUN_USER', users):
+            self.assertEqual(attaching.runtime_folder({}), os.path.join(mine, 'tureen'))
+        for mode in (0o750, 0o755, 0o701, 0o1700, 0o500):
+            os.chmod(mine, mode)
+            with self.subTest(mode=oct(mode)), self.assertRaises(attaching.NoRuntimeFolder):
+                attaching.runtime_folder({}, users)
+        os.chmod(mine, 0o700)
+        # Another user's: this process said to be another uid, whose folder this user made.
+        other = os.getuid() + 1
+        os.makedirs(os.path.join(users, str(other)), 0o700)
+        os.chmod(os.path.join(users, str(other)), 0o700)
+        with patch.object(attaching.os, 'getuid', return_value=other), self.assertRaises(attaching.NoRuntimeFolder):
+            attaching.runtime_folder({}, users)
+        os.rename(mine, mine + '.real')
+        os.symlink(mine + '.real', mine)  # a link to a folder that would do is not taken
+        with self.assertRaises(attaching.NoRuntimeFolder):
+            attaching.runtime_folder({}, users)
+        os.remove(mine)
+        Path(mine).write_text('')
+        os.chmod(mine, 0o700)
+        with self.assertRaises(attaching.NoRuntimeFolder):
+            attaching.runtime_folder({}, users)
         self.assertEqual(attaching.data_folder({'XDG_DATA_HOME': '/x', 'HOME': '/h'}), '/x/tureen')
         self.assertEqual(attaching.data_folder({'XDG_DATA_HOME': '', 'HOME': '/h'}), '/h/.local/share/tureen')
         # GLib takes a relative XDG_DATA_HOME as it is (2.90, measured), and so does the client; `attach` makes

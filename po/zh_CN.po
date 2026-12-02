@@ -598,7 +598,7 @@ msgstr "保存"
 msgid "Host type"
 msgstr "服务器类型"
 
-#: src/host_edit_dialog.ui:47 src/model_manager.py:638
+#: src/host_edit_dialog.ui:47 src/model_manager.py:638 src/cli/tools.py
 msgid "Name"
 msgstr "名称"
 
@@ -1598,7 +1598,7 @@ msgstr "另一台服务器已使用短名称 {name}。"
 msgid "Attachment {0}"
 msgstr "附件 {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/cli/main.py
 msgid "Arguments"
 msgstr "参数"
 
@@ -1873,11 +1873,11 @@ msgstr "重试"
 msgid "Checking the database…"
 msgstr "正在检查数据库…"
 
-#: src/startup.py:91
+#: src/attach_failure.py
 msgid "Could Not Open the Database"
 msgstr "无法打开数据库"
 
-#: src/startup.py:95
+#: src/attach_failure.py
 #, python-brace-format
 msgid "Database backup: {0}"
 msgstr "数据库备份：{0}"
@@ -1886,10 +1886,6 @@ msgstr "数据库备份：{0}"
 #, python-brace-format
 msgid "Another Tureen engine is using the data folder {0}."
 msgstr "另一个 Tureen 引擎正在使用数据文件夹 {0}。"
-
-#: src/daemon.py
-msgid "There is no runtime folder for the daemon’s socket: XDG_RUNTIME_DIR is not set."
-msgstr "守护进程的套接字没有运行时文件夹：未设置 XDG_RUNTIME_DIR。"
 
 #: src/daemon.py
 #, python-brace-format
@@ -1966,7 +1962,7 @@ msgstr "新建回复"
 msgid "Discard Draft"
 msgstr "丢弃草稿"
 
-#: src/tab.py:131 src/tab.py:142
+#: src/tab.py:131 src/tab.py:142 src/cli/main.py
 msgid "Options"
 msgstr "选项"
 
@@ -4942,39 +4938,39 @@ msgstr "无法读取此文件。请重新选择。"
 msgid "This document could not be read: {0}"
 msgstr "无法读取此文档：{0}"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Could Not Start Tureen"
 msgstr "无法启动 Tureen"
 
-#: src/startup.py
-msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
-msgstr "Tureen 后台服务的套接字没有文件夹：未设置 XDG_RUNTIME_DIR。"
+#: src/attach_failure.py src/daemon.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set, and {0} is not a folder of yours alone. Log in to this computer, or let your services run without a login (loginctl enable-linger), or set XDG_RUNTIME_DIR to a folder only you can enter."
+msgstr "Tureen 后台服务的套接字没有文件夹：未设置 XDG_RUNTIME_DIR，且 {0} 不是仅属于你的文件夹。请登录这台计算机，或让你的服务在未登录时运行（loginctl enable-linger），或将 XDG_RUNTIME_DIR 设为只有你能进入的文件夹。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
 msgstr "此会话的 Tureen 后台服务使用的是另一个数据文件夹。请关闭使用它的程序，然后重试。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
 msgstr "Tureen {0} 仍在后台运行。请等待其工作结束：大约半分钟后它会退出，然后即可打开 Tureen。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
 msgstr "Tureen {0} 正在后台运行，无法判断哪个版本更新。请关闭所有 Tureen 窗口，等待它退出后再试。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
 msgstr "Tureen {0} 仍在后台运行，未能在 {1} 秒内退出以让位于此版本。请稍后再试；如果它仍在运行，请注销并重新登录以结束它。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "另一个版本的 Tureen 正在后台运行。请在它完成工作并退出后重试。"
 
-#: src/startup.py
+#: src/attach_failure.py src/cli/service.py
 msgid "Tureen’s background service did not answer in time. Try again."
 msgstr "Tureen 后台服务未及时响应。请重试。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen’s background service stopped as it started. Its log is {0}."
 msgstr "Tureen 后台服务在启动时停止了。其日志为 {0}。"
 
@@ -5034,7 +5030,7 @@ msgstr "要在运行等待回答时退出吗？"
 msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
 msgstr "等待回答的运行会继续等待：再次打开 Tureen 时再回答。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "在此窗口打开期间，Tureen 已更新到版本 {0}。请关闭 Tureen 并重新启动。"
 
@@ -5049,6 +5045,74 @@ msgstr "此操作进行期间，Tureen 后台服务已停止。请重试。"
 #: src/engine/attach.py
 msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
 msgstr "无法启动 Tureen 后台服务：此进程不是由 tureen 启动器启动的。"
+
+#: src/cli/main.py
+msgid "Usage: "
+msgstr "用法："
+
+#: src/cli/main.py
+msgid "Show this help and exit"
+msgstr "显示此帮助并退出"
+
+#: src/cli/main.py
+msgid "Tureen from a terminal or a script. With no arguments, tureen opens its window."
+msgstr "在终端或脚本中使用 Tureen。不带参数时，tureen 会打开其窗口。"
+
+#: src/cli/main.py
+msgid "Run tureen COMMAND --help for what a command takes."
+msgstr "运行 tureen 命令 --help 查看某个命令接受什么。"
+
+#: src/cli/main.py
+msgid "Show the version and exit"
+msgstr "显示版本并退出"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "Commands"
+msgstr "命令"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "COMMAND"
+msgstr "命令"
+
+#: src/cli/main.py
+msgid "There is no command “{0}”. Run tureen --help for the commands there are."
+msgstr "没有“{0}”这个命令。运行 tureen --help 查看可用的命令。"
+
+#: src/cli/main.py
+msgid "A question needs a command first: tureen chat followed by the question."
+msgstr "提问前需要先写命令：tureen chat，后接问题。"
+
+#: src/cli/service.py
+msgid "The connection to Tureen’s background service was lost before it answered."
+msgstr "在 Tureen 后台服务应答之前，与它的连接已断开。"
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools"
+msgstr "列出 Tureen 的工具"
+
+#: src/cli/tools.py
+msgid "Tureen’s tools."
+msgstr "Tureen 的工具。"
+
+#: src/cli/tools.py
+msgid "List the tools, with what each does"
+msgstr "列出工具及各自的作用"
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools: the name to call each by, its title and what it does."
+msgstr "列出 Tureen 的工具：调用每个工具所用的名称、其标题及其作用。"
+
+#: src/cli/tools.py
+msgid "Print the call’s result as JSON"
+msgstr "以 JSON 形式输出调用结果"
+
+#: src/cli/tools.py
+msgid "Title"
+msgstr "标题"
+
+#: src/cli/tools.py
+msgid "Description"
+msgstr "说明"
 
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."

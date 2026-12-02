@@ -48,6 +48,7 @@ import time
 from gettext import gettext as _
 from typing import TYPE_CHECKING, Callable, Optional
 
+from .attach_failure import no_runtime_folder
 from .engine import attach, reaper
 from .engine import lock as locks
 from .engine import own, peer
@@ -330,7 +331,8 @@ def _lock_patiently(lock: locks.Lock) -> bool:
 def parse(argv) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog='tureen daemon')
     parser.add_argument('--data', help='the data folder (default: as the window finds it)')
-    parser.add_argument('--runtime', help="the folder of the socket and its lock (default: from XDG_RUNTIME_DIR)")
+    parser.add_argument('--runtime', help='the folder of the socket and its lock (default: from XDG_RUNTIME_DIR, '
+                                          'else /run/user/UID)')
     parser.add_argument('--grace', type=float, default=GRACE_SECONDS,
                         help='seconds to stay with no client attached (default: %(default)s)')
     return parser.parse_args(argv)
@@ -345,10 +347,10 @@ def main(argv, version: str, kinds=None, methods: Optional[Callable] = None,
         options = parse(argv)
     except SystemExit as exit_:
         return USAGE if exit_.code else OK
-    runtime_folder = options.runtime or attach.runtime_folder()
-    if runtime_folder is None:
-        return _refuse(_('There is no runtime folder for the daemon’s socket: XDG_RUNTIME_DIR is not set.'),
-                       NO_RUNTIME_FOLDER)
+    try:
+        runtime_folder = options.runtime or attach.runtime_folder()
+    except attach.NoRuntimeFolder as missing:
+        return _refuse(no_runtime_folder(missing), NO_RUNTIME_FOLDER)
     data = os.path.abspath(options.data or attach.data_folder())
     runtime_folder = os.path.abspath(runtime_folder)
     try:

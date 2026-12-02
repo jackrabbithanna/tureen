@@ -61,6 +61,7 @@ tureen_sources = [
   '__init__.py',
   'main.py',
   'startup.py',
+  'attach_failure.py',
   'runtime.py',
   'vectors.py',
   'window.py',
@@ -217,6 +218,18 @@ tureen_engine_sources = [
 ]
 
 install_data(tureen_engine_sources, install_dir: moduledir / 'engine')
+
+tureen_cli_sources = [
+  'cli/__init__.py',
+  'cli/main.py',
+  'cli/names.py',
+  'cli/output.py',
+  'cli/service.py',
+  'cli/statuses.py',
+  'cli/tools.py',
+]
+
+install_data(tureen_cli_sources, install_dir: moduledir / 'cli')
 
 tureen_tools_sources = [
   'tools/__init__.py',

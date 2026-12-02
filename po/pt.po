@@ -658,7 +658,7 @@ msgstr "Guardar"
 msgid "Host type"
 msgstr "Tipo de servidor"
 
-#: src/host_edit_dialog.ui:47 src/model_manager.py:638
+#: src/host_edit_dialog.ui:47 src/model_manager.py:638 src/cli/tools.py
 msgid "Name"
 msgstr "Nome"
 
@@ -1702,7 +1702,7 @@ msgstr "Outro servidor já tem o nome curto {name}."
 msgid "Attachment {0}"
 msgstr "Anexo {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/cli/main.py
 msgid "Arguments"
 msgstr "Argumentos"
 
@@ -1979,11 +1979,11 @@ msgstr "Tentar novamente"
 msgid "Checking the database…"
 msgstr "A verificar a base de dados…"
 
-#: src/startup.py:91
+#: src/attach_failure.py
 msgid "Could Not Open the Database"
 msgstr "Não foi possível abrir a base de dados"
 
-#: src/startup.py:95
+#: src/attach_failure.py
 #, python-brace-format
 msgid "Database backup: {0}"
 msgstr "Cópia de segurança da base de dados: {0}"
@@ -1992,10 +1992,6 @@ msgstr "Cópia de segurança da base de dados: {0}"
 #, python-brace-format
 msgid "Another Tureen engine is using the data folder {0}."
 msgstr "Outro motor do Tureen está a usar a pasta de dados {0}."
-
-#: src/daemon.py
-msgid "There is no runtime folder for the daemon’s socket: XDG_RUNTIME_DIR is not set."
-msgstr "Não existe uma pasta de execução para o socket do serviço: XDG_RUNTIME_DIR não está definida."
 
 #: src/daemon.py
 #, python-brace-format
@@ -2072,7 +2068,7 @@ msgstr "Nova resposta"
 msgid "Discard Draft"
 msgstr "Descartar rascunho"
 
-#: src/tab.py:131 src/tab.py:142
+#: src/tab.py:131 src/tab.py:142 src/cli/main.py
 msgid "Options"
 msgstr "Opções"
 
@@ -5127,39 +5123,39 @@ msgstr "Não é possível ler este ficheiro. Escolha-o novamente."
 msgid "This document could not be read: {0}"
 msgstr "Não foi possível ler este documento: {0}"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Could Not Start Tureen"
 msgstr "Não foi possível iniciar o Tureen"
 
-#: src/startup.py
-msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
-msgstr "Não existe uma pasta para o socket do serviço em segundo plano do Tureen: XDG_RUNTIME_DIR não está definido."
+#: src/attach_failure.py src/daemon.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set, and {0} is not a folder of yours alone. Log in to this computer, or let your services run without a login (loginctl enable-linger), or set XDG_RUNTIME_DIR to a folder only you can enter."
+msgstr "Não existe uma pasta para o socket do serviço em segundo plano do Tureen: XDG_RUNTIME_DIR não está definido e {0} não é uma pasta só sua. Inicie sessão neste computador, deixe os seus serviços funcionar sem sessão (loginctl enable-linger) ou defina XDG_RUNTIME_DIR como uma pasta onde só você possa entrar."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
 msgstr "O serviço em segundo plano do Tureen desta sessão usa outra pasta de dados. Feche o que o usa e tente novamente."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
 msgstr "O Tureen {0} ainda está em execução em segundo plano. Aguarde até que o seu trabalho termine: cerca de meio minuto depois, termina e o Tureen pode abrir."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
 msgstr "O Tureen {0} está em execução em segundo plano e não é possível saber qual das versões é a mais recente. Feche todas as janelas do Tureen, aguarde até que termine e tente novamente."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
 msgstr "O Tureen {0} ainda está em execução em segundo plano e não terminou em {1} segundos para dar lugar a esta versão. Tente novamente daqui a pouco; se continuar em execução, termine a sessão e volte a iniciá-la para o terminar."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "Outra versão do Tureen está em execução em segundo plano. Tente novamente quando ela terminar o trabalho e encerrar."
 
-#: src/startup.py
+#: src/attach_failure.py src/cli/service.py
 msgid "Tureen’s background service did not answer in time. Try again."
 msgstr "O serviço em segundo plano do Tureen não respondeu a tempo. Tente novamente."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen’s background service stopped as it started. Its log is {0}."
 msgstr "O serviço em segundo plano do Tureen parou ao iniciar. O registo dele é {0}."
 
@@ -5219,7 +5215,7 @@ msgstr "Sair com execuções à espera de resposta?"
 msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
 msgstr "As execuções à espera de resposta continuam à espera: responda-lhes quando voltar a abrir o Tureen."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "O Tureen foi atualizado para a versão {0} enquanto esta janela estava aberta. Feche o Tureen e inicie-o novamente."
 
@@ -5234,6 +5230,74 @@ msgstr "O serviço em segundo plano do Tureen parou enquanto isto decorria. Tent
 #: src/engine/attach.py
 msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
 msgstr "Não é possível iniciar o serviço em segundo plano do Tureen: este processo não foi iniciado pelo iniciador do tureen."
+
+#: src/cli/main.py
+msgid "Usage: "
+msgstr "Utilização: "
+
+#: src/cli/main.py
+msgid "Show this help and exit"
+msgstr "Mostrar esta ajuda e sair"
+
+#: src/cli/main.py
+msgid "Tureen from a terminal or a script. With no arguments, tureen opens its window."
+msgstr "O Tureen a partir de um terminal ou de um script. Sem argumentos, o tureen abre a sua janela."
+
+#: src/cli/main.py
+msgid "Run tureen COMMAND --help for what a command takes."
+msgstr "Execute tureen COMANDO --help para ver o que um comando aceita."
+
+#: src/cli/main.py
+msgid "Show the version and exit"
+msgstr "Mostrar a versão e sair"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "Commands"
+msgstr "Comandos"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "COMMAND"
+msgstr "COMANDO"
+
+#: src/cli/main.py
+msgid "There is no command “{0}”. Run tureen --help for the commands there are."
+msgstr "Não existe o comando «{0}». Execute tureen --help para ver os comandos disponíveis."
+
+#: src/cli/main.py
+msgid "A question needs a command first: tureen chat followed by the question."
+msgstr "Uma pergunta precisa primeiro de um comando: tureen chat seguido da pergunta."
+
+#: src/cli/service.py
+msgid "The connection to Tureen’s background service was lost before it answered."
+msgstr "A ligação ao serviço em segundo plano do Tureen perdeu-se antes de ele responder."
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools"
+msgstr "Listar as ferramentas do Tureen"
+
+#: src/cli/tools.py
+msgid "Tureen’s tools."
+msgstr "As ferramentas do Tureen."
+
+#: src/cli/tools.py
+msgid "List the tools, with what each does"
+msgstr "Listar as ferramentas, com o que cada uma faz"
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools: the name to call each by, its title and what it does."
+msgstr "Listar as ferramentas do Tureen: o nome pelo qual se chama cada uma, o seu título e o que faz."
+
+#: src/cli/tools.py
+msgid "Print the call’s result as JSON"
+msgstr "Imprimir o resultado da chamada como JSON"
+
+#: src/cli/tools.py
+msgid "Title"
+msgstr "Título"
+
+#: src/cli/tools.py
+msgid "Description"
+msgstr "Descrição"
 
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."

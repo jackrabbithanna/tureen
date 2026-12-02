@@ -649,7 +649,7 @@ msgstr "सहेजें"
 msgid "Host type"
 msgstr "सर्वर का प्रकार"
 
-#: src/host_edit_dialog.ui:47 src/model_manager.py:638
+#: src/host_edit_dialog.ui:47 src/model_manager.py:638 src/cli/tools.py
 msgid "Name"
 msgstr "नाम"
 
@@ -1660,7 +1660,7 @@ msgstr "किसी अन्य सर्वर का छोटा नाम 
 msgid "Attachment {0}"
 msgstr "अनुलग्नक {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/cli/main.py
 msgid "Arguments"
 msgstr "तर्क"
 
@@ -1937,11 +1937,11 @@ msgstr "फिर कोशिश करें"
 msgid "Checking the database…"
 msgstr "डेटाबेस जाँचा जा रहा है…"
 
-#: src/startup.py:91
+#: src/attach_failure.py
 msgid "Could Not Open the Database"
 msgstr "डेटाबेस नहीं खुल सका"
 
-#: src/startup.py:95
+#: src/attach_failure.py
 #, python-brace-format
 msgid "Database backup: {0}"
 msgstr "डेटाबेस बैकअप: {0}"
@@ -1950,10 +1950,6 @@ msgstr "डेटाबेस बैकअप: {0}"
 #, python-brace-format
 msgid "Another Tureen engine is using the data folder {0}."
 msgstr "कोई दूसरा Tureen इंजन डेटा फ़ोल्डर {0} का उपयोग कर रहा है।"
-
-#: src/daemon.py
-msgid "There is no runtime folder for the daemon’s socket: XDG_RUNTIME_DIR is not set."
-msgstr "डेमन के सॉकेट के लिए कोई रनटाइम फ़ोल्डर नहीं है: XDG_RUNTIME_DIR सेट नहीं है।"
 
 #: src/daemon.py
 #, python-brace-format
@@ -2030,7 +2026,7 @@ msgstr "नया उत्तर"
 msgid "Discard Draft"
 msgstr "मसौदा हटाएँ"
 
-#: src/tab.py:131 src/tab.py:142
+#: src/tab.py:131 src/tab.py:142 src/cli/main.py
 msgid "Options"
 msgstr "विकल्प"
 
@@ -5065,39 +5061,39 @@ msgstr "यह फ़ाइल पढ़ी नहीं जा सकती। 
 msgid "This document could not be read: {0}"
 msgstr "यह दस्तावेज़ पढ़ा नहीं जा सका: {0}"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Could Not Start Tureen"
 msgstr "Tureen शुरू नहीं किया जा सका"
 
-#: src/startup.py
-msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
-msgstr "Tureen की पृष्ठभूमि सेवा के सॉकेट के लिए कोई फ़ोल्डर नहीं है: XDG_RUNTIME_DIR सेट नहीं है।"
+#: src/attach_failure.py src/daemon.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set, and {0} is not a folder of yours alone. Log in to this computer, or let your services run without a login (loginctl enable-linger), or set XDG_RUNTIME_DIR to a folder only you can enter."
+msgstr "Tureen की पृष्ठभूमि सेवा के सॉकेट के लिए कोई फ़ोल्डर नहीं है: XDG_RUNTIME_DIR सेट नहीं है, और {0} केवल आपका फ़ोल्डर नहीं है। इस कंप्यूटर पर लॉग इन करें, अपनी सेवाओं को बिना लॉग इन के चलने दें (loginctl enable-linger), या XDG_RUNTIME_DIR को ऐसे फ़ोल्डर पर सेट करें जिसमें केवल आप जा सकें।"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
 msgstr "इस सत्र की Tureen पृष्ठभूमि सेवा किसी दूसरे डेटा फ़ोल्डर का उपयोग करती है। उसका उपयोग करने वाली चीज़ को बंद करें, फिर दोबारा प्रयास करें।"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
 msgstr "Tureen {0} अभी भी पृष्ठभूमि में चल रहा है। इसका काम पूरा होने तक प्रतीक्षा करें: उसके लगभग आधे मिनट बाद यह बंद हो जाता है और Tureen खुल सकता है।"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
 msgstr "Tureen {0} पृष्ठभूमि में चल रहा है, और यह नहीं बताया जा सकता कि कौन-सा संस्करण नया है। Tureen की सभी विंडो बंद करें, उसके बंद होने तक प्रतीक्षा करें, और फिर से प्रयास करें।"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
 msgstr "Tureen {0} अभी भी पृष्ठभूमि में चल रहा है और {1} सेकंड के भीतर इस संस्करण के लिए बंद नहीं हुआ। थोड़ी देर में फिर से प्रयास करें; यदि यह फिर भी चलता रहे, तो इसे बंद करने के लिए लॉग आउट करके फिर से लॉग इन करें।"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "Tureen का कोई दूसरा संस्करण पृष्ठभूमि में चल रहा है। उसका काम पूरा होने और बंद होने के बाद दोबारा प्रयास करें।"
 
-#: src/startup.py
+#: src/attach_failure.py src/cli/service.py
 msgid "Tureen’s background service did not answer in time. Try again."
 msgstr "Tureen की पृष्ठभूमि सेवा ने समय पर उत्तर नहीं दिया। दोबारा प्रयास करें।"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen’s background service stopped as it started. Its log is {0}."
 msgstr "Tureen की पृष्ठभूमि सेवा शुरू होते ही रुक गई। उसका लॉग {0} है।"
 
@@ -5157,7 +5153,7 @@ msgstr "रन उत्तर की प्रतीक्षा कर रह�
 msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
 msgstr "उत्तर की प्रतीक्षा कर रहे रन प्रतीक्षा करते रहेंगे: Tureen फिर से खोलने पर उनका उत्तर दें।"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "यह विंडो खुली रहते हुए Tureen को संस्करण {0} में अपडेट किया गया। Tureen बंद करें और फिर से शुरू करें।"
 
@@ -5172,6 +5168,74 @@ msgstr "यह चलते समय Tureen की पृष्ठभूमि 
 #: src/engine/attach.py
 msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
 msgstr "Tureen की पृष्ठभूमि सेवा शुरू नहीं की जा सकती: यह प्रक्रिया tureen लॉन्चर से शुरू नहीं हुई थी।"
+
+#: src/cli/main.py
+msgid "Usage: "
+msgstr "उपयोग: "
+
+#: src/cli/main.py
+msgid "Show this help and exit"
+msgstr "यह सहायता दिखाएँ और बाहर निकलें"
+
+#: src/cli/main.py
+msgid "Tureen from a terminal or a script. With no arguments, tureen opens its window."
+msgstr "टर्मिनल या स्क्रिप्ट से Tureen। बिना तर्कों के, tureen अपनी विंडो खोलता है।"
+
+#: src/cli/main.py
+msgid "Run tureen COMMAND --help for what a command takes."
+msgstr "कोई कमांड क्या लेता है, यह देखने के लिए tureen कमांड --help चलाएँ।"
+
+#: src/cli/main.py
+msgid "Show the version and exit"
+msgstr "संस्करण दिखाएँ और बाहर निकलें"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "Commands"
+msgstr "कमांड"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "COMMAND"
+msgstr "कमांड"
+
+#: src/cli/main.py
+msgid "There is no command “{0}”. Run tureen --help for the commands there are."
+msgstr "“{0}” नाम का कोई कमांड नहीं है। उपलब्ध कमांड देखने के लिए tureen --help चलाएँ।"
+
+#: src/cli/main.py
+msgid "A question needs a command first: tureen chat followed by the question."
+msgstr "प्रश्न से पहले एक कमांड चाहिए: tureen chat और उसके बाद प्रश्न।"
+
+#: src/cli/service.py
+msgid "The connection to Tureen’s background service was lost before it answered."
+msgstr "Tureen की पृष्ठभूमि सेवा के उत्तर देने से पहले ही उससे कनेक्शन टूट गया।"
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools"
+msgstr "Tureen के टूल की सूची दिखाएँ"
+
+#: src/cli/tools.py
+msgid "Tureen’s tools."
+msgstr "Tureen के टूल।"
+
+#: src/cli/tools.py
+msgid "List the tools, with what each does"
+msgstr "टूल की सूची दिखाएँ, साथ में हर एक क्या करता है"
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools: the name to call each by, its title and what it does."
+msgstr "Tureen के टूल की सूची दिखाएँ: हर एक को बुलाने का नाम, उसका शीर्षक और वह क्या करता है।"
+
+#: src/cli/tools.py
+msgid "Print the call’s result as JSON"
+msgstr "कॉल का परिणाम JSON के रूप में प्रिंट करें"
+
+#: src/cli/tools.py
+msgid "Title"
+msgstr "शीर्षक"
+
+#: src/cli/tools.py
+msgid "Description"
+msgstr "विवरण"
 
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
