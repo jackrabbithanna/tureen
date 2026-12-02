@@ -6670,3 +6670,219 @@ msgstr "Застосовується до"
 #: src/cli/rules.py
 msgid "Last used"
 msgstr "Востаннє використано"
+
+#: src/cli/collections.py
+msgid "List, create, fill, build and delete collections"
+msgstr "Перелічити, створити, наповнити, зібрати й видалити колекції"
+
+#: src/cli/collections.py
+msgid "The collections of Tureen’s knowledge library, which tureen search searches."
+msgstr "Колекції бібліотеки знань Tureen, у яких шукає tureen search."
+
+#: src/cli/collections.py
+msgid "List the collections"
+msgstr "Перелічити колекції"
+
+#: src/cli/collections.py
+msgid "List the collections: the name, how many documents each holds and how many are ready to search, the embedding model and the id."
+msgstr "Перелічити колекції: назву, скільки документів у кожній і скільки з них готові до пошуку, модель векторних подань та ідентифікатор."
+
+#: src/cli/collections.py
+msgid "Create a collection"
+msgstr "Створити колекцію"
+
+#: src/cli/collections.py
+msgid "Create an empty collection whose documents an embedding model of a host prepares. tureen models --kind embedding lists them."
+msgstr "Створити порожню колекцію, документи якої готує модель векторних подань хоста. tureen models --kind embedding перелічує їх."
+
+#: src/cli/collections.py
+msgid "The new collection’s name"
+msgstr "Назва нової колекції"
+
+#: src/cli/collections.py
+msgid "The host’s embedding model"
+msgstr "Модель векторних подань хоста"
+
+#: src/cli/collections.py
+msgid "Add files to a collection"
+msgstr "Додати файли до колекції"
+
+#: src/cli/collections.py
+msgid "Add PDF, UTF-8 text or image files to a collection as documents, and print the id of each document added."
+msgstr "Додати файли PDF, тексту UTF-8 або зображень до колекції як документи й вивести ідентифікатор кожного доданого документа."
+
+#: src/cli/collections.py
+msgid "A file to add"
+msgstr "Файл, який треба додати"
+
+#: src/cli/collections.py
+msgid "Prepare a collection’s documents for search"
+msgstr "Підготувати документи колекції до пошуку"
+
+#: src/cli/collections.py
+msgid "Prepare every document of a collection that is not ready, and wait until each is. Ctrl+C stops it."
+msgstr "Підготувати кожен неготовий документ колекції й чекати, доки кожен буде готовий. Ctrl+C зупиняє це."
+
+#: src/cli/collections.py
+msgid "Delete a collection"
+msgstr "Видалити колекцію"
+
+#: src/cli/collections.py
+msgid "Delete a collection; its documents stay in the library. On a terminal its name is asked for again."
+msgstr "Видалити колекцію; її документи лишаються в бібліотеці. У терміналі її назву запитують ще раз."
+
+#: src/cli/collections.py
+msgid "Delete without asking: needed where there is no terminal to ask on"
+msgstr "Видалити без запитання: потрібно там, де немає термінала, щоб запитати"
+
+#: src/cli/collections.py
+msgid "More than one collection is named “{0}”. Name one by its id: {1}"
+msgstr "Більше ніж одна колекція має назву «{0}». Назвіть одну її ідентифікатором: {1}"
+
+#: src/cli/collections.py
+msgid "There is no collection “{0}”. Run tureen collections list for the collections there are."
+msgstr "Немає колекції «{0}». Запустіть tureen collections list, щоб побачити наявні колекції."
+
+#: src/cli/collections.py
+msgid "Documents"
+msgstr "Документи"
+
+#: src/cli/collections.py
+msgid "The library has no collection. Make one with tureen collections create."
+msgstr "У бібліотеці немає колекцій. Створіть одну командою tureen collections create."
+
+#: src/cli/collections.py
+msgid "A collection named “{0}” is there already. Choose another name."
+msgstr "Колекція з назвою «{0}» уже є. Виберіть іншу назву."
+
+#: src/cli/collections.py
+msgid "{0} cannot embed documents: choose a host whose type can."
+msgstr "{0} не може створювати векторні подання документів: виберіть хост, тип якого це вміє."
+
+#: src/cli/collections.py
+msgid "{0} has no embedding model “{1}”. tureen models --kind embedding lists them."
+msgstr "{0} не має моделі векторних подань «{1}». tureen models --kind embedding перелічує їх."
+
+#: src/cli/collections.py
+msgid "Added {0}."
+msgstr "Додано {0}."
+
+#: src/cli/collections.py
+msgid "{0} was not added: {1}"
+msgstr "{0} не додано: {1}"
+
+#: src/cli/collections.py
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#: src/cli/collections.py
+msgid "{0} was added, and needs attention: {1}"
+msgstr "{0} додано, і він потребує уваги: {1}"
+
+#: src/cli/collections.py
+msgid "Documents ready: {0} of {1}"
+msgstr "Готових документів: {0} із {1}"
+
+#: src/cli/collections.py
+msgid "{0} is not ready: {1}"
+msgstr "{0} не готовий: {1}"
+
+#: src/cli/collections.py
+msgid "Deleting a collection is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "Про видалення колекції запитують у терміналі, а тут його немає: укажіть --yes-delete, щоб видалити її без запитання."
+
+#: src/cli/collections.py
+msgid "Delete the collection “{0}”? This cannot be undone."
+msgstr "Видалити колекцію «{0}»? Це не можна скасувати."
+
+#: src/cli/collections.py
+msgid "ID: {0}"
+msgstr "Ідентифікатор: {0}"
+
+#: src/cli/collections.py
+msgid "Documents: {0}. They stay in the library."
+msgstr "Документів: {0}. Вони лишаються в бібліотеці."
+
+#: src/cli/collections.py
+msgid "Nothing was deleted."
+msgstr "Нічого не видалено."
+
+#: src/cli/collections.py
+msgid "Deleted the collection “{0}”."
+msgstr "Колекцію «{0}» видалено."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service no longer knows the job."
+msgstr "Фонова служба Tureen більше не знає про це завдання."
+
+#: src/cli/collections.py
+msgid "The connection to Tureen’s background service was lost, so whether the job stopped is not known."
+msgstr "З’єднання з фоновою службою Tureen втрачено, тож невідомо, чи зупинилося завдання."
+
+#: src/cli/collections.py
+msgid "The job could not be stopped, and may still be under way: {0}"
+msgstr "Не вдалося зупинити завдання, і, можливо, воно ще триває: {0}"
+
+#: src/cli/collections.py
+msgid "The job had not stopped {0} seconds after it was asked to, and may still be under way."
+msgstr "Завдання не зупинилося через {0} с після того, як його про це попросили, і, можливо, ще триває."
+
+#: src/cli/collections.py
+msgid "The job had already ended."
+msgstr "Завдання вже завершилося."
+
+#: src/cli/collections.py
+msgid "The job was stopped."
+msgstr "Завдання зупинено."
+
+#: src/cli/collections.py
+msgid "Whether the collection was made is not known: tureen collections list shows the collections."
+msgstr "Невідомо, чи створено збірку: tureen collections list показує збірки."
+
+#: src/cli/collections.py
+msgid "The collection was not made."
+msgstr "Збірку не створено."
+
+#: src/cli/collections.py
+msgid "The collection was made all the same."
+msgstr "Збірку все ж створено."
+
+#: src/cli/collections.py
+#, python-brace-format
+msgid "{0} file of {1} was not added."
+msgid_plural "{0} files of {1} were not added."
+msgstr[0] "{0} файл із {1} не додано."
+msgstr[1] "{0} файли з {1} не додано."
+msgstr[2] "{0} файлів з {1} не додано."
+
+#: src/cli/collections.py
+msgid "Whether {0} was added is not known: tureen collections list shows how many documents the collection holds."
+msgstr "Невідомо, чи додано {0}: tureen collections list показує, скільки документів у збірці."
+
+#: src/cli/collections.py
+msgid "{0} was not added."
+msgstr "{0} не додано."
+
+#: src/cli/collections.py
+msgid "The files after it were not added."
+msgstr "Файли після нього не додано."
+
+#: src/cli/collections.py
+msgid "Reading {0}…"
+msgstr "Читання {0}…"
+
+#: src/cli/collections.py
+msgid "Type its name, in capitals or not, or its ID to delete it, Enter to keep it: "
+msgstr "Введіть її назву, великими літерами чи ні, або її ID, щоб видалити її, Enter, щоб залишити: "
+
+#: src/cli/collections.py
+msgid "The collection was already gone."
+msgstr "Збірки вже не було."
+
+#: src/cli/collections.py
+msgid "The job was stopped from elsewhere: in Tureen’s window, or by another command."
+msgstr "Завдання зупинено деінде: у вікні Tureen або іншою командою."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
+msgstr "Фонова служба Tureen не відповіла на прохання зупинити завдання, тож невідомо, чи воно зупинилося."

@@ -6636,3 +6636,218 @@ msgstr "Uygulandığı yer"
 #: src/cli/rules.py
 msgid "Last used"
 msgstr "Son kullanım"
+
+#: src/cli/collections.py
+msgid "List, create, fill, build and delete collections"
+msgstr "Koleksiyonları listele, oluştur, doldur, derle ve sil"
+
+#: src/cli/collections.py
+msgid "The collections of Tureen’s knowledge library, which tureen search searches."
+msgstr "Tureen bilgi kitaplığının koleksiyonları; tureen search bunlarda arar."
+
+#: src/cli/collections.py
+msgid "List the collections"
+msgstr "Koleksiyonları listele"
+
+#: src/cli/collections.py
+msgid "List the collections: the name, how many documents each holds and how many are ready to search, the embedding model and the id."
+msgstr "Koleksiyonları listele: ad, her birinin kaç belge içerdiği ve kaçının aramaya hazır olduğu, gömme modeli ve kimlik."
+
+#: src/cli/collections.py
+msgid "Create a collection"
+msgstr "Koleksiyon oluştur"
+
+#: src/cli/collections.py
+msgid "Create an empty collection whose documents an embedding model of a host prepares. tureen models --kind embedding lists them."
+msgstr "Belgelerini bir ana makinenin gömme modelinin hazırladığı boş bir koleksiyon oluştur. tureen models --kind embedding bunları listeler."
+
+#: src/cli/collections.py
+msgid "The new collection’s name"
+msgstr "Yeni koleksiyonun adı"
+
+#: src/cli/collections.py
+msgid "The host’s embedding model"
+msgstr "Ana makinenin gömme modeli"
+
+#: src/cli/collections.py
+msgid "Add files to a collection"
+msgstr "Bir koleksiyona dosya ekle"
+
+#: src/cli/collections.py
+msgid "Add PDF, UTF-8 text or image files to a collection as documents, and print the id of each document added."
+msgstr "PDF, UTF-8 metin veya görüntü dosyalarını bir koleksiyona belge olarak ekle ve eklenen her belgenin kimliğini yazdır."
+
+#: src/cli/collections.py
+msgid "A file to add"
+msgstr "Eklenecek bir dosya"
+
+#: src/cli/collections.py
+msgid "Prepare a collection’s documents for search"
+msgstr "Bir koleksiyonun belgelerini aramaya hazırla"
+
+#: src/cli/collections.py
+msgid "Prepare every document of a collection that is not ready, and wait until each is. Ctrl+C stops it."
+msgstr "Bir koleksiyonun hazır olmayan her belgesini hazırla ve her biri hazır olana dek bekle. Ctrl+C bunu durdurur."
+
+#: src/cli/collections.py
+msgid "Delete a collection"
+msgstr "Bir koleksiyonu sil"
+
+#: src/cli/collections.py
+msgid "Delete a collection; its documents stay in the library. On a terminal its name is asked for again."
+msgstr "Bir koleksiyonu sil; belgeleri kitaplıkta kalır. Bir uçbirimde adı yeniden sorulur."
+
+#: src/cli/collections.py
+msgid "Delete without asking: needed where there is no terminal to ask on"
+msgstr "Sormadan sil: sorulacak bir uçbirim olmadığında gereklidir"
+
+#: src/cli/collections.py
+msgid "More than one collection is named “{0}”. Name one by its id: {1}"
+msgstr "“{0}” adında birden fazla koleksiyon var. Birini kimliğiyle belirtin: {1}"
+
+#: src/cli/collections.py
+msgid "There is no collection “{0}”. Run tureen collections list for the collections there are."
+msgstr "“{0}” adında bir koleksiyon yok. Var olanlar için tureen collections list komutunu çalıştırın."
+
+#: src/cli/collections.py
+msgid "Documents"
+msgstr "Belgeler"
+
+#: src/cli/collections.py
+msgid "The library has no collection. Make one with tureen collections create."
+msgstr "Kitaplıkta koleksiyon yok. tureen collections create ile bir tane oluşturun."
+
+#: src/cli/collections.py
+msgid "A collection named “{0}” is there already. Choose another name."
+msgstr "“{0}” adında bir koleksiyon zaten var. Başka bir ad seçin."
+
+#: src/cli/collections.py
+msgid "{0} cannot embed documents: choose a host whose type can."
+msgstr "{0} belgeleri gömemez: türü bunu yapabilen bir ana makine seçin."
+
+#: src/cli/collections.py
+msgid "{0} has no embedding model “{1}”. tureen models --kind embedding lists them."
+msgstr "{0} üzerinde “{1}” adında bir gömme modeli yok. tureen models --kind embedding bunları listeler."
+
+#: src/cli/collections.py
+msgid "Added {0}."
+msgstr "{0} eklendi."
+
+#: src/cli/collections.py
+msgid "{0} was not added: {1}"
+msgstr "{0} eklenmedi: {1}"
+
+#: src/cli/collections.py
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#: src/cli/collections.py
+msgid "{0} was added, and needs attention: {1}"
+msgstr "{0} eklendi ve ilgilenilmesi gerekiyor: {1}"
+
+#: src/cli/collections.py
+msgid "Documents ready: {0} of {1}"
+msgstr "Hazır belgeler: {1} belgeden {0}"
+
+#: src/cli/collections.py
+msgid "{0} is not ready: {1}"
+msgstr "{0} hazır değil: {1}"
+
+#: src/cli/collections.py
+msgid "Deleting a collection is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "Bir koleksiyonun silinmesi uçbirimde sorulur ve burada uçbirim yok: sormadan silmek için --yes-delete verin."
+
+#: src/cli/collections.py
+msgid "Delete the collection “{0}”? This cannot be undone."
+msgstr "“{0}” koleksiyonu silinsin mi? Bu geri alınamaz."
+
+#: src/cli/collections.py
+msgid "ID: {0}"
+msgstr "Kimlik: {0}"
+
+#: src/cli/collections.py
+msgid "Documents: {0}. They stay in the library."
+msgstr "Belgeler: {0}. Kitaplıkta kalırlar."
+
+#: src/cli/collections.py
+msgid "Nothing was deleted."
+msgstr "Hiçbir şey silinmedi."
+
+#: src/cli/collections.py
+msgid "Deleted the collection “{0}”."
+msgstr "“{0}” koleksiyonu silindi."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service no longer knows the job."
+msgstr "Tureen arka plan hizmeti artık bu işi bilmiyor."
+
+#: src/cli/collections.py
+msgid "The connection to Tureen’s background service was lost, so whether the job stopped is not known."
+msgstr "Tureen arka plan hizmetiyle bağlantı kesildi, bu yüzden işin durup durmadığı bilinmiyor."
+
+#: src/cli/collections.py
+msgid "The job could not be stopped, and may still be under way: {0}"
+msgstr "İş durdurulamadı ve hâlâ sürüyor olabilir: {0}"
+
+#: src/cli/collections.py
+msgid "The job had not stopped {0} seconds after it was asked to, and may still be under way."
+msgstr "İş, durması istendikten {0} saniye sonra hâlâ durmamıştı ve hâlâ sürüyor olabilir."
+
+#: src/cli/collections.py
+msgid "The job had already ended."
+msgstr "İş zaten bitmişti."
+
+#: src/cli/collections.py
+msgid "The job was stopped."
+msgstr "İş durduruldu."
+
+#: src/cli/collections.py
+msgid "Whether the collection was made is not known: tureen collections list shows the collections."
+msgstr "Koleksiyonun oluşturulup oluşturulmadığı bilinmiyor: tureen collections list koleksiyonları gösterir."
+
+#: src/cli/collections.py
+msgid "The collection was not made."
+msgstr "Koleksiyon oluşturulmadı."
+
+#: src/cli/collections.py
+msgid "The collection was made all the same."
+msgstr "Koleksiyon yine de oluşturuldu."
+
+#: src/cli/collections.py
+#, python-brace-format
+msgid "{0} file of {1} was not added."
+msgid_plural "{0} files of {1} were not added."
+msgstr[0] "{1} dosyadan {0} tanesi eklenmedi."
+msgstr[1] "{1} dosyadan {0} tanesi eklenmedi."
+
+#: src/cli/collections.py
+msgid "Whether {0} was added is not known: tureen collections list shows how many documents the collection holds."
+msgstr "{0} dosyasının eklenip eklenmediği bilinmiyor: tureen collections list koleksiyonun kaç belge içerdiğini gösterir."
+
+#: src/cli/collections.py
+msgid "{0} was not added."
+msgstr "{0} eklenmedi."
+
+#: src/cli/collections.py
+msgid "The files after it were not added."
+msgstr "Ondan sonraki dosyalar eklenmedi."
+
+#: src/cli/collections.py
+msgid "Reading {0}…"
+msgstr "{0} okunuyor…"
+
+#: src/cli/collections.py
+msgid "Type its name, in capitals or not, or its ID to delete it, Enter to keep it: "
+msgstr "Silmek için adını, büyük ya da küçük harfle, veya kimliğini yazın, tutmak için Enter: "
+
+#: src/cli/collections.py
+msgid "The collection was already gone."
+msgstr "Koleksiyon zaten yoktu."
+
+#: src/cli/collections.py
+msgid "The job was stopped from elsewhere: in Tureen’s window, or by another command."
+msgstr "İş başka bir yerden durduruldu: Tureen penceresinde ya da başka bir komutla."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
+msgstr "Tureen’in arka plan hizmeti işi durdurma isteğine yanıt vermedi, bu yüzden durup durmadığı bilinmiyor."

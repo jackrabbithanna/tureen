@@ -6480,3 +6480,217 @@ msgstr "適用対象"
 #: src/cli/rules.py
 msgid "Last used"
 msgstr "最終使用"
+
+#: src/cli/collections.py
+msgid "List, create, fill, build and delete collections"
+msgstr "コレクションの一覧・作成・追加・構築・削除"
+
+#: src/cli/collections.py
+msgid "The collections of Tureen’s knowledge library, which tureen search searches."
+msgstr "Tureen のナレッジライブラリーのコレクション。tureen search はここを検索します。"
+
+#: src/cli/collections.py
+msgid "List the collections"
+msgstr "コレクションを一覧表示"
+
+#: src/cli/collections.py
+msgid "List the collections: the name, how many documents each holds and how many are ready to search, the embedding model and the id."
+msgstr "コレクションを一覧表示します: 名前、各コレクションのドキュメント数と検索の準備ができた数、埋め込みモデル、ID。"
+
+#: src/cli/collections.py
+msgid "Create a collection"
+msgstr "コレクションを作成"
+
+#: src/cli/collections.py
+msgid "Create an empty collection whose documents an embedding model of a host prepares. tureen models --kind embedding lists them."
+msgstr "ホストの埋め込みモデルがドキュメントを準備する、空のコレクションを作成します。埋め込みモデルは tureen models --kind embedding で一覧表示できます。"
+
+#: src/cli/collections.py
+msgid "The new collection’s name"
+msgstr "新しいコレクションの名前"
+
+#: src/cli/collections.py
+msgid "The host’s embedding model"
+msgstr "ホストの埋め込みモデル"
+
+#: src/cli/collections.py
+msgid "Add files to a collection"
+msgstr "コレクションにファイルを追加"
+
+#: src/cli/collections.py
+msgid "Add PDF, UTF-8 text or image files to a collection as documents, and print the id of each document added."
+msgstr "PDF、UTF-8 テキスト、画像のファイルをドキュメントとしてコレクションに追加し、追加した各ドキュメントの ID を出力します。"
+
+#: src/cli/collections.py
+msgid "A file to add"
+msgstr "追加するファイル"
+
+#: src/cli/collections.py
+msgid "Prepare a collection’s documents for search"
+msgstr "コレクションのドキュメントを検索用に準備"
+
+#: src/cli/collections.py
+msgid "Prepare every document of a collection that is not ready, and wait until each is. Ctrl+C stops it."
+msgstr "コレクション内の準備ができていないドキュメントをすべて準備し、それぞれの準備が終わるまで待ちます。Ctrl+C で停止します。"
+
+#: src/cli/collections.py
+msgid "Delete a collection"
+msgstr "コレクションを削除"
+
+#: src/cli/collections.py
+msgid "Delete a collection; its documents stay in the library. On a terminal its name is asked for again."
+msgstr "コレクションを削除します。ドキュメントはライブラリーに残ります。端末では名前をもう一度入力するよう求められます。"
+
+#: src/cli/collections.py
+msgid "Delete without asking: needed where there is no terminal to ask on"
+msgstr "確認せずに削除します。確認できる端末がない場合に必要です"
+
+#: src/cli/collections.py
+msgid "More than one collection is named “{0}”. Name one by its id: {1}"
+msgstr "「{0}」という名前のコレクションが複数あります。ID で指定してください: {1}"
+
+#: src/cli/collections.py
+msgid "There is no collection “{0}”. Run tureen collections list for the collections there are."
+msgstr "「{0}」というコレクションはありません。あるコレクションは tureen collections list で確認できます。"
+
+#: src/cli/collections.py
+msgid "Documents"
+msgstr "ドキュメント"
+
+#: src/cli/collections.py
+msgid "The library has no collection. Make one with tureen collections create."
+msgstr "ライブラリーにコレクションがありません。tureen collections create で作成してください。"
+
+#: src/cli/collections.py
+msgid "A collection named “{0}” is there already. Choose another name."
+msgstr "「{0}」という名前のコレクションはすでにあります。別の名前を選んでください。"
+
+#: src/cli/collections.py
+msgid "{0} cannot embed documents: choose a host whose type can."
+msgstr "{0} ではドキュメントを埋め込めません。埋め込みができる種類のホストを選んでください。"
+
+#: src/cli/collections.py
+msgid "{0} has no embedding model “{1}”. tureen models --kind embedding lists them."
+msgstr "{0} には「{1}」という埋め込みモデルはありません。埋め込みモデルは tureen models --kind embedding で一覧表示できます。"
+
+#: src/cli/collections.py
+msgid "Added {0}."
+msgstr "{0} を追加しました。"
+
+#: src/cli/collections.py
+msgid "{0} was not added: {1}"
+msgstr "{0} は追加されませんでした: {1}"
+
+#: src/cli/collections.py
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#: src/cli/collections.py
+msgid "{0} was added, and needs attention: {1}"
+msgstr "{0} を追加しましたが、確認が必要です: {1}"
+
+#: src/cli/collections.py
+msgid "Documents ready: {0} of {1}"
+msgstr "準備完了のドキュメント: {1} 件中 {0} 件"
+
+#: src/cli/collections.py
+msgid "{0} is not ready: {1}"
+msgstr "{0} は準備ができていません: {1}"
+
+#: src/cli/collections.py
+msgid "Deleting a collection is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "コレクションの削除は端末で確認しますが、ここには端末がありません。確認せずに削除するには --yes-delete を指定してください。"
+
+#: src/cli/collections.py
+msgid "Delete the collection “{0}”? This cannot be undone."
+msgstr "コレクション「{0}」を削除しますか? この操作は元に戻せません。"
+
+#: src/cli/collections.py
+msgid "ID: {0}"
+msgstr "ID: {0}"
+
+#: src/cli/collections.py
+msgid "Documents: {0}. They stay in the library."
+msgstr "ドキュメント: {0}。ドキュメントはライブラリーに残ります。"
+
+#: src/cli/collections.py
+msgid "Nothing was deleted."
+msgstr "何も削除されませんでした。"
+
+#: src/cli/collections.py
+msgid "Deleted the collection “{0}”."
+msgstr "コレクション「{0}」を削除しました。"
+
+#: src/cli/collections.py
+msgid "Tureen’s background service no longer knows the job."
+msgstr "Tureen のバックグラウンドサービスはこのジョブをもう把握していません。"
+
+#: src/cli/collections.py
+msgid "The connection to Tureen’s background service was lost, so whether the job stopped is not known."
+msgstr "Tureen のバックグラウンドサービスとの接続が切れたため、ジョブが停止したかどうかはわかりません。"
+
+#: src/cli/collections.py
+msgid "The job could not be stopped, and may still be under way: {0}"
+msgstr "ジョブを停止できませんでした。まだ進行中の可能性があります: {0}"
+
+#: src/cli/collections.py
+msgid "The job had not stopped {0} seconds after it was asked to, and may still be under way."
+msgstr "停止を求めてから {0} 秒経ってもジョブは停止していませんでした。まだ進行中の可能性があります。"
+
+#: src/cli/collections.py
+msgid "The job had already ended."
+msgstr "ジョブはすでに終わっていました。"
+
+#: src/cli/collections.py
+msgid "The job was stopped."
+msgstr "ジョブを停止しました。"
+
+#: src/cli/collections.py
+msgid "Whether the collection was made is not known: tureen collections list shows the collections."
+msgstr "コレクションが作成されたかどうかは不明です: tureen collections list でコレクションを確認できます。"
+
+#: src/cli/collections.py
+msgid "The collection was not made."
+msgstr "コレクションは作成されませんでした。"
+
+#: src/cli/collections.py
+msgid "The collection was made all the same."
+msgstr "コレクションはそれでも作成されました。"
+
+#: src/cli/collections.py
+#, python-brace-format
+msgid "{0} file of {1} was not added."
+msgid_plural "{0} files of {1} were not added."
+msgstr[0] "{1} 件中 {0} 件のファイルが追加されませんでした。"
+
+#: src/cli/collections.py
+msgid "Whether {0} was added is not known: tureen collections list shows how many documents the collection holds."
+msgstr "{0} が追加されたかどうかは不明です: tureen collections list でコレクションの文書数を確認できます。"
+
+#: src/cli/collections.py
+msgid "{0} was not added."
+msgstr "{0} は追加されませんでした。"
+
+#: src/cli/collections.py
+msgid "The files after it were not added."
+msgstr "それ以降のファイルは追加されませんでした。"
+
+#: src/cli/collections.py
+msgid "Reading {0}…"
+msgstr "{0} を読み込み中…"
+
+#: src/cli/collections.py
+msgid "Type its name, in capitals or not, or its ID to delete it, Enter to keep it: "
+msgstr "削除するには名前 (大文字小文字は問いません) または ID を入力、残すには Enter: "
+
+#: src/cli/collections.py
+msgid "The collection was already gone."
+msgstr "コレクションはすでにありませんでした。"
+
+#: src/cli/collections.py
+msgid "The job was stopped from elsewhere: in Tureen’s window, or by another command."
+msgstr "ジョブは別の場所で停止されました: Tureen のウィンドウか、別のコマンドで。"
+
+#: src/cli/collections.py
+msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
+msgstr "Tureen のバックグラウンドサービスがジョブの停止要求に応答しなかったため、停止したかどうかは不明です。"

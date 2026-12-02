@@ -4,7 +4,7 @@ imports nothing, as the launcher reads it before anything else is loaded.
 `COMMANDS` is the one list: the parser (`cli.main`) registers a module of this package for each name, and the
 launcher sends each to the command line. A later command adds its module and its name here."""
 
-COMMANDS = ('chat', 'decide', 'history', 'hosts', 'image', 'models', 'rules', 'search', 'settings', 'tools')
+COMMANDS = ('chat', 'collections', 'decide', 'history', 'hosts', 'image', 'models', 'rules', 'search', 'settings', 'tools')
 # The command line's own options with no command, which the window (GApplication) no longer takes: `--help` is the
 # command line's, and GApplication's help stays at `--help-all` and `--help-gapplication`.
 OPTIONS = ('-h', '--help', '--version')

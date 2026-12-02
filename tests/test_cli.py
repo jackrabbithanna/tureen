@@ -608,7 +608,7 @@ PARSER_MODULES = ['src', 'src.cli', 'src.cli.main', 'src.cli.names', 'src.cli.ou
 # What a command that calls the daemon loads besides: the commands (the parser registers each), the model options,
 # the client and the words for a failure.
 COMMAND_MODULES = sorted(PARSER_MODULES + [
-    'src.attach_failure', 'src.cli.chat', 'src.cli.decide', 'src.cli.files', 'src.cli.history', 'src.cli.hosts',
+    'src.attach_failure', 'src.cli.chat', 'src.cli.collections', 'src.cli.decide', 'src.cli.files', 'src.cli.history', 'src.cli.hosts',
     'src.cli.image', 'src.cli.model_options', 'src.cli.models', 'src.cli.options', 'src.cli.rules',
     'src.cli.search', 'src.cli.service', 'src.cli.settings', 'src.cli.tools', 'src.engine', 'src.engine.attach',
     'src.engine.client', 'src.engine.connection', 'src.engine.errors', 'src.engine.events', 'src.engine.feed',

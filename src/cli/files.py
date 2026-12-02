@@ -156,7 +156,7 @@ def read(path: str, output, most: int = MOST_BYTES) -> Optional[File]:
     return File(path, data, media_of(path, data))
 
 
-def _upload(service, made: File) -> str:
+def upload(service, made: File) -> str:
     """Store `made` with `artifacts/write`, in pieces; the URL of the artifact stored."""
     data, upload, written = made.data, None, {}
     for start in range(0, max(len(data), 1), PIECE):
@@ -180,7 +180,7 @@ def send(service, made: list) -> list:
         if len(one.data) <= RAW_BYTES:
             parts.append(rec.raw_part(one.data, one.media_type, filename))
         else:
-            parts.append(rec.url_part(_upload(service, one), one.media_type, filename))
+            parts.append(rec.url_part(upload(service, one), one.media_type, filename))
     return parts
 
 

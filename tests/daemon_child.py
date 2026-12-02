@@ -30,7 +30,9 @@ for the file `open` in the data folder (`GATE_SECONDS` at most) before it says `
 folder holds `chat.json`, its chat gives the replies scripted there instead, and it calls tools. A host is told
 apart by its address (`listed_models`): one holding `down` fails every request, one holding `hostile` lists a model
 whose name holds an escape sequence and a line break, and `EMBED_HOST` lists the embedding model of the collection
-`test/collection` makes, whose embedding is patched; `test/allowed` sets a profile's allowed models. Its keys are
+`test/collection` makes, whose embedding is patched (`embedded`: it fails, or waits at a gate, while the data folder
+holds `embed-fails`, `embed-gate` or `embed-stuck`, a stuck one making `embed-cancelled` once asked to stop), and a
+document's import waits, once written, while it holds `import-gate` (`held_import`); `test/allowed` sets a profile's allowed models. Its keys are
 kept in memory (`host_kit.MemoryKeys`): no test reaches the desktop's keyring, and `--keyring locked` or `absent`
 says the keyring was last found so. With `--fail-open` its engine cannot open
 the data folder, as a database that cannot be upgraded; with `--migrate SECONDS` opening it says what an upgrade
@@ -105,6 +107,14 @@ SCRIPT = 'chat.json'
 # The embedding host and model of `test/collection`'s collection (`test_tureen_tools.add_collection`).
 EMBED_HOST = 'http://embed:11434'
 EMBED_TAG = {'name': 'embed:latest', 'digest': 'digest-one'}
+# What makes the embedding fail, wait, and go on (`embedded`).
+EMBED_FAILS, EMBED_GATE, EMBED_STUCK, EMBED_OPEN = 'embed-fails', 'embed-gate', 'embed-stuck', 'embed-open'
+EMBED_GONE = 'embed-gone'
+# Made once a stuck embedding was asked to stop (`embedded`).
+EMBED_CANCELLED = 'embed-cancelled'
+# What holds a document's import after it was written, deaf to its cancel (`held_import`), what it makes while it
+# waits, and what lets it go on.
+IMPORT_GATE, IMPORT_HELD, IMPORT_OPEN = 'import-gate', 'import-held', 'import-open'
 # The model a host whose address holds `hostile` lists.
 HOSTILE_MODEL = 'evil\x1b[2J\nforged\tmodel'
 
@@ -137,7 +147,8 @@ def _address(args, named) -> str:
 
 
 def listed_models(*args, **named):
-    """A host's models, by its address: `test` on any; the embedding model on `EMBED_HOST`; a name that holds an
+    """A host's models, by its address: `test` on any; the embedding model on `EMBED_HOST` (none while the data
+    folder holds `embed-gone`); a name that holds an
     escape sequence and a line break on a host whose address holds `hostile`; none on one whose address holds
     `down`, which fails."""
     from src.providers import ProviderError
@@ -145,16 +156,56 @@ def listed_models(*args, **named):
     if 'down' in address:
         raise ProviderError('The host is down.')
     if address.rstrip('/') == EMBED_HOST:
-        return [dict(EMBED_TAG)]
+        # Its model taken off the host while the data folder holds `embed-gone`.
+        return [] if os.path.exists(os.path.join(data, EMBED_GONE)) else [dict(EMBED_TAG)]
     if 'hostile' in address:
         return [{'name': HOSTILE_MODEL}]
     return [{'name': 'test'}]
 
 
 def shown_model(*args, **named):
-    """What a host says of its model: it writes text; and calls tools too while the chat is scripted (`SCRIPT`)."""
+    """What a host says of its model: it writes text; and calls tools too while the chat is scripted (`SCRIPT`). The
+    model of `EMBED_HOST` embeds too, so that it is listed as an embedding model."""
+    if _address(args, named).rstrip('/') == EMBED_HOST:
+        return {'capabilities': ['completion', 'embedding']}
     scripted = os.path.exists(os.path.join(data, SCRIPT))
     return {'capabilities': ['completion', 'tools'] if scripted else ['completion']}
+
+
+def embedded(*args, cancellable=None, **named):
+    """An embedding: a vector for each text. While the data folder holds `embed-fails`, a failure; while it holds
+    `embed-gate`, each waits for the file `embed-open` there (`GATE_SECONDS` at most), or for its cancel; while it
+    holds `embed-stuck`, for the file alone, as a host that does not see a cancel."""
+    from src.providers import ProviderError, RequestCancelled
+    if os.path.exists(os.path.join(data, EMBED_FAILS)):
+        raise ProviderError('The embedding failed on purpose.')
+    stuck = os.path.exists(os.path.join(data, EMBED_STUCK))
+    if stuck or os.path.exists(os.path.join(data, EMBED_GATE)):
+        end = time.monotonic() + GATE_SECONDS
+        while not os.path.exists(os.path.join(data, EMBED_OPEN)) and time.monotonic() < end:
+            if cancellable is not None and cancellable.is_cancelled():
+                if not stuck:
+                    raise RequestCancelled()
+                Path(data, EMBED_CANCELLED).touch()  # seen, and not heeded
+            time.sleep(0.05)
+    texts = [arg for arg in args if isinstance(arg, (str, list))][-1:] or [named.get('input', '')]
+    count = len(texts[0]) if isinstance(texts[0], list) else 1
+    return {'embeddings': [[1, 0]] * count}
+
+
+def held_import(write):
+    """`write` (the library's `import_collection_document`), after which, while the data folder holds
+    `import-gate`, the import waits for `import-open` (`GATE_SECONDS` at most), its cancel unheeded, having made
+    `import-held`: an import that ends cancelled with its document written."""
+    def held(*args, **named):
+        made = write(*args, **named)
+        if os.path.exists(os.path.join(data, IMPORT_GATE)):
+            Path(data, IMPORT_HELD).touch()
+            end = time.monotonic() + GATE_SECONDS
+            while not os.path.exists(os.path.join(data, IMPORT_OPEN)) and time.monotonic() < end:
+                time.sleep(0.05)
+        return made
+    return held
 
 
 def version(*args, **named):
@@ -253,7 +304,9 @@ def as_the_application(fail_open: bool, migrate: float = 0.0, kit: bool = False,
     provider_patch('show_model', side_effect=shown_model).start()
     provider_patch('list_models', side_effect=listed_models).start()
     provider_patch('version', side_effect=version).start()
-    provider_patch('embed', return_value={'embeddings': [[1, 0]]}).start()
+    provider_patch('embed', side_effect=embedded).start()
+    from src.library_repository import LibraryRepository
+    LibraryRepository.import_collection_document = held_import(LibraryRepository.import_collection_document)
     provider_patch('chat', side_effect=gated_chat).start()
     if fail_open:
         from src.database import DatabaseUpgradeError

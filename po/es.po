@@ -6689,3 +6689,218 @@ msgstr "Se aplica a"
 #: src/cli/rules.py
 msgid "Last used"
 msgstr "Último uso"
+
+#: src/cli/collections.py
+msgid "List, create, fill, build and delete collections"
+msgstr "Listar, crear, llenar, construir y eliminar colecciones"
+
+#: src/cli/collections.py
+msgid "The collections of Tureen’s knowledge library, which tureen search searches."
+msgstr "Las colecciones de la biblioteca de conocimiento de Tureen, en las que busca tureen search."
+
+#: src/cli/collections.py
+msgid "List the collections"
+msgstr "Listar las colecciones"
+
+#: src/cli/collections.py
+msgid "List the collections: the name, how many documents each holds and how many are ready to search, the embedding model and the id."
+msgstr "Listar las colecciones: el nombre, cuántos documentos tiene cada una y cuántos están listos para buscar, el modelo de embeddings y el id."
+
+#: src/cli/collections.py
+msgid "Create a collection"
+msgstr "Crear una colección"
+
+#: src/cli/collections.py
+msgid "Create an empty collection whose documents an embedding model of a host prepares. tureen models --kind embedding lists them."
+msgstr "Crear una colección vacía cuyos documentos prepara un modelo de embeddings de un host. tureen models --kind embedding los lista."
+
+#: src/cli/collections.py
+msgid "The new collection’s name"
+msgstr "El nombre de la nueva colección"
+
+#: src/cli/collections.py
+msgid "The host’s embedding model"
+msgstr "El modelo de embeddings del host"
+
+#: src/cli/collections.py
+msgid "Add files to a collection"
+msgstr "Añadir archivos a una colección"
+
+#: src/cli/collections.py
+msgid "Add PDF, UTF-8 text or image files to a collection as documents, and print the id of each document added."
+msgstr "Añadir archivos PDF, de texto UTF-8 o de imagen a una colección como documentos, e imprimir el id de cada documento añadido."
+
+#: src/cli/collections.py
+msgid "A file to add"
+msgstr "Un archivo que añadir"
+
+#: src/cli/collections.py
+msgid "Prepare a collection’s documents for search"
+msgstr "Preparar los documentos de una colección para la búsqueda"
+
+#: src/cli/collections.py
+msgid "Prepare every document of a collection that is not ready, and wait until each is. Ctrl+C stops it."
+msgstr "Preparar cada documento de una colección que no esté listo, y esperar a que lo esté cada uno. Ctrl+C lo detiene."
+
+#: src/cli/collections.py
+msgid "Delete a collection"
+msgstr "Eliminar una colección"
+
+#: src/cli/collections.py
+msgid "Delete a collection; its documents stay in the library. On a terminal its name is asked for again."
+msgstr "Eliminar una colección; sus documentos se quedan en la biblioteca. En un terminal se vuelve a pedir su nombre."
+
+#: src/cli/collections.py
+msgid "Delete without asking: needed where there is no terminal to ask on"
+msgstr "Eliminar sin preguntar: necesario donde no hay un terminal en el que preguntar"
+
+#: src/cli/collections.py
+msgid "More than one collection is named “{0}”. Name one by its id: {1}"
+msgstr "Hay más de una colección llamada «{0}». Indique una por su id: {1}"
+
+#: src/cli/collections.py
+msgid "There is no collection “{0}”. Run tureen collections list for the collections there are."
+msgstr "No hay ninguna colección «{0}». Ejecute tureen collections list para ver las colecciones que hay."
+
+#: src/cli/collections.py
+msgid "Documents"
+msgstr "Documentos"
+
+#: src/cli/collections.py
+msgid "The library has no collection. Make one with tureen collections create."
+msgstr "La biblioteca no tiene ninguna colección. Cree una con tureen collections create."
+
+#: src/cli/collections.py
+msgid "A collection named “{0}” is there already. Choose another name."
+msgstr "Ya hay una colección llamada «{0}». Elija otro nombre."
+
+#: src/cli/collections.py
+msgid "{0} cannot embed documents: choose a host whose type can."
+msgstr "{0} no puede generar embeddings de documentos: elija un host cuyo tipo pueda."
+
+#: src/cli/collections.py
+msgid "{0} has no embedding model “{1}”. tureen models --kind embedding lists them."
+msgstr "{0} no tiene ningún modelo de embeddings «{1}». tureen models --kind embedding los lista."
+
+#: src/cli/collections.py
+msgid "Added {0}."
+msgstr "Se añadió {0}."
+
+#: src/cli/collections.py
+msgid "{0} was not added: {1}"
+msgstr "{0} no se añadió: {1}"
+
+#: src/cli/collections.py
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#: src/cli/collections.py
+msgid "{0} was added, and needs attention: {1}"
+msgstr "{0} se añadió y requiere atención: {1}"
+
+#: src/cli/collections.py
+msgid "Documents ready: {0} of {1}"
+msgstr "Documentos listos: {0} de {1}"
+
+#: src/cli/collections.py
+msgid "{0} is not ready: {1}"
+msgstr "{0} no está listo: {1}"
+
+#: src/cli/collections.py
+msgid "Deleting a collection is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "La eliminación de una colección se pregunta en un terminal, y aquí no hay ninguno: indique --yes-delete para eliminarla sin preguntar."
+
+#: src/cli/collections.py
+msgid "Delete the collection “{0}”? This cannot be undone."
+msgstr "¿Eliminar la colección «{0}»? No se puede deshacer."
+
+#: src/cli/collections.py
+msgid "ID: {0}"
+msgstr "Id: {0}"
+
+#: src/cli/collections.py
+msgid "Documents: {0}. They stay in the library."
+msgstr "Documentos: {0}. Se quedan en la biblioteca."
+
+#: src/cli/collections.py
+msgid "Nothing was deleted."
+msgstr "No se eliminó nada."
+
+#: src/cli/collections.py
+msgid "Deleted the collection “{0}”."
+msgstr "Se eliminó la colección «{0}»."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service no longer knows the job."
+msgstr "El servicio en segundo plano de Tureen ya no conoce la tarea."
+
+#: src/cli/collections.py
+msgid "The connection to Tureen’s background service was lost, so whether the job stopped is not known."
+msgstr "Se perdió la conexión con el servicio en segundo plano de Tureen, así que no se sabe si la tarea se detuvo."
+
+#: src/cli/collections.py
+msgid "The job could not be stopped, and may still be under way: {0}"
+msgstr "No se pudo detener la tarea, y puede que siga en curso: {0}"
+
+#: src/cli/collections.py
+msgid "The job had not stopped {0} seconds after it was asked to, and may still be under way."
+msgstr "La tarea no se había detenido {0} segundos después de pedírselo, y puede que siga en curso."
+
+#: src/cli/collections.py
+msgid "The job had already ended."
+msgstr "La tarea ya había terminado."
+
+#: src/cli/collections.py
+msgid "The job was stopped."
+msgstr "Se detuvo la tarea."
+
+#: src/cli/collections.py
+msgid "Whether the collection was made is not known: tureen collections list shows the collections."
+msgstr "No se sabe si la colección se creó: tureen collections list muestra las colecciones."
+
+#: src/cli/collections.py
+msgid "The collection was not made."
+msgstr "La colección no se creó."
+
+#: src/cli/collections.py
+msgid "The collection was made all the same."
+msgstr "La colección se creó de todos modos."
+
+#: src/cli/collections.py
+#, python-brace-format
+msgid "{0} file of {1} was not added."
+msgid_plural "{0} files of {1} were not added."
+msgstr[0] "{0} archivo de {1} no se añadió."
+msgstr[1] "{0} archivos de {1} no se añadieron."
+
+#: src/cli/collections.py
+msgid "Whether {0} was added is not known: tureen collections list shows how many documents the collection holds."
+msgstr "No se sabe si {0} se añadió: tureen collections list muestra cuántos documentos tiene la colección."
+
+#: src/cli/collections.py
+msgid "{0} was not added."
+msgstr "{0} no se añadió."
+
+#: src/cli/collections.py
+msgid "The files after it were not added."
+msgstr "Los archivos posteriores no se añadieron."
+
+#: src/cli/collections.py
+msgid "Reading {0}…"
+msgstr "Leyendo {0}…"
+
+#: src/cli/collections.py
+msgid "Type its name, in capitals or not, or its ID to delete it, Enter to keep it: "
+msgstr "Escriba su nombre, en mayúsculas o no, o su ID para eliminarla, Intro para conservarla: "
+
+#: src/cli/collections.py
+msgid "The collection was already gone."
+msgstr "La colección ya no existía."
+
+#: src/cli/collections.py
+msgid "The job was stopped from elsewhere: in Tureen’s window, or by another command."
+msgstr "El trabajo se detuvo desde otro lugar: en la ventana de Tureen o con otro comando."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
+msgstr "El servicio en segundo plano de Tureen no respondió cuando se le pidió detener el trabajo, así que no se sabe si se detuvo."

@@ -6595,3 +6595,222 @@ msgstr "ينطبق على"
 #: src/cli/rules.py
 msgid "Last used"
 msgstr "آخر استخدام"
+
+#: src/cli/collections.py
+msgid "List, create, fill, build and delete collections"
+msgstr "سرد المجموعات وإنشاؤها وملؤها وبناؤها وحذفها"
+
+#: src/cli/collections.py
+msgid "The collections of Tureen’s knowledge library, which tureen search searches."
+msgstr "مجموعات مكتبة المعرفة في Tureen، التي يبحث فيها tureen search."
+
+#: src/cli/collections.py
+msgid "List the collections"
+msgstr "سرد المجموعات"
+
+#: src/cli/collections.py
+msgid "List the collections: the name, how many documents each holds and how many are ready to search, the embedding model and the id."
+msgstr "سرد المجموعات: الاسم، وعدد المستندات في كل منها وعدد الجاهز منها للبحث، ونموذج التضمين، والمعرّف."
+
+#: src/cli/collections.py
+msgid "Create a collection"
+msgstr "إنشاء مجموعة"
+
+#: src/cli/collections.py
+msgid "Create an empty collection whose documents an embedding model of a host prepares. tureen models --kind embedding lists them."
+msgstr "إنشاء مجموعة فارغة يجهّز مستنداتها نموذجُ تضمين على أحد المضيفين. يسردها tureen models --kind embedding."
+
+#: src/cli/collections.py
+msgid "The new collection’s name"
+msgstr "اسم المجموعة الجديدة"
+
+#: src/cli/collections.py
+msgid "The host’s embedding model"
+msgstr "نموذج التضمين على المضيف"
+
+#: src/cli/collections.py
+msgid "Add files to a collection"
+msgstr "إضافة ملفات إلى مجموعة"
+
+#: src/cli/collections.py
+msgid "Add PDF, UTF-8 text or image files to a collection as documents, and print the id of each document added."
+msgstr "إضافة ملفات PDF أو نصوص UTF-8 أو صور إلى مجموعة كمستندات، وطباعة معرّف كل مستند أُضيف."
+
+#: src/cli/collections.py
+msgid "A file to add"
+msgstr "ملف للإضافة"
+
+#: src/cli/collections.py
+msgid "Prepare a collection’s documents for search"
+msgstr "تجهيز مستندات مجموعة للبحث"
+
+#: src/cli/collections.py
+msgid "Prepare every document of a collection that is not ready, and wait until each is. Ctrl+C stops it."
+msgstr "تجهيز كل مستند غير جاهز في مجموعة، والانتظار حتى يجهز كل منها. يوقفه Ctrl+C."
+
+#: src/cli/collections.py
+msgid "Delete a collection"
+msgstr "حذف مجموعة"
+
+#: src/cli/collections.py
+msgid "Delete a collection; its documents stay in the library. On a terminal its name is asked for again."
+msgstr "حذف مجموعة؛ تبقى مستنداتها في المكتبة. على الطرفية يُطلب اسمها مرة أخرى."
+
+#: src/cli/collections.py
+msgid "Delete without asking: needed where there is no terminal to ask on"
+msgstr "الحذف دون سؤال: لازم حيث لا توجد طرفية للسؤال عليها"
+
+#: src/cli/collections.py
+msgid "More than one collection is named “{0}”. Name one by its id: {1}"
+msgstr "يوجد أكثر من مجموعة باسم «{0}». سمِّ واحدة بمعرّفها: {1}"
+
+#: src/cli/collections.py
+msgid "There is no collection “{0}”. Run tureen collections list for the collections there are."
+msgstr "لا توجد مجموعة باسم «{0}». شغّل tureen collections list لترى المجموعات المتاحة."
+
+#: src/cli/collections.py
+msgid "Documents"
+msgstr "المستندات"
+
+#: src/cli/collections.py
+msgid "The library has no collection. Make one with tureen collections create."
+msgstr "لا توجد مجموعة في المكتبة. أنشئ واحدة بالأمر tureen collections create."
+
+#: src/cli/collections.py
+msgid "A collection named “{0}” is there already. Choose another name."
+msgstr "توجد مجموعة باسم «{0}» بالفعل. اختر اسمًا آخر."
+
+#: src/cli/collections.py
+msgid "{0} cannot embed documents: choose a host whose type can."
+msgstr "لا يستطيع {0} تضمين المستندات: اختر مضيفًا يستطيع نوعه ذلك."
+
+#: src/cli/collections.py
+msgid "{0} has no embedding model “{1}”. tureen models --kind embedding lists them."
+msgstr "لا يوجد على {0} نموذج تضمين باسم «{1}». يسردها tureen models --kind embedding."
+
+#: src/cli/collections.py
+msgid "Added {0}."
+msgstr "أُضيف {0}."
+
+#: src/cli/collections.py
+msgid "{0} was not added: {1}"
+msgstr "لم يُضف {0}: {1}"
+
+#: src/cli/collections.py
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#: src/cli/collections.py
+msgid "{0} was added, and needs attention: {1}"
+msgstr "أُضيف {0}، ويحتاج إلى انتباه: {1}"
+
+#: src/cli/collections.py
+msgid "Documents ready: {0} of {1}"
+msgstr "المستندات الجاهزة: {0} من {1}"
+
+#: src/cli/collections.py
+msgid "{0} is not ready: {1}"
+msgstr "{0} غير جاهز: {1}"
+
+#: src/cli/collections.py
+msgid "Deleting a collection is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "يُسأل عن حذف المجموعة على طرفية، ولا توجد طرفية هنا: أعطِ --yes-delete لحذفها دون سؤال."
+
+#: src/cli/collections.py
+msgid "Delete the collection “{0}”? This cannot be undone."
+msgstr "أتريد حذف المجموعة «{0}»؟ لا يمكن التراجع عن ذلك."
+
+#: src/cli/collections.py
+msgid "ID: {0}"
+msgstr "المعرّف: {0}"
+
+#: src/cli/collections.py
+msgid "Documents: {0}. They stay in the library."
+msgstr "المستندات: {0}. تبقى في المكتبة."
+
+#: src/cli/collections.py
+msgid "Nothing was deleted."
+msgstr "لم يُحذف شيء."
+
+#: src/cli/collections.py
+msgid "Deleted the collection “{0}”."
+msgstr "حُذفت المجموعة «{0}»."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service no longer knows the job."
+msgstr "لم تعد خدمة Tureen الخلفية تعرف المهمة."
+
+#: src/cli/collections.py
+msgid "The connection to Tureen’s background service was lost, so whether the job stopped is not known."
+msgstr "انقطع الاتصال بخدمة Tureen الخلفية، لذا لا يُعرف هل توقفت المهمة."
+
+#: src/cli/collections.py
+msgid "The job could not be stopped, and may still be under way: {0}"
+msgstr "تعذّر إيقاف المهمة، وربما لا تزال جارية: {0}"
+
+#: src/cli/collections.py
+msgid "The job had not stopped {0} seconds after it was asked to, and may still be under way."
+msgstr "لم تتوقف المهمة بعد مرور {0} ثانية على طلب إيقافها، وربما لا تزال جارية."
+
+#: src/cli/collections.py
+msgid "The job had already ended."
+msgstr "كانت المهمة قد انتهت بالفعل."
+
+#: src/cli/collections.py
+msgid "The job was stopped."
+msgstr "أُوقفت المهمة."
+
+#: src/cli/collections.py
+msgid "Whether the collection was made is not known: tureen collections list shows the collections."
+msgstr "لا يُعرف إن كانت المجموعة قد أُنشئت: يعرض tureen collections list المجموعات."
+
+#: src/cli/collections.py
+msgid "The collection was not made."
+msgstr "لم تُنشأ المجموعة."
+
+#: src/cli/collections.py
+msgid "The collection was made all the same."
+msgstr "أُنشئت المجموعة رغم ذلك."
+
+#: src/cli/collections.py
+#, python-brace-format
+msgid "{0} file of {1} was not added."
+msgid_plural "{0} files of {1} were not added."
+msgstr[0] "لم يُضف {0} ملف من {1}."
+msgstr[1] "لم يُضف ملف واحد ({0}) من {1}."
+msgstr[2] "لم يُضف ملفان ({0}) من {1}."
+msgstr[3] "لم تُضف {0} ملفات من {1}."
+msgstr[4] "لم يُضف {0} ملفًا من {1}."
+msgstr[5] "لم يُضف {0} ملف من {1}."
+
+#: src/cli/collections.py
+msgid "Whether {0} was added is not known: tureen collections list shows how many documents the collection holds."
+msgstr "لا يُعرف إن كان {0} قد أُضيف: يعرض tureen collections list عدد المستندات في المجموعة."
+
+#: src/cli/collections.py
+msgid "{0} was not added."
+msgstr "لم يُضف {0}."
+
+#: src/cli/collections.py
+msgid "The files after it were not added."
+msgstr "لم تُضف الملفات التي بعده."
+
+#: src/cli/collections.py
+msgid "Reading {0}…"
+msgstr "جارٍ قراءة {0}…"
+
+#: src/cli/collections.py
+msgid "Type its name, in capitals or not, or its ID to delete it, Enter to keep it: "
+msgstr "اكتب اسمها، بأحرف كبيرة أو لا، أو معرّفها لحذفها، أو Enter للإبقاء عليها: "
+
+#: src/cli/collections.py
+msgid "The collection was already gone."
+msgstr "كانت المجموعة قد حُذفت بالفعل."
+
+#: src/cli/collections.py
+msgid "The job was stopped from elsewhere: in Tureen’s window, or by another command."
+msgstr "أُوقفت المهمة من مكان آخر: في نافذة Tureen أو بأمر آخر."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
+msgstr "لم تُجب خدمة Tureen في الخلفية حين طُلب منها إيقاف المهمة، لذا لا يُعرف إن كانت قد توقفت."

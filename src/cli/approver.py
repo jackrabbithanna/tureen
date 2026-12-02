@@ -56,6 +56,8 @@ import locale
 import os
 import select
 import termios
+import threading
+import time
 from gettext import gettext as _
 from typing import Optional
 
@@ -163,9 +165,9 @@ def explain(output, refusal):
         return
     from ..settings_policy import SKIPPABLE
     facts = refusal.facts
-    named = _one(refusal.tool)
+    named = one_line(refusal.tool)
     if isinstance(facts.get('site'), str) and facts['site']:
-        named = _('{0} at {1}').format(named, _one(facts['site']))
+        named = _('{0} at {1}').format(named, one_line(facts['site']))
     said = _('{0} needs to be asked about, and there is no terminal here to ask on.').format(named)
     risk = facts.get('risk')
     if facts.get('alwaysAsk'):
@@ -180,7 +182,7 @@ def explain(output, refusal):
     output.say(f'{said} {then}')
 
 
-def _one(text, width: int = FACT_WIDTH) -> str:
+def one_line(text, width: int = FACT_WIDTH) -> str:
     """Text from outside on one line: cleaned, its line breaks and tabs shown as marks and spaces, and cut to `width`
     characters (`middle_cut`)."""
     return middle_cut(clean(str(text)).replace('\n', MARK).replace('\t', ' '), width)
@@ -243,7 +245,7 @@ _CLASSES = {'read': lambda: _('reads, and changes nothing'), 'write': lambda: _(
 
 def class_words(risk) -> str:
     words = _CLASSES.get(risk)
-    return words() if words is not None else _one(risk, VALUE_WIDTH)
+    return words() if words is not None else one_line(risk, VALUE_WIDTH)
 
 
 def _facts(interrupt) -> dict:
@@ -293,21 +295,21 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
     """The lines that put `interrupt` (with `call`, the call it asks about, `{name, arguments}`) to a person, ending
     with the keys offered, fitted to `width` cells (`fitted`); what came from outside cleaned, on one line, and cut."""
     facts = _facts(interrupt)
-    message = _one(interrupt.get('message') or '', MESSAGE_WIDTH)
+    message = one_line(interrupt.get('message') or '', MESSAGE_WIDTH)
     lead = _('Question {0} of {1}: {2}').format(number, total, message) if total > 1 else message
     items = [(f'{PROGRAM}: ', lead)]
     if interrupt.get('reason') != ev.LIMIT:
         tool = facts.get('tool') or (call or {}).get('name')
         if tool:
-            items.append((INDENT, _('Tool: {0}').format(_one(tool))))
+            items.append((INDENT, _('Tool: {0}').format(one_line(tool))))
         if facts.get('risk'):
             items.append((INDENT, _('Class: {0}').format(class_words(facts['risk']))))
         if facts.get('site'):
-            items.append((INDENT, _('Address: {0}').format(_one(facts['site']))))
+            items.append((INDENT, _('Address: {0}').format(one_line(facts['site']))))
         if facts.get('model'):
-            items.append((INDENT, _('Model: {0}').format(_one(facts['model']))))
+            items.append((INDENT, _('Model: {0}').format(one_line(facts['model']))))
         if facts.get('hostId'):
-            items.append((INDENT, _('Host: {0}').format(_one(facts['hostId']))))
+            items.append((INDENT, _('Host: {0}').format(one_line(facts['hostId']))))
         if facts.get('alwaysAsk'):
             items.append((INDENT, _('Asked about every time: it can be allowed for this call only.')))
         if call is not None:
@@ -325,6 +327,19 @@ def prompt_line(offered: list) -> str:
     keys = '/'.join(key for key, _option, _words in offered)
     default = next((key for key, option, _words in offered if option in SAYS_NO), None)
     return _('Your answer [{0}, Enter = {1}]: ').format(keys, default or _('no'))
+
+
+class _Alone:
+    """What a question asked outside a run waits on (`Terminal.ask_line`): nothing but a signal, which raises, ends
+    the wait, and there is no run to turn."""
+    wake = -1
+
+    def __init__(self):
+        self.over = threading.Event()
+
+    def poll(self, seconds: float) -> bool:
+        time.sleep(seconds)
+        return False
 
 
 class Terminal:
@@ -416,6 +431,35 @@ class Terminal:
             pass
 
     # Asking.
+
+    def ask_line(self, items: list, prompt: str) -> Optional[str]:
+        """A question of a command's own, outside a run (`collections delete`), by the rules a run's question is
+        asked by: `items`, each (lead, text) fitted to the width (the caller cleaned what came from outside), then
+        `prompt` after the input is flushed, and one line read, never by a blocking read. The line typed, without its
+        line break; None at the end of input, for keys ended without Enter, and when the terminal went, cannot read a
+        line or is not this process's to read. A signal raises from within (`files.interruptible`): the prompt's line
+        is ended, what was typed dropped and the modes put back."""
+        alone = _Alone()
+        try:
+            if self._in_front(alone) is not FRONT:
+                return None
+            if not self._line_mode():
+                self._say(_('The terminal cannot be set to read a line, so nothing is asked and the answer is no.'))
+                return None
+            width = self.width()
+            self._write('\n'.join(line for lead, text in items for line in fitted(lead, text, width)) + '\n')
+            self._flush_input()
+            self._write(prompt)
+            line = self._read_line(alone)
+        except BaseException:
+            self._write('\n')
+            self._flush_input()
+            raise
+        finally:
+            self.restore()
+        if line is None:
+            self._write('\n')  # the end of input leaves the cursor on the prompt's line
+        return line if isinstance(line, str) else None
 
     def answer(self, asked) -> Optional[list]:
         try:

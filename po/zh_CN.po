@@ -6466,3 +6466,217 @@ msgstr "适用于"
 #: src/cli/rules.py
 msgid "Last used"
 msgstr "上次使用"
+
+#: src/cli/collections.py
+msgid "List, create, fill, build and delete collections"
+msgstr "列出、创建、填充、构建和删除集合"
+
+#: src/cli/collections.py
+msgid "The collections of Tureen’s knowledge library, which tureen search searches."
+msgstr "Tureen 知识库中的集合，tureen search 在其中搜索。"
+
+#: src/cli/collections.py
+msgid "List the collections"
+msgstr "列出集合"
+
+#: src/cli/collections.py
+msgid "List the collections: the name, how many documents each holds and how many are ready to search, the embedding model and the id."
+msgstr "列出集合：名称、每个集合包含的文档数及其中可供搜索的数量、嵌入模型和 ID。"
+
+#: src/cli/collections.py
+msgid "Create a collection"
+msgstr "创建集合"
+
+#: src/cli/collections.py
+msgid "Create an empty collection whose documents an embedding model of a host prepares. tureen models --kind embedding lists them."
+msgstr "创建一个空集合，其文档由某个主机的嵌入模型准备。tureen models --kind embedding 会列出这些模型。"
+
+#: src/cli/collections.py
+msgid "The new collection’s name"
+msgstr "新集合的名称"
+
+#: src/cli/collections.py
+msgid "The host’s embedding model"
+msgstr "主机的嵌入模型"
+
+#: src/cli/collections.py
+msgid "Add files to a collection"
+msgstr "向集合添加文件"
+
+#: src/cli/collections.py
+msgid "Add PDF, UTF-8 text or image files to a collection as documents, and print the id of each document added."
+msgstr "将 PDF、UTF-8 文本或图像文件作为文档添加到集合，并输出每个已添加文档的 ID。"
+
+#: src/cli/collections.py
+msgid "A file to add"
+msgstr "要添加的文件"
+
+#: src/cli/collections.py
+msgid "Prepare a collection’s documents for search"
+msgstr "准备集合中的文档以供搜索"
+
+#: src/cli/collections.py
+msgid "Prepare every document of a collection that is not ready, and wait until each is. Ctrl+C stops it."
+msgstr "准备集合中每个尚未就绪的文档，并等待每个文档就绪。按 Ctrl+C 停止。"
+
+#: src/cli/collections.py
+msgid "Delete a collection"
+msgstr "删除集合"
+
+#: src/cli/collections.py
+msgid "Delete a collection; its documents stay in the library. On a terminal its name is asked for again."
+msgstr "删除集合；其文档保留在知识库中。在终端上会再次询问集合名称。"
+
+#: src/cli/collections.py
+msgid "Delete without asking: needed where there is no terminal to ask on"
+msgstr "不询问直接删除：在没有可供询问的终端时需要"
+
+#: src/cli/collections.py
+msgid "More than one collection is named “{0}”. Name one by its id: {1}"
+msgstr "名为“{0}”的集合不止一个。请用 ID 指定其中一个：{1}"
+
+#: src/cli/collections.py
+msgid "There is no collection “{0}”. Run tureen collections list for the collections there are."
+msgstr "没有名为“{0}”的集合。运行 tureen collections list 查看现有集合。"
+
+#: src/cli/collections.py
+msgid "Documents"
+msgstr "文档"
+
+#: src/cli/collections.py
+msgid "The library has no collection. Make one with tureen collections create."
+msgstr "知识库中没有集合。请用 tureen collections create 创建一个。"
+
+#: src/cli/collections.py
+msgid "A collection named “{0}” is there already. Choose another name."
+msgstr "已有名为“{0}”的集合。请换一个名称。"
+
+#: src/cli/collections.py
+msgid "{0} cannot embed documents: choose a host whose type can."
+msgstr "{0} 无法嵌入文档：请选择类型支持嵌入的主机。"
+
+#: src/cli/collections.py
+msgid "{0} has no embedding model “{1}”. tureen models --kind embedding lists them."
+msgstr "{0} 上没有嵌入模型“{1}”。tureen models --kind embedding 会列出这些模型。"
+
+#: src/cli/collections.py
+msgid "Added {0}."
+msgstr "已添加 {0}。"
+
+#: src/cli/collections.py
+msgid "{0} was not added: {1}"
+msgstr "{0} 未添加：{1}"
+
+#: src/cli/collections.py
+msgid "{0}: {1}"
+msgstr "{0}：{1}"
+
+#: src/cli/collections.py
+msgid "{0} was added, and needs attention: {1}"
+msgstr "已添加 {0}，但需要注意：{1}"
+
+#: src/cli/collections.py
+msgid "Documents ready: {0} of {1}"
+msgstr "已就绪的文档：{0}/{1}"
+
+#: src/cli/collections.py
+msgid "{0} is not ready: {1}"
+msgstr "{0} 未就绪：{1}"
+
+#: src/cli/collections.py
+msgid "Deleting a collection is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "删除集合需要在终端上确认，而这里没有终端：请给出 --yes-delete 以不经询问直接删除。"
+
+#: src/cli/collections.py
+msgid "Delete the collection “{0}”? This cannot be undone."
+msgstr "删除集合“{0}”？此操作无法撤销。"
+
+#: src/cli/collections.py
+msgid "ID: {0}"
+msgstr "ID：{0}"
+
+#: src/cli/collections.py
+msgid "Documents: {0}. They stay in the library."
+msgstr "文档：{0}。它们保留在知识库中。"
+
+#: src/cli/collections.py
+msgid "Nothing was deleted."
+msgstr "未删除任何内容。"
+
+#: src/cli/collections.py
+msgid "Deleted the collection “{0}”."
+msgstr "已删除集合“{0}”。"
+
+#: src/cli/collections.py
+msgid "Tureen’s background service no longer knows the job."
+msgstr "Tureen 后台服务已不再知道该任务。"
+
+#: src/cli/collections.py
+msgid "The connection to Tureen’s background service was lost, so whether the job stopped is not known."
+msgstr "与 Tureen 后台服务的连接已断开，因此不知道任务是否已停止。"
+
+#: src/cli/collections.py
+msgid "The job could not be stopped, and may still be under way: {0}"
+msgstr "无法停止该任务，它可能仍在进行：{0}"
+
+#: src/cli/collections.py
+msgid "The job had not stopped {0} seconds after it was asked to, and may still be under way."
+msgstr "要求停止 {0} 秒后，任务仍未停止，它可能仍在进行。"
+
+#: src/cli/collections.py
+msgid "The job had already ended."
+msgstr "任务已经结束。"
+
+#: src/cli/collections.py
+msgid "The job was stopped."
+msgstr "任务已停止。"
+
+#: src/cli/collections.py
+msgid "Whether the collection was made is not known: tureen collections list shows the collections."
+msgstr "不知道集合是否已创建：tureen collections list 会列出集合。"
+
+#: src/cli/collections.py
+msgid "The collection was not made."
+msgstr "集合未创建。"
+
+#: src/cli/collections.py
+msgid "The collection was made all the same."
+msgstr "集合仍然已创建。"
+
+#: src/cli/collections.py
+#, python-brace-format
+msgid "{0} file of {1} was not added."
+msgid_plural "{0} files of {1} were not added."
+msgstr[0] "{1} 个文件中有 {0} 个未添加。"
+
+#: src/cli/collections.py
+msgid "Whether {0} was added is not known: tureen collections list shows how many documents the collection holds."
+msgstr "不知道 {0} 是否已添加：tureen collections list 会显示集合包含多少文档。"
+
+#: src/cli/collections.py
+msgid "{0} was not added."
+msgstr "{0} 未添加。"
+
+#: src/cli/collections.py
+msgid "The files after it were not added."
+msgstr "其后的文件未添加。"
+
+#: src/cli/collections.py
+msgid "Reading {0}…"
+msgstr "正在读取 {0}…"
+
+#: src/cli/collections.py
+msgid "Type its name, in capitals or not, or its ID to delete it, Enter to keep it: "
+msgstr "输入其名称（不区分大小写）或 ID 以删除，按 Enter 保留: "
+
+#: src/cli/collections.py
+msgid "The collection was already gone."
+msgstr "集合已经不存在。"
+
+#: src/cli/collections.py
+msgid "The job was stopped from elsewhere: in Tureen’s window, or by another command."
+msgstr "作业已在别处停止：在 Tureen 窗口中或由另一个命令。"
+
+#: src/cli/collections.py
+msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
+msgstr "Tureen 后台服务没有回应停止作业的请求，因此不知道它是否已停止。"

@@ -6713,3 +6713,218 @@ msgstr "Ισχύει για"
 #: src/cli/rules.py
 msgid "Last used"
 msgstr "Τελευταία χρήση"
+
+#: src/cli/collections.py
+msgid "List, create, fill, build and delete collections"
+msgstr "Παράθεση, δημιουργία, γέμισμα, κατασκευή και διαγραφή συλλογών"
+
+#: src/cli/collections.py
+msgid "The collections of Tureen’s knowledge library, which tureen search searches."
+msgstr "Οι συλλογές της βιβλιοθήκης γνώσεων του Tureen, στις οποίες ψάχνει το tureen search."
+
+#: src/cli/collections.py
+msgid "List the collections"
+msgstr "Παράθεση των συλλογών"
+
+#: src/cli/collections.py
+msgid "List the collections: the name, how many documents each holds and how many are ready to search, the embedding model and the id."
+msgstr "Παράθεση των συλλογών: το όνομα, πόσα έγγραφα περιέχει η καθεμία και πόσα είναι έτοιμα για αναζήτηση, το μοντέλο ενσωματώσεων και το αναγνωριστικό."
+
+#: src/cli/collections.py
+msgid "Create a collection"
+msgstr "Δημιουργία συλλογής"
+
+#: src/cli/collections.py
+msgid "Create an empty collection whose documents an embedding model of a host prepares. tureen models --kind embedding lists them."
+msgstr "Δημιουργία κενής συλλογής της οποίας τα έγγραφα προετοιμάζει ένα μοντέλο ενσωματώσεων ενός κεντρικού υπολογιστή. Το tureen models --kind embedding τα παραθέτει."
+
+#: src/cli/collections.py
+msgid "The new collection’s name"
+msgstr "Το όνομα της νέας συλλογής"
+
+#: src/cli/collections.py
+msgid "The host’s embedding model"
+msgstr "Το μοντέλο ενσωματώσεων του κεντρικού υπολογιστή"
+
+#: src/cli/collections.py
+msgid "Add files to a collection"
+msgstr "Προσθήκη αρχείων σε συλλογή"
+
+#: src/cli/collections.py
+msgid "Add PDF, UTF-8 text or image files to a collection as documents, and print the id of each document added."
+msgstr "Προσθήκη αρχείων PDF, κειμένου UTF-8 ή εικόνων σε συλλογή ως έγγραφα, και εκτύπωση του αναγνωριστικού κάθε εγγράφου που προστέθηκε."
+
+#: src/cli/collections.py
+msgid "A file to add"
+msgstr "Ένα αρχείο προς προσθήκη"
+
+#: src/cli/collections.py
+msgid "Prepare a collection’s documents for search"
+msgstr "Προετοιμασία των εγγράφων μιας συλλογής για αναζήτηση"
+
+#: src/cli/collections.py
+msgid "Prepare every document of a collection that is not ready, and wait until each is. Ctrl+C stops it."
+msgstr "Προετοιμασία κάθε εγγράφου μιας συλλογής που δεν είναι έτοιμο, και αναμονή μέχρι να είναι έτοιμο το καθένα. Το Ctrl+C τη σταματά."
+
+#: src/cli/collections.py
+msgid "Delete a collection"
+msgstr "Διαγραφή συλλογής"
+
+#: src/cli/collections.py
+msgid "Delete a collection; its documents stay in the library. On a terminal its name is asked for again."
+msgstr "Διαγραφή συλλογής· τα έγγραφά της μένουν στη βιβλιοθήκη. Σε τερματικό ζητείται ξανά το όνομά της."
+
+#: src/cli/collections.py
+msgid "Delete without asking: needed where there is no terminal to ask on"
+msgstr "Διαγραφή χωρίς ερώτηση: απαραίτητο όπου δεν υπάρχει τερματικό για την ερώτηση"
+
+#: src/cli/collections.py
+msgid "More than one collection is named “{0}”. Name one by its id: {1}"
+msgstr "Περισσότερες από μία συλλογές λέγονται «{0}». Ορίστε μία με το αναγνωριστικό της: {1}"
+
+#: src/cli/collections.py
+msgid "There is no collection “{0}”. Run tureen collections list for the collections there are."
+msgstr "Δεν υπάρχει συλλογή «{0}». Εκτελέστε tureen collections list για τις συλλογές που υπάρχουν."
+
+#: src/cli/collections.py
+msgid "Documents"
+msgstr "Έγγραφα"
+
+#: src/cli/collections.py
+msgid "The library has no collection. Make one with tureen collections create."
+msgstr "Η βιβλιοθήκη δεν έχει συλλογή. Δημιουργήστε μία με το tureen collections create."
+
+#: src/cli/collections.py
+msgid "A collection named “{0}” is there already. Choose another name."
+msgstr "Υπάρχει ήδη συλλογή με το όνομα «{0}». Επιλέξτε άλλο όνομα."
+
+#: src/cli/collections.py
+msgid "{0} cannot embed documents: choose a host whose type can."
+msgstr "Ο {0} δεν μπορεί να ενσωματώσει έγγραφα: επιλέξτε κεντρικό υπολογιστή του οποίου ο τύπος μπορεί."
+
+#: src/cli/collections.py
+msgid "{0} has no embedding model “{1}”. tureen models --kind embedding lists them."
+msgstr "Ο {0} δεν έχει μοντέλο ενσωματώσεων «{1}». Το tureen models --kind embedding τα παραθέτει."
+
+#: src/cli/collections.py
+msgid "Added {0}."
+msgstr "Προστέθηκε το {0}."
+
+#: src/cli/collections.py
+msgid "{0} was not added: {1}"
+msgstr "Το {0} δεν προστέθηκε: {1}"
+
+#: src/cli/collections.py
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#: src/cli/collections.py
+msgid "{0} was added, and needs attention: {1}"
+msgstr "Το {0} προστέθηκε και χρειάζεται προσοχή: {1}"
+
+#: src/cli/collections.py
+msgid "Documents ready: {0} of {1}"
+msgstr "Έτοιμα έγγραφα: {0} από {1}"
+
+#: src/cli/collections.py
+msgid "{0} is not ready: {1}"
+msgstr "Το {0} δεν είναι έτοιμο: {1}"
+
+#: src/cli/collections.py
+msgid "Deleting a collection is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "Για τη διαγραφή συλλογής γίνεται ερώτηση σε τερματικό, και εδώ δεν υπάρχει: δώστε --yes-delete για να διαγραφεί χωρίς ερώτηση."
+
+#: src/cli/collections.py
+msgid "Delete the collection “{0}”? This cannot be undone."
+msgstr "Διαγραφή της συλλογής «{0}»; Αυτό δεν μπορεί να αναιρεθεί."
+
+#: src/cli/collections.py
+msgid "ID: {0}"
+msgstr "Αναγνωριστικό: {0}"
+
+#: src/cli/collections.py
+msgid "Documents: {0}. They stay in the library."
+msgstr "Έγγραφα: {0}. Μένουν στη βιβλιοθήκη."
+
+#: src/cli/collections.py
+msgid "Nothing was deleted."
+msgstr "Δεν διαγράφηκε τίποτα."
+
+#: src/cli/collections.py
+msgid "Deleted the collection “{0}”."
+msgstr "Η συλλογή «{0}» διαγράφηκε."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service no longer knows the job."
+msgstr "Η υπηρεσία παρασκηνίου του Tureen δεν γνωρίζει πια την εργασία."
+
+#: src/cli/collections.py
+msgid "The connection to Tureen’s background service was lost, so whether the job stopped is not known."
+msgstr "Η σύνδεση με την υπηρεσία παρασκηνίου του Tureen χάθηκε, οπότε δεν είναι γνωστό αν σταμάτησε η εργασία."
+
+#: src/cli/collections.py
+msgid "The job could not be stopped, and may still be under way: {0}"
+msgstr "Η εργασία δεν μπόρεσε να σταματήσει και μπορεί να είναι ακόμη σε εξέλιξη: {0}"
+
+#: src/cli/collections.py
+msgid "The job had not stopped {0} seconds after it was asked to, and may still be under way."
+msgstr "Η εργασία δεν είχε σταματήσει {0} δευτερόλεπτα αφού ζητήθηκε, και μπορεί να είναι ακόμη σε εξέλιξη."
+
+#: src/cli/collections.py
+msgid "The job had already ended."
+msgstr "Η εργασία είχε ήδη τελειώσει."
+
+#: src/cli/collections.py
+msgid "The job was stopped."
+msgstr "Η εργασία σταμάτησε."
+
+#: src/cli/collections.py
+msgid "Whether the collection was made is not known: tureen collections list shows the collections."
+msgstr "Δεν είναι γνωστό αν δημιουργήθηκε η συλλογή: το tureen collections list δείχνει τις συλλογές."
+
+#: src/cli/collections.py
+msgid "The collection was not made."
+msgstr "Η συλλογή δεν δημιουργήθηκε."
+
+#: src/cli/collections.py
+msgid "The collection was made all the same."
+msgstr "Η συλλογή δημιουργήθηκε παρ’ όλα αυτά."
+
+#: src/cli/collections.py
+#, python-brace-format
+msgid "{0} file of {1} was not added."
+msgid_plural "{0} files of {1} were not added."
+msgstr[0] "{0} αρχείο από {1} δεν προστέθηκε."
+msgstr[1] "{0} αρχεία από {1} δεν προστέθηκαν."
+
+#: src/cli/collections.py
+msgid "Whether {0} was added is not known: tureen collections list shows how many documents the collection holds."
+msgstr "Δεν είναι γνωστό αν προστέθηκε το {0}: το tureen collections list δείχνει πόσα έγγραφα έχει η συλλογή."
+
+#: src/cli/collections.py
+msgid "{0} was not added."
+msgstr "Το {0} δεν προστέθηκε."
+
+#: src/cli/collections.py
+msgid "The files after it were not added."
+msgstr "Τα αρχεία μετά από αυτό δεν προστέθηκαν."
+
+#: src/cli/collections.py
+msgid "Reading {0}…"
+msgstr "Ανάγνωση του {0}…"
+
+#: src/cli/collections.py
+msgid "Type its name, in capitals or not, or its ID to delete it, Enter to keep it: "
+msgstr "Πληκτρολογήστε το όνομά της, με κεφαλαία ή όχι, ή το αναγνωριστικό της για να διαγραφεί, Enter για να μείνει: "
+
+#: src/cli/collections.py
+msgid "The collection was already gone."
+msgstr "Η συλλογή είχε ήδη φύγει."
+
+#: src/cli/collections.py
+msgid "The job was stopped from elsewhere: in Tureen’s window, or by another command."
+msgstr "Η εργασία σταμάτησε από αλλού: στο παράθυρο του Tureen ή από άλλη εντολή."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
+msgstr "Η υπηρεσία παρασκηνίου του Tureen δεν απάντησε όταν της ζητήθηκε να σταματήσει την εργασία, οπότε δεν είναι γνωστό αν σταμάτησε."

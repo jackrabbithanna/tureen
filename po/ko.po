@@ -6481,3 +6481,217 @@ msgstr "적용 대상"
 #: src/cli/rules.py
 msgid "Last used"
 msgstr "마지막 사용"
+
+#: src/cli/collections.py
+msgid "List, create, fill, build and delete collections"
+msgstr "컬렉션 나열, 만들기, 채우기, 빌드, 삭제"
+
+#: src/cli/collections.py
+msgid "The collections of Tureen’s knowledge library, which tureen search searches."
+msgstr "Tureen 지식 라이브러리의 컬렉션으로, tureen search가 이곳을 검색합니다."
+
+#: src/cli/collections.py
+msgid "List the collections"
+msgstr "컬렉션 나열"
+
+#: src/cli/collections.py
+msgid "List the collections: the name, how many documents each holds and how many are ready to search, the embedding model and the id."
+msgstr "컬렉션을 나열합니다: 이름, 각 컬렉션의 문서 수와 검색 준비가 된 문서 수, 임베딩 모델, ID."
+
+#: src/cli/collections.py
+msgid "Create a collection"
+msgstr "컬렉션 만들기"
+
+#: src/cli/collections.py
+msgid "Create an empty collection whose documents an embedding model of a host prepares. tureen models --kind embedding lists them."
+msgstr "호스트의 임베딩 모델이 문서를 준비하는 빈 컬렉션을 만듭니다. 임베딩 모델은 tureen models --kind embedding으로 나열됩니다."
+
+#: src/cli/collections.py
+msgid "The new collection’s name"
+msgstr "새 컬렉션의 이름"
+
+#: src/cli/collections.py
+msgid "The host’s embedding model"
+msgstr "호스트의 임베딩 모델"
+
+#: src/cli/collections.py
+msgid "Add files to a collection"
+msgstr "컬렉션에 파일 추가"
+
+#: src/cli/collections.py
+msgid "Add PDF, UTF-8 text or image files to a collection as documents, and print the id of each document added."
+msgstr "PDF, UTF-8 텍스트, 이미지 파일을 문서로 컬렉션에 추가하고, 추가된 각 문서의 ID를 출력합니다."
+
+#: src/cli/collections.py
+msgid "A file to add"
+msgstr "추가할 파일"
+
+#: src/cli/collections.py
+msgid "Prepare a collection’s documents for search"
+msgstr "컬렉션의 문서를 검색용으로 준비"
+
+#: src/cli/collections.py
+msgid "Prepare every document of a collection that is not ready, and wait until each is. Ctrl+C stops it."
+msgstr "컬렉션에서 준비되지 않은 모든 문서를 준비하고, 각 문서가 준비될 때까지 기다립니다. Ctrl+C로 중지합니다."
+
+#: src/cli/collections.py
+msgid "Delete a collection"
+msgstr "컬렉션 삭제"
+
+#: src/cli/collections.py
+msgid "Delete a collection; its documents stay in the library. On a terminal its name is asked for again."
+msgstr "컬렉션을 삭제합니다. 문서는 라이브러리에 남습니다. 터미널에서는 이름을 한 번 더 묻습니다."
+
+#: src/cli/collections.py
+msgid "Delete without asking: needed where there is no terminal to ask on"
+msgstr "묻지 않고 삭제합니다. 물어볼 터미널이 없는 곳에서 필요합니다"
+
+#: src/cli/collections.py
+msgid "More than one collection is named “{0}”. Name one by its id: {1}"
+msgstr "“{0}”이라는 이름의 컬렉션이 둘 이상입니다. ID로 하나를 지정하세요: {1}"
+
+#: src/cli/collections.py
+msgid "There is no collection “{0}”. Run tureen collections list for the collections there are."
+msgstr "“{0}” 컬렉션이 없습니다. 있는 컬렉션은 tureen collections list로 확인하세요."
+
+#: src/cli/collections.py
+msgid "Documents"
+msgstr "문서"
+
+#: src/cli/collections.py
+msgid "The library has no collection. Make one with tureen collections create."
+msgstr "라이브러리에 컬렉션이 없습니다. tureen collections create로 만드세요."
+
+#: src/cli/collections.py
+msgid "A collection named “{0}” is there already. Choose another name."
+msgstr "“{0}”이라는 이름의 컬렉션이 이미 있습니다. 다른 이름을 고르세요."
+
+#: src/cli/collections.py
+msgid "{0} cannot embed documents: choose a host whose type can."
+msgstr "{0}은(는) 문서를 임베딩할 수 없습니다. 임베딩할 수 있는 유형의 호스트를 고르세요."
+
+#: src/cli/collections.py
+msgid "{0} has no embedding model “{1}”. tureen models --kind embedding lists them."
+msgstr "{0}에는 “{1}” 임베딩 모델이 없습니다. 임베딩 모델은 tureen models --kind embedding으로 나열됩니다."
+
+#: src/cli/collections.py
+msgid "Added {0}."
+msgstr "{0}을(를) 추가했습니다."
+
+#: src/cli/collections.py
+msgid "{0} was not added: {1}"
+msgstr "{0}을(를) 추가하지 못했습니다: {1}"
+
+#: src/cli/collections.py
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#: src/cli/collections.py
+msgid "{0} was added, and needs attention: {1}"
+msgstr "{0}을(를) 추가했지만 확인이 필요합니다: {1}"
+
+#: src/cli/collections.py
+msgid "Documents ready: {0} of {1}"
+msgstr "준비된 문서: {1}개 중 {0}개"
+
+#: src/cli/collections.py
+msgid "{0} is not ready: {1}"
+msgstr "{0}은(는) 준비되지 않았습니다: {1}"
+
+#: src/cli/collections.py
+msgid "Deleting a collection is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "컬렉션 삭제는 터미널에서 확인하는데, 여기에는 터미널이 없습니다. 묻지 않고 삭제하려면 --yes-delete를 지정하세요."
+
+#: src/cli/collections.py
+msgid "Delete the collection “{0}”? This cannot be undone."
+msgstr "컬렉션 “{0}”을(를) 삭제할까요? 되돌릴 수 없습니다."
+
+#: src/cli/collections.py
+msgid "ID: {0}"
+msgstr "ID: {0}"
+
+#: src/cli/collections.py
+msgid "Documents: {0}. They stay in the library."
+msgstr "문서: {0}. 문서는 라이브러리에 남습니다."
+
+#: src/cli/collections.py
+msgid "Nothing was deleted."
+msgstr "아무것도 삭제되지 않았습니다."
+
+#: src/cli/collections.py
+msgid "Deleted the collection “{0}”."
+msgstr "컬렉션 “{0}”을(를) 삭제했습니다."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service no longer knows the job."
+msgstr "Tureen 백그라운드 서비스가 더 이상 이 작업을 알지 못합니다."
+
+#: src/cli/collections.py
+msgid "The connection to Tureen’s background service was lost, so whether the job stopped is not known."
+msgstr "Tureen 백그라운드 서비스와의 연결이 끊어져 작업이 중지되었는지 알 수 없습니다."
+
+#: src/cli/collections.py
+msgid "The job could not be stopped, and may still be under way: {0}"
+msgstr "작업을 중지할 수 없었으며, 아직 진행 중일 수 있습니다: {0}"
+
+#: src/cli/collections.py
+msgid "The job had not stopped {0} seconds after it was asked to, and may still be under way."
+msgstr "중지를 요청한 지 {0}초가 지나도 작업이 중지되지 않았으며, 아직 진행 중일 수 있습니다."
+
+#: src/cli/collections.py
+msgid "The job had already ended."
+msgstr "작업은 이미 끝났습니다."
+
+#: src/cli/collections.py
+msgid "The job was stopped."
+msgstr "작업을 중지했습니다."
+
+#: src/cli/collections.py
+msgid "Whether the collection was made is not known: tureen collections list shows the collections."
+msgstr "컬렉션이 만들어졌는지 알 수 없습니다: tureen collections list가 컬렉션을 보여 줍니다."
+
+#: src/cli/collections.py
+msgid "The collection was not made."
+msgstr "컬렉션이 만들어지지 않았습니다."
+
+#: src/cli/collections.py
+msgid "The collection was made all the same."
+msgstr "컬렉션은 그래도 만들어졌습니다."
+
+#: src/cli/collections.py
+#, python-brace-format
+msgid "{0} file of {1} was not added."
+msgid_plural "{0} files of {1} were not added."
+msgstr[0] "파일 {1}개 중 {0}개가 추가되지 않았습니다."
+
+#: src/cli/collections.py
+msgid "Whether {0} was added is not known: tureen collections list shows how many documents the collection holds."
+msgstr "{0}이(가) 추가되었는지 알 수 없습니다: tureen collections list가 컬렉션의 문서 수를 보여 줍니다."
+
+#: src/cli/collections.py
+msgid "{0} was not added."
+msgstr "{0}이(가) 추가되지 않았습니다."
+
+#: src/cli/collections.py
+msgid "The files after it were not added."
+msgstr "그 뒤의 파일은 추가되지 않았습니다."
+
+#: src/cli/collections.py
+msgid "Reading {0}…"
+msgstr "{0} 읽는 중…"
+
+#: src/cli/collections.py
+msgid "Type its name, in capitals or not, or its ID to delete it, Enter to keep it: "
+msgstr "삭제하려면 이름(대소문자 무관)이나 ID를 입력하고, 유지하려면 Enter: "
+
+#: src/cli/collections.py
+msgid "The collection was already gone."
+msgstr "컬렉션이 이미 없었습니다."
+
+#: src/cli/collections.py
+msgid "The job was stopped from elsewhere: in Tureen’s window, or by another command."
+msgstr "작업이 다른 곳에서 중지되었습니다: Tureen 창이나 다른 명령에서."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
+msgstr "Tureen 백그라운드 서비스가 작업 중지 요청에 응답하지 않아 중지되었는지 알 수 없습니다."

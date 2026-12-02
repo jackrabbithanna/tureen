@@ -6676,3 +6676,218 @@ msgstr "Inahusu"
 #: src/cli/rules.py
 msgid "Last used"
 msgstr "Ilitumika mwisho"
+
+#: src/cli/collections.py
+msgid "List, create, fill, build and delete collections"
+msgstr "Orodhesha, unda, jaza, jenga na futa mikusanyiko"
+
+#: src/cli/collections.py
+msgid "The collections of Tureen’s knowledge library, which tureen search searches."
+msgstr "Mikusanyiko ya maktaba ya maarifa ya Tureen, ambayo tureen search hutafuta ndani yake."
+
+#: src/cli/collections.py
+msgid "List the collections"
+msgstr "Orodhesha mikusanyiko"
+
+#: src/cli/collections.py
+msgid "List the collections: the name, how many documents each holds and how many are ready to search, the embedding model and the id."
+msgstr "Orodhesha mikusanyiko: jina, idadi ya hati katika kila mmoja na ngapi ziko tayari kutafutwa, modeli ya kuunda vekta na kitambulisho."
+
+#: src/cli/collections.py
+msgid "Create a collection"
+msgstr "Unda mkusanyiko"
+
+#: src/cli/collections.py
+msgid "Create an empty collection whose documents an embedding model of a host prepares. tureen models --kind embedding lists them."
+msgstr "Unda mkusanyiko mtupu ambao hati zake huandaliwa na modeli ya kuunda vekta ya seva mwenyeji. tureen models --kind embedding huziorodhesha."
+
+#: src/cli/collections.py
+msgid "The new collection’s name"
+msgstr "Jina la mkusanyiko mpya"
+
+#: src/cli/collections.py
+msgid "The host’s embedding model"
+msgstr "Modeli ya kuunda vekta ya seva mwenyeji"
+
+#: src/cli/collections.py
+msgid "Add files to a collection"
+msgstr "Ongeza faili kwenye mkusanyiko"
+
+#: src/cli/collections.py
+msgid "Add PDF, UTF-8 text or image files to a collection as documents, and print the id of each document added."
+msgstr "Ongeza faili za PDF, maandishi ya UTF-8 au picha kwenye mkusanyiko kama hati, na uchapishe kitambulisho cha kila hati iliyoongezwa."
+
+#: src/cli/collections.py
+msgid "A file to add"
+msgstr "Faili ya kuongeza"
+
+#: src/cli/collections.py
+msgid "Prepare a collection’s documents for search"
+msgstr "Andaa hati za mkusanyiko kwa ajili ya kutafuta"
+
+#: src/cli/collections.py
+msgid "Prepare every document of a collection that is not ready, and wait until each is. Ctrl+C stops it."
+msgstr "Andaa kila hati ya mkusanyiko ambayo haiko tayari, na usubiri hadi kila moja iwe tayari. Ctrl+C huisimamisha."
+
+#: src/cli/collections.py
+msgid "Delete a collection"
+msgstr "Futa mkusanyiko"
+
+#: src/cli/collections.py
+msgid "Delete a collection; its documents stay in the library. On a terminal its name is asked for again."
+msgstr "Futa mkusanyiko; hati zake hubaki kwenye maktaba. Kwenye terminali jina lake huulizwa tena."
+
+#: src/cli/collections.py
+msgid "Delete without asking: needed where there is no terminal to ask on"
+msgstr "Futa bila kuuliza: inahitajika pasipo na terminali ya kuulizia"
+
+#: src/cli/collections.py
+msgid "More than one collection is named “{0}”. Name one by its id: {1}"
+msgstr "Mikusanyiko zaidi ya mmoja inaitwa “{0}”. Taja mmoja kwa kitambulisho chake: {1}"
+
+#: src/cli/collections.py
+msgid "There is no collection “{0}”. Run tureen collections list for the collections there are."
+msgstr "Hakuna mkusanyiko “{0}”. Endesha tureen collections list kuona mikusanyiko iliyopo."
+
+#: src/cli/collections.py
+msgid "Documents"
+msgstr "Hati"
+
+#: src/cli/collections.py
+msgid "The library has no collection. Make one with tureen collections create."
+msgstr "Maktaba haina mkusanyiko. Unda mmoja kwa tureen collections create."
+
+#: src/cli/collections.py
+msgid "A collection named “{0}” is there already. Choose another name."
+msgstr "Mkusanyiko unaoitwa “{0}” tayari upo. Chagua jina jingine."
+
+#: src/cli/collections.py
+msgid "{0} cannot embed documents: choose a host whose type can."
+msgstr "{0} haiwezi kuunda vekta za hati: chagua seva mwenyeji ambayo aina yake inaweza."
+
+#: src/cli/collections.py
+msgid "{0} has no embedding model “{1}”. tureen models --kind embedding lists them."
+msgstr "{0} haina modeli ya kuunda vekta “{1}”. tureen models --kind embedding huziorodhesha."
+
+#: src/cli/collections.py
+msgid "Added {0}."
+msgstr "{0} imeongezwa."
+
+#: src/cli/collections.py
+msgid "{0} was not added: {1}"
+msgstr "{0} haikuongezwa: {1}"
+
+#: src/cli/collections.py
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#: src/cli/collections.py
+msgid "{0} was added, and needs attention: {1}"
+msgstr "{0} imeongezwa, na inahitaji uangalizi: {1}"
+
+#: src/cli/collections.py
+msgid "Documents ready: {0} of {1}"
+msgstr "Hati zilizo tayari: {0} kati ya {1}"
+
+#: src/cli/collections.py
+msgid "{0} is not ready: {1}"
+msgstr "{0} haiko tayari: {1}"
+
+#: src/cli/collections.py
+msgid "Deleting a collection is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "Kufuta mkusanyiko huulizwa kwenye terminali, na hapa hakuna: toa --yes-delete ili kuufuta bila kuuliza."
+
+#: src/cli/collections.py
+msgid "Delete the collection “{0}”? This cannot be undone."
+msgstr "Futa mkusanyiko “{0}”? Hili haliwezi kutenduliwa."
+
+#: src/cli/collections.py
+msgid "ID: {0}"
+msgstr "Kitambulisho: {0}"
+
+#: src/cli/collections.py
+msgid "Documents: {0}. They stay in the library."
+msgstr "Hati: {0}. Zinabaki kwenye maktaba."
+
+#: src/cli/collections.py
+msgid "Nothing was deleted."
+msgstr "Hakuna kilichofutwa."
+
+#: src/cli/collections.py
+msgid "Deleted the collection “{0}”."
+msgstr "Mkusanyiko “{0}” umefutwa."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service no longer knows the job."
+msgstr "Huduma ya usuli ya Tureen haiijui tena kazi hii."
+
+#: src/cli/collections.py
+msgid "The connection to Tureen’s background service was lost, so whether the job stopped is not known."
+msgstr "Muunganisho na huduma ya usuli ya Tureen ulipotea, kwa hiyo haijulikani kama kazi ilisimama."
+
+#: src/cli/collections.py
+msgid "The job could not be stopped, and may still be under way: {0}"
+msgstr "Kazi haikuweza kusimamishwa, na huenda bado inaendelea: {0}"
+
+#: src/cli/collections.py
+msgid "The job had not stopped {0} seconds after it was asked to, and may still be under way."
+msgstr "Kazi ilikuwa haijasimama sekunde {0} baada ya kuombwa isimame, na huenda bado inaendelea."
+
+#: src/cli/collections.py
+msgid "The job had already ended."
+msgstr "Kazi ilikuwa tayari imeisha."
+
+#: src/cli/collections.py
+msgid "The job was stopped."
+msgstr "Kazi ilisimamishwa."
+
+#: src/cli/collections.py
+msgid "Whether the collection was made is not known: tureen collections list shows the collections."
+msgstr "Haijulikani kama mkusanyiko uliundwa: tureen collections list huonyesha mikusanyiko."
+
+#: src/cli/collections.py
+msgid "The collection was not made."
+msgstr "Mkusanyiko haukuundwa."
+
+#: src/cli/collections.py
+msgid "The collection was made all the same."
+msgstr "Mkusanyiko uliundwa hata hivyo."
+
+#: src/cli/collections.py
+#, python-brace-format
+msgid "{0} file of {1} was not added."
+msgid_plural "{0} files of {1} were not added."
+msgstr[0] "Faili {0} kati ya {1} haikuongezwa."
+msgstr[1] "Faili {0} kati ya {1} hazikuongezwa."
+
+#: src/cli/collections.py
+msgid "Whether {0} was added is not known: tureen collections list shows how many documents the collection holds."
+msgstr "Haijulikani kama {0} iliongezwa: tureen collections list huonyesha mkusanyiko una nyaraka ngapi."
+
+#: src/cli/collections.py
+msgid "{0} was not added."
+msgstr "{0} haikuongezwa."
+
+#: src/cli/collections.py
+msgid "The files after it were not added."
+msgstr "Faili zilizofuata hazikuongezwa."
+
+#: src/cli/collections.py
+msgid "Reading {0}…"
+msgstr "Inasoma {0}…"
+
+#: src/cli/collections.py
+msgid "Type its name, in capitals or not, or its ID to delete it, Enter to keep it: "
+msgstr "Andika jina lake, kwa herufi kubwa au la, au kitambulisho chake ili kuufuta, Enter ili kuubakiza: "
+
+#: src/cli/collections.py
+msgid "The collection was already gone."
+msgstr "Mkusanyiko ulikuwa umeshaondoka."
+
+#: src/cli/collections.py
+msgid "The job was stopped from elsewhere: in Tureen’s window, or by another command."
+msgstr "Kazi ilisimamishwa kutoka mahali pengine: katika dirisha la Tureen au kwa amri nyingine."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
+msgstr "Huduma ya mandharinyuma ya Tureen haikujibu ilipoombwa kusimamisha kazi, kwa hiyo haijulikani kama ilisimama."

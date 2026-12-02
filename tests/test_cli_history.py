@@ -352,10 +352,14 @@ class MarkedTests(HistoryCase):
         session = self.client().list_tasks({})['tasks'][0]['contextId']
         before = len(self.client().list_tasks({})['tasks'])
         self.client().connection.call('test/rule', {'args': ['tool', 'allow'], 'named': {'tool': 'kit_read'}}, WAIT)
+        self.client().connection.call('test/collection', {'name': 'Notes'}, WAIT)
+        added = os.path.join(self.base, 'added.md')
+        Path(added).write_text('Alpha.\n')
         reads = [('tools', 'list'), ('tools', 'list', '--json'), ('hosts', 'list'), ('hosts', 'list', '--json'),
                  ('hosts', 'test'), ('history', 'list'), ('history', 'list', '--activity', '--json'),
                  ('history', 'show', session), ('history', 'show', session, '--json'), ('settings', 'list'),
-                 ('settings', 'get', KEEP_DAYS, '--json'), ('rules', 'list'), ('rules', 'list', '--json')]
+                 ('settings', 'get', KEEP_DAYS, '--json'), ('rules', 'list'), ('rules', 'list', '--json'),
+                 ('collections', 'list'), ('collections', 'list', '--json')]
         writes = [('tools', 'call', 'kit_read', '--args', READ_ARGS),
                   ('tools', 'call', 'kit_write', '--args', '{"key": "k", "lines": ["x"]}', '--yes', 'write'),
                   ('search', 'Notes', 'lighthouses'), ('models',), ('models', '--json'),
@@ -364,7 +368,10 @@ class MarkedTests(HistoryCase):
                   ('image', 'A lighthouse', '-o', self.folder, '--host', 'Local', '--model', 'painter'),
                   ('chat', '--host', 'Local', '--model', 'test', 'Hello'),
                   ('chat', '--continue', session, 'Again'),
-                  ('history', 'export', session), ('history', 'export', session, '-o', self.folder)]
+                  ('history', 'export', session), ('history', 'export', session, '-o', self.folder),
+                  ('collections', 'create', 'New', '--host', 'Embedding host', '--model', 'embed:latest'),
+                  ('collections', 'add', 'Notes', added), ('collections', 'build', 'Notes'),
+                  ('collections', 'delete', 'Notes', '--yes-delete')]
         for argv in reads:
             with self.subTest(argv=argv):
                 found = self.marked(argv)
@@ -377,6 +384,9 @@ class MarkedTests(HistoryCase):
                                  (statuses.REFUSED, '', f'tureen: {marked_words()}\n'))
         self.assertEqual(len(self.client().list_tasks({})['tasks']), before)  # no run was started
         self.assertEqual(os.listdir(self.folder), [])  # and no file written
+        self.assertEqual([c['name'] for c in self.client().list_collections()['collections']], ['Notes'])
+        self.assertEqual([d['title'] for d in self.client().list_documents()['documents']], ['Reference'])
+        self.assertEqual(self.client().list_jobs()['jobs'], [])  # no job was begun
 
 
 class WordsTests(unittest.TestCase):
