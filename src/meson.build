@@ -222,7 +222,10 @@ install_data(tureen_engine_sources, install_dir: moduledir / 'engine')
 tureen_cli_sources = [
   'cli/__init__.py',
   'cli/approver.py',
+  'cli/decide.py',
+  'cli/files.py',
   'cli/hosts.py',
+  'cli/image.py',
   'cli/main.py',
   'cli/model_options.py',
   'cli/models.py',

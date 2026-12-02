@@ -5858,6 +5858,166 @@ msgstr "चित्र का कैप्शन"
 msgid "No passage of the collection was near enough to the query."
 msgstr "संग्रह का कोई भी अंश क्वेरी के पर्याप्त निकट नहीं था।"
 
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text"
+msgstr "किसी पाठ के बारे में निर्णय मॉडल से प्रश्न पूछें"
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text, and images if given, and print each answer on a line of its own."
+msgstr "किसी पाठ के बारे में, और दी गई हों तो छवियों के बारे में भी, निर्णय मॉडल से प्रश्न पूछें और हर उत्तर अपनी अलग पंक्ति में छापें।"
+
+#: src/cli/decide.py
+msgid "TEXT"
+msgstr "पाठ"
+
+#: src/cli/decide.py
+msgid "What the questions are asked about"
+msgstr "जिसके बारे में प्रश्न पूछे जाते हैं"
+
+#: src/cli/decide.py
+msgid "NAME=TYPE[:CHOICES]"
+msgstr "नाम=प्रकार[:विकल्प]"
+
+#: src/cli/decide.py
+msgid "A question: its name and its type, noul, choice, score or box; a choice or a score takes its choices after a colon, parted by commas. May be given more than once"
+msgstr "एक प्रश्न: उसका नाम और उसका प्रकार, noul, choice, score या box; choice और score अपने विकल्प कोलन के बाद, अल्पविराम से अलग करके लेते हैं। एक से अधिक बार दिया जा सकता है"
+
+#: src/cli/decide.py
+msgid "FILE"
+msgstr "फ़ाइल"
+
+#: src/cli/decide.py
+msgid "An image the questions are also about. May be given more than once"
+msgstr "एक छवि जिसके बारे में भी प्रश्न हैं। एक से अधिक बार दी जा सकती है"
+
+#: src/cli/decide.py
+msgid "A question is NAME=TYPE, such as fits=noul or tone=choice:calm,angry, not “{0}”."
+msgstr "प्रश्न नाम=प्रकार होता है, जैसे fits=noul या tone=choice:calm,angry, “{0}” नहीं।"
+
+#: src/cli/decide.py
+msgid "A question’s type is noul, choice, score or box, not “{0}”."
+msgstr "प्रश्न का प्रकार noul, choice, score या box होता है, “{0}” नहीं।"
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes no choices: “{1}”."
+msgstr "{0} प्रकार का प्रश्न कोई विकल्प नहीं लेता: “{1}”।"
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes its choices after a colon, parted by commas, such as {1}={0}:low,high."
+msgstr "{0} प्रकार का प्रश्न अपने विकल्प कोलन के बाद, अल्पविराम से अलग करके लेता है, जैसे {1}={0}:low,high।"
+
+#: src/cli/decide.py
+msgid "A score takes at most {0} levels."
+msgstr "score में अधिकतम {0} स्तर होते हैं।"
+
+#: src/cli/decide.py
+msgid "The question {0} is given twice."
+msgstr "प्रश्न {0} दो बार दिया गया है।"
+
+#: src/cli/decide.py
+msgid "At most {0} images may be given."
+msgstr "अधिकतम {0} छवियाँ दी जा सकती हैं।"
+
+#: src/cli/decide.py
+msgid "refused"
+msgstr "अस्वीकार किया"
+
+#: src/cli/decide.py
+msgid "not answered"
+msgstr "उत्तर नहीं मिला"
+
+#: src/cli/decide.py
+msgid "not a valid answer"
+msgstr "मान्य उत्तर नहीं"
+
+#: src/cli/image.py
+msgid "Make images from a prompt and write them to files"
+msgstr "किसी प्रॉम्प्ट से छवियाँ बनाएँ और उन्हें फ़ाइलों में लिखें"
+
+#: src/cli/image.py
+msgid "Ask an image model for images from a prompt, write each to a file and print its path. A file that is there already is never replaced: a name that is taken gets a number."
+msgstr "किसी प्रॉम्प्ट से छवि मॉडल से छवियाँ माँगें, हर एक को फ़ाइल में लिखें और उसका पथ छापें। पहले से मौजूद फ़ाइल कभी नहीं बदली जाती: लिए जा चुके नाम को एक संख्या मिलती है।"
+
+#: src/cli/image.py
+msgid "PROMPT"
+msgstr "प्रॉम्प्ट"
+
+#: src/cli/image.py
+msgid "What the image shows"
+msgstr "छवि क्या दिखाती है"
+
+#: src/cli/files.py
+msgid "PATH"
+msgstr "पथ"
+
+#: src/cli/image.py
+msgid "A file or a folder to write to. Without it, the current folder, when standard output is a terminal"
+msgstr "लिखने के लिए फ़ाइल या फ़ोल्डर। इसके बिना, जब मानक आउटपुट टर्मिनल हो, तो वर्तमान फ़ोल्डर"
+
+#: src/cli/image.py
+msgid "How many images to ask for, from 1 to 4"
+msgstr "कितनी छवियाँ माँगनी हैं, 1 से 4 तक"
+
+#: src/cli/tools.py
+msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"
+msgstr "वह फ़ाइल या फ़ोल्डर जिसमें टूल द्वारा संग्रहीत हर फ़ाइल लिखी जाए। इसके बिना कुछ नहीं लिखा जाता"
+
+#: src/cli/files.py
+msgid "{0} MiB"
+msgstr "{0} MiB"
+
+#: src/cli/files.py
+msgid "{0} could not be read: {1}"
+msgstr "{0} पढ़ी नहीं जा सकी: {1}"
+
+#: src/cli/files.py
+msgid "{0} is not a file."
+msgstr "{0} फ़ाइल नहीं है।"
+
+#: src/cli/files.py
+msgid "{0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{0}, {1} से बड़ी है, जो Tureen को भेजी गई फ़ाइल की अधिकतम सीमा है।"
+
+#: src/cli/files.py
+msgid "Say where to write the files with -o, a file or a folder: standard output is not a terminal, so they are not written to the current folder."
+msgstr "-o से बताएँ कि फ़ाइलें कहाँ लिखी जाएँ, एक फ़ाइल या फ़ोल्डर: मानक आउटपुट टर्मिनल नहीं है, इसलिए वे वर्तमान फ़ोल्डर में नहीं लिखी जातीं।"
+
+#: src/cli/files.py
+msgid "-o needs a file or a folder."
+msgstr "-o को एक फ़ाइल या फ़ोल्डर चाहिए।"
+
+#: src/cli/files.py
+msgid "The folder {0} does not exist."
+msgstr "फ़ोल्डर {0} मौजूद नहीं है।"
+
+#: src/cli/files.py
+msgid "Files cannot be written in the folder {0}."
+msgstr "फ़ोल्डर {0} में फ़ाइलें नहीं लिखी जा सकतीं।"
+
+#: src/cli/files.py
+msgid "what Tureen’s background service sent is not the whole file"
+msgstr "Tureen की पृष्ठभूमि सेवा ने जो भेजा वह पूरी फ़ाइल नहीं है"
+
+#: src/cli/files.py
+msgid "every name it could take is taken"
+msgstr "हर वह नाम जो उसे मिल सकता था, लिया जा चुका है"
+
+#: src/cli/files.py
+msgid "The result holds no file, so nothing was written."
+msgstr "परिणाम में कोई फ़ाइल नहीं है, इसलिए कुछ नहीं लिखा गया।"
+
+#: src/cli/files.py
+msgid "A file could not be written: {0}"
+msgstr "एक फ़ाइल लिखी नहीं जा सकी: {0}"
+
+#: src/cli/files.py
+msgid "Written: {0}"
+msgstr "लिखा गया: {0}"
+
+#: src/cli/files.py
+msgid "Stopped before every file was written."
+msgstr "सभी फ़ाइलें लिखे जाने से पहले रोका गया।"
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "भेजते समय कनेक्शन टूट गया। Tureen के फिर से कनेक्ट होने पर यह टैब दिखाएगा कि यह प्राप्त हुआ या नहीं।"

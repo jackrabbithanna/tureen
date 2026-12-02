@@ -74,7 +74,7 @@ result as compact JSON; or the words of a refusal or an error). Its `metadata`, 
 call ended (`ending`, one of `events.ENDINGS`; `code` for a refusal or a fault) and carries what the tool gave
 beside it: `allowedBy`, `answer` (the option a person chose), `risk`, `site`, `alwaysAsk` (on a refused call that
 is asked about every time), `artifact` (the handle of what the tool stored, `text#1`) with `artifactUrl` (its
-`tureen:artifact/<id>`), `structured`, small `content` parts with no bytes, `host`, `model`, `cost`, `usage` (the tokens a model the tool asked used), `elapsedSeconds`, `limit`. What the
+`tureen:artifact/<id>`), `artifactUrls` (the URL of every artifact the tool stored, in order), `structured`, small `content` parts with no bytes, `host`, `model`, `cost`, `usage` (the tokens a model the tool asked used), `elapsedSeconds`, `limit`. What the
 tools of a stretch spent is not the stretch's until the kind says so: `spent_by` adds it up for the kind's close.
 
 Artifacts and handles. A tool stores what it made with `ToolContext.store_artifact`, which writes the bytes and the
@@ -86,7 +86,8 @@ wait reads them from the artifact. Nothing is stored for a tool that stores noth
 arguments (`tools.handles`) are replaced each time the call is checked, from its arguments as the log keeps them:
 text first, then the schema, then the values; the risk and the policy see the arguments as the tool will get them, the
 log and the approval keep them as the model wrote them, and a handle that no longer fits when an answer arrives ends
-the call `invalid` then. A handle names an artifact of the run's session alone.
+the call `invalid` then. A handle names an artifact of the run's session alone; in a `tool` run, `attachment#k` names
+the k-th artifact the run's message names instead (`attachments_named`).
 
 Risk, then confirm. A tool's `risk` reaches no network: every call gets it, before the policy. A tool's `confirm`
 (`Tool.confirm`) may reach the network (`fetch_url` resolves its host name there), so it runs only for a call the
@@ -127,7 +128,7 @@ from typing import Any, Callable, Iterable, Optional
 
 from gi.repository import Gio
 
-from ..artifact_ids import artifact_url
+from ..artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from ..engine import events as ev
 from ..model_summary import amount as _amount
 from . import handles, policy
@@ -271,6 +272,7 @@ class _Call:
     cancel: Any = None
     thread: Optional[threading.Thread] = None
     outcome: Any = None  # what the tool's thread gave: (result or exception, seconds)
+    stored: list = field(default_factory=list)  # the URL of each artifact its tool stored, in order
 
 
 @dataclass
@@ -454,9 +456,9 @@ def _option_name(option: str) -> str:
             policy.REJECT_ONCE: _('No'), policy.REJECT_ALWAYS: _('Never Allow')}[option]
 
 
-def _storer(context):
+def _storer(context, kept: Optional[list] = None):
     """`ToolContext.store_artifact` for a call of the run `context`: what a tool made, kept as an artifact the run has
-    taken, its handle given back (`types.ToolContext`)."""
+    taken, its handle given back (`types.ToolContext`); the URL of each added to `kept`, when given, in order."""
     def store_artifact(kind: str, *, text: Optional[str] = None, data: Optional[bytes] = None,
                        media_type: Optional[str] = None, structured: Any = None) -> str:
         if kind not in ARTIFACT_KINDS:
@@ -478,7 +480,10 @@ def _storer(context):
                 raise ValueError(f'structured is not JSON: {exc}') from None
         if kind == 'image' and not media.lower().startswith('image/'):
             raise ValueError(f'An image is stored with an image media type, not {media}')
-        return context.store_artifact(body, media, kind)['name']
+        row = context.store_artifact(body, media, kind)
+        if kept is not None:
+            kept.append(artifact_url(row['id']))
+        return row['name']
     return store_artifact
 
 
@@ -491,9 +496,41 @@ def _named(context, handle: str) -> Optional[dict]:
         return None
 
 
+# The kind of handle that names what the person attached to the message that started the run: `attachment#k`, the
+# k-th `tureen:artifact/` part of that message, in its order, from 1. No tool stores an artifact of this kind (it is
+# not in `ARTIFACT_KINDS`), so no stored artifact has such a name.
+ATTACHMENT = 'attachment'
+
+
+def attachments_named(context) -> bool:
+    """Whether `attachment#k` names the run's message's attachments: in a `tool` run alone, whose one call is the
+    one the person (or the program) that started the run wrote (`tureen decide --image`). In any other kind a call
+    is a model's, and the handle is unknown there, as any handle the session does not hold: whether a model may pass
+    on what the person attached is not decided (step 3, WP-86)."""
+    return context.kind == 'tool'
+
+
+def _attachment(context, handle: str) -> Optional[handles.Artifact]:
+    """The artifact `handle` (`attachment#k`) names in the run's message, read whole; None when there is none: k
+    out of range, or one the run may not read."""
+    number = int(handle.split('#', 1)[1])
+    urls = [part['url'] for part in (context.message or {}).get('parts', [])
+            if isinstance(part, dict) and isinstance(part.get('url'), str) and part['url'].startswith(URL_PREFIX)]
+    if not 1 <= number <= len(urls):
+        return None
+    try:
+        artifact_id = parse_artifact_url(urls[number - 1])
+        data, media_type = context.read_artifact(artifact_id)
+    except Exception:
+        log.warning('The attachment %s could not be read', handle, exc_info=True)
+        return None
+    return handles.Artifact(handle, artifact_id, media_type, len(data), lambda: data)
+
+
 def _lookup(context) -> handles.Lookup:
     """The lookup handles are replaced with: the run's session's artifacts, each looked up once, bytes read when
-    wanted (`RunContext.read_artifact`, which reads only what the session holds)."""
+    wanted (`RunContext.read_artifact`, which reads only what the session holds); in a `tool` run, `attachment#k`
+    too (`attachments_named`)."""
     found: dict = {}
 
     def reader(artifact_id: str) -> Callable[[], bytes]:
@@ -501,6 +538,9 @@ def _lookup(context) -> handles.Lookup:
 
     def lookup(handle: str) -> Optional[handles.Artifact]:
         if handle not in found:
+            if handle.split('#', 1)[0] == ATTACHMENT:
+                found[handle] = _attachment(context, handle) if attachments_named(context) else None
+                return found[handle]
             row = _named(context, handle)
             found[handle] = None if row is None else handles.Artifact(handle, row['id'], row['media_type'],
                                                                       row['size'], reader(row['id']))
@@ -1079,7 +1119,7 @@ class Executor:
         call.cancel = Gio.Cancellable()
         context.on_cancel(call.cancel)  # a stop of the run cancels it at once
         # The call's own context: the risk the policy checked, whose host and model the tool must use.
-        own = replace(tool_context, risk=call.risk)
+        own = replace(tool_context, risk=call.risk, store_artifact=_storer(context, call.stored))
 
         def work():
             began = time.monotonic()
@@ -1125,6 +1165,8 @@ class Executor:
                                                          f'{outcome.artifact} is no artifact of this session.',
                                    code=NOT_A_RESULT, elapsedSeconds=seconds)
             figures['artifactUrl'] = artifact_url(row['id'])
+        if call.stored:
+            figures['artifactUrls'] = list(call.stored)
         for key, value in (('artifact', outcome.artifact), ('host', outcome.host), ('model', outcome.model)):
             if value:
                 figures[key] = value

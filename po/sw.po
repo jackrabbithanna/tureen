@@ -5917,6 +5917,166 @@ msgstr "maelezo ya picha"
 msgid "No passage of the collection was near enough to the query."
 msgstr "Hakuna kifungu cha mkusanyiko kilichokuwa karibu vya kutosha na hoja."
 
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text"
+msgstr "Uliza modeli ya maamuzi maswali kuhusu maandishi"
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text, and images if given, and print each answer on a line of its own."
+msgstr "Uliza modeli ya maamuzi maswali kuhusu maandishi, na kuhusu picha zikitolewa, na uchapishe kila jibu kwenye mstari wake."
+
+#: src/cli/decide.py
+msgid "TEXT"
+msgstr "MAANDISHI"
+
+#: src/cli/decide.py
+msgid "What the questions are asked about"
+msgstr "Kile ambacho maswali yanaulizwa kukihusu"
+
+#: src/cli/decide.py
+msgid "NAME=TYPE[:CHOICES]"
+msgstr "JINA=AINA[:CHAGUO]"
+
+#: src/cli/decide.py
+msgid "A question: its name and its type, noul, choice, score or box; a choice or a score takes its choices after a colon, parted by commas. May be given more than once"
+msgstr "Swali: jina lake na aina yake, noul, choice, score au box; choice na score huchukua chaguo zao baada ya nukta mbili, zikitenganishwa kwa koma. Linaweza kutolewa zaidi ya mara moja"
+
+#: src/cli/decide.py
+msgid "FILE"
+msgstr "FAILI"
+
+#: src/cli/decide.py
+msgid "An image the questions are also about. May be given more than once"
+msgstr "Picha ambayo maswali yanaihusu pia. Inaweza kutolewa zaidi ya mara moja"
+
+#: src/cli/decide.py
+msgid "A question is NAME=TYPE, such as fits=noul or tone=choice:calm,angry, not “{0}”."
+msgstr "Swali ni JINA=AINA, kama fits=noul au tone=choice:calm,angry, si “{0}”."
+
+#: src/cli/decide.py
+msgid "A question’s type is noul, choice, score or box, not “{0}”."
+msgstr "Aina ya swali ni noul, choice, score au box, si “{0}”."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes no choices: “{1}”."
+msgstr "Swali la aina {0} halichukui chaguo: “{1}”."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes its choices after a colon, parted by commas, such as {1}={0}:low,high."
+msgstr "Swali la aina {0} huchukua chaguo zake baada ya nukta mbili, zikitenganishwa kwa koma, kama {1}={0}:low,high."
+
+#: src/cli/decide.py
+msgid "A score takes at most {0} levels."
+msgstr "score huwa na viwango visivyozidi {0}."
+
+#: src/cli/decide.py
+msgid "The question {0} is given twice."
+msgstr "Swali {0} limetolewa mara mbili."
+
+#: src/cli/decide.py
+msgid "At most {0} images may be given."
+msgstr "Picha zisizozidi {0} zinaweza kutolewa."
+
+#: src/cli/decide.py
+msgid "refused"
+msgstr "limekataliwa"
+
+#: src/cli/decide.py
+msgid "not answered"
+msgstr "halijajibiwa"
+
+#: src/cli/decide.py
+msgid "not a valid answer"
+msgstr "si jibu halali"
+
+#: src/cli/image.py
+msgid "Make images from a prompt and write them to files"
+msgstr "Tengeneza picha kutoka kwa kidokezo na uziandike kwenye faili"
+
+#: src/cli/image.py
+msgid "Ask an image model for images from a prompt, write each to a file and print its path. A file that is there already is never replaced: a name that is taken gets a number."
+msgstr "Omba modeli ya picha picha kutoka kwa kidokezo, andika kila moja kwenye faili na uchapishe njia yake. Faili lililopo halibadilishwi kamwe: jina lililochukuliwa hupewa namba."
+
+#: src/cli/image.py
+msgid "PROMPT"
+msgstr "KIDOKEZO"
+
+#: src/cli/image.py
+msgid "What the image shows"
+msgstr "Kile ambacho picha inaonyesha"
+
+#: src/cli/files.py
+msgid "PATH"
+msgstr "NJIA"
+
+#: src/cli/image.py
+msgid "A file or a folder to write to. Without it, the current folder, when standard output is a terminal"
+msgstr "Faili au folda ya kuandikia. Bila hilo, folda ya sasa, matokeo ya kawaida yakiwa ni terminal"
+
+#: src/cli/image.py
+msgid "How many images to ask for, from 1 to 4"
+msgstr "Idadi ya picha za kuomba, kutoka 1 hadi 4"
+
+#: src/cli/tools.py
+msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"
+msgstr "Faili au folda ya kuandikia kila faili ambalo zana ilihifadhi. Bila hilo, hakuna kinachoandikwa"
+
+#: src/cli/files.py
+msgid "{0} MiB"
+msgstr "{0} MiB"
+
+#: src/cli/files.py
+msgid "{0} could not be read: {1}"
+msgstr "{0} haikuweza kusomwa: {1}"
+
+#: src/cli/files.py
+msgid "{0} is not a file."
+msgstr "{0} si faili."
+
+#: src/cli/files.py
+msgid "{0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{0} ni kubwa kuliko {1}, kiwango cha juu ambacho faili linalotumwa kwa Tureen linaweza kubeba."
+
+#: src/cli/files.py
+msgid "Say where to write the files with -o, a file or a folder: standard output is not a terminal, so they are not written to the current folder."
+msgstr "Taja kwa -o mahali pa kuandika faili, faili au folda: matokeo ya kawaida si terminal, kwa hivyo hayaandikwi kwenye folda ya sasa."
+
+#: src/cli/files.py
+msgid "-o needs a file or a folder."
+msgstr "-o inahitaji faili au folda."
+
+#: src/cli/files.py
+msgid "The folder {0} does not exist."
+msgstr "Folda {0} haipo."
+
+#: src/cli/files.py
+msgid "Files cannot be written in the folder {0}."
+msgstr "Faili haziwezi kuandikwa kwenye folda {0}."
+
+#: src/cli/files.py
+msgid "what Tureen’s background service sent is not the whole file"
+msgstr "kile ambacho huduma ya mandharinyuma ya Tureen ilituma si faili zima"
+
+#: src/cli/files.py
+msgid "every name it could take is taken"
+msgstr "kila jina ambalo lingeweza kuchukua limeshachukuliwa"
+
+#: src/cli/files.py
+msgid "The result holds no file, so nothing was written."
+msgstr "Matokeo hayana faili, kwa hivyo hakuna kilichoandikwa."
+
+#: src/cli/files.py
+msgid "A file could not be written: {0}"
+msgstr "Faili halikuweza kuandikwa: {0}"
+
+#: src/cli/files.py
+msgid "Written: {0}"
+msgstr "Imeandikwa: {0}"
+
+#: src/cli/files.py
+msgid "Stopped before every file was written."
+msgstr "Imesimamishwa kabla ya faili zote kuandikwa."
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "Muunganisho ulipotea wakati wa kutuma. Tureen ikishaunganishwa upya, kichupo hiki kitaonyesha kama kilipokelewa."

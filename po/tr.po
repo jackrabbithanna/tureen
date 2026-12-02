@@ -5877,6 +5877,166 @@ msgstr "bir görselin açıklaması"
 msgid "No passage of the collection was near enough to the query."
 msgstr "Koleksiyonda sorguya yeterince yakın bir pasaj yoktu."
 
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text"
+msgstr "Bir karar modeline bir metin hakkında sorular sor"
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text, and images if given, and print each answer on a line of its own."
+msgstr "Bir karar modeline bir metin hakkında, verildiyse görseller hakkında da sorular sor ve her yanıtı kendi satırında yazdır."
+
+#: src/cli/decide.py
+msgid "TEXT"
+msgstr "METİN"
+
+#: src/cli/decide.py
+msgid "What the questions are asked about"
+msgstr "Soruların hakkında sorulduğu şey"
+
+#: src/cli/decide.py
+msgid "NAME=TYPE[:CHOICES]"
+msgstr "AD=TÜR[:SEÇENEKLER]"
+
+#: src/cli/decide.py
+msgid "A question: its name and its type, noul, choice, score or box; a choice or a score takes its choices after a colon, parted by commas. May be given more than once"
+msgstr "Bir soru: adı ve türü, noul, choice, score veya box; choice ve score seçeneklerini iki noktadan sonra, virgüllerle ayrılmış olarak alır. Birden fazla kez verilebilir"
+
+#: src/cli/decide.py
+msgid "FILE"
+msgstr "DOSYA"
+
+#: src/cli/decide.py
+msgid "An image the questions are also about. May be given more than once"
+msgstr "Soruların ayrıca ilgili olduğu bir görsel. Birden fazla kez verilebilir"
+
+#: src/cli/decide.py
+msgid "A question is NAME=TYPE, such as fits=noul or tone=choice:calm,angry, not “{0}”."
+msgstr "Bir soru AD=TÜR biçimindedir, örneğin fits=noul veya tone=choice:calm,angry; “{0}” değil."
+
+#: src/cli/decide.py
+msgid "A question’s type is noul, choice, score or box, not “{0}”."
+msgstr "Bir sorunun türü noul, choice, score veya box olur; “{0}” değil."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes no choices: “{1}”."
+msgstr "{0} türündeki bir soru seçenek almaz: “{1}”."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes its choices after a colon, parted by commas, such as {1}={0}:low,high."
+msgstr "{0} türündeki bir soru seçeneklerini iki noktadan sonra, virgüllerle ayrılmış olarak alır, örneğin {1}={0}:low,high."
+
+#: src/cli/decide.py
+msgid "A score takes at most {0} levels."
+msgstr "Bir score en fazla {0} düzey alır."
+
+#: src/cli/decide.py
+msgid "The question {0} is given twice."
+msgstr "{0} sorusu iki kez verildi."
+
+#: src/cli/decide.py
+msgid "At most {0} images may be given."
+msgstr "En fazla {0} görsel verilebilir."
+
+#: src/cli/decide.py
+msgid "refused"
+msgstr "reddedildi"
+
+#: src/cli/decide.py
+msgid "not answered"
+msgstr "yanıtlanmadı"
+
+#: src/cli/decide.py
+msgid "not a valid answer"
+msgstr "geçerli bir yanıt değil"
+
+#: src/cli/image.py
+msgid "Make images from a prompt and write them to files"
+msgstr "Bir istemden görseller oluştur ve dosyalara yaz"
+
+#: src/cli/image.py
+msgid "Ask an image model for images from a prompt, write each to a file and print its path. A file that is there already is never replaced: a name that is taken gets a number."
+msgstr "Bir görsel modelinden bir isteme göre görseller iste, her birini bir dosyaya yaz ve yolunu yazdır. Var olan bir dosya asla değiştirilmez: alınmış bir ad bir numara alır."
+
+#: src/cli/image.py
+msgid "PROMPT"
+msgstr "İSTEM"
+
+#: src/cli/image.py
+msgid "What the image shows"
+msgstr "Görselin gösterdiği şey"
+
+#: src/cli/files.py
+msgid "PATH"
+msgstr "YOL"
+
+#: src/cli/image.py
+msgid "A file or a folder to write to. Without it, the current folder, when standard output is a terminal"
+msgstr "Yazılacak bir dosya veya klasör. Verilmezse, standart çıktı bir terminal olduğunda geçerli klasör"
+
+#: src/cli/image.py
+msgid "How many images to ask for, from 1 to 4"
+msgstr "Kaç görsel isteneceği, 1 ile 4 arası"
+
+#: src/cli/tools.py
+msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"
+msgstr "Aracın sakladığı her dosyanın yazılacağı bir dosya veya klasör. Verilmezse hiçbir şey yazılmaz"
+
+#: src/cli/files.py
+msgid "{0} MiB"
+msgstr "{0} MiB"
+
+#: src/cli/files.py
+msgid "{0} could not be read: {1}"
+msgstr "{0} okunamadı: {1}"
+
+#: src/cli/files.py
+msgid "{0} is not a file."
+msgstr "{0} bir dosya değil."
+
+#: src/cli/files.py
+msgid "{0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{0}, Tureen’e gönderilen bir dosyanın alabileceği en fazla boyut olan {1} değerinden büyük."
+
+#: src/cli/files.py
+msgid "Say where to write the files with -o, a file or a folder: standard output is not a terminal, so they are not written to the current folder."
+msgstr "Dosyaların nereye yazılacağını -o ile belirtin, bir dosya veya klasör: standart çıktı bir terminal değil, bu yüzden geçerli klasöre yazılmazlar."
+
+#: src/cli/files.py
+msgid "-o needs a file or a folder."
+msgstr "-o bir dosya veya klasör gerektirir."
+
+#: src/cli/files.py
+msgid "The folder {0} does not exist."
+msgstr "{0} klasörü yok."
+
+#: src/cli/files.py
+msgid "Files cannot be written in the folder {0}."
+msgstr "{0} klasörüne dosya yazılamıyor."
+
+#: src/cli/files.py
+msgid "what Tureen’s background service sent is not the whole file"
+msgstr "Tureen’in arka plan hizmetinin gönderdiği şey dosyanın tamamı değil"
+
+#: src/cli/files.py
+msgid "every name it could take is taken"
+msgstr "alabileceği her ad alınmış"
+
+#: src/cli/files.py
+msgid "The result holds no file, so nothing was written."
+msgstr "Sonuç hiçbir dosya içermiyor, bu yüzden hiçbir şey yazılmadı."
+
+#: src/cli/files.py
+msgid "A file could not be written: {0}"
+msgstr "Bir dosya yazılamadı: {0}"
+
+#: src/cli/files.py
+msgid "Written: {0}"
+msgstr "Yazıldı: {0}"
+
+#: src/cli/files.py
+msgid "Stopped before every file was written."
+msgstr "Tüm dosyalar yazılmadan durduruldu."
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "Gönderilirken bağlantı kesildi. Tureen yeniden bağlandığında bu sekme alınıp alınmadığını gösterir."

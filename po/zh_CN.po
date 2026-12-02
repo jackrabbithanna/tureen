@@ -5707,6 +5707,166 @@ msgstr "图像说明"
 msgid "No passage of the collection was near enough to the query."
 msgstr "收藏集中没有与查询足够接近的段落。"
 
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text"
+msgstr "就一段文本向决策模型提问"
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text, and images if given, and print each answer on a line of its own."
+msgstr "就一段文本（如有图像，也包括图像）向决策模型提问，并将每个回答单独输出一行。"
+
+#: src/cli/decide.py
+msgid "TEXT"
+msgstr "文本"
+
+#: src/cli/decide.py
+msgid "What the questions are asked about"
+msgstr "问题所针对的内容"
+
+#: src/cli/decide.py
+msgid "NAME=TYPE[:CHOICES]"
+msgstr "名称=类型[:选项]"
+
+#: src/cli/decide.py
+msgid "A question: its name and its type, noul, choice, score or box; a choice or a score takes its choices after a colon, parted by commas. May be given more than once"
+msgstr "一个问题：其名称和类型，noul、choice、score 或 box；choice 和 score 在冒号后接用逗号分隔的选项。可多次指定"
+
+#: src/cli/decide.py
+msgid "FILE"
+msgstr "文件"
+
+#: src/cli/decide.py
+msgid "An image the questions are also about. May be given more than once"
+msgstr "问题同样针对的一张图像。可多次指定"
+
+#: src/cli/decide.py
+msgid "A question is NAME=TYPE, such as fits=noul or tone=choice:calm,angry, not “{0}”."
+msgstr "问题的格式为 名称=类型，例如 fits=noul 或 tone=choice:calm,angry，而不是“{0}”。"
+
+#: src/cli/decide.py
+msgid "A question’s type is noul, choice, score or box, not “{0}”."
+msgstr "问题的类型为 noul、choice、score 或 box，而不是“{0}”。"
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes no choices: “{1}”."
+msgstr "类型为 {0} 的问题不接受选项：“{1}”。"
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes its choices after a colon, parted by commas, such as {1}={0}:low,high."
+msgstr "类型为 {0} 的问题在冒号后接用逗号分隔的选项，例如 {1}={0}:low,high。"
+
+#: src/cli/decide.py
+msgid "A score takes at most {0} levels."
+msgstr "score 最多有 {0} 个级别。"
+
+#: src/cli/decide.py
+msgid "The question {0} is given twice."
+msgstr "问题 {0} 被指定了两次。"
+
+#: src/cli/decide.py
+msgid "At most {0} images may be given."
+msgstr "最多可指定 {0} 张图像。"
+
+#: src/cli/decide.py
+msgid "refused"
+msgstr "已拒绝"
+
+#: src/cli/decide.py
+msgid "not answered"
+msgstr "未回答"
+
+#: src/cli/decide.py
+msgid "not a valid answer"
+msgstr "无效回答"
+
+#: src/cli/image.py
+msgid "Make images from a prompt and write them to files"
+msgstr "根据提示词生成图像并写入文件"
+
+#: src/cli/image.py
+msgid "Ask an image model for images from a prompt, write each to a file and print its path. A file that is there already is never replaced: a name that is taken gets a number."
+msgstr "根据提示词向图像模型请求图像，将每张图像写入一个文件并输出其路径。已存在的文件永远不会被替换：已被占用的名称会加上编号。"
+
+#: src/cli/image.py
+msgid "PROMPT"
+msgstr "提示词"
+
+#: src/cli/image.py
+msgid "What the image shows"
+msgstr "图像展示的内容"
+
+#: src/cli/files.py
+msgid "PATH"
+msgstr "路径"
+
+#: src/cli/image.py
+msgid "A file or a folder to write to. Without it, the current folder, when standard output is a terminal"
+msgstr "要写入的文件或文件夹。省略时，若标准输出是终端，则为当前文件夹"
+
+#: src/cli/image.py
+msgid "How many images to ask for, from 1 to 4"
+msgstr "请求的图像数量，1 到 4"
+
+#: src/cli/tools.py
+msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"
+msgstr "用于写入工具所存储的每个文件的文件或文件夹。省略时不写入任何内容"
+
+#: src/cli/files.py
+msgid "{0} MiB"
+msgstr "{0} MiB"
+
+#: src/cli/files.py
+msgid "{0} could not be read: {1}"
+msgstr "无法读取 {0}：{1}"
+
+#: src/cli/files.py
+msgid "{0} is not a file."
+msgstr "{0} 不是文件。"
+
+#: src/cli/files.py
+msgid "{0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{0} 大于 {1}，即发送给 Tureen 的文件所能容纳的上限。"
+
+#: src/cli/files.py
+msgid "Say where to write the files with -o, a file or a folder: standard output is not a terminal, so they are not written to the current folder."
+msgstr "请用 -o 指定文件的写入位置（文件或文件夹）：标准输出不是终端，因此不会写入当前文件夹。"
+
+#: src/cli/files.py
+msgid "-o needs a file or a folder."
+msgstr "-o 需要一个文件或文件夹。"
+
+#: src/cli/files.py
+msgid "The folder {0} does not exist."
+msgstr "文件夹 {0} 不存在。"
+
+#: src/cli/files.py
+msgid "Files cannot be written in the folder {0}."
+msgstr "无法在文件夹 {0} 中写入文件。"
+
+#: src/cli/files.py
+msgid "what Tureen’s background service sent is not the whole file"
+msgstr "Tureen 后台服务发送的内容不是完整的文件"
+
+#: src/cli/files.py
+msgid "every name it could take is taken"
+msgstr "它可用的名称都已被占用"
+
+#: src/cli/files.py
+msgid "The result holds no file, so nothing was written."
+msgstr "结果中没有文件，因此未写入任何内容。"
+
+#: src/cli/files.py
+msgid "A file could not be written: {0}"
+msgstr "无法写入文件：{0}"
+
+#: src/cli/files.py
+msgid "Written: {0}"
+msgstr "已写入：{0}"
+
+#: src/cli/files.py
+msgid "Stopped before every file was written."
+msgstr "在所有文件写入之前已停止。"
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "发送时连接已断开。Tureen 重新连接后，此标签页会显示是否已收到。"

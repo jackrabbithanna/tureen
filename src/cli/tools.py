@@ -7,14 +7,19 @@ The arguments of a call are `--args`, given once: JSON text, `@FILE` for a file'
 only once the other options are found right); none, `{}`. They are read and checked before anything is sent: at most
 the wire's limit of bytes (`wire.LINE_LIMIT`, of which no more than one byte over is read), UTF-8, one JSON object, no
 NaN or Infinity, nested at most `DEPTH` deep; anything else is bad arguments, said in words. A result that is a file
-(an image) prints its handle, as the result's text says it."""
+(an image) prints its handle, as the result's text says it; with `-o`, each file the tool stored is written too, as
+`tureen image` writes its images (`files.write_results`), its name the command's own and never the tool's, and its
+path printed after the text (with `--json`, on standard error). Where `-o` points is checked before anything is
+sent."""
 import argparse
 import json
 import sys
 from gettext import gettext as _
 
-from . import options, statuses
+from . import files, options, statuses
 
+# The pattern of a file's name that `-o` writes when it names a folder: `tureen-file-<date>-<time>.<ext>`.
+PREFIX = 'tureen-file'
 # How deep the arguments may nest: well within what the daemon reads of a line (`wire.DEPTH_SURE`), with the
 # message around them.
 DEPTH = 32
@@ -40,6 +45,8 @@ def add(commands):
     call.add_argument('--args', dest='arguments', metavar=_('JSON'), action=_Once,
                       help=_('The arguments, a JSON object; @FILE reads them from a file, and - from standard input. '
                              'Without it, the tool is given none'))
+    files.add_output(call, _('A file or a folder to write each file the tool stored to. Without it, nothing is '
+                             'written'))
     options.add(call)
     call.set_defaults(run=call_tool)
 
@@ -138,6 +145,9 @@ def call_tool(arguments, service) -> int:
     chosen = options.read(arguments, service.output)
     if chosen is None:
         return statuses.USAGE  # standard input is not read for arguments that will not be sent
+    target = files.target(arguments.to, service.output) if arguments.to is not None else None
+    if arguments.to is not None and target is None:
+        return statuses.USAGE
     given = read_arguments(arguments.arguments, service.output)
     if given is None:
         return statuses.USAGE
@@ -148,7 +158,12 @@ def call_tool(arguments, service) -> int:
     except rec.InvalidRecord as error:
         service.output.say(_('The call cannot be made: {0}').format(error))
         return statuses.USAGE
-    return approver.run(service, record, [rec.text_part(arguments.name)], chosen, answer=_result_text)
+    kept: list = []
+    status = approver.run(service, record, [rec.text_part(arguments.name)], chosen, answer=_result_text,
+                          result=kept.append)
+    if target is None or status != statuses.OK or not kept:
+        return status
+    return files.write_results(service, kept[0], target, PREFIX, chosen.json)
 
 
 def _result_text(result):

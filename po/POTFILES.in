@@ -6,7 +6,10 @@ src/attach_failure.py
 src/bubbles.py
 src/chat_run.py
 src/cli/approver.py
+src/cli/decide.py
+src/cli/files.py
 src/cli/hosts.py
+src/cli/image.py
 src/cli/main.py
 src/cli/model_options.py
 src/cli/models.py

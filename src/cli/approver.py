@@ -1,5 +1,5 @@
 """The terminal's approver: a run's questions (an approval, the limit) asked on the terminal the command runs in, and
-answered there. `run(service, record, parts, options, answer=…)` is how a command starts a run that may ask: it finds
+answered there. `run(service, record, parts, options, answer=…, result=…)` is how a command starts a run that may ask: it finds
 the terminal, sends `canAnswer` only when there is one, runs the run (`runner.Runner`) with this approver, and, when
 there is none, says what would have let a refused call run.
 
@@ -119,14 +119,15 @@ def terminal(output, device: Optional[str] = None) -> Optional['Terminal']:
     return Terminal(fd, output)
 
 
-def run(service, record: dict, parts: list, options, answer=None, context_id: Optional[str] = None) -> int:
+def run(service, record: dict, parts: list, options, answer=None, context_id: Optional[str] = None,
+        result=None) -> int:
     """Start a run of `record` and follow it to its end (`runner.Runner`), asking its questions on the terminal when
     there is one; the exit status. With no terminal, a call refused for want of one is explained (`explain`)."""
     from .runner import Runner
     asking = terminal(service.output)
     if asking is not None:
         record = {**record, 'canAnswer': True}
-    made = Runner(service, options, asking, answer)
+    made = Runner(service, options, asking, answer, result)
     try:
         status = made.run(record, parts, context_id)
     finally:

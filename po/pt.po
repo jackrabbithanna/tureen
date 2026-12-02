@@ -5919,6 +5919,166 @@ msgid "No passage of the collection was near enough to the query."
 msgstr ""
 "Nenhuma passagem da coleção estava suficientemente próxima da consulta."
 
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text"
+msgstr "Fazer perguntas a um modelo de decisão sobre um texto"
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text, and images if given, and print each answer on a line of its own."
+msgstr "Fazer perguntas a um modelo de decisão sobre um texto, e sobre imagens se houver, e imprimir cada resposta numa linha própria."
+
+#: src/cli/decide.py
+msgid "TEXT"
+msgstr "TEXTO"
+
+#: src/cli/decide.py
+msgid "What the questions are asked about"
+msgstr "Aquilo sobre o que as perguntas são feitas"
+
+#: src/cli/decide.py
+msgid "NAME=TYPE[:CHOICES]"
+msgstr "NOME=TIPO[:OPÇÕES]"
+
+#: src/cli/decide.py
+msgid "A question: its name and its type, noul, choice, score or box; a choice or a score takes its choices after a colon, parted by commas. May be given more than once"
+msgstr "Uma pergunta: o seu nome e o seu tipo, noul, choice, score ou box; choice e score levam as opções depois de dois pontos, separadas por vírgulas. Pode ser dada mais de uma vez"
+
+#: src/cli/decide.py
+msgid "FILE"
+msgstr "ARQUIVO"
+
+#: src/cli/decide.py
+msgid "An image the questions are also about. May be given more than once"
+msgstr "Uma imagem sobre a qual as perguntas também são. Pode ser dada mais de uma vez"
+
+#: src/cli/decide.py
+msgid "A question is NAME=TYPE, such as fits=noul or tone=choice:calm,angry, not “{0}”."
+msgstr "Uma pergunta é NOME=TIPO, como fits=noul ou tone=choice:calm,angry, não “{0}”."
+
+#: src/cli/decide.py
+msgid "A question’s type is noul, choice, score or box, not “{0}”."
+msgstr "O tipo de uma pergunta é noul, choice, score ou box, não “{0}”."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes no choices: “{1}”."
+msgstr "Uma pergunta do tipo {0} não leva opções: “{1}”."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes its choices after a colon, parted by commas, such as {1}={0}:low,high."
+msgstr "Uma pergunta do tipo {0} leva as opções depois de dois pontos, separadas por vírgulas, como {1}={0}:low,high."
+
+#: src/cli/decide.py
+msgid "A score takes at most {0} levels."
+msgstr "Um score tem no máximo {0} níveis."
+
+#: src/cli/decide.py
+msgid "The question {0} is given twice."
+msgstr "A pergunta {0} é dada duas vezes."
+
+#: src/cli/decide.py
+msgid "At most {0} images may be given."
+msgstr "Podem ser dadas no máximo {0} imagens."
+
+#: src/cli/decide.py
+msgid "refused"
+msgstr "recusada"
+
+#: src/cli/decide.py
+msgid "not answered"
+msgstr "sem resposta"
+
+#: src/cli/decide.py
+msgid "not a valid answer"
+msgstr "resposta inválida"
+
+#: src/cli/image.py
+msgid "Make images from a prompt and write them to files"
+msgstr "Criar imagens a partir de um prompt e gravá-las em arquivos"
+
+#: src/cli/image.py
+msgid "Ask an image model for images from a prompt, write each to a file and print its path. A file that is there already is never replaced: a name that is taken gets a number."
+msgstr "Pedir imagens a um modelo de imagem a partir de um prompt, gravar cada uma num arquivo e imprimir o seu caminho. Um arquivo que já existe nunca é substituído: um nome já usado recebe um número."
+
+#: src/cli/image.py
+msgid "PROMPT"
+msgstr "PROMPT"
+
+#: src/cli/image.py
+msgid "What the image shows"
+msgstr "O que a imagem mostra"
+
+#: src/cli/files.py
+msgid "PATH"
+msgstr "CAMINHO"
+
+#: src/cli/image.py
+msgid "A file or a folder to write to. Without it, the current folder, when standard output is a terminal"
+msgstr "Um arquivo ou uma pasta onde gravar. Sem a opção, a pasta atual, quando a saída padrão é um terminal"
+
+#: src/cli/image.py
+msgid "How many images to ask for, from 1 to 4"
+msgstr "Quantas imagens pedir, de 1 a 4"
+
+#: src/cli/tools.py
+msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"
+msgstr "Um arquivo ou uma pasta onde gravar cada arquivo que a ferramenta guardou. Sem a opção, nada é gravado"
+
+#: src/cli/files.py
+msgid "{0} MiB"
+msgstr "{0} MiB"
+
+#: src/cli/files.py
+msgid "{0} could not be read: {1}"
+msgstr "Não foi possível ler {0}: {1}"
+
+#: src/cli/files.py
+msgid "{0} is not a file."
+msgstr "{0} não é um arquivo."
+
+#: src/cli/files.py
+msgid "{0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{0} é maior que {1}, o máximo que um arquivo enviado ao Tureen pode conter."
+
+#: src/cli/files.py
+msgid "Say where to write the files with -o, a file or a folder: standard output is not a terminal, so they are not written to the current folder."
+msgstr "Diga com -o onde gravar os arquivos, um arquivo ou uma pasta: a saída padrão não é um terminal, por isso eles não são gravados na pasta atual."
+
+#: src/cli/files.py
+msgid "-o needs a file or a folder."
+msgstr "-o precisa de um arquivo ou de uma pasta."
+
+#: src/cli/files.py
+msgid "The folder {0} does not exist."
+msgstr "A pasta {0} não existe."
+
+#: src/cli/files.py
+msgid "Files cannot be written in the folder {0}."
+msgstr "Não é possível gravar arquivos na pasta {0}."
+
+#: src/cli/files.py
+msgid "what Tureen’s background service sent is not the whole file"
+msgstr "o que o serviço em segundo plano do Tureen enviou não é o arquivo inteiro"
+
+#: src/cli/files.py
+msgid "every name it could take is taken"
+msgstr "todos os nomes que poderia ter estão ocupados"
+
+#: src/cli/files.py
+msgid "The result holds no file, so nothing was written."
+msgstr "O resultado não contém nenhum arquivo, por isso nada foi gravado."
+
+#: src/cli/files.py
+msgid "A file could not be written: {0}"
+msgstr "Não foi possível gravar um arquivo: {0}"
+
+#: src/cli/files.py
+msgid "Written: {0}"
+msgstr "Gravado: {0}"
+
+#: src/cli/files.py
+msgid "Stopped before every file was written."
+msgstr "Parado antes de todos os arquivos serem gravados."
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "A ligação perdeu-se durante o envio. Quando o Tureen voltar a ligar, este separador mostra se foi recebido."

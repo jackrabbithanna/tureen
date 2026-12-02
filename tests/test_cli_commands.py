@@ -71,6 +71,7 @@ def tearDownModule():
             os.environ[name] = value
     for base in BASES:
         shutil.rmtree(base, True)
+    BASES.clear()  # another test file runs these two as its own: its base is then the first again
     if left:
         raise AssertionError(f'Processes were left: {left}')
 

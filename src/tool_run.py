@@ -52,7 +52,8 @@ def result_of(settled) -> dict:
     """What a run whose call ended `ok` gives as its result, from the executor's `Settled`: `tool`, its name; `text`,
     what a model would read; `content`, the tool's MCP content parts that carry no bytes, when small (`executor`'s
     rule), else absent; `structured`, the tool's structured result, when it gave one; and, where the tool said them,
-    `artifact` (the handle of what it stored) with `artifactUrl`, `host`, `model`, `cost` (`{amount, currency}`),
+    `artifact` (the handle of what it stored) with `artifactUrl`, `artifactUrls` (the URL of every artifact it stored,
+    in order: several images; `artifactUrl` is the first's), `host`, `model`, `cost` (`{amount, currency}`),
     `usage` (the tokens a model the tool asked used) and `elapsedSeconds`."""
     ours = settled.metadata
     made: dict = {'tool': settled.name, 'text': settled.content}
@@ -60,7 +61,7 @@ def result_of(settled) -> dict:
     for key, value in (('content', ours.get('content')), ('structured', structured)):
         if value is not None:
             made[key] = copy.deepcopy(value)
-    for key in ('artifact', 'artifactUrl', 'host', 'model', 'cost', 'usage', 'elapsedSeconds'):
+    for key in ('artifact', 'artifactUrl', 'artifactUrls', 'host', 'model', 'cost', 'usage', 'elapsedSeconds'):
         if ours.get(key) is not None:
             made[key] = copy.deepcopy(ours[key])
     return made

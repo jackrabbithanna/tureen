@@ -5836,6 +5836,166 @@ msgstr "تعليق صورة"
 msgid "No passage of the collection was near enough to the query."
 msgstr "لم يكن أي مقطع من المجموعة قريبًا بما يكفي من الاستعلام."
 
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text"
+msgstr "طرح أسئلة على نموذج قرار حول نص"
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text, and images if given, and print each answer on a line of its own."
+msgstr "طرح أسئلة على نموذج قرار حول نص، وحول صور إن أُعطيت، وطباعة كل إجابة في سطر خاص بها."
+
+#: src/cli/decide.py
+msgid "TEXT"
+msgstr "النص"
+
+#: src/cli/decide.py
+msgid "What the questions are asked about"
+msgstr "ما تُطرح الأسئلة حوله"
+
+#: src/cli/decide.py
+msgid "NAME=TYPE[:CHOICES]"
+msgstr "الاسم=النوع[:الخيارات]"
+
+#: src/cli/decide.py
+msgid "A question: its name and its type, noul, choice, score or box; a choice or a score takes its choices after a colon, parted by commas. May be given more than once"
+msgstr "سؤال: اسمه ونوعه، noul أو choice أو score أو box؛ يأخذ choice وscore خياراتهما بعد نقطتين، مفصولة بفواصل. يمكن إعطاؤه أكثر من مرة"
+
+#: src/cli/decide.py
+msgid "FILE"
+msgstr "الملف"
+
+#: src/cli/decide.py
+msgid "An image the questions are also about. May be given more than once"
+msgstr "صورة تتناولها الأسئلة أيضًا. يمكن إعطاؤها أكثر من مرة"
+
+#: src/cli/decide.py
+msgid "A question is NAME=TYPE, such as fits=noul or tone=choice:calm,angry, not “{0}”."
+msgstr "السؤال يُكتب الاسم=النوع، مثل fits=noul أو tone=choice:calm,angry، لا «{0}»."
+
+#: src/cli/decide.py
+msgid "A question’s type is noul, choice, score or box, not “{0}”."
+msgstr "نوع السؤال هو noul أو choice أو score أو box، لا «{0}»."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes no choices: “{1}”."
+msgstr "سؤال من النوع {0} لا يأخذ خيارات: «{1}»."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes its choices after a colon, parted by commas, such as {1}={0}:low,high."
+msgstr "سؤال من النوع {0} يأخذ خياراته بعد نقطتين، مفصولة بفواصل، مثل {1}={0}:low,high."
+
+#: src/cli/decide.py
+msgid "A score takes at most {0} levels."
+msgstr "يأخذ score على الأكثر {0} مستويات."
+
+#: src/cli/decide.py
+msgid "The question {0} is given twice."
+msgstr "السؤال {0} معطى مرتين."
+
+#: src/cli/decide.py
+msgid "At most {0} images may be given."
+msgstr "يمكن إعطاء {0} صور على الأكثر."
+
+#: src/cli/decide.py
+msgid "refused"
+msgstr "مرفوض"
+
+#: src/cli/decide.py
+msgid "not answered"
+msgstr "بلا إجابة"
+
+#: src/cli/decide.py
+msgid "not a valid answer"
+msgstr "إجابة غير صالحة"
+
+#: src/cli/image.py
+msgid "Make images from a prompt and write them to files"
+msgstr "إنشاء صور من موجّه وكتابتها في ملفات"
+
+#: src/cli/image.py
+msgid "Ask an image model for images from a prompt, write each to a file and print its path. A file that is there already is never replaced: a name that is taken gets a number."
+msgstr "طلب صور من نموذج صور انطلاقًا من موجّه، وكتابة كل منها في ملف وطباعة مساره. لا يُستبدل ملف موجود أبدًا: يُعطى الاسم المأخوذ رقمًا."
+
+#: src/cli/image.py
+msgid "PROMPT"
+msgstr "الموجّه"
+
+#: src/cli/image.py
+msgid "What the image shows"
+msgstr "ما تُظهره الصورة"
+
+#: src/cli/files.py
+msgid "PATH"
+msgstr "المسار"
+
+#: src/cli/image.py
+msgid "A file or a folder to write to. Without it, the current folder, when standard output is a terminal"
+msgstr "ملف أو مجلد للكتابة فيه. بدونه، المجلد الحالي عندما يكون الإخراج القياسي طرفية"
+
+#: src/cli/image.py
+msgid "How many images to ask for, from 1 to 4"
+msgstr "عدد الصور المطلوبة، من 1 إلى 4"
+
+#: src/cli/tools.py
+msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"
+msgstr "ملف أو مجلد تُكتب فيه كل ملفات الأداة المخزّنة. بدونه لا يُكتب شيء"
+
+#: src/cli/files.py
+msgid "{0} MiB"
+msgstr "{0} ميبيبايت"
+
+#: src/cli/files.py
+msgid "{0} could not be read: {1}"
+msgstr "تعذّرت قراءة {0}: {1}"
+
+#: src/cli/files.py
+msgid "{0} is not a file."
+msgstr "{0} ليس ملفًا."
+
+#: src/cli/files.py
+msgid "{0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{0} أكبر من {1}، وهو أقصى ما يمكن أن يحمله ملف يُرسل إلى Tureen."
+
+#: src/cli/files.py
+msgid "Say where to write the files with -o, a file or a folder: standard output is not a terminal, so they are not written to the current folder."
+msgstr "حدّد بالخيار -o أين تُكتب الملفات، ملفًا أو مجلدًا: الإخراج القياسي ليس طرفية، لذا لا تُكتب في المجلد الحالي."
+
+#: src/cli/files.py
+msgid "-o needs a file or a folder."
+msgstr "يحتاج -o إلى ملف أو مجلد."
+
+#: src/cli/files.py
+msgid "The folder {0} does not exist."
+msgstr "المجلد {0} غير موجود."
+
+#: src/cli/files.py
+msgid "Files cannot be written in the folder {0}."
+msgstr "لا يمكن كتابة ملفات في المجلد {0}."
+
+#: src/cli/files.py
+msgid "what Tureen’s background service sent is not the whole file"
+msgstr "ما أرسلته خدمة Tureen الخلفية ليس الملف كاملًا"
+
+#: src/cli/files.py
+msgid "every name it could take is taken"
+msgstr "كل اسم يمكن أن يأخذه مأخوذ"
+
+#: src/cli/files.py
+msgid "The result holds no file, so nothing was written."
+msgstr "لا تحتوي النتيجة على أي ملف، لذا لم يُكتب شيء."
+
+#: src/cli/files.py
+msgid "A file could not be written: {0}"
+msgstr "تعذّرت كتابة ملف: {0}"
+
+#: src/cli/files.py
+msgid "Written: {0}"
+msgstr "كُتب: {0}"
+
+#: src/cli/files.py
+msgid "Stopped before every file was written."
+msgstr "توقف قبل كتابة جميع الملفات."
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "انقطع الاتصال أثناء الإرسال. بعد أن يعيد Tureen الاتصال، تُظهر علامة التبويب هذه ما إذا كانت الرسالة قد استُلمت."

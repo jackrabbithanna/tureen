@@ -5721,6 +5721,166 @@ msgstr "画像のキャプション"
 msgid "No passage of the collection was near enough to the query."
 msgstr "クエリに十分近い文章はコレクションにありませんでした。"
 
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text"
+msgstr "テキストについて判定モデルに質問する"
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text, and images if given, and print each answer on a line of its own."
+msgstr "テキストについて、画像があれば画像についても判定モデルに質問し、各回答を1行ずつ出力します。"
+
+#: src/cli/decide.py
+msgid "TEXT"
+msgstr "テキスト"
+
+#: src/cli/decide.py
+msgid "What the questions are asked about"
+msgstr "質問の対象"
+
+#: src/cli/decide.py
+msgid "NAME=TYPE[:CHOICES]"
+msgstr "名前=種類[:選択肢]"
+
+#: src/cli/decide.py
+msgid "A question: its name and its type, noul, choice, score or box; a choice or a score takes its choices after a colon, parted by commas. May be given more than once"
+msgstr "質問: その名前と種類（noul、choice、score、box）。choice と score はコロンの後にカンマ区切りで選択肢を取ります。複数回指定できます"
+
+#: src/cli/decide.py
+msgid "FILE"
+msgstr "ファイル"
+
+#: src/cli/decide.py
+msgid "An image the questions are also about. May be given more than once"
+msgstr "質問の対象となる画像。複数回指定できます"
+
+#: src/cli/decide.py
+msgid "A question is NAME=TYPE, such as fits=noul or tone=choice:calm,angry, not “{0}”."
+msgstr "質問は 名前=種類 の形式です（例: fits=noul、tone=choice:calm,angry）。「{0}」ではありません。"
+
+#: src/cli/decide.py
+msgid "A question’s type is noul, choice, score or box, not “{0}”."
+msgstr "質問の種類は noul、choice、score、box のいずれかです。「{0}」ではありません。"
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes no choices: “{1}”."
+msgstr "種類 {0} の質問は選択肢を取りません: 「{1}」。"
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes its choices after a colon, parted by commas, such as {1}={0}:low,high."
+msgstr "種類 {0} の質問はコロンの後にカンマ区切りで選択肢を取ります（例: {1}={0}:low,high）。"
+
+#: src/cli/decide.py
+msgid "A score takes at most {0} levels."
+msgstr "score のレベルは最大 {0} 個です。"
+
+#: src/cli/decide.py
+msgid "The question {0} is given twice."
+msgstr "質問 {0} が2回指定されています。"
+
+#: src/cli/decide.py
+msgid "At most {0} images may be given."
+msgstr "画像は最大 {0} 枚まで指定できます。"
+
+#: src/cli/decide.py
+msgid "refused"
+msgstr "拒否"
+
+#: src/cli/decide.py
+msgid "not answered"
+msgstr "未回答"
+
+#: src/cli/decide.py
+msgid "not a valid answer"
+msgstr "無効な回答"
+
+#: src/cli/image.py
+msgid "Make images from a prompt and write them to files"
+msgstr "プロンプトから画像を作成してファイルに書き込む"
+
+#: src/cli/image.py
+msgid "Ask an image model for images from a prompt, write each to a file and print its path. A file that is there already is never replaced: a name that is taken gets a number."
+msgstr "プロンプトから画像モデルに画像を依頼し、それぞれをファイルに書き込んでそのパスを出力します。既存のファイルが置き換えられることはありません。使用中の名前には番号が付きます。"
+
+#: src/cli/image.py
+msgid "PROMPT"
+msgstr "プロンプト"
+
+#: src/cli/image.py
+msgid "What the image shows"
+msgstr "画像に描くもの"
+
+#: src/cli/files.py
+msgid "PATH"
+msgstr "パス"
+
+#: src/cli/image.py
+msgid "A file or a folder to write to. Without it, the current folder, when standard output is a terminal"
+msgstr "書き込み先のファイルまたはフォルダー。省略すると、標準出力が端末の場合は現在のフォルダー"
+
+#: src/cli/image.py
+msgid "How many images to ask for, from 1 to 4"
+msgstr "依頼する画像の枚数（1〜4）"
+
+#: src/cli/tools.py
+msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"
+msgstr "ツールが保存した各ファイルの書き込み先のファイルまたはフォルダー。省略すると何も書き込みません"
+
+#: src/cli/files.py
+msgid "{0} MiB"
+msgstr "{0} MiB"
+
+#: src/cli/files.py
+msgid "{0} could not be read: {1}"
+msgstr "{0} を読み取れませんでした: {1}"
+
+#: src/cli/files.py
+msgid "{0} is not a file."
+msgstr "{0} はファイルではありません。"
+
+#: src/cli/files.py
+msgid "{0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{0} は {1} を超えています。これは Tureen に送れるファイルの上限です。"
+
+#: src/cli/files.py
+msgid "Say where to write the files with -o, a file or a folder: standard output is not a terminal, so they are not written to the current folder."
+msgstr "-o でファイルの書き込み先（ファイルまたはフォルダー）を指定してください。標準出力が端末ではないため、現在のフォルダーには書き込みません。"
+
+#: src/cli/files.py
+msgid "-o needs a file or a folder."
+msgstr "-o にはファイルまたはフォルダーが必要です。"
+
+#: src/cli/files.py
+msgid "The folder {0} does not exist."
+msgstr "フォルダー {0} は存在しません。"
+
+#: src/cli/files.py
+msgid "Files cannot be written in the folder {0}."
+msgstr "フォルダー {0} にはファイルを書き込めません。"
+
+#: src/cli/files.py
+msgid "what Tureen’s background service sent is not the whole file"
+msgstr "Tureen のバックグラウンドサービスが送ったものがファイル全体ではありません"
+
+#: src/cli/files.py
+msgid "every name it could take is taken"
+msgstr "使える名前がすべて使用中です"
+
+#: src/cli/files.py
+msgid "The result holds no file, so nothing was written."
+msgstr "結果にファイルが含まれていないため、何も書き込みませんでした。"
+
+#: src/cli/files.py
+msgid "A file could not be written: {0}"
+msgstr "ファイルを書き込めませんでした: {0}"
+
+#: src/cli/files.py
+msgid "Written: {0}"
+msgstr "書き込みました: {0}"
+
+#: src/cli/files.py
+msgid "Stopped before every file was written."
+msgstr "すべてのファイルを書き込む前に停止しました。"
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "送信中に接続が切れました。Tureen が再接続すると、このタブに受信されたかどうかが表示されます。"

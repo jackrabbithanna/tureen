@@ -2,12 +2,14 @@
 command that starts a run (`tools call` now; `chat`, `decide`, `image`, `search`, `models` later): they differ only in
 the request they build.
 
-    status = runner.run(service, record, parts, options, approver=None, answer=None, context_id=None)
+    status = runner.run(service, record, parts, options, approver=None, answer=None, context_id=None, result=None)
 
 `record` is the request record (`records.request_record`, the light builders: never a kind's own module), `parts` the
 message's parts, `options` the run options a command added with `options.add` and read with `options.read`. `answer`
 gives the answer's text from the run's result (`RUN_FINISHED.result`), for a run whose answer is not a message of its
-own (a `tool` run's result's `text`); without it, the answer is the agent's messages, as they arrive. A caller that
+own (a `tool` run's result's `text`); without it, the answer is the agent's messages, as they arrive. `result` is
+given the run's result when it completed, with `--json` too, before the answer is printed (the files a command
+writes from it, `cli.files`). A caller that
 wants more than the status makes a `Runner` and reads it after `run`: `refusal`, the last call the run refused.
 
 **Following.** The run is followed from its first event with `reader.Follower`: the stored log, then the subscription
@@ -238,10 +240,11 @@ class Question(NamedTuple):
 
 
 def run(service, record: dict, parts: list, options: Options, approver: Optional[Approver] = None,
-        answer: Optional[Callable[[Any], Optional[str]]] = None, context_id: Optional[str] = None) -> int:
+        answer: Optional[Callable[[Any], Optional[str]]] = None, context_id: Optional[str] = None,
+        result: Optional[Callable[[Any], Any]] = None) -> int:
     """Start a run of `record` with a message of `parts`, follow it to its end, print it, and give the exit status:
     see the module."""
-    return Runner(service, options, approver, answer).run(record, parts, context_id)
+    return Runner(service, options, approver, answer, result).run(record, parts, context_id)
 
 
 def _text_of(content) -> str:
@@ -500,9 +503,10 @@ class Runner:
     """One run of a command: see the module. After `run`, `refusal` is the last call the run refused, if any."""
 
     def __init__(self, service, options: Options, approver: Optional[Approver] = None,
-                 answer: Optional[Callable[[Any], Optional[str]]] = None):
+                 answer: Optional[Callable[[Any], Optional[str]]] = None,
+                 result: Optional[Callable[[Any], Any]] = None):
         self.service, self.output, self.options = service, service.output, options
-        self.approver, self.answer = approver, answer
+        self.approver, self.answer, self.result = approver, answer, result
         self.printer = Printer(self.output, options, answer is None, self._poke)
         self.engine: Any = None
         self.task_id: Optional[str] = None
@@ -1049,6 +1053,8 @@ class Runner:
             task_state = stored
         code = closing.get('code') if closing.get('type') == ev.RUN_ERROR else None
         if task_state == rec.COMPLETED:
+            if self.result is not None:
+                self.result(closing.get('result'))
             if not self.options.json:
                 printer.finish_answer(self.answer(closing.get('result')) if self.answer is not None else None)
         elif not self.options.json:

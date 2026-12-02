@@ -9,7 +9,8 @@ a model (`generate_text`, `decide`, `generate_image`) take `model: {host, name}`
 name (case aside), else its short name; and they take `role`, and use the binding the run may use. An unknown host,
 a role with no binding and a model not allowed are the run's error or refusal, in the tool's words.
 
-**With neither,** the default model: the setting `default_model` (for the `cli` profile, `settings/get`) on the
+**With neither,** the tool's own role for a command that reads them with `default=False` (`decide`, `image`);
+otherwise the default model: the setting `default_model` (for the `cli` profile, `settings/get`) on the
 default host (`hosts/list`'s `isDefault`), given by the host's id. `--model` alone is that model on the default host.
 With no default host, or no default model, the command says how to name one, and asks nothing.
 
@@ -33,9 +34,12 @@ class Chosen(NamedTuple):
     host_id: bool = False
 
     def arguments(self) -> dict:
-        """The tool's arguments that name the model: `model` (`{host, name}`) or `role`."""
+        """The tool's arguments that name the model: `model` (`{host, name}`) or `role`; none when nothing was
+        chosen (`read` with `default=False`), and the tool uses its own role."""
         if self.role is not None:
             return {'role': self.role}
+        if self.model is None:
+            return {}
         return {'model': {'host': self.host, 'name': self.model}}
 
 
@@ -50,11 +54,15 @@ def add(parser):
                                '--model'))
 
 
-def read(arguments, service) -> Optional[Chosen]:
+def read(arguments, service, default: bool = True) -> Optional[Chosen]:
     """The model the options choose (see the module); None once what is wrong has been said. Only the default is
-    asked of the daemon (`service.call`, which raises `service.Failed` when it cannot answer)."""
+    asked of the daemon (`service.call`, which raises `service.Failed` when it cannot answer). With `default` false
+    and no option given, nothing is chosen (`Chosen()`, whose `arguments` are none): the tool uses its own role
+    (`decide`'s judge, `generate_image`'s illustrator) and its binding, and nothing is asked of the daemon."""
     output = service.output
     host, model, role = arguments.host, arguments.model, arguments.role
+    if not default and host is None and model is None and role is None:
+        return Chosen()
     if role is not None:
         if host is not None or model is not None:
             output.say(_('--role cannot be given with --host or --model.'))
@@ -65,17 +73,17 @@ def read(arguments, service) -> Optional[Chosen]:
             output.say(_('--host needs --model: the model to use on that host.'))
             return None
         return Chosen(host, model)
-    default = next((found for found in service.call(lambda engine: engine.list_hosts()).get('hosts', [])
-                    if found.get('isDefault')), None)
-    if model is not None and default is None:
+    default_host = next((found for found in service.call(lambda engine: engine.list_hosts()).get('hosts', [])
+                            if found.get('isDefault')), None)
+    if model is not None and default_host is None:
         output.say(_('There is no default host for --model alone. Name its host with --host, or make a host the '
                      'default in Tureen’s window.'))
         return None
-    if model is None and default is not None:
+    if model is None and default_host is not None:
         values = service.call(lambda engine: engine.get_settings({'keys': [DEFAULT_MODEL], 'profile': PROFILE}))
         model = ((values.get('values') or {}).get(DEFAULT_MODEL) or {}).get('value')
-    if default is None or not isinstance(model, str) or not model:
+    if default_host is None or not isinstance(model, str) or not model:
         output.say(_('There is no default model. Name one with --host and --model, or a role with --role; tureen '
                      'models lists the models.'))
         return None
-    return Chosen(default['id'], model, host_id=True)
+    return Chosen(default_host['id'], model, host_id=True)

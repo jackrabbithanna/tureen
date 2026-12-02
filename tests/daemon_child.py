@@ -35,7 +35,10 @@ says the keyring was last found so. With `--fail-open` its engine cannot open
 the data folder, as a database that cannot be upgraded; with `--migrate SECONDS` opening it says what an upgrade
 says, as it would, and takes that long. With `--kit` the test tools (`tool_kit.kit_tools`) are registered beside the
 product's as it starts, and `test/rule` adds a rule to its store as the window's answers would (`RuleStore.add`'s
-arguments, as `{args, named}`).
+arguments, as `{args, named}`). With `--models` every host also makes decisions and images (`models_patched`):
+`decide` answers with `decided.json` in the data folder when there is one, else the fixture's answer, and writes
+what it was sent to `decide-call.json` there; `generate_image` answers with two images when the prompt holds `two`,
+else one, and writes what it was sent to `image-call.json`.
 """
 import argparse
 import ctypes
@@ -141,6 +144,56 @@ def version(*args, **named):
     if 'down' in _address(args, named):
         raise ProviderError('The host is down.')
     return '0.0'
+
+
+FIXTURES = ROOT / 'tests' / 'fixtures'
+DECISION_MODELS = [{'name': 'seeing', 'capabilities': ['decision', 'vision']},
+                   {'name': 'blind', 'capabilities': ['decision']}]
+IMAGE_MODELS = [{'name': 'painter', 'capabilities': ['image'], 'image_parameters': {
+    'n': {'type': 'range', 'min': 1, 'max': 4}, 'input_references': {'type': 'range', 'min': 0, 'max': 2}}}]
+
+
+def _kept(name: str, what: dict):
+    with open(os.path.join(data, name), 'w', encoding='utf-8') as file:
+        json.dump(what, file)
+
+
+def decided(*args, images=None, **named):
+    """A decision host's answer: `decided.json` in the data folder, else the fixture's; what it was sent kept."""
+    import base64
+    import hashlib
+    said = [arg for arg in args if isinstance(arg, str)]  # the model and the state, after the provider
+    _kept('decide-call.json', {'model': said[0] if said else None, 'state': said[1] if len(said) > 1 else None,
+                               'images': [hashlib.sha256(base64.b64decode(image)).hexdigest()
+                                          for image in images or []]})
+    path = os.path.join(data, 'decided.json')
+    if os.path.exists(path):
+        with open(path, encoding='utf-8') as file:
+            return json.load(file)
+    return json.loads((FIXTURES / 'systemone_ollama.json').read_text())
+
+
+def painted(*args, **named):
+    """An image host's answer: one image, or two when the prompt holds `two`; what it was sent kept."""
+    said = [arg for arg in args if isinstance(arg, str)]  # the model and the prompt, after the provider
+    _kept('image-call.json', {'model': said[0] if said else None, 'prompt': said[1] if len(said) > 1 else None})
+    prompt = said[1].lower() if len(said) > 1 else ''
+    image = json.loads((FIXTURES / 'images_openrouter.json').read_text())['answer']['data'][0]['b64_json']
+    return {'data': [{'b64_json': image}] * (2 if 'two' in prompt else 1), 'usage': {'cost': 0.01}}
+
+
+def models_patched():
+    """Every host also makes decisions and images, answered by `decided` and `painted`."""
+    from dataclasses import replace
+    from unittest.mock import patch
+    from provider_fixture import provider_patch
+    from src.providers import OllamaProvider
+    patch.object(OllamaProvider, 'capabilities', replace(OllamaProvider.capabilities, image_generation=True,
+                                                         image_references=True)).start()
+    provider_patch('decide', side_effect=decided).start()
+    provider_patch('generate_image', side_effect=painted).start()
+    provider_patch('list_decision_models', return_value=DECISION_MODELS).start()
+    provider_patch('list_image_models', return_value=IMAGE_MODELS).start()
 
 
 def as_the_application(fail_open: bool, migrate: float = 0.0, kit: bool = False, keyring: Optional[str] = None):
@@ -354,6 +407,7 @@ def main(argv):
     parser.add_argument('--app', action='store_true')
     parser.add_argument('--fail-open', action='store_true')
     parser.add_argument('--kit', action='store_true')
+    parser.add_argument('--models', action='store_true')
     parser.add_argument('--version', default='0.0-test')
     parser.add_argument('--migrate', type=float, default=0.0)
     parser.add_argument('--ignore-exit', action='store_true')
@@ -384,6 +438,8 @@ def main(argv):
         data = rest[rest.index('--data') + 1]
     if options.app or options.fail_open:
         as_the_application(options.fail_open, options.migrate, options.kit, options.keyring)
+        if options.models:
+            models_patched()
     kinds = None if options.app or options.fail_open else socket_daemon.kinds()
     return daemon.main(rest, options.version, kinds=kinds, methods=methods, reap_seconds=options.reap)
 

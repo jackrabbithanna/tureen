@@ -5962,6 +5962,166 @@ msgstr "légende d’une image"
 msgid "No passage of the collection was near enough to the query."
 msgstr "Aucun passage de la collection n’était assez proche de la requête."
 
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text"
+msgstr "Poser à un modèle de décision des questions sur un texte"
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text, and images if given, and print each answer on a line of its own."
+msgstr "Poser à un modèle de décision des questions sur un texte, et sur des images s’il y en a, et afficher chaque réponse sur sa propre ligne."
+
+#: src/cli/decide.py
+msgid "TEXT"
+msgstr "TEXTE"
+
+#: src/cli/decide.py
+msgid "What the questions are asked about"
+msgstr "Ce sur quoi portent les questions"
+
+#: src/cli/decide.py
+msgid "NAME=TYPE[:CHOICES]"
+msgstr "NOM=TYPE[:CHOIX]"
+
+#: src/cli/decide.py
+msgid "A question: its name and its type, noul, choice, score or box; a choice or a score takes its choices after a colon, parted by commas. May be given more than once"
+msgstr "Une question : son nom et son type, noul, choice, score ou box ; choice et score prennent leurs choix après deux-points, séparés par des virgules. Peut être donnée plusieurs fois"
+
+#: src/cli/decide.py
+msgid "FILE"
+msgstr "FICHIER"
+
+#: src/cli/decide.py
+msgid "An image the questions are also about. May be given more than once"
+msgstr "Une image sur laquelle portent aussi les questions. Peut être donnée plusieurs fois"
+
+#: src/cli/decide.py
+msgid "A question is NAME=TYPE, such as fits=noul or tone=choice:calm,angry, not “{0}”."
+msgstr "Une question s’écrit NOM=TYPE, par exemple fits=noul ou tone=choice:calm,angry, et non « {0} »."
+
+#: src/cli/decide.py
+msgid "A question’s type is noul, choice, score or box, not “{0}”."
+msgstr "Le type d’une question est noul, choice, score ou box, et non « {0} »."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes no choices: “{1}”."
+msgstr "Une question de type {0} ne prend pas de choix : « {1} »."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes its choices after a colon, parted by commas, such as {1}={0}:low,high."
+msgstr "Une question de type {0} prend ses choix après deux-points, séparés par des virgules, par exemple {1}={0}:low,high."
+
+#: src/cli/decide.py
+msgid "A score takes at most {0} levels."
+msgstr "Un score a au plus {0} niveaux."
+
+#: src/cli/decide.py
+msgid "The question {0} is given twice."
+msgstr "La question {0} est donnée deux fois."
+
+#: src/cli/decide.py
+msgid "At most {0} images may be given."
+msgstr "Au plus {0} images peuvent être données."
+
+#: src/cli/decide.py
+msgid "refused"
+msgstr "refusée"
+
+#: src/cli/decide.py
+msgid "not answered"
+msgstr "sans réponse"
+
+#: src/cli/decide.py
+msgid "not a valid answer"
+msgstr "réponse non valide"
+
+#: src/cli/image.py
+msgid "Make images from a prompt and write them to files"
+msgstr "Créer des images à partir d’un prompt et les écrire dans des fichiers"
+
+#: src/cli/image.py
+msgid "Ask an image model for images from a prompt, write each to a file and print its path. A file that is there already is never replaced: a name that is taken gets a number."
+msgstr "Demander des images à un modèle d’image à partir d’un prompt, écrire chacune dans un fichier et afficher son chemin. Un fichier déjà présent n’est jamais remplacé : un nom déjà pris reçoit un numéro."
+
+#: src/cli/image.py
+msgid "PROMPT"
+msgstr "PROMPT"
+
+#: src/cli/image.py
+msgid "What the image shows"
+msgstr "Ce que montre l’image"
+
+#: src/cli/files.py
+msgid "PATH"
+msgstr "CHEMIN"
+
+#: src/cli/image.py
+msgid "A file or a folder to write to. Without it, the current folder, when standard output is a terminal"
+msgstr "Un fichier ou un dossier où écrire. Sans cette option, le dossier courant, quand la sortie standard est un terminal"
+
+#: src/cli/image.py
+msgid "How many images to ask for, from 1 to 4"
+msgstr "Combien d’images demander, de 1 à 4"
+
+#: src/cli/tools.py
+msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"
+msgstr "Un fichier ou un dossier où écrire chaque fichier que l’outil a stocké. Sans cette option, rien n’est écrit"
+
+#: src/cli/files.py
+msgid "{0} MiB"
+msgstr "{0} Mio"
+
+#: src/cli/files.py
+msgid "{0} could not be read: {1}"
+msgstr "{0} n’a pas pu être lu : {1}"
+
+#: src/cli/files.py
+msgid "{0} is not a file."
+msgstr "{0} n’est pas un fichier."
+
+#: src/cli/files.py
+msgid "{0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{0} dépasse {1}, le maximum qu’un fichier envoyé à Tureen peut contenir."
+
+#: src/cli/files.py
+msgid "Say where to write the files with -o, a file or a folder: standard output is not a terminal, so they are not written to the current folder."
+msgstr "Indiquez avec -o où écrire les fichiers, un fichier ou un dossier : la sortie standard n’est pas un terminal, ils ne sont donc pas écrits dans le dossier courant."
+
+#: src/cli/files.py
+msgid "-o needs a file or a folder."
+msgstr "-o demande un fichier ou un dossier."
+
+#: src/cli/files.py
+msgid "The folder {0} does not exist."
+msgstr "Le dossier {0} n’existe pas."
+
+#: src/cli/files.py
+msgid "Files cannot be written in the folder {0}."
+msgstr "Impossible d’écrire des fichiers dans le dossier {0}."
+
+#: src/cli/files.py
+msgid "what Tureen’s background service sent is not the whole file"
+msgstr "ce que le service d’arrière-plan de Tureen a envoyé n’est pas le fichier entier"
+
+#: src/cli/files.py
+msgid "every name it could take is taken"
+msgstr "tous les noms qu’il pourrait prendre sont pris"
+
+#: src/cli/files.py
+msgid "The result holds no file, so nothing was written."
+msgstr "Le résultat ne contient aucun fichier, rien n’a donc été écrit."
+
+#: src/cli/files.py
+msgid "A file could not be written: {0}"
+msgstr "Un fichier n’a pas pu être écrit : {0}"
+
+#: src/cli/files.py
+msgid "Written: {0}"
+msgstr "Écrit : {0}"
+
+#: src/cli/files.py
+msgid "Stopped before every file was written."
+msgstr "Arrêté avant que tous les fichiers soient écrits."
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "La connexion a été perdue pendant l’envoi. Une fois Tureen reconnecté, cet onglet indique si le message a été reçu."
