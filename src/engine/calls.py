@@ -16,21 +16,15 @@ from . import own
 from . import records as rec
 from .errors import (ExtendedAgentCardNotConfiguredError, ExtensionSupportRequiredError, InvalidParamsError,
                      PushNotificationNotSupportedError, UnsupportedOperationError, VersionNotSupportedError)
+from .names import A2A_VERSION, CLIENT_KINDS, LIST_CHANGED, PROTOCOL_VERSION, SESSIONS_CHANGED
 from .server import READ, WINDOW, WRITE, Caller, Method, Methods, Service
 
 log = logging.getLogger(__name__)
 
-# The version of this binding: whole numbers. A client of another is refused, and the upgrade rule decides.
-PROTOCOL_VERSION = '1'
-A2A_VERSION = '1.1'
 BINDING = 'https://github.com/jackrabbithanna/tureen/protocol/binding/unix-jsonrpc/v1'
-# What `clientInfo.kind` may say, and the policy profile a run it starts begins from. A claim: it grants nothing.
-CLIENT_KINDS = {'window': 'tab', 'command': 'cli', 'mcp': 'mcp', 'notification': 'tab', 'search': 'tab'}
 
 EVENT_NOTICE = ev.EVENT_NOTICE
 TASK_NOTICE = 'notifications/task/update'
-LIST_CHANGED = 'notifications/tasks/list_changed'
-SESSIONS_CHANGED = own.SESSIONS_CHANGED
 # The reason the engine closes a reader that fell behind (`feed.SLOW`; feed is not imported, for it needs GLib).
 SLOW = 'slow'
 # The reason it closes a reader whose function raised (`feed.ERROR`).

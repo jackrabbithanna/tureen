@@ -22,29 +22,9 @@ from ..knowledge import PRESETS
 from ..providers import Capabilities
 from . import records as rec
 from .errors import invalid
-
-# Told to every connection when a session is made, renamed, pinned, given settings or deleted: `{contextIds}`.
-# A run added to a session, or one whose state moves, is `notifications/tasks/list_changed`; a send that makes a
-# session, and a delete, cause both.
-SESSIONS_CHANGED = 'notifications/sessions/list_changed'
-# Told to every connection: a host added, changed or removed, its key among it (`{hostIds}`); a host's models
-# pulled, deleted or unloaded (`{hostId}`); a setting set or cleared (`{keys}`), or a rule added, changed or removed
-# (`{rules}`, their ids); a job's progress, no oftener than `jobs.PROGRESS_SECONDS` but for a new status and its end;
-# a job begun or ended (`{id}`).
-HOSTS_CHANGED = 'notifications/hosts/list_changed'
-MODELS_CHANGED = 'notifications/models/list_changed'
-SETTINGS_CHANGED = 'notifications/settings/changed'
-JOB_PROGRESS = 'notifications/jobs/progress'
-JOBS_CHANGED = 'notifications/jobs/list_changed'
-# Told to every connection when anything of the knowledge library changes (`{}`): a collection, a document, an index
-# or its state, or what uses an embedding model; a client reads again what it shows, as `knowledge.listeners` did.
-COLLECTIONS_CHANGED = 'notifications/collections/list_changed'
-# Told to every connection that may write when the engine's store could not make a write (`{message}`): every later
-# write waits until `storage/retry`, as the window's Retry asks; a client attaching later reads it in `notices/get`.
-STORAGE_FAILED = 'notifications/storage/failed'
-# The notices `Engine.listen_changes` delivers, each as `{method, params}`.
-CHANGES = (HOSTS_CHANGED, MODELS_CHANGED, SETTINGS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, COLLECTIONS_CHANGED,
-           STORAGE_FAILED)
+# The notices, kept where a client reads them without this module.
+from .names import (CHANGES, COLLECTIONS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
+                    SESSIONS_CHANGED, SETTINGS_CHANGED, STORAGE_FAILED)
 
 # The bytes a client reads or writes in one piece, and the most one piece may hold: base64 makes a piece of the most
 # 11 MiB of text, under the 16 MiB line the daemon reads.

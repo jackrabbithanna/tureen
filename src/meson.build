@@ -198,6 +198,7 @@ tureen_engine_sources = [
   'engine/library.py',
   'engine/lock.py',
   'engine/models.py',
+  'engine/names.py',
   'engine/notices.py',
   'engine/ordering.py',
   'engine/own.py',

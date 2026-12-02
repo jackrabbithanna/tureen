@@ -171,5 +171,21 @@ class WindowImportTests(unittest.TestCase):
         self.assertTrue(asked['src.directory'].endswith('.py'))
 
 
+# What a client of the daemon, such as a command, does not import: the engine's calls and what they bring.
+CLIENT_SPARES = ('jsonschema', 'referencing', 'src.knowledge', 'src.providers', 'src.history', 'src.engine.calls',
+                 'src.engine.own', 'src.engine.sessions', 'gi.repository.Gio')
+
+
+class ClientImportTests(unittest.TestCase):
+    def test_the_client_imports_none_of_the_engines_calls(self):
+        script = ('import json, sys\nimport src.engine.client\n'
+                  'print(json.dumps(sorted(name for name in sys.modules if name in json.loads(sys.argv[1]))))')
+        result = subprocess.run([sys.executable, '-c', script, json.dumps(CLIENT_SPARES)], cwd=ROOT,
+                                capture_output=True, text=True, timeout=60,
+                                env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout.splitlines()[-1]), [])
+
+
 if __name__ == '__main__':
     unittest.main()

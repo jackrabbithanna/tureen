@@ -1,17 +1,13 @@
 """AG-UI 1.0's schema, vendored beside this module, and the check the daemon makes on every event it writes.
 
 Not for a client's receive path: a reader follows AG-UI's tolerant rules, which a strict check would break.
-Each validator is built once, for one definition, with the schema's references inlined, and kept.
+Each validator is built once, for one definition, with the schema's references inlined, and kept. `jsonschema` is
+imported at the first check, so that a client, which builds no event, does not load it with `events`.
 """
 import json
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
-
-from jsonschema import Draft202012Validator
-from jsonschema.exceptions import best_match
-from referencing import Registry, Resource
-from referencing.jsonschema import DRAFT202012
 
 PATH = Path(__file__).with_name('schema.json')
 LICENSE = Path(__file__).with_name('LICENSE')
@@ -38,6 +34,8 @@ def schema() -> dict:
 
 @lru_cache(maxsize=None)
 def _registry():
+    from referencing import Registry, Resource
+    from referencing.jsonschema import DRAFT202012
     loaded = schema()
     return Registry().with_resource(loaded['$id'], Resource.from_contents(loaded, default_specification=DRAFT202012))
 
@@ -64,6 +62,7 @@ def _inlined(value, defs, within=()):
 @lru_cache(maxsize=None)
 def validator(definition: str):
     """A validator for one of the schema's definitions, such as `ToolMessage`, with its references inlined."""
+    from jsonschema import Draft202012Validator
     defs = schema()['$defs']
     if definition not in defs:
         raise KeyError(definition)
@@ -73,6 +72,7 @@ def validator(definition: str):
 @lru_cache(maxsize=None)
 def reference_validator(definition: str):
     """The same check made through the schema's own references: slower, and the one the inlined form must match."""
+    from jsonschema import Draft202012Validator
     loaded = schema()
     if definition not in loaded['$defs']:
         raise KeyError(definition)
@@ -96,6 +96,7 @@ def _where(path):
 
 def validate(value: Any, definition: str, error=SchemaViolation):
     """Check a value against one definition; return it, or raise `error` naming the first fault and its path."""
+    from jsonschema.exceptions import best_match
     fault = best_match(validator(definition).iter_errors(value))
     if fault is not None:
         path = tuple(fault.absolute_path)
