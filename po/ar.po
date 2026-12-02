@@ -5591,6 +5591,251 @@ msgstr "العنوان"
 msgid "Description"
 msgstr "الوصف"
 
+#: src/cli/hosts.py
+msgid "List and test the hosts"
+msgstr "اعرض المضيفين واختبرهم"
+
+#: src/cli/hosts.py
+msgid "Tureen’s hosts. They are added and changed in Tureen’s window."
+msgstr "مضيفو Tureen. تُضاف وتُغيَّر في نافذة Tureen."
+
+#: src/cli/hosts.py
+msgid "List the hosts"
+msgstr "اعرض المضيفين"
+
+#: src/cli/hosts.py
+msgid ""
+"List Tureen’s hosts: the name and the short name that --host takes, the "
+"type, whether each is the default, is paid and has a key, and the address."
+msgstr ""
+"اعرض مضيفي Tureen: الاسم والاسم المختصر اللذين يقبلهما --host، والنوع، وهل "
+"كل مضيف هو الافتراضي وهل هو مدفوع وهل له مفتاح، والعنوان."
+
+#: src/cli/hosts.py
+msgid "Test whether the hosts answer"
+msgstr "اختبر هل يجيب المضيفون"
+
+#: src/cli/hosts.py
+msgid ""
+"Ask a host whether it answers, or each host when none is named. The status "
+"is 0 when every host tested answered, and 1 when one did not."
+msgstr ""
+"اسأل مضيفًا هل يجيب، أو كل مضيف إن لم يُسمَّ أحد. تكون الحالة 0 حين يجيب كل "
+"مضيف مُختبَر، و1 حين لا يجيب أحدها."
+
+#: src/cli/hosts.py
+msgid "The host’s name, short name or id"
+msgstr "اسم المضيف أو اسمه المختصر أو معرّفه"
+
+#: src/cli/hosts.py
+msgid ""
+"The keyring is locked, so the keys saved in it cannot be read. Hosts that "
+"need no key still work."
+msgstr ""
+"حلقة المفاتيح مقفلة، فلا يمكن قراءة المفاتيح المحفوظة فيها. المضيفون الذين "
+"لا يحتاجون إلى مفتاح ما زالوا يعملون."
+
+#: src/cli/hosts.py
+msgid ""
+"No keyring could be reached, so the keys saved in it cannot be read. Hosts "
+"that need no key still work."
+msgstr ""
+"تعذّر الوصول إلى أي حلقة مفاتيح، فلا يمكن قراءة المفاتيح المحفوظة فيها. "
+"المضيفون الذين لا يحتاجون إلى مفتاح ما زالوا يعملون."
+
+#: src/cli/hosts.py
+msgid "Short name"
+msgstr "الاسم المختصر"
+
+#: src/cli/hosts.py
+msgid "Type"
+msgstr "النوع"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Paid"
+msgstr "مدفوع"
+
+#: src/cli/hosts.py
+msgid "Key"
+msgstr "المفتاح"
+
+#: src/cli/hosts.py
+msgid "Address"
+msgstr "العنوان"
+
+#: src/cli/hosts.py
+msgid "No host is set up. Add one in Tureen’s window."
+msgstr "لم يُعدّ أي مضيف. أضف واحدًا في نافذة Tureen."
+
+#: src/cli/hosts.py
+msgid "For this session"
+msgstr "لهذه الجلسة"
+
+#: src/cli/hosts.py
+msgid ""
+"More than one host is named “{0}”. Name one by its short name or its id: {1}"
+msgstr ""
+"يوجد أكثر من مضيف باسم «{0}». سمِّ واحدًا باسمه المختصر أو بمعرّفه: {1}"
+
+#: src/cli/hosts.py
+msgid "There is no host “{0}”. Run tureen hosts list for the hosts there are."
+msgstr ""
+"لا يوجد مضيف باسم «{0}». شغّل tureen hosts list لترى المضيفين المتاحين."
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Host"
+msgstr "المضيف"
+
+#: src/cli/hosts.py
+msgid "Answered"
+msgstr "أجاب"
+
+#: src/cli/hosts.py
+msgid "What it said"
+msgstr "ما قاله"
+
+#: src/cli/model_options.py
+msgid ""
+"The model’s host, by its name or its short name, as tureen hosts list gives "
+"them"
+msgstr "مضيف النموذج، باسمه أو باسمه المختصر كما يعرضهما tureen hosts list"
+
+#: src/cli/model_options.py
+msgid ""
+"The model, as tureen models lists it; without --host, on the default host"
+msgstr "النموذج كما يعرضه tureen models؛ ودون --host يكون على المضيف الافتراضي"
+
+#: src/cli/model_options.py
+msgid ""
+"A role whose bound model to use, such as writer or judge, in place of "
+"--host and --model"
+msgstr ""
+"دور يُستخدم النموذج المربوط به، مثل writer أو judge، بدلًا من --host "
+"و--model"
+
+#: src/cli/model_options.py
+msgid "--role cannot be given with --host or --model."
+msgstr "لا يمكن إعطاء --role مع --host أو --model."
+
+#: src/cli/model_options.py
+msgid "--host needs --model: the model to use on that host."
+msgstr "--host يحتاج إلى --model: النموذج الذي يُستخدم على ذلك المضيف."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default host for --model alone. Name its host with --host, or "
+"make a host the default in Tureen’s window."
+msgstr ""
+"لا يوجد مضيف افتراضي لـ --model وحده. سمِّ مضيفه بـ --host، أو اجعل مضيفًا "
+"هو الافتراضي في نافذة Tureen."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default model. Name one with --host and --model, or a role with "
+"--role; tureen models lists the models."
+msgstr ""
+"لا يوجد نموذج افتراضي. سمِّ واحدًا بـ --host و--model، أو دورًا بـ --role؛ "
+"ويعرض tureen models النماذج."
+
+#: src/cli/models.py
+msgid "List the models a command may use, by host"
+msgstr "اعرض النماذج التي يمكن لأمر أن يستخدمها، حسب المضيف"
+
+#: src/cli/models.py
+msgid ""
+"List the models of one kind that Tureen’s commands may use, grouped by "
+"host. Only the models allowed for commands are listed."
+msgstr ""
+"اعرض نماذج نوع واحد يمكن لأوامر Tureen أن تستخدمها، مجمّعة حسب المضيف. لا "
+"تُعرض إلا النماذج المسموح بها للأوامر."
+
+#: src/cli/models.py
+msgid "The kind of model: chat (without it), decision or image"
+msgstr "نوع النموذج: chat (دونه)، أو decision، أو image"
+
+#: src/cli/models.py
+msgid "images"
+msgstr "صور"
+
+#: src/cli/models.py
+msgid "tools"
+msgstr "أدوات"
+
+#: src/cli/models.py
+msgid "These hosts did not answer: {0}"
+msgstr "لم يُجب هؤلاء المضيفون: {0}"
+
+#: src/cli/models.py
+msgid "No model of this kind may be used, or no host listed one."
+msgstr "لا يُسمح باستخدام أي نموذج من هذا النوع، أو لم يعرض أي مضيف نموذجًا."
+
+#: src/cli/models.py
+msgid "Roles"
+msgstr "الأدوار"
+
+#: src/cli/models.py
+msgid "Takes"
+msgstr "يقبل"
+
+#: src/cli/search.py
+msgid "Search a collection for passages"
+msgstr "ابحث في مجموعة عن مقاطع"
+
+#: src/cli/search.py
+msgid ""
+"Search a collection of Tureen’s library for the passages nearest a query, "
+"and print each with its source."
+msgstr ""
+"ابحث في مجموعة من مكتبة Tureen عن أقرب المقاطع إلى استعلام، واطبع كل مقطع "
+"مع مصدره."
+
+#: src/cli/search.py
+msgid "COLLECTION"
+msgstr "المجموعة"
+
+#: src/cli/search.py
+msgid "The collection’s name or id"
+msgstr "اسم المجموعة أو معرّفها"
+
+#: src/cli/search.py
+msgid "QUERY"
+msgstr "الاستعلام"
+
+#: src/cli/search.py
+msgid "What to search for"
+msgstr "ما يُبحث عنه"
+
+#: src/cli/search.py
+msgid "N"
+msgstr "N"
+
+#: src/cli/search.py
+msgid "The most passages to give, from 1 to 20; 6 without it"
+msgstr "أقصى عدد من المقاطع يُعطى، من 1 إلى 20؛ و6 دونه"
+
+#: src/cli/search.py
+msgid ""
+"The most tokens the passages may hold together, from 256 to 64000; 8000 "
+"without it"
+msgstr ""
+"أقصى عدد من الرموز يمكن أن تحويه المقاطع معًا، من 256 إلى 64000؛ و8000 دونه"
+
+#: src/cli/search.py
+msgid "page {0}"
+msgstr "الصفحة {0}"
+
+#: src/cli/search.py
+msgid "pages {0}"
+msgstr "الصفحات {0}"
+
+#: src/cli/search.py
+msgid "an image’s caption"
+msgstr "تعليق صورة"
+
+#: src/cli/search.py
+msgid "No passage of the collection was near enough to the query."
+msgstr "لم يكن أي مقطع من المجموعة قريبًا بما يكفي من الاستعلام."
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "انقطع الاتصال أثناء الإرسال. بعد أن يعيد Tureen الاتصال، تُظهر علامة التبويب هذه ما إذا كانت الرسالة قد استُلمت."

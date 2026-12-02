@@ -5605,6 +5605,259 @@ msgstr "शीर्षक"
 msgid "Description"
 msgstr "विवरण"
 
+#: src/cli/hosts.py
+msgid "List and test the hosts"
+msgstr "होस्ट की सूची देखें और उन्हें जाँचें"
+
+#: src/cli/hosts.py
+msgid "Tureen’s hosts. They are added and changed in Tureen’s window."
+msgstr "Tureen के होस्ट। उन्हें Tureen की विंडो में जोड़ा और बदला जाता है।"
+
+#: src/cli/hosts.py
+msgid "List the hosts"
+msgstr "होस्ट की सूची देखें"
+
+#: src/cli/hosts.py
+msgid ""
+"List Tureen’s hosts: the name and the short name that --host takes, the "
+"type, whether each is the default, is paid and has a key, and the address."
+msgstr ""
+"Tureen के होस्ट की सूची देखें: वह नाम और छोटा नाम जो --host लेता है, "
+"प्रकार, हर होस्ट डिफ़ॉल्ट है या नहीं, सशुल्क है या नहीं और उसकी कुंजी है या "
+"नहीं, और पता।"
+
+#: src/cli/hosts.py
+msgid "Test whether the hosts answer"
+msgstr "जाँचें कि होस्ट जवाब देते हैं या नहीं"
+
+#: src/cli/hosts.py
+msgid ""
+"Ask a host whether it answers, or each host when none is named. The status "
+"is 0 when every host tested answered, and 1 when one did not."
+msgstr ""
+"किसी होस्ट से पूछें कि वह जवाब देता है या नहीं, या कोई नाम न हो तो हर होस्ट "
+"से। हर जाँचे गए होस्ट के जवाब देने पर स्थिति 0 होती है, और किसी के जवाब न "
+"देने पर 1।"
+
+#: src/cli/hosts.py
+msgid "The host’s name, short name or id"
+msgstr "होस्ट का नाम, छोटा नाम या आईडी"
+
+#: src/cli/hosts.py
+msgid ""
+"The keyring is locked, so the keys saved in it cannot be read. Hosts that "
+"need no key still work."
+msgstr ""
+"कीरिंग लॉक है, इसलिए उसमें सहेजी गई कुंजियाँ पढ़ी नहीं जा सकतीं। जिन होस्ट "
+"को कुंजी नहीं चाहिए, वे फिर भी काम करते हैं।"
+
+#: src/cli/hosts.py
+msgid ""
+"No keyring could be reached, so the keys saved in it cannot be read. Hosts "
+"that need no key still work."
+msgstr ""
+"कोई कीरिंग नहीं मिल सकी, इसलिए उसमें सहेजी गई कुंजियाँ पढ़ी नहीं जा सकतीं। "
+"जिन होस्ट को कुंजी नहीं चाहिए, वे फिर भी काम करते हैं।"
+
+#: src/cli/hosts.py
+msgid "Short name"
+msgstr "छोटा नाम"
+
+#: src/cli/hosts.py
+msgid "Type"
+msgstr "प्रकार"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Paid"
+msgstr "सशुल्क"
+
+#: src/cli/hosts.py
+msgid "Key"
+msgstr "कुंजी"
+
+#: src/cli/hosts.py
+msgid "Address"
+msgstr "पता"
+
+#: src/cli/hosts.py
+msgid "No host is set up. Add one in Tureen’s window."
+msgstr "कोई होस्ट सेट नहीं है। Tureen की विंडो में एक जोड़ें।"
+
+#: src/cli/hosts.py
+msgid "For this session"
+msgstr "इस सत्र के लिए"
+
+#: src/cli/hosts.py
+msgid ""
+"More than one host is named “{0}”. Name one by its short name or its id: {1}"
+msgstr ""
+"“{0}” नाम के एक से अधिक होस्ट हैं। किसी एक को उसके छोटे नाम या आईडी से "
+"बताएँ: {1}"
+
+#: src/cli/hosts.py
+msgid "There is no host “{0}”. Run tureen hosts list for the hosts there are."
+msgstr ""
+"“{0}” नाम का कोई होस्ट नहीं है। मौजूद होस्ट देखने के लिए tureen hosts list "
+"चलाएँ।"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Host"
+msgstr "होस्ट"
+
+#: src/cli/hosts.py
+msgid "Answered"
+msgstr "जवाब दिया"
+
+#: src/cli/hosts.py
+msgid "What it said"
+msgstr "उसने क्या कहा"
+
+#: src/cli/model_options.py
+msgid ""
+"The model’s host, by its name or its short name, as tureen hosts list gives "
+"them"
+msgstr ""
+"मॉडल का होस्ट, उसके नाम या छोटे नाम से, जैसा tureen hosts list बताता है"
+
+#: src/cli/model_options.py
+msgid ""
+"The model, as tureen models lists it; without --host, on the default host"
+msgstr "मॉडल, जैसा tureen models दिखाता है; --host के बिना, डिफ़ॉल्ट होस्ट पर"
+
+#: src/cli/model_options.py
+msgid ""
+"A role whose bound model to use, such as writer or judge, in place of "
+"--host and --model"
+msgstr ""
+"कोई भूमिका जिसका जुड़ा मॉडल इस्तेमाल हो, जैसे writer या judge, --host और "
+"--model के बजाय"
+
+#: src/cli/model_options.py
+msgid "--role cannot be given with --host or --model."
+msgstr "--role को --host या --model के साथ नहीं दिया जा सकता।"
+
+#: src/cli/model_options.py
+msgid "--host needs --model: the model to use on that host."
+msgstr "--host के साथ --model चाहिए: उस होस्ट पर इस्तेमाल होने वाला मॉडल।"
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default host for --model alone. Name its host with --host, or "
+"make a host the default in Tureen’s window."
+msgstr ""
+"केवल --model के लिए कोई डिफ़ॉल्ट होस्ट नहीं है। उसका होस्ट --host से बताएँ, "
+"या Tureen की विंडो में किसी होस्ट को डिफ़ॉल्ट बनाएँ।"
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default model. Name one with --host and --model, or a role with "
+"--role; tureen models lists the models."
+msgstr ""
+"कोई डिफ़ॉल्ट मॉडल नहीं है। --host और --model से एक मॉडल बताएँ, या --role से "
+"एक भूमिका; tureen models मॉडल की सूची दिखाता है।"
+
+#: src/cli/models.py
+msgid "List the models a command may use, by host"
+msgstr "वे मॉडल दिखाएँ जिन्हें कोई कमांड इस्तेमाल कर सकता है, होस्ट के अनुसार"
+
+#: src/cli/models.py
+msgid ""
+"List the models of one kind that Tureen’s commands may use, grouped by "
+"host. Only the models allowed for commands are listed."
+msgstr ""
+"एक प्रकार के वे मॉडल दिखाएँ जिन्हें Tureen के कमांड इस्तेमाल कर सकते हैं, "
+"होस्ट के अनुसार समूहित। केवल कमांड के लिए अनुमत मॉडल दिखाए जाते हैं।"
+
+#: src/cli/models.py
+msgid "The kind of model: chat (without it), decision or image"
+msgstr "मॉडल का प्रकार: chat (इसके बिना), decision या image"
+
+#: src/cli/models.py
+msgid "images"
+msgstr "चित्र"
+
+#: src/cli/models.py
+msgid "tools"
+msgstr "टूल"
+
+#: src/cli/models.py
+msgid "These hosts did not answer: {0}"
+msgstr "इन होस्ट ने जवाब नहीं दिया: {0}"
+
+#: src/cli/models.py
+msgid "No model of this kind may be used, or no host listed one."
+msgstr ""
+"इस प्रकार का कोई मॉडल इस्तेमाल नहीं किया जा सकता, या किसी होस्ट ने कोई मॉडल "
+"नहीं दिखाया।"
+
+#: src/cli/models.py
+msgid "Roles"
+msgstr "भूमिकाएँ"
+
+#: src/cli/models.py
+msgid "Takes"
+msgstr "स्वीकार करता है"
+
+#: src/cli/search.py
+msgid "Search a collection for passages"
+msgstr "किसी संग्रह में अंश खोजें"
+
+#: src/cli/search.py
+msgid ""
+"Search a collection of Tureen’s library for the passages nearest a query, "
+"and print each with its source."
+msgstr ""
+"Tureen की लाइब्रेरी के किसी संग्रह में किसी क्वेरी के सबसे निकट के अंश "
+"खोजें, और हर अंश उसके स्रोत के साथ दिखाएँ।"
+
+#: src/cli/search.py
+msgid "COLLECTION"
+msgstr "संग्रह"
+
+#: src/cli/search.py
+msgid "The collection’s name or id"
+msgstr "संग्रह का नाम या आईडी"
+
+#: src/cli/search.py
+msgid "QUERY"
+msgstr "क्वेरी"
+
+#: src/cli/search.py
+msgid "What to search for"
+msgstr "क्या खोजना है"
+
+#: src/cli/search.py
+msgid "N"
+msgstr "N"
+
+#: src/cli/search.py
+msgid "The most passages to give, from 1 to 20; 6 without it"
+msgstr "अधिकतम कितने अंश दिए जाएँ, 1 से 20 तक; इसके बिना 6"
+
+#: src/cli/search.py
+msgid ""
+"The most tokens the passages may hold together, from 256 to 64000; 8000 "
+"without it"
+msgstr ""
+"सभी अंश मिलाकर अधिकतम कितने टोकन रख सकते हैं, 256 से 64000 तक; इसके बिना "
+"8000"
+
+#: src/cli/search.py
+msgid "page {0}"
+msgstr "पृष्ठ {0}"
+
+#: src/cli/search.py
+msgid "pages {0}"
+msgstr "पृष्ठ {0}"
+
+#: src/cli/search.py
+msgid "an image’s caption"
+msgstr "चित्र का कैप्शन"
+
+#: src/cli/search.py
+msgid "No passage of the collection was near enough to the query."
+msgstr "संग्रह का कोई भी अंश क्वेरी के पर्याप्त निकट नहीं था।"
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "भेजते समय कनेक्शन टूट गया। Tureen के फिर से कनेक्ट होने पर यह टैब दिखाएगा कि यह प्राप्त हुआ या नहीं।"

@@ -5658,6 +5658,265 @@ msgstr "Kichwa"
 msgid "Description"
 msgstr "Maelezo"
 
+#: src/cli/hosts.py
+msgid "List and test the hosts"
+msgstr "Orodhesha na ujaribu seva mwenyeji"
+
+#: src/cli/hosts.py
+msgid "Tureen’s hosts. They are added and changed in Tureen’s window."
+msgstr ""
+"Seva mwenyeji za Tureen. Huongezwa na kubadilishwa katika dirisha la Tureen."
+
+#: src/cli/hosts.py
+msgid "List the hosts"
+msgstr "Orodhesha seva mwenyeji"
+
+#: src/cli/hosts.py
+msgid ""
+"List Tureen’s hosts: the name and the short name that --host takes, the "
+"type, whether each is the default, is paid and has a key, and the address."
+msgstr ""
+"Orodhesha seva mwenyeji za Tureen: jina na jina fupi ambalo --host hupokea, "
+"aina, kama kila moja ni ya msingi, inalipiwa na ina ufunguo, na anwani."
+
+#: src/cli/hosts.py
+msgid "Test whether the hosts answer"
+msgstr "Jaribu kama seva mwenyeji zinajibu"
+
+#: src/cli/hosts.py
+msgid ""
+"Ask a host whether it answers, or each host when none is named. The status "
+"is 0 when every host tested answered, and 1 when one did not."
+msgstr ""
+"Uliza seva mwenyeji kama inajibu, au kila seva mwenyeji ikiwa hakuna "
+"iliyotajwa. Hali ni 0 kila seva iliyojaribiwa ikijibu, na 1 moja isipojibu."
+
+#: src/cli/hosts.py
+msgid "The host’s name, short name or id"
+msgstr "Jina, jina fupi au kitambulisho cha seva mwenyeji"
+
+#: src/cli/hosts.py
+msgid ""
+"The keyring is locked, so the keys saved in it cannot be read. Hosts that "
+"need no key still work."
+msgstr ""
+"Pete ya funguo imefungwa, kwa hivyo funguo zilizohifadhiwa ndani yake "
+"haziwezi kusomwa. Seva mwenyeji zisizohitaji ufunguo bado zinafanya kazi."
+
+#: src/cli/hosts.py
+msgid ""
+"No keyring could be reached, so the keys saved in it cannot be read. Hosts "
+"that need no key still work."
+msgstr ""
+"Hakuna pete ya funguo iliyoweza kufikiwa, kwa hivyo funguo zilizohifadhiwa "
+"ndani yake haziwezi kusomwa. Seva mwenyeji zisizohitaji ufunguo bado "
+"zinafanya kazi."
+
+#: src/cli/hosts.py
+msgid "Short name"
+msgstr "Jina fupi"
+
+#: src/cli/hosts.py
+msgid "Type"
+msgstr "Aina"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Paid"
+msgstr "Inalipiwa"
+
+#: src/cli/hosts.py
+msgid "Key"
+msgstr "Ufunguo"
+
+#: src/cli/hosts.py
+msgid "Address"
+msgstr "Anwani"
+
+#: src/cli/hosts.py
+msgid "No host is set up. Add one in Tureen’s window."
+msgstr "Hakuna seva mwenyeji iliyowekwa. Ongeza moja katika dirisha la Tureen."
+
+#: src/cli/hosts.py
+msgid "For this session"
+msgstr "Kwa kipindi hiki"
+
+#: src/cli/hosts.py
+msgid ""
+"More than one host is named “{0}”. Name one by its short name or its id: {1}"
+msgstr ""
+"Seva mwenyeji zaidi ya moja zinaitwa “{0}”. Taja moja kwa jina lake fupi au "
+"kitambulisho chake: {1}"
+
+#: src/cli/hosts.py
+msgid "There is no host “{0}”. Run tureen hosts list for the hosts there are."
+msgstr ""
+"Hakuna seva mwenyeji “{0}”. Endesha tureen hosts list kuona seva mwenyeji "
+"zilizopo."
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Host"
+msgstr "Seva mwenyeji"
+
+#: src/cli/hosts.py
+msgid "Answered"
+msgstr "Imejibu"
+
+#: src/cli/hosts.py
+msgid "What it said"
+msgstr "Ilichosema"
+
+#: src/cli/model_options.py
+msgid ""
+"The model’s host, by its name or its short name, as tureen hosts list gives "
+"them"
+msgstr ""
+"Seva mwenyeji ya modeli, kwa jina lake au jina lake fupi, kama tureen hosts "
+"list inavyoyatoa"
+
+#: src/cli/model_options.py
+msgid ""
+"The model, as tureen models lists it; without --host, on the default host"
+msgstr ""
+"Modeli, kama tureen models inavyoiorodhesha; bila --host, kwenye seva "
+"mwenyeji ya msingi"
+
+#: src/cli/model_options.py
+msgid ""
+"A role whose bound model to use, such as writer or judge, in place of "
+"--host and --model"
+msgstr ""
+"Jukumu ambalo modeli iliyofungwa nalo itatumika, kama writer au judge, "
+"badala ya --host na --model"
+
+#: src/cli/model_options.py
+msgid "--role cannot be given with --host or --model."
+msgstr "--role haiwezi kutolewa pamoja na --host au --model."
+
+#: src/cli/model_options.py
+msgid "--host needs --model: the model to use on that host."
+msgstr "--host inahitaji --model: modeli ya kutumia kwenye seva mwenyeji hiyo."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default host for --model alone. Name its host with --host, or "
+"make a host the default in Tureen’s window."
+msgstr ""
+"Hakuna seva mwenyeji ya msingi kwa --model peke yake. Taja seva mwenyeji "
+"yake kwa --host, au fanya seva mwenyeji moja kuwa ya msingi katika dirisha "
+"la Tureen."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default model. Name one with --host and --model, or a role with "
+"--role; tureen models lists the models."
+msgstr ""
+"Hakuna modeli ya msingi. Taja moja kwa --host na --model, au jukumu kwa "
+"--role; tureen models huorodhesha modeli."
+
+#: src/cli/models.py
+msgid "List the models a command may use, by host"
+msgstr "Orodhesha modeli ambazo amri inaweza kutumia, kwa seva mwenyeji"
+
+#: src/cli/models.py
+msgid ""
+"List the models of one kind that Tureen’s commands may use, grouped by "
+"host. Only the models allowed for commands are listed."
+msgstr ""
+"Orodhesha modeli za aina moja ambazo amri za Tureen zinaweza kutumia, "
+"zikiwa zimepangwa kwa seva mwenyeji. Ni modeli zinazoruhusiwa kwa amri tu "
+"zinazoorodheshwa."
+
+#: src/cli/models.py
+msgid "The kind of model: chat (without it), decision or image"
+msgstr "Aina ya modeli: chat (bila chaguo hili), decision au image"
+
+#: src/cli/models.py
+msgid "images"
+msgstr "picha"
+
+#: src/cli/models.py
+msgid "tools"
+msgstr "zana"
+
+#: src/cli/models.py
+msgid "These hosts did not answer: {0}"
+msgstr "Seva mwenyeji hizi hazikujibu: {0}"
+
+#: src/cli/models.py
+msgid "No model of this kind may be used, or no host listed one."
+msgstr ""
+"Hakuna modeli ya aina hii inayoweza kutumika, au hakuna seva mwenyeji "
+"iliyoorodhesha moja."
+
+#: src/cli/models.py
+msgid "Roles"
+msgstr "Majukumu"
+
+#: src/cli/models.py
+msgid "Takes"
+msgstr "Hupokea"
+
+#: src/cli/search.py
+msgid "Search a collection for passages"
+msgstr "Tafuta vifungu katika mkusanyiko"
+
+#: src/cli/search.py
+msgid ""
+"Search a collection of Tureen’s library for the passages nearest a query, "
+"and print each with its source."
+msgstr ""
+"Tafuta katika mkusanyiko wa maktaba ya Tureen vifungu vilivyo karibu zaidi "
+"na hoja, na uchapishe kila kimoja pamoja na chanzo chake."
+
+#: src/cli/search.py
+msgid "COLLECTION"
+msgstr "MKUSANYIKO"
+
+#: src/cli/search.py
+msgid "The collection’s name or id"
+msgstr "Jina au kitambulisho cha mkusanyiko"
+
+#: src/cli/search.py
+msgid "QUERY"
+msgstr "HOJA"
+
+#: src/cli/search.py
+msgid "What to search for"
+msgstr "Kinachotafutwa"
+
+#: src/cli/search.py
+msgid "N"
+msgstr "N"
+
+#: src/cli/search.py
+msgid "The most passages to give, from 1 to 20; 6 without it"
+msgstr ""
+"Idadi kubwa zaidi ya vifungu vya kutoa, kutoka 1 hadi 20; 6 bila chaguo hili"
+
+#: src/cli/search.py
+msgid ""
+"The most tokens the passages may hold together, from 256 to 64000; 8000 "
+"without it"
+msgstr ""
+"Idadi kubwa zaidi ya tokeni ambazo vifungu vinaweza kuwa nazo pamoja, "
+"kutoka 256 hadi 64000; 8000 bila chaguo hili"
+
+#: src/cli/search.py
+msgid "page {0}"
+msgstr "ukurasa {0}"
+
+#: src/cli/search.py
+msgid "pages {0}"
+msgstr "kurasa {0}"
+
+#: src/cli/search.py
+msgid "an image’s caption"
+msgstr "maelezo ya picha"
+
+#: src/cli/search.py
+msgid "No passage of the collection was near enough to the query."
+msgstr "Hakuna kifungu cha mkusanyiko kilichokuwa karibu vya kutosha na hoja."
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "Muunganisho ulipotea wakati wa kutuma. Tureen ikishaunganishwa upya, kichupo hiki kitaonyesha kama kilipokelewa."

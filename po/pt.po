@@ -5667,6 +5667,258 @@ msgstr "Título"
 msgid "Description"
 msgstr "Descrição"
 
+#: src/cli/hosts.py
+msgid "List and test the hosts"
+msgstr "Listar e testar os hosts"
+
+#: src/cli/hosts.py
+msgid "Tureen’s hosts. They are added and changed in Tureen’s window."
+msgstr "Os hosts do Tureen. São adicionados e alterados na janela do Tureen."
+
+#: src/cli/hosts.py
+msgid "List the hosts"
+msgstr "Listar os hosts"
+
+#: src/cli/hosts.py
+msgid ""
+"List Tureen’s hosts: the name and the short name that --host takes, the "
+"type, whether each is the default, is paid and has a key, and the address."
+msgstr ""
+"Listar os hosts do Tureen: o nome e o nome curto que --host aceita, o tipo, "
+"se cada um é o padrão, é pago e tem uma chave, e o endereço."
+
+#: src/cli/hosts.py
+msgid "Test whether the hosts answer"
+msgstr "Testar se os hosts respondem"
+
+#: src/cli/hosts.py
+msgid ""
+"Ask a host whether it answers, or each host when none is named. The status "
+"is 0 when every host tested answered, and 1 when one did not."
+msgstr ""
+"Perguntar a um host se ele responde, ou a cada host quando nenhum é "
+"indicado. O estado é 0 quando todos os hosts testados responderam, e 1 "
+"quando algum não respondeu."
+
+#: src/cli/hosts.py
+msgid "The host’s name, short name or id"
+msgstr "O nome, o nome curto ou o id do host"
+
+#: src/cli/hosts.py
+msgid ""
+"The keyring is locked, so the keys saved in it cannot be read. Hosts that "
+"need no key still work."
+msgstr ""
+"O chaveiro está bloqueado, por isso as chaves guardadas nele não podem ser "
+"lidas. Os hosts que não precisam de chave continuam a funcionar."
+
+#: src/cli/hosts.py
+msgid ""
+"No keyring could be reached, so the keys saved in it cannot be read. Hosts "
+"that need no key still work."
+msgstr ""
+"Não foi possível chegar a nenhum chaveiro, por isso as chaves guardadas "
+"nele não podem ser lidas. Os hosts que não precisam de chave continuam a "
+"funcionar."
+
+#: src/cli/hosts.py
+msgid "Short name"
+msgstr "Nome curto"
+
+#: src/cli/hosts.py
+msgid "Type"
+msgstr "Tipo"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Paid"
+msgstr "Pago"
+
+#: src/cli/hosts.py
+msgid "Key"
+msgstr "Chave"
+
+#: src/cli/hosts.py
+msgid "Address"
+msgstr "Endereço"
+
+#: src/cli/hosts.py
+msgid "No host is set up. Add one in Tureen’s window."
+msgstr "Nenhum host está configurado. Adicione um na janela do Tureen."
+
+#: src/cli/hosts.py
+msgid "For this session"
+msgstr "Para esta sessão"
+
+#: src/cli/hosts.py
+msgid ""
+"More than one host is named “{0}”. Name one by its short name or its id: {1}"
+msgstr ""
+"Há mais de um host chamado “{0}”. Indique um pelo nome curto ou pelo id: {1}"
+
+#: src/cli/hosts.py
+msgid "There is no host “{0}”. Run tureen hosts list for the hosts there are."
+msgstr ""
+"Não existe o host “{0}”. Execute tureen hosts list para ver os hosts que "
+"existem."
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Host"
+msgstr "Host"
+
+#: src/cli/hosts.py
+msgid "Answered"
+msgstr "Respondeu"
+
+#: src/cli/hosts.py
+msgid "What it said"
+msgstr "O que disse"
+
+#: src/cli/model_options.py
+msgid ""
+"The model’s host, by its name or its short name, as tureen hosts list gives "
+"them"
+msgstr ""
+"O host do modelo, pelo nome ou pelo nome curto, como tureen hosts list os "
+"apresenta"
+
+#: src/cli/model_options.py
+msgid ""
+"The model, as tureen models lists it; without --host, on the default host"
+msgstr "O modelo, como tureen models o lista; sem --host, no host padrão"
+
+#: src/cli/model_options.py
+msgid ""
+"A role whose bound model to use, such as writer or judge, in place of "
+"--host and --model"
+msgstr ""
+"Uma função cujo modelo associado usar, como writer ou judge, em vez de "
+"--host e --model"
+
+#: src/cli/model_options.py
+msgid "--role cannot be given with --host or --model."
+msgstr "--role não pode ser indicado com --host ou --model."
+
+#: src/cli/model_options.py
+msgid "--host needs --model: the model to use on that host."
+msgstr "--host precisa de --model: o modelo a usar nesse host."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default host for --model alone. Name its host with --host, or "
+"make a host the default in Tureen’s window."
+msgstr ""
+"Não há um host padrão para --model sozinho. Indique o host com --host, ou "
+"torne um host o padrão na janela do Tureen."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default model. Name one with --host and --model, or a role with "
+"--role; tureen models lists the models."
+msgstr ""
+"Não há nenhum modelo padrão. Indique um com --host e --model, ou uma função "
+"com --role; tureen models lista os modelos."
+
+#: src/cli/models.py
+msgid "List the models a command may use, by host"
+msgstr "Listar os modelos que um comando pode usar, por host"
+
+#: src/cli/models.py
+msgid ""
+"List the models of one kind that Tureen’s commands may use, grouped by "
+"host. Only the models allowed for commands are listed."
+msgstr ""
+"Listar os modelos de um tipo que os comandos do Tureen podem usar, "
+"agrupados por host. Só são listados os modelos permitidos para comandos."
+
+#: src/cli/models.py
+msgid "The kind of model: chat (without it), decision or image"
+msgstr "O tipo de modelo: chat (sem a opção), decision ou image"
+
+#: src/cli/models.py
+msgid "images"
+msgstr "imagens"
+
+#: src/cli/models.py
+msgid "tools"
+msgstr "ferramentas"
+
+#: src/cli/models.py
+msgid "These hosts did not answer: {0}"
+msgstr "Estes hosts não responderam: {0}"
+
+#: src/cli/models.py
+msgid "No model of this kind may be used, or no host listed one."
+msgstr "Nenhum modelo deste tipo pode ser usado, ou nenhum host listou um."
+
+#: src/cli/models.py
+msgid "Roles"
+msgstr "Funções"
+
+#: src/cli/models.py
+msgid "Takes"
+msgstr "Aceita"
+
+#: src/cli/search.py
+msgid "Search a collection for passages"
+msgstr "Procurar passagens numa coleção"
+
+#: src/cli/search.py
+msgid ""
+"Search a collection of Tureen’s library for the passages nearest a query, "
+"and print each with its source."
+msgstr ""
+"Procurar numa coleção da biblioteca do Tureen as passagens mais próximas de "
+"uma consulta, e imprimir cada uma com a sua fonte."
+
+#: src/cli/search.py
+msgid "COLLECTION"
+msgstr "COLEÇÃO"
+
+#: src/cli/search.py
+msgid "The collection’s name or id"
+msgstr "O nome ou o id da coleção"
+
+#: src/cli/search.py
+msgid "QUERY"
+msgstr "CONSULTA"
+
+#: src/cli/search.py
+msgid "What to search for"
+msgstr "O que procurar"
+
+#: src/cli/search.py
+msgid "N"
+msgstr "N"
+
+#: src/cli/search.py
+msgid "The most passages to give, from 1 to 20; 6 without it"
+msgstr "O máximo de passagens a dar, de 1 a 20; 6 sem a opção"
+
+#: src/cli/search.py
+msgid ""
+"The most tokens the passages may hold together, from 256 to 64000; 8000 "
+"without it"
+msgstr ""
+"O máximo de tokens que as passagens podem ter juntas, de 256 a 64000; 8000 "
+"sem a opção"
+
+#: src/cli/search.py
+msgid "page {0}"
+msgstr "página {0}"
+
+#: src/cli/search.py
+msgid "pages {0}"
+msgstr "páginas {0}"
+
+#: src/cli/search.py
+msgid "an image’s caption"
+msgstr "legenda de uma imagem"
+
+#: src/cli/search.py
+msgid "No passage of the collection was near enough to the query."
+msgstr ""
+"Nenhuma passagem da coleção estava suficientemente próxima da consulta."
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "A ligação perdeu-se durante o envio. Quando o Tureen voltar a ligar, este separador mostra se foi recebido."

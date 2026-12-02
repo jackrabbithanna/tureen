@@ -1,0 +1,81 @@
+"""The options that choose a model, defined once for every command that asks one (`decide`, `image`, `chat`):
+`--host NAME --model NAME`, or `--role NAME`. `add(parser)` adds them; `read(arguments, service)` checks them and
+gives them as `Chosen`, or None once what is wrong has been said (the command then ends with the status for bad
+arguments). Light: the parser is built for `--version` and `--help` too, and this module imports nothing of the
+engine.
+
+**The command resolves nothing it can leave to the daemon.** A host is passed on as it was typed: the tools that ask
+a model (`generate_text`, `decide`, `generate_image`) take `model: {host, name}` and find the host by its id, else its
+name (case aside), else its short name; and they take `role`, and use the binding the run may use. An unknown host,
+a role with no binding and a model not allowed are the run's error or refusal, in the tool's words.
+
+**With neither,** the default model: the setting `default_model` (for the `cli` profile, `settings/get`) on the
+default host (`hosts/list`'s `isDefault`), given by the host's id. `--model` alone is that model on the default host.
+With no default host, or no default model, the command says how to name one, and asks nothing.
+
+`Chosen.arguments()` is what a tool's arguments take: `{'model': {'host': …, 'name': …}}` or `{'role': …}`. A chat's
+request names its `target` by the host's id, which a host as typed is not: see `Chosen.host_id`."""
+from gettext import gettext as _
+from typing import NamedTuple, Optional
+
+# The setting that names the default model, on the default host (`settings_registry.DEFAULT_MODEL`).
+DEFAULT_MODEL = 'default_model'
+# The profile a command's run starts from, whose value of the setting is the command's.
+PROFILE = 'cli'
+
+
+class Chosen(NamedTuple):
+    """The model a command asks: `host` and `model`, or `role`. `host` is as typed (an id, a name or a short name),
+    or the default host's id; `host_id` is true when it is known to be an id (the default host's)."""
+    host: Optional[str] = None
+    model: Optional[str] = None
+    role: Optional[str] = None
+    host_id: bool = False
+
+    def arguments(self) -> dict:
+        """The tool's arguments that name the model: `model` (`{host, name}`) or `role`."""
+        if self.role is not None:
+            return {'role': self.role}
+        return {'model': {'host': self.host, 'name': self.model}}
+
+
+def add(parser):
+    """Add `--host`, `--model` and `--role` to a command's parser."""
+    parser.add_argument('--host', metavar=_('NAME'),
+                        help=_('The model’s host, by its name or its short name, as tureen hosts list gives them'))
+    parser.add_argument('--model', metavar=_('NAME'),
+                        help=_('The model, as tureen models lists it; without --host, on the default host'))
+    parser.add_argument('--role', metavar=_('NAME'),
+                        help=_('A role whose bound model to use, such as writer or judge, in place of --host and '
+                               '--model'))
+
+
+def read(arguments, service) -> Optional[Chosen]:
+    """The model the options choose (see the module); None once what is wrong has been said. Only the default is
+    asked of the daemon (`service.call`, which raises `service.Failed` when it cannot answer)."""
+    output = service.output
+    host, model, role = arguments.host, arguments.model, arguments.role
+    if role is not None:
+        if host is not None or model is not None:
+            output.say(_('--role cannot be given with --host or --model.'))
+            return None
+        return Chosen(role=role)
+    if host is not None:
+        if model is None:
+            output.say(_('--host needs --model: the model to use on that host.'))
+            return None
+        return Chosen(host, model)
+    default = next((found for found in service.call(lambda engine: engine.list_hosts()).get('hosts', [])
+                    if found.get('isDefault')), None)
+    if model is not None and default is None:
+        output.say(_('There is no default host for --model alone. Name its host with --host, or make a host the '
+                     'default in Tureen’s window.'))
+        return None
+    if model is None and default is not None:
+        values = service.call(lambda engine: engine.get_settings({'keys': [DEFAULT_MODEL], 'profile': PROFILE}))
+        model = ((values.get('values') or {}).get(DEFAULT_MODEL) or {}).get('value')
+    if default is None or not isinstance(model, str) or not model:
+        output.say(_('There is no default model. Name one with --host and --model, or a role with --role; tureen '
+                     'models lists the models.'))
+        return None
+    return Chosen(default['id'], model, host_id=True)

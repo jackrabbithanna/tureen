@@ -5661,6 +5661,256 @@ msgstr "Заголовок"
 msgid "Description"
 msgstr "Опис"
 
+#: src/cli/hosts.py
+msgid "List and test the hosts"
+msgstr "Показати й перевірити хости"
+
+#: src/cli/hosts.py
+msgid "Tureen’s hosts. They are added and changed in Tureen’s window."
+msgstr "Хости Tureen. Їх додають і змінюють у вікні Tureen."
+
+#: src/cli/hosts.py
+msgid "List the hosts"
+msgstr "Показати хости"
+
+#: src/cli/hosts.py
+msgid ""
+"List Tureen’s hosts: the name and the short name that --host takes, the "
+"type, whether each is the default, is paid and has a key, and the address."
+msgstr ""
+"Показати хости Tureen: назву й коротку назву, які приймає --host, тип, чи "
+"кожен є типовим, чи платний і чи має ключ, і адресу."
+
+#: src/cli/hosts.py
+msgid "Test whether the hosts answer"
+msgstr "Перевірити, чи відповідають хости"
+
+#: src/cli/hosts.py
+msgid ""
+"Ask a host whether it answers, or each host when none is named. The status "
+"is 0 when every host tested answered, and 1 when one did not."
+msgstr ""
+"Запитати хост, чи він відповідає, або кожен хост, якщо жодного не названо. "
+"Стан 0, коли відповів кожен перевірений хост, і 1, коли якийсь не відповів."
+
+#: src/cli/hosts.py
+msgid "The host’s name, short name or id"
+msgstr "Назва, коротка назва або ідентифікатор хоста"
+
+#: src/cli/hosts.py
+msgid ""
+"The keyring is locked, so the keys saved in it cannot be read. Hosts that "
+"need no key still work."
+msgstr ""
+"Сховище ключів заблоковане, тож ключі, збережені в ньому, не можна "
+"прочитати. Хости, яким не потрібен ключ, і далі працюють."
+
+#: src/cli/hosts.py
+msgid ""
+"No keyring could be reached, so the keys saved in it cannot be read. Hosts "
+"that need no key still work."
+msgstr ""
+"Не вдалося зв’язатися з жодним сховищем ключів, тож ключі, збережені в "
+"ньому, не можна прочитати. Хости, яким не потрібен ключ, і далі працюють."
+
+#: src/cli/hosts.py
+msgid "Short name"
+msgstr "Коротка назва"
+
+#: src/cli/hosts.py
+msgid "Type"
+msgstr "Тип"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Paid"
+msgstr "Платний"
+
+#: src/cli/hosts.py
+msgid "Key"
+msgstr "Ключ"
+
+#: src/cli/hosts.py
+msgid "Address"
+msgstr "Адреса"
+
+#: src/cli/hosts.py
+msgid "No host is set up. Add one in Tureen’s window."
+msgstr "Жодного хоста не налаштовано. Додайте його у вікні Tureen."
+
+#: src/cli/hosts.py
+msgid "For this session"
+msgstr "Для цього сеансу"
+
+#: src/cli/hosts.py
+msgid ""
+"More than one host is named “{0}”. Name one by its short name or its id: {1}"
+msgstr ""
+"Більше ніж один хост має назву «{0}». Назвіть один його короткою назвою або "
+"ідентифікатором: {1}"
+
+#: src/cli/hosts.py
+msgid "There is no host “{0}”. Run tureen hosts list for the hosts there are."
+msgstr ""
+"Немає хоста «{0}». Запустіть tureen hosts list, щоб побачити наявні хости."
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Host"
+msgstr "Хост"
+
+#: src/cli/hosts.py
+msgid "Answered"
+msgstr "Відповів"
+
+#: src/cli/hosts.py
+msgid "What it said"
+msgstr "Що він сказав"
+
+#: src/cli/model_options.py
+msgid ""
+"The model’s host, by its name or its short name, as tureen hosts list gives "
+"them"
+msgstr ""
+"Хост моделі, за назвою або короткою назвою, як їх показує tureen hosts list"
+
+#: src/cli/model_options.py
+msgid ""
+"The model, as tureen models lists it; without --host, on the default host"
+msgstr "Модель, як її показує tureen models; без --host — на типовому хості"
+
+#: src/cli/model_options.py
+msgid ""
+"A role whose bound model to use, such as writer or judge, in place of "
+"--host and --model"
+msgstr ""
+"Роль, чию прив’язану модель використати, як-от writer або judge, замість "
+"--host і --model"
+
+#: src/cli/model_options.py
+msgid "--role cannot be given with --host or --model."
+msgstr "--role не можна вказувати разом із --host або --model."
+
+#: src/cli/model_options.py
+msgid "--host needs --model: the model to use on that host."
+msgstr "--host потребує --model: моделі, яку використати на цьому хості."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default host for --model alone. Name its host with --host, or "
+"make a host the default in Tureen’s window."
+msgstr ""
+"Для самого --model немає типового хоста. Назвіть його хост через --host або "
+"зробіть хост типовим у вікні Tureen."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default model. Name one with --host and --model, or a role with "
+"--role; tureen models lists the models."
+msgstr ""
+"Типової моделі немає. Назвіть модель через --host і --model або роль через "
+"--role; tureen models показує моделі."
+
+#: src/cli/models.py
+msgid "List the models a command may use, by host"
+msgstr "Показати моделі, які може використовувати команда, за хостами"
+
+#: src/cli/models.py
+msgid ""
+"List the models of one kind that Tureen’s commands may use, grouped by "
+"host. Only the models allowed for commands are listed."
+msgstr ""
+"Показати моделі одного виду, які можуть використовувати команди Tureen, "
+"згруповані за хостами. Показано лише моделі, дозволені для команд."
+
+#: src/cli/models.py
+msgid "The kind of model: chat (without it), decision or image"
+msgstr "Вид моделі: chat (без параметра), decision або image"
+
+#: src/cli/models.py
+msgid "images"
+msgstr "зображення"
+
+#: src/cli/models.py
+msgid "tools"
+msgstr "інструменти"
+
+#: src/cli/models.py
+msgid "These hosts did not answer: {0}"
+msgstr "Ці хости не відповіли: {0}"
+
+#: src/cli/models.py
+msgid "No model of this kind may be used, or no host listed one."
+msgstr ""
+"Жодну модель цього виду не можна використовувати, або жоден хост не показав "
+"моделі."
+
+#: src/cli/models.py
+msgid "Roles"
+msgstr "Ролі"
+
+#: src/cli/models.py
+msgid "Takes"
+msgstr "Приймає"
+
+#: src/cli/search.py
+msgid "Search a collection for passages"
+msgstr "Шукати уривки в колекції"
+
+#: src/cli/search.py
+msgid ""
+"Search a collection of Tureen’s library for the passages nearest a query, "
+"and print each with its source."
+msgstr ""
+"Шукати в колекції бібліотеки Tureen уривки, найближчі до запиту, і виводити "
+"кожен з його джерелом."
+
+#: src/cli/search.py
+msgid "COLLECTION"
+msgstr "КОЛЕКЦІЯ"
+
+#: src/cli/search.py
+msgid "The collection’s name or id"
+msgstr "Назва або ідентифікатор колекції"
+
+#: src/cli/search.py
+msgid "QUERY"
+msgstr "ЗАПИТ"
+
+#: src/cli/search.py
+msgid "What to search for"
+msgstr "Що шукати"
+
+#: src/cli/search.py
+msgid "N"
+msgstr "N"
+
+#: src/cli/search.py
+msgid "The most passages to give, from 1 to 20; 6 without it"
+msgstr "Найбільша кількість уривків, від 1 до 20; без параметра 6"
+
+#: src/cli/search.py
+msgid ""
+"The most tokens the passages may hold together, from 256 to 64000; 8000 "
+"without it"
+msgstr ""
+"Найбільша кількість токенів у всіх уривках разом, від 256 до 64000; без "
+"параметра 8000"
+
+#: src/cli/search.py
+msgid "page {0}"
+msgstr "сторінка {0}"
+
+#: src/cli/search.py
+msgid "pages {0}"
+msgstr "сторінки {0}"
+
+#: src/cli/search.py
+msgid "an image’s caption"
+msgstr "підпис до зображення"
+
+#: src/cli/search.py
+msgid "No passage of the collection was near enough to the query."
+msgstr "Жоден уривок колекції не був досить близьким до запиту."
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "Під час надсилання з’єднання було втрачено. Щойно Tureen відновить з’єднання, ця вкладка покаже, чи повідомлення отримано."

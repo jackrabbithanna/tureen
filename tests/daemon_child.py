@@ -7,13 +7,13 @@ its own, as a client starts it.
 
 It ends itself after `--life` seconds whatever happens (`signal.alarm`). With `--listen-fd`, it plays systemd:
 the descriptor becomes 3 and `LISTEN_PID` names this process (or another, with `other`). The delays hold the
-opening of the stores (as a long migration would) and their closing. Seven calls are added to the table:
+opening of the stores (as a long migration would) and their closing. Calls are added to the table:
 `test/state` says how the daemon is, `test/orphan` starts a child that leaves an orphan, and `test/hold`
 starts a child that connects to the daemon and holds its connection until the daemon closes it; `test/failWrites`
 makes the store's next write fail `times` times, as a full disk would; `test/askExit` starts a child that asks the
 daemon to exit for a later version (`daemon/exit`), as a window or as the `kind` given, and says what it was
-answered; `test/command` runs `tureen tools list` of the `version` given as a child of the daemon (so marked) and
-says how it ended; `test/job` starts a job that works until a file `job-open` is made in the data folder.
+answered; `test/command` runs `tureen tools list` (or the command `argv` names) of the `version` given as a child
+of the daemon (so marked) and says how it ended; `test/job` starts a job that works until a file `job-open` is made in the data folder.
 A session whose id begins `gated:` works until a file `open` is made in the data folder; one whose id begins
 `pauses:` says a word and waits for an answer.
 
@@ -26,8 +26,12 @@ nothing, as a daemon that hangs would.
 
 With `--app` it serves the application's own kinds (`runtime.APP_KINDS`), as `tureen daemon` does, for a window
 of the application to attach to: every Ollama host lists one model, `test`, whose chat says `Partial`, then waits
-for the file `open` in the data folder (`GATE_SECONDS` at most) before it says ` answer` and ends. Its keys are kept
-in memory (`host_kit.MemoryKeys`): no test reaches the desktop's keyring. With `--fail-open` its engine cannot open
+for the file `open` in the data folder (`GATE_SECONDS` at most) before it says ` answer` and ends. A host is told
+apart by its address (`listed_models`): one holding `down` fails every request, one holding `hostile` lists a model
+whose name holds an escape sequence and a line break, and `EMBED_HOST` lists the embedding model of the collection
+`test/collection` makes, whose embedding is patched; `test/allowed` sets a profile's allowed models. Its keys are
+kept in memory (`host_kit.MemoryKeys`): no test reaches the desktop's keyring, and `--keyring locked` or `absent`
+says the keyring was last found so. With `--fail-open` its engine cannot open
 the data folder, as a database that cannot be upgraded; with `--migrate SECONDS` opening it says what an upgrade
 says, as it would, and takes that long. With `--kit` the test tools (`tool_kit.kit_tools`) are registered beside the
 product's as it starts, and `test/rule` adds a rule to its store as the window's answers would (`RuleStore.add`'s
@@ -42,6 +46,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import Optional
 
 ROOT = Path(__file__).resolve().parents[1]
 if __name__ == '__main__':
@@ -86,11 +91,16 @@ COMMAND = ('import io, json, sys\n'
            'from src.cli import main as cli\n'
            'out, err = io.StringIO(), io.StringIO()\n'
            'with redirect_stdout(out), redirect_stderr(err):\n'
-           '    status = cli.main(["tools", "list"], sys.argv[4], runtime=sys.argv[2], data=sys.argv[3],\n'
+           '    status = cli.main(json.loads(sys.argv[5]), sys.argv[4], runtime=sys.argv[2], data=sys.argv[3],\n'
            '                      command=["false"], deadline=10)\n'
            'print(json.dumps({"status": status, "out": out.getvalue(), "err": err.getvalue()}), flush=True)\n')
 data = ''
 GATE_SECONDS = 30.0
+# The embedding host and model of `test/collection`'s collection (`test_tureen_tools.add_collection`).
+EMBED_HOST = 'http://embed:11434'
+EMBED_TAG = {'name': 'embed:latest', 'digest': 'digest-one'}
+# The model a host whose address holds `hostile` lists.
+HOSTILE_MODEL = 'evil\x1b[2J\nforged\tmodel'
 
 
 def gated_chat(*args, cancellable=None, **named):
@@ -105,7 +115,35 @@ def gated_chat(*args, cancellable=None, **named):
     yield {'message': {'role': 'assistant', 'content': ' answer'}, 'done': True}
 
 
-def as_the_application(fail_open: bool, migrate: float = 0.0, kit: bool = False):
+def _address(args, named) -> str:
+    provider = args[0] if args else named.get('host')
+    return str(getattr(provider, 'url', ''))
+
+
+def listed_models(*args, **named):
+    """A host's models, by its address: `test` on any; the embedding model on `EMBED_HOST`; a name that holds an
+    escape sequence and a line break on a host whose address holds `hostile`; none on one whose address holds
+    `down`, which fails."""
+    from src.providers import ProviderError
+    address = _address(args, named)
+    if 'down' in address:
+        raise ProviderError('The host is down.')
+    if address.rstrip('/') == EMBED_HOST:
+        return [dict(EMBED_TAG)]
+    if 'hostile' in address:
+        return [{'name': HOSTILE_MODEL}]
+    return [{'name': 'test'}]
+
+
+def version(*args, **named):
+    """The server's version, or a failure for a host whose address holds `down`."""
+    from src.providers import ProviderError
+    if 'down' in _address(args, named):
+        raise ProviderError('The host is down.')
+    return '0.0'
+
+
+def as_the_application(fail_open: bool, migrate: float = 0.0, kit: bool = False, keyring: Optional[str] = None):
     """The application's kinds, over providers patched in this process and keys in memory: no host is asked
     anything, and no keyring. With `kit`, the test tools beside the product's."""
     from host_kit import MemoryKeys
@@ -123,7 +161,11 @@ def as_the_application(fail_open: bool, migrate: float = 0.0, kit: bool = False)
         Runtime.start = with_the_kit
 
     def kept_in_memory(self, *args, credentials=None, **named):
-        made(self, *args, credentials=credentials if credentials is not None else MemoryKeys(), **named)
+        if credentials is None:
+            credentials = MemoryKeys()
+            if keyring is not None:
+                credentials.keyring = keyring  # as the keyring was last found: locked, or absent
+        made(self, *args, credentials=credentials, **named)
     Runtime.__init__ = kept_in_memory
     if migrate:
         opened = Runtime.start
@@ -134,10 +176,12 @@ def as_the_application(fail_open: bool, migrate: float = 0.0, kit: bool = False)
                 time.sleep(migrate / 2)
             return opened(self)
         Runtime.start = migrating
-    for name, value in [('list_models', ['test']), ('show_model', {'capabilities': ['completion']}),
-                        ('list_decision_models', []), ('list_image_models', []), ('running', []),
-                        ('version', '0.0')]:
+    for name, value in [('show_model', {'capabilities': ['completion']}), ('list_decision_models', []),
+                        ('list_image_models', []), ('running', [])]:
         provider_patch(name, return_value=value).start()
+    provider_patch('list_models', side_effect=listed_models).start()
+    provider_patch('version', side_effect=version).start()
+    provider_patch('embed', return_value={'embeddings': [[1, 0]]}).start()
     provider_patch('chat', side_effect=gated_chat).start()
     if fail_open:
         from src.database import DatabaseUpgradeError
@@ -246,7 +290,8 @@ def methods(daemon):
 
     def command(_caller, params):
         child = reaper.spawn([sys.executable, '-c', COMMAND, str(ROOT), daemon.runtime_folder, daemon.data,
-                              params['version']], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
+                              params['version'], json.dumps(params.get('argv', ['tools', 'list']))],
+                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
         said = child.stdout.readline()
         child.stdout.close()
         reaper.wait(child, 20)
@@ -275,7 +320,23 @@ def methods(daemon):
         # A rule, as an answer of always or never would make it.
         return {'id': daemon.runtime.context.storage.db.rules.add(*params.get('args', []), **params.get('named', {}))}
 
-    return [Method('test/rule', WRITE, rule), Method('test/state', READ, state), Method('test/orphan', WRITE, orphan),
+    def collection(_caller, params):
+        # A collection of one document over the embedding host, its index complete: what the knowledge tests make.
+        from test_tureen_tools import add_collection
+        return {'id': add_collection(daemon.runtime.context.storage, params.get('name', 'Notes'))}
+
+    def allowed(_caller, params):
+        # The models a profile allows, in place of its rows: each `{hostId, model}`, either null for any.
+        store = daemon.runtime.context.storage.db.settings
+        profile = params.get('profile', 'cli')
+        for row in store.allowed_models(profile):
+            store.remove_allowed_model(profile, row['host_id'], row['model'])
+        for row in params.get('rows', []):
+            store.add_allowed_model(profile, row.get('hostId'), row.get('model'))
+        return {}
+
+    return [Method('test/rule', WRITE, rule), Method('test/collection', WRITE, collection),
+            Method('test/allowed', WRITE, allowed), Method('test/state', READ, state), Method('test/orphan', WRITE, orphan),
             Method('test/hold', READ, hold), Method('test/failWrites', WRITE, fail_writes),
             Method('test/askExit', READ, ask_exit), Method('test/command', READ, command),
             Method('test/job', WRITE, job)]
@@ -297,6 +358,7 @@ def main(argv):
     parser.add_argument('--migrate', type=float, default=0.0)
     parser.add_argument('--ignore-exit', action='store_true')
     parser.add_argument('--run-user')
+    parser.add_argument('--keyring', choices=('available', 'locked', 'absent'))
     options, rest = parser.parse_known_args(argv)
     if options.run_user:
         from src.engine import attach
@@ -321,7 +383,7 @@ def main(argv):
     if '--data' in rest:
         data = rest[rest.index('--data') + 1]
     if options.app or options.fail_open:
-        as_the_application(options.fail_open, options.migrate, options.kit)
+        as_the_application(options.fail_open, options.migrate, options.kit, options.keyring)
     kinds = None if options.app or options.fail_open else socket_daemon.kinds()
     return daemon.main(rest, options.version, kinds=kinds, methods=methods, reap_seconds=options.reap)
 

@@ -5624,6 +5624,259 @@ msgstr "Başlık"
 msgid "Description"
 msgstr "Açıklama"
 
+#: src/cli/hosts.py
+msgid "List and test the hosts"
+msgstr "Ana makineleri listele ve sına"
+
+#: src/cli/hosts.py
+msgid "Tureen’s hosts. They are added and changed in Tureen’s window."
+msgstr "Tureen’in ana makineleri. Tureen penceresinde eklenir ve değiştirilir."
+
+#: src/cli/hosts.py
+msgid "List the hosts"
+msgstr "Ana makineleri listele"
+
+#: src/cli/hosts.py
+msgid ""
+"List Tureen’s hosts: the name and the short name that --host takes, the "
+"type, whether each is the default, is paid and has a key, and the address."
+msgstr ""
+"Tureen’in ana makinelerini listele: --host’un aldığı ad ve kısa ad, tür, "
+"her birinin varsayılan olup olmadığı, ücretli olup olmadığı ve anahtarı "
+"olup olmadığı, ve adres."
+
+#: src/cli/hosts.py
+msgid "Test whether the hosts answer"
+msgstr "Ana makinelerin yanıt verip vermediğini sına"
+
+#: src/cli/hosts.py
+msgid ""
+"Ask a host whether it answers, or each host when none is named. The status "
+"is 0 when every host tested answered, and 1 when one did not."
+msgstr ""
+"Bir ana makineye yanıt verip vermediğini sor, ad verilmezse her birine sor. "
+"Sınanan her ana makine yanıt verdiyse durum 0, biri vermediyse 1 olur."
+
+#: src/cli/hosts.py
+msgid "The host’s name, short name or id"
+msgstr "Ana makinenin adı, kısa adı ya da kimliği"
+
+#: src/cli/hosts.py
+msgid ""
+"The keyring is locked, so the keys saved in it cannot be read. Hosts that "
+"need no key still work."
+msgstr ""
+"Anahtarlık kilitli, bu yüzden içinde kayıtlı anahtarlar okunamıyor. Anahtar "
+"gerektirmeyen ana makineler yine de çalışır."
+
+#: src/cli/hosts.py
+msgid ""
+"No keyring could be reached, so the keys saved in it cannot be read. Hosts "
+"that need no key still work."
+msgstr ""
+"Hiçbir anahtarlığa ulaşılamadı, bu yüzden içinde kayıtlı anahtarlar "
+"okunamıyor. Anahtar gerektirmeyen ana makineler yine de çalışır."
+
+#: src/cli/hosts.py
+msgid "Short name"
+msgstr "Kısa ad"
+
+#: src/cli/hosts.py
+msgid "Type"
+msgstr "Tür"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Paid"
+msgstr "Ücretli"
+
+#: src/cli/hosts.py
+msgid "Key"
+msgstr "Anahtar"
+
+#: src/cli/hosts.py
+msgid "Address"
+msgstr "Adres"
+
+#: src/cli/hosts.py
+msgid "No host is set up. Add one in Tureen’s window."
+msgstr "Ayarlanmış ana makine yok. Tureen penceresinde bir tane ekleyin."
+
+#: src/cli/hosts.py
+msgid "For this session"
+msgstr "Bu oturum için"
+
+#: src/cli/hosts.py
+msgid ""
+"More than one host is named “{0}”. Name one by its short name or its id: {1}"
+msgstr ""
+"“{0}” adında birden fazla ana makine var. Birini kısa adıyla ya da "
+"kimliğiyle belirtin: {1}"
+
+#: src/cli/hosts.py
+msgid "There is no host “{0}”. Run tureen hosts list for the hosts there are."
+msgstr ""
+"“{0}” adında bir ana makine yok. Var olanlar için tureen hosts list "
+"komutunu çalıştırın."
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Host"
+msgstr "Ana makine"
+
+#: src/cli/hosts.py
+msgid "Answered"
+msgstr "Yanıt verdi"
+
+#: src/cli/hosts.py
+msgid "What it said"
+msgstr "Söylediği"
+
+#: src/cli/model_options.py
+msgid ""
+"The model’s host, by its name or its short name, as tureen hosts list gives "
+"them"
+msgstr ""
+"Modelin ana makinesi; tureen hosts list’in verdiği adıyla ya da kısa adıyla"
+
+#: src/cli/model_options.py
+msgid ""
+"The model, as tureen models lists it; without --host, on the default host"
+msgstr ""
+"tureen models’in listelediği model; --host olmadan varsayılan ana makinede"
+
+#: src/cli/model_options.py
+msgid ""
+"A role whose bound model to use, such as writer or judge, in place of "
+"--host and --model"
+msgstr ""
+"--host ve --model yerine, bağlı modeli kullanılacak bir rol; örneğin writer "
+"ya da judge"
+
+#: src/cli/model_options.py
+msgid "--role cannot be given with --host or --model."
+msgstr "--role, --host ya da --model ile birlikte verilemez."
+
+#: src/cli/model_options.py
+msgid "--host needs --model: the model to use on that host."
+msgstr "--host, --model gerektirir: o ana makinede kullanılacak model."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default host for --model alone. Name its host with --host, or "
+"make a host the default in Tureen’s window."
+msgstr ""
+"Tek başına --model için varsayılan ana makine yok. Ana makinesini --host "
+"ile belirtin ya da Tureen penceresinde bir ana makineyi varsayılan yapın."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default model. Name one with --host and --model, or a role with "
+"--role; tureen models lists the models."
+msgstr ""
+"Varsayılan model yok. --host ve --model ile bir model ya da --role ile bir "
+"rol belirtin; tureen models modelleri listeler."
+
+#: src/cli/models.py
+msgid "List the models a command may use, by host"
+msgstr "Bir komutun kullanabileceği modelleri ana makineye göre listele"
+
+#: src/cli/models.py
+msgid ""
+"List the models of one kind that Tureen’s commands may use, grouped by "
+"host. Only the models allowed for commands are listed."
+msgstr ""
+"Tureen komutlarının kullanabileceği tek türdeki modelleri ana makineye göre "
+"gruplayarak listele. Yalnızca komutlara izin verilen modeller listelenir."
+
+#: src/cli/models.py
+msgid "The kind of model: chat (without it), decision or image"
+msgstr "Model türü: chat (verilmezse), decision ya da image"
+
+#: src/cli/models.py
+msgid "images"
+msgstr "görseller"
+
+#: src/cli/models.py
+msgid "tools"
+msgstr "araçlar"
+
+#: src/cli/models.py
+msgid "These hosts did not answer: {0}"
+msgstr "Şu ana makineler yanıt vermedi: {0}"
+
+#: src/cli/models.py
+msgid "No model of this kind may be used, or no host listed one."
+msgstr ""
+"Bu türden hiçbir model kullanılamaz ya da hiçbir ana makine model "
+"listelemedi."
+
+#: src/cli/models.py
+msgid "Roles"
+msgstr "Roller"
+
+#: src/cli/models.py
+msgid "Takes"
+msgstr "Alır"
+
+#: src/cli/search.py
+msgid "Search a collection for passages"
+msgstr "Bir koleksiyonda pasaj ara"
+
+#: src/cli/search.py
+msgid ""
+"Search a collection of Tureen’s library for the passages nearest a query, "
+"and print each with its source."
+msgstr ""
+"Tureen kitaplığındaki bir koleksiyonda bir sorguya en yakın pasajları ara "
+"ve her birini kaynağıyla yazdır."
+
+#: src/cli/search.py
+msgid "COLLECTION"
+msgstr "KOLEKSİYON"
+
+#: src/cli/search.py
+msgid "The collection’s name or id"
+msgstr "Koleksiyonun adı ya da kimliği"
+
+#: src/cli/search.py
+msgid "QUERY"
+msgstr "SORGU"
+
+#: src/cli/search.py
+msgid "What to search for"
+msgstr "Aranacak şey"
+
+#: src/cli/search.py
+msgid "N"
+msgstr "N"
+
+#: src/cli/search.py
+msgid "The most passages to give, from 1 to 20; 6 without it"
+msgstr "Verilecek en çok pasaj sayısı, 1 ile 20 arası; verilmezse 6"
+
+#: src/cli/search.py
+msgid ""
+"The most tokens the passages may hold together, from 256 to 64000; 8000 "
+"without it"
+msgstr ""
+"Pasajların birlikte içerebileceği en çok token sayısı, 256 ile 64000 arası; "
+"verilmezse 8000"
+
+#: src/cli/search.py
+msgid "page {0}"
+msgstr "sayfa {0}"
+
+#: src/cli/search.py
+msgid "pages {0}"
+msgstr "sayfalar {0}"
+
+#: src/cli/search.py
+msgid "an image’s caption"
+msgstr "bir görselin açıklaması"
+
+#: src/cli/search.py
+msgid "No passage of the collection was near enough to the query."
+msgstr "Koleksiyonda sorguya yeterince yakın bir pasaj yoktu."
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "Gönderilirken bağlantı kesildi. Tureen yeniden bağlandığında bu sekme alınıp alınmadığını gösterir."

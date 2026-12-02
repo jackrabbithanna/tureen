@@ -5490,6 +5490,238 @@ msgstr "제목"
 msgid "Description"
 msgstr "설명"
 
+#: src/cli/hosts.py
+msgid "List and test the hosts"
+msgstr "호스트 목록 보기 및 테스트"
+
+#: src/cli/hosts.py
+msgid "Tureen’s hosts. They are added and changed in Tureen’s window."
+msgstr "Tureen의 호스트입니다. 호스트는 Tureen 창에서 추가하고 변경합니다."
+
+#: src/cli/hosts.py
+msgid "List the hosts"
+msgstr "호스트 목록 보기"
+
+#: src/cli/hosts.py
+msgid ""
+"List Tureen’s hosts: the name and the short name that --host takes, the "
+"type, whether each is the default, is paid and has a key, and the address."
+msgstr ""
+"Tureen의 호스트 목록을 보여 줍니다. --host가 받는 이름과 짧은 이름, 종류, 각 호스트가 기본값인지, 유료인지, 키가 "
+"있는지, 그리고 주소입니다."
+
+#: src/cli/hosts.py
+msgid "Test whether the hosts answer"
+msgstr "호스트가 응답하는지 테스트"
+
+#: src/cli/hosts.py
+msgid ""
+"Ask a host whether it answers, or each host when none is named. The status "
+"is 0 when every host tested answered, and 1 when one did not."
+msgstr ""
+"호스트가 응답하는지 묻습니다. 이름을 지정하지 않으면 모든 호스트에 묻습니다. 테스트한 모든 호스트가 응답하면 상태는 0, 응답하지 "
+"않은 호스트가 있으면 1입니다."
+
+#: src/cli/hosts.py
+msgid "The host’s name, short name or id"
+msgstr "호스트의 이름, 짧은 이름 또는 ID"
+
+#: src/cli/hosts.py
+msgid ""
+"The keyring is locked, so the keys saved in it cannot be read. Hosts that "
+"need no key still work."
+msgstr "키링이 잠겨 있어 저장된 키를 읽을 수 없습니다. 키가 필요 없는 호스트는 계속 작동합니다."
+
+#: src/cli/hosts.py
+msgid ""
+"No keyring could be reached, so the keys saved in it cannot be read. Hosts "
+"that need no key still work."
+msgstr "키링에 연결할 수 없어 저장된 키를 읽을 수 없습니다. 키가 필요 없는 호스트는 계속 작동합니다."
+
+#: src/cli/hosts.py
+msgid "Short name"
+msgstr "짧은 이름"
+
+#: src/cli/hosts.py
+msgid "Type"
+msgstr "종류"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Paid"
+msgstr "유료"
+
+#: src/cli/hosts.py
+msgid "Key"
+msgstr "키"
+
+#: src/cli/hosts.py
+msgid "Address"
+msgstr "주소"
+
+#: src/cli/hosts.py
+msgid "No host is set up. Add one in Tureen’s window."
+msgstr "설정된 호스트가 없습니다. Tureen 창에서 추가하세요."
+
+#: src/cli/hosts.py
+msgid "For this session"
+msgstr "이번 세션 동안"
+
+#: src/cli/hosts.py
+msgid ""
+"More than one host is named “{0}”. Name one by its short name or its id: {1}"
+msgstr "“{0}”이라는 이름의 호스트가 둘 이상입니다. 짧은 이름이나 ID로 하나를 지정하세요: {1}"
+
+#: src/cli/hosts.py
+msgid "There is no host “{0}”. Run tureen hosts list for the hosts there are."
+msgstr "“{0}” 호스트가 없습니다. 있는 호스트는 tureen hosts list로 확인하세요."
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Host"
+msgstr "호스트"
+
+#: src/cli/hosts.py
+msgid "Answered"
+msgstr "응답함"
+
+#: src/cli/hosts.py
+msgid "What it said"
+msgstr "응답 내용"
+
+#: src/cli/model_options.py
+msgid ""
+"The model’s host, by its name or its short name, as tureen hosts list gives "
+"them"
+msgstr "모델의 호스트. tureen hosts list가 보여 주는 이름이나 짧은 이름으로 지정합니다"
+
+#: src/cli/model_options.py
+msgid ""
+"The model, as tureen models lists it; without --host, on the default host"
+msgstr "tureen models가 보여 주는 모델입니다. --host가 없으면 기본 호스트의 모델입니다"
+
+#: src/cli/model_options.py
+msgid ""
+"A role whose bound model to use, such as writer or judge, in place of "
+"--host and --model"
+msgstr "--host와 --model 대신, 연결된 모델을 사용할 역할(writer, judge 등)"
+
+#: src/cli/model_options.py
+msgid "--role cannot be given with --host or --model."
+msgstr "--role은 --host나 --model과 함께 지정할 수 없습니다."
+
+#: src/cli/model_options.py
+msgid "--host needs --model: the model to use on that host."
+msgstr "--host에는 --model이 필요합니다. 그 호스트에서 사용할 모델입니다."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default host for --model alone. Name its host with --host, or "
+"make a host the default in Tureen’s window."
+msgstr ""
+"--model만 지정했을 때 쓸 기본 호스트가 없습니다. --host로 호스트를 지정하거나 Tureen 창에서 호스트를 기본값으로 "
+"설정하세요."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default model. Name one with --host and --model, or a role with "
+"--role; tureen models lists the models."
+msgstr ""
+"기본 모델이 없습니다. --host와 --model로 모델을, 또는 --role로 역할을 지정하세요. 모델 목록은 tureen "
+"models로 볼 수 있습니다."
+
+#: src/cli/models.py
+msgid "List the models a command may use, by host"
+msgstr "명령이 사용할 수 있는 모델을 호스트별로 보기"
+
+#: src/cli/models.py
+msgid ""
+"List the models of one kind that Tureen’s commands may use, grouped by "
+"host. Only the models allowed for commands are listed."
+msgstr "Tureen 명령이 사용할 수 있는 한 종류의 모델을 호스트별로 묶어 보여 줍니다. 명령에 허용된 모델만 표시됩니다."
+
+#: src/cli/models.py
+msgid "The kind of model: chat (without it), decision or image"
+msgstr "모델 종류: chat(생략 시), decision 또는 image"
+
+#: src/cli/models.py
+msgid "images"
+msgstr "이미지"
+
+#: src/cli/models.py
+msgid "tools"
+msgstr "도구"
+
+#: src/cli/models.py
+msgid "These hosts did not answer: {0}"
+msgstr "다음 호스트가 응답하지 않았습니다: {0}"
+
+#: src/cli/models.py
+msgid "No model of this kind may be used, or no host listed one."
+msgstr "이 종류에서 사용할 수 있는 모델이 없거나, 어떤 호스트도 모델을 보여 주지 않았습니다."
+
+#: src/cli/models.py
+msgid "Roles"
+msgstr "역할"
+
+#: src/cli/models.py
+msgid "Takes"
+msgstr "지원"
+
+#: src/cli/search.py
+msgid "Search a collection for passages"
+msgstr "컬렉션에서 구절 검색"
+
+#: src/cli/search.py
+msgid ""
+"Search a collection of Tureen’s library for the passages nearest a query, "
+"and print each with its source."
+msgstr "Tureen 라이브러리의 컬렉션에서 질의에 가장 가까운 구절을 찾아, 각 구절을 출처와 함께 출력합니다."
+
+#: src/cli/search.py
+msgid "COLLECTION"
+msgstr "컬렉션"
+
+#: src/cli/search.py
+msgid "The collection’s name or id"
+msgstr "컬렉션의 이름 또는 ID"
+
+#: src/cli/search.py
+msgid "QUERY"
+msgstr "질의"
+
+#: src/cli/search.py
+msgid "What to search for"
+msgstr "검색할 내용"
+
+#: src/cli/search.py
+msgid "N"
+msgstr "N"
+
+#: src/cli/search.py
+msgid "The most passages to give, from 1 to 20; 6 without it"
+msgstr "돌려줄 최대 구절 수(1부터 20까지). 생략하면 6"
+
+#: src/cli/search.py
+msgid ""
+"The most tokens the passages may hold together, from 256 to 64000; 8000 "
+"without it"
+msgstr "구절 전체가 담을 수 있는 최대 토큰 수(256부터 64000까지). 생략하면 8000"
+
+#: src/cli/search.py
+msgid "page {0}"
+msgstr "{0}쪽"
+
+#: src/cli/search.py
+msgid "pages {0}"
+msgstr "{0}쪽"
+
+#: src/cli/search.py
+msgid "an image’s caption"
+msgstr "이미지 설명"
+
+#: src/cli/search.py
+msgid "No passage of the collection was near enough to the query."
+msgstr "질의와 충분히 가까운 구절이 컬렉션에 없었습니다."
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "보내는 중에 연결이 끊어졌습니다. Tureen이 다시 연결되면 이 탭에 수신 여부가 표시됩니다."

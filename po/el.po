@@ -5685,6 +5685,275 @@ msgstr "Τίτλος"
 msgid "Description"
 msgstr "Περιγραφή"
 
+#: src/cli/hosts.py
+msgid "List and test the hosts"
+msgstr "Εμφάνιση και έλεγχος των κεντρικών υπολογιστών"
+
+#: src/cli/hosts.py
+msgid "Tureen’s hosts. They are added and changed in Tureen’s window."
+msgstr ""
+"Οι κεντρικοί υπολογιστές του Tureen. Προστίθενται και αλλάζουν στο παράθυρο "
+"του Tureen."
+
+#: src/cli/hosts.py
+msgid "List the hosts"
+msgstr "Εμφάνιση των κεντρικών υπολογιστών"
+
+#: src/cli/hosts.py
+msgid ""
+"List Tureen’s hosts: the name and the short name that --host takes, the "
+"type, whether each is the default, is paid and has a key, and the address."
+msgstr ""
+"Εμφάνιση των κεντρικών υπολογιστών του Tureen: το όνομα και το σύντομο "
+"όνομα που δέχεται το --host, ο τύπος, αν ο καθένας είναι ο προεπιλεγμένος, "
+"αν είναι επί πληρωμή και αν έχει κλειδί, και η διεύθυνση."
+
+#: src/cli/hosts.py
+msgid "Test whether the hosts answer"
+msgstr "Έλεγχος αν απαντούν οι κεντρικοί υπολογιστές"
+
+#: src/cli/hosts.py
+msgid ""
+"Ask a host whether it answers, or each host when none is named. The status "
+"is 0 when every host tested answered, and 1 when one did not."
+msgstr ""
+"Ερώτηση σε έναν κεντρικό υπολογιστή αν απαντά, ή σε καθέναν όταν δεν "
+"ονομάζεται κανένας. Η κατάσταση είναι 0 όταν απάντησε κάθε υπολογιστής που "
+"ελέγχθηκε, και 1 όταν κάποιος δεν απάντησε."
+
+#: src/cli/hosts.py
+msgid "The host’s name, short name or id"
+msgstr "Το όνομα, το σύντομο όνομα ή το αναγνωριστικό του κεντρικού υπολογιστή"
+
+#: src/cli/hosts.py
+msgid ""
+"The keyring is locked, so the keys saved in it cannot be read. Hosts that "
+"need no key still work."
+msgstr ""
+"Η κλειδοθήκη είναι κλειδωμένη, οπότε τα κλειδιά που είναι αποθηκευμένα σε "
+"αυτή δεν μπορούν να διαβαστούν. Οι κεντρικοί υπολογιστές που δεν "
+"χρειάζονται κλειδί λειτουργούν κανονικά."
+
+#: src/cli/hosts.py
+msgid ""
+"No keyring could be reached, so the keys saved in it cannot be read. Hosts "
+"that need no key still work."
+msgstr ""
+"Δεν ήταν δυνατή η πρόσβαση σε κλειδοθήκη, οπότε τα κλειδιά που είναι "
+"αποθηκευμένα σε αυτή δεν μπορούν να διαβαστούν. Οι κεντρικοί υπολογιστές "
+"που δεν χρειάζονται κλειδί λειτουργούν κανονικά."
+
+#: src/cli/hosts.py
+msgid "Short name"
+msgstr "Σύντομο όνομα"
+
+#: src/cli/hosts.py
+msgid "Type"
+msgstr "Τύπος"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Paid"
+msgstr "Επί πληρωμή"
+
+#: src/cli/hosts.py
+msgid "Key"
+msgstr "Κλειδί"
+
+#: src/cli/hosts.py
+msgid "Address"
+msgstr "Διεύθυνση"
+
+#: src/cli/hosts.py
+msgid "No host is set up. Add one in Tureen’s window."
+msgstr ""
+"Δεν έχει ρυθμιστεί κανένας κεντρικός υπολογιστής. Προσθέστε έναν στο "
+"παράθυρο του Tureen."
+
+#: src/cli/hosts.py
+msgid "For this session"
+msgstr "Για αυτή τη συνεδρία"
+
+#: src/cli/hosts.py
+msgid ""
+"More than one host is named “{0}”. Name one by its short name or its id: {1}"
+msgstr ""
+"Περισσότεροι από έναν κεντρικοί υπολογιστές λέγονται «{0}». Ορίστε έναν με "
+"το σύντομο όνομα ή το αναγνωριστικό του: {1}"
+
+#: src/cli/hosts.py
+msgid "There is no host “{0}”. Run tureen hosts list for the hosts there are."
+msgstr ""
+"Δεν υπάρχει κεντρικός υπολογιστής «{0}». Εκτελέστε tureen hosts list για "
+"τους υπολογιστές που υπάρχουν."
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Host"
+msgstr "Κεντρικός υπολογιστής"
+
+#: src/cli/hosts.py
+msgid "Answered"
+msgstr "Απάντησε"
+
+#: src/cli/hosts.py
+msgid "What it said"
+msgstr "Τι είπε"
+
+#: src/cli/model_options.py
+msgid ""
+"The model’s host, by its name or its short name, as tureen hosts list gives "
+"them"
+msgstr ""
+"Ο κεντρικός υπολογιστής του μοντέλου, με το όνομα ή το σύντομο όνομά του, "
+"όπως τα δίνει το tureen hosts list"
+
+#: src/cli/model_options.py
+msgid ""
+"The model, as tureen models lists it; without --host, on the default host"
+msgstr ""
+"Το μοντέλο, όπως το εμφανίζει το tureen models· χωρίς --host, στον "
+"προεπιλεγμένο κεντρικό υπολογιστή"
+
+#: src/cli/model_options.py
+msgid ""
+"A role whose bound model to use, such as writer or judge, in place of "
+"--host and --model"
+msgstr ""
+"Ένας ρόλος του οποίου το συνδεδεμένο μοντέλο θα χρησιμοποιηθεί, όπως writer "
+"ή judge, αντί για --host και --model"
+
+#: src/cli/model_options.py
+msgid "--role cannot be given with --host or --model."
+msgstr "Το --role δεν μπορεί να δοθεί μαζί με --host ή --model."
+
+#: src/cli/model_options.py
+msgid "--host needs --model: the model to use on that host."
+msgstr ""
+"Το --host χρειάζεται --model: το μοντέλο που θα χρησιμοποιηθεί σε εκείνον "
+"τον κεντρικό υπολογιστή."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default host for --model alone. Name its host with --host, or "
+"make a host the default in Tureen’s window."
+msgstr ""
+"Δεν υπάρχει προεπιλεγμένος κεντρικός υπολογιστής για --model μόνο του. "
+"Ορίστε τον υπολογιστή του με --host, ή κάντε έναν υπολογιστή προεπιλεγμένο "
+"στο παράθυρο του Tureen."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default model. Name one with --host and --model, or a role with "
+"--role; tureen models lists the models."
+msgstr ""
+"Δεν υπάρχει προεπιλεγμένο μοντέλο. Ορίστε ένα με --host και --model, ή έναν "
+"ρόλο με --role· το tureen models εμφανίζει τα μοντέλα."
+
+#: src/cli/models.py
+msgid "List the models a command may use, by host"
+msgstr ""
+"Εμφάνιση των μοντέλων που μπορεί να χρησιμοποιήσει μια εντολή, ανά κεντρικό "
+"υπολογιστή"
+
+#: src/cli/models.py
+msgid ""
+"List the models of one kind that Tureen’s commands may use, grouped by "
+"host. Only the models allowed for commands are listed."
+msgstr ""
+"Εμφάνιση των μοντέλων ενός είδους που μπορούν να χρησιμοποιήσουν οι εντολές "
+"του Tureen, ομαδοποιημένα ανά κεντρικό υπολογιστή. Εμφανίζονται μόνο τα "
+"μοντέλα που επιτρέπονται για εντολές."
+
+#: src/cli/models.py
+msgid "The kind of model: chat (without it), decision or image"
+msgstr "Το είδος του μοντέλου: chat (χωρίς αυτό), decision ή image"
+
+#: src/cli/models.py
+msgid "images"
+msgstr "εικόνες"
+
+#: src/cli/models.py
+msgid "tools"
+msgstr "εργαλεία"
+
+#: src/cli/models.py
+msgid "These hosts did not answer: {0}"
+msgstr "Αυτοί οι κεντρικοί υπολογιστές δεν απάντησαν: {0}"
+
+#: src/cli/models.py
+msgid "No model of this kind may be used, or no host listed one."
+msgstr ""
+"Δεν επιτρέπεται κανένα μοντέλο αυτού του είδους, ή κανένας κεντρικός "
+"υπολογιστής δεν εμφάνισε κάποιο."
+
+#: src/cli/models.py
+msgid "Roles"
+msgstr "Ρόλοι"
+
+#: src/cli/models.py
+msgid "Takes"
+msgstr "Δέχεται"
+
+#: src/cli/search.py
+msgid "Search a collection for passages"
+msgstr "Αναζήτηση αποσπασμάτων σε μια συλλογή"
+
+#: src/cli/search.py
+msgid ""
+"Search a collection of Tureen’s library for the passages nearest a query, "
+"and print each with its source."
+msgstr ""
+"Αναζήτηση σε μια συλλογή της βιβλιοθήκης του Tureen για τα αποσπάσματα που "
+"ταιριάζουν περισσότερο σε ένα ερώτημα, και εμφάνιση του καθενός με την πηγή "
+"του."
+
+#: src/cli/search.py
+msgid "COLLECTION"
+msgstr "ΣΥΛΛΟΓΗ"
+
+#: src/cli/search.py
+msgid "The collection’s name or id"
+msgstr "Το όνομα ή το αναγνωριστικό της συλλογής"
+
+#: src/cli/search.py
+msgid "QUERY"
+msgstr "ΕΡΩΤΗΜΑ"
+
+#: src/cli/search.py
+msgid "What to search for"
+msgstr "Τι θα αναζητηθεί"
+
+#: src/cli/search.py
+msgid "N"
+msgstr "N"
+
+#: src/cli/search.py
+msgid "The most passages to give, from 1 to 20; 6 without it"
+msgstr "Ο μέγιστος αριθμός αποσπασμάτων, από 1 έως 20· χωρίς αυτό, 6"
+
+#: src/cli/search.py
+msgid ""
+"The most tokens the passages may hold together, from 256 to 64000; 8000 "
+"without it"
+msgstr ""
+"Ο μέγιστος αριθμός διακριτικών που μπορούν να έχουν όλα μαζί τα "
+"αποσπάσματα, από 256 έως 64000· χωρίς αυτό, 8000"
+
+#: src/cli/search.py
+msgid "page {0}"
+msgstr "σελίδα {0}"
+
+#: src/cli/search.py
+msgid "pages {0}"
+msgstr "σελίδες {0}"
+
+#: src/cli/search.py
+msgid "an image’s caption"
+msgstr "λεζάντα εικόνας"
+
+#: src/cli/search.py
+msgid "No passage of the collection was near enough to the query."
+msgstr "Κανένα απόσπασμα της συλλογής δεν ήταν αρκετά κοντά στο ερώτημα."
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "Η σύνδεση χάθηκε κατά την αποστολή. Μόλις το Tureen επανασυνδεθεί, αυτή η καρτέλα θα δείξει αν παραλήφθηκε."

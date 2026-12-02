@@ -77,6 +77,11 @@ def flat(text: Any) -> str:
     return ' '.join(str(text if text is not None else '').split())
 
 
+def cell_text(text: Any) -> str:
+    """A table's cell: cleaned (`clean`), on one line (`flat`)."""
+    return flat(clean(str(text if text is not None else '')))
+
+
 def cut(text: str, width: int) -> str:
     """`text` in at most `width` cells, ending with an ellipsis where it was cut."""
     if width_of(text) <= width:
@@ -218,16 +223,22 @@ class Output:
                 stream.flush()
 
     def table(self, headings: Sequence[str], rows: Sequence[Sequence[Any]]):
-        """`rows` under `headings`. To a terminal: in columns, the last wrapped to the width, or, when the terminal is
-        too narrow for that, each row a block with its other cells indented under its first. Otherwise plain: no
-        headings, a row a line, its cells parted by tabs and never cut."""
-        cells = [[flat(cell) for cell in row] for row in rows]
+        """`rows` under `headings`, on standard output (`table_lines`)."""
+        for line in self.table_lines(headings, rows):
+            self.answer(line)
+
+    def table_lines(self, headings: Sequence[str], rows: Sequence[Sequence[Any]]) -> list:
+        """The lines of `rows` under `headings`. Each cell is cleaned (`clean`) and on one line (`flat`), so that
+        nothing a cell holds (a host's or a model's name) works a terminal or starts a line. For a terminal: in
+        columns, the last wrapped to the width, or, when the terminal is too narrow for that, each row a block with its
+        other cells indented under its first. Otherwise plain: no headings, a row a line, its cells parted by tabs and
+        never cut."""
+        cells = [[cell_text(cell) for cell in row] for row in rows]
         if not self.terminal:
-            for row in cells:
-                self.answer('\t'.join(row))
-            return
+            return ['\t'.join(row) for row in cells]
+        lines: list = []
         width = self.width()
-        headings = [flat(heading) for heading in headings]
+        headings = [cell_text(heading) for heading in headings]
         widest = max(8, width // SHARE)
         fixed = [min(widest, max(width_of(row[column]) for row in [headings, *cells]))
                  for column in range(len(headings) - 1)]
@@ -235,16 +246,14 @@ class Output:
         if width - start < NARROWEST:
             for number, row in enumerate(cells):
                 if number:
-                    self.answer()
-                for line in wrap(row[0], width):
-                    self.answer(line)
+                    lines.append('')
+                lines.extend(wrap(row[0], width))
                 for cell in row[1:]:
-                    for line in wrap(cell, width - len(INDENT)):
-                        self.answer(INDENT + line)
-            return
+                    lines.extend(INDENT + line for line in wrap(cell, width - len(INDENT)))
+            return lines
         for row in [headings, *cells]:
-            lines = wrap(row[-1], width - start)
+            wrapped = wrap(row[-1], width - start)
             first = ''.join(pad(cut(cell, size), size) + GAP for cell, size in zip(row, fixed))
-            self.answer((first + lines[0]).rstrip())
-            for line in lines[1:]:
-                self.answer(' ' * start + line)
+            lines.append((first + wrapped[0]).rstrip())
+            lines.extend(' ' * start + line for line in wrapped[1:])
+        return lines

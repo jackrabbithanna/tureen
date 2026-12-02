@@ -5482,6 +5482,231 @@ msgstr "标题"
 msgid "Description"
 msgstr "说明"
 
+#: src/cli/hosts.py
+msgid "List and test the hosts"
+msgstr "列出并测试主机"
+
+#: src/cli/hosts.py
+msgid "Tureen’s hosts. They are added and changed in Tureen’s window."
+msgstr "Tureen 的主机。主机在 Tureen 的窗口中添加和更改。"
+
+#: src/cli/hosts.py
+msgid "List the hosts"
+msgstr "列出主机"
+
+#: src/cli/hosts.py
+msgid ""
+"List Tureen’s hosts: the name and the short name that --host takes, the "
+"type, whether each is the default, is paid and has a key, and the address."
+msgstr "列出 Tureen 的主机：--host 接受的名称和短名称、类型、每个主机是否为默认、是否付费、是否有密钥，以及地址。"
+
+#: src/cli/hosts.py
+msgid "Test whether the hosts answer"
+msgstr "测试主机是否应答"
+
+#: src/cli/hosts.py
+msgid ""
+"Ask a host whether it answers, or each host when none is named. The status "
+"is 0 when every host tested answered, and 1 when one did not."
+msgstr "询问一台主机是否应答；未指定名称时询问每台主机。所有被测试的主机都应答时状态为 0，有一台未应答时为 1。"
+
+#: src/cli/hosts.py
+msgid "The host’s name, short name or id"
+msgstr "主机的名称、短名称或 ID"
+
+#: src/cli/hosts.py
+msgid ""
+"The keyring is locked, so the keys saved in it cannot be read. Hosts that "
+"need no key still work."
+msgstr "密钥环已锁定，因此无法读取其中保存的密钥。不需要密钥的主机仍可使用。"
+
+#: src/cli/hosts.py
+msgid ""
+"No keyring could be reached, so the keys saved in it cannot be read. Hosts "
+"that need no key still work."
+msgstr "无法连接到任何密钥环，因此无法读取其中保存的密钥。不需要密钥的主机仍可使用。"
+
+#: src/cli/hosts.py
+msgid "Short name"
+msgstr "短名称"
+
+#: src/cli/hosts.py
+msgid "Type"
+msgstr "类型"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Paid"
+msgstr "付费"
+
+#: src/cli/hosts.py
+msgid "Key"
+msgstr "密钥"
+
+#: src/cli/hosts.py
+msgid "Address"
+msgstr "地址"
+
+#: src/cli/hosts.py
+msgid "No host is set up. Add one in Tureen’s window."
+msgstr "尚未设置任何主机。请在 Tureen 的窗口中添加一台。"
+
+#: src/cli/hosts.py
+msgid "For this session"
+msgstr "仅限本次会话"
+
+#: src/cli/hosts.py
+msgid ""
+"More than one host is named “{0}”. Name one by its short name or its id: {1}"
+msgstr "名为“{0}”的主机不止一台。请用短名称或 ID 指定其中一台：{1}"
+
+#: src/cli/hosts.py
+msgid "There is no host “{0}”. Run tureen hosts list for the hosts there are."
+msgstr "没有名为“{0}”的主机。运行 tureen hosts list 查看现有主机。"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Host"
+msgstr "主机"
+
+#: src/cli/hosts.py
+msgid "Answered"
+msgstr "已应答"
+
+#: src/cli/hosts.py
+msgid "What it said"
+msgstr "返回内容"
+
+#: src/cli/model_options.py
+msgid ""
+"The model’s host, by its name or its short name, as tureen hosts list gives "
+"them"
+msgstr "模型所在的主机，使用 tureen hosts list 给出的名称或短名称"
+
+#: src/cli/model_options.py
+msgid ""
+"The model, as tureen models lists it; without --host, on the default host"
+msgstr "模型，与 tureen models 列出的一致；不带 --host 时，位于默认主机上"
+
+#: src/cli/model_options.py
+msgid ""
+"A role whose bound model to use, such as writer or judge, in place of "
+"--host and --model"
+msgstr "使用其绑定模型的角色，例如 writer 或 judge，代替 --host 和 --model"
+
+#: src/cli/model_options.py
+msgid "--role cannot be given with --host or --model."
+msgstr "--role 不能与 --host 或 --model 一起使用。"
+
+#: src/cli/model_options.py
+msgid "--host needs --model: the model to use on that host."
+msgstr "--host 需要 --model：即要在该主机上使用的模型。"
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default host for --model alone. Name its host with --host, or "
+"make a host the default in Tureen’s window."
+msgstr "仅使用 --model 时没有默认主机。请用 --host 指定其主机，或在 Tureen 的窗口中将一台主机设为默认。"
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default model. Name one with --host and --model, or a role with "
+"--role; tureen models lists the models."
+msgstr ""
+"没有默认模型。请用 --host 和 --model 指定一个模型，或用 --role 指定一个角色；tureen models 会列出模型。"
+
+#: src/cli/models.py
+msgid "List the models a command may use, by host"
+msgstr "按主机列出命令可以使用的模型"
+
+#: src/cli/models.py
+msgid ""
+"List the models of one kind that Tureen’s commands may use, grouped by "
+"host. Only the models allowed for commands are listed."
+msgstr "列出 Tureen 的命令可以使用的某一类模型，按主机分组。只列出允许命令使用的模型。"
+
+#: src/cli/models.py
+msgid "The kind of model: chat (without it), decision or image"
+msgstr "模型类型：chat（省略时）、decision 或 image"
+
+#: src/cli/models.py
+msgid "images"
+msgstr "图像"
+
+#: src/cli/models.py
+msgid "tools"
+msgstr "工具"
+
+#: src/cli/models.py
+msgid "These hosts did not answer: {0}"
+msgstr "以下主机未应答：{0}"
+
+#: src/cli/models.py
+msgid "No model of this kind may be used, or no host listed one."
+msgstr "不能使用此类模型，或没有主机列出模型。"
+
+#: src/cli/models.py
+msgid "Roles"
+msgstr "角色"
+
+#: src/cli/models.py
+msgid "Takes"
+msgstr "支持"
+
+#: src/cli/search.py
+msgid "Search a collection for passages"
+msgstr "在收藏集中搜索段落"
+
+#: src/cli/search.py
+msgid ""
+"Search a collection of Tureen’s library for the passages nearest a query, "
+"and print each with its source."
+msgstr "在 Tureen 资料库的一个收藏集中搜索与查询最接近的段落，并打印每个段落及其来源。"
+
+#: src/cli/search.py
+msgid "COLLECTION"
+msgstr "收藏集"
+
+#: src/cli/search.py
+msgid "The collection’s name or id"
+msgstr "收藏集的名称或 ID"
+
+#: src/cli/search.py
+msgid "QUERY"
+msgstr "查询"
+
+#: src/cli/search.py
+msgid "What to search for"
+msgstr "要搜索的内容"
+
+#: src/cli/search.py
+msgid "N"
+msgstr "N"
+
+#: src/cli/search.py
+msgid "The most passages to give, from 1 to 20; 6 without it"
+msgstr "最多返回的段落数，1 到 20；省略时为 6"
+
+#: src/cli/search.py
+msgid ""
+"The most tokens the passages may hold together, from 256 to 64000; 8000 "
+"without it"
+msgstr "所有段落合计最多可含的令牌数，256 到 64000；省略时为 8000"
+
+#: src/cli/search.py
+msgid "page {0}"
+msgstr "第 {0} 页"
+
+#: src/cli/search.py
+msgid "pages {0}"
+msgstr "第 {0} 页"
+
+#: src/cli/search.py
+msgid "an image’s caption"
+msgstr "图像说明"
+
+#: src/cli/search.py
+msgid "No passage of the collection was near enough to the query."
+msgstr "收藏集中没有与查询足够接近的段落。"
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "发送时连接已断开。Tureen 重新连接后，此标签页会显示是否已收到。"
