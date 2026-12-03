@@ -15,6 +15,14 @@ RECORD_COMMANDS = 'activity.record_commands'
 KEEP_DAYS = 'activity.keep_days'
 # The most days `KEEP_DAYS` takes: ten years.
 MOST_DAYS = 3650
+# The part of an agent's system prompt a person may change (step 4, WP-100), read by its loop (`agent.loop`) after
+# the part Tureen writes. A model reads it: English, never translated. Not shown in Preferences.
+AGENT_PROMPT = 'agent.system_prompt'
+DEFAULT_AGENT_PROMPT = (
+    'You help the user with a task. Work one step at a time: when you need to find, read or change something, call '
+    'a tool, read its result, then decide the next step. Do not guess what a tool would return; call it. If a call '
+    'fails or is refused, read why, then try another way or tell the user. When the task is done, or you cannot go '
+    'further, answer the user plainly: what you did, what you found, and anything left to do.')
 DESCRIPTORS = (
     DEFAULT_MODEL,
     Descriptor(RECORD_COMMANDS, 'switch', True,
@@ -27,6 +35,9 @@ DESCRIPTORS = (
                help=lambda: _('How long commands and tool runs are kept before they are removed. 0 keeps them '
                               'for ever.'),
                group=ACTIVITY, shown=True),
+    Descriptor(AGENT_PROMPT, 'text', DEFAULT_AGENT_PROMPT,
+               label=lambda: _('Agent instructions'),
+               help=lambda: _('What an agent is told about its work, after the rules Tureen gives it.')),
 )
 
 

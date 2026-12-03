@@ -40,7 +40,7 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 # Modules that import without GTK. Add a module here when it is tightened.
 module = [
-    "src.app_context", "src.artifact_ids", "src.attach_failure", "src.chat_controller", "src.chat_store", "src.cli.*",
+    "src.agent.*", "src.app_context", "src.artifact_ids", "src.attach_failure", "src.chat_controller", "src.chat_store", "src.cli.*",
     "src.collections_store", "src.comparison", "src.connections", "src.context", "src.credentials", "src.daemon", "src.database", "src.decision",
     "src.decision_run", "src.decision_store", "src.drafts", "src.engine.*", "src.export", "src.history", "src.knowledge",
     "src.knowledge_service", "src.knowledge_store", "src.lanes", "src.library_repository", "src.model_conversation", "src.model_conversation_store",

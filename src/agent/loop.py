@@ -1,0 +1,370 @@
+"""An agent's run: one model, the orchestrator, asked again and again with Tureen's tools until it answers. The
+system prompt and the kind; no widgets. What a client sends to start one is `agent.request`'s.
+
+One stretch is conductor.md's loop. A later stretch first takes up what the executor left waiting
+(`Executor.resume`); then, for as long as the model calls tools: the messages are built from the log (`chat_run`'s
+context: nothing is kept between stretches, an approval's answer included), the model is asked with every tool on
+offer, and its calls go to the executor as one round (`Executor.run_calls`), which checks them: a call that cannot be
+read, names no tool or does not fit one is settled with an error the model reads. The run completes when a reply
+calls nothing, waits when the executor or the turn limit asks, and fails when a request fails twice running.
+
+A turn is one request of the model, with the round of calls its reply made, and a step of the run (`turn N`). Every
+request is one: asking again after a failed request, after a reply of reasoning alone, and the nudge after an empty
+one each make a new turn, checked against the limit before it is sent. The turns are counted from the steps in the
+log, so the count holds across stretches and a restart. A turn whose round waited on a question goes on in the next
+stretch under the same step's name, so a turn's step may be in two stretches (one in each, never empty). At
+`limits.max_turns` the executor asks to allow more, as it does for tool calls (`Executor.turn_limit`); with nobody to
+ask, or no answer, the run completes with the limit named.
+
+What the next request is to do is read from the log, so a question between two requests changes nothing: how many
+requests in a row have failed (a failed reply's end), and what the last reply that did not fail asks of the next (its
+end's `again`: `reasoned`, asked again once, or `empty`, nudged once). A reply of this run that ended failed is never
+sent back to the model, though it is kept in the log.
+
+Small models (architecture.md, "Small local models"): a reply of reasoning alone is asked again once, and one with
+nothing at all is nudged once, told to use a tool or answer, before either is a failure.
+"""
+from gettext import gettext as _
+import time
+from typing import Optional
+
+from gi.repository import Gio
+
+from ..chat_run import (COMPLETE, FAILED, NOTE, Spent, agui_tools, ask_model, asking, chat_title, check_target, close,
+                        context_of, prepare, reply_figures, round_end, said_nothing)
+from ..engine import events as ev
+from ..engine import reader as rd
+from ..engine import records as rec
+from ..engine.run import Fail, RunKind
+from ..providers import ProviderError, RequestCancelled
+from ..records import WireOptions
+from ..settings_registry import AGENT_PROMPT, DEFAULT_AGENT_PROMPT
+from ..settings_store import ORCHESTRATOR
+from ..tools import target as targets
+from ..tools.executor import spent_by
+from ..tools.types import Caller
+from .request import KIND, request_message, request_record, send_params
+
+# The name of a turn's step, and its number in it.
+TURN = 'turn'
+# What a model reads after a reply with nothing in it (conductor.md, "How a turn ends").
+NUDGE = 'Your last reply was empty. Use a tool, or answer.'
+# How many requests in a row may fail before the run does.
+TRIES = 2
+# What a reply's end says the next request is to do (`again`): ask again after reasoning alone, or nudge.
+AGAIN, REASONED, EMPTY = 'again', 'reasoned', 'empty'
+
+
+# The system prompt: the part Tureen writes, which a person cannot change, then theirs.
+
+RULES = """You work through tools.
+- Call a tool by its name, with its arguments as a JSON object that fits its parameters.
+- A call that cannot be read, names no tool you have, or has arguments that do not fit comes back as an error. Read \
+the error and correct the call; do not send the same call again.
+- A call may be refused, or wait for the user's approval. A refusal says why; do not try to get around it.
+- When you are done, answer in plain text and call no tool.
+
+What a tool makes is kept under a handle its result names, such as text#1 or image#2. To use it in a later call, \
+write {{text#1}} inside a text argument, and the text is put in its place, or give {"ref": "image#2"} as an \
+argument's value to pass the file itself. A path reaches into a result: {{decision#3.answers.age_fit.answer}}."""
+
+
+def _model(host: Optional[str], model: Optional[str]) -> str:
+    if host is None:
+        return 'any model on any host'
+    if model is None:
+        return f'any model on {host}'
+    return f'{model} on {host}'
+
+
+def system_prompt(editable: str, roles: list, allowed: list) -> str:
+    """The orchestrator's system prompt: the rules of tools and handles, the roles with the model each is bound to,
+    the models a call may name, then `editable`. `roles` are (name, kind, (host, model) or None); `allowed` are
+    (host or None, model or None), None for any. Words a model reads: English."""
+    lines = [RULES, '', 'Roles: a tool that asks a model takes a role, and uses the model bound to it.']
+    for name, kind, bound in roles:
+        lines.append(f'- {name} ({kind}): ' + (_model(*bound) if bound else 'bound to no model'))
+    lines += ['', 'A tool also takes a model by name, as {"model": {"host": ..., "name": ...}}. You may name '
+              + (', '.join(_model(host, model) for host, model in allowed) if allowed else 'no model') + '.']
+    if editable.strip():
+        lines += ['', editable.strip()]
+    return '\n'.join(lines)
+
+
+def turn_of(name) -> int:
+    """The number of a turn's step from its name, 0 for a step that is no turn's."""
+    head, _space, number = str(name or '').partition(' ')
+    return int(number) if head == TURN and number.isdigit() else 0
+
+
+def turns(context) -> int:
+    """How many turns the run has made: the last turn's number among its steps."""
+    return max((turn_of(event.get('stepName')) for _s, event in context.history()
+                if event['type'] == ev.STEP_STARTED and not event.get('subagentRunId')), default=0)
+
+
+def _ours(item: dict) -> dict:
+    return (item.get('metadata') or {}).get(ev.TUREEN) or {}
+
+
+def replies(context) -> list:
+    """The run's replies in the order they began, each as (message id, Tureen's metadata on its end: `status`,
+    `again`, ...)."""
+    started, ended = [], {}
+    for _s, event in context.history():
+        if event.get('subagentRunId'):
+            continue
+        if event['type'] == ev.TEXT_MESSAGE_START and event.get('role') != 'user':
+            started.append(event['messageId'])
+        elif event['type'] == ev.TEXT_MESSAGE_END:
+            ended[event['messageId']] = _ours(event)
+    return [(message_id, ended.get(message_id, {})) for message_id in started]
+
+
+def state(context) -> tuple:
+    """What the next request is to do, from the log: (how many requests in a row have failed, what the last reply
+    that did not fail asks of the next (`again`), the ids of the run's replies that failed)."""
+    found = replies(context)
+    failed = 0
+    for _id, ours in reversed(found):
+        if ours.get('status') != FAILED:
+            break
+        failed += 1
+    again = next((ours.get(AGAIN) for _id, ours in reversed(found) if ours.get('status') != FAILED), None)
+    return failed, again, {message_id for message_id, ours in found if ours.get('status') == FAILED}
+
+
+def _said_last(context) -> str:
+    """The text of the run's last reply that did not fail."""
+    dropped = state(context)[2]
+    found = ''
+    for item in rd.find_all(context.tree(), rd.MESSAGE):
+        if item['fields'].get('role') != 'user' and item['id'].rpartition(rd.MESSAGE + ':')[2] not in dropped:
+            found = item['fields'].get('text') or ''
+    return found
+
+
+def _waits_on_calls(context) -> bool:
+    """Whether the stretch before ended on a question about calls of a round: an approval, or a limit with calls
+    waiting on it (the turn limit's has none)."""
+    return any(item.get('toolCallId') or _ours(item).get('calls') for item in context.asked())
+
+
+class _Stretch:
+    """What one stretch knows as it goes: the model, the host's name, what was spent, and whether the host has
+    been asked in the run yet (`first`) and since when."""
+
+    def __init__(self, context, target, connection, host_name, sees, tools, wire, spent):
+        self.target, self.connection, self.host_name, self.tools, self.wire = target, connection, host_name, tools, wire
+        self.model = target['model']
+        self.caller = Caller(target['hostId'], self.model, sees)
+        self.sees = sees
+        self.spent = spent
+        self.first = context.first
+        self.asked_at: Optional[float] = None
+
+
+class AgentKind(RunKind):
+    """An agent's run: the orchestrator, named by the record's `target` or bound to the role `orchestrator`,
+    asked with every tool registered until it answers (see the module). It takes no message while it works and
+    cannot be paused yet.
+
+    Constructed with the application's context, for its hosts, providers, model claims, settings, tools and
+    executor."""
+    name = KIND
+    steerable = False
+    pausable = False
+
+    def __init__(self, context):
+        self.app = context
+        db = context.storage.db
+        self.settings = db.settings
+
+    def tools(self, record):
+        return agui_tools(self._tool_set().wire_tools()) or None
+
+    def title(self, record, message):
+        return chat_title(''.join(part['text'] for part in message.get('parts', []) if 'text' in part))
+
+    def _tool_set(self):
+        registry = self.app.tools
+        return registry.tool_set(registry.names())
+
+    def run(self, context):
+        """The model is counted in use from here until the stretch ends, however it ends."""
+        found = self._target(context)
+        if isinstance(found, Fail):
+            return found
+        claim = None
+        try:
+            host = self.app.storage.get_host(found['hostId'])
+            if host is not None:
+                try:
+                    claim = self.app.services.models.claim(self.app.connection(host), found['model'])
+                except ValueError:
+                    claim = None  # an address that is no address: the checks say so
+            return self._run(context, found)
+        finally:
+            if claim is not None:
+                claim.release()
+
+    def _target(self, context):
+        """The orchestrator: the record's target, or the role's binding as the run may use it; or the failure."""
+        record = context.request
+        if 'target' in record:
+            return record['target']
+        storage = self.app.storage
+        try:
+            host_id, model = targets.target({}, 'chat', ORCHESTRATOR, storage.get_all_hosts, self.settings,
+                                            lambda name: self.app.executor.role(context, name))
+        except targets.NoTarget:
+            if self.app.executor.binding(context, ORCHESTRATOR) is not None:
+                said = _('The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a '
+                         'host and a model.')
+            else:
+                said = _('No model is bound to the role orchestrator. Bind one, or name a host and a model.')
+            return context.fail(said, metadata=ev.tureen_metadata(asked=False) if context.first else None)
+        host = storage.get_host(host_id) or {}
+        return rec.target(host_id, model, host.get('name'), host.get('hostname'))
+
+    def _wire(self, context, tools):
+        record = context.request
+        editable = record['system'] if 'system' in record else context.settings.get(AGENT_PROMPT, DEFAULT_AGENT_PROMPT)
+        system = system_prompt(editable if isinstance(editable, str) else '', self._roles(context),
+                               self._allowed(context))
+        return WireOptions(system=system, thinking=record.get('thinking'), tools=tools.wire_tools() or None)
+
+    def _host_names(self):
+        return {host['id']: host.get('name') or host['id'] for host in self.app.storage.get_all_hosts()}
+
+    def _roles(self, context):
+        names = self._host_names()
+        made = []
+        for row in self.settings.roles():
+            bound = self.app.executor.role(context, row['name'])
+            made.append((row['name'], row['kind'], (names.get(bound[0], bound[0]), bound[1]) if bound else None))
+        return made
+
+    def _allowed(self, context):
+        names = self._host_names()
+        return [(names.get(row['host_id'], row['host_id']) if row['host_id'] else None, row['model'])
+                for row in self.settings.allowed_models(context.profile)]
+
+    def _run(self, context, target):
+        app = self.app
+        tools = self._tool_set()
+        if context.first:
+            context.spent(None, ev.tureen_metadata(asked=False))  # a stop before the host is asked says so
+        wire = self._wire(context, tools)
+        turn = turns(context)
+        spent = Spent()
+        if not context.first:
+            # What the executor left waiting is taken up first, before the host is asked anything: calls of a round
+            # in the step of the turn whose round it is, the turn limit's question in none.
+            if _waits_on_calls(context):
+                with context.step(f'{TURN} {max(turn, 1)}'):
+                    outcome = self._resumed(context, tools, target, spent)
+            else:
+                outcome = self._resumed(context, tools, target, spent)
+            if outcome is not None:
+                return outcome
+        cancel = Gio.Cancellable()
+        context.on_cancel(cancel)
+        attached = context.first and any('url' in part for part in (context.message or {}).get('parts', []))
+        not_asked = ev.tureen_metadata(asked=False) if context.first else None
+        try:
+            host, connection, sees = check_target(app, target, wire, attached, cancel)
+        except RequestCancelled:
+            context.check()
+            return context.fail(_('Stopped'), 'cancelled', metadata=not_asked)
+        except (ValueError, ProviderError) as exc:
+            return context.fail(str(exc) or _('Error occurred.'), metadata=not_asked)
+        stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent)
+        while True:
+            limited = app.executor.turn_limit(context, turn)
+            if limited is not None:
+                if limited.ask is not None:
+                    return limited.ask
+                with context.keeping():
+                    return close(context, _said_last(context), stretch.spent, limit=limited.limit,
+                                 note=_('Limit reached'))
+            turn += 1
+            with context.step(f'{TURN} {turn}'):
+                outcome = self._turn(context, stretch, cancel)
+            if outcome is not None:
+                return outcome
+
+    def _resumed(self, context, tools, target, spent):
+        waited = self.app.executor.resume(context, tools, caller=Caller(target['hostId'], target['model'], None))
+        return None if waited is None else self._after(context, waited, spent, _said_last)
+
+    def _turn(self, context, stretch, cancel):
+        """One turn: one request of the model, and the round of calls its reply made; the run's outcome, or None for
+        the next turn. What it is to do after a failed request, a reply of reasoning alone or an empty one is read
+        from the log (`state`)."""
+        app = self.app
+        failed, again, dropped = state(context)
+        details = context.context_details()
+        if dropped:
+            details = dict(details, messages=[row for row in details['messages'] if row['uid'] not in dropped])
+        said = context_of(details, context.task_id)[0]
+        if again == EMPTY:
+            said.append({'role': 'user', 'content': NUDGE, NOTE: True})
+        prepared = prepare(app, context, said, stretch.wire, None, stretch.sees, stretch.first)
+        if not isinstance(prepared, tuple):
+            return prepared
+        messages, base = prepared
+        stretch.asked_at = stretch.asked_at or time.monotonic()
+        asking(context, stretch.spent, stretch.asked_at, base)
+        stretch.first = False
+        given = ask_model(app, context, stretch.connection, stretch.model, messages, stretch.wire, cancel, base)
+        if isinstance(given, Fail):
+            # Its figures are what `asking` told: what the stretch spent before, and how long the host was asked.
+            return given if failed + 1 >= TRIES else None
+        if not isinstance(given, tuple):
+            return given
+        reply, piece, done = given
+        metrics, usage, figures = reply_figures(stretch.connection.kind, stretch.model, reply, done)
+        # What it cost is the stretch's at once, before its reply's end: a stop that comes now keeps it.
+        stretch.spent.replied(usage, figures)
+        context.spent(stretch.spent.usage(), stretch.spent.metadata())
+        with context.holding():
+            reply.write(*piece)
+            unsaid, reasoned, failure = said_nothing(reply, done, again == REASONED, stretch.host_name)
+            # Nothing at all, not cut short at its length: nudged once before it is a failure.
+            empty = unsaid and not reasoned and not reply.thought and done.get('done_reason') != 'length'
+            nudge = empty and again != EMPTY
+            if nudge:
+                failure = None
+            elif empty and failure is None:
+                failure = _('The model gave no answer and called no tool, even when told to.')
+            mark = None if failure else REASONED if reasoned else EMPTY if nudge else None
+            reply.end(FAILED if failure else COMPLETE, error=failure, metrics=metrics or None,
+                      doneReason=done.get('done_reason'), **{AGAIN: mark})
+        if failure:
+            return context.fail(failure, 'empty', usage=stretch.spent.usage(), metadata=stretch.spent.metadata())
+        if mark is not None:
+            return None
+        if not reply.calls:
+            with context.keeping():
+                return close(context, reply.text, stretch.spent)
+        made = app.executor.run_calls(context, stretch.tools, reply.calls, parent=reply.message.id,
+                                      caller=stretch.caller)
+        return self._after(context, made, stretch.spent, lambda _context: reply.text)
+
+    @staticmethod
+    def _after(context, made, spent, said):
+        """What follows the executor's round `made` (`chat_run.round_end`): the stretch ends to ask, the run ends
+        (an approval nobody answered, a limit nobody raised) with `said(context)` as its answer, or None: the model
+        is asked again."""
+        asked, ending = round_end(context, made, spent, spent_by)
+        if asked is not None:
+            return asked
+        if ending is None:
+            return None
+        with context.keeping():
+            return close(context, said(context), spent, **ending)
+
+
+__all__ = ['AgentKind', 'KIND', 'NUDGE', 'RULES', 'TURN', 'replies', 'request_message', 'request_record', 'send_params',
+           'state', 'system_prompt', 'turn_of', 'turns']

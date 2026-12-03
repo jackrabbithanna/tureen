@@ -1649,6 +1649,14 @@ msgstr "Guardar a atividade durante (dias)"
 msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
 msgstr "Durante quanto tempo os comandos e as execuções de ferramentas são guardados antes de serem removidos. 0 guarda-os para sempre."
 
+#: src/settings_registry.py
+msgid "Agent instructions"
+msgstr "Instruções do agente"
+
+#: src/settings_registry.py
+msgid "What an agent is told about its work, after the rules Tureen gives it."
+msgstr "O que é dito a um agente sobre o seu trabalho, depois das regras que o Tureen lhe dá."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "Linha de comandos"
@@ -1842,6 +1850,11 @@ msgstr "Esta execução atingiu seu limite de chamadas de ferramentas: {0}. Perm
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "This run has reached its limit of turns: {0}. Allow that many more?"
+msgstr "Esta execução atingiu seu limite de turnos: {0}. Permitir outros tantos?"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "Esta execução esgotou seu orçamento de ${0}. Permitir mais ${1}?"
 
@@ -1873,6 +1886,18 @@ msgstr[1] "Parado após {0} rodadas de chamadas de ferramentas."
 #: src/chat_run.py
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "O modelo deu apenas o seu raciocínio, e nenhuma resposta quando lhe foi perguntado de novo."
+
+#: src/agent/loop.py
+msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
+msgstr "Nenhum modelo está associado à função orchestrator. Associe um, ou indique um host e um modelo."
+
+#: src/agent/loop.py
+msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
+msgstr "O modelo associado à função orchestrator não é permitido aqui. Associe um permitido, ou indique um host e um modelo."
+
+#: src/agent/loop.py
+msgid "The model gave no answer and called no tool, even when told to."
+msgstr "O modelo não deu nenhuma resposta nem chamou nenhuma ferramenta, mesmo quando lhe foi pedido."
 
 #: src/chat_run.py
 #, python-brace-format
@@ -5618,6 +5643,11 @@ msgstr "continuar, com o orçamento aumentado em ${0}"
 #: src/cli/approver.py
 msgid "carry on, the limit of tool calls raised by {0}"
 msgstr "continuar, com o limite de chamadas de ferramentas aumentado em {0}"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the limit of turns raised by {0}"
+msgstr "continuar, com o limite de turnos aumentado em {0}"
 
 #: src/cli/approver.py
 msgid "carry on"

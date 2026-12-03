@@ -286,6 +286,7 @@ class _Log:
     latest: list = field(default_factory=list)
     raised_calls: float = 0
     raised_budget: float = 0
+    raised_turns: float = 0
     made: int = 0
     spent: Optional[float] = None
 
@@ -618,6 +619,30 @@ class Executor:
     def settle(self, context, tools: ToolSet, written: Iterable[Written], caller: Optional[Caller] = None) -> Round:
         """Check, decide, run and answer calls already in the log, as one reply's: the `Round`."""
         return self._settle(context, tools, [_Call(one) for one in written], self._read(context), caller=caller)
+
+    def turn_limit(self, context, turns: int) -> Optional[Round]:
+        """Before a run's next request of its model, `turns` made: None while it may make one more
+        (`policy.turn_limit`, with the turns raised in the run). Else the limit's question, which `resume` takes up
+        as it does a limit of calls (a `Round` with `ask`), or, with nobody to ask, the limit itself, at which the
+        kind finishes the run (a `Round` with `limit`)."""
+        reached = policy.turn_limit(dict(context.settings), context.profile, turns, self._read(context).raised_turns)
+        if reached is None:
+            return None
+        if not answerable(context.profile, context.request):
+            return Round(limit={'key': reached.key, 'value': reached.value})
+        return Round(ask=context.ask([self._limit(context, reached, [])]))
+
+    def role(self, context, name: str) -> Optional[tuple]:
+        """The (host id, model) the role `name` is bound to for the run, as a call naming it is resolved
+        (`_role`): for a kind that asks the model a role names itself."""
+        return self._role(context, self._session(context), name)
+
+    def binding(self, context, name: str) -> Optional[tuple]:
+        """The (host id, model) the role `name` is bound to by the same layers as `role`, whether or not the run may
+        use that model; None for no binding."""
+        layer = {key: context.request[key] for key in ('roles', 'allowedModels') if context.request.get(key) is not None}
+        found = self.settings.role_binding(name, self._session(context), request=layer or None).value
+        return (found['hostId'], found['model']) if found else None
 
     def resume(self, context, tools: ToolSet, caller: Optional[Caller] = None) -> Optional[Round]:
         """At the start of a stretch: take up the calls the stretch before left waiting on the executor's own
@@ -972,6 +997,9 @@ class Executor:
         if reached.key == policy.MAX_TOOL_CALLS:
             amount: float = int(reached.value)
             message = _('This run has reached its limit of tool calls: {0}. Allow that many more?').format(amount)
+        elif reached.key == policy.MAX_TURNS:
+            amount = int(reached.value)
+            message = _('This run has reached its limit of turns: {0}. Allow that many more?').format(amount)
         else:
             amount = reached.value + reached.over
             message = _('This run has spent its budget of ${0}. Allow ${1} more?').format(
@@ -1257,6 +1285,8 @@ class Executor:
                         if _number(amount):
                             if limit.get('key') == policy.MAX_TOOL_CALLS:
                                 found.raised_calls += amount
+                            elif limit.get('key') == policy.MAX_TURNS:
+                                found.raised_turns += amount
                             else:
                                 found.raised_budget += amount
                 found.answers.extend(found.latest)

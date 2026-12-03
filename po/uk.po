@@ -1635,6 +1635,14 @@ msgstr "Зберігати активність (днів)"
 msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
 msgstr "Скільки зберігаються команди та запуски інструментів, перш ніж їх буде видалено. 0 зберігає їх назавжди."
 
+#: src/settings_registry.py
+msgid "Agent instructions"
+msgstr "Інструкції агента"
+
+#: src/settings_registry.py
+msgid "What an agent is told about its work, after the rules Tureen gives it."
+msgstr "Що агентові кажуть про його роботу, після правил, які дає йому Tureen."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "Командний рядок"
@@ -1829,6 +1837,11 @@ msgstr "Цей запуск досяг межі викликів інструм�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "This run has reached its limit of turns: {0}. Allow that many more?"
+msgstr "Цей запуск досяг межі ходів: {0}. Дозволити ще стільки ж?"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "Цей запуск витратив свій бюджет у ${0}. Дозволити ще ${1}?"
 
@@ -1861,6 +1874,18 @@ msgstr[2] "Зупинено після {0} раундів викликів ін�
 #: src/chat_run.py
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Модель надала лише свої міркування і не дала відповіді, коли її запитали знову."
+
+#: src/agent/loop.py
+msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
+msgstr "До ролі orchestrator не прив’язано жодної моделі. Прив’яжіть одну або вкажіть хост і модель."
+
+#: src/agent/loop.py
+msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
+msgstr "Модель, прив’язана до ролі orchestrator, тут не дозволена. Прив’яжіть дозволену або вкажіть хост і модель."
+
+#: src/agent/loop.py
+msgid "The model gave no answer and called no tool, even when told to."
+msgstr "Модель не дала відповіді й не викликала жодного інструмента, навіть коли їй сказали."
 
 #: src/chat_run.py
 #, python-brace-format
@@ -5612,6 +5637,11 @@ msgstr "продовжити, збільшивши бюджет на ${0}"
 #: src/cli/approver.py
 msgid "carry on, the limit of tool calls raised by {0}"
 msgstr "продовжити, збільшивши обмеження викликів інструментів на {0}"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the limit of turns raised by {0}"
+msgstr "продовжити, збільшивши обмеження ходів на {0}"
 
 #: src/cli/approver.py
 msgid "carry on"

@@ -1607,6 +1607,14 @@ msgstr "गतिविधि रखने की अवधि (दिन)"
 msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
 msgstr "कमांड और टूल रन हटाए जाने से पहले कितने समय तक रखे जाते हैं। 0 उन्हें हमेशा के लिए रखता है।"
 
+#: src/settings_registry.py
+msgid "Agent instructions"
+msgstr "एजेंट के निर्देश"
+
+#: src/settings_registry.py
+msgid "What an agent is told about its work, after the rules Tureen gives it."
+msgstr "किसी एजेंट को उसके काम के बारे में क्या बताया जाता है, Tureen के दिए नियमों के बाद।"
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "कमांड लाइन"
@@ -1800,6 +1808,11 @@ msgstr "यह रन टूल कॉल की अपनी सीमा त�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "This run has reached its limit of turns: {0}. Allow that many more?"
+msgstr "यह रन बारियों की अपनी सीमा तक पहुँच गया है: {0}। उतनी ही और बारियों की अनुमति दें?"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "यह रन अपना ${0} का बजट खर्च कर चुका है। ${1} और की अनुमति दें?"
 
@@ -1831,6 +1844,18 @@ msgstr[1] "टूल कॉल के {0} दौरों के बाद र�
 #: src/chat_run.py
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "मॉडल ने केवल अपना तर्क दिया, और दोबारा पूछे जाने पर कोई उत्तर नहीं दिया।"
+
+#: src/agent/loop.py
+msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
+msgstr "orchestrator भूमिका से कोई मॉडल नहीं जुड़ा है। एक जोड़ें, या एक होस्ट और एक मॉडल बताएँ।"
+
+#: src/agent/loop.py
+msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
+msgstr "orchestrator भूमिका से जुड़ा मॉडल यहाँ अनुमत नहीं है। कोई अनुमत मॉडल जोड़ें, या एक होस्ट और एक मॉडल बताएँ।"
+
+#: src/agent/loop.py
+msgid "The model gave no answer and called no tool, even when told to."
+msgstr "मॉडल ने कोई उत्तर नहीं दिया और कोई टूल नहीं बुलाया, कहे जाने पर भी नहीं।"
 
 #: src/chat_run.py
 #, python-brace-format
@@ -5556,6 +5581,11 @@ msgstr "जारी रखें, बजट ${0} बढ़ाकर"
 #: src/cli/approver.py
 msgid "carry on, the limit of tool calls raised by {0}"
 msgstr "जारी रखें, टूल कॉल की सीमा {0} बढ़ाकर"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the limit of turns raised by {0}"
+msgstr "जारी रखें, बारियों की सीमा {0} बढ़ाकर"
 
 #: src/cli/approver.py
 msgid "carry on"

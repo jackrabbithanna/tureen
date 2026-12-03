@@ -1652,6 +1652,14 @@ msgstr "Φύλαξη δραστηριότητας για (ημέρες)"
 msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
 msgstr "Πόσο καιρό φυλάσσονται οι εντολές και οι εκτελέσεις εργαλείων πριν αφαιρεθούν. Το 0 τις φυλάσσει για πάντα."
 
+#: src/settings_registry.py
+msgid "Agent instructions"
+msgstr "Οδηγίες του πράκτορα"
+
+#: src/settings_registry.py
+msgid "What an agent is told about its work, after the rules Tureen gives it."
+msgstr "Τι λέγεται σε έναν πράκτορα για τη δουλειά του, μετά τους κανόνες που του δίνει το Tureen."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "Γραμμή εντολών"
@@ -1845,6 +1853,11 @@ msgstr "Αυτή η εκτέλεση έφτασε το όριο κλήσεων �
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "This run has reached its limit of turns: {0}. Allow that many more?"
+msgstr "Αυτή η εκτέλεση έφτασε το όριο γύρων: {0}. Να επιτραπούν άλλοι τόσοι;"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "Αυτή η εκτέλεση εξάντλησε τον προϋπολογισμό της των ${0}. Να επιτραπούν ακόμη ${1};"
 
@@ -1876,6 +1889,18 @@ msgstr[1] "Διακόπηκε μετά από {0} γύρους κλήσεων ε
 #: src/chat_run.py
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Το μοντέλο έδωσε μόνο τη συλλογιστική του, και καμία απάντηση όταν ρωτήθηκε ξανά."
+
+#: src/agent/loop.py
+msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
+msgstr "Κανένα μοντέλο δεν είναι δεμένο στον ρόλο orchestrator. Δέστε ένα, ή ορίστε έναν διακομιστή και ένα μοντέλο."
+
+#: src/agent/loop.py
+msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
+msgstr "Το μοντέλο που είναι δεμένο στον ρόλο orchestrator δεν επιτρέπεται εδώ. Δέστε ένα επιτρεπόμενο, ή ορίστε έναν διακομιστή και ένα μοντέλο."
+
+#: src/agent/loop.py
+msgid "The model gave no answer and called no tool, even when told to."
+msgstr "Το μοντέλο δεν έδωσε απάντηση ούτε κάλεσε εργαλείο, ακόμη και όταν του ζητήθηκε."
 
 #: src/chat_run.py
 #, python-brace-format
@@ -5636,6 +5661,11 @@ msgstr "συνέχεια, με τον προϋπολογισμό αυξημέν�
 #: src/cli/approver.py
 msgid "carry on, the limit of tool calls raised by {0}"
 msgstr "συνέχεια, με το όριο κλήσεων εργαλείων αυξημένο κατά {0}"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the limit of turns raised by {0}"
+msgstr "συνέχεια, με το όριο γύρων αυξημένο κατά {0}"
 
 #: src/cli/approver.py
 msgid "carry on"

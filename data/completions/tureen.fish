@@ -97,7 +97,7 @@ complete -c tureen -n '__tureen_at "chat"' -l tool -x -a '(__tureen_names tools)
 complete -c tureen -n '__tureen_at "chat"' -l continue -x -a '(__tureen_names sessions)' -d 'A new turn in this session'
 complete -c tureen -n '__tureen_at "chat"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
 complete -c tureen -n '__tureen_at "chat"' -l model -x -d 'The model'
-complete -c tureen -n '__tureen_at "chat"' -l role -x -a writer -d 'A role whose model to use'
+complete -c tureen -n '__tureen_at "chat"' -l role -x -a 'writer orchestrator' -d 'A role whose model to use'
 
 # tureen collections
 complete -c tureen -n '__tureen_at "collections"' -a list -d 'List the collections'

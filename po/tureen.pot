@@ -1536,6 +1536,14 @@ msgstr ""
 msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
 msgstr ""
 
+#: src/settings_registry.py
+msgid "Agent instructions"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "What an agent is told about its work, after the rules Tureen gives it."
+msgstr ""
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr ""
@@ -1729,6 +1737,11 @@ msgstr ""
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "This run has reached its limit of turns: {0}. Allow that many more?"
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr ""
 
@@ -1759,6 +1772,18 @@ msgstr[1] ""
 
 #: src/chat_run.py
 msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr ""
+
+#: src/agent/loop.py
+msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
+msgstr ""
+
+#: src/agent/loop.py
+msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
+msgstr ""
+
+#: src/agent/loop.py
+msgid "The model gave no answer and called no tool, even when told to."
 msgstr ""
 
 #: src/chat_run.py
@@ -5425,6 +5450,11 @@ msgstr ""
 
 #: src/cli/approver.py
 msgid "carry on, the limit of tool calls raised by {0}"
+msgstr ""
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the limit of turns raised by {0}"
 msgstr ""
 
 #: src/cli/approver.py

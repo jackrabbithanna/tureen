@@ -153,6 +153,7 @@ KEYS = {
     'approval.wait_seconds': (300, {}, False, False),
     'activity.record_commands': (True, {}, False, False),
     'activity.keep_days': (30, {}, False, False),
+    'agent.system_prompt': (settings_registry.DEFAULT_AGENT_PROMPT, {}, False, False),
 }
 PAID = {'ollama': False, 'lmstudio': False, 'openai': False, 'inference_manager': False,
         'ollama_cloud': True, 'openrouter': True, 'vercel': True, 'openai_official': True}
@@ -215,7 +216,7 @@ class MigrationTests(Fixture):
         self.assertEqual(self.version(self.path), 17)
 
     def test_a_new_database_has_the_tables_and_indexes_as_the_page_writes_them(self):
-        self.assertEqual(self.version(self.path), 20)
+        self.assertEqual(self.version(self.path), 21)
         with self.db._get_conn() as conn:
             stored = schema(conn)
             for statement in statements(PAGE_SQL) + statements(ARTIFACT_INDEXES):
@@ -240,7 +241,8 @@ class MigrationTests(Fixture):
             self.assertEqual(conn.execute('SELECT count(*) FROM settings').fetchone()[0], 0)
         self.assertEqual(made, ([('agent', None, None, 'default'), ('cli', None, None, 'default'), ('tab', None, None, 'default')],
                                 [('illustrator', 'image', None, None, 1), ('judge', 'decision', None, None, 1),
-                                 ('researcher', 'embedding', None, None, 1), ('writer', 'chat', None, None, 1)]))
+                                 ('orchestrator', 'chat', None, None, 1), ('researcher', 'embedding', None, None, 1),
+                                 ('writer', 'chat', None, None, 1)]))
         again = self.open()
         with again._get_conn() as conn:
             self.assertEqual(defaults(conn), made)
@@ -248,19 +250,57 @@ class MigrationTests(Fixture):
     def test_an_upgrade_from_version_17_names_every_host_and_writes_the_defaults(self):
         self.version_17(['Local Ollama', 'local  ollama', 'LM Studio (10.0.0.136)', '本地', '', 'Local-Ollama'])
         db = self.open()
-        self.assertIn('.pre-v20-', db.backup_path)
+        self.assertIn('.pre-v21-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 17)
-        self.assertEqual(self.version(self.path), 20)
+        self.assertEqual(self.version(self.path), 21)
         names = [db.settings.short_name(f'h{index}') for index in range(6)]
         self.assertEqual(names, ['local-ollama', 'local-ollama-2', 'lm-studio-10-0-0-136', 'host', 'host-2', 'local-ollama-3'])
         for name in names:
             self.assertTrue(SHORT_NAME.fullmatch(name))
         self.assertEqual(len(db.settings.allowed_models('tab')), 1)
-        self.assertEqual(len(db.settings.roles()), 4)
+        self.assertEqual(len(db.settings.roles()), 5)
         db.close()
         again = self.open()
         self.assertIsNone(again.backup_path)
         self.assertEqual([again.settings.short_name(f'h{index}') for index in range(6)], names)
+
+    def version_20(self, rows=()):
+        """A database as version 20 left it, with `rows` (name, kind, host id, model) among its roles."""
+        self.db.close()
+        for path in Path(self.temp.name).glob('tureen.db*'):
+            path.unlink()
+        old = database_at(self.path, 20)
+        old.hosts.add_host('h', 'Local', 'http://localhost:11434', False, 'ollama')
+        with old._get_conn() as conn:
+            conn.executemany('INSERT INTO roles(name, kind, host_id, model, updated_at) VALUES (?, ?, ?, ?, 1)', rows)
+            conn.commit()
+        old.close()
+        self.assertEqual(self.version(self.path), 20)
+
+    def roles_of(self, db):
+        return [(r['name'], r['kind'], r['host_id'], r['model'], r['is_builtin']) for r in db.settings.roles()]
+
+    def test_version_21_adds_the_orchestrator_once_whatever_path_the_database_took(self):
+        self.version_20()
+        upgraded = self.open()
+        self.assertIn('.pre-v21-', upgraded.backup_path)
+        self.assertEqual(self.version(self.path), 21)
+        roles = self.roles_of(upgraded)
+        self.assertEqual([role for role in roles if role[0] == 'orchestrator'], [('orchestrator', 'chat', None, None, 1)])
+        fresh = DatabaseManager(str(Path(self.temp.name) / 'fresh.db'))
+        self.addCleanup(fresh.close)
+        self.assertEqual(self.roles_of(fresh), roles)
+        upgraded.close()
+        self.assertEqual(self.roles_of(self.open()), roles)  # a second start adds nothing
+
+    def test_a_role_a_person_named_orchestrator_becomes_the_built_in_one(self):
+        for kind, bound in (('chat', ('h', 'm')), ('image', (None, None))):
+            with self.subTest(kind=kind):
+                self.version_20([('orchestrator', kind, 'h', 'm')])
+                db = self.open()
+                self.assertEqual([role for role in self.roles_of(db) if role[0] == 'orchestrator'],
+                                 [('orchestrator', 'chat', *bound, 1)])
+                db.close()
 
     def test_a_second_start_changes_nothing(self):
         self.version_17(['First'])
@@ -824,7 +864,8 @@ class RoleTests(Fixture):
 
     def test_the_users_own_roles_and_the_built_in_ones(self):
         self.assertEqual([(r['name'], r['kind'], r['is_builtin']) for r in self.settings.roles()],
-                         [('illustrator', 'image', 1), ('judge', 'decision', 1), ('researcher', 'embedding', 1), ('writer', 'chat', 1)])
+                         [('illustrator', 'image', 1), ('judge', 'decision', 1), ('orchestrator', 'chat', 1),
+                          ('researcher', 'embedding', 1), ('writer', 'chat', 1)])
         for change in (lambda: self.settings.remove_role('writer'), lambda: self.settings.rename_role('judge', 'critic')):
             with self.assertRaises(SettingRefused):
                 change()

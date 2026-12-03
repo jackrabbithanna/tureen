@@ -24,7 +24,10 @@ from .settings_registry import default_registry
 from .store_common import Repository
 
 SET_BY = ('preferences', 'approval', 'command', 'import', 'default')
-BUILTIN_ROLES = (('writer', 'chat'), ('judge', 'decision'), ('illustrator', 'image'), ('researcher', 'embedding'))
+# The built-in roles version 18 made; version 21 added the orchestrator, the model an agent's loop asks (`agent`).
+ROLES_V18 = (('writer', 'chat'), ('judge', 'decision'), ('illustrator', 'image'), ('researcher', 'embedding'))
+ORCHESTRATOR = 'orchestrator'
+BUILTIN_ROLES = (*ROLES_V18, (ORCHESTRATOR, 'chat'))
 ROLE_KINDS = ('chat', 'decision', 'image', 'embedding')
 # The profiles given "any configured host" when the database is made; `mcp` allows nothing until the user adds some.
 ANY_HOST_PROFILES = ('tab', 'cli', 'agent')
@@ -169,7 +172,18 @@ def migrate_settings(conn, progress=None):
     conn.executemany("INSERT INTO allowed_models(profile, host_id, model, added_by, added_at) VALUES (?, NULL, NULL, 'default', ?)",
                      [(profile, at) for profile in ANY_HOST_PROFILES])
     conn.executemany('INSERT INTO roles(name, kind, is_builtin, updated_at) VALUES (?, ?, 1, ?)',
-                     [(name, kind, at) for name, kind in BUILTIN_ROLES])
+                     [(name, kind, at) for name, kind in ROLES_V18])
+
+
+def migrate_roles(conn, progress=None):
+    """Version 21: the orchestrator, a built-in role of kind chat. A role of that name a person made becomes it: of
+    kind chat, its binding kept when it was a chat role's."""
+    at = time.time()
+    conn.execute("INSERT INTO roles(name, kind, is_builtin, updated_at) VALUES (?, 'chat', 1, ?) "
+                 "ON CONFLICT(name) DO UPDATE SET is_builtin=1, kind='chat', "
+                 "host_id=CASE WHEN roles.kind='chat' THEN roles.host_id END, "
+                 "model=CASE WHEN roles.kind='chat' THEN roles.model END, updated_at=excluded.updated_at",
+                 (ORCHESTRATOR, at))
 
 
 class Resolved(NamedTuple):

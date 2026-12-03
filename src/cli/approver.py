@@ -278,6 +278,8 @@ def _option_words(option: str, facts: dict) -> str:
     if limit.get('key') == 'limits.cost_budget' and isinstance(by, (int, float)):
         from .runner import amount
         return _('carry on, the budget raised by ${0}').format(amount(by))
+    if limit.get('key') == 'limits.max_turns' and isinstance(by, (int, float)):
+        return _('carry on, the limit of turns raised by {0}').format(int(by))
     if isinstance(by, (int, float)):
         return _('carry on, the limit of tool calls raised by {0}').format(int(by))
     return _('carry on')

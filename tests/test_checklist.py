@@ -12,6 +12,7 @@ import unittest
 import uuid
 from pathlib import Path
 
+import test_agent_loop as agent_tests
 import test_architecture as architecture
 import test_chat_run as chat_tests
 import test_comparison_run as comparison_tests
@@ -21,6 +22,7 @@ import test_image_run as image_tests
 import test_model_conversation_run as conversation_tests
 import test_tool_run as tool_tests
 from src import chat_run, comparison, decision_run, generate_run, image_run, model_conversation, tool_run
+from src.agent import loop as agent_loop
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.errors import InvalidParamsError
@@ -38,6 +40,10 @@ EXCEPTIONS = {
     ('tool', 3): 'Not yet (WP-65): no view draws a tool session; the history lists none, and the window opens no tab '
                  'for one. Step 3\'s `tureen tools call` prints one and step 5\'s MCP server answers with one; the '
                  'package that first draws one from its events names its modules in VIEWS.',
+    ('agent', 3): 'Not yet (WP-100): no view draws an agent\'s run; the history lists none (WP-102) and the window '
+                  'opens no tab for one (WP-103), which names its modules in VIEWS.',
+    ('agent', 8): 'Does not apply (WP-100): no tool starts an agent. A window\'s tab sends the record '
+                  '(`agent.loop.send_params`), and step 4\'s `tureen run` (WP-111) a command\'s.',
 }
 
 # The events Tureen emits (engine-protocol.md, "Events Tureen emits"). CUSTOM is allowed there but none is defined.
@@ -83,6 +89,7 @@ VIEWS = {
     'chat': ('widgets/chat_view.py', 'widgets/timeline.py', 'tab.py'),
     'generate': ('widgets/chat_view.py', 'widgets/timeline.py', 'tab.py'),
     'tool': (),  # none yet: see EXCEPTIONS
+    'agent': (),  # none yet: see EXCEPTIONS
 }
 # What the run store reads of a run: its row, its log and the rows derived from it.
 RUN_READS = frozenset({'get_run', 'read_events', 'read_session', 'read_changes', 'context_details', 'context_messages',
@@ -281,7 +288,14 @@ class ToolWalk(Walk, tool_tests.ToolCase):
         return tool_run.send_params('kit_read', {'key': 'a'})
 
 
-WALKS = (DecisionWalk, ImageWalk, ComparisonWalk, ConversationWalk, ChatWalk, GenerateWalk, ToolWalk)
+class AgentWalk(Walk, agent_tests.AgentCase):
+    kind = 'agent'
+
+    def plain(self):
+        return agent_loop.send_params('Describe a lantern.', rec.target('a41d', 'one'))
+
+
+WALKS = (DecisionWalk, ImageWalk, ComparisonWalk, ConversationWalk, ChatWalk, GenerateWalk, ToolWalk, AgentWalk)
 
 
 class KindsTests(unittest.TestCase):

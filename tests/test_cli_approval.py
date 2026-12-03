@@ -891,6 +891,14 @@ class TerminalTests(unittest.TestCase):
         self.assertEqual((approver.ALLOW_ONCE, approver.ALLOW_RUN, approver.REJECT_ONCE), policy.TERMINAL_OPTIONS)
         self.assertEqual((approver.LIMIT_RAISE, approver.LIMIT_FINISH), (LIMIT_RAISE, LIMIT_FINISH))
 
+    def test_each_limit_s_raise_is_said_in_its_own_words(self):
+        def words(key, by):
+            made = interrupt((LIMIT_RAISE, LIMIT_FINISH), ev.LIMIT, limit={'key': key, 'value': by, 'raise': by})
+            return [said for _key, _option, said in approver.choices(made)]
+        self.assertEqual(words('limits.max_turns', 12), ['carry on, the limit of turns raised by 12', 'finish here'])
+        self.assertEqual(words('limits.max_tool_calls', 3)[0], 'carry on, the limit of tool calls raised by 3')
+        self.assertEqual(words('limits.cost_budget', 0.5)[0], 'carry on, the budget raised by $0.5')
+
     def test_a_question_with_no_option_the_terminal_knows_is_walked_away_from_in_words(self):
         screen = Screen(self)
         terminal = approver.terminal(Output(io.StringIO(), Terminal()), screen.path)

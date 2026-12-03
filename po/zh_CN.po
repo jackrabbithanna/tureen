@@ -1545,6 +1545,14 @@ msgstr "活动保留天数"
 msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
 msgstr "命令和工具运行在被删除之前保留多长时间。0 表示永久保留。"
 
+#: src/settings_registry.py
+msgid "Agent instructions"
+msgstr "智能体说明"
+
+#: src/settings_registry.py
+msgid "What an agent is told about its work, after the rules Tureen gives it."
+msgstr "在 Tureen 给出的规则之后，告诉智能体的关于其工作的内容。"
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "命令行"
@@ -1737,6 +1745,11 @@ msgstr "本次运行已达到工具调用上限：{0}。再允许同样多次吗
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "This run has reached its limit of turns: {0}. Allow that many more?"
+msgstr "本次运行已达到轮次上限：{0}。再允许同样多轮吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "本次运行已用完 ${0} 的预算。再允许 ${1} 吗？"
 
@@ -1767,6 +1780,18 @@ msgstr[0] "已在 {0} 轮工具调用后停止。"
 #: src/chat_run.py
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "模型只给出了推理过程，再次询问后仍没有回答。"
+
+#: src/agent/loop.py
+msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
+msgstr "角色 orchestrator 没有绑定模型。请绑定一个，或指定主机和模型。"
+
+#: src/agent/loop.py
+msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
+msgstr "绑定到角色 orchestrator 的模型在此处不被允许。请绑定一个允许的模型，或指定主机和模型。"
+
+#: src/agent/loop.py
+msgid "The model gave no answer and called no tool, even when told to."
+msgstr "即使被要求，模型也没有给出回答，也没有调用任何工具。"
 
 #: src/chat_run.py
 #, python-brace-format
@@ -5433,6 +5458,11 @@ msgstr "继续，预算提高 ${0}"
 #: src/cli/approver.py
 msgid "carry on, the limit of tool calls raised by {0}"
 msgstr "继续，工具调用上限提高 {0}"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the limit of turns raised by {0}"
+msgstr "继续，轮次上限提高 {0}"
 
 #: src/cli/approver.py
 msgid "carry on"

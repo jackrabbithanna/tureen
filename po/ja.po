@@ -1550,6 +1550,14 @@ msgstr "アクティビティの保存期間 (日)"
 msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
 msgstr "コマンドとツールの実行を削除するまで保存しておく期間です。0 にすると無期限に保存します。"
 
+#: src/settings_registry.py
+msgid "Agent instructions"
+msgstr "エージェントへの指示"
+
+#: src/settings_registry.py
+msgid "What an agent is told about its work, after the rules Tureen gives it."
+msgstr "Tureen が与える規則の後に、エージェントに伝える作業についての説明です。"
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "コマンドライン"
@@ -1742,6 +1750,11 @@ msgstr "この実行はツール呼び出しの上限に達しました: {0}。�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "This run has reached its limit of turns: {0}. Allow that many more?"
+msgstr "この実行はターンの上限に達しました: {0}。同じ数だけ追加で許可しますか？"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "この実行は予算の ${0} を使い切りました。さらに ${1} を許可しますか？"
 
@@ -1772,6 +1785,18 @@ msgstr[0] "ツール呼び出しを {0} ラウンド行ったところで停止�
 #: src/chat_run.py
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "モデルは推論だけを返し、再度尋ねても回答しませんでした。"
+
+#: src/agent/loop.py
+msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
+msgstr "ロール orchestrator にモデルが割り当てられていません。割り当てるか、ホストとモデルを指定してください。"
+
+#: src/agent/loop.py
+msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
+msgstr "ロール orchestrator に割り当てられたモデルはここでは許可されていません。許可されたモデルを割り当てるか、ホストとモデルを指定してください。"
+
+#: src/agent/loop.py
+msgid "The model gave no answer and called no tool, even when told to."
+msgstr "モデルは指示されても回答せず、ツールも呼び出しませんでした。"
 
 #: src/chat_run.py
 #, python-brace-format
@@ -5440,6 +5465,11 @@ msgstr "続行 (予算を ${0} 引き上げる)"
 #: src/cli/approver.py
 msgid "carry on, the limit of tool calls raised by {0}"
 msgstr "続行 (ツール呼び出しの上限を {0} 引き上げる)"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the limit of turns raised by {0}"
+msgstr "続行 (ターンの上限を {0} 引き上げる)"
 
 #: src/cli/approver.py
 msgid "carry on"

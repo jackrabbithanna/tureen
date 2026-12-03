@@ -318,7 +318,7 @@ class ResolveTests(ModelCase):
             ({'prompt': 'Hi'}, 'The role writer is not bound to a model this run may use. Name a model instead, as '
                                '{"host": host, "name": name}; list_models with kind "chat" lists the models this run '
                                'may use.'),
-            ({'prompt': 'Hi', 'role': 'poet'}, 'There is no role named poet. The chat roles are: writer.'),
+            ({'prompt': 'Hi', 'role': 'poet'}, 'There is no role named poet. The chat roles are: orchestrator, writer.'),
             ({'prompt': 'Hi', 'role': 'judge'}, 'The role judge is for decision models, not chat models. '
                                                 'generate_text takes a chat role, such as writer.'),
             ({'prompt': 'Hi', 'model': {'host': 'Elsewhere', 'name': 'one'}},

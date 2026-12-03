@@ -386,6 +386,8 @@ class AttachmentTests(HandleCase):
                 context, tools, [executor_tests.call('kit_take', {'image': {'ref': 'attachment#1'}})])
             settled.extend(made.settled)
             return made.ask
+        # The scripted kind in place of the application's agent, for a call it makes itself.
+        getattr(self.engine, 'inner', self.engine).register(self.kinds['agent'])
         self.kinds['agent'].script(context_id, [[action]])
         task = self.engine.send(rec.send_params(
             test_engine.user(context_id=context_id, parts=[rec.text_part('Look'), rec.raw_part(PNG, 'image/png')]),

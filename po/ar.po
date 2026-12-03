@@ -1605,6 +1605,14 @@ msgstr "الاحتفاظ بالنشاط لمدة (أيام)"
 msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
 msgstr "المدة التي تُحفظ فيها الأوامر وتشغيلات الأدوات قبل إزالتها. القيمة 0 تحفظها إلى الأبد."
 
+#: src/settings_registry.py
+msgid "Agent instructions"
+msgstr "تعليمات الوكيل"
+
+#: src/settings_registry.py
+msgid "What an agent is told about its work, after the rules Tureen gives it."
+msgstr "ما يُقال للوكيل عن عمله، بعد القواعد التي يعطيه إياها Tureen."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "سطر الأوامر"
@@ -1802,6 +1810,11 @@ msgstr "بلغ هذا التشغيل حده من استدعاءات الأدوا
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "This run has reached its limit of turns: {0}. Allow that many more?"
+msgstr "بلغ هذا التشغيل حده من الأدوار: {0}. هل تسمح بالعدد نفسه مرة أخرى؟"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "استنفد هذا التشغيل ميزانيته البالغة ${0}. هل تسمح بمبلغ ${1} إضافي؟"
 
@@ -1837,6 +1850,18 @@ msgstr[5] "توقف بعد {0} جولة من استدعاءات الأدوات."
 #: src/chat_run.py
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "لم يقدّم النموذج سوى استدلاله، ولم يقدّم أي إجابة عند سؤاله مرة أخرى."
+
+#: src/agent/loop.py
+msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
+msgstr "لا يوجد نموذج مرتبط بالدور orchestrator. اربط نموذجًا، أو سمِّ مضيفًا ونموذجًا."
+
+#: src/agent/loop.py
+msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
+msgstr "النموذج المرتبط بالدور orchestrator غير مسموح به هنا. اربط نموذجًا مسموحًا به، أو سمِّ مضيفًا ونموذجًا."
+
+#: src/agent/loop.py
+msgid "The model gave no answer and called no tool, even when told to."
+msgstr "لم يقدّم النموذج أي إجابة ولم يستدعِ أي أداة، حتى عندما طُلب منه ذلك."
 
 #: src/chat_run.py
 #, python-brace-format
@@ -5542,6 +5567,11 @@ msgstr "المتابعة، مع رفع الميزانية بمقدار ${0}"
 #: src/cli/approver.py
 msgid "carry on, the limit of tool calls raised by {0}"
 msgstr "المتابعة، مع رفع حد استدعاءات الأدوات بمقدار {0}"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the limit of turns raised by {0}"
+msgstr "المتابعة، مع رفع حد الأدوار بمقدار {0}"
 
 #: src/cli/approver.py
 msgid "carry on"

@@ -90,6 +90,10 @@ LIST_PAGE, LIST_MOST = 50, 100
 PROFILE_ORIGIN = {'tab': 'window', 'cli': 'cli', 'mcp': 'mcp', 'agent': 'window'}
 # The profile of a client of kind `command` (`names.CLIENT_KINDS`), and of no other kind.
 COMMAND_PROFILE = 'cli'
+# The kinds that run as an agent: started from the window (a sender of profile `tab`), they take the profile `agent`,
+# whose settings and allowed models are the agent's own. A client never names it (`records.DAEMON_FIELDS`); from a
+# command they stay `cli`.
+AGENT_KINDS = ('agent', 'recipe')
 TITLE_LENGTH = 80
 
 
@@ -1455,10 +1459,14 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         (`tools.policy`). The mark is kept in the run's record beside its settings and profile, never taken from the
         client (`records.DAEMON_FIELDS`), so a later stretch and a restart read it from the record as kept.
 
+        An agent's run from the window starts from the profile `agent` (`AGENT_KINDS`).
+
         Where a command's session is kept (`keep`, `_keeping`): `none` only for a session the request makes, and
         then the session is deleted once the run has ended, however it ends, and `holder` has let go; `history`
         makes the session the history's (origin `window`), or moves a command's session there."""
         record, message = sent.request, sent.message
+        if profile == 'tab' and record['kind'] in AGENT_KINDS:
+            profile = 'agent'
         if profile != COMMAND_PROFILE:
             for key in rec.COMMAND_FIELDS:
                 if key in record:

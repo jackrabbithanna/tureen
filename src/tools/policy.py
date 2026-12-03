@@ -64,6 +64,7 @@ NOBODY = 'nobody'
 
 MAX_TOOL_CALLS = 'limits.max_tool_calls'
 COST_BUDGET = 'limits.cost_budget'
+MAX_TURNS = 'limits.max_turns'
 DEFAULTS = {descriptor.key: descriptor for descriptor in DESCRIPTORS}
 
 
@@ -193,6 +194,16 @@ def _limit(call: Call) -> Optional[Limit]:
         if call.spent > allowed:
             return Limit(COST_BUDGET, budget, call.raised_budget, call.spent - allowed)
     return None
+
+
+def turn_limit(settings: dict, profile: str, turns: int, raised: float) -> Optional[Limit]:
+    """Whether a run that has made `turns` requests of its model may not make one more: `limits.max_turns` (the
+    run's value, or the profile's built-in default) with what was granted beyond it (`raised`) reached."""
+    descriptor = DEFAULTS[MAX_TURNS]
+    value = settings[MAX_TURNS] if MAX_TURNS in settings else descriptor.profile_defaults.get(profile, descriptor.default)
+    if value is None or turns + 1 <= value + raised:
+        return None
+    return Limit(MAX_TURNS, value, raised, turns + 1 - (value + raised))
 
 
 def _ask(call: Call, risk: Risk) -> Verdict:

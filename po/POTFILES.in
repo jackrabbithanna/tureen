@@ -1,6 +1,7 @@
 # List of source files containing translatable strings. Keep sorted.
 data/io.github.jackrabbithanna.Tureen.desktop.in
 data/io.github.jackrabbithanna.Tureen.metainfo.xml.in
+src/agent/loop.py
 src/ai_bubble.ui
 src/attach_failure.py
 src/bubbles.py

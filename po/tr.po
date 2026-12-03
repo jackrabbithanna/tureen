@@ -1619,6 +1619,14 @@ msgstr "Etkinliği tutma süresi (gün)"
 msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
 msgstr "Komutların ve araç çalıştırmalarının kaldırılmadan önce ne kadar süre tutulacağı. 0 onları süresiz tutar."
 
+#: src/settings_registry.py
+msgid "Agent instructions"
+msgstr "Ajan yönergeleri"
+
+#: src/settings_registry.py
+msgid "What an agent is told about its work, after the rules Tureen gives it."
+msgstr "Tureen’in verdiği kurallardan sonra bir ajana işi hakkında söylenenler."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "Komut Satırı"
@@ -1812,6 +1820,11 @@ msgstr "Bu çalıştırma araç çağrısı sınırına ulaştı: {0}. Bir o kad
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "This run has reached its limit of turns: {0}. Allow that many more?"
+msgstr "Bu çalıştırma tur sınırına ulaştı: {0}. Bir o kadar daha izin verilsin mi?"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "Bu çalıştırma ${0} tutarındaki bütçesini harcadı. ${1} daha izin verilsin mi?"
 
@@ -1843,6 +1856,18 @@ msgstr[1] "{0} tur araç çağrısından sonra durduruldu."
 #: src/chat_run.py
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Model yalnızca akıl yürütmesini verdi ve yeniden sorulduğunda yanıt vermedi."
+
+#: src/agent/loop.py
+msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
+msgstr "orchestrator rolüne bağlı bir model yok. Bir tane bağlayın ya da bir sunucu ve bir model belirtin."
+
+#: src/agent/loop.py
+msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
+msgstr "orchestrator rolüne bağlı modele burada izin verilmiyor. İzin verilen bir model bağlayın ya da bir sunucu ve bir model belirtin."
+
+#: src/agent/loop.py
+msgid "The model gave no answer and called no tool, even when told to."
+msgstr "Model, istendiğinde bile yanıt vermedi ve hiçbir araç çağırmadı."
 
 #: src/chat_run.py
 #, python-brace-format
@@ -5575,6 +5600,11 @@ msgstr "devam et, bütçe ${0} artırılarak"
 #: src/cli/approver.py
 msgid "carry on, the limit of tool calls raised by {0}"
 msgstr "devam et, araç çağrısı sınırı {0} artırılarak"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the limit of turns raised by {0}"
+msgstr "devam et, tur sınırı {0} artırılarak"
 
 #: src/cli/approver.py
 msgid "carry on"

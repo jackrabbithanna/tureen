@@ -92,7 +92,7 @@ _tureen__chat() {
     '--continue=[a new turn in this session]:session:_tureen_names sessions' \
     '--host=[the model'\''s host]:host:_tureen_names hosts' \
     '--model=[the model]:model: ' \
-    '--role=[a role whose model to use]:role:(writer)' \
+    '--role=[a role whose model to use]:role:(writer orchestrator)' \
     $_tureen_run \
     '1::prompt: '
 }

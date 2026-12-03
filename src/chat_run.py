@@ -853,7 +853,7 @@ class _Reply:
         self.message.end(metadata=self.metadata(status, **figures))
 
 
-class _Spent:
+class Spent:
     """What a stretch has used so far, told to the engine as it grows so that its close says it however the
     stretch ends: each reply's token usage and the usage of what its rounds' tools asked (`executor.spent_by`),
     each once, their cost, and the figures of the last reply."""
@@ -923,6 +923,146 @@ def _name_of(call):
     function = call.get('function') if isinstance(call, dict) else None
     name = function.get('name') if isinstance(function, dict) else None
     return name if isinstance(name, str) else ''
+
+
+# Asking a model, shared by every kind that asks a chat model with the session's context: the chat's turn and the
+# agent's loop (`agent.loop`).
+
+def prepare(app, context, said, wire, retrieval, sees, asking):
+    """(messages, base): what the host is sent, the system prompt first and the passages on the turn's own
+    message, and what its reply's end says however it ends; or the failure of the run. `said` is the context
+    (`context_of`), `asking` whether the host has not been asked in this run yet."""
+    # As the window estimated it: over the history it kept, its images among it.
+    estimate = estimate_context(said, wire, retrieval)
+    # A model known not to see images is sent none of the history's (it was refused one of its own).
+    omitted = sees is False and any('images' in message for message in said)
+    said = copy.deepcopy(said)
+    if omitted:
+        for message in said:
+            message.pop('images', None)
+    try:
+        for message in said:
+            if 'images' in message:
+                message['images'] = [_image(context, artifact_id) for artifact_id in message['images']]
+                message['images'] = [image for image in message['images'] if image is not None]
+                if not message['images']:
+                    del message['images']
+    except KeyError:
+        return context.fail(_('Error occurred.'), 'artifact', metadata=_not_asked() if asking else None)
+    # An image `view_image` showed that is not sent (gone, or the model does not see): nor are the words about it.
+    messages = [message for message in said if not (message.get(NOTE) == VIEW_IMAGE and not message.get('images'))]
+    if wire.system:
+        messages.insert(0, {'role': 'system', 'content': wire.system})
+    pictures = app.knowledge.hit_images(retrieval) if retrieval and sees is True else None
+    head, tail = _sendable(messages)
+    messages = _joined(augmented_messages(head, retrieval, pictures or None) + tail)
+    return messages, {'contextEstimate': estimate, 'historyImagesOmitted': True if omitted else None}
+
+
+def _image(context, artifact_id):
+    """An image of the context as base64; one of this turn's that is gone fails the run (KeyError), an
+    earlier turn's is left out."""
+    try:
+        return base64.b64encode(context.read_artifact(artifact_id)[0]).decode('ascii')
+    except KeyError:
+        if any(parse_artifact_url(part['url']) == artifact_id
+               for part in (context.message or {}).get('parts', []) if 'url' in part):
+            raise
+        log.warning('Chat %s: an earlier turn\'s image %s is gone; it is not sent', context.task_id, artifact_id)
+        return None
+
+
+def asking(context, spent, asked_at, base):
+    """Say that the host is asked from here: a stop before it says anything closes the run with how long it was
+    asked, and what the stretch had used by then."""
+    carried = {'cost': ev.cost(spent.cost)} if spent.cost is not None else {}
+    context.spent(spent.usage(), lambda: ev.tureen_metadata(
+        asked=True, elapsedSeconds=time.monotonic() - asked_at, historyImagesOmitted=base['historyImagesOmitted'],
+        **carried))
+
+
+def ask_model(app, context, connection, model, messages, sending, cancel, base):
+    """(the reply, its last piece, the host's last chunk), the reply written all but its end; or the run's
+    end when the host failed (`Fail`) or was stopped. `sending` is the wire with every tool offered: a stopped
+    reply's calls are checked against all of them."""
+    reply = _Reply(context, sending, base)
+    try:
+        if cancel.is_cancelled():
+            raise RequestCancelled()
+        with app.services.models.using(connection, model):
+            for chunk in connection.chat(model=model, messages=messages, cancellable=cancel, tools=sending.tools,
+                                         **sending.provider_args()):
+                # A chunk is taken before a stop is looked at: a stop that comes with the last one does not
+                # lose the answer it ends.
+                piece = _piece(chunk)
+                if chunk.get('done'):
+                    done = chunk
+                    break
+                reply.write(*piece)
+                if cancel.is_cancelled():
+                    raise RequestCancelled()
+            else:
+                raise ProviderError(_('Response ended before completion.'))
+    except RequestCancelled:
+        context.check()  # the run is stopped: the engine closes what is open with the reply's figures
+        reply.end(STOPPED)  # the host gave up by itself: a stopped reply, as before
+        return context.cancelled()
+    except Exception as exc:
+        context.check()
+        error = str(exc) or _('Error occurred.')
+        reply.end(FAILED, error=error)
+        return context.fail(error)
+    return reply, piece, done
+
+
+def reply_figures(provider, model, reply, done):
+    """(metrics, usage, figures) of a reply its host has finished: the counts on its last chunk `done`, the token
+    usage they make, and how long the reply took."""
+    metrics = {key: done[key] for key in METRIC_KEYS if key in done}
+    usage = _usage(provider, model, metrics)
+    figures = ev.figures(first_token_seconds=reply.first, elapsed_seconds=time.monotonic() - reply.started,
+                         done_reason=done.get('done_reason'))
+    return metrics, usage, figures
+
+
+def said_nothing(reply, done, retried, host_name):
+    """What a reply that ended says of the small-model rules (architecture.md, "Small local models"): (unsaid,
+    reasoned, failure). Unsaid: no text at all (a reply of spaces is a reply) and no call. Reasoned: unsaid, with
+    reasoning, which is asked again once, unless the host cut it short at its length (`done_reason` `length`, as
+    every provider reports it). The failure, in words, when it was asked again already (`retried`), or when it is
+    unsaid with no reasoning and output tokens counted: an error that names the host."""
+    unsaid = not reply.calls and reply.text == ''
+    reasoned = unsaid and bool(reply.thought) and done.get('done_reason') != 'length'
+    counted = done.get('eval_count')
+    failure = None
+    if reasoned and retried:
+        failure = _('The model gave only its reasoning, and no answer when asked again.')
+    elif unsaid and not reply.thought and type(counted) is int and counted > 0:
+        failure = _('{0} sent an empty reply, though it counted {1} output tokens.').format(host_name, counted)
+    return unsaid, reasoned, failure
+
+
+def round_end(context, made, spent, spent_by):
+    """(the ask, the ending) of the executor's round `made`, what its tools spent added to the stretch's first: the
+    outcome that ends the stretch to ask, or None; and, when the run ends here, the figures its close names (an
+    approval of the round nobody answered, in this stretch or an earlier one of it: `unanswered`; a limit nobody
+    raised: `limit`; and a `note` for a person), or None for the model to be asked again."""
+    spent.ran(spent_by(made))
+    context.spent(spent.usage(), spent.metadata())
+    if made.ask is not None:
+        return made.ask, None
+    unanswered = made.unanswered or any(settled.code == UNANSWERED for settled in made.settled)
+    if not unanswered and made.limit is None:
+        return None, None
+    note = _('Limit reached') if made.limit is not None else _('Stopped: a question about a tool call was not answered.')
+    return None, {'limit': made.limit, 'unanswered': True if unanswered else None, 'note': note}
+
+
+def close(context, text, spent, **figures):
+    """Complete the run with `text`, the last reply's, as its answer (`text#1`), with what the stretch spent and
+    `figures`; call inside `context.keeping()`."""
+    return context.finish([context.artifact([rec.text_part(text)], name=f'{HANDLE}#1')], usage=spent.usage(),
+                          metadata=spent.metadata(**figures))
 
 
 def round_limit_note(rounds):
@@ -1039,11 +1179,11 @@ class ChatKind(RunKind):
             choice = (entry.get('payload') or {}).get('optionId') if entry.get('status') == ev.RESOLVED else KEEP
             if choice not in (RETRY, WITHOUT):
                 return context.cancelled(metadata=_not_asked())
-        asking = context.first or choice is not None  # the host has not been asked in this run yet
-        if asking:
+        first_ask = context.first or choice is not None  # the host has not been asked in this run yet
+        if first_ask:
             context.spent(None, _not_asked())  # a stop before the host is asked says so
         model = record['target']['model']
-        spent = _Spent()
+        spent = Spent()
         # What the model is offered: the playground's tools and Tureen's, which the host is checked for as well.
         offered = [*(wire.tools or []), *tools.wire_tools()] or None
         sending = dataclasses.replace(wire, tools=offered)
@@ -1059,37 +1199,37 @@ class ChatKind(RunKind):
         cancel = Gio.Cancellable()
         context.on_cancel(cancel)
         parts = (context.message or {}).get('parts', [])
-        attached = asking and any('url' in part for part in parts)
+        attached = first_ask and any('url' in part for part in parts)
         try:
             host, connection, sees = check_target(app, record['target'], sending, attached, cancel)
-            if asking and knowledge.get('enabled') and choice != WITHOUT:
+            if first_ask and knowledge.get('enabled') and choice != WITHOUT:
                 validate_rag(knowledge)
         except RequestCancelled:
             context.check()
-            return context.fail(_('Stopped'), 'cancelled', metadata=_not_asked() if asking else None)
+            return context.fail(_('Stopped'), 'cancelled', metadata=_not_asked() if first_ask else None)
         except (ValueError, ProviderError) as exc:
-            return context.fail(str(exc) or _('Error occurred.'), metadata=_not_asked() if asking else None)
+            return context.fail(str(exc) or _('Error occurred.'), metadata=_not_asked() if first_ask else None)
         caller = Caller(record['target']['hostId'], model, sees)
         said, retrieval = context_of(context.context_details(), context.task_id)
-        if asking and knowledge.get('enabled') and choice != WITHOUT:
+        if first_ask and knowledge.get('enabled') and choice != WITHOUT:
             retrieval = self._search(context, knowledge, settings.view.query_override, parts, cancel)
             if isinstance(retrieval, str):
                 return self._ask_again(context, retrieval)
-        elif asking:
+        elif first_ask:
             retrieval = None
         name = host.get('name') or record['target']['hostId']
         asked_at, retried = None, False
         while True:
-            prepared = self._prepare(context, said, sending, retrieval, sees, asking)
+            prepared = prepare(app, context, said, sending, retrieval, sees, first_ask)
             if not isinstance(prepared, tuple):
                 return prepared
             messages, base = prepared
             # The host is asked from here: a stop before it says anything closes the run with how long it was
             # asked, and what the stretch had used by then.
             asked_at = asked_at or time.monotonic()
-            self._asking(context, spent, asked_at, base)
-            asking = False
-            given = self._ask(context, connection, model, messages, sending, cancel, base)
+            asking(context, spent, asked_at, base)
+            first_ask = False
+            given = ask_model(app, context, connection, model, messages, sending, cancel, base)
             if not isinstance(given, tuple):
                 return given
             reply, piece, done = given
@@ -1108,43 +1248,6 @@ class ChatKind(RunKind):
                 log.exception('Chat %s: the answer could not be written', context.task_id)
                 return context.fail(str(exc) or _('Error occurred.'))
             said = context_of(context.context_details(), context.task_id)[0]
-
-    def _prepare(self, context, said, wire, retrieval, sees, asking):
-        """(messages, base): what the host is sent, the system prompt first and the passages on the turn's own
-        message, and what its reply's end says however it ends; or the failure of the run."""
-        app = self.app
-        # As the window estimated it: over the history it kept, its images among it.
-        estimate = estimate_context(said, wire, retrieval)
-        # A model known not to see images is sent none of the history's (it was refused one of its own).
-        omitted = sees is False and any('images' in message for message in said)
-        said = copy.deepcopy(said)
-        if omitted:
-            for message in said:
-                message.pop('images', None)
-        try:
-            for message in said:
-                if 'images' in message:
-                    message['images'] = [self._image(context, artifact_id) for artifact_id in message['images']]
-                    message['images'] = [image for image in message['images'] if image is not None]
-                    if not message['images']:
-                        del message['images']
-        except KeyError:
-            return context.fail(_('Error occurred.'), 'artifact', metadata=_not_asked() if asking else None)
-        # An image `view_image` showed that is not sent (gone, or the model does not see): nor are the words about it.
-        messages = [message for message in said if not (message.get(NOTE) == VIEW_IMAGE and not message.get('images'))]
-        if wire.system:
-            messages.insert(0, {'role': 'system', 'content': wire.system})
-        pictures = app.knowledge.hit_images(retrieval) if retrieval and sees is True else None
-        head, tail = _sendable(messages)
-        messages = _joined(augmented_messages(head, retrieval, pictures or None) + tail)
-        return messages, {'contextEstimate': estimate, 'historyImagesOmitted': True if omitted else None}
-
-    @staticmethod
-    def _asking(context, spent, asked_at, base):
-        carried = {'cost': ev.cost(spent.cost)} if spent.cost is not None else {}
-        context.spent(spent.usage(), lambda: ev.tureen_metadata(
-            asked=True, elapsedSeconds=time.monotonic() - asked_at, historyImagesOmitted=base['historyImagesOmitted'],
-            **carried))
 
     def _search(self, context, knowledge, override, parts, cancel):
         """Search the sources: the call is written before it is made, its result or its error after. Returns
@@ -1177,51 +1280,6 @@ class ChatKind(RunKind):
         return context.ask([context.interrupt(ev.QUESTION, error, response_schema=schema, options=options,
                                               expires=False)])
 
-    def _image(self, context, artifact_id):
-        """An image of the context as base64; one of this turn's that is gone fails the run (KeyError), an
-        earlier turn's is left out."""
-        try:
-            return base64.b64encode(context.read_artifact(artifact_id)[0]).decode('ascii')
-        except KeyError:
-            if any(parse_artifact_url(part['url']) == artifact_id
-                   for part in (context.message or {}).get('parts', []) if 'url' in part):
-                raise
-            log.warning('Chat %s: an earlier turn\'s image %s is gone; it is not sent', context.task_id, artifact_id)
-            return None
-
-    def _ask(self, context, connection, model, messages, sending, cancel, base):
-        """(the reply, its last piece, the host's last chunk), the reply written all but its end; or the run's
-        end when the host failed or was stopped. `sending` is the wire with every tool offered: a stopped reply's
-        calls are checked against all of them."""
-        reply = _Reply(context, sending, base)
-        try:
-            if cancel.is_cancelled():
-                raise RequestCancelled()
-            with self.app.services.models.using(connection, model):
-                for chunk in connection.chat(model=model, messages=messages, cancellable=cancel, tools=sending.tools,
-                                             **sending.provider_args()):
-                    # A chunk is taken before a stop is looked at: a stop that comes with the last one does not
-                    # lose the answer it ends.
-                    piece = _piece(chunk)
-                    if chunk.get('done'):
-                        done = chunk
-                        break
-                    reply.write(*piece)
-                    if cancel.is_cancelled():
-                        raise RequestCancelled()
-                else:
-                    raise ProviderError(_('Response ended before completion.'))
-        except RequestCancelled:
-            context.check()  # the run is stopped: the engine closes what is open with the reply's figures
-            reply.end(STOPPED)  # the host gave up by itself: a stopped reply, as before
-            return context.cancelled()
-        except Exception as exc:
-            context.check()
-            error = str(exc) or _('Error occurred.')
-            reply.end(FAILED, error=error)
-            return context.fail(error)
-        return reply, piece, done
-
     @staticmethod
     def _split(calls, tools, wire):
         """A reply's calls as (Tureen's, the playground's). With none of Tureen's switched on, every call is the
@@ -1238,10 +1296,7 @@ class ChatKind(RunKind):
     def _answered(self, context, connection, model, reply, piece, done, wire, tools, spent, host_name, retried):
         """End the reply and say what comes of it: ('done', the run's outcome), ('retry', None) for a reply with
         reasoning alone asked once, or ('calls', (Tureen's calls, the playground's as (call, check))) for a round."""
-        metrics = {key: done[key] for key in METRIC_KEYS if key in done}
-        usage = _usage(connection.kind, model, metrics)
-        figures = ev.figures(first_token_seconds=reply.first, elapsed_seconds=time.monotonic() - reply.started,
-                             done_reason=done.get('done_reason'))
+        metrics, usage, figures = reply_figures(connection.kind, model, reply, done)
         # What it cost is the stretch's at once, before its reply's end: a stop that comes now keeps it.
         spent.replied(usage, figures)
         context.spent(spent.usage(), spent.metadata())
@@ -1257,18 +1312,9 @@ class ChatKind(RunKind):
                 except Exception as exc:
                     validation = {'status': 'incomplete', 'error': str(exc)}
             invalid = round_ is not None and round_['state'] != 'pending'
-            # Nothing said: no text at all (a reply of spaces is a reply) and no call. With reasoning, it is asked
-            # again once, unless the host cut it short at its length (`done_reason` `length`, as every provider
-            # reports it), which ends as a reply cut short always did; without, and with output tokens counted, it
-            # is an error.
-            unsaid = not calls and reply.text == ''
-            reasoned = unsaid and bool(reply.thought) and done.get('done_reason') != 'length'
-            counted = done.get('eval_count')
-            failure = None
-            if reasoned and retried:
-                failure = _('The model gave only its reasoning, and no answer when asked again.')
-            elif unsaid and not reply.thought and type(counted) is int and counted > 0:
-                failure = _('{0} sent an empty reply, though it counted {1} output tokens.').format(host_name, counted)
+            # Nothing said, it may be asked again once; else it may be an error (`said_nothing`). A reply cut short
+            # at its length ends as a reply cut short always did.
+            _unsaid, reasoned, failure = said_nothing(reply, done, retried, host_name)
             kept = [(call, check) for call, check in zip(manual, round_['validation'])] if ours and manual else []
             reply.end(FAILED if failure else COMPLETE, error=failure, metrics=metrics or None,
                       doneReason=done.get('done_reason'), validation=validation,
@@ -1318,39 +1364,31 @@ class ChatKind(RunKind):
         return self._after(context, made, spent, spent_by, parent, reply.text, manual)
 
     def _after(self, context, made, spent, spent_by, parent=None, text=None, manual=None):
-        """What follows the executor's round `made`: the stretch ends to ask again, the turn ends (an approval
-        nobody answered, a limit nobody raised), the playground's calls of the reply are left to the user, or None:
-        the model is asked again. What the round's tools spent is the stretch's first."""
-        spent.ran(spent_by(made))
-        context.spent(spent.usage(), spent.metadata())
-        if made.ask is not None:
-            return made.ask
+        """What follows the executor's round `made` (`round_end`): the stretch ends to ask again, the turn ends (an
+        approval nobody answered, a limit nobody raised), the playground's calls of the reply are left to the user,
+        or None: the model is asked again."""
+        asked, ending = round_end(context, made, spent, spent_by)
+        if asked is not None:
+            return asked
         if parent is None:
             parent = _parent_of(context, made)
         if manual is None:
             manual = _manual_of(context, parent)
-        # An approval of the round nobody answered, in this stretch or an earlier one of it.
-        unanswered = made.unanswered or any(settled.code == UNANSWERED for settled in made.settled)
-        if unanswered or made.limit is not None:
-            note = _('Limit reached') if made.limit is not None else _('Stopped: a question about a tool call was '
-                                                                         'not answered.')
+        if ending is not None:
             with context.keeping():
                 for call, check in manual:
                     call_id = self._call(context, parent, call, check)
                     context.tool_result(call_id, f'The turn ended before this call was given to the user, so '
                                                  f'{call["function"]["name"]} was not run.',
                                         metadata=ev.tureen_metadata(ending=ev.ENDED_REFUSED, code=ENDED_CODE))
-                return self._close(context, _said_in(context, parent) if text is None else text, spent,
-                                   limit=made.limit, unanswered=True if unanswered else None, note=note)
+                return close(context, _said_in(context, parent) if text is None else text, spent, **ending)
         if manual:
             return context.pending([self._call(context, parent, call, check) for call, check in manual])
         return None
 
     @staticmethod
     def _close(context, text, spent, **figures):
-        """Complete the turn with `text`, the last reply's, as its answer; call inside `context.keeping()`."""
-        return context.finish([context.artifact([rec.text_part(text)], name=f'{HANDLE}#1')], usage=spent.usage(),
-                              metadata=spent.metadata(**figures))
+        return close(context, text, spent, **figures)
 
     @staticmethod
     def _call(context, parent, call, check):
