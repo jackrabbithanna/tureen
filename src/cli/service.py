@@ -1,0 +1,125 @@
+"""A command's link to Tureen's background service: a client of kind `command` (`engine.client.attached`, which
+starts the daemon when none serves the data folder), made at the command's first call and closed as it ends. What
+went wrong is said on standard error in the command's words (`attach_failure`), with the command's exit status.
+
+A daemon of another version (`engine_of`): an earlier one is asked to make way (`attach.take_over`, as the window
+does) and the command attaches to the daemon of its own version that then starts; the earlier daemon grants it
+only when nothing is in use (decision 7 of step 3), and otherwise the command says what is in the way and stops. A
+later daemon, or one whose order cannot be told, is never asked: the command says so and stops. Nothing is
+interrupted, signalled or waited out.
+
+The command never runs the engine itself (decision 5 of step 3)."""
+from gettext import gettext as _
+from typing import Any, Callable, Optional
+
+from ..attach_failure import COMMAND, explain
+from ..engine import attach
+from ..engine.client import CallTimedOut, EngineClient, attached
+from ..engine.connection import ConnectionClosed
+from ..engine.errors import ClientNotPermittedError, EngineError, InvalidParamsError
+from ..engine.names import MARKED
+from . import statuses
+from .output import Output
+
+
+def _served(engine: EngineClient) -> str:
+    return str((engine.connection.server or {}).get('serverInfo', {}).get('version'))
+
+
+def engine_of(version: str, **options) -> EngineClient:
+    """A client of kind `command` of the daemon for the data folder, at this command's `version`: see the module.
+    `attach.OtherVersion` for a later daemon, one that cannot be ordered, or an earlier one still there once asked;
+    `attach.TakeOverFailed` when the earlier one refused, or did not go."""
+    engine = attached(version, kind='command', **options)
+    served = _served(engine)
+    if served == version:
+        return engine
+    try:
+        if attach.compare_versions(served, version) != -1:
+            raise attach.OtherVersion(served, version)
+        attach.take_over(engine.connection, version, served)
+    finally:
+        engine.close()
+    engine = attached(version, kind='command', **options)
+    if _served(engine) != version:
+        engine.close()
+        raise attach.OtherVersion(_served(engine), version)
+    return engine
+
+
+def marked(error: Exception) -> bool:
+    """Whether `error` is the daemon's refusal of a call that writes to a command its agent started (C38): such a
+    command may only read."""
+    data = getattr(error, 'data', None)
+    return isinstance(error, ClientNotPermittedError) and isinstance(data, dict) and data.get('reason') == MARKED
+
+
+def marked_words() -> str:
+    return _('This command was started by Tureen’s agent, and such a command may only read: it cannot start a run '
+             'or change anything.')
+
+
+class Failed(Exception):
+    """A call did not give its answer; what went wrong has been said. `status` is the command's exit status."""
+
+    def __init__(self, status: int):
+        super().__init__(status)
+        self.status = status
+
+
+class Service:
+    """`call(make)` gives `make(engine)`'s answer, or raises `Failed` once it has said why there is none."""
+
+    def __init__(self, version: str, output: Output, options: Optional[dict] = None, launcher: Optional[str] = None):
+        self.version, self.output, self.launcher = version, output, launcher
+        self.options = dict(options or {})
+        if output.person:
+            # What the daemon opening says it does (a backup, an upgrade of the database), for a person waiting.
+            self.options.setdefault('progress', output.say)
+        self._engine: Optional[EngineClient] = None
+
+    def engine(self) -> EngineClient:
+        if self._engine is None:
+            if self.launcher is not None:
+                attach.LAUNCHER = self.launcher
+            try:
+                self._engine = engine_of(self.version, **self.options)
+            except Exception as error:  # every way attaching fails is the service not reached
+                data = self.options.get('data') or attach.data_folder(self.options.get('environ'))
+                self.output.say(explain(error, data, COMMAND)[1])
+                raise Failed(statuses.NO_SERVICE) from error
+        return self._engine
+
+    def call(self, make: Callable[[EngineClient], Any]) -> Any:
+        engine = self.engine()
+        try:
+            return make(engine)
+        except (EngineError, ValueError) as error:
+            raise self.failure(error) from error
+
+    def failure(self, error: Exception) -> Failed:
+        """Say why a call gave no answer (`error`, which the call raised), and give the `Failed` to raise. A call
+        that writes, a run's start among them, refused to a command Tureen's agent started is said in one sentence of
+        the command's own (`marked_words`), with the status for a refusal, whichever command made it. A call
+        that could not be written (`ValueError`: a value JSON cannot hold, a message over the wire's limit) fails.
+        One not answered in time is said with "try again", which fits a call that changes nothing; a run's start,
+        which may have been made all the same, is the runner's to say."""
+        if isinstance(error, ConnectionClosed):
+            self.output.say(_('The connection to Tureen’s background service was lost before it answered.'))
+            return Failed(statuses.NO_SERVICE)
+        if isinstance(error, CallTimedOut):
+            self.output.say(_('Tureen’s background service did not answer in time. Try again.'))
+            return Failed(statuses.FAILED)
+        if isinstance(error, ValueError):
+            self.output.say(_('The request could not be sent: {0}').format(error))
+            return Failed(statuses.FAILED)
+        if isinstance(error, ClientNotPermittedError):
+            self.output.say(marked_words() if marked(error) else str(error))
+            return Failed(statuses.REFUSED)
+        self.output.say(str(error))
+        return Failed(statuses.USAGE if isinstance(error, InvalidParamsError) else statuses.FAILED)
+
+    def close(self):
+        if self._engine is not None:
+            self._engine.close()
+            self._engine = None

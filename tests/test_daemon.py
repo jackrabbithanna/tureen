@@ -53,6 +53,24 @@ def started(script):
     return rec.send_params(message, TOOL)
 
 
+def settled(client, task) -> list:
+    """The run's stored events, once they stay the same a while: a gated run then waits at its gate."""
+    rows: list = []
+
+    def same():
+        nonlocal rows
+        before, rows = rows, client.call('events/read', {'taskId': task['id']}, WAIT)
+        time.sleep(0.2)
+        return rows and rows == before
+    until(same, WAIT, 'The run did not settle')
+    return rows
+
+
+def without_text(rows) -> list:
+    """Stored events without the text a message has so far, which is whole once it ends."""
+    return [{key: value for key, value in row.items() if key != 'content'} for row in rows]
+
+
 def cmdline(pid) -> str:
     try:
         return Path(f'/proc/{pid}/cmdline').read_bytes().replace(b'\0', b' ').decode(errors='replace')
@@ -441,14 +459,17 @@ class LockTests(DaemonCase):
         self.assertEqual(os.stat(self.path).st_ino, inode)
 
     def test_with_no_runtime_folder_it_refuses_and_a_client_starts_nothing(self):
+        # The user's folder looked in is the test's own, and missing: never the real `/run/user`.
+        users = os.path.join(self.base, 'run-user')
         env = {key: value for key, value in os.environ.items() if key not in ('XDG_RUNTIME_DIR', 'FLATPAK_ID')}
-        process = subprocess.Popen([*self.command(), '--data', self.data], stdin=subprocess.DEVNULL,
-                                   stderr=subprocess.PIPE, cwd=ROOT, env=env)
+        process = subprocess.Popen([*self.command(), '--run-user', users, '--data', self.data],
+                                   stdin=subprocess.DEVNULL, stderr=subprocess.PIPE, cwd=ROOT, env=env)
         self.processes.append(process)
         _out, said = process.communicate(timeout=START)
         self.assertEqual(process.returncode, 3)
         self.assertIn(b'XDG_RUNTIME_DIR', said)
-        with self.assertRaises(attaching.NoRuntimeFolder):
+        self.assertIn(os.path.join(users, str(os.getuid())).encode(), said)
+        with patch.object(attaching, 'RUN_USER', users), self.assertRaises(attaching.NoRuntimeFolder):
             attaching.attach(hello('test', '0', 'command'), environ={'HOME': self.base}, command=['false'])
         self.assertFalse(os.path.exists(self.data))
 
@@ -456,8 +477,45 @@ class LockTests(DaemonCase):
         self.assertEqual(attaching.runtime_folder({'XDG_RUNTIME_DIR': '/run/user/7'}), '/run/user/7/tureen')
         self.assertEqual(attaching.runtime_folder({'XDG_RUNTIME_DIR': '/run/user/7', 'FLATPAK_ID': attaching.APP_ID}),
                          f'/run/user/7/app/{attaching.APP_ID}')
+        # With none set, the user's own folder under the base given (the test's, never the real `/run/user`),
+        # when it is a folder of the user's alone: mode 700, no link, not a file.
+        users = os.path.join(self.base, 'run-user')
+        mine = os.path.join(users, str(os.getuid()))
         for environ in ({}, {'XDG_RUNTIME_DIR': ''}, {'XDG_RUNTIME_DIR': 'run/user/7'}):
-            self.assertIsNone(attaching.runtime_folder(environ))
+            with self.assertRaises(attaching.NoRuntimeFolder) as missing:
+                attaching.runtime_folder(environ, users)
+            self.assertEqual(missing.exception.looked, mine)
+        os.makedirs(mine, 0o700)
+        os.chmod(mine, 0o700)
+        self.assertEqual(attaching.runtime_folder({}, users), os.path.join(mine, 'tureen'))
+        self.assertEqual(attaching.runtime_folder({'XDG_RUNTIME_DIR': 'run/user/7'}, users),
+                         os.path.join(mine, 'tureen'))
+        self.assertEqual(attaching.runtime_folder({'FLATPAK_ID': attaching.APP_ID}, users),
+                         os.path.join(mine, 'app', attaching.APP_ID))
+        # A set XDG_RUNTIME_DIR is taken as it is, as before.
+        self.assertEqual(attaching.runtime_folder({'XDG_RUNTIME_DIR': '/run/user/7'}, users), '/run/user/7/tureen')
+        with patch.object(attaching, 'RUN_USER', users):
+            self.assertEqual(attaching.runtime_folder({}), os.path.join(mine, 'tureen'))
+        for mode in (0o750, 0o755, 0o701, 0o1700, 0o500):
+            os.chmod(mine, mode)
+            with self.subTest(mode=oct(mode)), self.assertRaises(attaching.NoRuntimeFolder):
+                attaching.runtime_folder({}, users)
+        os.chmod(mine, 0o700)
+        # Another user's: this process said to be another uid, whose folder this user made.
+        other = os.getuid() + 1
+        os.makedirs(os.path.join(users, str(other)), 0o700)
+        os.chmod(os.path.join(users, str(other)), 0o700)
+        with patch.object(attaching.os, 'getuid', return_value=other), self.assertRaises(attaching.NoRuntimeFolder):
+            attaching.runtime_folder({}, users)
+        os.rename(mine, mine + '.real')
+        os.symlink(mine + '.real', mine)  # a link to a folder that would do is not taken
+        with self.assertRaises(attaching.NoRuntimeFolder):
+            attaching.runtime_folder({}, users)
+        os.remove(mine)
+        Path(mine).write_text('')
+        os.chmod(mine, 0o700)
+        with self.assertRaises(attaching.NoRuntimeFolder):
+            attaching.runtime_folder({}, users)
         self.assertEqual(attaching.data_folder({'XDG_DATA_HOME': '/x', 'HOME': '/h'}), '/x/tureen')
         self.assertEqual(attaching.data_folder({'XDG_DATA_HOME': '', 'HOME': '/h'}), '/h/.local/share/tureen')
         # GLib takes a relative XDG_DATA_HOME as it is (2.90, measured), and so does the client; `attach` makes
@@ -607,11 +665,9 @@ class StopTests(DaemonCase):
         self.assertEqual(events[-1]['code'], 'interrupted')
 
 
-class TakeOverTests(DaemonCase):
-    """A window of a later version takes an earlier daemon over (PM7, C41). There is no earlier release with a
-    daemon: the earlier one is `daemon_child` started with an earlier `--version`, and the later window is
-    `window_context.engine_of` at a later version, whose new daemon is the same child at that version. Every folder
-    the children could find by themselves is the test's."""
+class Versions(DaemonCase):
+    """There is no earlier release with a daemon: the earlier one is `daemon_child` started with an earlier
+    `--version`. Every folder the children could find by themselves is the test's."""
     OLD, NEW = '0.0-test', '0.1-test'
 
     def setUp(self):
@@ -630,7 +686,12 @@ class TakeOverTests(DaemonCase):
         self.assertEqual(self.state(client)['pid'], process.pid)
         return process, client
 
-    def new(self, version=NEW, **options):
+
+class TakeOverTests(Versions):
+    """A window of a later version takes an earlier daemon over (PM7, C41): the later window is
+    `window_context.engine_of` at a later version, whose new daemon is the same child at that version."""
+
+    def new(self, version=Versions.NEW, **options):
         """A window's engine at `version`, the later daemon its own version's: (engine, what the take-over said)."""
         engine, took_over = engine_of(version, runtime=self.runtime, data=self.data,
                                       command=self.command(GRACE, '--version', version), deadline=START, **options)
@@ -713,7 +774,8 @@ class TakeOverTests(DaemonCase):
         process, client = self.old(version='0.2-test')
         refusals = []
         for name, version, kind in (('earlier', '0.1-test', 'window'), ('same', '0.2-test', 'window'),
-                                    ('unordered', '0.2-test-dev', 'window'), ('command', '0.3-test', 'command')):
+                                    ('unordered', '0.2-test-dev', 'window'), ('command', '0.3-test', 'command'),
+                                    ('mcp', '0.3-test', 'mcp')):
             asker = Connection.open(self.path, hello(name, version, kind))
             try:
                 with self.assertRaises(EngineError) as refused:
@@ -721,10 +783,12 @@ class TakeOverTests(DaemonCase):
             finally:
                 asker.close()
             refusals.append((name, refused.exception.code))
+        # A command of a later version may ask (step 3), and is refused here: the test's own client is attached.
         self.assertEqual(refusals, [('earlier', -32004), ('same', -32004), ('unordered', -32004),
-                                    ('command', -32050)])
+                                    ('command', -32004), ('mcp', -32050)])
         # Something the daemon started may never ask, whatever it says it is.
         self.assertEqual(client.call('test/askExit', {}, WAIT), {'said': '-32050'})
+        self.assertEqual(client.call('test/askExit', {'kind': 'command'}, WAIT), {'said': '-32050'})
         # A window of an earlier version: told the daemon is later, which is left serving and not counted.
         with self.assertRaises(OtherVersion) as other:
             engine_of('0.1-test', runtime=self.runtime, data=self.data, command=['false'], deadline=START)
@@ -741,6 +805,165 @@ class TakeOverTests(DaemonCase):
         self.assertAlive(process.pid)
         self.assertEqual(self.state(client)['pid'], process.pid)  # still serving, as it was
         self.assertEqual([daemon for daemon in ours(self.runtime) if is_daemon(daemon)], [process.pid])
+
+
+class CommandTakeOverTests(Versions):
+    """A command of a later version takes an earlier daemon over only while nothing is in use (decision 7 of step
+    3): no other client, no run working or waiting, no job. Refused, the daemon serves on and nothing of it moves.
+    The asking command is attached as any command is, and is no other client."""
+
+    def asker(self, version=Versions.NEW):
+        made = Connection.open(self.path, hello('asker', version, 'command'))
+        self.addCleanup(made.close)
+        made.version = version
+        return made
+
+    def ask(self, asker):
+        return asker.call(attaching.EXIT, {'version': asker.version, 'reason': attaching.UPDATE}, WAIT)
+
+    def alone(self, asker):
+        until(lambda: asker.call('test/state', {}, WAIT)['attached'] == 1, WAIT, 'Another client was still counted')
+
+    def refused(self, asker, held, clients=None):
+        with self.assertRaises(EngineError) as refused:
+            self.ask(asker)
+        self.assertEqual(refused.exception.code, -32004)
+        found = refused.exception.data
+        own.validator(f'{attaching.EXIT}#refused').validate(found)
+        self.assertEqual(found, {'reason': attaching.IN_USE, 'version': self.OLD, 'held': held,
+                                 'clients': clients or {}})
+        return found
+
+    def unchanged(self, asker, task, state):
+        """The run is as it was before the refusal: its state, and every event of it."""
+        rows = asker.call('events/read', {'taskId': task['id']}, WAIT)
+        self.assertEqual(asker.call('GetTask', {'id': task['id']}, WAIT)['status']['state'], state)
+        return rows
+
+    def test_an_idle_daemon_is_taken_over_by_a_later_command(self):
+        process, client = self.old()
+        client.close()
+        asker = self.asker()
+        self.alone(asker)
+        answer = self.ask(asker)
+        self.assertEqual(answer, {'exiting': True, 'version': self.OLD, 'working': 0})
+        own.result(attaching.EXIT, answer)
+        self.assertEqual(process.wait(WAIT), daemons.TAKEN_OVER, self.said(process))
+        self.assertLeftNothing()
+        self.assertIn('Tureen 0.1-test (asker) takes this daemon over: exiting, 0 runs in progress',
+                      Path(self.data, 'daemon.log').read_text())
+
+    def test_every_other_client_is_in_the_way_whatever_its_kind(self):
+        process, client = self.old()  # the test's own client: a command, of no version this one orders
+        asker = self.asker()
+        self.refused(asker, [attaching.CLIENTS], {'command': 1})
+        window = Connection.open(self.path, hello('window', self.OLD, 'window'))
+        self.addCleanup(window.close)
+        outside = Connection.open(self.path, hello('outside', self.OLD, 'mcp'))
+        self.addCleanup(outside.close)
+        self.refused(asker, [attaching.CLIENTS], {'command': 1, 'window': 1, 'mcp': 1})
+        # Another command of a later version is not in the way: it is taking the daemon over too.
+        other = self.asker('0.3-test')
+        self.refused(other, [attaching.CLIENTS], {'command': 1, 'window': 1, 'mcp': 1})
+        self.assertIn('Tureen 0.1-test (asker, a command) may not take this daemon over: clients',
+                      Path(self.data, 'daemon.log').read_text())
+        for made in (client, window, outside):
+            self.assertEqual(made.call('test/state', {}, WAIT)['pid'], process.pid)
+        self.assertAlive(process.pid)
+
+    def test_a_working_run_is_in_the_way_and_goes_on_to_finish(self):
+        process, client = self.old()
+        task = self.working(client, 'gated')
+        before = settled(client, task)
+        client.close()
+        asker = self.asker()
+        self.alone(asker)
+        self.refused(asker, [attaching.WORKING])
+        self.assertEqual(self.unchanged(asker, task, rec.WORKING), before)
+        self.assertEqual(asker.call('test/state', {}, WAIT)['pid'], process.pid)
+        asker.close()
+        Path(self.data, 'open').touch()
+        # The run finishes with nobody attached, and the daemon then exits as it does, not taken over.
+        self.assertEqual(process.wait(WAIT), daemons.OK, self.said(process))
+        again = self.attach()
+        found = again.call('GetTask', {'id': task['id']}, WAIT)
+        self.assertEqual(found['status']['state'], rec.COMPLETED)
+        rows = again.call('events/read', {'taskId': task['id']}, WAIT)
+        # What it had said is kept, its text now whole; nothing of it was taken back.
+        self.assertEqual(without_text(rows[:len(before)]), without_text(before))
+        self.assertEqual(rows[-1]['event']['type'], ev.RUN_FINISHED)
+
+    def test_a_run_waiting_for_an_answer_is_in_the_way_and_waits_on(self):
+        process, client = self.old()
+        task = client.call('SendMessage', started('pauses'), WAIT)['task']
+        until(lambda: client.call('GetTask', {'id': task['id']}, WAIT)['status']['state'] == rec.INPUT_REQUIRED,
+              WAIT, 'The run did not come to wait')
+        before = client.call('events/read', {'taskId': task['id']}, WAIT)
+        client.close()
+        asker = self.asker()
+        self.alone(asker)
+        self.refused(asker, [attaching.WAITING])
+        self.assertEqual(self.unchanged(asker, task, rec.INPUT_REQUIRED), before)
+        self.assertEqual(asker.call('test/state', {}, WAIT)['pid'], process.pid)
+        self.assertAlive(process.pid)
+
+    def test_a_job_is_in_the_way_until_it_ends(self):
+        process, client = self.old()
+        job = client.call('test/job', {}, WAIT)['id']
+        client.close()
+        asker = self.asker()
+        self.alone(asker)
+        self.refused(asker, [attaching.JOBS])
+        self.assertEqual(asker.call('jobs/get', {'id': job}, WAIT)['state'], 'working')
+        Path(self.data, 'job-open').touch()
+        until(lambda: asker.call('jobs/get', {'id': job}, WAIT)['state'] == 'completed', WAIT, 'The job did not end')
+        # Once nothing is in use, the same command is granted it.
+        self.assertEqual(self.ask(asker)['exiting'], True)
+        self.assertEqual(process.wait(WAIT), daemons.TAKEN_OVER, self.said(process))
+
+    def test_every_reason_is_said_at_once(self):
+        process, client = self.old()
+        task = self.working(client, 'gated')
+        waits = client.call('SendMessage', started('pauses'), WAIT)['task']
+        until(lambda: client.call('GetTask', {'id': waits['id']}, WAIT)['status']['state'] == rec.INPUT_REQUIRED,
+              WAIT, 'The run did not come to wait')
+        client.call('test/job', {}, WAIT)
+        self.refused(self.asker(), list(attaching.HELD), {'command': 1})
+        self.assertEqual(client.call('GetTask', {'id': task['id']}, WAIT)['status']['state'], rec.WORKING)
+        Path(self.data, 'open').touch()
+        Path(self.data, 'job-open').touch()
+        until(lambda: client.call('GetTask', {'id': task['id']}, WAIT)['status']['state'] == rec.COMPLETED, WAIT,
+              'The working run did not finish')
+
+
+class LifeTests(unittest.TestCase):
+    """`Life.end_if`: the look at what is in use and the decision to end are one step, which no client attaching
+    comes between."""
+
+    def test_a_client_that_attaches_while_it_looks_waits_and_is_then_refused(self):
+        from src.daemon import Life
+        life = Life(lambda: True, 30.0)
+        self.assertTrue(life.attach(('window', '1')))
+        self.assertEqual(life.end_if(lambda clients: {'held': ['clients'], 'clients': clients}),
+                         {'held': ['clients'], 'clients': {('window', '1'): 1}})
+        self.assertFalse(life.ending)
+        life.leave(('window', '1'))
+        looking, attached = threading.Event(), []
+        late = threading.Thread(target=lambda: attached.append(life.attach(('command', '1'))))
+
+        def held(clients):
+            looking.set()
+            late.start()
+            late.join(0.3)  # it cannot attach while the look is under way
+            self.assertTrue(late.is_alive())
+            self.assertEqual(clients, {})
+            return None
+        self.assertIsNone(life.end_if(held))
+        late.join(WAIT)
+        self.assertEqual(attached, [False])
+        self.assertTrue(life.ending)
+        # Ending already: granted again, nothing looked at.
+        self.assertIsNone(life.end_if(lambda clients: self.fail('looked again')))
 
 
 class VersionTests(unittest.TestCase):

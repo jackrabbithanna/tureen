@@ -1,0 +1,28 @@
+"""A remembered answer to approvals (`rules/list`'s rule) in the words a person reads, for Preferences' list and for
+`tureen rules list`; no widgets."""
+from gettext import gettext as _
+from typing import Callable
+
+
+def rule_words(rule: dict, tool_title: Callable, host_name: Callable, shown: Callable = str) -> str:
+    """What a rule says: `tool_title(name)` gives a tool's title, and `host_name(id)` a host's name. `shown` makes
+    each part that came from outside fit where it is shown (`timeline.plain` in a label)."""
+    allow = rule['effect'] == 'allow'
+    kind = rule['kind']
+    tool = shown(tool_title(rule['tool'])) if rule.get('tool') else ''
+    if kind == 'site':
+        words = _('Always allow {tool} to reach {site}') if allow else _('Never allow {tool} to reach {site}')
+        return words.format(tool=tool, site=shown(rule['site']))
+    if kind == 'tool' and rule.get('model'):
+        words = (_('Always allow {tool} to use {model} on {host}') if allow
+                 else _('Never allow {tool} to use {model} on {host}'))
+        return words.format(tool=tool, model=shown(rule['model']), host=shown(host_name(rule['hostId'])))
+    if kind == 'mcp_tool':
+        words = (_('Always allow {tool} of an outside server') if allow
+                 else _('Never allow {tool} of an outside server'))
+        return words.format(tool=tool)
+    if kind == 'command':
+        words = (_('Always allow commands starting with {prefix}') if allow
+                 else _('Never allow commands starting with {prefix}'))
+        return words.format(prefix=shown(' '.join(rule['prefix'])))
+    return (_('Always allow {tool}') if allow else _('Never allow {tool}')).format(tool=tool)

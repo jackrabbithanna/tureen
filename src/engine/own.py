@@ -17,7 +17,7 @@ from typing import Any, Callable, Optional
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import best_match
 
-from ..history import CATEGORIES, DRAFT_MODES, LISTED
+from ..history import ACTIVITY_KINDS, CATEGORIES, DRAFT_MODES, LISTED
 from ..knowledge import PRESETS
 from ..providers import Capabilities
 from . import records as rec
@@ -43,12 +43,17 @@ TIME = {'type': 'string', 'pattern': '^' + rec.TIME.pattern + '$'}  # the whole 
 BASE64 = {'type': 'string', 'pattern': r'^[A-Za-z0-9+/]*={0,2}$'}
 LIMIT = {'type': 'integer', 'minimum': 1, 'maximum': PAGE_MOST}
 KINDS = {'type': 'array', 'items': {'enum': list(LISTED)}, 'uniqueItems': True}
+# What `sessions/list` may list: the listed kinds and a `tool` run's, which the activity record holds.
+LIST_KINDS = {'type': 'array', 'items': {'enum': [*LISTED, *ACTIVITY_KINDS]}, 'uniqueItems': True}
+ORIGINS = ['window', 'cli', 'mcp']
 MODES = {'type': 'array', 'items': {'enum': list(DRAFT_MODES)}, 'uniqueItems': True}
 TEXT = {'type': 'string'}
 FLAG = {'type': 'boolean'}
 COUNT = {'type': 'integer', 'minimum': 0}
 # Where a model's list is read from: a chat's, a decision's, an image's or an embedding's.
 MODEL_KINDS = ('chat', 'decision', 'image', 'embedding')
+# The kinds of model a role is bound to.
+ROLE_KINDS = ('chat', 'decision', 'image')
 JOB_STATES = ('queued', 'working', 'completed', 'failed', 'canceled')
 KEYRING = ('available', 'locked', 'absent')
 
@@ -75,7 +80,7 @@ def _list(name: str, item: str) -> dict:
 DEFS: dict = {
     # Records.
     'Session': _object({'contextId': ID, 'kind': ID, 'title': {'type': 'string'}, 'isPinned': {'type': 'boolean'},
-                        'origin': {'enum': ['window', 'cli', 'mcp']}, 'settings': {'type': 'object'},
+                        'origin': {'enum': ORIGINS}, 'settings': {'type': 'object'},
                         'createdAt': TIME, 'updatedAt': TIME}),
     'SessionRow': _object({'contextId': ID, 'kind': {'enum': list(LISTED)}, 'title': {'type': 'string'},
                            'isPinned': {'type': 'boolean'}, 'updatedAt': TIME},
@@ -110,14 +115,15 @@ DEFS: dict = {
                                                           'uniqueItems': True}}),
     'sessions/overview#result': _object({'sections': {'type': 'array', 'items': _ref('Section')},
                                          'suggestions': {'type': 'array', 'items': _ref('Suggestion')}}),
-    'sessions/list#params': _object({}, {'kinds': KINDS, 'pinned': {'type': 'boolean'},
-                                         'origin': {'enum': ['window', 'cli', 'mcp']}, 'cursor': ID, 'limit': LIMIT}),
+    'sessions/list#params': _object({}, {'kinds': LIST_KINDS, 'pinned': {'type': 'boolean'},
+                                         'origin': {'enum': ORIGINS}, 'cursor': ID, 'limit': LIMIT}),
     'sessions/list#result': _list('sessions', 'Session'),
     'sessions/search#params': _object({'query': {'type': 'string'}}, {'contextId': ID, 'cursor': ID, 'limit': LIMIT}),
     'sessions/search#result': _list('hits', 'Hit'),
     'sessions/update#params': {**_object({'contextId': ID}, {'title': {'type': 'string', 'minLength': 1},
                                                              'isPinned': {'type': 'boolean'},
-                                                             'settings': {'type': 'object'}}),
+                                                             'settings': {'type': 'object'},
+                                                             'origin': {'enum': ORIGINS}}),
                                'minProperties': 2},
     'sessions/update#result': _ref('Session'),
     'sessions/deleteAll#params': _object({}, {'kinds': KINDS, 'until': TIME}),
@@ -202,6 +208,13 @@ DEFS.update({
     'models/get#params': _object({'hostId': ID, 'model': ID}, {'digest': TEXT, 'details': FLAG}),
     'models/get#result': _object({'model': ID, 'busy': FLAG, 'unloading': FLAG, 'usedBy': _ref('Usage')},
                                  {'details': {'type': ['object', 'null']}, 'capabilities': _ref('Capabilities')}),
+    # The host's id and the model a client names, as the tools that ask a model find them (`tools.target`): a host
+    # by its id, its name or its short name, or a role of `kind` (chat by default) bound to a model the caller's
+    # profile may use. Whether the model may be used is the policy's to say when a run names it.
+    'models/resolve#params': {'oneOf': [_object({'model': _object({'host': ID, 'name': ID})},
+                                                {'kind': {'enum': list(ROLE_KINDS)}}),
+                                        _object({'role': ID}, {'kind': {'enum': list(ROLE_KINDS)}})]},
+    'models/resolve#result': _object({'hostId': ID, 'model': ID}),
     'models/running#params': _object({'hostId': ID}),
     'models/running#result': _object({'models': {'type': 'array', 'items': {
         'allOf': [_ref('Entry'), {'type': 'object', 'properties': {'busy': FLAG, 'unloading': FLAG},
@@ -421,14 +434,20 @@ DEFS.update({
 })
 
 # The daemon's own call, served by the daemon and not the engine (`daemon.Daemon`): an older daemon asked by a window
-# of a later version to exit (`attach.EXIT`), with the notice it gives every connection as it goes. Fixed for every
-# release to come: a field may be added, which a daemon of today passes over, and none taken away or given another
-# meaning.
+# or a command of a later version to exit (`attach.EXIT`), with the notice it gives every connection as it goes. Fixed
+# for every release to come: a field may be added, which a daemon of today passes over, and none taken away or given
+# another meaning.
 VERSION_TEXT = {'type': 'string', 'minLength': 1, 'maxLength': 64}
 DEFS.update({
     'daemon/exit#params': {**_object({'version': VERSION_TEXT, 'reason': {'enum': ['update']}}),
                            'additionalProperties': True},
     'daemon/exit#result': _object({'exiting': {'const': True}, 'version': TEXT, 'working': COUNT}),
+    # The data of its refusal (-32004): not later; or, to a command (step 3), what is in use.
+    'daemon/exit#refused': {**_object({'reason': {'enum': ['notLater', 'inUse']}, 'version': TEXT}, {
+        'held': {'type': 'array', 'minItems': 1, 'uniqueItems': True,
+                 'items': {'enum': ['clients', 'working', 'waiting', 'jobs']}},
+        'clients': {'type': 'object', 'additionalProperties': {'type': 'integer', 'minimum': 1}}}),
+        'additionalProperties': True},
     'notifications/daemon/exiting': _object({'reason': {'enum': ['update']}, 'version': TEXT}),
 })
 
@@ -442,7 +461,8 @@ CALLS = {
     'artifacts/write': 'write_artifact',
     'hosts/list': 'list_hosts', 'hosts/get': 'get_host', 'hosts/address': 'host_address', 'hosts/test': 'test_host', 'hosts/add': 'add_host',
     'hosts/update': 'update_host', 'hosts/delete': 'delete_host',
-    'models/list': 'list_models', 'models/get': 'get_model', 'models/running': 'running_models',
+    'models/list': 'list_models', 'models/get': 'get_model', 'models/resolve': 'resolve_model',
+    'models/running': 'running_models',
     'models/unload': 'unload_model', 'models/pull': 'pull_model', 'models/delete': 'delete_model',
     'jobs/list': 'list_jobs', 'jobs/get': 'get_job', 'jobs/cancel': 'cancel_job',
     'settings/get': 'get_settings', 'settings/set': 'set_setting', 'settings/clear': 'clear_setting',
@@ -639,6 +659,7 @@ class Part:
     _lock: Any
     _ids: Any
     _stopped: bool
+    _deleted: set
     _in: Callable[[Any], Any]
     _out: Callable[[Any], Any]
     _wrap: Callable[[Any], Any]
@@ -646,6 +667,8 @@ class Part:
     write: Callable[..., Any]
     delete_session: Callable[..., dict]
     _delete_session: Callable[..., bool]
+    _delete_if: Callable[..., bool]
+    kept: Callable[[str], None]
     later: Callable[..., None]
     _exports: set
     _drop_export: Callable[[str], None]

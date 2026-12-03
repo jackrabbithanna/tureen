@@ -1,15 +1,21 @@
 """Tureen's own calls on sessions, as the engine makes them in process: the sidebar's overview, a listing in pages,
-search, rename, pin and settings, deleting every listed session, export, and what a chat's next turn is sent
-after. Each takes and gives the plain records of `own`; a write answers once it is stored, and is told to every
-listener of `notifications/sessions/list_changed`."""
+search, rename, pin, settings and a move to the history, deleting every listed session, export, and what a chat's
+next turn is sent after. Each takes and gives the plain records of `own`; a write answers once it is stored, and is
+told to every listener of `notifications/sessions/list_changed`.
+
+The activity's sweep (`sweep_activity`): the daemon deletes, as it starts and once a day after, the activity
+record's sessions (origin `cli` or `mcp`, and a `tool` run's of any origin) last active longer ago than the setting
+`activity.keep_days`, none with a run working or waiting, `SWEEP_MOST` at a pass."""
 import logging
+import time
 from datetime import datetime
 from gettext import gettext as _
 from typing import Any, Callable, Optional
 
 from .. import history
 from ..export import export_json, export_markdown, session_snapshot
-from ..settings_descriptors import MalformedSettings, SettingRefused
+from ..settings_descriptors import MalformedSettings, SettingRefused, validate
+from ..settings_registry import KEEP_DAYS, MOST_DAYS
 from . import own
 from .errors import SessionNotFoundError, invalid
 from .feed import STOPPED, UNSUBSCRIBED, Outbox
@@ -19,6 +25,13 @@ log = logging.getLogger(__name__)
 # An export's text no one reads to its end is removed this long after it is made.
 EXPORT_SECONDS = 300.0
 FORMATS = {'markdown': ('text/markdown', export_markdown), 'json': ('application/json', export_json)}
+DAY = 24 * 3600.0
+# The sweep: its first pass this long after the daemon serves, then one a day; at most this many sessions a pass,
+# and the next pass soon when a pass found that many.
+SWEEP_FIRST_SECONDS = 2.0
+SWEEP_SECONDS = DAY
+SWEEP_MOST = 100
+SWEEP_AGAIN_SECONDS = 60.0
 
 
 def _when(text: str) -> float:
@@ -146,8 +159,9 @@ class SessionCalls(own.Part):
     # Writing.
 
     def update_session(self, params: Any) -> dict:
-        """`sessions/update`: rename a session, pin or unpin a listed one, or replace its settings, as the settings
-        store allows them. Returns the session."""
+        """`sessions/update`: rename a session, pin or unpin a listed one, replace its settings, as the settings store
+        allows them, or move a command's session to the history (`origin` `window`, from `cli` alone: any other
+        change of origin is refused, and nothing is changed). Returns the session."""
         params = own.params('sessions/update', self._in(params))
         context_id = params['contextId']
         if 'settings' in params:
@@ -163,6 +177,10 @@ class SessionCalls(own.Part):
                 return None
             if 'isPinned' in params and not history.is_listed(session):
                 return False
+            if 'origin' in params and (session['origin'], params['origin']) != ('cli', history.HISTORY):
+                return 'origin'
+            if 'origin' in params:
+                runs.move_to_history(context_id)
             if 'title' in params:
                 runs.rename_session(context_id, params['title'])
             if 'isPinned' in params:
@@ -175,13 +193,19 @@ class SessionCalls(own.Part):
             raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
         if found is False:
             raise invalid('isPinned: only a session the history lists is pinned', ('isPinned',))
+        if found == 'origin':
+            raise invalid("origin: only a command's session (cli) moves, and only to the history (window)",
+                          ('origin',))
+        if 'origin' in params:
+            self.kept(context_id)  # moved to the history: a session not kept is kept from now on
         self._sessions_changed([context_id])
         return self._out(own.session(found))
 
     def delete_all_sessions(self, params: Any = None) -> dict:
-        """`sessions/deleteAll`: delete every listed session of `kinds` (all listed kinds without) made at or before
-        `until` (all without), each as `sessions/delete` does, its working runs given the time one session's delete
-        gives them. One notice names every session deleted. Returns how many were deleted.
+        """`sessions/deleteAll`: delete every listed session of the history's (origin `window`, what the window shows)
+        of `kinds` (all listed kinds without) made at or before `until` (all without), each as `sessions/delete` does,
+        its working runs given the time one session's delete gives them; a command's and an outside client's are
+        left, and so are their runs. One notice names every session deleted. Returns how many were deleted.
 
         The window's Clear History passes the moment its user confirmed, from the clock the sessions' `created_at`
         is stamped by (the same process's, in process; the daemon's host's, over a socket on that host): a session
@@ -199,6 +223,67 @@ class SessionCalls(own.Part):
         if deleted:
             self._sessions_changed(deleted)
         return self._out({'deleted': len(deleted)})
+
+    # The activity's sweep.
+
+    def start_sweeping(self, first: float = SWEEP_FIRST_SECONDS):
+        """Sweep the activity `first` seconds from now, on the engine's timer, then once a day until it stops: the
+        daemon's, once it serves, so that the first pass does not hold up the first answer."""
+        self.later(first, self._sweep_pass)
+
+    def _sweep_pass(self):
+        try:
+            swept = self.sweep_activity()
+        except Exception:
+            log.exception('The activity could not be swept')
+            swept = 0
+        self.later(SWEEP_AGAIN_SECONDS if swept >= SWEEP_MOST else SWEEP_SECONDS, self._sweep_pass)
+
+    def sweep_activity(self, now: Optional[float] = None) -> int:
+        """Delete the activity's sessions last active more than `activity.keep_days` days before `now` (the clock's
+        time without), `SWEEP_MOST` at most, each as `sessions/delete` does, and say how many in one line; none with
+        `keep_days` 0, or with a value that does not read as a number of days. Each is looked at again as its turn
+        comes, and left when it no longer is one (continued, moved to the history, a run started). A pass is skipped
+        when the store has seen a later time than `now`: the clock is behind, and every age it gives is wrong.
+        Returns how many were deleted."""
+        days = self._keep_days()
+        if not days:
+            return 0
+        now = time.time() if now is None else now
+        newest = self.write(self.run_store.newest_write)
+        if newest is not None and newest > now:
+            log.warning('The activity sweep was skipped: the clock is behind what Tureen has written')
+            return 0
+        before = now - days * DAY
+        found = self.write(lambda: self.run_store.stale_sessions(before, SWEEP_MOST))
+        deleted = []
+        for context_id in found:
+            try:
+                if self._delete_if(context_id, lambda context_id=context_id: bool(
+                        self.run_store.stale_sessions(before, 1, session_id=context_id)), tell=False):
+                    deleted.append(context_id)
+            except Exception:
+                log.exception('A session of the activity could not be deleted')
+        if deleted:
+            self._sessions_changed(deleted)
+        log.info('The activity sweep deleted %d sessions', len(deleted))
+        return len(deleted)
+
+    def _keep_days(self) -> int:
+        """`activity.keep_days` as the sweep reads it: 0, which sweeps nothing, when a value stored for it does not
+        read as a whole number of days in range, rather than the default the settings would give in its place."""
+        try:
+            for row in self.settings_store.rows(KEEP_DAYS):
+                if row['profile'] in ('', 'cli'):
+                    validate(self.settings_store.registry.get(KEEP_DAYS), row['value'])
+            days = self.settings_store.resolve(KEEP_DAYS, 'cli').value
+        except Exception:
+            log.warning('The activity is not swept: how long to keep it does not read as a number of days')
+            return 0
+        if isinstance(days, bool) or not isinstance(days, int) or not 0 <= days <= MOST_DAYS:
+            log.warning('The activity is not swept: how long to keep it does not read as a number of days')
+            return 0
+        return days
 
     # The notice.
 

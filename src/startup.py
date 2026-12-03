@@ -1,61 +1,15 @@
 """The window shown while the window's engine is reached: attached to the daemon for the data folder, which is
 started when none serves it and may first upgrade the database, as it says (`show_progress`); or why it could not
 be, with Retry. Closed while it attaches, the application quits at once: the attaching thread does not hold it."""
-import os
 import threading
 from gettext import gettext as _
 
 from gi.repository import Adw, Gtk, GLib
+from .attach_failure import explain
 from .engine import attach
-from .engine.errors import ExtensionSupportRequiredError, VersionNotSupportedError
-from .engine.lock import FolderInUse
-from .window_context import OtherVersion
 
 # After this long, with nothing said by the daemon opening, the window says that opening takes a while.
 SLOW_SECONDS = 3
-# The daemon's exit code when another engine holds the data folder (`daemon.DATA_IN_USE`).
-DATA_IN_USE = 5
-
-
-def explain(error, data):
-    """What the window says when it could not reach an engine for the data folder `data`: (title, text)."""
-    title = _('Could Not Start Tureen')
-    if isinstance(error, attach.NoRuntimeFolder):
-        return title, _('There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set.')
-    if isinstance(error, attach.WrongDataFolder):
-        return title, _('The Tureen background service of this session uses another data folder. Close what uses '
-                        'it, then try again.')
-    if isinstance(error, OtherVersion):
-        if error.newer:
-            return title, _('Tureen was updated to version {0} while this window was open. Close Tureen and start '
-                            'it again.').format(error.version)
-        if error.unordered:
-            return title, _('Tureen {0} is running in the background, and which version is the later cannot be '
-                            'told. Close every Tureen window, wait until it exits, and try again.').format(error.version)
-        # An earlier version that did not take the request to make way.
-        return title, _('Tureen {0} is still running in the background. Wait until its work ends: about half a '
-                        'minute after that, it exits and Tureen can open.').format(error.version)
-    if isinstance(error, attach.TakeOverFailed):
-        return title, _('Tureen {0} is still running in the background and did not exit to make way for this '
-                        'version within {1} seconds. Try again in a moment; if it still runs, log out and back in '
-                        'to end it.').format(error.version, round(error.seconds))
-    if isinstance(error, (VersionNotSupportedError, ExtensionSupportRequiredError)):
-        return title, _('Another version of Tureen is running in the background. Try again once it has finished '
-                        'its work and exited.')
-    if isinstance(error, TimeoutError):
-        return title, _('Tureen’s background service did not answer in time. Try again.')
-    if isinstance(error, attach.DaemonFailed):
-        if error.code == DATA_IN_USE:
-            return title, str(FolderInUse(data))
-        failure = attach.read_failure(data)
-        if failure is not None:
-            text = failure['message']
-            if failure['backupPath']:
-                text += '\n\n' + _('Database backup: {0}').format(failure['backupPath'])
-            return _('Could Not Open the Database'), text
-        return title, _('Tureen’s background service stopped as it started. Its log is {0}.').format(
-            os.path.join(data, 'daemon.log'))
-    return title, str(error)
 
 
 class StartupWindow(Adw.ApplicationWindow):

@@ -22,15 +22,19 @@ from src.engine import records as rec
 from src.engine.calls import EngineService
 from src.engine.client import EngineClient
 from src.engine.connection import Connection, hello
-from src.engine.errors import InvalidParamsError, SessionNotFoundError, UnsupportedOperationError
+from src.engine.errors import (ClientNotPermittedError, InvalidParamsError, SessionNotFoundError,
+                               UnsupportedOperationError)
 from src.engine.server import Server
 from src.history import is_listed
 from src.runtime import APP_KINDS, Runtime
+from src.settings_policy import SKIPPABLE
 from src.tools import READ, RISKS, ToolResult
 from tool_kit import KitTool, _object, kit_tools
 
 TUREEN = ev.TUREEN
 NETWORK_CALL = {'url': 'https://example.org'}
+# A call the kit's `kit_site` marks always-ask: a private address.
+PRIVATE_CALL = {'url': 'http://10.0.0.5/'}
 # The product's own tools, which every runtime registers as it starts.
 PRODUCT = ['search_collection', 'list_models', 'view_image', 'generate_text', 'decide', 'generate_image',
            'fetch_url']
@@ -128,6 +132,27 @@ class ToolCase(test_engine.EngineCase):
         if getattr(self, 'mode', None) == 'socket':
             return self.client_of(CLIENT_KIND[profile]).send(params)
         return self.engine.send(params, profile)
+
+    def params(self, name, arguments=None, **fields):
+        """`SendMessage` params of a `tool` run as a command makes them, with the light builders
+        (`records.request_record`, `send_params`): `fields` in snake case (`can_answer`, `yes`, …)."""
+        record = rec.request_record('tool', name=name, arguments={} if arguments is None else arguments, **fields)
+        return rec.send_params(tool_run.request_message(name), record)
+
+    def send_command(self, params):
+        if getattr(self, 'mode', None) == 'socket':
+            return self.client_of('command').send(params)
+        return self.engine.send(params, 'cli')
+
+    def command(self, name, arguments=None, state=rec.COMPLETED, **fields):
+        """A `tool` run a command starts, `fields` (`can_answer`, `yes`, …) in its record, reached `state`."""
+        return self.reach(self.send_command(self.params(name, arguments, **fields))['id'], state)
+
+    def answered(self, task_id, option):
+        """The command answers the run's one question: on a connection of its own over the socket, made now (so
+        after a restart too)."""
+        item, = self.asked(task_id)
+        return self.send_command(test_engine.answer(task_id, [ev.resume_entry(item['id'], payload={'optionId': option})]))
 
     def ran(self, name, arguments=None, profile='tab', state=rec.COMPLETED):
         task = self.call(name, arguments, profile)
@@ -311,20 +336,26 @@ class AskTests(ToolCase):
                          ('Nobody answered the request to run kit_network, so it was not run.', tool_run.UNANSWERED))
         self.assertEqual(self.kit['kit_network'].calls, [])
 
-    def test_with_the_cli_profile_it_is_refused_there_being_nobody_to_ask(self):
-        task = self.ran('kit_network', NETWORK_CALL, profile='cli', state=rec.FAILED)
+    def test_with_the_cli_profile_the_typed_call_runs_and_one_that_must_ask_is_refused_with_nobody_to_ask(self):
+        # The call a command typed is not asked about: it runs, and its result says why.
+        task = self.ran('kit_network', NETWORK_CALL, profile='cli')
+        self.assertEqual(self.kit['kit_network'].calls, [NETWORK_CALL])
+        self.assertEqual(ours(self.stored(task['id'])[-2][1])['allowedBy'], 'typed')
+        request = self.db.runs.get_run(task['id'])['request']
+        self.assertEqual((request['profile'], request['typed']), ('cli', True))
+        # A call that must always ask (a private address) still asks, and with nobody to ask it is refused.
+        task = self.ran('kit_site', PRIVATE_CALL, profile='cli', state=rec.FAILED)
         message, code, _metadata = self.failed(task['id'])
         self.assertEqual(code, tool_run.NOBODY)
         call, = self.tool_calls(task['id'])
         self.assertEqual((call['fields']['ending'], call['fields']['result']), ('refused', message))
-        self.assertEqual(self.db.runs.get_run(task['id'])['request']['profile'], 'cli')
-        self.assertEqual(self.kit['kit_network'].calls, [])
-        # A read is not asked about: it runs from the same profile.
+        self.assertEqual(self.kit['kit_site'].calls, [])
+        # A read is not asked about either way.
         self.ran('kit_read', {'key': 'a'}, profile='cli')
 
-    def test_an_allow_rule_lets_the_cli_run_through_and_a_deny_rule_fails_a_tab_run(self):
-        self.db.rules.add('tool', 'allow', tool='kit_network')
-        task = self.ran('kit_network', NETWORK_CALL, profile='cli')
+    def test_an_allow_rule_lets_the_mcp_run_through_and_a_deny_rule_fails_a_tab_run(self):
+        self.db.rules.add('tool', 'allow', profile='mcp', tool='kit_network')  # rules for `mcp` are its own
+        task = self.ran('kit_network', NETWORK_CALL, profile='mcp')
         self.assertEqual(self.kit['kit_network'].calls, [NETWORK_CALL])
         self.assertEqual(ours(self.stored(task['id'])[-2][1])['allowedBy'], 'rule')
         self.db.rules.add('tool', 'deny', tool='kit_read')
@@ -434,6 +465,199 @@ class ProductListTests(test_engine.EngineCase):
                           ('generate_image', 'Generate Image'), ('fetch_url', 'Fetch Web Page')])
         self.assertEqual(self.engine.list_tools({}), found)
         self.assertEqual(self.runtime.context.tools.names('tureen'), PRODUCT)
+
+
+class CommandTests(ToolCase):
+    """What the engine takes from a client of kind `command` (the `cli` profile), and from nobody else: `canAnswer`,
+    `yes`, and the mark of the call the user typed, which it sets itself. A command's request is made by the light
+    builders (`records.request_record`, `send_params`), as WP-83's runner makes it. In process the engine is told the
+    sender's profile; over the socket each sender is a connection saying its kind, marked or not (the server refuses
+    a marked one every call that writes, so it starts no run)."""
+
+    def raw(self, record):
+        """Params carrying `record` as it stands, unchecked: what any client could put on the wire."""
+        return {'message': tool_run.request_message('x'), 'configuration': {'returnImmediately': True},
+                'metadata': {rec.EXT: record}}
+
+    def senders(self):
+        """(name, send, refusal) for every sender that is not an unmarked command: each must refuse a command's
+        fields and the typed mark."""
+        if getattr(self, 'mode', None) != 'socket':
+            engine = self.engine
+            return [('tab', engine.send, InvalidParamsError),
+                    ('mcp', lambda p: engine.send(p, 'mcp'), InvalidParamsError),
+                    ('agent', lambda p: engine.send(p, 'agent'), InvalidParamsError)]
+        made = [(kind, self.client_of(kind).send, InvalidParamsError)
+                for kind in ('window', 'mcp', 'notification', 'search')]
+        return made + [(f'marked {kind}', self.client_of(kind, marked=True).send, ClientNotPermittedError)
+                       for kind in ('command', 'window', 'mcp')]
+
+    def result_of(self, task_id):
+        return ours(self.stored(task_id)[-2][1])
+
+    def runs(self):
+        return self.db.runs.list_runs()[1]
+
+    def test_a_typed_call_of_the_classes_decision_3_covers_runs_unasked_and_its_result_says_why(self):
+        for name, arguments in (('kit_network', NETWORK_CALL), ('kit_paid', {'prompt': 'Hi'}), ('kit_read', {'key': 'a'})):
+            with self.subTest(name=name):
+                task = self.command(name, arguments)
+                self.assertEqual(self.kit[name].calls, [arguments])
+                self.assertEqual(self.result_of(task['id'])['allowedBy'], 'typed')
+                request = self.db.runs.get_run(task['id'])['request']
+                self.assertEqual((request['profile'], request['typed']), ('cli', True))
+                self.assertNotIn('canAnswer', request)
+        # The same call from a window asks.
+        self.reach(self.call('kit_paid', {'prompt': 'Hi'})['id'], rec.AUTH_REQUIRED)
+        self.assertEqual(len(self.kit['kit_paid'].calls), 1)
+
+    def test_a_typed_write_or_execute_is_checked_as_any_call(self):
+        write, execute = {'key': 'k', 'lines': ['x']}, {'argv': ['ls']}
+        for name, arguments in (('kit_write', write), ('kit_execute', execute)):
+            with self.subTest(name=name):
+                # Refused with nobody to ask; asked, with the terminal's options, of a command that can answer.
+                task = self.command(name, arguments, rec.FAILED)
+                self.assertEqual(self.failed(task['id'])[1], tool_run.NOBODY)
+                task = self.command(name, arguments, rec.AUTH_REQUIRED, can_answer=True)
+                item, = self.asked(task['id'])
+                self.assertEqual([option['optionId'] for option in ours(item)['options']],
+                                 ['allow_once', 'allow_run', 'reject_once'])
+                self.answered(task['id'], 'reject_once')
+                self.reach(task['id'], rec.FAILED)
+        # `--yes write` lets the write run; nothing lets an execute run unasked.
+        task = self.command('kit_write', write, yes=['write'])
+        self.assertEqual(self.result_of(task['id'])['allowedBy'], 'yes')
+        self.assertEqual((self.kit['kit_write'].calls, self.kit['kit_execute'].calls), ([write], []))
+
+    def test_an_answer_the_terminal_was_not_offered_writes_no_rule_and_runs_nothing(self):
+        write = {'key': 'k', 'lines': ['x']}
+        # The interrupt's schema names the options offered: an answer naming another is refused before it is taken,
+        # and the run still waits.
+        task = self.command('kit_write', write, rec.AUTH_REQUIRED, can_answer=True)
+        for option in ('allow_always', 'allow_site', 'reject_always'):
+            with self.subTest(option=option), self.assertRaises(InvalidParamsError) as raised:
+                self.answered(task['id'], option)
+            self.assertIn(f"'{option}' is not one of ['allow_once', 'allow_run', 'reject_once']",
+                          raised.exception.message)
+        self.assertEqual(self.state(task['id']), rec.AUTH_REQUIRED)
+        self.assertEqual((self.db.rules.rules(), self.kit['kit_write'].calls), ([], []))
+        self.answered(task['id'], 'allow_once')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual((self.db.rules.rules(), self.kit['kit_write'].calls), ([], [write]))
+
+    def test_a_typed_call_is_refused_by_a_deny_rule_a_model_not_allowed_and_a_limit(self):
+        self.db.rules.add('tool', 'deny', tool='kit_network')
+        task = self.command('kit_network', NETWORK_CALL, state=rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[:2],
+                         ('A rule the user set refuses this call to kit_network.', tool_run.REFUSED))
+        # The request narrows the allowed models, as any client's may: a model left out is refused, one kept runs.
+        narrowed = [{'hostId': 'b52e', 'model': 'other'}]
+        task = self.command('kit_choose', {'prompt': 'p', 'paid': True, 'host': 'a41d'}, rec.FAILED,
+                            allowed_models=narrowed)
+        self.assertEqual(self.failed(task['id'])[:2],
+                         ('The model m is not among the allowed models, so kit_choose may not use it. list_models lists '
+                          'the models this run may use.', tool_run.REFUSED))
+        task = self.command('kit_choose', {'prompt': 'p', 'paid': True, 'host': 'b52e', 'model': 'other'},
+                            allowed_models=narrowed)
+        self.assertEqual(self.result_of(task['id'])['allowedBy'], 'typed')
+        self.db.settings.set('limits.max_tool_calls', 0)
+        task = self.command('kit_read', {'key': 'a'}, state=rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[1], tool_run.LIMIT)
+        self.assertEqual((self.kit['kit_network'].calls, len(self.kit['kit_choose'].calls), self.kit['kit_read'].calls),
+                         ([], 1, []))
+
+    def test_a_typed_call_that_must_always_ask_asks_a_command_that_can_answer_and_no_other(self):
+        task = self.command('kit_site', PRIVATE_CALL, state=rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[1], tool_run.NOBODY)
+        task = self.command('kit_site', PRIVATE_CALL, state=rec.AUTH_REQUIRED, can_answer=True)
+        item, = self.asked(task['id'])
+        self.assertEqual((ours(item)['alwaysAsk'], [option['optionId'] for option in ours(item)['options']]),
+                         (True, ['allow_once', 'reject_once']))
+        self.answered(task['id'], 'allow_once')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual({key: self.result_of(task['id'])[key] for key in ('allowedBy', 'answer')},
+                         {'allowedBy': 'answer', 'answer': 'allow_once'})
+        self.assertEqual(self.kit['kit_site'].calls, [PRIVATE_CALL])
+        # `--yes network` does not cover it, nor does an allow rule for the site.
+        self.db.rules.add('site', 'allow', tool='kit_site', site='10.0.0.5')
+        task = self.command('kit_site', PRIVATE_CALL, state=rec.FAILED, yes=['network'])
+        self.assertEqual(self.failed(task['id'])[1], tool_run.NOBODY)
+        task = self.command('kit_site', PRIVATE_CALL, state=rec.AUTH_REQUIRED, can_answer=True, yes=['network'])
+        self.answered(task['id'], 'reject_once')
+        self.reach(task['id'], rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[1], tool_run.REJECTED)
+        self.assertEqual(len(self.kit['kit_site'].calls), 1)
+
+    def test_can_answer_and_the_mark_survive_a_restart_while_the_call_waits(self):
+        task = self.command('kit_site', PRIVATE_CALL, state=rec.AUTH_REQUIRED, can_answer=True)
+        self.restart()
+        request = self.db.runs.get_run(task['id'])['request']
+        self.assertEqual((request['canAnswer'], request['typed'], request['profile']), (True, True, 'cli'))
+        self.answered(task['id'], 'allow_once')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_site'].calls, [PRIVATE_CALL])
+
+    def test_yes_is_resolved_into_the_run_s_settings_and_refused_for_execute_and_junk(self):
+        for name in SKIPPABLE:
+            with self.subTest(yes=name):
+                task = self.command('kit_read', {'key': 'a'}, yes=[name])
+                request = self.db.runs.get_run(task['id'])['request']
+                self.assertEqual((request['yes'], request['settings'][f'approval.{name}']),
+                                 ([name], {'value': 'never', 'layer': 'request'}))
+        task = self.command('kit_read', {'key': 'a'}, yes=list(SKIPPABLE))
+        settings = self.db.runs.get_run(task['id'])['request']['settings']
+        self.assertEqual({name: settings[f'approval.{name}']['value'] for name in (*SKIPPABLE, 'execute')},
+                         {'paid': 'never', 'read': 'never', 'write': 'never', 'network': 'never',
+                          'execute': 'always'})
+        before = self.runs()
+        for value in (['execute'], ['paid', 'execute'], ['paid', 'paid'], 'paid', ['everything'], [3], {}):
+            with self.subTest(yes=value), self.assertRaises(InvalidParamsError) as raised:
+                self.send_command(self.raw({'kind': 'tool', 'name': 'kit_read', 'arguments': {'key': 'a'},
+                                            'yes': value}))
+            self.assertIn('yes: ', raised.exception.message)
+        for value in (1, 'true', []):
+            with self.subTest(canAnswer=value), self.assertRaises(InvalidParamsError):
+                self.send_command(self.raw({'kind': 'tool', 'name': 'kit_read', 'canAnswer': value}))
+        self.assertEqual(self.runs(), before)
+
+    def test_the_fields_are_refused_from_any_other_sender_and_the_mark_from_every_sender(self):
+        record = {'kind': 'tool', 'name': 'kit_read', 'arguments': {'key': 'a'}}
+        for name, send, refusal in self.senders():
+            for field, value in (('canAnswer', True), ('canAnswer', False), ('yes', ['paid']), ('yes', [])):
+                with self.subTest(sender=name, field=field, value=value), self.assertRaises(refusal) as raised:
+                    send(self.raw({**record, field: value}))
+                if refusal is InvalidParamsError:
+                    self.assertEqual(raised.exception.message, f'{field}: only a command may send {field}')
+        # The typed mark is written by the engine alone: from every sender, a command included, it rejects the
+        # request, whatever its value and whatever the kind of run.
+        senders = [*self.senders(), ('command', self.send_command, InvalidParamsError)]
+        for name, send, refusal in senders:
+            for value in (True, False, 'yes'):
+                for forged in ({**record, 'typed': value},
+                               {'kind': 'chat', 'target': rec.target('a41d', 'one'), 'typed': value}):
+                    with self.subTest(sender=name, typed=value, kind=forged['kind']), \
+                            self.assertRaises(refusal) as raised:
+                        send(self.raw(forged))
+                    if refusal is InvalidParamsError and value is True:
+                        self.assertIn('typed: the daemon writes', raised.exception.message)
+        self.assertEqual((self.runs(), self.kit['kit_read'].calls), (0, []))
+        # Without them, the same senders that may write start a run with no mark.
+        for name, send, refusal in self.senders():
+            if refusal is InvalidParamsError:
+                task = self.reach(send(self.params('kit_read', {'key': 'a'}))['id'], rec.COMPLETED)
+                self.assertNotIn('typed', self.db.runs.get_run(task['id'])['request'], name)
+
+    def test_the_mcp_profile_is_as_before(self):
+        task = self.ran('kit_network', NETWORK_CALL, profile='mcp', state=rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[1], tool_run.NOBODY)
+        request = self.db.runs.get_run(task['id'])['request']
+        self.assertEqual(request['profile'], 'mcp')
+        self.assertNotIn('typed', request)
+        task = self.ran('kit_read', {'key': 'a'}, profile='mcp')
+        self.assertEqual(self.result_of(task['id'])['allowedBy'], 'setting')
+        task = self.ran('kit_site', PRIVATE_CALL, profile='mcp', state=rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[1], tool_run.NOBODY)
+        self.assertEqual((self.kit['kit_network'].calls, self.kit['kit_site'].calls), ([], []))
 
 
 engine_modes.over_socket(globals(), test_engine.EngineCase, {})

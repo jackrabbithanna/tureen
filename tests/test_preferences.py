@@ -25,7 +25,7 @@ from src.host_manager import HostEditDialog, HostManagerDialog
 from src.main import TureenApplication
 from src.preferences import PreferencesDialog, RulesList
 from src.runtime import Runtime
-from src import settings_policy
+from src import settings_policy, settings_registry
 from src.settings_descriptors import Descriptor, Group, Page, Registry
 from src.tools import RISKS
 from src.widgets import setting_rows
@@ -457,10 +457,11 @@ class PreferencesWindowTests(unittest.TestCase):
         self.assertIs(self.window.preferences, dialog)
         self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 1)
         # What the app reads: the General page with the default host, and the Tools page with the policy.
-        self.assertEqual(titles(dialog), ['Default Host', 'Paid hosts', 'Reading', 'Writing files', 'Running commands',
+        self.assertEqual(titles(dialog), ['Default Host', 'Record commands', 'Keep activity for (days)', 'Paid hosts',
+                                          'Reading', 'Writing files', 'Running commands',
                                           'Network access', 'Approval wait (seconds)', 'Maximum tool calls',
                                           'Tool calls at once', 'Rounds of tool calls in a chat'])
-        self.assertEqual(groups(dialog), ['Hosts', 'When to Ask', 'Limits', 'Rules'])
+        self.assertEqual(groups(dialog), ['Hosts', 'Command Line', 'When to Ask', 'Limits', 'Rules'])
         page = dialog.get_visible_page()
         self.assertEqual((page.get_name(), page.get_title()), ('general', 'General'))
         dialog.close()
@@ -648,12 +649,13 @@ class ToolsPageTests(unittest.TestCase):
         classes = [f'approval.{name}' for name in RISKS]
         shown = [d.key for d in settings_policy.DESCRIPTORS if d.shown]
         self.assertEqual(sorted(set(classes) - set(shown)), [])
-        # The policy's order within each group, the groups in the page's order.
+        # The policy's order within each group, the groups in the pages' order: the activity's on the General page.
         self.assertEqual(list(self.dialog.setting_rows),
-                         [key for key in shown if key.startswith('approval.')] + [key for key in shown if key.startswith('limits.')])
-        for key in ('limits.max_turns', 'limits.cost_budget', 'approval.remember'):
+                         [settings_registry.RECORD_COMMANDS, settings_registry.KEEP_DAYS]
+                         + [key for key in shown if key.startswith('approval.')] + [key for key in shown if key.startswith('limits.')])
+        for key in ('limits.max_turns', 'limits.cost_budget', 'approval.remember', 'default_model'):
             self.assertNotIn(key, self.dialog.setting_rows)
-        self.assertEqual(groups(self.dialog), ['Hosts', 'When to Ask', 'Limits', 'Rules'])
+        self.assertEqual(groups(self.dialog), ['Hosts', 'Command Line', 'When to Ask', 'Limits', 'Rules'])
         limits = [key for key in shown if self.settings.registry.get(key).group.id == 'limits']
         self.assertEqual(limits, ['limits.max_tool_calls', 'limits.parallel_tool_calls', 'limits.chat_tool_rounds'])
         for key in shown:
@@ -690,6 +692,31 @@ class ToolsPageTests(unittest.TestCase):
                     setting.flush()
                     self.settle()
                     self.assertEqual(self.stored(key), {'': kept})
+
+    def test_the_activity_s_rows_are_on_the_general_page_and_write_what_the_daemon_reads(self):
+        for key in (settings_registry.RECORD_COMMANDS, settings_registry.KEEP_DAYS):
+            with self.subTest(key=key):
+                descriptor = self.settings.registry.get(key)
+                self.assertEqual((descriptor.group.id, descriptor.group.page.id), ('activity', 'general'))
+                row = self.row(key).row
+                self.assertEqual((row.get_title(), row.get_subtitle()), (descriptor.label(), descriptor.help()))
+        record = self.row(settings_registry.RECORD_COMMANDS).row
+        self.assertIsInstance(record, Adw.SwitchRow)
+        self.assertTrue(record.get_active())
+        record.set_active(False)
+        self.settle()
+        self.assertEqual(self.stored(settings_registry.RECORD_COMMANDS), {'': False})
+        self.assertIs(self.settings.resolve(settings_registry.RECORD_COMMANDS, 'cli').value, False)
+        days = self.row(settings_registry.KEEP_DAYS)
+        adjustment = days.row.get_adjustment()
+        self.assertEqual((days.row.get_value(), adjustment.get_lower(), adjustment.get_upper()),
+                         (30, 0, settings_registry.MOST_DAYS))
+        for asked, kept in ((0, 0), (settings_registry.MOST_DAYS + 1, settings_registry.MOST_DAYS), (7, 7)):
+            days.row.set_value(asked)
+            days.flush()
+            self.settle()
+            self.assertEqual(self.stored(settings_registry.KEEP_DAYS), {'': kept})
+        self.assertEqual(self.settings.resolve(settings_registry.KEEP_DAYS, 'cli').value, 7)
 
     def test_stored_values_are_shown_on_opening(self):
         self.dialog.force_close()

@@ -649,7 +649,7 @@ msgstr "सहेजें"
 msgid "Host type"
 msgstr "सर्वर का प्रकार"
 
-#: src/host_edit_dialog.ui:47 src/model_manager.py:638
+#: src/host_edit_dialog.ui:47 src/model_manager.py:638 src/cli/tools.py
 msgid "Name"
 msgstr "नाम"
 
@@ -1591,6 +1591,30 @@ msgstr "डिफ़ॉल्ट मॉडल"
 msgid "The model commands and quick ask use on the default host."
 msgstr "डिफ़ॉल्ट सर्वर पर कमांड और त्वरित प्रश्न जिस मॉडल का उपयोग करते हैं।"
 
+#: src/settings_registry.py
+msgid "Record commands"
+msgstr "कमांड रिकॉर्ड करें"
+
+#: src/settings_registry.py
+msgid "Keep what each command did in the activity, apart from the history. A command run with --save is kept in the history all the same."
+msgstr "हर कमांड ने जो किया, उसे इतिहास से अलग गतिविधि में रखें। --save के साथ चलाया गया कमांड फिर भी इतिहास में रखा जाता है।"
+
+#: src/settings_registry.py
+msgid "Keep activity for (days)"
+msgstr "गतिविधि रखने की अवधि (दिन)"
+
+#: src/settings_registry.py
+msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
+msgstr "कमांड और टूल रन हटाए जाने से पहले कितने समय तक रखे जाते हैं। 0 उन्हें हमेशा के लिए रखता है।"
+
+#: src/settings_descriptors.py
+msgid "Command Line"
+msgstr "कमांड लाइन"
+
+#: src/settings_descriptors.py
+msgid "What commands run from a terminal do is kept apart from the history."
+msgstr "टर्मिनल से चलाए गए कमांड जो करते हैं, वह इतिहास से अलग रखा जाता है।"
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "The {part} part of these settings is malformed."
@@ -1660,7 +1684,7 @@ msgstr "किसी अन्य सर्वर का छोटा नाम 
 msgid "Attachment {0}"
 msgstr "अनुलग्नक {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/cli/main.py
 msgid "Arguments"
 msgstr "तर्क"
 
@@ -1937,11 +1961,11 @@ msgstr "फिर कोशिश करें"
 msgid "Checking the database…"
 msgstr "डेटाबेस जाँचा जा रहा है…"
 
-#: src/startup.py:91
+#: src/attach_failure.py
 msgid "Could Not Open the Database"
 msgstr "डेटाबेस नहीं खुल सका"
 
-#: src/startup.py:95
+#: src/attach_failure.py
 #, python-brace-format
 msgid "Database backup: {0}"
 msgstr "डेटाबेस बैकअप: {0}"
@@ -1950,10 +1974,6 @@ msgstr "डेटाबेस बैकअप: {0}"
 #, python-brace-format
 msgid "Another Tureen engine is using the data folder {0}."
 msgstr "कोई दूसरा Tureen इंजन डेटा फ़ोल्डर {0} का उपयोग कर रहा है।"
-
-#: src/daemon.py
-msgid "There is no runtime folder for the daemon’s socket: XDG_RUNTIME_DIR is not set."
-msgstr "डेमन के सॉकेट के लिए कोई रनटाइम फ़ोल्डर नहीं है: XDG_RUNTIME_DIR सेट नहीं है।"
 
 #: src/daemon.py
 #, python-brace-format
@@ -2030,7 +2050,7 @@ msgstr "नया उत्तर"
 msgid "Discard Draft"
 msgstr "मसौदा हटाएँ"
 
-#: src/tab.py:131 src/tab.py:142
+#: src/tab.py:131 src/tab.py:142 src/cli/main.py
 msgid "Options"
 msgstr "विकल्प"
 
@@ -5040,6 +5060,38 @@ msgstr "होस्ट ने {0} सेकंड में उत्तर न
 msgid "This server does not offer this operation."
 msgstr "यह सर्वर यह कार्य उपलब्ध नहीं कराता।"
 
+#: src/engine/models.py
+msgid "More than one host is named {0}. Name one by its id: {1}."
+msgstr "एक से अधिक होस्ट का नाम {0} है। एक को उसकी ID से बताएँ: {1}।"
+
+#: src/engine/models.py
+msgid "There is no host named {0}."
+msgstr "{0} नाम का कोई होस्ट नहीं है।"
+
+#: src/engine/models.py
+msgid "There is no role named {0}."
+msgstr "{0} नाम की कोई भूमिका नहीं है।"
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for chatting."
+msgstr "भूमिका {0} चैट करने की भूमिका नहीं है।"
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for deciding."
+msgstr "भूमिका {0} निर्णय लेने की भूमिका नहीं है।"
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for making images."
+msgstr "भूमिका {0} छवियाँ बनाने की भूमिका नहीं है।"
+
+#: src/engine/models.py
+msgid "The role {0} is not bound to a model."
+msgstr "भूमिका {0} किसी मॉडल से बंधी नहीं है।"
+
+#: src/chat_run.py
+msgid "The schema nests too deep."
+msgstr "स्कीमा बहुत गहराई तक नेस्टेड है।"
+
 #: src/engine/jobs.py
 #, python-brace-format
 msgid "There is no such job."
@@ -5065,41 +5117,89 @@ msgstr "यह फ़ाइल पढ़ी नहीं जा सकती। 
 msgid "This document could not be read: {0}"
 msgstr "यह दस्तावेज़ पढ़ा नहीं जा सका: {0}"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Could Not Start Tureen"
 msgstr "Tureen शुरू नहीं किया जा सका"
 
-#: src/startup.py
-msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
-msgstr "Tureen की पृष्ठभूमि सेवा के सॉकेट के लिए कोई फ़ोल्डर नहीं है: XDG_RUNTIME_DIR सेट नहीं है।"
+#: src/attach_failure.py src/daemon.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set, and {0} is not a folder of yours alone. Log in to this computer, or let your services run without a login (loginctl enable-linger), or set XDG_RUNTIME_DIR to a folder only you can enter."
+msgstr "Tureen की पृष्ठभूमि सेवा के सॉकेट के लिए कोई फ़ोल्डर नहीं है: XDG_RUNTIME_DIR सेट नहीं है, और {0} केवल आपका फ़ोल्डर नहीं है। इस कंप्यूटर पर लॉग इन करें, अपनी सेवाओं को बिना लॉग इन के चलने दें (loginctl enable-linger), या XDG_RUNTIME_DIR को ऐसे फ़ोल्डर पर सेट करें जिसमें केवल आप जा सकें।"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
 msgstr "इस सत्र की Tureen पृष्ठभूमि सेवा किसी दूसरे डेटा फ़ोल्डर का उपयोग करती है। उसका उपयोग करने वाली चीज़ को बंद करें, फिर दोबारा प्रयास करें।"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
 msgstr "Tureen {0} अभी भी पृष्ठभूमि में चल रहा है। इसका काम पूरा होने तक प्रतीक्षा करें: उसके लगभग आधे मिनट बाद यह बंद हो जाता है और Tureen खुल सकता है।"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
 msgstr "Tureen {0} पृष्ठभूमि में चल रहा है, और यह नहीं बताया जा सकता कि कौन-सा संस्करण नया है। Tureen की सभी विंडो बंद करें, उसके बंद होने तक प्रतीक्षा करें, और फिर से प्रयास करें।"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
 msgstr "Tureen {0} अभी भी पृष्ठभूमि में चल रहा है और {1} सेकंड के भीतर इस संस्करण के लिए बंद नहीं हुआ। थोड़ी देर में फिर से प्रयास करें; यदि यह फिर भी चलता रहे, तो इसे बंद करने के लिए लॉग आउट करके फिर से लॉग इन करें।"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "Tureen का कोई दूसरा संस्करण पृष्ठभूमि में चल रहा है। उसका काम पूरा होने और बंद होने के बाद दोबारा प्रयास करें।"
 
-#: src/startup.py
+#: src/attach_failure.py src/cli/service.py
 msgid "Tureen’s background service did not answer in time. Try again."
 msgstr "Tureen की पृष्ठभूमि सेवा ने समय पर उत्तर नहीं दिया। दोबारा प्रयास करें।"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen’s background service stopped as it started. Its log is {0}."
 msgstr "Tureen की पृष्ठभूमि सेवा शुरू होते ही रुक गई। उसका लॉग {0} है।"
+
+#: src/attach_failure.py
+msgid "a window is open"
+msgstr "एक विंडो खुली है"
+
+#: src/attach_failure.py
+msgid "another command is using it"
+msgstr "कोई दूसरा कमांड इसका उपयोग कर रहा है"
+
+#: src/attach_failure.py
+msgid "another program is connected to it"
+msgstr "कोई दूसरा प्रोग्राम इससे जुड़ा है"
+
+#: src/attach_failure.py
+msgid "a run is working"
+msgstr "एक रन चल रहा है"
+
+#: src/attach_failure.py
+msgid "a run is waiting for an answer"
+msgstr "एक रन उत्तर की प्रतीक्षा कर रहा है"
+
+#: src/attach_failure.py
+msgid "an import or another job is running"
+msgstr "कोई आयात या दूसरा काम चल रहा है"
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, which is newer than this command, of Tureen {1}. This command is the older one, perhaps from an earlier installation or a terminal opened before an update: use the newer tureen."
+msgstr "Tureen {0} चल रहा है, जो इस कमांड (Tureen {1}) से नया है। यह कमांड पुराना है, शायद किसी पिछले इंस्टॉलेशन से या किसी अपडेट से पहले खोले गए टर्मिनल से: नए tureen का उपयोग करें।"
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, and which of it and this command, of Tureen {1}, is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr "Tureen {0} चल रहा है, और यह नहीं बताया जा सकता कि वह या यह कमांड (Tureen {1}) में से कौन-सा नया है। Tureen की सभी विंडो बंद करें, उसके बंद होने तक प्रतीक्षा करें, और फिर से प्रयास करें।"
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is still running. Wait until it exits, and try again."
+msgstr "Tureen का एक पिछला संस्करण, {0}, अभी भी चल रहा है। उसके बंद होने तक प्रतीक्षा करें, और फिर से प्रयास करें।"
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running, and a command Tureen itself started may not ask it to exit. Wait until it exits, and try again."
+msgstr "Tureen का एक पिछला संस्करण, {0}, चल रहा है, और Tureen द्वारा स्वयं शुरू किया गया कमांड उसे बंद होने के लिए नहीं कह सकता। उसके बंद होने तक प्रतीक्षा करें, और फिर से प्रयास करें।"
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close it or wait, then try again."
+msgstr "Tureen का एक पिछला संस्करण, {0}, चल रहा है और उपयोग में है ({1})। उसे बंद करें या प्रतीक्षा करें, फिर से प्रयास करें।"
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
+msgstr "Tureen का एक पिछला संस्करण, {0}, चल रहा है और उसने इस कमांड के लिए जगह नहीं छोड़ी। उसे बंद करें या प्रतीक्षा करें, फिर से प्रयास करें।"
 
 #: src/startup.py
 msgid "Still opening the database…"
@@ -5157,7 +5257,7 @@ msgstr "रन उत्तर की प्रतीक्षा कर रह�
 msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
 msgstr "उत्तर की प्रतीक्षा कर रहे रन प्रतीक्षा करते रहेंगे: Tureen फिर से खोलने पर उनका उत्तर दें।"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "यह विंडो खुली रहते हुए Tureen को संस्करण {0} में अपडेट किया गया। Tureen बंद करें और फिर से शुरू करें।"
 
@@ -5173,6 +5273,972 @@ msgstr "यह चलते समय Tureen की पृष्ठभूमि 
 msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
 msgstr "Tureen की पृष्ठभूमि सेवा शुरू नहीं की जा सकती: यह प्रक्रिया tureen लॉन्चर से शुरू नहीं हुई थी।"
 
+#: src/cli/main.py
+msgid "Usage: "
+msgstr "उपयोग: "
+
+#: src/cli/main.py
+msgid "Show this help and exit"
+msgstr "यह सहायता दिखाएँ और बाहर निकलें"
+
+#: src/cli/main.py
+msgid "Tureen from a terminal or a script. With no arguments, tureen opens its window."
+msgstr "टर्मिनल या स्क्रिप्ट से Tureen। बिना तर्कों के, tureen अपनी विंडो खोलता है।"
+
+#: src/cli/main.py
+msgid "Run tureen COMMAND --help for what a command takes."
+msgstr "कोई कमांड क्या लेता है, यह देखने के लिए tureen कमांड --help चलाएँ।"
+
+#: src/cli/main.py
+msgid "Show the version and exit"
+msgstr "संस्करण दिखाएँ और बाहर निकलें"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "Commands"
+msgstr "कमांड"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "COMMAND"
+msgstr "कमांड"
+
+#: src/cli/main.py
+msgid "There is no command “{0}”. Run tureen --help for the commands there are."
+msgstr "“{0}” नाम का कोई कमांड नहीं है। उपलब्ध कमांड देखने के लिए tureen --help चलाएँ।"
+
+#: src/cli/main.py
+msgid "A question needs a command first: tureen chat followed by the question."
+msgstr "प्रश्न से पहले एक कमांड चाहिए: tureen chat और उसके बाद प्रश्न।"
+
+#: src/cli/service.py
+msgid "The connection to Tureen’s background service was lost before it answered."
+msgstr "Tureen की पृष्ठभूमि सेवा के उत्तर देने से पहले ही उससे कनेक्शन टूट गया।"
+
+#: src/cli/tools.py
+msgid "List and call Tureen’s tools"
+msgstr "Tureen के टूल की सूची दिखाएँ और उन्हें कॉल करें"
+
+#: src/cli/tools.py
+msgid "Tureen’s tools."
+msgstr "Tureen के टूल।"
+
+#: src/cli/tools.py
+msgid "List the tools, with what each does"
+msgstr "टूल की सूची दिखाएँ, साथ में हर एक क्या करता है"
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools: the name to call each by, its title and what it does."
+msgstr "Tureen के टूल की सूची दिखाएँ: हर एक को बुलाने का नाम, उसका शीर्षक और वह क्या करता है।"
+
+#: src/cli/tools.py
+msgid "Print the call’s result as JSON"
+msgstr "कॉल का परिणाम JSON के रूप में प्रिंट करें"
+
+#: src/cli/options.py
+msgid "Print the run’s events as JSON, one a line, in place of the answer"
+msgstr "उत्तर की जगह रन की घटनाएँ JSON के रूप में प्रिंट करें, हर पंक्ति में एक"
+
+#: src/cli/options.py
+msgid "Print the reasoning, the tool calls and their results on standard error"
+msgstr "तर्क, टूल कॉल और उनके परिणाम मानक त्रुटि पर प्रिंट करें"
+
+#: src/cli/options.py
+msgid "Print the answer whole at the end, not as it arrives"
+msgstr "उत्तर आते-आते नहीं, अंत में पूरा प्रिंट करें"
+
+#: src/cli/options.py
+msgid "CLASS"
+msgstr "वर्ग"
+
+#: src/cli/options.py
+msgid "Do not ask about calls of this class for this run: paid, read, write or network. May be given more than once"
+msgstr "इस रन में इस वर्ग के कॉल के बारे में न पूछें: paid, read, write या network। एक से अधिक बार दिया जा सकता है"
+
+#: src/cli/options.py
+msgid "--yes execute is not allowed: a call that runs a program is always asked about."
+msgstr "--yes execute की अनुमति नहीं है: कोई प्रोग्राम चलाने वाले कॉल के बारे में हमेशा पूछा जाता है।"
+
+#: src/cli/options.py
+msgid "--yes takes paid, read, write or network, not “{0}”."
+msgstr "--yes केवल paid, read, write या network लेता है, “{0}” नहीं।"
+
+#: src/cli/options.py
+msgid "Keep this in the history, as the window’s own are kept, and not in the activity"
+msgstr "इसे गतिविधि में नहीं, बल्कि विंडो के अपने सत्रों की तरह इतिहास में रखें"
+
+#: src/cli/options.py
+msgid "Keep nothing of this once the command ends"
+msgstr "कमांड समाप्त होने पर इसका कुछ भी न रखें"
+
+#: src/cli/options.py
+msgid "--save and --no-log cannot be given together."
+msgstr "--save और --no-log एक साथ नहीं दिए जा सकते।"
+
+#: src/cli/runner.py
+msgid "Calls {0} with {1}"
+msgstr "{0} को {1} के साथ कॉल करता है"
+
+#: src/cli/runner.py
+msgid "{0} answered: {1}"
+msgstr "{0} ने उत्तर दिया: {1}"
+
+#: src/cli/runner.py
+msgid "The run stopped to ask a question, and nobody here can answer it, so it was stopped."
+msgstr "रन एक प्रश्न पूछने के लिए रुका, और यहाँ कोई उसका उत्तर नहीं दे सकता, इसलिए उसे रोक दिया गया।"
+
+#: src/cli/runner.py
+msgid "The run’s events could not be read: {0}"
+msgstr "रन की घटनाएँ पढ़ी नहीं जा सकीं: {0}"
+
+#: src/cli/runner.py
+msgid "Tokens: {0} in, {1} out"
+msgstr "टोकन: {0} इनपुट, {1} आउटपुट"
+
+#: src/cli/runner.py
+msgid "Cost: {0} {1}"
+msgstr "लागत: {0} {1}"
+
+#: src/cli/runner.py
+msgid "Tureen {0} took over Tureen’s background service before the run ended. The run may have stopped with it."
+msgstr "रन समाप्त होने से पहले Tureen {0} ने Tureen की पृष्ठभूमि सेवा अपने हाथ में ले ली। हो सकता है रन भी उसके साथ रुक गया हो।"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost before the run ended. The run may have stopped with it."
+msgstr "रन समाप्त होने से पहले Tureen की पृष्ठभूमि सेवा से कनेक्शन टूट गया। हो सकता है रन भी उसके साथ रुक गया हो।"
+
+#: src/cli/tools.py
+msgid "Call a tool by its name"
+msgstr "किसी टूल को उसके नाम से कॉल करें"
+
+#: src/cli/tools.py
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Tureen के किसी टूल को उसके नाम से कॉल करें, जैसा tureen tools list बताता है, और उसका परिणाम प्रिंट करें। जो कॉल पढ़ता है, नेटवर्क तक पहुँचता है या सशुल्क होस्ट का उपयोग करता है, वह बिना पूछे चलता है; जो कुछ बदलता है, कोई प्रोग्राम चलाता है या इस कंप्यूटर या लोकल नेटवर्क तक पहुँचता है, उसके बारे में टर्मिनल पर पूछा जाता है, या टर्मिनल न होने पर उसे अस्वीकार किया जाता है, जब तक --yes उसकी श्रेणी की अनुमति न दे।"
+
+#: src/cli/tools.py
+msgid "NAME"
+msgstr "नाम"
+
+#: src/cli/tools.py
+msgid "The tool’s name"
+msgstr "टूल का नाम"
+
+#: src/cli/tools.py
+msgid "The arguments, a JSON object; @FILE reads them from a file, and - from standard input. Without it, the tool is given none"
+msgstr "आर्ग्युमेंट, एक JSON ऑब्जेक्ट; @FILE उन्हें फ़ाइल से पढ़ता है, और - मानक इनपुट से। इसके बिना टूल को कोई आर्ग्युमेंट नहीं मिलता"
+
+#: src/cli/tools.py
+msgid "standard input"
+msgstr "मानक इनपुट"
+
+#: src/cli/tools.py
+msgid "The arguments could not be read from {0}: {1}"
+msgstr "{0} से आर्ग्युमेंट पढ़े नहीं जा सके: {1}"
+
+#: src/cli/tools.py
+msgid "The arguments are not JSON: {0}"
+msgstr "आर्ग्युमेंट JSON नहीं हैं: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments are not a JSON object."
+msgstr "आर्ग्युमेंट JSON ऑब्जेक्ट नहीं हैं।"
+
+#: src/cli/runner.py
+msgid "Stopped before Tureen’s background service answered: the run may have started all the same, from the message {0}."
+msgstr "Tureen की पृष्ठभूमि सेवा के उत्तर देने से पहले रोका गया: हो सकता है रन फिर भी संदेश {0} से शुरू हो गया हो।"
+
+#: src/cli/runner.py
+msgid "Tureen’s background service did not answer in time, and the run may have started all the same, from the message {0}."
+msgstr "Tureen की पृष्ठभूमि सेवा ने समय पर उत्तर नहीं दिया, और हो सकता है रन फिर भी संदेश {0} से शुरू हो गया हो।"
+
+#: src/cli/runner.py
+msgid "The run {0} could not be stopped, and may still be under way: {1}"
+msgstr "रन {0} को रोका नहीं जा सका, और हो सकता है वह अब भी चल रहा हो: {1}"
+
+#: src/cli/runner.py
+msgid "The run {0} had not stopped {1} seconds after it was asked to, and may still be under way."
+msgstr "रोकने के लिए कहे जाने के {1} सेकंड बाद भी रन {0} नहीं रुका था, और हो सकता है वह अब भी चल रहा हो।"
+
+#: src/cli/runner.py
+msgid "The run {0} was stopped."
+msgstr "रन {0} रोक दिया गया।"
+
+#: src/cli/runner.py
+msgid "The run’s question could not be read: {0}"
+msgstr "रन का प्रश्न पढ़ा नहीं जा सका: {0}"
+
+#: src/cli/runner.py
+msgid "it was not stored waiting in time"
+msgstr "वह समय पर प्रतीक्षारत के रूप में सहेजा नहीं गया"
+
+#: src/cli/runner.py
+msgid "The run’s session was deleted before the run ended."
+msgstr "रन समाप्त होने से पहले रन का सत्र हटा दिया गया।"
+
+#: src/cli/runner.py
+msgid "Standard output could not be written: {0}"
+msgstr "मानक आउटपुट में लिखा नहीं जा सका: {0}"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost, so whether the run {0} stopped is not known."
+msgstr "Tureen की पृष्ठभूमि सेवा से कनेक्शन टूट गया, इसलिए पता नहीं कि रन {0} रुका या नहीं।"
+
+#: src/cli/runner.py
+msgid "The run {0} had already ended."
+msgstr "रन {0} पहले ही समाप्त हो चुका था।"
+
+#: src/cli/runner.py
+msgid "The run’s question changed under each of {0} answers, so the run was stopped."
+msgstr "रन का प्रश्न {0} उत्तरों में से हर एक के साथ बदल गया, इसलिए रन रोक दिया गया।"
+
+#: src/cli/approver.py
+msgid "{0} at {1}"
+msgstr "{1} के लिए {0}"
+
+#: src/cli/approver.py
+msgid "{0} needs to be asked about, and there is no terminal here to ask on."
+msgstr "{0} के बारे में पूछना ज़रूरी है, और यहाँ पूछने के लिए कोई टर्मिनल नहीं है।"
+
+#: src/cli/approver.py
+msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
+msgstr "इस कंप्यूटर या आपके लोकल नेटवर्क के किसी पते पर कॉल के बारे में हर बार पूछा जाता है, इसलिए पूछने के लिए टर्मिनल चाहिए।"
+
+#: src/cli/approver.py
+msgid "--yes {0} would allow it for this command, and so would a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes {0} इस कमांड के लिए इसकी अनुमति देगा, और Tureen की विंडो में बना नियम (हमेशा अनुमति दें) भी।"
+
+#: src/cli/approver.py
+msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes इस वर्ग के कॉल की अनुमति नहीं देता: पूछने के लिए टर्मिनल चाहिए, या Tureen की विंडो में बना नियम (हमेशा अनुमति दें)।"
+
+#: src/cli/approver.py
+msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
+msgstr "--no-log को --continue के साथ नहीं दिया जा सकता: यह केवल वही सत्र हटाता है जो कमांड बनाता है, और वह सत्र पहले से मौजूद है।"
+
+#: src/cli/approver.py
+msgid "reads, and changes nothing"
+msgstr "पढ़ता है, और कुछ नहीं बदलता"
+
+#: src/cli/approver.py
+msgid "changes files or data"
+msgstr "फ़ाइलें या डेटा बदलता है"
+
+#: src/cli/approver.py
+msgid "reaches the network"
+msgstr "नेटवर्क तक पहुँचता है"
+
+#: src/cli/approver.py
+msgid "uses a paid host, which may cost money"
+msgstr "सशुल्क सर्वर का उपयोग करता है, जिसमें पैसे लग सकते हैं"
+
+#: src/cli/approver.py
+msgid "runs a program"
+msgstr "कोई प्रोग्राम चलाता है"
+
+#: src/cli/approver.py
+msgid "yes, once"
+msgstr "हाँ, एक बार"
+
+#: src/cli/approver.py
+msgid "yes, for the rest of this run"
+msgstr "हाँ, इस रन के बाकी हिस्से के लिए"
+
+#: src/cli/approver.py
+msgid "no"
+msgstr "नहीं"
+
+#: src/cli/approver.py
+msgid "finish here"
+msgstr "यहीं समाप्त करें"
+
+#: src/cli/approver.py
+msgid "carry on, the budget raised by ${0}"
+msgstr "जारी रखें, बजट ${0} बढ़ाकर"
+
+#: src/cli/approver.py
+msgid "carry on, the limit of tool calls raised by {0}"
+msgstr "जारी रखें, टूल कॉल की सीमा {0} बढ़ाकर"
+
+#: src/cli/approver.py
+msgid "carry on"
+msgstr "जारी रखें"
+
+#: src/cli/approver.py
+msgid "Question {0} of {1}: {2}"
+msgstr "प्रश्न {1} में से {0}: {2}"
+
+#: src/cli/approver.py
+msgid "Tool: {0}"
+msgstr "टूल: {0}"
+
+#: src/cli/approver.py
+msgid "Class: {0}"
+msgstr "वर्ग: {0}"
+
+#: src/cli/approver.py
+msgid "Address: {0}"
+msgstr "पता: {0}"
+
+#: src/cli/approver.py
+msgid "Model: {0}"
+msgstr "मॉडल: {0}"
+
+#: src/cli/approver.py
+msgid "Host: {0}"
+msgstr "सर्वर: {0}"
+
+#: src/cli/approver.py
+msgid "Asked about every time: it can be allowed for this call only."
+msgstr "हर बार पूछा जाता है: इसकी अनुमति केवल इसी कॉल के लिए दी जा सकती है।"
+
+#: src/cli/approver.py
+msgid "Arguments: {0}"
+msgstr "आर्ग्युमेंट: {0}"
+
+#: src/cli/approver.py
+msgid "(Shortened: --trace shows the whole call.)"
+msgstr "(छोटा किया गया: --trace पूरा कॉल दिखाता है।)"
+
+#: src/cli/approver.py
+msgid "Your answer [{0}, Enter = {1}]: "
+msgstr "आपका उत्तर [{0}, Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "This question cannot be answered on a terminal, so it is answered no."
+msgstr "इस प्रश्न का उत्तर टर्मिनल पर नहीं दिया जा सकता, इसलिए उत्तर नहीं माना गया है।"
+
+#: src/cli/approver.py
+msgid "Answer with one of {0}."
+msgstr "इनमें से किसी एक से उत्तर दें: {0}।"
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the answer is no."
+msgstr "कोई उत्तर समझ में नहीं आया, इसलिए उत्तर नहीं है।"
+
+#: src/cli/approver.py
+msgid "Answered: {0}."
+msgstr "उत्तर दिया गया: {0}।"
+
+#: src/cli/approver.py
+msgid "The question was answered elsewhere."
+msgstr "प्रश्न का उत्तर कहीं और दे दिया गया।"
+
+#: src/cli/approver.py
+msgid "The question expired."
+msgstr "प्रश्न का समय समाप्त हो गया।"
+
+#: src/cli/approver.py
+msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
+msgstr "टर्मिनल को एक पंक्ति पढ़ने के लिए सेट नहीं किया जा सकता, इसलिए कुछ नहीं पूछा जाता और उत्तर नहीं है।"
+
+#: src/cli/runner.py
+msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."
+msgstr "रन {0} समाप्त होते समय बंद नहीं किया जा सका। Tureen की पृष्ठभूमि सेवा अगली बार शुरू होने पर इसे बंद करेगी।"
+
+#: src/cli/runner.py
+msgid "Tureen’s background service stopped before the run ended. The run may have stopped with it."
+msgstr "रन समाप्त होने से पहले Tureen की पृष्ठभूमि सेवा रुक गई। हो सकता है रन भी उसके साथ रुक गया हो।"
+
+#: src/cli/output.py
+msgid "Something went wrong that Tureen did not expect: {0}"
+msgstr "कुछ ऐसा गलत हुआ जिसकी Tureen को अपेक्षा नहीं थी: {0}"
+
+#: src/cli/service.py
+msgid "The request could not be sent: {0}"
+msgstr "अनुरोध भेजा नहीं जा सका: {0}"
+
+#: src/cli/tools.py
+msgid "{0} may be given only once."
+msgstr "{0} केवल एक बार दिया जा सकता है।"
+
+#: src/cli/tools.py
+msgid "{0} is not a number JSON can hold"
+msgstr "{0} ऐसी संख्या नहीं है जिसे JSON रख सके"
+
+#: src/cli/tools.py
+msgid "The arguments in {0} are more than {1} bytes, the most a call can carry."
+msgstr "{0} में आर्ग्युमेंट {1} बाइट से अधिक हैं, जो एक कॉल अधिकतम ले जा सकती है।"
+
+#: src/cli/tools.py
+msgid "The arguments are not UTF-8 text: {0}"
+msgstr "आर्ग्युमेंट UTF-8 टेक्स्ट नहीं हैं: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments nest more than {0} deep."
+msgstr "आर्ग्युमेंट {0} स्तर से अधिक गहराई तक नेस्ट किए गए हैं।"
+
+#: src/cli/tools.py
+msgid "The call cannot be made: {0}"
+msgstr "कॉल नहीं की जा सकती: {0}"
+
+#: src/cli/tools.py
+msgid "Title"
+msgstr "शीर्षक"
+
+#: src/cli/tools.py
+msgid "Description"
+msgstr "विवरण"
+
+#: src/cli/hosts.py
+msgid "List and test the hosts"
+msgstr "होस्ट की सूची देखें और उन्हें जाँचें"
+
+#: src/cli/hosts.py
+msgid "Tureen’s hosts. They are added and changed in Tureen’s window."
+msgstr "Tureen के होस्ट। उन्हें Tureen की विंडो में जोड़ा और बदला जाता है।"
+
+#: src/cli/hosts.py
+msgid "List the hosts"
+msgstr "होस्ट की सूची देखें"
+
+#: src/cli/hosts.py
+msgid ""
+"List Tureen’s hosts: the name and the short name that --host takes, the "
+"type, whether each is the default, is paid and has a key, and the address."
+msgstr ""
+"Tureen के होस्ट की सूची देखें: वह नाम और छोटा नाम जो --host लेता है, "
+"प्रकार, हर होस्ट डिफ़ॉल्ट है या नहीं, सशुल्क है या नहीं और उसकी कुंजी है या "
+"नहीं, और पता।"
+
+#: src/cli/hosts.py
+msgid "Test whether the hosts answer"
+msgstr "जाँचें कि होस्ट जवाब देते हैं या नहीं"
+
+#: src/cli/hosts.py
+msgid ""
+"Ask a host whether it answers, or each host when none is named. The status "
+"is 0 when every host tested answered, and 1 when one did not."
+msgstr ""
+"किसी होस्ट से पूछें कि वह जवाब देता है या नहीं, या कोई नाम न हो तो हर होस्ट "
+"से। हर जाँचे गए होस्ट के जवाब देने पर स्थिति 0 होती है, और किसी के जवाब न "
+"देने पर 1।"
+
+#: src/cli/hosts.py
+msgid "The host’s name, short name or id"
+msgstr "होस्ट का नाम, छोटा नाम या आईडी"
+
+#: src/cli/hosts.py
+msgid ""
+"The keyring is locked, so the keys saved in it cannot be read. Hosts that "
+"need no key still work."
+msgstr ""
+"कीरिंग लॉक है, इसलिए उसमें सहेजी गई कुंजियाँ पढ़ी नहीं जा सकतीं। जिन होस्ट "
+"को कुंजी नहीं चाहिए, वे फिर भी काम करते हैं।"
+
+#: src/cli/hosts.py
+msgid ""
+"No keyring could be reached, so the keys saved in it cannot be read. Hosts "
+"that need no key still work."
+msgstr ""
+"कोई कीरिंग नहीं मिल सकी, इसलिए उसमें सहेजी गई कुंजियाँ पढ़ी नहीं जा सकतीं। "
+"जिन होस्ट को कुंजी नहीं चाहिए, वे फिर भी काम करते हैं।"
+
+#: src/cli/hosts.py
+msgid "Short name"
+msgstr "छोटा नाम"
+
+#: src/cli/hosts.py
+msgid "Type"
+msgstr "प्रकार"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Paid"
+msgstr "सशुल्क"
+
+#: src/cli/hosts.py
+msgid "Key"
+msgstr "कुंजी"
+
+#: src/cli/hosts.py
+msgid "Address"
+msgstr "पता"
+
+#: src/cli/hosts.py
+msgid "No host is set up. Add one in Tureen’s window."
+msgstr "कोई होस्ट सेट नहीं है। Tureen की विंडो में एक जोड़ें।"
+
+#: src/cli/hosts.py
+msgid "For this session"
+msgstr "इस सत्र के लिए"
+
+#: src/cli/hosts.py
+msgid ""
+"More than one host is named “{0}”. Name one by its short name or its id: {1}"
+msgstr ""
+"“{0}” नाम के एक से अधिक होस्ट हैं। किसी एक को उसके छोटे नाम या आईडी से "
+"बताएँ: {1}"
+
+#: src/cli/hosts.py
+msgid "There is no host “{0}”. Run tureen hosts list for the hosts there are."
+msgstr ""
+"“{0}” नाम का कोई होस्ट नहीं है। मौजूद होस्ट देखने के लिए tureen hosts list "
+"चलाएँ।"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Host"
+msgstr "होस्ट"
+
+#: src/cli/hosts.py
+msgid "Answered"
+msgstr "जवाब दिया"
+
+#: src/cli/hosts.py
+msgid "What it said"
+msgstr "उसने क्या कहा"
+
+#: src/cli/model_options.py
+msgid ""
+"The model’s host, by its name or its short name, as tureen hosts list gives "
+"them"
+msgstr ""
+"मॉडल का होस्ट, उसके नाम या छोटे नाम से, जैसा tureen hosts list बताता है"
+
+#: src/cli/model_options.py
+msgid ""
+"The model, as tureen models lists it; without --host, on the default host"
+msgstr "मॉडल, जैसा tureen models दिखाता है; --host के बिना, डिफ़ॉल्ट होस्ट पर"
+
+#: src/cli/model_options.py
+msgid ""
+"A role whose bound model to use, such as writer or judge, in place of "
+"--host and --model"
+msgstr ""
+"कोई भूमिका जिसका जुड़ा मॉडल इस्तेमाल हो, जैसे writer या judge, --host और "
+"--model के बजाय"
+
+#: src/cli/model_options.py
+msgid "--role cannot be given with --host or --model."
+msgstr "--role को --host या --model के साथ नहीं दिया जा सकता।"
+
+#: src/cli/model_options.py
+msgid "--host needs --model: the model to use on that host."
+msgstr "--host के साथ --model चाहिए: उस होस्ट पर इस्तेमाल होने वाला मॉडल।"
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default host for --model alone. Name its host with --host, or "
+"make a host the default in Tureen’s window."
+msgstr ""
+"केवल --model के लिए कोई डिफ़ॉल्ट होस्ट नहीं है। उसका होस्ट --host से बताएँ, "
+"या Tureen की विंडो में किसी होस्ट को डिफ़ॉल्ट बनाएँ।"
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default model. Name one with --host and --model, or a role with "
+"--role; tureen models lists the models."
+msgstr ""
+"कोई डिफ़ॉल्ट मॉडल नहीं है। --host और --model से एक मॉडल बताएँ, या --role से "
+"एक भूमिका; tureen models मॉडल की सूची दिखाता है।"
+
+#: src/cli/models.py
+msgid "List the models a command may use, by host"
+msgstr "वे मॉडल दिखाएँ जिन्हें कोई कमांड इस्तेमाल कर सकता है, होस्ट के अनुसार"
+
+#: src/cli/models.py
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "एक प्रकार के वे मॉडल दिखाएँ जिन्हें Tureen के कमांड इस्तेमाल कर सकते हैं, होस्ट के अनुसार समूहित। केवल कमांड के लिए अनुमत मॉडल दिखाए जाते हैं। एम्बेडिंग मॉडल, जिन्हें संग्रह इस्तेमाल करता है, एम्बेड कर सकने वाले हर होस्ट से दिखाए जाते हैं, बिना रन के: तब --json एक ही JSON ऑब्जेक्ट छापता है।"
+
+#: src/cli/models.py
+msgid "The kind of model: chat (without it), decision, image or embedding"
+msgstr "मॉडल का प्रकार: chat (इसके बिना), decision, image या embedding"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} does not apply to --kind embedding, which starts no run."
+msgstr "{0} --kind embedding पर लागू नहीं होता, जो कोई रन शुरू नहीं करता।"
+
+#: src/cli/models.py
+msgid "No host that can embed documents listed an embedding model."
+msgstr "दस्तावेज़ एम्बेड कर सकने वाले किसी होस्ट ने कोई एम्बेडिंग मॉडल नहीं दिखाया।"
+
+#: src/cli/models.py
+msgid "images"
+msgstr "चित्र"
+
+#: src/cli/models.py
+msgid "tools"
+msgstr "टूल"
+
+#: src/cli/models.py
+msgid "These hosts did not answer: {0}"
+msgstr "इन होस्ट ने जवाब नहीं दिया: {0}"
+
+#: src/cli/models.py
+msgid "No model of this kind may be used, or no host listed one."
+msgstr ""
+"इस प्रकार का कोई मॉडल इस्तेमाल नहीं किया जा सकता, या किसी होस्ट ने कोई मॉडल "
+"नहीं दिखाया।"
+
+#: src/cli/models.py
+msgid "Roles"
+msgstr "भूमिकाएँ"
+
+#: src/cli/models.py
+msgid "Takes"
+msgstr "स्वीकार करता है"
+
+#: src/cli/search.py
+msgid "Search a collection for passages"
+msgstr "किसी संग्रह में अंश खोजें"
+
+#: src/cli/search.py
+msgid ""
+"Search a collection of Tureen’s library for the passages nearest a query, "
+"and print each with its source."
+msgstr ""
+"Tureen की लाइब्रेरी के किसी संग्रह में किसी क्वेरी के सबसे निकट के अंश "
+"खोजें, और हर अंश उसके स्रोत के साथ दिखाएँ।"
+
+#: src/cli/search.py
+msgid "COLLECTION"
+msgstr "संग्रह"
+
+#: src/cli/search.py
+msgid "The collection’s name or id"
+msgstr "संग्रह का नाम या आईडी"
+
+#: src/cli/search.py
+msgid "QUERY"
+msgstr "क्वेरी"
+
+#: src/cli/search.py
+msgid "What to search for"
+msgstr "क्या खोजना है"
+
+#: src/cli/search.py
+msgid "N"
+msgstr "N"
+
+#: src/cli/search.py
+msgid "The most passages to give, from 1 to 20; 6 without it"
+msgstr "अधिकतम कितने अंश दिए जाएँ, 1 से 20 तक; इसके बिना 6"
+
+#: src/cli/search.py
+msgid ""
+"The most tokens the passages may hold together, from 256 to 64000; 8000 "
+"without it"
+msgstr ""
+"सभी अंश मिलाकर अधिकतम कितने टोकन रख सकते हैं, 256 से 64000 तक; इसके बिना "
+"8000"
+
+#: src/cli/search.py
+msgid "page {0}"
+msgstr "पृष्ठ {0}"
+
+#: src/cli/search.py
+msgid "pages {0}"
+msgstr "पृष्ठ {0}"
+
+#: src/cli/search.py
+msgid "an image’s caption"
+msgstr "चित्र का कैप्शन"
+
+#: src/cli/search.py
+msgid "No passage of the collection was near enough to the query."
+msgstr "संग्रह का कोई भी अंश क्वेरी के पर्याप्त निकट नहीं था।"
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text"
+msgstr "किसी पाठ के बारे में निर्णय मॉडल से प्रश्न पूछें"
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text, and images if given, and print each answer on a line of its own."
+msgstr "किसी पाठ के बारे में, और दी गई हों तो छवियों के बारे में भी, निर्णय मॉडल से प्रश्न पूछें और हर उत्तर अपनी अलग पंक्ति में छापें।"
+
+#: src/cli/decide.py
+msgid "TEXT"
+msgstr "पाठ"
+
+#: src/cli/decide.py
+msgid "What the questions are asked about"
+msgstr "जिसके बारे में प्रश्न पूछे जाते हैं"
+
+#: src/cli/decide.py
+msgid "NAME=TYPE[:CHOICES]"
+msgstr "नाम=प्रकार[:विकल्प]"
+
+#: src/cli/decide.py
+msgid "A question: its name and its type, noul, choice, score or box; a choice or a score takes its choices after a colon, parted by commas. May be given more than once"
+msgstr "एक प्रश्न: उसका नाम और उसका प्रकार, noul, choice, score या box; choice और score अपने विकल्प कोलन के बाद, अल्पविराम से अलग करके लेते हैं। एक से अधिक बार दिया जा सकता है"
+
+#: src/cli/decide.py
+msgid "NAME=TEXT"
+msgstr "नाम=पाठ"
+
+#: src/cli/decide.py
+msgid "What is asked of the question named NAME, of any type; some hosts refuse a noul question without it. May be given more than once"
+msgstr "नाम नामक प्रश्न में क्या पूछा गया है, किसी भी प्रकार का; कुछ होस्ट इसके बिना noul प्रश्न अस्वीकार करते हैं। एक से अधिक बार दिया जा सकता है"
+
+#: src/cli/decide.py
+msgid "FILE"
+msgstr "फ़ाइल"
+
+#: src/cli/decide.py
+msgid "An image the questions are also about. May be given more than once"
+msgstr "एक छवि जिसके बारे में भी प्रश्न हैं। एक से अधिक बार दी जा सकती है"
+
+#: src/cli/decide.py
+msgid "A question is NAME=TYPE, such as fits=noul or tone=choice:calm,angry, not “{0}”."
+msgstr "प्रश्न नाम=प्रकार होता है, जैसे fits=noul या tone=choice:calm,angry, “{0}” नहीं।"
+
+#: src/cli/decide.py
+msgid "A question’s type is noul, choice, score or box, not “{0}”."
+msgstr "प्रश्न का प्रकार noul, choice, score या box होता है, “{0}” नहीं।"
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes no choices: “{1}”."
+msgstr "{0} प्रकार का प्रश्न कोई विकल्प नहीं लेता: “{1}”।"
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes its choices after a colon, parted by commas, such as {1}={0}:low,high."
+msgstr "{0} प्रकार का प्रश्न अपने विकल्प कोलन के बाद, अल्पविराम से अलग करके लेता है, जैसे {1}={0}:low,high।"
+
+#: src/cli/decide.py
+msgid "A score takes at most {0} levels."
+msgstr "score में अधिकतम {0} स्तर होते हैं।"
+
+#: src/cli/decide.py
+msgid "The question {0} is given twice."
+msgstr "प्रश्न {0} दो बार दिया गया है।"
+
+#: src/cli/decide.py
+msgid "Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”."
+msgstr "मानदंड नाम=पाठ होते हैं, किसी प्रश्न का नाम और उसमें क्या पूछा गया है, “{0}” नहीं।"
+
+#: src/cli/decide.py
+msgid "No --question gives the question {0} that --criteria names."
+msgstr "कोई --question वह प्रश्न {0} नहीं देता जिसका नाम --criteria लेता है।"
+
+#: src/cli/decide.py
+msgid "The criteria of the question {0} are given twice."
+msgstr "प्रश्न {0} के मानदंड दो बार दिए गए हैं।"
+
+#: src/cli/decide.py
+msgid "At most {0} images may be given."
+msgstr "अधिकतम {0} छवियाँ दी जा सकती हैं।"
+
+#: src/cli/decide.py
+msgid "refused"
+msgstr "अस्वीकार किया"
+
+#: src/cli/decide.py
+msgid "not answered"
+msgstr "उत्तर नहीं मिला"
+
+#: src/cli/decide.py
+msgid "not a valid answer"
+msgstr "मान्य उत्तर नहीं"
+
+#: src/cli/image.py
+msgid "Make images from a prompt and write them to files"
+msgstr "किसी प्रॉम्प्ट से छवियाँ बनाएँ और उन्हें फ़ाइलों में लिखें"
+
+#: src/cli/image.py
+msgid "Ask an image model for images from a prompt, write each to a file and print its path. A file that is there already is never replaced: a name that is taken gets a number."
+msgstr "किसी प्रॉम्प्ट से छवि मॉडल से छवियाँ माँगें, हर एक को फ़ाइल में लिखें और उसका पथ छापें। पहले से मौजूद फ़ाइल कभी नहीं बदली जाती: लिए जा चुके नाम को एक संख्या मिलती है।"
+
+#: src/cli/image.py
+msgid "PROMPT"
+msgstr "प्रॉम्प्ट"
+
+#: src/cli/image.py
+msgid "What the image shows"
+msgstr "छवि क्या दिखाती है"
+
+#: src/cli/files.py
+msgid "PATH"
+msgstr "पथ"
+
+#: src/cli/image.py
+msgid "A file or a folder to write to. Without it, the current folder, when standard output is a terminal"
+msgstr "लिखने के लिए फ़ाइल या फ़ोल्डर। इसके बिना, जब मानक आउटपुट टर्मिनल हो, तो वर्तमान फ़ोल्डर"
+
+#: src/cli/image.py
+msgid "How many images to ask for, from 1 to 4"
+msgstr "कितनी छवियाँ माँगनी हैं, 1 से 4 तक"
+
+#: src/cli/chat.py
+msgid "Ask a model, as a chat does, and print its answer as it comes"
+msgstr "किसी मॉडल से पूछें, जैसे चैट पूछती है, और उसका उत्तर आते ही प्रिंट करें"
+
+#: src/cli/chat.py
+msgid "Ask a model one turn of a chat, and print its answer as it comes. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT. The model may call the tools --tool names: each call is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "किसी मॉडल से चैट की एक बारी पूछें और उसका उत्तर आते ही प्रिंट करें। मानक इनपुट तब भी पढ़ा जाता है जब वह टर्मिनल न हो (जहाँ वह खुला छोड़ा गया पाइप हो, वहाँ < /dev/null दें): उसमें जो है वह पहले आता है, फिर एक खाली पंक्ति, फिर PROMPT। मॉडल उन टूल को कॉल कर सकता है जिन्हें --tool नाम देता है: हर कॉल के बारे में टर्मिनल पर पूछा जाता है, या टर्मिनल न होने पर उसे अस्वीकार किया जाता है, जब तक --yes उसकी श्रेणी की अनुमति न दे।"
+
+#: src/cli/chat.py
+msgid "What to ask"
+msgstr "क्या पूछना है"
+
+#: src/cli/chat.py
+msgid "An image to send with the prompt. May be given more than once"
+msgstr "प्रॉम्प्ट के साथ भेजी जाने वाली एक छवि। एक से अधिक बार दी जा सकती है"
+
+#: src/cli/chat.py
+msgid "A text file to send after the prompt. May be given more than once"
+msgstr "प्रॉम्प्ट के बाद भेजी जाने वाली एक टेक्स्ट फ़ाइल। एक से अधिक बार दी जा सकती है"
+
+#: src/cli/chat.py
+msgid "A JSON Schema the reply must fit: the reply is asked for as JSON, and a reply that does not fit ends with status 1"
+msgstr "एक JSON Schema जिसमें उत्तर को फिट होना चाहिए: उत्तर JSON के रूप में माँगा जाता है, और जो उत्तर फिट नहीं होता वह स्थिति 1 के साथ समाप्त होता है"
+
+#: src/cli/chat.py
+msgid "One of Tureen’s tools the model may call, as tureen tools list names it. May be given more than once"
+msgstr "Tureen के टूल में से एक जिसे मॉडल कॉल कर सकता है, जैसा tureen tools list उसे नाम देता है। एक से अधिक बार दिया जा सकता है"
+
+#: src/cli/chat.py
+msgid "ID"
+msgstr "ID"
+
+#: src/cli/chat.py
+msgid "A new turn in this chat session, a command’s or the window’s. Its last turn’s model and system prompt are used unless given; nothing else of it is"
+msgstr "इस चैट सत्र में एक नई बारी, किसी कमांड का या विंडो का। उसकी पिछली बारी का मॉडल और सिस्टम प्रॉम्प्ट उपयोग होते हैं जब तक दिए न जाएँ; उसका और कुछ नहीं"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not UTF-8 text: {1}"
+msgstr "{0} में स्कीमा UTF-8 टेक्स्ट नहीं है: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} nests too deep."
+msgstr "{0} में स्कीमा बहुत गहराई तक नेस्ट है।"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not JSON: {1}"
+msgstr "{0} में स्कीमा JSON नहीं है: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not a JSON object."
+msgstr "{0} में स्कीमा JSON ऑब्जेक्ट नहीं है।"
+
+#: src/cli/chat.py
+msgid "{0} is not UTF-8 text. --file takes text files; an image goes with --image."
+msgstr "{0} UTF-8 टेक्स्ट नहीं है। --file टेक्स्ट फ़ाइलें लेता है; छवि --image के साथ जाती है।"
+
+#: src/cli/chat.py
+msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
+msgstr "{0} PNG, JPEG, GIF या WebP छवि नहीं है। --image यही लेता है; टेक्स्ट फ़ाइल --file के साथ जाती है।"
+
+#: src/cli/chat.py src/cli/model_options.py
+msgid "{0} cannot be empty."
+msgstr "{0} खाली नहीं हो सकता।"
+
+#: src/cli/chat.py
+msgid "The message is larger than {0}, the most one request can carry. Send less text, or fewer or smaller images."
+msgstr "संदेश {0} से बड़ा है, जो एक अनुरोध अधिकतम ले जा सकता है। कम टेक्स्ट भेजें, या कम या छोटी छवियाँ।"
+
+#: src/cli/chat.py
+msgid "The chat ended with no reply to check against the schema."
+msgstr "चैट बिना ऐसे उत्तर के समाप्त हुई जिसे स्कीमा से जाँचा जा सके।"
+
+#: src/cli/chat.py
+msgid "Standard input could not be read: {0}"
+msgstr "मानक इनपुट पढ़ा नहीं जा सका: {0}"
+
+#: src/cli/chat.py
+msgid "Standard input holds more than {0} bytes, the most a request can carry."
+msgstr "मानक इनपुट में {0} बाइट से अधिक है, जो एक अनुरोध ले जा सकने वाली अधिकतम सीमा है।"
+
+#: src/cli/chat.py
+msgid "Standard input is not UTF-8 text: {0}"
+msgstr "मानक इनपुट UTF-8 टेक्स्ट नहीं है: {0}"
+
+#: src/cli/runner.py
+msgid "There is no session {0}."
+msgstr "कोई सत्र {0} नहीं है।"
+
+#: src/cli/chat.py
+msgid "The session {0} is not a chat, so a chat turn cannot be added to it."
+msgstr "सत्र {0} चैट नहीं है, इसलिए उसमें चैट की बारी नहीं जोड़ी जा सकती।"
+
+#: src/cli/runner.py
+msgid "The session {0} has a run that has not ended. Wait for it to end, or stop it, then try again."
+msgstr "सत्र {0} में एक रन है जो अभी समाप्त नहीं हुआ है। उसके समाप्त होने की प्रतीक्षा करें, या उसे रोकें, फिर दोबारा प्रयास करें।"
+
+#: src/cli/chat.py
+msgid "Give a prompt: as an argument, on standard input, or both."
+msgstr "एक प्रॉम्प्ट दें: आर्ग्युमेंट के रूप में, मानक इनपुट पर, या दोनों।"
+
+#: src/cli/chat.py
+msgid "There is no tool named {0}. tureen tools list gives the tools."
+msgstr "{0} नाम का कोई टूल नहीं है। tureen tools list टूल देता है।"
+
+#: src/cli/chat.py
+msgid "{0} cannot call tools, so --tool cannot be given for it."
+msgstr "{0} टूल कॉल नहीं कर सकता, इसलिए उसके लिए --tool नहीं दिया जा सकता।"
+
+#: src/cli/chat.py
+msgid "The chat cannot be asked: {0}"
+msgstr "चैट से पूछा नहीं जा सकता: {0}"
+
+#: src/cli/chat.py
+msgid "The reply is not JSON: {0}"
+msgstr "उत्तर JSON नहीं है: {0}"
+
+#: src/cli/chat.py
+msgid "The reply does not fit the schema at {0}: {1}"
+msgstr "उत्तर {0} पर स्कीमा में फिट नहीं होता: {1}"
+
+#: src/cli/chat.py
+msgid "The reply could not be checked against the schema: {0}"
+msgstr "उत्तर को स्कीमा के विरुद्ध जाँचा नहीं जा सका: {0}"
+
+#: src/cli/tools.py
+msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"
+msgstr "वह फ़ाइल या फ़ोल्डर जिसमें टूल द्वारा संग्रहीत हर फ़ाइल लिखी जाए। इसके बिना कुछ नहीं लिखा जाता"
+
+#: src/cli/files.py
+msgid "{0} MiB"
+msgstr "{0} MiB"
+
+#: src/cli/files.py
+msgid "{0} could not be read: {1}"
+msgstr "{0} पढ़ी नहीं जा सकी: {1}"
+
+#: src/cli/files.py
+msgid "{0} is not a file."
+msgstr "{0} फ़ाइल नहीं है।"
+
+#: src/cli/files.py
+msgid "{0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{0}, {1} से बड़ी है, जो Tureen को भेजी गई फ़ाइल की अधिकतम सीमा है।"
+
+#: src/cli/files.py
+msgid "Say where to write the files with -o, a file or a folder: standard output is not a terminal, so they are not written to the current folder."
+msgstr "-o से बताएँ कि फ़ाइलें कहाँ लिखी जाएँ, एक फ़ाइल या फ़ोल्डर: मानक आउटपुट टर्मिनल नहीं है, इसलिए वे वर्तमान फ़ोल्डर में नहीं लिखी जातीं।"
+
+#: src/cli/files.py
+msgid "-o needs a file or a folder."
+msgstr "-o को एक फ़ाइल या फ़ोल्डर चाहिए।"
+
+#: src/cli/files.py
+msgid "The folder {0} does not exist."
+msgstr "फ़ोल्डर {0} मौजूद नहीं है।"
+
+#: src/cli/files.py
+msgid "Files cannot be written in the folder {0}."
+msgstr "फ़ोल्डर {0} में फ़ाइलें नहीं लिखी जा सकतीं।"
+
+#: src/cli/files.py
+msgid "what Tureen’s background service sent is not the whole file"
+msgstr "Tureen की पृष्ठभूमि सेवा ने जो भेजा वह पूरी फ़ाइल नहीं है"
+
+#: src/cli/files.py
+msgid "every name it could take is taken"
+msgstr "हर वह नाम जो उसे मिल सकता था, लिया जा चुका है"
+
+#: src/cli/files.py
+msgid "The result holds no file, so nothing was written."
+msgstr "परिणाम में कोई फ़ाइल नहीं है, इसलिए कुछ नहीं लिखा गया।"
+
+#: src/cli/files.py
+msgid "A file could not be written: {0}"
+msgstr "एक फ़ाइल लिखी नहीं जा सकी: {0}"
+
+#: src/cli/files.py
+msgid "Written: {0}"
+msgstr "लिखा गया: {0}"
+
+#: src/cli/files.py
+msgid "Stopped before every file was written."
+msgstr "सभी फ़ाइलें लिखे जाने से पहले रोका गया।"
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "भेजते समय कनेक्शन टूट गया। Tureen के फिर से कनेक्ट होने पर यह टैब दिखाएगा कि यह प्राप्त हुआ या नहीं।"
@@ -5180,3 +6246,614 @@ msgstr "भेजते समय कनेक्शन टूट गया। T
 #: src/widgets/chat_view.py
 msgid "It was not received. Send it again."
 msgstr "यह प्राप्त नहीं हुआ। इसे फिर से भेजें।"
+
+#: src/cli/service.py
+msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
+msgstr "यह कमांड Tureen के एजेंट ने शुरू किया था, और ऐसा कमांड केवल पढ़ सकता है: वह न कोई रन शुरू कर सकता है, न कुछ बदल सकता है।"
+
+#: src/cli/history.py
+msgid "List, show and export the sessions Tureen keeps"
+msgstr "Tureen द्वारा रखे गए सत्रों को सूचीबद्ध करें, दिखाएँ और निर्यात करें"
+
+#: src/cli/history.py
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
+msgstr "Tureen द्वारा रखे गए सत्र: इतिहास, जिसे विंडो दिखाती है, और गतिविधि, यानी कमांड ने क्या किया।"
+
+#: src/cli/history.py
+msgid "List the sessions, newest first"
+msgstr "सत्रों को सूचीबद्ध करें, सबसे नए पहले"
+
+#: src/cli/history.py
+msgid "List the sessions of the history, newest first: the id that show, export and chat --continue take, when each was started, its kind and its title."
+msgstr "इतिहास के सत्रों को सूचीबद्ध करें, सबसे नए पहले: वह id जो show, export और chat --continue लेते हैं, हर सत्र कब शुरू हुआ, उसका प्रकार और उसका शीर्षक।"
+
+#: src/cli/history.py
+msgid "List what commands did instead, their tool runs among them"
+msgstr "इसके बजाय सूचीबद्ध करें कि कमांड ने क्या किया, उनके टूल रन सहित"
+
+#: src/cli/history.py
+msgid "KIND"
+msgstr "प्रकार"
+
+#: src/cli/history.py
+msgid "Only sessions of this kind: {0}"
+msgstr "केवल इस प्रकार के सत्र: {0}"
+
+#: src/cli/history.py
+msgid "The most sessions to list, from 1 to {0}; {1} without it"
+msgstr "सूचीबद्ध करने के लिए अधिकतम सत्र, 1 से {0} तक; इसके बिना {1}"
+
+#: src/cli/history.py
+msgid "Show a session"
+msgstr "एक सत्र दिखाएँ"
+
+#: src/cli/history.py
+msgid "Show a session: each turn’s prompt and reply, and what each run did."
+msgstr "एक सत्र दिखाएँ: हर बारी का प्रॉम्प्ट और जवाब, और हर रन ने क्या किया।"
+
+#: src/cli/history.py
+msgid "The session’s id, as tureen history list gives it"
+msgstr "सत्र की id, जैसी tureen history list देता है"
+
+#: src/cli/history.py
+msgid "Print the session and its runs as JSON"
+msgstr "सत्र और उसके रन JSON के रूप में प्रिंट करें"
+
+#: src/cli/history.py
+msgid "Write a session out as Markdown or JSON"
+msgstr "एक सत्र को Markdown या JSON के रूप में लिखें"
+
+#: src/cli/history.py
+msgid "Write a session of the history out, as the window exports it: to standard output, or to a new file with -o."
+msgstr "इतिहास के एक सत्र को वैसे लिखें जैसे विंडो उसे निर्यात करती है: मानक आउटपुट पर, या -o के साथ एक नई फ़ाइल में।"
+
+#: src/cli/history.py
+msgid "FORMAT"
+msgstr "फ़ॉर्मैट"
+
+#: src/cli/history.py
+msgid "markdown or json; markdown without it"
+msgstr "markdown या json; इसके बिना markdown"
+
+#: src/cli/history.py
+msgid "A new file, or a folder, to write the session to. Without it, standard output"
+msgstr "सत्र लिखने के लिए एक नई फ़ाइल या फ़ोल्डर। इसके बिना, मानक आउटपुट"
+
+#: src/cli/history.py
+msgid "--limit is a number from 1 to {0}."
+msgstr "--limit 1 से {0} तक की एक संख्या है।"
+
+#: src/cli/history.py
+msgid "Started"
+msgstr "शुरू हुआ"
+
+#: src/cli/history.py
+msgid "Kind"
+msgstr "प्रकार"
+
+#: src/cli/history.py
+msgid "Nothing is in the activity."
+msgstr "गतिविधि में कुछ नहीं है।"
+
+#: src/cli/history.py
+msgid "No session is in the history."
+msgstr "इतिहास में कोई सत्र नहीं है।"
+
+#: src/cli/history.py
+msgid "Only the newest {0} are listed; there are older ones."
+msgstr "केवल सबसे नए {0} सूचीबद्ध हैं; पुराने भी हैं।"
+
+#: src/cli/history.py
+msgid "{0} bytes"
+msgstr "{0} बाइट"
+
+#: src/cli/history.py
+msgid "{0} KiB"
+msgstr "{0} KiB"
+
+#: src/cli/history.py
+msgid "{0} (its file is gone)"
+msgstr "{0} (इसकी फ़ाइल अब नहीं है)"
+
+#: src/cli/history.py
+msgid "Session {0}"
+msgstr "सत्र {0}"
+
+#: src/cli/history.py
+msgid "Title: {0}"
+msgstr "शीर्षक: {0}"
+
+#: src/cli/history.py
+msgid "Kind: {0}"
+msgstr "प्रकार: {0}"
+
+#: src/cli/history.py
+msgid "In the history"
+msgstr "इतिहास में"
+
+#: src/cli/history.py
+msgid "In the activity: made by a command"
+msgstr "गतिविधि में: एक कमांड द्वारा बनाया गया"
+
+#: src/cli/history.py
+msgid "Started {0}, last active {1}"
+msgstr "शुरू {0}, अंतिम गतिविधि {1}"
+
+#: src/cli/history.py
+msgid "No run is kept in this session."
+msgstr "इस सत्र में कोई रन नहीं रखा गया है।"
+
+#: src/cli/history.py
+msgid "Turn {0}"
+msgstr "बारी {0}"
+
+#: src/cli/history.py
+msgid "Model: {0} on {1}"
+msgstr "मॉडल: {1} पर {0}"
+
+#: src/cli/history.py
+msgid "Why: {0}"
+msgstr "कारण: {0}"
+
+#: src/cli/history.py
+msgid "completed"
+msgstr "पूरा हुआ"
+
+#: src/cli/history.py
+msgid "cancelled"
+msgstr "रद्द किया गया"
+
+#: src/cli/history.py
+msgid "refused before it started"
+msgstr "शुरू होने से पहले अस्वीकार किया गया"
+
+#: src/cli/history.py
+msgid "stopped at a limit"
+msgstr "एक सीमा पर रुका"
+
+#: src/cli/history.py
+msgid "failed"
+msgstr "विफल हुआ"
+
+#: src/cli/history.py
+msgid "waiting for an answer"
+msgstr "उत्तर की प्रतीक्षा में"
+
+#: src/cli/history.py
+msgid "waiting for the results of its tool calls"
+msgstr "अपने टूल कॉल के परिणामों की प्रतीक्षा में"
+
+#: src/cli/history.py
+msgid "under way"
+msgstr "चल रहा है"
+
+#: src/cli/history.py
+msgid "Reasoning: {0}"
+msgstr "तर्क: {0}"
+
+#: src/cli/history.py
+msgid "Subagent {0}"
+msgstr "उप-एजेंट {0}"
+
+#: src/cli/history.py
+msgid "State:"
+msgstr "स्थिति:"
+
+#: src/cli/history.py
+msgid "Prompt:"
+msgstr "प्रॉम्प्ट:"
+
+#: src/cli/history.py
+msgid "Reply from {0}:"
+msgstr "{0} का जवाब:"
+
+#: src/cli/history.py
+msgid "Reply:"
+msgstr "जवाब:"
+
+#: src/cli/history.py
+msgid "Attached: {0}"
+msgstr "संलग्न: {0}"
+
+#: src/cli/history.py
+msgid "Tool call {0} ({1}): {2}"
+msgstr "टूल कॉल {0} ({1}): {2}"
+
+#: src/cli/history.py
+msgid "Result: {0}"
+msgstr "परिणाम: {0}"
+
+#: src/cli/history.py
+msgid "File: {0}"
+msgstr "फ़ाइल: {0}"
+
+#: src/cli/history.py
+msgid "done"
+msgstr "पूरा"
+
+#: src/cli/history.py
+msgid "no longer fits the tool"
+msgstr "अब टूल से मेल नहीं खाता"
+
+#: src/cli/history.py
+msgid "waiting for its result"
+msgstr "अपने परिणाम की प्रतीक्षा में"
+
+#: src/cli/history.py
+msgid "no result"
+msgstr "कोई परिणाम नहीं"
+
+#: src/cli/history.py
+msgid "Answers:"
+msgstr "उत्तर:"
+
+#: src/cli/history.py
+msgid "Image: {0}"
+msgstr "छवि: {0}"
+
+#: src/cli/history.py
+msgid "How the call ended: {0}"
+msgstr "कॉल कैसे समाप्त हुई: {0}"
+
+#: src/cli/history.py
+msgid "Asked: {0}"
+msgstr "पूछा गया: {0}"
+
+#: src/cli/history.py
+msgid "Answer: {0}"
+msgstr "उत्तर: {0}"
+
+#: src/cli/history.py
+msgid "Not answered yet"
+msgstr "अभी उत्तर नहीं दिया गया"
+
+#: src/cli/history.py
+msgid "Ending: {0}"
+msgstr "समापन: {0}"
+
+#: src/cli/history.py
+msgid "Result:"
+msgstr "परिणाम:"
+
+#: src/cli/history.py
+msgid "A session of the kind {0} cannot be exported. tureen history show {1} --json gives it whole."
+msgstr "{0} प्रकार का सत्र निर्यात नहीं किया जा सकता। tureen history show {1} --json उसे पूरा देता है।"
+
+#: src/cli/history.py
+msgid "The session could not be written out: {0}"
+msgstr "सत्र लिखा नहीं जा सका: {0}"
+
+#: src/cli/history.py
+msgid "Stopped before the session was written out."
+msgstr "सत्र लिखे जाने से पहले रोक दिया गया।"
+
+#: src/cli/settings.py
+msgid "List and read the settings"
+msgstr "सेटिंग्स सूचीबद्ध करें और पढ़ें"
+
+#: src/cli/settings.py
+msgid "Tureen’s settings. They are changed in Tureen’s window."
+msgstr "Tureen की सेटिंग्स। इन्हें Tureen की विंडो में बदला जाता है।"
+
+#: src/cli/settings.py
+msgid "List the settings with their values"
+msgstr "सेटिंग्स को उनके मानों के साथ सूचीबद्ध करें"
+
+#: src/cli/settings.py
+msgid "List Tureen’s settings: each one’s key, its value, where the value comes from, and what it is."
+msgstr "Tureen की सेटिंग्स सूचीबद्ध करें: हर एक की कुंजी, उसका मान, मान कहाँ से आता है, और वह क्या है।"
+
+#: src/cli/settings.py
+msgid "Read one setting"
+msgstr "एक सेटिंग पढ़ें"
+
+#: src/cli/settings.py
+msgid "Read one of Tureen’s settings: its value, where the value comes from, and what it is."
+msgstr "Tureen की एक सेटिंग पढ़ें: उसका मान, मान कहाँ से आता है, और वह क्या है।"
+
+#: src/cli/settings.py
+msgid "KEY"
+msgstr "कुंजी"
+
+#: src/cli/settings.py
+msgid "The setting’s key, as tureen settings list gives it"
+msgstr "सेटिंग की कुंजी, जैसी tureen settings list देता है"
+
+#: src/cli/settings.py
+msgid "PROFILE"
+msgstr "प्रोफ़ाइल"
+
+#: src/cli/settings.py
+msgid "The values a profile gets: {0}; cli, the command line’s, without it"
+msgstr "किसी प्रोफ़ाइल को मिलने वाले मान: {0}; इसके बिना cli, कमांड लाइन की"
+
+#: src/cli/settings.py
+msgid "Built in"
+msgstr "अंतर्निहित"
+
+#: src/cli/settings.py
+msgid "Built in for this profile"
+msgstr "इस प्रोफ़ाइल के लिए अंतर्निहित"
+
+#: src/cli/settings.py
+msgid "Set for every profile"
+msgstr "हर प्रोफ़ाइल के लिए सेट"
+
+#: src/cli/settings.py
+msgid "Set for this profile"
+msgstr "इस प्रोफ़ाइल के लिए सेट"
+
+#: src/cli/settings.py
+msgid "Not set"
+msgstr "सेट नहीं"
+
+#: src/cli/settings.py
+msgid "There is no setting “{0}”. Run tureen settings list for the settings there are."
+msgstr "कोई सेटिंग “{0}” नहीं है। मौजूद सेटिंग्स के लिए tureen settings list चलाएँ।"
+
+#: src/cli/settings.py
+msgid "Setting"
+msgstr "सेटिंग"
+
+#: src/cli/settings.py
+msgid "Value"
+msgstr "मान"
+
+#: src/cli/settings.py
+msgid "From"
+msgstr "स्रोत"
+
+#: src/cli/settings.py
+msgid "What it is"
+msgstr "यह क्या है"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals"
+msgstr "अनुमोदनों के याद रखे गए उत्तर सूचीबद्ध करें"
+
+#: src/cli/rules.py
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
+msgstr "Tureen द्वारा रखे गए अनुमोदनों के उत्तर, जो हमेशा अनुमति दें या कभी अनुमति न दें से दिए गए। इन्हें Tureen की विंडो में हटाया जाता है।"
+
+#: src/cli/rules.py
+msgid "List the rules"
+msgstr "नियम सूचीबद्ध करें"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals: what each allows or refuses, whom it applies to, and when it was last used."
+msgstr "अनुमोदनों के याद रखे गए उत्तर सूचीबद्ध करें: हर एक क्या अनुमति देता है या अस्वीकार करता है, किस पर लागू होता है, और आख़िरी बार कब उपयोग हुआ।"
+
+#: src/cli/rules.py
+msgid "Tabs, commands and agent runs"
+msgstr "टैब, कमांड और एजेंट रन"
+
+#: src/cli/rules.py
+msgid "No answer to an approval is remembered."
+msgstr "किसी अनुमोदन का कोई उत्तर याद नहीं रखा गया है।"
+
+#: src/cli/rules.py
+msgid "Rule"
+msgstr "नियम"
+
+#: src/cli/rules.py
+msgid "Applies to"
+msgstr "किस पर लागू"
+
+#: src/cli/rules.py
+msgid "Last used"
+msgstr "आख़िरी उपयोग"
+
+#: src/cli/collections.py
+msgid "List, create, fill, build and delete collections"
+msgstr "संग्रह सूचीबद्ध करें, बनाएँ, भरें, तैयार करें और हटाएँ"
+
+#: src/cli/collections.py
+msgid "The collections of Tureen’s knowledge library, which tureen search searches."
+msgstr "Tureen के ज्ञान पुस्तकालय के संग्रह, जिनमें tureen search खोजता है।"
+
+#: src/cli/collections.py
+msgid "List the collections"
+msgstr "संग्रह सूचीबद्ध करें"
+
+#: src/cli/collections.py
+msgid "List the collections: the name, how many documents each holds and how many are ready to search, the embedding model and the id."
+msgstr "संग्रह सूचीबद्ध करें: नाम, हर एक में कितने दस्तावेज़ हैं और उनमें से कितने खोज के लिए तैयार हैं, एम्बेडिंग मॉडल और आईडी।"
+
+#: src/cli/collections.py
+msgid "Create a collection"
+msgstr "संग्रह बनाएँ"
+
+#: src/cli/collections.py
+msgid "Create an empty collection whose documents an embedding model of a host prepares. tureen models --kind embedding lists them."
+msgstr "एक खाली संग्रह बनाएँ, जिसके दस्तावेज़ किसी होस्ट का एम्बेडिंग मॉडल तैयार करता है। tureen models --kind embedding उन्हें सूचीबद्ध करता है।"
+
+#: src/cli/collections.py
+msgid "The new collection’s name"
+msgstr "नए संग्रह का नाम"
+
+#: src/cli/collections.py
+msgid "The host’s embedding model"
+msgstr "होस्ट का एम्बेडिंग मॉडल"
+
+#: src/cli/collections.py
+msgid "Add files to a collection"
+msgstr "किसी संग्रह में फ़ाइलें जोड़ें"
+
+#: src/cli/collections.py
+msgid "Add PDF, UTF-8 text or image files to a collection as documents, and print the id of each document added."
+msgstr "PDF, UTF-8 टेक्स्ट या छवि फ़ाइलें दस्तावेज़ों के रूप में किसी संग्रह में जोड़ें, और जोड़े गए हर दस्तावेज़ की आईडी छापें।"
+
+#: src/cli/collections.py
+msgid "A file to add"
+msgstr "जोड़ने के लिए एक फ़ाइल"
+
+#: src/cli/collections.py
+msgid "Prepare a collection’s documents for search"
+msgstr "किसी संग्रह के दस्तावेज़ खोज के लिए तैयार करें"
+
+#: src/cli/collections.py
+msgid "Prepare every document of a collection that is not ready, and wait until each is. Ctrl+C stops it."
+msgstr "किसी संग्रह का हर दस्तावेज़ जो तैयार नहीं है, तैयार करें, और हर एक के तैयार होने तक प्रतीक्षा करें। Ctrl+C इसे रोकता है।"
+
+#: src/cli/collections.py
+msgid "Delete a collection"
+msgstr "संग्रह हटाएँ"
+
+#: src/cli/collections.py
+msgid "Delete a collection; its documents stay in the library. On a terminal its name is asked for again."
+msgstr "संग्रह हटाएँ; उसके दस्तावेज़ पुस्तकालय में रहते हैं। टर्मिनल पर उसका नाम फिर से पूछा जाता है।"
+
+#: src/cli/collections.py
+msgid "Delete without asking: needed where there is no terminal to ask on"
+msgstr "बिना पूछे हटाएँ: जहाँ पूछने के लिए कोई टर्मिनल न हो, वहाँ ज़रूरी"
+
+#: src/cli/collections.py
+msgid "More than one collection is named “{0}”. Name one by its id: {1}"
+msgstr "“{0}” नाम के एक से अधिक संग्रह हैं। किसी एक को उसकी आईडी से बताएँ: {1}"
+
+#: src/cli/collections.py
+msgid "There is no collection “{0}”. Run tureen collections list for the collections there are."
+msgstr "“{0}” नाम का कोई संग्रह नहीं है। मौजूद संग्रह देखने के लिए tureen collections list चलाएँ।"
+
+#: src/cli/collections.py
+msgid "Documents"
+msgstr "दस्तावेज़"
+
+#: src/cli/collections.py
+msgid "The library has no collection. Make one with tureen collections create."
+msgstr "पुस्तकालय में कोई संग्रह नहीं है। tureen collections create से एक बनाएँ।"
+
+#: src/cli/collections.py
+msgid "A collection named “{0}” is there already. Choose another name."
+msgstr "“{0}” नाम का संग्रह पहले से है। कोई दूसरा नाम चुनें।"
+
+#: src/cli/collections.py
+msgid "{0} cannot embed documents: choose a host whose type can."
+msgstr "{0} दस्तावेज़ों की एम्बेडिंग नहीं बना सकता: ऐसा होस्ट चुनें जिसका प्रकार यह कर सके।"
+
+#: src/cli/collections.py
+msgid "{0} has no embedding model “{1}”. tureen models --kind embedding lists them."
+msgstr "{0} पर “{1}” नाम का कोई एम्बेडिंग मॉडल नहीं है। tureen models --kind embedding उन्हें सूचीबद्ध करता है।"
+
+#: src/cli/collections.py
+msgid "Added {0}."
+msgstr "{0} जोड़ी गई।"
+
+#: src/cli/collections.py
+msgid "{0} was not added: {1}"
+msgstr "{0} नहीं जोड़ी गई: {1}"
+
+#: src/cli/collections.py
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#: src/cli/collections.py
+msgid "{0} was added, and needs attention: {1}"
+msgstr "{0} जोड़ी गई, और उस पर ध्यान देने की ज़रूरत है: {1}"
+
+#: src/cli/collections.py
+msgid "Documents ready: {0} of {1}"
+msgstr "तैयार दस्तावेज़: {1} में से {0}"
+
+#: src/cli/collections.py
+msgid "{0} is not ready: {1}"
+msgstr "{0} तैयार नहीं है: {1}"
+
+#: src/cli/collections.py
+msgid "Deleting a collection is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "संग्रह हटाने के बारे में टर्मिनल पर पूछा जाता है, और यहाँ कोई टर्मिनल नहीं है: बिना पूछे हटाने के लिए --yes-delete दें।"
+
+#: src/cli/collections.py
+msgid "Delete the collection “{0}”? This cannot be undone."
+msgstr "संग्रह “{0}” हटाएँ? इसे पूर्ववत नहीं किया जा सकता।"
+
+#: src/cli/collections.py
+msgid "ID: {0}"
+msgstr "आईडी: {0}"
+
+#: src/cli/collections.py
+msgid "Documents: {0}. They stay in the library."
+msgstr "दस्तावेज़: {0}. वे पुस्तकालय में रहते हैं।"
+
+#: src/cli/collections.py
+msgid "Nothing was deleted."
+msgstr "कुछ भी नहीं हटाया गया।"
+
+#: src/cli/collections.py
+msgid "Deleted the collection “{0}”."
+msgstr "संग्रह “{0}” हटा दिया गया।"
+
+#: src/cli/collections.py
+msgid "Tureen’s background service no longer knows the job."
+msgstr "Tureen की पृष्ठभूमि सेवा अब इस कार्य को नहीं जानती।"
+
+#: src/cli/collections.py
+msgid "The connection to Tureen’s background service was lost, so whether the job stopped is not known."
+msgstr "Tureen की पृष्ठभूमि सेवा से कनेक्शन टूट गया, इसलिए पता नहीं कि कार्य रुका या नहीं।"
+
+#: src/cli/collections.py
+msgid "The job could not be stopped, and may still be under way: {0}"
+msgstr "कार्य रोका नहीं जा सका, और हो सकता है वह अब भी चल रहा हो: {0}"
+
+#: src/cli/collections.py
+msgid "The job had not stopped {0} seconds after it was asked to, and may still be under way."
+msgstr "रोकने के लिए कहे जाने के {0} सेकंड बाद भी कार्य नहीं रुका था, और हो सकता है वह अब भी चल रहा हो।"
+
+#: src/cli/collections.py
+msgid "The job had already ended."
+msgstr "कार्य पहले ही समाप्त हो चुका था।"
+
+#: src/cli/collections.py
+msgid "The job was stopped."
+msgstr "कार्य रोक दिया गया।"
+
+#: src/cli/collections.py
+msgid "Whether the collection was made is not known: tureen collections list shows the collections."
+msgstr "पता नहीं कि संग्रह बना या नहीं: tureen collections list संग्रह दिखाता है।"
+
+#: src/cli/collections.py
+msgid "The collection was not made."
+msgstr "संग्रह नहीं बना।"
+
+#: src/cli/collections.py
+msgid "The collection was made all the same."
+msgstr "संग्रह फिर भी बन गया।"
+
+#: src/cli/collections.py
+#, python-brace-format
+msgid "{0} file of {1} was not added."
+msgid_plural "{0} files of {1} were not added."
+msgstr[0] "{1} में से {0} फ़ाइल नहीं जोड़ी गई।"
+msgstr[1] "{1} में से {0} फ़ाइलें नहीं जोड़ी गईं।"
+
+#: src/cli/collections.py
+msgid "Whether {0} was added is not known: tureen collections list shows how many documents the collection holds."
+msgstr "पता नहीं कि {0} जोड़ी गई या नहीं: tureen collections list दिखाता है कि संग्रह में कितने दस्तावेज़ हैं।"
+
+#: src/cli/collections.py
+msgid "{0} was not added."
+msgstr "{0} नहीं जोड़ी गई।"
+
+#: src/cli/collections.py
+msgid "The files after it were not added."
+msgstr "उसके बाद की फ़ाइलें नहीं जोड़ी गईं।"
+
+#: src/cli/collections.py
+msgid "Reading {0}…"
+msgstr "{0} पढ़ी जा रही है…"
+
+#: src/cli/collections.py
+msgid "Type its name, in capitals or not, or its ID to delete it, Enter to keep it: "
+msgstr "हटाने के लिए उसका नाम, बड़े या छोटे अक्षरों में, या उसकी ID लिखें, रखने के लिए Enter: "
+
+#: src/cli/collections.py
+msgid "The collection was already gone."
+msgstr "संग्रह पहले ही हट चुका था।"
+
+#: src/cli/collections.py
+msgid "The job was stopped from elsewhere: in Tureen’s window, or by another command."
+msgstr "काम कहीं और से रोका गया: Tureen की विंडो में या किसी दूसरे कमांड से।"
+
+#: src/cli/collections.py
+msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
+msgstr "Tureen की पृष्ठभूमि सेवा ने काम रोकने के अनुरोध का उत्तर नहीं दिया, इसलिए पता नहीं कि वह रुका या नहीं।"

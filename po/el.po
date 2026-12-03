@@ -662,7 +662,7 @@ msgstr "Αποθήκευση"
 msgid "Host type"
 msgstr "Τύπος διακομιστή"
 
-#: src/host_edit_dialog.ui:47 src/model_manager.py:638
+#: src/host_edit_dialog.ui:47 src/model_manager.py:638 src/cli/tools.py
 msgid "Name"
 msgstr "Όνομα"
 
@@ -1636,6 +1636,30 @@ msgstr "Προεπιλεγμένο μοντέλο"
 msgid "The model commands and quick ask use on the default host."
 msgstr "Το μοντέλο που χρησιμοποιούν οι εντολές και η γρήγορη ερώτηση στον προεπιλεγμένο διακομιστή."
 
+#: src/settings_registry.py
+msgid "Record commands"
+msgstr "Καταγραφή εντολών"
+
+#: src/settings_registry.py
+msgid "Keep what each command did in the activity, apart from the history. A command run with --save is kept in the history all the same."
+msgstr "Φύλαξη στη δραστηριότητα όσων έκανε κάθε εντολή, χωριστά από το ιστορικό. Μια εντολή που εκτελείται με --save φυλάσσεται στο ιστορικό έτσι κι αλλιώς."
+
+#: src/settings_registry.py
+msgid "Keep activity for (days)"
+msgstr "Φύλαξη δραστηριότητας για (ημέρες)"
+
+#: src/settings_registry.py
+msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
+msgstr "Πόσο καιρό φυλάσσονται οι εντολές και οι εκτελέσεις εργαλείων πριν αφαιρεθούν. Το 0 τις φυλάσσει για πάντα."
+
+#: src/settings_descriptors.py
+msgid "Command Line"
+msgstr "Γραμμή εντολών"
+
+#: src/settings_descriptors.py
+msgid "What commands run from a terminal do is kept apart from the history."
+msgstr "Ό,τι κάνουν οι εντολές που εκτελούνται από τερματικό φυλάσσεται χωριστά από το ιστορικό."
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "The {part} part of these settings is malformed."
@@ -1705,7 +1729,7 @@ msgstr "Άλλος διακομιστής έχει ήδη το σύντομο ό
 msgid "Attachment {0}"
 msgstr "Συνημμένο {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/cli/main.py
 msgid "Arguments"
 msgstr "Ορίσματα"
 
@@ -1982,11 +2006,11 @@ msgstr "Επανάληψη"
 msgid "Checking the database…"
 msgstr "Έλεγχος της βάσης δεδομένων…"
 
-#: src/startup.py:91
+#: src/attach_failure.py
 msgid "Could Not Open the Database"
 msgstr "Αδυναμία ανοίγματος της βάσης δεδομένων"
 
-#: src/startup.py:95
+#: src/attach_failure.py
 #, python-brace-format
 msgid "Database backup: {0}"
 msgstr "Αντίγραφο ασφαλείας βάσης δεδομένων: {0}"
@@ -1995,10 +2019,6 @@ msgstr "Αντίγραφο ασφαλείας βάσης δεδομένων: {0}
 #, python-brace-format
 msgid "Another Tureen engine is using the data folder {0}."
 msgstr "Μια άλλη μηχανή του Tureen χρησιμοποιεί τον φάκελο δεδομένων {0}."
-
-#: src/daemon.py
-msgid "There is no runtime folder for the daemon’s socket: XDG_RUNTIME_DIR is not set."
-msgstr "Δεν υπάρχει φάκελος χρόνου εκτέλεσης για την υποδοχή του δαίμονα: η XDG_RUNTIME_DIR δεν έχει οριστεί."
 
 #: src/daemon.py
 #, python-brace-format
@@ -2075,7 +2095,7 @@ msgstr "Νέα απάντηση"
 msgid "Discard Draft"
 msgstr "Απόρριψη προχείρου"
 
-#: src/tab.py:131 src/tab.py:142
+#: src/tab.py:131 src/tab.py:142 src/cli/main.py
 msgid "Options"
 msgstr "Επιλογές"
 
@@ -5120,6 +5140,38 @@ msgstr "Ο διακομιστής δεν απάντησε μέσα σε {0} δε
 msgid "This server does not offer this operation."
 msgstr "Αυτός ο διακομιστής δεν προσφέρει αυτή τη λειτουργία."
 
+#: src/engine/models.py
+msgid "More than one host is named {0}. Name one by its id: {1}."
+msgstr "Περισσότεροι από ένας κεντρικοί υπολογιστές ονομάζονται {0}. Ονομάστε έναν με το ID του: {1}."
+
+#: src/engine/models.py
+msgid "There is no host named {0}."
+msgstr "Δεν υπάρχει κεντρικός υπολογιστής με όνομα {0}."
+
+#: src/engine/models.py
+msgid "There is no role named {0}."
+msgstr "Δεν υπάρχει ρόλος με όνομα {0}."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for chatting."
+msgstr "Ο ρόλος {0} δεν είναι ρόλος για συνομιλία."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for deciding."
+msgstr "Ο ρόλος {0} δεν είναι ρόλος για αποφάσεις."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for making images."
+msgstr "Ο ρόλος {0} δεν είναι ρόλος για δημιουργία εικόνων."
+
+#: src/engine/models.py
+msgid "The role {0} is not bound to a model."
+msgstr "Ο ρόλος {0} δεν είναι συνδεδεμένος με κανένα μοντέλο."
+
+#: src/chat_run.py
+msgid "The schema nests too deep."
+msgstr "Το σχήμα είναι εμφωλευμένο υπερβολικά βαθιά."
+
 #: src/engine/jobs.py
 #, python-brace-format
 msgid "There is no such job."
@@ -5145,41 +5197,89 @@ msgstr "Δεν είναι δυνατή η ανάγνωση αυτού του α�
 msgid "This document could not be read: {0}"
 msgstr "Δεν ήταν δυνατή η ανάγνωση αυτού του εγγράφου: {0}"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Could Not Start Tureen"
 msgstr "Δεν ήταν δυνατή η εκκίνηση του Tureen"
 
-#: src/startup.py
-msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
-msgstr "Δεν υπάρχει φάκελος για την υποδοχή (socket) της υπηρεσίας παρασκηνίου του Tureen: η XDG_RUNTIME_DIR δεν έχει οριστεί."
+#: src/attach_failure.py src/daemon.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set, and {0} is not a folder of yours alone. Log in to this computer, or let your services run without a login (loginctl enable-linger), or set XDG_RUNTIME_DIR to a folder only you can enter."
+msgstr "Δεν υπάρχει φάκελος για την υποδοχή (socket) της υπηρεσίας παρασκηνίου του Tureen: η XDG_RUNTIME_DIR δεν έχει οριστεί και ο {0} δεν είναι φάκελος μόνο δικός σας. Συνδεθείτε σε αυτόν τον υπολογιστή, αφήστε τις υπηρεσίες σας να εκτελούνται χωρίς σύνδεση (loginctl enable-linger) ή ορίστε την XDG_RUNTIME_DIR σε έναν φάκελο στον οποίο μπορείτε να μπείτε μόνο εσείς."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
 msgstr "Η υπηρεσία παρασκηνίου του Tureen αυτής της συνεδρίας χρησιμοποιεί άλλον φάκελο δεδομένων. Κλείστε ό,τι τη χρησιμοποιεί και δοκιμάστε ξανά."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
 msgstr "Το Tureen {0} εκτελείται ακόμη στο παρασκήνιο. Περιμένετε να τελειώσει η εργασία του: περίπου μισό λεπτό μετά τερματίζεται και το Tureen μπορεί να ανοίξει."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
 msgstr "Το Tureen {0} εκτελείται στο παρασκήνιο και δεν μπορεί να διαπιστωθεί ποια έκδοση είναι η νεότερη. Κλείστε όλα τα παράθυρα του Tureen, περιμένετε να τερματιστεί και δοκιμάστε ξανά."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
 msgstr "Το Tureen {0} εκτελείται ακόμη στο παρασκήνιο και δεν τερματίστηκε μέσα σε {1} δευτερόλεπτα για να κάνει χώρο σε αυτή την έκδοση. Δοκιμάστε ξανά σε λίγο· αν εξακολουθεί να εκτελείται, αποσυνδεθείτε και συνδεθείτε ξανά για να τερματιστεί."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "Μια άλλη έκδοση του Tureen εκτελείται στο παρασκήνιο. Δοκιμάστε ξανά όταν ολοκληρώσει την εργασία της και τερματιστεί."
 
-#: src/startup.py
+#: src/attach_failure.py src/cli/service.py
 msgid "Tureen’s background service did not answer in time. Try again."
 msgstr "Η υπηρεσία παρασκηνίου του Tureen δεν απάντησε εγκαίρως. Δοκιμάστε ξανά."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen’s background service stopped as it started. Its log is {0}."
 msgstr "Η υπηρεσία παρασκηνίου του Tureen σταμάτησε κατά την εκκίνηση. Το αρχείο καταγραφής της είναι {0}."
+
+#: src/attach_failure.py
+msgid "a window is open"
+msgstr "ένα παράθυρο είναι ανοιχτό"
+
+#: src/attach_failure.py
+msgid "another command is using it"
+msgstr "μια άλλη εντολή το χρησιμοποιεί"
+
+#: src/attach_failure.py
+msgid "another program is connected to it"
+msgstr "ένα άλλο πρόγραμμα είναι συνδεδεμένο σε αυτό"
+
+#: src/attach_failure.py
+msgid "a run is working"
+msgstr "μια εκτέλεση βρίσκεται σε εξέλιξη"
+
+#: src/attach_failure.py
+msgid "a run is waiting for an answer"
+msgstr "μια εκτέλεση περιμένει απάντηση"
+
+#: src/attach_failure.py
+msgid "an import or another job is running"
+msgstr "μια εισαγωγή ή άλλη εργασία εκτελείται"
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, which is newer than this command, of Tureen {1}. This command is the older one, perhaps from an earlier installation or a terminal opened before an update: use the newer tureen."
+msgstr "Εκτελείται το Tureen {0}, που είναι νεότερο από αυτή την εντολή, του Tureen {1}. Αυτή η εντολή είναι η παλαιότερη, ίσως από προηγούμενη εγκατάσταση ή από τερματικό που άνοιξε πριν από μια ενημέρωση: χρησιμοποιήστε το νεότερο tureen."
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, and which of it and this command, of Tureen {1}, is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr "Εκτελείται το Tureen {0} και δεν μπορεί να διαπιστωθεί ποιο είναι το νεότερο, αυτό ή αυτή η εντολή, του Tureen {1}. Κλείστε όλα τα παράθυρα του Tureen, περιμένετε να τερματιστεί και δοκιμάστε ξανά."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is still running. Wait until it exits, and try again."
+msgstr "Μια προηγούμενη έκδοση του Tureen, η {0}, εκτελείται ακόμη. Περιμένετε να τερματιστεί και δοκιμάστε ξανά."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running, and a command Tureen itself started may not ask it to exit. Wait until it exits, and try again."
+msgstr "Εκτελείται μια προηγούμενη έκδοση του Tureen, η {0}, και μια εντολή που ξεκίνησε το ίδιο το Tureen δεν επιτρέπεται να της ζητήσει να τερματιστεί. Περιμένετε να τερματιστεί και δοκιμάστε ξανά."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close it or wait, then try again."
+msgstr "Εκτελείται μια προηγούμενη έκδοση του Tureen, η {0}, και είναι σε χρήση ({1}). Κλείστε τη ή περιμένετε και δοκιμάστε ξανά."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
+msgstr "Εκτελείται μια προηγούμενη έκδοση του Tureen, η {0}, και δεν έκανε χώρο σε αυτή την εντολή. Κλείστε τη ή περιμένετε και δοκιμάστε ξανά."
 
 #: src/startup.py
 msgid "Still opening the database…"
@@ -5237,7 +5337,7 @@ msgstr "Έξοδος ενώ εργασίες περιμένουν απάντησ
 msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
 msgstr "Οι εργασίες που περιμένουν απάντηση συνεχίζουν να περιμένουν: απαντήστε τους όταν ανοίξετε ξανά το Tureen."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "Το Tureen ενημερώθηκε στην έκδοση {0} ενώ αυτό το παράθυρο ήταν ανοιχτό. Κλείστε το Tureen και ξεκινήστε το ξανά."
 
@@ -5253,6 +5353,987 @@ msgstr "Η υπηρεσία παρασκηνίου του Tureen σταμάτη�
 msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
 msgstr "Δεν είναι δυνατή η εκκίνηση της υπηρεσίας παρασκηνίου του Tureen: αυτή η διεργασία δεν ξεκίνησε από το πρόγραμμα εκκίνησης του tureen."
 
+#: src/cli/main.py
+msgid "Usage: "
+msgstr "Χρήση: "
+
+#: src/cli/main.py
+msgid "Show this help and exit"
+msgstr "Εμφάνιση αυτής της βοήθειας και έξοδος"
+
+#: src/cli/main.py
+msgid "Tureen from a terminal or a script. With no arguments, tureen opens its window."
+msgstr "Το Tureen από ένα τερματικό ή ένα σενάριο. Χωρίς ορίσματα, το tureen ανοίγει το παράθυρό του."
+
+#: src/cli/main.py
+msgid "Run tureen COMMAND --help for what a command takes."
+msgstr "Εκτελέστε tureen ΕΝΤΟΛΗ --help για να δείτε τι δέχεται μια εντολή."
+
+#: src/cli/main.py
+msgid "Show the version and exit"
+msgstr "Εμφάνιση της έκδοσης και έξοδος"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "Commands"
+msgstr "Εντολές"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "COMMAND"
+msgstr "ΕΝΤΟΛΗ"
+
+#: src/cli/main.py
+msgid "There is no command “{0}”. Run tureen --help for the commands there are."
+msgstr "Δεν υπάρχει εντολή «{0}». Εκτελέστε tureen --help για να δείτε τις διαθέσιμες εντολές."
+
+#: src/cli/main.py
+msgid "A question needs a command first: tureen chat followed by the question."
+msgstr "Μια ερώτηση χρειάζεται πρώτα μια εντολή: tureen chat και μετά η ερώτηση."
+
+#: src/cli/service.py
+msgid "The connection to Tureen’s background service was lost before it answered."
+msgstr "Η σύνδεση με την υπηρεσία παρασκηνίου του Tureen χάθηκε πριν απαντήσει."
+
+#: src/cli/tools.py
+msgid "List and call Tureen’s tools"
+msgstr "Εμφάνιση και κλήση των εργαλείων του Tureen"
+
+#: src/cli/tools.py
+msgid "Tureen’s tools."
+msgstr "Τα εργαλεία του Tureen."
+
+#: src/cli/tools.py
+msgid "List the tools, with what each does"
+msgstr "Εμφάνιση των εργαλείων, με το τι κάνει το καθένα"
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools: the name to call each by, its title and what it does."
+msgstr "Εμφάνιση των εργαλείων του Tureen: το όνομα με το οποίο καλείται το καθένα, ο τίτλος του και τι κάνει."
+
+#: src/cli/tools.py
+msgid "Print the call’s result as JSON"
+msgstr "Εκτύπωση του αποτελέσματος της κλήσης ως JSON"
+
+#: src/cli/options.py
+msgid "Print the run’s events as JSON, one a line, in place of the answer"
+msgstr "Εκτύπωση των συμβάντων της εκτέλεσης ως JSON, ένα ανά γραμμή, στη θέση της απάντησης"
+
+#: src/cli/options.py
+msgid "Print the reasoning, the tool calls and their results on standard error"
+msgstr "Εκτύπωση του συλλογισμού, των κλήσεων εργαλείων και των αποτελεσμάτων τους στο τυπικό σφάλμα"
+
+#: src/cli/options.py
+msgid "Print the answer whole at the end, not as it arrives"
+msgstr "Εκτύπωση της απάντησης ολόκληρης στο τέλος, όχι καθώς φτάνει"
+
+#: src/cli/options.py
+msgid "CLASS"
+msgstr "ΚΑΤΗΓΟΡΙΑ"
+
+#: src/cli/options.py
+msgid "Do not ask about calls of this class for this run: paid, read, write or network. May be given more than once"
+msgstr "Να μη γίνεται ερώτηση για κλήσεις αυτής της κατηγορίας σε αυτή την εκτέλεση: paid, read, write ή network. Μπορεί να δοθεί περισσότερες από μία φορές"
+
+#: src/cli/options.py
+msgid "--yes execute is not allowed: a call that runs a program is always asked about."
+msgstr "Το --yes execute δεν επιτρέπεται: για μια κλήση που εκτελεί πρόγραμμα γίνεται πάντα ερώτηση."
+
+#: src/cli/options.py
+msgid "--yes takes paid, read, write or network, not “{0}”."
+msgstr "Το --yes δέχεται paid, read, write ή network, όχι «{0}»."
+
+#: src/cli/options.py
+msgid "Keep this in the history, as the window’s own are kept, and not in the activity"
+msgstr "Φύλαξη στο ιστορικό, όπως φυλάσσονται όσα κάνει το παράθυρο, και όχι στη δραστηριότητα"
+
+#: src/cli/options.py
+msgid "Keep nothing of this once the command ends"
+msgstr "Να μη φυλαχτεί τίποτα από αυτό όταν τελειώσει η εντολή"
+
+#: src/cli/options.py
+msgid "--save and --no-log cannot be given together."
+msgstr "Τα --save και --no-log δεν μπορούν να δοθούν μαζί."
+
+#: src/cli/runner.py
+msgid "Calls {0} with {1}"
+msgstr "Καλεί το {0} με {1}"
+
+#: src/cli/runner.py
+msgid "{0} answered: {1}"
+msgstr "Το {0} απάντησε: {1}"
+
+#: src/cli/runner.py
+msgid "The run stopped to ask a question, and nobody here can answer it, so it was stopped."
+msgstr "Η εκτέλεση σταμάτησε για να κάνει μια ερώτηση και κανείς εδώ δεν μπορεί να απαντήσει, οπότε διακόπηκε."
+
+#: src/cli/runner.py
+msgid "The run’s events could not be read: {0}"
+msgstr "Δεν ήταν δυνατή η ανάγνωση των συμβάντων της εκτέλεσης: {0}"
+
+#: src/cli/runner.py
+msgid "Tokens: {0} in, {1} out"
+msgstr "Tokens: {0} εισόδου, {1} εξόδου"
+
+#: src/cli/runner.py
+msgid "Cost: {0} {1}"
+msgstr "Κόστος: {0} {1}"
+
+#: src/cli/runner.py
+msgid "Tureen {0} took over Tureen’s background service before the run ended. The run may have stopped with it."
+msgstr "Το Tureen {0} ανέλαβε την υπηρεσία παρασκηνίου του Tureen πριν τελειώσει η εκτέλεση. Η εκτέλεση μπορεί να σταμάτησε μαζί της."
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost before the run ended. The run may have stopped with it."
+msgstr "Η σύνδεση με την υπηρεσία παρασκηνίου του Tureen χάθηκε πριν τελειώσει η εκτέλεση. Η εκτέλεση μπορεί να σταμάτησε μαζί της."
+
+#: src/cli/tools.py
+msgid "Call a tool by its name"
+msgstr "Κλήση ενός εργαλείου με το όνομά του"
+
+#: src/cli/tools.py
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Κλήση ενός από τα εργαλεία του Tureen με το όνομά του, όπως το δίνει το tureen tools list, και εκτύπωση του αποτελέσματός του. Μια κλήση που διαβάζει, φτάνει στο δίκτυο ή χρησιμοποιεί πληρωμένο host εκτελείται χωρίς ερώτηση· μια κλήση που αλλάζει κάτι, εκτελεί πρόγραμμα ή φτάνει σε αυτόν τον υπολογιστή ή στο τοπικό δίκτυο ερωτάται στο τερματικό, ή απορρίπτεται όταν δεν υπάρχει τερματικό, εκτός αν το --yes επιτρέπει την κατηγορία της."
+
+#: src/cli/tools.py
+msgid "NAME"
+msgstr "ΟΝΟΜΑ"
+
+#: src/cli/tools.py
+msgid "The tool’s name"
+msgstr "Το όνομα του εργαλείου"
+
+#: src/cli/tools.py
+msgid "The arguments, a JSON object; @FILE reads them from a file, and - from standard input. Without it, the tool is given none"
+msgstr "Τα ορίσματα, ένα αντικείμενο JSON· το @ΑΡΧΕΙΟ τα διαβάζει από αρχείο και το - από την τυπική είσοδο. Χωρίς αυτό, το εργαλείο δεν παίρνει κανένα"
+
+#: src/cli/tools.py
+msgid "standard input"
+msgstr "την τυπική είσοδο"
+
+#: src/cli/tools.py
+msgid "The arguments could not be read from {0}: {1}"
+msgstr "Δεν ήταν δυνατή η ανάγνωση των ορισμάτων από {0}: {1}"
+
+#: src/cli/tools.py
+msgid "The arguments are not JSON: {0}"
+msgstr "Τα ορίσματα δεν είναι JSON: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments are not a JSON object."
+msgstr "Τα ορίσματα δεν είναι αντικείμενο JSON."
+
+#: src/cli/runner.py
+msgid "Stopped before Tureen’s background service answered: the run may have started all the same, from the message {0}."
+msgstr "Σταμάτησε πριν απαντήσει η υπηρεσία παρασκηνίου του Tureen: η εκτέλεση μπορεί να έχει ξεκινήσει παρ’ όλα αυτά, από το μήνυμα {0}."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service did not answer in time, and the run may have started all the same, from the message {0}."
+msgstr "Η υπηρεσία παρασκηνίου του Tureen δεν απάντησε εγκαίρως, και η εκτέλεση μπορεί να έχει ξεκινήσει παρ’ όλα αυτά, από το μήνυμα {0}."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be stopped, and may still be under way: {1}"
+msgstr "Η εκτέλεση {0} δεν ήταν δυνατό να σταματήσει και μπορεί να είναι ακόμη σε εξέλιξη: {1}"
+
+#: src/cli/runner.py
+msgid "The run {0} had not stopped {1} seconds after it was asked to, and may still be under way."
+msgstr "Η εκτέλεση {0} δεν είχε σταματήσει {1} δευτερόλεπτα αφού ζητήθηκε, και μπορεί να είναι ακόμη σε εξέλιξη."
+
+#: src/cli/runner.py
+msgid "The run {0} was stopped."
+msgstr "Η εκτέλεση {0} σταμάτησε."
+
+#: src/cli/runner.py
+msgid "The run’s question could not be read: {0}"
+msgstr "Δεν ήταν δυνατή η ανάγνωση της ερώτησης της εκτέλεσης: {0}"
+
+#: src/cli/runner.py
+msgid "it was not stored waiting in time"
+msgstr "δεν αποθηκεύτηκε σε αναμονή εγκαίρως"
+
+#: src/cli/runner.py
+msgid "The run’s session was deleted before the run ended."
+msgstr "Η συνεδρία της εκτέλεσης διαγράφηκε πριν τελειώσει η εκτέλεση."
+
+#: src/cli/runner.py
+msgid "Standard output could not be written: {0}"
+msgstr "Δεν ήταν δυνατή η εγγραφή στην τυπική έξοδο: {0}"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost, so whether the run {0} stopped is not known."
+msgstr "Η σύνδεση με την υπηρεσία παρασκηνίου του Tureen χάθηκε, οπότε δεν είναι γνωστό αν σταμάτησε η εκτέλεση {0}."
+
+#: src/cli/runner.py
+msgid "The run {0} had already ended."
+msgstr "Η εκτέλεση {0} είχε ήδη τελειώσει."
+
+#: src/cli/runner.py
+msgid "The run’s question changed under each of {0} answers, so the run was stopped."
+msgstr "Η ερώτηση της εκτέλεσης άλλαξε σε καθεμία από {0} απαντήσεις, οπότε η εκτέλεση σταμάτησε."
+
+#: src/cli/approver.py
+msgid "{0} at {1}"
+msgstr "{0} προς {1}"
+
+#: src/cli/approver.py
+msgid "{0} needs to be asked about, and there is no terminal here to ask on."
+msgstr "Για το {0} πρέπει να γίνει ερώτηση, και εδώ δεν υπάρχει τερματικό για να γίνει."
+
+#: src/cli/approver.py
+msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
+msgstr "Για μια κλήση σε διεύθυνση σε αυτόν τον υπολογιστή ή στο τοπικό σας δίκτυο γίνεται ερώτηση κάθε φορά, οπότε χρειάζεται τερματικό για να γίνει."
+
+#: src/cli/approver.py
+msgid "--yes {0} would allow it for this command, and so would a rule made in Tureen’s window (Always Allow)."
+msgstr "Το --yes {0} θα την επέτρεπε για αυτή την εντολή, όπως και ένας κανόνας που δημιουργείται στο παράθυρο του Tureen (Να επιτρέπεται πάντα)."
+
+#: src/cli/approver.py
+msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
+msgstr "Το --yes δεν επιτρέπει κλήση αυτής της κατηγορίας: χρειάζεται τερματικό για να γίνει η ερώτηση ή έναν κανόνα που δημιουργείται στο παράθυρο του Tureen (Να επιτρέπεται πάντα)."
+
+#: src/cli/approver.py
+msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
+msgstr "Το --no-log δεν μπορεί να δοθεί με το --continue: διαγράφει μόνο μια συνεδρία που δημιουργεί η εντολή, και αυτή η συνεδρία υπάρχει ήδη."
+
+#: src/cli/approver.py
+msgid "reads, and changes nothing"
+msgstr "διαβάζει και δεν αλλάζει τίποτα"
+
+#: src/cli/approver.py
+msgid "changes files or data"
+msgstr "αλλάζει αρχεία ή δεδομένα"
+
+#: src/cli/approver.py
+msgid "reaches the network"
+msgstr "συνδέεται στο δίκτυο"
+
+#: src/cli/approver.py
+msgid "uses a paid host, which may cost money"
+msgstr "χρησιμοποιεί διακομιστή επί πληρωμή, που μπορεί να κοστίσει χρήματα"
+
+#: src/cli/approver.py
+msgid "runs a program"
+msgstr "εκτελεί ένα πρόγραμμα"
+
+#: src/cli/approver.py
+msgid "yes, once"
+msgstr "ναι, μία φορά"
+
+#: src/cli/approver.py
+msgid "yes, for the rest of this run"
+msgstr "ναι, για την υπόλοιπη εκτέλεση"
+
+#: src/cli/approver.py
+msgid "no"
+msgstr "όχι"
+
+#: src/cli/approver.py
+msgid "finish here"
+msgstr "τερματισμός εδώ"
+
+#: src/cli/approver.py
+msgid "carry on, the budget raised by ${0}"
+msgstr "συνέχεια, με τον προϋπολογισμό αυξημένο κατά ${0}"
+
+#: src/cli/approver.py
+msgid "carry on, the limit of tool calls raised by {0}"
+msgstr "συνέχεια, με το όριο κλήσεων εργαλείων αυξημένο κατά {0}"
+
+#: src/cli/approver.py
+msgid "carry on"
+msgstr "συνέχεια"
+
+#: src/cli/approver.py
+msgid "Question {0} of {1}: {2}"
+msgstr "Ερώτηση {0} από {1}: {2}"
+
+#: src/cli/approver.py
+msgid "Tool: {0}"
+msgstr "Εργαλείο: {0}"
+
+#: src/cli/approver.py
+msgid "Class: {0}"
+msgstr "Κατηγορία: {0}"
+
+#: src/cli/approver.py
+msgid "Address: {0}"
+msgstr "Διεύθυνση: {0}"
+
+#: src/cli/approver.py
+msgid "Model: {0}"
+msgstr "Μοντέλο: {0}"
+
+#: src/cli/approver.py
+msgid "Host: {0}"
+msgstr "Διακομιστής: {0}"
+
+#: src/cli/approver.py
+msgid "Asked about every time: it can be allowed for this call only."
+msgstr "Γίνεται ερώτηση κάθε φορά: μπορεί να επιτραπεί μόνο για αυτή την κλήση."
+
+#: src/cli/approver.py
+msgid "Arguments: {0}"
+msgstr "Ορίσματα: {0}"
+
+#: src/cli/approver.py
+msgid "(Shortened: --trace shows the whole call.)"
+msgstr "(Συντομευμένα: το --trace δείχνει ολόκληρη την κλήση.)"
+
+#: src/cli/approver.py
+msgid "Your answer [{0}, Enter = {1}]: "
+msgstr "Η απάντησή σας [{0}, Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "This question cannot be answered on a terminal, so it is answered no."
+msgstr "Αυτή η ερώτηση δεν μπορεί να απαντηθεί σε τερματικό, οπότε απαντάται αρνητικά."
+
+#: src/cli/approver.py
+msgid "Answer with one of {0}."
+msgstr "Απαντήστε με ένα από τα {0}."
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the answer is no."
+msgstr "Δεν κατανοήθηκε καμία απάντηση, οπότε η απάντηση είναι όχι."
+
+#: src/cli/approver.py
+msgid "Answered: {0}."
+msgstr "Απαντήθηκε: {0}."
+
+#: src/cli/approver.py
+msgid "The question was answered elsewhere."
+msgstr "Η ερώτηση απαντήθηκε αλλού."
+
+#: src/cli/approver.py
+msgid "The question expired."
+msgstr "Η ερώτηση έληξε."
+
+#: src/cli/approver.py
+msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
+msgstr "Το τερματικό δεν μπορεί να ρυθμιστεί ώστε να διαβάζει μια γραμμή, οπότε δεν γίνεται ερώτηση και η απάντηση είναι όχι."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."
+msgstr "Η εκτέλεση {0} δεν ήταν δυνατό να κλείσει όταν τελείωσε. Η υπηρεσία παρασκηνίου του Tureen θα την κλείσει την επόμενη φορά που θα ξεκινήσει."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service stopped before the run ended. The run may have stopped with it."
+msgstr "Η υπηρεσία παρασκηνίου του Tureen σταμάτησε πριν τελειώσει η εκτέλεση. Η εκτέλεση μπορεί να σταμάτησε μαζί της."
+
+#: src/cli/output.py
+msgid "Something went wrong that Tureen did not expect: {0}"
+msgstr "Κάτι πήγε στραβά που το Tureen δεν περίμενε: {0}"
+
+#: src/cli/service.py
+msgid "The request could not be sent: {0}"
+msgstr "Δεν ήταν δυνατή η αποστολή του αιτήματος: {0}"
+
+#: src/cli/tools.py
+msgid "{0} may be given only once."
+msgstr "Το {0} μπορεί να δοθεί μόνο μία φορά."
+
+#: src/cli/tools.py
+msgid "{0} is not a number JSON can hold"
+msgstr "Το {0} δεν είναι αριθμός που μπορεί να περιέχει το JSON"
+
+#: src/cli/tools.py
+msgid "The arguments in {0} are more than {1} bytes, the most a call can carry."
+msgstr "Τα ορίσματα στο {0} ξεπερνούν τα {1} byte, το μέγιστο που μπορεί να μεταφέρει μια κλήση."
+
+#: src/cli/tools.py
+msgid "The arguments are not UTF-8 text: {0}"
+msgstr "Τα ορίσματα δεν είναι κείμενο UTF-8: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments nest more than {0} deep."
+msgstr "Τα ορίσματα είναι ένθετα σε βάθος μεγαλύτερο από {0}."
+
+#: src/cli/tools.py
+msgid "The call cannot be made: {0}"
+msgstr "Η κλήση δεν μπορεί να γίνει: {0}"
+
+#: src/cli/tools.py
+msgid "Title"
+msgstr "Τίτλος"
+
+#: src/cli/tools.py
+msgid "Description"
+msgstr "Περιγραφή"
+
+#: src/cli/hosts.py
+msgid "List and test the hosts"
+msgstr "Εμφάνιση και έλεγχος των κεντρικών υπολογιστών"
+
+#: src/cli/hosts.py
+msgid "Tureen’s hosts. They are added and changed in Tureen’s window."
+msgstr ""
+"Οι κεντρικοί υπολογιστές του Tureen. Προστίθενται και αλλάζουν στο παράθυρο "
+"του Tureen."
+
+#: src/cli/hosts.py
+msgid "List the hosts"
+msgstr "Εμφάνιση των κεντρικών υπολογιστών"
+
+#: src/cli/hosts.py
+msgid ""
+"List Tureen’s hosts: the name and the short name that --host takes, the "
+"type, whether each is the default, is paid and has a key, and the address."
+msgstr ""
+"Εμφάνιση των κεντρικών υπολογιστών του Tureen: το όνομα και το σύντομο "
+"όνομα που δέχεται το --host, ο τύπος, αν ο καθένας είναι ο προεπιλεγμένος, "
+"αν είναι επί πληρωμή και αν έχει κλειδί, και η διεύθυνση."
+
+#: src/cli/hosts.py
+msgid "Test whether the hosts answer"
+msgstr "Έλεγχος αν απαντούν οι κεντρικοί υπολογιστές"
+
+#: src/cli/hosts.py
+msgid ""
+"Ask a host whether it answers, or each host when none is named. The status "
+"is 0 when every host tested answered, and 1 when one did not."
+msgstr ""
+"Ερώτηση σε έναν κεντρικό υπολογιστή αν απαντά, ή σε καθέναν όταν δεν "
+"ονομάζεται κανένας. Η κατάσταση είναι 0 όταν απάντησε κάθε υπολογιστής που "
+"ελέγχθηκε, και 1 όταν κάποιος δεν απάντησε."
+
+#: src/cli/hosts.py
+msgid "The host’s name, short name or id"
+msgstr "Το όνομα, το σύντομο όνομα ή το αναγνωριστικό του κεντρικού υπολογιστή"
+
+#: src/cli/hosts.py
+msgid ""
+"The keyring is locked, so the keys saved in it cannot be read. Hosts that "
+"need no key still work."
+msgstr ""
+"Η κλειδοθήκη είναι κλειδωμένη, οπότε τα κλειδιά που είναι αποθηκευμένα σε "
+"αυτή δεν μπορούν να διαβαστούν. Οι κεντρικοί υπολογιστές που δεν "
+"χρειάζονται κλειδί λειτουργούν κανονικά."
+
+#: src/cli/hosts.py
+msgid ""
+"No keyring could be reached, so the keys saved in it cannot be read. Hosts "
+"that need no key still work."
+msgstr ""
+"Δεν ήταν δυνατή η πρόσβαση σε κλειδοθήκη, οπότε τα κλειδιά που είναι "
+"αποθηκευμένα σε αυτή δεν μπορούν να διαβαστούν. Οι κεντρικοί υπολογιστές "
+"που δεν χρειάζονται κλειδί λειτουργούν κανονικά."
+
+#: src/cli/hosts.py
+msgid "Short name"
+msgstr "Σύντομο όνομα"
+
+#: src/cli/hosts.py
+msgid "Type"
+msgstr "Τύπος"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Paid"
+msgstr "Επί πληρωμή"
+
+#: src/cli/hosts.py
+msgid "Key"
+msgstr "Κλειδί"
+
+#: src/cli/hosts.py
+msgid "Address"
+msgstr "Διεύθυνση"
+
+#: src/cli/hosts.py
+msgid "No host is set up. Add one in Tureen’s window."
+msgstr ""
+"Δεν έχει ρυθμιστεί κανένας κεντρικός υπολογιστής. Προσθέστε έναν στο "
+"παράθυρο του Tureen."
+
+#: src/cli/hosts.py
+msgid "For this session"
+msgstr "Για αυτή τη συνεδρία"
+
+#: src/cli/hosts.py
+msgid ""
+"More than one host is named “{0}”. Name one by its short name or its id: {1}"
+msgstr ""
+"Περισσότεροι από έναν κεντρικοί υπολογιστές λέγονται «{0}». Ορίστε έναν με "
+"το σύντομο όνομα ή το αναγνωριστικό του: {1}"
+
+#: src/cli/hosts.py
+msgid "There is no host “{0}”. Run tureen hosts list for the hosts there are."
+msgstr ""
+"Δεν υπάρχει κεντρικός υπολογιστής «{0}». Εκτελέστε tureen hosts list για "
+"τους υπολογιστές που υπάρχουν."
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Host"
+msgstr "Κεντρικός υπολογιστής"
+
+#: src/cli/hosts.py
+msgid "Answered"
+msgstr "Απάντησε"
+
+#: src/cli/hosts.py
+msgid "What it said"
+msgstr "Τι είπε"
+
+#: src/cli/model_options.py
+msgid ""
+"The model’s host, by its name or its short name, as tureen hosts list gives "
+"them"
+msgstr ""
+"Ο κεντρικός υπολογιστής του μοντέλου, με το όνομα ή το σύντομο όνομά του, "
+"όπως τα δίνει το tureen hosts list"
+
+#: src/cli/model_options.py
+msgid ""
+"The model, as tureen models lists it; without --host, on the default host"
+msgstr ""
+"Το μοντέλο, όπως το εμφανίζει το tureen models· χωρίς --host, στον "
+"προεπιλεγμένο κεντρικό υπολογιστή"
+
+#: src/cli/model_options.py
+msgid ""
+"A role whose bound model to use, such as writer or judge, in place of "
+"--host and --model"
+msgstr ""
+"Ένας ρόλος του οποίου το συνδεδεμένο μοντέλο θα χρησιμοποιηθεί, όπως writer "
+"ή judge, αντί για --host και --model"
+
+#: src/cli/model_options.py
+msgid "--role cannot be given with --host or --model."
+msgstr "Το --role δεν μπορεί να δοθεί μαζί με --host ή --model."
+
+#: src/cli/model_options.py
+msgid "--host needs --model: the model to use on that host."
+msgstr ""
+"Το --host χρειάζεται --model: το μοντέλο που θα χρησιμοποιηθεί σε εκείνον "
+"τον κεντρικό υπολογιστή."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default host for --model alone. Name its host with --host, or "
+"make a host the default in Tureen’s window."
+msgstr ""
+"Δεν υπάρχει προεπιλεγμένος κεντρικός υπολογιστής για --model μόνο του. "
+"Ορίστε τον υπολογιστή του με --host, ή κάντε έναν υπολογιστή προεπιλεγμένο "
+"στο παράθυρο του Tureen."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default model. Name one with --host and --model, or a role with "
+"--role; tureen models lists the models."
+msgstr ""
+"Δεν υπάρχει προεπιλεγμένο μοντέλο. Ορίστε ένα με --host και --model, ή έναν "
+"ρόλο με --role· το tureen models εμφανίζει τα μοντέλα."
+
+#: src/cli/models.py
+msgid "List the models a command may use, by host"
+msgstr ""
+"Εμφάνιση των μοντέλων που μπορεί να χρησιμοποιήσει μια εντολή, ανά κεντρικό "
+"υπολογιστή"
+
+#: src/cli/models.py
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "Εμφάνιση των μοντέλων ενός είδους που μπορούν να χρησιμοποιήσουν οι εντολές του Tureen, ομαδοποιημένα ανά κεντρικό υπολογιστή. Εμφανίζονται μόνο τα μοντέλα που επιτρέπονται για εντολές. Τα μοντέλα ενσωμάτωσης, που χρησιμοποιεί μια συλλογή, εμφανίζονται από κάθε κεντρικό υπολογιστή που μπορεί να κάνει ενσωμάτωση, χωρίς εκτέλεση: τότε το --json τυπώνει ένα μόνο αντικείμενο JSON."
+
+#: src/cli/models.py
+msgid "The kind of model: chat (without it), decision, image or embedding"
+msgstr "Το είδος του μοντέλου: chat (χωρίς αυτό), decision, image ή embedding"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} does not apply to --kind embedding, which starts no run."
+msgstr "Το {0} δεν ισχύει για το --kind embedding, που δεν ξεκινά εκτέλεση."
+
+#: src/cli/models.py
+msgid "No host that can embed documents listed an embedding model."
+msgstr "Κανένας κεντρικός υπολογιστής που μπορεί να ενσωματώσει έγγραφα δεν εμφάνισε μοντέλο ενσωμάτωσης."
+
+#: src/cli/models.py
+msgid "images"
+msgstr "εικόνες"
+
+#: src/cli/models.py
+msgid "tools"
+msgstr "εργαλεία"
+
+#: src/cli/models.py
+msgid "These hosts did not answer: {0}"
+msgstr "Αυτοί οι κεντρικοί υπολογιστές δεν απάντησαν: {0}"
+
+#: src/cli/models.py
+msgid "No model of this kind may be used, or no host listed one."
+msgstr ""
+"Δεν επιτρέπεται κανένα μοντέλο αυτού του είδους, ή κανένας κεντρικός "
+"υπολογιστής δεν εμφάνισε κάποιο."
+
+#: src/cli/models.py
+msgid "Roles"
+msgstr "Ρόλοι"
+
+#: src/cli/models.py
+msgid "Takes"
+msgstr "Δέχεται"
+
+#: src/cli/search.py
+msgid "Search a collection for passages"
+msgstr "Αναζήτηση αποσπασμάτων σε μια συλλογή"
+
+#: src/cli/search.py
+msgid ""
+"Search a collection of Tureen’s library for the passages nearest a query, "
+"and print each with its source."
+msgstr ""
+"Αναζήτηση σε μια συλλογή της βιβλιοθήκης του Tureen για τα αποσπάσματα που "
+"ταιριάζουν περισσότερο σε ένα ερώτημα, και εμφάνιση του καθενός με την πηγή "
+"του."
+
+#: src/cli/search.py
+msgid "COLLECTION"
+msgstr "ΣΥΛΛΟΓΗ"
+
+#: src/cli/search.py
+msgid "The collection’s name or id"
+msgstr "Το όνομα ή το αναγνωριστικό της συλλογής"
+
+#: src/cli/search.py
+msgid "QUERY"
+msgstr "ΕΡΩΤΗΜΑ"
+
+#: src/cli/search.py
+msgid "What to search for"
+msgstr "Τι θα αναζητηθεί"
+
+#: src/cli/search.py
+msgid "N"
+msgstr "N"
+
+#: src/cli/search.py
+msgid "The most passages to give, from 1 to 20; 6 without it"
+msgstr "Ο μέγιστος αριθμός αποσπασμάτων, από 1 έως 20· χωρίς αυτό, 6"
+
+#: src/cli/search.py
+msgid ""
+"The most tokens the passages may hold together, from 256 to 64000; 8000 "
+"without it"
+msgstr ""
+"Ο μέγιστος αριθμός διακριτικών που μπορούν να έχουν όλα μαζί τα "
+"αποσπάσματα, από 256 έως 64000· χωρίς αυτό, 8000"
+
+#: src/cli/search.py
+msgid "page {0}"
+msgstr "σελίδα {0}"
+
+#: src/cli/search.py
+msgid "pages {0}"
+msgstr "σελίδες {0}"
+
+#: src/cli/search.py
+msgid "an image’s caption"
+msgstr "λεζάντα εικόνας"
+
+#: src/cli/search.py
+msgid "No passage of the collection was near enough to the query."
+msgstr "Κανένα απόσπασμα της συλλογής δεν ήταν αρκετά κοντά στο ερώτημα."
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text"
+msgstr "Υποβολή ερωτήσεων σε μοντέλο αποφάσεων για ένα κείμενο"
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text, and images if given, and print each answer on a line of its own."
+msgstr "Υποβολή ερωτήσεων σε μοντέλο αποφάσεων για ένα κείμενο, και για εικόνες αν δοθούν, και εκτύπωση κάθε απάντησης σε δική της γραμμή."
+
+#: src/cli/decide.py
+msgid "TEXT"
+msgstr "ΚΕΙΜΕΝΟ"
+
+#: src/cli/decide.py
+msgid "What the questions are asked about"
+msgstr "Αυτό για το οποίο γίνονται οι ερωτήσεις"
+
+#: src/cli/decide.py
+msgid "NAME=TYPE[:CHOICES]"
+msgstr "ΟΝΟΜΑ=ΤΥΠΟΣ[:ΕΠΙΛΟΓΕΣ]"
+
+#: src/cli/decide.py
+msgid "A question: its name and its type, noul, choice, score or box; a choice or a score takes its choices after a colon, parted by commas. May be given more than once"
+msgstr "Μια ερώτηση: το όνομά της και ο τύπος της, noul, choice, score ή box· τα choice και score παίρνουν τις επιλογές τους μετά από άνω και κάτω τελεία, χωρισμένες με κόμματα. Μπορεί να δοθεί περισσότερες από μία φορές"
+
+#: src/cli/decide.py
+msgid "NAME=TEXT"
+msgstr "ΟΝΟΜΑ=ΚΕΙΜΕΝΟ"
+
+#: src/cli/decide.py
+msgid "What is asked of the question named NAME, of any type; some hosts refuse a noul question without it. May be given more than once"
+msgstr "Τι ρωτά η ερώτηση με όνομα ΟΝΟΜΑ, οποιουδήποτε τύπου· ορισμένοι κεντρικοί υπολογιστές αρνούνται μια ερώτηση noul χωρίς αυτό. Μπορεί να δοθεί περισσότερες από μία φορές"
+
+#: src/cli/decide.py
+msgid "FILE"
+msgstr "ΑΡΧΕΙΟ"
+
+#: src/cli/decide.py
+msgid "An image the questions are also about. May be given more than once"
+msgstr "Μια εικόνα για την οποία είναι επίσης οι ερωτήσεις. Μπορεί να δοθεί περισσότερες από μία φορές"
+
+#: src/cli/decide.py
+msgid "A question is NAME=TYPE, such as fits=noul or tone=choice:calm,angry, not “{0}”."
+msgstr "Μια ερώτηση είναι ΟΝΟΜΑ=ΤΥΠΟΣ, όπως fits=noul ή tone=choice:calm,angry, όχι «{0}»."
+
+#: src/cli/decide.py
+msgid "A question’s type is noul, choice, score or box, not “{0}”."
+msgstr "Ο τύπος μιας ερώτησης είναι noul, choice, score ή box, όχι «{0}»."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes no choices: “{1}”."
+msgstr "Μια ερώτηση τύπου {0} δεν παίρνει επιλογές: «{1}»."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes its choices after a colon, parted by commas, such as {1}={0}:low,high."
+msgstr "Μια ερώτηση τύπου {0} παίρνει τις επιλογές της μετά από άνω και κάτω τελεία, χωρισμένες με κόμματα, όπως {1}={0}:low,high."
+
+#: src/cli/decide.py
+msgid "A score takes at most {0} levels."
+msgstr "Ένα score έχει το πολύ {0} επίπεδα."
+
+#: src/cli/decide.py
+msgid "The question {0} is given twice."
+msgstr "Η ερώτηση {0} δίνεται δύο φορές."
+
+#: src/cli/decide.py
+msgid "Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”."
+msgstr "Τα κριτήρια είναι ΟΝΟΜΑ=ΚΕΙΜΕΝΟ, το όνομα μιας ερώτησης και τι ρωτά, όχι «{0}»."
+
+#: src/cli/decide.py
+msgid "No --question gives the question {0} that --criteria names."
+msgstr "Κανένα --question δεν δίνει την ερώτηση {0} που ονομάζει το --criteria."
+
+#: src/cli/decide.py
+msgid "The criteria of the question {0} are given twice."
+msgstr "Τα κριτήρια της ερώτησης {0} δίνονται δύο φορές."
+
+#: src/cli/decide.py
+msgid "At most {0} images may be given."
+msgstr "Μπορούν να δοθούν το πολύ {0} εικόνες."
+
+#: src/cli/decide.py
+msgid "refused"
+msgstr "απορρίφθηκε"
+
+#: src/cli/decide.py
+msgid "not answered"
+msgstr "χωρίς απάντηση"
+
+#: src/cli/decide.py
+msgid "not a valid answer"
+msgstr "μη έγκυρη απάντηση"
+
+#: src/cli/image.py
+msgid "Make images from a prompt and write them to files"
+msgstr "Δημιουργία εικόνων από ένα prompt και εγγραφή τους σε αρχεία"
+
+#: src/cli/image.py
+msgid "Ask an image model for images from a prompt, write each to a file and print its path. A file that is there already is never replaced: a name that is taken gets a number."
+msgstr "Αίτηση εικόνων από μοντέλο εικόνων με βάση ένα prompt, εγγραφή καθεμιάς σε αρχείο και εκτύπωση της διαδρομής του. Ένα αρχείο που υπάρχει ήδη δεν αντικαθίσταται ποτέ: ένα όνομα που είναι πιασμένο παίρνει αριθμό."
+
+#: src/cli/image.py
+msgid "PROMPT"
+msgstr "PROMPT"
+
+#: src/cli/image.py
+msgid "What the image shows"
+msgstr "Τι δείχνει η εικόνα"
+
+#: src/cli/files.py
+msgid "PATH"
+msgstr "ΔΙΑΔΡΟΜΗ"
+
+#: src/cli/image.py
+msgid "A file or a folder to write to. Without it, the current folder, when standard output is a terminal"
+msgstr "Ένα αρχείο ή ένας φάκελος όπου θα γραφτούν. Χωρίς αυτό, ο τρέχων φάκελος, όταν η τυπική έξοδος είναι τερματικό"
+
+#: src/cli/image.py
+msgid "How many images to ask for, from 1 to 4"
+msgstr "Πόσες εικόνες να ζητηθούν, από 1 έως 4"
+
+#: src/cli/chat.py
+msgid "Ask a model, as a chat does, and print its answer as it comes"
+msgstr "Ερώτηση σε ένα μοντέλο, όπως κάνει μια συνομιλία, και εκτύπωση της απάντησής του καθώς φτάνει"
+
+#: src/cli/chat.py
+msgid "Ask a model one turn of a chat, and print its answer as it comes. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT. The model may call the tools --tool names: each call is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Ερώτηση σε ένα μοντέλο για έναν γύρο συνομιλίας και εκτύπωση της απάντησής του καθώς φτάνει. Η τυπική είσοδος διαβάζεται όποτε δεν είναι τερματικό (δώστε < /dev/null όπου είναι σωλήνας που μένει ανοιχτός): ό,τι περιέχει έρχεται πρώτο, μετά μια κενή γραμμή, μετά το PROMPT. Το μοντέλο μπορεί να καλέσει τα εργαλεία που ονομάζει το --tool: κάθε κλήση ερωτάται στο τερματικό, ή απορρίπτεται όταν δεν υπάρχει, εκτός αν το --yes επιτρέπει την κατηγορία της."
+
+#: src/cli/chat.py
+msgid "What to ask"
+msgstr "Τι να ερωτηθεί"
+
+#: src/cli/chat.py
+msgid "An image to send with the prompt. May be given more than once"
+msgstr "Μια εικόνα που αποστέλλεται με την προτροπή. Μπορεί να δοθεί περισσότερες από μία φορές"
+
+#: src/cli/chat.py
+msgid "A text file to send after the prompt. May be given more than once"
+msgstr "Ένα αρχείο κειμένου που αποστέλλεται μετά την προτροπή. Μπορεί να δοθεί περισσότερες από μία φορές"
+
+#: src/cli/chat.py
+msgid "A JSON Schema the reply must fit: the reply is asked for as JSON, and a reply that does not fit ends with status 1"
+msgstr "Ένα JSON Schema στο οποίο πρέπει να ταιριάζει η απάντηση: η απάντηση ζητείται ως JSON, και μια απάντηση που δεν ταιριάζει τελειώνει με κατάσταση 1"
+
+#: src/cli/chat.py
+msgid "One of Tureen’s tools the model may call, as tureen tools list names it. May be given more than once"
+msgstr "Ένα από τα εργαλεία του Tureen που μπορεί να καλέσει το μοντέλο, όπως το ονομάζει το tureen tools list. Μπορεί να δοθεί περισσότερες από μία φορές"
+
+#: src/cli/chat.py
+msgid "ID"
+msgstr "ID"
+
+#: src/cli/chat.py
+msgid "A new turn in this chat session, a command’s or the window’s. Its last turn’s model and system prompt are used unless given; nothing else of it is"
+msgstr "Ένας νέος γύρος σε αυτή τη συνεδρία συνομιλίας, μιας εντολής ή του παραθύρου. Το μοντέλο και η προτροπή συστήματος του τελευταίου γύρου της χρησιμοποιούνται αν δεν δοθούν· τίποτε άλλο από αυτόν"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not UTF-8 text: {1}"
+msgstr "Το σχήμα στο {0} δεν είναι κείμενο UTF-8: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} nests too deep."
+msgstr "Το σχήμα στο {0} είναι εμφωλευμένο πολύ βαθιά."
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not JSON: {1}"
+msgstr "Το σχήμα στο {0} δεν είναι JSON: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not a JSON object."
+msgstr "Το σχήμα στο {0} δεν είναι αντικείμενο JSON."
+
+#: src/cli/chat.py
+msgid "{0} is not UTF-8 text. --file takes text files; an image goes with --image."
+msgstr "Το {0} δεν είναι κείμενο UTF-8. Το --file δέχεται αρχεία κειμένου· μια εικόνα πηγαίνει με το --image."
+
+#: src/cli/chat.py
+msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
+msgstr "Το {0} δεν είναι εικόνα PNG, JPEG, GIF ή WebP. Το --image δέχεται αυτές· ένα αρχείο κειμένου πηγαίνει με το --file."
+
+#: src/cli/chat.py src/cli/model_options.py
+msgid "{0} cannot be empty."
+msgstr "Το {0} δεν μπορεί να είναι κενό."
+
+#: src/cli/chat.py
+msgid "The message is larger than {0}, the most one request can carry. Send less text, or fewer or smaller images."
+msgstr "Το μήνυμα είναι μεγαλύτερο από {0}, το μέγιστο που μπορεί να μεταφέρει ένα αίτημα. Στείλτε λιγότερο κείμενο, ή λιγότερες ή μικρότερες εικόνες."
+
+#: src/cli/chat.py
+msgid "The chat ended with no reply to check against the schema."
+msgstr "Η συνομιλία τελείωσε χωρίς απάντηση προς έλεγχο με το σχήμα."
+
+#: src/cli/chat.py
+msgid "Standard input could not be read: {0}"
+msgstr "Δεν ήταν δυνατή η ανάγνωση της τυπικής εισόδου: {0}"
+
+#: src/cli/chat.py
+msgid "Standard input holds more than {0} bytes, the most a request can carry."
+msgstr "Η τυπική είσοδος περιέχει περισσότερα από {0} byte, το μέγιστο που μπορεί να μεταφέρει ένα αίτημα."
+
+#: src/cli/chat.py
+msgid "Standard input is not UTF-8 text: {0}"
+msgstr "Η τυπική είσοδος δεν είναι κείμενο UTF-8: {0}"
+
+#: src/cli/runner.py
+msgid "There is no session {0}."
+msgstr "Δεν υπάρχει συνεδρία {0}."
+
+#: src/cli/chat.py
+msgid "The session {0} is not a chat, so a chat turn cannot be added to it."
+msgstr "Η συνεδρία {0} δεν είναι συνομιλία, οπότε δεν μπορεί να προστεθεί σε αυτήν γύρος συνομιλίας."
+
+#: src/cli/runner.py
+msgid "The session {0} has a run that has not ended. Wait for it to end, or stop it, then try again."
+msgstr "Η συνεδρία {0} έχει μια εκτέλεση που δεν έχει τελειώσει. Περιμένετε να τελειώσει, ή σταματήστε την, και δοκιμάστε ξανά."
+
+#: src/cli/chat.py
+msgid "Give a prompt: as an argument, on standard input, or both."
+msgstr "Δώστε μια προτροπή: ως όρισμα, στην τυπική είσοδο, ή και τα δύο."
+
+#: src/cli/chat.py
+msgid "There is no tool named {0}. tureen tools list gives the tools."
+msgstr "Δεν υπάρχει εργαλείο με όνομα {0}. Το tureen tools list δίνει τα εργαλεία."
+
+#: src/cli/chat.py
+msgid "{0} cannot call tools, so --tool cannot be given for it."
+msgstr "Το {0} δεν μπορεί να καλέσει εργαλεία, οπότε το --tool δεν μπορεί να δοθεί για αυτό."
+
+#: src/cli/chat.py
+msgid "The chat cannot be asked: {0}"
+msgstr "Η συνομιλία δεν μπορεί να ερωτηθεί: {0}"
+
+#: src/cli/chat.py
+msgid "The reply is not JSON: {0}"
+msgstr "Η απάντηση δεν είναι JSON: {0}"
+
+#: src/cli/chat.py
+msgid "The reply does not fit the schema at {0}: {1}"
+msgstr "Η απάντηση δεν ταιριάζει στο σχήμα στο {0}: {1}"
+
+#: src/cli/chat.py
+msgid "The reply could not be checked against the schema: {0}"
+msgstr "Η απάντηση δεν μπόρεσε να ελεγχθεί έναντι του σχήματος: {0}"
+
+#: src/cli/tools.py
+msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"
+msgstr "Ένα αρχείο ή ένας φάκελος όπου θα γραφτεί κάθε αρχείο που αποθήκευσε το εργαλείο. Χωρίς αυτό, δεν γράφεται τίποτα"
+
+#: src/cli/files.py
+msgid "{0} MiB"
+msgstr "{0} MiB"
+
+#: src/cli/files.py
+msgid "{0} could not be read: {1}"
+msgstr "Δεν ήταν δυνατή η ανάγνωση του {0}: {1}"
+
+#: src/cli/files.py
+msgid "{0} is not a file."
+msgstr "Το {0} δεν είναι αρχείο."
+
+#: src/cli/files.py
+msgid "{0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "Το {0} είναι μεγαλύτερο από {1}, το μέγιστο που μπορεί να περιέχει ένα αρχείο που στέλνεται στο Tureen."
+
+#: src/cli/files.py
+msgid "Say where to write the files with -o, a file or a folder: standard output is not a terminal, so they are not written to the current folder."
+msgstr "Πείτε με το -o πού θα γραφτούν τα αρχεία, ένα αρχείο ή έναν φάκελο: η τυπική έξοδος δεν είναι τερματικό, οπότε δεν γράφονται στον τρέχοντα φάκελο."
+
+#: src/cli/files.py
+msgid "-o needs a file or a folder."
+msgstr "Το -o χρειάζεται ένα αρχείο ή έναν φάκελο."
+
+#: src/cli/files.py
+msgid "The folder {0} does not exist."
+msgstr "Ο φάκελος {0} δεν υπάρχει."
+
+#: src/cli/files.py
+msgid "Files cannot be written in the folder {0}."
+msgstr "Δεν είναι δυνατή η εγγραφή αρχείων στον φάκελο {0}."
+
+#: src/cli/files.py
+msgid "what Tureen’s background service sent is not the whole file"
+msgstr "αυτό που έστειλε η υπηρεσία παρασκηνίου του Tureen δεν είναι ολόκληρο το αρχείο"
+
+#: src/cli/files.py
+msgid "every name it could take is taken"
+msgstr "κάθε όνομα που θα μπορούσε να πάρει είναι πιασμένο"
+
+#: src/cli/files.py
+msgid "The result holds no file, so nothing was written."
+msgstr "Το αποτέλεσμα δεν περιέχει αρχείο, οπότε δεν γράφτηκε τίποτα."
+
+#: src/cli/files.py
+msgid "A file could not be written: {0}"
+msgstr "Δεν ήταν δυνατή η εγγραφή ενός αρχείου: {0}"
+
+#: src/cli/files.py
+msgid "Written: {0}"
+msgstr "Γράφτηκε: {0}"
+
+#: src/cli/files.py
+msgid "Stopped before every file was written."
+msgstr "Διακόπηκε πριν γραφτούν όλα τα αρχεία."
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "Η σύνδεση χάθηκε κατά την αποστολή. Μόλις το Tureen επανασυνδεθεί, αυτή η καρτέλα θα δείξει αν παραλήφθηκε."
@@ -5260,3 +6341,614 @@ msgstr "Η σύνδεση χάθηκε κατά την αποστολή. Μόλ�
 #: src/widgets/chat_view.py
 msgid "It was not received. Send it again."
 msgstr "Δεν παραλήφθηκε. Στείλτε το ξανά."
+
+#: src/cli/service.py
+msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
+msgstr "Αυτή η εντολή ξεκίνησε από τον πράκτορα του Tureen, και μια τέτοια εντολή μπορεί μόνο να διαβάζει: δεν μπορεί να ξεκινήσει εκτέλεση ούτε να αλλάξει τίποτα."
+
+#: src/cli/history.py
+msgid "List, show and export the sessions Tureen keeps"
+msgstr "Λίστα, εμφάνιση και εξαγωγή των συνεδριών που φυλάσσει το Tureen"
+
+#: src/cli/history.py
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
+msgstr "Οι συνεδρίες που φυλάσσει το Tureen: το ιστορικό, που δείχνει το παράθυρο, και η δραστηριότητα, όσα έκαναν οι εντολές."
+
+#: src/cli/history.py
+msgid "List the sessions, newest first"
+msgstr "Λίστα των συνεδριών, οι νεότερες πρώτες"
+
+#: src/cli/history.py
+msgid "List the sessions of the history, newest first: the id that show, export and chat --continue take, when each was started, its kind and its title."
+msgstr "Λίστα των συνεδριών του ιστορικού, οι νεότερες πρώτες: το αναγνωριστικό που δέχονται τα show, export και chat --continue, πότε ξεκίνησε η καθεμία, το είδος και ο τίτλος της."
+
+#: src/cli/history.py
+msgid "List what commands did instead, their tool runs among them"
+msgstr "Λίστα όσων έκαναν οι εντολές αντί γι’ αυτό, μαζί με τις εκτελέσεις εργαλείων τους"
+
+#: src/cli/history.py
+msgid "KIND"
+msgstr "ΕΙΔΟΣ"
+
+#: src/cli/history.py
+msgid "Only sessions of this kind: {0}"
+msgstr "Μόνο συνεδρίες αυτού του είδους: {0}"
+
+#: src/cli/history.py
+msgid "The most sessions to list, from 1 to {0}; {1} without it"
+msgstr "Οι περισσότερες συνεδρίες που θα εμφανιστούν, από 1 έως {0}· {1} χωρίς αυτό"
+
+#: src/cli/history.py
+msgid "Show a session"
+msgstr "Εμφάνιση μιας συνεδρίας"
+
+#: src/cli/history.py
+msgid "Show a session: each turn’s prompt and reply, and what each run did."
+msgstr "Εμφάνιση μιας συνεδρίας: η προτροπή και η απάντηση κάθε γύρου και όσα έκανε κάθε εκτέλεση."
+
+#: src/cli/history.py
+msgid "The session’s id, as tureen history list gives it"
+msgstr "Το αναγνωριστικό της συνεδρίας, όπως το δίνει το tureen history list"
+
+#: src/cli/history.py
+msgid "Print the session and its runs as JSON"
+msgstr "Εκτύπωση της συνεδρίας και των εκτελέσεών της ως JSON"
+
+#: src/cli/history.py
+msgid "Write a session out as Markdown or JSON"
+msgstr "Εξαγωγή μιας συνεδρίας ως Markdown ή JSON"
+
+#: src/cli/history.py
+msgid "Write a session of the history out, as the window exports it: to standard output, or to a new file with -o."
+msgstr "Εξαγωγή μιας συνεδρίας του ιστορικού, όπως την εξάγει το παράθυρο: στην τυπική έξοδο ή σε νέο αρχείο με το -o."
+
+#: src/cli/history.py
+msgid "FORMAT"
+msgstr "ΜΟΡΦΗ"
+
+#: src/cli/history.py
+msgid "markdown or json; markdown without it"
+msgstr "markdown ή json· markdown χωρίς αυτό"
+
+#: src/cli/history.py
+msgid "A new file, or a folder, to write the session to. Without it, standard output"
+msgstr "Ένα νέο αρχείο ή ένας φάκελος όπου θα γραφτεί η συνεδρία. Χωρίς αυτό, η τυπική έξοδος"
+
+#: src/cli/history.py
+msgid "--limit is a number from 1 to {0}."
+msgstr "Το --limit είναι αριθμός από 1 έως {0}."
+
+#: src/cli/history.py
+msgid "Started"
+msgstr "Έναρξη"
+
+#: src/cli/history.py
+msgid "Kind"
+msgstr "Είδος"
+
+#: src/cli/history.py
+msgid "Nothing is in the activity."
+msgstr "Δεν υπάρχει τίποτα στη δραστηριότητα."
+
+#: src/cli/history.py
+msgid "No session is in the history."
+msgstr "Δεν υπάρχει καμία συνεδρία στο ιστορικό."
+
+#: src/cli/history.py
+msgid "Only the newest {0} are listed; there are older ones."
+msgstr "Εμφανίζονται μόνο οι {0} νεότερες· υπάρχουν και παλαιότερες."
+
+#: src/cli/history.py
+msgid "{0} bytes"
+msgstr "{0} byte"
+
+#: src/cli/history.py
+msgid "{0} KiB"
+msgstr "{0} KiB"
+
+#: src/cli/history.py
+msgid "{0} (its file is gone)"
+msgstr "{0} (το αρχείο του δεν υπάρχει πια)"
+
+#: src/cli/history.py
+msgid "Session {0}"
+msgstr "Συνεδρία {0}"
+
+#: src/cli/history.py
+msgid "Title: {0}"
+msgstr "Τίτλος: {0}"
+
+#: src/cli/history.py
+msgid "Kind: {0}"
+msgstr "Είδος: {0}"
+
+#: src/cli/history.py
+msgid "In the history"
+msgstr "Στο ιστορικό"
+
+#: src/cli/history.py
+msgid "In the activity: made by a command"
+msgstr "Στη δραστηριότητα: δημιουργήθηκε από εντολή"
+
+#: src/cli/history.py
+msgid "Started {0}, last active {1}"
+msgstr "Ξεκίνησε {0}, τελευταία δραστηριότητα {1}"
+
+#: src/cli/history.py
+msgid "No run is kept in this session."
+msgstr "Δεν φυλάσσεται καμία εκτέλεση σε αυτή τη συνεδρία."
+
+#: src/cli/history.py
+msgid "Turn {0}"
+msgstr "Γύρος {0}"
+
+#: src/cli/history.py
+msgid "Model: {0} on {1}"
+msgstr "Μοντέλο: {0} στο {1}"
+
+#: src/cli/history.py
+msgid "Why: {0}"
+msgstr "Αιτία: {0}"
+
+#: src/cli/history.py
+msgid "completed"
+msgstr "ολοκληρώθηκε"
+
+#: src/cli/history.py
+msgid "cancelled"
+msgstr "ακυρώθηκε"
+
+#: src/cli/history.py
+msgid "refused before it started"
+msgstr "απορρίφθηκε πριν ξεκινήσει"
+
+#: src/cli/history.py
+msgid "stopped at a limit"
+msgstr "σταμάτησε σε όριο"
+
+#: src/cli/history.py
+msgid "failed"
+msgstr "απέτυχε"
+
+#: src/cli/history.py
+msgid "waiting for an answer"
+msgstr "περιμένει απάντηση"
+
+#: src/cli/history.py
+msgid "waiting for the results of its tool calls"
+msgstr "περιμένει τα αποτελέσματα των κλήσεων εργαλείων της"
+
+#: src/cli/history.py
+msgid "under way"
+msgstr "σε εξέλιξη"
+
+#: src/cli/history.py
+msgid "Reasoning: {0}"
+msgstr "Συλλογισμός: {0}"
+
+#: src/cli/history.py
+msgid "Subagent {0}"
+msgstr "Υποπράκτορας {0}"
+
+#: src/cli/history.py
+msgid "State:"
+msgstr "Κατάσταση:"
+
+#: src/cli/history.py
+msgid "Prompt:"
+msgstr "Προτροπή:"
+
+#: src/cli/history.py
+msgid "Reply from {0}:"
+msgstr "Απάντηση από {0}:"
+
+#: src/cli/history.py
+msgid "Reply:"
+msgstr "Απάντηση:"
+
+#: src/cli/history.py
+msgid "Attached: {0}"
+msgstr "Συνημμένο: {0}"
+
+#: src/cli/history.py
+msgid "Tool call {0} ({1}): {2}"
+msgstr "Κλήση εργαλείου {0} ({1}): {2}"
+
+#: src/cli/history.py
+msgid "Result: {0}"
+msgstr "Αποτέλεσμα: {0}"
+
+#: src/cli/history.py
+msgid "File: {0}"
+msgstr "Αρχείο: {0}"
+
+#: src/cli/history.py
+msgid "done"
+msgstr "έγινε"
+
+#: src/cli/history.py
+msgid "no longer fits the tool"
+msgstr "δεν ταιριάζει πια στο εργαλείο"
+
+#: src/cli/history.py
+msgid "waiting for its result"
+msgstr "περιμένει το αποτέλεσμά της"
+
+#: src/cli/history.py
+msgid "no result"
+msgstr "κανένα αποτέλεσμα"
+
+#: src/cli/history.py
+msgid "Answers:"
+msgstr "Απαντήσεις:"
+
+#: src/cli/history.py
+msgid "Image: {0}"
+msgstr "Εικόνα: {0}"
+
+#: src/cli/history.py
+msgid "How the call ended: {0}"
+msgstr "Πώς τελείωσε η κλήση: {0}"
+
+#: src/cli/history.py
+msgid "Asked: {0}"
+msgstr "Ερωτήθηκε: {0}"
+
+#: src/cli/history.py
+msgid "Answer: {0}"
+msgstr "Απάντηση: {0}"
+
+#: src/cli/history.py
+msgid "Not answered yet"
+msgstr "Δεν έχει απαντηθεί ακόμη"
+
+#: src/cli/history.py
+msgid "Ending: {0}"
+msgstr "Κατάληξη: {0}"
+
+#: src/cli/history.py
+msgid "Result:"
+msgstr "Αποτέλεσμα:"
+
+#: src/cli/history.py
+msgid "A session of the kind {0} cannot be exported. tureen history show {1} --json gives it whole."
+msgstr "Μια συνεδρία του είδους {0} δεν μπορεί να εξαχθεί. Το tureen history show {1} --json τη δίνει ολόκληρη."
+
+#: src/cli/history.py
+msgid "The session could not be written out: {0}"
+msgstr "Η συνεδρία δεν ήταν δυνατό να γραφτεί: {0}"
+
+#: src/cli/history.py
+msgid "Stopped before the session was written out."
+msgstr "Σταμάτησε πριν γραφτεί η συνεδρία."
+
+#: src/cli/settings.py
+msgid "List and read the settings"
+msgstr "Λίστα και ανάγνωση των ρυθμίσεων"
+
+#: src/cli/settings.py
+msgid "Tureen’s settings. They are changed in Tureen’s window."
+msgstr "Οι ρυθμίσεις του Tureen. Αλλάζουν στο παράθυρο του Tureen."
+
+#: src/cli/settings.py
+msgid "List the settings with their values"
+msgstr "Λίστα των ρυθμίσεων με τις τιμές τους"
+
+#: src/cli/settings.py
+msgid "List Tureen’s settings: each one’s key, its value, where the value comes from, and what it is."
+msgstr "Λίστα των ρυθμίσεων του Tureen: το κλειδί καθεμιάς, η τιμή της, από πού προέρχεται η τιμή και τι είναι."
+
+#: src/cli/settings.py
+msgid "Read one setting"
+msgstr "Ανάγνωση μίας ρύθμισης"
+
+#: src/cli/settings.py
+msgid "Read one of Tureen’s settings: its value, where the value comes from, and what it is."
+msgstr "Ανάγνωση μίας από τις ρυθμίσεις του Tureen: η τιμή της, από πού προέρχεται η τιμή και τι είναι."
+
+#: src/cli/settings.py
+msgid "KEY"
+msgstr "ΚΛΕΙΔΙ"
+
+#: src/cli/settings.py
+msgid "The setting’s key, as tureen settings list gives it"
+msgstr "Το κλειδί της ρύθμισης, όπως το δίνει το tureen settings list"
+
+#: src/cli/settings.py
+msgid "PROFILE"
+msgstr "ΠΡΟΦΙΛ"
+
+#: src/cli/settings.py
+msgid "The values a profile gets: {0}; cli, the command line’s, without it"
+msgstr "Οι τιμές που παίρνει ένα προφίλ: {0}· cli, της γραμμής εντολών, χωρίς αυτό"
+
+#: src/cli/settings.py
+msgid "Built in"
+msgstr "Ενσωματωμένη"
+
+#: src/cli/settings.py
+msgid "Built in for this profile"
+msgstr "Ενσωματωμένη για αυτό το προφίλ"
+
+#: src/cli/settings.py
+msgid "Set for every profile"
+msgstr "Ορισμένη για κάθε προφίλ"
+
+#: src/cli/settings.py
+msgid "Set for this profile"
+msgstr "Ορισμένη για αυτό το προφίλ"
+
+#: src/cli/settings.py
+msgid "Not set"
+msgstr "Δεν έχει οριστεί"
+
+#: src/cli/settings.py
+msgid "There is no setting “{0}”. Run tureen settings list for the settings there are."
+msgstr "Δεν υπάρχει ρύθμιση «{0}». Εκτελέστε tureen settings list για τις ρυθμίσεις που υπάρχουν."
+
+#: src/cli/settings.py
+msgid "Setting"
+msgstr "Ρύθμιση"
+
+#: src/cli/settings.py
+msgid "Value"
+msgstr "Τιμή"
+
+#: src/cli/settings.py
+msgid "From"
+msgstr "Προέλευση"
+
+#: src/cli/settings.py
+msgid "What it is"
+msgstr "Τι είναι"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals"
+msgstr "Λίστα των απομνημονευμένων απαντήσεων σε εγκρίσεις"
+
+#: src/cli/rules.py
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
+msgstr "Οι απαντήσεις σε εγκρίσεις που φυλάσσει το Tureen, δοσμένες με «Να επιτρέπεται πάντα» ή «Να μην επιτρέπεται ποτέ». Αφαιρούνται στο παράθυρο του Tureen."
+
+#: src/cli/rules.py
+msgid "List the rules"
+msgstr "Λίστα των κανόνων"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals: what each allows or refuses, whom it applies to, and when it was last used."
+msgstr "Λίστα των απομνημονευμένων απαντήσεων σε εγκρίσεις: τι επιτρέπει ή απορρίπτει η καθεμία, σε ποιον ισχύει και πότε χρησιμοποιήθηκε τελευταία."
+
+#: src/cli/rules.py
+msgid "Tabs, commands and agent runs"
+msgstr "Καρτέλες, εντολές και εκτελέσεις πράκτορα"
+
+#: src/cli/rules.py
+msgid "No answer to an approval is remembered."
+msgstr "Δεν έχει απομνημονευτεί καμία απάντηση σε έγκριση."
+
+#: src/cli/rules.py
+msgid "Rule"
+msgstr "Κανόνας"
+
+#: src/cli/rules.py
+msgid "Applies to"
+msgstr "Ισχύει για"
+
+#: src/cli/rules.py
+msgid "Last used"
+msgstr "Τελευταία χρήση"
+
+#: src/cli/collections.py
+msgid "List, create, fill, build and delete collections"
+msgstr "Παράθεση, δημιουργία, γέμισμα, κατασκευή και διαγραφή συλλογών"
+
+#: src/cli/collections.py
+msgid "The collections of Tureen’s knowledge library, which tureen search searches."
+msgstr "Οι συλλογές της βιβλιοθήκης γνώσεων του Tureen, στις οποίες ψάχνει το tureen search."
+
+#: src/cli/collections.py
+msgid "List the collections"
+msgstr "Παράθεση των συλλογών"
+
+#: src/cli/collections.py
+msgid "List the collections: the name, how many documents each holds and how many are ready to search, the embedding model and the id."
+msgstr "Παράθεση των συλλογών: το όνομα, πόσα έγγραφα περιέχει η καθεμία και πόσα είναι έτοιμα για αναζήτηση, το μοντέλο ενσωματώσεων και το αναγνωριστικό."
+
+#: src/cli/collections.py
+msgid "Create a collection"
+msgstr "Δημιουργία συλλογής"
+
+#: src/cli/collections.py
+msgid "Create an empty collection whose documents an embedding model of a host prepares. tureen models --kind embedding lists them."
+msgstr "Δημιουργία κενής συλλογής της οποίας τα έγγραφα προετοιμάζει ένα μοντέλο ενσωματώσεων ενός κεντρικού υπολογιστή. Το tureen models --kind embedding τα παραθέτει."
+
+#: src/cli/collections.py
+msgid "The new collection’s name"
+msgstr "Το όνομα της νέας συλλογής"
+
+#: src/cli/collections.py
+msgid "The host’s embedding model"
+msgstr "Το μοντέλο ενσωματώσεων του κεντρικού υπολογιστή"
+
+#: src/cli/collections.py
+msgid "Add files to a collection"
+msgstr "Προσθήκη αρχείων σε συλλογή"
+
+#: src/cli/collections.py
+msgid "Add PDF, UTF-8 text or image files to a collection as documents, and print the id of each document added."
+msgstr "Προσθήκη αρχείων PDF, κειμένου UTF-8 ή εικόνων σε συλλογή ως έγγραφα, και εκτύπωση του αναγνωριστικού κάθε εγγράφου που προστέθηκε."
+
+#: src/cli/collections.py
+msgid "A file to add"
+msgstr "Ένα αρχείο προς προσθήκη"
+
+#: src/cli/collections.py
+msgid "Prepare a collection’s documents for search"
+msgstr "Προετοιμασία των εγγράφων μιας συλλογής για αναζήτηση"
+
+#: src/cli/collections.py
+msgid "Prepare every document of a collection that is not ready, and wait until each is. Ctrl+C stops it."
+msgstr "Προετοιμασία κάθε εγγράφου μιας συλλογής που δεν είναι έτοιμο, και αναμονή μέχρι να είναι έτοιμο το καθένα. Το Ctrl+C τη σταματά."
+
+#: src/cli/collections.py
+msgid "Delete a collection"
+msgstr "Διαγραφή συλλογής"
+
+#: src/cli/collections.py
+msgid "Delete a collection; its documents stay in the library. On a terminal its name is asked for again."
+msgstr "Διαγραφή συλλογής· τα έγγραφά της μένουν στη βιβλιοθήκη. Σε τερματικό ζητείται ξανά το όνομά της."
+
+#: src/cli/collections.py
+msgid "Delete without asking: needed where there is no terminal to ask on"
+msgstr "Διαγραφή χωρίς ερώτηση: απαραίτητο όπου δεν υπάρχει τερματικό για την ερώτηση"
+
+#: src/cli/collections.py
+msgid "More than one collection is named “{0}”. Name one by its id: {1}"
+msgstr "Περισσότερες από μία συλλογές λέγονται «{0}». Ορίστε μία με το αναγνωριστικό της: {1}"
+
+#: src/cli/collections.py
+msgid "There is no collection “{0}”. Run tureen collections list for the collections there are."
+msgstr "Δεν υπάρχει συλλογή «{0}». Εκτελέστε tureen collections list για τις συλλογές που υπάρχουν."
+
+#: src/cli/collections.py
+msgid "Documents"
+msgstr "Έγγραφα"
+
+#: src/cli/collections.py
+msgid "The library has no collection. Make one with tureen collections create."
+msgstr "Η βιβλιοθήκη δεν έχει συλλογή. Δημιουργήστε μία με το tureen collections create."
+
+#: src/cli/collections.py
+msgid "A collection named “{0}” is there already. Choose another name."
+msgstr "Υπάρχει ήδη συλλογή με το όνομα «{0}». Επιλέξτε άλλο όνομα."
+
+#: src/cli/collections.py
+msgid "{0} cannot embed documents: choose a host whose type can."
+msgstr "Ο {0} δεν μπορεί να ενσωματώσει έγγραφα: επιλέξτε κεντρικό υπολογιστή του οποίου ο τύπος μπορεί."
+
+#: src/cli/collections.py
+msgid "{0} has no embedding model “{1}”. tureen models --kind embedding lists them."
+msgstr "Ο {0} δεν έχει μοντέλο ενσωματώσεων «{1}». Το tureen models --kind embedding τα παραθέτει."
+
+#: src/cli/collections.py
+msgid "Added {0}."
+msgstr "Προστέθηκε το {0}."
+
+#: src/cli/collections.py
+msgid "{0} was not added: {1}"
+msgstr "Το {0} δεν προστέθηκε: {1}"
+
+#: src/cli/collections.py
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#: src/cli/collections.py
+msgid "{0} was added, and needs attention: {1}"
+msgstr "Το {0} προστέθηκε και χρειάζεται προσοχή: {1}"
+
+#: src/cli/collections.py
+msgid "Documents ready: {0} of {1}"
+msgstr "Έτοιμα έγγραφα: {0} από {1}"
+
+#: src/cli/collections.py
+msgid "{0} is not ready: {1}"
+msgstr "Το {0} δεν είναι έτοιμο: {1}"
+
+#: src/cli/collections.py
+msgid "Deleting a collection is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "Για τη διαγραφή συλλογής γίνεται ερώτηση σε τερματικό, και εδώ δεν υπάρχει: δώστε --yes-delete για να διαγραφεί χωρίς ερώτηση."
+
+#: src/cli/collections.py
+msgid "Delete the collection “{0}”? This cannot be undone."
+msgstr "Διαγραφή της συλλογής «{0}»; Αυτό δεν μπορεί να αναιρεθεί."
+
+#: src/cli/collections.py
+msgid "ID: {0}"
+msgstr "Αναγνωριστικό: {0}"
+
+#: src/cli/collections.py
+msgid "Documents: {0}. They stay in the library."
+msgstr "Έγγραφα: {0}. Μένουν στη βιβλιοθήκη."
+
+#: src/cli/collections.py
+msgid "Nothing was deleted."
+msgstr "Δεν διαγράφηκε τίποτα."
+
+#: src/cli/collections.py
+msgid "Deleted the collection “{0}”."
+msgstr "Η συλλογή «{0}» διαγράφηκε."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service no longer knows the job."
+msgstr "Η υπηρεσία παρασκηνίου του Tureen δεν γνωρίζει πια την εργασία."
+
+#: src/cli/collections.py
+msgid "The connection to Tureen’s background service was lost, so whether the job stopped is not known."
+msgstr "Η σύνδεση με την υπηρεσία παρασκηνίου του Tureen χάθηκε, οπότε δεν είναι γνωστό αν σταμάτησε η εργασία."
+
+#: src/cli/collections.py
+msgid "The job could not be stopped, and may still be under way: {0}"
+msgstr "Η εργασία δεν μπόρεσε να σταματήσει και μπορεί να είναι ακόμη σε εξέλιξη: {0}"
+
+#: src/cli/collections.py
+msgid "The job had not stopped {0} seconds after it was asked to, and may still be under way."
+msgstr "Η εργασία δεν είχε σταματήσει {0} δευτερόλεπτα αφού ζητήθηκε, και μπορεί να είναι ακόμη σε εξέλιξη."
+
+#: src/cli/collections.py
+msgid "The job had already ended."
+msgstr "Η εργασία είχε ήδη τελειώσει."
+
+#: src/cli/collections.py
+msgid "The job was stopped."
+msgstr "Η εργασία σταμάτησε."
+
+#: src/cli/collections.py
+msgid "Whether the collection was made is not known: tureen collections list shows the collections."
+msgstr "Δεν είναι γνωστό αν δημιουργήθηκε η συλλογή: το tureen collections list δείχνει τις συλλογές."
+
+#: src/cli/collections.py
+msgid "The collection was not made."
+msgstr "Η συλλογή δεν δημιουργήθηκε."
+
+#: src/cli/collections.py
+msgid "The collection was made all the same."
+msgstr "Η συλλογή δημιουργήθηκε παρ’ όλα αυτά."
+
+#: src/cli/collections.py
+#, python-brace-format
+msgid "{0} file of {1} was not added."
+msgid_plural "{0} files of {1} were not added."
+msgstr[0] "{0} αρχείο από {1} δεν προστέθηκε."
+msgstr[1] "{0} αρχεία από {1} δεν προστέθηκαν."
+
+#: src/cli/collections.py
+msgid "Whether {0} was added is not known: tureen collections list shows how many documents the collection holds."
+msgstr "Δεν είναι γνωστό αν προστέθηκε το {0}: το tureen collections list δείχνει πόσα έγγραφα έχει η συλλογή."
+
+#: src/cli/collections.py
+msgid "{0} was not added."
+msgstr "Το {0} δεν προστέθηκε."
+
+#: src/cli/collections.py
+msgid "The files after it were not added."
+msgstr "Τα αρχεία μετά από αυτό δεν προστέθηκαν."
+
+#: src/cli/collections.py
+msgid "Reading {0}…"
+msgstr "Ανάγνωση του {0}…"
+
+#: src/cli/collections.py
+msgid "Type its name, in capitals or not, or its ID to delete it, Enter to keep it: "
+msgstr "Πληκτρολογήστε το όνομά της, με κεφαλαία ή όχι, ή το αναγνωριστικό της για να διαγραφεί, Enter για να μείνει: "
+
+#: src/cli/collections.py
+msgid "The collection was already gone."
+msgstr "Η συλλογή είχε ήδη φύγει."
+
+#: src/cli/collections.py
+msgid "The job was stopped from elsewhere: in Tureen’s window, or by another command."
+msgstr "Η εργασία σταμάτησε από αλλού: στο παράθυρο του Tureen ή από άλλη εντολή."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
+msgstr "Η υπηρεσία παρασκηνίου του Tureen δεν απάντησε όταν της ζητήθηκε να σταματήσει την εργασία, οπότε δεν είναι γνωστό αν σταμάτησε."

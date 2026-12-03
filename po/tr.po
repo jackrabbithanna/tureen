@@ -653,7 +653,7 @@ msgstr "Kaydet"
 msgid "Host type"
 msgstr "Sunucu türü"
 
-#: src/host_edit_dialog.ui:47 src/model_manager.py:638
+#: src/host_edit_dialog.ui:47 src/model_manager.py:638 src/cli/tools.py
 msgid "Name"
 msgstr "Ad"
 
@@ -1603,6 +1603,30 @@ msgstr "Varsayılan model"
 msgid "The model commands and quick ask use on the default host."
 msgstr "Komutların ve hızlı sorunun varsayılan sunucuda kullandığı model."
 
+#: src/settings_registry.py
+msgid "Record commands"
+msgstr "Komutları kaydet"
+
+#: src/settings_registry.py
+msgid "Keep what each command did in the activity, apart from the history. A command run with --save is kept in the history all the same."
+msgstr "Her komutun yaptığını geçmişten ayrı olarak etkinlikte tut. --save ile çalıştırılan bir komut yine de geçmişte tutulur."
+
+#: src/settings_registry.py
+msgid "Keep activity for (days)"
+msgstr "Etkinliği tutma süresi (gün)"
+
+#: src/settings_registry.py
+msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
+msgstr "Komutların ve araç çalıştırmalarının kaldırılmadan önce ne kadar süre tutulacağı. 0 onları süresiz tutar."
+
+#: src/settings_descriptors.py
+msgid "Command Line"
+msgstr "Komut Satırı"
+
+#: src/settings_descriptors.py
+msgid "What commands run from a terminal do is kept apart from the history."
+msgstr "Bir uçbirimden çalıştırılan komutların yaptıkları geçmişten ayrı tutulur."
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "The {part} part of these settings is malformed."
@@ -1672,7 +1696,7 @@ msgstr "Başka bir sunucu zaten {name} kısa adını kullanıyor."
 msgid "Attachment {0}"
 msgstr "Ek {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/cli/main.py
 msgid "Arguments"
 msgstr "Bağımsız değişkenler"
 
@@ -1949,11 +1973,11 @@ msgstr "Yeniden dene"
 msgid "Checking the database…"
 msgstr "Veritabanı denetleniyor…"
 
-#: src/startup.py:91
+#: src/attach_failure.py
 msgid "Could Not Open the Database"
 msgstr "Veritabanı açılamadı"
 
-#: src/startup.py:95
+#: src/attach_failure.py
 #, python-brace-format
 msgid "Database backup: {0}"
 msgstr "Veritabanı yedeği: {0}"
@@ -1962,10 +1986,6 @@ msgstr "Veritabanı yedeği: {0}"
 #, python-brace-format
 msgid "Another Tureen engine is using the data folder {0}."
 msgstr "Başka bir Tureen motoru {0} veri klasörünü kullanıyor."
-
-#: src/daemon.py
-msgid "There is no runtime folder for the daemon’s socket: XDG_RUNTIME_DIR is not set."
-msgstr "Arka plan hizmetinin soketi için çalışma zamanı klasörü yok: XDG_RUNTIME_DIR ayarlanmamış."
 
 #: src/daemon.py
 #, python-brace-format
@@ -2044,7 +2064,7 @@ msgstr "Yeni yanıt"
 msgid "Discard Draft"
 msgstr "Taslağı At"
 
-#: src/tab.py:131 src/tab.py:142
+#: src/tab.py:131 src/tab.py:142 src/cli/main.py
 msgid "Options"
 msgstr "Seçenekler"
 
@@ -5059,6 +5079,38 @@ msgstr "Sunucu {0} saniye içinde yanıt vermedi."
 msgid "This server does not offer this operation."
 msgstr "Bu sunucu bu işlemi sunmuyor."
 
+#: src/engine/models.py
+msgid "More than one host is named {0}. Name one by its id: {1}."
+msgstr "Birden fazla ana makinenin adı {0}. Birini kimliğiyle belirtin: {1}."
+
+#: src/engine/models.py
+msgid "There is no host named {0}."
+msgstr "{0} adlı bir ana makine yok."
+
+#: src/engine/models.py
+msgid "There is no role named {0}."
+msgstr "{0} adlı bir rol yok."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for chatting."
+msgstr "{0} rolü sohbet için bir rol değil."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for deciding."
+msgstr "{0} rolü karar vermek için bir rol değil."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for making images."
+msgstr "{0} rolü görsel oluşturmak için bir rol değil."
+
+#: src/engine/models.py
+msgid "The role {0} is not bound to a model."
+msgstr "{0} rolü hiçbir modele bağlı değil."
+
+#: src/chat_run.py
+msgid "The schema nests too deep."
+msgstr "Şema çok derin iç içe geçmiş."
+
 #: src/engine/jobs.py
 #, python-brace-format
 msgid "There is no such job."
@@ -5084,41 +5136,89 @@ msgstr "Bu dosya okunamıyor. Yeniden seçin."
 msgid "This document could not be read: {0}"
 msgstr "Bu belge okunamadı: {0}"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Could Not Start Tureen"
 msgstr "Tureen başlatılamadı"
 
-#: src/startup.py
-msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
-msgstr "Tureen arka plan hizmetinin soketi için klasör yok: XDG_RUNTIME_DIR ayarlanmamış."
+#: src/attach_failure.py src/daemon.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set, and {0} is not a folder of yours alone. Log in to this computer, or let your services run without a login (loginctl enable-linger), or set XDG_RUNTIME_DIR to a folder only you can enter."
+msgstr "Tureen arka plan hizmetinin soketi için klasör yok: XDG_RUNTIME_DIR ayarlanmamış ve {0} yalnızca size ait bir klasör değil. Bu bilgisayarda oturum açın, hizmetlerinizin oturum açmadan çalışmasına izin verin (loginctl enable-linger) ya da XDG_RUNTIME_DIR’ı yalnızca sizin girebileceğiniz bir klasöre ayarlayın."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
 msgstr "Bu oturumdaki Tureen arka plan hizmeti başka bir veri klasörü kullanıyor. Onu kullananı kapatın, ardından yeniden deneyin."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
 msgstr "Tureen {0} hâlâ arka planda çalışıyor. İşi bitene kadar bekleyin: yaklaşık yarım dakika sonra kapanır ve Tureen açılabilir."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
 msgstr "Tureen {0} arka planda çalışıyor ve hangi sürümün daha yeni olduğu anlaşılamıyor. Tüm Tureen pencerelerini kapatın, kapanmasını bekleyin ve yeniden deneyin."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
 msgstr "Tureen {0} hâlâ arka planda çalışıyor ve bu sürüme yer açmak için {1} saniye içinde kapanmadı. Biraz sonra yeniden deneyin; hâlâ çalışıyorsa kapatmak için oturumu kapatıp yeniden açın."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "Tureen’in başka bir sürümü arka planda çalışıyor. İşini bitirip kapandığında yeniden deneyin."
 
-#: src/startup.py
+#: src/attach_failure.py src/cli/service.py
 msgid "Tureen’s background service did not answer in time. Try again."
 msgstr "Tureen arka plan hizmeti zamanında yanıt vermedi. Yeniden deneyin."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen’s background service stopped as it started. Its log is {0}."
 msgstr "Tureen arka plan hizmeti başlarken durdu. Günlüğü: {0}."
+
+#: src/attach_failure.py
+msgid "a window is open"
+msgstr "bir pencere açık"
+
+#: src/attach_failure.py
+msgid "another command is using it"
+msgstr "başka bir komut onu kullanıyor"
+
+#: src/attach_failure.py
+msgid "another program is connected to it"
+msgstr "başka bir program ona bağlı"
+
+#: src/attach_failure.py
+msgid "a run is working"
+msgstr "bir çalıştırma sürüyor"
+
+#: src/attach_failure.py
+msgid "a run is waiting for an answer"
+msgstr "bir çalıştırma yanıt bekliyor"
+
+#: src/attach_failure.py
+msgid "an import or another job is running"
+msgstr "bir içe aktarma veya başka bir iş sürüyor"
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, which is newer than this command, of Tureen {1}. This command is the older one, perhaps from an earlier installation or a terminal opened before an update: use the newer tureen."
+msgstr "Tureen {0} çalışıyor ve bu komuttan (Tureen {1}) daha yeni. Eski olan bu komut; önceki bir kurulumdan ya da bir güncellemeden önce açılmış bir terminalden olabilir: daha yeni tureen’i kullanın."
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, and which of it and this command, of Tureen {1}, is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr "Tureen {0} çalışıyor ve onunla bu komuttan (Tureen {1}) hangisinin daha yeni olduğu anlaşılamıyor. Tüm Tureen pencerelerini kapatın, kapanmasını bekleyin ve yeniden deneyin."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is still running. Wait until it exits, and try again."
+msgstr "Tureen’in önceki bir sürümü, {0}, hâlâ çalışıyor. Kapanmasını bekleyin ve yeniden deneyin."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running, and a command Tureen itself started may not ask it to exit. Wait until it exits, and try again."
+msgstr "Tureen’in önceki bir sürümü, {0}, çalışıyor ve Tureen’in kendisinin başlattığı bir komut ondan kapanmasını isteyemez. Kapanmasını bekleyin ve yeniden deneyin."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close it or wait, then try again."
+msgstr "Tureen’in önceki bir sürümü, {0}, çalışıyor ve kullanımda ({1}). Kapatın ya da bekleyin, sonra yeniden deneyin."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
+msgstr "Tureen’in önceki bir sürümü, {0}, çalışıyor ve bu komuta yer açmadı. Kapatın ya da bekleyin, sonra yeniden deneyin."
 
 #: src/startup.py
 msgid "Still opening the database…"
@@ -5176,7 +5276,7 @@ msgstr "Çalışmalar yanıt beklerken çıkılsın mı?"
 msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
 msgstr "Yanıt bekleyen çalışmalar beklemeye devam eder: Tureen’i yeniden açtığınızda yanıtlayın."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "Bu pencere açıkken Tureen {0} sürümüne güncellendi. Tureen’i kapatıp yeniden başlatın."
 
@@ -5192,6 +5292,972 @@ msgstr "Bu işlem sürerken Tureen arka plan hizmeti durdu. Yeniden deneyin."
 msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
 msgstr "Tureen arka plan hizmeti başlatılamıyor: bu işlem tureen başlatıcısı tarafından başlatılmadı."
 
+#: src/cli/main.py
+msgid "Usage: "
+msgstr "Kullanım: "
+
+#: src/cli/main.py
+msgid "Show this help and exit"
+msgstr "Bu yardımı göster ve çık"
+
+#: src/cli/main.py
+msgid "Tureen from a terminal or a script. With no arguments, tureen opens its window."
+msgstr "Bir uçbirimden ya da betikten Tureen. Bağımsız değişken olmadan tureen penceresini açar."
+
+#: src/cli/main.py
+msgid "Run tureen COMMAND --help for what a command takes."
+msgstr "Bir komutun neler aldığını görmek için tureen KOMUT --help çalıştırın."
+
+#: src/cli/main.py
+msgid "Show the version and exit"
+msgstr "Sürümü göster ve çık"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "Commands"
+msgstr "Komutlar"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "COMMAND"
+msgstr "KOMUT"
+
+#: src/cli/main.py
+msgid "There is no command “{0}”. Run tureen --help for the commands there are."
+msgstr "“{0}” diye bir komut yok. Mevcut komutlar için tureen --help çalıştırın."
+
+#: src/cli/main.py
+msgid "A question needs a command first: tureen chat followed by the question."
+msgstr "Bir soru önce bir komut ister: tureen chat ve ardından soru."
+
+#: src/cli/service.py
+msgid "The connection to Tureen’s background service was lost before it answered."
+msgstr "Tureen arka plan hizmetiyle bağlantı, hizmet yanıt vermeden kesildi."
+
+#: src/cli/tools.py
+msgid "List and call Tureen’s tools"
+msgstr "Tureen’in araçlarını listele ve çağır"
+
+#: src/cli/tools.py
+msgid "Tureen’s tools."
+msgstr "Tureen’in araçları."
+
+#: src/cli/tools.py
+msgid "List the tools, with what each does"
+msgstr "Araçları, her birinin ne yaptığıyla listele"
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools: the name to call each by, its title and what it does."
+msgstr "Tureen’in araçlarını listele: her birinin çağrıldığı ad, başlığı ve ne yaptığı."
+
+#: src/cli/tools.py
+msgid "Print the call’s result as JSON"
+msgstr "Çağrının sonucunu JSON olarak yazdır"
+
+#: src/cli/options.py
+msgid "Print the run’s events as JSON, one a line, in place of the answer"
+msgstr "Yanıt yerine çalıştırmanın olaylarını JSON olarak, her satıra bir tane yazdır"
+
+#: src/cli/options.py
+msgid "Print the reasoning, the tool calls and their results on standard error"
+msgstr "Akıl yürütmeyi, araç çağrılarını ve sonuçlarını standart hataya yazdır"
+
+#: src/cli/options.py
+msgid "Print the answer whole at the end, not as it arrives"
+msgstr "Yanıtı geldikçe değil, sonunda bütün olarak yazdır"
+
+#: src/cli/options.py
+msgid "CLASS"
+msgstr "SINIF"
+
+#: src/cli/options.py
+msgid "Do not ask about calls of this class for this run: paid, read, write or network. May be given more than once"
+msgstr "Bu çalıştırmada bu sınıftaki çağrılar için sorma: paid, read, write ya da network. Birden çok kez verilebilir"
+
+#: src/cli/options.py
+msgid "--yes execute is not allowed: a call that runs a program is always asked about."
+msgstr "--yes execute kullanılamaz: bir program çalıştıran çağrı için her zaman sorulur."
+
+#: src/cli/options.py
+msgid "--yes takes paid, read, write or network, not “{0}”."
+msgstr "--yes yalnızca paid, read, write ya da network alır, “{0}” değil."
+
+#: src/cli/options.py
+msgid "Keep this in the history, as the window’s own are kept, and not in the activity"
+msgstr "Bunu etkinlikte değil, pencerenin kendi kayıtları gibi geçmişte tut"
+
+#: src/cli/options.py
+msgid "Keep nothing of this once the command ends"
+msgstr "Komut bittiğinde bundan hiçbir şey tutma"
+
+#: src/cli/options.py
+msgid "--save and --no-log cannot be given together."
+msgstr "--save ve --no-log birlikte verilemez."
+
+#: src/cli/runner.py
+msgid "Calls {0} with {1}"
+msgstr "{0}, {1} ile çağrılıyor"
+
+#: src/cli/runner.py
+msgid "{0} answered: {1}"
+msgstr "{0} yanıtladı: {1}"
+
+#: src/cli/runner.py
+msgid "The run stopped to ask a question, and nobody here can answer it, so it was stopped."
+msgstr "Çalıştırma bir soru sormak için durdu ve burada yanıtlayabilecek kimse yok, bu yüzden durduruldu."
+
+#: src/cli/runner.py
+msgid "The run’s events could not be read: {0}"
+msgstr "Çalıştırmanın olayları okunamadı: {0}"
+
+#: src/cli/runner.py
+msgid "Tokens: {0} in, {1} out"
+msgstr "Belirteçler: {0} giriş, {1} çıkış"
+
+#: src/cli/runner.py
+msgid "Cost: {0} {1}"
+msgstr "Maliyet: {0} {1}"
+
+#: src/cli/runner.py
+msgid "Tureen {0} took over Tureen’s background service before the run ended. The run may have stopped with it."
+msgstr "Çalıştırma bitmeden Tureen {0}, Tureen arka plan hizmetini devraldı. Çalıştırma da onunla birlikte durmuş olabilir."
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost before the run ended. The run may have stopped with it."
+msgstr "Çalıştırma bitmeden Tureen arka plan hizmetiyle bağlantı kesildi. Çalıştırma da onunla birlikte durmuş olabilir."
+
+#: src/cli/tools.py
+msgid "Call a tool by its name"
+msgstr "Bir aracı adıyla çağır"
+
+#: src/cli/tools.py
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Tureen’in araçlarından birini, tureen tools list’in verdiği adıyla çağır ve sonucunu yazdır. Okuyan, ağa erişen ya da ücretli bir ana makine kullanan çağrı sorulmadan çalışır; bir şeyi değiştiren, bir program çalıştıran ya da bu bilgisayara veya yerel ağa erişen çağrı uçbirimde sorulur, uçbirim yoksa reddedilir; --yes sınıfına izin veriyorsa bu geçerli değildir."
+
+#: src/cli/tools.py
+msgid "NAME"
+msgstr "AD"
+
+#: src/cli/tools.py
+msgid "The tool’s name"
+msgstr "Aracın adı"
+
+#: src/cli/tools.py
+msgid "The arguments, a JSON object; @FILE reads them from a file, and - from standard input. Without it, the tool is given none"
+msgstr "Argümanlar, bir JSON nesnesi; @FILE onları bir dosyadan, - ise standart girdiden okur. Verilmezse araca hiç argüman verilmez"
+
+#: src/cli/tools.py
+msgid "standard input"
+msgstr "standart girdi"
+
+#: src/cli/tools.py
+msgid "The arguments could not be read from {0}: {1}"
+msgstr "Argümanlar {0} kaynağından okunamadı: {1}"
+
+#: src/cli/tools.py
+msgid "The arguments are not JSON: {0}"
+msgstr "Argümanlar JSON değil: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments are not a JSON object."
+msgstr "Argümanlar bir JSON nesnesi değil."
+
+#: src/cli/runner.py
+msgid "Stopped before Tureen’s background service answered: the run may have started all the same, from the message {0}."
+msgstr "Tureen arka plan hizmeti yanıt vermeden durduruldu: çalıştırma yine de {0} iletisinden başlamış olabilir."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service did not answer in time, and the run may have started all the same, from the message {0}."
+msgstr "Tureen arka plan hizmeti zamanında yanıt vermedi ve çalıştırma yine de {0} iletisinden başlamış olabilir."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be stopped, and may still be under way: {1}"
+msgstr "{0} çalıştırması durdurulamadı ve hâlâ sürüyor olabilir: {1}"
+
+#: src/cli/runner.py
+msgid "The run {0} had not stopped {1} seconds after it was asked to, and may still be under way."
+msgstr "{0} çalıştırması, durması istendikten {1} saniye sonra hâlâ durmamıştı ve hâlâ sürüyor olabilir."
+
+#: src/cli/runner.py
+msgid "The run {0} was stopped."
+msgstr "{0} çalıştırması durduruldu."
+
+#: src/cli/runner.py
+msgid "The run’s question could not be read: {0}"
+msgstr "Çalıştırmanın sorusu okunamadı: {0}"
+
+#: src/cli/runner.py
+msgid "it was not stored waiting in time"
+msgstr "zamanında bekliyor olarak kaydedilmedi"
+
+#: src/cli/runner.py
+msgid "The run’s session was deleted before the run ended."
+msgstr "Çalıştırmanın oturumu, çalıştırma bitmeden silindi."
+
+#: src/cli/runner.py
+msgid "Standard output could not be written: {0}"
+msgstr "Standart çıktıya yazılamadı: {0}"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost, so whether the run {0} stopped is not known."
+msgstr "Tureen arka plan hizmetiyle bağlantı kesildi, bu yüzden {0} çalıştırmasının durup durmadığı bilinmiyor."
+
+#: src/cli/runner.py
+msgid "The run {0} had already ended."
+msgstr "{0} çalıştırması zaten bitmişti."
+
+#: src/cli/runner.py
+msgid "The run’s question changed under each of {0} answers, so the run was stopped."
+msgstr "Çalıştırmanın sorusu {0} yanıtın her birinde değişti, bu yüzden çalıştırma durduruldu."
+
+#: src/cli/approver.py
+msgid "{0} at {1}"
+msgstr "{1} için {0}"
+
+#: src/cli/approver.py
+msgid "{0} needs to be asked about, and there is no terminal here to ask on."
+msgstr "{0} için sorulması gerekiyor ve burada sorulabilecek bir uçbirim yok."
+
+#: src/cli/approver.py
+msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
+msgstr "Bu bilgisayardaki ya da yerel ağınızdaki bir adrese yapılan çağrı her seferinde sorulur, bu yüzden sorulabilecek bir uçbirim gerekir."
+
+#: src/cli/approver.py
+msgid "--yes {0} would allow it for this command, and so would a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes {0} bu komut için buna izin verirdi; Tureen penceresinde oluşturulan bir kural (Her zaman izin ver) da verirdi."
+
+#: src/cli/approver.py
+msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes bu sınıftaki bir çağrıya izin vermez: sorulabilecek bir uçbirim ya da Tureen penceresinde oluşturulan bir kural (Her zaman izin ver) gerekir."
+
+#: src/cli/approver.py
+msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
+msgstr "--no-log, --continue ile verilemez: yalnızca komutun oluşturduğu bir oturumu siler ve bu oturum zaten var."
+
+#: src/cli/approver.py
+msgid "reads, and changes nothing"
+msgstr "okur ve hiçbir şeyi değiştirmez"
+
+#: src/cli/approver.py
+msgid "changes files or data"
+msgstr "dosyaları ya da verileri değiştirir"
+
+#: src/cli/approver.py
+msgid "reaches the network"
+msgstr "ağa erişir"
+
+#: src/cli/approver.py
+msgid "uses a paid host, which may cost money"
+msgstr "ücretli bir sunucu kullanır, bu para tutabilir"
+
+#: src/cli/approver.py
+msgid "runs a program"
+msgstr "bir program çalıştırır"
+
+#: src/cli/approver.py
+msgid "yes, once"
+msgstr "evet, bir kez"
+
+#: src/cli/approver.py
+msgid "yes, for the rest of this run"
+msgstr "evet, bu çalıştırmanın geri kalanı için"
+
+#: src/cli/approver.py
+msgid "no"
+msgstr "hayır"
+
+#: src/cli/approver.py
+msgid "finish here"
+msgstr "burada bitir"
+
+#: src/cli/approver.py
+msgid "carry on, the budget raised by ${0}"
+msgstr "devam et, bütçe ${0} artırılarak"
+
+#: src/cli/approver.py
+msgid "carry on, the limit of tool calls raised by {0}"
+msgstr "devam et, araç çağrısı sınırı {0} artırılarak"
+
+#: src/cli/approver.py
+msgid "carry on"
+msgstr "devam et"
+
+#: src/cli/approver.py
+msgid "Question {0} of {1}: {2}"
+msgstr "Soru {0}/{1}: {2}"
+
+#: src/cli/approver.py
+msgid "Tool: {0}"
+msgstr "Araç: {0}"
+
+#: src/cli/approver.py
+msgid "Class: {0}"
+msgstr "Sınıf: {0}"
+
+#: src/cli/approver.py
+msgid "Address: {0}"
+msgstr "Adres: {0}"
+
+#: src/cli/approver.py
+msgid "Model: {0}"
+msgstr "Model: {0}"
+
+#: src/cli/approver.py
+msgid "Host: {0}"
+msgstr "Sunucu: {0}"
+
+#: src/cli/approver.py
+msgid "Asked about every time: it can be allowed for this call only."
+msgstr "Her seferinde sorulur: yalnızca bu çağrı için izin verilebilir."
+
+#: src/cli/approver.py
+msgid "Arguments: {0}"
+msgstr "Argümanlar: {0}"
+
+#: src/cli/approver.py
+msgid "(Shortened: --trace shows the whole call.)"
+msgstr "(Kısaltıldı: --trace çağrının tamamını gösterir.)"
+
+#: src/cli/approver.py
+msgid "Your answer [{0}, Enter = {1}]: "
+msgstr "Yanıtınız [{0}, Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "This question cannot be answered on a terminal, so it is answered no."
+msgstr "Bu soru bir uçbirimde yanıtlanamaz, bu yüzden hayır olarak yanıtlandı."
+
+#: src/cli/approver.py
+msgid "Answer with one of {0}."
+msgstr "Şunlardan biriyle yanıtlayın: {0}."
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the answer is no."
+msgstr "Hiçbir yanıt anlaşılmadı, bu yüzden yanıt hayır."
+
+#: src/cli/approver.py
+msgid "Answered: {0}."
+msgstr "Yanıtlandı: {0}."
+
+#: src/cli/approver.py
+msgid "The question was answered elsewhere."
+msgstr "Soru başka bir yerde yanıtlandı."
+
+#: src/cli/approver.py
+msgid "The question expired."
+msgstr "Sorunun süresi doldu."
+
+#: src/cli/approver.py
+msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
+msgstr "Uçbirim bir satır okuyacak biçimde ayarlanamıyor; bu yüzden hiçbir şey sorulmaz ve yanıt hayırdır."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."
+msgstr "{0} çalıştırması biterken kapatılamadı. Tureen arka plan hizmeti bir sonraki başlangıcında onu kapatır."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service stopped before the run ended. The run may have stopped with it."
+msgstr "Tureen arka plan hizmeti çalıştırma bitmeden durdu. Çalıştırma da onunla birlikte durmuş olabilir."
+
+#: src/cli/output.py
+msgid "Something went wrong that Tureen did not expect: {0}"
+msgstr "Tureen’in beklemediği bir sorun oluştu: {0}"
+
+#: src/cli/service.py
+msgid "The request could not be sent: {0}"
+msgstr "İstek gönderilemedi: {0}"
+
+#: src/cli/tools.py
+msgid "{0} may be given only once."
+msgstr "{0} yalnızca bir kez verilebilir."
+
+#: src/cli/tools.py
+msgid "{0} is not a number JSON can hold"
+msgstr "{0}, JSON’un tutabileceği bir sayı değil"
+
+#: src/cli/tools.py
+msgid "The arguments in {0} are more than {1} bytes, the most a call can carry."
+msgstr "{0} içindeki argümanlar, bir çağrının taşıyabileceği en fazla miktar olan {1} baytı aşıyor."
+
+#: src/cli/tools.py
+msgid "The arguments are not UTF-8 text: {0}"
+msgstr "Argümanlar UTF-8 metin değil: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments nest more than {0} deep."
+msgstr "Argümanlar {0} düzeyden daha derin iç içe."
+
+#: src/cli/tools.py
+msgid "The call cannot be made: {0}"
+msgstr "Çağrı yapılamıyor: {0}"
+
+#: src/cli/tools.py
+msgid "Title"
+msgstr "Başlık"
+
+#: src/cli/tools.py
+msgid "Description"
+msgstr "Açıklama"
+
+#: src/cli/hosts.py
+msgid "List and test the hosts"
+msgstr "Ana makineleri listele ve sına"
+
+#: src/cli/hosts.py
+msgid "Tureen’s hosts. They are added and changed in Tureen’s window."
+msgstr "Tureen’in ana makineleri. Tureen penceresinde eklenir ve değiştirilir."
+
+#: src/cli/hosts.py
+msgid "List the hosts"
+msgstr "Ana makineleri listele"
+
+#: src/cli/hosts.py
+msgid ""
+"List Tureen’s hosts: the name and the short name that --host takes, the "
+"type, whether each is the default, is paid and has a key, and the address."
+msgstr ""
+"Tureen’in ana makinelerini listele: --host’un aldığı ad ve kısa ad, tür, "
+"her birinin varsayılan olup olmadığı, ücretli olup olmadığı ve anahtarı "
+"olup olmadığı, ve adres."
+
+#: src/cli/hosts.py
+msgid "Test whether the hosts answer"
+msgstr "Ana makinelerin yanıt verip vermediğini sına"
+
+#: src/cli/hosts.py
+msgid ""
+"Ask a host whether it answers, or each host when none is named. The status "
+"is 0 when every host tested answered, and 1 when one did not."
+msgstr ""
+"Bir ana makineye yanıt verip vermediğini sor, ad verilmezse her birine sor. "
+"Sınanan her ana makine yanıt verdiyse durum 0, biri vermediyse 1 olur."
+
+#: src/cli/hosts.py
+msgid "The host’s name, short name or id"
+msgstr "Ana makinenin adı, kısa adı ya da kimliği"
+
+#: src/cli/hosts.py
+msgid ""
+"The keyring is locked, so the keys saved in it cannot be read. Hosts that "
+"need no key still work."
+msgstr ""
+"Anahtarlık kilitli, bu yüzden içinde kayıtlı anahtarlar okunamıyor. Anahtar "
+"gerektirmeyen ana makineler yine de çalışır."
+
+#: src/cli/hosts.py
+msgid ""
+"No keyring could be reached, so the keys saved in it cannot be read. Hosts "
+"that need no key still work."
+msgstr ""
+"Hiçbir anahtarlığa ulaşılamadı, bu yüzden içinde kayıtlı anahtarlar "
+"okunamıyor. Anahtar gerektirmeyen ana makineler yine de çalışır."
+
+#: src/cli/hosts.py
+msgid "Short name"
+msgstr "Kısa ad"
+
+#: src/cli/hosts.py
+msgid "Type"
+msgstr "Tür"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Paid"
+msgstr "Ücretli"
+
+#: src/cli/hosts.py
+msgid "Key"
+msgstr "Anahtar"
+
+#: src/cli/hosts.py
+msgid "Address"
+msgstr "Adres"
+
+#: src/cli/hosts.py
+msgid "No host is set up. Add one in Tureen’s window."
+msgstr "Ayarlanmış ana makine yok. Tureen penceresinde bir tane ekleyin."
+
+#: src/cli/hosts.py
+msgid "For this session"
+msgstr "Bu oturum için"
+
+#: src/cli/hosts.py
+msgid ""
+"More than one host is named “{0}”. Name one by its short name or its id: {1}"
+msgstr ""
+"“{0}” adında birden fazla ana makine var. Birini kısa adıyla ya da "
+"kimliğiyle belirtin: {1}"
+
+#: src/cli/hosts.py
+msgid "There is no host “{0}”. Run tureen hosts list for the hosts there are."
+msgstr ""
+"“{0}” adında bir ana makine yok. Var olanlar için tureen hosts list "
+"komutunu çalıştırın."
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Host"
+msgstr "Ana makine"
+
+#: src/cli/hosts.py
+msgid "Answered"
+msgstr "Yanıt verdi"
+
+#: src/cli/hosts.py
+msgid "What it said"
+msgstr "Söylediği"
+
+#: src/cli/model_options.py
+msgid ""
+"The model’s host, by its name or its short name, as tureen hosts list gives "
+"them"
+msgstr ""
+"Modelin ana makinesi; tureen hosts list’in verdiği adıyla ya da kısa adıyla"
+
+#: src/cli/model_options.py
+msgid ""
+"The model, as tureen models lists it; without --host, on the default host"
+msgstr ""
+"tureen models’in listelediği model; --host olmadan varsayılan ana makinede"
+
+#: src/cli/model_options.py
+msgid ""
+"A role whose bound model to use, such as writer or judge, in place of "
+"--host and --model"
+msgstr ""
+"--host ve --model yerine, bağlı modeli kullanılacak bir rol; örneğin writer "
+"ya da judge"
+
+#: src/cli/model_options.py
+msgid "--role cannot be given with --host or --model."
+msgstr "--role, --host ya da --model ile birlikte verilemez."
+
+#: src/cli/model_options.py
+msgid "--host needs --model: the model to use on that host."
+msgstr "--host, --model gerektirir: o ana makinede kullanılacak model."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default host for --model alone. Name its host with --host, or "
+"make a host the default in Tureen’s window."
+msgstr ""
+"Tek başına --model için varsayılan ana makine yok. Ana makinesini --host "
+"ile belirtin ya da Tureen penceresinde bir ana makineyi varsayılan yapın."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default model. Name one with --host and --model, or a role with "
+"--role; tureen models lists the models."
+msgstr ""
+"Varsayılan model yok. --host ve --model ile bir model ya da --role ile bir "
+"rol belirtin; tureen models modelleri listeler."
+
+#: src/cli/models.py
+msgid "List the models a command may use, by host"
+msgstr "Bir komutun kullanabileceği modelleri ana makineye göre listele"
+
+#: src/cli/models.py
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "Tureen komutlarının kullanabileceği tek türdeki modelleri ana makineye göre gruplayarak listele. Yalnızca komutlara izin verilen modeller listelenir. Bir koleksiyonun kullandığı gömme modelleri, gömme yapabilen her ana makineden çalıştırma olmadan listelenir: --json bu durumda tek bir JSON nesnesi yazdırır."
+
+#: src/cli/models.py
+msgid "The kind of model: chat (without it), decision, image or embedding"
+msgstr "Model türü: chat (verilmezse), decision, image ya da embedding"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} does not apply to --kind embedding, which starts no run."
+msgstr "{0}, çalıştırma başlatmayan --kind embedding için geçerli değildir."
+
+#: src/cli/models.py
+msgid "No host that can embed documents listed an embedding model."
+msgstr "Belgeleri gömebilen hiçbir ana makine bir gömme modeli listelemedi."
+
+#: src/cli/models.py
+msgid "images"
+msgstr "görseller"
+
+#: src/cli/models.py
+msgid "tools"
+msgstr "araçlar"
+
+#: src/cli/models.py
+msgid "These hosts did not answer: {0}"
+msgstr "Şu ana makineler yanıt vermedi: {0}"
+
+#: src/cli/models.py
+msgid "No model of this kind may be used, or no host listed one."
+msgstr ""
+"Bu türden hiçbir model kullanılamaz ya da hiçbir ana makine model "
+"listelemedi."
+
+#: src/cli/models.py
+msgid "Roles"
+msgstr "Roller"
+
+#: src/cli/models.py
+msgid "Takes"
+msgstr "Alır"
+
+#: src/cli/search.py
+msgid "Search a collection for passages"
+msgstr "Bir koleksiyonda pasaj ara"
+
+#: src/cli/search.py
+msgid ""
+"Search a collection of Tureen’s library for the passages nearest a query, "
+"and print each with its source."
+msgstr ""
+"Tureen kitaplığındaki bir koleksiyonda bir sorguya en yakın pasajları ara "
+"ve her birini kaynağıyla yazdır."
+
+#: src/cli/search.py
+msgid "COLLECTION"
+msgstr "KOLEKSİYON"
+
+#: src/cli/search.py
+msgid "The collection’s name or id"
+msgstr "Koleksiyonun adı ya da kimliği"
+
+#: src/cli/search.py
+msgid "QUERY"
+msgstr "SORGU"
+
+#: src/cli/search.py
+msgid "What to search for"
+msgstr "Aranacak şey"
+
+#: src/cli/search.py
+msgid "N"
+msgstr "N"
+
+#: src/cli/search.py
+msgid "The most passages to give, from 1 to 20; 6 without it"
+msgstr "Verilecek en çok pasaj sayısı, 1 ile 20 arası; verilmezse 6"
+
+#: src/cli/search.py
+msgid ""
+"The most tokens the passages may hold together, from 256 to 64000; 8000 "
+"without it"
+msgstr ""
+"Pasajların birlikte içerebileceği en çok token sayısı, 256 ile 64000 arası; "
+"verilmezse 8000"
+
+#: src/cli/search.py
+msgid "page {0}"
+msgstr "sayfa {0}"
+
+#: src/cli/search.py
+msgid "pages {0}"
+msgstr "sayfalar {0}"
+
+#: src/cli/search.py
+msgid "an image’s caption"
+msgstr "bir görselin açıklaması"
+
+#: src/cli/search.py
+msgid "No passage of the collection was near enough to the query."
+msgstr "Koleksiyonda sorguya yeterince yakın bir pasaj yoktu."
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text"
+msgstr "Bir karar modeline bir metin hakkında sorular sor"
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text, and images if given, and print each answer on a line of its own."
+msgstr "Bir karar modeline bir metin hakkında, verildiyse görseller hakkında da sorular sor ve her yanıtı kendi satırında yazdır."
+
+#: src/cli/decide.py
+msgid "TEXT"
+msgstr "METİN"
+
+#: src/cli/decide.py
+msgid "What the questions are asked about"
+msgstr "Soruların hakkında sorulduğu şey"
+
+#: src/cli/decide.py
+msgid "NAME=TYPE[:CHOICES]"
+msgstr "AD=TÜR[:SEÇENEKLER]"
+
+#: src/cli/decide.py
+msgid "A question: its name and its type, noul, choice, score or box; a choice or a score takes its choices after a colon, parted by commas. May be given more than once"
+msgstr "Bir soru: adı ve türü, noul, choice, score veya box; choice ve score seçeneklerini iki noktadan sonra, virgüllerle ayrılmış olarak alır. Birden fazla kez verilebilir"
+
+#: src/cli/decide.py
+msgid "NAME=TEXT"
+msgstr "AD=METİN"
+
+#: src/cli/decide.py
+msgid "What is asked of the question named NAME, of any type; some hosts refuse a noul question without it. May be given more than once"
+msgstr "AD adlı soruda ne sorulduğu, türü ne olursa olsun; bazı sunucular bu olmadan bir noul sorusunu reddeder. Birden çok kez verilebilir"
+
+#: src/cli/decide.py
+msgid "FILE"
+msgstr "DOSYA"
+
+#: src/cli/decide.py
+msgid "An image the questions are also about. May be given more than once"
+msgstr "Soruların ayrıca ilgili olduğu bir görsel. Birden fazla kez verilebilir"
+
+#: src/cli/decide.py
+msgid "A question is NAME=TYPE, such as fits=noul or tone=choice:calm,angry, not “{0}”."
+msgstr "Bir soru AD=TÜR biçimindedir, örneğin fits=noul veya tone=choice:calm,angry; “{0}” değil."
+
+#: src/cli/decide.py
+msgid "A question’s type is noul, choice, score or box, not “{0}”."
+msgstr "Bir sorunun türü noul, choice, score veya box olur; “{0}” değil."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes no choices: “{1}”."
+msgstr "{0} türündeki bir soru seçenek almaz: “{1}”."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes its choices after a colon, parted by commas, such as {1}={0}:low,high."
+msgstr "{0} türündeki bir soru seçeneklerini iki noktadan sonra, virgüllerle ayrılmış olarak alır, örneğin {1}={0}:low,high."
+
+#: src/cli/decide.py
+msgid "A score takes at most {0} levels."
+msgstr "Bir score en fazla {0} düzey alır."
+
+#: src/cli/decide.py
+msgid "The question {0} is given twice."
+msgstr "{0} sorusu iki kez verildi."
+
+#: src/cli/decide.py
+msgid "Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”."
+msgstr "Ölçütler AD=METİN biçimindedir, bir sorunun adı ve onda ne sorulduğu; “{0}” değil."
+
+#: src/cli/decide.py
+msgid "No --question gives the question {0} that --criteria names."
+msgstr "Hiçbir --question, --criteria’nın adlandırdığı {0} sorusunu vermiyor."
+
+#: src/cli/decide.py
+msgid "The criteria of the question {0} are given twice."
+msgstr "{0} sorusunun ölçütleri iki kez verildi."
+
+#: src/cli/decide.py
+msgid "At most {0} images may be given."
+msgstr "En fazla {0} görsel verilebilir."
+
+#: src/cli/decide.py
+msgid "refused"
+msgstr "reddedildi"
+
+#: src/cli/decide.py
+msgid "not answered"
+msgstr "yanıtlanmadı"
+
+#: src/cli/decide.py
+msgid "not a valid answer"
+msgstr "geçerli bir yanıt değil"
+
+#: src/cli/image.py
+msgid "Make images from a prompt and write them to files"
+msgstr "Bir istemden görseller oluştur ve dosyalara yaz"
+
+#: src/cli/image.py
+msgid "Ask an image model for images from a prompt, write each to a file and print its path. A file that is there already is never replaced: a name that is taken gets a number."
+msgstr "Bir görsel modelinden bir isteme göre görseller iste, her birini bir dosyaya yaz ve yolunu yazdır. Var olan bir dosya asla değiştirilmez: alınmış bir ad bir numara alır."
+
+#: src/cli/image.py
+msgid "PROMPT"
+msgstr "İSTEM"
+
+#: src/cli/image.py
+msgid "What the image shows"
+msgstr "Görselin gösterdiği şey"
+
+#: src/cli/files.py
+msgid "PATH"
+msgstr "YOL"
+
+#: src/cli/image.py
+msgid "A file or a folder to write to. Without it, the current folder, when standard output is a terminal"
+msgstr "Yazılacak bir dosya veya klasör. Verilmezse, standart çıktı bir terminal olduğunda geçerli klasör"
+
+#: src/cli/image.py
+msgid "How many images to ask for, from 1 to 4"
+msgstr "Kaç görsel isteneceği, 1 ile 4 arası"
+
+#: src/cli/chat.py
+msgid "Ask a model, as a chat does, and print its answer as it comes"
+msgstr "Bir modele sohbetin yaptığı gibi sor ve yanıtını geldikçe yazdır"
+
+#: src/cli/chat.py
+msgid "Ask a model one turn of a chat, and print its answer as it comes. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT. The model may call the tools --tool names: each call is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Bir modele bir sohbet turu sor ve yanıtını geldikçe yazdır. Standart girdi, terminal olmadığı her durumda okunur (açık bırakılmış bir boru olduğunda < /dev/null verin): içerdiği önce gelir, sonra boş bir satır, sonra PROMPT. Model --tool ile adlandırılan araçları çağırabilir: her çağrı terminalde sorulur ya da terminal yoksa reddedilir, --yes sınıfına izin vermedikçe."
+
+#: src/cli/chat.py
+msgid "What to ask"
+msgstr "Ne sorulacağı"
+
+#: src/cli/chat.py
+msgid "An image to send with the prompt. May be given more than once"
+msgstr "İstemle birlikte gönderilecek bir görsel. Birden fazla kez verilebilir"
+
+#: src/cli/chat.py
+msgid "A text file to send after the prompt. May be given more than once"
+msgstr "İstemden sonra gönderilecek bir metin dosyası. Birden fazla kez verilebilir"
+
+#: src/cli/chat.py
+msgid "A JSON Schema the reply must fit: the reply is asked for as JSON, and a reply that does not fit ends with status 1"
+msgstr "Yanıtın uyması gereken bir JSON Schema: yanıt JSON olarak istenir ve uymayan bir yanıt 1 durumuyla biter"
+
+#: src/cli/chat.py
+msgid "One of Tureen’s tools the model may call, as tureen tools list names it. May be given more than once"
+msgstr "Modelin çağırabileceği Tureen araçlarından biri, tureen tools list onu nasıl adlandırıyorsa. Birden fazla kez verilebilir"
+
+#: src/cli/chat.py
+msgid "ID"
+msgstr "Kimlik"
+
+#: src/cli/chat.py
+msgid "A new turn in this chat session, a command’s or the window’s. Its last turn’s model and system prompt are used unless given; nothing else of it is"
+msgstr "Bu sohbet oturumunda yeni bir tur; bir komutun ya da pencerenin oturumu. Son turunun modeli ve sistem istemi, verilmedikçe kullanılır; ondan başka hiçbir şey kullanılmaz"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not UTF-8 text: {1}"
+msgstr "{0} içindeki şema UTF-8 metin değil: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} nests too deep."
+msgstr "{0} içindeki şema çok derin iç içe."
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not JSON: {1}"
+msgstr "{0} içindeki şema JSON değil: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not a JSON object."
+msgstr "{0} içindeki şema bir JSON nesnesi değil."
+
+#: src/cli/chat.py
+msgid "{0} is not UTF-8 text. --file takes text files; an image goes with --image."
+msgstr "{0} UTF-8 metin değil. --file metin dosyalarını alır; bir görsel --image ile verilir."
+
+#: src/cli/chat.py
+msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
+msgstr "{0} bir PNG, JPEG, GIF ya da WebP görseli değil. --image bunları alır; bir metin dosyası --file ile verilir."
+
+#: src/cli/chat.py src/cli/model_options.py
+msgid "{0} cannot be empty."
+msgstr "{0} boş olamaz."
+
+#: src/cli/chat.py
+msgid "The message is larger than {0}, the most one request can carry. Send less text, or fewer or smaller images."
+msgstr "İleti {0} boyutundan büyük; bu, bir isteğin taşıyabileceği en fazla boyut. Daha az metin ya da daha az veya daha küçük görseller gönderin."
+
+#: src/cli/chat.py
+msgid "The chat ended with no reply to check against the schema."
+msgstr "Sohbet, şemaya göre denetlenecek bir yanıt olmadan sona erdi."
+
+#: src/cli/chat.py
+msgid "Standard input could not be read: {0}"
+msgstr "Standart girdi okunamadı: {0}"
+
+#: src/cli/chat.py
+msgid "Standard input holds more than {0} bytes, the most a request can carry."
+msgstr "Standart girdi {0} bayttan fazlasını tutuyor, bir isteğin taşıyabileceği en fazla miktar bu."
+
+#: src/cli/chat.py
+msgid "Standard input is not UTF-8 text: {0}"
+msgstr "Standart girdi UTF-8 metin değil: {0}"
+
+#: src/cli/runner.py
+msgid "There is no session {0}."
+msgstr "{0} adlı bir oturum yok."
+
+#: src/cli/chat.py
+msgid "The session {0} is not a chat, so a chat turn cannot be added to it."
+msgstr "{0} oturumu bir sohbet değil, bu yüzden ona bir sohbet turu eklenemez."
+
+#: src/cli/runner.py
+msgid "The session {0} has a run that has not ended. Wait for it to end, or stop it, then try again."
+msgstr "{0} oturumunun bitmemiş bir çalıştırması var. Bitmesini bekleyin ya da durdurun, sonra yeniden deneyin."
+
+#: src/cli/chat.py
+msgid "Give a prompt: as an argument, on standard input, or both."
+msgstr "Bir istem verin: argüman olarak, standart girdide ya da ikisiyle."
+
+#: src/cli/chat.py
+msgid "There is no tool named {0}. tureen tools list gives the tools."
+msgstr "{0} adlı bir araç yok. tureen tools list araçları verir."
+
+#: src/cli/chat.py
+msgid "{0} cannot call tools, so --tool cannot be given for it."
+msgstr "{0} araç çağıramaz, bu yüzden onun için --tool verilemez."
+
+#: src/cli/chat.py
+msgid "The chat cannot be asked: {0}"
+msgstr "Sohbete sorulamıyor: {0}"
+
+#: src/cli/chat.py
+msgid "The reply is not JSON: {0}"
+msgstr "Yanıt JSON değil: {0}"
+
+#: src/cli/chat.py
+msgid "The reply does not fit the schema at {0}: {1}"
+msgstr "Yanıt şemaya {0} konumunda uymuyor: {1}"
+
+#: src/cli/chat.py
+msgid "The reply could not be checked against the schema: {0}"
+msgstr "Yanıt şemaya göre denetlenemedi: {0}"
+
+#: src/cli/tools.py
+msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"
+msgstr "Aracın sakladığı her dosyanın yazılacağı bir dosya veya klasör. Verilmezse hiçbir şey yazılmaz"
+
+#: src/cli/files.py
+msgid "{0} MiB"
+msgstr "{0} MiB"
+
+#: src/cli/files.py
+msgid "{0} could not be read: {1}"
+msgstr "{0} okunamadı: {1}"
+
+#: src/cli/files.py
+msgid "{0} is not a file."
+msgstr "{0} bir dosya değil."
+
+#: src/cli/files.py
+msgid "{0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{0}, Tureen’e gönderilen bir dosyanın alabileceği en fazla boyut olan {1} değerinden büyük."
+
+#: src/cli/files.py
+msgid "Say where to write the files with -o, a file or a folder: standard output is not a terminal, so they are not written to the current folder."
+msgstr "Dosyaların nereye yazılacağını -o ile belirtin, bir dosya veya klasör: standart çıktı bir terminal değil, bu yüzden geçerli klasöre yazılmazlar."
+
+#: src/cli/files.py
+msgid "-o needs a file or a folder."
+msgstr "-o bir dosya veya klasör gerektirir."
+
+#: src/cli/files.py
+msgid "The folder {0} does not exist."
+msgstr "{0} klasörü yok."
+
+#: src/cli/files.py
+msgid "Files cannot be written in the folder {0}."
+msgstr "{0} klasörüne dosya yazılamıyor."
+
+#: src/cli/files.py
+msgid "what Tureen’s background service sent is not the whole file"
+msgstr "Tureen’in arka plan hizmetinin gönderdiği şey dosyanın tamamı değil"
+
+#: src/cli/files.py
+msgid "every name it could take is taken"
+msgstr "alabileceği her ad alınmış"
+
+#: src/cli/files.py
+msgid "The result holds no file, so nothing was written."
+msgstr "Sonuç hiçbir dosya içermiyor, bu yüzden hiçbir şey yazılmadı."
+
+#: src/cli/files.py
+msgid "A file could not be written: {0}"
+msgstr "Bir dosya yazılamadı: {0}"
+
+#: src/cli/files.py
+msgid "Written: {0}"
+msgstr "Yazıldı: {0}"
+
+#: src/cli/files.py
+msgid "Stopped before every file was written."
+msgstr "Tüm dosyalar yazılmadan durduruldu."
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "Gönderilirken bağlantı kesildi. Tureen yeniden bağlandığında bu sekme alınıp alınmadığını gösterir."
@@ -5199,3 +6265,614 @@ msgstr "Gönderilirken bağlantı kesildi. Tureen yeniden bağlandığında bu s
 #: src/widgets/chat_view.py
 msgid "It was not received. Send it again."
 msgstr "Alınmadı. Yeniden gönderin."
+
+#: src/cli/service.py
+msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
+msgstr "Bu komutu Tureen’in aracısı başlattı ve böyle bir komut yalnızca okuyabilir: çalıştırma başlatamaz ve hiçbir şeyi değiştiremez."
+
+#: src/cli/history.py
+msgid "List, show and export the sessions Tureen keeps"
+msgstr "Tureen’in tuttuğu oturumları listele, göster ve dışa aktar"
+
+#: src/cli/history.py
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
+msgstr "Tureen’in tuttuğu oturumlar: pencerenin gösterdiği geçmiş ve komutların yaptıkları olan etkinlik."
+
+#: src/cli/history.py
+msgid "List the sessions, newest first"
+msgstr "Oturumları en yeniden başlayarak listele"
+
+#: src/cli/history.py
+msgid "List the sessions of the history, newest first: the id that show, export and chat --continue take, when each was started, its kind and its title."
+msgstr "Geçmişteki oturumları en yeniden başlayarak listele: show, export ve chat --continue komutlarının aldığı kimlik, her birinin ne zaman başladığı, türü ve başlığı."
+
+#: src/cli/history.py
+msgid "List what commands did instead, their tool runs among them"
+msgstr "Bunun yerine komutların yaptıklarını, araç çalıştırmaları dahil listele"
+
+#: src/cli/history.py
+msgid "KIND"
+msgstr "TÜR"
+
+#: src/cli/history.py
+msgid "Only sessions of this kind: {0}"
+msgstr "Yalnızca bu türdeki oturumlar: {0}"
+
+#: src/cli/history.py
+msgid "The most sessions to list, from 1 to {0}; {1} without it"
+msgstr "Listelenecek en fazla oturum sayısı, 1 ile {0} arası; verilmezse {1}"
+
+#: src/cli/history.py
+msgid "Show a session"
+msgstr "Bir oturumu göster"
+
+#: src/cli/history.py
+msgid "Show a session: each turn’s prompt and reply, and what each run did."
+msgstr "Bir oturumu göster: her turun istemi ve yanıtı, her çalıştırmanın yaptıkları."
+
+#: src/cli/history.py
+msgid "The session’s id, as tureen history list gives it"
+msgstr "tureen history list komutunun verdiği şekliyle oturum kimliği"
+
+#: src/cli/history.py
+msgid "Print the session and its runs as JSON"
+msgstr "Oturumu ve çalıştırmalarını JSON olarak yazdır"
+
+#: src/cli/history.py
+msgid "Write a session out as Markdown or JSON"
+msgstr "Bir oturumu Markdown ya da JSON olarak yaz"
+
+#: src/cli/history.py
+msgid "Write a session of the history out, as the window exports it: to standard output, or to a new file with -o."
+msgstr "Geçmişteki bir oturumu pencerenin dışa aktardığı gibi yaz: standart çıktıya ya da -o ile yeni bir dosyaya."
+
+#: src/cli/history.py
+msgid "FORMAT"
+msgstr "BİÇİM"
+
+#: src/cli/history.py
+msgid "markdown or json; markdown without it"
+msgstr "markdown ya da json; verilmezse markdown"
+
+#: src/cli/history.py
+msgid "A new file, or a folder, to write the session to. Without it, standard output"
+msgstr "Oturumun yazılacağı yeni bir dosya ya da klasör. Verilmezse standart çıktı"
+
+#: src/cli/history.py
+msgid "--limit is a number from 1 to {0}."
+msgstr "--limit, 1 ile {0} arasında bir sayıdır."
+
+#: src/cli/history.py
+msgid "Started"
+msgstr "Başlangıç"
+
+#: src/cli/history.py
+msgid "Kind"
+msgstr "Tür"
+
+#: src/cli/history.py
+msgid "Nothing is in the activity."
+msgstr "Etkinlikte hiçbir şey yok."
+
+#: src/cli/history.py
+msgid "No session is in the history."
+msgstr "Geçmişte oturum yok."
+
+#: src/cli/history.py
+msgid "Only the newest {0} are listed; there are older ones."
+msgstr "Yalnızca en yeni {0} tanesi listelendi; daha eskileri var."
+
+#: src/cli/history.py
+msgid "{0} bytes"
+msgstr "{0} bayt"
+
+#: src/cli/history.py
+msgid "{0} KiB"
+msgstr "{0} KiB"
+
+#: src/cli/history.py
+msgid "{0} (its file is gone)"
+msgstr "{0} (dosyası artık yok)"
+
+#: src/cli/history.py
+msgid "Session {0}"
+msgstr "Oturum {0}"
+
+#: src/cli/history.py
+msgid "Title: {0}"
+msgstr "Başlık: {0}"
+
+#: src/cli/history.py
+msgid "Kind: {0}"
+msgstr "Tür: {0}"
+
+#: src/cli/history.py
+msgid "In the history"
+msgstr "Geçmişte"
+
+#: src/cli/history.py
+msgid "In the activity: made by a command"
+msgstr "Etkinlikte: bir komut oluşturdu"
+
+#: src/cli/history.py
+msgid "Started {0}, last active {1}"
+msgstr "Başlangıç {0}, son etkinlik {1}"
+
+#: src/cli/history.py
+msgid "No run is kept in this session."
+msgstr "Bu oturumda tutulan çalıştırma yok."
+
+#: src/cli/history.py
+msgid "Turn {0}"
+msgstr "Tur {0}"
+
+#: src/cli/history.py
+msgid "Model: {0} on {1}"
+msgstr "Model: {1} üzerinde {0}"
+
+#: src/cli/history.py
+msgid "Why: {0}"
+msgstr "Neden: {0}"
+
+#: src/cli/history.py
+msgid "completed"
+msgstr "tamamlandı"
+
+#: src/cli/history.py
+msgid "cancelled"
+msgstr "iptal edildi"
+
+#: src/cli/history.py
+msgid "refused before it started"
+msgstr "başlamadan reddedildi"
+
+#: src/cli/history.py
+msgid "stopped at a limit"
+msgstr "bir sınırda durdu"
+
+#: src/cli/history.py
+msgid "failed"
+msgstr "başarısız oldu"
+
+#: src/cli/history.py
+msgid "waiting for an answer"
+msgstr "yanıt bekliyor"
+
+#: src/cli/history.py
+msgid "waiting for the results of its tool calls"
+msgstr "araç çağrılarının sonuçlarını bekliyor"
+
+#: src/cli/history.py
+msgid "under way"
+msgstr "sürüyor"
+
+#: src/cli/history.py
+msgid "Reasoning: {0}"
+msgstr "Akıl yürütme: {0}"
+
+#: src/cli/history.py
+msgid "Subagent {0}"
+msgstr "Alt aracı {0}"
+
+#: src/cli/history.py
+msgid "State:"
+msgstr "Durum:"
+
+#: src/cli/history.py
+msgid "Prompt:"
+msgstr "İstem:"
+
+#: src/cli/history.py
+msgid "Reply from {0}:"
+msgstr "{0} yanıtı:"
+
+#: src/cli/history.py
+msgid "Reply:"
+msgstr "Yanıt:"
+
+#: src/cli/history.py
+msgid "Attached: {0}"
+msgstr "Ek: {0}"
+
+#: src/cli/history.py
+msgid "Tool call {0} ({1}): {2}"
+msgstr "Araç çağrısı {0} ({1}): {2}"
+
+#: src/cli/history.py
+msgid "Result: {0}"
+msgstr "Sonuç: {0}"
+
+#: src/cli/history.py
+msgid "File: {0}"
+msgstr "Dosya: {0}"
+
+#: src/cli/history.py
+msgid "done"
+msgstr "tamam"
+
+#: src/cli/history.py
+msgid "no longer fits the tool"
+msgstr "artık araca uymuyor"
+
+#: src/cli/history.py
+msgid "waiting for its result"
+msgstr "sonucunu bekliyor"
+
+#: src/cli/history.py
+msgid "no result"
+msgstr "sonuç yok"
+
+#: src/cli/history.py
+msgid "Answers:"
+msgstr "Yanıtlar:"
+
+#: src/cli/history.py
+msgid "Image: {0}"
+msgstr "Görsel: {0}"
+
+#: src/cli/history.py
+msgid "How the call ended: {0}"
+msgstr "Çağrının bitişi: {0}"
+
+#: src/cli/history.py
+msgid "Asked: {0}"
+msgstr "Soruldu: {0}"
+
+#: src/cli/history.py
+msgid "Answer: {0}"
+msgstr "Yanıt: {0}"
+
+#: src/cli/history.py
+msgid "Not answered yet"
+msgstr "Henüz yanıtlanmadı"
+
+#: src/cli/history.py
+msgid "Ending: {0}"
+msgstr "Bitiş: {0}"
+
+#: src/cli/history.py
+msgid "Result:"
+msgstr "Sonuç:"
+
+#: src/cli/history.py
+msgid "A session of the kind {0} cannot be exported. tureen history show {1} --json gives it whole."
+msgstr "{0} türündeki bir oturum dışa aktarılamaz. tureen history show {1} --json onu bütünüyle verir."
+
+#: src/cli/history.py
+msgid "The session could not be written out: {0}"
+msgstr "Oturum yazılamadı: {0}"
+
+#: src/cli/history.py
+msgid "Stopped before the session was written out."
+msgstr "Oturum yazılmadan önce durduruldu."
+
+#: src/cli/settings.py
+msgid "List and read the settings"
+msgstr "Ayarları listele ve oku"
+
+#: src/cli/settings.py
+msgid "Tureen’s settings. They are changed in Tureen’s window."
+msgstr "Tureen’in ayarları. Tureen’in penceresinde değiştirilir."
+
+#: src/cli/settings.py
+msgid "List the settings with their values"
+msgstr "Ayarları değerleriyle listele"
+
+#: src/cli/settings.py
+msgid "List Tureen’s settings: each one’s key, its value, where the value comes from, and what it is."
+msgstr "Tureen’in ayarlarını listele: her birinin anahtarı, değeri, değerin nereden geldiği ve ne olduğu."
+
+#: src/cli/settings.py
+msgid "Read one setting"
+msgstr "Bir ayarı oku"
+
+#: src/cli/settings.py
+msgid "Read one of Tureen’s settings: its value, where the value comes from, and what it is."
+msgstr "Tureen’in ayarlarından birini oku: değeri, değerin nereden geldiği ve ne olduğu."
+
+#: src/cli/settings.py
+msgid "KEY"
+msgstr "ANAHTAR"
+
+#: src/cli/settings.py
+msgid "The setting’s key, as tureen settings list gives it"
+msgstr "tureen settings list komutunun verdiği şekliyle ayarın anahtarı"
+
+#: src/cli/settings.py
+msgid "PROFILE"
+msgstr "PROFİL"
+
+#: src/cli/settings.py
+msgid "The values a profile gets: {0}; cli, the command line’s, without it"
+msgstr "Bir profilin aldığı değerler: {0}; verilmezse komut satırınınki olan cli"
+
+#: src/cli/settings.py
+msgid "Built in"
+msgstr "Yerleşik"
+
+#: src/cli/settings.py
+msgid "Built in for this profile"
+msgstr "Bu profil için yerleşik"
+
+#: src/cli/settings.py
+msgid "Set for every profile"
+msgstr "Her profil için ayarlandı"
+
+#: src/cli/settings.py
+msgid "Set for this profile"
+msgstr "Bu profil için ayarlandı"
+
+#: src/cli/settings.py
+msgid "Not set"
+msgstr "Ayarlanmadı"
+
+#: src/cli/settings.py
+msgid "There is no setting “{0}”. Run tureen settings list for the settings there are."
+msgstr "“{0}” adlı bir ayar yok. Var olan ayarlar için tureen settings list komutunu çalıştırın."
+
+#: src/cli/settings.py
+msgid "Setting"
+msgstr "Ayar"
+
+#: src/cli/settings.py
+msgid "Value"
+msgstr "Değer"
+
+#: src/cli/settings.py
+msgid "From"
+msgstr "Kaynak"
+
+#: src/cli/settings.py
+msgid "What it is"
+msgstr "Ne olduğu"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals"
+msgstr "Onaylara verilen hatırlanan yanıtları listele"
+
+#: src/cli/rules.py
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
+msgstr "Tureen’in tuttuğu, Her zaman izin ver ya da Asla izin verme ile verilmiş onay yanıtları. Tureen’in penceresinde kaldırılır."
+
+#: src/cli/rules.py
+msgid "List the rules"
+msgstr "Kuralları listele"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals: what each allows or refuses, whom it applies to, and when it was last used."
+msgstr "Onaylara verilen hatırlanan yanıtları listele: her birinin neye izin verdiği ya da neyi reddettiği, kime uygulandığı ve en son ne zaman kullanıldığı."
+
+#: src/cli/rules.py
+msgid "Tabs, commands and agent runs"
+msgstr "Sekmeler, komutlar ve aracı çalıştırmaları"
+
+#: src/cli/rules.py
+msgid "No answer to an approval is remembered."
+msgstr "Hatırlanan bir onay yanıtı yok."
+
+#: src/cli/rules.py
+msgid "Rule"
+msgstr "Kural"
+
+#: src/cli/rules.py
+msgid "Applies to"
+msgstr "Uygulandığı yer"
+
+#: src/cli/rules.py
+msgid "Last used"
+msgstr "Son kullanım"
+
+#: src/cli/collections.py
+msgid "List, create, fill, build and delete collections"
+msgstr "Koleksiyonları listele, oluştur, doldur, derle ve sil"
+
+#: src/cli/collections.py
+msgid "The collections of Tureen’s knowledge library, which tureen search searches."
+msgstr "Tureen bilgi kitaplığının koleksiyonları; tureen search bunlarda arar."
+
+#: src/cli/collections.py
+msgid "List the collections"
+msgstr "Koleksiyonları listele"
+
+#: src/cli/collections.py
+msgid "List the collections: the name, how many documents each holds and how many are ready to search, the embedding model and the id."
+msgstr "Koleksiyonları listele: ad, her birinin kaç belge içerdiği ve kaçının aramaya hazır olduğu, gömme modeli ve kimlik."
+
+#: src/cli/collections.py
+msgid "Create a collection"
+msgstr "Koleksiyon oluştur"
+
+#: src/cli/collections.py
+msgid "Create an empty collection whose documents an embedding model of a host prepares. tureen models --kind embedding lists them."
+msgstr "Belgelerini bir ana makinenin gömme modelinin hazırladığı boş bir koleksiyon oluştur. tureen models --kind embedding bunları listeler."
+
+#: src/cli/collections.py
+msgid "The new collection’s name"
+msgstr "Yeni koleksiyonun adı"
+
+#: src/cli/collections.py
+msgid "The host’s embedding model"
+msgstr "Ana makinenin gömme modeli"
+
+#: src/cli/collections.py
+msgid "Add files to a collection"
+msgstr "Bir koleksiyona dosya ekle"
+
+#: src/cli/collections.py
+msgid "Add PDF, UTF-8 text or image files to a collection as documents, and print the id of each document added."
+msgstr "PDF, UTF-8 metin veya görüntü dosyalarını bir koleksiyona belge olarak ekle ve eklenen her belgenin kimliğini yazdır."
+
+#: src/cli/collections.py
+msgid "A file to add"
+msgstr "Eklenecek bir dosya"
+
+#: src/cli/collections.py
+msgid "Prepare a collection’s documents for search"
+msgstr "Bir koleksiyonun belgelerini aramaya hazırla"
+
+#: src/cli/collections.py
+msgid "Prepare every document of a collection that is not ready, and wait until each is. Ctrl+C stops it."
+msgstr "Bir koleksiyonun hazır olmayan her belgesini hazırla ve her biri hazır olana dek bekle. Ctrl+C bunu durdurur."
+
+#: src/cli/collections.py
+msgid "Delete a collection"
+msgstr "Bir koleksiyonu sil"
+
+#: src/cli/collections.py
+msgid "Delete a collection; its documents stay in the library. On a terminal its name is asked for again."
+msgstr "Bir koleksiyonu sil; belgeleri kitaplıkta kalır. Bir uçbirimde adı yeniden sorulur."
+
+#: src/cli/collections.py
+msgid "Delete without asking: needed where there is no terminal to ask on"
+msgstr "Sormadan sil: sorulacak bir uçbirim olmadığında gereklidir"
+
+#: src/cli/collections.py
+msgid "More than one collection is named “{0}”. Name one by its id: {1}"
+msgstr "“{0}” adında birden fazla koleksiyon var. Birini kimliğiyle belirtin: {1}"
+
+#: src/cli/collections.py
+msgid "There is no collection “{0}”. Run tureen collections list for the collections there are."
+msgstr "“{0}” adında bir koleksiyon yok. Var olanlar için tureen collections list komutunu çalıştırın."
+
+#: src/cli/collections.py
+msgid "Documents"
+msgstr "Belgeler"
+
+#: src/cli/collections.py
+msgid "The library has no collection. Make one with tureen collections create."
+msgstr "Kitaplıkta koleksiyon yok. tureen collections create ile bir tane oluşturun."
+
+#: src/cli/collections.py
+msgid "A collection named “{0}” is there already. Choose another name."
+msgstr "“{0}” adında bir koleksiyon zaten var. Başka bir ad seçin."
+
+#: src/cli/collections.py
+msgid "{0} cannot embed documents: choose a host whose type can."
+msgstr "{0} belgeleri gömemez: türü bunu yapabilen bir ana makine seçin."
+
+#: src/cli/collections.py
+msgid "{0} has no embedding model “{1}”. tureen models --kind embedding lists them."
+msgstr "{0} üzerinde “{1}” adında bir gömme modeli yok. tureen models --kind embedding bunları listeler."
+
+#: src/cli/collections.py
+msgid "Added {0}."
+msgstr "{0} eklendi."
+
+#: src/cli/collections.py
+msgid "{0} was not added: {1}"
+msgstr "{0} eklenmedi: {1}"
+
+#: src/cli/collections.py
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#: src/cli/collections.py
+msgid "{0} was added, and needs attention: {1}"
+msgstr "{0} eklendi ve ilgilenilmesi gerekiyor: {1}"
+
+#: src/cli/collections.py
+msgid "Documents ready: {0} of {1}"
+msgstr "Hazır belgeler: {1} belgeden {0}"
+
+#: src/cli/collections.py
+msgid "{0} is not ready: {1}"
+msgstr "{0} hazır değil: {1}"
+
+#: src/cli/collections.py
+msgid "Deleting a collection is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "Bir koleksiyonun silinmesi uçbirimde sorulur ve burada uçbirim yok: sormadan silmek için --yes-delete verin."
+
+#: src/cli/collections.py
+msgid "Delete the collection “{0}”? This cannot be undone."
+msgstr "“{0}” koleksiyonu silinsin mi? Bu geri alınamaz."
+
+#: src/cli/collections.py
+msgid "ID: {0}"
+msgstr "Kimlik: {0}"
+
+#: src/cli/collections.py
+msgid "Documents: {0}. They stay in the library."
+msgstr "Belgeler: {0}. Kitaplıkta kalırlar."
+
+#: src/cli/collections.py
+msgid "Nothing was deleted."
+msgstr "Hiçbir şey silinmedi."
+
+#: src/cli/collections.py
+msgid "Deleted the collection “{0}”."
+msgstr "“{0}” koleksiyonu silindi."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service no longer knows the job."
+msgstr "Tureen arka plan hizmeti artık bu işi bilmiyor."
+
+#: src/cli/collections.py
+msgid "The connection to Tureen’s background service was lost, so whether the job stopped is not known."
+msgstr "Tureen arka plan hizmetiyle bağlantı kesildi, bu yüzden işin durup durmadığı bilinmiyor."
+
+#: src/cli/collections.py
+msgid "The job could not be stopped, and may still be under way: {0}"
+msgstr "İş durdurulamadı ve hâlâ sürüyor olabilir: {0}"
+
+#: src/cli/collections.py
+msgid "The job had not stopped {0} seconds after it was asked to, and may still be under way."
+msgstr "İş, durması istendikten {0} saniye sonra hâlâ durmamıştı ve hâlâ sürüyor olabilir."
+
+#: src/cli/collections.py
+msgid "The job had already ended."
+msgstr "İş zaten bitmişti."
+
+#: src/cli/collections.py
+msgid "The job was stopped."
+msgstr "İş durduruldu."
+
+#: src/cli/collections.py
+msgid "Whether the collection was made is not known: tureen collections list shows the collections."
+msgstr "Koleksiyonun oluşturulup oluşturulmadığı bilinmiyor: tureen collections list koleksiyonları gösterir."
+
+#: src/cli/collections.py
+msgid "The collection was not made."
+msgstr "Koleksiyon oluşturulmadı."
+
+#: src/cli/collections.py
+msgid "The collection was made all the same."
+msgstr "Koleksiyon yine de oluşturuldu."
+
+#: src/cli/collections.py
+#, python-brace-format
+msgid "{0} file of {1} was not added."
+msgid_plural "{0} files of {1} were not added."
+msgstr[0] "{1} dosyadan {0} tanesi eklenmedi."
+msgstr[1] "{1} dosyadan {0} tanesi eklenmedi."
+
+#: src/cli/collections.py
+msgid "Whether {0} was added is not known: tureen collections list shows how many documents the collection holds."
+msgstr "{0} dosyasının eklenip eklenmediği bilinmiyor: tureen collections list koleksiyonun kaç belge içerdiğini gösterir."
+
+#: src/cli/collections.py
+msgid "{0} was not added."
+msgstr "{0} eklenmedi."
+
+#: src/cli/collections.py
+msgid "The files after it were not added."
+msgstr "Ondan sonraki dosyalar eklenmedi."
+
+#: src/cli/collections.py
+msgid "Reading {0}…"
+msgstr "{0} okunuyor…"
+
+#: src/cli/collections.py
+msgid "Type its name, in capitals or not, or its ID to delete it, Enter to keep it: "
+msgstr "Silmek için adını, büyük ya da küçük harfle, veya kimliğini yazın, tutmak için Enter: "
+
+#: src/cli/collections.py
+msgid "The collection was already gone."
+msgstr "Koleksiyon zaten yoktu."
+
+#: src/cli/collections.py
+msgid "The job was stopped from elsewhere: in Tureen’s window, or by another command."
+msgstr "İş başka bir yerden durduruldu: Tureen penceresinde ya da başka bir komutla."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
+msgstr "Tureen’in arka plan hizmeti işi durdurma isteğine yanıt vermedi, bu yüzden durup durmadığı bilinmiyor."

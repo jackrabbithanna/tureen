@@ -598,7 +598,7 @@ msgstr "保存"
 msgid "Host type"
 msgstr "服务器类型"
 
-#: src/host_edit_dialog.ui:47 src/model_manager.py:638
+#: src/host_edit_dialog.ui:47 src/model_manager.py:638 src/cli/tools.py
 msgid "Name"
 msgstr "名称"
 
@@ -1529,6 +1529,30 @@ msgstr "默认模型"
 msgid "The model commands and quick ask use on the default host."
 msgstr "命令和快速提问在默认服务器上使用的模型。"
 
+#: src/settings_registry.py
+msgid "Record commands"
+msgstr "记录命令"
+
+#: src/settings_registry.py
+msgid "Keep what each command did in the activity, apart from the history. A command run with --save is kept in the history all the same."
+msgstr "将每条命令所做的事情保存在活动中，与历史记录分开。使用 --save 运行的命令仍会保存在历史记录中。"
+
+#: src/settings_registry.py
+msgid "Keep activity for (days)"
+msgstr "活动保留天数"
+
+#: src/settings_registry.py
+msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
+msgstr "命令和工具运行在被删除之前保留多长时间。0 表示永久保留。"
+
+#: src/settings_descriptors.py
+msgid "Command Line"
+msgstr "命令行"
+
+#: src/settings_descriptors.py
+msgid "What commands run from a terminal do is kept apart from the history."
+msgstr "从终端运行的命令所做的事情与历史记录分开保存。"
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "The {part} part of these settings is malformed."
@@ -1598,7 +1622,7 @@ msgstr "另一台服务器已使用短名称 {name}。"
 msgid "Attachment {0}"
 msgstr "附件 {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/cli/main.py
 msgid "Arguments"
 msgstr "参数"
 
@@ -1873,11 +1897,11 @@ msgstr "重试"
 msgid "Checking the database…"
 msgstr "正在检查数据库…"
 
-#: src/startup.py:91
+#: src/attach_failure.py
 msgid "Could Not Open the Database"
 msgstr "无法打开数据库"
 
-#: src/startup.py:95
+#: src/attach_failure.py
 #, python-brace-format
 msgid "Database backup: {0}"
 msgstr "数据库备份：{0}"
@@ -1886,10 +1910,6 @@ msgstr "数据库备份：{0}"
 #, python-brace-format
 msgid "Another Tureen engine is using the data folder {0}."
 msgstr "另一个 Tureen 引擎正在使用数据文件夹 {0}。"
-
-#: src/daemon.py
-msgid "There is no runtime folder for the daemon’s socket: XDG_RUNTIME_DIR is not set."
-msgstr "守护进程的套接字没有运行时文件夹：未设置 XDG_RUNTIME_DIR。"
 
 #: src/daemon.py
 #, python-brace-format
@@ -1966,7 +1986,7 @@ msgstr "新建回复"
 msgid "Discard Draft"
 msgstr "丢弃草稿"
 
-#: src/tab.py:131 src/tab.py:142
+#: src/tab.py:131 src/tab.py:142 src/cli/main.py
 msgid "Options"
 msgstr "选项"
 
@@ -4917,6 +4937,38 @@ msgstr "主机在 {0} 秒内没有响应。"
 msgid "This server does not offer this operation."
 msgstr "此服务器不提供此操作。"
 
+#: src/engine/models.py
+msgid "More than one host is named {0}. Name one by its id: {1}."
+msgstr "有多个主机名为 {0}。请用 ID 指定其中一个：{1}。"
+
+#: src/engine/models.py
+msgid "There is no host named {0}."
+msgstr "没有名为 {0} 的主机。"
+
+#: src/engine/models.py
+msgid "There is no role named {0}."
+msgstr "没有名为 {0} 的角色。"
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for chatting."
+msgstr "角色 {0} 不是用于聊天的角色。"
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for deciding."
+msgstr "角色 {0} 不是用于决策的角色。"
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for making images."
+msgstr "角色 {0} 不是用于生成图像的角色。"
+
+#: src/engine/models.py
+msgid "The role {0} is not bound to a model."
+msgstr "角色 {0} 未绑定到任何模型。"
+
+#: src/chat_run.py
+msgid "The schema nests too deep."
+msgstr "该模式嵌套过深。"
+
 #: src/engine/jobs.py
 #, python-brace-format
 msgid "There is no such job."
@@ -4942,41 +4994,89 @@ msgstr "无法读取此文件。请重新选择。"
 msgid "This document could not be read: {0}"
 msgstr "无法读取此文档：{0}"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Could Not Start Tureen"
 msgstr "无法启动 Tureen"
 
-#: src/startup.py
-msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
-msgstr "Tureen 后台服务的套接字没有文件夹：未设置 XDG_RUNTIME_DIR。"
+#: src/attach_failure.py src/daemon.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set, and {0} is not a folder of yours alone. Log in to this computer, or let your services run without a login (loginctl enable-linger), or set XDG_RUNTIME_DIR to a folder only you can enter."
+msgstr "Tureen 后台服务的套接字没有文件夹：未设置 XDG_RUNTIME_DIR，且 {0} 不是仅属于你的文件夹。请登录这台计算机，或让你的服务在未登录时运行（loginctl enable-linger），或将 XDG_RUNTIME_DIR 设为只有你能进入的文件夹。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
 msgstr "此会话的 Tureen 后台服务使用的是另一个数据文件夹。请关闭使用它的程序，然后重试。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
 msgstr "Tureen {0} 仍在后台运行。请等待其工作结束：大约半分钟后它会退出，然后即可打开 Tureen。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
 msgstr "Tureen {0} 正在后台运行，无法判断哪个版本更新。请关闭所有 Tureen 窗口，等待它退出后再试。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
 msgstr "Tureen {0} 仍在后台运行，未能在 {1} 秒内退出以让位于此版本。请稍后再试；如果它仍在运行，请注销并重新登录以结束它。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "另一个版本的 Tureen 正在后台运行。请在它完成工作并退出后重试。"
 
-#: src/startup.py
+#: src/attach_failure.py src/cli/service.py
 msgid "Tureen’s background service did not answer in time. Try again."
 msgstr "Tureen 后台服务未及时响应。请重试。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen’s background service stopped as it started. Its log is {0}."
 msgstr "Tureen 后台服务在启动时停止了。其日志为 {0}。"
+
+#: src/attach_failure.py
+msgid "a window is open"
+msgstr "有窗口处于打开状态"
+
+#: src/attach_failure.py
+msgid "another command is using it"
+msgstr "另一个命令正在使用它"
+
+#: src/attach_failure.py
+msgid "another program is connected to it"
+msgstr "另一个程序已连接到它"
+
+#: src/attach_failure.py
+msgid "a run is working"
+msgstr "有运行正在进行"
+
+#: src/attach_failure.py
+msgid "a run is waiting for an answer"
+msgstr "有运行正在等待回答"
+
+#: src/attach_failure.py
+msgid "an import or another job is running"
+msgstr "有导入或其他任务正在运行"
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, which is newer than this command, of Tureen {1}. This command is the older one, perhaps from an earlier installation or a terminal opened before an update: use the newer tureen."
+msgstr "Tureen {0} 正在运行，它比此命令（Tureen {1}）更新。此命令是较旧的那个，可能来自较早的安装，或更新前打开的终端：请使用较新的 tureen。"
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, and which of it and this command, of Tureen {1}, is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr "Tureen {0} 正在运行，无法判断它与此命令（Tureen {1}）哪个更新。请关闭所有 Tureen 窗口，等待它退出后再试。"
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is still running. Wait until it exits, and try again."
+msgstr "较早版本的 Tureen {0} 仍在运行。请等待它退出后再试。"
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running, and a command Tureen itself started may not ask it to exit. Wait until it exits, and try again."
+msgstr "较早版本的 Tureen {0} 正在运行，由 Tureen 自己启动的命令不能要求它退出。请等待它退出后再试。"
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close it or wait, then try again."
+msgstr "较早版本的 Tureen {0} 正在运行且正在使用中（{1}）。请关闭它或等待，然后再试。"
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
+msgstr "较早版本的 Tureen {0} 正在运行，未为此命令让位。请关闭它或等待，然后再试。"
 
 #: src/startup.py
 msgid "Still opening the database…"
@@ -5034,7 +5134,7 @@ msgstr "要在运行等待回答时退出吗？"
 msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
 msgstr "等待回答的运行会继续等待：再次打开 Tureen 时再回答。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "在此窗口打开期间，Tureen 已更新到版本 {0}。请关闭 Tureen 并重新启动。"
 
@@ -5050,6 +5150,946 @@ msgstr "此操作进行期间，Tureen 后台服务已停止。请重试。"
 msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
 msgstr "无法启动 Tureen 后台服务：此进程不是由 tureen 启动器启动的。"
 
+#: src/cli/main.py
+msgid "Usage: "
+msgstr "用法："
+
+#: src/cli/main.py
+msgid "Show this help and exit"
+msgstr "显示此帮助并退出"
+
+#: src/cli/main.py
+msgid "Tureen from a terminal or a script. With no arguments, tureen opens its window."
+msgstr "在终端或脚本中使用 Tureen。不带参数时，tureen 会打开其窗口。"
+
+#: src/cli/main.py
+msgid "Run tureen COMMAND --help for what a command takes."
+msgstr "运行 tureen 命令 --help 查看某个命令接受什么。"
+
+#: src/cli/main.py
+msgid "Show the version and exit"
+msgstr "显示版本并退出"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "Commands"
+msgstr "命令"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "COMMAND"
+msgstr "命令"
+
+#: src/cli/main.py
+msgid "There is no command “{0}”. Run tureen --help for the commands there are."
+msgstr "没有“{0}”这个命令。运行 tureen --help 查看可用的命令。"
+
+#: src/cli/main.py
+msgid "A question needs a command first: tureen chat followed by the question."
+msgstr "提问前需要先写命令：tureen chat，后接问题。"
+
+#: src/cli/service.py
+msgid "The connection to Tureen’s background service was lost before it answered."
+msgstr "在 Tureen 后台服务应答之前，与它的连接已断开。"
+
+#: src/cli/tools.py
+msgid "List and call Tureen’s tools"
+msgstr "列出并调用 Tureen 的工具"
+
+#: src/cli/tools.py
+msgid "Tureen’s tools."
+msgstr "Tureen 的工具。"
+
+#: src/cli/tools.py
+msgid "List the tools, with what each does"
+msgstr "列出工具及各自的作用"
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools: the name to call each by, its title and what it does."
+msgstr "列出 Tureen 的工具：调用每个工具所用的名称、其标题及其作用。"
+
+#: src/cli/tools.py
+msgid "Print the call’s result as JSON"
+msgstr "以 JSON 形式输出调用结果"
+
+#: src/cli/options.py
+msgid "Print the run’s events as JSON, one a line, in place of the answer"
+msgstr "以 JSON 形式输出运行的事件，每行一个，代替回答"
+
+#: src/cli/options.py
+msgid "Print the reasoning, the tool calls and their results on standard error"
+msgstr "在标准错误上输出推理、工具调用及其结果"
+
+#: src/cli/options.py
+msgid "Print the answer whole at the end, not as it arrives"
+msgstr "在最后完整输出回答，而不是边到达边输出"
+
+#: src/cli/options.py
+msgid "CLASS"
+msgstr "类别"
+
+#: src/cli/options.py
+msgid "Do not ask about calls of this class for this run: paid, read, write or network. May be given more than once"
+msgstr "本次运行中不询问此类别的调用：paid、read、write 或 network。可多次指定"
+
+#: src/cli/options.py
+msgid "--yes execute is not allowed: a call that runs a program is always asked about."
+msgstr "不允许 --yes execute：运行程序的调用总是需要询问。"
+
+#: src/cli/options.py
+msgid "--yes takes paid, read, write or network, not “{0}”."
+msgstr "--yes 只接受 paid、read、write 或 network，不接受“{0}”。"
+
+#: src/cli/options.py
+msgid "Keep this in the history, as the window’s own are kept, and not in the activity"
+msgstr "将此保存在历史记录中（与窗口自己的一样），而不是保存在活动中"
+
+#: src/cli/options.py
+msgid "Keep nothing of this once the command ends"
+msgstr "命令结束后不保留任何相关内容"
+
+#: src/cli/options.py
+msgid "--save and --no-log cannot be given together."
+msgstr "--save 和 --no-log 不能同时给出。"
+
+#: src/cli/runner.py
+msgid "Calls {0} with {1}"
+msgstr "以 {1} 调用 {0}"
+
+#: src/cli/runner.py
+msgid "{0} answered: {1}"
+msgstr "{0} 的回答：{1}"
+
+#: src/cli/runner.py
+msgid "The run stopped to ask a question, and nobody here can answer it, so it was stopped."
+msgstr "运行停下来提出一个问题，而这里没有人能回答，因此已将其停止。"
+
+#: src/cli/runner.py
+msgid "The run’s events could not be read: {0}"
+msgstr "无法读取运行的事件：{0}"
+
+#: src/cli/runner.py
+msgid "Tokens: {0} in, {1} out"
+msgstr "令牌：输入 {0}，输出 {1}"
+
+#: src/cli/runner.py
+msgid "Cost: {0} {1}"
+msgstr "费用：{0} {1}"
+
+#: src/cli/runner.py
+msgid "Tureen {0} took over Tureen’s background service before the run ended. The run may have stopped with it."
+msgstr "在运行结束之前，Tureen {0} 接管了 Tureen 后台服务。运行可能已随之停止。"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost before the run ended. The run may have stopped with it."
+msgstr "在运行结束之前，与 Tureen 后台服务的连接已断开。运行可能已随之停止。"
+
+#: src/cli/tools.py
+msgid "Call a tool by its name"
+msgstr "按名称调用工具"
+
+#: src/cli/tools.py
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "按 tureen tools list 给出的名称调用 Tureen 的一个工具，并输出其结果。读取、访问网络或使用付费主机的调用无需询问即可运行；更改内容、运行程序或访问本机或局域网的调用会在终端上询问，没有终端时则被拒绝，除非 --yes 允许其类别。"
+
+#: src/cli/tools.py
+msgid "NAME"
+msgstr "名称"
+
+#: src/cli/tools.py
+msgid "The tool’s name"
+msgstr "工具的名称"
+
+#: src/cli/tools.py
+msgid "The arguments, a JSON object; @FILE reads them from a file, and - from standard input. Without it, the tool is given none"
+msgstr "参数，一个 JSON 对象；@FILE 从文件读取，- 从标准输入读取。不指定时，工具不会得到任何参数"
+
+#: src/cli/tools.py
+msgid "standard input"
+msgstr "标准输入"
+
+#: src/cli/tools.py
+msgid "The arguments could not be read from {0}: {1}"
+msgstr "无法从 {0} 读取参数：{1}"
+
+#: src/cli/tools.py
+msgid "The arguments are not JSON: {0}"
+msgstr "参数不是 JSON：{0}"
+
+#: src/cli/tools.py
+msgid "The arguments are not a JSON object."
+msgstr "参数不是 JSON 对象。"
+
+#: src/cli/runner.py
+msgid "Stopped before Tureen’s background service answered: the run may have started all the same, from the message {0}."
+msgstr "在 Tureen 后台服务回应之前已停止：运行可能仍然已从消息 {0} 开始。"
+
+#: src/cli/runner.py
+msgid "Tureen’s background service did not answer in time, and the run may have started all the same, from the message {0}."
+msgstr "Tureen 后台服务未能及时回应，运行可能仍然已从消息 {0} 开始。"
+
+#: src/cli/runner.py
+msgid "The run {0} could not be stopped, and may still be under way: {1}"
+msgstr "无法停止运行 {0}，它可能仍在进行：{1}"
+
+#: src/cli/runner.py
+msgid "The run {0} had not stopped {1} seconds after it was asked to, and may still be under way."
+msgstr "要求停止 {1} 秒后，运行 {0} 仍未停止，它可能仍在进行。"
+
+#: src/cli/runner.py
+msgid "The run {0} was stopped."
+msgstr "运行 {0} 已停止。"
+
+#: src/cli/runner.py
+msgid "The run’s question could not be read: {0}"
+msgstr "无法读取运行的问题：{0}"
+
+#: src/cli/runner.py
+msgid "it was not stored waiting in time"
+msgstr "未能及时保存为等待状态"
+
+#: src/cli/runner.py
+msgid "The run’s session was deleted before the run ended."
+msgstr "在运行结束之前，运行的会话已被删除。"
+
+#: src/cli/runner.py
+msgid "Standard output could not be written: {0}"
+msgstr "无法写入标准输出：{0}"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost, so whether the run {0} stopped is not known."
+msgstr "与 Tureen 后台服务的连接已断开，因此不知道运行 {0} 是否已停止。"
+
+#: src/cli/runner.py
+msgid "The run {0} had already ended."
+msgstr "运行 {0} 已经结束。"
+
+#: src/cli/runner.py
+msgid "The run’s question changed under each of {0} answers, so the run was stopped."
+msgstr "运行的问题在 {0} 次回答中每次都已改变，因此运行已停止。"
+
+#: src/cli/approver.py
+msgid "{0} at {1}"
+msgstr "访问 {1} 的 {0}"
+
+#: src/cli/approver.py
+msgid "{0} needs to be asked about, and there is no terminal here to ask on."
+msgstr "{0} 需要询问，但这里没有可以询问的终端。"
+
+#: src/cli/approver.py
+msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
+msgstr "对本机或本地网络上地址的调用每次都会询问，因此需要可以询问的终端。"
+
+#: src/cli/approver.py
+msgid "--yes {0} would allow it for this command, and so would a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes {0} 可以在此命令中允许它，在 Tureen 窗口中创建的规则（始终允许）也可以。"
+
+#: src/cli/approver.py
+msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes 不能允许此类别的调用：需要可以询问的终端，或在 Tureen 窗口中创建的规则（始终允许）。"
+
+#: src/cli/approver.py
+msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
+msgstr "--no-log 不能与 --continue 一起给出：它只删除命令创建的会话，而该会话已经存在。"
+
+#: src/cli/approver.py
+msgid "reads, and changes nothing"
+msgstr "只读取，不做任何更改"
+
+#: src/cli/approver.py
+msgid "changes files or data"
+msgstr "更改文件或数据"
+
+#: src/cli/approver.py
+msgid "reaches the network"
+msgstr "访问网络"
+
+#: src/cli/approver.py
+msgid "uses a paid host, which may cost money"
+msgstr "使用付费服务器，可能产生费用"
+
+#: src/cli/approver.py
+msgid "runs a program"
+msgstr "运行程序"
+
+#: src/cli/approver.py
+msgid "yes, once"
+msgstr "是，仅此一次"
+
+#: src/cli/approver.py
+msgid "yes, for the rest of this run"
+msgstr "是，本次运行余下的部分"
+
+#: src/cli/approver.py
+msgid "no"
+msgstr "否"
+
+#: src/cli/approver.py
+msgid "finish here"
+msgstr "在此结束"
+
+#: src/cli/approver.py
+msgid "carry on, the budget raised by ${0}"
+msgstr "继续，预算提高 ${0}"
+
+#: src/cli/approver.py
+msgid "carry on, the limit of tool calls raised by {0}"
+msgstr "继续，工具调用上限提高 {0}"
+
+#: src/cli/approver.py
+msgid "carry on"
+msgstr "继续"
+
+#: src/cli/approver.py
+msgid "Question {0} of {1}: {2}"
+msgstr "问题 {0}/{1}：{2}"
+
+#: src/cli/approver.py
+msgid "Tool: {0}"
+msgstr "工具：{0}"
+
+#: src/cli/approver.py
+msgid "Class: {0}"
+msgstr "类别：{0}"
+
+#: src/cli/approver.py
+msgid "Address: {0}"
+msgstr "地址：{0}"
+
+#: src/cli/approver.py
+msgid "Model: {0}"
+msgstr "模型：{0}"
+
+#: src/cli/approver.py
+msgid "Host: {0}"
+msgstr "服务器：{0}"
+
+#: src/cli/approver.py
+msgid "Asked about every time: it can be allowed for this call only."
+msgstr "每次都会询问：只能允许这一次调用。"
+
+#: src/cli/approver.py
+msgid "Arguments: {0}"
+msgstr "参数：{0}"
+
+#: src/cli/approver.py
+msgid "(Shortened: --trace shows the whole call.)"
+msgstr "（已缩短：--trace 显示完整调用。）"
+
+#: src/cli/approver.py
+msgid "Your answer [{0}, Enter = {1}]: "
+msgstr "你的回答 [{0}，Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "This question cannot be answered on a terminal, so it is answered no."
+msgstr "此问题无法在终端上回答，因此回答为否。"
+
+#: src/cli/approver.py
+msgid "Answer with one of {0}."
+msgstr "请用以下之一回答：{0}。"
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the answer is no."
+msgstr "没有能理解的回答，因此回答为否。"
+
+#: src/cli/approver.py
+msgid "Answered: {0}."
+msgstr "已回答：{0}。"
+
+#: src/cli/approver.py
+msgid "The question was answered elsewhere."
+msgstr "此问题已在别处回答。"
+
+#: src/cli/approver.py
+msgid "The question expired."
+msgstr "此问题已过期。"
+
+#: src/cli/approver.py
+msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
+msgstr "无法将终端设为按行读取，因此不作询问，回答为否。"
+
+#: src/cli/runner.py
+msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."
+msgstr "运行 {0} 结束时无法关闭。Tureen 后台服务会在下次启动时关闭它。"
+
+#: src/cli/runner.py
+msgid "Tureen’s background service stopped before the run ended. The run may have stopped with it."
+msgstr "在运行结束之前，Tureen 后台服务已停止。运行可能已随之停止。"
+
+#: src/cli/output.py
+msgid "Something went wrong that Tureen did not expect: {0}"
+msgstr "发生了 Tureen 未预料到的错误：{0}"
+
+#: src/cli/service.py
+msgid "The request could not be sent: {0}"
+msgstr "无法发送请求：{0}"
+
+#: src/cli/tools.py
+msgid "{0} may be given only once."
+msgstr "{0} 只能指定一次。"
+
+#: src/cli/tools.py
+msgid "{0} is not a number JSON can hold"
+msgstr "{0} 不是 JSON 能容纳的数字"
+
+#: src/cli/tools.py
+msgid "The arguments in {0} are more than {1} bytes, the most a call can carry."
+msgstr "{0} 中的参数超过 {1} 字节，这是一次调用能携带的上限。"
+
+#: src/cli/tools.py
+msgid "The arguments are not UTF-8 text: {0}"
+msgstr "参数不是 UTF-8 文本：{0}"
+
+#: src/cli/tools.py
+msgid "The arguments nest more than {0} deep."
+msgstr "参数的嵌套深度超过 {0} 层。"
+
+#: src/cli/tools.py
+msgid "The call cannot be made: {0}"
+msgstr "无法进行调用：{0}"
+
+#: src/cli/tools.py
+msgid "Title"
+msgstr "标题"
+
+#: src/cli/tools.py
+msgid "Description"
+msgstr "说明"
+
+#: src/cli/hosts.py
+msgid "List and test the hosts"
+msgstr "列出并测试主机"
+
+#: src/cli/hosts.py
+msgid "Tureen’s hosts. They are added and changed in Tureen’s window."
+msgstr "Tureen 的主机。主机在 Tureen 的窗口中添加和更改。"
+
+#: src/cli/hosts.py
+msgid "List the hosts"
+msgstr "列出主机"
+
+#: src/cli/hosts.py
+msgid ""
+"List Tureen’s hosts: the name and the short name that --host takes, the "
+"type, whether each is the default, is paid and has a key, and the address."
+msgstr "列出 Tureen 的主机：--host 接受的名称和短名称、类型、每个主机是否为默认、是否付费、是否有密钥，以及地址。"
+
+#: src/cli/hosts.py
+msgid "Test whether the hosts answer"
+msgstr "测试主机是否应答"
+
+#: src/cli/hosts.py
+msgid ""
+"Ask a host whether it answers, or each host when none is named. The status "
+"is 0 when every host tested answered, and 1 when one did not."
+msgstr "询问一台主机是否应答；未指定名称时询问每台主机。所有被测试的主机都应答时状态为 0，有一台未应答时为 1。"
+
+#: src/cli/hosts.py
+msgid "The host’s name, short name or id"
+msgstr "主机的名称、短名称或 ID"
+
+#: src/cli/hosts.py
+msgid ""
+"The keyring is locked, so the keys saved in it cannot be read. Hosts that "
+"need no key still work."
+msgstr "密钥环已锁定，因此无法读取其中保存的密钥。不需要密钥的主机仍可使用。"
+
+#: src/cli/hosts.py
+msgid ""
+"No keyring could be reached, so the keys saved in it cannot be read. Hosts "
+"that need no key still work."
+msgstr "无法连接到任何密钥环，因此无法读取其中保存的密钥。不需要密钥的主机仍可使用。"
+
+#: src/cli/hosts.py
+msgid "Short name"
+msgstr "短名称"
+
+#: src/cli/hosts.py
+msgid "Type"
+msgstr "类型"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Paid"
+msgstr "付费"
+
+#: src/cli/hosts.py
+msgid "Key"
+msgstr "密钥"
+
+#: src/cli/hosts.py
+msgid "Address"
+msgstr "地址"
+
+#: src/cli/hosts.py
+msgid "No host is set up. Add one in Tureen’s window."
+msgstr "尚未设置任何主机。请在 Tureen 的窗口中添加一台。"
+
+#: src/cli/hosts.py
+msgid "For this session"
+msgstr "仅限本次会话"
+
+#: src/cli/hosts.py
+msgid ""
+"More than one host is named “{0}”. Name one by its short name or its id: {1}"
+msgstr "名为“{0}”的主机不止一台。请用短名称或 ID 指定其中一台：{1}"
+
+#: src/cli/hosts.py
+msgid "There is no host “{0}”. Run tureen hosts list for the hosts there are."
+msgstr "没有名为“{0}”的主机。运行 tureen hosts list 查看现有主机。"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Host"
+msgstr "主机"
+
+#: src/cli/hosts.py
+msgid "Answered"
+msgstr "已应答"
+
+#: src/cli/hosts.py
+msgid "What it said"
+msgstr "返回内容"
+
+#: src/cli/model_options.py
+msgid ""
+"The model’s host, by its name or its short name, as tureen hosts list gives "
+"them"
+msgstr "模型所在的主机，使用 tureen hosts list 给出的名称或短名称"
+
+#: src/cli/model_options.py
+msgid ""
+"The model, as tureen models lists it; without --host, on the default host"
+msgstr "模型，与 tureen models 列出的一致；不带 --host 时，位于默认主机上"
+
+#: src/cli/model_options.py
+msgid ""
+"A role whose bound model to use, such as writer or judge, in place of "
+"--host and --model"
+msgstr "使用其绑定模型的角色，例如 writer 或 judge，代替 --host 和 --model"
+
+#: src/cli/model_options.py
+msgid "--role cannot be given with --host or --model."
+msgstr "--role 不能与 --host 或 --model 一起使用。"
+
+#: src/cli/model_options.py
+msgid "--host needs --model: the model to use on that host."
+msgstr "--host 需要 --model：即要在该主机上使用的模型。"
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default host for --model alone. Name its host with --host, or "
+"make a host the default in Tureen’s window."
+msgstr "仅使用 --model 时没有默认主机。请用 --host 指定其主机，或在 Tureen 的窗口中将一台主机设为默认。"
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default model. Name one with --host and --model, or a role with "
+"--role; tureen models lists the models."
+msgstr ""
+"没有默认模型。请用 --host 和 --model 指定一个模型，或用 --role 指定一个角色；tureen models 会列出模型。"
+
+#: src/cli/models.py
+msgid "List the models a command may use, by host"
+msgstr "按主机列出命令可以使用的模型"
+
+#: src/cli/models.py
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "列出 Tureen 的命令可以使用的某一类模型，按主机分组。只列出允许命令使用的模型。集合使用的嵌入模型，从每个能做嵌入的主机列出，不启动运行：此时 --json 输出一个 JSON 对象。"
+
+#: src/cli/models.py
+msgid "The kind of model: chat (without it), decision, image or embedding"
+msgstr "模型类型：chat（省略时）、decision、image 或 embedding"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} does not apply to --kind embedding, which starts no run."
+msgstr "{0} 不适用于 --kind embedding，它不启动运行。"
+
+#: src/cli/models.py
+msgid "No host that can embed documents listed an embedding model."
+msgstr "能嵌入文档的主机都没有列出嵌入模型。"
+
+#: src/cli/models.py
+msgid "images"
+msgstr "图像"
+
+#: src/cli/models.py
+msgid "tools"
+msgstr "工具"
+
+#: src/cli/models.py
+msgid "These hosts did not answer: {0}"
+msgstr "以下主机未应答：{0}"
+
+#: src/cli/models.py
+msgid "No model of this kind may be used, or no host listed one."
+msgstr "不能使用此类模型，或没有主机列出模型。"
+
+#: src/cli/models.py
+msgid "Roles"
+msgstr "角色"
+
+#: src/cli/models.py
+msgid "Takes"
+msgstr "支持"
+
+#: src/cli/search.py
+msgid "Search a collection for passages"
+msgstr "在收藏集中搜索段落"
+
+#: src/cli/search.py
+msgid ""
+"Search a collection of Tureen’s library for the passages nearest a query, "
+"and print each with its source."
+msgstr "在 Tureen 资料库的一个收藏集中搜索与查询最接近的段落，并打印每个段落及其来源。"
+
+#: src/cli/search.py
+msgid "COLLECTION"
+msgstr "收藏集"
+
+#: src/cli/search.py
+msgid "The collection’s name or id"
+msgstr "收藏集的名称或 ID"
+
+#: src/cli/search.py
+msgid "QUERY"
+msgstr "查询"
+
+#: src/cli/search.py
+msgid "What to search for"
+msgstr "要搜索的内容"
+
+#: src/cli/search.py
+msgid "N"
+msgstr "N"
+
+#: src/cli/search.py
+msgid "The most passages to give, from 1 to 20; 6 without it"
+msgstr "最多返回的段落数，1 到 20；省略时为 6"
+
+#: src/cli/search.py
+msgid ""
+"The most tokens the passages may hold together, from 256 to 64000; 8000 "
+"without it"
+msgstr "所有段落合计最多可含的令牌数，256 到 64000；省略时为 8000"
+
+#: src/cli/search.py
+msgid "page {0}"
+msgstr "第 {0} 页"
+
+#: src/cli/search.py
+msgid "pages {0}"
+msgstr "第 {0} 页"
+
+#: src/cli/search.py
+msgid "an image’s caption"
+msgstr "图像说明"
+
+#: src/cli/search.py
+msgid "No passage of the collection was near enough to the query."
+msgstr "收藏集中没有与查询足够接近的段落。"
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text"
+msgstr "就一段文本向决策模型提问"
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text, and images if given, and print each answer on a line of its own."
+msgstr "就一段文本（如有图像，也包括图像）向决策模型提问，并将每个回答单独输出一行。"
+
+#: src/cli/decide.py
+msgid "TEXT"
+msgstr "文本"
+
+#: src/cli/decide.py
+msgid "What the questions are asked about"
+msgstr "问题所针对的内容"
+
+#: src/cli/decide.py
+msgid "NAME=TYPE[:CHOICES]"
+msgstr "名称=类型[:选项]"
+
+#: src/cli/decide.py
+msgid "A question: its name and its type, noul, choice, score or box; a choice or a score takes its choices after a colon, parted by commas. May be given more than once"
+msgstr "一个问题：其名称和类型，noul、choice、score 或 box；choice 和 score 在冒号后接用逗号分隔的选项。可多次指定"
+
+#: src/cli/decide.py
+msgid "NAME=TEXT"
+msgstr "名称=文本"
+
+#: src/cli/decide.py
+msgid "What is asked of the question named NAME, of any type; some hosts refuse a noul question without it. May be given more than once"
+msgstr "名为 名称 的问题所问的内容，任何类型均可；有些主机会拒绝没有它的 noul 问题。可以多次指定"
+
+#: src/cli/decide.py
+msgid "FILE"
+msgstr "文件"
+
+#: src/cli/decide.py
+msgid "An image the questions are also about. May be given more than once"
+msgstr "问题同样针对的一张图像。可多次指定"
+
+#: src/cli/decide.py
+msgid "A question is NAME=TYPE, such as fits=noul or tone=choice:calm,angry, not “{0}”."
+msgstr "问题的格式为 名称=类型，例如 fits=noul 或 tone=choice:calm,angry，而不是“{0}”。"
+
+#: src/cli/decide.py
+msgid "A question’s type is noul, choice, score or box, not “{0}”."
+msgstr "问题的类型为 noul、choice、score 或 box，而不是“{0}”。"
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes no choices: “{1}”."
+msgstr "类型为 {0} 的问题不接受选项：“{1}”。"
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes its choices after a colon, parted by commas, such as {1}={0}:low,high."
+msgstr "类型为 {0} 的问题在冒号后接用逗号分隔的选项，例如 {1}={0}:low,high。"
+
+#: src/cli/decide.py
+msgid "A score takes at most {0} levels."
+msgstr "score 最多有 {0} 个级别。"
+
+#: src/cli/decide.py
+msgid "The question {0} is given twice."
+msgstr "问题 {0} 被指定了两次。"
+
+#: src/cli/decide.py
+msgid "Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”."
+msgstr "标准的格式为 名称=文本，即问题的名称及其所问的内容，而不是“{0}”。"
+
+#: src/cli/decide.py
+msgid "No --question gives the question {0} that --criteria names."
+msgstr "没有 --question 给出 --criteria 所指的问题 {0}。"
+
+#: src/cli/decide.py
+msgid "The criteria of the question {0} are given twice."
+msgstr "问题 {0} 的标准被指定了两次。"
+
+#: src/cli/decide.py
+msgid "At most {0} images may be given."
+msgstr "最多可指定 {0} 张图像。"
+
+#: src/cli/decide.py
+msgid "refused"
+msgstr "已拒绝"
+
+#: src/cli/decide.py
+msgid "not answered"
+msgstr "未回答"
+
+#: src/cli/decide.py
+msgid "not a valid answer"
+msgstr "无效回答"
+
+#: src/cli/image.py
+msgid "Make images from a prompt and write them to files"
+msgstr "根据提示词生成图像并写入文件"
+
+#: src/cli/image.py
+msgid "Ask an image model for images from a prompt, write each to a file and print its path. A file that is there already is never replaced: a name that is taken gets a number."
+msgstr "根据提示词向图像模型请求图像，将每张图像写入一个文件并输出其路径。已存在的文件永远不会被替换：已被占用的名称会加上编号。"
+
+#: src/cli/image.py
+msgid "PROMPT"
+msgstr "提示词"
+
+#: src/cli/image.py
+msgid "What the image shows"
+msgstr "图像展示的内容"
+
+#: src/cli/files.py
+msgid "PATH"
+msgstr "路径"
+
+#: src/cli/image.py
+msgid "A file or a folder to write to. Without it, the current folder, when standard output is a terminal"
+msgstr "要写入的文件或文件夹。省略时，若标准输出是终端，则为当前文件夹"
+
+#: src/cli/image.py
+msgid "How many images to ask for, from 1 to 4"
+msgstr "请求的图像数量，1 到 4"
+
+#: src/cli/chat.py
+msgid "Ask a model, as a chat does, and print its answer as it comes"
+msgstr "像聊天那样询问模型，并在回答到达时输出"
+
+#: src/cli/chat.py
+msgid "Ask a model one turn of a chat, and print its answer as it comes. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT. The model may call the tools --tool names: each call is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "向模型询问一轮聊天，并在回答到达时输出。只要标准输入不是终端就会读取它（如果它是一个保持打开的管道，请给出 < /dev/null）：其内容在前，然后是一个空行，然后是 PROMPT。模型可以调用 --tool 指定的工具：每次调用都会在终端上询问，没有终端时则被拒绝，除非 --yes 允许其类别。"
+
+#: src/cli/chat.py
+msgid "What to ask"
+msgstr "要询问的内容"
+
+#: src/cli/chat.py
+msgid "An image to send with the prompt. May be given more than once"
+msgstr "随提示词一起发送的图像。可多次指定"
+
+#: src/cli/chat.py
+msgid "A text file to send after the prompt. May be given more than once"
+msgstr "在提示词之后发送的文本文件。可多次指定"
+
+#: src/cli/chat.py
+msgid "A JSON Schema the reply must fit: the reply is asked for as JSON, and a reply that does not fit ends with status 1"
+msgstr "回答必须符合的 JSON Schema：回答会以 JSON 形式请求，不符合的回答以状态 1 结束"
+
+#: src/cli/chat.py
+msgid "One of Tureen’s tools the model may call, as tureen tools list names it. May be given more than once"
+msgstr "模型可调用的 Tureen 工具之一，名称与 tureen tools list 所列相同。可多次指定"
+
+#: src/cli/chat.py
+msgid "ID"
+msgstr "ID"
+
+#: src/cli/chat.py
+msgid "A new turn in this chat session, a command’s or the window’s. Its last turn’s model and system prompt are used unless given; nothing else of it is"
+msgstr "此聊天会话中的新一轮，无论会话由命令还是窗口创建。未指定时使用其最后一轮的模型和系统提示，其他内容都不沿用"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not UTF-8 text: {1}"
+msgstr "{0} 中的模式不是 UTF-8 文本：{1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} nests too deep."
+msgstr "{0} 中的模式嵌套过深。"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not JSON: {1}"
+msgstr "{0} 中的模式不是 JSON：{1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not a JSON object."
+msgstr "{0} 中的模式不是 JSON 对象。"
+
+#: src/cli/chat.py
+msgid "{0} is not UTF-8 text. --file takes text files; an image goes with --image."
+msgstr "{0} 不是 UTF-8 文本。--file 接受文本文件；图像请用 --image。"
+
+#: src/cli/chat.py
+msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
+msgstr "{0} 不是 PNG、JPEG、GIF 或 WebP 图像。--image 只接受这些；文本文件请用 --file。"
+
+#: src/cli/chat.py src/cli/model_options.py
+msgid "{0} cannot be empty."
+msgstr "{0} 不能为空。"
+
+#: src/cli/chat.py
+msgid "The message is larger than {0}, the most one request can carry. Send less text, or fewer or smaller images."
+msgstr "消息大于 {0}，即一个请求所能携带的上限。请发送更少的文本，或更少、更小的图像。"
+
+#: src/cli/chat.py
+msgid "The chat ended with no reply to check against the schema."
+msgstr "聊天结束时没有可按模式检查的回复。"
+
+#: src/cli/chat.py
+msgid "Standard input could not be read: {0}"
+msgstr "无法读取标准输入：{0}"
+
+#: src/cli/chat.py
+msgid "Standard input holds more than {0} bytes, the most a request can carry."
+msgstr "标准输入超过 {0} 字节，这是一个请求能携带的上限。"
+
+#: src/cli/chat.py
+msgid "Standard input is not UTF-8 text: {0}"
+msgstr "标准输入不是 UTF-8 文本：{0}"
+
+#: src/cli/runner.py
+msgid "There is no session {0}."
+msgstr "没有会话 {0}。"
+
+#: src/cli/chat.py
+msgid "The session {0} is not a chat, so a chat turn cannot be added to it."
+msgstr "会话 {0} 不是聊天，因此无法向其添加聊天轮次。"
+
+#: src/cli/runner.py
+msgid "The session {0} has a run that has not ended. Wait for it to end, or stop it, then try again."
+msgstr "会话 {0} 有一个尚未结束的运行。请等待其结束或将其停止，然后重试。"
+
+#: src/cli/chat.py
+msgid "Give a prompt: as an argument, on standard input, or both."
+msgstr "请提供提示词：作为参数、通过标准输入，或两者兼用。"
+
+#: src/cli/chat.py
+msgid "There is no tool named {0}. tureen tools list gives the tools."
+msgstr "没有名为 {0} 的工具。tureen tools list 会列出工具。"
+
+#: src/cli/chat.py
+msgid "{0} cannot call tools, so --tool cannot be given for it."
+msgstr "{0} 无法调用工具，因此不能为其指定 --tool。"
+
+#: src/cli/chat.py
+msgid "The chat cannot be asked: {0}"
+msgstr "无法询问聊天：{0}"
+
+#: src/cli/chat.py
+msgid "The reply is not JSON: {0}"
+msgstr "回答不是 JSON：{0}"
+
+#: src/cli/chat.py
+msgid "The reply does not fit the schema at {0}: {1}"
+msgstr "回答在 {0} 处不符合模式：{1}"
+
+#: src/cli/chat.py
+msgid "The reply could not be checked against the schema: {0}"
+msgstr "无法按模式检查回答：{0}"
+
+#: src/cli/tools.py
+msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"
+msgstr "用于写入工具所存储的每个文件的文件或文件夹。省略时不写入任何内容"
+
+#: src/cli/files.py
+msgid "{0} MiB"
+msgstr "{0} MiB"
+
+#: src/cli/files.py
+msgid "{0} could not be read: {1}"
+msgstr "无法读取 {0}：{1}"
+
+#: src/cli/files.py
+msgid "{0} is not a file."
+msgstr "{0} 不是文件。"
+
+#: src/cli/files.py
+msgid "{0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{0} 大于 {1}，即发送给 Tureen 的文件所能容纳的上限。"
+
+#: src/cli/files.py
+msgid "Say where to write the files with -o, a file or a folder: standard output is not a terminal, so they are not written to the current folder."
+msgstr "请用 -o 指定文件的写入位置（文件或文件夹）：标准输出不是终端，因此不会写入当前文件夹。"
+
+#: src/cli/files.py
+msgid "-o needs a file or a folder."
+msgstr "-o 需要一个文件或文件夹。"
+
+#: src/cli/files.py
+msgid "The folder {0} does not exist."
+msgstr "文件夹 {0} 不存在。"
+
+#: src/cli/files.py
+msgid "Files cannot be written in the folder {0}."
+msgstr "无法在文件夹 {0} 中写入文件。"
+
+#: src/cli/files.py
+msgid "what Tureen’s background service sent is not the whole file"
+msgstr "Tureen 后台服务发送的内容不是完整的文件"
+
+#: src/cli/files.py
+msgid "every name it could take is taken"
+msgstr "它可用的名称都已被占用"
+
+#: src/cli/files.py
+msgid "The result holds no file, so nothing was written."
+msgstr "结果中没有文件，因此未写入任何内容。"
+
+#: src/cli/files.py
+msgid "A file could not be written: {0}"
+msgstr "无法写入文件：{0}"
+
+#: src/cli/files.py
+msgid "Written: {0}"
+msgstr "已写入：{0}"
+
+#: src/cli/files.py
+msgid "Stopped before every file was written."
+msgstr "在所有文件写入之前已停止。"
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "发送时连接已断开。Tureen 重新连接后，此标签页会显示是否已收到。"
@@ -5057,3 +6097,613 @@ msgstr "发送时连接已断开。Tureen 重新连接后，此标签页会显�
 #: src/widgets/chat_view.py
 msgid "It was not received. Send it again."
 msgstr "未收到。请重新发送。"
+
+#: src/cli/service.py
+msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
+msgstr "此命令由 Tureen 的代理启动，这样的命令只能读取：不能开始运行，也不能更改任何内容。"
+
+#: src/cli/history.py
+msgid "List, show and export the sessions Tureen keeps"
+msgstr "列出、显示和导出 Tureen 保存的会话"
+
+#: src/cli/history.py
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
+msgstr "Tureen 保存的会话：窗口显示的历史记录，以及活动，即命令所做的事情。"
+
+#: src/cli/history.py
+msgid "List the sessions, newest first"
+msgstr "列出会话，最新的在前"
+
+#: src/cli/history.py
+msgid "List the sessions of the history, newest first: the id that show, export and chat --continue take, when each was started, its kind and its title."
+msgstr "列出历史记录中的会话，最新的在前：show、export 和 chat --continue 接受的 ID、每个会话的开始时间、类型和标题。"
+
+#: src/cli/history.py
+msgid "List what commands did instead, their tool runs among them"
+msgstr "改为列出命令所做的事情，包括其工具运行"
+
+#: src/cli/history.py
+msgid "KIND"
+msgstr "类型"
+
+#: src/cli/history.py
+msgid "Only sessions of this kind: {0}"
+msgstr "仅此类型的会话：{0}"
+
+#: src/cli/history.py
+msgid "The most sessions to list, from 1 to {0}; {1} without it"
+msgstr "最多列出的会话数，1 到 {0}；不指定时为 {1}"
+
+#: src/cli/history.py
+msgid "Show a session"
+msgstr "显示会话"
+
+#: src/cli/history.py
+msgid "Show a session: each turn’s prompt and reply, and what each run did."
+msgstr "显示会话：每一轮的提示和回复，以及每次运行所做的事情。"
+
+#: src/cli/history.py
+msgid "The session’s id, as tureen history list gives it"
+msgstr "会话的 ID，如 tureen history list 所示"
+
+#: src/cli/history.py
+msgid "Print the session and its runs as JSON"
+msgstr "以 JSON 形式输出会话及其运行"
+
+#: src/cli/history.py
+msgid "Write a session out as Markdown or JSON"
+msgstr "将会话写出为 Markdown 或 JSON"
+
+#: src/cli/history.py
+msgid "Write a session of the history out, as the window exports it: to standard output, or to a new file with -o."
+msgstr "按窗口导出的方式写出历史记录中的会话：写到标准输出，或使用 -o 写到新文件。"
+
+#: src/cli/history.py
+msgid "FORMAT"
+msgstr "格式"
+
+#: src/cli/history.py
+msgid "markdown or json; markdown without it"
+msgstr "markdown 或 json；不指定时为 markdown"
+
+#: src/cli/history.py
+msgid "A new file, or a folder, to write the session to. Without it, standard output"
+msgstr "要写入会话的新文件或文件夹。不指定时为标准输出"
+
+#: src/cli/history.py
+msgid "--limit is a number from 1 to {0}."
+msgstr "--limit 是 1 到 {0} 之间的数字。"
+
+#: src/cli/history.py
+msgid "Started"
+msgstr "开始时间"
+
+#: src/cli/history.py
+msgid "Kind"
+msgstr "类型"
+
+#: src/cli/history.py
+msgid "Nothing is in the activity."
+msgstr "活动中没有任何内容。"
+
+#: src/cli/history.py
+msgid "No session is in the history."
+msgstr "历史记录中没有会话。"
+
+#: src/cli/history.py
+msgid "Only the newest {0} are listed; there are older ones."
+msgstr "仅列出最新的 {0} 个；还有更早的。"
+
+#: src/cli/history.py
+msgid "{0} bytes"
+msgstr "{0} 字节"
+
+#: src/cli/history.py
+msgid "{0} KiB"
+msgstr "{0} KiB"
+
+#: src/cli/history.py
+msgid "{0} (its file is gone)"
+msgstr "{0}（其文件已不存在）"
+
+#: src/cli/history.py
+msgid "Session {0}"
+msgstr "会话 {0}"
+
+#: src/cli/history.py
+msgid "Title: {0}"
+msgstr "标题：{0}"
+
+#: src/cli/history.py
+msgid "Kind: {0}"
+msgstr "类型：{0}"
+
+#: src/cli/history.py
+msgid "In the history"
+msgstr "在历史记录中"
+
+#: src/cli/history.py
+msgid "In the activity: made by a command"
+msgstr "在活动中：由命令创建"
+
+#: src/cli/history.py
+msgid "Started {0}, last active {1}"
+msgstr "开始于 {0}，最近活动于 {1}"
+
+#: src/cli/history.py
+msgid "No run is kept in this session."
+msgstr "此会话中没有保存任何运行。"
+
+#: src/cli/history.py
+msgid "Turn {0}"
+msgstr "第 {0} 轮"
+
+#: src/cli/history.py
+msgid "Model: {0} on {1}"
+msgstr "模型：{1} 上的 {0}"
+
+#: src/cli/history.py
+msgid "Why: {0}"
+msgstr "原因：{0}"
+
+#: src/cli/history.py
+msgid "completed"
+msgstr "已完成"
+
+#: src/cli/history.py
+msgid "cancelled"
+msgstr "已取消"
+
+#: src/cli/history.py
+msgid "refused before it started"
+msgstr "开始前被拒绝"
+
+#: src/cli/history.py
+msgid "stopped at a limit"
+msgstr "在限制处停止"
+
+#: src/cli/history.py
+msgid "failed"
+msgstr "失败"
+
+#: src/cli/history.py
+msgid "waiting for an answer"
+msgstr "等待回答"
+
+#: src/cli/history.py
+msgid "waiting for the results of its tool calls"
+msgstr "等待其工具调用的结果"
+
+#: src/cli/history.py
+msgid "under way"
+msgstr "进行中"
+
+#: src/cli/history.py
+msgid "Reasoning: {0}"
+msgstr "推理：{0}"
+
+#: src/cli/history.py
+msgid "Subagent {0}"
+msgstr "子代理 {0}"
+
+#: src/cli/history.py
+msgid "State:"
+msgstr "状态："
+
+#: src/cli/history.py
+msgid "Prompt:"
+msgstr "提示："
+
+#: src/cli/history.py
+msgid "Reply from {0}:"
+msgstr "来自 {0} 的回复："
+
+#: src/cli/history.py
+msgid "Reply:"
+msgstr "回复："
+
+#: src/cli/history.py
+msgid "Attached: {0}"
+msgstr "附件：{0}"
+
+#: src/cli/history.py
+msgid "Tool call {0} ({1}): {2}"
+msgstr "工具调用 {0}（{1}）：{2}"
+
+#: src/cli/history.py
+msgid "Result: {0}"
+msgstr "结果：{0}"
+
+#: src/cli/history.py
+msgid "File: {0}"
+msgstr "文件：{0}"
+
+#: src/cli/history.py
+msgid "done"
+msgstr "完成"
+
+#: src/cli/history.py
+msgid "no longer fits the tool"
+msgstr "已不再适合该工具"
+
+#: src/cli/history.py
+msgid "waiting for its result"
+msgstr "等待其结果"
+
+#: src/cli/history.py
+msgid "no result"
+msgstr "无结果"
+
+#: src/cli/history.py
+msgid "Answers:"
+msgstr "回答："
+
+#: src/cli/history.py
+msgid "Image: {0}"
+msgstr "图像：{0}"
+
+#: src/cli/history.py
+msgid "How the call ended: {0}"
+msgstr "调用的结束方式：{0}"
+
+#: src/cli/history.py
+msgid "Asked: {0}"
+msgstr "已询问：{0}"
+
+#: src/cli/history.py
+msgid "Answer: {0}"
+msgstr "回答：{0}"
+
+#: src/cli/history.py
+msgid "Not answered yet"
+msgstr "尚未回答"
+
+#: src/cli/history.py
+msgid "Ending: {0}"
+msgstr "结束方式：{0}"
+
+#: src/cli/history.py
+msgid "Result:"
+msgstr "结果："
+
+#: src/cli/history.py
+msgid "A session of the kind {0} cannot be exported. tureen history show {1} --json gives it whole."
+msgstr "无法导出类型为 {0} 的会话。tureen history show {1} --json 会给出完整内容。"
+
+#: src/cli/history.py
+msgid "The session could not be written out: {0}"
+msgstr "无法写出会话：{0}"
+
+#: src/cli/history.py
+msgid "Stopped before the session was written out."
+msgstr "在会话写出之前已停止。"
+
+#: src/cli/settings.py
+msgid "List and read the settings"
+msgstr "列出和读取设置"
+
+#: src/cli/settings.py
+msgid "Tureen’s settings. They are changed in Tureen’s window."
+msgstr "Tureen 的设置。设置在 Tureen 的窗口中更改。"
+
+#: src/cli/settings.py
+msgid "List the settings with their values"
+msgstr "列出设置及其值"
+
+#: src/cli/settings.py
+msgid "List Tureen’s settings: each one’s key, its value, where the value comes from, and what it is."
+msgstr "列出 Tureen 的设置：每项设置的键、值、值的来源以及它是什么。"
+
+#: src/cli/settings.py
+msgid "Read one setting"
+msgstr "读取一项设置"
+
+#: src/cli/settings.py
+msgid "Read one of Tureen’s settings: its value, where the value comes from, and what it is."
+msgstr "读取 Tureen 的一项设置：它的值、值的来源以及它是什么。"
+
+#: src/cli/settings.py
+msgid "KEY"
+msgstr "键"
+
+#: src/cli/settings.py
+msgid "The setting’s key, as tureen settings list gives it"
+msgstr "设置的键，如 tureen settings list 所示"
+
+#: src/cli/settings.py
+msgid "PROFILE"
+msgstr "配置文件"
+
+#: src/cli/settings.py
+msgid "The values a profile gets: {0}; cli, the command line’s, without it"
+msgstr "某个配置文件得到的值：{0}；不指定时为命令行的 cli"
+
+#: src/cli/settings.py
+msgid "Built in"
+msgstr "内置"
+
+#: src/cli/settings.py
+msgid "Built in for this profile"
+msgstr "此配置文件内置"
+
+#: src/cli/settings.py
+msgid "Set for every profile"
+msgstr "为所有配置文件设置"
+
+#: src/cli/settings.py
+msgid "Set for this profile"
+msgstr "为此配置文件设置"
+
+#: src/cli/settings.py
+msgid "Not set"
+msgstr "未设置"
+
+#: src/cli/settings.py
+msgid "There is no setting “{0}”. Run tureen settings list for the settings there are."
+msgstr "没有设置“{0}”。运行 tureen settings list 查看现有的设置。"
+
+#: src/cli/settings.py
+msgid "Setting"
+msgstr "设置"
+
+#: src/cli/settings.py
+msgid "Value"
+msgstr "值"
+
+#: src/cli/settings.py
+msgid "From"
+msgstr "来源"
+
+#: src/cli/settings.py
+msgid "What it is"
+msgstr "说明"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals"
+msgstr "列出已记住的审批回答"
+
+#: src/cli/rules.py
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
+msgstr "Tureen 保存的审批回答，通过“始终允许”或“永不允许”做出。它们在 Tureen 的窗口中移除。"
+
+#: src/cli/rules.py
+msgid "List the rules"
+msgstr "列出规则"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals: what each allows or refuses, whom it applies to, and when it was last used."
+msgstr "列出已记住的审批回答：每条允许或拒绝什么、适用于谁，以及上次使用的时间。"
+
+#: src/cli/rules.py
+msgid "Tabs, commands and agent runs"
+msgstr "标签页、命令和代理运行"
+
+#: src/cli/rules.py
+msgid "No answer to an approval is remembered."
+msgstr "没有记住任何审批回答。"
+
+#: src/cli/rules.py
+msgid "Rule"
+msgstr "规则"
+
+#: src/cli/rules.py
+msgid "Applies to"
+msgstr "适用于"
+
+#: src/cli/rules.py
+msgid "Last used"
+msgstr "上次使用"
+
+#: src/cli/collections.py
+msgid "List, create, fill, build and delete collections"
+msgstr "列出、创建、填充、构建和删除集合"
+
+#: src/cli/collections.py
+msgid "The collections of Tureen’s knowledge library, which tureen search searches."
+msgstr "Tureen 知识库中的集合，tureen search 在其中搜索。"
+
+#: src/cli/collections.py
+msgid "List the collections"
+msgstr "列出集合"
+
+#: src/cli/collections.py
+msgid "List the collections: the name, how many documents each holds and how many are ready to search, the embedding model and the id."
+msgstr "列出集合：名称、每个集合包含的文档数及其中可供搜索的数量、嵌入模型和 ID。"
+
+#: src/cli/collections.py
+msgid "Create a collection"
+msgstr "创建集合"
+
+#: src/cli/collections.py
+msgid "Create an empty collection whose documents an embedding model of a host prepares. tureen models --kind embedding lists them."
+msgstr "创建一个空集合，其文档由某个主机的嵌入模型准备。tureen models --kind embedding 会列出这些模型。"
+
+#: src/cli/collections.py
+msgid "The new collection’s name"
+msgstr "新集合的名称"
+
+#: src/cli/collections.py
+msgid "The host’s embedding model"
+msgstr "主机的嵌入模型"
+
+#: src/cli/collections.py
+msgid "Add files to a collection"
+msgstr "向集合添加文件"
+
+#: src/cli/collections.py
+msgid "Add PDF, UTF-8 text or image files to a collection as documents, and print the id of each document added."
+msgstr "将 PDF、UTF-8 文本或图像文件作为文档添加到集合，并输出每个已添加文档的 ID。"
+
+#: src/cli/collections.py
+msgid "A file to add"
+msgstr "要添加的文件"
+
+#: src/cli/collections.py
+msgid "Prepare a collection’s documents for search"
+msgstr "准备集合中的文档以供搜索"
+
+#: src/cli/collections.py
+msgid "Prepare every document of a collection that is not ready, and wait until each is. Ctrl+C stops it."
+msgstr "准备集合中每个尚未就绪的文档，并等待每个文档就绪。按 Ctrl+C 停止。"
+
+#: src/cli/collections.py
+msgid "Delete a collection"
+msgstr "删除集合"
+
+#: src/cli/collections.py
+msgid "Delete a collection; its documents stay in the library. On a terminal its name is asked for again."
+msgstr "删除集合；其文档保留在知识库中。在终端上会再次询问集合名称。"
+
+#: src/cli/collections.py
+msgid "Delete without asking: needed where there is no terminal to ask on"
+msgstr "不询问直接删除：在没有可供询问的终端时需要"
+
+#: src/cli/collections.py
+msgid "More than one collection is named “{0}”. Name one by its id: {1}"
+msgstr "名为“{0}”的集合不止一个。请用 ID 指定其中一个：{1}"
+
+#: src/cli/collections.py
+msgid "There is no collection “{0}”. Run tureen collections list for the collections there are."
+msgstr "没有名为“{0}”的集合。运行 tureen collections list 查看现有集合。"
+
+#: src/cli/collections.py
+msgid "Documents"
+msgstr "文档"
+
+#: src/cli/collections.py
+msgid "The library has no collection. Make one with tureen collections create."
+msgstr "知识库中没有集合。请用 tureen collections create 创建一个。"
+
+#: src/cli/collections.py
+msgid "A collection named “{0}” is there already. Choose another name."
+msgstr "已有名为“{0}”的集合。请换一个名称。"
+
+#: src/cli/collections.py
+msgid "{0} cannot embed documents: choose a host whose type can."
+msgstr "{0} 无法嵌入文档：请选择类型支持嵌入的主机。"
+
+#: src/cli/collections.py
+msgid "{0} has no embedding model “{1}”. tureen models --kind embedding lists them."
+msgstr "{0} 上没有嵌入模型“{1}”。tureen models --kind embedding 会列出这些模型。"
+
+#: src/cli/collections.py
+msgid "Added {0}."
+msgstr "已添加 {0}。"
+
+#: src/cli/collections.py
+msgid "{0} was not added: {1}"
+msgstr "{0} 未添加：{1}"
+
+#: src/cli/collections.py
+msgid "{0}: {1}"
+msgstr "{0}：{1}"
+
+#: src/cli/collections.py
+msgid "{0} was added, and needs attention: {1}"
+msgstr "已添加 {0}，但需要注意：{1}"
+
+#: src/cli/collections.py
+msgid "Documents ready: {0} of {1}"
+msgstr "已就绪的文档：{0}/{1}"
+
+#: src/cli/collections.py
+msgid "{0} is not ready: {1}"
+msgstr "{0} 未就绪：{1}"
+
+#: src/cli/collections.py
+msgid "Deleting a collection is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "删除集合需要在终端上确认，而这里没有终端：请给出 --yes-delete 以不经询问直接删除。"
+
+#: src/cli/collections.py
+msgid "Delete the collection “{0}”? This cannot be undone."
+msgstr "删除集合“{0}”？此操作无法撤销。"
+
+#: src/cli/collections.py
+msgid "ID: {0}"
+msgstr "ID：{0}"
+
+#: src/cli/collections.py
+msgid "Documents: {0}. They stay in the library."
+msgstr "文档：{0}。它们保留在知识库中。"
+
+#: src/cli/collections.py
+msgid "Nothing was deleted."
+msgstr "未删除任何内容。"
+
+#: src/cli/collections.py
+msgid "Deleted the collection “{0}”."
+msgstr "已删除集合“{0}”。"
+
+#: src/cli/collections.py
+msgid "Tureen’s background service no longer knows the job."
+msgstr "Tureen 后台服务已不再知道该任务。"
+
+#: src/cli/collections.py
+msgid "The connection to Tureen’s background service was lost, so whether the job stopped is not known."
+msgstr "与 Tureen 后台服务的连接已断开，因此不知道任务是否已停止。"
+
+#: src/cli/collections.py
+msgid "The job could not be stopped, and may still be under way: {0}"
+msgstr "无法停止该任务，它可能仍在进行：{0}"
+
+#: src/cli/collections.py
+msgid "The job had not stopped {0} seconds after it was asked to, and may still be under way."
+msgstr "要求停止 {0} 秒后，任务仍未停止，它可能仍在进行。"
+
+#: src/cli/collections.py
+msgid "The job had already ended."
+msgstr "任务已经结束。"
+
+#: src/cli/collections.py
+msgid "The job was stopped."
+msgstr "任务已停止。"
+
+#: src/cli/collections.py
+msgid "Whether the collection was made is not known: tureen collections list shows the collections."
+msgstr "不知道集合是否已创建：tureen collections list 会列出集合。"
+
+#: src/cli/collections.py
+msgid "The collection was not made."
+msgstr "集合未创建。"
+
+#: src/cli/collections.py
+msgid "The collection was made all the same."
+msgstr "集合仍然已创建。"
+
+#: src/cli/collections.py
+#, python-brace-format
+msgid "{0} file of {1} was not added."
+msgid_plural "{0} files of {1} were not added."
+msgstr[0] "{1} 个文件中有 {0} 个未添加。"
+
+#: src/cli/collections.py
+msgid "Whether {0} was added is not known: tureen collections list shows how many documents the collection holds."
+msgstr "不知道 {0} 是否已添加：tureen collections list 会显示集合包含多少文档。"
+
+#: src/cli/collections.py
+msgid "{0} was not added."
+msgstr "{0} 未添加。"
+
+#: src/cli/collections.py
+msgid "The files after it were not added."
+msgstr "其后的文件未添加。"
+
+#: src/cli/collections.py
+msgid "Reading {0}…"
+msgstr "正在读取 {0}…"
+
+#: src/cli/collections.py
+msgid "Type its name, in capitals or not, or its ID to delete it, Enter to keep it: "
+msgstr "输入其名称（不区分大小写）或 ID 以删除，按 Enter 保留: "
+
+#: src/cli/collections.py
+msgid "The collection was already gone."
+msgstr "集合已经不存在。"
+
+#: src/cli/collections.py
+msgid "The job was stopped from elsewhere: in Tureen’s window, or by another command."
+msgstr "作业已在别处停止：在 Tureen 窗口中或由另一个命令。"
+
+#: src/cli/collections.py
+msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
+msgstr "Tureen 后台服务没有回应停止作业的请求，因此不知道它是否已停止。"

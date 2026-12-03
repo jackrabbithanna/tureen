@@ -656,7 +656,7 @@ msgstr "Salva"
 msgid "Host type"
 msgstr "Tipo di server"
 
-#: src/host_edit_dialog.ui:47 src/model_manager.py:638
+#: src/host_edit_dialog.ui:47 src/model_manager.py:638 src/cli/tools.py
 msgid "Name"
 msgstr "Nome"
 
@@ -1630,6 +1630,30 @@ msgstr "Modello predefinito"
 msgid "The model commands and quick ask use on the default host."
 msgstr "Il modello che i comandi e la domanda rapida usano sul server predefinito."
 
+#: src/settings_registry.py
+msgid "Record commands"
+msgstr "Registra i comandi"
+
+#: src/settings_registry.py
+msgid "Keep what each command did in the activity, apart from the history. A command run with --save is kept in the history all the same."
+msgstr "Conserva nell’attività ciò che ha fatto ogni comando, separatamente dalla cronologia. Un comando eseguito con --save è conservato comunque nella cronologia."
+
+#: src/settings_registry.py
+msgid "Keep activity for (days)"
+msgstr "Conserva l’attività per (giorni)"
+
+#: src/settings_registry.py
+msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
+msgstr "Per quanto tempo comandi ed esecuzioni di strumenti sono conservati prima di essere rimossi. 0 li conserva per sempre."
+
+#: src/settings_descriptors.py
+msgid "Command Line"
+msgstr "Riga di comando"
+
+#: src/settings_descriptors.py
+msgid "What commands run from a terminal do is kept apart from the history."
+msgstr "Ciò che fanno i comandi eseguiti da un terminale è conservato separatamente dalla cronologia."
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "The {part} part of these settings is malformed."
@@ -1699,7 +1723,7 @@ msgstr "Un altro server ha già il nome breve {name}."
 msgid "Attachment {0}"
 msgstr "Allegato {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/cli/main.py
 msgid "Arguments"
 msgstr "Argomenti"
 
@@ -1976,11 +2000,11 @@ msgstr "Riprova"
 msgid "Checking the database…"
 msgstr "Verifica del database…"
 
-#: src/startup.py:91
+#: src/attach_failure.py
 msgid "Could Not Open the Database"
 msgstr "Impossibile aprire il database"
 
-#: src/startup.py:95
+#: src/attach_failure.py
 #, python-brace-format
 msgid "Database backup: {0}"
 msgstr "Backup del database: {0}"
@@ -1989,10 +2013,6 @@ msgstr "Backup del database: {0}"
 #, python-brace-format
 msgid "Another Tureen engine is using the data folder {0}."
 msgstr "Un altro motore di Tureen sta usando la cartella dei dati {0}."
-
-#: src/daemon.py
-msgid "There is no runtime folder for the daemon’s socket: XDG_RUNTIME_DIR is not set."
-msgstr "Non c’è una cartella di runtime per il socket del demone: XDG_RUNTIME_DIR non è impostata."
 
 #: src/daemon.py
 #, python-brace-format
@@ -2069,7 +2089,7 @@ msgstr "Nuova risposta"
 msgid "Discard Draft"
 msgstr "Scarta bozza"
 
-#: src/tab.py:131 src/tab.py:142
+#: src/tab.py:131 src/tab.py:142 src/cli/main.py
 msgid "Options"
 msgstr "Opzioni"
 
@@ -5102,6 +5122,38 @@ msgstr "L’host non ha risposto entro {0} secondi."
 msgid "This server does not offer this operation."
 msgstr "Questo server non offre questa operazione."
 
+#: src/engine/models.py
+msgid "More than one host is named {0}. Name one by its id: {1}."
+msgstr "Più di un host si chiama {0}. Indicarne uno con il suo ID: {1}."
+
+#: src/engine/models.py
+msgid "There is no host named {0}."
+msgstr "Non esiste un host chiamato {0}."
+
+#: src/engine/models.py
+msgid "There is no role named {0}."
+msgstr "Non esiste un ruolo chiamato {0}."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for chatting."
+msgstr "Il ruolo {0} non è un ruolo per chattare."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for deciding."
+msgstr "Il ruolo {0} non è un ruolo per decidere."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for making images."
+msgstr "Il ruolo {0} non è un ruolo per creare immagini."
+
+#: src/engine/models.py
+msgid "The role {0} is not bound to a model."
+msgstr "Il ruolo {0} non è associato ad alcun modello."
+
+#: src/chat_run.py
+msgid "The schema nests too deep."
+msgstr "Lo schema è annidato troppo in profondità."
+
 #: src/engine/jobs.py
 #, python-brace-format
 msgid "There is no such job."
@@ -5127,41 +5179,89 @@ msgstr "Impossibile leggere questo file. Sceglilo di nuovo."
 msgid "This document could not be read: {0}"
 msgstr "Impossibile leggere questo documento: {0}"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Could Not Start Tureen"
 msgstr "Impossibile avviare Tureen"
 
-#: src/startup.py
-msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
-msgstr "Non esiste una cartella per il socket del servizio in background di Tureen: XDG_RUNTIME_DIR non è impostata."
+#: src/attach_failure.py src/daemon.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set, and {0} is not a folder of yours alone. Log in to this computer, or let your services run without a login (loginctl enable-linger), or set XDG_RUNTIME_DIR to a folder only you can enter."
+msgstr "Non esiste una cartella per il socket del servizio in background di Tureen: XDG_RUNTIME_DIR non è impostata e {0} non è una cartella solo tua. Accedi a questo computer, lascia che i tuoi servizi funzionino senza accesso (loginctl enable-linger) oppure imposta XDG_RUNTIME_DIR su una cartella in cui solo tu puoi entrare."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
 msgstr "Il servizio in background di Tureen di questa sessione usa un’altra cartella dati. Chiudi ciò che lo usa, quindi riprova."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
 msgstr "Tureen {0} è ancora in esecuzione in background. Attendi che finisca il suo lavoro: circa mezzo minuto dopo si chiude e Tureen può aprirsi."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
 msgstr "Tureen {0} è in esecuzione in background e non è possibile stabilire quale versione sia la più recente. Chiudi tutte le finestre di Tureen, attendi che si chiuda e riprova."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
 msgstr "Tureen {0} è ancora in esecuzione in background e non si è chiuso entro {1} secondi per lasciare spazio a questa versione. Riprova tra un momento; se è ancora in esecuzione, esci dalla sessione e rientra per terminarlo."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "Un’altra versione di Tureen è in esecuzione in background. Riprova quando avrà terminato il suo lavoro e sarà uscita."
 
-#: src/startup.py
+#: src/attach_failure.py src/cli/service.py
 msgid "Tureen’s background service did not answer in time. Try again."
 msgstr "Il servizio in background di Tureen non ha risposto in tempo. Riprova."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen’s background service stopped as it started. Its log is {0}."
 msgstr "Il servizio in background di Tureen si è arrestato all’avvio. Il suo registro è {0}."
+
+#: src/attach_failure.py
+msgid "a window is open"
+msgstr "una finestra è aperta"
+
+#: src/attach_failure.py
+msgid "another command is using it"
+msgstr "un altro comando lo sta usando"
+
+#: src/attach_failure.py
+msgid "another program is connected to it"
+msgstr "un altro programma è collegato"
+
+#: src/attach_failure.py
+msgid "a run is working"
+msgstr "un’esecuzione è in corso"
+
+#: src/attach_failure.py
+msgid "a run is waiting for an answer"
+msgstr "un’esecuzione attende una risposta"
+
+#: src/attach_failure.py
+msgid "an import or another job is running"
+msgstr "è in corso un’importazione o un’altra attività"
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, which is newer than this command, of Tureen {1}. This command is the older one, perhaps from an earlier installation or a terminal opened before an update: use the newer tureen."
+msgstr "È in esecuzione Tureen {0}, più recente di questo comando, di Tureen {1}. Questo comando è il più vecchio, forse da un’installazione precedente o da un terminale aperto prima di un aggiornamento: usa il tureen più recente."
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, and which of it and this command, of Tureen {1}, is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr "È in esecuzione Tureen {0} e non è possibile stabilire quale sia il più recente, esso o questo comando, di Tureen {1}. Chiudi tutte le finestre di Tureen, attendi che si chiuda e riprova."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is still running. Wait until it exits, and try again."
+msgstr "Una versione precedente di Tureen, {0}, è ancora in esecuzione. Attendi che si chiuda e riprova."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running, and a command Tureen itself started may not ask it to exit. Wait until it exits, and try again."
+msgstr "È in esecuzione una versione precedente di Tureen, {0}, e un comando avviato da Tureen stesso non può chiederle di chiudersi. Attendi che si chiuda e riprova."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close it or wait, then try again."
+msgstr "È in esecuzione una versione precedente di Tureen, {0}, ed è in uso ({1}). Chiudila o attendi, poi riprova."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
+msgstr "È in esecuzione una versione precedente di Tureen, {0}, e non ha lasciato spazio a questo comando. Chiudila o attendi, poi riprova."
 
 #: src/startup.py
 msgid "Still opening the database…"
@@ -5219,7 +5319,7 @@ msgstr "Uscire mentre ci sono esecuzioni in attesa di una risposta?"
 msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
 msgstr "Le esecuzioni in attesa di una risposta continuano ad attendere: rispondi quando riapri Tureen."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "Tureen è stato aggiornato alla versione {0} mentre questa finestra era aperta. Chiudi Tureen e riavvialo."
 
@@ -5235,6 +5335,976 @@ msgstr "Il servizio in background di Tureen si è arrestato mentre questa operaz
 msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
 msgstr "Impossibile avviare il servizio in background di Tureen: questo processo non è stato avviato dal programma di avvio di tureen."
 
+#: src/cli/main.py
+msgid "Usage: "
+msgstr "Uso: "
+
+#: src/cli/main.py
+msgid "Show this help and exit"
+msgstr "Mostra questo aiuto ed esci"
+
+#: src/cli/main.py
+msgid "Tureen from a terminal or a script. With no arguments, tureen opens its window."
+msgstr "Tureen da un terminale o da uno script. Senza argomenti, tureen apre la sua finestra."
+
+#: src/cli/main.py
+msgid "Run tureen COMMAND --help for what a command takes."
+msgstr "Esegui tureen COMANDO --help per vedere cosa accetta un comando."
+
+#: src/cli/main.py
+msgid "Show the version and exit"
+msgstr "Mostra la versione ed esci"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "Commands"
+msgstr "Comandi"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "COMMAND"
+msgstr "COMANDO"
+
+#: src/cli/main.py
+msgid "There is no command “{0}”. Run tureen --help for the commands there are."
+msgstr "Non esiste il comando «{0}». Esegui tureen --help per vedere i comandi disponibili."
+
+#: src/cli/main.py
+msgid "A question needs a command first: tureen chat followed by the question."
+msgstr "Una domanda richiede prima un comando: tureen chat seguito dalla domanda."
+
+#: src/cli/service.py
+msgid "The connection to Tureen’s background service was lost before it answered."
+msgstr "La connessione al servizio in background di Tureen è stata persa prima della risposta."
+
+#: src/cli/tools.py
+msgid "List and call Tureen’s tools"
+msgstr "Elenca e chiama gli strumenti di Tureen"
+
+#: src/cli/tools.py
+msgid "Tureen’s tools."
+msgstr "Gli strumenti di Tureen."
+
+#: src/cli/tools.py
+msgid "List the tools, with what each does"
+msgstr "Elenca gli strumenti, con ciò che fa ciascuno"
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools: the name to call each by, its title and what it does."
+msgstr "Elenca gli strumenti di Tureen: il nome con cui chiamare ciascuno, il suo titolo e ciò che fa."
+
+#: src/cli/tools.py
+msgid "Print the call’s result as JSON"
+msgstr "Stampa il risultato della chiamata come JSON"
+
+#: src/cli/options.py
+msgid "Print the run’s events as JSON, one a line, in place of the answer"
+msgstr "Stampa gli eventi dell’esecuzione come JSON, uno per riga, al posto della risposta"
+
+#: src/cli/options.py
+msgid "Print the reasoning, the tool calls and their results on standard error"
+msgstr "Stampa il ragionamento, le chiamate agli strumenti e i loro risultati sullo standard error"
+
+#: src/cli/options.py
+msgid "Print the answer whole at the end, not as it arrives"
+msgstr "Stampa la risposta intera alla fine, non man mano che arriva"
+
+#: src/cli/options.py
+msgid "CLASS"
+msgstr "CLASSE"
+
+#: src/cli/options.py
+msgid "Do not ask about calls of this class for this run: paid, read, write or network. May be given more than once"
+msgstr "Non chiedere per le chiamate di questa classe in questa esecuzione: paid, read, write o network. Si può indicare più volte"
+
+#: src/cli/options.py
+msgid "--yes execute is not allowed: a call that runs a program is always asked about."
+msgstr "--yes execute non è consentito: per una chiamata che esegue un programma si chiede sempre."
+
+#: src/cli/options.py
+msgid "--yes takes paid, read, write or network, not “{0}”."
+msgstr "--yes accetta paid, read, write o network, non «{0}»."
+
+#: src/cli/options.py
+msgid "Keep this in the history, as the window’s own are kept, and not in the activity"
+msgstr "Conserva questo nella cronologia, come quelli della finestra, e non nell’attività"
+
+#: src/cli/options.py
+msgid "Keep nothing of this once the command ends"
+msgstr "Non conservare nulla di questo al termine del comando"
+
+#: src/cli/options.py
+msgid "--save and --no-log cannot be given together."
+msgstr "--save e --no-log non possono essere dati insieme."
+
+#: src/cli/runner.py
+msgid "Calls {0} with {1}"
+msgstr "Chiama {0} con {1}"
+
+#: src/cli/runner.py
+msgid "{0} answered: {1}"
+msgstr "{0} ha risposto: {1}"
+
+#: src/cli/runner.py
+msgid "The run stopped to ask a question, and nobody here can answer it, so it was stopped."
+msgstr "L’esecuzione si è fermata per porre una domanda e qui nessuno può rispondere, quindi è stata interrotta."
+
+#: src/cli/runner.py
+msgid "The run’s events could not be read: {0}"
+msgstr "Impossibile leggere gli eventi dell’esecuzione: {0}"
+
+#: src/cli/runner.py
+msgid "Tokens: {0} in, {1} out"
+msgstr "Token: {0} in ingresso, {1} in uscita"
+
+#: src/cli/runner.py
+msgid "Cost: {0} {1}"
+msgstr "Costo: {0} {1}"
+
+#: src/cli/runner.py
+msgid "Tureen {0} took over Tureen’s background service before the run ended. The run may have stopped with it."
+msgstr "Tureen {0} ha preso il controllo del servizio in background di Tureen prima che l’esecuzione finisse. L’esecuzione potrebbe essersi fermata con esso."
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost before the run ended. The run may have stopped with it."
+msgstr "La connessione al servizio in background di Tureen è stata persa prima che l’esecuzione finisse. L’esecuzione potrebbe essersi fermata con esso."
+
+#: src/cli/tools.py
+msgid "Call a tool by its name"
+msgstr "Chiama uno strumento per nome"
+
+#: src/cli/tools.py
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Chiama uno degli strumenti di Tureen per nome, come lo indica tureen tools list, e stampa il risultato. Una chiamata che legge, raggiunge la rete o usa un host a pagamento viene eseguita senza chiedere; una che modifica qualcosa, esegue un programma o raggiunge questo computer o la rete locale viene chiesta nel terminale, o rifiutata se non ce n’è uno, a meno che --yes ne consenta la classe."
+
+#: src/cli/tools.py
+msgid "NAME"
+msgstr "NOME"
+
+#: src/cli/tools.py
+msgid "The tool’s name"
+msgstr "Il nome dello strumento"
+
+#: src/cli/tools.py
+msgid "The arguments, a JSON object; @FILE reads them from a file, and - from standard input. Without it, the tool is given none"
+msgstr "Gli argomenti, un oggetto JSON; @FILE li legge da un file, e - dallo standard input. Senza, lo strumento non ne riceve"
+
+#: src/cli/tools.py
+msgid "standard input"
+msgstr "standard input"
+
+#: src/cli/tools.py
+msgid "The arguments could not be read from {0}: {1}"
+msgstr "Impossibile leggere gli argomenti da {0}: {1}"
+
+#: src/cli/tools.py
+msgid "The arguments are not JSON: {0}"
+msgstr "Gli argomenti non sono JSON: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments are not a JSON object."
+msgstr "Gli argomenti non sono un oggetto JSON."
+
+#: src/cli/runner.py
+msgid "Stopped before Tureen’s background service answered: the run may have started all the same, from the message {0}."
+msgstr "Fermato prima che il servizio in background di Tureen rispondesse: l’esecuzione potrebbe essere iniziata comunque, dal messaggio {0}."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service did not answer in time, and the run may have started all the same, from the message {0}."
+msgstr "Il servizio in background di Tureen non ha risposto in tempo, e l’esecuzione potrebbe essere iniziata comunque, dal messaggio {0}."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be stopped, and may still be under way: {1}"
+msgstr "Impossibile fermare l’esecuzione {0}, che potrebbe essere ancora in corso: {1}"
+
+#: src/cli/runner.py
+msgid "The run {0} had not stopped {1} seconds after it was asked to, and may still be under way."
+msgstr "L’esecuzione {0} non si era fermata {1} secondi dopo la richiesta, e potrebbe essere ancora in corso."
+
+#: src/cli/runner.py
+msgid "The run {0} was stopped."
+msgstr "L’esecuzione {0} è stata fermata."
+
+#: src/cli/runner.py
+msgid "The run’s question could not be read: {0}"
+msgstr "Impossibile leggere la domanda dell’esecuzione: {0}"
+
+#: src/cli/runner.py
+msgid "it was not stored waiting in time"
+msgstr "non è stata salvata in attesa in tempo"
+
+#: src/cli/runner.py
+msgid "The run’s session was deleted before the run ended."
+msgstr "La sessione dell’esecuzione è stata eliminata prima che l’esecuzione finisse."
+
+#: src/cli/runner.py
+msgid "Standard output could not be written: {0}"
+msgstr "Impossibile scrivere sullo standard output: {0}"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost, so whether the run {0} stopped is not known."
+msgstr "La connessione al servizio in background di Tureen è stata persa, quindi non si sa se l’esecuzione {0} si sia fermata."
+
+#: src/cli/runner.py
+msgid "The run {0} had already ended."
+msgstr "L’esecuzione {0} era già finita."
+
+#: src/cli/runner.py
+msgid "The run’s question changed under each of {0} answers, so the run was stopped."
+msgstr "La domanda dell’esecuzione è cambiata a ciascuna di {0} risposte, quindi l’esecuzione è stata fermata."
+
+#: src/cli/approver.py
+msgid "{0} at {1}"
+msgstr "{0} verso {1}"
+
+#: src/cli/approver.py
+msgid "{0} needs to be asked about, and there is no terminal here to ask on."
+msgstr "Per {0} bisogna chiedere, e qui non c’è un terminale su cui chiedere."
+
+#: src/cli/approver.py
+msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
+msgstr "Per una chiamata a un indirizzo di questo computer o della tua rete locale si chiede ogni volta, quindi serve un terminale su cui chiedere."
+
+#: src/cli/approver.py
+msgid "--yes {0} would allow it for this command, and so would a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes {0} la consentirebbe per questo comando, e così una regola creata nella finestra di Tureen (Consenti sempre)."
+
+#: src/cli/approver.py
+msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes non consente una chiamata di questa classe: serve un terminale su cui chiedere, o una regola creata nella finestra di Tureen (Consenti sempre)."
+
+#: src/cli/approver.py
+msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
+msgstr "--no-log non può essere dato con --continue: elimina solo una sessione creata dal comando, e quella sessione esiste già."
+
+#: src/cli/approver.py
+msgid "reads, and changes nothing"
+msgstr "legge, e non cambia nulla"
+
+#: src/cli/approver.py
+msgid "changes files or data"
+msgstr "cambia file o dati"
+
+#: src/cli/approver.py
+msgid "reaches the network"
+msgstr "accede alla rete"
+
+#: src/cli/approver.py
+msgid "uses a paid host, which may cost money"
+msgstr "usa un server a pagamento, che può costare denaro"
+
+#: src/cli/approver.py
+msgid "runs a program"
+msgstr "esegue un programma"
+
+#: src/cli/approver.py
+msgid "yes, once"
+msgstr "sì, una volta"
+
+#: src/cli/approver.py
+msgid "yes, for the rest of this run"
+msgstr "sì, per il resto di questa esecuzione"
+
+#: src/cli/approver.py
+msgid "no"
+msgstr "no"
+
+#: src/cli/approver.py
+msgid "finish here"
+msgstr "termina qui"
+
+#: src/cli/approver.py
+msgid "carry on, the budget raised by ${0}"
+msgstr "continua, con il budget aumentato di ${0}"
+
+#: src/cli/approver.py
+msgid "carry on, the limit of tool calls raised by {0}"
+msgstr "continua, con il limite di chiamate agli strumenti aumentato di {0}"
+
+#: src/cli/approver.py
+msgid "carry on"
+msgstr "continua"
+
+#: src/cli/approver.py
+msgid "Question {0} of {1}: {2}"
+msgstr "Domanda {0} di {1}: {2}"
+
+#: src/cli/approver.py
+msgid "Tool: {0}"
+msgstr "Strumento: {0}"
+
+#: src/cli/approver.py
+msgid "Class: {0}"
+msgstr "Classe: {0}"
+
+#: src/cli/approver.py
+msgid "Address: {0}"
+msgstr "Indirizzo: {0}"
+
+#: src/cli/approver.py
+msgid "Model: {0}"
+msgstr "Modello: {0}"
+
+#: src/cli/approver.py
+msgid "Host: {0}"
+msgstr "Server: {0}"
+
+#: src/cli/approver.py
+msgid "Asked about every time: it can be allowed for this call only."
+msgstr "Si chiede ogni volta: può essere consentita solo per questa chiamata."
+
+#: src/cli/approver.py
+msgid "Arguments: {0}"
+msgstr "Argomenti: {0}"
+
+#: src/cli/approver.py
+msgid "(Shortened: --trace shows the whole call.)"
+msgstr "(Abbreviati: --trace mostra la chiamata intera.)"
+
+#: src/cli/approver.py
+msgid "Your answer [{0}, Enter = {1}]: "
+msgstr "La tua risposta [{0}, Invio = {1}]: "
+
+#: src/cli/approver.py
+msgid "This question cannot be answered on a terminal, so it is answered no."
+msgstr "A questa domanda non si può rispondere su un terminale, quindi la risposta è no."
+
+#: src/cli/approver.py
+msgid "Answer with one of {0}."
+msgstr "Rispondi con uno di questi: {0}."
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the answer is no."
+msgstr "Nessuna risposta è stata capita, quindi la risposta è no."
+
+#: src/cli/approver.py
+msgid "Answered: {0}."
+msgstr "Risposta: {0}."
+
+#: src/cli/approver.py
+msgid "The question was answered elsewhere."
+msgstr "Alla domanda è stato risposto altrove."
+
+#: src/cli/approver.py
+msgid "The question expired."
+msgstr "La domanda è scaduta."
+
+#: src/cli/approver.py
+msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
+msgstr "Il terminale non può essere impostato per leggere una riga, quindi non si chiede nulla e la risposta è no."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."
+msgstr "Impossibile chiudere l’esecuzione {0} alla sua fine. Il servizio in background di Tureen la chiuderà al prossimo avvio."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service stopped before the run ended. The run may have stopped with it."
+msgstr "Il servizio in background di Tureen si è fermato prima che l’esecuzione finisse. L’esecuzione potrebbe essersi fermata con esso."
+
+#: src/cli/output.py
+msgid "Something went wrong that Tureen did not expect: {0}"
+msgstr "Si è verificato un errore che Tureen non si aspettava: {0}"
+
+#: src/cli/service.py
+msgid "The request could not be sent: {0}"
+msgstr "Impossibile inviare la richiesta: {0}"
+
+#: src/cli/tools.py
+msgid "{0} may be given only once."
+msgstr "{0} può essere indicato una sola volta."
+
+#: src/cli/tools.py
+msgid "{0} is not a number JSON can hold"
+msgstr "{0} non è un numero che JSON possa contenere"
+
+#: src/cli/tools.py
+msgid "The arguments in {0} are more than {1} bytes, the most a call can carry."
+msgstr "Gli argomenti in {0} superano {1} byte, il massimo che una chiamata può portare."
+
+#: src/cli/tools.py
+msgid "The arguments are not UTF-8 text: {0}"
+msgstr "Gli argomenti non sono testo UTF-8: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments nest more than {0} deep."
+msgstr "Gli argomenti sono annidati per più di {0} livelli."
+
+#: src/cli/tools.py
+msgid "The call cannot be made: {0}"
+msgstr "Impossibile effettuare la chiamata: {0}"
+
+#: src/cli/tools.py
+msgid "Title"
+msgstr "Titolo"
+
+#: src/cli/tools.py
+msgid "Description"
+msgstr "Descrizione"
+
+#: src/cli/hosts.py
+msgid "List and test the hosts"
+msgstr "Elencare e verificare gli host"
+
+#: src/cli/hosts.py
+msgid "Tureen’s hosts. They are added and changed in Tureen’s window."
+msgstr ""
+"Gli host di Tureen. Si aggiungono e si modificano nella finestra di Tureen."
+
+#: src/cli/hosts.py
+msgid "List the hosts"
+msgstr "Elencare gli host"
+
+#: src/cli/hosts.py
+msgid ""
+"List Tureen’s hosts: the name and the short name that --host takes, the "
+"type, whether each is the default, is paid and has a key, and the address."
+msgstr ""
+"Elencare gli host di Tureen: il nome e il nome breve che --host accetta, il "
+"tipo, se ciascuno è quello predefinito, è a pagamento e ha una chiave, e "
+"l’indirizzo."
+
+#: src/cli/hosts.py
+msgid "Test whether the hosts answer"
+msgstr "Verificare se gli host rispondono"
+
+#: src/cli/hosts.py
+msgid ""
+"Ask a host whether it answers, or each host when none is named. The status "
+"is 0 when every host tested answered, and 1 when one did not."
+msgstr ""
+"Chiedere a un host se risponde, o a ogni host se non ne è indicato nessuno. "
+"Lo stato è 0 quando ogni host verificato ha risposto, e 1 quando uno non ha "
+"risposto."
+
+#: src/cli/hosts.py
+msgid "The host’s name, short name or id"
+msgstr "Il nome, il nome breve o l’id dell’host"
+
+#: src/cli/hosts.py
+msgid ""
+"The keyring is locked, so the keys saved in it cannot be read. Hosts that "
+"need no key still work."
+msgstr ""
+"Il portachiavi è bloccato, quindi le chiavi salvate al suo interno non si "
+"possono leggere. Gli host che non richiedono una chiave funzionano comunque."
+
+#: src/cli/hosts.py
+msgid ""
+"No keyring could be reached, so the keys saved in it cannot be read. Hosts "
+"that need no key still work."
+msgstr ""
+"Non è stato possibile raggiungere alcun portachiavi, quindi le chiavi "
+"salvate al suo interno non si possono leggere. Gli host che non richiedono "
+"una chiave funzionano comunque."
+
+#: src/cli/hosts.py
+msgid "Short name"
+msgstr "Nome breve"
+
+#: src/cli/hosts.py
+msgid "Type"
+msgstr "Tipo"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Paid"
+msgstr "A pagamento"
+
+#: src/cli/hosts.py
+msgid "Key"
+msgstr "Chiave"
+
+#: src/cli/hosts.py
+msgid "Address"
+msgstr "Indirizzo"
+
+#: src/cli/hosts.py
+msgid "No host is set up. Add one in Tureen’s window."
+msgstr "Nessun host è configurato. Aggiungetene uno nella finestra di Tureen."
+
+#: src/cli/hosts.py
+msgid "For this session"
+msgstr "Per questa sessione"
+
+#: src/cli/hosts.py
+msgid ""
+"More than one host is named “{0}”. Name one by its short name or its id: {1}"
+msgstr ""
+"Più di un host si chiama «{0}». Indicatene uno con il nome breve o l’id: {1}"
+
+#: src/cli/hosts.py
+msgid "There is no host “{0}”. Run tureen hosts list for the hosts there are."
+msgstr ""
+"Non esiste l’host «{0}». Eseguite tureen hosts list per vedere gli host "
+"disponibili."
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Host"
+msgstr "Host"
+
+#: src/cli/hosts.py
+msgid "Answered"
+msgstr "Ha risposto"
+
+#: src/cli/hosts.py
+msgid "What it said"
+msgstr "Che cosa ha detto"
+
+#: src/cli/model_options.py
+msgid ""
+"The model’s host, by its name or its short name, as tureen hosts list gives "
+"them"
+msgstr ""
+"L’host del modello, con il nome o il nome breve, come li indica tureen "
+"hosts list"
+
+#: src/cli/model_options.py
+msgid ""
+"The model, as tureen models lists it; without --host, on the default host"
+msgstr ""
+"Il modello, come lo elenca tureen models; senza --host, sull’host "
+"predefinito"
+
+#: src/cli/model_options.py
+msgid ""
+"A role whose bound model to use, such as writer or judge, in place of "
+"--host and --model"
+msgstr ""
+"Un ruolo il cui modello associato usare, come writer o judge, al posto di "
+"--host e --model"
+
+#: src/cli/model_options.py
+msgid "--role cannot be given with --host or --model."
+msgstr "--role non può essere indicato insieme a --host o --model."
+
+#: src/cli/model_options.py
+msgid "--host needs --model: the model to use on that host."
+msgstr "--host richiede --model: il modello da usare su quell’host."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default host for --model alone. Name its host with --host, or "
+"make a host the default in Tureen’s window."
+msgstr ""
+"Non c’è un host predefinito per --model da solo. Indicate il suo host con "
+"--host, o rendete predefinito un host nella finestra di Tureen."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default model. Name one with --host and --model, or a role with "
+"--role; tureen models lists the models."
+msgstr ""
+"Non c’è un modello predefinito. Indicatene uno con --host e --model, o un "
+"ruolo con --role; tureen models elenca i modelli."
+
+#: src/cli/models.py
+msgid "List the models a command may use, by host"
+msgstr "Elencare i modelli che un comando può usare, per host"
+
+#: src/cli/models.py
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "Elencare i modelli di un tipo che i comandi di Tureen possono usare, raggruppati per host. Sono elencati solo i modelli consentiti ai comandi. I modelli di embedding, che una raccolta usa, sono elencati da ogni host che sa calcolare embedding, senza esecuzione: --json stampa allora un solo oggetto JSON."
+
+#: src/cli/models.py
+msgid "The kind of model: chat (without it), decision, image or embedding"
+msgstr "Il tipo di modello: chat (senza l’opzione), decision, image o embedding"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} does not apply to --kind embedding, which starts no run."
+msgstr "{0} non vale per --kind embedding, che non avvia alcuna esecuzione."
+
+#: src/cli/models.py
+msgid "No host that can embed documents listed an embedding model."
+msgstr "Nessun host in grado di calcolare gli embedding dei documenti ha elencato un modello di embedding."
+
+#: src/cli/models.py
+msgid "images"
+msgstr "immagini"
+
+#: src/cli/models.py
+msgid "tools"
+msgstr "strumenti"
+
+#: src/cli/models.py
+msgid "These hosts did not answer: {0}"
+msgstr "Questi host non hanno risposto: {0}"
+
+#: src/cli/models.py
+msgid "No model of this kind may be used, or no host listed one."
+msgstr ""
+"Nessun modello di questo tipo può essere usato, oppure nessun host ne ha "
+"elencato uno."
+
+#: src/cli/models.py
+msgid "Roles"
+msgstr "Ruoli"
+
+#: src/cli/models.py
+msgid "Takes"
+msgstr "Accetta"
+
+#: src/cli/search.py
+msgid "Search a collection for passages"
+msgstr "Cercare passaggi in una raccolta"
+
+#: src/cli/search.py
+msgid ""
+"Search a collection of Tureen’s library for the passages nearest a query, "
+"and print each with its source."
+msgstr ""
+"Cercare in una raccolta della biblioteca di Tureen i passaggi più vicini a "
+"una richiesta, e stampare ciascuno con la sua fonte."
+
+#: src/cli/search.py
+msgid "COLLECTION"
+msgstr "RACCOLTA"
+
+#: src/cli/search.py
+msgid "The collection’s name or id"
+msgstr "Il nome o l’id della raccolta"
+
+#: src/cli/search.py
+msgid "QUERY"
+msgstr "RICHIESTA"
+
+#: src/cli/search.py
+msgid "What to search for"
+msgstr "Che cosa cercare"
+
+#: src/cli/search.py
+msgid "N"
+msgstr "N"
+
+#: src/cli/search.py
+msgid "The most passages to give, from 1 to 20; 6 without it"
+msgstr "Il numero massimo di passaggi da dare, da 1 a 20; 6 senza l’opzione"
+
+#: src/cli/search.py
+msgid ""
+"The most tokens the passages may hold together, from 256 to 64000; 8000 "
+"without it"
+msgstr ""
+"Il numero massimo di token che i passaggi possono contenere insieme, da 256 "
+"a 64000; 8000 senza l’opzione"
+
+#: src/cli/search.py
+msgid "page {0}"
+msgstr "pagina {0}"
+
+#: src/cli/search.py
+msgid "pages {0}"
+msgstr "pagine {0}"
+
+#: src/cli/search.py
+msgid "an image’s caption"
+msgstr "didascalia di un’immagine"
+
+#: src/cli/search.py
+msgid "No passage of the collection was near enough to the query."
+msgstr "Nessun passaggio della raccolta era abbastanza vicino alla richiesta."
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text"
+msgstr "Porre a un modello decisionale domande su un testo"
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text, and images if given, and print each answer on a line of its own."
+msgstr "Porre a un modello decisionale domande su un testo, e sulle immagini se ce ne sono, e stampare ogni risposta su una riga a sé."
+
+#: src/cli/decide.py
+msgid "TEXT"
+msgstr "TESTO"
+
+#: src/cli/decide.py
+msgid "What the questions are asked about"
+msgstr "Ciò su cui vertono le domande"
+
+#: src/cli/decide.py
+msgid "NAME=TYPE[:CHOICES]"
+msgstr "NOME=TIPO[:SCELTE]"
+
+#: src/cli/decide.py
+msgid "A question: its name and its type, noul, choice, score or box; a choice or a score takes its choices after a colon, parted by commas. May be given more than once"
+msgstr "Una domanda: il suo nome e il suo tipo, noul, choice, score o box; choice e score prendono le scelte dopo i due punti, separate da virgole. Può essere data più volte"
+
+#: src/cli/decide.py
+msgid "NAME=TEXT"
+msgstr "NOME=TESTO"
+
+#: src/cli/decide.py
+msgid "What is asked of the question named NAME, of any type; some hosts refuse a noul question without it. May be given more than once"
+msgstr "Ciò che chiede la domanda chiamata NOME, di qualsiasi tipo; alcuni host rifiutano una domanda noul senza di esso. Può essere dato più di una volta"
+
+#: src/cli/decide.py
+msgid "FILE"
+msgstr "FILE"
+
+#: src/cli/decide.py
+msgid "An image the questions are also about. May be given more than once"
+msgstr "Un’immagine su cui vertono anche le domande. Può essere data più volte"
+
+#: src/cli/decide.py
+msgid "A question is NAME=TYPE, such as fits=noul or tone=choice:calm,angry, not “{0}”."
+msgstr "Una domanda è NOME=TIPO, come fits=noul o tone=choice:calm,angry, non «{0}»."
+
+#: src/cli/decide.py
+msgid "A question’s type is noul, choice, score or box, not “{0}”."
+msgstr "Il tipo di una domanda è noul, choice, score o box, non «{0}»."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes no choices: “{1}”."
+msgstr "Una domanda di tipo {0} non prende scelte: «{1}»."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes its choices after a colon, parted by commas, such as {1}={0}:low,high."
+msgstr "Una domanda di tipo {0} prende le scelte dopo i due punti, separate da virgole, come {1}={0}:low,high."
+
+#: src/cli/decide.py
+msgid "A score takes at most {0} levels."
+msgstr "Uno score ha al massimo {0} livelli."
+
+#: src/cli/decide.py
+msgid "The question {0} is given twice."
+msgstr "La domanda {0} è data due volte."
+
+#: src/cli/decide.py
+msgid "Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”."
+msgstr "I criteri sono NOME=TESTO, il nome di una domanda e ciò che chiede, non «{0}»."
+
+#: src/cli/decide.py
+msgid "No --question gives the question {0} that --criteria names."
+msgstr "Nessun --question dà la domanda {0} che --criteria nomina."
+
+#: src/cli/decide.py
+msgid "The criteria of the question {0} are given twice."
+msgstr "I criteri della domanda {0} sono dati due volte."
+
+#: src/cli/decide.py
+msgid "At most {0} images may be given."
+msgstr "Si possono dare al massimo {0} immagini."
+
+#: src/cli/decide.py
+msgid "refused"
+msgstr "rifiutata"
+
+#: src/cli/decide.py
+msgid "not answered"
+msgstr "senza risposta"
+
+#: src/cli/decide.py
+msgid "not a valid answer"
+msgstr "risposta non valida"
+
+#: src/cli/image.py
+msgid "Make images from a prompt and write them to files"
+msgstr "Creare immagini da un prompt e scriverle in file"
+
+#: src/cli/image.py
+msgid "Ask an image model for images from a prompt, write each to a file and print its path. A file that is there already is never replaced: a name that is taken gets a number."
+msgstr "Chiedere immagini a un modello di immagini a partire da un prompt, scrivere ciascuna in un file e stamparne il percorso. Un file già presente non viene mai sostituito: un nome già usato riceve un numero."
+
+#: src/cli/image.py
+msgid "PROMPT"
+msgstr "PROMPT"
+
+#: src/cli/image.py
+msgid "What the image shows"
+msgstr "Ciò che mostra l’immagine"
+
+#: src/cli/files.py
+msgid "PATH"
+msgstr "PERCORSO"
+
+#: src/cli/image.py
+msgid "A file or a folder to write to. Without it, the current folder, when standard output is a terminal"
+msgstr "Un file o una cartella in cui scrivere. Senza l’opzione, la cartella corrente, quando l’output standard è un terminale"
+
+#: src/cli/image.py
+msgid "How many images to ask for, from 1 to 4"
+msgstr "Quante immagini chiedere, da 1 a 4"
+
+#: src/cli/chat.py
+msgid "Ask a model, as a chat does, and print its answer as it comes"
+msgstr "Chiedere a un modello, come fa una chat, e stampare la risposta man mano che arriva"
+
+#: src/cli/chat.py
+msgid "Ask a model one turn of a chat, and print its answer as it comes. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT. The model may call the tools --tool names: each call is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Chiedere a un modello un turno di una chat e stampare la risposta man mano che arriva. Lo standard input viene letto ogni volta che non è un terminale (indicare < /dev/null dove è una pipe lasciata aperta): ciò che contiene viene prima, poi una riga vuota, poi PROMPT. Il modello può chiamare gli strumenti indicati da --tool: ogni chiamata viene chiesta nel terminale, o rifiutata se non ce n’è uno, a meno che --yes non ne consenta la classe."
+
+#: src/cli/chat.py
+msgid "What to ask"
+msgstr "Che cosa chiedere"
+
+#: src/cli/chat.py
+msgid "An image to send with the prompt. May be given more than once"
+msgstr "Un’immagine da inviare con il prompt. Può essere data più volte"
+
+#: src/cli/chat.py
+msgid "A text file to send after the prompt. May be given more than once"
+msgstr "Un file di testo da inviare dopo il prompt. Può essere dato più volte"
+
+#: src/cli/chat.py
+msgid "A JSON Schema the reply must fit: the reply is asked for as JSON, and a reply that does not fit ends with status 1"
+msgstr "Uno schema JSON a cui la risposta deve aderire: la risposta viene chiesta come JSON, e una risposta che non aderisce termina con lo stato 1"
+
+#: src/cli/chat.py
+msgid "One of Tureen’s tools the model may call, as tureen tools list names it. May be given more than once"
+msgstr "Uno degli strumenti di Tureen che il modello può chiamare, come lo indica tureen tools list. Può essere dato più volte"
+
+#: src/cli/chat.py
+msgid "ID"
+msgstr "ID"
+
+#: src/cli/chat.py
+msgid "A new turn in this chat session, a command’s or the window’s. Its last turn’s model and system prompt are used unless given; nothing else of it is"
+msgstr "Un nuovo turno in questa sessione di chat, quella di un comando o quella della finestra. Il modello e il prompt di sistema del suo ultimo turno sono usati se non indicati; nient’altro"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not UTF-8 text: {1}"
+msgstr "Lo schema in {0} non è testo UTF-8: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} nests too deep."
+msgstr "Lo schema in {0} è annidato troppo in profondità."
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not JSON: {1}"
+msgstr "Lo schema in {0} non è JSON: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not a JSON object."
+msgstr "Lo schema in {0} non è un oggetto JSON."
+
+#: src/cli/chat.py
+msgid "{0} is not UTF-8 text. --file takes text files; an image goes with --image."
+msgstr "{0} non è testo UTF-8. --file accetta file di testo; un’immagine va con --image."
+
+#: src/cli/chat.py
+msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
+msgstr "{0} non è un’immagine PNG, JPEG, GIF o WebP. --image accetta queste; un file di testo va con --file."
+
+#: src/cli/chat.py src/cli/model_options.py
+msgid "{0} cannot be empty."
+msgstr "{0} non può essere vuoto."
+
+#: src/cli/chat.py
+msgid "The message is larger than {0}, the most one request can carry. Send less text, or fewer or smaller images."
+msgstr "Il messaggio supera {0}, il massimo che una richiesta può portare. Inviare meno testo, o immagini meno numerose o più piccole."
+
+#: src/cli/chat.py
+msgid "The chat ended with no reply to check against the schema."
+msgstr "La chat è terminata senza una risposta da verificare rispetto allo schema."
+
+#: src/cli/chat.py
+msgid "Standard input could not be read: {0}"
+msgstr "Impossibile leggere lo standard input: {0}"
+
+#: src/cli/chat.py
+msgid "Standard input holds more than {0} bytes, the most a request can carry."
+msgstr "Lo standard input contiene più di {0} byte, il massimo che una richiesta può portare."
+
+#: src/cli/chat.py
+msgid "Standard input is not UTF-8 text: {0}"
+msgstr "Lo standard input non è testo UTF-8: {0}"
+
+#: src/cli/runner.py
+msgid "There is no session {0}."
+msgstr "Non esiste la sessione {0}."
+
+#: src/cli/chat.py
+msgid "The session {0} is not a chat, so a chat turn cannot be added to it."
+msgstr "La sessione {0} non è una chat, quindi non le si può aggiungere un turno di chat."
+
+#: src/cli/runner.py
+msgid "The session {0} has a run that has not ended. Wait for it to end, or stop it, then try again."
+msgstr "La sessione {0} ha un’esecuzione non ancora terminata. Attendere che termini, o fermarla, quindi riprovare."
+
+#: src/cli/chat.py
+msgid "Give a prompt: as an argument, on standard input, or both."
+msgstr "Fornire un prompt: come argomento, sullo standard input, o entrambi."
+
+#: src/cli/chat.py
+msgid "There is no tool named {0}. tureen tools list gives the tools."
+msgstr "Non esiste uno strumento chiamato {0}. tureen tools list elenca gli strumenti."
+
+#: src/cli/chat.py
+msgid "{0} cannot call tools, so --tool cannot be given for it."
+msgstr "{0} non può chiamare strumenti, quindi --tool non può essere dato per esso."
+
+#: src/cli/chat.py
+msgid "The chat cannot be asked: {0}"
+msgstr "Impossibile chiedere alla chat: {0}"
+
+#: src/cli/chat.py
+msgid "The reply is not JSON: {0}"
+msgstr "La risposta non è JSON: {0}"
+
+#: src/cli/chat.py
+msgid "The reply does not fit the schema at {0}: {1}"
+msgstr "La risposta non aderisce allo schema in {0}: {1}"
+
+#: src/cli/chat.py
+msgid "The reply could not be checked against the schema: {0}"
+msgstr "Impossibile verificare la risposta rispetto allo schema: {0}"
+
+#: src/cli/tools.py
+msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"
+msgstr "Un file o una cartella in cui scrivere ogni file salvato dallo strumento. Senza l’opzione, non viene scritto nulla"
+
+#: src/cli/files.py
+msgid "{0} MiB"
+msgstr "{0} MiB"
+
+#: src/cli/files.py
+msgid "{0} could not be read: {1}"
+msgstr "Impossibile leggere {0}: {1}"
+
+#: src/cli/files.py
+msgid "{0} is not a file."
+msgstr "{0} non è un file."
+
+#: src/cli/files.py
+msgid "{0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{0} supera {1}, il massimo che può contenere un file inviato a Tureen."
+
+#: src/cli/files.py
+msgid "Say where to write the files with -o, a file or a folder: standard output is not a terminal, so they are not written to the current folder."
+msgstr "Indica con -o dove scrivere i file, un file o una cartella: l’output standard non è un terminale, quindi non vengono scritti nella cartella corrente."
+
+#: src/cli/files.py
+msgid "-o needs a file or a folder."
+msgstr "-o richiede un file o una cartella."
+
+#: src/cli/files.py
+msgid "The folder {0} does not exist."
+msgstr "La cartella {0} non esiste."
+
+#: src/cli/files.py
+msgid "Files cannot be written in the folder {0}."
+msgstr "Impossibile scrivere file nella cartella {0}."
+
+#: src/cli/files.py
+msgid "what Tureen’s background service sent is not the whole file"
+msgstr "ciò che il servizio in background di Tureen ha inviato non è il file intero"
+
+#: src/cli/files.py
+msgid "every name it could take is taken"
+msgstr "tutti i nomi che potrebbe avere sono già usati"
+
+#: src/cli/files.py
+msgid "The result holds no file, so nothing was written."
+msgstr "Il risultato non contiene alcun file, quindi non è stato scritto nulla."
+
+#: src/cli/files.py
+msgid "A file could not be written: {0}"
+msgstr "Impossibile scrivere un file: {0}"
+
+#: src/cli/files.py
+msgid "Written: {0}"
+msgstr "Scritto: {0}"
+
+#: src/cli/files.py
+msgid "Stopped before every file was written."
+msgstr "Interrotto prima che tutti i file fossero scritti."
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "La connessione si è interrotta durante l’invio. Quando Tureen si sarà riconnesso, questa scheda mostrerà se è stato ricevuto."
@@ -5242,3 +6312,614 @@ msgstr "La connessione si è interrotta durante l’invio. Quando Tureen si sar�
 #: src/widgets/chat_view.py
 msgid "It was not received. Send it again."
 msgstr "Non è stato ricevuto. Invialo di nuovo."
+
+#: src/cli/service.py
+msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
+msgstr "Questo comando è stato avviato dall’agente di Tureen, e un comando così può solo leggere: non può avviare un’esecuzione né cambiare nulla."
+
+#: src/cli/history.py
+msgid "List, show and export the sessions Tureen keeps"
+msgstr "Elenca, mostra ed esporta le sessioni che Tureen conserva"
+
+#: src/cli/history.py
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
+msgstr "Le sessioni che Tureen conserva: la cronologia, che la finestra mostra, e l’attività, ciò che hanno fatto i comandi."
+
+#: src/cli/history.py
+msgid "List the sessions, newest first"
+msgstr "Elenca le sessioni, le più recenti per prime"
+
+#: src/cli/history.py
+msgid "List the sessions of the history, newest first: the id that show, export and chat --continue take, when each was started, its kind and its title."
+msgstr "Elenca le sessioni della cronologia, le più recenti per prime: l’id che show, export e chat --continue accettano, quando è iniziata ciascuna, il suo tipo e il suo titolo."
+
+#: src/cli/history.py
+msgid "List what commands did instead, their tool runs among them"
+msgstr "Elenca invece ciò che hanno fatto i comandi, comprese le loro esecuzioni di strumenti"
+
+#: src/cli/history.py
+msgid "KIND"
+msgstr "TIPO"
+
+#: src/cli/history.py
+msgid "Only sessions of this kind: {0}"
+msgstr "Solo sessioni di questo tipo: {0}"
+
+#: src/cli/history.py
+msgid "The most sessions to list, from 1 to {0}; {1} without it"
+msgstr "Il numero massimo di sessioni da elencare, da 1 a {0}; {1} senza"
+
+#: src/cli/history.py
+msgid "Show a session"
+msgstr "Mostra una sessione"
+
+#: src/cli/history.py
+msgid "Show a session: each turn’s prompt and reply, and what each run did."
+msgstr "Mostra una sessione: il prompt e la risposta di ogni turno, e ciò che ha fatto ogni esecuzione."
+
+#: src/cli/history.py
+msgid "The session’s id, as tureen history list gives it"
+msgstr "L’id della sessione, come lo dà tureen history list"
+
+#: src/cli/history.py
+msgid "Print the session and its runs as JSON"
+msgstr "Stampa la sessione e le sue esecuzioni come JSON"
+
+#: src/cli/history.py
+msgid "Write a session out as Markdown or JSON"
+msgstr "Scrivi una sessione come Markdown o JSON"
+
+#: src/cli/history.py
+msgid "Write a session of the history out, as the window exports it: to standard output, or to a new file with -o."
+msgstr "Scrivi una sessione della cronologia come la esporta la finestra: sull’output standard, o in un nuovo file con -o."
+
+#: src/cli/history.py
+msgid "FORMAT"
+msgstr "FORMATO"
+
+#: src/cli/history.py
+msgid "markdown or json; markdown without it"
+msgstr "markdown o json; markdown senza"
+
+#: src/cli/history.py
+msgid "A new file, or a folder, to write the session to. Without it, standard output"
+msgstr "Un nuovo file, o una cartella, in cui scrivere la sessione. Senza, l’output standard"
+
+#: src/cli/history.py
+msgid "--limit is a number from 1 to {0}."
+msgstr "--limit è un numero da 1 a {0}."
+
+#: src/cli/history.py
+msgid "Started"
+msgstr "Inizio"
+
+#: src/cli/history.py
+msgid "Kind"
+msgstr "Tipo"
+
+#: src/cli/history.py
+msgid "Nothing is in the activity."
+msgstr "Non c’è nulla nell’attività."
+
+#: src/cli/history.py
+msgid "No session is in the history."
+msgstr "Non c’è alcuna sessione nella cronologia."
+
+#: src/cli/history.py
+msgid "Only the newest {0} are listed; there are older ones."
+msgstr "Sono elencate solo le {0} più recenti; ce ne sono di più vecchie."
+
+#: src/cli/history.py
+msgid "{0} bytes"
+msgstr "{0} byte"
+
+#: src/cli/history.py
+msgid "{0} KiB"
+msgstr "{0} KiB"
+
+#: src/cli/history.py
+msgid "{0} (its file is gone)"
+msgstr "{0} (il suo file non c’è più)"
+
+#: src/cli/history.py
+msgid "Session {0}"
+msgstr "Sessione {0}"
+
+#: src/cli/history.py
+msgid "Title: {0}"
+msgstr "Titolo: {0}"
+
+#: src/cli/history.py
+msgid "Kind: {0}"
+msgstr "Tipo: {0}"
+
+#: src/cli/history.py
+msgid "In the history"
+msgstr "Nella cronologia"
+
+#: src/cli/history.py
+msgid "In the activity: made by a command"
+msgstr "Nell’attività: creata da un comando"
+
+#: src/cli/history.py
+msgid "Started {0}, last active {1}"
+msgstr "Iniziata {0}, ultima attività {1}"
+
+#: src/cli/history.py
+msgid "No run is kept in this session."
+msgstr "In questa sessione non è conservata alcuna esecuzione."
+
+#: src/cli/history.py
+msgid "Turn {0}"
+msgstr "Turno {0}"
+
+#: src/cli/history.py
+msgid "Model: {0} on {1}"
+msgstr "Modello: {0} su {1}"
+
+#: src/cli/history.py
+msgid "Why: {0}"
+msgstr "Motivo: {0}"
+
+#: src/cli/history.py
+msgid "completed"
+msgstr "completata"
+
+#: src/cli/history.py
+msgid "cancelled"
+msgstr "annullata"
+
+#: src/cli/history.py
+msgid "refused before it started"
+msgstr "rifiutata prima di iniziare"
+
+#: src/cli/history.py
+msgid "stopped at a limit"
+msgstr "fermata a un limite"
+
+#: src/cli/history.py
+msgid "failed"
+msgstr "non riuscita"
+
+#: src/cli/history.py
+msgid "waiting for an answer"
+msgstr "in attesa di una risposta"
+
+#: src/cli/history.py
+msgid "waiting for the results of its tool calls"
+msgstr "in attesa dei risultati delle sue chiamate di strumenti"
+
+#: src/cli/history.py
+msgid "under way"
+msgstr "in corso"
+
+#: src/cli/history.py
+msgid "Reasoning: {0}"
+msgstr "Ragionamento: {0}"
+
+#: src/cli/history.py
+msgid "Subagent {0}"
+msgstr "Subagente {0}"
+
+#: src/cli/history.py
+msgid "State:"
+msgstr "Stato:"
+
+#: src/cli/history.py
+msgid "Prompt:"
+msgstr "Prompt:"
+
+#: src/cli/history.py
+msgid "Reply from {0}:"
+msgstr "Risposta da {0}:"
+
+#: src/cli/history.py
+msgid "Reply:"
+msgstr "Risposta:"
+
+#: src/cli/history.py
+msgid "Attached: {0}"
+msgstr "Allegato: {0}"
+
+#: src/cli/history.py
+msgid "Tool call {0} ({1}): {2}"
+msgstr "Chiamata dello strumento {0} ({1}): {2}"
+
+#: src/cli/history.py
+msgid "Result: {0}"
+msgstr "Risultato: {0}"
+
+#: src/cli/history.py
+msgid "File: {0}"
+msgstr "File: {0}"
+
+#: src/cli/history.py
+msgid "done"
+msgstr "eseguita"
+
+#: src/cli/history.py
+msgid "no longer fits the tool"
+msgstr "non corrisponde più allo strumento"
+
+#: src/cli/history.py
+msgid "waiting for its result"
+msgstr "in attesa del suo risultato"
+
+#: src/cli/history.py
+msgid "no result"
+msgstr "nessun risultato"
+
+#: src/cli/history.py
+msgid "Answers:"
+msgstr "Risposte:"
+
+#: src/cli/history.py
+msgid "Image: {0}"
+msgstr "Immagine: {0}"
+
+#: src/cli/history.py
+msgid "How the call ended: {0}"
+msgstr "Come è terminata la chiamata: {0}"
+
+#: src/cli/history.py
+msgid "Asked: {0}"
+msgstr "Chiesto: {0}"
+
+#: src/cli/history.py
+msgid "Answer: {0}"
+msgstr "Risposta: {0}"
+
+#: src/cli/history.py
+msgid "Not answered yet"
+msgstr "Non ancora risposto"
+
+#: src/cli/history.py
+msgid "Ending: {0}"
+msgstr "Esito: {0}"
+
+#: src/cli/history.py
+msgid "Result:"
+msgstr "Risultato:"
+
+#: src/cli/history.py
+msgid "A session of the kind {0} cannot be exported. tureen history show {1} --json gives it whole."
+msgstr "Una sessione del tipo {0} non può essere esportata. tureen history show {1} --json la dà per intero."
+
+#: src/cli/history.py
+msgid "The session could not be written out: {0}"
+msgstr "Non è stato possibile scrivere la sessione: {0}"
+
+#: src/cli/history.py
+msgid "Stopped before the session was written out."
+msgstr "Fermato prima che la sessione fosse scritta."
+
+#: src/cli/settings.py
+msgid "List and read the settings"
+msgstr "Elenca e leggi le impostazioni"
+
+#: src/cli/settings.py
+msgid "Tureen’s settings. They are changed in Tureen’s window."
+msgstr "Le impostazioni di Tureen. Si cambiano nella finestra di Tureen."
+
+#: src/cli/settings.py
+msgid "List the settings with their values"
+msgstr "Elenca le impostazioni con i loro valori"
+
+#: src/cli/settings.py
+msgid "List Tureen’s settings: each one’s key, its value, where the value comes from, and what it is."
+msgstr "Elenca le impostazioni di Tureen: la chiave di ciascuna, il suo valore, da dove viene il valore e che cos’è."
+
+#: src/cli/settings.py
+msgid "Read one setting"
+msgstr "Leggi un’impostazione"
+
+#: src/cli/settings.py
+msgid "Read one of Tureen’s settings: its value, where the value comes from, and what it is."
+msgstr "Leggi una delle impostazioni di Tureen: il suo valore, da dove viene il valore e che cos’è."
+
+#: src/cli/settings.py
+msgid "KEY"
+msgstr "CHIAVE"
+
+#: src/cli/settings.py
+msgid "The setting’s key, as tureen settings list gives it"
+msgstr "La chiave dell’impostazione, come la dà tureen settings list"
+
+#: src/cli/settings.py
+msgid "PROFILE"
+msgstr "PROFILO"
+
+#: src/cli/settings.py
+msgid "The values a profile gets: {0}; cli, the command line’s, without it"
+msgstr "I valori che riceve un profilo: {0}; cli, quello della riga di comando, senza"
+
+#: src/cli/settings.py
+msgid "Built in"
+msgstr "Integrato"
+
+#: src/cli/settings.py
+msgid "Built in for this profile"
+msgstr "Integrato per questo profilo"
+
+#: src/cli/settings.py
+msgid "Set for every profile"
+msgstr "Impostato per ogni profilo"
+
+#: src/cli/settings.py
+msgid "Set for this profile"
+msgstr "Impostato per questo profilo"
+
+#: src/cli/settings.py
+msgid "Not set"
+msgstr "Non impostato"
+
+#: src/cli/settings.py
+msgid "There is no setting “{0}”. Run tureen settings list for the settings there are."
+msgstr "Non esiste l’impostazione «{0}». Esegui tureen settings list per le impostazioni che ci sono."
+
+#: src/cli/settings.py
+msgid "Setting"
+msgstr "Impostazione"
+
+#: src/cli/settings.py
+msgid "Value"
+msgstr "Valore"
+
+#: src/cli/settings.py
+msgid "From"
+msgstr "Origine"
+
+#: src/cli/settings.py
+msgid "What it is"
+msgstr "Che cos’è"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals"
+msgstr "Elenca le risposte ricordate alle approvazioni"
+
+#: src/cli/rules.py
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
+msgstr "Le risposte alle approvazioni che Tureen conserva, date con Consenti sempre o Non consentire mai. Si rimuovono nella finestra di Tureen."
+
+#: src/cli/rules.py
+msgid "List the rules"
+msgstr "Elenca le regole"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals: what each allows or refuses, whom it applies to, and when it was last used."
+msgstr "Elenca le risposte ricordate alle approvazioni: che cosa consente o rifiuta ciascuna, a chi si applica e quando è stata usata l’ultima volta."
+
+#: src/cli/rules.py
+msgid "Tabs, commands and agent runs"
+msgstr "Schede, comandi ed esecuzioni di agenti"
+
+#: src/cli/rules.py
+msgid "No answer to an approval is remembered."
+msgstr "Nessuna risposta a un’approvazione è ricordata."
+
+#: src/cli/rules.py
+msgid "Rule"
+msgstr "Regola"
+
+#: src/cli/rules.py
+msgid "Applies to"
+msgstr "Si applica a"
+
+#: src/cli/rules.py
+msgid "Last used"
+msgstr "Ultimo uso"
+
+#: src/cli/collections.py
+msgid "List, create, fill, build and delete collections"
+msgstr "Elencare, creare, riempire, costruire ed eliminare raccolte"
+
+#: src/cli/collections.py
+msgid "The collections of Tureen’s knowledge library, which tureen search searches."
+msgstr "Le raccolte della biblioteca di conoscenze di Tureen, in cui cerca tureen search."
+
+#: src/cli/collections.py
+msgid "List the collections"
+msgstr "Elencare le raccolte"
+
+#: src/cli/collections.py
+msgid "List the collections: the name, how many documents each holds and how many are ready to search, the embedding model and the id."
+msgstr "Elencare le raccolte: il nome, quanti documenti contiene ciascuna e quanti sono pronti per la ricerca, il modello di embedding e l’id."
+
+#: src/cli/collections.py
+msgid "Create a collection"
+msgstr "Creare una raccolta"
+
+#: src/cli/collections.py
+msgid "Create an empty collection whose documents an embedding model of a host prepares. tureen models --kind embedding lists them."
+msgstr "Creare una raccolta vuota i cui documenti sono preparati da un modello di embedding di un host. tureen models --kind embedding li elenca."
+
+#: src/cli/collections.py
+msgid "The new collection’s name"
+msgstr "Il nome della nuova raccolta"
+
+#: src/cli/collections.py
+msgid "The host’s embedding model"
+msgstr "Il modello di embedding dell’host"
+
+#: src/cli/collections.py
+msgid "Add files to a collection"
+msgstr "Aggiungere file a una raccolta"
+
+#: src/cli/collections.py
+msgid "Add PDF, UTF-8 text or image files to a collection as documents, and print the id of each document added."
+msgstr "Aggiungere file PDF, di testo UTF-8 o di immagine a una raccolta come documenti, e stampare l’id di ogni documento aggiunto."
+
+#: src/cli/collections.py
+msgid "A file to add"
+msgstr "Un file da aggiungere"
+
+#: src/cli/collections.py
+msgid "Prepare a collection’s documents for search"
+msgstr "Preparare i documenti di una raccolta per la ricerca"
+
+#: src/cli/collections.py
+msgid "Prepare every document of a collection that is not ready, and wait until each is. Ctrl+C stops it."
+msgstr "Preparare ogni documento di una raccolta che non è pronto, e attendere che lo sia ciascuno. Ctrl+C lo ferma."
+
+#: src/cli/collections.py
+msgid "Delete a collection"
+msgstr "Eliminare una raccolta"
+
+#: src/cli/collections.py
+msgid "Delete a collection; its documents stay in the library. On a terminal its name is asked for again."
+msgstr "Eliminare una raccolta; i suoi documenti restano nella biblioteca. Su un terminale il suo nome viene chiesto di nuovo."
+
+#: src/cli/collections.py
+msgid "Delete without asking: needed where there is no terminal to ask on"
+msgstr "Eliminare senza chiedere: necessario dove non c’è un terminale su cui chiedere"
+
+#: src/cli/collections.py
+msgid "More than one collection is named “{0}”. Name one by its id: {1}"
+msgstr "Più di una raccolta si chiama «{0}». Indicatene una con l’id: {1}"
+
+#: src/cli/collections.py
+msgid "There is no collection “{0}”. Run tureen collections list for the collections there are."
+msgstr "Non esiste la raccolta «{0}». Eseguite tureen collections list per vedere le raccolte disponibili."
+
+#: src/cli/collections.py
+msgid "Documents"
+msgstr "Documenti"
+
+#: src/cli/collections.py
+msgid "The library has no collection. Make one with tureen collections create."
+msgstr "La biblioteca non ha raccolte. Createne una con tureen collections create."
+
+#: src/cli/collections.py
+msgid "A collection named “{0}” is there already. Choose another name."
+msgstr "Esiste già una raccolta chiamata «{0}». Scegliete un altro nome."
+
+#: src/cli/collections.py
+msgid "{0} cannot embed documents: choose a host whose type can."
+msgstr "{0} non può creare embedding di documenti: scegliete un host il cui tipo lo consenta."
+
+#: src/cli/collections.py
+msgid "{0} has no embedding model “{1}”. tureen models --kind embedding lists them."
+msgstr "{0} non ha il modello di embedding «{1}». tureen models --kind embedding li elenca."
+
+#: src/cli/collections.py
+msgid "Added {0}."
+msgstr "{0} aggiunto."
+
+#: src/cli/collections.py
+msgid "{0} was not added: {1}"
+msgstr "{0} non è stato aggiunto: {1}"
+
+#: src/cli/collections.py
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#: src/cli/collections.py
+msgid "{0} was added, and needs attention: {1}"
+msgstr "{0} è stato aggiunto e richiede attenzione: {1}"
+
+#: src/cli/collections.py
+msgid "Documents ready: {0} of {1}"
+msgstr "Documenti pronti: {0} su {1}"
+
+#: src/cli/collections.py
+msgid "{0} is not ready: {1}"
+msgstr "{0} non è pronto: {1}"
+
+#: src/cli/collections.py
+msgid "Deleting a collection is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "L’eliminazione di una raccolta viene chiesta su un terminale, e qui non ce n’è uno: indicate --yes-delete per eliminarla senza chiedere."
+
+#: src/cli/collections.py
+msgid "Delete the collection “{0}”? This cannot be undone."
+msgstr "Eliminare la raccolta «{0}»? L’operazione non si può annullare."
+
+#: src/cli/collections.py
+msgid "ID: {0}"
+msgstr "Id: {0}"
+
+#: src/cli/collections.py
+msgid "Documents: {0}. They stay in the library."
+msgstr "Documenti: {0}. Restano nella biblioteca."
+
+#: src/cli/collections.py
+msgid "Nothing was deleted."
+msgstr "Non è stato eliminato nulla."
+
+#: src/cli/collections.py
+msgid "Deleted the collection “{0}”."
+msgstr "La raccolta «{0}» è stata eliminata."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service no longer knows the job."
+msgstr "Il servizio in background di Tureen non conosce più l’attività."
+
+#: src/cli/collections.py
+msgid "The connection to Tureen’s background service was lost, so whether the job stopped is not known."
+msgstr "La connessione al servizio in background di Tureen è stata persa, quindi non si sa se l’attività si sia fermata."
+
+#: src/cli/collections.py
+msgid "The job could not be stopped, and may still be under way: {0}"
+msgstr "Impossibile fermare l’attività, che potrebbe essere ancora in corso: {0}"
+
+#: src/cli/collections.py
+msgid "The job had not stopped {0} seconds after it was asked to, and may still be under way."
+msgstr "L’attività non si era fermata {0} secondi dopo la richiesta, e potrebbe essere ancora in corso."
+
+#: src/cli/collections.py
+msgid "The job had already ended."
+msgstr "L’attività era già finita."
+
+#: src/cli/collections.py
+msgid "The job was stopped."
+msgstr "L’attività è stata fermata."
+
+#: src/cli/collections.py
+msgid "Whether the collection was made is not known: tureen collections list shows the collections."
+msgstr "Non si sa se la raccolta sia stata creata: tureen collections list mostra le raccolte."
+
+#: src/cli/collections.py
+msgid "The collection was not made."
+msgstr "La raccolta non è stata creata."
+
+#: src/cli/collections.py
+msgid "The collection was made all the same."
+msgstr "La raccolta è stata creata comunque."
+
+#: src/cli/collections.py
+#, python-brace-format
+msgid "{0} file of {1} was not added."
+msgid_plural "{0} files of {1} were not added."
+msgstr[0] "{0} file su {1} non è stato aggiunto."
+msgstr[1] "{0} file su {1} non sono stati aggiunti."
+
+#: src/cli/collections.py
+msgid "Whether {0} was added is not known: tureen collections list shows how many documents the collection holds."
+msgstr "Non si sa se {0} sia stato aggiunto: tureen collections list mostra quanti documenti contiene la raccolta."
+
+#: src/cli/collections.py
+msgid "{0} was not added."
+msgstr "{0} non è stato aggiunto."
+
+#: src/cli/collections.py
+msgid "The files after it were not added."
+msgstr "I file successivi non sono stati aggiunti."
+
+#: src/cli/collections.py
+msgid "Reading {0}…"
+msgstr "Lettura di {0}…"
+
+#: src/cli/collections.py
+msgid "Type its name, in capitals or not, or its ID to delete it, Enter to keep it: "
+msgstr "Digita il suo nome, maiuscolo o no, o il suo ID per eliminarla, Invio per tenerla: "
+
+#: src/cli/collections.py
+msgid "The collection was already gone."
+msgstr "La raccolta non c’era già più."
+
+#: src/cli/collections.py
+msgid "The job was stopped from elsewhere: in Tureen’s window, or by another command."
+msgstr "Il processo è stato fermato altrove: nella finestra di Tureen o da un altro comando."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
+msgstr "Il servizio in background di Tureen non ha risposto alla richiesta di fermare il processo, quindi non si sa se si sia fermato."

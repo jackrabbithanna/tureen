@@ -1,5 +1,9 @@
 """The history's questions, each read from the run store alone: the sessions listed, those a search finds, title
-completions, and the drafts. Each takes plain arguments and gives plain data, so it can be asked through a call."""
+completions, and the drafts. Each takes plain arguments and gives plain data, so it can be asked through a call.
+
+The window's sidebar and its search show the history's sessions alone, origin `window`: what a command made (origin
+`cli`, or `mcp` for an outside client) is the activity record's, listed by `session_page` with its origin, until a
+command's `--save` moves it to the history."""
 from gettext import gettext as _
 import re
 import unicodedata
@@ -11,6 +15,11 @@ CATEGORIES = ('drafts', 'pinned', 'chat', 'comparison', 'conversation', 'decisio
 LISTED = CATEGORIES[2:]
 # The modes of the drafts it lists: each listed kind's, and a tab of single responses', whose drafts have no session.
 DRAFT_MODES = (*LISTED, 'generate')
+# The origin of the history's sessions; the activity record's are the others' (`ACTIVITY`), and a `tool` run's of
+# any origin, listed with them (`ACTIVITY_KINDS`).
+HISTORY = 'window'
+ACTIVITY = ('cli', 'mcp')
+ACTIVITY_KINDS = ('tool',)
 # Rows of a group shown before Show more; one more is read, to know whether there are more.
 SHOWN = 5
 COMPLETIONS = 8
@@ -52,14 +61,14 @@ def _groups(conn, kinds, expanded, select, params):
             condition, values = 's.is_pinned=1 AND s.kind IN ' + _marks(kinds), kinds
         else:
             condition, values = 's.is_pinned=0 AND s.kind=?', (key,)
-        rows = conn.execute(select + ' WHERE ' + condition + ' ORDER BY s.updated_at DESC,s.id LIMIT ?',
-                            (*params, *values, _limit(key, expanded))).fetchall()
+        rows = conn.execute(select + ' WHERE ' + condition + ' AND s.origin=? ORDER BY s.updated_at DESC,s.id LIMIT ?',
+                            (*params, *values, HISTORY, _limit(key, expanded))).fetchall()
         groups[key] = [dict(row) for row in rows]
     return groups
 
 
 def list_sessions(connections, kinds=None, expanded=()):
-    """The sessions of `kinds` (every listed kind without), newest first: {'pinned': rows, kind: rows}.
+    """The history's sessions of `kinds` (every listed kind without), newest first: {'pinned': rows, kind: rows}.
 
     A group holds six rows, or all of them when its key is in `expanded`. A row is the session's `id`, `title`,
     `kind`, `is_pinned` and `updated_at`, with no `match_uid` and an empty `snippet`."""
@@ -70,7 +79,7 @@ def list_sessions(connections, kinds=None, expanded=()):
 
 
 def search_sessions(connections, query, kinds=None, expanded=()):
-    """The sessions of `kinds` whose title or a message matches every word of `query` as a prefix, grouped and
+    """The history's sessions of `kinds` whose title or a message matches every word of `query` as a prefix, grouped and
     sized as `list_sessions`. A row's `match_uid` is the message found (None for its title) and `snippet` the
     text around it; a title match comes first. A query with no words finds nothing."""
     kinds = _listed(kinds)
@@ -123,7 +132,7 @@ def _drafts(conn, query, modes, limit, field='d.text', after=None):
 
 
 def title_completions(connections, query, kinds=None, modes=None):
-    """Up to eight titles that complete `query`, newest first, each once: sessions' of `kinds` whose title matches
+    """Up to eight titles that complete `query`, newest first, each once: the history's sessions' of `kinds` whose title matches
     it, and drafts' of `modes` whose first 80 characters do. Each is its `title`, `kind` ('drafts' for a draft),
     `is_pinned` and `updated_at`."""
     kinds = _listed(kinds)
@@ -134,8 +143,9 @@ def title_completions(connections, query, kinds=None, modes=None):
     with connections.connection() as conn:
         found = [dict(row) for row in conn.execute(f'''SELECT s.title,s.kind,s.is_pinned,s.updated_at
             FROM (SELECT session_id AS id FROM title_search WHERE title_search MATCH ?) t
-            JOIN sessions s ON s.id=t.id WHERE s.kind IN {_marks(kinds)}
-            GROUP BY s.title ORDER BY max(s.updated_at) DESC,s.title LIMIT ?''', (expression, *kinds, COMPLETIONS))]
+            JOIN sessions s ON s.id=t.id WHERE s.kind IN {_marks(kinds)} AND s.origin=?
+            GROUP BY s.title ORDER BY max(s.updated_at) DESC,s.title LIMIT ?''',
+                                                   (expression, *kinds, HISTORY, COMPLETIONS))]
         for row in _drafts(conn, query, modes, COMPLETIONS, 'substr(d.text,1,80)'):
             found.append(dict(title=row['title'], kind='drafts', is_pinned=False, updated_at=row['updated_at']))
     unique: dict = {}
@@ -170,19 +180,23 @@ def pin_session(connections, session_id, pinned):
 
 
 def listed_sessions(connections, kinds=None, until=None):
-    """The ids of every listed session of `kinds` (every listed kind without), made at or before `until` if given."""
+    """The ids of every listed session of the history's (origin `window`, as the window shows them) of `kinds` (every
+    listed kind without), made at or before `until` if given. A command's or an outside client's is not one."""
     kinds = _listed(kinds)
     with connections.connection() as conn:
         return [row[0] for row in conn.execute(
-            f'SELECT id FROM sessions WHERE kind IN {_marks(kinds)} AND created_at<=?',
-            (*kinds, float('inf') if until is None else until))]
+            f'SELECT id FROM sessions WHERE kind IN {_marks(kinds)} AND origin=? AND created_at<=?',
+            (*kinds, HISTORY, float('inf') if until is None else until))]
 
 
 def session_page(connections, kinds=None, pinned=None, origin=None, after=None, limit=50):
-    """Listed sessions newest made first, `limit` of them after the (created_at, id) `after`, and one more if there
+    """Sessions of `kinds` newest made first, `limit` of them after the (created_at, id) `after`, and one more if there
     is one: a session's place never moves, so a listing read in pages while sessions are written sees each that
-    stays exactly once. Each row is the session's whole row."""
-    kinds = _listed(kinds)
+    stays exactly once. Each row is the session's whole row. `kinds` are the listed ones and `tool`; without, every
+    listed kind, and `tool` too for an origin of the activity (`ACTIVITY`). Without `origin`, of every origin."""
+    if kinds is None:
+        kinds = LISTED + (ACTIVITY_KINDS if origin in ACTIVITY else ())
+    kinds = tuple(kind for kind in kinds if kind in LISTED + ACTIVITY_KINDS)
     conditions, values = [f'kind IN {_marks(kinds)}'], list(kinds)
     if pinned is not None:
         conditions.append('is_pinned=?')
@@ -201,8 +215,8 @@ def session_page(connections, kinds=None, pinned=None, origin=None, after=None, 
 
 def search_hits(connections, query, session_id=None, after=None, limit=50):
     """What a search finds, `limit` hits after `after` and one more if there is one. Without `session_id`: the
-    listed sessions whose title matches, newest entry first, then each message that matches; with it, only that
-    session's messages (find in session). `after` is a hit's (phase, rowid): titles are phase 0, messages 1. Each
+    history's listed sessions whose title matches, newest entry first, then each message of theirs that matches; with
+    it, only that session's messages (find in session), whatever its origin. `after` is a hit's (phase, rowid): titles are phase 0, messages 1. Each
     hit is its `session_id`, `kind`, `title`, the message's `uid` and `run_id` (None for a title), `snippet`,
     `phase` and `rowid`."""
     expression = _expression(query)
@@ -215,12 +229,13 @@ def search_hits(connections, query, session_id=None, after=None, limit=50):
             hits += [dict(row) for row in conn.execute(f'''SELECT s.id AS session_id,s.kind,s.title,NULL AS uid,
                     NULL AS run_id,s.title AS snippet,0 AS phase,title_search.rowid AS rowid
                 FROM title_search JOIN sessions s ON s.id=title_search.session_id
-                WHERE title_search MATCH ? AND s.kind IN {_marks(LISTED)} AND title_search.rowid<?
-                ORDER BY title_search.rowid DESC LIMIT ?''', (expression, *LISTED, rowid or float('inf'), limit + 1))]
+                WHERE title_search MATCH ? AND s.kind IN {_marks(LISTED)} AND s.origin=? AND title_search.rowid<?
+                ORDER BY title_search.rowid DESC LIMIT ?''',
+                                           (expression, *LISTED, HISTORY, rowid or float('inf'), limit + 1))]
             rowid = None
         if len(hits) <= limit:
             scope, values = ('s.id=?', (session_id,)) if session_id is not None else (
-                f's.kind IN {_marks(LISTED)}', LISTED)
+                f's.kind IN {_marks(LISTED)} AND s.origin=?', (*LISTED, HISTORY))
             hits += [dict(row) for row in conn.execute(f'''SELECT s.id AS session_id,s.kind,s.title,
                     message_search.message_uid AS uid,d.run_id,snippet(message_search,2,'','','…',20) AS snippet,
                     1 AS phase,message_search.rowid AS rowid

@@ -50,7 +50,7 @@ SOME = {
     'hosts/list': {}, 'hosts/get': {'id': 'x'}, 'hosts/address': {'id': 'x'}, 'hosts/test': {'id': 'x'},
     'hosts/add': {'name': 'n', 'url': 'not a url', 'provider': 'ollama'}, 'hosts/update': {'id': 'x', 'name': 'n'},
     'hosts/delete': {'id': 'x'}, 'models/list': {'hostId': 'x', 'kind': 'chat'}, 'models/get': {'hostId': 'x', 'model': 'm'},
-    'models/running': {'hostId': 'x'}, 'models/unload': {'hostId': 'x', 'model': 'm'},
+    'models/resolve': {'model': {'host': 'x', 'name': 'm'}}, 'models/running': {'hostId': 'x'}, 'models/unload': {'hostId': 'x', 'model': 'm'},
     'models/pull': {'hostId': 'x', 'model': 'm'}, 'models/delete': {'hostId': 'x', 'model': 'm'},
     'jobs/list': {}, 'jobs/get': {'id': 'x'}, 'jobs/cancel': {'id': 'x'}, 'settings/get': {'keys': ['limits.max_turns']},
     'settings/set': {'key': 'x', 'value': 1}, 'settings/clear': {'key': 'x'},
@@ -617,6 +617,8 @@ class AccessTests(test_engine.EngineCase):
         client.delete_draft({'id': 'd'})
         self.runtime.context.tools.register('kit', kit_tools())
         self.assertEqual(len(client.list_tools({'contextId': session_id})['tools']), len(kit_tools()) + len(self.runtime.context.tools.names('tureen')))
+        self.assertEqual(client.resolve_model({'model': {'host': 'Local', 'name': 'one'}}),
+                         {'hostId': 'a41d', 'model': 'one'})
         client.delete_all_sessions({})
         until(lambda: len(notices) >= 2, WAIT)
         self.assertEqual(self.answers(client)['sessions/get'], 'ok')

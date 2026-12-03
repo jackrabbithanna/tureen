@@ -327,6 +327,100 @@ class ReplaceTests(HandleCase):
         self.assertEqual(self.take.calls, [{'prompt': 'another fox'}])
 
 
+class AttachmentTests(HandleCase):
+    """`attachment#k`: the k-th artifact the message that started a `tool` run names (`executor.attachments_named`)."""
+
+    def setUp(self):
+        super().setUp()
+        self.take = self.kit['kit_take']
+
+    def with_parts(self, parts, arguments, state=rec.COMPLETED, record=None):
+        """A run of `record` (a `kit_take` call) from a message of `parts`, reached `state`."""
+        record = record or tool_run.request_record('kit_take', arguments)
+        task = self.engine.send(rec.send_params(test_engine.user(parts=parts), record))
+        return self.reach(task['id'], state)
+
+    def test_the_messages_artifacts_are_named_in_order_as_a_value_and_in_text(self):
+        uploaded = self.engine.write_artifact({'mediaType': 'image/png', 'data': base64.b64encode(PNG).decode()})
+        parts = [rec.text_part('kit_take'), rec.raw_part(b'a quiet note', 'text/plain', 'note.txt'),
+                 rec.url_part('https://example.org/elsewhere.png', 'image/png'),
+                 rec.url_part(uploaded['url'], 'image/png')]
+        written = {'prompt': 'Read: {{attachment#1}}', 'image': {'ref': 'attachment#2'},
+                   'images': [{'ref': 'attachment#2'}, {'ref': 'attachment#1'}]}
+        task = self.with_parts(parts, written)
+        given, = self.take.calls
+        self.assertEqual(given['prompt'], 'Read: a quiet note')
+        self.assertEqual((given['image']['ref'], given['image']['artifactId'], given['image']['mediaType'],
+                          given['image']['size']), ('attachment#2', uploaded['artifactId'], 'image/png', len(PNG)))
+        self.assertEqual(self.take.read, [('attachment#2', PNG, 'image/png'), ('attachment#2', PNG, 'image/png'),
+                                          ('attachment#1', b'a quiet note', 'text/plain')])
+        # The log and the request keep the arguments as written; an attachment is no stored handle.
+        item, = self.tool_calls(task['id'])
+        self.assertEqual(json.loads(item['fields']['arguments']), written)
+        self.assertEqual(self.db.runs.get_run(task['id'])['request']['arguments'], written)
+        self.assertIsNone(self.db.artifacts.find(task['contextId'], 'attachment#1'))
+
+    def test_a_number_out_of_range_and_a_part_that_is_no_artifact_are_unknown_handles(self):
+        parts = [rec.text_part('kit_take'), rec.url_part('https://example.org/a.png', 'image/png'),
+                 rec.raw_part(PNG, 'image/png')]
+        for arguments, words in (({'image': {'ref': 'attachment#0'}}, 'There is no artifact attachment#0 in this '
+                                                                       'session.'),
+                                 ({'image': {'ref': 'attachment#2'}}, 'There is no artifact attachment#2 in this '
+                                                                       'session.'),
+                                 ({'prompt': '{{attachment#3}}'}, 'There is no artifact attachment#3 in this '
+                                                                  'session.')):
+            with self.subTest(arguments=arguments):
+                self.invalid(self.with_parts(parts, arguments, rec.FAILED), words)
+        # With no artifact in the message, the first is unknown too: a URL elsewhere is no attachment.
+        self.invalid(self.with_parts(parts[:2], {'image': {'ref': 'attachment#1'}}, rec.FAILED),
+                     'There is no artifact attachment#1 in this session.')
+        self.assertEqual(self.take.calls, [])
+
+    def test_in_a_run_of_another_kind_a_models_call_finds_no_attachment(self):
+        context_id = str(uuid.uuid4())
+        settled: list = []
+
+        def action(context):
+            tools = self.runtime.context.tools.tool_set(['kit_take'])
+            made = self.runtime.context.executor.run_calls(
+                context, tools, [executor_tests.call('kit_take', {'image': {'ref': 'attachment#1'}})])
+            settled.extend(made.settled)
+            return made.ask
+        self.kinds['agent'].script(context_id, [[action]])
+        task = self.engine.send(rec.send_params(
+            test_engine.user(context_id=context_id, parts=[rec.text_part('Look'), rec.raw_part(PNG, 'image/png')]),
+            {'kind': 'agent'}))
+        self.reach(task['id'], rec.COMPLETED)
+        one, = settled
+        self.assertEqual(one.ending, ev.ENDED_INVALID)
+        self.assertIn('There is no artifact attachment#1 in this session.', one.content)
+        self.assertEqual(self.take.calls, [])
+
+    def test_attachment_is_no_kind_a_tool_can_store(self):
+        from src.tools.executor import ATTACHMENT
+        from src.tools.types import ARTIFACT_KINDS
+        self.assertNotIn(ATTACHMENT, ARTIFACT_KINDS)
+
+    def test_a_result_names_every_artifact_its_tool_stored_in_order(self):
+        class Twice(type(self.kit['kit_read'])):
+            name, title, kind = 'kit_twice', 'Twice', 'image'
+            description = 'Store two images.'
+
+            def run(self, args, ctx, cancel):
+                first = ctx.store_artifact('image', data=PNG, media_type='image/png')
+                ctx.store_artifact('image', data=PNG + b'2', media_type='image/png')
+                return ToolResult(artifact=first, summary='stored two')
+        self.runtime.context.tools.register('twice', [Twice()])
+        session = str(uuid.uuid4())
+        task = self.in_session('kit_twice', {'key': 'a'}, session)
+        result = self.last(task['id'])['result']
+        urls = [artifact_url(self.db.artifacts.find(session, handle)['id']) for handle in ('image#1', 'image#2')]
+        self.assertEqual((result['artifactUrl'], result['artifactUrls']), (urls[0], urls))
+        self.assertEqual(self.result_metadata(task['id'])['artifactUrls'], urls)
+        # A tool that stores nothing names none.
+        self.assertNotIn('artifactUrls', self.last(self.in_session('kit_take', {'prompt': 'x'}, session)['id'])['result'])
+
+
 class AskTests(HandleCase):
     def test_an_approval_for_a_call_with_a_handle_is_answered_after_a_restart(self):
         session = str(uuid.uuid4())

@@ -16,7 +16,8 @@ from gi.repository import Adw, GLib, Gtk
 from .drafts import Lane
 from .engine import own
 from .engine.errors import EngineError
-from .settings_descriptors import APPROVALS, GENERAL, LIMITS, RULES, Group
+from .rule_words import rule_words
+from .settings_descriptors import ACTIVITY, APPROVALS, GENERAL, LIMITS, RULES, Group
 from .settings_registry import default_registry
 from .widgets.setting_rows import SettingRow
 from .widgets.timeline import plain
@@ -85,30 +86,6 @@ class DefaultHostRow:
 
 def _when(stamp) -> str:
     return time.strftime('%Y-%m-%d %H:%M', time.localtime(own.seconds(stamp)))
-
-
-def rule_words(rule: dict, tool_title, host_name) -> str:
-    """What a rule (`rules/list`) says, in words a person reads: `tool_title(name)` gives a tool's title, and
-    `host_name(id)` a host's name. Every part that came from outside is plain text (`plain`)."""
-    allow = rule['effect'] == 'allow'
-    kind = rule['kind']
-    tool = plain(tool_title(rule['tool'])) if rule.get('tool') else ''
-    if kind == 'site':
-        words = _('Always allow {tool} to reach {site}') if allow else _('Never allow {tool} to reach {site}')
-        return words.format(tool=tool, site=plain(rule['site']))
-    if kind == 'tool' and rule.get('model'):
-        words = (_('Always allow {tool} to use {model} on {host}') if allow
-                 else _('Never allow {tool} to use {model} on {host}'))
-        return words.format(tool=tool, model=plain(rule['model']), host=plain(host_name(rule['hostId'])))
-    if kind == 'mcp_tool':
-        words = (_('Always allow {tool} of an outside server') if allow
-                 else _('Never allow {tool} of an outside server'))
-        return words.format(tool=tool)
-    if kind == 'command':
-        words = (_('Always allow commands starting with {prefix}') if allow
-                 else _('Never allow commands starting with {prefix}'))
-        return words.format(prefix=plain(' '.join(rule['prefix'])))
-    return (_('Always allow {tool}') if allow else _('Never allow {tool}')).format(tool=tool)
 
 
 def rule_details(rule: dict) -> str:
@@ -212,7 +189,7 @@ class RulesList:
             self.row.append(self.rows[rule['id']])
 
     def _make(self, rule):
-        words = rule_words(rule, self._title, self._host)
+        words = rule_words(rule, self._title, self._host, plain)
         failure = self.failures.get(rule['id'])
         row = Adw.ActionRow(title=words, use_markup=False,
                             subtitle=failure or rule_details(rule))
@@ -271,7 +248,7 @@ class RulesList:
 # The rows for values that are columns of other tables, by the group they are shown in.
 COLUMN_ROWS = ((HOSTS, DefaultHostRow), (RULES, RulesList))
 # The groups in the order they stand; any other after them, in the order met.
-ORDER = (HOSTS.id, APPROVALS.id, LIMITS.id, RULES.id)
+ORDER = (HOSTS.id, ACTIVITY.id, APPROVALS.id, LIMITS.id, RULES.id)
 
 
 class PreferencesDialog(Adw.PreferencesDialog):

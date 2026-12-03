@@ -84,7 +84,7 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'delete_draft', 'read_artifact', 'write_artifact',
             # On hosts, models, jobs and settings, and their notices.
             'list_hosts', 'get_host', 'host_address', 'test_host', 'add_host', 'update_host', 'delete_host', 'list_models',
-            'get_model', 'running_models', 'unload_model', 'pull_model', 'delete_model', 'list_jobs', 'get_job',
+            'get_model', 'resolve_model', 'running_models', 'unload_model', 'pull_model', 'delete_model', 'list_jobs', 'get_job',
             'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'listen_changes',
             # On the remembered answers to approvals.
             'list_rules', 'delete_rule',
@@ -121,6 +121,13 @@ NOT_MIRRORED = {
     'on_host': "The engine's lanes to each host, for its own calls.",
     'start_job': "Jobs are begun by the engine's own calls, such as `models/pull`.",
     'find_job': "The engine's own calls look for a job already asked; a client lists them with `jobs/list`.",
+    'holder': "The server's: a command's connection holds the sessions its runs make that are not kept.",
+    'let_go': 'The same: the server lets go as the connection closes.',
+    'unkept_ended': "The engine's own, as a run whose session is not kept ends.",
+    'kept': "The engine's own, as a session not kept has a second turn or is moved to the history.",
+    'delete_unkept': 'The daemon deletes what a stop left of sessions not kept, as it starts.',
+    'start_sweeping': "The daemon starts the activity's sweep once it serves.",
+    'sweep_activity': "The daemon's timer sweeps the activity; the setting `activity.keep_days` says how old.",
 }
 # Parameters of a mirrored call the client does not take, with why.
 NOT_TAKEN = {
@@ -130,6 +137,8 @@ NOT_TAKEN = {
     ('subscribe_events', 'replayed'): "The server's, to tell a client in the opened notice how many items are the "
                                       "replay; the client counts it itself.",
     ('subscribe_task', 'replayed'): 'The same.',
+    ('send', 'holder'): "The server's, for a command's connection (`Engine.holder`); a client's connection is its "
+                        "own.",
     ('delete_session', 'deadline'): "The engine's bound on stopping the session's runs; the socket's call has "
                                     "none, and the engine's own applies.",
 }
@@ -284,6 +293,9 @@ class EngineClient:
 
     def get_model(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('models/get', params, timeout)
+
+    def resolve_model(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('models/resolve', params, timeout)
 
     def running_models(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('models/running', params, timeout)

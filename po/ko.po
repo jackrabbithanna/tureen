@@ -599,7 +599,7 @@ msgstr "저장"
 msgid "Host type"
 msgstr "서버 유형"
 
-#: src/host_edit_dialog.ui:47 src/model_manager.py:638
+#: src/host_edit_dialog.ui:47 src/model_manager.py:638 src/cli/tools.py
 msgid "Name"
 msgstr "이름"
 
@@ -1533,6 +1533,30 @@ msgstr "기본 모델"
 msgid "The model commands and quick ask use on the default host."
 msgstr "명령과 빠른 질문이 기본 서버에서 사용하는 모델입니다."
 
+#: src/settings_registry.py
+msgid "Record commands"
+msgstr "명령 기록"
+
+#: src/settings_registry.py
+msgid "Keep what each command did in the activity, apart from the history. A command run with --save is kept in the history all the same."
+msgstr "각 명령이 한 일을 기록과 따로 활동에 보관합니다. --save로 실행한 명령은 그래도 기록에 보관됩니다."
+
+#: src/settings_registry.py
+msgid "Keep activity for (days)"
+msgstr "활동 보관 기간(일)"
+
+#: src/settings_registry.py
+msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
+msgstr "명령과 도구 실행을 제거하기 전까지 보관하는 기간입니다. 0이면 영구히 보관합니다."
+
+#: src/settings_descriptors.py
+msgid "Command Line"
+msgstr "명령줄"
+
+#: src/settings_descriptors.py
+msgid "What commands run from a terminal do is kept apart from the history."
+msgstr "터미널에서 실행한 명령이 한 일은 기록과 따로 보관됩니다."
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "The {part} part of these settings is malformed."
@@ -1602,7 +1626,7 @@ msgstr "다른 서버가 이미 짧은 이름 {name}을(를) 쓰고 있습니다
 msgid "Attachment {0}"
 msgstr "첨부 파일 {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/cli/main.py
 msgid "Arguments"
 msgstr "인수"
 
@@ -1877,11 +1901,11 @@ msgstr "다시 시도"
 msgid "Checking the database…"
 msgstr "데이터베이스 확인 중…"
 
-#: src/startup.py:91
+#: src/attach_failure.py
 msgid "Could Not Open the Database"
 msgstr "데이터베이스를 열 수 없습니다"
 
-#: src/startup.py:95
+#: src/attach_failure.py
 #, python-brace-format
 msgid "Database backup: {0}"
 msgstr "데이터베이스 백업: {0}"
@@ -1890,10 +1914,6 @@ msgstr "데이터베이스 백업: {0}"
 #, python-brace-format
 msgid "Another Tureen engine is using the data folder {0}."
 msgstr "다른 Tureen 엔진이 데이터 폴더 {0}을(를) 사용하고 있습니다."
-
-#: src/daemon.py
-msgid "There is no runtime folder for the daemon’s socket: XDG_RUNTIME_DIR is not set."
-msgstr "데몬 소켓을 위한 런타임 폴더가 없습니다: XDG_RUNTIME_DIR이 설정되지 않았습니다."
 
 #: src/daemon.py
 #, python-brace-format
@@ -1970,7 +1990,7 @@ msgstr "새 응답"
 msgid "Discard Draft"
 msgstr "초안 버리기"
 
-#: src/tab.py:131 src/tab.py:142
+#: src/tab.py:131 src/tab.py:142 src/cli/main.py
 msgid "Options"
 msgstr "옵션"
 
@@ -4925,6 +4945,38 @@ msgstr "호스트가 {0}초 안에 응답하지 않았습니다."
 msgid "This server does not offer this operation."
 msgstr "이 서버는 이 작업을 제공하지 않습니다."
 
+#: src/engine/models.py
+msgid "More than one host is named {0}. Name one by its id: {1}."
+msgstr "이름이 {0}인 호스트가 둘 이상입니다. ID로 하나를 지정하세요: {1}."
+
+#: src/engine/models.py
+msgid "There is no host named {0}."
+msgstr "이름이 {0}인 호스트가 없습니다."
+
+#: src/engine/models.py
+msgid "There is no role named {0}."
+msgstr "이름이 {0}인 역할이 없습니다."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for chatting."
+msgstr "역할 {0}은(는) 채팅용 역할이 아닙니다."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for deciding."
+msgstr "역할 {0}은(는) 결정용 역할이 아닙니다."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for making images."
+msgstr "역할 {0}은(는) 이미지 생성용 역할이 아닙니다."
+
+#: src/engine/models.py
+msgid "The role {0} is not bound to a model."
+msgstr "역할 {0}은(는) 어떤 모델에도 연결되어 있지 않습니다."
+
+#: src/chat_run.py
+msgid "The schema nests too deep."
+msgstr "스키마가 너무 깊이 중첩되어 있습니다."
+
 #: src/engine/jobs.py
 #, python-brace-format
 msgid "There is no such job."
@@ -4950,41 +5002,89 @@ msgstr "이 파일을 읽을 수 없습니다. 다시 선택하세요."
 msgid "This document could not be read: {0}"
 msgstr "이 문서를 읽을 수 없습니다: {0}"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Could Not Start Tureen"
 msgstr "Tureen을 시작할 수 없습니다"
 
-#: src/startup.py
-msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
-msgstr "Tureen 백그라운드 서비스의 소켓용 폴더가 없습니다: XDG_RUNTIME_DIR이 설정되어 있지 않습니다."
+#: src/attach_failure.py src/daemon.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set, and {0} is not a folder of yours alone. Log in to this computer, or let your services run without a login (loginctl enable-linger), or set XDG_RUNTIME_DIR to a folder only you can enter."
+msgstr "Tureen 백그라운드 서비스의 소켓용 폴더가 없습니다: XDG_RUNTIME_DIR이 설정되어 있지 않고 {0}은(는) 사용자만의 폴더가 아닙니다. 이 컴퓨터에 로그인하거나, 로그인 없이 서비스가 실행되도록 하거나(loginctl enable-linger), XDG_RUNTIME_DIR을 사용자만 들어갈 수 있는 폴더로 설정하세요."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
 msgstr "이 세션의 Tureen 백그라운드 서비스가 다른 데이터 폴더를 사용합니다. 그것을 사용하는 항목을 닫은 다음 다시 시도하세요."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
 msgstr "Tureen {0}이(가) 아직 백그라운드에서 실행 중입니다. 작업이 끝날 때까지 기다리세요: 끝나고 약 30초 후에 종료되며 그 후 Tureen을 열 수 있습니다."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
 msgstr "Tureen {0}이(가) 백그라운드에서 실행 중이며, 어느 버전이 더 최신인지 알 수 없습니다. Tureen 창을 모두 닫고 종료될 때까지 기다린 다음 다시 시도하세요."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
 msgstr "Tureen {0}이(가) 아직 백그라운드에서 실행 중이며 이 버전을 위해 {1}초 안에 종료되지 않았습니다. 잠시 후 다시 시도하세요. 그래도 실행 중이면 로그아웃했다가 다시 로그인하여 종료하세요."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "다른 버전의 Tureen이 백그라운드에서 실행 중입니다. 작업을 마치고 종료된 후 다시 시도하세요."
 
-#: src/startup.py
+#: src/attach_failure.py src/cli/service.py
 msgid "Tureen’s background service did not answer in time. Try again."
 msgstr "Tureen 백그라운드 서비스가 제시간에 응답하지 않았습니다. 다시 시도하세요."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen’s background service stopped as it started. Its log is {0}."
 msgstr "Tureen 백그라운드 서비스가 시작하면서 멈췄습니다. 로그는 {0}입니다."
+
+#: src/attach_failure.py
+msgid "a window is open"
+msgstr "창이 열려 있음"
+
+#: src/attach_failure.py
+msgid "another command is using it"
+msgstr "다른 명령이 사용 중임"
+
+#: src/attach_failure.py
+msgid "another program is connected to it"
+msgstr "다른 프로그램이 연결되어 있음"
+
+#: src/attach_failure.py
+msgid "a run is working"
+msgstr "실행이 진행 중임"
+
+#: src/attach_failure.py
+msgid "a run is waiting for an answer"
+msgstr "실행이 답변을 기다리는 중임"
+
+#: src/attach_failure.py
+msgid "an import or another job is running"
+msgstr "가져오기 또는 다른 작업이 진행 중임"
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, which is newer than this command, of Tureen {1}. This command is the older one, perhaps from an earlier installation or a terminal opened before an update: use the newer tureen."
+msgstr "Tureen {0}이(가) 실행 중이며, 이 명령(Tureen {1})보다 최신입니다. 이 명령이 더 오래된 것으로, 이전 설치나 업데이트 전에 연 터미널에서 온 것일 수 있습니다. 최신 tureen을 사용하세요."
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, and which of it and this command, of Tureen {1}, is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr "Tureen {0}이(가) 실행 중이며, 그것과 이 명령(Tureen {1}) 중 어느 쪽이 더 최신인지 알 수 없습니다. Tureen 창을 모두 닫고 종료될 때까지 기다린 다음 다시 시도하세요."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is still running. Wait until it exits, and try again."
+msgstr "이전 버전의 Tureen {0}이(가) 아직 실행 중입니다. 종료될 때까지 기다린 다음 다시 시도하세요."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running, and a command Tureen itself started may not ask it to exit. Wait until it exits, and try again."
+msgstr "이전 버전의 Tureen {0}이(가) 실행 중이며, Tureen이 직접 시작한 명령은 종료를 요청할 수 없습니다. 종료될 때까지 기다린 다음 다시 시도하세요."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close it or wait, then try again."
+msgstr "이전 버전의 Tureen {0}이(가) 실행 중이며 사용 중입니다({1}). 닫거나 기다린 다음 다시 시도하세요."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
+msgstr "이전 버전의 Tureen {0}이(가) 실행 중이며 이 명령을 위해 종료되지 않았습니다. 닫거나 기다린 다음 다시 시도하세요."
 
 #: src/startup.py
 msgid "Still opening the database…"
@@ -5042,7 +5142,7 @@ msgstr "답변을 기다리는 작업이 있는데 종료할까요?"
 msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
 msgstr "답변을 기다리는 작업은 계속 기다립니다: Tureen을 다시 열 때 답변하세요."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "이 창이 열려 있는 동안 Tureen이 버전 {0}(으)로 업데이트되었습니다. Tureen을 닫고 다시 시작하세요."
 
@@ -5058,6 +5158,953 @@ msgstr "이 작업이 진행되는 동안 Tureen 백그라운드 서비스가 �
 msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
 msgstr "Tureen 백그라운드 서비스를 시작할 수 없습니다: 이 프로세스는 tureen 실행기로 시작되지 않았습니다."
 
+#: src/cli/main.py
+msgid "Usage: "
+msgstr "사용법: "
+
+#: src/cli/main.py
+msgid "Show this help and exit"
+msgstr "이 도움말을 표시하고 종료"
+
+#: src/cli/main.py
+msgid "Tureen from a terminal or a script. With no arguments, tureen opens its window."
+msgstr "터미널이나 스크립트에서 쓰는 Tureen. 인수 없이 실행하면 tureen이 창을 엽니다."
+
+#: src/cli/main.py
+msgid "Run tureen COMMAND --help for what a command takes."
+msgstr "명령이 받는 것을 보려면 tureen 명령 --help를 실행하세요."
+
+#: src/cli/main.py
+msgid "Show the version and exit"
+msgstr "버전을 표시하고 종료"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "Commands"
+msgstr "명령"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "COMMAND"
+msgstr "명령"
+
+#: src/cli/main.py
+msgid "There is no command “{0}”. Run tureen --help for the commands there are."
+msgstr "“{0}” 명령이 없습니다. 사용할 수 있는 명령은 tureen --help를 실행해 확인하세요."
+
+#: src/cli/main.py
+msgid "A question needs a command first: tureen chat followed by the question."
+msgstr "질문 앞에는 명령이 필요합니다: tureen chat 다음에 질문을 쓰세요."
+
+#: src/cli/service.py
+msgid "The connection to Tureen’s background service was lost before it answered."
+msgstr "Tureen 백그라운드 서비스가 응답하기 전에 연결이 끊어졌습니다."
+
+#: src/cli/tools.py
+msgid "List and call Tureen’s tools"
+msgstr "Tureen 도구 목록 표시 및 호출"
+
+#: src/cli/tools.py
+msgid "Tureen’s tools."
+msgstr "Tureen의 도구."
+
+#: src/cli/tools.py
+msgid "List the tools, with what each does"
+msgstr "도구와 각 도구가 하는 일 목록 표시"
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools: the name to call each by, its title and what it does."
+msgstr "Tureen의 도구 목록을 표시합니다: 각 도구를 부르는 이름, 제목, 하는 일."
+
+#: src/cli/tools.py
+msgid "Print the call’s result as JSON"
+msgstr "호출 결과를 JSON으로 출력"
+
+#: src/cli/options.py
+msgid "Print the run’s events as JSON, one a line, in place of the answer"
+msgstr "답변 대신 실행 이벤트를 한 줄에 하나씩 JSON으로 출력"
+
+#: src/cli/options.py
+msgid "Print the reasoning, the tool calls and their results on standard error"
+msgstr "추론, 도구 호출과 그 결과를 표준 오류에 출력"
+
+#: src/cli/options.py
+msgid "Print the answer whole at the end, not as it arrives"
+msgstr "답변을 도착하는 대로가 아니라 마지막에 한꺼번에 출력"
+
+#: src/cli/options.py
+msgid "CLASS"
+msgstr "클래스"
+
+#: src/cli/options.py
+msgid "Do not ask about calls of this class for this run: paid, read, write or network. May be given more than once"
+msgstr "이 실행에서 이 클래스의 호출은 묻지 않음: paid, read, write 또는 network. 여러 번 지정할 수 있음"
+
+#: src/cli/options.py
+msgid "--yes execute is not allowed: a call that runs a program is always asked about."
+msgstr "--yes execute는 허용되지 않습니다: 프로그램을 실행하는 호출은 항상 확인합니다."
+
+#: src/cli/options.py
+msgid "--yes takes paid, read, write or network, not “{0}”."
+msgstr "--yes에는 paid, read, write 또는 network만 쓸 수 있으며 “{0}”은(는) 쓸 수 없습니다."
+
+#: src/cli/options.py
+msgid "Keep this in the history, as the window’s own are kept, and not in the activity"
+msgstr "이것을 활동이 아니라 창의 것처럼 기록에 보관"
+
+#: src/cli/options.py
+msgid "Keep nothing of this once the command ends"
+msgstr "명령이 끝나면 이것에 관해 아무것도 보관하지 않음"
+
+#: src/cli/options.py
+msgid "--save and --no-log cannot be given together."
+msgstr "--save와 --no-log는 함께 지정할 수 없습니다."
+
+#: src/cli/runner.py
+msgid "Calls {0} with {1}"
+msgstr "{0}을(를) {1}(으)로 호출합니다"
+
+#: src/cli/runner.py
+msgid "{0} answered: {1}"
+msgstr "{0}의 응답: {1}"
+
+#: src/cli/runner.py
+msgid "The run stopped to ask a question, and nobody here can answer it, so it was stopped."
+msgstr "실행이 질문을 하려고 멈췄지만 여기에는 답할 사람이 없어 중지되었습니다."
+
+#: src/cli/runner.py
+msgid "The run’s events could not be read: {0}"
+msgstr "실행 이벤트를 읽을 수 없습니다: {0}"
+
+#: src/cli/runner.py
+msgid "Tokens: {0} in, {1} out"
+msgstr "토큰: 입력 {0}, 출력 {1}"
+
+#: src/cli/runner.py
+msgid "Cost: {0} {1}"
+msgstr "비용: {0} {1}"
+
+#: src/cli/runner.py
+msgid "Tureen {0} took over Tureen’s background service before the run ended. The run may have stopped with it."
+msgstr "실행이 끝나기 전에 Tureen {0}이(가) Tureen 백그라운드 서비스를 넘겨받았습니다. 실행도 함께 중지되었을 수 있습니다."
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost before the run ended. The run may have stopped with it."
+msgstr "실행이 끝나기 전에 Tureen 백그라운드 서비스와의 연결이 끊어졌습니다. 실행도 함께 중지되었을 수 있습니다."
+
+#: src/cli/tools.py
+msgid "Call a tool by its name"
+msgstr "이름으로 도구 호출"
+
+#: src/cli/tools.py
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "tureen tools list가 보여 주는 이름으로 Tureen 도구 하나를 호출하고 그 결과를 출력합니다. 읽기, 네트워크 접근, 유료 호스트 사용을 하는 호출은 묻지 않고 실행됩니다. 무언가를 바꾸거나, 프로그램을 실행하거나, 이 컴퓨터나 로컬 네트워크에 접근하는 호출은 터미널에서 묻고, 터미널이 없으면 거부합니다. 단, --yes가 그 종류를 허용하면 예외입니다."
+
+#: src/cli/tools.py
+msgid "NAME"
+msgstr "이름"
+
+#: src/cli/tools.py
+msgid "The tool’s name"
+msgstr "도구 이름"
+
+#: src/cli/tools.py
+msgid "The arguments, a JSON object; @FILE reads them from a file, and - from standard input. Without it, the tool is given none"
+msgstr "인수(JSON 객체). @FILE은 파일에서, -는 표준 입력에서 읽습니다. 지정하지 않으면 도구에 인수가 전달되지 않습니다"
+
+#: src/cli/tools.py
+msgid "standard input"
+msgstr "표준 입력"
+
+#: src/cli/tools.py
+msgid "The arguments could not be read from {0}: {1}"
+msgstr "{0}에서 인수를 읽을 수 없습니다: {1}"
+
+#: src/cli/tools.py
+msgid "The arguments are not JSON: {0}"
+msgstr "인수가 JSON이 아닙니다: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments are not a JSON object."
+msgstr "인수가 JSON 객체가 아닙니다."
+
+#: src/cli/runner.py
+msgid "Stopped before Tureen’s background service answered: the run may have started all the same, from the message {0}."
+msgstr "Tureen 백그라운드 서비스가 응답하기 전에 중지되었습니다: 그래도 메시지 {0}에서 실행이 시작되었을 수 있습니다."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service did not answer in time, and the run may have started all the same, from the message {0}."
+msgstr "Tureen 백그라운드 서비스가 제때 응답하지 않았으며, 그래도 메시지 {0}에서 실행이 시작되었을 수 있습니다."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be stopped, and may still be under way: {1}"
+msgstr "실행 {0}을(를) 중지할 수 없었으며, 아직 진행 중일 수 있습니다: {1}"
+
+#: src/cli/runner.py
+msgid "The run {0} had not stopped {1} seconds after it was asked to, and may still be under way."
+msgstr "중지를 요청한 지 {1}초가 지나도 실행 {0}이(가) 중지되지 않았으며, 아직 진행 중일 수 있습니다."
+
+#: src/cli/runner.py
+msgid "The run {0} was stopped."
+msgstr "실행 {0}을(를) 중지했습니다."
+
+#: src/cli/runner.py
+msgid "The run’s question could not be read: {0}"
+msgstr "실행의 질문을 읽을 수 없습니다: {0}"
+
+#: src/cli/runner.py
+msgid "it was not stored waiting in time"
+msgstr "제때 대기 상태로 저장되지 않았습니다"
+
+#: src/cli/runner.py
+msgid "The run’s session was deleted before the run ended."
+msgstr "실행이 끝나기 전에 실행의 세션이 삭제되었습니다."
+
+#: src/cli/runner.py
+msgid "Standard output could not be written: {0}"
+msgstr "표준 출력에 쓸 수 없습니다: {0}"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost, so whether the run {0} stopped is not known."
+msgstr "Tureen 백그라운드 서비스와의 연결이 끊어져 실행 {0}이(가) 중지되었는지 알 수 없습니다."
+
+#: src/cli/runner.py
+msgid "The run {0} had already ended."
+msgstr "실행 {0}은(는) 이미 끝났습니다."
+
+#: src/cli/runner.py
+msgid "The run’s question changed under each of {0} answers, so the run was stopped."
+msgstr "{0}번의 답변마다 실행의 질문이 바뀌어 실행을 중지했습니다."
+
+#: src/cli/approver.py
+msgid "{0} at {1}"
+msgstr "{1}에 대한 {0}"
+
+#: src/cli/approver.py
+msgid "{0} needs to be asked about, and there is no terminal here to ask on."
+msgstr "{0}은(는) 물어봐야 하지만, 여기에는 물어볼 터미널이 없습니다."
+
+#: src/cli/approver.py
+msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
+msgstr "이 컴퓨터나 로컬 네트워크의 주소에 대한 호출은 매번 묻기 때문에, 물어볼 터미널이 필요합니다."
+
+#: src/cli/approver.py
+msgid "--yes {0} would allow it for this command, and so would a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes {0}을(를) 주면 이 명령에서 허용되며, Tureen 창에서 만든 규칙(항상 허용)으로도 허용됩니다."
+
+#: src/cli/approver.py
+msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes로는 이 클래스의 호출을 허용할 수 없습니다. 물어볼 터미널이나 Tureen 창에서 만든 규칙(항상 허용)이 필요합니다."
+
+#: src/cli/approver.py
+msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
+msgstr "--no-log는 --continue와 함께 지정할 수 없습니다. 명령이 만드는 세션만 삭제하는데, 이 세션은 이미 있습니다."
+
+#: src/cli/approver.py
+msgid "reads, and changes nothing"
+msgstr "읽기만 하고 아무것도 바꾸지 않음"
+
+#: src/cli/approver.py
+msgid "changes files or data"
+msgstr "파일이나 데이터를 바꿈"
+
+#: src/cli/approver.py
+msgid "reaches the network"
+msgstr "네트워크에 접근함"
+
+#: src/cli/approver.py
+msgid "uses a paid host, which may cost money"
+msgstr "유료 서버를 사용하며 비용이 들 수 있음"
+
+#: src/cli/approver.py
+msgid "runs a program"
+msgstr "프로그램을 실행함"
+
+#: src/cli/approver.py
+msgid "yes, once"
+msgstr "예, 한 번"
+
+#: src/cli/approver.py
+msgid "yes, for the rest of this run"
+msgstr "예, 이번 실행의 나머지 동안"
+
+#: src/cli/approver.py
+msgid "no"
+msgstr "아니요"
+
+#: src/cli/approver.py
+msgid "finish here"
+msgstr "여기서 마치기"
+
+#: src/cli/approver.py
+msgid "carry on, the budget raised by ${0}"
+msgstr "계속, 예산을 ${0} 늘림"
+
+#: src/cli/approver.py
+msgid "carry on, the limit of tool calls raised by {0}"
+msgstr "계속, 도구 호출 한도를 {0} 늘림"
+
+#: src/cli/approver.py
+msgid "carry on"
+msgstr "계속"
+
+#: src/cli/approver.py
+msgid "Question {0} of {1}: {2}"
+msgstr "질문 {0}/{1}: {2}"
+
+#: src/cli/approver.py
+msgid "Tool: {0}"
+msgstr "도구: {0}"
+
+#: src/cli/approver.py
+msgid "Class: {0}"
+msgstr "클래스: {0}"
+
+#: src/cli/approver.py
+msgid "Address: {0}"
+msgstr "주소: {0}"
+
+#: src/cli/approver.py
+msgid "Model: {0}"
+msgstr "모델: {0}"
+
+#: src/cli/approver.py
+msgid "Host: {0}"
+msgstr "서버: {0}"
+
+#: src/cli/approver.py
+msgid "Asked about every time: it can be allowed for this call only."
+msgstr "매번 묻습니다: 이번 호출에만 허용할 수 있습니다."
+
+#: src/cli/approver.py
+msgid "Arguments: {0}"
+msgstr "인수: {0}"
+
+#: src/cli/approver.py
+msgid "(Shortened: --trace shows the whole call.)"
+msgstr "(줄임: --trace로 호출 전체를 볼 수 있습니다.)"
+
+#: src/cli/approver.py
+msgid "Your answer [{0}, Enter = {1}]: "
+msgstr "답변 [{0}, Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "This question cannot be answered on a terminal, so it is answered no."
+msgstr "이 질문은 터미널에서 답할 수 없으므로 아니요로 답했습니다."
+
+#: src/cli/approver.py
+msgid "Answer with one of {0}."
+msgstr "다음 중 하나로 답하세요: {0}."
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the answer is no."
+msgstr "이해한 답변이 없어 답은 아니요입니다."
+
+#: src/cli/approver.py
+msgid "Answered: {0}."
+msgstr "답변: {0}."
+
+#: src/cli/approver.py
+msgid "The question was answered elsewhere."
+msgstr "질문에 다른 곳에서 답했습니다."
+
+#: src/cli/approver.py
+msgid "The question expired."
+msgstr "질문이 만료되었습니다."
+
+#: src/cli/approver.py
+msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
+msgstr "터미널을 한 줄씩 읽도록 설정할 수 없으므로 아무것도 묻지 않으며 답은 아니요입니다."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."
+msgstr "실행 {0}을(를) 끝날 때 닫을 수 없었습니다. Tureen 백그라운드 서비스가 다음에 시작할 때 닫습니다."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service stopped before the run ended. The run may have stopped with it."
+msgstr "실행이 끝나기 전에 Tureen 백그라운드 서비스가 중지되었습니다. 실행도 함께 중지되었을 수 있습니다."
+
+#: src/cli/output.py
+msgid "Something went wrong that Tureen did not expect: {0}"
+msgstr "Tureen이 예상하지 못한 문제가 발생했습니다: {0}"
+
+#: src/cli/service.py
+msgid "The request could not be sent: {0}"
+msgstr "요청을 보낼 수 없습니다: {0}"
+
+#: src/cli/tools.py
+msgid "{0} may be given only once."
+msgstr "{0}은(는) 한 번만 지정할 수 있습니다."
+
+#: src/cli/tools.py
+msgid "{0} is not a number JSON can hold"
+msgstr "{0}은(는) JSON이 담을 수 있는 숫자가 아닙니다"
+
+#: src/cli/tools.py
+msgid "The arguments in {0} are more than {1} bytes, the most a call can carry."
+msgstr "{0}의 인수가 호출 하나가 담을 수 있는 최대치인 {1}바이트를 넘습니다."
+
+#: src/cli/tools.py
+msgid "The arguments are not UTF-8 text: {0}"
+msgstr "인수가 UTF-8 텍스트가 아닙니다: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments nest more than {0} deep."
+msgstr "인수가 {0}단계보다 깊게 중첩되어 있습니다."
+
+#: src/cli/tools.py
+msgid "The call cannot be made: {0}"
+msgstr "호출할 수 없습니다: {0}"
+
+#: src/cli/tools.py
+msgid "Title"
+msgstr "제목"
+
+#: src/cli/tools.py
+msgid "Description"
+msgstr "설명"
+
+#: src/cli/hosts.py
+msgid "List and test the hosts"
+msgstr "호스트 목록 보기 및 테스트"
+
+#: src/cli/hosts.py
+msgid "Tureen’s hosts. They are added and changed in Tureen’s window."
+msgstr "Tureen의 호스트입니다. 호스트는 Tureen 창에서 추가하고 변경합니다."
+
+#: src/cli/hosts.py
+msgid "List the hosts"
+msgstr "호스트 목록 보기"
+
+#: src/cli/hosts.py
+msgid ""
+"List Tureen’s hosts: the name and the short name that --host takes, the "
+"type, whether each is the default, is paid and has a key, and the address."
+msgstr ""
+"Tureen의 호스트 목록을 보여 줍니다. --host가 받는 이름과 짧은 이름, 종류, 각 호스트가 기본값인지, 유료인지, 키가 "
+"있는지, 그리고 주소입니다."
+
+#: src/cli/hosts.py
+msgid "Test whether the hosts answer"
+msgstr "호스트가 응답하는지 테스트"
+
+#: src/cli/hosts.py
+msgid ""
+"Ask a host whether it answers, or each host when none is named. The status "
+"is 0 when every host tested answered, and 1 when one did not."
+msgstr ""
+"호스트가 응답하는지 묻습니다. 이름을 지정하지 않으면 모든 호스트에 묻습니다. 테스트한 모든 호스트가 응답하면 상태는 0, 응답하지 "
+"않은 호스트가 있으면 1입니다."
+
+#: src/cli/hosts.py
+msgid "The host’s name, short name or id"
+msgstr "호스트의 이름, 짧은 이름 또는 ID"
+
+#: src/cli/hosts.py
+msgid ""
+"The keyring is locked, so the keys saved in it cannot be read. Hosts that "
+"need no key still work."
+msgstr "키링이 잠겨 있어 저장된 키를 읽을 수 없습니다. 키가 필요 없는 호스트는 계속 작동합니다."
+
+#: src/cli/hosts.py
+msgid ""
+"No keyring could be reached, so the keys saved in it cannot be read. Hosts "
+"that need no key still work."
+msgstr "키링에 연결할 수 없어 저장된 키를 읽을 수 없습니다. 키가 필요 없는 호스트는 계속 작동합니다."
+
+#: src/cli/hosts.py
+msgid "Short name"
+msgstr "짧은 이름"
+
+#: src/cli/hosts.py
+msgid "Type"
+msgstr "종류"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Paid"
+msgstr "유료"
+
+#: src/cli/hosts.py
+msgid "Key"
+msgstr "키"
+
+#: src/cli/hosts.py
+msgid "Address"
+msgstr "주소"
+
+#: src/cli/hosts.py
+msgid "No host is set up. Add one in Tureen’s window."
+msgstr "설정된 호스트가 없습니다. Tureen 창에서 추가하세요."
+
+#: src/cli/hosts.py
+msgid "For this session"
+msgstr "이번 세션 동안"
+
+#: src/cli/hosts.py
+msgid ""
+"More than one host is named “{0}”. Name one by its short name or its id: {1}"
+msgstr "“{0}”이라는 이름의 호스트가 둘 이상입니다. 짧은 이름이나 ID로 하나를 지정하세요: {1}"
+
+#: src/cli/hosts.py
+msgid "There is no host “{0}”. Run tureen hosts list for the hosts there are."
+msgstr "“{0}” 호스트가 없습니다. 있는 호스트는 tureen hosts list로 확인하세요."
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Host"
+msgstr "호스트"
+
+#: src/cli/hosts.py
+msgid "Answered"
+msgstr "응답함"
+
+#: src/cli/hosts.py
+msgid "What it said"
+msgstr "응답 내용"
+
+#: src/cli/model_options.py
+msgid ""
+"The model’s host, by its name or its short name, as tureen hosts list gives "
+"them"
+msgstr "모델의 호스트. tureen hosts list가 보여 주는 이름이나 짧은 이름으로 지정합니다"
+
+#: src/cli/model_options.py
+msgid ""
+"The model, as tureen models lists it; without --host, on the default host"
+msgstr "tureen models가 보여 주는 모델입니다. --host가 없으면 기본 호스트의 모델입니다"
+
+#: src/cli/model_options.py
+msgid ""
+"A role whose bound model to use, such as writer or judge, in place of "
+"--host and --model"
+msgstr "--host와 --model 대신, 연결된 모델을 사용할 역할(writer, judge 등)"
+
+#: src/cli/model_options.py
+msgid "--role cannot be given with --host or --model."
+msgstr "--role은 --host나 --model과 함께 지정할 수 없습니다."
+
+#: src/cli/model_options.py
+msgid "--host needs --model: the model to use on that host."
+msgstr "--host에는 --model이 필요합니다. 그 호스트에서 사용할 모델입니다."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default host for --model alone. Name its host with --host, or "
+"make a host the default in Tureen’s window."
+msgstr ""
+"--model만 지정했을 때 쓸 기본 호스트가 없습니다. --host로 호스트를 지정하거나 Tureen 창에서 호스트를 기본값으로 "
+"설정하세요."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default model. Name one with --host and --model, or a role with "
+"--role; tureen models lists the models."
+msgstr ""
+"기본 모델이 없습니다. --host와 --model로 모델을, 또는 --role로 역할을 지정하세요. 모델 목록은 tureen "
+"models로 볼 수 있습니다."
+
+#: src/cli/models.py
+msgid "List the models a command may use, by host"
+msgstr "명령이 사용할 수 있는 모델을 호스트별로 보기"
+
+#: src/cli/models.py
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "Tureen 명령이 사용할 수 있는 한 종류의 모델을 호스트별로 묶어 보여 줍니다. 명령에 허용된 모델만 표시됩니다. 컬렉션이 사용하는 임베딩 모델은 임베딩할 수 있는 각 호스트에서 실행 없이 표시됩니다. 이때 --json은 JSON 객체 하나를 출력합니다."
+
+#: src/cli/models.py
+msgid "The kind of model: chat (without it), decision, image or embedding"
+msgstr "모델 종류: chat(생략 시), decision, image 또는 embedding"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} does not apply to --kind embedding, which starts no run."
+msgstr "{0}은(는) 실행을 시작하지 않는 --kind embedding에는 적용되지 않습니다."
+
+#: src/cli/models.py
+msgid "No host that can embed documents listed an embedding model."
+msgstr "문서를 임베딩할 수 있는 호스트 중 임베딩 모델을 표시한 곳이 없습니다."
+
+#: src/cli/models.py
+msgid "images"
+msgstr "이미지"
+
+#: src/cli/models.py
+msgid "tools"
+msgstr "도구"
+
+#: src/cli/models.py
+msgid "These hosts did not answer: {0}"
+msgstr "다음 호스트가 응답하지 않았습니다: {0}"
+
+#: src/cli/models.py
+msgid "No model of this kind may be used, or no host listed one."
+msgstr "이 종류에서 사용할 수 있는 모델이 없거나, 어떤 호스트도 모델을 보여 주지 않았습니다."
+
+#: src/cli/models.py
+msgid "Roles"
+msgstr "역할"
+
+#: src/cli/models.py
+msgid "Takes"
+msgstr "지원"
+
+#: src/cli/search.py
+msgid "Search a collection for passages"
+msgstr "컬렉션에서 구절 검색"
+
+#: src/cli/search.py
+msgid ""
+"Search a collection of Tureen’s library for the passages nearest a query, "
+"and print each with its source."
+msgstr "Tureen 라이브러리의 컬렉션에서 질의에 가장 가까운 구절을 찾아, 각 구절을 출처와 함께 출력합니다."
+
+#: src/cli/search.py
+msgid "COLLECTION"
+msgstr "컬렉션"
+
+#: src/cli/search.py
+msgid "The collection’s name or id"
+msgstr "컬렉션의 이름 또는 ID"
+
+#: src/cli/search.py
+msgid "QUERY"
+msgstr "질의"
+
+#: src/cli/search.py
+msgid "What to search for"
+msgstr "검색할 내용"
+
+#: src/cli/search.py
+msgid "N"
+msgstr "N"
+
+#: src/cli/search.py
+msgid "The most passages to give, from 1 to 20; 6 without it"
+msgstr "돌려줄 최대 구절 수(1부터 20까지). 생략하면 6"
+
+#: src/cli/search.py
+msgid ""
+"The most tokens the passages may hold together, from 256 to 64000; 8000 "
+"without it"
+msgstr "구절 전체가 담을 수 있는 최대 토큰 수(256부터 64000까지). 생략하면 8000"
+
+#: src/cli/search.py
+msgid "page {0}"
+msgstr "{0}쪽"
+
+#: src/cli/search.py
+msgid "pages {0}"
+msgstr "{0}쪽"
+
+#: src/cli/search.py
+msgid "an image’s caption"
+msgstr "이미지 설명"
+
+#: src/cli/search.py
+msgid "No passage of the collection was near enough to the query."
+msgstr "질의와 충분히 가까운 구절이 컬렉션에 없었습니다."
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text"
+msgstr "텍스트에 대해 판단 모델에게 질문하기"
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text, and images if given, and print each answer on a line of its own."
+msgstr "텍스트에 대해, 이미지가 주어지면 이미지에 대해서도 판단 모델에게 질문하고 각 답을 한 줄씩 출력합니다."
+
+#: src/cli/decide.py
+msgid "TEXT"
+msgstr "텍스트"
+
+#: src/cli/decide.py
+msgid "What the questions are asked about"
+msgstr "질문의 대상"
+
+#: src/cli/decide.py
+msgid "NAME=TYPE[:CHOICES]"
+msgstr "이름=유형[:선택지]"
+
+#: src/cli/decide.py
+msgid "A question: its name and its type, noul, choice, score or box; a choice or a score takes its choices after a colon, parted by commas. May be given more than once"
+msgstr "질문: 이름과 유형(noul, choice, score, box). choice와 score는 콜론 뒤에 쉼표로 구분한 선택지를 받습니다. 여러 번 지정할 수 있습니다"
+
+#: src/cli/decide.py
+msgid "NAME=TEXT"
+msgstr "이름=텍스트"
+
+#: src/cli/decide.py
+msgid "What is asked of the question named NAME, of any type; some hosts refuse a noul question without it. May be given more than once"
+msgstr "이름이라는 질문에서 묻는 내용(유형 무관). 일부 호스트는 이것이 없는 noul 질문을 거부합니다. 여러 번 지정할 수 있습니다"
+
+#: src/cli/decide.py
+msgid "FILE"
+msgstr "파일"
+
+#: src/cli/decide.py
+msgid "An image the questions are also about. May be given more than once"
+msgstr "질문의 대상이기도 한 이미지. 여러 번 지정할 수 있습니다"
+
+#: src/cli/decide.py
+msgid "A question is NAME=TYPE, such as fits=noul or tone=choice:calm,angry, not “{0}”."
+msgstr "질문은 이름=유형 형식입니다(예: fits=noul 또는 tone=choice:calm,angry). “{0}”이(가) 아닙니다."
+
+#: src/cli/decide.py
+msgid "A question’s type is noul, choice, score or box, not “{0}”."
+msgstr "질문의 유형은 noul, choice, score 또는 box입니다. “{0}”이(가) 아닙니다."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes no choices: “{1}”."
+msgstr "{0} 유형의 질문은 선택지를 받지 않습니다: “{1}”."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes its choices after a colon, parted by commas, such as {1}={0}:low,high."
+msgstr "{0} 유형의 질문은 콜론 뒤에 쉼표로 구분한 선택지를 받습니다(예: {1}={0}:low,high)."
+
+#: src/cli/decide.py
+msgid "A score takes at most {0} levels."
+msgstr "score는 최대 {0}개의 단계를 가집니다."
+
+#: src/cli/decide.py
+msgid "The question {0} is given twice."
+msgstr "질문 {0}이(가) 두 번 지정되었습니다."
+
+#: src/cli/decide.py
+msgid "Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”."
+msgstr "기준은 이름=텍스트 형식입니다(질문의 이름과 그 질문에서 묻는 내용). “{0}”이(가) 아닙니다."
+
+#: src/cli/decide.py
+msgid "No --question gives the question {0} that --criteria names."
+msgstr "--criteria가 가리키는 질문 {0}을(를) 제공하는 --question이 없습니다."
+
+#: src/cli/decide.py
+msgid "The criteria of the question {0} are given twice."
+msgstr "질문 {0}의 기준이 두 번 지정되었습니다."
+
+#: src/cli/decide.py
+msgid "At most {0} images may be given."
+msgstr "이미지는 최대 {0}개까지 지정할 수 있습니다."
+
+#: src/cli/decide.py
+msgid "refused"
+msgstr "거부됨"
+
+#: src/cli/decide.py
+msgid "not answered"
+msgstr "답 없음"
+
+#: src/cli/decide.py
+msgid "not a valid answer"
+msgstr "유효하지 않은 답"
+
+#: src/cli/image.py
+msgid "Make images from a prompt and write them to files"
+msgstr "프롬프트로 이미지를 만들어 파일에 쓰기"
+
+#: src/cli/image.py
+msgid "Ask an image model for images from a prompt, write each to a file and print its path. A file that is there already is never replaced: a name that is taken gets a number."
+msgstr "프롬프트로 이미지 모델에게 이미지를 요청하고, 각각을 파일에 쓴 뒤 그 경로를 출력합니다. 이미 있는 파일은 절대 바꾸지 않습니다. 사용 중인 이름에는 번호가 붙습니다."
+
+#: src/cli/image.py
+msgid "PROMPT"
+msgstr "프롬프트"
+
+#: src/cli/image.py
+msgid "What the image shows"
+msgstr "이미지가 보여 주는 것"
+
+#: src/cli/files.py
+msgid "PATH"
+msgstr "경로"
+
+#: src/cli/image.py
+msgid "A file or a folder to write to. Without it, the current folder, when standard output is a terminal"
+msgstr "쓸 파일 또는 폴더. 없으면 표준 출력이 터미널일 때 현재 폴더"
+
+#: src/cli/image.py
+msgid "How many images to ask for, from 1 to 4"
+msgstr "요청할 이미지 수(1~4)"
+
+#: src/cli/chat.py
+msgid "Ask a model, as a chat does, and print its answer as it comes"
+msgstr "채팅처럼 모델에 묻고, 답변이 도착하는 대로 출력합니다"
+
+#: src/cli/chat.py
+msgid "Ask a model one turn of a chat, and print its answer as it comes. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT. The model may call the tools --tool names: each call is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "모델에 채팅 한 턴을 묻고, 답변이 도착하는 대로 출력합니다. 표준 입력은 터미널이 아닐 때마다 읽습니다(열린 채로 남은 파이프라면 < /dev/null을 지정하세요). 그 내용이 먼저 오고, 그다음 빈 줄, 그다음 PROMPT가 옵니다. 모델은 --tool로 지정한 도구를 호출할 수 있습니다. 각 호출은 터미널에서 확인을 받으며, 터미널이 없으면 --yes가 그 클래스를 허용하지 않는 한 거부됩니다."
+
+#: src/cli/chat.py
+msgid "What to ask"
+msgstr "물어볼 내용"
+
+#: src/cli/chat.py
+msgid "An image to send with the prompt. May be given more than once"
+msgstr "프롬프트와 함께 보낼 이미지. 여러 번 지정할 수 있습니다"
+
+#: src/cli/chat.py
+msgid "A text file to send after the prompt. May be given more than once"
+msgstr "프롬프트 다음에 보낼 텍스트 파일. 여러 번 지정할 수 있습니다"
+
+#: src/cli/chat.py
+msgid "A JSON Schema the reply must fit: the reply is asked for as JSON, and a reply that does not fit ends with status 1"
+msgstr "답변이 맞아야 하는 JSON Schema. 답변은 JSON으로 요청되며, 맞지 않는 답변은 상태 1로 끝납니다"
+
+#: src/cli/chat.py
+msgid "One of Tureen’s tools the model may call, as tureen tools list names it. May be given more than once"
+msgstr "모델이 호출할 수 있는 Tureen 도구 중 하나로, tureen tools list에 나오는 이름입니다. 여러 번 지정할 수 있습니다"
+
+#: src/cli/chat.py
+msgid "ID"
+msgstr "ID"
+
+#: src/cli/chat.py
+msgid "A new turn in this chat session, a command’s or the window’s. Its last turn’s model and system prompt are used unless given; nothing else of it is"
+msgstr "이 채팅 세션의 새 턴. 명령의 세션이든 창의 세션이든 됩니다. 지정하지 않으면 마지막 턴의 모델과 시스템 프롬프트를 쓰며, 그 밖의 것은 이어받지 않습니다"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not UTF-8 text: {1}"
+msgstr "{0}의 스키마가 UTF-8 텍스트가 아닙니다: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} nests too deep."
+msgstr "{0}의 스키마가 너무 깊이 중첩되어 있습니다."
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not JSON: {1}"
+msgstr "{0}의 스키마가 JSON이 아닙니다: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not a JSON object."
+msgstr "{0}의 스키마가 JSON 객체가 아닙니다."
+
+#: src/cli/chat.py
+msgid "{0} is not UTF-8 text. --file takes text files; an image goes with --image."
+msgstr "{0}은(는) UTF-8 텍스트가 아닙니다. --file은 텍스트 파일을 받습니다. 이미지는 --image로 보내세요."
+
+#: src/cli/chat.py
+msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
+msgstr "{0}은(는) PNG, JPEG, GIF, WebP 이미지가 아닙니다. --image는 이것들을 받습니다. 텍스트 파일은 --file로 보내세요."
+
+#: src/cli/chat.py src/cli/model_options.py
+msgid "{0} cannot be empty."
+msgstr "{0}은(는) 비워 둘 수 없습니다."
+
+#: src/cli/chat.py
+msgid "The message is larger than {0}, the most one request can carry. Send less text, or fewer or smaller images."
+msgstr "메시지가 요청 하나가 실을 수 있는 최대치인 {0}보다 큽니다. 텍스트를 줄이거나, 이미지 수나 크기를 줄이세요."
+
+#: src/cli/chat.py
+msgid "The chat ended with no reply to check against the schema."
+msgstr "스키마와 대조할 답변 없이 채팅이 끝났습니다."
+
+#: src/cli/chat.py
+msgid "Standard input could not be read: {0}"
+msgstr "표준 입력을 읽을 수 없습니다: {0}"
+
+#: src/cli/chat.py
+msgid "Standard input holds more than {0} bytes, the most a request can carry."
+msgstr "표준 입력이 {0}바이트를 넘습니다. 요청 하나가 담을 수 있는 최대치입니다."
+
+#: src/cli/chat.py
+msgid "Standard input is not UTF-8 text: {0}"
+msgstr "표준 입력이 UTF-8 텍스트가 아닙니다: {0}"
+
+#: src/cli/runner.py
+msgid "There is no session {0}."
+msgstr "세션 {0}이(가) 없습니다."
+
+#: src/cli/chat.py
+msgid "The session {0} is not a chat, so a chat turn cannot be added to it."
+msgstr "세션 {0}은(는) 채팅이 아니므로 채팅 턴을 추가할 수 없습니다."
+
+#: src/cli/runner.py
+msgid "The session {0} has a run that has not ended. Wait for it to end, or stop it, then try again."
+msgstr "세션 {0}에 아직 끝나지 않은 실행이 있습니다. 끝날 때까지 기다리거나 중지한 뒤 다시 시도하세요."
+
+#: src/cli/chat.py
+msgid "Give a prompt: as an argument, on standard input, or both."
+msgstr "프롬프트를 주세요: 인수로, 표준 입력으로, 또는 둘 다로."
+
+#: src/cli/chat.py
+msgid "There is no tool named {0}. tureen tools list gives the tools."
+msgstr "{0}(이)라는 도구가 없습니다. tureen tools list에서 도구를 확인하세요."
+
+#: src/cli/chat.py
+msgid "{0} cannot call tools, so --tool cannot be given for it."
+msgstr "{0}은(는) 도구를 호출할 수 없으므로 --tool을 지정할 수 없습니다."
+
+#: src/cli/chat.py
+msgid "The chat cannot be asked: {0}"
+msgstr "채팅에 물을 수 없습니다: {0}"
+
+#: src/cli/chat.py
+msgid "The reply is not JSON: {0}"
+msgstr "답변이 JSON이 아닙니다: {0}"
+
+#: src/cli/chat.py
+msgid "The reply does not fit the schema at {0}: {1}"
+msgstr "답변이 {0}에서 스키마와 맞지 않습니다: {1}"
+
+#: src/cli/chat.py
+msgid "The reply could not be checked against the schema: {0}"
+msgstr "답변을 스키마로 확인할 수 없습니다: {0}"
+
+#: src/cli/tools.py
+msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"
+msgstr "도구가 저장한 각 파일을 쓸 파일 또는 폴더. 없으면 아무것도 쓰지 않습니다"
+
+#: src/cli/files.py
+msgid "{0} MiB"
+msgstr "{0} MiB"
+
+#: src/cli/files.py
+msgid "{0} could not be read: {1}"
+msgstr "{0}을(를) 읽을 수 없습니다: {1}"
+
+#: src/cli/files.py
+msgid "{0} is not a file."
+msgstr "{0}은(는) 파일이 아닙니다."
+
+#: src/cli/files.py
+msgid "{0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{0}이(가) Tureen에 보낼 수 있는 파일의 최대 크기인 {1}보다 큽니다."
+
+#: src/cli/files.py
+msgid "Say where to write the files with -o, a file or a folder: standard output is not a terminal, so they are not written to the current folder."
+msgstr "-o로 파일을 쓸 곳(파일 또는 폴더)을 지정하세요. 표준 출력이 터미널이 아니므로 현재 폴더에 쓰지 않습니다."
+
+#: src/cli/files.py
+msgid "-o needs a file or a folder."
+msgstr "-o에는 파일 또는 폴더가 필요합니다."
+
+#: src/cli/files.py
+msgid "The folder {0} does not exist."
+msgstr "{0} 폴더가 없습니다."
+
+#: src/cli/files.py
+msgid "Files cannot be written in the folder {0}."
+msgstr "{0} 폴더에 파일을 쓸 수 없습니다."
+
+#: src/cli/files.py
+msgid "what Tureen’s background service sent is not the whole file"
+msgstr "Tureen 백그라운드 서비스가 보낸 것이 파일 전체가 아닙니다"
+
+#: src/cli/files.py
+msgid "every name it could take is taken"
+msgstr "쓸 수 있는 이름이 모두 사용 중입니다"
+
+#: src/cli/files.py
+msgid "The result holds no file, so nothing was written."
+msgstr "결과에 파일이 없어서 아무것도 쓰지 않았습니다."
+
+#: src/cli/files.py
+msgid "A file could not be written: {0}"
+msgstr "파일을 쓸 수 없습니다: {0}"
+
+#: src/cli/files.py
+msgid "Written: {0}"
+msgstr "썼습니다: {0}"
+
+#: src/cli/files.py
+msgid "Stopped before every file was written."
+msgstr "모든 파일을 쓰기 전에 중지했습니다."
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "보내는 중에 연결이 끊어졌습니다. Tureen이 다시 연결되면 이 탭에 수신 여부가 표시됩니다."
@@ -5065,3 +6112,613 @@ msgstr "보내는 중에 연결이 끊어졌습니다. Tureen이 다시 연결�
 #: src/widgets/chat_view.py
 msgid "It was not received. Send it again."
 msgstr "수신되지 않았습니다. 다시 보내세요."
+
+#: src/cli/service.py
+msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
+msgstr "이 명령은 Tureen의 에이전트가 시작했으며, 그런 명령은 읽기만 할 수 있습니다. 실행을 시작하거나 무엇이든 바꿀 수 없습니다."
+
+#: src/cli/history.py
+msgid "List, show and export the sessions Tureen keeps"
+msgstr "Tureen이 보관한 세션 나열, 표시, 내보내기"
+
+#: src/cli/history.py
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
+msgstr "Tureen이 보관하는 세션: 창에 표시되는 기록과, 명령이 한 일인 활동입니다."
+
+#: src/cli/history.py
+msgid "List the sessions, newest first"
+msgstr "세션을 최신순으로 나열"
+
+#: src/cli/history.py
+msgid "List the sessions of the history, newest first: the id that show, export and chat --continue take, when each was started, its kind and its title."
+msgstr "기록의 세션을 최신순으로 나열합니다. show, export, chat --continue가 받는 ID, 각 세션의 시작 시각, 종류, 제목입니다."
+
+#: src/cli/history.py
+msgid "List what commands did instead, their tool runs among them"
+msgstr "대신 명령이 한 일을 나열합니다(도구 실행 포함)"
+
+#: src/cli/history.py
+msgid "KIND"
+msgstr "종류"
+
+#: src/cli/history.py
+msgid "Only sessions of this kind: {0}"
+msgstr "이 종류의 세션만: {0}"
+
+#: src/cli/history.py
+msgid "The most sessions to list, from 1 to {0}; {1} without it"
+msgstr "나열할 최대 세션 수, 1부터 {0}까지; 없으면 {1}"
+
+#: src/cli/history.py
+msgid "Show a session"
+msgstr "세션 표시"
+
+#: src/cli/history.py
+msgid "Show a session: each turn’s prompt and reply, and what each run did."
+msgstr "세션을 표시합니다. 각 차례의 프롬프트와 답변, 각 실행이 한 일입니다."
+
+#: src/cli/history.py
+msgid "The session’s id, as tureen history list gives it"
+msgstr "tureen history list가 알려 주는 세션 ID"
+
+#: src/cli/history.py
+msgid "Print the session and its runs as JSON"
+msgstr "세션과 그 실행을 JSON으로 출력"
+
+#: src/cli/history.py
+msgid "Write a session out as Markdown or JSON"
+msgstr "세션을 Markdown 또는 JSON으로 내보내기"
+
+#: src/cli/history.py
+msgid "Write a session of the history out, as the window exports it: to standard output, or to a new file with -o."
+msgstr "창이 내보내는 것과 같이 기록의 세션을 내보냅니다. 표준 출력으로, 또는 -o로 새 파일에."
+
+#: src/cli/history.py
+msgid "FORMAT"
+msgstr "형식"
+
+#: src/cli/history.py
+msgid "markdown or json; markdown without it"
+msgstr "markdown 또는 json; 없으면 markdown"
+
+#: src/cli/history.py
+msgid "A new file, or a folder, to write the session to. Without it, standard output"
+msgstr "세션을 쓸 새 파일 또는 폴더. 없으면 표준 출력"
+
+#: src/cli/history.py
+msgid "--limit is a number from 1 to {0}."
+msgstr "--limit는 1부터 {0}까지의 숫자입니다."
+
+#: src/cli/history.py
+msgid "Started"
+msgstr "시작"
+
+#: src/cli/history.py
+msgid "Kind"
+msgstr "종류"
+
+#: src/cli/history.py
+msgid "Nothing is in the activity."
+msgstr "활동에 아무것도 없습니다."
+
+#: src/cli/history.py
+msgid "No session is in the history."
+msgstr "기록에 세션이 없습니다."
+
+#: src/cli/history.py
+msgid "Only the newest {0} are listed; there are older ones."
+msgstr "최신 {0}개만 나열했습니다. 더 오래된 것이 있습니다."
+
+#: src/cli/history.py
+msgid "{0} bytes"
+msgstr "{0}바이트"
+
+#: src/cli/history.py
+msgid "{0} KiB"
+msgstr "{0} KiB"
+
+#: src/cli/history.py
+msgid "{0} (its file is gone)"
+msgstr "{0} (파일이 없어졌습니다)"
+
+#: src/cli/history.py
+msgid "Session {0}"
+msgstr "세션 {0}"
+
+#: src/cli/history.py
+msgid "Title: {0}"
+msgstr "제목: {0}"
+
+#: src/cli/history.py
+msgid "Kind: {0}"
+msgstr "종류: {0}"
+
+#: src/cli/history.py
+msgid "In the history"
+msgstr "기록에 있음"
+
+#: src/cli/history.py
+msgid "In the activity: made by a command"
+msgstr "활동에 있음: 명령이 만듦"
+
+#: src/cli/history.py
+msgid "Started {0}, last active {1}"
+msgstr "시작 {0}, 마지막 활동 {1}"
+
+#: src/cli/history.py
+msgid "No run is kept in this session."
+msgstr "이 세션에 보관된 실행이 없습니다."
+
+#: src/cli/history.py
+msgid "Turn {0}"
+msgstr "차례 {0}"
+
+#: src/cli/history.py
+msgid "Model: {0} on {1}"
+msgstr "모델: {1}의 {0}"
+
+#: src/cli/history.py
+msgid "Why: {0}"
+msgstr "이유: {0}"
+
+#: src/cli/history.py
+msgid "completed"
+msgstr "완료됨"
+
+#: src/cli/history.py
+msgid "cancelled"
+msgstr "취소됨"
+
+#: src/cli/history.py
+msgid "refused before it started"
+msgstr "시작 전에 거부됨"
+
+#: src/cli/history.py
+msgid "stopped at a limit"
+msgstr "한도에서 멈춤"
+
+#: src/cli/history.py
+msgid "failed"
+msgstr "실패함"
+
+#: src/cli/history.py
+msgid "waiting for an answer"
+msgstr "답변 대기 중"
+
+#: src/cli/history.py
+msgid "waiting for the results of its tool calls"
+msgstr "도구 호출 결과 대기 중"
+
+#: src/cli/history.py
+msgid "under way"
+msgstr "진행 중"
+
+#: src/cli/history.py
+msgid "Reasoning: {0}"
+msgstr "추론: {0}"
+
+#: src/cli/history.py
+msgid "Subagent {0}"
+msgstr "하위 에이전트 {0}"
+
+#: src/cli/history.py
+msgid "State:"
+msgstr "상태:"
+
+#: src/cli/history.py
+msgid "Prompt:"
+msgstr "프롬프트:"
+
+#: src/cli/history.py
+msgid "Reply from {0}:"
+msgstr "{0}의 답변:"
+
+#: src/cli/history.py
+msgid "Reply:"
+msgstr "답변:"
+
+#: src/cli/history.py
+msgid "Attached: {0}"
+msgstr "첨부: {0}"
+
+#: src/cli/history.py
+msgid "Tool call {0} ({1}): {2}"
+msgstr "도구 호출 {0} ({1}): {2}"
+
+#: src/cli/history.py
+msgid "Result: {0}"
+msgstr "결과: {0}"
+
+#: src/cli/history.py
+msgid "File: {0}"
+msgstr "파일: {0}"
+
+#: src/cli/history.py
+msgid "done"
+msgstr "완료"
+
+#: src/cli/history.py
+msgid "no longer fits the tool"
+msgstr "도구에 더 이상 맞지 않음"
+
+#: src/cli/history.py
+msgid "waiting for its result"
+msgstr "결과 대기 중"
+
+#: src/cli/history.py
+msgid "no result"
+msgstr "결과 없음"
+
+#: src/cli/history.py
+msgid "Answers:"
+msgstr "답변:"
+
+#: src/cli/history.py
+msgid "Image: {0}"
+msgstr "이미지: {0}"
+
+#: src/cli/history.py
+msgid "How the call ended: {0}"
+msgstr "호출이 끝난 방식: {0}"
+
+#: src/cli/history.py
+msgid "Asked: {0}"
+msgstr "질문: {0}"
+
+#: src/cli/history.py
+msgid "Answer: {0}"
+msgstr "답: {0}"
+
+#: src/cli/history.py
+msgid "Not answered yet"
+msgstr "아직 답변되지 않음"
+
+#: src/cli/history.py
+msgid "Ending: {0}"
+msgstr "종료: {0}"
+
+#: src/cli/history.py
+msgid "Result:"
+msgstr "결과:"
+
+#: src/cli/history.py
+msgid "A session of the kind {0} cannot be exported. tureen history show {1} --json gives it whole."
+msgstr "{0} 종류의 세션은 내보낼 수 없습니다. tureen history show {1} --json이 전체를 보여 줍니다."
+
+#: src/cli/history.py
+msgid "The session could not be written out: {0}"
+msgstr "세션을 내보낼 수 없습니다: {0}"
+
+#: src/cli/history.py
+msgid "Stopped before the session was written out."
+msgstr "세션을 내보내기 전에 중지했습니다."
+
+#: src/cli/settings.py
+msgid "List and read the settings"
+msgstr "설정 나열 및 읽기"
+
+#: src/cli/settings.py
+msgid "Tureen’s settings. They are changed in Tureen’s window."
+msgstr "Tureen의 설정입니다. 설정은 Tureen 창에서 바꿉니다."
+
+#: src/cli/settings.py
+msgid "List the settings with their values"
+msgstr "설정과 값 나열"
+
+#: src/cli/settings.py
+msgid "List Tureen’s settings: each one’s key, its value, where the value comes from, and what it is."
+msgstr "Tureen의 설정을 나열합니다. 각 설정의 키, 값, 값의 출처, 설명입니다."
+
+#: src/cli/settings.py
+msgid "Read one setting"
+msgstr "설정 하나 읽기"
+
+#: src/cli/settings.py
+msgid "Read one of Tureen’s settings: its value, where the value comes from, and what it is."
+msgstr "Tureen의 설정 하나를 읽습니다. 값, 값의 출처, 설명입니다."
+
+#: src/cli/settings.py
+msgid "KEY"
+msgstr "키"
+
+#: src/cli/settings.py
+msgid "The setting’s key, as tureen settings list gives it"
+msgstr "tureen settings list가 알려 주는 설정 키"
+
+#: src/cli/settings.py
+msgid "PROFILE"
+msgstr "프로필"
+
+#: src/cli/settings.py
+msgid "The values a profile gets: {0}; cli, the command line’s, without it"
+msgstr "프로필이 받는 값: {0}; 없으면 명령줄의 cli"
+
+#: src/cli/settings.py
+msgid "Built in"
+msgstr "기본 제공"
+
+#: src/cli/settings.py
+msgid "Built in for this profile"
+msgstr "이 프로필의 기본 제공"
+
+#: src/cli/settings.py
+msgid "Set for every profile"
+msgstr "모든 프로필에 설정됨"
+
+#: src/cli/settings.py
+msgid "Set for this profile"
+msgstr "이 프로필에 설정됨"
+
+#: src/cli/settings.py
+msgid "Not set"
+msgstr "설정 안 됨"
+
+#: src/cli/settings.py
+msgid "There is no setting “{0}”. Run tureen settings list for the settings there are."
+msgstr "설정 “{0}”이(가) 없습니다. 있는 설정은 tureen settings list를 실행해 확인하세요."
+
+#: src/cli/settings.py
+msgid "Setting"
+msgstr "설정"
+
+#: src/cli/settings.py
+msgid "Value"
+msgstr "값"
+
+#: src/cli/settings.py
+msgid "From"
+msgstr "출처"
+
+#: src/cli/settings.py
+msgid "What it is"
+msgstr "설명"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals"
+msgstr "기억된 승인 답변 나열"
+
+#: src/cli/rules.py
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
+msgstr "항상 허용 또는 항상 허용 안 함으로 정한, Tureen이 보관하는 승인 답변입니다. Tureen 창에서 제거합니다."
+
+#: src/cli/rules.py
+msgid "List the rules"
+msgstr "규칙 나열"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals: what each allows or refuses, whom it applies to, and when it was last used."
+msgstr "기억된 승인 답변을 나열합니다. 각각이 허용하거나 거부하는 것, 적용 대상, 마지막으로 사용된 시각입니다."
+
+#: src/cli/rules.py
+msgid "Tabs, commands and agent runs"
+msgstr "탭, 명령, 에이전트 실행"
+
+#: src/cli/rules.py
+msgid "No answer to an approval is remembered."
+msgstr "기억된 승인 답변이 없습니다."
+
+#: src/cli/rules.py
+msgid "Rule"
+msgstr "규칙"
+
+#: src/cli/rules.py
+msgid "Applies to"
+msgstr "적용 대상"
+
+#: src/cli/rules.py
+msgid "Last used"
+msgstr "마지막 사용"
+
+#: src/cli/collections.py
+msgid "List, create, fill, build and delete collections"
+msgstr "컬렉션 나열, 만들기, 채우기, 빌드, 삭제"
+
+#: src/cli/collections.py
+msgid "The collections of Tureen’s knowledge library, which tureen search searches."
+msgstr "Tureen 지식 라이브러리의 컬렉션으로, tureen search가 이곳을 검색합니다."
+
+#: src/cli/collections.py
+msgid "List the collections"
+msgstr "컬렉션 나열"
+
+#: src/cli/collections.py
+msgid "List the collections: the name, how many documents each holds and how many are ready to search, the embedding model and the id."
+msgstr "컬렉션을 나열합니다: 이름, 각 컬렉션의 문서 수와 검색 준비가 된 문서 수, 임베딩 모델, ID."
+
+#: src/cli/collections.py
+msgid "Create a collection"
+msgstr "컬렉션 만들기"
+
+#: src/cli/collections.py
+msgid "Create an empty collection whose documents an embedding model of a host prepares. tureen models --kind embedding lists them."
+msgstr "호스트의 임베딩 모델이 문서를 준비하는 빈 컬렉션을 만듭니다. 임베딩 모델은 tureen models --kind embedding으로 나열됩니다."
+
+#: src/cli/collections.py
+msgid "The new collection’s name"
+msgstr "새 컬렉션의 이름"
+
+#: src/cli/collections.py
+msgid "The host’s embedding model"
+msgstr "호스트의 임베딩 모델"
+
+#: src/cli/collections.py
+msgid "Add files to a collection"
+msgstr "컬렉션에 파일 추가"
+
+#: src/cli/collections.py
+msgid "Add PDF, UTF-8 text or image files to a collection as documents, and print the id of each document added."
+msgstr "PDF, UTF-8 텍스트, 이미지 파일을 문서로 컬렉션에 추가하고, 추가된 각 문서의 ID를 출력합니다."
+
+#: src/cli/collections.py
+msgid "A file to add"
+msgstr "추가할 파일"
+
+#: src/cli/collections.py
+msgid "Prepare a collection’s documents for search"
+msgstr "컬렉션의 문서를 검색용으로 준비"
+
+#: src/cli/collections.py
+msgid "Prepare every document of a collection that is not ready, and wait until each is. Ctrl+C stops it."
+msgstr "컬렉션에서 준비되지 않은 모든 문서를 준비하고, 각 문서가 준비될 때까지 기다립니다. Ctrl+C로 중지합니다."
+
+#: src/cli/collections.py
+msgid "Delete a collection"
+msgstr "컬렉션 삭제"
+
+#: src/cli/collections.py
+msgid "Delete a collection; its documents stay in the library. On a terminal its name is asked for again."
+msgstr "컬렉션을 삭제합니다. 문서는 라이브러리에 남습니다. 터미널에서는 이름을 한 번 더 묻습니다."
+
+#: src/cli/collections.py
+msgid "Delete without asking: needed where there is no terminal to ask on"
+msgstr "묻지 않고 삭제합니다. 물어볼 터미널이 없는 곳에서 필요합니다"
+
+#: src/cli/collections.py
+msgid "More than one collection is named “{0}”. Name one by its id: {1}"
+msgstr "“{0}”이라는 이름의 컬렉션이 둘 이상입니다. ID로 하나를 지정하세요: {1}"
+
+#: src/cli/collections.py
+msgid "There is no collection “{0}”. Run tureen collections list for the collections there are."
+msgstr "“{0}” 컬렉션이 없습니다. 있는 컬렉션은 tureen collections list로 확인하세요."
+
+#: src/cli/collections.py
+msgid "Documents"
+msgstr "문서"
+
+#: src/cli/collections.py
+msgid "The library has no collection. Make one with tureen collections create."
+msgstr "라이브러리에 컬렉션이 없습니다. tureen collections create로 만드세요."
+
+#: src/cli/collections.py
+msgid "A collection named “{0}” is there already. Choose another name."
+msgstr "“{0}”이라는 이름의 컬렉션이 이미 있습니다. 다른 이름을 고르세요."
+
+#: src/cli/collections.py
+msgid "{0} cannot embed documents: choose a host whose type can."
+msgstr "{0}은(는) 문서를 임베딩할 수 없습니다. 임베딩할 수 있는 유형의 호스트를 고르세요."
+
+#: src/cli/collections.py
+msgid "{0} has no embedding model “{1}”. tureen models --kind embedding lists them."
+msgstr "{0}에는 “{1}” 임베딩 모델이 없습니다. 임베딩 모델은 tureen models --kind embedding으로 나열됩니다."
+
+#: src/cli/collections.py
+msgid "Added {0}."
+msgstr "{0}을(를) 추가했습니다."
+
+#: src/cli/collections.py
+msgid "{0} was not added: {1}"
+msgstr "{0}을(를) 추가하지 못했습니다: {1}"
+
+#: src/cli/collections.py
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#: src/cli/collections.py
+msgid "{0} was added, and needs attention: {1}"
+msgstr "{0}을(를) 추가했지만 확인이 필요합니다: {1}"
+
+#: src/cli/collections.py
+msgid "Documents ready: {0} of {1}"
+msgstr "준비된 문서: {1}개 중 {0}개"
+
+#: src/cli/collections.py
+msgid "{0} is not ready: {1}"
+msgstr "{0}은(는) 준비되지 않았습니다: {1}"
+
+#: src/cli/collections.py
+msgid "Deleting a collection is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "컬렉션 삭제는 터미널에서 확인하는데, 여기에는 터미널이 없습니다. 묻지 않고 삭제하려면 --yes-delete를 지정하세요."
+
+#: src/cli/collections.py
+msgid "Delete the collection “{0}”? This cannot be undone."
+msgstr "컬렉션 “{0}”을(를) 삭제할까요? 되돌릴 수 없습니다."
+
+#: src/cli/collections.py
+msgid "ID: {0}"
+msgstr "ID: {0}"
+
+#: src/cli/collections.py
+msgid "Documents: {0}. They stay in the library."
+msgstr "문서: {0}. 문서는 라이브러리에 남습니다."
+
+#: src/cli/collections.py
+msgid "Nothing was deleted."
+msgstr "아무것도 삭제되지 않았습니다."
+
+#: src/cli/collections.py
+msgid "Deleted the collection “{0}”."
+msgstr "컬렉션 “{0}”을(를) 삭제했습니다."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service no longer knows the job."
+msgstr "Tureen 백그라운드 서비스가 더 이상 이 작업을 알지 못합니다."
+
+#: src/cli/collections.py
+msgid "The connection to Tureen’s background service was lost, so whether the job stopped is not known."
+msgstr "Tureen 백그라운드 서비스와의 연결이 끊어져 작업이 중지되었는지 알 수 없습니다."
+
+#: src/cli/collections.py
+msgid "The job could not be stopped, and may still be under way: {0}"
+msgstr "작업을 중지할 수 없었으며, 아직 진행 중일 수 있습니다: {0}"
+
+#: src/cli/collections.py
+msgid "The job had not stopped {0} seconds after it was asked to, and may still be under way."
+msgstr "중지를 요청한 지 {0}초가 지나도 작업이 중지되지 않았으며, 아직 진행 중일 수 있습니다."
+
+#: src/cli/collections.py
+msgid "The job had already ended."
+msgstr "작업은 이미 끝났습니다."
+
+#: src/cli/collections.py
+msgid "The job was stopped."
+msgstr "작업을 중지했습니다."
+
+#: src/cli/collections.py
+msgid "Whether the collection was made is not known: tureen collections list shows the collections."
+msgstr "컬렉션이 만들어졌는지 알 수 없습니다: tureen collections list가 컬렉션을 보여 줍니다."
+
+#: src/cli/collections.py
+msgid "The collection was not made."
+msgstr "컬렉션이 만들어지지 않았습니다."
+
+#: src/cli/collections.py
+msgid "The collection was made all the same."
+msgstr "컬렉션은 그래도 만들어졌습니다."
+
+#: src/cli/collections.py
+#, python-brace-format
+msgid "{0} file of {1} was not added."
+msgid_plural "{0} files of {1} were not added."
+msgstr[0] "파일 {1}개 중 {0}개가 추가되지 않았습니다."
+
+#: src/cli/collections.py
+msgid "Whether {0} was added is not known: tureen collections list shows how many documents the collection holds."
+msgstr "{0}이(가) 추가되었는지 알 수 없습니다: tureen collections list가 컬렉션의 문서 수를 보여 줍니다."
+
+#: src/cli/collections.py
+msgid "{0} was not added."
+msgstr "{0}이(가) 추가되지 않았습니다."
+
+#: src/cli/collections.py
+msgid "The files after it were not added."
+msgstr "그 뒤의 파일은 추가되지 않았습니다."
+
+#: src/cli/collections.py
+msgid "Reading {0}…"
+msgstr "{0} 읽는 중…"
+
+#: src/cli/collections.py
+msgid "Type its name, in capitals or not, or its ID to delete it, Enter to keep it: "
+msgstr "삭제하려면 이름(대소문자 무관)이나 ID를 입력하고, 유지하려면 Enter: "
+
+#: src/cli/collections.py
+msgid "The collection was already gone."
+msgstr "컬렉션이 이미 없었습니다."
+
+#: src/cli/collections.py
+msgid "The job was stopped from elsewhere: in Tureen’s window, or by another command."
+msgstr "작업이 다른 곳에서 중지되었습니다: Tureen 창이나 다른 명령에서."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
+msgstr "Tureen 백그라운드 서비스가 작업 중지 요청에 응답하지 않아 중지되었는지 알 수 없습니다."

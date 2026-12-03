@@ -17,7 +17,7 @@ from gettext import gettext as _
 from typing import Any, Callable, Optional
 
 from .directory import Directory
-from .engine.attach import TakeOverFailed, compare_versions, take_over
+from .engine.attach import OtherVersion, TakeOverFailed, compare_versions, take_over
 from .lanes import HostLanes, WorkerPool
 
 
@@ -150,18 +150,6 @@ class WindowContext:
         self.directory.stop()
         object.__getattribute__(self.engine, 'current').close()
         self.services.shutdown(wait=False)
-
-
-class OtherVersion(RuntimeError):
-    """The daemon serving the data folder is another version of Tureen's, which this window does not take over and
-    leaves serving: `newer` when it is later than this window's (Tureen was updated while this window was open),
-    `unordered` when which is later cannot be told; else it is earlier and refused to make way."""
-
-    def __init__(self, version: str, mine: str = ''):
-        super().__init__(f'The daemon serving this data folder is Tureen {version}')
-        self.version = version
-        order = compare_versions(version, mine)
-        self.newer, self.unordered = order == 1, order is None
 
 
 def _served(engine) -> str:

@@ -11,14 +11,21 @@ The order is the layering rule's, and the first step that settles a call ends th
 6. an `allow` rule, or an answer "for this run" that covers the call; 7. ask, or refuse with nobody to ask.
 A call marked always-ask passes 1 to 4 like any other and is then always asked, offered once or no.
 
+Step 5 has two answers of "no need" before the setting's, each with its own `by`: the call the user typed (`typed`:
+the one call of a `tool` run a command started, which the daemon marks, in `TYPED_CLASSES` alone), and a class
+`--yes` named for the run (`yes`; never `execute`; a command's alone). So, in all: refusals (fixed, models,
+`deny`, limits), then always-ask, then typed, `--yes`, the setting, rules and answers. Neither lifts a refusal, a
+limit or an always-ask call, which asks even when typed: with nobody to ask, it is refused. A command's run (`cli`)
+is offered the terminal's options (`TERMINAL_OPTIONS`), which write no rule.
+
 Reasons are for the model and are not translated; the executor words the card.
 """
 from dataclasses import dataclass
 from typing import Any, Mapping, Optional, Sequence, Union
 
 from ..settings_descriptors import PROFILES
-from ..settings_policy import ASKING, DESCRIPTORS
-from .types import EXECUTE, WRITE, Risk, Tool, as_risk
+from ..settings_policy import ASKING, DESCRIPTORS, SKIPPABLE
+from .types import EXECUTE, NETWORK, PAID, READ, WRITE, Risk, Tool, as_risk
 
 # The answers an approval may offer, in the order they are offered.
 ALLOW_ONCE = 'allow_once'
@@ -33,10 +40,20 @@ ALLOWING = (ALLOW_ONCE, ALLOW_RUN, ALLOW_ALWAYS, ALLOW_SITE)
 OPTION_KINDS = {ALLOW_ONCE: 'allow_once', ALLOW_RUN: 'allow_always', ALLOW_ALWAYS: 'allow_always',
                 ALLOW_SITE: 'allow_always', REJECT_ONCE: 'reject_once', REJECT_ALWAYS: 'reject_always'}
 
+# The classes a typed call is not asked about. Decision 3 of step 3 names paid and network; read is never asked by
+# default. `write` and `execute` wait for step 4 to widen this deliberately: a typed call of those classes is checked
+# as any call is (fail closed).
+TYPED_CLASSES = (PAID, NETWORK, READ)
+# The options a terminal offers (the `cli` profile): its answers write no rule. An always-ask call is offered
+# `allow_once` and `reject_once` alone, as from any profile.
+TERMINAL_OPTIONS = (ALLOW_ONCE, ALLOW_RUN, REJECT_ONCE)
+
 # What allowed a call.
 BY_SETTING = 'setting'  # `approval.<class>` is `never`
 BY_RULE = 'rule'  # an `allow` rule
 BY_ANSWER = 'answer'  # an answer in this run: under `once_per_run`, or "for this run" covering the call
+BY_TYPED = 'typed'  # the call the user typed on a command line
+BY_YES = 'yes'  # a class `--yes` named for the run
 
 # Which step refused a call.
 SWITCHED_OFF = 'switched_off'
@@ -72,7 +89,9 @@ class Call:
     none. `rules` are those `RuleDatabase.matching` found. `answers` are the run's earlier answers, in order.
     `tool_calls` counts the calls the run already made; `spent` is its cost so far, None when unknown;
     `raised_calls` and `raised_budget` are what the user granted beyond the limits in this run. `can_ask` is
-    whether the profile has somebody to approve. `switched_off` is whether the tool or its source is off.
+    whether the run has somebody to approve. `switched_off` is whether the tool or its source is off. `typed` is
+    whether the call is the one the user typed (honoured for a `tool` run of the `cli` profile alone, in
+    `TYPED_CLASSES`); `yes` the classes `--yes` named for the run (`SKIPPABLE` alone, for the `cli` profile alone).
     `trust` is an outside server's or tool's trust level, which will stand in for `approval.*` (step 6); it is
     not read yet."""
     tool: Tool
@@ -93,6 +112,8 @@ class Call:
     can_ask: bool = False
     switched_off: bool = False
     trust: Optional[str] = None
+    typed: bool = False
+    yes: frozenset = frozenset()
 
 
 @dataclass(frozen=True)
@@ -180,6 +201,8 @@ def _ask(call: Call, risk: Risk) -> Verdict:
         return Refuse(NOBODY, f'The call to {name} needs approval, and nobody is there to approve it.')
     if risk.always_ask:
         options: tuple = (ALLOW_ONCE, REJECT_ONCE)
+    elif call.profile == 'cli':
+        options = TERMINAL_OPTIONS
     else:
         options = (ALLOW_ONCE, ALLOW_RUN, ALLOW_SITE if risk.site else ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)
     return Ask(risk.risk_class, options, call.tool, call.arguments, call.host_id, call.model, risk.site,
@@ -212,8 +235,13 @@ def check(call: Call) -> Verdict:
         return reached
     if risk.always_ask:
         return _ask(call, risk)
-    # 5. Whether to ask, by class. `--yes` is already in the settings, as `never`. An unknown value asks.
+    # 5. Whether to ask: not for the call the user typed, nor for a class `--yes` named (which the settings carry
+    # as `never` too); else by class. An unknown value asks.
+    if call.typed and risk.risk_class in TYPED_CLASSES and call.kind == 'tool' and call.profile == 'cli':
+        return Allow(BY_TYPED)
     key = f'approval.{risk.risk_class}'
+    if risk.risk_class in call.yes and risk.risk_class in SKIPPABLE and call.profile == 'cli':
+        return Allow(BY_YES, key=key)
     asking = _setting(call, key)
     if asking == ASKING[0]:
         return Allow(BY_SETTING, key=key)

@@ -61,6 +61,7 @@ tureen_sources = [
   '__init__.py',
   'main.py',
   'startup.py',
+  'attach_failure.py',
   'runtime.py',
   'vectors.py',
   'window.py',
@@ -116,6 +117,7 @@ tureen_sources = [
   'settings_policy.py',
   'settings_store.py',
   'rule_store.py',
+  'rule_words.py',
   'settings_registry.py',
   'markdown_view.py',
   'math_render.py',
@@ -218,12 +220,41 @@ tureen_engine_sources = [
 
 install_data(tureen_engine_sources, install_dir: moduledir / 'engine')
 
+tureen_cli_sources = [
+  'cli/__init__.py',
+  'cli/approver.py',
+  'cli/chat.py',
+  'cli/collections.py',
+  'cli/complete.py',
+  'cli/decide.py',
+  'cli/files.py',
+  'cli/history.py',
+  'cli/hosts.py',
+  'cli/image.py',
+  'cli/main.py',
+  'cli/model_options.py',
+  'cli/models.py',
+  'cli/names.py',
+  'cli/options.py',
+  'cli/output.py',
+  'cli/rules.py',
+  'cli/runner.py',
+  'cli/search.py',
+  'cli/service.py',
+  'cli/settings.py',
+  'cli/statuses.py',
+  'cli/tools.py',
+]
+
+install_data(tureen_cli_sources, install_dir: moduledir / 'cli')
+
 tureen_tools_sources = [
   'tools/__init__.py',
   'tools/executor.py',
   'tools/handles.py',
   'tools/policy.py',
   'tools/registry.py',
+  'tools/target.py',
   'tools/tureen.py',
   'tools/types.py',
   'tools/web.py',

@@ -293,6 +293,14 @@ def find(item: Optional[dict], kind: Optional[str] = None, **fields) -> Optional
     return found[0] if found else None
 
 
+def _said_code(message: Any) -> Optional[str]:
+    """Why a task's status message says it ended, for a client: the code under Tureen's key in its metadata (a
+    rejection for a model not allowed says `refused`), or None."""
+    ours = ((message.get('metadata') or {}) if isinstance(message, dict) else {}).get(rec.EXT)
+    code = ours.get('code') if isinstance(ours, dict) else None
+    return code if isinstance(code, str) else None
+
+
 def _said_text(message: Any) -> Optional[str]:
     """The text of an A2A status message, or None."""
     if not isinstance(message, dict):
@@ -308,7 +316,9 @@ class RunReader:
     stream with no numbers) and returns the changes it made; `observer`, when given, is called with them too.
     The first changes are the run's own item being added, unless `announce` is False (a session adds it).
     A repeated or older number is ignored, with the pieces after it; a gap is noted in `gap` and nothing more
-    is taken until `rejoin`. `fault` says why a fatal event stopped the reader.
+    is taken until `rejoin`. `fault` says why a fatal event stopped the reader. `taken`, when set, is called with
+    `(sequence, event)` for each event the reader takes, the event as it came, before it is folded: what a command
+    prints (`cli.runner`), in order, each once.
     """
 
     def __init__(self, task_id: Optional[str] = None, observer: Optional[Callable[[list], Any]] = None,
@@ -319,7 +329,7 @@ class RunReader:
         self.root = Item(f'run:{self.scope}', RUN, {
             'taskId': task_id, 'threadId': None, 'state': NEW, 'request': None, 'outcome': None, 'usage': None,
             'figures': None, 'error': None, 'code': None, 'artifacts': [], 'truncated': False, 'taskState': None,
-            'statusMessage': None, 'fault': None})
+            'statusMessage': None, 'statusCode': None, 'fault': None})
         self.items: dict = {self.root.id: self.root}
         self.last = 0            # the last sequence taken
         self.gap: Optional[tuple] = None  # (last taken, the number that came instead of the next)
@@ -336,6 +346,7 @@ class RunReader:
         self._streamed: dict = {}  # (family, key) -> item, across the run: a closed message may open again
         self._asked: dict = {}   # interruptId -> item, of the stretch before
         self._changes: list = [Added(None, 0, self.root.plain())] if announce else []
+        self.taken: Optional[Callable[[Optional[int], dict], Any]] = None
         self._new_stretch()
 
     # Feeding.
@@ -413,12 +424,13 @@ class RunReader:
 
     def know_task(self, state: Optional[str], request: Optional[dict] = None, status_message: Any = None) -> list:
         """What the task says of the run, which its events may not: its A2A `state` (`taskState`), the text of
-        its status message (`statusMessage`), and `request` where no `RUN_STARTED` gave one. A task that ended
-        with no stretch begun (refused, or closed before its first event) is drawn as that ending, with the
-        status message as its error; it is never `new` once the task is terminal."""
+        its status message (`statusMessage`) and the code its metadata gives (`statusCode`), and `request` where no
+        `RUN_STARTED` gave one. A task that ended with no stretch begun (refused, or closed before its first event)
+        is drawn as that ending, with the status message as its error; it is never `new` once the task is
+        terminal."""
         text = _said_text(status_message)
         root = self.root
-        self._set(root, taskState=state, statusMessage=text)
+        self._set(root, taskState=state, statusMessage=text, statusCode=_said_code(status_message))
         if request is not None and root.fields['request'] is None:
             self._set(root, request=request)
         ended = _ENDED_EMPTY.get(state) if state is not None else None
@@ -471,6 +483,8 @@ class RunReader:
         if sequence is not None:
             self.last, self._skipping = sequence, False
         if checked is not None:
+            if self.taken is not None:
+                self.taken(sequence, event)
             self._apply(checked)
 
     def _warn(self, key, message):

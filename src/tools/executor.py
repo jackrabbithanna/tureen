@@ -72,9 +72,9 @@ on the cards.
 What a result is in the log: its `content` is the text the model reads (the tool's summary, then its structured
 result as compact JSON; or the words of a refusal or an error). Its `metadata`, under Tureen's key, says how the
 call ended (`ending`, one of `events.ENDINGS`; `code` for a refusal or a fault) and carries what the tool gave
-beside it: `allowedBy`, `answer` (the option a person chose), `risk`, `site`, `artifact` (the handle of what the tool
-stored, `text#1`) with `artifactUrl` (its `tureen:artifact/<id>`), `structured`, small `content` parts with no bytes,
-`host`, `model`, `cost`, `usage` (the tokens a model the tool asked used), `elapsedSeconds`, `limit`. What the
+beside it: `allowedBy`, `answer` (the option a person chose), `risk`, `site`, `alwaysAsk` (on a refused call that
+is asked about every time), `artifact` (the handle of what the tool stored, `text#1`) with `artifactUrl` (its
+`tureen:artifact/<id>`), `artifactUrls` (the URL of every artifact the tool stored, in order), `structured`, small `content` parts with no bytes, `host`, `model`, `cost`, `usage` (the tokens a model the tool asked used), `elapsedSeconds`, `limit`. What the
 tools of a stretch spent is not the stretch's until the kind says so: `spent_by` adds it up for the kind's close.
 
 Artifacts and handles. A tool stores what it made with `ToolContext.store_artifact`, which writes the bytes and the
@@ -86,7 +86,8 @@ wait reads them from the artifact. Nothing is stored for a tool that stores noth
 arguments (`tools.handles`) are replaced each time the call is checked, from its arguments as the log keeps them:
 text first, then the schema, then the values; the risk and the policy see the arguments as the tool will get them, the
 log and the approval keep them as the model wrote them, and a handle that no longer fits when an answer arrives ends
-the call `invalid` then. A handle names an artifact of the run's session alone.
+the call `invalid` then. A handle names an artifact of the run's session alone; in a `tool` run, `attachment#k` names
+the k-th artifact the run's message names instead (`attachments_named`).
 
 Risk, then confirm. A tool's `risk` reaches no network: every call gets it, before the policy. A tool's `confirm`
 (`Tool.confirm`) may reach the network (`fetch_url` resolves its host name there), so it runs only for a call the
@@ -99,6 +100,13 @@ asked as always-ask); `Refuse` refuses it. A call a person answered is allowed o
 covers it (`_covered`: what the card showed, and no always-ask mark the card did not show). A call whose tool
 confirmed it counts toward `limits.max_tool_calls` whatever came of it (`confirmed` in its result's metadata), so the
 lookups a run makes are bounded by the limit.
+
+Who is asked. A run has somebody to ask by its profile (`APPROVERS`), or, for a command, by its request's
+`canAnswer` (`answerable`); with nobody, the policy refuses where it would ask. The call a user typed (`typed`: the
+daemon's mark on a command's `tool` run, and the first call of the run that is the record's own tool and arguments)
+and the classes of the request's `yes` are handed to the policy at both checks, the first and the one after
+`confirm`; the policy puts the always-ask mark before either, so a typed call whose name turns out local is asked
+about (or refused with nobody to ask). A typed call a person answered says `allowedBy: answer`: the answer let it run.
 
 Words a model reads are English and not translated; the questions and options shown to a person are.
 
@@ -120,7 +128,7 @@ from typing import Any, Callable, Iterable, Optional
 
 from gi.repository import Gio
 
-from ..artifact_ids import artifact_url
+from ..artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from ..engine import events as ev
 from ..model_summary import amount as _amount
 from . import handles, policy
@@ -129,9 +137,33 @@ from .types import ARTIFACT_KINDS, Caller, Risk, Tool, ToolContext, ToolError, T
 
 log = logging.getLogger(__name__)
 
-# Whether a profile has somebody to approve a call today: a window for `tab` and `agent`; nobody yet for a command
-# (`cli`) or an outside MCP client (`mcp`).
+# Whether a profile has somebody to approve a call by default: a window for `tab` and `agent`; nobody for an outside
+# MCP client (`mcp`). A command (`cli`) has somebody when its run says so (`answerable`).
 APPROVERS = {'tab': True, 'agent': True, 'cli': False, 'mcp': False}
+# The profiles whose run may say it has somebody to answer: a command's, which sends `canAnswer` from a terminal.
+ANSWERED_BY_REQUEST = ('cli',)
+
+
+def answerable(profile: str, request: dict) -> bool:
+    """Whether a run has somebody to approve a call: its profile's default (`APPROVERS`), or, for a command, its
+    request's `canAnswer` (which the engine takes from a command alone)."""
+    if APPROVERS.get(profile, False):
+        return True
+    return profile in ANSWERED_BY_REQUEST and request.get('canAnswer') is True
+
+
+def typed(context, written: 'Written', starts: Iterable['Written']) -> bool:
+    """Whether a call is the one the user typed: the run's record carries the daemon's mark (`records.with_settings`,
+    only on a `tool` run an unmarked command started), and the call is the first in the run's log (`starts`, the
+    calls in the order written) that is the record's own, its tool and arguments; a later like call is not. Read
+    from the record and the log as kept, so a later stretch and a restart find it the same."""
+    request = context.request
+    if not (request.get('typed') is True and context.kind == 'tool' and context.profile == 'cli'):
+        return False
+    first = next((one for one in starts if one.name == request.get('name')
+                  and _parsed(one.arguments) == request.get('arguments', {})), None)
+    return first is not None and first.call_id == written.call_id
+
 
 PARALLEL = 'limits.parallel_tool_calls'
 # Content parts, and the structured result, are kept in a result's metadata when each comes to no more than this,
@@ -240,6 +272,7 @@ class _Call:
     cancel: Any = None
     thread: Optional[threading.Thread] = None
     outcome: Any = None  # what the tool's thread gave: (result or exception, seconds)
+    stored: list = field(default_factory=list)  # the URL of each artifact its tool stored, in order
 
 
 @dataclass
@@ -423,9 +456,9 @@ def _option_name(option: str) -> str:
             policy.REJECT_ONCE: _('No'), policy.REJECT_ALWAYS: _('Never Allow')}[option]
 
 
-def _storer(context):
+def _storer(context, kept: Optional[list] = None):
     """`ToolContext.store_artifact` for a call of the run `context`: what a tool made, kept as an artifact the run has
-    taken, its handle given back (`types.ToolContext`)."""
+    taken, its handle given back (`types.ToolContext`); the URL of each added to `kept`, when given, in order."""
     def store_artifact(kind: str, *, text: Optional[str] = None, data: Optional[bytes] = None,
                        media_type: Optional[str] = None, structured: Any = None) -> str:
         if kind not in ARTIFACT_KINDS:
@@ -447,7 +480,10 @@ def _storer(context):
                 raise ValueError(f'structured is not JSON: {exc}') from None
         if kind == 'image' and not media.lower().startswith('image/'):
             raise ValueError(f'An image is stored with an image media type, not {media}')
-        return context.store_artifact(body, media, kind)['name']
+        row = context.store_artifact(body, media, kind)
+        if kept is not None:
+            kept.append(artifact_url(row['id']))
+        return row['name']
     return store_artifact
 
 
@@ -460,9 +496,41 @@ def _named(context, handle: str) -> Optional[dict]:
         return None
 
 
+# The kind of handle that names what the person attached to the message that started the run: `attachment#k`, the
+# k-th `tureen:artifact/` part of that message, in its order, from 1. No tool stores an artifact of this kind (it is
+# not in `ARTIFACT_KINDS`), so no stored artifact has such a name.
+ATTACHMENT = 'attachment'
+
+
+def attachments_named(context) -> bool:
+    """Whether `attachment#k` names the run's message's attachments: in a `tool` run alone, whose one call is the
+    one the person (or the program) that started the run wrote (`tureen decide --image`). In any other kind a call
+    is a model's, and the handle is unknown there, as any handle the session does not hold: whether a model may pass
+    on what the person attached is not decided (step 3, WP-86)."""
+    return context.kind == 'tool'
+
+
+def _attachment(context, handle: str) -> Optional[handles.Artifact]:
+    """The artifact `handle` (`attachment#k`) names in the run's message, read whole; None when there is none: k
+    out of range, or one the run may not read."""
+    number = int(handle.split('#', 1)[1])
+    urls = [part['url'] for part in (context.message or {}).get('parts', [])
+            if isinstance(part, dict) and isinstance(part.get('url'), str) and part['url'].startswith(URL_PREFIX)]
+    if not 1 <= number <= len(urls):
+        return None
+    try:
+        artifact_id = parse_artifact_url(urls[number - 1])
+        data, media_type = context.read_artifact(artifact_id)
+    except Exception:
+        log.warning('The attachment %s could not be read', handle, exc_info=True)
+        return None
+    return handles.Artifact(handle, artifact_id, media_type, len(data), lambda: data)
+
+
 def _lookup(context) -> handles.Lookup:
     """The lookup handles are replaced with: the run's session's artifacts, each looked up once, bytes read when
-    wanted (`RunContext.read_artifact`, which reads only what the session holds)."""
+    wanted (`RunContext.read_artifact`, which reads only what the session holds); in a `tool` run, `attachment#k`
+    too (`attachments_named`)."""
     found: dict = {}
 
     def reader(artifact_id: str) -> Callable[[], bytes]:
@@ -470,6 +538,9 @@ def _lookup(context) -> handles.Lookup:
 
     def lookup(handle: str) -> Optional[handles.Artifact]:
         if handle not in found:
+            if handle.split('#', 1)[0] == ATTACHMENT:
+                found[handle] = _attachment(context, handle) if attachments_named(context) else None
+                return found[handle]
             row = _named(context, handle)
             found[handle] = None if row is None else handles.Artifact(handle, row['id'], row['media_type'],
                                                                       row['size'], reader(row['id']))
@@ -608,7 +679,7 @@ class Executor:
                                    is_allowed=lambda host_id, model: self._allowed(context, session, host_id, model),
                                    caller=caller, resolve_role=lambda name: self._role(context, session, name))
         lookup = _lookup(context)
-        can_ask = APPROVERS.get(context.profile, False)
+        can_ask = answerable(context.profile, context.request)
         earlier = found.answers[:len(found.answers) - len(found.latest)]
         used: list = []
         reached: Optional[policy.Limit] = None
@@ -792,10 +863,12 @@ class Executor:
             verdict = policy.check(self._facts(context, call, session, counted, spent, answers, found, can_ask))
         asked = call.asked
         if isinstance(verdict, policy.Allow):
+            call.allowed_by = verdict.by
             if asked is not None:
                 call.answer = asked.option
                 self._remember(context, call, asked)
-            call.allowed_by = verdict.by
+                if verdict.by == policy.BY_TYPED:
+                    call.allowed_by = policy.BY_ANSWER  # a person answered this call: the answer let it run
             used.extend(verdict.rule_ids)
         elif isinstance(verdict, policy.Ask):
             if asked is not None and self._covered(call, asked.facts):
@@ -821,7 +894,9 @@ class Executor:
         return policy.Call(call.tool, risk, call.arguments, context.kind, context.profile, context.settings,
                            host_id=risk.host_id, model=risk.model, model_allowed=allowed, rules=rules,
                            answers=tuple(answers), tool_calls=made, spent=spent, raised_calls=int(found.raised_calls),
-                           raised_budget=found.raised_budget, can_ask=can_ask)
+                           raised_budget=found.raised_budget, can_ask=can_ask,
+                           typed=typed(context, call.written, found.starts.values()),
+                           yes=frozenset(context.request.get('yes') or ()))
 
     def _allowed(self, context, session: Optional[dict], host_id: str, model: str) -> bool:
         """Whether the run may use `model` on `host_id`: allowed by the profile's list, the session's and the
@@ -975,6 +1050,8 @@ class Executor:
             ours['risk'] = call.risk.risk_class
             if call.risk.site is not None:
                 ours['site'] = call.risk.site
+            if call.risk.always_ask and ending == ev.ENDED_REFUSED:
+                ours['alwaysAsk'] = True  # asked every time: no `--yes` and no rule would have let it run
         return Settled(call.written.call_id, call.written.name, ending, words, ours, result,
                        model_id=call.written.model_id)
 
@@ -1042,7 +1119,7 @@ class Executor:
         call.cancel = Gio.Cancellable()
         context.on_cancel(call.cancel)  # a stop of the run cancels it at once
         # The call's own context: the risk the policy checked, whose host and model the tool must use.
-        own = replace(tool_context, risk=call.risk)
+        own = replace(tool_context, risk=call.risk, store_artifact=_storer(context, call.stored))
 
         def work():
             began = time.monotonic()
@@ -1088,6 +1165,8 @@ class Executor:
                                                          f'{outcome.artifact} is no artifact of this session.',
                                    code=NOT_A_RESULT, elapsedSeconds=seconds)
             figures['artifactUrl'] = artifact_url(row['id'])
+        if call.stored:
+            figures['artifactUrls'] = list(call.stored)
         for key, value in (('artifact', outcome.artifact), ('host', outcome.host), ('model', outcome.model)):
             if value:
                 figures[key] = value
@@ -1199,4 +1278,5 @@ class Executor:
         return row['settings'] if row else None
 
 
-__all__ = ['APPROVERS', 'Executor', 'LIMIT_FINISH', 'LIMIT_RAISE', 'Round', 'Settled', 'Written', 'spent_by']
+__all__ = ['ANSWERED_BY_REQUEST', 'APPROVERS', 'Executor', 'LIMIT_FINISH', 'LIMIT_RAISE', 'Round', 'Settled', 'Written',
+           'answerable', 'spent_by', 'typed']

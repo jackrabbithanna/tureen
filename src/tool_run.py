@@ -10,8 +10,8 @@ A run that completes has the tool's result (`result_of`) as its result: on `RUN_
 one artifact, a data part holding the same. When the tool stored an artifact, the task's artifact is named by its
 handle (`image#2`) and has a second part, the stored artifact by its URL: one artifact, kept once, which the result
 names and the task points at. A call that did not end `ok` fails the run (`RUN_ERROR`) with the words
-the result gave, what a model would have read, and one of `CODES`. The log holds the call and its result either
-way. Nothing is kept between stretches: a later stretch takes the call up from the log (`Executor.resume`).
+the result gave, what a model would have read, and one of `engine.names.CODES`. The log holds the call and its
+result either way. Nothing is kept between stretches: a later stretch takes the call up from the log (`Executor.resume`).
 """
 from gettext import gettext as _
 import copy
@@ -21,19 +21,11 @@ from typing import Optional
 from .artifact_ids import artifact_url
 from .engine import events as ev
 from .engine import records as rec
+# The seven codes a call that did not end `ok` fails its run with (`RUN_ERROR.code`).
+from .engine.names import ERROR, INVALID, LIMIT, NOBODY, REFUSED, REJECTED, UNANSWERED
 from .engine.run import RunKind
 from .tools.executor import spent_by
 
-# How a `tool` run whose call did not end `ok` fails: `RUN_ERROR.code`, for a caller to act on (a command's exit
-# status). Fixed: a code may be added, and none taken away or given another meaning.
-REFUSED = 'refused'  # the policy refused the call: a deny rule, a model not allowed, a class switched off
-NOBODY = 'nobody'  # the policy would ask, and nobody can be asked from the run's profile (`cli`, `mcp`)
-REJECTED = 'rejected'  # a person answered no, or never
-UNANSWERED = 'unanswered'  # nobody answered: the question expired, or was walked away from
-LIMIT = 'limit'  # the run reached a limit (tool calls, the cost budget) and it was not raised
-INVALID = 'invalid'  # the call no longer fits a tool: none of its name is registered now, or its arguments changed
-ERROR = 'error'  # the tool failed: it raised, gave an error or no result, or could not say what the call may do
-CODES = (REFUSED, NOBODY, REJECTED, UNANSWERED, LIMIT, INVALID, ERROR)
 # The executor's own codes of a refusal that are not the policy's plain refusal (`executor`, `policy`).
 _REFUSALS = {'nobody': NOBODY, 'rejected': REJECTED, 'unanswered': UNANSWERED, 'limit': LIMIT}
 
@@ -60,7 +52,8 @@ def result_of(settled) -> dict:
     """What a run whose call ended `ok` gives as its result, from the executor's `Settled`: `tool`, its name; `text`,
     what a model would read; `content`, the tool's MCP content parts that carry no bytes, when small (`executor`'s
     rule), else absent; `structured`, the tool's structured result, when it gave one; and, where the tool said them,
-    `artifact` (the handle of what it stored) with `artifactUrl`, `host`, `model`, `cost` (`{amount, currency}`),
+    `artifact` (the handle of what it stored) with `artifactUrl`, `artifactUrls` (the URL of every artifact it stored,
+    in order: several images; `artifactUrl` is the first's), `host`, `model`, `cost` (`{amount, currency}`),
     `usage` (the tokens a model the tool asked used) and `elapsedSeconds`."""
     ours = settled.metadata
     made: dict = {'tool': settled.name, 'text': settled.content}
@@ -68,14 +61,14 @@ def result_of(settled) -> dict:
     for key, value in (('content', ours.get('content')), ('structured', structured)):
         if value is not None:
             made[key] = copy.deepcopy(value)
-    for key in ('artifact', 'artifactUrl', 'host', 'model', 'cost', 'usage', 'elapsedSeconds'):
+    for key in ('artifact', 'artifactUrl', 'artifactUrls', 'host', 'model', 'cost', 'usage', 'elapsedSeconds'):
         if ours.get(key) is not None:
             made[key] = copy.deepcopy(ours[key])
     return made
 
 
 def code_of(settled) -> str:
-    """The `CODES` member a call that did not end `ok` fails its run with."""
+    """The `engine.names.CODES` member a call that did not end `ok` fails its run with."""
     if settled.ending == ev.ENDED_REFUSED:
         return _REFUSALS.get(settled.code or '', REFUSED)
     if settled.ending == ev.ENDED_INVALID:
@@ -87,7 +80,9 @@ def code_of(settled) -> str:
 
 class ToolKind(RunKind):
     """One tool call, run through the executor under the run's profile: asked about where the policy asks, and
-    refused where it asks with nobody to ask. Made with the application's context, for its tools and executor."""
+    refused where it asks with nobody to ask. A command's run is marked `typed` by the engine, and its call is then
+    not asked about unless it must always be (`tools.policy`). Made with the application's context, for its tools and
+    executor."""
     name = 'tool'
     steerable = False  # one call: there is nothing a message could change
     pausable = False  # a call is not cut in two: a pause is refused

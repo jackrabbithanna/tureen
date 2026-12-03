@@ -165,6 +165,10 @@ class SessionGone(RunStoreError):
     """The session a draft names is gone."""
 
 
+class SessionTaken(RunStoreError):
+    """A request that may only make its session found one of that id already there."""
+
+
 class DraftConflict(RunStoreError):
     """The draft is kept at a newer revision than the write's: `revision`, which is kept."""
 
@@ -286,6 +290,51 @@ class RunDatabase(Repository):
             changed = conn.execute('UPDATE sessions SET settings=? WHERE id=?', (_dump(settings), session_id)).rowcount
             conn.commit()
         return bool(changed)
+
+    def move_to_history(self, session_id):
+        """A command's session (origin `cli`) becomes one of the history's (`window`); any other is left. Returns
+        whether it moved."""
+        with self._get_conn() as conn:
+            changed = conn.execute("UPDATE sessions SET origin='window' WHERE id=? AND origin='cli'",
+                                   (session_id,)).rowcount
+            conn.commit()
+        return bool(changed)
+
+    def stale_sessions(self, before, limit, session_id=None):
+        """The ids of the activity's sessions last active before `before` (a time), oldest first, `limit` at most, or
+        whether `session_id` is one (a list of it, or empty): origin `cli` or `mcp`, and a `tool` run's of any origin;
+        none with a run not finished, and none a run of which was asked to be kept in the history (`keep: history`,
+        `--save`). A session's last activity is the later of its own time and its runs' last write."""
+        with self._get_conn() as conn:
+            return [row[0] for row in conn.execute(f"""SELECT s.id FROM sessions s
+                WHERE (s.origin IN ('cli','mcp') OR s.kind='tool') AND (? IS NULL OR s.id=?)
+                AND max(s.updated_at, coalesce((SELECT max(r.updated_at) FROM runs r WHERE r.session_id=s.id), 0))<?
+                AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.session_id=s.id AND r.state IN {OPEN})
+                AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.session_id=s.id
+                                AND json_extract(r.request,'$.keep')=?)
+                ORDER BY s.updated_at, s.id LIMIT ?""",
+                (session_id, session_id, before, records.HISTORY, limit))]
+
+    def newest_write(self):
+        """The latest time a session or a run was written, or None with neither."""
+        with self._get_conn() as conn:
+            return conn.execute('SELECT max(coalesce((SELECT max(updated_at) FROM sessions), 0),'
+                                ' coalesce((SELECT max(updated_at) FROM runs), 0))').fetchone()[0] or None
+
+    def unkept_sessions(self, limit=None, session_id=None):
+        """The ids of the sessions a command asked not to keep, or whether `session_id` is one (a list of it, or
+        empty): their first run's request says `keep: none` (which only the request that made a session may say),
+        they are still the activity's (origin `cli`), nothing else was done in them (no second run), and their one
+        run has ended. A session continued or moved to the history is kept."""
+        with self._get_conn() as conn:
+            return [row[0] for row in conn.execute(f"""SELECT r.session_id FROM runs r
+                JOIN sessions s ON s.id=r.session_id
+                WHERE r.ordinal=1 AND json_extract(r.request,'$.keep')=? AND s.origin='cli'
+                AND (? IS NULL OR r.session_id=?)
+                AND NOT EXISTS (SELECT 1 FROM runs o WHERE o.session_id=r.session_id AND o.ordinal>1)
+                AND NOT EXISTS (SELECT 1 FROM runs o WHERE o.session_id=r.session_id AND o.state IN {OPEN})
+                ORDER BY r.created_at, r.session_id LIMIT ?""",
+                (records.NOT_KEPT, session_id, session_id, -1 if limit is None else limit))]
 
     def get_session(self, session_id):
         with self._get_conn() as conn:
@@ -435,7 +484,7 @@ class RunDatabase(Repository):
     # Writing a run.
 
     def start_run(self, session_id, run_id, kind, request, change, at=None, changes=(), artifacts=(), session=None,
-                  taken=(), draft=None):
+                  taken=(), draft=None, new_only=False):
         """Accept a request, in one transaction: the session's next run, submitted, at generation 1 with its
         first change, stamped 1.
 
@@ -445,13 +494,18 @@ class RunDatabase(Repository):
         request's attachments, whose rows are the run's; `taken` the ids of artifacts stored before, untaken (a
         draft's images, an upload), that the run takes. `draft` is the (id, revision) of the draft the message was
         written in: the artifacts the run takes leave it, and it is deleted when it is still at that revision (a
-        newer one stays, as edits made since); an id there is none of is ignored. A refusal (`SessionBusy`) or
-        any other failure leaves nothing: no session, no run, no change, no artifact row, the draft as it was.
+        newer one stays, as edits made since); an id there is none of is ignored. With `new_only` the run must make
+        its session: one of that id already there is refused (`SessionTaken`). A refusal (`SessionBusy`,
+        `SessionTaken`) or any other failure leaves nothing: no session, no run, no change, no artifact row, the
+        draft as it was.
         """
         at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            if not conn.execute('SELECT 1 FROM sessions WHERE id=?', (session_id,)).fetchone():
+            if conn.execute('SELECT 1 FROM sessions WHERE id=?', (session_id,)).fetchone():
+                if new_only:
+                    raise SessionTaken(session_id)
+            else:
                 if session is None:
                     raise KeyError(session_id)
                 self._insert_session(conn, session_id, session['kind'], session['title'],

@@ -660,7 +660,7 @@ msgstr "Hifadhi"
 msgid "Host type"
 msgstr "Aina ya seva"
 
-#: src/host_edit_dialog.ui:47 src/model_manager.py:638
+#: src/host_edit_dialog.ui:47 src/model_manager.py:638 src/cli/tools.py
 msgid "Name"
 msgstr "Jina"
 
@@ -1622,6 +1622,30 @@ msgstr "Modeli chaguo-msingi"
 msgid "The model commands and quick ask use on the default host."
 msgstr "Modeli ambayo amri na swali la haraka hutumia kwenye seva chaguo-msingi."
 
+#: src/settings_registry.py
+msgid "Record commands"
+msgstr "Rekodi amri"
+
+#: src/settings_registry.py
+msgid "Keep what each command did in the activity, apart from the history. A command run with --save is kept in the history all the same."
+msgstr "Hifadhi katika shughuli kile ambacho kila amri ilifanya, kando na historia. Amri iliyoendeshwa kwa --save huhifadhiwa katika historia hata hivyo."
+
+#: src/settings_registry.py
+msgid "Keep activity for (days)"
+msgstr "Hifadhi shughuli kwa (siku)"
+
+#: src/settings_registry.py
+msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
+msgstr "Muda ambao amri na uendeshaji wa zana huhifadhiwa kabla ya kuondolewa. 0 huzihifadhi milele."
+
+#: src/settings_descriptors.py
+msgid "Command Line"
+msgstr "Mstari wa Amri"
+
+#: src/settings_descriptors.py
+msgid "What commands run from a terminal do is kept apart from the history."
+msgstr "Kile ambacho amri zinazoendeshwa kutoka terminali hufanya huhifadhiwa kando na historia."
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "The {part} part of these settings is malformed."
@@ -1691,7 +1715,7 @@ msgstr "Seva nyingine tayari ina jina fupi {name}."
 msgid "Attachment {0}"
 msgstr "Kiambatisho {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/cli/main.py
 msgid "Arguments"
 msgstr "Hoja"
 
@@ -1968,11 +1992,11 @@ msgstr "Jaribu tena"
 msgid "Checking the database…"
 msgstr "Inakagua hifadhidata…"
 
-#: src/startup.py:91
+#: src/attach_failure.py
 msgid "Could Not Open the Database"
 msgstr "Imeshindwa kufungua hifadhidata"
 
-#: src/startup.py:95
+#: src/attach_failure.py
 #, python-brace-format
 msgid "Database backup: {0}"
 msgstr "Nakala ya hifadhidata: {0}"
@@ -1981,10 +2005,6 @@ msgstr "Nakala ya hifadhidata: {0}"
 #, python-brace-format
 msgid "Another Tureen engine is using the data folder {0}."
 msgstr "Injini nyingine ya Tureen inatumia folda ya data {0}."
-
-#: src/daemon.py
-msgid "There is no runtime folder for the daemon’s socket: XDG_RUNTIME_DIR is not set."
-msgstr "Hakuna folda ya muda wa kuendesha kwa soketi ya daemoni: XDG_RUNTIME_DIR haijawekwa."
 
 #: src/daemon.py
 #, python-brace-format
@@ -2061,7 +2081,7 @@ msgstr "Jibu jipya"
 msgid "Discard Draft"
 msgstr "Tupa Rasimu"
 
-#: src/tab.py:131 src/tab.py:142
+#: src/tab.py:131 src/tab.py:142 src/cli/main.py
 msgid "Options"
 msgstr "Chaguo"
 
@@ -5093,6 +5113,38 @@ msgstr "Seva haikujibu ndani ya sekunde {0}."
 msgid "This server does not offer this operation."
 msgstr "Seva hii haitoi operesheni hii."
 
+#: src/engine/models.py
+msgid "More than one host is named {0}. Name one by its id: {1}."
+msgstr "Seva zaidi ya moja zinaitwa {0}. Taja moja kwa kitambulisho chake: {1}."
+
+#: src/engine/models.py
+msgid "There is no host named {0}."
+msgstr "Hakuna seva inayoitwa {0}."
+
+#: src/engine/models.py
+msgid "There is no role named {0}."
+msgstr "Hakuna jukumu linaloitwa {0}."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for chatting."
+msgstr "Jukumu {0} si jukumu la mazungumzo."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for deciding."
+msgstr "Jukumu {0} si jukumu la kuamua."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for making images."
+msgstr "Jukumu {0} si jukumu la kutengeneza picha."
+
+#: src/engine/models.py
+msgid "The role {0} is not bound to a model."
+msgstr "Jukumu {0} halijafungwa kwa modeli yoyote."
+
+#: src/chat_run.py
+msgid "The schema nests too deep."
+msgstr "Skima imeingiliana kwa kina kupita kiasi."
+
 #: src/engine/jobs.py
 #, python-brace-format
 msgid "There is no such job."
@@ -5118,41 +5170,89 @@ msgstr "Faili hii haiwezi kusomwa. Ichague tena."
 msgid "This document could not be read: {0}"
 msgstr "Hati hii haikuweza kusomwa: {0}"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Could Not Start Tureen"
 msgstr "Imeshindwa kuanzisha Tureen"
 
-#: src/startup.py
-msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
-msgstr "Hakuna folda ya soketi ya huduma ya usuli ya Tureen: XDG_RUNTIME_DIR haijawekwa."
+#: src/attach_failure.py src/daemon.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set, and {0} is not a folder of yours alone. Log in to this computer, or let your services run without a login (loginctl enable-linger), or set XDG_RUNTIME_DIR to a folder only you can enter."
+msgstr "Hakuna folda ya soketi ya huduma ya usuli ya Tureen: XDG_RUNTIME_DIR haijawekwa, na {0} si folda yako peke yako. Ingia kwenye kompyuta hii, ruhusu huduma zako ziendeshwe bila kuingia (loginctl enable-linger), au weka XDG_RUNTIME_DIR kwenye folda ambayo ni wewe tu unaweza kuingia."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
 msgstr "Huduma ya usuli ya Tureen ya kipindi hiki inatumia folda nyingine ya data. Funga kinachoitumia, kisha jaribu tena."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
 msgstr "Tureen {0} bado inaendeshwa chinichini. Subiri hadi kazi yake iishe: takriban nusu dakika baada ya hapo, itafungwa na Tureen inaweza kufunguka."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
 msgstr "Tureen {0} inaendeshwa chinichini, na haiwezekani kujua ni toleo lipi jipya zaidi. Funga madirisha yote ya Tureen, subiri hadi ifungwe, kisha ujaribu tena."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
 msgstr "Tureen {0} bado inaendeshwa chinichini na haikufungwa ndani ya sekunde {1} ili kupisha toleo hili. Jaribu tena baada ya muda mfupi; ikiendelea kuendeshwa, toka kisha uingie tena ili kuifunga."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "Toleo jingine la Tureen linaendeshwa chinichini. Jaribu tena likishamaliza kazi yake na kufungwa."
 
-#: src/startup.py
+#: src/attach_failure.py src/cli/service.py
 msgid "Tureen’s background service did not answer in time. Try again."
 msgstr "Huduma ya usuli ya Tureen haikujibu kwa wakati. Jaribu tena."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen’s background service stopped as it started. Its log is {0}."
 msgstr "Huduma ya usuli ya Tureen ilisimama ilipokuwa ikianza. Kumbukumbu yake ni {0}."
+
+#: src/attach_failure.py
+msgid "a window is open"
+msgstr "dirisha liko wazi"
+
+#: src/attach_failure.py
+msgid "another command is using it"
+msgstr "amri nyingine inaitumia"
+
+#: src/attach_failure.py
+msgid "another program is connected to it"
+msgstr "programu nyingine imeunganishwa nayo"
+
+#: src/attach_failure.py
+msgid "a run is working"
+msgstr "uendeshaji unaendelea"
+
+#: src/attach_failure.py
+msgid "a run is waiting for an answer"
+msgstr "uendeshaji unasubiri jibu"
+
+#: src/attach_failure.py
+msgid "an import or another job is running"
+msgstr "uingizaji au kazi nyingine inaendelea"
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, which is newer than this command, of Tureen {1}. This command is the older one, perhaps from an earlier installation or a terminal opened before an update: use the newer tureen."
+msgstr "Tureen {0} inaendeshwa, na ni mpya kuliko amri hii ya Tureen {1}. Amri hii ndiyo ya zamani, huenda kutoka kwa usakinishaji wa awali au terminal iliyofunguliwa kabla ya sasisho: tumia tureen mpya zaidi."
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, and which of it and this command, of Tureen {1}, is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr "Tureen {0} inaendeshwa, na haiwezekani kujua ni ipi mpya zaidi, hiyo au amri hii ya Tureen {1}. Funga madirisha yote ya Tureen, subiri hadi ifungwe, kisha ujaribu tena."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is still running. Wait until it exits, and try again."
+msgstr "Toleo la awali la Tureen, {0}, bado linaendeshwa. Subiri hadi lifungwe, kisha ujaribu tena."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running, and a command Tureen itself started may not ask it to exit. Wait until it exits, and try again."
+msgstr "Toleo la awali la Tureen, {0}, linaendeshwa, na amri iliyoanzishwa na Tureen yenyewe haiwezi kuliomba lifungwe. Subiri hadi lifungwe, kisha ujaribu tena."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close it or wait, then try again."
+msgstr "Toleo la awali la Tureen, {0}, linaendeshwa na linatumika ({1}). Lifunge au usubiri, kisha ujaribu tena."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
+msgstr "Toleo la awali la Tureen, {0}, linaendeshwa na halikupisha amri hii. Lifunge au usubiri, kisha ujaribu tena."
 
 #: src/startup.py
 msgid "Still opening the database…"
@@ -5210,7 +5310,7 @@ msgstr "Ungependa kuondoka huku kazi zikisubiri jibu?"
 msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
 msgstr "Kazi zinazosubiri jibu zitaendelea kusubiri: zijibu utakapofungua Tureen tena."
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "Tureen ilisasishwa hadi toleo {0} dirisha hili likiwa wazi. Funga Tureen kisha uianzishe tena."
 
@@ -5226,6 +5326,977 @@ msgstr "Huduma ya usuli ya Tureen ilisimama hili likiendelea. Jaribu tena."
 msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
 msgstr "Huduma ya usuli ya Tureen haiwezi kuanzishwa: mchakato huu haukuanzishwa na kizinduzi cha tureen."
 
+#: src/cli/main.py
+msgid "Usage: "
+msgstr "Matumizi: "
+
+#: src/cli/main.py
+msgid "Show this help and exit"
+msgstr "Onyesha msaada huu kisha uondoke"
+
+#: src/cli/main.py
+msgid "Tureen from a terminal or a script. With no arguments, tureen opens its window."
+msgstr "Tureen kutoka kwenye terminali au hati. Bila hoja, tureen hufungua dirisha lake."
+
+#: src/cli/main.py
+msgid "Run tureen COMMAND --help for what a command takes."
+msgstr "Endesha tureen AMRI --help kuona amri inapokea nini."
+
+#: src/cli/main.py
+msgid "Show the version and exit"
+msgstr "Onyesha toleo kisha uondoke"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "Commands"
+msgstr "Amri"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "COMMAND"
+msgstr "AMRI"
+
+#: src/cli/main.py
+msgid "There is no command “{0}”. Run tureen --help for the commands there are."
+msgstr "Hakuna amri “{0}”. Endesha tureen --help kuona amri zilizopo."
+
+#: src/cli/main.py
+msgid "A question needs a command first: tureen chat followed by the question."
+msgstr "Swali linahitaji amri kwanza: tureen chat ikifuatiwa na swali."
+
+#: src/cli/service.py
+msgid "The connection to Tureen’s background service was lost before it answered."
+msgstr "Muunganisho na huduma ya usuli ya Tureen ulipotea kabla haijajibu."
+
+#: src/cli/tools.py
+msgid "List and call Tureen’s tools"
+msgstr "Orodhesha na uite zana za Tureen"
+
+#: src/cli/tools.py
+msgid "Tureen’s tools."
+msgstr "Zana za Tureen."
+
+#: src/cli/tools.py
+msgid "List the tools, with what each does"
+msgstr "Orodhesha zana, pamoja na kile kila moja inafanya"
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools: the name to call each by, its title and what it does."
+msgstr "Orodhesha zana za Tureen: jina la kuiita kila moja, kichwa chake na kile inachofanya."
+
+#: src/cli/tools.py
+msgid "Print the call’s result as JSON"
+msgstr "Chapisha matokeo ya mwito kama JSON"
+
+#: src/cli/options.py
+msgid "Print the run’s events as JSON, one a line, in place of the answer"
+msgstr "Chapisha matukio ya uendeshaji kama JSON, moja kwa kila mstari, badala ya jibu"
+
+#: src/cli/options.py
+msgid "Print the reasoning, the tool calls and their results on standard error"
+msgstr "Chapisha hoja, miito ya zana na matokeo yake kwenye hitilafu sanifu"
+
+#: src/cli/options.py
+msgid "Print the answer whole at the end, not as it arrives"
+msgstr "Chapisha jibu lote mwishoni, si linapowasili"
+
+#: src/cli/options.py
+msgid "CLASS"
+msgstr "AINA"
+
+#: src/cli/options.py
+msgid "Do not ask about calls of this class for this run: paid, read, write or network. May be given more than once"
+msgstr "Usiulize kuhusu miito ya aina hii katika uendeshaji huu: paid, read, write au network. Inaweza kutolewa zaidi ya mara moja"
+
+#: src/cli/options.py
+msgid "--yes execute is not allowed: a call that runs a program is always asked about."
+msgstr "--yes execute hairuhusiwi: mwito unaoendesha programu huulizwa kila mara."
+
+#: src/cli/options.py
+msgid "--yes takes paid, read, write or network, not “{0}”."
+msgstr "--yes hupokea paid, read, write au network, si “{0}”."
+
+#: src/cli/options.py
+msgid "Keep this in the history, as the window’s own are kept, and not in the activity"
+msgstr "Hifadhi hili katika historia, kama vile vya dirisha vinavyohifadhiwa, na si katika shughuli"
+
+#: src/cli/options.py
+msgid "Keep nothing of this once the command ends"
+msgstr "Usihifadhi chochote cha hili amri ikiisha"
+
+#: src/cli/options.py
+msgid "--save and --no-log cannot be given together."
+msgstr "--save na --no-log haviwezi kutolewa pamoja."
+
+#: src/cli/runner.py
+msgid "Calls {0} with {1}"
+msgstr "Inaita {0} kwa {1}"
+
+#: src/cli/runner.py
+msgid "{0} answered: {1}"
+msgstr "{0} imejibu: {1}"
+
+#: src/cli/runner.py
+msgid "The run stopped to ask a question, and nobody here can answer it, so it was stopped."
+msgstr "Uendeshaji ulisimama ili kuuliza swali, na hakuna mtu hapa anayeweza kulijibu, kwa hivyo ulisimamishwa."
+
+#: src/cli/runner.py
+msgid "The run’s events could not be read: {0}"
+msgstr "Matukio ya uendeshaji hayakuweza kusomwa: {0}"
+
+#: src/cli/runner.py
+msgid "Tokens: {0} in, {1} out"
+msgstr "Tokeni: {0} za kuingiza, {1} za kutoa"
+
+#: src/cli/runner.py
+msgid "Cost: {0} {1}"
+msgstr "Gharama: {0} {1}"
+
+#: src/cli/runner.py
+msgid "Tureen {0} took over Tureen’s background service before the run ended. The run may have stopped with it."
+msgstr "Tureen {0} ilichukua huduma ya usuli ya Tureen kabla uendeshaji haujaisha. Huenda uendeshaji ulisimama pamoja nayo."
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost before the run ended. The run may have stopped with it."
+msgstr "Muunganisho na huduma ya usuli ya Tureen ulipotea kabla uendeshaji haujaisha. Huenda uendeshaji ulisimama pamoja nayo."
+
+#: src/cli/tools.py
+msgid "Call a tool by its name"
+msgstr "Ita zana kwa jina lake"
+
+#: src/cli/tools.py
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Ita mojawapo ya zana za Tureen kwa jina lake, kama tureen tools list inavyolitoa, na uchapishe matokeo yake. Mwito unaosoma, unaofikia mtandao au unaotumia mwenyeji wa kulipia huendeshwa bila kuulizwa; ule unaobadilisha kitu, unaoendesha programu au unaofikia kompyuta hii au mtandao wa karibu huulizwa kwenye terminali, au hukataliwa kusipokuwa na terminali, isipokuwa --yes iruhusu aina yake."
+
+#: src/cli/tools.py
+msgid "NAME"
+msgstr "JINA"
+
+#: src/cli/tools.py
+msgid "The tool’s name"
+msgstr "Jina la zana"
+
+#: src/cli/tools.py
+msgid "The arguments, a JSON object; @FILE reads them from a file, and - from standard input. Without it, the tool is given none"
+msgstr "Hoja, kitu cha JSON; @FILE huzisoma kutoka faili, na - kutoka ingizo sanifu. Bila hiyo, zana haipewi hoja yoyote"
+
+#: src/cli/tools.py
+msgid "standard input"
+msgstr "ingizo sanifu"
+
+#: src/cli/tools.py
+msgid "The arguments could not be read from {0}: {1}"
+msgstr "Hoja hazikuweza kusomwa kutoka {0}: {1}"
+
+#: src/cli/tools.py
+msgid "The arguments are not JSON: {0}"
+msgstr "Hoja si JSON: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments are not a JSON object."
+msgstr "Hoja si kitu cha JSON."
+
+#: src/cli/runner.py
+msgid "Stopped before Tureen’s background service answered: the run may have started all the same, from the message {0}."
+msgstr "Imesimamishwa kabla huduma ya usuli ya Tureen haijajibu: huenda uendeshaji ulianza hata hivyo, kutoka kwa ujumbe {0}."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service did not answer in time, and the run may have started all the same, from the message {0}."
+msgstr "Huduma ya usuli ya Tureen haikujibu kwa wakati, na huenda uendeshaji ulianza hata hivyo, kutoka kwa ujumbe {0}."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be stopped, and may still be under way: {1}"
+msgstr "Uendeshaji {0} haukuweza kusimamishwa, na huenda bado unaendelea: {1}"
+
+#: src/cli/runner.py
+msgid "The run {0} had not stopped {1} seconds after it was asked to, and may still be under way."
+msgstr "Uendeshaji {0} ulikuwa haujasimama sekunde {1} baada ya kuombwa usimame, na huenda bado unaendelea."
+
+#: src/cli/runner.py
+msgid "The run {0} was stopped."
+msgstr "Uendeshaji {0} ulisimamishwa."
+
+#: src/cli/runner.py
+msgid "The run’s question could not be read: {0}"
+msgstr "Swali la uendeshaji halikuweza kusomwa: {0}"
+
+#: src/cli/runner.py
+msgid "it was not stored waiting in time"
+msgstr "haukuhifadhiwa kama unaosubiri kwa wakati"
+
+#: src/cli/runner.py
+msgid "The run’s session was deleted before the run ended."
+msgstr "Kipindi cha uendeshaji kilifutwa kabla uendeshaji haujaisha."
+
+#: src/cli/runner.py
+msgid "Standard output could not be written: {0}"
+msgstr "Haikuwezekana kuandika kwenye towe la kawaida: {0}"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost, so whether the run {0} stopped is not known."
+msgstr "Muunganisho na huduma ya usuli ya Tureen ulipotea, kwa hiyo haijulikani kama uendeshaji {0} ulisimama."
+
+#: src/cli/runner.py
+msgid "The run {0} had already ended."
+msgstr "Uendeshaji {0} ulikuwa tayari umeisha."
+
+#: src/cli/runner.py
+msgid "The run’s question changed under each of {0} answers, so the run was stopped."
+msgstr "Swali la uendeshaji lilibadilika kwa kila jibu kati ya majibu {0}, kwa hiyo uendeshaji ulisimamishwa."
+
+#: src/cli/approver.py
+msgid "{0} at {1}"
+msgstr "{0} kwa {1}"
+
+#: src/cli/approver.py
+msgid "{0} needs to be asked about, and there is no terminal here to ask on."
+msgstr "{0} kinahitaji kuulizwa, na hapa hakuna terminali ya kuulizia."
+
+#: src/cli/approver.py
+msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
+msgstr "Mwito kwa anwani iliyo kwenye kompyuta hii au mtandao wako wa ndani huulizwa kila mara, kwa hiyo unahitaji terminali ya kuulizia."
+
+#: src/cli/approver.py
+msgid "--yes {0} would allow it for this command, and so would a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes {0} ingeuruhusu kwa amri hii, na vivyo hivyo kanuni iliyoundwa kwenye dirisha la Tureen (Ruhusu kila wakati)."
+
+#: src/cli/approver.py
+msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes hairuhusu mwito wa aina hii: unahitaji terminali ya kuulizia, au kanuni iliyoundwa kwenye dirisha la Tureen (Ruhusu kila wakati)."
+
+#: src/cli/approver.py
+msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
+msgstr "--no-log haiwezi kutolewa pamoja na --continue: inafuta tu kipindi ambacho amri inaunda, na kipindi hicho tayari kipo."
+
+#: src/cli/approver.py
+msgid "reads, and changes nothing"
+msgstr "husoma, na haibadilishi chochote"
+
+#: src/cli/approver.py
+msgid "changes files or data"
+msgstr "hubadilisha faili au data"
+
+#: src/cli/approver.py
+msgid "reaches the network"
+msgstr "hufikia mtandao"
+
+#: src/cli/approver.py
+msgid "uses a paid host, which may cost money"
+msgstr "hutumia seva ya kulipia, ambayo inaweza kugharimu pesa"
+
+#: src/cli/approver.py
+msgid "runs a program"
+msgstr "huendesha programu"
+
+#: src/cli/approver.py
+msgid "yes, once"
+msgstr "ndiyo, mara moja"
+
+#: src/cli/approver.py
+msgid "yes, for the rest of this run"
+msgstr "ndiyo, kwa sehemu iliyobaki ya uendeshaji huu"
+
+#: src/cli/approver.py
+msgid "no"
+msgstr "hapana"
+
+#: src/cli/approver.py
+msgid "finish here"
+msgstr "maliza hapa"
+
+#: src/cli/approver.py
+msgid "carry on, the budget raised by ${0}"
+msgstr "endelea, bajeti ikiongezwa kwa ${0}"
+
+#: src/cli/approver.py
+msgid "carry on, the limit of tool calls raised by {0}"
+msgstr "endelea, kikomo cha miito ya zana kikiongezwa kwa {0}"
+
+#: src/cli/approver.py
+msgid "carry on"
+msgstr "endelea"
+
+#: src/cli/approver.py
+msgid "Question {0} of {1}: {2}"
+msgstr "Swali {0} kati ya {1}: {2}"
+
+#: src/cli/approver.py
+msgid "Tool: {0}"
+msgstr "Zana: {0}"
+
+#: src/cli/approver.py
+msgid "Class: {0}"
+msgstr "Aina: {0}"
+
+#: src/cli/approver.py
+msgid "Address: {0}"
+msgstr "Anwani: {0}"
+
+#: src/cli/approver.py
+msgid "Model: {0}"
+msgstr "Modeli: {0}"
+
+#: src/cli/approver.py
+msgid "Host: {0}"
+msgstr "Seva: {0}"
+
+#: src/cli/approver.py
+msgid "Asked about every time: it can be allowed for this call only."
+msgstr "Huulizwa kila mara: unaweza kuruhusiwa kwa mwito huu tu."
+
+#: src/cli/approver.py
+msgid "Arguments: {0}"
+msgstr "Hoja: {0}"
+
+#: src/cli/approver.py
+msgid "(Shortened: --trace shows the whole call.)"
+msgstr "(Imefupishwa: --trace huonyesha mwito wote.)"
+
+#: src/cli/approver.py
+msgid "Your answer [{0}, Enter = {1}]: "
+msgstr "Jibu lako [{0}, Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "This question cannot be answered on a terminal, so it is answered no."
+msgstr "Swali hili haliwezi kujibiwa kwenye terminali, kwa hiyo limejibiwa hapana."
+
+#: src/cli/approver.py
+msgid "Answer with one of {0}."
+msgstr "Jibu kwa mojawapo ya {0}."
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the answer is no."
+msgstr "Hakuna jibu lililoeleweka, kwa hiyo jibu ni hapana."
+
+#: src/cli/approver.py
+msgid "Answered: {0}."
+msgstr "Limejibiwa: {0}."
+
+#: src/cli/approver.py
+msgid "The question was answered elsewhere."
+msgstr "Swali lilijibiwa mahali pengine."
+
+#: src/cli/approver.py
+msgid "The question expired."
+msgstr "Muda wa swali umekwisha."
+
+#: src/cli/approver.py
+msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
+msgstr "Terminali haiwezi kuwekwa kusoma mstari, kwa hiyo hakuna kinachoulizwa na jibu ni hapana."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."
+msgstr "Uendeshaji {0} haukuweza kufungwa ulipoisha. Huduma ya usuli ya Tureen itaufunga itakapoanza tena."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service stopped before the run ended. The run may have stopped with it."
+msgstr "Huduma ya usuli ya Tureen ilisimama kabla uendeshaji haujaisha. Huenda uendeshaji ulisimama pamoja nayo."
+
+#: src/cli/output.py
+msgid "Something went wrong that Tureen did not expect: {0}"
+msgstr "Kitu kimeenda vibaya ambacho Tureen haikutarajia: {0}"
+
+#: src/cli/service.py
+msgid "The request could not be sent: {0}"
+msgstr "Ombi halikuweza kutumwa: {0}"
+
+#: src/cli/tools.py
+msgid "{0} may be given only once."
+msgstr "{0} inaweza kutolewa mara moja tu."
+
+#: src/cli/tools.py
+msgid "{0} is not a number JSON can hold"
+msgstr "{0} si nambari ambayo JSON inaweza kubeba"
+
+#: src/cli/tools.py
+msgid "The arguments in {0} are more than {1} bytes, the most a call can carry."
+msgstr "Hoja katika {0} ni zaidi ya baiti {1}, kiwango cha juu ambacho mwito unaweza kubeba."
+
+#: src/cli/tools.py
+msgid "The arguments are not UTF-8 text: {0}"
+msgstr "Hoja si maandishi ya UTF-8: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments nest more than {0} deep."
+msgstr "Hoja zimewekwa ndani kwa kina cha zaidi ya {0}."
+
+#: src/cli/tools.py
+msgid "The call cannot be made: {0}"
+msgstr "Mwito hauwezi kufanywa: {0}"
+
+#: src/cli/tools.py
+msgid "Title"
+msgstr "Kichwa"
+
+#: src/cli/tools.py
+msgid "Description"
+msgstr "Maelezo"
+
+#: src/cli/hosts.py
+msgid "List and test the hosts"
+msgstr "Orodhesha na ujaribu seva mwenyeji"
+
+#: src/cli/hosts.py
+msgid "Tureen’s hosts. They are added and changed in Tureen’s window."
+msgstr ""
+"Seva mwenyeji za Tureen. Huongezwa na kubadilishwa katika dirisha la Tureen."
+
+#: src/cli/hosts.py
+msgid "List the hosts"
+msgstr "Orodhesha seva mwenyeji"
+
+#: src/cli/hosts.py
+msgid ""
+"List Tureen’s hosts: the name and the short name that --host takes, the "
+"type, whether each is the default, is paid and has a key, and the address."
+msgstr ""
+"Orodhesha seva mwenyeji za Tureen: jina na jina fupi ambalo --host hupokea, "
+"aina, kama kila moja ni ya msingi, inalipiwa na ina ufunguo, na anwani."
+
+#: src/cli/hosts.py
+msgid "Test whether the hosts answer"
+msgstr "Jaribu kama seva mwenyeji zinajibu"
+
+#: src/cli/hosts.py
+msgid ""
+"Ask a host whether it answers, or each host when none is named. The status "
+"is 0 when every host tested answered, and 1 when one did not."
+msgstr ""
+"Uliza seva mwenyeji kama inajibu, au kila seva mwenyeji ikiwa hakuna "
+"iliyotajwa. Hali ni 0 kila seva iliyojaribiwa ikijibu, na 1 moja isipojibu."
+
+#: src/cli/hosts.py
+msgid "The host’s name, short name or id"
+msgstr "Jina, jina fupi au kitambulisho cha seva mwenyeji"
+
+#: src/cli/hosts.py
+msgid ""
+"The keyring is locked, so the keys saved in it cannot be read. Hosts that "
+"need no key still work."
+msgstr ""
+"Pete ya funguo imefungwa, kwa hivyo funguo zilizohifadhiwa ndani yake "
+"haziwezi kusomwa. Seva mwenyeji zisizohitaji ufunguo bado zinafanya kazi."
+
+#: src/cli/hosts.py
+msgid ""
+"No keyring could be reached, so the keys saved in it cannot be read. Hosts "
+"that need no key still work."
+msgstr ""
+"Hakuna pete ya funguo iliyoweza kufikiwa, kwa hivyo funguo zilizohifadhiwa "
+"ndani yake haziwezi kusomwa. Seva mwenyeji zisizohitaji ufunguo bado "
+"zinafanya kazi."
+
+#: src/cli/hosts.py
+msgid "Short name"
+msgstr "Jina fupi"
+
+#: src/cli/hosts.py
+msgid "Type"
+msgstr "Aina"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Paid"
+msgstr "Inalipiwa"
+
+#: src/cli/hosts.py
+msgid "Key"
+msgstr "Ufunguo"
+
+#: src/cli/hosts.py
+msgid "Address"
+msgstr "Anwani"
+
+#: src/cli/hosts.py
+msgid "No host is set up. Add one in Tureen’s window."
+msgstr "Hakuna seva mwenyeji iliyowekwa. Ongeza moja katika dirisha la Tureen."
+
+#: src/cli/hosts.py
+msgid "For this session"
+msgstr "Kwa kipindi hiki"
+
+#: src/cli/hosts.py
+msgid ""
+"More than one host is named “{0}”. Name one by its short name or its id: {1}"
+msgstr ""
+"Seva mwenyeji zaidi ya moja zinaitwa “{0}”. Taja moja kwa jina lake fupi au "
+"kitambulisho chake: {1}"
+
+#: src/cli/hosts.py
+msgid "There is no host “{0}”. Run tureen hosts list for the hosts there are."
+msgstr ""
+"Hakuna seva mwenyeji “{0}”. Endesha tureen hosts list kuona seva mwenyeji "
+"zilizopo."
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Host"
+msgstr "Seva mwenyeji"
+
+#: src/cli/hosts.py
+msgid "Answered"
+msgstr "Imejibu"
+
+#: src/cli/hosts.py
+msgid "What it said"
+msgstr "Ilichosema"
+
+#: src/cli/model_options.py
+msgid ""
+"The model’s host, by its name or its short name, as tureen hosts list gives "
+"them"
+msgstr ""
+"Seva mwenyeji ya modeli, kwa jina lake au jina lake fupi, kama tureen hosts "
+"list inavyoyatoa"
+
+#: src/cli/model_options.py
+msgid ""
+"The model, as tureen models lists it; without --host, on the default host"
+msgstr ""
+"Modeli, kama tureen models inavyoiorodhesha; bila --host, kwenye seva "
+"mwenyeji ya msingi"
+
+#: src/cli/model_options.py
+msgid ""
+"A role whose bound model to use, such as writer or judge, in place of "
+"--host and --model"
+msgstr ""
+"Jukumu ambalo modeli iliyofungwa nalo itatumika, kama writer au judge, "
+"badala ya --host na --model"
+
+#: src/cli/model_options.py
+msgid "--role cannot be given with --host or --model."
+msgstr "--role haiwezi kutolewa pamoja na --host au --model."
+
+#: src/cli/model_options.py
+msgid "--host needs --model: the model to use on that host."
+msgstr "--host inahitaji --model: modeli ya kutumia kwenye seva mwenyeji hiyo."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default host for --model alone. Name its host with --host, or "
+"make a host the default in Tureen’s window."
+msgstr ""
+"Hakuna seva mwenyeji ya msingi kwa --model peke yake. Taja seva mwenyeji "
+"yake kwa --host, au fanya seva mwenyeji moja kuwa ya msingi katika dirisha "
+"la Tureen."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default model. Name one with --host and --model, or a role with "
+"--role; tureen models lists the models."
+msgstr ""
+"Hakuna modeli ya msingi. Taja moja kwa --host na --model, au jukumu kwa "
+"--role; tureen models huorodhesha modeli."
+
+#: src/cli/models.py
+msgid "List the models a command may use, by host"
+msgstr "Orodhesha modeli ambazo amri inaweza kutumia, kwa seva mwenyeji"
+
+#: src/cli/models.py
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "Orodhesha modeli za aina moja ambazo amri za Tureen zinaweza kutumia, zikiwa zimepangwa kwa seva mwenyeji. Ni modeli zinazoruhusiwa kwa amri tu zinazoorodheshwa. Modeli za embedding, ambazo mkusanyiko hutumia, huorodheshwa kutoka kila seva mwenyeji inayoweza kufanya embedding, bila uendeshaji: hapo --json huchapisha kitu kimoja cha JSON."
+
+#: src/cli/models.py
+msgid "The kind of model: chat (without it), decision, image or embedding"
+msgstr "Aina ya modeli: chat (bila chaguo hili), decision, image au embedding"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} does not apply to --kind embedding, which starts no run."
+msgstr "{0} haihusiani na --kind embedding, ambayo haianzishi uendeshaji wowote."
+
+#: src/cli/models.py
+msgid "No host that can embed documents listed an embedding model."
+msgstr "Hakuna seva mwenyeji inayoweza kufanya embedding ya hati iliyoorodhesha modeli ya embedding."
+
+#: src/cli/models.py
+msgid "images"
+msgstr "picha"
+
+#: src/cli/models.py
+msgid "tools"
+msgstr "zana"
+
+#: src/cli/models.py
+msgid "These hosts did not answer: {0}"
+msgstr "Seva mwenyeji hizi hazikujibu: {0}"
+
+#: src/cli/models.py
+msgid "No model of this kind may be used, or no host listed one."
+msgstr ""
+"Hakuna modeli ya aina hii inayoweza kutumika, au hakuna seva mwenyeji "
+"iliyoorodhesha moja."
+
+#: src/cli/models.py
+msgid "Roles"
+msgstr "Majukumu"
+
+#: src/cli/models.py
+msgid "Takes"
+msgstr "Hupokea"
+
+#: src/cli/search.py
+msgid "Search a collection for passages"
+msgstr "Tafuta vifungu katika mkusanyiko"
+
+#: src/cli/search.py
+msgid ""
+"Search a collection of Tureen’s library for the passages nearest a query, "
+"and print each with its source."
+msgstr ""
+"Tafuta katika mkusanyiko wa maktaba ya Tureen vifungu vilivyo karibu zaidi "
+"na hoja, na uchapishe kila kimoja pamoja na chanzo chake."
+
+#: src/cli/search.py
+msgid "COLLECTION"
+msgstr "MKUSANYIKO"
+
+#: src/cli/search.py
+msgid "The collection’s name or id"
+msgstr "Jina au kitambulisho cha mkusanyiko"
+
+#: src/cli/search.py
+msgid "QUERY"
+msgstr "HOJA"
+
+#: src/cli/search.py
+msgid "What to search for"
+msgstr "Kinachotafutwa"
+
+#: src/cli/search.py
+msgid "N"
+msgstr "N"
+
+#: src/cli/search.py
+msgid "The most passages to give, from 1 to 20; 6 without it"
+msgstr ""
+"Idadi kubwa zaidi ya vifungu vya kutoa, kutoka 1 hadi 20; 6 bila chaguo hili"
+
+#: src/cli/search.py
+msgid ""
+"The most tokens the passages may hold together, from 256 to 64000; 8000 "
+"without it"
+msgstr ""
+"Idadi kubwa zaidi ya tokeni ambazo vifungu vinaweza kuwa nazo pamoja, "
+"kutoka 256 hadi 64000; 8000 bila chaguo hili"
+
+#: src/cli/search.py
+msgid "page {0}"
+msgstr "ukurasa {0}"
+
+#: src/cli/search.py
+msgid "pages {0}"
+msgstr "kurasa {0}"
+
+#: src/cli/search.py
+msgid "an image’s caption"
+msgstr "maelezo ya picha"
+
+#: src/cli/search.py
+msgid "No passage of the collection was near enough to the query."
+msgstr "Hakuna kifungu cha mkusanyiko kilichokuwa karibu vya kutosha na hoja."
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text"
+msgstr "Uliza modeli ya maamuzi maswali kuhusu maandishi"
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text, and images if given, and print each answer on a line of its own."
+msgstr "Uliza modeli ya maamuzi maswali kuhusu maandishi, na kuhusu picha zikitolewa, na uchapishe kila jibu kwenye mstari wake."
+
+#: src/cli/decide.py
+msgid "TEXT"
+msgstr "MAANDISHI"
+
+#: src/cli/decide.py
+msgid "What the questions are asked about"
+msgstr "Kile ambacho maswali yanaulizwa kukihusu"
+
+#: src/cli/decide.py
+msgid "NAME=TYPE[:CHOICES]"
+msgstr "JINA=AINA[:CHAGUO]"
+
+#: src/cli/decide.py
+msgid "A question: its name and its type, noul, choice, score or box; a choice or a score takes its choices after a colon, parted by commas. May be given more than once"
+msgstr "Swali: jina lake na aina yake, noul, choice, score au box; choice na score huchukua chaguo zao baada ya nukta mbili, zikitenganishwa kwa koma. Linaweza kutolewa zaidi ya mara moja"
+
+#: src/cli/decide.py
+msgid "NAME=TEXT"
+msgstr "JINA=MAANDISHI"
+
+#: src/cli/decide.py
+msgid "What is asked of the question named NAME, of any type; some hosts refuse a noul question without it. May be given more than once"
+msgstr "Kinachoulizwa katika swali lenye jina JINA, la aina yoyote; baadhi ya seva hukataa swali la noul bila hicho. Kinaweza kutolewa zaidi ya mara moja"
+
+#: src/cli/decide.py
+msgid "FILE"
+msgstr "FAILI"
+
+#: src/cli/decide.py
+msgid "An image the questions are also about. May be given more than once"
+msgstr "Picha ambayo maswali yanaihusu pia. Inaweza kutolewa zaidi ya mara moja"
+
+#: src/cli/decide.py
+msgid "A question is NAME=TYPE, such as fits=noul or tone=choice:calm,angry, not “{0}”."
+msgstr "Swali ni JINA=AINA, kama fits=noul au tone=choice:calm,angry, si “{0}”."
+
+#: src/cli/decide.py
+msgid "A question’s type is noul, choice, score or box, not “{0}”."
+msgstr "Aina ya swali ni noul, choice, score au box, si “{0}”."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes no choices: “{1}”."
+msgstr "Swali la aina {0} halichukui chaguo: “{1}”."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes its choices after a colon, parted by commas, such as {1}={0}:low,high."
+msgstr "Swali la aina {0} huchukua chaguo zake baada ya nukta mbili, zikitenganishwa kwa koma, kama {1}={0}:low,high."
+
+#: src/cli/decide.py
+msgid "A score takes at most {0} levels."
+msgstr "score huwa na viwango visivyozidi {0}."
+
+#: src/cli/decide.py
+msgid "The question {0} is given twice."
+msgstr "Swali {0} limetolewa mara mbili."
+
+#: src/cli/decide.py
+msgid "Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”."
+msgstr "Vigezo ni JINA=MAANDISHI, jina la swali na kinachoulizwa ndani yake, si “{0}”."
+
+#: src/cli/decide.py
+msgid "No --question gives the question {0} that --criteria names."
+msgstr "Hakuna --question inayotoa swali {0} ambalo --criteria inalitaja."
+
+#: src/cli/decide.py
+msgid "The criteria of the question {0} are given twice."
+msgstr "Vigezo vya swali {0} vimetolewa mara mbili."
+
+#: src/cli/decide.py
+msgid "At most {0} images may be given."
+msgstr "Picha zisizozidi {0} zinaweza kutolewa."
+
+#: src/cli/decide.py
+msgid "refused"
+msgstr "limekataliwa"
+
+#: src/cli/decide.py
+msgid "not answered"
+msgstr "halijajibiwa"
+
+#: src/cli/decide.py
+msgid "not a valid answer"
+msgstr "si jibu halali"
+
+#: src/cli/image.py
+msgid "Make images from a prompt and write them to files"
+msgstr "Tengeneza picha kutoka kwa kidokezo na uziandike kwenye faili"
+
+#: src/cli/image.py
+msgid "Ask an image model for images from a prompt, write each to a file and print its path. A file that is there already is never replaced: a name that is taken gets a number."
+msgstr "Omba modeli ya picha picha kutoka kwa kidokezo, andika kila moja kwenye faili na uchapishe njia yake. Faili lililopo halibadilishwi kamwe: jina lililochukuliwa hupewa namba."
+
+#: src/cli/image.py
+msgid "PROMPT"
+msgstr "KIDOKEZO"
+
+#: src/cli/image.py
+msgid "What the image shows"
+msgstr "Kile ambacho picha inaonyesha"
+
+#: src/cli/files.py
+msgid "PATH"
+msgstr "NJIA"
+
+#: src/cli/image.py
+msgid "A file or a folder to write to. Without it, the current folder, when standard output is a terminal"
+msgstr "Faili au folda ya kuandikia. Bila hilo, folda ya sasa, matokeo ya kawaida yakiwa ni terminal"
+
+#: src/cli/image.py
+msgid "How many images to ask for, from 1 to 4"
+msgstr "Idadi ya picha za kuomba, kutoka 1 hadi 4"
+
+#: src/cli/chat.py
+msgid "Ask a model, as a chat does, and print its answer as it comes"
+msgstr "Uliza modeli, kama mazungumzo yanavyofanya, na uchapishe jibu lake linapofika"
+
+#: src/cli/chat.py
+msgid "Ask a model one turn of a chat, and print its answer as it comes. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT. The model may call the tools --tool names: each call is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Uliza modeli zamu moja ya mazungumzo, na uchapishe jibu lake linapofika. Ingizo sanifu husomwa kila linapokuwa si terminal (toa < /dev/null pale ambapo ni bomba lililoachwa wazi): kilichomo huja kwanza, kisha mstari mtupu, kisha PROMPT. Modeli inaweza kuita zana ambazo --tool inazitaja: kila wito huulizwa kwenye terminal, au hukataliwa pasipo terminal, isipokuwa --yes iruhusu aina yake."
+
+#: src/cli/chat.py
+msgid "What to ask"
+msgstr "Kinachoulizwa"
+
+#: src/cli/chat.py
+msgid "An image to send with the prompt. May be given more than once"
+msgstr "Picha ya kutuma pamoja na ingizo. Inaweza kutolewa zaidi ya mara moja"
+
+#: src/cli/chat.py
+msgid "A text file to send after the prompt. May be given more than once"
+msgstr "Faili ya maandishi ya kutuma baada ya ingizo. Inaweza kutolewa zaidi ya mara moja"
+
+#: src/cli/chat.py
+msgid "A JSON Schema the reply must fit: the reply is asked for as JSON, and a reply that does not fit ends with status 1"
+msgstr "JSON Schema ambayo jibu lazima lilingane nayo: jibu huombwa kama JSON, na jibu lisilolingana huisha na hali 1"
+
+#: src/cli/chat.py
+msgid "One of Tureen’s tools the model may call, as tureen tools list names it. May be given more than once"
+msgstr "Mojawapo ya zana za Tureen ambazo modeli inaweza kuita, kama tureen tools list inavyoitaja. Inaweza kutolewa zaidi ya mara moja"
+
+#: src/cli/chat.py
+msgid "ID"
+msgstr "KITAMBULISHO"
+
+#: src/cli/chat.py
+msgid "A new turn in this chat session, a command’s or the window’s. Its last turn’s model and system prompt are used unless given; nothing else of it is"
+msgstr "Zamu mpya katika kipindi hiki cha mazungumzo, cha amri au cha dirisha. Modeli na kidokezo cha mfumo cha zamu yake ya mwisho hutumika visipotolewa; hakuna kingine chake"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not UTF-8 text: {1}"
+msgstr "Schema katika {0} si maandishi ya UTF-8: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} nests too deep."
+msgstr "Schema katika {0} imefungamana kwa kina mno."
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not JSON: {1}"
+msgstr "Schema katika {0} si JSON: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not a JSON object."
+msgstr "Schema katika {0} si kitu cha JSON."
+
+#: src/cli/chat.py
+msgid "{0} is not UTF-8 text. --file takes text files; an image goes with --image."
+msgstr "{0} si maandishi ya UTF-8. --file huchukua faili za maandishi; picha huenda na --image."
+
+#: src/cli/chat.py
+msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
+msgstr "{0} si picha ya PNG, JPEG, GIF au WebP. --image huchukua hizo; faili ya maandishi huenda na --file."
+
+#: src/cli/chat.py src/cli/model_options.py
+msgid "{0} cannot be empty."
+msgstr "{0} haiwezi kuwa tupu."
+
+#: src/cli/chat.py
+msgid "The message is larger than {0}, the most one request can carry. Send less text, or fewer or smaller images."
+msgstr "Ujumbe ni mkubwa kuliko {0}, kiwango cha juu ambacho ombi moja linaweza kubeba. Tuma maandishi machache, au picha chache au ndogo zaidi."
+
+#: src/cli/chat.py
+msgid "The chat ended with no reply to check against the schema."
+msgstr "Mazungumzo yaliisha bila jibu la kukaguliwa dhidi ya skima."
+
+#: src/cli/chat.py
+msgid "Standard input could not be read: {0}"
+msgstr "Ingizo sanifu halikuweza kusomwa: {0}"
+
+#: src/cli/chat.py
+msgid "Standard input holds more than {0} bytes, the most a request can carry."
+msgstr "Ingizo sanifu lina zaidi ya baiti {0}, kiwango cha juu ambacho ombi linaweza kubeba."
+
+#: src/cli/chat.py
+msgid "Standard input is not UTF-8 text: {0}"
+msgstr "Ingizo sanifu si maandishi ya UTF-8: {0}"
+
+#: src/cli/runner.py
+msgid "There is no session {0}."
+msgstr "Hakuna kipindi {0}."
+
+#: src/cli/chat.py
+msgid "The session {0} is not a chat, so a chat turn cannot be added to it."
+msgstr "Kipindi {0} si mazungumzo, kwa hivyo zamu ya mazungumzo haiwezi kuongezwa kwake."
+
+#: src/cli/runner.py
+msgid "The session {0} has a run that has not ended. Wait for it to end, or stop it, then try again."
+msgstr "Kipindi {0} kina uendeshaji ambao haujaisha. Subiri uishe, au usimamishe, kisha ujaribu tena."
+
+#: src/cli/chat.py
+msgid "Give a prompt: as an argument, on standard input, or both."
+msgstr "Toa ingizo: kama hoja, kwenye ingizo sanifu, au vyote viwili."
+
+#: src/cli/chat.py
+msgid "There is no tool named {0}. tureen tools list gives the tools."
+msgstr "Hakuna zana inayoitwa {0}. tureen tools list hutoa zana."
+
+#: src/cli/chat.py
+msgid "{0} cannot call tools, so --tool cannot be given for it."
+msgstr "{0} haiwezi kuita zana, kwa hivyo --tool haiwezi kutolewa kwa ajili yake."
+
+#: src/cli/chat.py
+msgid "The chat cannot be asked: {0}"
+msgstr "Mazungumzo hayawezi kuulizwa: {0}"
+
+#: src/cli/chat.py
+msgid "The reply is not JSON: {0}"
+msgstr "Jibu si JSON: {0}"
+
+#: src/cli/chat.py
+msgid "The reply does not fit the schema at {0}: {1}"
+msgstr "Jibu halilingani na schema katika {0}: {1}"
+
+#: src/cli/chat.py
+msgid "The reply could not be checked against the schema: {0}"
+msgstr "Jibu halikuweza kukaguliwa dhidi ya schema: {0}"
+
+#: src/cli/tools.py
+msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"
+msgstr "Faili au folda ya kuandikia kila faili ambalo zana ilihifadhi. Bila hilo, hakuna kinachoandikwa"
+
+#: src/cli/files.py
+msgid "{0} MiB"
+msgstr "{0} MiB"
+
+#: src/cli/files.py
+msgid "{0} could not be read: {1}"
+msgstr "{0} haikuweza kusomwa: {1}"
+
+#: src/cli/files.py
+msgid "{0} is not a file."
+msgstr "{0} si faili."
+
+#: src/cli/files.py
+msgid "{0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{0} ni kubwa kuliko {1}, kiwango cha juu ambacho faili linalotumwa kwa Tureen linaweza kubeba."
+
+#: src/cli/files.py
+msgid "Say where to write the files with -o, a file or a folder: standard output is not a terminal, so they are not written to the current folder."
+msgstr "Taja kwa -o mahali pa kuandika faili, faili au folda: matokeo ya kawaida si terminal, kwa hivyo hayaandikwi kwenye folda ya sasa."
+
+#: src/cli/files.py
+msgid "-o needs a file or a folder."
+msgstr "-o inahitaji faili au folda."
+
+#: src/cli/files.py
+msgid "The folder {0} does not exist."
+msgstr "Folda {0} haipo."
+
+#: src/cli/files.py
+msgid "Files cannot be written in the folder {0}."
+msgstr "Faili haziwezi kuandikwa kwenye folda {0}."
+
+#: src/cli/files.py
+msgid "what Tureen’s background service sent is not the whole file"
+msgstr "kile ambacho huduma ya mandharinyuma ya Tureen ilituma si faili zima"
+
+#: src/cli/files.py
+msgid "every name it could take is taken"
+msgstr "kila jina ambalo lingeweza kuchukua limeshachukuliwa"
+
+#: src/cli/files.py
+msgid "The result holds no file, so nothing was written."
+msgstr "Matokeo hayana faili, kwa hivyo hakuna kilichoandikwa."
+
+#: src/cli/files.py
+msgid "A file could not be written: {0}"
+msgstr "Faili halikuweza kuandikwa: {0}"
+
+#: src/cli/files.py
+msgid "Written: {0}"
+msgstr "Imeandikwa: {0}"
+
+#: src/cli/files.py
+msgid "Stopped before every file was written."
+msgstr "Imesimamishwa kabla ya faili zote kuandikwa."
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "Muunganisho ulipotea wakati wa kutuma. Tureen ikishaunganishwa upya, kichupo hiki kitaonyesha kama kilipokelewa."
@@ -5233,3 +6304,614 @@ msgstr "Muunganisho ulipotea wakati wa kutuma. Tureen ikishaunganishwa upya, kic
 #: src/widgets/chat_view.py
 msgid "It was not received. Send it again."
 msgstr "Hakikupokelewa. Kitume tena."
+
+#: src/cli/service.py
+msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
+msgstr "Amri hii ilianzishwa na wakala wa Tureen, na amri ya aina hiyo inaweza kusoma tu: haiwezi kuanzisha uendeshaji wala kubadilisha chochote."
+
+#: src/cli/history.py
+msgid "List, show and export the sessions Tureen keeps"
+msgstr "Orodhesha, onyesha na hamisha vipindi ambavyo Tureen huhifadhi"
+
+#: src/cli/history.py
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
+msgstr "Vipindi ambavyo Tureen huhifadhi: historia, ambayo dirisha huonyesha, na shughuli, kile ambacho amri zilifanya."
+
+#: src/cli/history.py
+msgid "List the sessions, newest first"
+msgstr "Orodhesha vipindi, vipya zaidi kwanza"
+
+#: src/cli/history.py
+msgid "List the sessions of the history, newest first: the id that show, export and chat --continue take, when each was started, its kind and its title."
+msgstr "Orodhesha vipindi vya historia, vipya zaidi kwanza: kitambulisho ambacho show, export na chat --continue hupokea, kila kimoja kilipoanza, aina yake na kichwa chake."
+
+#: src/cli/history.py
+msgid "List what commands did instead, their tool runs among them"
+msgstr "Badala yake orodhesha kile ambacho amri zilifanya, pamoja na uendeshaji wa zana zao"
+
+#: src/cli/history.py
+msgid "KIND"
+msgstr "AINA"
+
+#: src/cli/history.py
+msgid "Only sessions of this kind: {0}"
+msgstr "Vipindi vya aina hii tu: {0}"
+
+#: src/cli/history.py
+msgid "The most sessions to list, from 1 to {0}; {1} without it"
+msgstr "Idadi kubwa zaidi ya vipindi vya kuorodhesha, kuanzia 1 hadi {0}; {1} bila hiyo"
+
+#: src/cli/history.py
+msgid "Show a session"
+msgstr "Onyesha kipindi"
+
+#: src/cli/history.py
+msgid "Show a session: each turn’s prompt and reply, and what each run did."
+msgstr "Onyesha kipindi: maelekezo na jibu la kila zamu, na kile ambacho kila uendeshaji ulifanya."
+
+#: src/cli/history.py
+msgid "The session’s id, as tureen history list gives it"
+msgstr "Kitambulisho cha kipindi, kama tureen history list kinavyokitoa"
+
+#: src/cli/history.py
+msgid "Print the session and its runs as JSON"
+msgstr "Chapisha kipindi na uendeshaji wake kama JSON"
+
+#: src/cli/history.py
+msgid "Write a session out as Markdown or JSON"
+msgstr "Andika kipindi kama Markdown au JSON"
+
+#: src/cli/history.py
+msgid "Write a session of the history out, as the window exports it: to standard output, or to a new file with -o."
+msgstr "Andika kipindi cha historia kama dirisha linavyokihamisha: kwenye towe la kawaida, au kwenye faili jipya kwa -o."
+
+#: src/cli/history.py
+msgid "FORMAT"
+msgstr "MUUNDO"
+
+#: src/cli/history.py
+msgid "markdown or json; markdown without it"
+msgstr "markdown au json; markdown bila hiyo"
+
+#: src/cli/history.py
+msgid "A new file, or a folder, to write the session to. Without it, standard output"
+msgstr "Faili jipya, au folda, la kuandikia kipindi. Bila hiyo, towe la kawaida"
+
+#: src/cli/history.py
+msgid "--limit is a number from 1 to {0}."
+msgstr "--limit ni nambari kuanzia 1 hadi {0}."
+
+#: src/cli/history.py
+msgid "Started"
+msgstr "Ilianza"
+
+#: src/cli/history.py
+msgid "Kind"
+msgstr "Aina"
+
+#: src/cli/history.py
+msgid "Nothing is in the activity."
+msgstr "Hakuna kitu katika shughuli."
+
+#: src/cli/history.py
+msgid "No session is in the history."
+msgstr "Hakuna kipindi katika historia."
+
+#: src/cli/history.py
+msgid "Only the newest {0} are listed; there are older ones."
+msgstr "Vipya zaidi {0} tu ndivyo vimeorodheshwa; kuna vya zamani zaidi."
+
+#: src/cli/history.py
+msgid "{0} bytes"
+msgstr "baiti {0}"
+
+#: src/cli/history.py
+msgid "{0} KiB"
+msgstr "KiB {0}"
+
+#: src/cli/history.py
+msgid "{0} (its file is gone)"
+msgstr "{0} (faili lake halipo tena)"
+
+#: src/cli/history.py
+msgid "Session {0}"
+msgstr "Kipindi {0}"
+
+#: src/cli/history.py
+msgid "Title: {0}"
+msgstr "Kichwa: {0}"
+
+#: src/cli/history.py
+msgid "Kind: {0}"
+msgstr "Aina: {0}"
+
+#: src/cli/history.py
+msgid "In the history"
+msgstr "Katika historia"
+
+#: src/cli/history.py
+msgid "In the activity: made by a command"
+msgstr "Katika shughuli: imeundwa na amri"
+
+#: src/cli/history.py
+msgid "Started {0}, last active {1}"
+msgstr "Ilianza {0}, shughuli ya mwisho {1}"
+
+#: src/cli/history.py
+msgid "No run is kept in this session."
+msgstr "Hakuna uendeshaji uliohifadhiwa katika kipindi hiki."
+
+#: src/cli/history.py
+msgid "Turn {0}"
+msgstr "Zamu {0}"
+
+#: src/cli/history.py
+msgid "Model: {0} on {1}"
+msgstr "Modeli: {0} kwenye {1}"
+
+#: src/cli/history.py
+msgid "Why: {0}"
+msgstr "Sababu: {0}"
+
+#: src/cli/history.py
+msgid "completed"
+msgstr "imekamilika"
+
+#: src/cli/history.py
+msgid "cancelled"
+msgstr "imeghairiwa"
+
+#: src/cli/history.py
+msgid "refused before it started"
+msgstr "ilikataliwa kabla ya kuanza"
+
+#: src/cli/history.py
+msgid "stopped at a limit"
+msgstr "ilisimama kwenye kikomo"
+
+#: src/cli/history.py
+msgid "failed"
+msgstr "imeshindwa"
+
+#: src/cli/history.py
+msgid "waiting for an answer"
+msgstr "inasubiri jibu"
+
+#: src/cli/history.py
+msgid "waiting for the results of its tool calls"
+msgstr "inasubiri matokeo ya miito yake ya zana"
+
+#: src/cli/history.py
+msgid "under way"
+msgstr "inaendelea"
+
+#: src/cli/history.py
+msgid "Reasoning: {0}"
+msgstr "Hoja: {0}"
+
+#: src/cli/history.py
+msgid "Subagent {0}"
+msgstr "Wakala msaidizi {0}"
+
+#: src/cli/history.py
+msgid "State:"
+msgstr "Hali:"
+
+#: src/cli/history.py
+msgid "Prompt:"
+msgstr "Maelekezo:"
+
+#: src/cli/history.py
+msgid "Reply from {0}:"
+msgstr "Jibu kutoka {0}:"
+
+#: src/cli/history.py
+msgid "Reply:"
+msgstr "Jibu:"
+
+#: src/cli/history.py
+msgid "Attached: {0}"
+msgstr "Kiambatisho: {0}"
+
+#: src/cli/history.py
+msgid "Tool call {0} ({1}): {2}"
+msgstr "Mwito wa zana {0} ({1}): {2}"
+
+#: src/cli/history.py
+msgid "Result: {0}"
+msgstr "Matokeo: {0}"
+
+#: src/cli/history.py
+msgid "File: {0}"
+msgstr "Faili: {0}"
+
+#: src/cli/history.py
+msgid "done"
+msgstr "imefanyika"
+
+#: src/cli/history.py
+msgid "no longer fits the tool"
+msgstr "hailingani tena na zana"
+
+#: src/cli/history.py
+msgid "waiting for its result"
+msgstr "inasubiri matokeo yake"
+
+#: src/cli/history.py
+msgid "no result"
+msgstr "hakuna matokeo"
+
+#: src/cli/history.py
+msgid "Answers:"
+msgstr "Majibu:"
+
+#: src/cli/history.py
+msgid "Image: {0}"
+msgstr "Picha: {0}"
+
+#: src/cli/history.py
+msgid "How the call ended: {0}"
+msgstr "Jinsi mwito ulivyoisha: {0}"
+
+#: src/cli/history.py
+msgid "Asked: {0}"
+msgstr "Iliulizwa: {0}"
+
+#: src/cli/history.py
+msgid "Answer: {0}"
+msgstr "Jibu: {0}"
+
+#: src/cli/history.py
+msgid "Not answered yet"
+msgstr "Bado halijajibiwa"
+
+#: src/cli/history.py
+msgid "Ending: {0}"
+msgstr "Mwisho: {0}"
+
+#: src/cli/history.py
+msgid "Result:"
+msgstr "Matokeo:"
+
+#: src/cli/history.py
+msgid "A session of the kind {0} cannot be exported. tureen history show {1} --json gives it whole."
+msgstr "Kipindi cha aina {0} hakiwezi kuhamishwa. tureen history show {1} --json hukitoa kizima."
+
+#: src/cli/history.py
+msgid "The session could not be written out: {0}"
+msgstr "Kipindi hakikuweza kuandikwa: {0}"
+
+#: src/cli/history.py
+msgid "Stopped before the session was written out."
+msgstr "Ilisimamishwa kabla kipindi hakijaandikwa."
+
+#: src/cli/settings.py
+msgid "List and read the settings"
+msgstr "Orodhesha na soma mipangilio"
+
+#: src/cli/settings.py
+msgid "Tureen’s settings. They are changed in Tureen’s window."
+msgstr "Mipangilio ya Tureen. Hubadilishwa katika dirisha la Tureen."
+
+#: src/cli/settings.py
+msgid "List the settings with their values"
+msgstr "Orodhesha mipangilio pamoja na thamani zake"
+
+#: src/cli/settings.py
+msgid "List Tureen’s settings: each one’s key, its value, where the value comes from, and what it is."
+msgstr "Orodhesha mipangilio ya Tureen: ufunguo wa kila mmoja, thamani yake, thamani inatoka wapi, na ni nini."
+
+#: src/cli/settings.py
+msgid "Read one setting"
+msgstr "Soma mpangilio mmoja"
+
+#: src/cli/settings.py
+msgid "Read one of Tureen’s settings: its value, where the value comes from, and what it is."
+msgstr "Soma mmoja wa mipangilio ya Tureen: thamani yake, thamani inatoka wapi, na ni nini."
+
+#: src/cli/settings.py
+msgid "KEY"
+msgstr "UFUNGUO"
+
+#: src/cli/settings.py
+msgid "The setting’s key, as tureen settings list gives it"
+msgstr "Ufunguo wa mpangilio, kama tureen settings list unavyoutoa"
+
+#: src/cli/settings.py
+msgid "PROFILE"
+msgstr "WASIFU"
+
+#: src/cli/settings.py
+msgid "The values a profile gets: {0}; cli, the command line’s, without it"
+msgstr "Thamani ambazo wasifu hupata: {0}; cli, wa mstari wa amri, bila hiyo"
+
+#: src/cli/settings.py
+msgid "Built in"
+msgstr "Iliyojengwa ndani"
+
+#: src/cli/settings.py
+msgid "Built in for this profile"
+msgstr "Iliyojengwa ndani kwa wasifu huu"
+
+#: src/cli/settings.py
+msgid "Set for every profile"
+msgstr "Imewekwa kwa kila wasifu"
+
+#: src/cli/settings.py
+msgid "Set for this profile"
+msgstr "Imewekwa kwa wasifu huu"
+
+#: src/cli/settings.py
+msgid "Not set"
+msgstr "Haijawekwa"
+
+#: src/cli/settings.py
+msgid "There is no setting “{0}”. Run tureen settings list for the settings there are."
+msgstr "Hakuna mpangilio “{0}”. Endesha tureen settings list kuona mipangilio iliyopo."
+
+#: src/cli/settings.py
+msgid "Setting"
+msgstr "Mpangilio"
+
+#: src/cli/settings.py
+msgid "Value"
+msgstr "Thamani"
+
+#: src/cli/settings.py
+msgid "From"
+msgstr "Chanzo"
+
+#: src/cli/settings.py
+msgid "What it is"
+msgstr "Ni nini"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals"
+msgstr "Orodhesha majibu yaliyokumbukwa kwa idhini"
+
+#: src/cli/rules.py
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
+msgstr "Majibu ya idhini ambayo Tureen huhifadhi, yaliyotolewa kwa Ruhusu kila wakati au Usiruhusu kamwe. Huondolewa katika dirisha la Tureen."
+
+#: src/cli/rules.py
+msgid "List the rules"
+msgstr "Orodhesha kanuni"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals: what each allows or refuses, whom it applies to, and when it was last used."
+msgstr "Orodhesha majibu yaliyokumbukwa kwa idhini: kila moja huruhusu au hukataa nini, linamhusu nani, na lilitumika mara ya mwisho lini."
+
+#: src/cli/rules.py
+msgid "Tabs, commands and agent runs"
+msgstr "Vichupo, amri na uendeshaji wa wakala"
+
+#: src/cli/rules.py
+msgid "No answer to an approval is remembered."
+msgstr "Hakuna jibu la idhini lililokumbukwa."
+
+#: src/cli/rules.py
+msgid "Rule"
+msgstr "Kanuni"
+
+#: src/cli/rules.py
+msgid "Applies to"
+msgstr "Inahusu"
+
+#: src/cli/rules.py
+msgid "Last used"
+msgstr "Ilitumika mwisho"
+
+#: src/cli/collections.py
+msgid "List, create, fill, build and delete collections"
+msgstr "Orodhesha, unda, jaza, jenga na futa mikusanyiko"
+
+#: src/cli/collections.py
+msgid "The collections of Tureen’s knowledge library, which tureen search searches."
+msgstr "Mikusanyiko ya maktaba ya maarifa ya Tureen, ambayo tureen search hutafuta ndani yake."
+
+#: src/cli/collections.py
+msgid "List the collections"
+msgstr "Orodhesha mikusanyiko"
+
+#: src/cli/collections.py
+msgid "List the collections: the name, how many documents each holds and how many are ready to search, the embedding model and the id."
+msgstr "Orodhesha mikusanyiko: jina, idadi ya hati katika kila mmoja na ngapi ziko tayari kutafutwa, modeli ya kuunda vekta na kitambulisho."
+
+#: src/cli/collections.py
+msgid "Create a collection"
+msgstr "Unda mkusanyiko"
+
+#: src/cli/collections.py
+msgid "Create an empty collection whose documents an embedding model of a host prepares. tureen models --kind embedding lists them."
+msgstr "Unda mkusanyiko mtupu ambao hati zake huandaliwa na modeli ya kuunda vekta ya seva mwenyeji. tureen models --kind embedding huziorodhesha."
+
+#: src/cli/collections.py
+msgid "The new collection’s name"
+msgstr "Jina la mkusanyiko mpya"
+
+#: src/cli/collections.py
+msgid "The host’s embedding model"
+msgstr "Modeli ya kuunda vekta ya seva mwenyeji"
+
+#: src/cli/collections.py
+msgid "Add files to a collection"
+msgstr "Ongeza faili kwenye mkusanyiko"
+
+#: src/cli/collections.py
+msgid "Add PDF, UTF-8 text or image files to a collection as documents, and print the id of each document added."
+msgstr "Ongeza faili za PDF, maandishi ya UTF-8 au picha kwenye mkusanyiko kama hati, na uchapishe kitambulisho cha kila hati iliyoongezwa."
+
+#: src/cli/collections.py
+msgid "A file to add"
+msgstr "Faili ya kuongeza"
+
+#: src/cli/collections.py
+msgid "Prepare a collection’s documents for search"
+msgstr "Andaa hati za mkusanyiko kwa ajili ya kutafuta"
+
+#: src/cli/collections.py
+msgid "Prepare every document of a collection that is not ready, and wait until each is. Ctrl+C stops it."
+msgstr "Andaa kila hati ya mkusanyiko ambayo haiko tayari, na usubiri hadi kila moja iwe tayari. Ctrl+C huisimamisha."
+
+#: src/cli/collections.py
+msgid "Delete a collection"
+msgstr "Futa mkusanyiko"
+
+#: src/cli/collections.py
+msgid "Delete a collection; its documents stay in the library. On a terminal its name is asked for again."
+msgstr "Futa mkusanyiko; hati zake hubaki kwenye maktaba. Kwenye terminali jina lake huulizwa tena."
+
+#: src/cli/collections.py
+msgid "Delete without asking: needed where there is no terminal to ask on"
+msgstr "Futa bila kuuliza: inahitajika pasipo na terminali ya kuulizia"
+
+#: src/cli/collections.py
+msgid "More than one collection is named “{0}”. Name one by its id: {1}"
+msgstr "Mikusanyiko zaidi ya mmoja inaitwa “{0}”. Taja mmoja kwa kitambulisho chake: {1}"
+
+#: src/cli/collections.py
+msgid "There is no collection “{0}”. Run tureen collections list for the collections there are."
+msgstr "Hakuna mkusanyiko “{0}”. Endesha tureen collections list kuona mikusanyiko iliyopo."
+
+#: src/cli/collections.py
+msgid "Documents"
+msgstr "Hati"
+
+#: src/cli/collections.py
+msgid "The library has no collection. Make one with tureen collections create."
+msgstr "Maktaba haina mkusanyiko. Unda mmoja kwa tureen collections create."
+
+#: src/cli/collections.py
+msgid "A collection named “{0}” is there already. Choose another name."
+msgstr "Mkusanyiko unaoitwa “{0}” tayari upo. Chagua jina jingine."
+
+#: src/cli/collections.py
+msgid "{0} cannot embed documents: choose a host whose type can."
+msgstr "{0} haiwezi kuunda vekta za hati: chagua seva mwenyeji ambayo aina yake inaweza."
+
+#: src/cli/collections.py
+msgid "{0} has no embedding model “{1}”. tureen models --kind embedding lists them."
+msgstr "{0} haina modeli ya kuunda vekta “{1}”. tureen models --kind embedding huziorodhesha."
+
+#: src/cli/collections.py
+msgid "Added {0}."
+msgstr "{0} imeongezwa."
+
+#: src/cli/collections.py
+msgid "{0} was not added: {1}"
+msgstr "{0} haikuongezwa: {1}"
+
+#: src/cli/collections.py
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#: src/cli/collections.py
+msgid "{0} was added, and needs attention: {1}"
+msgstr "{0} imeongezwa, na inahitaji uangalizi: {1}"
+
+#: src/cli/collections.py
+msgid "Documents ready: {0} of {1}"
+msgstr "Hati zilizo tayari: {0} kati ya {1}"
+
+#: src/cli/collections.py
+msgid "{0} is not ready: {1}"
+msgstr "{0} haiko tayari: {1}"
+
+#: src/cli/collections.py
+msgid "Deleting a collection is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "Kufuta mkusanyiko huulizwa kwenye terminali, na hapa hakuna: toa --yes-delete ili kuufuta bila kuuliza."
+
+#: src/cli/collections.py
+msgid "Delete the collection “{0}”? This cannot be undone."
+msgstr "Futa mkusanyiko “{0}”? Hili haliwezi kutenduliwa."
+
+#: src/cli/collections.py
+msgid "ID: {0}"
+msgstr "Kitambulisho: {0}"
+
+#: src/cli/collections.py
+msgid "Documents: {0}. They stay in the library."
+msgstr "Hati: {0}. Zinabaki kwenye maktaba."
+
+#: src/cli/collections.py
+msgid "Nothing was deleted."
+msgstr "Hakuna kilichofutwa."
+
+#: src/cli/collections.py
+msgid "Deleted the collection “{0}”."
+msgstr "Mkusanyiko “{0}” umefutwa."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service no longer knows the job."
+msgstr "Huduma ya usuli ya Tureen haiijui tena kazi hii."
+
+#: src/cli/collections.py
+msgid "The connection to Tureen’s background service was lost, so whether the job stopped is not known."
+msgstr "Muunganisho na huduma ya usuli ya Tureen ulipotea, kwa hiyo haijulikani kama kazi ilisimama."
+
+#: src/cli/collections.py
+msgid "The job could not be stopped, and may still be under way: {0}"
+msgstr "Kazi haikuweza kusimamishwa, na huenda bado inaendelea: {0}"
+
+#: src/cli/collections.py
+msgid "The job had not stopped {0} seconds after it was asked to, and may still be under way."
+msgstr "Kazi ilikuwa haijasimama sekunde {0} baada ya kuombwa isimame, na huenda bado inaendelea."
+
+#: src/cli/collections.py
+msgid "The job had already ended."
+msgstr "Kazi ilikuwa tayari imeisha."
+
+#: src/cli/collections.py
+msgid "The job was stopped."
+msgstr "Kazi ilisimamishwa."
+
+#: src/cli/collections.py
+msgid "Whether the collection was made is not known: tureen collections list shows the collections."
+msgstr "Haijulikani kama mkusanyiko uliundwa: tureen collections list huonyesha mikusanyiko."
+
+#: src/cli/collections.py
+msgid "The collection was not made."
+msgstr "Mkusanyiko haukuundwa."
+
+#: src/cli/collections.py
+msgid "The collection was made all the same."
+msgstr "Mkusanyiko uliundwa hata hivyo."
+
+#: src/cli/collections.py
+#, python-brace-format
+msgid "{0} file of {1} was not added."
+msgid_plural "{0} files of {1} were not added."
+msgstr[0] "Faili {0} kati ya {1} haikuongezwa."
+msgstr[1] "Faili {0} kati ya {1} hazikuongezwa."
+
+#: src/cli/collections.py
+msgid "Whether {0} was added is not known: tureen collections list shows how many documents the collection holds."
+msgstr "Haijulikani kama {0} iliongezwa: tureen collections list huonyesha mkusanyiko una nyaraka ngapi."
+
+#: src/cli/collections.py
+msgid "{0} was not added."
+msgstr "{0} haikuongezwa."
+
+#: src/cli/collections.py
+msgid "The files after it were not added."
+msgstr "Faili zilizofuata hazikuongezwa."
+
+#: src/cli/collections.py
+msgid "Reading {0}…"
+msgstr "Inasoma {0}…"
+
+#: src/cli/collections.py
+msgid "Type its name, in capitals or not, or its ID to delete it, Enter to keep it: "
+msgstr "Andika jina lake, kwa herufi kubwa au la, au kitambulisho chake ili kuufuta, Enter ili kuubakiza: "
+
+#: src/cli/collections.py
+msgid "The collection was already gone."
+msgstr "Mkusanyiko ulikuwa umeshaondoka."
+
+#: src/cli/collections.py
+msgid "The job was stopped from elsewhere: in Tureen’s window, or by another command."
+msgstr "Kazi ilisimamishwa kutoka mahali pengine: katika dirisha la Tureen au kwa amri nyingine."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
+msgstr "Huduma ya mandharinyuma ya Tureen haikujibu ilipoombwa kusimamisha kazi, kwa hiyo haijulikani kama ilisimama."

@@ -599,7 +599,7 @@ msgstr "保存"
 msgid "Host type"
 msgstr "サーバーの種類"
 
-#: src/host_edit_dialog.ui:47 src/model_manager.py:638
+#: src/host_edit_dialog.ui:47 src/model_manager.py:638 src/cli/tools.py
 msgid "Name"
 msgstr "名前"
 
@@ -1534,6 +1534,30 @@ msgstr "既定のモデル"
 msgid "The model commands and quick ask use on the default host."
 msgstr "コマンドとクイック質問が既定のサーバーで使うモデル。"
 
+#: src/settings_registry.py
+msgid "Record commands"
+msgstr "コマンドを記録"
+
+#: src/settings_registry.py
+msgid "Keep what each command did in the activity, apart from the history. A command run with --save is kept in the history all the same."
+msgstr "各コマンドの内容を履歴とは別にアクティビティに保存します。--save を付けて実行したコマンドはどちらの場合も履歴に保存されます。"
+
+#: src/settings_registry.py
+msgid "Keep activity for (days)"
+msgstr "アクティビティの保存期間 (日)"
+
+#: src/settings_registry.py
+msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
+msgstr "コマンドとツールの実行を削除するまで保存しておく期間です。0 にすると無期限に保存します。"
+
+#: src/settings_descriptors.py
+msgid "Command Line"
+msgstr "コマンドライン"
+
+#: src/settings_descriptors.py
+msgid "What commands run from a terminal do is kept apart from the history."
+msgstr "端末から実行したコマンドの内容は、履歴とは別に保存されます。"
+
 #: src/settings_store.py
 #, python-brace-format
 msgid "The {part} part of these settings is malformed."
@@ -1603,7 +1627,7 @@ msgstr "別のサーバーがすでに短い名前 {name} を使っています�
 msgid "Attachment {0}"
 msgstr "添付ファイル {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/cli/main.py
 msgid "Arguments"
 msgstr "引数"
 
@@ -1878,11 +1902,11 @@ msgstr "再試行"
 msgid "Checking the database…"
 msgstr "データベースを確認中…"
 
-#: src/startup.py:91
+#: src/attach_failure.py
 msgid "Could Not Open the Database"
 msgstr "データベースを開けませんでした"
 
-#: src/startup.py:95
+#: src/attach_failure.py
 #, python-brace-format
 msgid "Database backup: {0}"
 msgstr "データベースのバックアップ: {0}"
@@ -1891,10 +1915,6 @@ msgstr "データベースのバックアップ: {0}"
 #, python-brace-format
 msgid "Another Tureen engine is using the data folder {0}."
 msgstr "別の Tureen エンジンがデータフォルダー {0} を使用しています。"
-
-#: src/daemon.py
-msgid "There is no runtime folder for the daemon’s socket: XDG_RUNTIME_DIR is not set."
-msgstr "デーモンのソケット用のランタイムフォルダーがありません: XDG_RUNTIME_DIR が設定されていません。"
 
 #: src/daemon.py
 #, python-brace-format
@@ -1971,7 +1991,7 @@ msgstr "新しい返信"
 msgid "Discard Draft"
 msgstr "下書きを破棄"
 
-#: src/tab.py:131 src/tab.py:142
+#: src/tab.py:131 src/tab.py:142 src/cli/main.py
 msgid "Options"
 msgstr "オプション"
 
@@ -4924,6 +4944,38 @@ msgstr "ホストが {0} 秒以内に応答しませんでした。"
 msgid "This server does not offer this operation."
 msgstr "このサーバーはこの操作に対応していません。"
 
+#: src/engine/models.py
+msgid "More than one host is named {0}. Name one by its id: {1}."
+msgstr "{0} という名前のホストが複数あります。ID で 1 つを指定してください: {1}。"
+
+#: src/engine/models.py
+msgid "There is no host named {0}."
+msgstr "{0} という名前のホストはありません。"
+
+#: src/engine/models.py
+msgid "There is no role named {0}."
+msgstr "{0} という名前のロールはありません。"
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for chatting."
+msgstr "ロール {0} はチャット用のロールではありません。"
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for deciding."
+msgstr "ロール {0} は判定用のロールではありません。"
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for making images."
+msgstr "ロール {0} は画像生成用のロールではありません。"
+
+#: src/engine/models.py
+msgid "The role {0} is not bound to a model."
+msgstr "ロール {0} はどのモデルにも割り当てられていません。"
+
+#: src/chat_run.py
+msgid "The schema nests too deep."
+msgstr "スキーマの入れ子が深すぎます。"
+
 #: src/engine/jobs.py
 #, python-brace-format
 msgid "There is no such job."
@@ -4949,41 +5001,89 @@ msgstr "このファイルを読み取れません。もう一度選択してく
 msgid "This document could not be read: {0}"
 msgstr "このドキュメントを読み取れませんでした: {0}"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Could Not Start Tureen"
 msgstr "Tureen を起動できませんでした"
 
-#: src/startup.py
-msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set."
-msgstr "Tureen のバックグラウンドサービスのソケット用フォルダーがありません: XDG_RUNTIME_DIR が設定されていません。"
+#: src/attach_failure.py src/daemon.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set, and {0} is not a folder of yours alone. Log in to this computer, or let your services run without a login (loginctl enable-linger), or set XDG_RUNTIME_DIR to a folder only you can enter."
+msgstr "Tureen のバックグラウンドサービスのソケット用フォルダーがありません: XDG_RUNTIME_DIR が設定されておらず、{0} はあなた専用のフォルダーではありません。このコンピューターにログインするか、ログインなしでサービスを実行できるようにする (loginctl enable-linger) か、XDG_RUNTIME_DIR をあなただけが入れるフォルダーに設定してください。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
 msgstr "このセッションの Tureen バックグラウンドサービスは別のデータフォルダーを使用しています。それを使用しているものを閉じてから、もう一度お試しください。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
 msgstr "Tureen {0} がまだバックグラウンドで実行中です。その処理が終わるまでお待ちください。終わってから約 30 秒後に終了し、Tureen を開けるようになります。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
 msgstr "Tureen {0} がバックグラウンドで実行中ですが、どちらのバージョンが新しいか判断できません。Tureen のウィンドウをすべて閉じ、終了するまで待ってから、もう一度お試しください。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
 msgstr "Tureen {0} がまだバックグラウンドで実行中で、このバージョンのために {1} 秒以内に終了しませんでした。少し待ってからもう一度お試しください。それでも実行中の場合は、ログアウトして再度ログインすると終了します。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
 msgstr "別のバージョンの Tureen がバックグラウンドで実行中です。処理を終えて終了してから、もう一度お試しください。"
 
-#: src/startup.py
+#: src/attach_failure.py src/cli/service.py
 msgid "Tureen’s background service did not answer in time. Try again."
 msgstr "Tureen のバックグラウンドサービスが時間内に応答しませんでした。もう一度お試しください。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen’s background service stopped as it started. Its log is {0}."
 msgstr "Tureen のバックグラウンドサービスは起動時に停止しました。ログは {0} です。"
+
+#: src/attach_failure.py
+msgid "a window is open"
+msgstr "ウィンドウが開いています"
+
+#: src/attach_failure.py
+msgid "another command is using it"
+msgstr "別のコマンドが使用しています"
+
+#: src/attach_failure.py
+msgid "another program is connected to it"
+msgstr "別のプログラムが接続しています"
+
+#: src/attach_failure.py
+msgid "a run is working"
+msgstr "実行が進行中です"
+
+#: src/attach_failure.py
+msgid "a run is waiting for an answer"
+msgstr "実行が回答を待っています"
+
+#: src/attach_failure.py
+msgid "an import or another job is running"
+msgstr "インポートなどのジョブが実行中です"
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, which is newer than this command, of Tureen {1}. This command is the older one, perhaps from an earlier installation or a terminal opened before an update: use the newer tureen."
+msgstr "Tureen {0} が実行中で、このコマンド（Tureen {1}）より新しいバージョンです。このコマンドのほうが古く、以前のインストールや更新前に開いた端末のものかもしれません。新しい tureen を使ってください。"
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, and which of it and this command, of Tureen {1}, is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr "Tureen {0} が実行中ですが、それとこのコマンド（Tureen {1}）のどちらが新しいか判断できません。Tureen のウィンドウをすべて閉じ、終了するまで待ってから、もう一度お試しください。"
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is still running. Wait until it exits, and try again."
+msgstr "以前のバージョンの Tureen {0} がまだ実行中です。終了するまで待ってから、もう一度お試しください。"
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running, and a command Tureen itself started may not ask it to exit. Wait until it exits, and try again."
+msgstr "以前のバージョンの Tureen {0} が実行中で、Tureen 自身が起動したコマンドはその終了を求めることができません。終了するまで待ってから、もう一度お試しください。"
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close it or wait, then try again."
+msgstr "以前のバージョンの Tureen {0} が実行中で、使用されています（{1}）。閉じるか待ってから、もう一度お試しください。"
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
+msgstr "以前のバージョンの Tureen {0} が実行中で、このコマンドのために終了しませんでした。閉じるか待ってから、もう一度お試しください。"
 
 #: src/startup.py
 msgid "Still opening the database…"
@@ -5041,7 +5141,7 @@ msgstr "応答を待っている処理がある状態で終了しますか？"
 msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
 msgstr "応答を待っている処理は待機を続けます。Tureen を次に開いたときに応答してください。"
 
-#: src/startup.py
+#: src/attach_failure.py
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "このウィンドウを開いている間に Tureen がバージョン {0} に更新されました。Tureen を閉じて、もう一度起動してください。"
 
@@ -5057,6 +5157,953 @@ msgstr "この処理の実行中に Tureen のバックグラウンドサービ�
 msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
 msgstr "Tureen のバックグラウンドサービスを起動できません: このプロセスは tureen ランチャーから起動されていません。"
 
+#: src/cli/main.py
+msgid "Usage: "
+msgstr "使い方: "
+
+#: src/cli/main.py
+msgid "Show this help and exit"
+msgstr "このヘルプを表示して終了"
+
+#: src/cli/main.py
+msgid "Tureen from a terminal or a script. With no arguments, tureen opens its window."
+msgstr "端末やスクリプトから使う Tureen。引数なしで実行すると、tureen はウィンドウを開きます。"
+
+#: src/cli/main.py
+msgid "Run tureen COMMAND --help for what a command takes."
+msgstr "コマンドが受け付けるものは tureen コマンド --help で確認できます。"
+
+#: src/cli/main.py
+msgid "Show the version and exit"
+msgstr "バージョンを表示して終了"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "Commands"
+msgstr "コマンド"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "COMMAND"
+msgstr "コマンド"
+
+#: src/cli/main.py
+msgid "There is no command “{0}”. Run tureen --help for the commands there are."
+msgstr "「{0}」というコマンドはありません。使えるコマンドは tureen --help で確認できます。"
+
+#: src/cli/main.py
+msgid "A question needs a command first: tureen chat followed by the question."
+msgstr "質問の前にコマンドが必要です: tureen chat に続けて質問を書いてください。"
+
+#: src/cli/service.py
+msgid "The connection to Tureen’s background service was lost before it answered."
+msgstr "Tureen のバックグラウンドサービスが応答する前に接続が切れました。"
+
+#: src/cli/tools.py
+msgid "List and call Tureen’s tools"
+msgstr "Tureen のツールを一覧表示して呼び出す"
+
+#: src/cli/tools.py
+msgid "Tureen’s tools."
+msgstr "Tureen のツール。"
+
+#: src/cli/tools.py
+msgid "List the tools, with what each does"
+msgstr "ツールとそれぞれの働きを一覧表示"
+
+#: src/cli/tools.py
+msgid "List Tureen’s tools: the name to call each by, its title and what it does."
+msgstr "Tureen のツールを一覧表示します: 呼び出しに使う名前、タイトル、その働き。"
+
+#: src/cli/tools.py
+msgid "Print the call’s result as JSON"
+msgstr "呼び出しの結果を JSON で出力"
+
+#: src/cli/options.py
+msgid "Print the run’s events as JSON, one a line, in place of the answer"
+msgstr "回答の代わりに、実行のイベントを JSON で 1 行に 1 つずつ出力"
+
+#: src/cli/options.py
+msgid "Print the reasoning, the tool calls and their results on standard error"
+msgstr "推論、ツール呼び出しとその結果を標準エラー出力に出力"
+
+#: src/cli/options.py
+msgid "Print the answer whole at the end, not as it arrives"
+msgstr "回答を届くたびにではなく、最後にまとめて出力"
+
+#: src/cli/options.py
+msgid "CLASS"
+msgstr "クラス"
+
+#: src/cli/options.py
+msgid "Do not ask about calls of this class for this run: paid, read, write or network. May be given more than once"
+msgstr "この実行では、このクラスの呼び出しについて確認しない: paid、read、write、network のいずれか。複数回指定できます"
+
+#: src/cli/options.py
+msgid "--yes execute is not allowed: a call that runs a program is always asked about."
+msgstr "--yes execute は使用できません: プログラムを実行する呼び出しは常に確認されます。"
+
+#: src/cli/options.py
+msgid "--yes takes paid, read, write or network, not “{0}”."
+msgstr "--yes に指定できるのは paid、read、write、network で、「{0}」は指定できません。"
+
+#: src/cli/options.py
+msgid "Keep this in the history, as the window’s own are kept, and not in the activity"
+msgstr "これをアクティビティではなく、ウィンドウのものと同じく履歴に保存"
+
+#: src/cli/options.py
+msgid "Keep nothing of this once the command ends"
+msgstr "コマンドの終了後、これについて何も保存しない"
+
+#: src/cli/options.py
+msgid "--save and --no-log cannot be given together."
+msgstr "--save と --no-log は同時に指定できません。"
+
+#: src/cli/runner.py
+msgid "Calls {0} with {1}"
+msgstr "{0} を {1} で呼び出します"
+
+#: src/cli/runner.py
+msgid "{0} answered: {1}"
+msgstr "{0} の応答: {1}"
+
+#: src/cli/runner.py
+msgid "The run stopped to ask a question, and nobody here can answer it, so it was stopped."
+msgstr "実行は質問をするために止まりましたが、ここには答えられる人がいないため、停止されました。"
+
+#: src/cli/runner.py
+msgid "The run’s events could not be read: {0}"
+msgstr "実行のイベントを読み取れませんでした: {0}"
+
+#: src/cli/runner.py
+msgid "Tokens: {0} in, {1} out"
+msgstr "トークン: 入力 {0}、出力 {1}"
+
+#: src/cli/runner.py
+msgid "Cost: {0} {1}"
+msgstr "コスト: {0} {1}"
+
+#: src/cli/runner.py
+msgid "Tureen {0} took over Tureen’s background service before the run ended. The run may have stopped with it."
+msgstr "実行が終わる前に、Tureen {0} が Tureen のバックグラウンドサービスを引き継ぎました。実行もそれとともに停止した可能性があります。"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost before the run ended. The run may have stopped with it."
+msgstr "実行が終わる前に、Tureen のバックグラウンドサービスとの接続が切れました。実行もそれとともに停止した可能性があります。"
+
+#: src/cli/tools.py
+msgid "Call a tool by its name"
+msgstr "ツールを名前で呼び出す"
+
+#: src/cli/tools.py
+msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Tureen のツールの 1 つを、tureen tools list が示す名前で呼び出し、その結果を出力します。読み取り、ネットワークへのアクセス、有料ホストの利用を行う呼び出しは確認なしで実行されます。何かを変更する、プログラムを実行する、このコンピューターやローカルネットワークにアクセスする呼び出しは端末で確認され、端末がなければ拒否されます。ただし --yes でその種類が許可されている場合は除きます。"
+
+#: src/cli/tools.py
+msgid "NAME"
+msgstr "名前"
+
+#: src/cli/tools.py
+msgid "The tool’s name"
+msgstr "ツールの名前"
+
+#: src/cli/tools.py
+msgid "The arguments, a JSON object; @FILE reads them from a file, and - from standard input. Without it, the tool is given none"
+msgstr "引数 (JSON オブジェクト)。@FILE はファイルから、- は標準入力から読み取ります。指定しない場合、ツールには引数が渡されません"
+
+#: src/cli/tools.py
+msgid "standard input"
+msgstr "標準入力"
+
+#: src/cli/tools.py
+msgid "The arguments could not be read from {0}: {1}"
+msgstr "{0} から引数を読み取れませんでした: {1}"
+
+#: src/cli/tools.py
+msgid "The arguments are not JSON: {0}"
+msgstr "引数が JSON ではありません: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments are not a JSON object."
+msgstr "引数が JSON オブジェクトではありません。"
+
+#: src/cli/runner.py
+msgid "Stopped before Tureen’s background service answered: the run may have started all the same, from the message {0}."
+msgstr "Tureen のバックグラウンドサービスが応答する前に停止しました: それでもメッセージ {0} から実行が始まっている可能性があります。"
+
+#: src/cli/runner.py
+msgid "Tureen’s background service did not answer in time, and the run may have started all the same, from the message {0}."
+msgstr "Tureen のバックグラウンドサービスが時間内に応答しませんでした。それでもメッセージ {0} から実行が始まっている可能性があります。"
+
+#: src/cli/runner.py
+msgid "The run {0} could not be stopped, and may still be under way: {1}"
+msgstr "実行 {0} を停止できませんでした。まだ進行中の可能性があります: {1}"
+
+#: src/cli/runner.py
+msgid "The run {0} had not stopped {1} seconds after it was asked to, and may still be under way."
+msgstr "停止を求めてから {1} 秒経っても実行 {0} は停止していませんでした。まだ進行中の可能性があります。"
+
+#: src/cli/runner.py
+msgid "The run {0} was stopped."
+msgstr "実行 {0} を停止しました。"
+
+#: src/cli/runner.py
+msgid "The run’s question could not be read: {0}"
+msgstr "実行の質問を読み取れませんでした: {0}"
+
+#: src/cli/runner.py
+msgid "it was not stored waiting in time"
+msgstr "時間内に待機中として保存されませんでした"
+
+#: src/cli/runner.py
+msgid "The run’s session was deleted before the run ended."
+msgstr "実行が終わる前に、実行のセッションが削除されました。"
+
+#: src/cli/runner.py
+msgid "Standard output could not be written: {0}"
+msgstr "標準出力に書き込めませんでした: {0}"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost, so whether the run {0} stopped is not known."
+msgstr "Tureen のバックグラウンドサービスとの接続が切れたため、実行 {0} が停止したかどうかはわかりません。"
+
+#: src/cli/runner.py
+msgid "The run {0} had already ended."
+msgstr "実行 {0} はすでに終わっていました。"
+
+#: src/cli/runner.py
+msgid "The run’s question changed under each of {0} answers, so the run was stopped."
+msgstr "{0} 回の回答のたびに実行の質問が変わったため、実行を停止しました。"
+
+#: src/cli/approver.py
+msgid "{0} at {1}"
+msgstr "{1} への {0}"
+
+#: src/cli/approver.py
+msgid "{0} needs to be asked about, and there is no terminal here to ask on."
+msgstr "{0} は確認が必要ですが、ここには確認できる端末がありません。"
+
+#: src/cli/approver.py
+msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
+msgstr "このコンピューターまたはローカル ネットワーク上のアドレスへの呼び出しは毎回確認されるため、確認できる端末が必要です。"
+
+#: src/cli/approver.py
+msgid "--yes {0} would allow it for this command, and so would a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes {0} を付けるとこのコマンドで許可されます。Tureen のウィンドウで作成したルール (常に許可) でも許可されます。"
+
+#: src/cli/approver.py
+msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes ではこのクラスの呼び出しを許可できません。確認できる端末か、Tureen のウィンドウで作成したルール (常に許可) が必要です。"
+
+#: src/cli/approver.py
+msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
+msgstr "--no-log は --continue と同時に指定できません。削除するのはコマンドが作成するセッションだけですが、このセッションはすでに存在します。"
+
+#: src/cli/approver.py
+msgid "reads, and changes nothing"
+msgstr "読み取るだけで何も変更しない"
+
+#: src/cli/approver.py
+msgid "changes files or data"
+msgstr "ファイルやデータを変更する"
+
+#: src/cli/approver.py
+msgid "reaches the network"
+msgstr "ネットワークにアクセスする"
+
+#: src/cli/approver.py
+msgid "uses a paid host, which may cost money"
+msgstr "有料のサーバーを使い、料金がかかる場合がある"
+
+#: src/cli/approver.py
+msgid "runs a program"
+msgstr "プログラムを実行する"
+
+#: src/cli/approver.py
+msgid "yes, once"
+msgstr "はい、今回のみ"
+
+#: src/cli/approver.py
+msgid "yes, for the rest of this run"
+msgstr "はい、この実行の残りすべて"
+
+#: src/cli/approver.py
+msgid "no"
+msgstr "いいえ"
+
+#: src/cli/approver.py
+msgid "finish here"
+msgstr "ここで終了"
+
+#: src/cli/approver.py
+msgid "carry on, the budget raised by ${0}"
+msgstr "続行 (予算を ${0} 引き上げる)"
+
+#: src/cli/approver.py
+msgid "carry on, the limit of tool calls raised by {0}"
+msgstr "続行 (ツール呼び出しの上限を {0} 引き上げる)"
+
+#: src/cli/approver.py
+msgid "carry on"
+msgstr "続行"
+
+#: src/cli/approver.py
+msgid "Question {0} of {1}: {2}"
+msgstr "質問 {0}/{1}: {2}"
+
+#: src/cli/approver.py
+msgid "Tool: {0}"
+msgstr "ツール: {0}"
+
+#: src/cli/approver.py
+msgid "Class: {0}"
+msgstr "クラス: {0}"
+
+#: src/cli/approver.py
+msgid "Address: {0}"
+msgstr "アドレス: {0}"
+
+#: src/cli/approver.py
+msgid "Model: {0}"
+msgstr "モデル: {0}"
+
+#: src/cli/approver.py
+msgid "Host: {0}"
+msgstr "サーバー: {0}"
+
+#: src/cli/approver.py
+msgid "Asked about every time: it can be allowed for this call only."
+msgstr "毎回確認されます: 許可はこの呼び出しに限られます。"
+
+#: src/cli/approver.py
+msgid "Arguments: {0}"
+msgstr "引数: {0}"
+
+#: src/cli/approver.py
+msgid "(Shortened: --trace shows the whole call.)"
+msgstr "(省略しました: --trace で呼び出し全体を表示します。)"
+
+#: src/cli/approver.py
+msgid "Your answer [{0}, Enter = {1}]: "
+msgstr "回答 [{0}、Enter = {1}]: "
+
+#: src/cli/approver.py
+msgid "This question cannot be answered on a terminal, so it is answered no."
+msgstr "この質問には端末で回答できないため、いいえと回答しました。"
+
+#: src/cli/approver.py
+msgid "Answer with one of {0}."
+msgstr "次のいずれかで回答してください: {0}。"
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the answer is no."
+msgstr "回答を理解できなかったため、回答はいいえです。"
+
+#: src/cli/approver.py
+msgid "Answered: {0}."
+msgstr "回答: {0}。"
+
+#: src/cli/approver.py
+msgid "The question was answered elsewhere."
+msgstr "質問は別の場所で回答されました。"
+
+#: src/cli/approver.py
+msgid "The question expired."
+msgstr "質問の期限が切れました。"
+
+#: src/cli/approver.py
+msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
+msgstr "端末を 1 行ずつ読む設定にできないため、何も確認せず、答えは「いいえ」になります。"
+
+#: src/cli/runner.py
+msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."
+msgstr "実行 {0} を終了時に閉じられませんでした。Tureen のバックグラウンドサービスが次に起動するときに閉じます。"
+
+#: src/cli/runner.py
+msgid "Tureen’s background service stopped before the run ended. The run may have stopped with it."
+msgstr "実行が終わる前に Tureen のバックグラウンドサービスが停止しました。実行もそれとともに停止した可能性があります。"
+
+#: src/cli/output.py
+msgid "Something went wrong that Tureen did not expect: {0}"
+msgstr "Tureen が想定していない問題が発生しました: {0}"
+
+#: src/cli/service.py
+msgid "The request could not be sent: {0}"
+msgstr "リクエストを送信できませんでした: {0}"
+
+#: src/cli/tools.py
+msgid "{0} may be given only once."
+msgstr "{0} は一度しか指定できません。"
+
+#: src/cli/tools.py
+msgid "{0} is not a number JSON can hold"
+msgstr "{0} は JSON で表せる数値ではありません"
+
+#: src/cli/tools.py
+msgid "The arguments in {0} are more than {1} bytes, the most a call can carry."
+msgstr "{0} の引数が {1} バイトを超えています。これは 1 回の呼び出しで運べる上限です。"
+
+#: src/cli/tools.py
+msgid "The arguments are not UTF-8 text: {0}"
+msgstr "引数が UTF-8 テキストではありません: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments nest more than {0} deep."
+msgstr "引数の入れ子が {0} 段より深くなっています。"
+
+#: src/cli/tools.py
+msgid "The call cannot be made: {0}"
+msgstr "呼び出しを行えません: {0}"
+
+#: src/cli/tools.py
+msgid "Title"
+msgstr "タイトル"
+
+#: src/cli/tools.py
+msgid "Description"
+msgstr "説明"
+
+#: src/cli/hosts.py
+msgid "List and test the hosts"
+msgstr "ホストを一覧表示してテストする"
+
+#: src/cli/hosts.py
+msgid "Tureen’s hosts. They are added and changed in Tureen’s window."
+msgstr "Tureen のホスト。ホストの追加と変更は Tureen のウィンドウで行います。"
+
+#: src/cli/hosts.py
+msgid "List the hosts"
+msgstr "ホストを一覧表示する"
+
+#: src/cli/hosts.py
+msgid ""
+"List Tureen’s hosts: the name and the short name that --host takes, the "
+"type, whether each is the default, is paid and has a key, and the address."
+msgstr ""
+"Tureen のホストを一覧表示します。--host "
+"に指定できる名前と短縮名、種類、既定かどうか、有料かどうか、キーがあるかどうか、そしてアドレスです。"
+
+#: src/cli/hosts.py
+msgid "Test whether the hosts answer"
+msgstr "ホストが応答するかテストする"
+
+#: src/cli/hosts.py
+msgid ""
+"Ask a host whether it answers, or each host when none is named. The status "
+"is 0 when every host tested answered, and 1 when one did not."
+msgstr ""
+"ホストに応答するかを尋ねます。名前を指定しないとすべてのホストに尋ねます。テストしたすべてのホストが応答すれば終了状態は 0、応答しないホストがあれば "
+"1 です。"
+
+#: src/cli/hosts.py
+msgid "The host’s name, short name or id"
+msgstr "ホストの名前、短縮名、または ID"
+
+#: src/cli/hosts.py
+msgid ""
+"The keyring is locked, so the keys saved in it cannot be read. Hosts that "
+"need no key still work."
+msgstr "キーリングがロックされているため、保存されたキーを読み取れません。キーが不要なホストは引き続き使えます。"
+
+#: src/cli/hosts.py
+msgid ""
+"No keyring could be reached, so the keys saved in it cannot be read. Hosts "
+"that need no key still work."
+msgstr "キーリングに接続できなかったため、保存されたキーを読み取れません。キーが不要なホストは引き続き使えます。"
+
+#: src/cli/hosts.py
+msgid "Short name"
+msgstr "短縮名"
+
+#: src/cli/hosts.py
+msgid "Type"
+msgstr "種類"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Paid"
+msgstr "有料"
+
+#: src/cli/hosts.py
+msgid "Key"
+msgstr "キー"
+
+#: src/cli/hosts.py
+msgid "Address"
+msgstr "アドレス"
+
+#: src/cli/hosts.py
+msgid "No host is set up. Add one in Tureen’s window."
+msgstr "ホストが設定されていません。Tureen のウィンドウで追加してください。"
+
+#: src/cli/hosts.py
+msgid "For this session"
+msgstr "このセッションのみ"
+
+#: src/cli/hosts.py
+msgid ""
+"More than one host is named “{0}”. Name one by its short name or its id: {1}"
+msgstr "「{0}」という名前のホストが複数あります。短縮名か ID で指定してください: {1}"
+
+#: src/cli/hosts.py
+msgid "There is no host “{0}”. Run tureen hosts list for the hosts there are."
+msgstr "「{0}」というホストはありません。使えるホストは tureen hosts list で確認できます。"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Host"
+msgstr "ホスト"
+
+#: src/cli/hosts.py
+msgid "Answered"
+msgstr "応答"
+
+#: src/cli/hosts.py
+msgid "What it said"
+msgstr "応答内容"
+
+#: src/cli/model_options.py
+msgid ""
+"The model’s host, by its name or its short name, as tureen hosts list gives "
+"them"
+msgstr "モデルのホスト。tureen hosts list が示す名前または短縮名で指定します"
+
+#: src/cli/model_options.py
+msgid ""
+"The model, as tureen models lists it; without --host, on the default host"
+msgstr "tureen models が示すモデル。--host がなければ既定のホスト上のものです"
+
+#: src/cli/model_options.py
+msgid ""
+"A role whose bound model to use, such as writer or judge, in place of "
+"--host and --model"
+msgstr "--host と --model の代わりに、割り当てられたモデルを使うロール（writer や judge など）"
+
+#: src/cli/model_options.py
+msgid "--role cannot be given with --host or --model."
+msgstr "--role は --host や --model と一緒には指定できません。"
+
+#: src/cli/model_options.py
+msgid "--host needs --model: the model to use on that host."
+msgstr "--host には --model が必要です。そのホストで使うモデルを指定してください。"
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default host for --model alone. Name its host with --host, or "
+"make a host the default in Tureen’s window."
+msgstr ""
+"--model だけを指定したときの既定のホストがありません。--host でホストを指定するか、Tureen "
+"のウィンドウでホストを既定にしてください。"
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default model. Name one with --host and --model, or a role with "
+"--role; tureen models lists the models."
+msgstr ""
+"既定のモデルがありません。--host と --model でモデルを、または --role でロールを指定してください。モデルは tureen "
+"models で一覧表示できます。"
+
+#: src/cli/models.py
+msgid "List the models a command may use, by host"
+msgstr "コマンドが使えるモデルをホストごとに一覧表示する"
+
+#: src/cli/models.py
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "Tureen のコマンドが使える 1 種類のモデルを、ホストごとにまとめて一覧表示します。コマンドに許可されたモデルだけが表示されます。コレクションが使う埋め込みモデルは、埋め込みができる各ホストから実行なしで一覧表示します。このとき --json は JSON オブジェクトを 1 つ出力します。"
+
+#: src/cli/models.py
+msgid "The kind of model: chat (without it), decision, image or embedding"
+msgstr "モデルの種類: chat（省略時）、decision、image、embedding のいずれか"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} does not apply to --kind embedding, which starts no run."
+msgstr "{0} は --kind embedding には使えません。これは実行を開始しません。"
+
+#: src/cli/models.py
+msgid "No host that can embed documents listed an embedding model."
+msgstr "文書を埋め込めるホストは、埋め込みモデルを 1 つも一覧に出しませんでした。"
+
+#: src/cli/models.py
+msgid "images"
+msgstr "画像"
+
+#: src/cli/models.py
+msgid "tools"
+msgstr "ツール"
+
+#: src/cli/models.py
+msgid "These hosts did not answer: {0}"
+msgstr "次のホストは応答しませんでした: {0}"
+
+#: src/cli/models.py
+msgid "No model of this kind may be used, or no host listed one."
+msgstr "この種類で使えるモデルがないか、どのホストもモデルを示しませんでした。"
+
+#: src/cli/models.py
+msgid "Roles"
+msgstr "ロール"
+
+#: src/cli/models.py
+msgid "Takes"
+msgstr "対応"
+
+#: src/cli/search.py
+msgid "Search a collection for passages"
+msgstr "コレクションから文章を検索する"
+
+#: src/cli/search.py
+msgid ""
+"Search a collection of Tureen’s library for the passages nearest a query, "
+"and print each with its source."
+msgstr "Tureen のライブラリのコレクションから、クエリに最も近い文章を検索し、それぞれを出典とともに出力します。"
+
+#: src/cli/search.py
+msgid "COLLECTION"
+msgstr "コレクション"
+
+#: src/cli/search.py
+msgid "The collection’s name or id"
+msgstr "コレクションの名前または ID"
+
+#: src/cli/search.py
+msgid "QUERY"
+msgstr "クエリ"
+
+#: src/cli/search.py
+msgid "What to search for"
+msgstr "検索する内容"
+
+#: src/cli/search.py
+msgid "N"
+msgstr "N"
+
+#: src/cli/search.py
+msgid "The most passages to give, from 1 to 20; 6 without it"
+msgstr "返す文章の最大数。1 から 20 まで。省略時は 6"
+
+#: src/cli/search.py
+msgid ""
+"The most tokens the passages may hold together, from 256 to 64000; 8000 "
+"without it"
+msgstr "文章全体で使える最大トークン数。256 から 64000 まで。省略時は 8000"
+
+#: src/cli/search.py
+msgid "page {0}"
+msgstr "{0} ページ"
+
+#: src/cli/search.py
+msgid "pages {0}"
+msgstr "{0} ページ"
+
+#: src/cli/search.py
+msgid "an image’s caption"
+msgstr "画像のキャプション"
+
+#: src/cli/search.py
+msgid "No passage of the collection was near enough to the query."
+msgstr "クエリに十分近い文章はコレクションにありませんでした。"
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text"
+msgstr "テキストについて判定モデルに質問する"
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text, and images if given, and print each answer on a line of its own."
+msgstr "テキストについて、画像があれば画像についても判定モデルに質問し、各回答を1行ずつ出力します。"
+
+#: src/cli/decide.py
+msgid "TEXT"
+msgstr "テキスト"
+
+#: src/cli/decide.py
+msgid "What the questions are asked about"
+msgstr "質問の対象"
+
+#: src/cli/decide.py
+msgid "NAME=TYPE[:CHOICES]"
+msgstr "名前=種類[:選択肢]"
+
+#: src/cli/decide.py
+msgid "A question: its name and its type, noul, choice, score or box; a choice or a score takes its choices after a colon, parted by commas. May be given more than once"
+msgstr "質問: その名前と種類（noul、choice、score、box）。choice と score はコロンの後にカンマ区切りで選択肢を取ります。複数回指定できます"
+
+#: src/cli/decide.py
+msgid "NAME=TEXT"
+msgstr "名前=テキスト"
+
+#: src/cli/decide.py
+msgid "What is asked of the question named NAME, of any type; some hosts refuse a noul question without it. May be given more than once"
+msgstr "名前 という質問で何を問うか（種類は問いません）。一部のホストはこれのない noul の質問を拒否します。複数回指定できます"
+
+#: src/cli/decide.py
+msgid "FILE"
+msgstr "ファイル"
+
+#: src/cli/decide.py
+msgid "An image the questions are also about. May be given more than once"
+msgstr "質問の対象となる画像。複数回指定できます"
+
+#: src/cli/decide.py
+msgid "A question is NAME=TYPE, such as fits=noul or tone=choice:calm,angry, not “{0}”."
+msgstr "質問は 名前=種類 の形式です（例: fits=noul、tone=choice:calm,angry）。「{0}」ではありません。"
+
+#: src/cli/decide.py
+msgid "A question’s type is noul, choice, score or box, not “{0}”."
+msgstr "質問の種類は noul、choice、score、box のいずれかです。「{0}」ではありません。"
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes no choices: “{1}”."
+msgstr "種類 {0} の質問は選択肢を取りません: 「{1}」。"
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes its choices after a colon, parted by commas, such as {1}={0}:low,high."
+msgstr "種類 {0} の質問はコロンの後にカンマ区切りで選択肢を取ります（例: {1}={0}:low,high）。"
+
+#: src/cli/decide.py
+msgid "A score takes at most {0} levels."
+msgstr "score のレベルは最大 {0} 個です。"
+
+#: src/cli/decide.py
+msgid "The question {0} is given twice."
+msgstr "質問 {0} が2回指定されています。"
+
+#: src/cli/decide.py
+msgid "Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”."
+msgstr "基準は 名前=テキスト の形式です（質問の名前とそこで問う内容）。「{0}」ではありません。"
+
+#: src/cli/decide.py
+msgid "No --question gives the question {0} that --criteria names."
+msgstr "--criteria が指す質問 {0} を与える --question がありません。"
+
+#: src/cli/decide.py
+msgid "The criteria of the question {0} are given twice."
+msgstr "質問 {0} の基準が2回指定されています。"
+
+#: src/cli/decide.py
+msgid "At most {0} images may be given."
+msgstr "画像は最大 {0} 枚まで指定できます。"
+
+#: src/cli/decide.py
+msgid "refused"
+msgstr "拒否"
+
+#: src/cli/decide.py
+msgid "not answered"
+msgstr "未回答"
+
+#: src/cli/decide.py
+msgid "not a valid answer"
+msgstr "無効な回答"
+
+#: src/cli/image.py
+msgid "Make images from a prompt and write them to files"
+msgstr "プロンプトから画像を作成してファイルに書き込む"
+
+#: src/cli/image.py
+msgid "Ask an image model for images from a prompt, write each to a file and print its path. A file that is there already is never replaced: a name that is taken gets a number."
+msgstr "プロンプトから画像モデルに画像を依頼し、それぞれをファイルに書き込んでそのパスを出力します。既存のファイルが置き換えられることはありません。使用中の名前には番号が付きます。"
+
+#: src/cli/image.py
+msgid "PROMPT"
+msgstr "プロンプト"
+
+#: src/cli/image.py
+msgid "What the image shows"
+msgstr "画像に描くもの"
+
+#: src/cli/files.py
+msgid "PATH"
+msgstr "パス"
+
+#: src/cli/image.py
+msgid "A file or a folder to write to. Without it, the current folder, when standard output is a terminal"
+msgstr "書き込み先のファイルまたはフォルダー。省略すると、標準出力が端末の場合は現在のフォルダー"
+
+#: src/cli/image.py
+msgid "How many images to ask for, from 1 to 4"
+msgstr "依頼する画像の枚数（1〜4）"
+
+#: src/cli/chat.py
+msgid "Ask a model, as a chat does, and print its answer as it comes"
+msgstr "チャットと同じようにモデルに尋ね、届くそばから回答を出力します"
+
+#: src/cli/chat.py
+msgid "Ask a model one turn of a chat, and print its answer as it comes. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT. The model may call the tools --tool names: each call is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "チャットの 1 ターンをモデルに尋ね、届くそばから回答を出力します。標準入力は端末でない限り常に読み込まれます (開いたままのパイプの場合は < /dev/null を指定してください)。その内容が先に来て、次に空行、その後に PROMPT が続きます。モデルは --tool で指定したツールを呼び出せます。各呼び出しは端末で確認され、端末がない場合は --yes がそのクラスを許可しない限り拒否されます。"
+
+#: src/cli/chat.py
+msgid "What to ask"
+msgstr "尋ねる内容"
+
+#: src/cli/chat.py
+msgid "An image to send with the prompt. May be given more than once"
+msgstr "プロンプトと一緒に送る画像。複数回指定できます"
+
+#: src/cli/chat.py
+msgid "A text file to send after the prompt. May be given more than once"
+msgstr "プロンプトの後に送るテキストファイル。複数回指定できます"
+
+#: src/cli/chat.py
+msgid "A JSON Schema the reply must fit: the reply is asked for as JSON, and a reply that does not fit ends with status 1"
+msgstr "回答が従うべき JSON Schema。回答は JSON として求められ、従わない回答はステータス 1 で終了します"
+
+#: src/cli/chat.py
+msgid "One of Tureen’s tools the model may call, as tureen tools list names it. May be given more than once"
+msgstr "モデルが呼び出せる Tureen のツールの 1 つ。tureen tools list に表示される名前で指定します。複数回指定できます"
+
+#: src/cli/chat.py
+msgid "ID"
+msgstr "ID"
+
+#: src/cli/chat.py
+msgid "A new turn in this chat session, a command’s or the window’s. Its last turn’s model and system prompt are used unless given; nothing else of it is"
+msgstr "このチャットセッションの新しいターン。コマンドのセッションでもウィンドウのセッションでも構いません。指定しない場合は最後のターンのモデルとシステムプロンプトを使い、それ以外は引き継ぎません"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not UTF-8 text: {1}"
+msgstr "{0} のスキーマが UTF-8 テキストではありません: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} nests too deep."
+msgstr "{0} のスキーマの入れ子が深すぎます。"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not JSON: {1}"
+msgstr "{0} のスキーマが JSON ではありません: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not a JSON object."
+msgstr "{0} のスキーマが JSON オブジェクトではありません。"
+
+#: src/cli/chat.py
+msgid "{0} is not UTF-8 text. --file takes text files; an image goes with --image."
+msgstr "{0} は UTF-8 テキストではありません。--file はテキストファイルを受け取ります。画像は --image で渡してください。"
+
+#: src/cli/chat.py
+msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
+msgstr "{0} は PNG、JPEG、GIF、WebP のいずれの画像でもありません。--image はこれらを受け取ります。テキストファイルは --file で渡してください。"
+
+#: src/cli/chat.py src/cli/model_options.py
+msgid "{0} cannot be empty."
+msgstr "{0} は空にできません。"
+
+#: src/cli/chat.py
+msgid "The message is larger than {0}, the most one request can carry. Send less text, or fewer or smaller images."
+msgstr "メッセージが {0} を超えています。これは 1 つのリクエストで送れる上限です。テキストを減らすか、画像の数やサイズを減らしてください。"
+
+#: src/cli/chat.py
+msgid "The chat ended with no reply to check against the schema."
+msgstr "スキーマと照合する返答がないままチャットが終了しました。"
+
+#: src/cli/chat.py
+msgid "Standard input could not be read: {0}"
+msgstr "標準入力を読み取れませんでした: {0}"
+
+#: src/cli/chat.py
+msgid "Standard input holds more than {0} bytes, the most a request can carry."
+msgstr "標準入力が {0} バイトを超えています。これは 1 つのリクエストで運べる上限です。"
+
+#: src/cli/chat.py
+msgid "Standard input is not UTF-8 text: {0}"
+msgstr "標準入力が UTF-8 テキストではありません: {0}"
+
+#: src/cli/runner.py
+msgid "There is no session {0}."
+msgstr "セッション {0} はありません。"
+
+#: src/cli/chat.py
+msgid "The session {0} is not a chat, so a chat turn cannot be added to it."
+msgstr "セッション {0} はチャットではないため、チャットのターンを追加できません。"
+
+#: src/cli/runner.py
+msgid "The session {0} has a run that has not ended. Wait for it to end, or stop it, then try again."
+msgstr "セッション {0} にはまだ終わっていない実行があります。終わるのを待つか停止してから、もう一度お試しください。"
+
+#: src/cli/chat.py
+msgid "Give a prompt: as an argument, on standard input, or both."
+msgstr "プロンプトを指定してください: 引数、標準入力、またはその両方で。"
+
+#: src/cli/chat.py
+msgid "There is no tool named {0}. tureen tools list gives the tools."
+msgstr "{0} という名前のツールはありません。ツールは tureen tools list で確認できます。"
+
+#: src/cli/chat.py
+msgid "{0} cannot call tools, so --tool cannot be given for it."
+msgstr "{0} はツールを呼び出せないため、--tool は指定できません。"
+
+#: src/cli/chat.py
+msgid "The chat cannot be asked: {0}"
+msgstr "チャットに尋ねられません: {0}"
+
+#: src/cli/chat.py
+msgid "The reply is not JSON: {0}"
+msgstr "回答が JSON ではありません: {0}"
+
+#: src/cli/chat.py
+msgid "The reply does not fit the schema at {0}: {1}"
+msgstr "回答が {0} でスキーマに従っていません: {1}"
+
+#: src/cli/chat.py
+msgid "The reply could not be checked against the schema: {0}"
+msgstr "回答をスキーマで検証できませんでした: {0}"
+
+#: src/cli/tools.py
+msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"
+msgstr "ツールが保存した各ファイルの書き込み先のファイルまたはフォルダー。省略すると何も書き込みません"
+
+#: src/cli/files.py
+msgid "{0} MiB"
+msgstr "{0} MiB"
+
+#: src/cli/files.py
+msgid "{0} could not be read: {1}"
+msgstr "{0} を読み取れませんでした: {1}"
+
+#: src/cli/files.py
+msgid "{0} is not a file."
+msgstr "{0} はファイルではありません。"
+
+#: src/cli/files.py
+msgid "{0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{0} は {1} を超えています。これは Tureen に送れるファイルの上限です。"
+
+#: src/cli/files.py
+msgid "Say where to write the files with -o, a file or a folder: standard output is not a terminal, so they are not written to the current folder."
+msgstr "-o でファイルの書き込み先（ファイルまたはフォルダー）を指定してください。標準出力が端末ではないため、現在のフォルダーには書き込みません。"
+
+#: src/cli/files.py
+msgid "-o needs a file or a folder."
+msgstr "-o にはファイルまたはフォルダーが必要です。"
+
+#: src/cli/files.py
+msgid "The folder {0} does not exist."
+msgstr "フォルダー {0} は存在しません。"
+
+#: src/cli/files.py
+msgid "Files cannot be written in the folder {0}."
+msgstr "フォルダー {0} にはファイルを書き込めません。"
+
+#: src/cli/files.py
+msgid "what Tureen’s background service sent is not the whole file"
+msgstr "Tureen のバックグラウンドサービスが送ったものがファイル全体ではありません"
+
+#: src/cli/files.py
+msgid "every name it could take is taken"
+msgstr "使える名前がすべて使用中です"
+
+#: src/cli/files.py
+msgid "The result holds no file, so nothing was written."
+msgstr "結果にファイルが含まれていないため、何も書き込みませんでした。"
+
+#: src/cli/files.py
+msgid "A file could not be written: {0}"
+msgstr "ファイルを書き込めませんでした: {0}"
+
+#: src/cli/files.py
+msgid "Written: {0}"
+msgstr "書き込みました: {0}"
+
+#: src/cli/files.py
+msgid "Stopped before every file was written."
+msgstr "すべてのファイルを書き込む前に停止しました。"
+
 #: src/widgets/chat_view.py
 msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
 msgstr "送信中に接続が切れました。Tureen が再接続すると、このタブに受信されたかどうかが表示されます。"
@@ -5064,3 +6111,613 @@ msgstr "送信中に接続が切れました。Tureen が再接続すると、�
 #: src/widgets/chat_view.py
 msgid "It was not received. Send it again."
 msgstr "受信されませんでした。もう一度送信してください。"
+
+#: src/cli/service.py
+msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
+msgstr "このコマンドは Tureen のエージェントが起動したもので、そうしたコマンドは読み取りしかできません。実行を開始することも、何かを変更することもできません。"
+
+#: src/cli/history.py
+msgid "List, show and export the sessions Tureen keeps"
+msgstr "Tureen が保存しているセッションを一覧、表示、エクスポート"
+
+#: src/cli/history.py
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
+msgstr "Tureen が保存しているセッション: ウィンドウに表示される履歴と、コマンドの内容であるアクティビティです。"
+
+#: src/cli/history.py
+msgid "List the sessions, newest first"
+msgstr "セッションを新しい順に一覧"
+
+#: src/cli/history.py
+msgid "List the sessions of the history, newest first: the id that show, export and chat --continue take, when each was started, its kind and its title."
+msgstr "履歴のセッションを新しい順に一覧します。show、export、chat --continue が受け取る ID、それぞれの開始日時、種類、タイトルです。"
+
+#: src/cli/history.py
+msgid "List what commands did instead, their tool runs among them"
+msgstr "代わりにコマンドの内容を一覧します（ツールの実行を含む）"
+
+#: src/cli/history.py
+msgid "KIND"
+msgstr "種類"
+
+#: src/cli/history.py
+msgid "Only sessions of this kind: {0}"
+msgstr "この種類のセッションのみ: {0}"
+
+#: src/cli/history.py
+msgid "The most sessions to list, from 1 to {0}; {1} without it"
+msgstr "一覧するセッションの最大数（1〜{0}）。指定しない場合は {1}"
+
+#: src/cli/history.py
+msgid "Show a session"
+msgstr "セッションを表示"
+
+#: src/cli/history.py
+msgid "Show a session: each turn’s prompt and reply, and what each run did."
+msgstr "セッションを表示します。各ターンのプロンプトと返答、各実行の内容です。"
+
+#: src/cli/history.py
+msgid "The session’s id, as tureen history list gives it"
+msgstr "tureen history list が示すセッションの ID"
+
+#: src/cli/history.py
+msgid "Print the session and its runs as JSON"
+msgstr "セッションとその実行を JSON で出力"
+
+#: src/cli/history.py
+msgid "Write a session out as Markdown or JSON"
+msgstr "セッションを Markdown または JSON で書き出す"
+
+#: src/cli/history.py
+msgid "Write a session of the history out, as the window exports it: to standard output, or to a new file with -o."
+msgstr "ウィンドウがエクスポートするのと同じ形で、履歴のセッションを書き出します。標準出力へ、または -o で新しいファイルへ。"
+
+#: src/cli/history.py
+msgid "FORMAT"
+msgstr "形式"
+
+#: src/cli/history.py
+msgid "markdown or json; markdown without it"
+msgstr "markdown または json。指定しない場合は markdown"
+
+#: src/cli/history.py
+msgid "A new file, or a folder, to write the session to. Without it, standard output"
+msgstr "セッションを書き出す新しいファイルまたはフォルダー。指定しない場合は標準出力"
+
+#: src/cli/history.py
+msgid "--limit is a number from 1 to {0}."
+msgstr "--limit は 1〜{0} の数値です。"
+
+#: src/cli/history.py
+msgid "Started"
+msgstr "開始"
+
+#: src/cli/history.py
+msgid "Kind"
+msgstr "種類"
+
+#: src/cli/history.py
+msgid "Nothing is in the activity."
+msgstr "アクティビティには何もありません。"
+
+#: src/cli/history.py
+msgid "No session is in the history."
+msgstr "履歴にセッションはありません。"
+
+#: src/cli/history.py
+msgid "Only the newest {0} are listed; there are older ones."
+msgstr "新しい {0} 件のみを一覧しています。より古いものがあります。"
+
+#: src/cli/history.py
+msgid "{0} bytes"
+msgstr "{0} バイト"
+
+#: src/cli/history.py
+msgid "{0} KiB"
+msgstr "{0} KiB"
+
+#: src/cli/history.py
+msgid "{0} (its file is gone)"
+msgstr "{0}（ファイルがありません）"
+
+#: src/cli/history.py
+msgid "Session {0}"
+msgstr "セッション {0}"
+
+#: src/cli/history.py
+msgid "Title: {0}"
+msgstr "タイトル: {0}"
+
+#: src/cli/history.py
+msgid "Kind: {0}"
+msgstr "種類: {0}"
+
+#: src/cli/history.py
+msgid "In the history"
+msgstr "履歴にあります"
+
+#: src/cli/history.py
+msgid "In the activity: made by a command"
+msgstr "アクティビティにあります: コマンドが作成"
+
+#: src/cli/history.py
+msgid "Started {0}, last active {1}"
+msgstr "開始 {0}、最終更新 {1}"
+
+#: src/cli/history.py
+msgid "No run is kept in this session."
+msgstr "このセッションに保存された実行はありません。"
+
+#: src/cli/history.py
+msgid "Turn {0}"
+msgstr "ターン {0}"
+
+#: src/cli/history.py
+msgid "Model: {0} on {1}"
+msgstr "モデル: {1} の {0}"
+
+#: src/cli/history.py
+msgid "Why: {0}"
+msgstr "理由: {0}"
+
+#: src/cli/history.py
+msgid "completed"
+msgstr "完了"
+
+#: src/cli/history.py
+msgid "cancelled"
+msgstr "キャンセル済み"
+
+#: src/cli/history.py
+msgid "refused before it started"
+msgstr "開始前に拒否"
+
+#: src/cli/history.py
+msgid "stopped at a limit"
+msgstr "上限で停止"
+
+#: src/cli/history.py
+msgid "failed"
+msgstr "失敗"
+
+#: src/cli/history.py
+msgid "waiting for an answer"
+msgstr "回答待ち"
+
+#: src/cli/history.py
+msgid "waiting for the results of its tool calls"
+msgstr "ツール呼び出しの結果待ち"
+
+#: src/cli/history.py
+msgid "under way"
+msgstr "実行中"
+
+#: src/cli/history.py
+msgid "Reasoning: {0}"
+msgstr "推論: {0}"
+
+#: src/cli/history.py
+msgid "Subagent {0}"
+msgstr "サブエージェント {0}"
+
+#: src/cli/history.py
+msgid "State:"
+msgstr "状態:"
+
+#: src/cli/history.py
+msgid "Prompt:"
+msgstr "プロンプト:"
+
+#: src/cli/history.py
+msgid "Reply from {0}:"
+msgstr "{0} からの返答:"
+
+#: src/cli/history.py
+msgid "Reply:"
+msgstr "返答:"
+
+#: src/cli/history.py
+msgid "Attached: {0}"
+msgstr "添付: {0}"
+
+#: src/cli/history.py
+msgid "Tool call {0} ({1}): {2}"
+msgstr "ツール呼び出し {0}（{1}）: {2}"
+
+#: src/cli/history.py
+msgid "Result: {0}"
+msgstr "結果: {0}"
+
+#: src/cli/history.py
+msgid "File: {0}"
+msgstr "ファイル: {0}"
+
+#: src/cli/history.py
+msgid "done"
+msgstr "完了"
+
+#: src/cli/history.py
+msgid "no longer fits the tool"
+msgstr "ツールに合わなくなった"
+
+#: src/cli/history.py
+msgid "waiting for its result"
+msgstr "結果待ち"
+
+#: src/cli/history.py
+msgid "no result"
+msgstr "結果なし"
+
+#: src/cli/history.py
+msgid "Answers:"
+msgstr "回答:"
+
+#: src/cli/history.py
+msgid "Image: {0}"
+msgstr "画像: {0}"
+
+#: src/cli/history.py
+msgid "How the call ended: {0}"
+msgstr "呼び出しの終わり方: {0}"
+
+#: src/cli/history.py
+msgid "Asked: {0}"
+msgstr "質問: {0}"
+
+#: src/cli/history.py
+msgid "Answer: {0}"
+msgstr "回答: {0}"
+
+#: src/cli/history.py
+msgid "Not answered yet"
+msgstr "まだ回答されていません"
+
+#: src/cli/history.py
+msgid "Ending: {0}"
+msgstr "終わり方: {0}"
+
+#: src/cli/history.py
+msgid "Result:"
+msgstr "結果:"
+
+#: src/cli/history.py
+msgid "A session of the kind {0} cannot be exported. tureen history show {1} --json gives it whole."
+msgstr "種類 {0} のセッションはエクスポートできません。tureen history show {1} --json で全体を取得できます。"
+
+#: src/cli/history.py
+msgid "The session could not be written out: {0}"
+msgstr "セッションを書き出せませんでした: {0}"
+
+#: src/cli/history.py
+msgid "Stopped before the session was written out."
+msgstr "セッションを書き出す前に停止しました。"
+
+#: src/cli/settings.py
+msgid "List and read the settings"
+msgstr "設定の一覧と読み取り"
+
+#: src/cli/settings.py
+msgid "Tureen’s settings. They are changed in Tureen’s window."
+msgstr "Tureen の設定です。設定は Tureen のウィンドウで変更します。"
+
+#: src/cli/settings.py
+msgid "List the settings with their values"
+msgstr "設定を値とともに一覧"
+
+#: src/cli/settings.py
+msgid "List Tureen’s settings: each one’s key, its value, where the value comes from, and what it is."
+msgstr "Tureen の設定を一覧します。各設定のキー、値、値の出どころ、説明です。"
+
+#: src/cli/settings.py
+msgid "Read one setting"
+msgstr "設定を 1 つ読み取る"
+
+#: src/cli/settings.py
+msgid "Read one of Tureen’s settings: its value, where the value comes from, and what it is."
+msgstr "Tureen の設定を 1 つ読み取ります。値、値の出どころ、説明です。"
+
+#: src/cli/settings.py
+msgid "KEY"
+msgstr "キー"
+
+#: src/cli/settings.py
+msgid "The setting’s key, as tureen settings list gives it"
+msgstr "tureen settings list が示す設定のキー"
+
+#: src/cli/settings.py
+msgid "PROFILE"
+msgstr "プロファイル"
+
+#: src/cli/settings.py
+msgid "The values a profile gets: {0}; cli, the command line’s, without it"
+msgstr "プロファイルが受け取る値: {0}。指定しない場合はコマンドラインの cli"
+
+#: src/cli/settings.py
+msgid "Built in"
+msgstr "組み込み"
+
+#: src/cli/settings.py
+msgid "Built in for this profile"
+msgstr "このプロファイルに組み込み"
+
+#: src/cli/settings.py
+msgid "Set for every profile"
+msgstr "すべてのプロファイルに設定"
+
+#: src/cli/settings.py
+msgid "Set for this profile"
+msgstr "このプロファイルに設定"
+
+#: src/cli/settings.py
+msgid "Not set"
+msgstr "未設定"
+
+#: src/cli/settings.py
+msgid "There is no setting “{0}”. Run tureen settings list for the settings there are."
+msgstr "設定「{0}」はありません。存在する設定は tureen settings list で確認できます。"
+
+#: src/cli/settings.py
+msgid "Setting"
+msgstr "設定"
+
+#: src/cli/settings.py
+msgid "Value"
+msgstr "値"
+
+#: src/cli/settings.py
+msgid "From"
+msgstr "出どころ"
+
+#: src/cli/settings.py
+msgid "What it is"
+msgstr "説明"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals"
+msgstr "承認への記憶された回答を一覧"
+
+#: src/cli/rules.py
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
+msgstr "「常に許可」または「今後も許可しない」で行った、Tureen が保存している承認への回答です。削除は Tureen のウィンドウで行います。"
+
+#: src/cli/rules.py
+msgid "List the rules"
+msgstr "ルールを一覧"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals: what each allows or refuses, whom it applies to, and when it was last used."
+msgstr "承認への記憶された回答を一覧します。それぞれが許可または拒否する内容、適用対象、最後に使われた日時です。"
+
+#: src/cli/rules.py
+msgid "Tabs, commands and agent runs"
+msgstr "タブ、コマンド、エージェントの実行"
+
+#: src/cli/rules.py
+msgid "No answer to an approval is remembered."
+msgstr "記憶された承認への回答はありません。"
+
+#: src/cli/rules.py
+msgid "Rule"
+msgstr "ルール"
+
+#: src/cli/rules.py
+msgid "Applies to"
+msgstr "適用対象"
+
+#: src/cli/rules.py
+msgid "Last used"
+msgstr "最終使用"
+
+#: src/cli/collections.py
+msgid "List, create, fill, build and delete collections"
+msgstr "コレクションの一覧・作成・追加・構築・削除"
+
+#: src/cli/collections.py
+msgid "The collections of Tureen’s knowledge library, which tureen search searches."
+msgstr "Tureen のナレッジライブラリーのコレクション。tureen search はここを検索します。"
+
+#: src/cli/collections.py
+msgid "List the collections"
+msgstr "コレクションを一覧表示"
+
+#: src/cli/collections.py
+msgid "List the collections: the name, how many documents each holds and how many are ready to search, the embedding model and the id."
+msgstr "コレクションを一覧表示します: 名前、各コレクションのドキュメント数と検索の準備ができた数、埋め込みモデル、ID。"
+
+#: src/cli/collections.py
+msgid "Create a collection"
+msgstr "コレクションを作成"
+
+#: src/cli/collections.py
+msgid "Create an empty collection whose documents an embedding model of a host prepares. tureen models --kind embedding lists them."
+msgstr "ホストの埋め込みモデルがドキュメントを準備する、空のコレクションを作成します。埋め込みモデルは tureen models --kind embedding で一覧表示できます。"
+
+#: src/cli/collections.py
+msgid "The new collection’s name"
+msgstr "新しいコレクションの名前"
+
+#: src/cli/collections.py
+msgid "The host’s embedding model"
+msgstr "ホストの埋め込みモデル"
+
+#: src/cli/collections.py
+msgid "Add files to a collection"
+msgstr "コレクションにファイルを追加"
+
+#: src/cli/collections.py
+msgid "Add PDF, UTF-8 text or image files to a collection as documents, and print the id of each document added."
+msgstr "PDF、UTF-8 テキスト、画像のファイルをドキュメントとしてコレクションに追加し、追加した各ドキュメントの ID を出力します。"
+
+#: src/cli/collections.py
+msgid "A file to add"
+msgstr "追加するファイル"
+
+#: src/cli/collections.py
+msgid "Prepare a collection’s documents for search"
+msgstr "コレクションのドキュメントを検索用に準備"
+
+#: src/cli/collections.py
+msgid "Prepare every document of a collection that is not ready, and wait until each is. Ctrl+C stops it."
+msgstr "コレクション内の準備ができていないドキュメントをすべて準備し、それぞれの準備が終わるまで待ちます。Ctrl+C で停止します。"
+
+#: src/cli/collections.py
+msgid "Delete a collection"
+msgstr "コレクションを削除"
+
+#: src/cli/collections.py
+msgid "Delete a collection; its documents stay in the library. On a terminal its name is asked for again."
+msgstr "コレクションを削除します。ドキュメントはライブラリーに残ります。端末では名前をもう一度入力するよう求められます。"
+
+#: src/cli/collections.py
+msgid "Delete without asking: needed where there is no terminal to ask on"
+msgstr "確認せずに削除します。確認できる端末がない場合に必要です"
+
+#: src/cli/collections.py
+msgid "More than one collection is named “{0}”. Name one by its id: {1}"
+msgstr "「{0}」という名前のコレクションが複数あります。ID で指定してください: {1}"
+
+#: src/cli/collections.py
+msgid "There is no collection “{0}”. Run tureen collections list for the collections there are."
+msgstr "「{0}」というコレクションはありません。あるコレクションは tureen collections list で確認できます。"
+
+#: src/cli/collections.py
+msgid "Documents"
+msgstr "ドキュメント"
+
+#: src/cli/collections.py
+msgid "The library has no collection. Make one with tureen collections create."
+msgstr "ライブラリーにコレクションがありません。tureen collections create で作成してください。"
+
+#: src/cli/collections.py
+msgid "A collection named “{0}” is there already. Choose another name."
+msgstr "「{0}」という名前のコレクションはすでにあります。別の名前を選んでください。"
+
+#: src/cli/collections.py
+msgid "{0} cannot embed documents: choose a host whose type can."
+msgstr "{0} ではドキュメントを埋め込めません。埋め込みができる種類のホストを選んでください。"
+
+#: src/cli/collections.py
+msgid "{0} has no embedding model “{1}”. tureen models --kind embedding lists them."
+msgstr "{0} には「{1}」という埋め込みモデルはありません。埋め込みモデルは tureen models --kind embedding で一覧表示できます。"
+
+#: src/cli/collections.py
+msgid "Added {0}."
+msgstr "{0} を追加しました。"
+
+#: src/cli/collections.py
+msgid "{0} was not added: {1}"
+msgstr "{0} は追加されませんでした: {1}"
+
+#: src/cli/collections.py
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#: src/cli/collections.py
+msgid "{0} was added, and needs attention: {1}"
+msgstr "{0} を追加しましたが、確認が必要です: {1}"
+
+#: src/cli/collections.py
+msgid "Documents ready: {0} of {1}"
+msgstr "準備完了のドキュメント: {1} 件中 {0} 件"
+
+#: src/cli/collections.py
+msgid "{0} is not ready: {1}"
+msgstr "{0} は準備ができていません: {1}"
+
+#: src/cli/collections.py
+msgid "Deleting a collection is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "コレクションの削除は端末で確認しますが、ここには端末がありません。確認せずに削除するには --yes-delete を指定してください。"
+
+#: src/cli/collections.py
+msgid "Delete the collection “{0}”? This cannot be undone."
+msgstr "コレクション「{0}」を削除しますか? この操作は元に戻せません。"
+
+#: src/cli/collections.py
+msgid "ID: {0}"
+msgstr "ID: {0}"
+
+#: src/cli/collections.py
+msgid "Documents: {0}. They stay in the library."
+msgstr "ドキュメント: {0}。ドキュメントはライブラリーに残ります。"
+
+#: src/cli/collections.py
+msgid "Nothing was deleted."
+msgstr "何も削除されませんでした。"
+
+#: src/cli/collections.py
+msgid "Deleted the collection “{0}”."
+msgstr "コレクション「{0}」を削除しました。"
+
+#: src/cli/collections.py
+msgid "Tureen’s background service no longer knows the job."
+msgstr "Tureen のバックグラウンドサービスはこのジョブをもう把握していません。"
+
+#: src/cli/collections.py
+msgid "The connection to Tureen’s background service was lost, so whether the job stopped is not known."
+msgstr "Tureen のバックグラウンドサービスとの接続が切れたため、ジョブが停止したかどうかはわかりません。"
+
+#: src/cli/collections.py
+msgid "The job could not be stopped, and may still be under way: {0}"
+msgstr "ジョブを停止できませんでした。まだ進行中の可能性があります: {0}"
+
+#: src/cli/collections.py
+msgid "The job had not stopped {0} seconds after it was asked to, and may still be under way."
+msgstr "停止を求めてから {0} 秒経ってもジョブは停止していませんでした。まだ進行中の可能性があります。"
+
+#: src/cli/collections.py
+msgid "The job had already ended."
+msgstr "ジョブはすでに終わっていました。"
+
+#: src/cli/collections.py
+msgid "The job was stopped."
+msgstr "ジョブを停止しました。"
+
+#: src/cli/collections.py
+msgid "Whether the collection was made is not known: tureen collections list shows the collections."
+msgstr "コレクションが作成されたかどうかは不明です: tureen collections list でコレクションを確認できます。"
+
+#: src/cli/collections.py
+msgid "The collection was not made."
+msgstr "コレクションは作成されませんでした。"
+
+#: src/cli/collections.py
+msgid "The collection was made all the same."
+msgstr "コレクションはそれでも作成されました。"
+
+#: src/cli/collections.py
+#, python-brace-format
+msgid "{0} file of {1} was not added."
+msgid_plural "{0} files of {1} were not added."
+msgstr[0] "{1} 件中 {0} 件のファイルが追加されませんでした。"
+
+#: src/cli/collections.py
+msgid "Whether {0} was added is not known: tureen collections list shows how many documents the collection holds."
+msgstr "{0} が追加されたかどうかは不明です: tureen collections list でコレクションの文書数を確認できます。"
+
+#: src/cli/collections.py
+msgid "{0} was not added."
+msgstr "{0} は追加されませんでした。"
+
+#: src/cli/collections.py
+msgid "The files after it were not added."
+msgstr "それ以降のファイルは追加されませんでした。"
+
+#: src/cli/collections.py
+msgid "Reading {0}…"
+msgstr "{0} を読み込み中…"
+
+#: src/cli/collections.py
+msgid "Type its name, in capitals or not, or its ID to delete it, Enter to keep it: "
+msgstr "削除するには名前 (大文字小文字は問いません) または ID を入力、残すには Enter: "
+
+#: src/cli/collections.py
+msgid "The collection was already gone."
+msgstr "コレクションはすでにありませんでした。"
+
+#: src/cli/collections.py
+msgid "The job was stopped from elsewhere: in Tureen’s window, or by another command."
+msgstr "ジョブは別の場所で停止されました: Tureen のウィンドウか、別のコマンドで。"
+
+#: src/cli/collections.py
+msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
+msgstr "Tureen のバックグラウンドサービスがジョブの停止要求に応答しなかったため、停止したかどうかは不明です。"
