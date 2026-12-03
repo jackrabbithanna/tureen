@@ -234,7 +234,7 @@ msgstr "テキストのみのリクエストから以前の画像を除外しま
 msgid "Stopped"
 msgstr "停止済み"
 
-#: src/bubbles.py:141 src/knowledge.py:296
+#: src/bubbles.py:141 src/knowledge.py:296 src/widgets/approval_card.py
 msgid "Failed"
 msgstr "失敗"
 
@@ -1269,7 +1269,7 @@ msgstr "モデル一覧を更新"
 msgid "Download Model…"
 msgstr "モデルをダウンロード…"
 
-#: src/model_manager.ui:102
+#: src/model_manager.ui:102 src/widgets/approval_card.py
 msgid "Running"
 msgstr "実行中"
 
@@ -1635,27 +1635,35 @@ msgstr "別のサーバーがすでに短い名前 {name} を使っています�
 msgid "Attachment {0}"
 msgstr "添付ファイル {0}"
 
-#: src/widgets/timeline.py src/cli/main.py
+#: src/widgets/timeline.py src/cli/main.py src/widgets/approval_card.py
 msgid "Arguments"
 msgstr "引数"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Result"
 msgstr "結果"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting for approval"
 msgstr "承認を待っています"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Approval needed"
 msgstr "承認が必要です"
+
+#: src/widgets/approval_card.py
+msgid "Stop Run"
+msgstr "実行を停止"
+
+#: src/widgets/approval_card.py
+msgid "Answer by {0}"
+msgstr "{0} までに回答"
 
 #: src/widgets/timeline.py
 msgid "Question"
 msgstr "質問"
 
-#: src/chat_run.py src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "上限に達しました"
 
@@ -1673,15 +1681,15 @@ msgid "{0} Tool"
 msgid_plural "{0} Tools"
 msgstr[0] "{0} 個のツール"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not run"
 msgstr "未実行"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Refused"
 msgstr "拒否"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting"
 msgstr "待機中"
 
@@ -1861,7 +1869,7 @@ msgstr "ウェブページを取得"
 msgid "Answered: {0}"
 msgstr "回答済み: {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not answered"
 msgstr "未回答"
 
@@ -3339,7 +3347,7 @@ msgstr "代替トークンの確率の数です。0～20 で指定します。"
 msgid "Chat Settings"
 msgstr "チャット設定"
 
-#: src/widgets/options_panel.py:189
+#: src/widgets/options_panel.py:189 src/widgets/approval_card.py
 msgid "Done"
 msgstr "完了"
 
@@ -4856,7 +4864,7 @@ msgstr "出力: {0} トークン"
 msgid "Cost: ${0}"
 msgstr "コスト: ${0}"
 
-#: src/widgets/decision_answers.py
+#: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"
 msgstr "キャンセル済み"
 
@@ -5535,23 +5543,23 @@ msgstr "--yes ではこのクラスの呼び出しを許可できません。確
 msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
 msgstr "--no-log は --continue と同時に指定できません。削除するのはコマンドが作成するセッションだけですが、このセッションはすでに存在します。"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reads, and changes nothing"
 msgstr "読み取るだけで何も変更しない"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "changes files or data"
 msgstr "ファイルやデータを変更する"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reaches the network"
 msgstr "ネットワークにアクセスする"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "uses a paid host, which may cost money"
 msgstr "有料のサーバーを使い、料金がかかる場合がある"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "runs a program"
 msgstr "プログラムを実行する"
 
@@ -5596,23 +5604,23 @@ msgstr "質問 {0}/{1}: {2}"
 msgid "Tool: {0}"
 msgstr "ツール: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Class: {0}"
 msgstr "クラス: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "アドレス: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"
 msgstr "モデル: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Host: {0}"
 msgstr "サーバー: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Asked about every time: it can be allowed for this call only."
 msgstr "毎回確認されます: 許可はこの呼び出しに限られます。"
 

@@ -278,7 +278,7 @@ msgstr "Попередні зображення не включено до су�
 msgid "Stopped"
 msgstr "Зупинено"
 
-#: src/bubbles.py:141 src/knowledge.py:296
+#: src/bubbles.py:141 src/knowledge.py:296 src/widgets/approval_card.py
 msgid "Failed"
 msgstr "Помилка"
 
@@ -1352,7 +1352,7 @@ msgstr "Оновити список моделей"
 msgid "Download Model…"
 msgstr "Завантажити модель…"
 
-#: src/model_manager.ui:102
+#: src/model_manager.ui:102 src/widgets/approval_card.py
 msgid "Running"
 msgstr "Активні"
 
@@ -1720,27 +1720,35 @@ msgstr "Інший сервер уже має коротку назву {name}."
 msgid "Attachment {0}"
 msgstr "Вкладення {0}"
 
-#: src/widgets/timeline.py src/cli/main.py
+#: src/widgets/timeline.py src/cli/main.py src/widgets/approval_card.py
 msgid "Arguments"
 msgstr "Аргументи"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Result"
 msgstr "Результат"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting for approval"
 msgstr "Очікує на схвалення"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Approval needed"
 msgstr "Потрібне схвалення"
+
+#: src/widgets/approval_card.py
+msgid "Stop Run"
+msgstr "Зупинити запуск"
+
+#: src/widgets/approval_card.py
+msgid "Answer by {0}"
+msgstr "Відповісти до {0}"
 
 #: src/widgets/timeline.py
 msgid "Question"
 msgstr "Запитання"
 
-#: src/chat_run.py src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "Досягнуто межі"
 
@@ -1760,15 +1768,15 @@ msgstr[0] "{0} інструмент"
 msgstr[1] "{0} інструменти"
 msgstr[2] "{0} інструментів"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not run"
 msgstr "Не виконано"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Refused"
 msgstr "Відхилено"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting"
 msgstr "Очікує"
 
@@ -1950,7 +1958,7 @@ msgstr "Отримати вебсторінку"
 msgid "Answered: {0}"
 msgstr "Відповідь: {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not answered"
 msgstr "Без відповіді"
 
@@ -3483,7 +3491,7 @@ msgstr "Кількість імовірностей альтернативних
 msgid "Chat Settings"
 msgstr "Налаштування чату"
 
-#: src/widgets/options_panel.py:189
+#: src/widgets/options_panel.py:189 src/widgets/approval_card.py
 msgid "Done"
 msgstr "Готово"
 
@@ -5028,7 +5036,7 @@ msgstr "Токени на виході: {0}"
 msgid "Cost: ${0}"
 msgstr "Вартість: ${0}"
 
-#: src/widgets/decision_answers.py
+#: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"
 msgstr "Скасовано"
 
@@ -5707,23 +5715,23 @@ msgstr "--yes не дозволяє виклик цього класу: потр
 msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
 msgstr "--no-log не можна вказувати з --continue: він видаляє лише сеанс, який створює команда, а цей сеанс уже існує."
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reads, and changes nothing"
 msgstr "читає й нічого не змінює"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "changes files or data"
 msgstr "змінює файли або дані"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reaches the network"
 msgstr "звертається до мережі"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "uses a paid host, which may cost money"
 msgstr "використовує платний сервер, що може коштувати грошей"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "runs a program"
 msgstr "запускає програму"
 
@@ -5768,23 +5776,23 @@ msgstr "Запитання {0} з {1}: {2}"
 msgid "Tool: {0}"
 msgstr "Інструмент: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Class: {0}"
 msgstr "Клас: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "Адреса: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"
 msgstr "Модель: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Host: {0}"
 msgstr "Сервер: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Asked about every time: it can be allowed for this call only."
 msgstr "Питають щоразу: можна дозволити лише для цього виклику."
 

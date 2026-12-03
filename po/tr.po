@@ -277,7 +277,7 @@ msgstr "Önceki görüntüler yalnızca metin içeren isteğe dahil edilmedi."
 msgid "Stopped"
 msgstr "Durduruldu"
 
-#: src/bubbles.py:141 src/knowledge.py:296
+#: src/bubbles.py:141 src/knowledge.py:296 src/widgets/approval_card.py
 msgid "Failed"
 msgstr "Başarısız"
 
@@ -1336,7 +1336,7 @@ msgstr "Model listesini yenile"
 msgid "Download Model…"
 msgstr "Model indir…"
 
-#: src/model_manager.ui:102
+#: src/model_manager.ui:102 src/widgets/approval_card.py
 msgid "Running"
 msgstr "Çalışan"
 
@@ -1704,27 +1704,35 @@ msgstr "Başka bir sunucu zaten {name} kısa adını kullanıyor."
 msgid "Attachment {0}"
 msgstr "Ek {0}"
 
-#: src/widgets/timeline.py src/cli/main.py
+#: src/widgets/timeline.py src/cli/main.py src/widgets/approval_card.py
 msgid "Arguments"
 msgstr "Bağımsız değişkenler"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Result"
 msgstr "Sonuç"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting for approval"
 msgstr "Onay bekleniyor"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Approval needed"
 msgstr "Onay gerekli"
+
+#: src/widgets/approval_card.py
+msgid "Stop Run"
+msgstr "Çalıştırmayı durdur"
+
+#: src/widgets/approval_card.py
+msgid "Answer by {0}"
+msgstr "{0} saatine kadar yanıtla"
 
 #: src/widgets/timeline.py
 msgid "Question"
 msgstr "Soru"
 
-#: src/chat_run.py src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "Sınıra ulaşıldı"
 
@@ -1743,15 +1751,15 @@ msgid_plural "{0} Tools"
 msgstr[0] "{0} araç"
 msgstr[1] "{0} araç"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not run"
 msgstr "Çalıştırılmadı"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Refused"
 msgstr "Reddedildi"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting"
 msgstr "Bekliyor"
 
@@ -1932,7 +1940,7 @@ msgstr "Web sayfasını getir"
 msgid "Answered: {0}"
 msgstr "Yanıtlandı: {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not answered"
 msgstr "Yanıtlanmadı"
 
@@ -3452,7 +3460,7 @@ msgstr "0 ile 20 arasında alternatif token olasılığı sayısı."
 msgid "Chat Settings"
 msgstr "Sohbet ayarları"
 
-#: src/widgets/options_panel.py:189
+#: src/widgets/options_panel.py:189 src/widgets/approval_card.py
 msgid "Done"
 msgstr "Bitti"
 
@@ -4991,7 +4999,7 @@ msgstr "Çıktı tokenları: {0}"
 msgid "Cost: ${0}"
 msgstr "Maliyet: ${0}"
 
-#: src/widgets/decision_answers.py
+#: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"
 msgstr "İptal edildi"
 
@@ -5670,23 +5678,23 @@ msgstr "--yes bu sınıftaki bir çağrıya izin vermez: sorulabilecek bir uçbi
 msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
 msgstr "--no-log, --continue ile verilemez: yalnızca komutun oluşturduğu bir oturumu siler ve bu oturum zaten var."
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reads, and changes nothing"
 msgstr "okur ve hiçbir şeyi değiştirmez"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "changes files or data"
 msgstr "dosyaları ya da verileri değiştirir"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reaches the network"
 msgstr "ağa erişir"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "uses a paid host, which may cost money"
 msgstr "ücretli bir sunucu kullanır, bu para tutabilir"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "runs a program"
 msgstr "bir program çalıştırır"
 
@@ -5731,23 +5739,23 @@ msgstr "Soru {0}/{1}: {2}"
 msgid "Tool: {0}"
 msgstr "Araç: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Class: {0}"
 msgstr "Sınıf: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "Adres: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"
 msgstr "Model: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Host: {0}"
 msgstr "Sunucu: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Asked about every time: it can be allowed for this call only."
 msgstr "Her seferinde sorulur: yalnızca bu çağrı için izin verilebilir."
 

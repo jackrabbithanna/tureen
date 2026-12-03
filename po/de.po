@@ -280,7 +280,7 @@ msgstr "Frühere Bilder wurden in der reinen Textanfrage ausgelassen."
 msgid "Stopped"
 msgstr "Gestoppt"
 
-#: src/bubbles.py:141 src/knowledge.py:296
+#: src/bubbles.py:141 src/knowledge.py:296 src/widgets/approval_card.py
 msgid "Failed"
 msgstr "Fehlgeschlagen"
 
@@ -1376,7 +1376,7 @@ msgstr "Modellliste aktualisieren"
 msgid "Download Model…"
 msgstr "Modell herunterladen…"
 
-#: src/model_manager.ui:102
+#: src/model_manager.ui:102 src/widgets/approval_card.py
 msgid "Running"
 msgstr "In Ausführung"
 
@@ -1746,27 +1746,35 @@ msgstr "Ein anderer Host hat bereits den Kurznamen {name}."
 msgid "Attachment {0}"
 msgstr "Anhang {0}"
 
-#: src/widgets/timeline.py src/cli/main.py
+#: src/widgets/timeline.py src/cli/main.py src/widgets/approval_card.py
 msgid "Arguments"
 msgstr "Argumente"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Result"
 msgstr "Ergebnis"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting for approval"
 msgstr "Wartet auf Freigabe"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Approval needed"
 msgstr "Freigabe erforderlich"
+
+#: src/widgets/approval_card.py
+msgid "Stop Run"
+msgstr "Lauf stoppen"
+
+#: src/widgets/approval_card.py
+msgid "Answer by {0}"
+msgstr "Antwort bis {0}"
 
 #: src/widgets/timeline.py
 msgid "Question"
 msgstr "Frage"
 
-#: src/chat_run.py src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "Grenze erreicht"
 
@@ -1785,15 +1793,15 @@ msgid_plural "{0} Tools"
 msgstr[0] "{0} Werkzeug"
 msgstr[1] "{0} Werkzeuge"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not run"
 msgstr "Nicht ausgeführt"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Refused"
 msgstr "Abgelehnt"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting"
 msgstr "Wartet"
 
@@ -1974,7 +1982,7 @@ msgstr "Webseite abrufen"
 msgid "Answered: {0}"
 msgstr "Beantwortet: {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not answered"
 msgstr "Nicht beantwortet"
 
@@ -3517,7 +3525,7 @@ msgstr "Anzahl der Wahrscheinlichkeiten alternativer Tokens, von 0 bis 20."
 msgid "Chat Settings"
 msgstr "Chat-Einstellungen"
 
-#: src/widgets/options_panel.py:189
+#: src/widgets/options_panel.py:189 src/widgets/approval_card.py
 msgid "Done"
 msgstr "Fertig"
 
@@ -5065,7 +5073,7 @@ msgstr "Ausgabe-Tokens: {0}"
 msgid "Cost: ${0}"
 msgstr "Kosten: ${0}"
 
-#: src/widgets/decision_answers.py
+#: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"
 msgstr "Abgebrochen"
 
@@ -5744,23 +5752,23 @@ msgstr "--yes erlaubt keinen Aufruf dieser Klasse: Er braucht ein Terminal, auf 
 msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
 msgstr "--no-log kann nicht mit --continue angegeben werden: Es löscht nur eine Sitzung, die der Befehl anlegt, und diese Sitzung gibt es bereits."
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reads, and changes nothing"
 msgstr "liest und ändert nichts"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "changes files or data"
 msgstr "ändert Dateien oder Daten"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reaches the network"
 msgstr "greift auf das Netzwerk zu"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "uses a paid host, which may cost money"
 msgstr "nutzt einen kostenpflichtigen Host, was Geld kosten kann"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "runs a program"
 msgstr "führt ein Programm aus"
 
@@ -5805,23 +5813,23 @@ msgstr "Frage {0} von {1}: {2}"
 msgid "Tool: {0}"
 msgstr "Werkzeug: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Class: {0}"
 msgstr "Klasse: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "Adresse: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"
 msgstr "Modell: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Host: {0}"
 msgstr "Host: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Asked about every time: it can be allowed for this call only."
 msgstr "Wird jedes Mal nachgefragt: Es kann nur für diesen Aufruf erlaubt werden."
 

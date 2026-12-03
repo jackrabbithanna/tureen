@@ -7,7 +7,8 @@ A run is started with `engine.send` (the first makes the session), steered with 
 orchestrator's replies are drawn as the chat's bubbles; each turn is a step, its calls one level in as cards whose
 results the tools' renderers draw. A turn that said nothing (a reply of reasoning alone asked again, an empty one
 nudged, a request that failed) draws no blank bubble: its step says, under its heading, what happened. A question of
-the executor's (an approval, the turn limit) and a pause are the timeline's plain question rows.
+the executor's (an approval, a limit) is the large approval card (`approval_card.ApprovalRow`), brought into view as it
+arrives while the view follows the newest rows; a pause is the timeline's plain question row.
 
 The tools switched on are the session's settings (`request.tools`); a tab with no session keeps them in its draft.
 Nothing switched, a run has its preset's default, which `tools/list` names for the preset and the switches show.
@@ -33,6 +34,7 @@ from ..image_generation import OPTIONS as IMAGE_OPTIONS
 from ..records import WireOptions
 from ..sending import check_target
 from . import timeline as tl
+from .approval_card import ApprovalRow, chosen, executors
 from .chat_input import ChatInput
 from .chat_view import ChatReplyRow, ChatUserRow, find_sent
 from .decision_answers import CARDS, answer_card
@@ -146,24 +148,6 @@ class AgentToolRow(tl.ToolRow):
         self.footnote(said.get('note'))
 
 
-class AgentQuestionRow(tl.InterruptRow):
-    """A question of the run's, as the timeline's plain row asks it (each button an answer), its buttons pressable
-    once the tab may answer, a choice kept until the run's other questions have theirs marked and said."""
-
-    def draw(self, fields):
-        super().draw(fields)
-        said = self.said()
-        waiting = fields.get('state') == rd.OPEN and not fields.get('ended')
-        options = fields.get('options') or []
-        ready = bool(said.get('ready'))
-        answers = self.buttons[:-1] if waiting else []  # the last is Stop, always to be pressed
-        for index, button in enumerate(answers):
-            button.set_sensitive(ready)
-            option = options[index] if index < len(options) else None
-            tl.mark(button, option is not None and option.get('optionId') == said.get('choice'))
-        self.footnote('\n'.join(text for text in (said.get('chosen') if waiting else None, said.get('note')) if text))
-
-
 class AgentTab(Gtk.Box):
     __gsignals__ = {'chat-updated': (GObject.SignalFlags.RUN_FIRST, None, (str, str)),
                     'request-changed': (GObject.SignalFlags.RUN_FIRST, None, ())}
@@ -219,7 +203,7 @@ class AgentTab(Gtk.Box):
         self.timeline = tl.Timeline(renderers=renderers, labels=self._labels, hide=self._hidden, vexpand=True,
                                     row_widgets={tl.USER: ChatUserRow, tl.ASSISTANT: ChatReplyRow,
                                                  tl.STEP: AgentStepRow, tl.TOOL: AgentToolRow,
-                                                 tl.INTERRUPT: AgentQuestionRow})
+                                                 tl.INTERRUPT: ApprovalRow})
         self.timeline.connect('run-changed', lambda *args: self._run_changed())
         self.timeline.connect('loaded', lambda *args: self._loaded())
         self.timeline.connect('answer', lambda _timeline, task_id, interrupt_id, payload:
@@ -881,13 +865,6 @@ class AgentTab(Gtk.Box):
             self._changed()
         self._call(lambda: self.engine.send(make(generation)), answered)
 
-    def _chosen(self, task_id, interrupt_id, options):
-        option = (self._choices.get(task_id) or {}).get(interrupt_id)
-        if option is None:
-            return {}
-        name = next((each.get('name') for each in options or () if each.get('optionId') == option), option)
-        return {'choice': option, 'chosen': _('Chosen: {0}. Sent once every question here is answered.').format(name)}
-
     # What the timeline shows.
 
     def _newest(self):
@@ -931,6 +908,10 @@ class AgentTab(Gtk.Box):
             if state is not None and state[1] in ('waiting', 'paused') and not self._answering and (
                     before is None or before != state):
                 self._read_generation(reader.task_id)
+            if state is not None and state[1] == 'waiting' and self.timeline.following:
+                # A question has come: its card is the stretch's last row, brought into view as going to the end
+                # does, which gives way to the person's own moves; a view they moved away from stays.
+                self.timeline.go_to_end()
             if state is not None and state[1] not in ('waiting', 'paused'):
                 self._choices.pop(reader.task_id, None)
             if state is not None and state[1] in ('complete', 'stopped', 'failed', 'interrupted') and (
@@ -1028,6 +1009,20 @@ class AgentTab(Gtk.Box):
             said['open'] = opened
         return said
 
+    def _asked_labels(self, row, reader):
+        """What the approval card shows of the call a question asks about: its tool's title, its host's name, and
+        the call as the model wrote it (`{name, arguments}`)."""
+        ours = row.fields.get('metadata') or {}
+        name = ours.get('tool') if isinstance(ours.get('tool'), str) else None
+        tool = self.context.directory.tool(name) if name else None
+        host = ours.get('hostId') if isinstance(ours.get('hostId'), str) else None
+        call_id = row.fields.get('toolCallId')
+        item = reader.item(f'{row.task_id}/{rd.TOOL_CALL}:{call_id}') if call_id else None
+        call = None if item is None else {'name': item.fields.get('name'),
+                                           'arguments': item.fields.get('arguments')}
+        return {'title': tool['title'] if tool else name, 'host': self._host_name(host) if host else None,
+                'call': call}
+
     def _labels(self, row):
         if row.kind == tl.USER:
             return {'read': lambda artifact_id: read_image(self.engine, artifact_id), 'submit': self._submit}
@@ -1045,8 +1040,11 @@ class AgentTab(Gtk.Box):
         if row.kind == tl.TOOL:
             return self._tool_labels(row)
         if row.kind == tl.INTERRUPT:
-            return {'ready': self._may_answer(row.task_id), 'note': self._note_of(row),
-                    **self._chosen(row.task_id, row.fields.get('interruptId'), row.fields.get('options'))}
+            said = {'ready': self._may_answer(row.task_id), 'note': self._note_of(row),
+                    **chosen(self._choices.get(row.task_id), row.fields.get('interruptId'), row.fields.get('options'))}
+            if executors(row.fields):
+                said.update(self._asked_labels(row, reader))
+            return said
         if row.kind != tl.ASSISTANT:
             return None
         target = (reader.root.fields.get('request') or {}).get('target') or {}

@@ -1,0 +1,179 @@
+"""The approval card alone (`approval_card.ApprovalCard`): what it shows of a question of the executor's, from the
+question's fields and its call's, and what its buttons say; no engine. Needs a display."""
+from gettext import gettext as _
+import json
+import unittest
+
+from gi.repository import Gdk, Gtk
+
+from src.engine import events as ev
+from src.engine import reader as rd
+from src.rule_words import risk_words
+from src.widgets import timeline as tl
+from src.widgets.approval_card import ApprovalCard, chosen, executors, expires_words, options_of
+from test_timeline import all_widgets, find_labels, shown
+from test_ui import pump_until
+
+DISPLAY = Gdk.Display.get_default()
+WAIT = 30
+OPTIONS = [ev.permission_option('allow_once', 'Allow Once', ev.ALLOW_ONCE),
+           ev.permission_option('allow_run', 'Allow for This Run', ev.ALLOW_ALWAYS),
+           ev.permission_option('allow_site', 'Always Allow This Site', ev.ALLOW_ALWAYS),
+           ev.permission_option('reject_once', 'No', ev.REJECT_ONCE),
+           ev.permission_option('reject_always', 'Never Allow', ev.REJECT_ALWAYS)]
+HOSTILE = '<b>bold</b>‮ <a href="javascript:alert(1)">x</a>'
+
+
+def approval(**changed):
+    """An approval's fields as the reader gives its interrupt item, waiting."""
+    fields = {'interruptId': 'i-1', 'reason': ev.APPROVAL, 'message': 'Allow Visit to reach example.org?',
+              'toolCallId': 'c-1', 'expiresAt': '2026-12-03T10:05:00Z', 'options': OPTIONS, 'risk': 'network',
+              'state': rd.OPEN, 'payload': None, 'metadata': {'asker': 'executor', 'tool': 'kit_site',
+                                                              'alwaysAsk': False, 'site': 'example.org',
+                                                              'hostId': None, 'model': None}}
+    fields.update(changed)
+    return fields
+
+
+def limit(**changed):
+    fields = {'interruptId': 'i-2', 'reason': ev.LIMIT, 'toolCallId': None, 'state': rd.OPEN, 'payload': None,
+              'message': 'This run has reached its limit of tool calls: 3. Allow that many more?',
+              'options': [ev.permission_option('limit_raise', 'Allow More', ev.ALLOW_ONCE),
+                          ev.permission_option('limit_finish', 'Finish Here', ev.REJECT_ONCE)],
+              'metadata': {'asker': 'executor', 'limit': {'key': 'limits.max_tool_calls', 'value': 3, 'raise': 3},
+                           'calls': ['c-2']}}
+    fields.update(changed)
+    return fields
+
+
+CALL = {'name': 'kit_site', 'arguments': json.dumps({'url': 'https://example.org/page?q=1', 'depth': 2})}
+
+
+@unittest.skipUnless(DISPLAY, 'GTK tests require a display')
+class ApprovalCardTests(unittest.TestCase):
+    def card(self):
+        self.answers, self.stops = [], []
+        card = ApprovalCard(self.answers.append, lambda: self.stops.append(True))
+        shown(self, card, width=700, height=700)
+        return card
+
+    def labels(self, card):
+        return [button.get_label() for button in card.buttons]
+
+    def test_an_approval_shows_the_tool_its_facts_its_arguments_and_each_option_offered(self):
+        card = self.card()
+        card.draw(approval(), CALL, {'title': 'Visit', 'ready': True})
+        self.assertEqual((card.kind.get_text(), card.title.get_text(), card.state.get_text()),
+                         (_('Approval needed'), 'Visit', _('Waiting for approval')))
+        self.assertEqual(card.message.get_text(), 'Allow Visit to reach example.org?')
+        self.assertEqual(card.facts.get_text().split('\n'), [_('Class: {0}').format(risk_words('network')),
+                                                             _('Address: {0}').format('example.org')])
+        # The arguments as written, pretty, and read-only.
+        self.assertTrue(card.arguments.get_visible())
+        self.assertIn('{\n  "url": "https://example.org/page?q=1",\n  "depth": 2\n}', [
+            label.get_text() for label in find_labels(card.arguments)])
+        self.assertFalse(any(isinstance(widget, (Gtk.Entry, Gtk.Text)) or (
+            isinstance(widget, Gtk.TextView) and widget.get_editable()) for widget in all_widgets(card)))
+        # Each option the question gives, by its own name, then Stop Run; styled by kind.
+        self.assertEqual(self.labels(card), [option['name'] for option in OPTIONS] + [_('Stop Run')])
+        self.assertEqual([button.has_css_class('suggested-action') for button in card.buttons],
+                         [True, False, False, False, False, False])
+        self.assertEqual([button.has_css_class('destructive-action') for button in card.buttons],
+                         [False, False, False, True, True, False])
+        self.assertEqual(card.expires.get_text(), expires_words(approval()['expiresAt']))
+        self.assertTrue(card.expires.get_text().startswith(_('Answer by {0}').format('')))
+        # A press answers with the option's id, and the answers are insensitive until drawn ready again.
+        card.buttons[2].emit('clicked')
+        self.assertEqual(self.answers, ['allow_site'])
+        self.assertFalse(any(button.get_sensitive() for button in card.buttons[:-1]))
+        self.assertTrue(card.stop_button.get_sensitive())
+        card.stop_button.emit('clicked')
+        self.assertEqual(self.stops, [True])
+
+    def test_a_choice_kept_is_marked_and_can_be_changed(self):
+        card = self.card()
+        said = {'title': 'Visit', 'ready': True, **chosen({'i-1': 'allow_once'}, 'i-1', OPTIONS)}
+        card.draw(approval(), CALL, said)
+        self.assertEqual([button.has_css_class('timeline-chosen') for button in card.buttons],
+                         [True] + [False] * 5)
+        self.assertEqual(card.chosen.get_text(),
+                         _('Chosen: {0}. Sent once every question here is answered.').format('Allow Once'))
+        self.assertTrue(all(button.get_sensitive() for button in card.buttons))
+        buttons = list(card.buttons)
+        card.draw(approval(), CALL, {'title': 'Visit', 'ready': True, **chosen({'i-1': 'reject_once'}, 'i-1', OPTIONS)})
+        self.assertEqual(card.buttons, buttons)
+        self.assertEqual([button.has_css_class('timeline-chosen') for button in card.buttons],
+                         [False, False, False, True, False, False])
+
+    def test_an_always_ask_call_a_paid_model_and_the_options_it_gives(self):
+        card = self.card()
+        local = approval(options=[OPTIONS[0], OPTIONS[3]], metadata={
+            'asker': 'executor', 'tool': 'kit_site', 'alwaysAsk': True, 'site': '127.0.0.1', 'hostId': None,
+            'model': None})
+        card.draw(local, CALL, {'title': 'Visit', 'ready': True})
+        self.assertEqual(self.labels(card), ['Allow Once', 'No', _('Stop Run')])
+        self.assertIn(_('Asked about every time: it can be allowed for this call only.'), card.facts.get_text())
+        paid = approval(risk='paid', message='Allow Choose to use m on Cloud?', metadata={
+            'asker': 'executor', 'tool': 'kit_choose', 'alwaysAsk': False, 'site': None, 'hostId': 'h-1',
+            'model': 'm'})
+        card.draw(paid, {'name': 'kit_choose', 'arguments': '{"prompt": "Hi"}'}, {'title': 'Choose', 'host': 'Cloud'})
+        self.assertEqual(card.facts.get_text().split('\n'), [_('Class: {0}').format(risk_words('paid')),
+                                                             _('Model: {0}').format('m'),
+                                                             _('Host: {0}').format('Cloud')])
+        self.assertFalse(any(button.get_sensitive() for button in card.buttons[:-1]), 'not ready: not pressable')
+
+    def test_a_limit_offers_more_or_finish_here_and_no_stop(self):
+        card = self.card()
+        card.draw(limit(), None, {'ready': True})
+        self.assertEqual((card.kind.get_text(), card.title.get_visible(), card.facts.get_visible(),
+                          card.arguments.get_visible()), (_('Limit reached'), False, False, False))
+        self.assertIn('3', card.message.get_text())
+        self.assertEqual(self.labels(card), ['Allow More', 'Finish Here'])
+        self.assertIsNone(card.stop_button)
+        card.buttons[0].emit('clicked')
+        self.assertEqual(self.answers, ['limit_raise'])
+
+    def test_answered_and_unanswered_show_how_with_no_buttons(self):
+        card = self.card()
+        card.draw(approval(), CALL, {'title': 'Visit', 'ready': True})
+        card.draw(approval(state=ev.RESOLVED, payload={'optionId': 'allow_run'}), CALL, {'title': 'Visit'})
+        self.assertEqual(card.buttons, [])
+        self.assertFalse(card.actions.get_visible() or card.expires.get_visible() or card.arguments.get_visible())
+        self.assertEqual(card.answered.get_text(), _('Answered: {0}').format('Allow for This Run'))
+        self.assertEqual(card.state.get_text(), '')
+        card.draw(approval(state=ev.CANCELLED), CALL, {'title': 'Visit'})
+        self.assertEqual(card.answered.get_text(), _('Not answered'))
+        # Open, but its run ended first (stopped, or cut off): not answered either.
+        card.draw(approval(ended='cancelled'), CALL, {'title': 'Visit', 'ready': True})
+        self.assertEqual((card.buttons, card.answered.get_text()), ([], _('Not answered')))
+
+    def test_what_came_from_outside_is_plain(self):
+        card = self.card()
+        hostile = approval(message=HOSTILE, options=[dict(OPTIONS[0], name=HOSTILE)],
+                           metadata=dict(approval()['metadata'], site=HOSTILE))
+        card.draw(hostile, {'name': 'kit_site', 'arguments': json.dumps({'url': HOSTILE})}, {'title': HOSTILE})
+        labels = find_labels(card)
+        self.assertTrue(labels)
+        self.assertFalse(any(label.get_use_markup() for label in labels))
+        self.assertNotIn('‮', ''.join(label.get_text() for label in labels))
+        self.assertEqual(card.buttons[0].get_label(), tl.plain(HOSTILE))
+        self.assertFalse(any(isinstance(widget, Gtk.LinkButton) for widget in all_widgets(card)))
+        # A long argument shows its start, the whole behind Show more.
+        card.draw(approval(), {'name': 'kit_site', 'arguments': json.dumps({'url': 'x' * 5000})}, {})
+        long, = [widget for widget in all_widgets(card.arguments) if isinstance(widget, tl.LongText)]
+        self.assertLess(len(long.preview.get_text()), 5000)
+        pump_until(lambda: card.get_mapped(), WAIT)
+
+    def test_reading(self):
+        self.assertTrue(executors(approval()) and executors(limit()))
+        self.assertFalse(executors(approval(metadata={'asker': 'kind'})))
+        self.assertFalse(executors({'reason': ev.PAUSED, 'metadata': {'asker': 'executor'}}))
+        self.assertEqual([option.id for option in options_of(OPTIONS + ['not an option'])],
+                         [option['optionId'] for option in OPTIONS])
+        self.assertIsNone(expires_words('not a time'))
+        self.assertIsNone(expires_words(None))
+        self.assertEqual(chosen({}, 'i-1', OPTIONS), {})
+
+
+if __name__ == '__main__':
+    unittest.main()

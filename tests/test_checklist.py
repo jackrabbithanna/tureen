@@ -84,10 +84,10 @@ VIEWS = {
     'image': ('widgets/image_view.py', 'widgets/image_results.py', 'widgets/image_settings.py'),
     'comparison': ('widgets/comparison_view.py',),
     'conversation': ('widgets/model_conversation_view.py', 'widgets/timeline.py'),
-    'chat': ('widgets/chat_view.py', 'widgets/timeline.py', 'tab.py'),
-    'generate': ('widgets/chat_view.py', 'widgets/timeline.py', 'tab.py'),
+    'chat': ('widgets/chat_view.py', 'widgets/timeline.py', 'widgets/approval_card.py', 'tab.py'),
+    'generate': ('widgets/chat_view.py', 'widgets/timeline.py', 'widgets/approval_card.py', 'tab.py'),
     'tool': (),  # none yet: see EXCEPTIONS
-    'agent': ('widgets/agent_view.py', 'widgets/timeline.py'),
+    'agent': ('widgets/agent_view.py', 'widgets/timeline.py', 'widgets/approval_card.py'),
 }
 # What the run store reads of a run: its row, its log and the rows derived from it.
 RUN_READS = frozenset({'get_run', 'read_events', 'read_session', 'read_changes', 'context_details', 'context_messages',

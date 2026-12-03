@@ -10,7 +10,7 @@ import uuid
 from dataclasses import replace
 from unittest.mock import patch
 
-from gi.repository import Gdk, Gio, GLib, Gtk
+from gi.repository import Gdk, Gio, GLib, Graphene, Gtk
 
 import store_reads
 import test_ui
@@ -21,6 +21,7 @@ from src.drafts import read_draft
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine import reader as rd
+from src.rule_words import risk_words
 from src.main import TureenApplication
 from src.providers import OllamaProvider, ProviderError
 from src.runtime import Runtime
@@ -214,6 +215,23 @@ class AgentCase(ToolCase):
                    timeout=WAIT)
         row = next(row for row in self.rows(tab, tl.INTERRUPT) if row.fields.get('state') == rd.OPEN)
         return self.widget(tab, row)
+
+    def answered(self, tab):
+        """The large card of the newest run's last question, which no longer waits."""
+        pump_until(lambda: any(row.fields.get('state') != rd.OPEN for row in self.rows(tab, tl.INTERRUPT)),
+                   timeout=WAIT)
+        row = [row for row in self.rows(tab, tl.INTERRUPT) if row.fields.get('state') != rd.OPEN][-1]
+        return self.widget(tab, row).large
+
+    def answers(self, tab):
+        """What each resume of the tab's newest run answered: {interrupt id: payload}, a stretch each."""
+        tree = self.stored(tab.strategy.chat_id)[-1]
+        return [{entry['interruptId']: entry.get('payload') for entry in stretch['fields'].get('resume') or ()}
+                for stretch in tree['children'] if stretch['fields'].get('resume')]
+
+    def rules(self):
+        return [(rule['kind'], rule['effect'], rule.get('tool'), rule.get('site'))
+                for rule in self.runtime.engine.list_rules()['rules']]
 
     def press(self, widget, label):
         pump_until(lambda: label in [button.get_label() for button in widget.buttons], timeout=WAIT)
@@ -480,17 +498,27 @@ class AgentViewTests(AgentCase):
                    tools=('kit_network',))
         self.reach(tab, *rec.WAITING)
         self.status(tab, 'waiting')
-        asked = self.question(tab)
-        pump_until(lambda: [button.get_label() for button in asked.buttons] == [*ALLOW, _('Stop')], timeout=WAIT)
-        self.assertEqual(asked.title.get_text(), _('Approval needed'))
+        asked = self.question(tab).large
+        pump_until(lambda: [button.get_label() for button in asked.buttons] == [*ALLOW, _('Stop Run')], timeout=WAIT)
+        self.assertEqual((asked.kind.get_text(), asked.title.get_text(), asked.state.get_text()),
+                         (_('Approval needed'), 'Fetch', _('Waiting for approval')))
+        self.assertEqual(asked.message.get_text(), _('Allow {0} to run?').format('Fetch'))
+        self.assertEqual(asked.facts.get_text(), _('Class: {0}').format(risk_words('network')))
+        self.assertIn('"url": "https://example.org/"', ''.join(texts(asked.arguments)))
+        self.assertTrue(asked.expires.get_text().startswith(_('Answer by {0}').format('')))
         card = self.card(tab, 'kit_network')
         pump_until(lambda: card.state.get_text() == _('Waiting for approval'), timeout=WAIT)
+        asked = self.question(tab).large
         self.press(asked, _('Allow Once'))
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
         self.assertEqual(self.kit['kit_network'].calls, [{'url': 'https://example.org/'}])
-        pump_until(lambda: asked.answered.get_text() == _('Answered: {0}').format(_('Allow Once')), timeout=WAIT)
+        asked = self.answered(tab)
+        pump_until(lambda: asked.answered.get_text() == _('Answered: {0}').format(_('Allow Once'))
+                   and not asked.buttons, timeout=WAIT)
+        card = self.card(tab, 'kit_network')
         pump_until(lambda: card.state.get_text() == _('Done'), timeout=WAIT)
+        self.assertEqual(self.rules(), [])
 
     def test_the_turn_limit_asks_and_finish_here_ends_with_its_note(self):
         self.storage.db.settings.set(TURNS, 1)
@@ -498,14 +526,18 @@ class AgentViewTests(AgentCase):
         tab = self.conductor(window)
         self.begin(tab, 'Read it.', calls(made('kit_read', key='a')), tools=('kit_read',))
         self.reach(tab, *rec.WAITING)
-        asked = self.question(tab)
-        self.assertEqual(asked.title.get_text(), _('Limit reached'))
-        pump_until(lambda: len(asked.buttons) == 3, timeout=WAIT)
-        self.press(asked, asked.buttons[1].get_label())  # the limit's finish
+        asked = self.question(tab).large
+        self.assertEqual(asked.kind.get_text(), _('Limit reached'))
+        self.assertEqual(asked.message.get_text(), _('This run has reached its limit of turns: {0}. Allow that many '
+                                                     'more?').format(1))
+        pump_until(lambda: [button.get_label() for button in asked.buttons] == [_('Allow More'), _('Finish Here')],
+                   timeout=WAIT)
+        self.press(asked, _('Finish Here'))
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
         self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}])
-        pump_until(lambda: asked.answered.get_text().startswith(_('Answered: {0}').format('')), timeout=WAIT)
+        asked = self.answered(tab)
+        pump_until(lambda: asked.answered.get_text() == _('Answered: {0}').format(_('Finish Here')), timeout=WAIT)
 
     def test_a_stuck_run_ends_with_its_note(self):
         window, _first = self.window()
@@ -693,8 +725,10 @@ class AgentViewTests(AgentCase):
 
     def asks(self, tab, *urls, after=()):
         """A run whose first turn calls the kit's network tool for each of `urls`, which asks an approval each."""
+        before = tab._newest().task_id if tab._newest() is not None else None
         self.begin(tab, 'Fetch.', calls(*[made('kit_network', url=url) for url in urls]), *after,
                    tools=('kit_network',))
+        pump_until(lambda: tab._newest() is not None and tab._newest().task_id != before, timeout=WAIT)
         self.reach(tab, *rec.WAITING)
         self.status(tab, 'waiting')
         return self.question(tab)
@@ -713,7 +747,7 @@ class AgentViewTests(AgentCase):
         window, _first = self.window()
         tab = self.conductor(window)
         asked = self.asks(tab, 'https://example.org/', after=(answer('Fetched.'),))
-        self.press(asked, _('Stop'))
+        self.press(asked.large, _('Stop Run'))
         self.reach(tab, rec.CANCELED)
         self.settled(tab)
         pump_until(lambda: tab.progress.get_text() == _('Stopped') and not tab.stop_button.get_visible(),
@@ -742,36 +776,49 @@ class AgentViewTests(AgentCase):
         self.asks(tab, 'https://example.org/a', 'https://example.org/b', after=(answer('Both.'),))
         pump_until(lambda: len([row for row in self.rows(tab, tl.INTERRUPT)
                                 if row.fields.get('state') == rd.OPEN]) == 2, timeout=WAIT)
-        first, second = [self.widget(tab, row) for row in self.rows(tab, tl.INTERRUPT)
-                         if row.fields.get('state') == rd.OPEN]
+        rows = [row for row in self.rows(tab, tl.INTERRUPT) if row.fields.get('state') == rd.OPEN]
+        first = self.widget(tab, rows[0]).large
+        buttons = list(first.buttons)
         self.press(first, _('Allow Once'))
-        pump_until(lambda: first.note is not None and first.note.get_visible() and self.context.services.idle,
-                   timeout=WAIT)
-        self.assertEqual(self.reach(tab, *rec.WAITING)['status']['state'] in rec.WAITING, True)
+        # Kept for the second: marked and said on its own card, every button where it was and pressable, nothing sent.
+        pump_until(lambda: first.chosen.get_visible() and all(b.get_sensitive() for b in first.buttons)
+                   and self.context.services.idle, timeout=WAIT)
+        self.assertEqual(first.chosen.get_text(),
+                         _('Chosen: {0}. Sent once every question here is answered.').format(_('Allow Once')))
+        self.assertEqual(first.buttons, buttons)
+        self.assertEqual([b.has_css_class('timeline-chosen') for b in first.buttons], [True] + [False] * 5)
+        self.assertIn(self.reach(tab, *rec.WAITING)['status']['state'], rec.WAITING)
+        # Changed before the other is answered: the later choice is the one kept.
+        self.press(first, _('No'))
+        pump_until(lambda: first.buttons[3].has_css_class('timeline-chosen') and not first.buttons[0].has_css_class(
+            'timeline-chosen') and all(b.get_sensitive() for b in first.buttons), timeout=WAIT)
+        self.assertEqual(self.answers(tab), [])
+        second = self.widget(tab, rows[1]).large
+        self.assertFalse(second.chosen.get_visible())
         self.press(second, _('Allow Once'))
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
-        tree = self.stored(tab.strategy.chat_id)[-1]
-        resumes = [stretch['fields']['resume'] for stretch in tree['children'] if stretch['fields'].get('resume')]
-        self.assertEqual(len(resumes), 1)
-        self.assertEqual(len(resumes[0]), 2)
-        self.assertEqual(sorted(call['url'] for call in self.kit['kit_network'].calls),
-                         ['https://example.org/a', 'https://example.org/b'])
+        self.assertEqual(self.answers(tab), [{rows[0].fields['interruptId']: {'optionId': 'reject_once'},
+                                              rows[1].fields['interruptId']: {'optionId': 'allow_once'}}])
+        self.assertEqual([call['url'] for call in self.kit['kit_network'].calls], ['https://example.org/b'])
+        first = self.widget(tab, rows[0]).large
+        pump_until(lambda: first.answered.get_text() == _('Answered: {0}').format(_('No'))
+                   and not first.chosen.get_visible(), timeout=WAIT)
 
     def test_a_question_asked_again_at_once_is_answered_too(self):
         self.storage.db.settings.set(TURNS, 1)
         window, _first = self.window()
         tab = self.conductor(window)
-        asked = self.asks(tab, 'https://example.org/', after=(answer('Done.'),))
+        asked = self.asks(tab, 'https://example.org/', after=(answer('Done.'),)).large
         self.press(asked, _('Allow Once'))
         # The tool runs, and the run asks at once about the turn limit: that question is answered from here too.
         pump_until(lambda: any(row.fields.get('state') == rd.OPEN and row.fields.get('reason') == ev.LIMIT
                                for row in self.rows(tab, tl.INTERRUPT)), timeout=WAIT)
-        limit = self.question(tab)
-        self.assertEqual(limit.title.get_text(), _('Limit reached'))
-        pump_until(lambda: len(limit.buttons) == 3 and all(button.get_sensitive() for button in limit.buttons),
+        limit = self.question(tab).large
+        self.assertEqual(limit.kind.get_text(), _('Limit reached'))
+        pump_until(lambda: len(limit.buttons) == 2 and all(button.get_sensitive() for button in limit.buttons),
                    timeout=WAIT)
-        self.press(limit, limit.buttons[0].get_label())  # allowed more turns
+        self.press(limit, _('Allow More'))  # allowed more turns
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
         reply = self.widget(tab, self.rows(tab, tl.ASSISTANT)[-1])
@@ -781,7 +828,7 @@ class AgentViewTests(AgentCase):
         window, _first = self.window()
         tab = self.conductor(window)
         asked = self.asks(tab, 'https://example.org/a',
-                          after=(calls(made('kit_network', url='https://example.org/b')), answer('Both.')))
+                          after=(calls(made('kit_network', url='https://example.org/b')), answer('Both.'))).large
         allow = next(button for button in asked.buttons if button.get_label() == _('Allow Once'))
         pump_until(lambda: allow.get_mapped() and allow.get_sensitive(), timeout=WAIT)
         engine, task_id = self.runtime.engine, tab._newest().task_id
@@ -794,16 +841,198 @@ class AgentViewTests(AgentCase):
             if_generation_match=int(task['generation'])))
         allow.emit('clicked')
         pump_until(lambda: tab.notice.get_text() == _('This question has already been answered.'), timeout=WAIT)
+        # The card shows the answer the other client gave, read from the log, and no buttons.
+        first = self.widget(tab, row).large
+        pump_until(lambda: first.answered.get_text() == _('Answered: {0}').format(_('Allow Once'))
+                   and not first.buttons, timeout=WAIT)
         # The run asks again: its question is answered from here.
         pump_until(lambda: [r for r in self.rows(tab, tl.INTERRUPT) if r.fields.get('state') == rd.OPEN
                             and r.id != row.id], timeout=WAIT)
-        again = self.question(tab)
+        again = self.question(tab).large
         self.press(again, _('Allow Once'))
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
         self.assertEqual([call['url'] for call in self.kit['kit_network'].calls],
                          ['https://example.org/a', 'https://example.org/b'])
         self.assertEqual(tab.notice.get_text(), '')
+
+    # The approval card: each answer.
+
+    def allowed(self, tab, label):
+        """The newest run's question answered with `label` from its card; the run completed."""
+        asked = self.question(tab).large
+        self.press(asked, label)
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        return asked
+
+    def test_allow_for_this_run_is_not_asked_a_second_time(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.asks(tab, 'https://example.org/a', after=(calls(made('kit_network', url='https://example.org/b')),
+                                                       answer('Both.')))
+        self.allowed(tab, _('Allow for This Run'))
+        self.assertEqual([call['url'] for call in self.kit['kit_network'].calls],
+                         ['https://example.org/a', 'https://example.org/b'])
+        self.assertEqual(len(self.rows(tab, tl.INTERRUPT)), 1, 'the second call ran unasked')
+        self.assertEqual([list(answered.values()) for answered in self.answers(tab)], [[{'optionId': 'allow_run'}]])
+        self.assertEqual(self.rules(), [])
+
+    def test_always_allow_writes_a_rule_and_never_allow_a_deny(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.asks(tab, 'https://example.org/', after=(answer('Fetched.'),))
+        self.allowed(tab, _('Always Allow'))
+        self.assertEqual(self.rules(), [('tool', 'allow', 'kit_network', None)])
+        self.assertEqual(len(self.kit['kit_network'].calls), 1)
+        for rule in self.runtime.engine.list_rules()['rules']:
+            self.runtime.engine.delete_rule({'id': rule['id']})
+        self.asks(tab, 'https://example.org/2', after=(answer('As you wish.'),))
+        self.allowed(tab, _('Never Allow'))
+        self.assertEqual(self.rules(), [('tool', 'deny', 'kit_network', None)])
+        self.assertEqual(len(self.kit['kit_network'].calls), 1)
+
+    def test_always_allow_this_site_writes_a_site_rule(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Visit.', calls(made('kit_site', url='https://example.org/page')), answer('Visited.'),
+                   tools=('kit_site',))
+        self.reach(tab, *rec.WAITING)
+        asked = self.question(tab).large
+        pump_until(lambda: [button.get_label() for button in asked.buttons] == [
+            _('Allow Once'), _('Allow for This Run'), _('Always Allow This Site'), _('No'), _('Never Allow'),
+            _('Stop Run')], timeout=WAIT)
+        self.assertEqual((asked.title.get_text(), asked.message.get_text()),
+                         ('Visit', _('Allow {0} to reach {1}?').format('Visit', 'example.org')))
+        self.assertEqual(asked.facts.get_text().split('\n'), [_('Class: {0}').format(risk_words('network')),
+                                                              _('Address: {0}').format('example.org')])
+        self.allowed(tab, _('Always Allow This Site'))
+        self.assertEqual(self.rules(), [('site', 'allow', 'kit_site', 'example.org')])
+        self.assertEqual(self.kit['kit_site'].calls, [{'url': 'https://example.org/page'}])
+
+    def test_no_refuses_the_call_and_the_model_reads_it(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.asks(tab, 'https://example.org/', after=(answer('As you wish.'),))
+        asked = self.allowed(tab, _('No'))
+        self.assertEqual(self.kit['kit_network'].calls, [])
+        told = [message for message in self.chat.call_args.kwargs['messages'] if message['role'] == 'tool']
+        self.assertIn('did not allow', told[-1]['content'])
+        reply = self.widget(tab, self.rows(tab, tl.ASSISTANT)[-1])
+        pump_until(lambda: reply.bubble.full_text == 'As you wish.', timeout=WAIT)
+        self.assertEqual(self.rules(), [])
+        asked = self.answered(tab)
+        pump_until(lambda: asked.answered.get_text() == _('Answered: {0}').format(_('No')), timeout=WAIT)
+
+    def test_an_always_ask_call_offers_once_or_no(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Visit.', calls(made('kit_site', url='http://127.0.0.1:8080/')), answer('Visited.'),
+                   tools=('kit_site',))
+        self.reach(tab, *rec.WAITING)
+        asked = self.question(tab).large
+        pump_until(lambda: [button.get_label() for button in asked.buttons] == [_('Allow Once'), _('No'),
+                                                                                _('Stop Run')], timeout=WAIT)
+        self.assertIn(_('Asked about every time: it can be allowed for this call only.'), asked.facts.get_text())
+        self.allowed(tab, _('Allow Once'))
+        self.assertEqual(self.kit['kit_site'].calls, [{'url': 'http://127.0.0.1:8080/'}])
+
+    def test_a_paid_call_shows_its_host_model_and_class(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        host = self.storage.get_all_hosts()[0]
+        self.begin(tab, 'Ask.', calls(made('kit_choose', prompt='Hi', paid=True, host=host['id'], model='test'),
+                                      made('kit_paid', prompt='Hi')), answer('Asked.'),
+                   tools=('kit_choose', 'kit_paid'))
+        self.reach(tab, *rec.WAITING)
+        pump_until(lambda: len([row for row in self.rows(tab, tl.INTERRUPT) if row.fields.get('state') == rd.OPEN])
+                   == 2, timeout=WAIT)
+        first, second = [self.widget(tab, row).large for row in self.rows(tab, tl.INTERRUPT)
+                         if row.fields.get('state') == rd.OPEN]
+        self.assertEqual(first.title.get_text(), 'Choose')
+        self.assertEqual(first.facts.get_text().split('\n'), [_('Class: {0}').format(risk_words('paid')),
+                                                              _('Model: {0}').format('test'),
+                                                              _('Host: {0}').format(host['name'])])
+        self.assertEqual(first.message.get_text(), _('Allow {0} to use {1} on {2}?').format('Choose', 'test',
+                                                                                             host['name']))
+        self.assertEqual((second.title.get_text(), second.facts.get_text()),
+                         ('Spend', _('Class: {0}').format(risk_words('paid'))))
+        self.press(first, _('Allow Once'))
+        self.press(second, _('No'))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual((len(self.kit['kit_choose'].calls), self.kit['kit_paid'].calls), (1, []))
+
+    def test_the_tool_call_limit_raised_lets_the_rest_run(self):
+        self.storage.db.settings.set('limits.max_tool_calls', 1)
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Read twice.', calls(made('kit_read', key='a'), made('kit_read', key='b')), answer('Both.'),
+                   tools=('kit_read',))
+        self.reach(tab, *rec.WAITING)
+        asked = self.question(tab).large
+        self.assertEqual(asked.message.get_text(), _('This run has reached its limit of tool calls: {0}. Allow that '
+                                                     'many more?').format(1))
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}])
+        self.allowed(tab, _('Allow More'))
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}, {'key': 'b'}])
+        asked = self.answered(tab)
+        pump_until(lambda: asked.answered.get_text() == _('Answered: {0}').format(_('Allow More')), timeout=WAIT)
+
+    def test_a_question_comes_into_view_as_it_arrives(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        # Rows enough that the view must move to show the card, inside the limits of turns and of calls.
+        self.begin(tab, 'Read.', *[calls(made('kit_read', key=f'{n}a'), made('kit_read', key=f'{n}b'))
+                                       for n in range(6)],
+                   calls(made('kit_network', url='https://example.org/')), answer('Done.'),
+                   tools=('kit_read', 'kit_network'))
+        self.reach(tab, *rec.WAITING)
+        pump_until(lambda: any(row.fields.get('state') == rd.OPEN for row in self.rows(tab, tl.INTERRUPT)),
+                   timeout=WAIT)
+        row = next(row for row in self.rows(tab, tl.INTERRUPT) if row.fields.get('state') == rd.OPEN)
+        scrolled = tab.timeline.scrolled
+
+        def in_view():
+            widget = tab.timeline.row_widget(row.id)
+            if widget is None or not widget.get_mapped() or not widget.large.get_mapped():
+                return False
+            found, point = widget.compute_point(scrolled, Graphene.Point())
+            page = scrolled.get_vadjustment().get_page_size()
+            return found and point.y >= -1 and point.y + widget.get_height() <= page + 1
+        adjustment = scrolled.get_vadjustment()
+        # The rows are more than the view holds, so the card is in view only once the view has gone down to it.
+        pump_until(lambda: adjustment.get_value() > 0 and in_view(), timeout=WAIT)
+        self.press(tab.timeline.row_widget(row.id).large, _('Allow Once'))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+
+    def test_a_question_nobody_answers_in_time_shows_as_not_answered_and_reopened_as_it_ended(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.asks(tab, 'https://example.org/a', after=(answer('Fetched.'),))
+        self.allowed(tab, _('Allow Once'))
+        # Asked with a second to answer in, and not answered: the engine closes it.
+        self.storage.db.settings.set('approval.wait_seconds', 1)
+        first_run = tab._newest().task_id
+        self.begin(tab, 'Fetch.', calls(made('kit_network', url='https://example.org/b')), answer('Not fetched.'))
+        pump_until(lambda: tab._newest().task_id != first_run, timeout=WAIT)
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        asked = self.answered(tab)
+        pump_until(lambda: asked.answered.get_text() == _('Not answered') and not asked.buttons
+                   and not asked.expires.get_visible(), timeout=WAIT)
+        self.assertEqual(self.answers(tab), [{self.rows(tab, tl.INTERRUPT)[-1].fields['interruptId']: None}])
+        self.assertEqual([call['url'] for call in self.kit['kit_network'].calls], ['https://example.org/a'])
+        session = tab.strategy.chat_id
+        self.close_agent(tab)
+        again = self.reopen(window, session)
+        self.settled(again)
+        first, last = [self.widget(again, row).large for row in self.rows(again, tl.INTERRUPT)]
+        pump_until(lambda: first.answered.get_text() == _('Answered: {0}').format(_('Allow Once'))
+                   and last.answered.get_text() == _('Not answered'), timeout=WAIT)
+        self.assertEqual((first.buttons, last.buttons), ([], []))
+        self.assertEqual(first.title.get_text(), 'Fetch')
 
     # A run that fails.
 
@@ -835,7 +1064,10 @@ class AgentViewTests(AgentCase):
         self.assertIn(self.runtime.engine.get_task({'id': task_id})['status']['state'], rec.WAITING)
         again = self.reopen(window, session)
         self.status(again, 'waiting')
-        self.press(self.question(again), _('Allow Once'))
+        asked = self.question(again).large
+        self.assertEqual((asked.title.get_text(), asked.facts.get_text()),
+                         ('Fetch', _('Class: {0}').format(risk_words('network'))))
+        self.press(asked, _('Allow Once'))
         self.reach(again, rec.COMPLETED)
         self.settled(again)
         self.assertEqual(self.kit['kit_network'].calls, [{'url': 'https://example.org/'}])

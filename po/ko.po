@@ -234,7 +234,7 @@ msgstr "텍스트 전용 요청에서 이전 이미지를 제외했습니다."
 msgid "Stopped"
 msgstr "중지됨"
 
-#: src/bubbles.py:141 src/knowledge.py:296
+#: src/bubbles.py:141 src/knowledge.py:296 src/widgets/approval_card.py
 msgid "Failed"
 msgstr "실패"
 
@@ -1268,7 +1268,7 @@ msgstr "모델 목록 새로 고침"
 msgid "Download Model…"
 msgstr "모델 다운로드…"
 
-#: src/model_manager.ui:102
+#: src/model_manager.ui:102 src/widgets/approval_card.py
 msgid "Running"
 msgstr "실행 중"
 
@@ -1634,27 +1634,35 @@ msgstr "다른 서버가 이미 짧은 이름 {name}을(를) 쓰고 있습니다
 msgid "Attachment {0}"
 msgstr "첨부 파일 {0}"
 
-#: src/widgets/timeline.py src/cli/main.py
+#: src/widgets/timeline.py src/cli/main.py src/widgets/approval_card.py
 msgid "Arguments"
 msgstr "인수"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Result"
 msgstr "결과"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting for approval"
 msgstr "승인 대기 중"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Approval needed"
 msgstr "승인 필요"
+
+#: src/widgets/approval_card.py
+msgid "Stop Run"
+msgstr "실행 중지"
+
+#: src/widgets/approval_card.py
+msgid "Answer by {0}"
+msgstr "{0}까지 응답"
 
 #: src/widgets/timeline.py
 msgid "Question"
 msgstr "질문"
 
-#: src/chat_run.py src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "한도에 도달함"
 
@@ -1672,15 +1680,15 @@ msgid "{0} Tool"
 msgid_plural "{0} Tools"
 msgstr[0] "도구 {0}개"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not run"
 msgstr "실행 안 됨"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Refused"
 msgstr "거부됨"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting"
 msgstr "대기 중"
 
@@ -1860,7 +1868,7 @@ msgstr "웹 페이지 가져오기"
 msgid "Answered: {0}"
 msgstr "응답함: {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not answered"
 msgstr "응답하지 않음"
 
@@ -3340,7 +3348,7 @@ msgstr "대체 토큰 확률의 개수입니다. 0~20 사이로 설정합니다.
 msgid "Chat Settings"
 msgstr "채팅 설정"
 
-#: src/widgets/options_panel.py:189
+#: src/widgets/options_panel.py:189 src/widgets/approval_card.py
 msgid "Done"
 msgstr "완료"
 
@@ -4857,7 +4865,7 @@ msgstr "출력: {0}토큰"
 msgid "Cost: ${0}"
 msgstr "비용: ${0}"
 
-#: src/widgets/decision_answers.py
+#: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"
 msgstr "취소됨"
 
@@ -5536,23 +5544,23 @@ msgstr "--yes로는 이 클래스의 호출을 허용할 수 없습니다. 물�
 msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
 msgstr "--no-log는 --continue와 함께 지정할 수 없습니다. 명령이 만드는 세션만 삭제하는데, 이 세션은 이미 있습니다."
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reads, and changes nothing"
 msgstr "읽기만 하고 아무것도 바꾸지 않음"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "changes files or data"
 msgstr "파일이나 데이터를 바꿈"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reaches the network"
 msgstr "네트워크에 접근함"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "uses a paid host, which may cost money"
 msgstr "유료 서버를 사용하며 비용이 들 수 있음"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "runs a program"
 msgstr "프로그램을 실행함"
 
@@ -5597,23 +5605,23 @@ msgstr "질문 {0}/{1}: {2}"
 msgid "Tool: {0}"
 msgstr "도구: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Class: {0}"
 msgstr "클래스: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "주소: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"
 msgstr "모델: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Host: {0}"
 msgstr "서버: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Asked about every time: it can be allowed for this call only."
 msgstr "매번 묻습니다: 이번 호출에만 허용할 수 있습니다."
 

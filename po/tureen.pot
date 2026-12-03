@@ -231,7 +231,7 @@ msgstr ""
 msgid "Stopped"
 msgstr ""
 
-#: src/bubbles.py:141 src/knowledge.py:296
+#: src/bubbles.py:141 src/knowledge.py:296 src/widgets/approval_card.py
 msgid "Failed"
 msgstr ""
 
@@ -1255,7 +1255,7 @@ msgstr ""
 msgid "Download Model…"
 msgstr ""
 
-#: src/model_manager.ui:102
+#: src/model_manager.ui:102 src/widgets/approval_card.py
 msgid "Running"
 msgstr ""
 
@@ -1621,27 +1621,35 @@ msgstr ""
 msgid "Attachment {0}"
 msgstr ""
 
-#: src/widgets/timeline.py src/cli/main.py
+#: src/widgets/timeline.py src/cli/main.py src/widgets/approval_card.py
 msgid "Arguments"
 msgstr ""
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Result"
 msgstr ""
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting for approval"
 msgstr ""
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Approval needed"
+msgstr ""
+
+#: src/widgets/approval_card.py
+msgid "Stop Run"
+msgstr ""
+
+#: src/widgets/approval_card.py
+msgid "Answer by {0}"
 msgstr ""
 
 #: src/widgets/timeline.py
 msgid "Question"
 msgstr ""
 
-#: src/chat_run.py src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr ""
 
@@ -1660,15 +1668,15 @@ msgid_plural "{0} Tools"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not run"
 msgstr ""
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Refused"
 msgstr ""
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting"
 msgstr ""
 
@@ -1849,7 +1857,7 @@ msgstr ""
 msgid "Answered: {0}"
 msgstr ""
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not answered"
 msgstr ""
 
@@ -3329,7 +3337,7 @@ msgstr ""
 msgid "Chat Settings"
 msgstr ""
 
-#: src/widgets/options_panel.py:189
+#: src/widgets/options_panel.py:189 src/widgets/approval_card.py
 msgid "Done"
 msgstr ""
 
@@ -4842,7 +4850,7 @@ msgstr ""
 msgid "Cost: ${0}"
 msgstr ""
 
-#: src/widgets/decision_answers.py
+#: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"
 msgstr ""
 
@@ -5521,23 +5529,23 @@ msgstr ""
 msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
 msgstr ""
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reads, and changes nothing"
 msgstr ""
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "changes files or data"
 msgstr ""
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reaches the network"
 msgstr ""
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "uses a paid host, which may cost money"
 msgstr ""
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "runs a program"
 msgstr ""
 
@@ -5582,23 +5590,23 @@ msgstr ""
 msgid "Tool: {0}"
 msgstr ""
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Class: {0}"
 msgstr ""
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr ""
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"
 msgstr ""
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Host: {0}"
 msgstr ""
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Asked about every time: it can be allowed for this call only."
 msgstr ""
 

@@ -39,6 +39,7 @@ from ..structured import InvalidSchema
 from ..tab import ChatEditor
 from ..tool_calling import InvalidTools
 from . import timeline as tl
+from .approval_card import CompactToolRow, chosen, executors
 from .decision_images import load
 from .source_views import SourcesView
 from .tool_view import ToolCallsView, tool_renderers
@@ -97,14 +98,8 @@ def _call_id(item):
     return item.id.rpartition(rd.TOOL_CALL + ':')[2]
 
 
-def _executors_fields(fields):
-    """Whether an interrupt is the executor's: an approval of a call, or the limit of a run's calls."""
-    return fields.get('reason') in (ev.APPROVAL, ev.LIMIT) and (fields.get('metadata') or {}).get(
-        'asker') == 'executor'
-
-
 def _executors(item):
-    return _executors_fields(item.fields)
+    return executors(item.fields)
 
 
 def find_sent(engine, context, message_id):
@@ -361,12 +356,12 @@ class SearchQuestionRow(tl.InterruptRow):
             self.answered.set_text(said.get('chosen') or '')
             self.answered.set_visible(bool(said.get('chosen')))
         else:
-            self.answered.set_text(self._how(fields, options))
+            self.answered.set_text(tl.answered_words(fields, options))
             self.answered.set_visible(True)
         self.footnote(said.get('note'))
 
     def draw(self, fields):
-        if _executors_fields(fields):
+        if executors(fields):
             self._draw_options(fields)
             return
         self.footnote(None)
@@ -396,7 +391,7 @@ class SearchQuestionRow(tl.InterruptRow):
         self.actions.set_visible(waiting)
         self.answered.set_visible(not waiting)
         if not waiting:
-            self.answered.set_text(self._how(fields, options))
+            self.answered.set_text(tl.answered_words(fields, options))
 
 
 class ChatTab(Gtk.Box):
@@ -467,7 +462,7 @@ class ChatTab(Gtk.Box):
         self.timeline = tl.Timeline(renderers=renderers, labels=self._labels, hide=self._hidden, vexpand=True,
                                     visible=False,
                                     row_widgets={tl.USER: ChatUserRow, tl.ASSISTANT: ChatReplyRow,
-                                                 tl.TOOL: tl.CompactToolRow, tl.INTERRUPT: SearchQuestionRow,
+                                                 tl.TOOL: CompactToolRow, tl.INTERRUPT: SearchQuestionRow,
                                                  tl.ENDING: ChatEndingRow})
         self.timeline.connect('run-changed', lambda _timeline, task_id: self._run_changed(task_id))
         self.timeline.connect('loaded', lambda *args: self._loaded())
@@ -982,15 +977,6 @@ class ChatTab(Gtk.Box):
             answered, _('This question has already been answered.'))
         self.timeline.relabel()
 
-    def _chosen(self, task_id, interrupt_id, options):
-        """The option chosen for a question and not yet sent, and the words its card says it with: a dict for
-        the card's labels (`choice`, `chosen`), empty when none is."""
-        option = (self._choices.get(task_id) or {}).get(interrupt_id)
-        if option is None:
-            return {}
-        name = next((each.get('name') for each in options or () if each.get('optionId') == option), option)
-        return {'choice': option, 'chosen': _('Chosen: {0}. Sent once every question here is answered.').format(name)}
-
     def _search_answered(self, task_id, interrupt_id, payload):
         choice = (payload or {}).get('optionId') if isinstance(payload, dict) else None
         adjust = choice == ADJUST
@@ -1130,7 +1116,8 @@ class ChatTab(Gtk.Box):
             interrupt_id = asked.fields.get('interruptId')
             options = asked.fields.get('options') or []
             said.update(question=asked.fields.get('message'), interruptId=interrupt_id,
-                        ready=self._ready(row.task_id), **self._chosen(row.task_id, interrupt_id, options))
+                        ready=self._ready(row.task_id),
+                        **chosen(self._choices.get(row.task_id), interrupt_id, options))
             if state == rd.WAITING and row.task_id == self.task_id:
                 said['options'] = options
         return said
@@ -1160,11 +1147,12 @@ class ChatTab(Gtk.Box):
         if row.kind == tl.TOOL:
             return self._tool_labels(row)
         if row.kind == tl.INTERRUPT:
-            if not _executors_fields(row.fields):
+            if not executors(row.fields):
                 return {'ready': row.task_id in self._generations and not self.closing}
             return {'ready': self._ready(row.task_id), 'offered': row.task_id == self.task_id,
                     'note': self._note_of(row),
-                    **self._chosen(row.task_id, row.fields.get('interruptId'), row.fields.get('options'))}
+                    **chosen(self._choices.get(row.task_id), row.fields.get('interruptId'),
+                             row.fields.get('options'))}
         if row.kind not in (tl.ASSISTANT, tl.ENDING):
             return None
         record, reader = self._record(row.task_id)

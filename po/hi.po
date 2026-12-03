@@ -273,7 +273,7 @@ msgstr "केवल टेक्स्ट वाले अनुरोध म�
 msgid "Stopped"
 msgstr "रोक दिया गया"
 
-#: src/bubbles.py:141 src/knowledge.py:296
+#: src/bubbles.py:141 src/knowledge.py:296 src/widgets/approval_card.py
 msgid "Failed"
 msgstr "विफल"
 
@@ -1322,7 +1322,7 @@ msgstr "मॉडल सूची रीफ़्रेश करें"
 msgid "Download Model…"
 msgstr "मॉडल डाउनलोड करें…"
 
-#: src/model_manager.ui:102
+#: src/model_manager.ui:102 src/widgets/approval_card.py
 msgid "Running"
 msgstr "चल रहे"
 
@@ -1692,27 +1692,35 @@ msgstr "किसी अन्य सर्वर का छोटा नाम 
 msgid "Attachment {0}"
 msgstr "अनुलग्नक {0}"
 
-#: src/widgets/timeline.py src/cli/main.py
+#: src/widgets/timeline.py src/cli/main.py src/widgets/approval_card.py
 msgid "Arguments"
 msgstr "तर्क"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Result"
 msgstr "परिणाम"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting for approval"
 msgstr "स्वीकृति की प्रतीक्षा"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Approval needed"
 msgstr "स्वीकृति आवश्यक"
+
+#: src/widgets/approval_card.py
+msgid "Stop Run"
+msgstr "रन रोकें"
+
+#: src/widgets/approval_card.py
+msgid "Answer by {0}"
+msgstr "{0} तक उत्तर दें"
 
 #: src/widgets/timeline.py
 msgid "Question"
 msgstr "प्रश्न"
 
-#: src/chat_run.py src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "सीमा पूरी हुई"
 
@@ -1731,15 +1739,15 @@ msgid_plural "{0} Tools"
 msgstr[0] "{0} टूल"
 msgstr[1] "{0} टूल"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not run"
 msgstr "नहीं चलाया गया"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Refused"
 msgstr "अस्वीकृत"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting"
 msgstr "प्रतीक्षा में"
 
@@ -1920,7 +1928,7 @@ msgstr "वेब पेज लाएँ"
 msgid "Answered: {0}"
 msgstr "उत्तर दिया गया: {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not answered"
 msgstr "उत्तर नहीं दिया गया"
 
@@ -3436,7 +3444,7 @@ msgstr "वैकल्पिक टोकन प्रायिकताओं 
 msgid "Chat Settings"
 msgstr "चैट सेटिंग"
 
-#: src/widgets/options_panel.py:189
+#: src/widgets/options_panel.py:189 src/widgets/approval_card.py
 msgid "Done"
 msgstr "हो गया"
 
@@ -4972,7 +4980,7 @@ msgstr "आउटपुट टोकन: {0}"
 msgid "Cost: ${0}"
 msgstr "लागत: ${0}"
 
-#: src/widgets/decision_answers.py
+#: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"
 msgstr "रद्द"
 
@@ -5651,23 +5659,23 @@ msgstr "--yes इस वर्ग के कॉल की अनुमति न
 msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
 msgstr "--no-log को --continue के साथ नहीं दिया जा सकता: यह केवल वही सत्र हटाता है जो कमांड बनाता है, और वह सत्र पहले से मौजूद है।"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reads, and changes nothing"
 msgstr "पढ़ता है, और कुछ नहीं बदलता"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "changes files or data"
 msgstr "फ़ाइलें या डेटा बदलता है"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reaches the network"
 msgstr "नेटवर्क तक पहुँचता है"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "uses a paid host, which may cost money"
 msgstr "सशुल्क सर्वर का उपयोग करता है, जिसमें पैसे लग सकते हैं"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "runs a program"
 msgstr "कोई प्रोग्राम चलाता है"
 
@@ -5712,23 +5720,23 @@ msgstr "प्रश्न {1} में से {0}: {2}"
 msgid "Tool: {0}"
 msgstr "टूल: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Class: {0}"
 msgstr "वर्ग: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "पता: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"
 msgstr "मॉडल: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Host: {0}"
 msgstr "सर्वर: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Asked about every time: it can be allowed for this call only."
 msgstr "हर बार पूछा जाता है: इसकी अनुमति केवल इसी कॉल के लिए दी जा सकती है।"
 

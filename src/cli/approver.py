@@ -63,6 +63,7 @@ from typing import Optional
 
 from ..engine import events as ev
 from ..engine import names
+from ..rule_words import risk_words
 from . import statuses
 from .output import INDENT, MARK, PROGRAM, clean, width_of, wrap
 
@@ -238,14 +239,9 @@ def arguments_shown(text) -> tuple:
     return shown, cut
 
 
-_CLASSES = {'read': lambda: _('reads, and changes nothing'), 'write': lambda: _('changes files or data'),
-            'network': lambda: _('reaches the network'), 'paid': lambda: _('uses a paid host, which may cost money'),
-            'execute': lambda: _('runs a program')}
-
-
 def class_words(risk) -> str:
-    words = _CLASSES.get(risk)
-    return words() if words is not None else one_line(risk, VALUE_WIDTH)
+    words = risk_words(risk)
+    return words if words is not None else one_line(risk, VALUE_WIDTH)
 
 
 def _facts(interrupt) -> dict:

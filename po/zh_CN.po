@@ -233,7 +233,7 @@ msgstr "本次纯文本请求未包含之前的图片。"
 msgid "Stopped"
 msgstr "已停止"
 
-#: src/bubbles.py:141 src/knowledge.py:296
+#: src/bubbles.py:141 src/knowledge.py:296 src/widgets/approval_card.py
 msgid "Failed"
 msgstr "失败"
 
@@ -1264,7 +1264,7 @@ msgstr "刷新模型列表"
 msgid "Download Model…"
 msgstr "下载模型…"
 
-#: src/model_manager.ui:102
+#: src/model_manager.ui:102 src/widgets/approval_card.py
 msgid "Running"
 msgstr "运行中"
 
@@ -1630,27 +1630,35 @@ msgstr "另一台服务器已使用短名称 {name}。"
 msgid "Attachment {0}"
 msgstr "附件 {0}"
 
-#: src/widgets/timeline.py src/cli/main.py
+#: src/widgets/timeline.py src/cli/main.py src/widgets/approval_card.py
 msgid "Arguments"
 msgstr "参数"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Result"
 msgstr "结果"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting for approval"
 msgstr "等待批准"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Approval needed"
 msgstr "需要批准"
+
+#: src/widgets/approval_card.py
+msgid "Stop Run"
+msgstr "停止运行"
+
+#: src/widgets/approval_card.py
+msgid "Answer by {0}"
+msgstr "请在 {0} 前回答"
 
 #: src/widgets/timeline.py
 msgid "Question"
 msgstr "问题"
 
-#: src/chat_run.py src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "已达上限"
 
@@ -1668,15 +1676,15 @@ msgid "{0} Tool"
 msgid_plural "{0} Tools"
 msgstr[0] "{0} 个工具"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not run"
 msgstr "未运行"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Refused"
 msgstr "已拒绝"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting"
 msgstr "等待中"
 
@@ -1856,7 +1864,7 @@ msgstr "获取网页"
 msgid "Answered: {0}"
 msgstr "已回答：{0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not answered"
 msgstr "未回答"
 
@@ -3334,7 +3342,7 @@ msgstr "备选词元的概率数量，范围为 0 到 20。"
 msgid "Chat Settings"
 msgstr "聊天设置"
 
-#: src/widgets/options_panel.py:189
+#: src/widgets/options_panel.py:189 src/widgets/approval_card.py
 msgid "Done"
 msgstr "完成"
 
@@ -4849,7 +4857,7 @@ msgstr "输出词元数：{0}"
 msgid "Cost: ${0}"
 msgstr "费用：${0}"
 
-#: src/widgets/decision_answers.py
+#: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"
 msgstr "已取消"
 
@@ -5528,23 +5536,23 @@ msgstr "--yes 不能允许此类别的调用：需要可以询问的终端，或
 msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
 msgstr "--no-log 不能与 --continue 一起给出：它只删除命令创建的会话，而该会话已经存在。"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reads, and changes nothing"
 msgstr "只读取，不做任何更改"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "changes files or data"
 msgstr "更改文件或数据"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reaches the network"
 msgstr "访问网络"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "uses a paid host, which may cost money"
 msgstr "使用付费服务器，可能产生费用"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "runs a program"
 msgstr "运行程序"
 
@@ -5589,23 +5597,23 @@ msgstr "问题 {0}/{1}：{2}"
 msgid "Tool: {0}"
 msgstr "工具：{0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Class: {0}"
 msgstr "类别：{0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "地址：{0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"
 msgstr "模型：{0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Host: {0}"
 msgstr "服务器：{0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Asked about every time: it can be allowed for this call only."
 msgstr "每次都会询问：只能允许这一次调用。"
 

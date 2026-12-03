@@ -278,7 +278,7 @@ msgstr "Picha za awali hazikujumuishwa katika ombi la maandishi pekee."
 msgid "Stopped"
 msgstr "Imesimamishwa"
 
-#: src/bubbles.py:141 src/knowledge.py:296
+#: src/bubbles.py:141 src/knowledge.py:296 src/widgets/approval_card.py
 msgid "Failed"
 msgstr "Imeshindwa"
 
@@ -1355,7 +1355,7 @@ msgstr "Sasisha orodha ya modeli"
 msgid "Download Model…"
 msgstr "Pakua modeli…"
 
-#: src/model_manager.ui:102
+#: src/model_manager.ui:102 src/widgets/approval_card.py
 msgid "Running"
 msgstr "Zinazoendeshwa"
 
@@ -1723,27 +1723,35 @@ msgstr "Seva nyingine tayari ina jina fupi {name}."
 msgid "Attachment {0}"
 msgstr "Kiambatisho {0}"
 
-#: src/widgets/timeline.py src/cli/main.py
+#: src/widgets/timeline.py src/cli/main.py src/widgets/approval_card.py
 msgid "Arguments"
 msgstr "Hoja"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Result"
 msgstr "Matokeo"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting for approval"
 msgstr "Inasubiri idhini"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Approval needed"
 msgstr "Idhini inahitajika"
+
+#: src/widgets/approval_card.py
+msgid "Stop Run"
+msgstr "Simamisha uendeshaji"
+
+#: src/widgets/approval_card.py
+msgid "Answer by {0}"
+msgstr "Jibu kabla ya {0}"
 
 #: src/widgets/timeline.py
 msgid "Question"
 msgstr "Swali"
 
-#: src/chat_run.py src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "Kikomo kimefikiwa"
 
@@ -1762,15 +1770,15 @@ msgid_plural "{0} Tools"
 msgstr[0] "Zana {0}"
 msgstr[1] "Zana {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not run"
 msgstr "Haikuendeshwa"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Refused"
 msgstr "Imekataliwa"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting"
 msgstr "Inasubiri"
 
@@ -1951,7 +1959,7 @@ msgstr "Leta ukurasa wa wavuti"
 msgid "Answered: {0}"
 msgstr "Imejibiwa: {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not answered"
 msgstr "Haikujibiwa"
 
@@ -3482,7 +3490,7 @@ msgstr "Idadi ya uwezekano wa tokeni mbadala, kuanzia 0 hadi 20."
 msgid "Chat Settings"
 msgstr "Mipangilio ya mazungumzo"
 
-#: src/widgets/options_panel.py:189
+#: src/widgets/options_panel.py:189 src/widgets/approval_card.py
 msgid "Done"
 msgstr "Nimemaliza"
 
@@ -5025,7 +5033,7 @@ msgstr "Tokeni za tokeo: {0}"
 msgid "Cost: ${0}"
 msgstr "Gharama: ${0}"
 
-#: src/widgets/decision_answers.py
+#: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"
 msgstr "Imeghairiwa"
 
@@ -5704,23 +5712,23 @@ msgstr "--yes hairuhusu mwito wa aina hii: unahitaji terminali ya kuulizia, au k
 msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
 msgstr "--no-log haiwezi kutolewa pamoja na --continue: inafuta tu kipindi ambacho amri inaunda, na kipindi hicho tayari kipo."
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reads, and changes nothing"
 msgstr "husoma, na haibadilishi chochote"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "changes files or data"
 msgstr "hubadilisha faili au data"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reaches the network"
 msgstr "hufikia mtandao"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "uses a paid host, which may cost money"
 msgstr "hutumia seva ya kulipia, ambayo inaweza kugharimu pesa"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "runs a program"
 msgstr "huendesha programu"
 
@@ -5765,23 +5773,23 @@ msgstr "Swali {0} kati ya {1}: {2}"
 msgid "Tool: {0}"
 msgstr "Zana: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Class: {0}"
 msgstr "Aina: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "Anwani: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"
 msgstr "Modeli: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Host: {0}"
 msgstr "Seva: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Asked about every time: it can be allowed for this call only."
 msgstr "Huulizwa kila mara: unaweza kuruhusiwa kwa mwito huu tu."
 

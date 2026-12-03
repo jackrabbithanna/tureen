@@ -149,6 +149,7 @@ tureen_widget_sources = [
   'widgets/setting_rows.py',
   'widgets/model_conversation_view.py',
   'widgets/agent_view.py',
+  'widgets/approval_card.py',
   'widgets/chat_input.py',
   'widgets/options_panel.py',
   'widgets/json_view.py',

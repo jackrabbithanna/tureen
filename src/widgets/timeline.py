@@ -46,9 +46,7 @@ For the owner (WP-33, WP-35):
   or ended, a tool call's state changed), for an owner's controls; and for a run whose following was cut off
   (its connection lost), which `followed(task_id)` no longer says is followed live.
   The timeline never calls the engine except to read and follow.
-- `CompactToolRow`, for `row_widgets[TOOL]`: a call in one line (its title, a spinner while it runs, how it stands
-  as `tool_state` says it), its result made when opened, and its approval's question and buttons on it, which
-  answer through `answer`; what it shows comes from the owner's `labels` (see the class).
+- The rows of an approval's card, large and small, are `approval_card.py`'s, given as `row_widgets`.
 - `following`, `complete`, `rows()` (those shown), `row_widget(row_id)`, `go_to_end()`, `show_row(row_id)` (a
   search hit), and `stats` (timings and counts).
 """
@@ -600,175 +598,6 @@ class ToolRow(RowWidget):
             self.result.set_visible(fields.get('state') == rd.CALL_ANSWERED)
 
 
-def tool_state(fields: dict, working: bool = False) -> str:
-    """The word for how a call stands, as its compact card says it: from its state, how its result says it ended
-    (`ending` and `code`), and whether its run is working now (`working`: a call with no result is running only
-    then; else it waits, or was left open when its run ended)."""
-    state, ended = fields.get('state'), fields.get('ended')
-    if state == rd.CALL_ANSWERED:
-        ending = fields.get('ending')
-        code = ((fields.get('metadata') or {}).get(ev.TUREEN) or {}).get('code')
-        if ending == ev.ENDED_ERROR:
-            return _('Failed')
-        if ending == ev.ENDED_CANCELLED:
-            return _('Cancelled')
-        if ending == ev.ENDED_INVALID:
-            return _('Not run')
-        if ending == ev.ENDED_REFUSED:
-            if code == 'unanswered':
-                return _('Not answered')
-            return _('Not run') if code in ('rounds', 'ended', 'limit') else _('Refused')
-        return _('Done')
-    if ended:
-        return _ended_word(ended)
-    if state == rd.CALL_APPROVAL:
-        return _('Waiting for approval')
-    if state == rd.CALL_PENDING:
-        return _('Awaiting manual tool results')
-    return _('Running') if working else _('Waiting')
-
-
-class CompactToolRow(RowWidget):
-    """A tool call in its small form: one line with the tool's title, a spinner while it runs and the word for how
-    it stands (`tool_state`); behind the line, opened as the person chooses and made only then, its arguments and
-    its result. While it waits for approval: the question, the arguments in view (`arguments_text`: each value
-    cut, the whole behind an arrow), and a button for each option offered, which answer through the timeline's
-    `answer` signal and are all made insensitive at a press until the owner says they may be pressed again.
-
-    What the owner's `labels` say of it: `title` (else the call's name), `working` (its run works now), `question`
-    and `interruptId` (its approval), `options` (offered only while it can be answered here), `ready` (the buttons
-    may be pressed), and, for a choice kept until the run's other questions have theirs, `choice` (the option
-    marked, the others still there to change it) and `chosen` (words saying so); `note`, a line under the card. Every text is set as plain text,
-    the model's and a server's cleaned (`plain`): nothing in them is markup, and nothing is opened."""
-    KIND = TOOL
-
-    def __init__(self, timeline: 'Timeline') -> None:
-        super().__init__(timeline)
-        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, css_classes=['card', 'timeline-card'],
-                       accessible_role=Gtk.AccessibleRole.GROUP)
-        self.card = card
-        self.line = Gtk.Box(spacing=8)
-        self.spinner = Gtk.Spinner(visible=False)
-        self.name = _caption('', 'heading')
-        self.name.set_hexpand(True)
-        self.state = _caption('', 'dim-label')
-        self.state.set_hexpand(False)
-        for widget in (self.spinner, self.name, self.state):
-            self.line.append(widget)
-        self.expander = Gtk.Expander(visible=False)
-        self.expander.connect('notify::expanded', self._toggled)
-        self.result = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        self.expander.set_child(self.result)
-        self.question = _label(visible=False)
-        # The arguments while it asks: their short form in view, the whole behind an arrow when it was cut.
-        self.arguments = _label(css_classes=['monospace'], visible=False)
-        self.whole = Gtk.Expander(label=_('Arguments'), visible=False)
-        self.whole.set_child(_label(css_classes=['monospace']))
-        self.actions = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=6, row_spacing=6,
-                                   max_children_per_line=6, homogeneous=False, visible=False)
-        self.chosen = _label(css_classes=['dim-label'], visible=False)
-        for widget in (self.line, self.expander, self.question, self.arguments, self.whole, self.actions,
-                       self.chosen):
-            card.append(widget)
-        self.append(card)
-        self.buttons: List[Gtk.Button] = []
-        self._ids: List[str] = []
-        self._in_expander = False
-        self._shown: Optional[tuple] = None
-        self._result_key: Optional[tuple] = None
-
-    def _place(self, expandable: bool) -> None:
-        """The line alone, or the line as the expander's label when there is a result to open."""
-        if expandable == self._in_expander:
-            return
-        self._in_expander = expandable
-        if expandable:
-            self.card.remove(self.line)
-            self.expander.set_label_widget(self.line)
-        else:
-            self.expander.set_label_widget(None)
-            self.card.prepend(self.line)
-        self.expander.set_visible(expandable)
-
-    def _toggled(self, expander, _spec):
-        if self.row is None:
-            return
-        self.row.ui['expanded'] = expander.get_expanded()
-        self._show_result(self.row.fields)
-
-    def _show_result(self, fields):
-        opened = self.expander.get_expanded() and fields.get('state') == rd.CALL_ANSWERED
-        key = (self.row.id, fields.get('resultId'), opened)
-        if key == self._result_key:
-            return
-        self._result_key = key
-        _clear(self.result)
-        if opened:  # made the first time it is opened: most never are
-            _short, whole, _cut_off = arguments_text(fields.get('arguments') or '')
-            self.result.append(_caption(_('Arguments'), 'caption-heading'))
-            self.result.append(_text(whole))
-            self.result.append(_caption(_('Result'), 'caption-heading'))
-            timeline = self.timeline
-            render = (timeline.renderers.get(fields.get('name') or '') if timeline is not None else None) or default_result
-            self.result.append(render(fields))
-
-    def _answer(self, option_id):
-        for button in self.buttons:
-            button.set_sensitive(False)  # at once: one press answers; the owner says when they may be pressed again
-        timeline, row = self.timeline, self.row
-        if timeline is not None and row is not None:
-            timeline.emit('answer', row.task_id or '', self.said().get('interruptId') or '', {'optionId': option_id})
-
-    def draw(self, fields):
-        said = self.said()
-        title = said.get('title') or fields.get('name') or ''
-        self.name.set_text(title)
-        self.card.update_property([Gtk.AccessibleProperty.LABEL], [title])
-        working = bool(said.get('working'))
-        word = tool_state(fields, working)
-        self.state.set_text(word)
-        running = working and fields.get('state') in (rd.CALL_OPEN, rd.CALL_ENDED) and not fields.get('ended')
-        self.spinner.set_visible(running)
-        self.spinner.set_spinning(running)
-        answered = fields.get('state') == rd.CALL_ANSWERED
-        self._place(answered)
-        self.expander.set_expanded(answered and bool(self.row.ui.get('expanded')))
-        self._show_result(fields)
-        waiting = fields.get('state') == rd.CALL_APPROVAL and not fields.get('ended')
-        question = plain(said.get('question')) if waiting else ''
-        self.question.set_text(question)
-        self.question.set_visible(bool(question))
-        short, whole, cut_off = arguments_text(fields.get('arguments') or '') if waiting else ('', '', False)
-        self.arguments.set_text(short)
-        self.arguments.set_visible(bool(short))
-        self.whole.get_child().set_text(whole if cut_off else '')
-        self.whole.set_visible(cut_off)
-        options = said.get('options') if waiting else None
-        key = (self.row.id, json.dumps(options))
-        if key != self._shown:
-            self._shown = key
-            self.actions.remove_all()
-            self.buttons, self._ids = [], []
-            for option in options or ():
-                button = Gtk.Button(label=option.get('name') or option.get('optionId') or '')
-                if str(option.get('kind', '')).startswith('reject'):
-                    button.add_css_class('destructive-action')
-                button.connect('clicked', lambda _button, option_id=option.get('optionId'): self._answer(option_id))
-                self.actions.append(button)
-                self.buttons.append(button)
-                self._ids.append(option.get('optionId'))
-        ready = bool(said.get('ready'))
-        choice = said.get('choice') if waiting else None
-        for button, option_id in zip(self.buttons, self._ids):
-            button.set_sensitive(ready)
-            mark(button, option_id == choice)
-        self.actions.set_visible(bool(self.buttons))
-        chosen = said.get('chosen') if waiting else None
-        self.chosen.set_text(chosen or '')
-        self.chosen.set_visible(bool(chosen))
-        self.footnote(said.get('note'))
-
-
 def mark(button: Gtk.Button, chosen: bool) -> None:
     """Mark an option's button as the one chosen, to be sent with the rest, or not: a look and a pressed state, the
     button where it was."""
@@ -931,21 +760,25 @@ class InterruptRow(RowWidget):
         self.actions.set_visible(waiting)
         self.answered.set_visible(not waiting)
         if not waiting:
-            self.answered.set_text(self._how(fields, options))
+            self.answered.set_text(answered_words(fields, options))
 
-    @staticmethod
-    def _how(fields, options):
-        if fields.get('state') != ev.RESOLVED:
-            return _('Not answered')  # expired, cancelled, or its run ended first
-        payload = fields.get('payload')
-        if isinstance(payload, dict) and 'optionId' in payload:
-            chosen = next((option.get('name') for option in options if option.get('optionId') == payload['optionId']),
-                          payload['optionId'])
-            said = payload.get('message')
-            return _('Answered: {0}').format(chosen + (f' ({said})' if said else ''))
-        if payload is None:
-            return _('Answered: {0}').format(_('Continue'))
-        return _('Answered: {0}').format(payload if isinstance(payload, str) else json.dumps(payload, ensure_ascii=False))
+
+def answered_words(fields: dict, options: list) -> str:
+    """How a question that no longer waits ended, in words: the option chosen, by its name among `options` (the
+    question's own), with the person's message; the answer given; or not answered (expired, walked away from, or
+    its run ended first). What came from another client is cleaned (`plain`)."""
+    if fields.get('state') != ev.RESOLVED:
+        return _('Not answered')
+    payload = fields.get('payload')
+    if isinstance(payload, dict) and 'optionId' in payload:
+        chosen = next((option.get('name') for option in options or () if isinstance(option, dict)
+                       and option.get('optionId') == payload['optionId']), payload['optionId'])
+        said = payload.get('message')
+        return plain(_('Answered: {0}').format(str(chosen) + (f' ({said})' if said else '')))
+    if payload is None:
+        return _('Answered: {0}').format(_('Continue'))
+    return plain(_('Answered: {0}').format(payload if isinstance(payload, str)
+                                           else json.dumps(payload, ensure_ascii=False)))
 
 
 class NoteRow(RowWidget):

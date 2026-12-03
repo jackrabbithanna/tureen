@@ -278,7 +278,7 @@ msgstr "Οι προηγούμενες εικόνες παραλείφθηκαν 
 msgid "Stopped"
 msgstr "Διακόπηκε"
 
-#: src/bubbles.py:141 src/knowledge.py:296
+#: src/bubbles.py:141 src/knowledge.py:296 src/widgets/approval_card.py
 msgid "Failed"
 msgstr "Απέτυχε"
 
@@ -1369,7 +1369,7 @@ msgstr "Ανανέωση λίστας μοντέλων"
 msgid "Download Model…"
 msgstr "Λήψη μοντέλου…"
 
-#: src/model_manager.ui:102
+#: src/model_manager.ui:102 src/widgets/approval_card.py
 msgid "Running"
 msgstr "Σε εκτέλεση"
 
@@ -1737,27 +1737,35 @@ msgstr "Άλλος διακομιστής έχει ήδη το σύντομο ό
 msgid "Attachment {0}"
 msgstr "Συνημμένο {0}"
 
-#: src/widgets/timeline.py src/cli/main.py
+#: src/widgets/timeline.py src/cli/main.py src/widgets/approval_card.py
 msgid "Arguments"
 msgstr "Ορίσματα"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Result"
 msgstr "Αποτέλεσμα"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting for approval"
 msgstr "Αναμονή για έγκριση"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Approval needed"
 msgstr "Απαιτείται έγκριση"
+
+#: src/widgets/approval_card.py
+msgid "Stop Run"
+msgstr "Διακοπή εκτέλεσης"
+
+#: src/widgets/approval_card.py
+msgid "Answer by {0}"
+msgstr "Απαντήστε έως τις {0}"
 
 #: src/widgets/timeline.py
 msgid "Question"
 msgstr "Ερώτηση"
 
-#: src/chat_run.py src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "Συμπληρώθηκε το όριο"
 
@@ -1776,15 +1784,15 @@ msgid_plural "{0} Tools"
 msgstr[0] "{0} εργαλείο"
 msgstr[1] "{0} εργαλεία"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not run"
 msgstr "Δεν εκτελέστηκε"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Refused"
 msgstr "Απορρίφθηκε"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting"
 msgstr "Σε αναμονή"
 
@@ -1965,7 +1973,7 @@ msgstr "Λήψη ιστοσελίδας"
 msgid "Answered: {0}"
 msgstr "Απαντήθηκε: {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not answered"
 msgstr "Δεν απαντήθηκε"
 
@@ -3500,7 +3508,7 @@ msgstr "Πλήθος πιθανοτήτων εναλλακτικών token, απ
 msgid "Chat Settings"
 msgstr "Ρυθμίσεις συνομιλίας"
 
-#: src/widgets/options_panel.py:189
+#: src/widgets/options_panel.py:189 src/widgets/approval_card.py
 msgid "Done"
 msgstr "Τέλος"
 
@@ -5052,7 +5060,7 @@ msgstr "Token εξόδου: {0}"
 msgid "Cost: ${0}"
 msgstr "Κόστος: ${0}"
 
-#: src/widgets/decision_answers.py
+#: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"
 msgstr "Ακυρώθηκε"
 
@@ -5731,23 +5739,23 @@ msgstr "Το --yes δεν επιτρέπει κλήση αυτής της κατ
 msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
 msgstr "Το --no-log δεν μπορεί να δοθεί με το --continue: διαγράφει μόνο μια συνεδρία που δημιουργεί η εντολή, και αυτή η συνεδρία υπάρχει ήδη."
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reads, and changes nothing"
 msgstr "διαβάζει και δεν αλλάζει τίποτα"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "changes files or data"
 msgstr "αλλάζει αρχεία ή δεδομένα"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reaches the network"
 msgstr "συνδέεται στο δίκτυο"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "uses a paid host, which may cost money"
 msgstr "χρησιμοποιεί διακομιστή επί πληρωμή, που μπορεί να κοστίσει χρήματα"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "runs a program"
 msgstr "εκτελεί ένα πρόγραμμα"
 
@@ -5792,23 +5800,23 @@ msgstr "Ερώτηση {0} από {1}: {2}"
 msgid "Tool: {0}"
 msgstr "Εργαλείο: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Class: {0}"
 msgstr "Κατηγορία: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "Διεύθυνση: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"
 msgstr "Μοντέλο: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Host: {0}"
 msgstr "Διακομιστής: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Asked about every time: it can be allowed for this call only."
 msgstr "Γίνεται ερώτηση κάθε φορά: μπορεί να επιτραπεί μόνο για αυτή την κλήση."
 
