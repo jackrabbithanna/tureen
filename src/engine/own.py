@@ -1,4 +1,4 @@
-"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, tools and knowledge: the
+"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, tools and knowledge: the
 JSON Schema of each one's params and result and of each notice, the check the engine makes of what it is sent, and
 the records they share.
 
@@ -46,6 +46,8 @@ LIMIT = {'type': 'integer', 'minimum': 1, 'maximum': PAGE_MOST}
 KINDS = {'type': 'array', 'items': {'enum': list(LISTED)}, 'uniqueItems': True}
 # What `sessions/list` may list: the listed kinds and a `tool` run's, which the activity record holds.
 LIST_KINDS = {'type': 'array', 'items': {'enum': [*LISTED, *ACTIVITY_KINDS]}, 'uniqueItems': True}
+# The parts of a session's settings (`settings_store.PARTS['session']`), which `sessions/update`'s `settingsChange` names.
+SESSION_PARTS = ('request', 'overrides', 'allowedModels', 'roles')
 ORIGINS = ['window', 'cli', 'mcp']
 # An agent session's preset, by which a listing or a search may be narrowed (`agent.presets`).
 PRESET = {'enum': list(AGENT_PRESETS)}
@@ -127,6 +129,9 @@ DEFS: dict = {
     'sessions/update#params': {**_object({'contextId': ID}, {'title': {'type': 'string', 'minLength': 1},
                                                              'isPinned': {'type': 'boolean'},
                                                              'settings': {'type': 'object'},
+                                                             'settingsChange': {
+                                                                 'type': 'object', 'minProperties': 1,
+                                                                 'propertyNames': {'enum': list(SESSION_PARTS)}},
                                                              'origin': {'enum': ORIGINS}}),
                                'minProperties': 2},
     'sessions/update#result': _ref('Session'),
@@ -248,9 +253,13 @@ DEFS.update({
     # The notices.
     HOSTS_CHANGED: _object({'hostIds': {'type': 'array', 'items': ID}}),
     MODELS_CHANGED: _object({'hostId': ID}),
-    # A setting's keys, or the ids of the rules that changed (`rules/list`).
+    # A setting's keys, the ids of the rules that changed (`rules/list`), the roles whose binding for every session
+    # changed (`roles/list`), or the profiles whose allowed models did (`allowedModels/list`).
     SETTINGS_CHANGED: {**_object({}, {'keys': {'type': 'array', 'items': ID, 'minItems': 1},
-                                      'rules': {'type': 'array', 'items': ID, 'minItems': 1}}), 'minProperties': 1},
+                                      'rules': {'type': 'array', 'items': ID, 'minItems': 1},
+                                      'roles': {'type': 'array', 'items': ID, 'minItems': 1},
+                                      'allowedModels': {'type': 'array', 'items': ID, 'minItems': 1}}),
+                       'minProperties': 1},
     JOB_PROGRESS: _object({'id': ID, 'state': {'enum': list(JOB_STATES)}, 'done': COUNT, 'total': COUNT},
                           {'status': TEXT, 'error': TEXT}),
     JOBS_CHANGED: _object({'id': ID}),
@@ -416,6 +425,38 @@ DEFS.update({
     'rules/delete#result': _object({'deleted': FLAG}),
 })
 
+# Roles and allowed models (`engine.roles`): a role's binding for every session (the table's) and a session's own; the
+# models a profile may use, a session's narrowing of them, and what applies. An allowed entry is a host's model, any
+# model of a host (`model` null), or any configured host (both null).
+ALL_ROLE_KINDS = ('chat', 'decision', 'image', 'embedding')
+PROFILE = {'enum': ['tab', 'cli', 'mcp', 'agent']}
+CHANGED = _object({'changed': FLAG})
+DEFS.update({
+    'Binding': _object({'hostId': ID, 'model': ID}),
+    'Role': _object({'name': NAME, 'kind': {'enum': list(ALL_ROLE_KINDS)}, 'builtin': FLAG,
+                     'binding': {'oneOf': [{'type': 'null'}, _ref('Binding')]},
+                     'applies': {'oneOf': [{'type': 'null'}, _object(
+                         {'hostId': ID, 'model': ID, 'layer': {'enum': ['global', 'session', 'recipe', 'request']}})]}},
+                    {'own': {'oneOf': [{'type': 'null'}, _ref('Binding')]}}),
+    'Allowed': {'oneOf': [_object({'hostId': {'type': 'null'}, 'model': {'type': 'null'}}),
+                          _object({'hostId': ID, 'model': {'oneOf': [{'type': 'null'}, ID]}})]},
+    'roles/list#params': _object({}, {'profile': PROFILE, 'contextId': ID}),
+    'roles/list#result': _object({'roles': {'type': 'array', 'items': _ref('Role')}}),
+    'roles/set#params': _object({'name': NAME, 'hostId': ID, 'model': ID}, {'contextId': ID, 'profile': PROFILE}),
+    'roles/set#result': CHANGED,
+    'roles/clear#params': _object({'name': NAME}, {'contextId': ID}),
+    'roles/clear#result': CHANGED,
+    'allowedModels/list#params': _object({}, {'profile': PROFILE, 'contextId': ID}),
+    'allowedModels/list#result': _object({'allowed': {'type': 'array', 'items': _ref('Allowed')},
+                                          'applies': {'type': 'array', 'items': _ref('Allowed')}},
+                                         {'own': {'oneOf': [{'type': 'null'},
+                                                            {'type': 'array', 'items': _ref('Allowed')}]}}),
+    'allowedModels/set#params': _object({'models': {'oneOf': [{'type': 'null'},
+                                                              {'type': 'array', 'items': _ref('Allowed')}]}},
+                                        {'profile': PROFILE, 'contextId': ID}),
+    'allowedModels/set#result': CHANGED,
+})
+
 # Tureen's tools (`engine.tools`), in MCP's shape: what a `tool` run may call. A tool's risk class is not here. With
 # `contextId`, an agent session's tools switched on (its settings', else its preset's); a session of another kind has
 # every tool.
@@ -486,6 +527,8 @@ CALLS = {
     'indexes/delete': 'delete_index', 'indexes/chunks': 'list_chunks', 'indexes/chunkIds': 'chunk_ids',
     'indexes/vector': 'read_vector', 'indexes/check': 'check_indexes',
     'rules/list': 'list_rules', 'rules/delete': 'delete_rule', 'tools/list': 'list_tools',
+    'roles/list': 'list_roles', 'roles/set': 'set_role', 'roles/clear': 'clear_role',
+    'allowedModels/list': 'list_allowed_models', 'allowedModels/set': 'set_allowed_models',
     'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'storage/retry': 'retry_storage'}
 # The calls that carry a key inwards: a refusal of their params never quotes what was sent.
 SECRET = {'hosts/test', 'hosts/add', 'hosts/update'}
@@ -652,7 +695,7 @@ def read_capabilities(value: dict) -> Capabilities:
 
 class Part:
     """What the parts of `Engine` that make Tureen's own calls use of it (`sessions`, `drafts`, `artifacts`,
-    `hosts`, `models`, `jobs`, `settings`, `rules`, `tools`)."""
+    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `tools`)."""
     storage: Any
     context: Any
     run_store: Any

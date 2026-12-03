@@ -23,7 +23,7 @@ class AppContext:
         # this context take a tool set from and hand their calls to.
         self.tools = ToolRegistry()
         db = self.storage.db
-        self.executor = Executor(db.settings, db.rules, db.runs, self.services, db.hosts)
+        self.executor = Executor(db.settings, db.rules, db.runs, self.services, db.hosts, self.providers.connection)
         # The engine, set by `Runtime`; and, for a window over it in process (tests and tools alone), that window's
         # copy of its hosts.
         self.engine = None

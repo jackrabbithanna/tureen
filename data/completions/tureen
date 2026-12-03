@@ -2,7 +2,7 @@
 #
 # Installed where bash-completion looks for it (data/meson.build). The commands and their options are fixed text,
 # kept in step with the command line's parsers by tests/test_cli_complete.py. The names of hosts, collections,
-# tools, sessions and settings come from `tureen complete`, which asks a Tureen that is running and never starts
+# tools, sessions, settings and the roles the user added come from `tureen complete`, which asks a Tureen that is running and never starts
 # one: with none running, nothing is offered. Each name is inserted quoted as one word (printf %q).
 
 # The options that take a value, in every command that has them.
@@ -101,9 +101,9 @@ _tureen_value()
             esac ;;
         --role)
             case $1 in
-                'chat') _tureen_words 'writer orchestrator' ;;
-                'decide') _tureen_words 'judge' ;;
-                'image') _tureen_words 'illustrator' ;;
+                'chat') _tureen_words 'writer orchestrator'; _tureen_names chat-roles ;;
+                'decide') _tureen_words 'judge'; _tureen_names decision-roles ;;
+                'image') _tureen_words 'illustrator'; _tureen_names image-roles ;;
             esac ;;
     esac
 }

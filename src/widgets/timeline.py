@@ -959,6 +959,9 @@ class Timeline(Gtk.Overlay):
         self.labels = labels
         self.row_widgets: Dict[str, type] = dict(row_widgets or {})
         self.hide = hide
+        # The owner's host and model picker for a role's question (`approval_card`), a callable of the role's kind and
+        # name and the question's interrupt id; None where no question of a role is answered.
+        self.pickers: Optional[Callable[[str, str, str], Gtk.Widget]] = None
         self.stats: Dict[str, Any] = {'built': {}, 'setups': 0, 'binds': 0, 'updates': 0, 'pieces': [],
                                       'end_frames': [], 'end_by_adjustment': 0, 'opened': None, 'first_rows': None}
         self.store = Gio.ListStore(item_type=Row)

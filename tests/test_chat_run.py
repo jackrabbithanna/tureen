@@ -22,7 +22,7 @@ import test_tool_run
 import walkthroughs as walks
 from engine_kind import WAIT, Reader, normal, until
 from src import chat_run
-from src.chat_run import (KEEP, RETRY, WITHOUT, ChatKind, agui_tools, edit_params, openai_tool, regenerate_params,
+from src.chat_run import (KEEP, RETRY, WITHOUT, ChatKind, agui_tools, asked_after_search, edit_params, openai_tool, regenerate_params,
                           request_from_arguments, request_record, search_answer_params, send_params,
                           settings_from_record, tool_results_params, turn_of)
 from src.context import estimate_context
@@ -2303,6 +2303,18 @@ class LoopRestartTests(unittest.TestCase):
         self.assertEqual(messages[2], {'role': 'tool', 'content': 'This call has no result.', 'tool_name': 'kit_read',
                                        'tool_call_id': 'call_9'})
         wire_checked(self, messages)
+
+
+class SearchQuestionTests(unittest.TestCase):
+    def test_a_question_the_executor_asked_is_not_the_chat_s_own_after_a_search(self):
+        def asked(reason, asker=None):
+            return {'id': 'i', 'reason': reason,
+                    'metadata': {ev.TUREEN: {'asker': asker}} if asker else {}}
+        self.assertTrue(asked_after_search([asked(ev.QUESTION)]))
+        self.assertFalse(asked_after_search([asked(ev.QUESTION, 'executor')]))
+        self.assertFalse(asked_after_search([asked(ev.APPROVAL), asked(ev.LIMIT)]))
+        self.assertTrue(asked_after_search([asked(ev.QUESTION, 'executor'), asked(ev.QUESTION)]))
+        self.assertFalse(asked_after_search([]))
 
 
 class KindTests(unittest.TestCase):

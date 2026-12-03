@@ -1,7 +1,8 @@
 """The shared policy's settings: the limits on a run and when to ask, whose meaning the layering rule fixes.
 
-`approval.read` is stored as `never`; that it holds only inside the run's folders is the OS agent's rule. The
-settings something reads are shown on Preferences' Tools page; the turns and the budget wait for their reader.
+`approval.read` is stored as `never`; that it holds only inside the run's folders is the OS agent's rule. Every
+setting here is shown on Preferences' Tools page. How long an approval is remembered is the answer's own (its options),
+so no setting says it.
 """
 from gettext import gettext as _
 
@@ -10,7 +11,6 @@ from .settings_descriptors import APPROVALS, LIMITS, Descriptor
 ASKING = ('never', 'once_per_run', 'always')
 # How many rounds of Tureen's tool calls a chat's model may make in one turn (`chat_run`).
 CHAT_TOOL_ROUNDS = 'limits.chat_tool_rounds'
-REMEMBERING = ('call', 'run', 'always')
 # The risk classes `--yes` may stop the asking for, for one invocation. Never `execute`, never the `mcp` profile.
 SKIPPABLE = ('paid', 'read', 'write', 'network')
 
@@ -35,7 +35,7 @@ DESCRIPTORS = (
     Descriptor('limits.max_turns', 'number', 12, integer=True, minimum=1,
                label=lambda: _('Maximum turns'),
                help=lambda: _('How many turns the orchestrator may take before it stops and asks.'),
-               per_profile=True, session=True, tighter='smaller'),
+               per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True),
     Descriptor('limits.parallel_tool_calls', 'number', 2, integer=True, minimum=1, maximum=4,
                label=lambda: _('Tool calls at once'),
                help=lambda: _('How many approved tool calls may run at the same time.'),
@@ -43,7 +43,7 @@ DESCRIPTORS = (
     Descriptor('limits.cost_budget', 'number', None, minimum=0, nullable=True,
                label=lambda: _('Cost budget'),
                help=lambda: _('The most a run may spend on paid hosts. Empty means no budget.'),
-               per_profile=True, session=True, tighter='smaller'),
+               per_profile=True, session=True, tighter='smaller', group=LIMITS, shown=True),
     Descriptor(CHAT_TOOL_ROUNDS, 'number', 8, integer=True, minimum=1, maximum=50,
                label=lambda: _('Rounds of tool calls in a chat'),
                help=lambda: _('How many times a chat’s model may call tools in one turn before the turn ends.'),
@@ -58,11 +58,6 @@ DESCRIPTORS = (
               lambda: _('When to ask before a tool runs a command.')),
     _approval('network', 'always', lambda: _('Network access'),
               lambda: _('When to ask before a tool reaches the network.')),
-    # `approval.remember` is not shown: nothing reads it yet, since an approval's card selects no answer first.
-    Descriptor('approval.remember', 'choice', 'call', choices=REMEMBERING,
-               label=lambda: _('Remember approvals for'),
-               help=lambda: _('How long an approval lasts unless you choose otherwise.'),
-               per_profile=True, tighter='earlier'),
     Descriptor('approval.wait_seconds', 'number', 300, integer=True, minimum=1,
                label=lambda: _('Approval wait (seconds)'),
                help=lambda: _('How long a question waits for an answer before the run is interrupted.'),

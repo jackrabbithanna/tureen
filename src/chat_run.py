@@ -79,6 +79,8 @@ NOTE = 'tureen:note'
 ROUNDS_CODE = 'rounds'
 # The `code` of a playground call's result when the turn ended before it was left to the user (`ChatKind._ended`).
 ENDED_CODE = 'ended'
+# The mark the executor's questions carry (`tools.executor.ASKER`): a role's model asked is its, not a failed search.
+EXECUTOR = 'executor'
 # The executor's code for a call's result when the person asked about it did not answer (`tools.executor`).
 UNANSWERED = 'unanswered'
 # The executor's code for a call that is no call: no name, or arguments that are not an object (`tools.executor`).
@@ -244,6 +246,16 @@ def send_params(settings, prompt, attachments=(), context_id=None, draft=None, s
     tools of Tureen's the turn's model may call."""
     return rec.send_params(request_message(prompt, attachments, context_id, draft=draft),
                            request_record(settings, supersedes, tool_names))
+
+
+def _asker(item: dict):
+    return ((item.get('metadata') or {}).get(ev.TUREEN) or {}).get('asker')
+
+
+def asked_after_search(asked) -> bool:
+    """Whether the questions a stretch ended with (`asked`) hold the chat's own, after a failed search: a question
+    the executor did not ask (a role's model it did ask is the executor's to take up)."""
+    return any(item.get('reason') == ev.QUESTION and _asker(item) != EXECUTOR for item in asked)
 
 
 def tool_results_params(task_id, results, generation=None, message_id=None, cancel_rest=()):
@@ -1205,7 +1217,7 @@ class ChatKind(RunKind):
         if any(message.get('error') == CANCELLED_RESULT for message in context.tool_results):
             return context.cancelled()
         choice = None
-        if context.resume and any(item.get('reason') == ev.QUESTION for item in context.asked()):
+        if context.resume and asked_after_search(context.asked()):
             entry = context.resume[0]  # the answer to a failed search
             choice = (entry.get('payload') or {}).get('optionId') if entry.get('status') == ev.RESOLVED else KEEP
             if choice not in (RETRY, WITHOUT):

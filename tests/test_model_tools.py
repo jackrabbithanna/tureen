@@ -310,6 +310,8 @@ class ResolveTests(ModelCase):
         self.assertEqual((self.chats, self.decide.call_count, self.generate_image.call_count), ([], 0, 0))
 
     def test_a_role_with_no_binding_an_unknown_role_or_host_and_a_role_of_another_kind_are_errors(self):
+        # A role with no binding is an error where nobody can be asked (a command that cannot answer); a window asks
+        # (`RoleQuestionTests`).
         settings = self.db.settings
         settings.unbind_role('writer')
         settings.add_role('critic', 'decision')
@@ -327,7 +329,7 @@ class ResolveTests(ModelCase):
              'More than one host is named LOCAL. Name one by its id: '))
         for arguments, words in cases:
             with self.subTest(arguments=arguments):
-                message, code = self.refused(arguments)
+                message, code = self.refused(arguments, profile='cli')
                 self.assertEqual(code, tool_run.ERROR)
                 self.assertTrue(message.startswith(words), message)
         self.assertIn('a41d', self.refused({'prompt': 'Hi', 'model': {'host': 'LOCAL', 'name': 'one'}})[0])
@@ -337,9 +339,9 @@ class ResolveTests(ModelCase):
         self.assertEqual(self.chats, [])
 
     def test_a_role_bound_to_a_model_the_run_may_not_use_counts_as_unbound(self):
-        self.db.settings.remove_allowed_model('tab')
-        self.db.settings.add_allowed_model('tab', 'b52e')
-        message, code = self.refused({'prompt': 'Hi'})
+        self.db.settings.remove_allowed_model('cli')
+        self.db.settings.add_allowed_model('cli', 'b52e')
+        message, code = self.refused({'prompt': 'Hi'}, profile='cli')
         self.assertEqual(code, tool_run.ERROR)
         self.assertTrue(message.startswith('The role writer is not bound to a model this run may use.'), message)
         self.assertEqual(self.chats, [])
@@ -383,6 +385,110 @@ class ResolveTests(ModelCase):
         self.db.runs.set_session_settings(session, {'roles': {'writer': {'hostId': 'b52e', 'model': 'other'}}})
         self.in_session('generate_text', {'prompt': 'Hi'}, session)
         self.assertEqual((self.chats[-1]['host'], self.chats[-1]['model']), ('b52e', 'other'))
+
+
+class RoleQuestionTests(ModelCase):
+    """A role with no model the run may use, where somebody can be asked: the run asks which (`tureen:question`),
+    checks the answer as it arrives, and keeps it for the run (from the log) or for the session too."""
+
+    def setUp(self):
+        super().setUp()
+        self.db.settings.unbind_role('writer')
+
+    def choose(self, task_id, host_id, model, remember='run'):
+        item, = self.asked(task_id)
+        payload = {'hostId': host_id, 'model': model, 'remember': remember}
+        return self.engine.send(test_engine.answer(task_id, [ev.resume_entry(item['id'], payload=payload)]))
+
+    def test_an_unbound_role_asks_which_model_and_the_answer_runs_the_call_for_this_run_alone(self):
+        session = str(uuid.uuid4())
+        task = self.in_session('generate_text', {'prompt': 'Hi'}, session, state=rec.INPUT_REQUIRED)
+        item = self.asked_question(task['id'])
+        self.assertEqual(item['reason'], ev.QUESTION)
+        self.assertEqual(item['message'], 'The role writer has no model. Choose one for Generate Text.')
+        self.assertEqual({key: ours(item)[key] for key in ('asker', 'question', 'role', 'roleKind', 'tool')},
+                         {'asker': 'executor', 'question': 'role', 'role': 'writer', 'roleKind': 'chat',
+                          'tool': 'generate_text'})
+        self.assertEqual(item['responseSchema']['required'], ['hostId', 'model', 'remember'])
+        self.assertTrue(item['toolCallId'])
+        self.assertEqual(self.chats, [])
+        # The answer must fit the schema: an option is no choice of a model.
+        with self.assertRaises(Exception):
+            self.respond(task['id'], 'allow_once')
+        self.choose(task['id'], 'a41d', 'one')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual([(one['host'], one['model']) for one in self.chats], [('a41d', 'one')])
+        # Kept for that run alone: neither the session nor the table has it, and the next run asks again.
+        self.assertIsNone(self.db.settings.role('writer')['host_id'])
+        self.assertNotIn('roles', self.db.runs.get_session(session)['settings'])
+        self.in_session('generate_text', {'prompt': 'Hi'}, session, state=rec.INPUT_REQUIRED)
+
+    def test_a_model_chosen_for_the_session_is_kept_in_its_settings_and_used_by_its_next_run(self):
+        session = str(uuid.uuid4())
+        changed = []
+        self.engine.listen_sessions(changed.append)
+        task = self.in_session('generate_text', {'prompt': 'Hi'}, session, state=rec.INPUT_REQUIRED)
+        self.choose(task['id'], 'b52e', 'two', 'session')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.db.runs.get_session(session)['settings']['roles'],
+                         {'writer': {'hostId': 'b52e', 'model': 'two'}})
+        until(lambda: {'contextIds': [session]} in changed, WAIT)
+        self.in_session('generate_text', {'prompt': 'Again'}, session)
+        self.assertEqual([(one['host'], one['model']) for one in self.chats], [('b52e', 'two'), ('b52e', 'two')])
+        self.assertIsNone(self.db.settings.role('writer')['host_id'])
+
+    def test_a_model_the_run_may_not_use_or_a_host_there_is_not_is_refused_in_words_and_the_call_not_run(self):
+        self.db.settings.remove_allowed_model('tab')
+        self.db.settings.add_allowed_model('tab', 'a41d', 'one')
+        task = self.in_session('generate_text', {'prompt': 'Hi'}, state=rec.INPUT_REQUIRED)
+        self.choose(task['id'], 'b52e', 'two', 'session')
+        self.reach(task['id'], rec.FAILED)
+        message, code, _figures = self.failed(task['id'])
+        self.assertEqual((message, code), ('two on OpenRouter, chosen for the role writer, is not among the models '
+                                           'this run may use. So generate_text was not run.', tool_run.REFUSED))
+        task = self.in_session('generate_text', {'prompt': 'Hi'}, state=rec.INPUT_REQUIRED)
+        self.choose(task['id'], 'c63f', 'one')
+        self.reach(task['id'], rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[0], 'The host chosen for the role writer does not exist. So '
+                                                     'generate_text was not run.')
+        self.assertEqual(self.chats, [])
+
+    def test_a_model_of_another_kind_is_refused_where_the_host_s_list_is_held(self):
+        catalog = self.runtime.context.services.catalog
+        task = self.in_session('generate_text', {'prompt': 'Hi'}, state=rec.INPUT_REQUIRED)
+        with patch.object(catalog, 'cached_list', side_effect=lambda _c, kind: ['one'] if kind == 'models' else None):
+            self.choose(task['id'], 'a41d', 'painter')
+            self.reach(task['id'], rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[0], 'painter on Local is not a chat model, so the role writer cannot '
+                                                     'use it. So generate_text was not run.')
+
+    def test_a_question_walked_away_from_ends_unanswered(self):
+        task = self.in_session('generate_text', {'prompt': 'Hi'}, state=rec.INPUT_REQUIRED)
+        self.respond(task['id'], None)
+        self.reach(task['id'], rec.FAILED)
+        self.assertEqual(self.failed(task['id'])[:2], ('Nobody chose a model for the role writer, so generate_text was '
+                                                       'not run.', tool_run.UNANSWERED))
+        self.assertEqual(self.chats, [])
+
+    def test_with_nobody_to_ask_it_stays_the_error_and_a_command_is_not_asked(self):
+        for profile in ('mcp', 'cli'):
+            with self.subTest(profile=profile):
+                self.db.settings.add_allowed_model('mcp')
+                task = self.in_session('generate_text', {'prompt': 'Hi'}, state=rec.FAILED, profile=profile)
+                self.assertTrue(self.failed(task['id'])[0].startswith('The role writer is not bound to a model'))
+        task = self.command('generate_text', {'prompt': 'Hi'}, rec.FAILED, can_answer=True)
+        self.assertEqual(self.failed(task['id'])[1], tool_run.ERROR)
+
+    def test_a_choice_for_the_run_is_read_from_the_log_after_a_restart(self):
+        self.db.settings.set_paid('b52e', True)
+        task = self.in_session('generate_text', {'prompt': 'Hi'}, state=rec.INPUT_REQUIRED)
+        self.choose(task['id'], 'b52e', 'two')
+        # The paid host is asked about next; the engine restarts while the question waits.
+        self.reach(task['id'], rec.AUTH_REQUIRED)
+        self.restart()
+        self.respond(task['id'], 'allow_once')
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual([(one['host'], one['model']) for one in self.chats], [('b52e', 'two')])
 
 
 class PaidTests(ModelCase):
@@ -494,6 +600,25 @@ class PaidTests(ModelCase):
 
 
 class DecideTests(ModelCase):
+    def test_a_model_the_host_does_not_list_as_a_decision_model_is_refused_before_any_question(self):
+        self.db.settings.set_paid('b52e', True)  # a call that runs would be asked about first
+        catalog = self.runtime.context.services.catalog
+        arguments = {'state': 'x', 'questions': QUESTIONS, 'model': {'host': 'OpenRouter', 'name': 'two'}}
+        held = {'decision_models': ['blind', 'seeing']}
+        with patch.object(catalog, 'cached_list', side_effect=lambda _c, kind: held.get(kind)):
+            task = self.in_session('decide', arguments, state=rec.FAILED)
+        message, code, _figures = self.failed(task['id'])
+        self.assertEqual((message, code), ('two on OpenRouter is not a decision model, so decide cannot ask it. The '
+                                           'decision models of OpenRouter are: blind, seeing.', tool_run.ERROR))
+        self.assertEqual(self.decide.call_count, 0)
+        # A list not held, or held empty, is not known: the call is asked about, and then the host is asked.
+        for listed in (None, []):
+            with self.subTest(listed=listed), patch.object(catalog, 'cached_list', return_value=listed):
+                task = self.in_session('decide', arguments, state=rec.AUTH_REQUIRED)
+                self.respond(task['id'], 'allow_once')
+                self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.decide.call_count, 2)
+
     def test_the_judge_answers_and_the_answers_are_stored_as_decision_1_with_their_cost_and_tokens(self):
         session = str(uuid.uuid4())
         task = self.in_session('decide', {'state': 'The invoice was charged twice.', 'questions': QUESTIONS},

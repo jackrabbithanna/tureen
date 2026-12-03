@@ -101,6 +101,18 @@ covers it (`_covered`: what the card showed, and no always-ask mark the card did
 confirmed it counts toward `limits.max_tool_calls` whatever came of it (`confirmed` in its result's metadata), so the
 lookups a run makes are bounded by the limit.
 
+A role with no model. A tool that asks a model by role raises `RoleUnbound` from its risk when the role has no binding
+the run may use. A run that asks roles (`asks_roles`: somebody can answer, and it is no command's, whose terminal
+answers only an approval's options) then asks which model the role is to use: one `tureen:question` for each role in
+a round, marked as the executor's (`question: role`), naming the role, its kind, the tool and every call of the round
+waiting on it (`calls`), whose answer is a host id, a model and `remember` (`ROLE_SCHEMA`). The answer is checked as
+it arrives: a host there is not, a model the run may not use, or one of another kind than the role's where the host's
+list of that kind is held already refuses the calls in words the model reads (code `model`), and is not asked again;
+no answer (expired, walked away) refuses them as unanswered, as an approval's does. A choice holds for the rest of the
+run, read from the log at every check (the question with its resume entry, as an answer is), nearest of all the
+bindings and checked live like them; one for the session is also written into the session's settings (`roles`) as
+the answer is taken up. With nobody to ask, the call ends `error` with the tool's words, as before.
+
 Who is asked. A run has somebody to ask by its profile (`APPROVERS`), or, for a command, by its request's
 `canAnswer` (`answerable`); with nobody, the policy refuses where it would ask. The call a user typed (`typed`: the
 daemon's mark on a command's `tool` run, and the first call of the run that is the record's own tool and arguments)
@@ -133,7 +145,7 @@ from ..engine import events as ev
 from ..model_summary import amount as _amount
 from . import handles, policy
 from .registry import ToolSet
-from .types import ARTIFACT_KINDS, Caller, Risk, Tool, ToolContext, ToolError, ToolResult, as_risk
+from .types import ARTIFACT_KINDS, READ, Caller, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk
 
 log = logging.getLogger(__name__)
 
@@ -150,6 +162,13 @@ def answerable(profile: str, request: dict) -> bool:
     if APPROVERS.get(profile, False):
         return True
     return profile in ANSWERED_BY_REQUEST and request.get('canAnswer') is True
+
+
+def asks_roles(profile: str, request: dict) -> bool:
+    """Whether a run asks which model a role with none is to use (`tureen:question`): it has somebody to answer
+    (`answerable`) and is no command's, as a terminal answers only the options of an approval; with nobody, the call
+    ends with the error the model reads."""
+    return answerable(profile, request) and profile not in ANSWERED_BY_REQUEST
 
 
 def typed(context, written: 'Written', starts: Iterable['Written']) -> bool:
@@ -191,9 +210,18 @@ NOT_A_RESULT = 'not_a_result'  # the tool returned something that is not a ToolR
 TEXT_MEDIA = 'text/plain'
 JSON_MEDIA = 'application/json'
 # What a call waits for.
-_APPROVAL, _LIMIT = 'approval', 'limit'
+_APPROVAL, _LIMIT, _ROLE = 'approval', 'limit', 'role'
+# The question a role with no model asks (`tureen:question`, its `question`), and how long a choice is kept: for the run
+# (read from its log), or for the session too (written into its settings' `roles`).
+ROLE_QUESTION = 'role'
+REMEMBER_RUN, REMEMBER_SESSION = 'run', 'session'
+ROLE_SCHEMA = {'type': 'object', 'required': ['hostId', 'model', 'remember'], 'additionalProperties': False,
+               'properties': {'hostId': {'type': 'string', 'minLength': 1}, 'model': {'type': 'string', 'minLength': 1},
+                              'remember': {'enum': [REMEMBER_RUN, REMEMBER_SESSION]}}}
 # The mark the executor's own interrupts carry under Tureen's key (`asker`), by which it knows them again.
 ASKER = 'executor'
+# The risk a call whose role has no model is checked with before its model is chosen (`_facts`).
+_UNBOUND = Risk(READ)
 
 
 @dataclass
@@ -265,7 +293,9 @@ class _Call:
     logged: bool = False  # its result is in the log already
     asked: Optional[_Asked] = None  # the answer it was given, when it waited on an approval
     answer: Optional[str] = None  # the option that let it run
-    waits: Optional[str] = None  # _APPROVAL or _LIMIT: it waits for an answer
+    waits: Optional[str] = None  # _APPROVAL, _LIMIT or _ROLE: it waits for an answer
+    role: Optional[tuple] = None  # (name, kind) of the role with no model it waits on (_ROLE)
+    unanswered: bool = False  # a question about it was left unanswered
     verdict: Any = None  # the policy's Ask, which its approval is worded from once the round's tools have run
     pending: Any = None  # (verdict, count, answers) of a call the policy allowed, until its tool has confirmed it
     confirmed: bool = False  # its tool's `confirm` ran for it (in this stretch, or before it was asked about)
@@ -288,6 +318,7 @@ class _Log:
     raised_calls: float = 0
     raised_budget: float = 0
     raised_turns: float = 0
+    roles: dict = field(default_factory=dict)  # a role's name: the (host id, model) chosen for it in the run, the last
     made: int = 0
     spent: Optional[float] = None
 
@@ -442,6 +473,27 @@ def _limit_of(item: dict) -> bool:
             and isinstance(ours.get('limit'), dict))
 
 
+def _question_of(item: dict) -> bool:
+    """Whether an interrupt is the executor's question of which model a role is to use: it carries the executor's
+    mark, names its call and the role."""
+    ours = _ours(item)
+    return (item.get('reason') == ev.QUESTION and ours.get('asker') == ASKER and ours.get('question') == ROLE_QUESTION
+            and bool(item.get('toolCallId')) and isinstance(ours.get('role'), str))
+
+
+def _picked(entry: Optional[dict]) -> Optional[tuple]:
+    """The (host id, model, remember) a resume entry chose for a role; None for no entry, one abandoned, or one
+    that is not such a choice."""
+    if entry is None or entry.get('status') != ev.RESOLVED or not isinstance(entry.get('payload'), dict):
+        return None
+    payload = entry['payload']
+    host_id, model, remember = payload.get('hostId'), payload.get('model'), payload.get('remember')
+    if not (isinstance(host_id, str) and host_id and isinstance(model, str) and model
+            and remember in (REMEMBER_RUN, REMEMBER_SESSION)):
+        return None
+    return host_id, model, remember
+
+
 def _answer_of(option: str, facts: dict) -> policy.Answer:
     return policy.Answer(option, facts.get('tool', ''), facts.get('risk', ''), facts.get('hostId'), facts.get('model'),
                          facts.get('site'))
@@ -570,10 +622,12 @@ def spent_by(settled: Iterable[Settled]) -> tuple:
 class Executor:
     """Made once from the application's parts: `settings` (a `SettingsDatabase`), `rules` (a `RuleDatabase`),
     `runs` (the `RunDatabase`, for the session's settings and the run's log as stored), the app's `services`,
-    handed to each tool, and `hosts` (a `HostDatabase`, for a host's name on a question). Holds no run's state."""
+    handed to each tool, `hosts` (a `HostDatabase`, for a host's name on a question) and `connection` (a host
+    record's connection, for the host's lists of models as the catalog holds them). Holds no run's state."""
 
-    def __init__(self, settings, rules, runs, services=None, hosts=None):
+    def __init__(self, settings, rules, runs, services=None, hosts=None, connection=None):
         self.settings, self.rules, self.runs, self.services, self.hosts = settings, rules, runs, services, hosts
+        self.connection = connection
 
     def run_calls(self, context, tools: ToolSet, calls: Iterable[Any], parent: Optional[str] = None,
                   caller: Optional[Caller] = None) -> Round:
@@ -635,12 +689,27 @@ class Executor:
 
     def role(self, context, name: str) -> Optional[tuple]:
         """The (host id, model) the role `name` is bound to for the run, as a call naming it is resolved
-        (`_role`): for a kind that asks the model a role names itself."""
-        return self._role(context, self._session(context), name)
+        (`_role`), a model chosen for it in the run first: for a kind that asks the model a role names itself."""
+        return self._role(context, self._session(context), name, self._read(context))
+
+    def roles(self, context, names: Iterable[str]) -> dict:
+        """`role` for each of `names`, the log and the session read once: a name's (host id, model), or None."""
+        session, found = self._session(context), self._read(context)
+        return {name: self._role(context, session, name, found) for name in names}
+
+    def allowed(self, context) -> list:
+        """The models the run may use, as (host id or None, model or None) entries: the profile's list narrowed by
+        the session's and the request's (`settings_store.allowed`), the list `_allowed` checks a call against."""
+        layer = context.request.get('allowedModels')
+        return self.settings.allowed(context.profile, session=self._session(context),
+                                     request={'allowedModels': layer} if layer is not None else None)
 
     def binding(self, context, name: str) -> Optional[tuple]:
         """The (host id, model) the role `name` is bound to by the same layers as `role`, whether or not the run may
         use that model; None for no binding."""
+        chosen = self._read(context).roles.get(name)
+        if chosen is not None and self._unfit(context, self._session(context), name, *chosen) is None:
+            return chosen
         layer = {key: context.request[key] for key in ('roles', 'allowedModels') if context.request.get(key) is not None}
         found = self.settings.role_binding(name, self._session(context), request=layer or None).value
         return (found['hostId'], found['model']) if found else None
@@ -651,17 +720,24 @@ class Executor:
         before asked nothing of the executor's."""
         entries = {entry.get('interruptId'): entry for entry in context.resume}
         approvals: dict = {}
+        questions: dict = {}
         limit_item = None
         for item in context.asked():
             if _approval_of(item):
                 offered = _offered(item)
                 option, message = _chosen(entries.get(item['id']), offered)
                 approvals[item['toolCallId']] = _Asked(option, message, _ours(item))
+            elif _question_of(item):
+                taken = (_ours(item), _picked(entries.get(item['id'])))
+                for call_id in [item['toolCallId'], *(_ours(item).get('calls') or ())]:
+                    if isinstance(call_id, str):
+                        questions[call_id] = taken
             elif _limit_of(item):
                 limit_item = item
-        if not approvals and limit_item is None:
+        if not approvals and not questions and limit_item is None:
             return None
         found = self._read(context)
+        session = self._session(context) if questions else None
         on_limit = [call_id for call_id in (_ours(limit_item)['calls'] if limit_item else ()) if isinstance(call_id, str)]
         finishing = None  # the limit nobody raised: its key and value
         if limit_item is not None:
@@ -669,7 +745,8 @@ class Executor:
             option, _message = _chosen(entries.get(limit_item['id']), _offered(limit_item))
             if option != LIMIT_RAISE:
                 finishing = {'key': limit.get('key'), 'value': limit.get('value')}
-        waiting = [call_id for call_id in found.starts if call_id in approvals or call_id in on_limit]
+        waiting = [call_id for call_id in found.starts
+                   if call_id in approvals or call_id in on_limit or call_id in questions]
         marks = {found.starts[call_id].round_id for call_id in waiting} - {None}
         members = [call_id for call_id, written in found.starts.items()
                    if call_id in waiting or (marks and written.round_id in marks)]
@@ -680,7 +757,9 @@ class Executor:
                 call.settled, call.logged = self._read_back(call.written, found.results[call_id]), True
             else:
                 call.asked = approvals.get(call_id)
-                if finishing is not None and call_id in on_limit:
+                if call_id in questions:
+                    self._chose(context, call, session, *questions[call_id])
+                if call.settled is None and finishing is not None and call_id in on_limit:
                     call.settled = self._over(call, finishing['key'])
             calls.append(call)
         return self._settle(context, tools, calls, found, finishing, caller)
@@ -703,9 +782,10 @@ class Executor:
                                    settings=dict(context.settings), services=self.services,
                                    store_artifact=_storer(context), read_artifact=context.read_artifact,
                                    is_allowed=lambda host_id, model: self._allowed(context, session, host_id, model),
-                                   caller=caller, resolve_role=lambda name: self._role(context, session, name))
+                                   caller=caller, resolve_role=lambda name: self._role(context, session, name, found))
         lookup = _lookup(context)
         can_ask = answerable(context.profile, context.request)
+        ask_role = asks_roles(context.profile, context.request)
         earlier = found.answers[:len(found.answers) - len(found.latest)]
         used: list = []
         reached: Optional[policy.Limit] = None
@@ -733,13 +813,20 @@ class Executor:
                 else:
                     call.waits = _LIMIT
                 continue
-            self._check(call, tools, tool_context, lookup)
+            self._check(call, tools, tool_context, lookup, ask_role)
             if call.settled is not None:
                 made -= asked is not None and not call.confirmed
                 continue
             answers = found.answers if asked is None else earlier
             counted = made - 1 if asked is not None else made
             verdict = policy.check(self._facts(context, call, session, counted, spent, answers, found, can_ask))
+            if call.waits == _ROLE:
+                # A role with no model: what refuses the call whatever model is chosen (switched off, a deny rule
+                # of its tool), and a limit reached, come first, as for an approval; else the question.
+                if not isinstance(verdict, (policy.Refuse, policy.Limit)):
+                    made -= asked is not None and not call.confirmed
+                    continue
+                call.waits = call.role = None
             if isinstance(verdict, policy.Allow):
                 # Allowed on the risk its tool gave without the network: its tool confirms it, then it is decided.
                 call.pending = (verdict, counted, answers)
@@ -779,14 +866,22 @@ class Executor:
         self._run(context, calls, tool_context)
         # The questions are made once the tools have run, so the time to answer runs from when they are put.
         waiting = [call for call in calls if call.waits is not None]
-        interrupts = [self._approval(context, call, call.verdict) for call in waiting if call.waits == _APPROVAL]
+        # One question for each role, the first call waiting on it asking for every call of the round that does.
+        on_role: dict = {}
+        for call in waiting:
+            if call.waits == _ROLE:
+                on_role.setdefault(call.role, []).append(call)
+        interrupts = [self._approval(context, call, call.verdict) if call.waits == _APPROVAL
+                      else self._role_question(context, call, on_role[call.role]) for call in waiting
+                      if call.waits == _APPROVAL or (call.waits == _ROLE and on_role[call.role][0] is call)]
         if reached is not None and limit is None:
             interrupts.append(self._limit(context, reached, [call for call in waiting if call.waits == _LIMIT]))
         return Round([call.settled for call in calls if call.settled is not None],
                      [call.written for call in waiting], context.ask(interrupts) if interrupts else None, limit,
-                     any(call.asked is not None and call.asked.option is None for call in calls))
+                     any(call.unanswered or (call.asked is not None and call.asked.option is None) for call in calls))
 
-    def _check(self, call: _Call, tools: ToolSet, tool_context: ToolContext, lookup: handles.Lookup):
+    def _check(self, call: _Call, tools: ToolSet, tool_context: ToolContext, lookup: handles.Lookup,
+               ask_role: bool = False):
         """The call's tool, arguments and risk; or its ending, settled, when they cannot be had.
 
         The handles in the arguments are replaced here, each time the call is checked (so again when an answer
@@ -794,8 +889,9 @@ class Executor:
         that the schema is checked against the text the tool will get; then each `{"ref": handle}`, which the schema
         describes as written, once the schema has passed it. The risk is worked out from the arguments as the tool
         will get them. A handle that cannot be put in ends the call `invalid`, with the code `arguments`. A risk that
-        cannot be had ends it `error` with the code `risk`: in the tool's own words when it raised `ToolError` (a role
-        with no binding), else saying it could not say what the call may do. A call to a tool the set has switched off
+        cannot be had ends it `error` with the code `risk`: in the tool's own words when it raised `ToolError`, else
+        saying it could not say what the call may do. A role with no model the run may use (`RoleUnbound`) is asked
+        about when `ask_role` (the call waits on `_ROLE`), and ends the call so otherwise. A call to a tool the set has switched off
         is checked as any and marked so (`off`), and the policy refuses it (`policy.SWITCHED_OFF`); a name the set
         does not hold is an unknown tool."""
         written = call.written
@@ -825,6 +921,11 @@ class Executor:
         call.tool, call.arguments, call.off = checked.tool, resolved, tools.is_off(written.name)
         try:
             call.risk = as_risk(checked.tool.risk(resolved, tool_context))
+        except RoleUnbound as exc:
+            if ask_role:
+                call.waits, call.role = _ROLE, (exc.role, exc.kind)
+            else:
+                call.settled = self._ended(call, ev.ENDED_ERROR, str(exc), code=NO_RISK)
         except ToolError as exc:
             # The call cannot be made as it stands (a role with no binding): the tool's own words, for the model.
             call.settled = self._ended(call, ev.ENDED_ERROR, str(exc), code=NO_RISK)
@@ -912,8 +1013,10 @@ class Executor:
 
     def _facts(self, context, call: _Call, session: Optional[dict], made: int, spent: Optional[float],
                answers: list, found: _Log, can_ask: bool):
-        risk = call.risk
-        assert risk is not None and call.tool is not None and call.arguments is not None
+        """The policy's facts of a call. One whose role has no model has no risk yet: it is checked as a read on no
+        host, which only its fixed refusals, its tool's deny rules and the limits can settle (`_settle`)."""
+        risk = call.risk if call.risk is not None else _UNBOUND
+        assert call.tool is not None and call.arguments is not None
         allowed = None
         if risk.host_id is not None and risk.model is not None:
             allowed = self._allowed(context, session, risk.host_id, risk.model)
@@ -933,9 +1036,13 @@ class Executor:
         return self.settings.is_allowed(context.profile, host_id, model, session=session,
                                         request={'allowedModels': layer} if layer is not None else None)
 
-    def _role(self, context, session: Optional[dict], name: str) -> Optional[tuple]:
-        """The (host id, model) the role `name` is bound to for the run, by the request's, the session's and the
-        table's bindings, the nearest first; None for none, or for one the run may not use."""
+    def _role(self, context, session: Optional[dict], name: str, found: Optional[_Log] = None) -> Optional[tuple]:
+        """The (host id, model) the role `name` is bound to for the run: the model last chosen for it in the run
+        (`found.roles`, a question's answer) while the run may still use it, else by the request's, the session's and
+        the table's bindings, the nearest first; None for none, or for one the run may not use."""
+        chosen = found.roles.get(name) if found is not None else None
+        if chosen is not None and self._unfit(context, session, name, *chosen) is None:
+            return chosen
         layer = {key: context.request[key] for key in ('roles', 'allowedModels') if context.request.get(key) is not None}
         binding = self.settings.resolve_role(name, context.profile, session=session, request=layer or None).value
         return (binding['hostId'], binding['model']) if binding else None
@@ -992,6 +1099,74 @@ class Executor:
             facts['confirmed'] = True  # asked on the risk its tool confirmed
         return context.interrupt(ev.APPROVAL, message, call.written.call_id, ev.approval_schema(options), options,
                                  verdict.risk_class, metadata=facts)
+
+    def _role_question(self, context, call: _Call, waiting: list) -> dict:
+        """The `tureen:question` for a call whose role has no model the run may use: which host and model the role
+        is to use, and whether for the run or for the session too (`ROLE_SCHEMA`). Its facts name the role, its kind,
+        the tool and every call of the round waiting on the role (`calls`, the asking call first), by which a later
+        stretch takes it up and a window offers the allowed models of the kind."""
+        assert call.role is not None and call.tool is not None
+        role, kind = call.role
+        message = _('The role {0} has no model. Choose one for {1}.').format(role, call.tool.title or call.tool.name)
+        return context.interrupt(ev.QUESTION, message, call.written.call_id, ROLE_SCHEMA, None, None,
+                                 metadata={'asker': ASKER, 'question': ROLE_QUESTION, 'role': role, 'roleKind': kind,
+                                           'tool': call.tool.name,
+                                           'calls': [one.written.call_id for one in waiting]})
+
+    def _chose(self, context, call: _Call, session: Optional[dict], facts: dict, picked: Optional[tuple]):
+        """Take up the answer to a call's role question as it arrives: none (expired, walked away) refuses the call
+        as unanswered; a model the run may not use, or one of another kind, is refused in words the model reads, not
+        asked again; else the call is left to be checked again, the choice read from the log (`_read`), and one for
+        the session written into its settings' `roles` (logged if it cannot be: the run has it all the same)."""
+        name, role = call.written.name, facts.get('role', '')
+        if picked is None:
+            call.unanswered = True
+            call.settled = self._ended(call, ev.ENDED_REFUSED, f'Nobody chose a model for the role {role}, so {name} '
+                                                               'was not run.', code=UNANSWERED)
+            return
+        host_id, model, remember = picked
+        unfit = self._unfit(context, session, role, host_id, model)
+        if unfit is not None:
+            # Marked, so that the log does not read the answer as the run's choice for the role (`_read`).
+            call.settled = self._ended(call, ev.ENDED_REFUSED, f'{unfit} So {name} was not run.', code=policy.MODEL,
+                                       unfitRole=role)
+            return
+        if remember == REMEMBER_SESSION:
+            def change(settings):
+                settings['roles'] = dict(settings.get('roles') or {}, **{role: {'hostId': host_id, 'model': model}})
+                return settings
+            try:
+                context.change_session(change)
+            except Exception:
+                log.warning('The model chosen for the role %s could not be kept for the session %s', role,
+                            context.context_id, exc_info=True)
+
+    def _unfit(self, context, session: Optional[dict], role: str, host_id: str, model: str) -> Optional[str]:
+        """Why the run may not use `model` on `host_id` for `role`, in words a model reads; None when it may: the host
+        exists, the run may use the model, and it is of the role's kind as far as the host's list of that kind is
+        held already (nothing is asked of a host)."""
+        host = self.hosts.get_host(host_id) if self.hosts is not None else None
+        if host is None:
+            return f'The host chosen for the role {role} does not exist.'
+        if not self._allowed(context, session, host_id, model):
+            return f'{model} on {host.get("name") or host_id}, chosen for the role {role}, is not among the models ' \
+                   'this run may use.'
+        row = self.settings.role(role)
+        kind = row['kind'] if row else None
+        listed = self._held(host, kind)
+        if listed is not None and model not in listed:
+            return f'{model} on {host.get("name") or host_id} is not a {kind} model, so the role {role} cannot use it.'
+        return None
+
+    def _held(self, host: dict, kind: Optional[str]) -> Optional[list]:
+        """The host's list of models of `kind` as the catalog holds it now, or None (`ModelCatalog.cached_kind`)."""
+        services = self.services
+        if self.connection is None or getattr(services, 'catalog', None) is None:
+            return None
+        try:
+            return services.catalog.cached_kind(self.connection(host), kind)
+        except Exception:
+            return None
 
     def _limit(self, context, reached: policy.Limit, waiting: list) -> dict:
         """The `tureen:limit` interrupt: raise the limit, or finish here. A raise of the calls or the turns allows as
@@ -1266,6 +1441,8 @@ class Executor:
             elif kind == ev.TOOL_CALL_RESULT:
                 ours = _ours(event)
                 found.results[event['toolCallId']] = event
+                if isinstance(ours.get('unfitRole'), str):
+                    found.roles.pop(ours['unfitRole'], None)  # the answer was refused: it is no choice
                 if event['toolCallId'] in found.starts and (ours.get('allowedBy') or ours.get('confirmed')):
                     found.made += 1
                 cost = ours.get('cost')
@@ -1280,6 +1457,11 @@ class Executor:
                 entries = {entry.get('interruptId'): entry for entry in event['input'].get('resume') or ()}
                 found.latest = []
                 for item in asked or ():
+                    if _question_of(item):
+                        picked = _picked(entries.get(item.get('id')))
+                        if picked is not None:
+                            found.roles[_ours(item)['role']] = picked[:2]
+                        continue
                     option, _message = _chosen(entries.get(item.get('id')), _offered(item))
                     if option is None:
                         continue
@@ -1314,5 +1496,6 @@ class Executor:
         return row['settings'] if row else None
 
 
-__all__ = ['ANSWERED_BY_REQUEST', 'APPROVERS', 'Executor', 'LIMIT_FINISH', 'LIMIT_RAISE', 'Round', 'Settled', 'Written',
-           'answerable', 'spent_by', 'typed']
+__all__ = ['ANSWERED_BY_REQUEST', 'APPROVERS', 'Executor', 'LIMIT_FINISH', 'LIMIT_RAISE', 'REMEMBER_RUN',
+           'REMEMBER_SESSION', 'ROLE_QUESTION', 'ROLE_SCHEMA', 'Round', 'Settled', 'Written', 'answerable', 'asks_roles',
+           'spent_by', 'typed']

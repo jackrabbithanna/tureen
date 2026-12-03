@@ -19,18 +19,21 @@ def request_record(target: Optional[dict] = None, system: Optional[str] = None, 
                               tools=None if tools is None else list(tools), preset=preset)
 
 
-def request_message(prompt: str, context_id=None, message_id=None, draft: Optional[tuple] = None) -> dict:
+def request_message(prompt: str, context_id=None, message_id=None, draft: Optional[tuple] = None,
+                    session_settings: Optional[dict] = None) -> dict:
     """The message that starts an agent's run: the task, in the user's words; `draft`, the (id, revision) of the
-    draft it was written in, which the run consumes."""
+    draft it was written in, which the run consumes; `session_settings`, the settings of the session it makes."""
     return rec.message(message_id or str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part(prompt)], context_id=context_id,
-                       metadata=rec.draft_metadata(*draft) if draft else None)
+                       metadata=rec.start_metadata(draft, session_settings))
 
 
 def send_params(prompt: str, target: Optional[dict] = None, system: Optional[str] = None, thinking=None,
                 context_id=None, tools: Optional[Iterable[str]] = None, preset: Optional[str] = None,
-                draft: Optional[tuple] = None) -> dict:
-    """`SendMessage` params that start an agent on `prompt` in the session `context_id`, or in a new one."""
-    return rec.send_params(request_message(prompt, context_id, draft=draft),
+                draft: Optional[tuple] = None, session_settings: Optional[dict] = None) -> dict:
+    """`SendMessage` params that start an agent on `prompt` in the session `context_id`, or in a new one; one that
+    makes its session may give it its settings (`session_settings`, as `sessions/update` takes them), the session
+    layer of its first run."""
+    return rec.send_params(request_message(prompt, context_id, draft=draft, session_settings=session_settings),
                            request_record(target, system, thinking, tools, preset))
 
 

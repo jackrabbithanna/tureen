@@ -328,6 +328,16 @@ class RunContext:
         as the engine's own writes are made, and return what it gave; what it raised is raised here."""
         return self._run.engine.write(job)
 
+    def change_session(self, change) -> bool:
+        """Change the run's session's own settings on the storage writer, in one transaction (`change(settings)` gives
+        the new ones, which the settings store checks), told to every connection as the session's change; whether they
+        changed. What it raised is raised here."""
+        engine = self._run.engine
+        changed = engine.write(lambda: engine.run_store.change_session_settings(self.context_id, change))
+        if changed:
+            engine._sessions_changed([self.context_id])
+        return bool(changed)
+
     @staticmethod
     def artifact_url(file) -> str:
         return 'tureen:artifact/' + file.id

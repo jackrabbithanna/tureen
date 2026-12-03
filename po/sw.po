@@ -1587,14 +1587,6 @@ msgid "When to ask before a tool reaches the network."
 msgstr "Wakati wa kuuliza kabla zana haijafikia mtandao."
 
 #: src/settings_policy.py
-msgid "Remember approvals for"
-msgstr "Kumbuka idhini kwa muda wa"
-
-#: src/settings_policy.py
-msgid "How long an approval lasts unless you choose otherwise."
-msgstr "Muda ambao idhini hudumu isipokuwa uchague vinginevyo."
-
-#: src/settings_policy.py
 msgid "Approval wait (seconds)"
 msgstr "Muda wa kusubiri idhini (sekunde)"
 
@@ -7066,3 +7058,148 @@ msgstr "Kazi ilisimamishwa kutoka mahali pengine: katika dirisha la Tureen au kw
 #: src/cli/collections.py
 msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
 msgstr "Huduma ya mandharinyuma ya Tureen haikujibu ilipoombwa kusimamisha kazi, kwa hiyo haijulikani kama ilisimama."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} on {1} is not among the allowed models."
+msgstr "{0} kwenye {1} haimo kwenye modeli zinazoruhusiwa."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a chat model of {1}."
+msgstr "{0} si modeli ya gumzo ya {1}."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a decision model of {1}."
+msgstr "{0} si modeli ya maamuzi ya {1}."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not an image model of {1}."
+msgstr "{0} si modeli ya picha ya {1}."
+
+#: src/engine/roles.py
+msgid "A profile’s list of allowed models cannot be cleared; an empty list allows nothing."
+msgstr "Orodha ya modeli zinazoruhusiwa za wasifu haiwezi kufutwa; orodha tupu hairuhusu chochote."
+
+#: src/preferences.py
+msgid "The model each role uses, in every session that does not choose its own."
+msgstr "Modeli ambayo kila jukumu linatumia, katika kila kipindi kisichochagua yake."
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Chat"
+msgstr "Gumzo"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Decision"
+msgstr "Uamuzi"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Image"
+msgstr "Picha"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Embedding"
+msgstr "Upachikaji"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one for {1}."
+msgstr "Jukumu {0} halina modeli. Chagua moja kwa {1}."
+
+#: src/widgets/chat_view.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "Chosen: {0} on {1}. Sent once every question here is answered."
+msgstr "Imechaguliwa: {0} kwenye {1}. Itatumwa kila swali hapa likishajibiwa."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this session"
+msgstr "Imejibiwa: {0} kwenye {1}, kwa kipindi hiki"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this run"
+msgstr "Imejibiwa: {0} kwenye {1}, kwa uendeshaji huu"
+
+#: src/widgets/approval_card.py
+msgid "For this run"
+msgstr "Kwa uendeshaji huu"
+
+#: src/widgets/approval_card.py
+msgid "Model needed"
+msgstr "Modeli inahitajika"
+
+#: src/widgets/approval_card.py
+msgid "Waiting for a model"
+msgstr "Inasubiri modeli"
+
+#: src/widgets/approval_card.py
+msgid "Use"
+msgstr "Tumia"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Host for {0}"
+msgstr "Seva pangishi ya {0}"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Model for {0}"
+msgstr "Modeli ya {0}"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Host"
+msgstr "Chagua seva pangishi"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Model"
+msgstr "Chagua modeli"
+
+#: src/widgets/session_guards.py
+msgid "Models"
+msgstr "Modeli"
+
+#: src/widgets/session_guards.py
+msgid "Asking"
+msgstr "Kuuliza"
+
+#: src/widgets/session_guards.py
+msgid "Only These Models"
+msgstr "Modeli hizi pekee"
+
+#: src/widgets/session_guards.py
+msgid "This session may use only the models chosen here."
+msgstr "Kipindi hiki kinaweza kutumia modeli zilizochaguliwa hapa pekee."
+
+#: src/widgets/session_guards.py
+msgid "the model to add"
+msgstr "modeli ya kuongeza"
+
+#: src/widgets/session_guards.py
+msgid "Add Model"
+msgstr "Ongeza modeli"
+
+#: src/widgets/session_guards.py
+msgid "Default: none"
+msgstr "Chaguo-msingi: hakuna"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Default: {0} on {1}"
+msgstr "Chaguo-msingi: {0} kwenye {1}"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Every model of {0}"
+msgstr "Kila modeli ya {0}"
+
+#: src/widgets/session_guards.py
+msgid "Every model"
+msgstr "Kila modeli"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Remove {0} on {1}"
+msgstr "Ondoa {0} kwenye {1}"

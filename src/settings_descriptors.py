@@ -14,8 +14,8 @@ PROFILES = ('tab', 'cli', 'mcp', 'agent')
 # The layering rule's seven layers, from the bottom up.
 LAYERS = ('default', 'profile_default', 'global', 'profile', 'session', 'recipe', 'request')
 KINDS = ('switch', 'number', 'text', 'choice', 'model')
-# Which way a policy setting is tighter: a smaller number, or a choice later or earlier in its order.
-DIRECTIONS = ('smaller', 'later', 'earlier')
+# Which way a policy setting is tighter: a smaller number, or a choice later in its order.
+DIRECTIONS = ('smaller', 'later')
 
 
 class SettingRefused(ValueError):
@@ -110,7 +110,7 @@ class Descriptor:
             raise ValueError(f'{self.key}: unknown kind {self.kind!r}')
         if self.tighter is not None and self.tighter not in DIRECTIONS:
             raise ValueError(f'{self.key}: unknown direction {self.tighter!r}')
-        if self.tighter == 'smaller' and self.kind != 'number' or self.tighter in ('later', 'earlier') and self.kind != 'choice':
+        if self.tighter == 'smaller' and self.kind != 'number' or self.tighter == 'later' and self.kind != 'choice':
             raise ValueError(f'{self.key}: {self.tighter} does not apply to a {self.kind}')
         if self.profile_defaults and not self.per_profile:
             raise ValueError(f'{self.key}: a default per profile needs a value per profile')
@@ -131,9 +131,8 @@ class Descriptor:
             if value is None or than is None:
                 return value is None and than is not None
             return value > than
-        if self.tighter in ('later', 'earlier'):
-            step = self.choices.index(value) - self.choices.index(than)
-            return step < 0 if self.tighter == 'later' else step > 0
+        if self.tighter == 'later':
+            return self.choices.index(value) < self.choices.index(than)
         return False
 
 

@@ -4,8 +4,9 @@ the daemon that serves the data folder. A hidden command: in no help, and not in
 It prints the names of `WHAT` that begin with `PREFIX`, one a line, and nothing else, and its status is 0 whatever
 happens: a shell runs it as the user types. `WHAT` is one of `KINDS`: `hosts` (`hosts/list`: each host's short name
 and name), `collections` (`collections/list`: each name), `tools` (`tools/list`: each name), `sessions`
-(`sessions/list` of the history and of the activity, the newest `SESSIONS` of each: each id) and `settings`
-(`settings/get`: each key). Each is a Read call the daemon answers from its own stores; none makes it ask a host.
+(`sessions/list` of the history and of the activity, the newest `SESSIONS` of each: each id), `settings`
+(`settings/get`: each key) and `chat-roles`, `decision-roles` and `image-roles` (`roles/list`: each name of a role of
+that kind the user added; the scripts name the built-in ones). Each is a Read call the daemon answers from its own stores; none makes it ask a host.
 Models are not completed: `models/list` asks the host for its list whenever the daemon has none at hand.
 
 **It never starts a daemon,** and never takes one over: it connects to the socket alone (`Connection`, never
@@ -67,7 +68,17 @@ def settings(call: Call) -> list:
     return list(values) if isinstance(values, dict) else []
 
 
-KINDS = {'hosts': hosts, 'collections': collections, 'tools': tools, 'sessions': sessions, 'settings': settings}
+def roles_of(kind: str) -> Callable[[Call], list]:
+    """The roles of `kind` the user added (`roles/list`: each name of a role not built in), which a script offers
+    beside the built-in ones it names itself."""
+    def roles(call: Call) -> list:
+        return [role.get('name') for role in _listed(call('roles/list', {}), 'roles')
+                if role.get('kind') == kind and role.get('builtin') is False]
+    return roles
+
+
+KINDS = {'hosts': hosts, 'collections': collections, 'tools': tools, 'sessions': sessions, 'settings': settings,
+         'chat-roles': roles_of('chat'), 'decision-roles': roles_of('decision'), 'image-roles': roles_of('image')}
 
 
 def safe(name: Any, encoding: Optional[str]) -> bool:

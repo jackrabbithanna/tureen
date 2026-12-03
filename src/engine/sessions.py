@@ -41,6 +41,16 @@ def _when(text: str) -> float:
         raise invalid('until: not a time', ('until',)) from None
 
 
+def changed_parts(settings: dict, change: dict) -> dict:
+    """A session's `settings` with each part `change` names given its value, a null one removed."""
+    for part, value in change.items():
+        if value is None:
+            settings.pop(part, None)
+        else:
+            settings[part] = value
+    return settings
+
+
 class SessionCalls(own.Part):
     """The engine's calls on sessions (`Engine` is made of this). Its state: `_session_listeners`."""
 
@@ -163,10 +173,20 @@ class SessionCalls(own.Part):
 
     def update_session(self, params: Any) -> dict:
         """`sessions/update`: rename a session, pin or unpin a listed one, replace its settings, as the settings store
-        allows them, or move a command's session to the history (`origin` `window`, from `cli` alone: any other
+        allows them, or change some of their parts (`settingsChange`: each part named given its new value, null
+        removing it, read and written in one transaction, so a write of another part made meanwhile is kept), or move a command's session to the history (`origin` `window`, from `cli` alone: any other
         change of origin is refused, and nothing is changed). Returns the session."""
         params = own.params('sessions/update', self._in(params))
         context_id = params['contextId']
+        if 'settings' in params and 'settingsChange' in params:
+            raise invalid('settingsChange: give the whole settings or a change of their parts, not both',
+                          ('settingsChange',))
+        if 'settingsChange' in params:
+            try:  # each part as a whole settings value's would be; the whole is checked again as it is written
+                self.settings_store.check_session({part: value for part, value in params['settingsChange'].items()
+                                                   if value is not None})
+            except (MalformedSettings, SettingRefused) as exc:
+                raise invalid(f'settingsChange: {exc}', ('settingsChange',)) from None
         if 'settings' in params:
             try:
                 self.settings_store.check_session(params['settings'])
@@ -190,8 +210,15 @@ class SessionCalls(own.Part):
                 history.pin_session(self.connections, context_id, params['isPinned'])
             if 'settings' in params:
                 runs.set_session_settings(context_id, params['settings'])
+            if 'settingsChange' in params:
+                if runs.change_session_settings(context_id, lambda settings: changed_parts(settings, change)) is None:
+                    return None
             return runs.get_session(context_id)
-        found = self.write(job)
+        change = params.get('settingsChange') or {}
+        try:
+            found = self.write(job)
+        except (MalformedSettings, SettingRefused) as exc:
+            raise invalid(f'settingsChange: {exc}', ('settingsChange',)) from None
         if found is None:
             raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
         if found is False:

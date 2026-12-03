@@ -130,7 +130,7 @@ class Allow:
 @dataclass(frozen=True)
 class Ask:
     """A person is asked. `options` are the option ids to offer, in order; the rest is what the card is worded
-    from. `approval.remember` is not read here: it is the option a card selects first."""
+    from."""
     risk_class: str
     options: tuple
     tool: Tool

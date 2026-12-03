@@ -461,7 +461,12 @@ def methods(daemon):
             store.add_allowed_model(profile, row.get('hostId'), row.get('model'))
         return {}
 
-    return [Method('test/rule', WRITE, rule), Method('test/collection', WRITE, collection),
+    def role(_caller, params):
+        # A role the user added, which no call adds.
+        daemon.runtime.context.storage.db.settings.add_role(params['name'], params.get('kind', 'chat'))
+        return {}
+
+    return [Method('test/rule', WRITE, rule), Method('test/collection', WRITE, collection), Method('test/role', WRITE, role),
             Method('test/allowed', WRITE, allowed), Method('test/state', READ, state), Method('test/orphan', WRITE, orphan),
             Method('test/hold', READ, hold), Method('test/failWrites', WRITE, fail_writes),
             Method('test/askExit', READ, ask_exit), Method('test/command', READ, command),

@@ -42,6 +42,7 @@ src/engine/jobs.py
 src/engine/library.py
 src/engine/lock.py
 src/engine/models.py
+src/engine/roles.py
 src/engine/sessions.py
 src/engine/tools.py
 src/export.py
@@ -129,6 +130,8 @@ src/widgets/model_target.py
 src/widgets/model_conversation_view.py
 src/widgets/agent_view.py
 src/widgets/approval_card.py
+src/widgets/role_picker.py
+src/widgets/session_guards.py
 src/widgets/history_sidebar.py
 src/widgets/workspace_section.py
 src/model_summary.py

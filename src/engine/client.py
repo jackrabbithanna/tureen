@@ -88,6 +88,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'listen_changes',
             # On the remembered answers to approvals.
             'list_rules', 'delete_rule',
+            # On roles and allowed models.
+            'list_roles', 'set_role', 'clear_role', 'list_allowed_models', 'set_allowed_models',
             # On Tureen's tools.
             'list_tools',
             # On the knowledge library.
@@ -141,6 +143,10 @@ NOT_TAKEN = {
                         "own.",
     ('delete_session', 'deadline'): "The engine's bound on stopping the session's runs; the socket's call has "
                                     "none, and the engine's own applies.",
+    ('set_role', 'caller'): "The server's, who asks: a value for every session is the window's alone; a client is "
+                            "the caller its connection is.",
+    ('clear_role', 'caller'): 'The same.',
+    ('set_allowed_models', 'caller'): 'The same.',
 }
 
 
@@ -334,6 +340,23 @@ class EngineClient:
 
     def delete_rule(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('rules/delete', params, timeout)
+
+    # On roles and allowed models (`engine.roles`).
+
+    def list_roles(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('roles/list', params or {}, timeout)
+
+    def set_role(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('roles/set', params, timeout)
+
+    def clear_role(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('roles/clear', params, timeout)
+
+    def list_allowed_models(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('allowedModels/list', params or {}, timeout)
+
+    def set_allowed_models(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('allowedModels/set', params, timeout)
 
     # On Tureen's tools (`engine.tools`).
 

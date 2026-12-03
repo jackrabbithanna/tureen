@@ -39,8 +39,10 @@ from ..structured import InvalidSchema
 from ..tab import ChatEditor
 from ..tool_calling import InvalidTools
 from . import timeline as tl
-from .approval_card import CompactToolRow, chosen, executors
+from .approval_card import (ApprovalCard, CompactToolRow, answer_payload, chosen, executors, owners_picker,
+                            role_chosen, role_question)
 from .decision_images import load
+from .role_picker import Pickers, session_picker
 from .source_views import SourcesView
 from .tool_view import ToolCallsView, tool_renderers
 
@@ -319,7 +321,26 @@ class SearchQuestionRow(tl.InterruptRow):
     A question of the executor's is drawn here too, as its own line (`_draw_options`): the limit of a run's tool
     calls (`tureen:limit`), and an approval whose call has no card. Its words, cleaned, and a button for each of
     its options, made insensitive at a press until the owner says they may be pressed again; a choice kept until
-    the run's other questions have theirs is marked, the other buttons left to change it; once answered, how."""
+    the run's other questions have theirs is marked, the other buttons left to change it; once answered, how. A role's
+    question (`role_question`) is the approval card's large form, with its picker of a model."""
+
+    def __init__(self, timeline):
+        super().__init__(timeline)
+        self.large = None  # made for a role's question
+
+    def _role(self, fields):
+        """A role's question, drawn as the large card."""
+        if self.large is None:
+            self.large = ApprovalCard(lambda option_id: self._send({'optionId': option_id}), self._stop, self._send,
+                                      self._picker)
+            self.append(self.large)
+        self.card.set_visible(False)
+        self.large.set_visible(True)
+        self.large.draw(fields, None, self.said())
+        self.footnote(self.said().get('note'))
+
+    def _picker(self, kind, role, interrupt_id):
+        return owners_picker(self.timeline, kind, role, interrupt_id)
 
     def _choose(self, option_id):
         for button in self.buttons:
@@ -361,6 +382,12 @@ class SearchQuestionRow(tl.InterruptRow):
         self.footnote(said.get('note'))
 
     def draw(self, fields):
+        if role_question(fields):
+            self._role(fields)
+            return
+        self.card.set_visible(True)
+        if self.large is not None:
+            self.large.set_visible(False)
         if executors(fields):
             self._draw_options(fields)
             return
@@ -469,6 +496,9 @@ class ChatTab(Gtk.Box):
         self.timeline.connect('answer', lambda _timeline, task_id, interrupt_id, payload:
                               self._card_answered(task_id, interrupt_id, payload))
         self.timeline.connect('stop', lambda *args: self.stop())
+        # A role question's picker, kept while its question waits.
+        self.role_pickers = Pickers(self._role_picker)
+        self.timeline.pickers = self.role_pickers.get
         self.empty = Adw.StatusPage(
             title=_('Start a Conversation'), icon_name='tureen-chats-symbolic', css_classes=['compact'], vexpand=True,
             description=_('Choose a model and enter a message. Select knowledge collections to ask questions about your documents.'))
@@ -754,6 +784,10 @@ class ChatTab(Gtk.Box):
         except RuntimeError:
             return False
 
+    def _role_picker(self, kind, role):
+        return session_picker(self.context.directory, self.engine, self._call, kind, role, self.strategy.chat_id,
+                              'tab')
+
     def _call(self, call, then=None):
         """An engine call on a worker; `then` on the main loop after it, with what it returned and what it raised
         (None if nothing). Whatever it raises is handed back, so no control is left waiting."""
@@ -949,8 +983,15 @@ class ChatTab(Gtk.Box):
         run's events show what follows; an answer refused (the run moved on, another client answered) leaves the
         cards as the run now stands, and one that failed otherwise leaves the buttons to be pressed again."""
         task_id = reader.task_id
-        option = payload.get('optionId') if isinstance(payload, dict) else None
-        if not isinstance(option, str) or not self._ready(task_id):
+        asked_item = next((item for _s, item in _items(reader) if item.kind == rd.INTERRUPT
+                           and item.fields.get('interruptId') == interrupt_id), None)
+        if asked_item is not None and role_question(asked_item.fields):
+            # A role's model: the payload as the card made it.
+            option = dict(payload) if isinstance(payload, dict) and payload.get('hostId') and payload.get(
+                'model') else None
+        else:
+            option = payload.get('optionId') if isinstance(payload, dict) else None
+        if not isinstance(option, (str, dict)) or not self._ready(task_id):
             self.timeline.relabel()
             return
         asked = self._open_questions(reader)
@@ -962,8 +1003,8 @@ class ChatTab(Gtk.Box):
         if any(item.fields.get('interruptId') not in choices for item in asked):
             self.timeline.relabel()
             return
-        entries = [ev.resume_entry(item.fields['interruptId'], payload={'optionId': choices[item.fields['interruptId']]})
-                   for item in asked]
+        entries = [ev.resume_entry(item.fields['interruptId'], payload=answer_payload(
+            choices[item.fields['interruptId']])) for item in asked]
         self._choices.pop(task_id, None)
         sent = self._generations.get(task_id)
 
@@ -1149,10 +1190,18 @@ class ChatTab(Gtk.Box):
         if row.kind == tl.INTERRUPT:
             if not executors(row.fields):
                 return {'ready': row.task_id in self._generations and not self.closing}
-            return {'ready': self._ready(row.task_id), 'offered': row.task_id == self.task_id,
-                    'note': self._note_of(row),
-                    **chosen(self._choices.get(row.task_id), row.fields.get('interruptId'),
-                             row.fields.get('options'))}
+            said = {'ready': self._ready(row.task_id), 'offered': row.task_id == self.task_id,
+                    'note': self._note_of(row)}
+            choice = (self._choices.get(row.task_id) or {}).get(row.fields.get('interruptId'))
+            if role_question(row.fields):
+                hosts = {host['id']: host.get('name') or host['id'] for host in self.context.directory.hosts}
+                tool = self.context.directory.tool((row.fields.get('metadata') or {}).get('tool'))
+                said.update(hosts=hosts, title=tool['title'] if tool else None)
+                if isinstance(choice, dict):
+                    said.update(role_chosen(choice, hosts))
+                return said
+            return {**said, **chosen(self._choices.get(row.task_id), row.fields.get('interruptId'),
+                                     row.fields.get('options'))}
         if row.kind not in (tl.ASSISTANT, tl.ENDING):
             return None
         record, reader = self._record(row.task_id)
@@ -1269,6 +1318,9 @@ class ChatTab(Gtk.Box):
         session = self.timeline.session
         if session is None:
             return
+        self.role_pickers.keep({item.fields.get('interruptId') for reader in session.runs.values()
+                                for _stretch, item in _items(reader) if item.kind == rd.INTERRUPT
+                                and item.fields.get('state') == rd.OPEN and not item.fields.get('ended')})
         reader = session.runs.get(task_id)
         if reader is None:
             return
@@ -1687,6 +1739,7 @@ class ChatTab(Gtk.Box):
             self._call(stop_working)
         self.closing, self._discard_on_close = True, delete
         self._close_callback = on_done
+        self.role_pickers.close()
         self.editor.close()
         self._close_dialogs()
         if self.sending is not None:

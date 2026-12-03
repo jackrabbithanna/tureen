@@ -1,5 +1,6 @@
-"""The approval card: a question of the executor's (an approval of a tool call, or a limit reached) put to a person,
-in a large form and a small one that read the question the same way and say it in the same words.
+"""The approval card: a question of the executor's (an approval of a tool call, a limit reached, or which model a role
+with none is to use) put to a person, in a large form and a small one that read the question the same way and say it
+in the same words.
 
 - `ApprovalCard`, the large form, a widget of its own that needs only the question's fields (the reader's interrupt
   item), the call's name and arguments, and two callables: `answer(option_id)` and `stop()`. It shows what kind of
@@ -7,6 +8,10 @@ in a large form and a small one that read the question the same way and say it i
   the model and its host, whether it is asked about every time), the arguments as they were written, read-only and
   pretty, when an answer is due, a button for each option offered (by its id and name, styled by its kind), and Stop
   Run for an approval. Once the question no longer waits: how it was answered, or that it was not, and no buttons.
+  A role's question (`role_question`) is "Model needed": the role and the tool, a host and model picker limited to
+  the allowed models of the role's kind (a `role_picker.RolePicker` the owner makes, `picker(kind, role)`), whether
+  the choice holds for this run or for the session, Use and Stop Run; Use answers with `choose(payload)`
+  (`{hostId, model, remember}`, the executor's `ROLE_SCHEMA`).
 - `ApprovalRow`, a timeline's row for `row_widgets[INTERRUPT]` (the Agents tab's):
   the executor's questions as the large card, any other (a pause) as the timeline's own row asks it.
 - `CompactToolRow`, the small form, a timeline's row for `row_widgets[TOOL]` (the chat's): the call in one line, its
@@ -34,10 +39,53 @@ from .timeline import plain
 EXECUTOR = 'executor'
 
 
+# The executor's question of a role's model (`tools.executor.ROLE_QUESTION`), and how long a choice holds.
+ROLE = 'role'
+FOR_RUN, FOR_SESSION = 'run', 'session'
+
+
+def role_question(fields: dict) -> bool:
+    """Whether a question is the executor's of which model a role is to use."""
+    ours = fields.get('metadata') or {}
+    return (fields.get('reason') == ev.QUESTION and ours.get('asker') == EXECUTOR and ours.get('question') == ROLE
+            and isinstance(ours.get('role'), str))
+
+
 def executors(fields: dict) -> bool:
-    """Whether a question is the executor's: an approval of a call, or a limit of the run's."""
-    return fields.get('reason') in (ev.APPROVAL, ev.LIMIT) and (fields.get('metadata') or {}).get(
-        'asker') == EXECUTOR
+    """Whether a question is the executor's: an approval of a call, a limit of the run's, or a role's model."""
+    return (fields.get('reason') in (ev.APPROVAL, ev.LIMIT) and (fields.get('metadata') or {}).get(
+        'asker') == EXECUTOR) or role_question(fields)
+
+
+def role_payload(binding: tuple, remember: str) -> dict:
+    """The answer to a role's question: the host and model chosen, and how long it holds."""
+    return {'hostId': binding[0], 'model': binding[1], 'remember': remember}
+
+
+def answer_payload(choice) -> dict:
+    """The answer a choice kept until the run's other questions have theirs makes: a role's model chosen (a dict,
+    as `role_payload` made it), or an option's id."""
+    return dict(choice) if isinstance(choice, dict) else {'optionId': choice}
+
+
+def role_chosen(choice: dict, hosts: dict) -> dict:
+    """What a role question's card says of the model chosen and not yet sent (`choice`, `chosen`); `hosts` names
+    each host by its id."""
+    host = hosts.get(choice.get('hostId')) or choice.get('hostId')
+    return {'choice': ROLE, 'chosen': _('Chosen: {0} on {1}. Sent once every question here is answered.').format(
+        plain(choice.get('model')), plain(host))}
+
+
+def role_words(fields: dict, hosts: Optional[dict] = None) -> str:
+    """How a role's question that no longer waits ended: the model chosen, on which host (its name in `hosts`), and
+    for how long; else as any question's (`answered_words`)."""
+    payload = fields.get('payload')
+    if fields.get('state') == ev.RESOLVED and isinstance(payload, dict) and payload.get('model'):
+        host = str(payload.get('hostId') or '')
+        words = (_('Answered: {0} on {1}, for this session') if payload.get('remember') == FOR_SESSION
+                 else _('Answered: {0} on {1}, for this run'))
+        return plain(words.format(payload['model'], (hosts or {}).get(host) or host))
+    return tl.answered_words(fields, [])
 
 
 @dataclass(frozen=True)
@@ -121,10 +169,11 @@ class ApprovalCard(Gtk.Box):
     questions have theirs, marked, the other buttons left to change it). A press makes every answer insensitive at
     once, until the owner draws the card again saying it is ready."""
 
-    def __init__(self, answer: Callable[[str], None], stop: Optional[Callable[[], None]] = None) -> None:
+    def __init__(self, answer: Callable[[str], None], stop: Optional[Callable[[], None]] = None,
+                 choose: Optional[Callable[[dict], None]] = None, picker: Optional[Callable] = None) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6, css_classes=['card', 'timeline-card'],
                          accessible_role=Gtk.AccessibleRole.GROUP)
-        self._answer, self._stop = answer, stop
+        self._answer, self._stop, self._choose, self._picker = answer, stop, choose, picker
         self.kind = tl._caption('', 'caption-heading')
         top = Gtk.Box(spacing=12)
         self.title = tl._caption('', 'heading')
@@ -138,18 +187,72 @@ class ApprovalCard(Gtk.Box):
         self.arguments_heading = tl._caption(_('Arguments'), 'caption-heading')
         self.arguments = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.expires = tl._label(css_classes=['dim-label'])
+        # A role's question: the picker (made for the question, by the owner's `picker`), and how long it holds.
+        self.choice = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, visible=False)
+        self.role_picker: Optional[Gtk.Widget] = None
+        self._picked_handler = 0
+        self.for_run = Gtk.CheckButton(label=_('For this run'), active=True)
+        self.for_session = Gtk.CheckButton(label=_('For this session'), group=self.for_run)
+        lasting = Gtk.Box(spacing=12)
+        lasting.append(self.for_run)
+        lasting.append(self.for_session)
+        self.choice.append(lasting)
+        self.use_button: Optional[Gtk.Button] = None
+        self._question: Optional[str] = None
         self.actions = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=6, row_spacing=6,
                                    max_children_per_line=7, homogeneous=False)
         self.chosen = tl._label(css_classes=['dim-label'])
         self.answered = tl._label(css_classes=['dim-label'])
         for widget in (self.kind, top, self.message, self.facts, self.arguments_heading, self.arguments, self.expires,
-                       self.actions, self.chosen, self.answered):
+                       self.choice, self.actions, self.chosen, self.answered):
             self.append(widget)
         self.buttons: List[Gtk.Button] = []  # the answers, then Stop Run when offered
         self.stop_button: Optional[Gtk.Button] = None
         self._ids: List[str] = []
         self._shown: Optional[tuple] = None
         self._arguments: Optional[str] = None
+        self._ready = False
+
+    def _used(self) -> None:
+        """Use: the model the picker holds, for the run or the session, answered at once."""
+        binding = self.role_picker.selection() if self.role_picker is not None else None
+        if binding is None or self._choose is None:
+            return
+        for button in self.buttons:
+            if button is not self.stop_button:
+                button.set_sensitive(False)
+        if self.use_button is not None:
+            self.use_button.set_sensitive(False)
+        self._choose(role_payload(binding, FOR_SESSION if self.for_session.get_active() else FOR_RUN))
+
+    def _picked(self, *_args) -> None:
+        if self.use_button is not None:
+            self.use_button.set_sensitive(self._ready and self.role_picker is not None
+                                          and self.role_picker.selection() is not None)
+
+    def _show_picker(self, fields: dict, waiting: bool) -> None:
+        """A role's question's picker, made once for the question while it waits; gone once it is answered."""
+        ours = fields.get('metadata') or {}
+        question = fields.get('interruptId') if waiting else None
+        taken = self.role_picker is not None and self.role_picker.get_parent() is not self.choice
+        if question != self._question or taken:  # taken: shown by a card the question was drawn in since
+            self._question = question
+            if self.role_picker is not None:
+                # The owner keeps the picker while its question waits (`role_picker.Pickers`), and disposes it.
+                self.role_picker.disconnect(self._picked_handler)
+                if self.role_picker.get_parent() is self.choice:
+                    self.choice.remove(self.role_picker)
+                self.role_picker = None
+            made = (self._picker(str(ours.get('roleKind') or 'chat'), str(ours.get('role') or ''), question)
+                    if question is not None and self._picker is not None else None)
+            if made is not None:
+                parent = made.get_parent()
+                if parent is not None:
+                    parent.remove(made)  # shown by another card the question was drawn in before
+                self.role_picker = made
+                self._picked_handler = made.connect('changed', self._picked)
+                self.choice.prepend(made)
+        self.choice.set_visible(self.role_picker is not None)
 
     def _pressed(self, option_id: str) -> None:
         for button in self.buttons:
@@ -176,27 +279,35 @@ class ApprovalCard(Gtk.Box):
     def draw(self, fields: dict, call: Optional[dict] = None, said: Optional[dict] = None) -> None:
         said = said or {}
         limit = fields.get('reason') == ev.LIMIT
+        role = role_question(fields)
         waiting = fields.get('state') == rd.OPEN and not fields.get('ended')
-        heading = _('Limit reached') if limit else _('Approval needed')
+        heading = _('Limit reached') if limit else _('Model needed') if role else _('Approval needed')
         self.kind.set_text(heading)
         ours = fields.get('metadata') or {}
         title = '' if limit else plain(said.get('title') or ours.get('tool') or (call or {}).get('name'))
         self._show(self.title, title)
         self.update_property([Gtk.AccessibleProperty.LABEL], [title or heading])
-        self.state.set_text(_('Waiting for approval') if waiting and not limit else '')
+        self.state.set_text(_('Waiting for a model') if waiting and role else
+                            _('Waiting for approval') if waiting and not limit else '')
         self._show(self.message, plain(fields.get('message')))
-        self._show(self.facts, '\n'.join(fact_lines(fields, said.get('host'))))
+        facts = [_('Role: {0}').format(plain(ours.get('role')))] if role else fact_lines(fields, said.get('host'))
+        self._show(self.facts, '\n'.join(facts))
+        self._show_picker(fields, waiting and role)
         whole = tl.arguments_text((call or {}).get('arguments') or '')[1] if waiting and call else ''
         self._show_arguments(whole)
         self.arguments_heading.set_visible(bool(whole))
         self.arguments.set_visible(bool(whole))
         self._show(self.expires, expires_words(fields.get('expiresAt')) if waiting else None)
         given = fields.get('options') or []
-        key = (waiting, limit, json.dumps(given))
+        key = (waiting, limit, role, json.dumps(given))
         if key != self._shown:
             self._shown = key
             self.actions.remove_all()
-            self.buttons, self._ids, self.stop_button = [], [], None
+            self.buttons, self._ids, self.stop_button, self.use_button = [], [], None, None
+            if waiting and role:
+                self.use_button = Gtk.Button(label=_('Use'), css_classes=['suggested-action'])
+                self.use_button.connect('clicked', lambda *args: self._used())
+                self.actions.append(self.use_button)
             for option in options_of(given) if waiting else ():
                 button = option_button(option, large=True)
                 button.connect('clicked', lambda _button, option_id=option.id: self._pressed(option_id))
@@ -208,14 +319,26 @@ class ApprovalCard(Gtk.Box):
                 self.stop_button.connect('clicked', lambda *args: self._stop() if self._stop is not None else None)
                 self.actions.append(self.stop_button)
                 self.buttons.append(self.stop_button)
-        ready = bool(said.get('ready'))
+        ready = self._ready = bool(said.get('ready'))
         choice = said.get('choice') if waiting else None
         for button, option_id in zip(self.buttons, self._ids):
             button.set_sensitive(ready)
             tl.mark(button, option_id == choice)
-        self.actions.set_visible(bool(self.buttons))
+        if self.use_button is not None:
+            self._picked()
+            tl.mark(self.use_button, choice == ROLE)
+            self.for_run.set_sensitive(ready)
+            self.for_session.set_sensitive(ready)
+        self.actions.set_visible(bool(self.buttons) or self.use_button is not None)
         self._show(self.chosen, said.get('chosen') if waiting else None)
-        self._show(self.answered, None if waiting else tl.answered_words(fields, given))
+        answered = role_words(fields, said.get('hosts')) if role else tl.answered_words(fields, given)
+        self._show(self.answered, None if waiting else answered)
+
+
+def owners_picker(timeline, kind: str, role: str, interrupt_id: str):
+    """The picker a timeline's owner gives a role's question (`Timeline.pickers`), or None."""
+    made = getattr(timeline, 'pickers', None) if timeline is not None else None
+    return made(kind, role, interrupt_id) if made is not None else None
 
 
 class ApprovalRow(tl.InterruptRow):
@@ -226,8 +349,14 @@ class ApprovalRow(tl.InterruptRow):
 
     def __init__(self, timeline: tl.Timeline) -> None:
         super().__init__(timeline)
-        self.large = ApprovalCard(lambda option_id: self._send({'optionId': option_id}), self._stop)
+        self.large = ApprovalCard(lambda option_id: self._send({'optionId': option_id}), self._stop, self._send,
+                                  self._picker)
         self.append(self.large)
+
+    def _picker(self, kind: str, role: str, interrupt_id: str):
+        """The owner's picker for a role's question (`timeline.pickers`, a callable of the kind, the role and the
+        question's interrupt id)."""
+        return owners_picker(self.timeline, kind, role, interrupt_id)
 
     def draw(self, fields):
         said = self.said()

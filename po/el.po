@@ -1601,14 +1601,6 @@ msgid "When to ask before a tool reaches the network."
 msgstr "Πότε να ρωτάει πριν ένα εργαλείο αποκτήσει πρόσβαση στο δίκτυο."
 
 #: src/settings_policy.py
-msgid "Remember approvals for"
-msgstr "Απομνημόνευση εγκρίσεων για"
-
-#: src/settings_policy.py
-msgid "How long an approval lasts unless you choose otherwise."
-msgstr "Πόσο διαρκεί μια έγκριση, εκτός αν επιλέξετε διαφορετικά."
-
-#: src/settings_policy.py
 msgid "Approval wait (seconds)"
 msgstr "Αναμονή έγκρισης (δευτερόλεπτα)"
 
@@ -7103,3 +7095,148 @@ msgstr "Η εργασία σταμάτησε από αλλού: στο παρά�
 #: src/cli/collections.py
 msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
 msgstr "Η υπηρεσία παρασκηνίου του Tureen δεν απάντησε όταν της ζητήθηκε να σταματήσει την εργασία, οπότε δεν είναι γνωστό αν σταμάτησε."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} on {1} is not among the allowed models."
+msgstr "Το {0} στο {1} δεν είναι στα επιτρεπόμενα μοντέλα."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a chat model of {1}."
+msgstr "Το {0} δεν είναι μοντέλο συνομιλίας του {1}."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a decision model of {1}."
+msgstr "Το {0} δεν είναι μοντέλο αποφάσεων του {1}."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not an image model of {1}."
+msgstr "Το {0} δεν είναι μοντέλο εικόνων του {1}."
+
+#: src/engine/roles.py
+msgid "A profile’s list of allowed models cannot be cleared; an empty list allows nothing."
+msgstr "Η λίστα επιτρεπόμενων μοντέλων ενός προφίλ δεν μπορεί να διαγραφεί· μια κενή λίστα δεν επιτρέπει τίποτα."
+
+#: src/preferences.py
+msgid "The model each role uses, in every session that does not choose its own."
+msgstr "Το μοντέλο που χρησιμοποιεί κάθε ρόλος, σε κάθε συνεδρία που δεν επιλέγει δικό της."
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Chat"
+msgstr "Συνομιλία"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Decision"
+msgstr "Απόφαση"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Image"
+msgstr "Εικόνα"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Embedding"
+msgstr "Ενσωμάτωση"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one for {1}."
+msgstr "Ο ρόλος {0} δεν έχει μοντέλο. Επιλέξτε ένα για το {1}."
+
+#: src/widgets/chat_view.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "Chosen: {0} on {1}. Sent once every question here is answered."
+msgstr "Επιλέχθηκε: {0} στο {1}. Αποστέλλεται μόλις απαντηθεί κάθε ερώτηση εδώ."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this session"
+msgstr "Απαντήθηκε: {0} στο {1}, για αυτή τη συνεδρία"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this run"
+msgstr "Απαντήθηκε: {0} στο {1}, για αυτή την εκτέλεση"
+
+#: src/widgets/approval_card.py
+msgid "For this run"
+msgstr "Για αυτή την εκτέλεση"
+
+#: src/widgets/approval_card.py
+msgid "Model needed"
+msgstr "Απαιτείται μοντέλο"
+
+#: src/widgets/approval_card.py
+msgid "Waiting for a model"
+msgstr "Αναμονή για μοντέλο"
+
+#: src/widgets/approval_card.py
+msgid "Use"
+msgstr "Χρήση"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Host for {0}"
+msgstr "Διακομιστής για {0}"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Model for {0}"
+msgstr "Μοντέλο για {0}"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Host"
+msgstr "Επιλέξτε διακομιστή"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Model"
+msgstr "Επιλέξτε μοντέλο"
+
+#: src/widgets/session_guards.py
+msgid "Models"
+msgstr "Μοντέλα"
+
+#: src/widgets/session_guards.py
+msgid "Asking"
+msgstr "Ερωτήσεις"
+
+#: src/widgets/session_guards.py
+msgid "Only These Models"
+msgstr "Μόνο αυτά τα μοντέλα"
+
+#: src/widgets/session_guards.py
+msgid "This session may use only the models chosen here."
+msgstr "Αυτή η συνεδρία μπορεί να χρησιμοποιεί μόνο τα μοντέλα που επιλέγονται εδώ."
+
+#: src/widgets/session_guards.py
+msgid "the model to add"
+msgstr "το μοντέλο προς προσθήκη"
+
+#: src/widgets/session_guards.py
+msgid "Add Model"
+msgstr "Προσθήκη μοντέλου"
+
+#: src/widgets/session_guards.py
+msgid "Default: none"
+msgstr "Προεπιλογή: κανένα"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Default: {0} on {1}"
+msgstr "Προεπιλογή: {0} στο {1}"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Every model of {0}"
+msgstr "Κάθε μοντέλο του {0}"
+
+#: src/widgets/session_guards.py
+msgid "Every model"
+msgstr "Κάθε μοντέλο"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Remove {0} on {1}"
+msgstr "Αφαίρεση {0} στο {1}"

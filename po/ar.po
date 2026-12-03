@@ -1554,14 +1554,6 @@ msgid "When to ask before a tool reaches the network."
 msgstr "متى يُسأل قبل أن تصل أداة إلى الشبكة."
 
 #: src/settings_policy.py
-msgid "Remember approvals for"
-msgstr "تذكّر الموافقات لمدة"
-
-#: src/settings_policy.py
-msgid "How long an approval lasts unless you choose otherwise."
-msgstr "المدة التي تبقى فيها الموافقة سارية ما لم تختر غير ذلك."
-
-#: src/settings_policy.py
 msgid "Approval wait (seconds)"
 msgstr "انتظار الموافقة (بالثواني)"
 
@@ -6990,3 +6982,148 @@ msgstr "أُوقفت المهمة من مكان آخر: في نافذة Tureen �
 #: src/cli/collections.py
 msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
 msgstr "لم تُجب خدمة Tureen في الخلفية حين طُلب منها إيقاف المهمة، لذا لا يُعرف إن كانت قد توقفت."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} on {1} is not among the allowed models."
+msgstr "{0} على {1} ليس من النماذج المسموح بها."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a chat model of {1}."
+msgstr "{0} ليس نموذج محادثة على {1}."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a decision model of {1}."
+msgstr "{0} ليس نموذج قرار على {1}."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not an image model of {1}."
+msgstr "{0} ليس نموذج صور على {1}."
+
+#: src/engine/roles.py
+msgid "A profile’s list of allowed models cannot be cleared; an empty list allows nothing."
+msgstr "لا يمكن مسح قائمة النماذج المسموح بها لملف التعريف؛ القائمة الفارغة لا تسمح بشيء."
+
+#: src/preferences.py
+msgid "The model each role uses, in every session that does not choose its own."
+msgstr "النموذج الذي يستخدمه كل دور، في كل جلسة لا تختار نموذجها الخاص."
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Chat"
+msgstr "محادثة"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Decision"
+msgstr "قرار"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Image"
+msgstr "صورة"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Embedding"
+msgstr "تضمين"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one for {1}."
+msgstr "الدور {0} ليس له نموذج. اختر نموذجًا لـ {1}."
+
+#: src/widgets/chat_view.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "Chosen: {0} on {1}. Sent once every question here is answered."
+msgstr "المختار: {0} على {1}. يُرسل عند الإجابة عن كل سؤال هنا."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this session"
+msgstr "تمت الإجابة: {0} على {1}، لهذه الجلسة"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this run"
+msgstr "تمت الإجابة: {0} على {1}، لهذا التشغيل"
+
+#: src/widgets/approval_card.py
+msgid "For this run"
+msgstr "لهذا التشغيل"
+
+#: src/widgets/approval_card.py
+msgid "Model needed"
+msgstr "مطلوب نموذج"
+
+#: src/widgets/approval_card.py
+msgid "Waiting for a model"
+msgstr "بانتظار نموذج"
+
+#: src/widgets/approval_card.py
+msgid "Use"
+msgstr "استخدام"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Host for {0}"
+msgstr "المضيف لـ {0}"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Model for {0}"
+msgstr "النموذج لـ {0}"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Host"
+msgstr "اختر مضيفًا"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Model"
+msgstr "اختر نموذجًا"
+
+#: src/widgets/session_guards.py
+msgid "Models"
+msgstr "النماذج"
+
+#: src/widgets/session_guards.py
+msgid "Asking"
+msgstr "السؤال"
+
+#: src/widgets/session_guards.py
+msgid "Only These Models"
+msgstr "هذه النماذج فقط"
+
+#: src/widgets/session_guards.py
+msgid "This session may use only the models chosen here."
+msgstr "يمكن لهذه الجلسة استخدام النماذج المختارة هنا فقط."
+
+#: src/widgets/session_guards.py
+msgid "the model to add"
+msgstr "النموذج المراد إضافته"
+
+#: src/widgets/session_guards.py
+msgid "Add Model"
+msgstr "إضافة نموذج"
+
+#: src/widgets/session_guards.py
+msgid "Default: none"
+msgstr "الافتراضي: لا شيء"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Default: {0} on {1}"
+msgstr "الافتراضي: {0} على {1}"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Every model of {0}"
+msgstr "كل نماذج {0}"
+
+#: src/widgets/session_guards.py
+msgid "Every model"
+msgstr "كل النماذج"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Remove {0} on {1}"
+msgstr "إزالة {0} على {1}"

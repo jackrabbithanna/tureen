@@ -2,14 +2,21 @@
 #
 # zsh completion for tureen, Tureen's command line. Installed where zsh looks for completion functions
 # (data/meson.build). The commands and their options are fixed text, kept in step with the command line's parsers
-# by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions and settings come from
-# `tureen complete`, which asks a Tureen that is running and never starts one: with none running, nothing is
+# by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions, settings and the roles the user
+# added come from `tureen complete`, which asks a Tureen that is running and never starts one: with none running, nothing is
 # offered. compadd quotes each name as one word as it inserts it.
 
 # The names of $1, from a Tureen that is running.
 _tureen_names() {
   local -a names
   names=(${(f)"$(tureen complete $1 2>/dev/null </dev/null)"})
+  compadd -a names
+}
+
+# The roles of kind $1: the built-in ones, $2, and those the user added, from a Tureen that is running.
+_tureen_roles() {
+  local -a names
+  names=(${=2} ${(f)"$(tureen complete $1-roles 2>/dev/null </dev/null)"})
   compadd -a names
 }
 
@@ -92,7 +99,7 @@ _tureen__chat() {
     '--continue=[a new turn in this session]:session:_tureen_names sessions' \
     '--host=[the model'\''s host]:host:_tureen_names hosts' \
     '--model=[the model]:model: ' \
-    '--role=[a role whose model to use]:role:(writer orchestrator)' \
+    '--role=[a role whose model to use]:role:_tureen_roles chat "writer orchestrator"' \
     $_tureen_run \
     '1::prompt: '
 }
@@ -151,7 +158,7 @@ _tureen__decide() {
     '*--image=[an image the questions are also about]:file:_files' \
     '--host=[the model'\''s host]:host:_tureen_names hosts' \
     '--model=[the model]:model: ' \
-    '--role=[a role whose model to use]:role:(judge)' \
+    '--role=[a role whose model to use]:role:_tureen_roles decision judge' \
     $_tureen_run
 }
 
@@ -215,7 +222,7 @@ _tureen__image() {
     '--count=[how many images, from 1 to 4]:number: ' \
     '--host=[the model'\''s host]:host:_tureen_names hosts' \
     '--model=[the model]:model: ' \
-    '--role=[a role whose model to use]:role:(illustrator)' \
+    '--role=[a role whose model to use]:role:_tureen_roles image illustrator' \
     $_tureen_run \
     '1:prompt: '
 }

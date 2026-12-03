@@ -1499,14 +1499,6 @@ msgid "When to ask before a tool reaches the network."
 msgstr "ツールがネットワークにアクセスする前にいつ確認するか。"
 
 #: src/settings_policy.py
-msgid "Remember approvals for"
-msgstr "承認を記憶する期間"
-
-#: src/settings_policy.py
-msgid "How long an approval lasts unless you choose otherwise."
-msgstr "特に選ばない限り、承認が有効な期間。"
-
-#: src/settings_policy.py
 msgid "Approval wait (seconds)"
 msgstr "承認の待ち時間（秒）"
 
@@ -6872,3 +6864,148 @@ msgstr "ジョブは別の場所で停止されました: Tureen のウィンド
 #: src/cli/collections.py
 msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
 msgstr "Tureen のバックグラウンドサービスがジョブの停止要求に応答しなかったため、停止したかどうかは不明です。"
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} on {1} is not among the allowed models."
+msgstr "{1} の {0} は許可されたモデルに含まれていません。"
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a chat model of {1}."
+msgstr "{0} は {1} のチャットモデルではありません。"
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a decision model of {1}."
+msgstr "{0} は {1} の判定モデルではありません。"
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not an image model of {1}."
+msgstr "{0} は {1} の画像モデルではありません。"
+
+#: src/engine/roles.py
+msgid "A profile’s list of allowed models cannot be cleared; an empty list allows nothing."
+msgstr "プロファイルの許可モデル一覧は消去できません。空の一覧は何も許可しません。"
+
+#: src/preferences.py
+msgid "The model each role uses, in every session that does not choose its own."
+msgstr "各ロールが使うモデル。独自に選ばないすべてのセッションで使われます。"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Chat"
+msgstr "チャット"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Decision"
+msgstr "判定"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Image"
+msgstr "画像"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Embedding"
+msgstr "埋め込み"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one for {1}."
+msgstr "ロール {0} にモデルがありません。{1} のために選んでください。"
+
+#: src/widgets/chat_view.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "Chosen: {0} on {1}. Sent once every question here is answered."
+msgstr "選択: {1} の {0}。ここのすべての質問に答えると送信されます。"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this session"
+msgstr "回答済み: {1} の {0} (このセッション)"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this run"
+msgstr "回答済み: {1} の {0} (この実行)"
+
+#: src/widgets/approval_card.py
+msgid "For this run"
+msgstr "この実行のみ"
+
+#: src/widgets/approval_card.py
+msgid "Model needed"
+msgstr "モデルが必要です"
+
+#: src/widgets/approval_card.py
+msgid "Waiting for a model"
+msgstr "モデルを待っています"
+
+#: src/widgets/approval_card.py
+msgid "Use"
+msgstr "使用"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Host for {0}"
+msgstr "{0} のホスト"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Model for {0}"
+msgstr "{0} のモデル"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Host"
+msgstr "ホストを選択"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Model"
+msgstr "モデルを選択"
+
+#: src/widgets/session_guards.py
+msgid "Models"
+msgstr "モデル"
+
+#: src/widgets/session_guards.py
+msgid "Asking"
+msgstr "確認"
+
+#: src/widgets/session_guards.py
+msgid "Only These Models"
+msgstr "これらのモデルのみ"
+
+#: src/widgets/session_guards.py
+msgid "This session may use only the models chosen here."
+msgstr "このセッションはここで選んだモデルだけを使えます。"
+
+#: src/widgets/session_guards.py
+msgid "the model to add"
+msgstr "追加するモデル"
+
+#: src/widgets/session_guards.py
+msgid "Add Model"
+msgstr "モデルを追加"
+
+#: src/widgets/session_guards.py
+msgid "Default: none"
+msgstr "既定: なし"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Default: {0} on {1}"
+msgstr "既定: {1} の {0}"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Every model of {0}"
+msgstr "{0} のすべてのモデル"
+
+#: src/widgets/session_guards.py
+msgid "Every model"
+msgstr "すべてのモデル"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Remove {0} on {1}"
+msgstr "{1} の {0} を削除"

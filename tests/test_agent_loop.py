@@ -21,6 +21,8 @@ from src.engine.errors import InvalidParamsError
 from src.runtime import APP_KINDS
 from src.settings_registry import AGENT_PROMPT, DEFAULT_AGENT_PROMPT
 from test_chat_run import LoopCase, answering, bare, broken, call, done, piece, waiting, wire_checked
+from src.tools import READ, Risk, RoleUnbound
+from tool_kit import Roled
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = rec.target('a41d', 'one')
@@ -507,6 +509,165 @@ class ProfileTests(AgentCase):
         self.run_agent([piece('Yes.'), done()], system='Answer in English.')
         self.assertTrue(self.given()[0]['content'].endswith('\n\nAnswer in English.'))
         self.assertNotIn('French', self.given()[0]['content'])
+
+
+class Judged(Roled):
+    """Asks the model the role judge, a decision role, is bound to."""
+    name, title = 'kit_judged', 'Judged'
+
+    def risk(self, args, ctx):
+        bound = ctx.resolve_role('judge') if ctx.resolve_role is not None else None
+        if bound is None:
+            raise RoleUnbound('The role judge is not bound to a model this run may use.', 'judge', 'decision')
+        return Risk(READ, host_id=bound[0], model=bound[1])
+
+
+class RoleQuestionTests(AgentCase):
+    """A call whose role has no model asks which, from the run's log alone: kept for the run, or for the session."""
+
+    def open(self):
+        self.kit['kit_roled'] = self.__dict__.setdefault('roled', Roled())
+        self.kit['kit_judged'] = self.__dict__.setdefault('judged', Judged())
+        return super().open()
+
+    def interrupts(self, task_id):
+        """The questions the run's last stretch ended with: (reason, tool call's name, role or None)."""
+        starts = self.starts(task_id)
+        return [(item['reason'], starts[item['toolCallId']]['toolCallName'], self.ours(item).get('role'))
+                for item in self.closing(task_id)['outcome']['interrupts']]
+
+    def test_a_call_switched_off_or_denied_is_refused_unasked_though_its_role_is_unbound(self):
+        self.db.rules.add('tool', 'deny', tool='kit_judged')
+        task = self.run_agent([piece(calls=[bare('kit_roled'), bare('kit_judged')]), done()],
+                              [piece('Neither.'), done()], tools=['kit_read', 'kit_judged'])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.ended(task['id']), [('kit_roled', 'refused', 'switched_off'),
+                                                  ('kit_judged', 'refused', 'deny')])
+        self.assertEqual(self.stored_of(task['id'], ev.RUN_FINISHED)[0]['outcome'].get('interrupts'), None)
+
+    def test_a_role_question_and_an_approval_and_two_roles_are_asked_in_one_round(self):
+        task = self.run_agent([piece(calls=[bare('kit_roled'), call('kit_network', url='https://example.org'),
+                                            bare('kit_judged')]), done()])
+        self.assertIn(task['status']['state'], rec.WAITING)
+        self.assertEqual(sorted(self.interrupts(task['id'])),
+                         sorted([(ev.QUESTION, 'kit_roled', 'writer'), (ev.APPROVAL, 'kit_network', None),
+                                 (ev.QUESTION, 'kit_judged', 'judge')]))
+        self.assertEqual(self.roled.models, [])
+
+    def choose(self, task_id, host_id, model, remember='run'):
+        item = self.asked(task_id)
+        payload = {'hostId': host_id, 'model': model, 'remember': remember}
+        self.engine.send(test_engine.answer(task_id, [ev.resume_entry(item['id'], payload=payload)],
+                                            int(self.task(task_id)['generation'])))
+        return self.reach(task_id, *rec.TERMINAL, *rec.WAITING)
+
+    def test_an_unbound_role_pauses_is_answered_and_the_choice_holds_for_the_run_alone(self):
+        task = self.run_agent([piece('Writing.', calls=[bare('kit_roled')]), done()])
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        item = self.asked(task['id'])
+        self.assertEqual((item['reason'], self.ours(item)['role'], self.ours(item)['tool']),
+                         (ev.QUESTION, 'writer', 'kit_roled'))
+        self.assertEqual(self.roled.models, [])
+        self.script += [answering(piece(calls=[bare('kit_roled')]), done()), answering(piece('Written twice.'), done())]
+        task = self.choose(task['id'], 'b52e', 'two')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        # The second call of the run is not asked about: the run's choice is read from its log.
+        self.assertEqual(self.roled.models, [('b52e', 'two'), ('b52e', 'two')])
+        self.assertEqual(self.ended(task['id']), [('kit_roled', 'ok', None), ('kit_roled', 'ok', None)])
+        # The orchestrator's prompt names it for the run's later turns too.
+        self.assertIn('- writer (chat): two on OpenRouter', self.calls[-1]['messages'][0]['content'])
+        context_id = task['contextId']
+        self.assertNotIn('roles', self.db.runs.get_session(context_id)['settings'])
+        # Not kept for the next run.
+        task = self.run_agent([piece(calls=[bare('kit_roled')]), done()], context_id=context_id)
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+
+    def test_a_choice_for_the_session_is_stored_and_the_next_run_uses_it(self):
+        task = self.run_agent([piece(calls=[bare('kit_roled')]), done()])
+        self.script.append(answering(piece('Done.'), done()))
+        task = self.choose(task['id'], 'a41d', 'one', 'session')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        context_id = task['contextId']
+        self.assertEqual(self.db.runs.get_session(context_id)['settings']['roles'],
+                         {'writer': {'hostId': 'a41d', 'model': 'one'}})
+        task = self.run_agent([piece(calls=[bare('kit_roled')]), done()], [piece('Again.'), done()],
+                              context_id=context_id)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.roled.models, [('a41d', 'one'), ('a41d', 'one')])
+
+    def test_a_choice_for_the_run_survives_a_restart(self):
+        task = self.run_agent([piece(calls=[bare('kit_roled')]), done()])
+        self.script.append(answering(piece(calls=[call('kit_network', url='https://example.org')]), done()))
+        task = self.choose(task['id'], 'b52e', 'two')
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        self.restart()
+        self.script += [answering(piece(calls=[bare('kit_roled')]), done()), answering(piece('Done.'), done())]
+        task = self.respond(task['id'], 'allow_once')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.roled.models, [('b52e', 'two'), ('b52e', 'two')])
+
+    def test_a_model_not_allowed_is_refused_as_an_answer_and_the_model_reads_why(self):
+        self.db.settings.remove_allowed_model('agent')
+        self.db.settings.add_allowed_model('agent', 'a41d')
+        task = self.run_agent([piece(calls=[bare('kit_roled')]), done()])
+        self.script.append(answering(piece('Could not.'), done()))
+        task = self.choose(task['id'], 'b52e', 'two')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.ended(task['id']), [('kit_roled', 'refused', 'model')])
+        self.assertEqual(self.calls[-1]['messages'][-1]['content'],
+                         'two on OpenRouter, chosen for the role writer, is not among the models this run may use. '
+                         'So kit_roled was not run.')
+        self.assertEqual(self.roled.models, [])
+
+    def test_a_refused_answer_is_no_choice_and_a_binding_made_for_the_session_since_is_used_unasked(self):
+        self.db.settings.remove_allowed_model('agent')
+        self.db.settings.add_allowed_model('agent', 'a41d')
+        task = self.run_agent([piece(calls=[bare('kit_roled')]), done()])
+        context_id = task['contextId']
+        # While the question waits, the session is given a binding the run may use.
+        self.engine.set_role({'name': 'writer', 'hostId': 'a41d', 'model': 'one', 'contextId': context_id})
+        self.script += [answering(piece(calls=[bare('kit_roled')]), done()), answering(piece('Done.'), done())]
+        task = self.choose(task['id'], 'b52e', 'two')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        # The answer's call is refused; the run's next call is not asked about and runs on the session's binding.
+        self.assertEqual(self.ended(task['id']), [('kit_roled', 'refused', 'model'), ('kit_roled', 'ok', None)])
+        self.assertEqual(self.roled.models, [('a41d', 'one')])
+        self.assertEqual(len([event for event in self.stored_of(task['id'], ev.RUN_FINISHED)
+                              if event.get('outcome', {}).get('interrupts')]), 1)
+
+    def test_a_question_left_unanswered_ends_the_run_as_an_unanswered_approval_does(self):
+        task = self.run_agent([piece('Writing.', calls=[bare('kit_roled')]), done()])
+        task = self.respond(task['id'], None)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        figures = self.ours(self.closing(task['id']))
+        self.assertEqual((figures['unanswered'], figures['note']),
+                         (True, 'Stopped: a question about a tool call was not answered.'))
+        self.assertEqual(self.ended(task['id']), [('kit_roled', 'refused', 'unanswered')])
+
+    def test_with_nobody_to_ask_it_stays_the_error(self):
+        task = self.run_agent([piece(calls=[bare('kit_roled')]), done()], [piece('No writer.'), done()],
+                              profile='cli')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.ended(task['id']), [('kit_roled', 'error', 'risk')])
+
+    def test_the_prompt_lists_the_allowed_models_the_session_and_the_request_narrow_to(self):
+        self.db.settings.remove_allowed_model('agent')
+        self.db.settings.add_allowed_model('agent', 'a41d')
+        self.db.settings.add_allowed_model('agent', 'b52e', 'two')
+        task = self.run_agent([piece('Hi.'), done()])
+        self.assertIn('You may name any model on Local, two on OpenRouter.', self.given()[0]['content'])
+        context_id = task['contextId']
+        self.db.runs.set_session_settings(context_id, {'allowedModels': [{'hostId': 'a41d', 'model': 'one'},
+                                                                         {'hostId': 'b52e', 'model': None}]})
+        self.run_agent([piece('Hi.'), done()], context_id=context_id)
+        self.assertIn('You may name one on Local, two on OpenRouter.', self.given()[0]['content'])
+        # The request's own layer, which a client may send in its record.
+        params = send_params('Do it.', TARGET, context_id=context_id)
+        params['metadata'][rec.EXT]['allowedModels'] = [{'hostId': 'a41d', 'model': None}]
+        self.script.append(answering(piece('Hi.'), done()))
+        task = self.reach(self.sent(params, 'tab')['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertIn('You may name one on Local.', self.given()[0]['content'])
 
 
 # The tests that cannot apply over the socket: the mark in each one's source, and why (see `engine_modes`).

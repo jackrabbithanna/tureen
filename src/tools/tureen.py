@@ -46,7 +46,7 @@ from ..lanes import model_key
 from ..providers import ProviderError, RequestCancelled, supports
 from ..providers.transport import ANSWER, CONNECTION, PROTOCOL, STATUS, TIMEOUT
 from . import target as targets
-from .types import PAID, READ, Risk, Tool, ToolContext, ToolError, ToolResult
+from .types import PAID, READ, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult
 
 log = logging.getLogger(__name__)
 
@@ -510,6 +510,8 @@ class _AsksAModel(Tool):
             return targets.target(args, self.model_kind, self.role, self.app.storage.get_all_hosts, self.settings,
                                   ctx.resolve_role or (lambda _name: None))
         except targets.NoTarget as missing:
+            if missing.reason == targets.UNBOUND:
+                raise RoleUnbound(self._missing(missing, ctx), missing.named, self.model_kind) from None
             raise ToolError(self._missing(missing, ctx)) from None
 
     def _missing(self, missing: targets.NoTarget, ctx: ToolContext) -> str:
@@ -735,6 +737,22 @@ class Decide(_AsksAModel):
     def __init__(self, app, settings):
         super().__init__(app, settings)
         self.title = _('Decide')
+
+    def risk(self, args, ctx):
+        """As any model's, and refused before anything is asked when the model is not one of its host's decision
+        models, as far as the catalogue holds the host's list now (`ModelCatalog.cached_kind`; nothing is asked of
+        the host, and a list that is not held, or empty, is not known)."""
+        found = super().risk(args, ctx)
+        host = self.app.storage.get_host(found.host_id)
+        try:
+            listed = self.app.services.catalog.cached_kind(self.app.connection(host), 'decision') if host else None
+        except Exception:
+            listed = None
+        if listed is not None and found.model not in listed:
+            named = host['name']
+            raise ToolError(f'{found.model} on {named} is not a decision model, so decide cannot ask it. The decision '
+                            f'models of {named} are: {", ".join(sorted(listed))}.')
+        return found
 
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
         from .. import decision_run  # late: it imports this module's schema

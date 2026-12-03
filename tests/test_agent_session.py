@@ -4,6 +4,7 @@ call to one switched off refused in words it reads; `tools/list` by session; and
 by preset, found, exported, and a command's in the activity."""
 import json
 import unittest
+import uuid
 
 import engine_modes
 import test_engine
@@ -13,8 +14,10 @@ from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.artifacts import read_whole
 from src.engine.errors import InvalidParamsError, SessionNotFoundError
+from src.agent.request import steer_params
 from test_agent_loop import TARGET, AgentCase
-from test_chat_run import answering, call, done, piece
+from test_chat_run import answering, bare, call, done, piece
+from tool_kit import Roled
 
 TWO = ['kit_read', 'kit_counted']
 READ = 'kit_read ran\n{"tool":"kit_read","arguments":{"key":"a"}}'
@@ -212,6 +215,79 @@ class HistoryTests(SessionCase):
         overview = self.engine.sessions_overview({'kinds': ['agent']})
         self.assertNotIn(agent, json.dumps(overview))
         self.assertEqual(self.engine.search_sessions({'query': 'lantern'})['hits'], [])
+
+
+class CarriedSettingsTests(SessionCase):
+    """A send that makes its session gives it its settings (`sessionSettings`): the session layer of its first run
+    from its start, stored as the session's in the same transaction, and every later run's."""
+
+    CARRIED = {'overrides': {'approval.network': 'never', 'approval.read': 'always'},
+               'roles': {'writer': {'hostId': 'a41d', 'model': 'two'}},
+               'request': {'kind': KIND, 'preset': presets.CONDUCTOR,
+                           'tools': ['kit_read', 'kit_network', 'kit_roled']}}
+
+    def open(self):
+        self.kit['kit_roled'] = self.__dict__.setdefault('roled', Roled())
+        return super().open()
+
+    def test_the_first_run_reads_them_and_the_session_holds_exactly_them(self):
+        calls = [call('kit_network', url='https://example.org'), bare('kit_roled'), call('kit_read', key='a')]
+        task = self.run_agent([piece(calls=calls), done()], session_settings=self.CARRIED)
+        context_id = task['contextId']
+        # Looser than the profile (network is asked about): not asked; tighter (reading is not): asked, the role's
+        # tool a read too.
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        asked = self.closing(task['id'])['outcome']['interrupts']
+        starts = self.starts(task['id'])
+        self.assertEqual([starts[item['toolCallId']]['toolCallName'] for item in asked], ['kit_roled', 'kit_read'])
+        self.assertEqual(self.kit['kit_network'].calls, [{'url': 'https://example.org'}])
+        # The role's binding: asked about as a read on it, never which model.
+        self.assertEqual(asked[0]['message'], 'Allow Roled to use two on Local?')
+        self.assertEqual(sorted(self.offered(0)), ['kit_network', 'kit_read', 'kit_roled'])
+        kept = self.kept(task['id'])
+        self.assertEqual((kept['settings']['approval.network'], kept['settings']['approval.read']),
+                         ({'value': 'never', 'layer': 'session'}, {'value': 'always', 'layer': 'session'}))
+        self.assertEqual(self.db.runs.get_session(context_id)['settings'], self.CARRIED)
+        self.script.append(answering(piece('Done.'), done()))
+        self.engine.send(test_engine.answer(task['id'], [ev.resume_entry(item['id'], payload={'optionId': 'allow_once'})
+                                                          for item in asked], int(self.task(task['id'])['generation'])))
+        self.assertEqual(self.reach(task['id'], *rec.TERMINAL)['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.roled.models, [('a41d', 'two')])
+        # The next run reads the same, from the session.
+        task = self.run_agent([piece(calls=calls), done()], context_id=context_id)
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        self.assertEqual(len(self.kit['kit_network'].calls), 2)
+        self.assertEqual([item['message'] for item in self.closing(task['id'])['outcome']['interrupts']],
+                         ['Allow Roled to use two on Local?', 'Allow Look to run?'])
+        self.assertEqual(self.kept(task['id'])['settings']['approval.read'], {'value': 'always', 'layer': 'session'})
+
+    def test_models_narrowed_to_another_host_refuse_the_first_run(self):
+        narrowed = {'allowedModels': [{'hostId': 'b52e', 'model': None}]}
+        task = self.run_agent(session_settings=narrowed)
+        self.assertEqual(task['status']['state'], rec.REJECTED)
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.db.runs.get_session(task['contextId'])['settings'], narrowed)
+
+    def test_settings_for_a_session_there_already_or_malformed_are_refused_and_nothing_is_made(self):
+        first = self.run_agent([piece('Hi.'), done()])
+        context_id = first['contextId']
+        with self.assertRaises(InvalidParamsError) as raised:
+            self.sent(send_params('Again.', TARGET, context_id=context_id,
+                                  session_settings={'overrides': {'approval.read': 'always'}}))
+        self.assertIn('sessionSettings', str(raised.exception))
+        self.assertEqual(self.db.runs.get_session(context_id)['settings'], {})
+        self.assertEqual(len(self.engine.list_tasks({'contextId': context_id})['tasks']), 1)
+        for bad in ({'overrides': {'approval.read': 'sometimes'}}, {'nothing': {}}, {'roles': 'writer'}, []):
+            with self.subTest(bad=bad):
+                new = str(uuid.uuid4())
+                with self.assertRaises(InvalidParamsError):
+                    self.sent(send_params('Hi.', TARGET, context_id=new, session_settings=bad))
+                self.assertIsNone(self.db.runs.get_session(new))
+        # Only a message that starts a run gives them.
+        steer = steer_params(first['id'], context_id, 'And?')
+        steer['message']['metadata'] = {rec.EXT: {'sessionSettings': {}}}
+        with self.assertRaises(InvalidParamsError):
+            self.engine.send(steer)
 
 
 # The tests that cannot apply over the socket: the mark in each one's source, and why (see `engine_modes`).

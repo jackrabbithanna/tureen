@@ -257,6 +257,8 @@ class KeptInStepTests(unittest.TestCase):
                     self.assertIn('2>/dev/null', call)
                 for what in ('hosts', 'collections', 'tools', 'sessions', 'settings'):
                     self.assertTrue(re.search(rf'names {what}\b', text), what)
+                for kind in ('chat', 'decision', 'image'):
+                    self.assertTrue(re.search(rf'(names {kind}-roles|roles {kind}\b)', text), kind)
                 self.assertNotIn('names models', text)
 
     def test_the_manual_page_names_each_command_and_long_option(self):
@@ -312,6 +314,7 @@ case $2 in
     tools) printf '%s\\n' 'list_models' ;;
     sessions) printf '%s\\n' 'abc-123' ;;
     settings) printf '%s\\n' 'activity.keep_days' ;;
+    chat-roles) printf '%s\\n' 'poet' ;;
 esac
 '''
 
@@ -367,16 +370,17 @@ class BashTests(unittest.TestCase):
         self.assertEqual(replies[3], ['--help', '--host', '--model', '--json'])
         self.assertEqual(replies[4], ['paid'])
         self.assertEqual(replies[5], ['chat', 'decision', 'image', 'embedding'])
-        self.assertEqual(replies[6], ['illustrator'])
+        self.assertEqual(replies[6], ['illustrator'])  # and the image roles the user added, of which the stub has none
         self.assertEqual(replies[7:], [[], []])  # free text, and a model, which is not completed
-        self.assertEqual(asked, [])  # none of these asks Tureen
+        self.assertEqual(asked, ['complete image-roles '])  # nothing else asks Tureen
 
     def test_names_come_from_the_helper_each_quoted_as_one_word(self):
         replies, asked = self.complete(['tureen', 'chat', '--host', 'La'], ['tureen', 'chat', '--host', '=', ''],
                                        ['tureen', 'search', ''], ['tureen', 'search', 'Notes', ''],
                                        ['tureen', 'tools', 'call', ''], ['tureen', 'chat', '--continue', ''],
                                        ['tureen', 'settings', 'get', ''], ['tureen', 'hosts', 'test', "'La"],
-                                       ['tureen', 'decide', '--state', 'x', '--host', 'La\\ B'])
+                                       ['tureen', 'decide', '--state', 'x', '--host', 'La\\ B'],
+                                       ['tureen', 'chat', '--role', ''], ['tureen', 'chat', '--role', 'p'])
         self.assertEqual(replies[0], ['Lab\\ Box', 'lab', "it\\'s\\ \\$HOME"])
         self.assertEqual(replies[1], replies[0])
         self.assertEqual(replies[2], ['Notes'])
@@ -384,7 +388,10 @@ class BashTests(unittest.TestCase):
         self.assertEqual(replies[4:7], [['list_models'], ['abc-123'], ['activity.keep_days']])
         self.assertEqual(asked, ['complete hosts La', 'complete hosts ', 'complete collections ',
                                  'complete tools ', 'complete sessions ', 'complete settings ',
-                                 'complete hosts La', 'complete hosts La B'])
+                                 'complete hosts La', 'complete hosts La B', 'complete chat-roles ',
+                                 'complete chat-roles p'])
+        # The built-in roles of the kind and those the user added.
+        self.assertEqual(replies[9:], [['writer', 'orchestrator', 'poet'], ['poet']])
         # Each reply, read back by bash as a word, is the name itself.
         for quoted, name in zip(replies[0], ['Lab Box', 'lab', "it's $HOME"]):
             made = subprocess.run(['bash', '--norc', '--noprofile', '-c', f'printf %s {quoted}'], capture_output=True,
@@ -428,6 +435,10 @@ class HelperTests(Case):
         self.assertEqual(self.complete('sessions'), listed)
         self.assertEqual(self.complete('settings'), list(client.get_settings({})['values']))
         self.assertIn('activity.keep_days', self.complete('settings'))
+        # The roles the user added, of each kind; the built-in ones are the scripts' own.
+        self.assertEqual(self.complete('chat-roles'), [])
+        client.connection.call('test/role', {'name': 'poet', 'kind': 'chat'}, WAIT)
+        self.assertEqual((self.complete('chat-roles'), self.complete('decision-roles')), (['poet'], []))
 
     def test_a_prefix_keeps_the_names_that_begin_with_it(self):
         self.add_host('Lab Box', shortName='lab')

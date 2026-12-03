@@ -1,7 +1,7 @@
 # fish completion for tureen, Tureen's command line. Installed where fish looks for vendors' completions
 # (data/meson.build). The commands and their options are fixed text, kept in step with the command line's parsers
-# by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions and settings come from
-# `tureen complete`, which asks a Tureen that is running and never starts one: with none running, nothing is
+# by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions, settings and the roles the user
+# added come from `tureen complete`, which asks a Tureen that is running and never starts one: with none running, nothing is
 # offered. fish escapes each name as one word as it inserts it.
 
 # Whether the command line is at the command PATH (the command, and the command of a group: "collections add"),
@@ -97,7 +97,7 @@ complete -c tureen -n '__tureen_at "chat"' -l tool -x -a '(__tureen_names tools)
 complete -c tureen -n '__tureen_at "chat"' -l continue -x -a '(__tureen_names sessions)' -d 'A new turn in this session'
 complete -c tureen -n '__tureen_at "chat"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
 complete -c tureen -n '__tureen_at "chat"' -l model -x -d 'The model'
-complete -c tureen -n '__tureen_at "chat"' -l role -x -a 'writer orchestrator' -d 'A role whose model to use'
+complete -c tureen -n '__tureen_at "chat"' -l role -x -a 'writer orchestrator (__tureen_names chat-roles)' -d 'A role whose model to use'
 
 # tureen collections
 complete -c tureen -n '__tureen_at "collections"' -a list -d 'List the collections'
@@ -122,7 +122,7 @@ complete -c tureen -n '__tureen_at "decide"' -l criteria -x -d 'What is asked of
 complete -c tureen -n '__tureen_at "decide"' -l image -r -F -d 'An image the questions are also about'
 complete -c tureen -n '__tureen_at "decide"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
 complete -c tureen -n '__tureen_at "decide"' -l model -x -d 'The model'
-complete -c tureen -n '__tureen_at "decide"' -l role -x -a judge -d 'A role whose model to use'
+complete -c tureen -n '__tureen_at "decide"' -l role -x -a 'judge (__tureen_names decision-roles)' -d 'A role whose model to use'
 
 # tureen history
 complete -c tureen -n '__tureen_at "history"' -a list -d 'List the sessions, newest first'
@@ -150,7 +150,7 @@ complete -c tureen -n '__tureen_at "image"' -s o -l output -r -F -d 'A file or a
 complete -c tureen -n '__tureen_at "image"' -l count -x -d 'How many images, from 1 to 4'
 complete -c tureen -n '__tureen_at "image"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
 complete -c tureen -n '__tureen_at "image"' -l model -x -d 'The model'
-complete -c tureen -n '__tureen_at "image"' -l role -x -a illustrator -d 'A role whose model to use'
+complete -c tureen -n '__tureen_at "image"' -l role -x -a 'illustrator (__tureen_names image-roles)' -d 'A role whose model to use'
 
 # tureen models
 complete -c tureen -n '__tureen_at "models"' -l kind -x -a 'chat decision image embedding' -d 'The kind of model'

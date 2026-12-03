@@ -10,6 +10,15 @@ A2A_VERSION = '1.1'
 # its `tool` runs (`engine._start`). What stands behind it is the socket's owner-only mode and the peer's user id (the
 # same user), and the mark of a process Tureen started, which may only read (`peer`, `server`).
 CLIENT_KINDS = {'window': 'tab', 'command': 'cli', 'mcp': 'mcp', 'notification': 'tab', 'search': 'tab'}
+# The kinds that run as an agent: started from the window (a sender of profile `tab`), they take the profile `agent`,
+# whose settings and allowed models are the agent's own. A client never names it (`records.DAEMON_FIELDS`); from a
+# command they stay `cli`. A session of one of them is an agent's (`run_profile`).
+AGENT_KINDS = ('agent', 'recipe')
+
+
+def run_profile(profile: str, kind: str) -> str:
+    """The profile a run of `kind` starts from, sent by a client of `profile`."""
+    return 'agent' if profile == 'tab' and kind in AGENT_KINDS else profile
 
 # Told to every connection when a run is added to a session, or its state moves.
 LIST_CHANGED = 'notifications/tasks/list_changed'
@@ -18,8 +27,9 @@ LIST_CHANGED = 'notifications/tasks/list_changed'
 # session, and a delete, cause both.
 SESSIONS_CHANGED = 'notifications/sessions/list_changed'
 # Told to every connection: a host added, changed or removed, its key among it (`{hostIds}`); a host's models
-# pulled, deleted or unloaded (`{hostId}`); a setting set or cleared (`{keys}`), or a rule added, changed or removed
-# (`{rules}`, their ids); a job's progress, no oftener than `jobs.PROGRESS_SECONDS` but for a new status and its end;
+# pulled, deleted or unloaded (`{hostId}`); a setting set or cleared (`{keys}`), a rule added, changed or removed
+# (`{rules}`, their ids), a role bound or unbound for every session (`{roles}`, their names) or a profile's allowed
+# models changed (`{allowedModels}`, the profiles); a job's progress, no oftener than `jobs.PROGRESS_SECONDS` but for a new status and its end;
 # a job begun or ended (`{id}`).
 HOSTS_CHANGED = 'notifications/hosts/list_changed'
 MODELS_CHANGED = 'notifications/models/list_changed'

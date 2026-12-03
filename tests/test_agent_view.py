@@ -33,8 +33,9 @@ from src.widgets.chat_view import ChatTab
 from src.widgets.image_view import ImageTab
 from test_chat_view import (ALLOW, GIF, ToolCase, answer, calls, find, reasoning_alone, script, silent,
                             texts)
+from provider_fixture import provider_patch
 from test_ui import pump_until
-from tool_kit import KitTool, kit_tools
+from tool_kit import KitTool, Roled, kit_tools
 
 WAIT = 15
 # What a stuck loop's closing says (`agent.stuck.note`), and the turn limit's setting.
@@ -85,7 +86,21 @@ class Found(KitTool):
 
 
 def shapes():
-    return [Decided(), Drawn(), Found()]
+    return [Decided(), Drawn(), Found(), Roled()]
+
+
+def strings(dropdown):
+    model = dropdown.get_model()
+    return [model.get_string(i) for i in range(model.get_n_items())]
+
+
+def pick(picker, host, model):
+    """Choose `host` (its name) and its `model` in a role's picker, as a person does: the host, then the model once
+    its list has come."""
+    pump_until(lambda: host in strings(picker.hosts), timeout=WAIT)
+    picker.hosts.set_selected(strings(picker.hosts).index(host))
+    pump_until(lambda: model in strings(picker.models), timeout=WAIT)
+    picker.models.set_selected(strings(picker.models).index(model))
 
 
 class AgentCase(ToolCase):
@@ -1238,6 +1253,378 @@ class AgentViewTests(AgentCase):
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class GuardTests(AgentCase):
+    """A role with no model asked from the timeline's card, and the session's guardrails beside its tools: the
+    roles' models, the models it may use and when to ask, each written as the session's own and read by its next
+    run; the orchestrator's picker starting from its role."""
+
+    def setUp(self):
+        super().setUp()
+        self.host = self.storage.get_all_hosts()[0]
+
+    def session_settings(self, tab):
+        return self.runtime.engine.get_session({'contextId': tab.strategy.chat_id})['settings']
+
+    def runs(self, tab, count):
+        """The session has `count` runs, its newest the tab's newest."""
+        session = tab.strategy.chat_id
+        pump_until(lambda: len(self.runtime.engine.list_tasks({'contextId': session})['tasks']) == count
+                   and tab._newest() is not None and len(tab.timeline.session.runs) == count, timeout=WAIT)
+
+    def asked_role(self, tab):
+        self.reach(tab, *rec.WAITING)
+        asked = self.question(tab).large
+        pump_until(lambda: asked.role_picker is not None and asked.use_button is not None, timeout=WAIT)
+        return asked
+
+    def test_a_role_with_no_model_is_asked_on_its_card_and_used_for_the_run(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Write it.', calls(made('kit_roled')), answer('Written.'), tools=('kit_roled',))
+        asked = self.asked_role(tab)
+        self.assertEqual((asked.kind.get_text(), asked.title.get_text(), asked.state.get_text()),
+                         (_('Model needed'), 'Roled', _('Waiting for a model')))
+        self.assertEqual(asked.facts.get_text(), _('Role: {0}').format('writer'))
+        self.assertEqual(asked.message.get_text(), _('The role {0} has no model. Choose one for {1}.').format(
+            'writer', 'Roled'))
+        self.assertEqual([button.get_label() for button in asked.buttons], [_('Stop Run')])
+        self.assertFalse(asked.use_button.get_sensitive())  # nothing chosen yet
+        self.assertTrue(asked.for_run.get_active())
+        pick(asked.role_picker, self.host['name'], 'test')
+        self.click(asked.use_button)
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual(self.shapes['kit_roled'].models, [(self.host['id'], 'test')])
+        self.assertEqual(list(self.answers(tab)[-1].values()),
+                         [{'hostId': self.host['id'], 'model': 'test', 'remember': 'run'}])
+        self.assertNotIn('roles', self.session_settings(tab))
+        asked = self.answered(tab)
+        pump_until(lambda: asked.answered.get_text() == _('Answered: {0} on {1}, for this run').format(
+            'test', self.host['name']) and asked.use_button is None and asked.role_picker is None, timeout=WAIT)
+
+    def test_for_this_session_writes_the_sessions_role_and_its_panel_shows_it(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Write it.', calls(made('kit_roled')), answer('Written.'), tools=('kit_roled',))
+        asked = self.asked_role(tab)
+        pick(asked.role_picker, self.host['name'], 'test')
+        self.check(asked.for_session)
+        self.click(asked.use_button)
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual(self.session_settings(tab)['roles'], {'writer': {'hostId': self.host['id'], 'model': 'test'}})
+        pump_until(lambda: tab.guards.pickers['writer'].selection() == (self.host['id'], 'test'), timeout=WAIT)
+        # The next run is not asked.
+        self.begin(tab, 'Again.', calls(made('kit_roled')), answer('Written again.'))
+        self.runs(tab, 2)
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual(self.shapes['kit_roled'].models, [(self.host['id'], 'test')] * 2)
+        self.assertEqual(len(self.rows(tab, tl.INTERRUPT)), 1)  # the first run's alone
+
+    def test_a_half_made_choice_survives_another_card_and_the_picker_stops_listening_once_answered(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Write it.', calls(made('kit_roled')), answer('Written.'), tools=('kit_roled',))
+        asked = self.asked_role(tab)
+        picker = asked.role_picker
+        pump_until(lambda: self.host['name'] in strings(picker.hosts), timeout=WAIT)
+        picker.hosts.set_selected(strings(picker.hosts).index(self.host['name']))
+        pump_until(lambda: 'test' in strings(picker.models), timeout=WAIT)
+        host_chosen = picker.hosts.get_selected()
+        row = next(row for row in self.rows(tab, tl.INTERRUPT) if row.fields.get('state') == rd.OPEN)
+        first = tab.timeline.row_widget(row.id)
+        # The list gives the row to another widget, as it does when it scrolls: the same picker, as it was left.
+        first.unbind()
+        other = type(first)(tab.timeline)
+        other.bind(row)
+        self.assertIs(other.large.role_picker, picker)
+        self.assertIs(picker.get_parent(), other.large.choice)
+        self.assertEqual(picker.hosts.get_selected(), host_chosen)
+        # And back to the first.
+        other.unbind()
+        first.bind(row)
+        self.assertIs(picker.get_parent(), first.large.choice)
+        listeners = tab.context.directory._listeners['hosts']
+        self.assertIn(picker._fill_hosts, listeners)
+        picker.models.set_selected(strings(picker.models).index('test'))
+        self.click(first.large.use_button)
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual(self.shapes['kit_roled'].models, [(self.host['id'], 'test')])
+        # The question ended: its picker is let go, and no longer follows the hosts.
+        pump_until(lambda: tab.role_pickers.made == {}, timeout=WAIT)
+        self.assertNotIn(picker._fill_hosts, listeners)
+
+    def test_a_stale_role_answer_is_refused_and_the_question_left_to_answer(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Write it.', calls(made('kit_roled')), answer('Written.'), tools=('kit_roled',))
+        asked = self.asked_role(tab)
+        pick(asked.role_picker, self.host['name'], 'test')
+        task_id = tab._newest().task_id
+        pump_until(lambda: task_id in tab._generations and asked.use_button.get_sensitive(), timeout=WAIT)
+        tab._generations[task_id] -= 1  # the run moved on since the view read it
+        self.click(asked.use_button)
+        pump_until(lambda: tab.notice.get_text() == _('This question has already been answered.'), timeout=WAIT)
+        self.settled(tab)
+        self.assertIn(self.runtime.engine.get_task({'id': task_id})['status']['state'], rec.WAITING)
+        self.assertEqual(self.shapes['kit_roled'].models, [])
+        # Read again as the run is: the choice, still made, is sent.
+        asked = self.question(tab).large
+        self.assertEqual(asked.role_picker.selection(), (self.host['id'], 'test'))
+        self.click(asked.use_button)
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual(self.shapes['kit_roled'].models, [(self.host['id'], 'test')])
+
+    def test_a_role_answer_another_client_gave_is_shown_on_the_card(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Write it.', calls(made('kit_roled')), answer('Written.'), tools=('kit_roled',))
+        self.asked_role(tab)
+        engine, task_id = self.runtime.engine, tab._newest().task_id
+        task = engine.get_task({'id': task_id, 'historyLength': 0})
+        row = next(row for row in self.rows(tab, tl.INTERRUPT) if row.fields.get('state') == rd.OPEN)
+        engine.send(rec.send_params(rec.resume_message(str(uuid.uuid4()), task_id, [ev.resume_entry(
+            row.fields['interruptId'], payload={'hostId': self.host['id'], 'model': 'test', 'remember': 'session'})]),
+            if_generation_match=int(task['generation'])))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        shown = self.answered(tab)
+        pump_until(lambda: shown.answered.get_text() == _('Answered: {0} on {1}, for this session').format(
+            'test', self.host['name']) and shown.role_picker is None and shown.use_button is None, timeout=WAIT)
+        self.assertEqual(self.shapes['kit_roled'].models, [(self.host['id'], 'test')])
+
+    def test_a_role_question_nobody_answers_in_time_ends_not_answered(self):
+        self.storage.db.settings.set('approval.wait_seconds', 1)
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Write it.', calls(made('kit_roled')), answer('Not written.'), tools=('kit_roled',))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        shown = self.answered(tab)
+        pump_until(lambda: shown.answered.get_text() == _('Not answered') and shown.role_picker is None
+                   and shown.use_button is None and not shown.expires.get_visible(), timeout=WAIT)
+        self.assertEqual(self.answers(tab), [{self.rows(tab, tl.INTERRUPT)[-1].fields['interruptId']: None}])
+        self.assertEqual(self.shapes['kit_roled'].models, [])
+        pump_until(lambda: tab.role_pickers.made == {}, timeout=WAIT)
+
+    def test_the_models_chosen_here_limit_the_session_and_its_next_run_refuses_one_outside_them(self):
+        odd = 'z&<b>'  # a name that is no markup
+        self.stack.enter_context(provider_patch('list_models', return_value=['test', odd]))
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Hello.', answer('Hi.'))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        guards, host = tab.guards, self.host['id']
+        pump_until(lambda: guards.session == tab.strategy.chat_id and guards.roles is not None, timeout=WAIT)
+        self.click_expander(guards.models_expander)
+
+        def allowed(*pairs):
+            wanted = [{'hostId': host, 'model': model} for model in pairs]
+            pump_until(lambda: self.session_settings(tab).get('allowedModels') == wanted
+                       and store_reads.settled(self.storage) and not guards._busy and not guards._jobs, timeout=WAIT)
+
+        self.check(guards.limited)
+        allowed()
+        # A pair added with the picker and Add Model; its row says the name as it is.
+        pick(guards.adding, self.host['name'], odd)
+        self.click(guards.add_button)
+        allowed(odd)
+        pump_until(lambda: (host, odd) in guards.removers, timeout=WAIT)
+        row = guards.removers[(host, odd)].get_ancestor(Adw.ActionRow)
+        self.assertEqual((row.get_title(), row.get_subtitle(), row.get_use_markup()), (odd, self.host['name'], False))
+        # A host's every model, checked and checked off.
+        pump_until(lambda: host in guards.whole and guards.whole[host].get_sensitive(), timeout=WAIT)
+        self.check(guards.whole[host])
+        pump_until(lambda: {'hostId': host, 'model': None} in (self.session_settings(tab).get('allowedModels') or ()),
+                   timeout=WAIT)
+        pump_until(lambda: guards.whole[host].get_active() and not guards._busy and not guards._jobs, timeout=WAIT)
+        self.check(guards.whole[host])
+        pump_until(lambda: {'hostId': host, 'model': None} not in (self.session_settings(tab).get('allowedModels')
+                                                                   or ()), timeout=WAIT)
+        # Removed, and added again.
+        pump_until(lambda: (host, odd) in guards.removers and not guards._busy and not guards._jobs, timeout=WAIT)
+        self.click(guards.removers[(host, odd)])
+        allowed()
+        pick(guards.adding, self.host['name'], odd)
+        self.click(guards.add_button)
+        allowed(odd)
+        self.assertEqual(self.runtime.engine.list_allowed_models(
+            {'profile': 'agent', 'contextId': tab.strategy.chat_id})['applies'], [{'hostId': host, 'model': odd}])
+        # The next run, on test, is refused.
+        pump_until(lambda: self.context.services.idle, timeout=WAIT)
+        self.chat.reset_mock()
+        self.begin(tab, 'Not allowed.', answer('Never.'))
+        pump_until(lambda: tab.notice.get_visible() and tab.sending is None, timeout=WAIT)
+        self.chat.assert_not_called()
+        states = [task['status']['state'] for task in self.runtime.engine.list_tasks(
+            {'contextId': tab.strategy.chat_id})['tasks']]
+        self.assertEqual(sorted(states), sorted([rec.COMPLETED, rec.REJECTED]))
+
+    def test_stop_run_on_a_roles_card_ends_the_run(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Write it.', calls(made('kit_roled')), answer('Written.'), tools=('kit_roled',))
+        asked = self.asked_role(tab)
+        self.press(asked, _('Stop Run'))
+        self.reach(tab, rec.CANCELED)
+        self.settled(tab)
+        self.assertEqual(self.shapes['kit_roled'].models, [])
+
+    def test_a_role_chosen_in_the_panel_before_the_session_goes_with_the_first_run_and_is_kept(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        pump_until(lambda: 'writer' in tab.guards.pickers, timeout=WAIT)
+        self.click_expander(tab.guards.roles_expander)
+        pick(tab.guards.pickers['writer'], self.host['name'], 'test')
+        self.assertEqual(tab.read_draft()['settings']['guards'],
+                         {'roles': {'writer': {'hostId': self.host['id'], 'model': 'test'}}})
+        self.begin(tab, 'Write it.', calls(made('kit_roled')), answer('Written.'), tools=('kit_roled',))
+        task = self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual(self.shapes['kit_roled'].models, [(self.host['id'], 'test')])
+        self.assertEqual([row for row in self.rows(tab, tl.INTERRUPT)], [])
+        # It went as the new session's own, which the first run read: no request layer.
+        request = self.stored(tab.strategy.chat_id)[-1]['fields']['request']
+        self.assertNotIn('roles', request)
+        self.assertEqual(self.session_settings(tab).get('roles'), {'writer': {'hostId': self.host['id'],
+                                                                              'model': 'test'}})
+        pump_until(lambda: tab.guards.session == tab.strategy.chat_id, timeout=WAIT)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        # Default again: the session's own binding cleared, and the next run asks.
+        picker = tab.guards.pickers['writer']
+        pump_until(lambda: picker.selection() == (self.host['id'], 'test') and strings(picker.hosts)[0].startswith(
+            _('Default: none')), timeout=WAIT)
+        picker.hosts.set_selected(0)
+        pump_until(lambda: 'roles' not in self.session_settings(tab) and store_reads.settled(self.storage),
+                   timeout=WAIT)
+        self.begin(tab, 'Again.', calls(made('kit_roled')), answer('Written again.'))
+        self.runs(tab, 2)
+        self.asked_role(tab)
+
+    def test_the_sessions_models_narrowed_to_none_refuse_its_next_run(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Hello.', answer('Hi.'))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        pump_until(lambda: tab.guards.session == tab.strategy.chat_id and tab.guards.roles is not None, timeout=WAIT)
+        self.click_expander(tab.guards.models_expander)
+        tab.guards.limited.set_active(True)
+        pump_until(lambda: self.session_settings(tab).get('allowedModels') == [], timeout=WAIT)
+        self.assertEqual(self.runtime.engine.list_allowed_models(
+            {'profile': 'agent', 'contextId': tab.strategy.chat_id})['applies'], [])
+        # A whole host checked again lets it.
+        pump_until(lambda: self.host['id'] in tab.guards.whole and tab.guards.whole[self.host['id']].get_sensitive(),
+                   timeout=WAIT)
+        self.check(tab.guards.whole[self.host['id']])
+        pump_until(lambda: self.session_settings(tab).get('allowedModels') == [
+            {'hostId': self.host['id'], 'model': None}], timeout=WAIT)
+        pump_until(lambda: tab.guards.whole[self.host['id']].get_active(), timeout=WAIT)
+        tab.guards.whole[self.host['id']].set_active(False)
+        pump_until(lambda: self.session_settings(tab).get('allowedModels') == [] and store_reads.settled(
+            self.storage) and self.context.services.idle, timeout=WAIT)
+        self.chat.reset_mock()
+        self.begin(tab, 'Not allowed.', answer('Never.'))
+        pump_until(lambda: tab.notice.get_visible() and tab.sending is None, timeout=WAIT)
+        self.chat.assert_not_called()
+        states = [task['status']['state'] for task in self.runtime.engine.list_tasks(
+            {'contextId': tab.strategy.chat_id})['tasks']]
+        self.assertEqual(sorted(states), sorted([rec.COMPLETED, rec.REJECTED]))
+
+    def test_asking_set_for_the_session_is_what_its_next_run_asks(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Hello.', answer('Hi.'))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        row = tab.guards.asking['approval.network']
+        pump_until(lambda: tab.guards.session == tab.strategy.chat_id and row.loaded, timeout=WAIT)
+        self.click_expander(tab.guards.asking_expander)
+        row.row.set_selected(row.descriptor.choices.index('never'))
+        pump_until(lambda: self.session_settings(tab).get('overrides') == {'approval.network': 'never'}, timeout=WAIT)
+        pump_until(lambda: row.reset.get_visible(), timeout=WAIT)
+        self.begin(tab, 'Fetch it.', calls(made('kit_network', url='https://example.org/')), answer('Fetched.'),
+                   tools=('kit_network',))
+        self.runs(tab, 2)
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual(self.kit['kit_network'].calls, [{'url': 'https://example.org/'}])
+        self.assertEqual(self.rows(tab, tl.INTERRUPT), [])
+        # Reset: the session's own value gone, the profile's shown.
+        self.click(row.reset)
+        pump_until(lambda: 'overrides' not in self.session_settings(tab) and not row.reset.get_visible(),
+                   timeout=WAIT)
+
+    def test_asking_chosen_in_a_new_tab_goes_with_its_first_run_either_way_and_is_read_back(self):
+        # Below the session nothing asks before a paid call, and the network is asked about.
+        self.runtime.engine.set_setting({'key': 'approval.paid', 'value': 'never'})
+        window, _first = self.window()
+        tab = self.conductor(window)
+        guards = tab.guards
+        paid, network = guards.asking['approval.paid'], guards.asking['approval.network']
+        pump_until(lambda: paid.loaded and network.loaded and paid.row.get_selected() == 0, timeout=WAIT)
+        self.click_expander(guards.asking_expander)
+        paid.row.set_selected(paid.descriptor.choices.index('always'))  # tighter
+        network.row.set_selected(network.descriptor.choices.index('never'))  # looser
+        chosen = {'approval.paid': 'always', 'approval.network': 'never'}
+        pump_until(lambda: tab.read_draft()['settings']['guards'].get('overrides') == chosen, timeout=WAIT)
+        self.begin(tab, 'Spend and fetch.', calls(made('kit_network', url='https://example.org/'),
+                                                  made('kit_paid', prompt='Hi')), answer('Done.'),
+                   tools=('kit_network', 'kit_paid'))
+        self.reach(tab, *rec.WAITING)
+        asked = self.question(tab).large
+        pump_until(lambda: asked.title.get_text() == 'Spend', timeout=WAIT)
+        # The first run asked about the paid call alone: the network's ran unasked.
+        self.assertEqual(len(self.rows(tab, tl.INTERRUPT)), 1)
+        self.assertEqual(self.kit['kit_network'].calls, [{'url': 'https://example.org/'}])
+        self.press(asked, _('Allow Once'))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual(len(self.kit['kit_paid'].calls), 1)
+        self.assertEqual(self.session_settings(tab)['overrides'], chosen)
+        request = self.stored(tab.strategy.chat_id)[-1]['fields']['request']
+        self.assertNotIn('overrides', request)
+        # The panel shows the session's own, read back from it.
+        pump_until(lambda: guards.session == tab.strategy.chat_id and not guards._reading and guards.own_overrides
+                   == chosen and paid.row.get_selected() == paid.descriptor.choices.index('always')
+                   and network.row.get_selected() == network.descriptor.choices.index('never')
+                   and paid.reset.get_visible() and network.reset.get_visible(), timeout=WAIT)
+
+    def test_the_orchestrator_picker_starts_from_its_role_and_sends_no_target(self):
+        self.stack.enter_context(provider_patch('list_models', return_value=['test', 'zeta']))
+        self.runtime.engine.set_role({'name': 'orchestrator', 'hostId': self.host['id'], 'model': 'zeta'})
+        window, _first = self.window()
+        tab = window.new_conductor_tab()
+        self.agents.append(tab)
+        pump_until(lambda: tab.picker.input.get_selected_model() == 'zeta' and tab._role_target is not None
+                   and not tab.picker.input._models_loading and not tab.loading and self.context.services.idle,
+                   timeout=WAIT)
+        tab.chat_input.entry.restore_draft('Hello.')
+        tab.draft.changed()
+        self.chat.side_effect = script(answer('Hi.'))
+        self.click(tab.run_button)
+        task = self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual(self.chat.call_args.kwargs['model'], 'zeta')
+        request = self.stored(tab.strategy.chat_id)[-1]['fields']['request']
+        self.assertNotIn('model', request.get('target') or {})
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+
+    def check(self, button):
+        """A check button as the person meets it: on screen and sensitive, then activated."""
+        pump_until(lambda: button.get_mapped() and button.get_sensitive(), timeout=WAIT)
+        button.activate()
+
+    def click_expander(self, expander):
+        expander.set_expanded(True)
+        pump_until(lambda: expander.get_child().get_mapped(), timeout=WAIT)
+
+
 class DecideResultTests(unittest.TestCase):
     """A `decide` call's result, drawn from its arguments and structured answers; its words where they do not read."""
 
@@ -1257,12 +1644,15 @@ class DecideResultTests(unittest.TestCase):
 
 
 # The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
-# guarded. Those of sessions, drafts and settings; `test_window_modes` holds the tables to the tests.
+# guarded. Those of sessions, drafts, settings and roles; `test_window_modes` holds the tables to the tests.
 NO_DATABASE = {'AgentViewTests': (
     'test_a_closed_and_reopened_session_draws_the_same_rows',
     'test_a_tool_switched_off_is_not_offered_and_is_kept_with_the_session',
     'test_a_call_that_asks_is_answered_from_its_row',
-    'test_the_section_lists_the_session_and_pin_and_delete_work')}
+    'test_the_section_lists_the_session_and_pin_and_delete_work'),
+    'GuardTests': ('test_a_role_chosen_in_the_panel_before_the_session_goes_with_the_first_run_and_is_kept',
+                   'test_for_this_session_writes_the_sessions_role_and_its_panel_shows_it',
+                   'test_asking_set_for_the_session_is_what_its_next_run_asks')}
 NO_DATABASE_EXCLUDED: dict = {}
 window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)
 

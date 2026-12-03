@@ -42,7 +42,7 @@ from .providers import Capabilities, ProviderError, RequestCancelled, keeps_key
 from .lanes import host_key, model_key
 
 # Notices a view may follow by name, and what its callback is given.
-SIGNALS = ('hosts', 'models', 'settings', 'rules', 'jobs', 'knowledge', 'storage', 'tools')
+SIGNALS = ('hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools')
 # The `jobs` notice given once attached again (`restart`).
 REATTACHED = 'reattached'
 
@@ -373,7 +373,8 @@ class Directory:
     def connect(self, signal: str, callback: Callable) -> Callable[[], None]:
         """Call `callback` on the main loop for each notice of `signal` (`SIGNALS`): `hosts` with nothing,
         `models` with the host's id, `settings` with the keys, `rules` with the ids of the remembered answers
-        added, changed or removed (a host removed takes its rules and tells only `hosts`), `jobs` with the job's
+        added, changed or removed (a host removed takes its rules and tells only `hosts`), `roles` with the roles
+        whose binding for every session changed and the profiles whose allowed models did, `jobs` with the job's
         progress or `{id}` (or
         `{REATTACHED: True}` once attached again, when every job is to be read again), `storage`
         with the message of a write the engine's store could not make. Returns
@@ -404,6 +405,8 @@ class Directory:
                 self._emit('settings', params['keys'])
             if 'rules' in params:
                 self._emit('rules', params['rules'])
+            if 'roles' in params or 'allowedModels' in params:
+                self._emit('roles', params.get('roles', []), params.get('allowedModels', []))
         elif method == own.COLLECTIONS_CHANGED:
             self.reload_library()
         elif method == own.STORAGE_FAILED:

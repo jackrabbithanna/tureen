@@ -161,6 +161,9 @@ OWN_ACCESS = {
     'jobs/list': READ, 'jobs/get': READ, 'jobs/cancel': WRITE,
     'settings/get': READ, 'settings/set': WINDOW, 'settings/clear': WINDOW, 'rules/list': READ, 'rules/delete': WINDOW,
     'tools/list': READ,
+    # A value for every session is the window's alone; a session's own is any writer's (`engine.roles`).
+    'roles/list': READ, 'roles/set': WRITE, 'roles/clear': WRITE, 'allowedModels/list': READ,
+    'allowedModels/set': WRITE,
     'collections/list': READ, 'collections/get': READ, 'collections/create': WRITE, 'collections/update': WRITE,
     'collections/build': WRITE, 'collections/remove': WRITE, 'collections/delete': WRITE,
     'collections/search': READ, 'collections/check': READ, 'collections/cancelSearch': READ,
@@ -184,11 +187,13 @@ def own_methods(engine) -> list:
              'documents/media': engine._document_media, 'documents/discard': engine._discard_preview,
              'documents/import': engine._import, 'documents/saveWeb': engine._save_web,
              'collections/search': engine._search, 'indexes/check': engine._check,
-             'collections/cancelSearch': engine._cancel_search}
+             'collections/cancelSearch': engine._cancel_search, 'roles/set': engine.set_role,
+             'roles/clear': engine.clear_role, 'allowedModels/set': engine.set_allowed_models}
     made = [Method(method, OWN_ACCESS[method], _own(engine, name)) for method, name in own.CALLS.items()
             if method not in owned]
     # An upload, a preview and a named search are their connection's: only it may use them, and they are dropped
-    # when it closes (`EngineService.attached`).
+    # when it closes (`EngineService.attached`). A role's binding and the allowed models for every session are the
+    # window's to set, a session's own any writer's: the call is told who asks.
     return made + [Method(method, OWN_ACCESS[method], lambda caller, params, call=call: call(params, caller))
                    for method, call in owned.items()]
 

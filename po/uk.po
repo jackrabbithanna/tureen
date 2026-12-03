@@ -1584,14 +1584,6 @@ msgid "When to ask before a tool reaches the network."
 msgstr "Коли питати, перш ніж інструмент звернеться до мережі."
 
 #: src/settings_policy.py
-msgid "Remember approvals for"
-msgstr "Пам’ятати схвалення протягом"
-
-#: src/settings_policy.py
-msgid "How long an approval lasts unless you choose otherwise."
-msgstr "Як довго діє схвалення, якщо ви не оберете інакше."
-
-#: src/settings_policy.py
 msgid "Approval wait (seconds)"
 msgstr "Очікування схвалення (секунди)"
 
@@ -7062,3 +7054,148 @@ msgstr "Завдання зупинено деінде: у вікні Tureen а�
 #: src/cli/collections.py
 msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
 msgstr "Фонова служба Tureen не відповіла на прохання зупинити завдання, тож невідомо, чи воно зупинилося."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} on {1} is not among the allowed models."
+msgstr "{0} на {1} не входить до дозволених моделей."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a chat model of {1}."
+msgstr "{0} не є моделлю чату на {1}."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a decision model of {1}."
+msgstr "{0} не є моделлю рішень на {1}."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not an image model of {1}."
+msgstr "{0} не є моделлю зображень на {1}."
+
+#: src/engine/roles.py
+msgid "A profile’s list of allowed models cannot be cleared; an empty list allows nothing."
+msgstr "Список дозволених моделей профілю не можна очистити; порожній список нічого не дозволяє."
+
+#: src/preferences.py
+msgid "The model each role uses, in every session that does not choose its own."
+msgstr "Модель, яку використовує кожна роль, у кожному сеансі, що не вибирає власну."
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Chat"
+msgstr "Чат"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Decision"
+msgstr "Рішення"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Image"
+msgstr "Зображення"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Embedding"
+msgstr "Вбудовування"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one for {1}."
+msgstr "Роль {0} не має моделі. Виберіть модель для {1}."
+
+#: src/widgets/chat_view.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "Chosen: {0} on {1}. Sent once every question here is answered."
+msgstr "Вибрано: {0} на {1}. Буде надіслано, щойно на кожне питання тут буде відповідь."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this session"
+msgstr "Відповідь: {0} на {1}, для цього сеансу"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this run"
+msgstr "Відповідь: {0} на {1}, для цього запуску"
+
+#: src/widgets/approval_card.py
+msgid "For this run"
+msgstr "Для цього запуску"
+
+#: src/widgets/approval_card.py
+msgid "Model needed"
+msgstr "Потрібна модель"
+
+#: src/widgets/approval_card.py
+msgid "Waiting for a model"
+msgstr "Очікування моделі"
+
+#: src/widgets/approval_card.py
+msgid "Use"
+msgstr "Використати"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Host for {0}"
+msgstr "Хост для {0}"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Model for {0}"
+msgstr "Модель для {0}"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Host"
+msgstr "Виберіть хост"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Model"
+msgstr "Виберіть модель"
+
+#: src/widgets/session_guards.py
+msgid "Models"
+msgstr "Моделі"
+
+#: src/widgets/session_guards.py
+msgid "Asking"
+msgstr "Запити"
+
+#: src/widgets/session_guards.py
+msgid "Only These Models"
+msgstr "Лише ці моделі"
+
+#: src/widgets/session_guards.py
+msgid "This session may use only the models chosen here."
+msgstr "Цей сеанс може використовувати лише вибрані тут моделі."
+
+#: src/widgets/session_guards.py
+msgid "the model to add"
+msgstr "модель для додавання"
+
+#: src/widgets/session_guards.py
+msgid "Add Model"
+msgstr "Додати модель"
+
+#: src/widgets/session_guards.py
+msgid "Default: none"
+msgstr "Типово: немає"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Default: {0} on {1}"
+msgstr "Типово: {0} на {1}"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Every model of {0}"
+msgstr "Усі моделі {0}"
+
+#: src/widgets/session_guards.py
+msgid "Every model"
+msgstr "Усі моделі"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Remove {0} on {1}"
+msgstr "Вилучити {0} на {1}"

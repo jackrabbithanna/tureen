@@ -34,11 +34,13 @@ from ..image_generation import OPTIONS as IMAGE_OPTIONS
 from ..records import WireOptions
 from ..sending import check_target
 from . import timeline as tl
-from .approval_card import ApprovalRow, chosen, executors
+from .approval_card import ApprovalRow, answer_payload, chosen, executors, role_chosen, role_question
 from .chat_input import ChatInput
 from .chat_view import ChatReplyRow, ChatUserRow, find_sent
 from .decision_answers import CARDS, answer_card
 from .model_target import TargetPicker
+from .role_picker import Pickers, session_picker
+from .session_guards import GuardPanel
 from .tool_switches import ToolSwitches
 from .tool_view import figures, text_result, tool_renderers
 
@@ -46,6 +48,9 @@ from .tool_view import figures, text_result, tool_renderers
 # loop's warning went with its request (`agent.stuck.WARNED`): the loop's names, kept here so the view stays light.
 AGAIN, REASONED, EMPTY, WARNED = 'again', 'reasoned', 'empty', 'warned'
 TURN = 'turn'
+# The profile an agent's run starts from, and the role whose model is the orchestrator's (`settings_store`).
+AGENT_PROFILE = 'agent'
+ORCHESTRATOR = 'orchestrator'
 
 log = logging.getLogger(__name__)
 
@@ -200,6 +205,8 @@ class AgentTab(Gtk.Box):
         # The host and model the draft knows of. A list that arrives selects a model, which is no edit.
         self._target = None
         self._draft_target = bool(draft and (draft.get('settings') or {}).get('target'))
+        # The role orchestrator's binding the picker started from (`_read_orchestrator`), or None.
+        self._role_target = None
         self.draft = DraftController(engine, self.mode, self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=saved['id'] if saved else None)
         self.draft.restoring = True
@@ -216,6 +223,9 @@ class AgentTab(Gtk.Box):
         self.timeline.connect('answer', lambda _timeline, task_id, interrupt_id, payload:
                               self._answered(task_id, interrupt_id, payload))
         self.timeline.connect('stop', lambda *args: self.stop())
+        # A role question's picker, kept while its question waits.
+        self.role_pickers = Pickers(self._role_picker)
+        self.timeline.pickers = self.role_pickers.get
         self.append(self.timeline)
 
         self.notice = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, selectable=True,
@@ -269,6 +279,10 @@ class AgentTab(Gtk.Box):
             propagate_natural_height=True))
         self.switches = ToolSwitches(self.tools_list, self._switched)
         self.editor.append(self.tools_expander)
+        # The session's guardrails: the roles' models, the models it may use, and when to ask.
+        self.guards = GuardPanel(engine, context.directory, self._call, profile=AGENT_PROFILE)
+        self.guards.connect('changed', lambda *args: self.draft.changed())
+        self.editor.append(self.guards)
         buttons = Gtk.Box(spacing=6)
         self.run_button = Gtk.Button(label=_('Run'), css_classes=['suggested-action'])
         self.run_button.connect('clicked', self.start)
@@ -294,13 +308,17 @@ class AgentTab(Gtk.Box):
         if saved:
             self.timeline.open(engine, saved['id'])
             self._read_saved(saved['id'])
+            self.guards.set_session(saved['id'])
+        self._read_orchestrator()
         self._changed()
 
     # The draft.
 
     def read_draft(self):
-        return dict(text=self.chat_input.entry.read_draft(),
-                    settings=dict(target=self.picker.value(), tools=None if self._tools is None else list(self._tools)))
+        settings = dict(target=self.picker.value(), tools=None if self._tools is None else list(self._tools))
+        if self.strategy.chat_id is None:
+            settings['guards'] = self.guards.values()  # a session's are its settings'
+        return dict(text=self.chat_input.entry.read_draft(), settings=settings)
 
     def _apply_draft(self, draft):
         self.chat_input.entry.restore_draft(draft.get('text', ''))
@@ -312,6 +330,8 @@ class AgentTab(Gtk.Box):
         # A session's tools are its settings', which its runs get; a draft's are kept only before there is one.
         if self.strategy.chat_id is None and 'tools' in settings:
             self._tools = presets.names(settings.get('tools'))
+        if self.strategy.chat_id is None and 'guards' in settings:
+            self.guards.restore(settings.get('guards'))
         self.draft.restored(draft)
 
     def restore_draft(self, draft):
@@ -340,6 +360,34 @@ class AgentTab(Gtk.Box):
         self.draft.changed()
         self.error = ''
         self._changed()
+
+    def _read_orchestrator(self):
+        """With no target named by the draft or the session's runs, the picker starts from the role orchestrator's
+        binding as the session's runs would resolve it (`roles/list`'s `applies`); a run started while it still shows
+        that sends no target, so the role decides (`_role_target`)."""
+        session = self.strategy.chat_id
+        params = {'profile': AGENT_PROFILE, **({'contextId': session} if session else {})}
+
+        def read(result, error):
+            if error is not None or result is None or self._disposed or self._draft_target or self.draft.dirty:
+                return
+            reader = self._newest()
+            if reader is not None and ((reader.root.fields.get('request') or {}).get('target') or {}).get('model'):
+                return  # the session's runs name their model
+            found = next((role.get('applies') for role in result['roles'] if role['name'] == ORCHESTRATOR), None)
+            if not found:
+                return
+            value = {'host_id': found['hostId'], 'model': found['model']}
+            restoring, self.draft.restoring = self.draft.restoring, True
+            self.picker.select(value)
+            self.draft.restoring = restoring
+            self._role_target = value
+            self._changed()
+        self._call(lambda: self.engine.list_roles(params), read)
+
+    def _role_picker(self, kind, role):
+        return session_picker(self.context.directory, self.engine, self._call, kind, role, self.strategy.chat_id,
+                              AGENT_PROFILE)
 
     def _target_changed(self, *args):
         if not hasattr(self, 'run_button'):
@@ -483,15 +531,6 @@ class AgentTab(Gtk.Box):
             return
         self._writing, tools = True, self.tool_names()
 
-        def write():
-            found = self.engine.get_session({'contextId': session})
-            if found is None:
-                return None
-            settings = dict(found.get('settings') or {})
-            request = dict(settings.get('request') or {}) if isinstance(settings.get('request'), dict) else {}
-            request.update(kind='agent', preset=self.preset, tools=tools)
-            settings['request'] = request
-            return self.engine.update_session({'contextId': session, 'settings': settings})
 
         def written(_result, error):
             self._writing = False
@@ -503,7 +542,8 @@ class AgentTab(Gtk.Box):
             if self._write_again:
                 self._write_again = False
                 self._write_tools()
-        self._call(write, written)
+        # In the guardrails' queue: one write of the session's settings at a time, none lost between two.
+        self.guards.change_parts({'request': {'kind': 'agent', 'preset': self.preset, 'tools': tools}}, written)
 
     # Running.
 
@@ -548,6 +588,15 @@ class AgentTab(Gtk.Box):
             self._changed()
             return
         target = rec.target(value['host_id'], value['model'], host.get('name'))
+        if self._role_target is not None and value == self._role_target:
+            target = None  # the role orchestrator's, untouched: the role decides as the run starts
+        # A new session is made with the draft's guardrails and its tools switched on as its settings: its first
+        # run's session layer, as every later run's.
+        carried = None
+        if self.strategy.chat_id is None:
+            carried = self.guards.values()
+            if tools is not None:
+                carried['request'] = {'kind': 'agent', 'preset': self.preset, 'tools': list(tools)}
         self.draft.flush()
         session, draft_id, revision = self.strategy.chat_id, self.draft.id, self.draft.revision
         # A new session's id is chosen here, so that a send whose answer is lost can be looked for in it.
@@ -568,7 +617,7 @@ class AgentTab(Gtk.Box):
                 if sending.cancel.is_cancelled():
                     return
                 sent.params = send_params(prompt, target, context_id=context, tools=tools, preset=self.preset,
-                                          draft=(draft_id, revision))
+                                          draft=(draft_id, revision), session_settings=carried or None)
                 sent.task = self.engine.send(sent.params)
                 made = self.engine.get_session({'contextId': sent.task['contextId']})
                 sent.title = made['title'] if made else None
@@ -622,7 +671,8 @@ class AgentTab(Gtk.Box):
                 self.draft.dirty = True
             if not self.closing:
                 self.timeline.open(self.engine, session)
-            self._write_tools()
+            # The draft's guardrails and tools went with the send, as the new session's settings: read back from it.
+            self.guards.set_session(session)
         if refused:
             # Refused: the run consumed the draft, so what was written stays in the entry, saved again as the
             # session's draft; the run that said why is not drawn.
@@ -826,15 +876,21 @@ class AgentTab(Gtk.Box):
             self._answer(task_id, lambda generation: pause_answer_params(task_id, interrupt_id, generation),
                          stale=_('This run has already been continued.'))
             return
-        option = payload.get('optionId') if isinstance(payload, dict) else None
-        if not isinstance(option, str):
-            return
+        if role_question(item.fields):
+            # A role's model: the payload as the card made it, the host and model chosen and how long.
+            if not (isinstance(payload, dict) and payload.get('hostId') and payload.get('model')):
+                return
+            option = dict(payload)
+        else:
+            option = payload.get('optionId') if isinstance(payload, dict) else None
+            if not isinstance(option, str):
+                return
         choices = self._choices.setdefault(task_id, {})
         choices[interrupt_id] = option
         if any(each.fields.get('interruptId') not in choices for each in asked):
             self.timeline.relabel()
             return
-        entries = [ev.resume_entry(each.fields['interruptId'], payload={'optionId': choices[each.fields['interruptId']]})
+        entries = [ev.resume_entry(each.fields['interruptId'], payload=answer_payload(choices[each.fields['interruptId']]))
                    for each in asked]
         self._choices.pop(task_id, None)
         self._answer(task_id, lambda generation: rec.send_params(
@@ -904,6 +960,9 @@ class AgentTab(Gtk.Box):
         if self._disposed:
             return
         session = self.timeline.session
+        self.role_pickers.keep({item.fields.get('interruptId') for reader in (session.runs.values() if session else ())
+                                for item in _walk(reader.root) if item.kind == rd.INTERRUPT
+                                and item.fields.get('state') == rd.OPEN and not item.fields.get('ended')})
         quiet = set()
         for reader in (session.runs.values() if session is not None else ()):
             quiet |= {item.id for item in _walk(reader.root) if item.kind == rd.MESSAGE and _quiet(item.fields)}
@@ -914,6 +973,8 @@ class AgentTab(Gtk.Box):
         state = (reader.task_id, self._status(reader), len(reader.root.children)) if reader is not None else None
         if state != self._shown_state:
             before, self._shown_state = self._shown_state, state
+            if self.strategy.chat_id is not None and before is not None:
+                self.guards.load()  # a role's model chosen for the session is written by the run, as it is answered
             self._pausing = self._pausing and state is not None and state[1] == 'running'
             if state is None or state[1] not in ('running', 'waiting', 'paused'):
                 self._stopping = False  # a stop asked holds until the run has ended
@@ -1021,6 +1082,14 @@ class AgentTab(Gtk.Box):
             said['open'] = opened
         return said
 
+    def _chosen(self, row):
+        """What a question's card says of the answer chosen and not yet sent: an option, or a role's model."""
+        choices = self._choices.get(row.task_id) or {}
+        choice = choices.get(row.fields.get('interruptId'))
+        if isinstance(choice, dict):
+            return role_chosen(choice, {host['id']: host.get('name') for host in self.context.directory.hosts})
+        return chosen(choices, row.fields.get('interruptId'), row.fields.get('options'))
+
     def _asked_labels(self, row, reader):
         """What the approval card shows of the call a question asks about: its tool's title, its host's name, and
         the call as the model wrote it (`{name, arguments}`)."""
@@ -1032,8 +1101,9 @@ class AgentTab(Gtk.Box):
         item = reader.item(f'{row.task_id}/{rd.TOOL_CALL}:{call_id}') if call_id else None
         call = None if item is None else {'name': item.fields.get('name'),
                                            'arguments': item.fields.get('arguments')}
+        hosts = {each['id']: each.get('name') or each['id'] for each in self.context.directory.hosts}
         return {'title': tool['title'] if tool else name, 'host': self._host_name(host) if host else None,
-                'call': call}
+                'call': call, 'hosts': hosts}
 
     def _labels(self, row):
         if row.kind == tl.USER:
@@ -1055,7 +1125,7 @@ class AgentTab(Gtk.Box):
             return self._tool_labels(row)
         if row.kind == tl.INTERRUPT:
             said = {'ready': self._may_answer(row.task_id), 'note': self._note_of(row),
-                    **chosen(self._choices.get(row.task_id), row.fields.get('interruptId'), row.fields.get('options'))}
+                    **self._chosen(row)}
             if executors(row.fields):
                 said.update(self._asked_labels(row, reader))
             return said
@@ -1238,6 +1308,8 @@ class AgentTab(Gtk.Box):
         if self._tools_heard is not None:
             self._tools_heard()
             self._tools_heard = None
+        self.guards.close()
+        self.role_pickers.close()
         self.prepare_shutdown()
         self._changed()
 

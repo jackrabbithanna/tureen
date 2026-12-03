@@ -340,15 +340,17 @@ class AgentKind(RunKind):
     def _roles(self, context):
         names = self._host_names()
         made = []
-        for row in self.settings.roles():
-            bound = self.app.executor.role(context, row['name'])
+        rows = self.settings.roles()
+        bindings = self.app.executor.roles(context, [row['name'] for row in rows])
+        for row in rows:
+            bound = bindings[row['name']]
             made.append((row['name'], row['kind'], (names.get(bound[0], bound[0]), bound[1]) if bound else None))
         return made
 
     def _allowed(self, context):
         names = self._host_names()
-        return [(names.get(row['host_id'], row['host_id']) if row['host_id'] else None, row['model'])
-                for row in self.settings.allowed_models(context.profile)]
+        return [(names.get(host_id, host_id) if host_id else None, model)
+                for host_id, model in self.app.executor.allowed(context)]
 
     def _run(self, context, target):
         app = self.app

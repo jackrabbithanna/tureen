@@ -51,6 +51,7 @@ from .library import LibraryCalls
 from .models import ModelCalls
 from .notices import NoticeCalls
 from .ordering import ACTIVE, OrderViolation, StreamOrder
+from .roles import RoleCalls
 from .rules import RuleCalls
 from .run import Ask, Cancel, Fail, Finish, Paused, Pending, RunContext, RunKind, Stopped
 from .schema import SchemaViolation
@@ -90,10 +91,8 @@ LIST_PAGE, LIST_MOST = 50, 100
 PROFILE_ORIGIN = {'tab': 'window', 'cli': 'cli', 'mcp': 'mcp', 'agent': 'window'}
 # The profile of a client of kind `command` (`names.CLIENT_KINDS`), and of no other kind.
 COMMAND_PROFILE = 'cli'
-# The kinds that run as an agent: started from the window (a sender of profile `tab`), they take the profile `agent`,
-# whose settings and allowed models are the agent's own. A client never names it (`records.DAEMON_FIELDS`); from a
-# command they stay `cli`.
-AGENT_KINDS = ('agent', 'recipe')
+# The kinds that run as an agent (`names.run_profile`).
+AGENT_KINDS = names.AGENT_KINDS
 TITLE_LENGTH = 80
 
 
@@ -147,6 +146,12 @@ def _targets(record: dict) -> list:
 def _request_layer(record: dict) -> Optional[dict]:
     layer = {key: record[key] for key in ('overrides', 'allowedModels', 'roles') if key in record}
     return layer or None
+
+
+def _settings_for_new(context_id: str) -> Exception:
+    return invalid(f'sessionSettings: the session {context_id} is there already; only a request that makes its session '
+                   'gives it settings, and a session\'s settings are changed with sessions/update',
+                   ('message', 'metadata', rec.EXT, 'sessionSettings'))
 
 
 def _title(message: dict) -> str:
@@ -1023,12 +1028,12 @@ class _Timers:
 
 
 class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls, RuleCalls,
-             ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
+             RoleCalls, ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
     Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, tools, the knowledge
     library and the store itself are its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `rules`,
-    `tools`, `library`, `imports`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
+    `roles`, `tools`, `library`, `imports`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
     `context`, the application's services the window or daemon made the storage with, and `tools/list` lists its tools;
     the library's work runs as this engine's jobs."""
 
@@ -1461,6 +1466,10 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
 
         An agent's run from the window starts from the profile `agent` (`AGENT_KINDS`).
 
+        A message that makes its session may give it its settings (`sessionSettings` in its metadata, checked as
+        `sessions/update` checks `settings`; refused for a session there already): they are the run's session layer
+        from its start (`_starting_session`) and are stored as the new session's in the run's own transaction.
+
         What the request leaves out the kind may fill from the session's settings (`RunKind.fill`: an agent's preset,
         tools and system prompt), here, before the record is kept: a later stretch and a restart read what the run
         started with, however the session's settings change meanwhile.
@@ -1469,8 +1478,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         then the session is deleted once the run has ended, however it ends, and `holder` has let go; `history`
         makes the session the history's (origin `window`), or moves a command's session there."""
         record, message = sent.request, sent.message
-        if profile == 'tab' and record['kind'] in AGENT_KINDS:
-            profile = 'agent'
+        profile = names.run_profile(profile, record['kind'])
         if profile != COMMAND_PROFILE:
             for key in rec.COMMAND_FIELDS:
                 if key in record:
@@ -1488,13 +1496,17 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         session = self.run_store.get_session(context_id) if context_id else None
         if self.run_store.known_messages([message['messageId']]):
             raise invalid('message/messageId: the id is already used', ('message', 'messageId'))
-        record = kind.fill(record, session)
+        # The session as this run starts in it: the one stored, or the one the request makes, with the settings it
+        # gives it (`sessionSettings`). Its settings are the run's session layer, and the new session's as stored.
+        starting = self._starting_session(session, sent.session_settings, record['kind'])
+        settings = starting['settings'] if starting is not None else None
+        record = kind.fill(record, starting)
         keep = self._keeping(record, profile, session)
         if keep is not None:
             record = {**record, 'keep': keep}
         refusal, code, resolved = None, None, {}
         try:
-            resolved = self.settings_store.resolve_all(profile, session=session['settings'] if session else None,
+            resolved = self.settings_store.resolve_all(profile, session=settings,
                                                     request=_request_layer(record), yes=record.get('yes', ()))
         except MalformedSettings as exc:
             raise invalid(str(exc), ('metadata', rec.EXT)) from None
@@ -1504,7 +1516,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             layer = _request_layer(record)
             for target in _targets(record):
                 if not self.settings_store.is_allowed(profile, target['hostId'], target['model'],
-                                                   session=session['settings'] if session else None, request=layer):
+                                                   session=settings, request=layer):
                     refusal, code = _('This model is not allowed.'), names.REFUSED
                     break
         if refusal is None:
@@ -1563,7 +1575,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                 following.append(_status(task_id, context_id, rec.REJECTED, _said(refusal, code)))
             new = None if session is not None else {
                 'kind': record['kind'], 'title': title,
-                'origin': 'window' if keep == rec.HISTORY else PROFILE_ORIGIN.get(profile, 'window')}
+                'origin': 'window' if keep == rec.HISTORY else PROFILE_ORIGIN.get(profile, 'window'),
+                'settings': sent.session_settings}
             self.run_store.start_run(context_id, task_id, record['kind'], record, first, at, changes=following,
                                      artifacts=files, session=new, taken=taken, draft=sent.draft,
                                      new_only=keep == rec.NOT_KEPT)
@@ -1597,6 +1610,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         except SessionTaken:
             self._forget(task_id, run, files)
             self._unkeep(context_id, keep, task_id)
+            if sent.session_settings is not None:
+                raise _settings_for_new(context_id) from None
             raise invalid('keep: none is for a session the request makes, and this one is there already',
                           ('metadata', rec.EXT, 'keep')) from None
         except Exception as exc:
@@ -1617,6 +1632,22 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             if keep == rec.NOT_KEPT:
                 self.unkept_ended(context_id)  # rejected: the run has ended
         return task
+
+    def _starting_session(self, session: Optional[dict], carried: Optional[dict], kind: str) -> Optional[dict]:
+        """The session a run starts in, as its start reads it: `session`, the one stored; else, for the session the
+        request makes, `{kind, settings}` with the settings it gives it (`carried`), checked as `sessions/update`
+        checks a session's settings; None for a new session given none. Settings given for a session there already
+        are refused, never ignored: its settings are changed with `sessions/update`."""
+        if carried is None:
+            return session
+        path = ('message', 'metadata', rec.EXT, 'sessionSettings')
+        if session is not None:
+            raise _settings_for_new(session['id'])
+        try:
+            self.settings_store.check_session(carried)
+        except (MalformedSettings, SettingRefused) as exc:
+            raise invalid(f'sessionSettings: {exc}', path) from None
+        return {'kind': kind, 'settings': carried}
 
     def _keeping(self, record, profile, session) -> Optional[str]:
         """Where a command's session is kept (`records.KEEPS`), as its request is to be stored; None for any other

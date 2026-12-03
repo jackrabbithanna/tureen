@@ -1556,14 +1556,6 @@ msgid "When to ask before a tool reaches the network."
 msgstr "किसी टूल के नेटवर्क तक पहुँचने से पहले कब पूछना है।"
 
 #: src/settings_policy.py
-msgid "Remember approvals for"
-msgstr "स्वीकृतियाँ याद रखने की अवधि"
-
-#: src/settings_policy.py
-msgid "How long an approval lasts unless you choose otherwise."
-msgstr "जब तक आप कुछ और न चुनें, एक स्वीकृति कितनी देर रहती है।"
-
-#: src/settings_policy.py
 msgid "Approval wait (seconds)"
 msgstr "स्वीकृति की प्रतीक्षा (सेकंड)"
 
@@ -7008,3 +7000,148 @@ msgstr "काम कहीं और से रोका गया: Tureen क�
 #: src/cli/collections.py
 msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
 msgstr "Tureen की पृष्ठभूमि सेवा ने काम रोकने के अनुरोध का उत्तर नहीं दिया, इसलिए पता नहीं कि वह रुका या नहीं।"
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} on {1} is not among the allowed models."
+msgstr "{1} पर {0} अनुमत मॉडलों में नहीं है।"
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a chat model of {1}."
+msgstr "{0}, {1} का चैट मॉडल नहीं है।"
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a decision model of {1}."
+msgstr "{0}, {1} का निर्णय मॉडल नहीं है।"
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not an image model of {1}."
+msgstr "{0}, {1} का छवि मॉडल नहीं है।"
+
+#: src/engine/roles.py
+msgid "A profile’s list of allowed models cannot be cleared; an empty list allows nothing."
+msgstr "किसी प्रोफ़ाइल की अनुमत मॉडलों की सूची मिटाई नहीं जा सकती; खाली सूची कुछ भी अनुमति नहीं देती।"
+
+#: src/preferences.py
+msgid "The model each role uses, in every session that does not choose its own."
+msgstr "हर भूमिका जो मॉडल उपयोग करती है, हर उस सत्र में जो अपना मॉडल नहीं चुनता।"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Chat"
+msgstr "चैट"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Decision"
+msgstr "निर्णय"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Image"
+msgstr "छवि"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Embedding"
+msgstr "एम्बेडिंग"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one for {1}."
+msgstr "भूमिका {0} का कोई मॉडल नहीं है। {1} के लिए एक चुनें।"
+
+#: src/widgets/chat_view.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "Chosen: {0} on {1}. Sent once every question here is answered."
+msgstr "चुना गया: {1} पर {0}। यहाँ के हर प्रश्न का उत्तर मिलने पर भेजा जाएगा।"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this session"
+msgstr "उत्तर दिया: {1} पर {0}, इस सत्र के लिए"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this run"
+msgstr "उत्तर दिया: {1} पर {0}, इस रन के लिए"
+
+#: src/widgets/approval_card.py
+msgid "For this run"
+msgstr "इस रन के लिए"
+
+#: src/widgets/approval_card.py
+msgid "Model needed"
+msgstr "मॉडल आवश्यक"
+
+#: src/widgets/approval_card.py
+msgid "Waiting for a model"
+msgstr "मॉडल की प्रतीक्षा"
+
+#: src/widgets/approval_card.py
+msgid "Use"
+msgstr "उपयोग करें"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Host for {0}"
+msgstr "{0} के लिए होस्ट"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Model for {0}"
+msgstr "{0} के लिए मॉडल"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Host"
+msgstr "होस्ट चुनें"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Model"
+msgstr "मॉडल चुनें"
+
+#: src/widgets/session_guards.py
+msgid "Models"
+msgstr "मॉडल"
+
+#: src/widgets/session_guards.py
+msgid "Asking"
+msgstr "पूछना"
+
+#: src/widgets/session_guards.py
+msgid "Only These Models"
+msgstr "केवल ये मॉडल"
+
+#: src/widgets/session_guards.py
+msgid "This session may use only the models chosen here."
+msgstr "यह सत्र केवल यहाँ चुने गए मॉडल उपयोग कर सकता है।"
+
+#: src/widgets/session_guards.py
+msgid "the model to add"
+msgstr "जोड़ने वाला मॉडल"
+
+#: src/widgets/session_guards.py
+msgid "Add Model"
+msgstr "मॉडल जोड़ें"
+
+#: src/widgets/session_guards.py
+msgid "Default: none"
+msgstr "डिफ़ॉल्ट: कोई नहीं"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Default: {0} on {1}"
+msgstr "डिफ़ॉल्ट: {1} पर {0}"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Every model of {0}"
+msgstr "{0} के सभी मॉडल"
+
+#: src/widgets/session_guards.py
+msgid "Every model"
+msgstr "सभी मॉडल"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Remove {0} on {1}"
+msgstr "{1} पर {0} हटाएँ"

@@ -1598,14 +1598,6 @@ msgid "When to ask before a tool reaches the network."
 msgstr "Quando perguntar antes de uma ferramenta aceder à rede."
 
 #: src/settings_policy.py
-msgid "Remember approvals for"
-msgstr "Lembrar aprovações durante"
-
-#: src/settings_policy.py
-msgid "How long an approval lasts unless you choose otherwise."
-msgstr "Quanto tempo dura uma aprovação, salvo se escolher outra opção."
-
-#: src/settings_policy.py
 msgid "Approval wait (seconds)"
 msgstr "Espera de aprovação (segundos)"
 
@@ -7069,3 +7061,148 @@ msgstr "O trabalho foi interrompido em outro lugar: na janela do Tureen ou por o
 #: src/cli/collections.py
 msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
 msgstr "O serviço em segundo plano do Tureen não respondeu ao pedido para interromper o trabalho, então não se sabe se ele parou."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} on {1} is not among the allowed models."
+msgstr "{0} em {1} não está entre os modelos permitidos."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a chat model of {1}."
+msgstr "{0} não é um modelo de chat de {1}."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a decision model of {1}."
+msgstr "{0} não é um modelo de decisão de {1}."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not an image model of {1}."
+msgstr "{0} não é um modelo de imagem de {1}."
+
+#: src/engine/roles.py
+msgid "A profile’s list of allowed models cannot be cleared; an empty list allows nothing."
+msgstr "A lista de modelos permitidos de um perfil não pode ser apagada; uma lista vazia não permite nada."
+
+#: src/preferences.py
+msgid "The model each role uses, in every session that does not choose its own."
+msgstr "O modelo que cada função usa, em cada sessão que não escolhe o seu."
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Chat"
+msgstr "Chat"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Decision"
+msgstr "Decisão"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Image"
+msgstr "Imagem"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Embedding"
+msgstr "Embedding"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one for {1}."
+msgstr "A função {0} não tem modelo. Escolha um para {1}."
+
+#: src/widgets/chat_view.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "Chosen: {0} on {1}. Sent once every question here is answered."
+msgstr "Escolhido: {0} em {1}. Enviado quando todas as perguntas aqui forem respondidas."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this session"
+msgstr "Respondido: {0} em {1}, para esta sessão"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this run"
+msgstr "Respondido: {0} em {1}, para esta execução"
+
+#: src/widgets/approval_card.py
+msgid "For this run"
+msgstr "Para esta execução"
+
+#: src/widgets/approval_card.py
+msgid "Model needed"
+msgstr "Modelo necessário"
+
+#: src/widgets/approval_card.py
+msgid "Waiting for a model"
+msgstr "Aguardando um modelo"
+
+#: src/widgets/approval_card.py
+msgid "Use"
+msgstr "Usar"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Host for {0}"
+msgstr "Host para {0}"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Model for {0}"
+msgstr "Modelo para {0}"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Host"
+msgstr "Escolha um host"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Model"
+msgstr "Escolha um modelo"
+
+#: src/widgets/session_guards.py
+msgid "Models"
+msgstr "Modelos"
+
+#: src/widgets/session_guards.py
+msgid "Asking"
+msgstr "Perguntas"
+
+#: src/widgets/session_guards.py
+msgid "Only These Models"
+msgstr "Apenas estes modelos"
+
+#: src/widgets/session_guards.py
+msgid "This session may use only the models chosen here."
+msgstr "Esta sessão só pode usar os modelos escolhidos aqui."
+
+#: src/widgets/session_guards.py
+msgid "the model to add"
+msgstr "o modelo a adicionar"
+
+#: src/widgets/session_guards.py
+msgid "Add Model"
+msgstr "Adicionar modelo"
+
+#: src/widgets/session_guards.py
+msgid "Default: none"
+msgstr "Padrão: nenhum"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Default: {0} on {1}"
+msgstr "Padrão: {0} em {1}"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Every model of {0}"
+msgstr "Todos os modelos de {0}"
+
+#: src/widgets/session_guards.py
+msgid "Every model"
+msgstr "Todos os modelos"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Remove {0} on {1}"
+msgstr "Remover {0} em {1}"

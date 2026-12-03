@@ -366,12 +366,37 @@ class Sent(NamedTuple):
     if_generation_match: Optional[int]
     answers: dict
     draft: Optional[tuple] = None
+    session_settings: Optional[dict] = None
 
 
 def draft_metadata(draft_id: str, revision: int) -> dict:
     """A message's `metadata` naming the draft it was written in: kept out of the request record, which the log
     echoes, and dropped from the message the run stores."""
     return {EXT: {'draft': {'id': draft_id, 'revision': revision}}}
+
+
+def start_metadata(draft: Optional[tuple] = None, session_settings: Optional[dict] = None) -> Optional[dict]:
+    """A starting message's `metadata`: the (id, revision) of the `draft` it was written in, and the settings of the
+    session it makes (`sessionSettings`, as `sessions/update` takes a session's `settings`); None for neither. Both
+    are kept out of the request record and dropped from the message the run stores."""
+    ours: dict = {}
+    if draft is not None:
+        ours['draft'] = {'id': draft[0], 'revision': draft[1]}
+    if session_settings is not None:
+        ours['sessionSettings'] = session_settings
+    return {EXT: ours} if ours else None
+
+
+def read_session_settings(message: dict) -> Optional[dict]:
+    """The settings a starting message gives the session it makes (`sessionSettings` in its metadata), or None;
+    refused when not an object. What they hold is the settings store's to check."""
+    named = ((message.get('metadata') or {}).get(EXT) or {})
+    if not isinstance(named, dict) or 'sessionSettings' not in named:
+        return None
+    if not isinstance(named['sessionSettings'], dict):
+        raise InvalidRequest(f'message/metadata/{EXT}/sessionSettings: a session\'s settings are an object',
+                             ('message', 'metadata', EXT, 'sessionSettings'))
+    return named['sessionSettings']
 
 
 def read_draft(message: dict) -> Optional[tuple]:
@@ -440,7 +465,10 @@ def read_send(params: Any) -> Sent:
         if answers:
             raise InvalidRequest('message: a message that starts a run answers nothing', ('message',))
         return Sent('start', sent, check_request(request), None if match is None else read_int64(match), answers,
-                    read_draft(sent))
+                    read_draft(sent), read_session_settings(sent))
+    if read_session_settings(sent) is not None:
+        raise InvalidRequest(f'message/metadata/{EXT}/sessionSettings: only a message that starts a run, and makes its '
+                             'session, gives the session its settings', ('message', 'metadata', EXT, 'sessionSettings'))
     if request is not None:
         raise InvalidRequest(f'metadata/{EXT}: only a message that starts a run carries a request record', ('metadata', EXT))
     use = 'answer' if answers else 'steer'
