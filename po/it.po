@@ -2609,6 +2609,10 @@ msgstr "Copiato"
 msgid "Recent images"
 msgstr "Immagini recenti"
 
+#: src/widgets/history_sidebar.py
+msgid "Recent agent runs"
+msgstr "Esecuzioni di agenti recenti"
+
 #: src/widgets/image_results.py
 msgid "This image cannot be shown here. Use Save Image… to open it in another app."
 msgstr "Impossibile mostrare questa immagine qui. Usa «Salva immagine…» per aprirla in un’altra applicazione."
@@ -2640,6 +2644,10 @@ msgstr "Lascia vuoto per un seme casuale."
 #: src/widgets/image_view.py
 msgid "New Image"
 msgstr "Nuova immagine"
+
+#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
+msgid "New Conductor"
+msgstr "Nuovo direttore"
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -4101,6 +4109,22 @@ msgid "Search images"
 msgstr "Cerca immagini"
 
 #: src/widgets/workspace_section.py
+msgid "Agents"
+msgstr "Agenti"
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agent Runs"
+msgstr "Esecuzioni di agenti salvate"
+
+#: src/widgets/workspace_section.py
+msgid "No Saved Agent Runs"
+msgstr "Nessuna esecuzione di agenti salvata"
+
+#: src/widgets/workspace_section.py
+msgid "Search agent runs"
+msgstr "Cerca esecuzioni di agenti"
+
+#: src/widgets/workspace_section.py
 msgid "Nothing Open"
 msgstr "Niente di aperto"
 
@@ -4498,6 +4522,79 @@ msgstr "Ciclo {0} di {1} · {2} sta rispondendo"
 #: src/widgets/model_conversation_view.py:234
 msgid "Pausing after this response…"
 msgstr "Pausa dopo questa risposta…"
+
+#: src/widgets/agent_view.py
+msgid "Tell the orchestrator something"
+msgstr "Di’ qualcosa all’orchestratore"
+
+#: src/widgets/agent_view.py
+msgid "Describe the task for the orchestrator."
+msgstr "Descrivi il compito per l’orchestratore."
+
+#: src/widgets/agent_view.py
+msgid "Task"
+msgstr "Compito"
+
+#: src/widgets/agent_view.py
+msgid "Orchestrator"
+msgstr "Orchestratore"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Tools: {on}/{total}"
+msgstr "Strumenti: {on}/{total}"
+
+#: src/widgets/agent_view.py
+msgid "This run has already been continued."
+msgstr "Questa esecuzione è già stata ripresa."
+
+#: src/widgets/agent_view.py
+msgid "The request failed: {0}"
+msgstr "La richiesta non è riuscita: {0}"
+
+#: src/widgets/agent_view.py
+msgid "The reply held only reasoning, so the model was asked again."
+msgstr "La risposta conteneva solo ragionamento, quindi il modello è stato interrogato di nuovo."
+
+#: src/widgets/agent_view.py
+msgid "The reply was empty, so the model was asked to answer or call a tool."
+msgstr "La risposta era vuota, quindi al modello è stato chiesto di rispondere o di chiamare uno strumento."
+
+#: src/widgets/agent_view.py
+msgid "The model was warned that it was repeating a call."
+msgstr "Il modello è stato avvisato che stava ripetendo una chiamata."
+
+#: src/widgets/agent_view.py
+msgid "Role: {0}"
+msgstr "Ruolo: {0}"
+
+#: src/widgets/agent_view.py
+msgid "Open as Chat"
+msgstr "Apri come chat"
+
+#: src/widgets/agent_view.py
+msgid "Open as Decision"
+msgstr "Apri come decisione"
+
+#: src/widgets/agent_view.py
+msgid "Open as Image"
+msgstr "Apri come immagine"
+
+#: src/widgets/agent_view.py
+msgid "Waiting for an answer"
+msgstr "In attesa di una risposta"
+
+#: src/widgets/agent_view.py
+msgid "Starting…"
+msgstr "Avvio…"
+
+#: src/widgets/agent_view.py
+msgid "Working…"
+msgstr "In corso…"
+
+#: src/widgets/agent_view.py
+msgid "Pausing after this turn…"
+msgstr "Pausa dopo questo turno…"
 
 #: src/widgets/model_conversation_view.py:236
 msgid "Stopping…"

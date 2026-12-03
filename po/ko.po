@@ -2487,6 +2487,10 @@ msgstr "복사됨"
 msgid "Recent images"
 msgstr "최근 이미지"
 
+#: src/widgets/history_sidebar.py
+msgid "Recent agent runs"
+msgstr "최근 에이전트 실행"
+
 #: src/widgets/image_results.py
 msgid "This image cannot be shown here. Use Save Image… to open it in another app."
 msgstr "이 이미지는 여기에서 표시할 수 없습니다. \"이미지 저장…\"을 사용해 다른 앱에서 여세요."
@@ -2518,6 +2522,10 @@ msgstr "무작위 시드를 사용하려면 비워 두세요."
 #: src/widgets/image_view.py
 msgid "New Image"
 msgstr "새 이미지"
+
+#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
+msgid "New Conductor"
+msgstr "새 지휘자"
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -3926,6 +3934,22 @@ msgid "Search images"
 msgstr "이미지 검색"
 
 #: src/widgets/workspace_section.py
+msgid "Agents"
+msgstr "에이전트"
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agent Runs"
+msgstr "저장된 에이전트 실행"
+
+#: src/widgets/workspace_section.py
+msgid "No Saved Agent Runs"
+msgstr "저장된 에이전트 실행 없음"
+
+#: src/widgets/workspace_section.py
+msgid "Search agent runs"
+msgstr "에이전트 실행 검색"
+
+#: src/widgets/workspace_section.py
 msgid "Nothing Open"
 msgstr "열린 항목 없음"
 
@@ -4321,6 +4345,79 @@ msgstr "라운드 {0}/{1} · {2} 응답 중"
 #: src/widgets/model_conversation_view.py:234
 msgid "Pausing after this response…"
 msgstr "이 답변 후 일시 정지합니다…"
+
+#: src/widgets/agent_view.py
+msgid "Tell the orchestrator something"
+msgstr "오케스트레이터에게 전달하기"
+
+#: src/widgets/agent_view.py
+msgid "Describe the task for the orchestrator."
+msgstr "오케스트레이터에게 맡길 작업을 설명하세요."
+
+#: src/widgets/agent_view.py
+msgid "Task"
+msgstr "작업"
+
+#: src/widgets/agent_view.py
+msgid "Orchestrator"
+msgstr "오케스트레이터"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Tools: {on}/{total}"
+msgstr "도구: {on}/{total}"
+
+#: src/widgets/agent_view.py
+msgid "This run has already been continued."
+msgstr "이 실행은 이미 계속되었습니다."
+
+#: src/widgets/agent_view.py
+msgid "The request failed: {0}"
+msgstr "요청이 실패했습니다: {0}"
+
+#: src/widgets/agent_view.py
+msgid "The reply held only reasoning, so the model was asked again."
+msgstr "응답에 추론만 있어서 모델에 다시 요청했습니다."
+
+#: src/widgets/agent_view.py
+msgid "The reply was empty, so the model was asked to answer or call a tool."
+msgstr "응답이 비어 있어서 모델에 답하거나 도구를 호출하도록 요청했습니다."
+
+#: src/widgets/agent_view.py
+msgid "The model was warned that it was repeating a call."
+msgstr "모델에 같은 호출을 반복하고 있다고 경고했습니다."
+
+#: src/widgets/agent_view.py
+msgid "Role: {0}"
+msgstr "역할: {0}"
+
+#: src/widgets/agent_view.py
+msgid "Open as Chat"
+msgstr "채팅으로 열기"
+
+#: src/widgets/agent_view.py
+msgid "Open as Decision"
+msgstr "판단으로 열기"
+
+#: src/widgets/agent_view.py
+msgid "Open as Image"
+msgstr "이미지로 열기"
+
+#: src/widgets/agent_view.py
+msgid "Waiting for an answer"
+msgstr "답변 대기 중"
+
+#: src/widgets/agent_view.py
+msgid "Starting…"
+msgstr "시작하는 중…"
+
+#: src/widgets/agent_view.py
+msgid "Working…"
+msgstr "작업 중…"
+
+#: src/widgets/agent_view.py
+msgid "Pausing after this turn…"
+msgstr "이 턴 후 일시 정지합니다…"
 
 #: src/widgets/model_conversation_view.py:236
 msgid "Stopping…"

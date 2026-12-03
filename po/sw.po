@@ -2601,6 +2601,10 @@ msgstr "Imenakiliwa"
 msgid "Recent images"
 msgstr "Picha za hivi karibuni"
 
+#: src/widgets/history_sidebar.py
+msgid "Recent agent runs"
+msgstr "Uendeshaji wa mawakala wa hivi karibuni"
+
 #: src/widgets/image_results.py
 msgid "This image cannot be shown here. Use Save Image… to open it in another app."
 msgstr "Picha hii haiwezi kuonyeshwa hapa. Tumia \"Hifadhi picha…\" ili kuifungua kwenye programu nyingine."
@@ -2632,6 +2636,10 @@ msgstr "Acha tupu kwa thamani ya kuanzia ya nasibu."
 #: src/widgets/image_view.py
 msgid "New Image"
 msgstr "Picha Mpya"
+
+#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
+msgid "New Conductor"
+msgstr "Kiongozi Mpya"
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -4092,6 +4100,22 @@ msgid "Search images"
 msgstr "Tafuta picha"
 
 #: src/widgets/workspace_section.py
+msgid "Agents"
+msgstr "Mawakala"
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agent Runs"
+msgstr "Uendeshaji wa mawakala uliohifadhiwa"
+
+#: src/widgets/workspace_section.py
+msgid "No Saved Agent Runs"
+msgstr "Hakuna uendeshaji wa mawakala uliohifadhiwa"
+
+#: src/widgets/workspace_section.py
+msgid "Search agent runs"
+msgstr "Tafuta uendeshaji wa mawakala"
+
+#: src/widgets/workspace_section.py
 msgid "Nothing Open"
 msgstr "Hakuna kilichofunguliwa"
 
@@ -4489,6 +4513,79 @@ msgstr "Raundi {0} kati ya {1} · {2} inajibu"
 #: src/widgets/model_conversation_view.py:234
 msgid "Pausing after this response…"
 msgstr "Yatasitishwa baada ya jibu hili…"
+
+#: src/widgets/agent_view.py
+msgid "Tell the orchestrator something"
+msgstr "Mwambie mratibu jambo"
+
+#: src/widgets/agent_view.py
+msgid "Describe the task for the orchestrator."
+msgstr "Eleza kazi kwa mratibu."
+
+#: src/widgets/agent_view.py
+msgid "Task"
+msgstr "Kazi"
+
+#: src/widgets/agent_view.py
+msgid "Orchestrator"
+msgstr "Mratibu"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Tools: {on}/{total}"
+msgstr "Zana: {on}/{total}"
+
+#: src/widgets/agent_view.py
+msgid "This run has already been continued."
+msgstr "Uendeshaji huu tayari umeendelezwa."
+
+#: src/widgets/agent_view.py
+msgid "The request failed: {0}"
+msgstr "Ombi limeshindwa: {0}"
+
+#: src/widgets/agent_view.py
+msgid "The reply held only reasoning, so the model was asked again."
+msgstr "Jibu lilikuwa na hoja tu, kwa hiyo modeli iliulizwa tena."
+
+#: src/widgets/agent_view.py
+msgid "The reply was empty, so the model was asked to answer or call a tool."
+msgstr "Jibu lilikuwa tupu, kwa hiyo modeli iliombwa ijibu au iite zana."
+
+#: src/widgets/agent_view.py
+msgid "The model was warned that it was repeating a call."
+msgstr "Modeli ilionywa kwamba ilikuwa ikirudia mwito."
+
+#: src/widgets/agent_view.py
+msgid "Role: {0}"
+msgstr "Jukumu: {0}"
+
+#: src/widgets/agent_view.py
+msgid "Open as Chat"
+msgstr "Fungua kama mazungumzo"
+
+#: src/widgets/agent_view.py
+msgid "Open as Decision"
+msgstr "Fungua kama uamuzi"
+
+#: src/widgets/agent_view.py
+msgid "Open as Image"
+msgstr "Fungua kama picha"
+
+#: src/widgets/agent_view.py
+msgid "Waiting for an answer"
+msgstr "Inasubiri jibu"
+
+#: src/widgets/agent_view.py
+msgid "Starting…"
+msgstr "Inaanza…"
+
+#: src/widgets/agent_view.py
+msgid "Working…"
+msgstr "Inafanya kazi…"
+
+#: src/widgets/agent_view.py
+msgid "Pausing after this turn…"
+msgstr "Yatasitishwa baada ya zamu hii…"
 
 #: src/widgets/model_conversation_view.py:236
 msgid "Stopping…"

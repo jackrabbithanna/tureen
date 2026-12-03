@@ -64,6 +64,10 @@
         <attribute name="label" translatable="yes">New Image</attribute>
         <attribute name="action">win.new_image</attribute>
       </item>
+      <item>
+        <attribute name="label" translatable="yes">New Conductor</attribute>
+        <attribute name="action">win.new_conductor</attribute>
+      </item>
     </section>
     <section>
       <item>

@@ -12,7 +12,8 @@ from .startup import StartupWindow
 from .window_context import attached
 
 # The window's actions that open a new tab, offered to the desktop as application actions.
-NEW_TAB_ACTIONS = ('new_tab', 'new_chat_tab', 'new_comparison', 'new_model_conversation', 'new_decision', 'new_image')
+NEW_TAB_ACTIONS = ('new_tab', 'new_chat_tab', 'new_comparison', 'new_model_conversation', 'new_decision', 'new_image',
+                   'new_conductor')
 
 class TureenApplication(Adw.Application):
     """The main application singleton class."""
@@ -34,6 +35,7 @@ class TureenApplication(Adw.Application):
         self.set_accels_for_action('win.new_comparison', ['<control><shift>n'])
         self.set_accels_for_action('win.new_decision', ['<control><shift>e'])
         self.set_accels_for_action('win.new_image', ['<control><shift>g'])
+        self.set_accels_for_action('win.new_conductor', ['<control><shift>c'])
         self.set_accels_for_action('win.close_tab', ['<control>w'])
         self.set_accels_for_action('win.next_tab', ['<control>Page_Down'])
         self.set_accels_for_action('win.previous_tab', ['<control>Page_Up'])

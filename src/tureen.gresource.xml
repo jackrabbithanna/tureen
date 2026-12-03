@@ -21,5 +21,6 @@
     <file>icons/scalable/actions/tureen-model-conversation-symbolic.svg</file>
     <file>icons/scalable/actions/tureen-decision-symbolic.svg</file>
     <file>icons/scalable/actions/tureen-image-symbolic.svg</file>
+    <file>icons/scalable/actions/tureen-conductor-symbolic.svg</file>
   </gresource>
 </gresources>

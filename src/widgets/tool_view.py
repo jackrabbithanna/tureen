@@ -149,7 +149,7 @@ def _result_text(fields):
     return ''.join(part.get('text', '') for part in result or () if isinstance(part, dict) and part.get('type') == 'text')
 
 
-def _figures(fields, host_name):
+def figures(fields, host_name):
     """A line naming the host and the model a tool asked, and what the call cost, where the result says them."""
     ours = _ours(fields)
     said = []
@@ -179,7 +179,7 @@ def text_result(fields, host_name=lambda host_id: None):
     the host, model and cost where the result names them. `generate_text`, `decide`, `list_models` and any tool
     with no form of its own."""
     text = _result_text(fields)
-    return _box(tl._text(text) if text else None, _figures(fields, host_name))
+    return _box(tl._text(text) if text else None, figures(fields, host_name))
 
 
 def _image(artifact_id, read, submit):

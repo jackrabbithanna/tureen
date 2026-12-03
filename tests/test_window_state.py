@@ -70,23 +70,23 @@ class WindowStateTests(unittest.TestCase):
         window = self.make_window()
         self.assertEqual(window.get_default_size(), (1000, 800))
         self.assertFalse(window.is_maximized())
-        self.assertEqual(self.shown(window), [True, True, True])
+        self.assertEqual(self.shown(window), [True, True, True, True])
         self.assertEqual(set(self.saved().values()), {None})
 
     def test_size_and_a_hidden_sidebar_are_restored_in_the_next_window(self):
         window = self.make_window()
         window.set_default_size(900, 650)
         window.lookup_action('toggle_sidebar').activate(None)
-        # The three sections' sidebars are one: hidden in one, hidden in all.
-        self.assertEqual(self.shown(window), [False, False, False])
+        # The four sections' sidebars are one: hidden in one, hidden in all.
+        self.assertEqual(self.shown(window), [False, False, False, False])
         self.assertEqual(self.saved(), {'window-width': 900, 'window-height': 650, 'window-maximized': None,
                                         'sidebar-shown': False})
         self.close(window)
         window = self.make_window()
         self.assertEqual(window.get_default_size(), (900, 650))
-        self.assertEqual(self.shown(window), [False, False, False])
+        self.assertEqual(self.shown(window), [False, False, False, False])
         window.sections['images'].split_view.set_show_sidebar(True)
-        self.assertEqual(self.shown(window), [True, True, True])
+        self.assertEqual(self.shown(window), [True, True, True, True])
         self.assertTrue(self.settings.get_boolean('sidebar-shown'))
 
     def test_a_maximized_window_keeps_its_normal_size(self):
@@ -110,20 +110,20 @@ class WindowStateTests(unittest.TestCase):
     def test_a_narrow_window_hiding_the_sidebar_is_not_saved_as_hidden(self):
         window = self.make_window()
         self.collapse(window, True)
-        self.assertEqual(self.shown(window), [False, False, False])
+        self.assertEqual(self.shown(window), [False, False, False, False])
         # Opened over the tabs and closed again, for the moment.
         window.lookup_action('toggle_sidebar').activate(None)
         self.assertTrue(window.split_view.get_show_sidebar())
         window.lookup_action('toggle_sidebar').activate(None)
         self.assertIsNone(self.settings.get_user_value('sidebar-shown'))
         self.collapse(window, False)
-        self.assertEqual(self.shown(window), [True, True, True])
+        self.assertEqual(self.shown(window), [True, True, True, True])
         # Hidden by the user while wide, it stays hidden when the window widens again after narrowing.
         window.lookup_action('toggle_sidebar').activate(None)
         self.collapse(window, True)
         window.lookup_action('toggle_sidebar').activate(None)
         self.collapse(window, False)
-        self.assertEqual(self.shown(window), [False, False, False])
+        self.assertEqual(self.shown(window), [False, False, False, False])
         self.assertFalse(self.settings.get_boolean('sidebar-shown'))
 
     def test_without_the_schema_the_window_opens_at_its_defaults_and_saves_nothing(self):
@@ -134,10 +134,10 @@ class WindowStateTests(unittest.TestCase):
         self.assertEqual(len(logged.output), 1)
         self.assertIsNone(window.settings)
         self.assertEqual(window.get_default_size(), (1000, 800))
-        self.assertEqual(self.shown(window), [True, True, True])
+        self.assertEqual(self.shown(window), [True, True, True, True])
         window.set_default_size(900, 650)
         window.lookup_action('toggle_sidebar').activate(None)
-        self.assertEqual(self.shown(window), [False, False, False])
+        self.assertEqual(self.shown(window), [False, False, False, False])
         self.assertEqual(set(self.saved().values()), {None})
 
 

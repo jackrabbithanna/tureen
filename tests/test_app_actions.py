@@ -18,7 +18,8 @@ from test_ui import pump_until
 import store_reads
 
 NEW_TABS = {'new_tab': 'generate', 'new_chat_tab': 'chat', 'new_comparison': 'comparison',
-            'new_model_conversation': 'conversation', 'new_decision': 'decision', 'new_image': 'image'}
+            'new_model_conversation': 'conversation', 'new_decision': 'decision', 'new_image': 'image',
+            'new_conductor': 'agent'}
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')

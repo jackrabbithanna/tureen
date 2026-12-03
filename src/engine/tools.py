@@ -19,10 +19,16 @@ class ToolCalls(own.Part):
         """`tools/list`: `{tools: [{name, title, description, inputSchema, outputSchema?}]}`, in the order the
         tools were registered. With `contextId`, an agent session's tools switched on, in the order its settings name
         them: their request's `tools`, else its preset's default (`agent.presets.session_tools`), each still
-        registered; a session of another kind has every tool, and a session there is not is refused."""
+        registered; a session of another kind has every tool, and a session there is not is refused. With `preset`, the
+        tools that preset has on by default (`agent.presets.default_tools`), what a new agent session starts with; a
+        preset there is not is refused."""
         params = own.params('tools/list', self._in(params or {}))
         registry = self.context.tools if self.context is not None else None
         names = registry.names() if registry is not None else []
+        if 'preset' in params:
+            if params['preset'] not in presets.PRESETS:
+                raise own.invalid(f"preset: no preset is named {params['preset']}", ('preset',))
+            names = presets.default_tools(presets.PRESETS[params['preset']], registry) if registry is not None else []
         if 'contextId' in params:
             session = self.run_store.get_session(params['contextId'])
             if session is None:

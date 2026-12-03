@@ -151,6 +151,14 @@ class ToolSetTests(SessionCase):
         with self.assertRaises(SessionNotFoundError):
             self.engine.list_tools({'contextId': 'no-such-session'})
 
+    def test_tools_list_by_preset_gives_what_a_new_session_starts_with(self):
+        default = presets.default_tools(presets.PRESETS[presets.CONDUCTOR], self.runtime.context.tools)
+        self.assertEqual(self.listed(preset=presets.CONDUCTOR), default)
+        agent = self.run_agent([piece('Hello.'), done()])
+        self.assertEqual(self.listed(contextId=agent['contextId']), self.listed(preset=presets.CONDUCTOR))
+        with self.assertRaises(InvalidParamsError):
+            self.engine.list_tools({'preset': 'no-such-preset'})
+
 
 class HistoryTests(SessionCase):
     def test_an_agent_session_is_listed_under_its_kind_by_preset_and_found(self):

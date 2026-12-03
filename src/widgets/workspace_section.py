@@ -1,6 +1,6 @@
 """One section of the window: a sidebar of saved sessions beside the tabs that show them.
 
-Chats, decisions, and images each have one. A section lists and opens only its own
+Chats, decisions, images and agents each have one. A section lists and opens only its own
 kinds of session and draft.
 """
 from dataclasses import dataclass
@@ -24,6 +24,7 @@ KINDS = (
          ('chat', 'generate', 'comparison', 'conversation'), 'tureen-chats-symbolic', 'win.new_chat_tab'),
     Kind('decisions', ('decision',), ('decision',), ('decision',), 'tureen-decision-symbolic', 'win.new_decision'),
     Kind('images', ('image',), ('image',), ('image',), 'tureen-image-symbolic', 'win.new_image'),
+    Kind('agents', ('agent',), ('agent',), ('agent',), 'tureen-conductor-symbolic', 'win.new_conductor'),
 )
 
 
@@ -39,11 +40,13 @@ def labels(name):
         'decisions': (_('Decisions'), _('Saved Decisions'), _('New Decision'), _('No Saved Decisions'),
                       _('Search decisions')),
         'images': (_('Images'), _('Saved Images'), _('New Image'), _('No Saved Images'), _('Search images')),
+        'agents': (_('Agents'), _('Saved Agent Runs'), _('New Conductor'), _('No Saved Agent Runs'),
+                   _('Search agent runs')),
     }[name]
 
 
 class WorkspaceSection:
-    """The widgets of one section, built in code since the three differ only in words."""
+    """The widgets of one section, built in code since the four differ only in words."""
 
     def __init__(self, kind):
         self.kind = kind

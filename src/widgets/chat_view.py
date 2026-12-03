@@ -107,6 +107,21 @@ def _executors(item):
     return _executors_fields(item.fields)
 
 
+def find_sent(engine, context, message_id):
+    """The run a send whose answer was lost made, by its message's id, which no other message may have: (its task,
+    its session's title) when its session's newest run holds it, else (None, None). On a worker; what the engine
+    raises, other than a session there is not, is raised."""
+    try:
+        runs = engine.read_session({'contextId': context, 'limit': 1})['runs']
+    except SessionNotFoundError:
+        return None, None
+    found = next((run for run in runs if message_id in json.dumps(run)), None)
+    if found is None:
+        return None, None
+    made = engine.get_session({'contextId': context})
+    return engine.get_task({'id': found['id'], 'historyLength': 0}), made['title'] if made else None
+
+
 class ChatUserRow(tl.RowWidget):
     """What was asked: its text, and its images as the chat showed them, read from their artifacts."""
     KIND = tl.USER
@@ -1574,15 +1589,7 @@ class ChatTab(Gtk.Box):
         def work():
             sent = SimpleNamespace(task=None, error='', title=None, params=None, unanswered=None)
             try:
-                try:
-                    runs = engine.read_session({'contextId': context, 'limit': 1})['runs']
-                except SessionNotFoundError:
-                    runs = []
-                found = next((run for run in runs if message_id in json.dumps(run)), None)
-                if found is not None:
-                    sent.task = engine.get_task({'id': found['id'], 'historyLength': 0})
-                    made = engine.get_session({'contextId': context})
-                    sent.title = made['title'] if made else None
+                sent.task, sent.title = find_sent(engine, context, message_id)
             except Exception as exc:
                 GLib.idle_add(lambda error=exc: self._unanswered_unread(lost, error) and False)
                 return

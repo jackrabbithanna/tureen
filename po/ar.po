@@ -2558,6 +2558,10 @@ msgstr "تم النسخ"
 msgid "Recent images"
 msgstr "الصور الأخيرة"
 
+#: src/widgets/history_sidebar.py
+msgid "Recent agent runs"
+msgstr "تشغيلات الوكلاء الأخيرة"
+
 #: src/widgets/image_results.py
 msgid "This image cannot be shown here. Use Save Image… to open it in another app."
 msgstr "لا يمكن عرض هذه الصورة هنا. استخدم «حفظ الصورة…» لفتحها في تطبيق آخر."
@@ -2589,6 +2593,10 @@ msgstr "اتركه فارغًا لبذرة عشوائية."
 #: src/widgets/image_view.py
 msgid "New Image"
 msgstr "صورة جديدة"
+
+#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
+msgid "New Conductor"
+msgstr "قائد جديد"
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -4027,6 +4035,22 @@ msgid "Search images"
 msgstr "البحث في الصور"
 
 #: src/widgets/workspace_section.py
+msgid "Agents"
+msgstr "الوكلاء"
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agent Runs"
+msgstr "تشغيلات الوكلاء المحفوظة"
+
+#: src/widgets/workspace_section.py
+msgid "No Saved Agent Runs"
+msgstr "لا توجد تشغيلات وكلاء محفوظة"
+
+#: src/widgets/workspace_section.py
+msgid "Search agent runs"
+msgstr "البحث في تشغيلات الوكلاء"
+
+#: src/widgets/workspace_section.py
 msgid "Nothing Open"
 msgstr "لا شيء مفتوح"
 
@@ -4422,6 +4446,79 @@ msgstr "الجولة {0} من {1} · {2} يجيب"
 #: src/widgets/model_conversation_view.py:234
 msgid "Pausing after this response…"
 msgstr "سيتوقف مؤقتًا بعد هذه الإجابة…"
+
+#: src/widgets/agent_view.py
+msgid "Tell the orchestrator something"
+msgstr "أخبر المنسّق بشيء"
+
+#: src/widgets/agent_view.py
+msgid "Describe the task for the orchestrator."
+msgstr "صف المهمة للمنسّق."
+
+#: src/widgets/agent_view.py
+msgid "Task"
+msgstr "المهمة"
+
+#: src/widgets/agent_view.py
+msgid "Orchestrator"
+msgstr "المنسّق"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Tools: {on}/{total}"
+msgstr "الأدوات: {on}/{total}"
+
+#: src/widgets/agent_view.py
+msgid "This run has already been continued."
+msgstr "تمت متابعة هذا التشغيل بالفعل."
+
+#: src/widgets/agent_view.py
+msgid "The request failed: {0}"
+msgstr "فشل الطلب: {0}"
+
+#: src/widgets/agent_view.py
+msgid "The reply held only reasoning, so the model was asked again."
+msgstr "احتوى الرد على استدلال فقط، لذا سُئل النموذج مرة أخرى."
+
+#: src/widgets/agent_view.py
+msgid "The reply was empty, so the model was asked to answer or call a tool."
+msgstr "كان الرد فارغًا، لذا طُلب من النموذج أن يجيب أو يستدعي أداة."
+
+#: src/widgets/agent_view.py
+msgid "The model was warned that it was repeating a call."
+msgstr "حُذّر النموذج من أنه يكرر استدعاءً."
+
+#: src/widgets/agent_view.py
+msgid "Role: {0}"
+msgstr "الدور: {0}"
+
+#: src/widgets/agent_view.py
+msgid "Open as Chat"
+msgstr "افتح كدردشة"
+
+#: src/widgets/agent_view.py
+msgid "Open as Decision"
+msgstr "افتح كقرار"
+
+#: src/widgets/agent_view.py
+msgid "Open as Image"
+msgstr "افتح كصورة"
+
+#: src/widgets/agent_view.py
+msgid "Waiting for an answer"
+msgstr "في انتظار إجابة"
+
+#: src/widgets/agent_view.py
+msgid "Starting…"
+msgstr "جارٍ البدء…"
+
+#: src/widgets/agent_view.py
+msgid "Working…"
+msgstr "جارٍ العمل…"
+
+#: src/widgets/agent_view.py
+msgid "Pausing after this turn…"
+msgstr "سيتوقف مؤقتًا بعد هذا الدور…"
 
 #: src/widgets/model_conversation_view.py:236
 msgid "Stopping…"

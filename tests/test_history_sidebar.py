@@ -167,8 +167,8 @@ class SidebarUITests(unittest.TestCase):
 
     @staticmethod
     def history(window, key):
-        """The sidebar that lists a group: decisions and images have their own sections."""
-        return window.sections[{'decision': 'decisions', 'image': 'images'}.get(key, 'chats')].history
+        """The sidebar that lists a group: decisions, images and agent runs have their own sections."""
+        return window.sections[{'decision': 'decisions', 'image': 'images', 'agent': 'agents'}.get(key, 'chats')].history
 
     def rows(self, window, key):
         history = self.history(window, key)
@@ -212,12 +212,13 @@ class SidebarUITests(unittest.TestCase):
     def test_decisions_and_images_have_their_own_sections_sidebars_and_tabs(self):
         window, first = self.sidebar()
         names = [page.get_name() for page in window.section_stack.get_pages()]
-        self.assertEqual(names, ['chats', 'decisions', 'images', 'knowledge'])
-        self.assertEqual([window.section_stack.get_page(window.sections[n].split_view).get_title() for n in names[:3]],
-                         ['Chats', 'Decisions', 'Images'])
+        self.assertEqual(names, ['chats', 'decisions', 'images', 'agents', 'knowledge'])
+        self.assertEqual([window.section_stack.get_page(window.sections[n].split_view).get_title() for n in names[:4]],
+                         ['Chats', 'Decisions', 'Images', 'Agents'])
         self.assertEqual(window.history.categories, ('drafts', 'pinned', 'chat', 'comparison', 'conversation'))
         self.assertEqual(window.sections['decisions'].history.categories, ('drafts', 'pinned', 'decision'))
         self.assertEqual(window.sections['images'].history.categories, ('drafts', 'pinned', 'image'))
+        self.assertEqual(window.sections['agents'].history.categories, ('drafts', 'pinned', 'agent'))
         # A pinned decision moves to the decisions sidebar's own Pinned group.
         item = self.rows(window, 'decision')[0]
         window.pin_chat(item.chat_id)
@@ -401,7 +402,7 @@ class SidebarUITests(unittest.TestCase):
 
     def test_each_category_has_a_unique_bundled_icon(self):
         window, _ = self.sidebar()
-        self.assertEqual(len(set(ICONS.values())), 7)
+        self.assertEqual(len(set(ICONS.values())), 8)
         theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
         for key, name in ICONS.items():
             self.assertEqual(self.rows(window, key)[0].get_icon_name(), name)

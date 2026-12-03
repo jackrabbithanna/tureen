@@ -2601,6 +2601,10 @@ msgstr "Скопійовано"
 msgid "Recent images"
 msgstr "Нещодавні зображення"
 
+#: src/widgets/history_sidebar.py
+msgid "Recent agent runs"
+msgstr "Нещодавні запуски агентів"
+
 #: src/widgets/image_results.py
 msgid "This image cannot be shown here. Use Save Image… to open it in another app."
 msgstr "Це зображення неможливо показати тут. Скористайтеся «Зберегти зображення…», щоб відкрити його в іншій програмі."
@@ -2632,6 +2636,10 @@ msgstr "Залиште порожнім для випадкового почат
 #: src/widgets/image_view.py
 msgid "New Image"
 msgstr "Нове зображення"
+
+#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
+msgid "New Conductor"
+msgstr "Новий диригент"
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -4097,6 +4105,22 @@ msgid "Search images"
 msgstr "Пошук зображень"
 
 #: src/widgets/workspace_section.py
+msgid "Agents"
+msgstr "Агенти"
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agent Runs"
+msgstr "Збережені запуски агентів"
+
+#: src/widgets/workspace_section.py
+msgid "No Saved Agent Runs"
+msgstr "Немає збережених запусків агентів"
+
+#: src/widgets/workspace_section.py
+msgid "Search agent runs"
+msgstr "Шукати запуски агентів"
+
+#: src/widgets/workspace_section.py
 msgid "Nothing Open"
 msgstr "Нічого не відкрито"
 
@@ -4492,6 +4516,79 @@ msgstr "Раунд {0} з {1} · {2} відповідає"
 #: src/widgets/model_conversation_view.py:234
 msgid "Pausing after this response…"
 msgstr "Пауза після цієї відповіді…"
+
+#: src/widgets/agent_view.py
+msgid "Tell the orchestrator something"
+msgstr "Сказати щось оркестратору"
+
+#: src/widgets/agent_view.py
+msgid "Describe the task for the orchestrator."
+msgstr "Опишіть завдання для оркестратора."
+
+#: src/widgets/agent_view.py
+msgid "Task"
+msgstr "Завдання"
+
+#: src/widgets/agent_view.py
+msgid "Orchestrator"
+msgstr "Оркестратор"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Tools: {on}/{total}"
+msgstr "Інструменти: {on}/{total}"
+
+#: src/widgets/agent_view.py
+msgid "This run has already been continued."
+msgstr "Цей запуск уже продовжено."
+
+#: src/widgets/agent_view.py
+msgid "The request failed: {0}"
+msgstr "Запит не вдався: {0}"
+
+#: src/widgets/agent_view.py
+msgid "The reply held only reasoning, so the model was asked again."
+msgstr "Відповідь містила лише міркування, тож модель запитали ще раз."
+
+#: src/widgets/agent_view.py
+msgid "The reply was empty, so the model was asked to answer or call a tool."
+msgstr "Відповідь була порожньою, тож модель попросили відповісти або викликати інструмент."
+
+#: src/widgets/agent_view.py
+msgid "The model was warned that it was repeating a call."
+msgstr "Модель попередили, що вона повторює виклик."
+
+#: src/widgets/agent_view.py
+msgid "Role: {0}"
+msgstr "Роль: {0}"
+
+#: src/widgets/agent_view.py
+msgid "Open as Chat"
+msgstr "Відкрити як чат"
+
+#: src/widgets/agent_view.py
+msgid "Open as Decision"
+msgstr "Відкрити як рішення"
+
+#: src/widgets/agent_view.py
+msgid "Open as Image"
+msgstr "Відкрити як зображення"
+
+#: src/widgets/agent_view.py
+msgid "Waiting for an answer"
+msgstr "Очікування відповіді"
+
+#: src/widgets/agent_view.py
+msgid "Starting…"
+msgstr "Запуск…"
+
+#: src/widgets/agent_view.py
+msgid "Working…"
+msgstr "Виконується…"
+
+#: src/widgets/agent_view.py
+msgid "Pausing after this turn…"
+msgstr "Пауза після цього ходу…"
 
 #: src/widgets/model_conversation_view.py:236
 msgid "Stopping…"

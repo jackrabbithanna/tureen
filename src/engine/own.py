@@ -422,7 +422,7 @@ DEFS.update({
 DEFS.update({
     'McpTool': _object({'name': NAME, 'title': TEXT, 'description': TEXT, 'inputSchema': {'type': 'object'}},
                        {'outputSchema': {'type': 'object'}}),
-    'tools/list#params': _object({}, {'contextId': ID}),
+    'tools/list#params': _object({}, {'contextId': ID, 'preset': ID}),
     'tools/list#result': _object({'tools': {'type': 'array', 'items': _ref('McpTool')}}),
 })
 

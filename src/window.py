@@ -55,7 +55,7 @@ class TureenWindow(Adw.ApplicationWindow):
         # The window's engine and what it holds of it (`window_context`): a client of the daemon, which closing
         # the window lets go of.
         self.context = context
-        # Chats, decisions, and images each have a section: its own sidebar and tabs.
+        # Chats, decisions, images and agents each have a section: its own sidebar and tabs.
         from .widgets.workspace_section import KINDS, WorkspaceSection
         self.sections = {}
         for kind in KINDS:
@@ -121,7 +121,7 @@ class TureenWindow(Adw.ApplicationWindow):
         self.new_chat_tab()
 
     def _restore_state(self):
-        """Open at the saved size and keep it saved. The three sections' sidebars are one to the user: shown or
+        """Open at the saved size and keep it saved. The sections' sidebars are one to the user: shown or
         hidden together, and only while the window is wide; a narrow window hiding them is not the user's choice."""
         from .window_state import WINDOW_KEYS, window_settings
         self.settings = window_settings()
@@ -449,6 +449,7 @@ class TureenWindow(Adw.ApplicationWindow):
                    ('new_model_conversation', lambda *args: self.new_model_conversation_tab()),
                    ('new_decision', lambda *args: self.new_decision_tab()),
                    ('new_image', lambda *args: self.new_image_tab()),
+                   ('new_conductor', lambda *args: self.new_conductor_tab()),
                    ('new_chat_tab', lambda *args: self.new_chat_tab()),
                    ('clear_history', self.on_clear_history),
                    ('manage_hosts', self.on_manage_hosts),
@@ -499,7 +500,7 @@ class TureenWindow(Adw.ApplicationWindow):
     def clear_history(self):
         """Delete every saved conversation and close the tabs that show one."""
         for tab in self.tabs():
-            # Every tab with a session: chats, comparisons, model conversations, decisions and images.
+            # Every tab with a session: chats, comparisons, model conversations, decisions, images and agent runs.
             if tab.strategy.chat_id is not None:
                 self.close_tab(tab, delete=True)
         engine = self.context.engine
@@ -568,7 +569,7 @@ class TureenWindow(Adw.ApplicationWindow):
         page = section.tab_view.append(tab)
         tab.bind_property('title', page, 'title', GObject.BindingFlags.SYNC_CREATE)
         icons = dict(chat='network-server-symbolic', decision='tureen-decision-symbolic',
-                     image='tureen-image-symbolic')
+                     image='tureen-image-symbolic', agent='tureen-conductor-symbolic')
         page.set_icon(Gio.ThemedIcon.new(icons.get(tab.mode, 'edit-find-symbolic')))
         def request_changed(*args):
             page.set_loading(tab.request is not None)
@@ -596,6 +597,10 @@ class TureenWindow(Adw.ApplicationWindow):
         from .widgets.image_view import ImageTab
         return self._add_tab(ImageTab(self.context, self.context.engine))
 
+    def new_conductor_tab(self):
+        from .widgets.agent_view import AgentTab
+        return self._add_tab(AgentTab(self.context, self.context.engine))
+
     def new_tab(self):
         from .widgets.chat_view import GenerateTab
         return self._add_tab(GenerateTab(self.context, self.context.engine))
@@ -621,6 +626,9 @@ class TureenWindow(Adw.ApplicationWindow):
         if chat_data.get('kind') == 'image':
             from .widgets.image_view import ImageTab
             return self._add_tab(ImageTab(self.context, self.context.engine, saved=chat_data))
+        if chat_data.get('kind') == 'agent':
+            from .widgets.agent_view import AgentTab
+            return self._add_tab(AgentTab(self.context, self.context.engine, saved=chat_data))
         from .widgets.chat_view import ChatTab
         return self._add_tab(ChatTab(self.context, self.context.engine, saved=chat_data))
 
@@ -754,6 +762,9 @@ class TureenWindow(Adw.ApplicationWindow):
                 elif draft['mode'] == 'image':
                     from .widgets.image_view import ImageTab
                     self._add_tab(ImageTab(self.context, self.context.engine, draft=draft))
+                elif draft['mode'] == 'agent':
+                    from .widgets.agent_view import AgentTab
+                    self._add_tab(AgentTab(self.context, self.context.engine, draft=draft))
                 else:
                     from .widgets.chat_view import ChatTab
                     self._add_tab(ChatTab(self.context, self.context.engine, draft=draft,

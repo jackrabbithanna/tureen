@@ -2576,6 +2576,10 @@ msgstr "Kopyalandı"
 msgid "Recent images"
 msgstr "Son görseller"
 
+#: src/widgets/history_sidebar.py
+msgid "Recent agent runs"
+msgstr "Son ajan çalıştırmaları"
+
 #: src/widgets/image_results.py
 msgid "This image cannot be shown here. Use Save Image… to open it in another app."
 msgstr "Bu görsel burada gösterilemiyor. Başka bir uygulamada açmak için \"Görseli Kaydet…\" seçeneğini kullanın."
@@ -2607,6 +2611,10 @@ msgstr "Rastgele bir tohum için boş bırakın."
 #: src/widgets/image_view.py
 msgid "New Image"
 msgstr "Yeni Görsel"
+
+#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
+msgid "New Conductor"
+msgstr "Yeni Şef"
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -4058,6 +4066,22 @@ msgid "Search images"
 msgstr "Görsellerde ara"
 
 #: src/widgets/workspace_section.py
+msgid "Agents"
+msgstr "Ajanlar"
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agent Runs"
+msgstr "Kayıtlı ajan çalıştırmaları"
+
+#: src/widgets/workspace_section.py
+msgid "No Saved Agent Runs"
+msgstr "Kayıtlı ajan çalıştırması yok"
+
+#: src/widgets/workspace_section.py
+msgid "Search agent runs"
+msgstr "Ajan çalıştırmalarında ara"
+
+#: src/widgets/workspace_section.py
 msgid "Nothing Open"
 msgstr "Açık bir şey yok"
 
@@ -4455,6 +4479,79 @@ msgstr "Tur {0}/{1} · {2} yanıtlıyor"
 #: src/widgets/model_conversation_view.py:234
 msgid "Pausing after this response…"
 msgstr "Bu yanıttan sonra duraklatılacak…"
+
+#: src/widgets/agent_view.py
+msgid "Tell the orchestrator something"
+msgstr "Düzenleyiciye bir şey söyleyin"
+
+#: src/widgets/agent_view.py
+msgid "Describe the task for the orchestrator."
+msgstr "Düzenleyici için görevi açıklayın."
+
+#: src/widgets/agent_view.py
+msgid "Task"
+msgstr "Görev"
+
+#: src/widgets/agent_view.py
+msgid "Orchestrator"
+msgstr "Düzenleyici"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Tools: {on}/{total}"
+msgstr "Araçlar: {on}/{total}"
+
+#: src/widgets/agent_view.py
+msgid "This run has already been continued."
+msgstr "Bu çalıştırma zaten sürdürüldü."
+
+#: src/widgets/agent_view.py
+msgid "The request failed: {0}"
+msgstr "İstek başarısız oldu: {0}"
+
+#: src/widgets/agent_view.py
+msgid "The reply held only reasoning, so the model was asked again."
+msgstr "Yanıt yalnızca akıl yürütme içeriyordu, bu yüzden modele yeniden soruldu."
+
+#: src/widgets/agent_view.py
+msgid "The reply was empty, so the model was asked to answer or call a tool."
+msgstr "Yanıt boştu, bu yüzden modelden yanıt vermesi veya bir araç çağırması istendi."
+
+#: src/widgets/agent_view.py
+msgid "The model was warned that it was repeating a call."
+msgstr "Modele bir çağrıyı tekrarladığı konusunda uyarı verildi."
+
+#: src/widgets/agent_view.py
+msgid "Role: {0}"
+msgstr "Rol: {0}"
+
+#: src/widgets/agent_view.py
+msgid "Open as Chat"
+msgstr "Sohbet olarak aç"
+
+#: src/widgets/agent_view.py
+msgid "Open as Decision"
+msgstr "Karar olarak aç"
+
+#: src/widgets/agent_view.py
+msgid "Open as Image"
+msgstr "Görsel olarak aç"
+
+#: src/widgets/agent_view.py
+msgid "Waiting for an answer"
+msgstr "Yanıt bekleniyor"
+
+#: src/widgets/agent_view.py
+msgid "Starting…"
+msgstr "Başlatılıyor…"
+
+#: src/widgets/agent_view.py
+msgid "Working…"
+msgstr "Çalışıyor…"
+
+#: src/widgets/agent_view.py
+msgid "Pausing after this turn…"
+msgstr "Bu turdan sonra duraklatılacak…"
 
 #: src/widgets/model_conversation_view.py:236
 msgid "Stopping…"

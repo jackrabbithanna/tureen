@@ -897,9 +897,10 @@ class InterruptRow(RowWidget):
         reason = fields.get('reason')
         title = self.said().get('heading') or {ev.APPROVAL: _('Approval needed'), ev.QUESTION: _('Question'),
                                                ev.LIMIT: _('Limit reached'), ev.PAUSED: _('Paused')}.get(reason, reason or '')
+        title = plain(title)
         self.title.set_text(title)
         self.card.update_property([Gtk.AccessibleProperty.LABEL], [title])
-        self.message.set_text(fields.get('message') or '')
+        self.message.set_text(plain(fields.get('message')))
         self.message.set_visible(bool(fields.get('message')))
         waiting = fields.get('state') == rd.OPEN and not fields.get('ended')
         options = fields.get('options') or []
@@ -913,12 +914,12 @@ class InterruptRow(RowWidget):
             self._drawing = True
             self.entry.set_text(self.row.ui.get('draft', ''))
             self._drawing = False
-            self.entry.update_property([Gtk.AccessibleProperty.LABEL], [fields.get('message') or title])
+            self.entry.update_property([Gtk.AccessibleProperty.LABEL], [plain(fields.get('message')) or title])
             if waiting:
                 if options:
                     for option in options:
                         destructive = str(option.get('kind', '')).startswith('reject')
-                        self._button(option.get('name') or option.get('optionId'),
+                        self._button(plain(option.get('name') or option.get('optionId')),
                                      lambda option=option: self._send({'optionId': option.get('optionId')}),
                                      'destructive-action' if destructive else 'suggested-action')
                 elif reason == ev.QUESTION:

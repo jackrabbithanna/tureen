@@ -27,6 +27,7 @@ from src.cli import main as cli
 from src.cli import names, output, statuses
 from src.cli.service import Failed, Service
 from src.engine import attach as attaching
+from src.engine import lock as locks
 from src.engine.client import attached
 from src.engine.connection import Connection, hello
 from test_daemon import cmdline, ours, settled, signal_exactly, started, without_text
@@ -337,8 +338,12 @@ class Launcher(Folders):
                               capture_output=True, text=True, cwd=self.base, env=self.env, timeout=WAIT)
 
     def serve(self):
-        """A daemon of the application's kinds for the launcher's folders, which ends itself once nobody is attached
-        for a few seconds; it is serving when this returns."""
+        """A daemon of the application's kinds for the launcher's folders, serving when this returns, and attached
+        to until the test ends; then it ends itself once nobody is attached for a few seconds.
+
+        It is attached to only once it holds the lock: attaching earlier finds nothing there and starts a daemon of
+        its own (`command`, which ends half a second after the last client goes), and this one then finds the lock
+        held and exits. The attachment is held so that no launch's timing decides whether the daemon is still there."""
         out = open(os.path.join(self.base, 'daemon.out'), 'w+')
         self.addCleanup(out.close)
         process = subprocess.Popen([sys.executable, str(CHILD), '--app', '--runtime', self.runtime, '--data',
@@ -346,7 +351,14 @@ class Launcher(Folders):
                                    cwd=ROOT, env=self.env)
         self.addCleanup(lambda: process.poll() is None and signal_exactly(process.pid, self.base))
         self.addCleanup(process.wait, WAIT)
-        self.listed()  # attaches, and so serves
+        held = attaching.lock_path(self.runtime)
+        until(lambda: process.poll() is not None or (os.path.exists(held) and locks.held(held)),
+              message='The daemon never took its lock')
+        out.seek(0)
+        self.assertIsNone(process.poll(), out.read())
+        engine = attached(VERSION, self.runtime, self.data, self.command(), kind='command')
+        self.addCleanup(engine.close)
+        self.assertIsNone(process.poll())  # the client is this daemon's, not one it started
         return process
 
 
