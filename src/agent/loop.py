@@ -151,12 +151,15 @@ def state(context) -> tuple:
 
 
 def _said_last(context) -> str:
-    """The text of the run's last reply that did not fail."""
+    """The text of the run's last reply that did not fail and said something: a reply that only called tools is
+    passed over for the one before it. Empty when no reply of the run said anything."""
     dropped = state(context)[2]
     found = ''
     for item in rd.find_all(context.tree(), rd.MESSAGE):
         if item['fields'].get('role') != 'user' and item['id'].rpartition(rd.MESSAGE + ':')[2] not in dropped:
-            found = item['fields'].get('text') or ''
+            text = item['fields'].get('text')
+            if isinstance(text, str) and text.strip():
+                found = text
     return found
 
 

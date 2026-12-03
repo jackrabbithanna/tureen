@@ -696,7 +696,7 @@ class ChatTests(test_chat_run.LoopCase):
                 self.assertEqual(self.answers_of(task_id), [[option]])
                 self.assertEqual(len(self.kit['kit_read'].calls), ran)
                 question = screen.text().split(PROMPT)[0]
-                self.assertEqual(question, 'tureen: This run has reached its limit of tool calls: 1. Allow that many '
+                self.assertEqual(question, 'tureen: This run has reached its limit of tool calls: 1. Allow 1 '
                                            'more?\n'
                                            '  c = carry on, the limit of tool calls raised by 1\n'
                                            '  f = finish here\n')

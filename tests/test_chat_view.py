@@ -3265,7 +3265,7 @@ class QuestionRowTests(unittest.TestCase):
         return timeline.row_widget(row_id)
 
     def test_each_question_is_titled_by_what_it_asks_and_its_words_are_cleaned(self):
-        limit = self.row(ev.LIMIT, 'This run has reached its limit of tool calls: 8. Allow that many more?')
+        limit = self.row(ev.LIMIT, 'This run has reached its limit of tool calls: 8. Allow 8 more?')
         self.assertEqual(limit.title.get_text(), _('Limit reached'))
         approval = self.row(ev.APPROVAL, 'Allow Spend to use \u202emodel\x07 on Cloud?', 'gone-call')
         self.assertEqual(approval.title.get_text(), _('Approval needed'))

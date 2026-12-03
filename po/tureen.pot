@@ -1740,12 +1740,12 @@ msgstr ""
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
 msgstr ""
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of turns: {0}. Allow that many more?"
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
 msgstr ""
 
 #: src/tools/executor.py

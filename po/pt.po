@@ -1853,13 +1853,13 @@ msgstr "Nunca permitir"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
-msgstr "Esta execução atingiu seu limite de chamadas de ferramentas: {0}. Permitir outras tantas?"
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
+msgstr "Esta execução atingiu seu limite de chamadas de ferramentas: {0}. Permitir mais {1}?"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of turns: {0}. Allow that many more?"
-msgstr "Esta execução atingiu seu limite de turnos: {0}. Permitir outros tantos?"
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
+msgstr "Esta execução atingiu seu limite de turnos: {0}. Permitir mais {1}?"
 
 #: src/tools/executor.py
 #, python-brace-format

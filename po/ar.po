@@ -1813,13 +1813,13 @@ msgstr "لا تسمح أبدًا"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
-msgstr "بلغ هذا التشغيل حده من استدعاءات الأدوات: {0}. هل تسمح بالعدد نفسه مرة أخرى؟"
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
+msgstr "بلغ هذا التشغيل حده من استدعاءات الأدوات: {0}. هل تسمح بـ {1} أخرى؟"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of turns: {0}. Allow that many more?"
-msgstr "بلغ هذا التشغيل حده من الأدوار: {0}. هل تسمح بالعدد نفسه مرة أخرى؟"
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
+msgstr "بلغ هذا التشغيل حده من الأدوار: {0}. هل تسمح بـ {1} أخرى؟"
 
 #: src/tools/executor.py
 #, python-brace-format

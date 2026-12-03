@@ -37,7 +37,7 @@ def approval(**changed):
 
 def limit(**changed):
     fields = {'interruptId': 'i-2', 'reason': ev.LIMIT, 'toolCallId': None, 'state': rd.OPEN, 'payload': None,
-              'message': 'This run has reached its limit of tool calls: 3. Allow that many more?',
+              'message': 'This run has reached its limit of tool calls: 3. Allow 3 more?',
               'options': [ev.permission_option('limit_raise', 'Allow More', ev.ALLOW_ONCE),
                           ev.permission_option('limit_finish', 'Finish Here', ev.REJECT_ONCE)],
               'metadata': {'asker': 'executor', 'limit': {'key': 'limits.max_tool_calls', 'value': 3, 'raise': 3},
@@ -96,6 +96,8 @@ class ApprovalCardTests(unittest.TestCase):
         card.draw(approval(), CALL, said)
         self.assertEqual([button.has_css_class('timeline-chosen') for button in card.buttons],
                          [True] + [False] * 5)
+        self.assertTrue(all(Gtk.test_accessible_has_state(button, Gtk.AccessibleState.PRESSED)
+                            for button in card.buttons[:-1]), 'each option says whether it is the one pressed')
         self.assertEqual(card.chosen.get_text(),
                          _('Chosen: {0}. Sent once every question here is answered.').format('Allow Once'))
         self.assertTrue(all(button.get_sensitive() for button in card.buttons))

@@ -605,8 +605,9 @@ def mark(button: Gtk.Button, chosen: bool) -> None:
         button.add_css_class('timeline-chosen')
     else:
         button.remove_css_class('timeline-chosen')
-    button.update_state([Gtk.AccessibleState.PRESSED],
-                        [Gtk.AccessibleTristate.TRUE if chosen else Gtk.AccessibleTristate.FALSE])
+    # GTK reads a tristate as an int: the enum itself would be a GValue of the enum's type, which it cannot read.
+    pressed = Gtk.AccessibleTristate.TRUE if chosen else Gtk.AccessibleTristate.FALSE
+    button.update_state([Gtk.AccessibleState.PRESSED], [GObject.Value(GObject.TYPE_INT, int(pressed))])
 
 
 class StepRow(RowWidget):

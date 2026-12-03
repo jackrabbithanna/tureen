@@ -1850,13 +1850,13 @@ msgstr "Non consentire mai"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
-msgstr "Questa esecuzione ha raggiunto il limite di chiamate a strumenti: {0}. Consentirne altrettante?"
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
+msgstr "Questa esecuzione ha raggiunto il limite di chiamate a strumenti: {0}. Consentirne altre {1}?"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of turns: {0}. Allow that many more?"
-msgstr "Questa esecuzione ha raggiunto il limite di turni: {0}. Consentirne altrettanti?"
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
+msgstr "Questa esecuzione ha raggiunto il limite di turni: {0}. Consentirne altri {1}?"
 
 #: src/tools/executor.py
 #, python-brace-format

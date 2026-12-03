@@ -1842,13 +1842,13 @@ msgstr "Usiruhusu kamwe"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
-msgstr "Uendeshaji huu umefikia kikomo chake cha miito ya zana: {0}. Ruhusu idadi hiyo tena?"
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
+msgstr "Uendeshaji huu umefikia kikomo chake cha miito ya zana: {0}. Ruhusu {1} zaidi?"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of turns: {0}. Allow that many more?"
-msgstr "Uendeshaji huu umefikia kikomo chake cha zamu: {0}. Ruhusu idadi hiyo tena?"
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
+msgstr "Uendeshaji huu umefikia kikomo chake cha zamu: {0}. Ruhusu {1} zaidi?"
 
 #: src/tools/executor.py
 #, python-brace-format

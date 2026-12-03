@@ -1867,13 +1867,13 @@ msgstr "Ne jamais autoriser"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
-msgstr "Cette exécution a atteint sa limite d’appels d’outils : {0}. En autoriser autant ?"
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
+msgstr "Cette exécution a atteint sa limite d’appels d’outils : {0}. En autoriser {1} de plus ?"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of turns: {0}. Allow that many more?"
-msgstr "Cette exécution a atteint sa limite de tours : {0}. En autoriser autant ?"
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
+msgstr "Cette exécution a atteint sa limite de tours : {0}. En autoriser {1} de plus ?"
 
 #: src/tools/executor.py
 #, python-brace-format

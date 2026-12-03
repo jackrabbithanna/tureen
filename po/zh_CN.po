@@ -1748,13 +1748,13 @@ msgstr "永不允许"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
-msgstr "本次运行已达到工具调用上限：{0}。再允许同样多次吗？"
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
+msgstr "本次运行已达到工具调用上限：{0}。再允许 {1} 次吗？"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of turns: {0}. Allow that many more?"
-msgstr "本次运行已达到轮次上限：{0}。再允许同样多轮吗？"
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
+msgstr "本次运行已达到轮次上限：{0}。再允许 {1} 轮吗？"
 
 #: src/tools/executor.py
 #, python-brace-format

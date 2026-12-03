@@ -1118,7 +1118,7 @@ class LimitAskTests(ExecutorCase):
                          (['a', 'b'], ['c', 'd']))
         (item,) = self.asked(task_id)
         self.assertEqual((item['reason'], item.get('toolCallId'), item['message']),
-                         (ev.LIMIT, None, 'This run has reached its limit of tool calls: 2. Allow that many more?'))
+                         (ev.LIMIT, None, 'This run has reached its limit of tool calls: 2. Allow 2 more?'))
         ours_ = item['metadata'][TUREEN]
         self.assertEqual([(o['optionId'], o['name'], o['kind']) for o in ours_['options']],
                          [(LIMIT_RAISE, 'Allow More', 'allow_once'), (LIMIT_FINISH, 'Finish Here', 'reject_once')])

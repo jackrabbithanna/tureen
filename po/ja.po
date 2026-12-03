@@ -1753,13 +1753,13 @@ msgstr "今後も許可しない"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
-msgstr "この実行はツール呼び出しの上限に達しました: {0}。同じ数だけ追加で許可しますか？"
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
+msgstr "この実行はツール呼び出しの上限に達しました: {0}。あと {1} 回許可しますか？"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of turns: {0}. Allow that many more?"
-msgstr "この実行はターンの上限に達しました: {0}。同じ数だけ追加で許可しますか？"
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
+msgstr "この実行はターンの上限に達しました: {0}。あと {1} ターン許可しますか？"
 
 #: src/tools/executor.py
 #, python-brace-format

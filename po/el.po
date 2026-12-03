@@ -1856,13 +1856,13 @@ msgstr "Να μην επιτρέπεται ποτέ"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
-msgstr "Αυτή η εκτέλεση έφτασε το όριο κλήσεων εργαλείων: {0}. Να επιτραπούν άλλες τόσες;"
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
+msgstr "Αυτή η εκτέλεση έφτασε το όριο κλήσεων εργαλείων: {0}. Να επιτραπούν άλλες {1};"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of turns: {0}. Allow that many more?"
-msgstr "Αυτή η εκτέλεση έφτασε το όριο γύρων: {0}. Να επιτραπούν άλλοι τόσοι;"
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
+msgstr "Αυτή η εκτέλεση έφτασε το όριο γύρων: {0}. Να επιτραπούν άλλοι {1};"
 
 #: src/tools/executor.py
 #, python-brace-format

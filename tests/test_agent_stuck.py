@@ -208,6 +208,18 @@ class StuckTests(StuckCase):
                          ('alternating', 'Stopped: two tool calls took turns six times, with the same results.'))
         self.assertWellFormed(task['id'])
 
+    def test_a_stuck_run_whose_last_replies_only_called_answers_with_the_last_that_said_something(self):
+        one, other = calling(call('kit_read', key='a')), calling(call('kit_read', key='b'))
+        task = self.run_agent(calling(call('kit_read', key='a'), text='Reading both.'), other, one, other, one, other)
+        self.assertEqual(self.figures(task['id'])['stuck'], 'alternating')
+        self.assertEqual(self.answer_text(task['id']), [rec.text_part('Reading both.')])
+
+    def test_a_stuck_run_in_which_no_reply_said_anything_answers_empty(self):
+        one, other = calling(call('kit_read', key='a')), calling(call('kit_read', key='b'))
+        task = self.run_agent(one, other, one, other, one, other)
+        self.assertEqual(self.figures(task['id'])['stuck'], 'alternating')
+        self.assertEqual(self.answer_text(task['id']), [rec.text_part('')])
+
     def test_five_turns_taken_is_not_stuck(self):
         one, other = calling(call('kit_read', key='a')), calling(call('kit_read', key='b'))
         task = self.run_agent(one, other, one, other, one, [piece('Done.'), done()])

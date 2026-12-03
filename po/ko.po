@@ -1752,13 +1752,13 @@ msgstr "항상 허용 안 함"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
-msgstr "이 실행이 도구 호출 한도에 도달했습니다: {0}. 같은 수만큼 더 허용할까요?"
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
+msgstr "이 실행이 도구 호출 한도에 도달했습니다: {0}. {1}회 더 허용할까요?"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of turns: {0}. Allow that many more?"
-msgstr "이 실행이 턴 한도에 도달했습니다: {0}. 같은 수만큼 더 허용할까요?"
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
+msgstr "이 실행이 턴 한도에 도달했습니다: {0}. {1}턴 더 허용할까요?"
 
 #: src/tools/executor.py
 #, python-brace-format

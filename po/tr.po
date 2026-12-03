@@ -1823,13 +1823,13 @@ msgstr "Asla izin verme"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
-msgstr "Bu çalıştırma araç çağrısı sınırına ulaştı: {0}. Bir o kadar daha izin verilsin mi?"
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
+msgstr "Bu çalıştırma araç çağrısı sınırına ulaştı: {0}. {1} tane daha izin verilsin mi?"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of turns: {0}. Allow that many more?"
-msgstr "Bu çalıştırma tur sınırına ulaştı: {0}. Bir o kadar daha izin verilsin mi?"
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
+msgstr "Bu çalıştırma tur sınırına ulaştı: {0}. {1} tur daha izin verilsin mi?"
 
 #: src/tools/executor.py
 #, python-brace-format

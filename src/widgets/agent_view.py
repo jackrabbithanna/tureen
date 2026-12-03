@@ -61,6 +61,13 @@ def _walk(node):
         yield from _walk(child)
 
 
+def _same_steps(reader, fields):
+    """The ids of a run's steps with the name and owner of the step `fields`, in order: a turn is one step, which a
+    later stretch opens again under the same name."""
+    return [item.id for item in _walk(reader.root) if item.kind == rd.STEP
+            and item.fields.get('name') == fields.get('name') and item.fields.get('owner') == fields.get('owner')]
+
+
 def _arguments(fields):
     """A call's arguments as an object, or {} where they do not read as one."""
     try:
@@ -886,6 +893,11 @@ class AgentTab(Gtk.Box):
         return {rd.FINISHED_STATE: 'complete', rd.CANCELLED: 'stopped'}.get(state, 'failed')
 
     def _hidden(self, row):
+        if row.kind == tl.STEP:
+            # A turn the engine opened again in a later stretch (after a question was answered) is the same turn:
+            # no second heading, its rows simply follow.
+            reader = self._reader_of(row)
+            return reader is not None and _same_steps(reader, row.fields)[:1] != [row.id]
         return row.kind == tl.ASSISTANT and (row.id in self._quiet or _quiet(row.fields))
 
     def _run_changed(self):
@@ -1032,8 +1044,10 @@ class AgentTab(Gtk.Box):
         if row.kind == tl.STEP:
             name = row.fields.get('name') or ''
             head, _space, number = name.partition(' ')
-            step = reader.item(row.id)
-            said = {'note': self._turn_note(step) if step is not None else None}
+            # The notes of the turn, its steps in every stretch, under its one heading.
+            steps = [reader.item(found) for found in _same_steps(reader, row.fields)]
+            notes = [note for note in (self._turn_note(step) for step in steps if step is not None) if note]
+            said = {'note': '\n'.join(notes) or None}
             if head == TURN and number.isdigit():
                 said['heading'] = _('Turn {0}').format(int(number))
             return said

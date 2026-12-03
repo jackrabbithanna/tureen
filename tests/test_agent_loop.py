@@ -180,7 +180,7 @@ class LimitTests(AgentCase):
         task = self.run_agent([piece(calls=[call('kit_read', key='a')]), done()])
         self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
         item = self.asked(task['id'])
-        self.assertEqual(item['message'], 'This run has reached its limit of turns: 1. Allow that many more?')
+        self.assertEqual(item['message'], 'This run has reached its limit of turns: 1. Allow 1 more?')
         self.assertEqual([option['optionId'] for option in self.ours(item)['options']], ['limit_raise', 'limit_finish'])
         self.assertEqual(self.ours(item)['calls'], [])
         self.script += [answering(piece(calls=[call('kit_read', key='b')]), done())]
@@ -189,6 +189,8 @@ class LimitTests(AgentCase):
         self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
         self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}, {'key': 'b'}])
         self.assertEqual(self.ours(self.asked(task['id']))['limit']['raised'], 1)
+        # Asked again with the limit as it now stands, and what a raise adds.
+        self.assertEqual(self.asked(task['id'])['message'], 'This run has reached its limit of turns: 2. Allow 1 more?')
         self.script += [answering(piece('Both read.'), done())]
         task = self.respond(task['id'], 'limit_raise')
         self.assertEqual(task['status']['state'], rec.COMPLETED)
@@ -215,6 +217,23 @@ class LimitTests(AgentCase):
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(len(self.calls), 1)
         self.assertEqual(self.ours(self.closing(task['id']))['limit'], {'key': TURNS, 'value': 1})
+
+
+    def test_a_limit_after_replies_that_only_called_ends_with_the_last_reply_that_said_something(self):
+        self.db.settings.set(TURNS, 2)
+        task = self.run_agent([piece('Looking.', calls=[call('kit_read', key='a')]), done()],
+                              [piece(calls=[call('kit_read', key='b')]), done()])
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        for answer in ('limit_finish', None):
+            with self.subTest(answer=answer):
+                if answer is None:
+                    task = self.run_agent([piece('Looking.', calls=[call('kit_read', key='a')]), done()],
+                                          [piece(calls=[call('kit_read', key='b')]), done()])
+                task = self.respond(task['id'], answer)
+                self.assertEqual(task['status']['state'], rec.COMPLETED)
+                self.assertEqual(self.ours(self.closing(task['id']))['limit'], {'key': TURNS, 'value': 2})
+                self.assertEqual(self.answer_text(task['id']), [rec.text_part('Looking.')])
+                self.assertWellFormed(task['id'])
 
 
 class StopTests(AgentCase):

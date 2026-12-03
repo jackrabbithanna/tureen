@@ -994,15 +994,18 @@ class Executor:
                                  verdict.risk_class, metadata=facts)
 
     def _limit(self, context, reached: policy.Limit, waiting: list) -> dict:
-        """The `tureen:limit` interrupt: raise the limit, or finish here. A raise of the calls allows as many again
-        as the limit; of the budget, as much again as the budget beyond what the run has spent over it (`over`), so
-        the waiting calls have the whole budget again to spend."""
+        """The `tureen:limit` interrupt: raise the limit, or finish here. A raise of the calls or the turns allows as
+        many again as the setting; of the budget, as much again as the budget beyond what the run has spent over it
+        (`over`), so the waiting calls have the whole budget again to spend. The question says the limit as it now
+        stands (the setting with what was granted beyond it in the run) and what a raise adds."""
         if reached.key == policy.MAX_TOOL_CALLS:
             amount: float = int(reached.value)
-            message = _('This run has reached its limit of tool calls: {0}. Allow that many more?').format(amount)
+            message = _('This run has reached its limit of tool calls: {0}. Allow {1} more?').format(
+                int(reached.value + reached.raised), amount)
         elif reached.key == policy.MAX_TURNS:
             amount = int(reached.value)
-            message = _('This run has reached its limit of turns: {0}. Allow that many more?').format(amount)
+            message = _('This run has reached its limit of turns: {0}. Allow {1} more?').format(
+                int(reached.value + reached.raised), amount)
         else:
             amount = reached.value + reached.over
             message = _('This run has spent its budget of ${0}. Allow ${1} more?').format(

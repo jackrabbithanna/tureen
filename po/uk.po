@@ -1840,13 +1840,13 @@ msgstr "Ніколи не дозволяти"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
-msgstr "Цей запуск досяг межі викликів інструментів: {0}. Дозволити ще стільки ж?"
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
+msgstr "Цей запуск досяг межі викликів інструментів: {0}. Дозволити ще {1}?"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of turns: {0}. Allow that many more?"
-msgstr "Цей запуск досяг межі ходів: {0}. Дозволити ще стільки ж?"
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
+msgstr "Цей запуск досяг межі ходів: {0}. Дозволити ще {1}?"
 
 #: src/tools/executor.py
 #, python-brace-format

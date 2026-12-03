@@ -10,7 +10,7 @@ import uuid
 from dataclasses import replace
 from unittest.mock import patch
 
-from gi.repository import Gdk, Gio, GLib, Graphene, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk
 
 import store_reads
 import test_ui
@@ -528,8 +528,8 @@ class AgentViewTests(AgentCase):
         self.reach(tab, *rec.WAITING)
         asked = self.question(tab).large
         self.assertEqual(asked.kind.get_text(), _('Limit reached'))
-        self.assertEqual(asked.message.get_text(), _('This run has reached its limit of turns: {0}. Allow that many '
-                                                     'more?').format(1))
+        self.assertEqual(asked.message.get_text(), _('This run has reached its limit of turns: {0}. Allow {1} '
+                                                     'more?').format(1, 1))
         pump_until(lambda: [button.get_label() for button in asked.buttons] == [_('Allow More'), _('Finish Here')],
                    timeout=WAIT)
         self.press(asked, _('Finish Here'))
@@ -573,14 +573,30 @@ class AgentViewTests(AgentCase):
                    timeout=WAIT)
         pump_until(lambda: session not in history.chat_rows, timeout=WAIT)
 
+    @staticmethod
+    def switched(window):
+        """The section the header's switcher shows selected, where its selection and its pressed button agree."""
+        pages = window.section_stack.get_pages()
+        selected = [pages.get_item(index).get_name() for index in range(pages.get_n_items())
+                    if pages.is_selected(index)]
+        switcher, = [widget for widget in find(window, Adw.ViewSwitcher)
+                     if widget.get_stack() is window.section_stack]
+        pressed = [button.get_property('label') for button in find(switcher, Gtk.ToggleButton) if button.get_active()]
+        titles = {pages.get_item(index).get_name(): pages.get_item(index).get_title()
+                  for index in range(pages.get_n_items())}
+        return selected[0] if len(selected) == 1 and pressed == [titles[selected[0]]] else (selected, pressed)
+
     def test_the_shortcut_and_new_conductor_open_a_tab(self):
         window, _first = self.window()
         self.assertEqual(window.lookup_action('new_conductor').get_name(), 'new_conductor')
+        self.assertEqual(self.switched(window), 'chats')
         window.activate_action('win.new_conductor', None)
         pump_until(lambda: len(window.sections['agents'].tabs()) == 1, timeout=WAIT)
         tab = self.opened(window.sections['agents'].tabs()[0])
         self.assertEqual((tab.mode, tab.title), ('agent', _('New Conductor')))
         self.assertEqual(window.section_stack.get_visible_child_name(), 'agents')
+        # The header's switcher says so too: Agents is the section selected, and its button the one pressed.
+        pump_until(lambda: self.switched(window) == 'agents', timeout=WAIT)
         # The application's shortcut for it, on an application of the test's own.
         app = TureenApplication('0.0.0')
         app.set_application_id('io.github.jackrabbithanna.Tureen.Test' + uuid.uuid4().hex)
@@ -878,6 +894,36 @@ class AgentViewTests(AgentCase):
         self.assertEqual([list(answered.values()) for answered in self.answers(tab)], [[{'optionId': 'allow_run'}]])
         self.assertEqual(self.rules(), [])
 
+    def headings(self, tab):
+        """The turns' headings in the view, in order."""
+        shown = [row_id for row_id, kind in tab.timeline.rows() if kind == tl.STEP]
+        widgets = [tab.timeline.row_widget(row_id) for row_id in shown]
+        return [widget.name.get_text() if widget is not None else None for widget in widgets]
+
+    def test_a_turn_opened_again_after_an_answer_has_one_heading(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.asks(tab, 'https://example.org/a', after=(calls(made('kit_network', url='https://example.org/b')),
+                                                       answer('Both.')))
+        self.press(self.question(tab).large, _('Allow Once'))
+        pump_until(lambda: len([row for row in self.rows(tab, tl.INTERRUPT)]) == 2
+                   and self.rows(tab, tl.INTERRUPT)[-1].fields.get('state') == rd.OPEN, timeout=WAIT)
+        self.settled(tab)
+        self.press(self.question(tab).large, _('Allow Once'))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual(len(self.kit['kit_network'].calls), 2)
+        # The engine opened the asking turns again in the stretches after their answers: one heading each still.
+        steps = [row.fields.get('name') for row in tab.timeline.store if row.kind == tl.STEP]
+        self.assertGreater(len(steps), len(set(steps)), 'a turn was opened again')
+        expected = ['Turn 1', 'Turn 2', 'Turn 3']
+        pump_until(lambda: self.headings(tab) == expected, timeout=WAIT)
+        session = tab.strategy.chat_id
+        self.close_agent(tab)
+        again = self.reopen(window, session)
+        self.settled(again)
+        pump_until(lambda: self.headings(again) == expected, timeout=WAIT)
+
     def test_always_allow_writes_a_rule_and_never_allow_a_deny(self):
         window, _first = self.window()
         tab = self.conductor(window)
@@ -971,8 +1017,8 @@ class AgentViewTests(AgentCase):
                    tools=('kit_read',))
         self.reach(tab, *rec.WAITING)
         asked = self.question(tab).large
-        self.assertEqual(asked.message.get_text(), _('This run has reached its limit of tool calls: {0}. Allow that '
-                                                     'many more?').format(1))
+        self.assertEqual(asked.message.get_text(), _('This run has reached its limit of tool calls: {0}. Allow '
+                                                     '{1} more?').format(1, 1))
         self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}])
         self.allowed(tab, _('Allow More'))
         self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}, {'key': 'b'}])

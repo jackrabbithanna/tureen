@@ -1865,13 +1865,13 @@ msgstr "Nie erlauben"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
-msgstr "Dieser Lauf hat seine Grenze an Werkzeugaufrufen erreicht: {0}. Noch einmal so viele erlauben?"
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
+msgstr "Dieser Lauf hat seine Grenze an Werkzeugaufrufen erreicht: {0}. {1} weitere erlauben?"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of turns: {0}. Allow that many more?"
-msgstr "Dieser Lauf hat seine Grenze an Runden erreicht: {0}. Noch einmal so viele erlauben?"
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
+msgstr "Dieser Lauf hat seine Grenze an Runden erreicht: {0}. {1} weitere erlauben?"
 
 #: src/tools/executor.py
 #, python-brace-format

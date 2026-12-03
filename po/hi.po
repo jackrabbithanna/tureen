@@ -1811,13 +1811,13 @@ msgstr "कभी अनुमति न दें"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
-msgstr "यह रन टूल कॉल की अपनी सीमा तक पहुँच गया है: {0}। उतनी ही और कॉल की अनुमति दें?"
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
+msgstr "यह रन टूल कॉल की अपनी सीमा तक पहुँच गया है: {0}। {1} और कॉल की अनुमति दें?"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of turns: {0}. Allow that many more?"
-msgstr "यह रन बारियों की अपनी सीमा तक पहुँच गया है: {0}। उतनी ही और बारियों की अनुमति दें?"
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
+msgstr "यह रन बारियों की अपनी सीमा तक पहुँच गया है: {0}। {1} और बारियों की अनुमति दें?"
 
 #: src/tools/executor.py
 #, python-brace-format
