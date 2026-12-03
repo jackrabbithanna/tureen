@@ -1461,6 +1461,10 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
 
         An agent's run from the window starts from the profile `agent` (`AGENT_KINDS`).
 
+        What the request leaves out the kind may fill from the session's settings (`RunKind.fill`: an agent's preset,
+        tools and system prompt), here, before the record is kept: a later stretch and a restart read what the run
+        started with, however the session's settings change meanwhile.
+
         Where a command's session is kept (`keep`, `_keeping`): `none` only for a session the request makes, and
         then the session is deleted once the run has ended, however it ends, and `holder` has let go; `history`
         makes the session the history's (origin `window`), or moves a command's session there."""
@@ -1484,6 +1488,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         session = self.run_store.get_session(context_id) if context_id else None
         if self.run_store.known_messages([message['messageId']]):
             raise invalid('message/messageId: the id is already used', ('message', 'messageId'))
+        record = kind.fill(record, session)
         keep = self._keeping(record, profile, session)
         if keep is not None:
             record = {**record, 'keep': keep}

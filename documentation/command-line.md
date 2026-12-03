@@ -136,7 +136,7 @@ tureen history show 3f0c9a2e-…
 tureen history export 3f0c9a2e-… --format markdown -o notes/
 ```
 
-- `history list` prints the window's sessions, newest first: the id that `show`, `export` and `chat --continue` take, when each was started, its kind and its title. `--activity` lists what commands did instead (see [The activity](#the-activity)). `--kind` takes `chat`, `comparison`, `conversation`, `decision`, `image` or `tool`; `--limit` 1 to 100, 20 without it. When there are older sessions, it says so on standard error.
+- `history list` prints the window's sessions, newest first: the id that `show`, `export` and `chat --continue` take, when each was started, its kind and its title. `--activity` lists what commands did instead (see [The activity](#the-activity)). `--kind` takes `chat`, `comparison`, `conversation`, `decision`, `image`, `agent` or `tool`; `--limit` 1 to 100, 20 without it. When there are older sessions, it says so on standard error.
 - `history show` prints a session turn by turn: the prompt, the reasoning, each tool call and how it ended, the reply, a decision's answers, an image's files, and a tool run's call and result.
 - `history export` writes a session as Markdown (without `--format`) or JSON, as the window exports it: to standard output, or with `-o` to a new file. A tool run's session cannot be exported; `history show --json` gives it whole.
 

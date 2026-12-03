@@ -293,6 +293,34 @@ class ExportTests(HistoryCase):
                               '--json gives it whole.\n')
 
 
+class AgentTests(HistoryCase):
+    def test_an_agent_session_is_listed_shown_and_exported(self):
+        self.script([piece(calls=[tool_call('kit_read', key='a')]), done()], [piece('It is a.'), done()])
+        record = rec.request_record('agent', target=rec.target(self.host['id'], 'test'), tools=['kit_read'])
+        session = self.window_run(record, 'Look up a.')
+        status, out, err = self.tureen('history', 'list', '--kind', 'agent')
+        self.assertEqual((status, err), (statuses.OK, ''))
+        row, = [line.split('\t') for line in out.splitlines()]
+        self.assertEqual((row[0], row[2], row[3]), (session, 'agent', 'Look up a.'))
+        lines = self.shown(session)
+        self.assertIn('  Kind: agent', lines)
+        self.assertRegex(lines[6], r'^Run 1 · \d{4}-\d\d-\d\d \d\d:\d\d · completed$')
+        self.assertEqual(lines[7:], ['  Model: test on Local', '  Prompt:', '    Look up a.',
+                                     '  Tool call kit_read (done): {"key": "a"}',
+                                     '    Result: kit_read ran {"tool":"kit_read","arguments":{"key":"a"}}',
+                                     '  Reply:', '    It is a.'])
+        self.assert_program_lines(lines)
+        status, out, err = self.tureen('history', 'export', session)
+        self.assertEqual((status, err), (statuses.OK, ''))
+        for line in ('# Look up a.', 'Preset: conductor', 'Tools: kit_read', '## User\n\nLook up a.',
+                     '## test\n\nIt is a.'):
+            self.assertIn(line, out)
+        status, out, err = self.tureen('history', 'export', session, '--format', 'json')
+        self.assertEqual((status, err), (statuses.OK, ''))
+        conversation = json.loads(out)['conversation']
+        self.assertEqual((conversation['kind'], conversation['tools']), ('agent', ['kit_read']))
+
+
 class SettingsTests(HistoryCase):
     def test_list_and_get_in_words_and_in_json(self):
         status, out, err = self.tureen('settings', 'list')

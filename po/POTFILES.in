@@ -43,6 +43,7 @@ src/engine/library.py
 src/engine/lock.py
 src/engine/models.py
 src/engine/sessions.py
+src/engine/tools.py
 src/export.py
 src/generate_run.py
 src/history.py

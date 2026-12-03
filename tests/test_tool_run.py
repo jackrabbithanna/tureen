@@ -445,7 +445,8 @@ class ListTests(ToolCase):
         self.assertEqual([tool['name'] for tool in tools if 'outputSchema' in tool], ['kit_paid'])
         self.assertNotIn('risk', json.dumps(found).lower())
         self.assertFalse(set(RISKS) & {value for tool in tools for value in tool.values() if isinstance(value, str)})
-        self.assertEqual(self.engine.list_tools({'contextId': 'any'}), found)  # taken, and no effect yet
+        with self.assertRaises(SessionNotFoundError):
+            self.engine.list_tools({'contextId': 'any'})  # a session there is not
 
     def test_bad_params_are_refused(self):
         for params in ({'contextId': 3}, {'contextId': ''}, {'more': 1}):

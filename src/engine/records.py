@@ -625,10 +625,12 @@ KINDS: dict = {
                  ('target', 'questions')),
     'image': ({'target': _is_target, 'options': _object}, ('target',)),
     # An agent's loop (`agent`): its orchestrator's `target`, or the role `orchestrator` when it names none; `system`,
-    # the editable part of its system prompt in place of the setting's. `tools`, `folder` and `environment` are
-    # taken for the agent's later parts and not read yet.
+    # the editable part of its system prompt in place of its preset's setting; `preset`, the preset its session
+    # started from (`agent.presets`, which the kind checks, so that a command need not load it); `tools`, the registered tools switched on, by name. The daemon fills the last
+    # three from the session when the request leaves them out (`agent.loop.AgentKind.fill`). `folder` and
+    # `environment` are taken for the agent's later parts and not read yet.
     'agent': ({'target': _is_target, 'system': CHAT['system'], 'thinking': CHAT['thinking'], 'tools': _strings,
-               'folder': _is_text,
+               'preset': _is_text, 'folder': _is_text,
                'environment': lambda v: isinstance(v, dict) and all(isinstance(i, str) for i in v.values())}, ()),
     'recipe': ({'recipe': _is_text, 'variables': _object}, ('recipe',)),
     'tool': ({'name': _is_text, 'arguments': _object}, ('name',)),

@@ -33,10 +33,10 @@ from . import files, statuses
 from .output import INDENT, cell_text, cut, width_of, wrap
 
 # The kinds `--kind` takes: the history's (`history.LISTED`) and a tool run's (`history.ACTIVITY_KINDS`).
-KINDS = ('chat', 'comparison', 'conversation', 'decision', 'image', 'tool')
+KINDS = ('chat', 'comparison', 'conversation', 'decision', 'image', 'agent', 'tool')
 # The kinds a session of which is a conversation of turns, and those that export (`history.LISTED`).
 TURNS = ('chat', 'comparison', 'conversation')
-EXPORTED = ('chat', 'comparison', 'conversation', 'decision', 'image')
+EXPORTED = ('chat', 'comparison', 'conversation', 'decision', 'image', 'agent')
 HISTORY, ACTIVITY = 'window', 'cli'
 # How many sessions `list` gives without `--limit`, and the most it may (`own.PAGE_MOST`).
 LIMIT, MOST = 20, 100
@@ -313,6 +313,8 @@ class Shown:
                 made += self.call(fields, record, lead)
             elif kind == 'interrupt':
                 made += self.question(fields, lead)
+            elif kind == 'step':  # an agent's turn: what it holds, in its place
+                made += self.items(item['children'], record, lead)
             elif kind == 'subagent':
                 made.append(lead + _('Subagent {0}').format(summary(fields.get('name') or fields.get('subagentRunId'))))
                 made += self.items(item['children'], record, lead + INDENT)

@@ -40,8 +40,8 @@ EXCEPTIONS = {
     ('tool', 3): 'Not yet (WP-65): no view draws a tool session; the history lists none, and the window opens no tab '
                  'for one. Step 3\'s `tureen tools call` prints one and step 5\'s MCP server answers with one; the '
                  'package that first draws one from its events names its modules in VIEWS.',
-    ('agent', 3): 'Not yet (WP-100): no view draws an agent\'s run; the history lists none (WP-102) and the window '
-                  'opens no tab for one (WP-103), which names its modules in VIEWS.',
+    ('agent', 3): 'Not yet (WP-100): no view draws an agent\'s run. The history lists its sessions (WP-102); the '
+                  'window opens no tab for one (WP-103), which names its modules in VIEWS.',
     ('agent', 8): 'Does not apply (WP-100): no tool starts an agent. A window\'s tab sends the record '
                   '(`agent.loop.send_params`), and step 4\'s `tureen run` (WP-111) a command\'s.',
 }

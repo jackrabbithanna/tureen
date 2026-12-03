@@ -90,6 +90,12 @@ class RunKind:
     def check(self, record: dict) -> None:
         """Refuse what the record's table of fields does not catch, with `records.InvalidRequest`."""
 
+    def fill(self, record: dict, session: Optional[dict]) -> dict:
+        """The record a new run keeps, given the session it starts in (its run store row, None for a new one): what
+        the request leaves out a kind may take from the session's settings, so that the run's own record says what it
+        used however the session changes after. By default the record as it was sent."""
+        return record
+
     def refuse(self, record: dict, settings: dict) -> Optional[str]:
         """Why a well-formed request is not allowed, for a person; None when it is. The run is then rejected."""
         return None

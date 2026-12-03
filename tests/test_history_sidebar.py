@@ -182,7 +182,7 @@ class SidebarUITests(unittest.TestCase):
 
     def test_decisions_have_their_own_section_title_and_icon(self):
         window, _ = self.sidebar()
-        self.assertEqual(CATEGORIES[-2], 'decision')
+        self.assertIn('decision', CATEGORIES)
         section = window.recent_decisions_section
         self.assertIs(section, window.sections['decisions'].history.sections['decision'])
         self.assertEqual(section.get_title(), 'Recent decisions')
@@ -197,7 +197,7 @@ class SidebarUITests(unittest.TestCase):
 
     def test_images_have_their_own_section_title_and_icon(self):
         window, _ = self.sidebar()
-        self.assertEqual(CATEGORIES[-1], 'image')
+        self.assertIn('image', CATEGORIES)
         section = window.recent_images_section
         self.assertIs(section, window.sections['images'].history.sections['image'])
         self.assertEqual(section.get_title(), 'Recent images')
@@ -262,7 +262,7 @@ class SidebarUITests(unittest.TestCase):
 
     def test_five_rows_and_footer_in_each_section(self):
         window, _ = self.sidebar()
-        for key in CATEGORIES:
+        for key in ICONS:  # each category the window draws
             history = self.history(window, key)
             self.assertEqual(len(self.rows(window, key)), 5)
             footer = history.footers[key]

@@ -106,29 +106,37 @@ class CheckedCall:
 
 
 class ToolSet:
-    """The tools one consumer may call, in the order asked for."""
+    """The tools one consumer may call, in the order asked for; and those it has switched off (`off`), which it is
+    never offered but which a call may name: such a call is known and checked as any, and the policy refuses it
+    (`is_off`), where a name outside the set is an unknown tool."""
 
-    def __init__(self, tools: list, validators: dict):
+    def __init__(self, tools: list, validators: dict, off: Iterable[str] = ()):
         self._tools = {tool.name: tool for tool in tools}
         self._validators = validators
+        self._off = frozenset(off)
 
     def __len__(self):
-        return len(self._tools)
+        return len(self.names())
 
     def __contains__(self, name):
         return name in self._tools
 
     def names(self) -> list:
-        return list(self._tools)
+        """The tools offered: those switched on."""
+        return [name for name in self._tools if name not in self._off]
+
+    def is_off(self, name: str) -> bool:
+        """Whether `name` is a tool of the set switched off."""
+        return name in self._off
 
     def get(self, name: str) -> Optional[Tool]:
         return self._tools.get(name)
 
     def wire_tools(self) -> list:
-        return [_wire(tool) for tool in self._tools.values()]
+        return [_wire(self._tools[name]) for name in self.names()]
 
     def mcp_tools(self) -> list:
-        return [_mcp(tool) for tool in self._tools.values()]
+        return [_mcp(self._tools[name]) for name in self.names()]
 
     def check_arguments(self, name: str, arguments: Any) -> tuple[Optional[dict], Optional[str]]:
         """As `check_arguments` for the tool `name`; a name outside the set is an error."""
@@ -150,7 +158,7 @@ class ToolSet:
         return CheckedCall(name, self._tools.get(name), arguments, error)
 
     def _unknown(self, name):
-        offered = ', '.join(self._tools) or 'none'
+        offered = ', '.join(self.names()) or 'none'
         return f'Unknown tool: {name}. The tools available are: {offered}.'
 
 
@@ -193,11 +201,15 @@ class ToolRegistry:
                 raise UnknownTool(f'Unknown source of tools: {source}')
             return list(self._sources[source])
 
-    def tool_set(self, names: Iterable[str]) -> ToolSet:
-        """The tools named, each once, in the order given. An unknown name refuses the whole set."""
+    def tool_set(self, names: Iterable[str], off: Iterable[str] = ()) -> ToolSet:
+        """The tools named, each once, in the order given, and the tools `off` names, switched off (`ToolSet`). An
+        unknown name refuses the whole set."""
         wanted = list(dict.fromkeys(names))
+        switched_off = [name for name in dict.fromkeys(off) if name not in wanted]
+        every = wanted + switched_off
         with self._lock:
-            unknown = [name for name in wanted if name not in self._tools]
+            unknown = [name for name in every if name not in self._tools]
             if unknown:
                 raise UnknownTool('Unknown tool: ' + ', '.join(map(str, unknown)))
-            return ToolSet([self._tools[name] for name in wanted], {name: self._validators[name] for name in wanted})
+            return ToolSet([self._tools[name] for name in every], {name: self._validators[name] for name in every},
+                           switched_off)

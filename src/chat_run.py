@@ -681,22 +681,87 @@ _LEGACY = {'status': 'status', 'error': 'error', 'metrics': 'metrics', 'elapsedS
            'logprobs': 'logprobs', 'doneReason': 'done_reason'}
 
 
-def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
-    """What export writes of a chat session: its title, its system prompt and options as its last turn sent
-    them, and each turn whose host was asked as the messages the chat kept, its images as base64. `runs` are
-    the session's runs as `read_session` gives them."""
+def exported_runs(runs):
+    """The trees of the runs export writes, as `read_session` gives them: each whose host was asked."""
+    for reader in rd.SessionReader.fold(runs):
+        tree = reader.tree()
+        if asked(tree['fields'], lambda: any(item['fields'].get('role') != 'user'
+                                             for item in rd.find_all(tree, rd.MESSAGE))
+                 or bool(rd.find(tree, rd.REASONING))):
+            yield tree
+
+
+def encoder(read_artifact):
+    """A function that gives an artifact's bytes as base64, or None for a file that is gone."""
     def encoded(artifact_id):
         try:
             return base64.b64encode(read_artifact(artifact_id)).decode('ascii')
         except Exception:
             return None  # a file that is gone: the turn is written without it
+    return encoded
+
+
+def _unstepped(items):
+    """`items` in order, each step's own in its place."""
+    for item in items:
+        if item['kind'] == rd.STEP:
+            yield from _unstepped(item['children'])
+        else:
+            yield item
+
+
+def transcript(tree, encoded, reply) -> list:
+    """A run's messages as export writes them: the user's, with their images (`encoded`); each reply, made by
+    `reply(text, thinking, metadata)`, with the model's calls of Tureen's tools and of the playground's; and each
+    call's result, a step's (an agent's turn's) in their place. What the engine's own search found is the next reply's
+    `retrieval`."""
+    messages: list = []
+    for stretch in tree['children']:
+        thinking, found = '', None
+        for item in _unstepped(stretch['children']):
+            fields = item['fields']
+            if item['kind'] == rd.REASONING:
+                thinking += fields.get('text') or ''
+            elif item['kind'] == rd.TOOL_CALL and fields.get('origin') == ev.ENGINE:
+                if fields.get('name') == SEARCH and fields.get('state') == rd.CALL_ANSWERED and not (
+                        (fields.get('metadata') or {}).get(ev.TUREEN) or {}).get('error'):
+                    try:
+                        found = json.loads(fields.get('result') or '')
+                    except ValueError:
+                        found = None
+            elif item['kind'] == rd.MESSAGE and fields.get('role') == 'user':
+                images = [data for data in map(encoded, fields.get('artifacts') or []) if data is not None]
+                messages.append(dict(role='user', content=fields.get('text') or '',
+                                     **({'images': images} if images else {})))
+            elif item['kind'] == rd.MESSAGE:
+                ours = (fields.get('metadata') or {}).get(ev.TUREEN) or {}
+                metadata = {_LEGACY[key]: copy.deepcopy(value) for key, value in ours.items()
+                            if key in _LEGACY and value is not None}
+                if found:
+                    metadata['retrieval'], found = found, None
+                uid = item['id'].rpartition(rd.MESSAGE + ':')[2]
+                calls = [call for call in rd.find_all(tree, rd.TOOL_CALL, parent=uid)
+                         if call['fields'].get('origin') != ev.ENGINE]
+                message = reply(fields.get('text') or '', thinking, metadata)
+                sent = [((call['fields'].get('metadata') or {}).get(ev.TUREEN) or {}).get('call') for call in calls]
+                if any(sent):
+                    message['tool_calls'] = [call for call in sent if call]
+                messages.append(message)
+                thinking = ''
+                for call in calls:
+                    if call['fields'].get('state') == rd.CALL_ANSWERED:
+                        messages.append(dict(role='tool', content=call['fields'].get('result') or '',
+                                             tool_name=call['fields'].get('name')))
+    return messages
+
+
+def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
+    """What export writes of a chat session: its title, its system prompt and options as its last turn sent
+    them, and each turn whose host was asked as the messages the chat kept, its images as base64. `runs` are
+    the session's runs as `read_session` gives them."""
+    encoded = encoder(read_artifact)
     messages, record = [], {}
-    for reader in rd.SessionReader.fold(runs):
-        tree = reader.tree()
-        if not asked(tree['fields'], lambda: any(item['fields'].get('role') != 'user'
-                                                 for item in rd.find_all(tree, rd.MESSAGE))
-                     or bool(rd.find(tree, rd.REASONING))):
-            continue
+    for tree in exported_runs(runs):
         record = tree['fields'].get('request') or {}
         settings = settings_from_record(record)
         target = settings.target or ModelTarget()
@@ -704,43 +769,9 @@ def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
         details = RequestSettings(ModelTarget(target.host_id, target.url, target.model,
                                               target.host_name if target.host_name is not None
                                               else host_name(target.host_id)), settings.wire).api_details()
-        for stretch in tree['children']:
-            thinking, found = '', None
-            for item in stretch['children']:
-                fields = item['fields']
-                if item['kind'] == rd.REASONING:
-                    thinking += fields.get('text') or ''
-                elif item['kind'] == rd.TOOL_CALL and fields.get('origin') == ev.ENGINE:
-                    if fields.get('name') == SEARCH and fields.get('state') == rd.CALL_ANSWERED and not (
-                            (fields.get('metadata') or {}).get(ev.TUREEN) or {}).get('error'):
-                        try:
-                            found = json.loads(fields.get('result') or '')
-                        except ValueError:
-                            found = None
-                elif item['kind'] == rd.MESSAGE and fields.get('role') == 'user':
-                    images = [data for data in map(encoded, fields.get('artifacts') or []) if data is not None]
-                    messages.append(dict(role='user', content=fields.get('text') or '',
-                                         **({'images': images} if images else {})))
-                elif item['kind'] == rd.MESSAGE:
-                    ours = (fields.get('metadata') or {}).get(ev.TUREEN) or {}
-                    metadata = {_LEGACY[key]: copy.deepcopy(value) for key, value in ours.items()
-                                if key in _LEGACY and value is not None}
-                    if found:
-                        metadata['retrieval'], found = found, None
-                    uid = item['id'].rpartition(rd.MESSAGE + ':')[2]
-                    calls = [call for call in rd.find_all(tree, rd.TOOL_CALL, parent=uid)
-                             if call['fields'].get('origin') != ev.ENGINE]
-                    message = dict(role='assistant', model=target.model, content=fields.get('text') or '',
-                                   thinking_content=thinking, api_details=details, response_metadata=metadata)
-                    sent = [((call['fields'].get('metadata') or {}).get(ev.TUREEN) or {}).get('call') for call in calls]
-                    if any(sent):
-                        message['tool_calls'] = [call for call in sent if call]
-                    messages.append(message)
-                    thinking = ''
-                    for call in calls:
-                        if call['fields'].get('state') == rd.CALL_ANSWERED:
-                            messages.append(dict(role='tool', content=call['fields'].get('result') or '',
-                                                 tool_name=call['fields'].get('name')))
+        messages += transcript(tree, encoded, lambda text, thinking, metadata, model=target.model, details=details: dict(
+            role='assistant', model=model, content=text, thinking_content=thinking, api_details=details,
+            response_metadata=metadata))
     settings = settings_from_record(record)
     return dict(id=session['id'], title=session['title'], kind='chat', created_at=session['created_at'],
                 updated_at=session['updated_at'], system=settings.wire.system,

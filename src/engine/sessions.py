@@ -76,22 +76,25 @@ class SessionCalls(own.Part):
 
     def list_sessions(self, params: Any = None) -> dict:
         """`sessions/list`: the listed sessions, newest made first, a page at a time. A session keeps its place
-        however it changes, so pages read while others write see each session that stays exactly once."""
+        however it changes, so pages read while others write see each session that stays exactly once. With `preset`,
+        only the agent sessions a run of which started from it (`agent.presets`)."""
         params = own.params('sessions/list', self._in(params or {}))
         limit = params.get('limit', own.PAGE)
         rows = history.session_page(self.connections, params.get('kinds'), params.get('pinned'),
-                                    params.get('origin'), own.read_cursor(params.get('cursor'), (float, str)), limit)
+                                    params.get('origin'), own.read_cursor(params.get('cursor'), (float, str)), limit,
+                                    params.get('preset'))
         rows, following = own.page(rows, limit, lambda row: (float(row['created_at']), row['id']))
         return self._out(dict({'sessions': [own.session(row) for row in rows]},
                               **({'nextCursor': following} if following else {})))
 
     def search_sessions(self, params: Any) -> dict:
         """`sessions/search`: the listed sessions whose title, and the messages whose text, hold every word of
-        `query` as a prefix; with `contextId`, that session's messages only (find in session)."""
+        `query` as a prefix; with `contextId`, that session's messages only (find in session); with `preset`, in the
+        agent sessions a run of which started from it only."""
         params = own.params('sessions/search', self._in(params))
         limit = params.get('limit', own.PAGE)
         rows = history.search_hits(self.connections, params['query'], params.get('contextId'),
-                                   own.read_cursor(params.get('cursor'), (int, int)), limit)
+                                   own.read_cursor(params.get('cursor'), (int, int)), limit, params.get('preset'))
         rows, following = own.page(rows, limit, lambda row: (row['phase'], row['rowid']))
         return self._out(dict({'hits': [own.hit(row) for row in rows]},
                               **({'nextCursor': following} if following else {})))

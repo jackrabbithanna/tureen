@@ -259,6 +259,7 @@ class _Call:
     tool: Any = None
     arguments: Optional[dict] = None
     risk: Optional[Risk] = None
+    off: bool = False  # its tool is in the run's set and switched off (`ToolSet.is_off`): the policy refuses it
     allowed_by: Optional[str] = None
     settled: Optional[Settled] = None
     logged: bool = False  # its result is in the log already
@@ -794,7 +795,9 @@ class Executor:
         describes as written, once the schema has passed it. The risk is worked out from the arguments as the tool
         will get them. A handle that cannot be put in ends the call `invalid`, with the code `arguments`. A risk that
         cannot be had ends it `error` with the code `risk`: in the tool's own words when it raised `ToolError` (a role
-        with no binding), else saying it could not say what the call may do."""
+        with no binding), else saying it could not say what the call may do. A call to a tool the set has switched off
+        is checked as any and marked so (`off`), and the policy refuses it (`policy.SWITCHED_OFF`); a name the set
+        does not hold is an unknown tool."""
         written = call.written
         arguments = _parsed(written.arguments)
         if written.name in tools and isinstance(arguments, dict):
@@ -819,7 +822,7 @@ class Executor:
         except handles.HandleError as exc:
             call.settled = self._ended(call, ev.ENDED_INVALID, str(exc), code=ARGUMENTS)
             return
-        call.tool, call.arguments = checked.tool, resolved
+        call.tool, call.arguments, call.off = checked.tool, resolved, tools.is_off(written.name)
         try:
             call.risk = as_risk(checked.tool.risk(resolved, tool_context))
         except ToolError as exc:
@@ -919,7 +922,7 @@ class Executor:
         return policy.Call(call.tool, risk, call.arguments, context.kind, context.profile, context.settings,
                            host_id=risk.host_id, model=risk.model, model_allowed=allowed, rules=rules,
                            answers=tuple(answers), tool_calls=made, spent=spent, raised_calls=int(found.raised_calls),
-                           raised_budget=found.raised_budget, can_ask=can_ask,
+                           raised_budget=found.raised_budget, can_ask=can_ask, switched_off=call.off,
                            typed=typed(context, call.written, found.starts.values()),
                            yes=frozenset(context.request.get('yes') or ()))
 

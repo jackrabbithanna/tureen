@@ -17,6 +17,7 @@ from typing import Any, Callable, Optional
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import best_match
 
+from ..agent.presets import PRESETS as AGENT_PRESETS
 from ..history import ACTIVITY_KINDS, CATEGORIES, DRAFT_MODES, LISTED
 from ..knowledge import PRESETS
 from ..providers import Capabilities
@@ -46,6 +47,8 @@ KINDS = {'type': 'array', 'items': {'enum': list(LISTED)}, 'uniqueItems': True}
 # What `sessions/list` may list: the listed kinds and a `tool` run's, which the activity record holds.
 LIST_KINDS = {'type': 'array', 'items': {'enum': [*LISTED, *ACTIVITY_KINDS]}, 'uniqueItems': True}
 ORIGINS = ['window', 'cli', 'mcp']
+# An agent session's preset, by which a listing or a search may be narrowed (`agent.presets`).
+PRESET = {'enum': list(AGENT_PRESETS)}
 MODES = {'type': 'array', 'items': {'enum': list(DRAFT_MODES)}, 'uniqueItems': True}
 TEXT = {'type': 'string'}
 FLAG = {'type': 'boolean'}
@@ -116,9 +119,10 @@ DEFS: dict = {
     'sessions/overview#result': _object({'sections': {'type': 'array', 'items': _ref('Section')},
                                          'suggestions': {'type': 'array', 'items': _ref('Suggestion')}}),
     'sessions/list#params': _object({}, {'kinds': LIST_KINDS, 'pinned': {'type': 'boolean'},
-                                         'origin': {'enum': ORIGINS}, 'cursor': ID, 'limit': LIMIT}),
+                                         'origin': {'enum': ORIGINS}, 'preset': PRESET, 'cursor': ID, 'limit': LIMIT}),
     'sessions/list#result': _list('sessions', 'Session'),
-    'sessions/search#params': _object({'query': {'type': 'string'}}, {'contextId': ID, 'cursor': ID, 'limit': LIMIT}),
+    'sessions/search#params': _object({'query': {'type': 'string'}}, {'contextId': ID, 'preset': PRESET, 'cursor': ID,
+                                                                       'limit': LIMIT}),
     'sessions/search#result': _list('hits', 'Hit'),
     'sessions/update#params': {**_object({'contextId': ID}, {'title': {'type': 'string', 'minLength': 1},
                                                              'isPinned': {'type': 'boolean'},
@@ -412,7 +416,9 @@ DEFS.update({
     'rules/delete#result': _object({'deleted': FLAG}),
 })
 
-# Tureen's tools (`engine.tools`), in MCP's shape: what a `tool` run may call. A tool's risk class is not here.
+# Tureen's tools (`engine.tools`), in MCP's shape: what a `tool` run may call. A tool's risk class is not here. With
+# `contextId`, an agent session's tools switched on (its settings', else its preset's); a session of another kind has
+# every tool.
 DEFS.update({
     'McpTool': _object({'name': NAME, 'title': TEXT, 'description': TEXT, 'inputSchema': {'type': 'object'}},
                        {'outputSchema': {'type': 'object'}}),

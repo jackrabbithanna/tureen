@@ -7,12 +7,13 @@ import sys
 import threading
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import engine_modes
 import test_engine
 import test_tool_run
 from engine_kind import WAIT
-from src.agent import loop, request
+from src.agent import loop, presets, request
 from src.agent.loop import AgentKind, NUDGE, request_record, send_params, system_prompt
 from src.engine import events as ev
 from src.engine import records as rec
@@ -27,9 +28,18 @@ TURNS = 'limits.max_turns'
 
 
 class AgentCase(LoopCase):
-    """The application's agent kind with the chat's scripted host and the kit's tools; the scripted kinds under every
-    other name but the chat's."""
+    """The application's agent kind with the chat's scripted host and the kit's tools, which Conductor has on by
+    default beside the product's (the kit is a source of its own); the scripted kinds under every other name but the
+    chat's."""
     leave_out = ('chat', 'agent')
+
+    def setUp(self):
+        conductor = presets.PRESETS[presets.CONDUCTOR]
+        kit = presets.Preset(conductor.name, (*conductor.sources, 'kit'), conductor.prompt)
+        preset = patch.dict(presets.PRESETS, {presets.CONDUCTOR: kit})
+        preset.start()
+        self.addCleanup(preset.stop)
+        super().setUp()
 
     def run_agent(self, *replies, prompt='Do it.', target=TARGET, profile='tab', **fields):
         """An agent's run whose model gives `replies` in order (each a list of chunks), started from `profile`; the
@@ -111,7 +121,7 @@ class LoopTests(AgentCase):
         self.assertEqual(self.kit['kit_counted'].calls, [{}])
         self.assertEqual(self.answer_text(task['id']), [rec.text_part('All done.')])
         self.assertEqual(self.ended(task['id']), [('kit_read', 'ok', None), ('kit_counted', 'ok', None)])
-        # Every registered tool is offered, the product's and the kit's.
+        # Every tool of the preset's sources is offered, the product's and the kit's.
         offered = {tool['function']['name'] for tool in self.calls[0]['tools']}
         self.assertLessEqual({'kit_read', 'kit_counted', 'generate_text', 'decide', 'fetch_url'}, offered)
         # The system prompt first: Tureen's part, then the setting's default.

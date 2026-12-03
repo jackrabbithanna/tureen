@@ -129,7 +129,7 @@ complete -c tureen -n '__tureen_at "history"' -a list -d 'List the sessions, new
 complete -c tureen -n '__tureen_at "history"' -a show -d 'Show a session'
 complete -c tureen -n '__tureen_at "history"' -a export -d 'Write a session out as Markdown or JSON'
 complete -c tureen -n '__tureen_at "history list"' -l activity -d 'List what commands did'
-complete -c tureen -n '__tureen_at "history list"' -l kind -x -a 'chat comparison conversation decision image tool' -d 'Only sessions of this kind'
+complete -c tureen -n '__tureen_at "history list"' -l kind -x -a 'chat comparison conversation decision image agent tool' -d 'Only sessions of this kind'
 complete -c tureen -n '__tureen_at "history list"' -l limit -x -d 'The most sessions to list'
 complete -c tureen -n '__tureen_at "history list"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "history show"' -l json -d 'Print the session and its runs as JSON'

@@ -3,10 +3,15 @@ system prompt and the kind; no widgets. What a client sends to start one is `age
 
 One stretch is conductor.md's loop. A later stretch first takes up what the executor left waiting
 (`Executor.resume`); then, for as long as the model calls tools: the messages are built from the log (`chat_run`'s
-context: nothing is kept between stretches, an approval's answer included), the model is asked with every tool on
-offer, and its calls go to the executor as one round (`Executor.run_calls`), which checks them: a call that cannot be
+context: nothing is kept between stretches, an approval's answer included), the model is asked with the run's tools
+switched on, and its calls go to the executor as one round (`Executor.run_calls`), which checks them: a call that cannot be
 read, names no tool or does not fit one is settled with an error the model reads. The run completes when a reply
 calls nothing, waits when the executor or the turn limit asks, and fails when a request fails twice running.
+
+The run's tools, its preset and the editable part of its system prompt are fixed as it starts, in its own record
+(`AgentKind.fill`): the request's, else the session's settings', else the preset's (`presets`). The model is offered
+the tools switched on; every other registered tool is in the executor's set switched off, so a call to one is refused
+in words the model reads (`policy.SWITCHED_OFF`), whatever it was offered, and a name no tool has is unknown.
 
 A turn is one request of the model, with the round of calls its reply made, and a step of the run (`turn N`). Every
 request is one: asking again after a failed request, after a reply of reasoning alone, and the nudge after an empty
@@ -39,18 +44,20 @@ from typing import Optional
 from gi.repository import Gio
 
 from ..chat_run import (COMPLETE, FAILED, NOTE, Spent, agui_tools, ask_model, asking, chat_title, check_target, close,
-                        context_of, prepare, reply_figures, round_end, said_nothing)
+                        context_of, encoder, exported_runs, prepare, reply_figures, round_end, said_nothing,
+                        transcript)
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.run import Fail, Paused, RunKind
 from ..providers import ProviderError, RequestCancelled
 from ..records import WireOptions
-from ..settings_registry import AGENT_PROMPT, DEFAULT_AGENT_PROMPT
+from ..settings_registry import DEFAULT_AGENT_PROMPT
 from ..settings_store import ORCHESTRATOR
 from ..tools import target as targets
 from ..tools.executor import spent_by
 from ..tools.types import Caller
+from . import presets
 from . import stuck as stuck_loops
 from .request import KIND, request_message, request_record, send_params
 
@@ -165,6 +172,30 @@ def _abandoned(context) -> bool:
     return any(entry.get('interruptId') in paused and entry.get('status') == ev.CANCELLED for entry in context.resume)
 
 
+def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
+    """What export writes of an agent's session: its title; the preset, the tools switched on and the editable part
+    of the system prompt its last run used; and each run whose host was asked as its messages: the task and every
+    message sent while it worked, each reply with its calls, and each call's result. `runs` are the session's runs as
+    `read_session` gives them."""
+    encoded = encoder(read_artifact)
+    messages: list = []
+    record: dict = {}
+    for tree in exported_runs(runs):
+        record = tree['fields'].get('request') or {}
+        target = record.get('target')
+        model = {'model': target['model']} if isinstance(target, dict) and target.get('model') else {}
+        messages += transcript(tree, encoded, lambda text, thinking, metadata, model=model: dict(
+            role='assistant', **model, content=text, thinking_content=thinking, response_metadata=metadata))
+    found = presets.preset(record.get('preset'))
+    system = record.get('system')
+    if system is None:
+        resolved = (record.get('settings') or {}).get(found.prompt)
+        system = resolved.get('value') if isinstance(resolved, dict) else None
+    return dict(id=session['id'], title=session['title'], kind=KIND, created_at=session['created_at'],
+                updated_at=session['updated_at'], preset=found.name, tools=presets.names(record.get('tools')) or [],
+                system=system if isinstance(system, str) else None, messages=messages)
+
+
 class _Answer:
     """A turn's reply that called nothing: the run's answer, unless a message came meanwhile."""
 
@@ -188,7 +219,7 @@ class _Stretch:
 
 class AgentKind(RunKind):
     """An agent's run: the orchestrator, named by the record's `target` or bound to the role `orchestrator`,
-    asked with every tool registered until it answers (see the module). A message sent while it works is taken, and a
+    asked with the run's tools until it answers (see the module). A message sent while it works is taken, and a
     pause, at the safe point between turns.
 
     Constructed with the application's context, for its hosts, providers, model claims, settings, tools and
@@ -202,15 +233,50 @@ class AgentKind(RunKind):
         db = context.storage.db
         self.settings = db.settings
 
+    def check(self, record):
+        if 'preset' in record and record['preset'] not in presets.PRESETS:
+            raise rec.InvalidRequest(f"preset: {record['preset']!r} is not a preset", ('preset',))
+        names = record.get('tools') or []
+        if len(set(names)) != len(names):
+            raise rec.InvalidRequest('tools: a tool is named more than once', ('tools',))
+
+    def fill(self, record, session):
+        """The run's preset, tools and system prompt, fixed as it starts: the request's; else, in an agent's session
+        of the same preset, the session's settings' (`presets.requested`); else the preset's, its default tools (the
+        system prompt is then left out, and the preset's setting is read from the run's settings)."""
+        given = presets.requested(session['settings']) if session is not None and session['kind'] == KIND else {}
+        name = record.get('preset') or given.get('preset') or presets.CONDUCTOR
+        if given.get('preset', presets.CONDUCTOR) != name:
+            given = {}
+        filled = {**record, 'preset': name}
+        if 'tools' not in filled:
+            filled['tools'] = given['tools'] if 'tools' in given else presets.default_tools(presets.preset(name),
+                                                                                           self.app.tools)
+        if 'system' not in filled and 'system' in given:
+            filled['system'] = given['system']
+        return filled
+
+    def refuse(self, record, settings):
+        registered = set(self.app.tools.names())
+        for name in record.get('tools') or []:
+            if name not in registered:
+                return _('There is no tool named {0}.').format(name)
+        return None
+
     def tools(self, record):
-        return agui_tools(self._tool_set().wire_tools()) or None
+        """The tools the run offers the model: those its record switches on."""
+        return agui_tools(self._tool_set(record).wire_tools()) or None
 
     def title(self, record, message):
         return chat_title(''.join(part['text'] for part in message.get('parts', []) if 'text' in part))
 
-    def _tool_set(self):
+    def _tool_set(self, record):
+        """The run's set: the tools its record switches on that are registered now, and every other registered tool
+        switched off. A name no longer registered is left out, and a call to it is settled as unknown."""
         registry = self.app.tools
-        return registry.tool_set(registry.names())
+        registered = registry.names()
+        on = [name for name in presets.run_tools(record, registry) if name in registered]
+        return registry.tool_set(on, off=[name for name in registered if name not in on])
 
     def run(self, context):
         """One stretch; what was sent to the run meanwhile is taken before it ends, so that it is in the log."""
@@ -259,7 +325,8 @@ class AgentKind(RunKind):
 
     def _wire(self, context, tools):
         record = context.request
-        editable = record['system'] if 'system' in record else context.settings.get(AGENT_PROMPT, DEFAULT_AGENT_PROMPT)
+        prompt = presets.preset(record.get('preset')).prompt
+        editable = record['system'] if 'system' in record else context.settings.get(prompt, DEFAULT_AGENT_PROMPT)
         system = system_prompt(editable if isinstance(editable, str) else '', self._roles(context),
                                self._allowed(context))
         return WireOptions(system=system, thinking=record.get('thinking'), tools=tools.wire_tools() or None)
@@ -282,7 +349,7 @@ class AgentKind(RunKind):
 
     def _run(self, context, target):
         app = self.app
-        tools = self._tool_set()
+        tools = self._tool_set(context.request)
         if context.first:
             context.spent(None, ev.tureen_metadata(asked=False))  # a stop before the host is asked says so
         wire = self._wire(context, tools)
@@ -417,4 +484,4 @@ class AgentKind(RunKind):
 
 
 __all__ = ['AgentKind', 'KIND', 'NUDGE', 'RULES', 'TURN', 'replies', 'request_message', 'request_record', 'send_params',
-           'state', 'system_prompt', 'turn_of', 'turns']
+           'snapshot', 'state', 'system_prompt', 'turn_of', 'turns']

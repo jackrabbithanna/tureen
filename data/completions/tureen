@@ -97,7 +97,7 @@ _tureen_value()
         --kind)
             case $1 in
                 'models') _tureen_words 'chat decision image embedding' ;;
-                'history list') _tureen_words 'chat comparison conversation decision image tool' ;;
+                'history list') _tureen_words 'chat comparison conversation decision image agent tool' ;;
             esac ;;
         --role)
             case $1 in

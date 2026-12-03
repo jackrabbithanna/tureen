@@ -164,7 +164,7 @@ _tureen__history_list() {
     '(- : *)-h[show this help and exit]' \
     '(- : *)--help[show this help and exit]' \
     '--activity[list what commands did]' \
-    '--kind=[only sessions of this kind]:kind:(chat comparison conversation decision image tool)' \
+    '--kind=[only sessions of this kind]:kind:(chat comparison conversation decision image agent tool)' \
     '--limit=[the most sessions to list]:number: ' \
     '--json[print the result as JSON]'
 }

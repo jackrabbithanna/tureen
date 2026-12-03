@@ -1,11 +1,15 @@
-"""Tureen's own call on its tools, as the engine makes it in process: `tools/list`, every registered tool in MCP's
+"""Tureen's own call on its tools, as the engine makes it in process: `tools/list`, the registered tools in MCP's
 shape. Calling one is a run of kind `tool` (`tool_run`), started with `SendMessage`.
 
 The tools are the registry's on the application's context the engine was made with (`context.tools`); an engine
 made without one has none. A tool's risk class is not listed: it is given for each call."""
+from gettext import gettext as _
 from typing import Any
 
+from ..agent import presets
+from ..agent.request import KIND as AGENT
 from . import own
+from .errors import SessionNotFoundError
 
 
 class ToolCalls(own.Part):
@@ -13,9 +17,17 @@ class ToolCalls(own.Part):
 
     def list_tools(self, params: Any = None) -> dict:
         """`tools/list`: `{tools: [{name, title, description, inputSchema, outputSchema?}]}`, in the order the
-        tools were registered. `contextId` is taken and changes nothing yet: a session's own set of tools is step
-        4's, and until then every session has every tool."""
-        own.params('tools/list', self._in(params or {}))
+        tools were registered. With `contextId`, an agent session's tools switched on, in the order its settings name
+        them: their request's `tools`, else its preset's default (`agent.presets.session_tools`), each still
+        registered; a session of another kind has every tool, and a session there is not is refused."""
+        params = own.params('tools/list', self._in(params or {}))
         registry = self.context.tools if self.context is not None else None
-        tools = registry.tool_set(registry.names()).mcp_tools() if registry is not None else []
+        names = registry.names() if registry is not None else []
+        if 'contextId' in params:
+            session = self.run_store.get_session(params['contextId'])
+            if session is None:
+                raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': params['contextId']})
+            if registry is not None and session['kind'] == AGENT:
+                names = [name for name in presets.session_tools(session['settings'], registry) if name in names]
+        tools = registry.tool_set(names).mcp_tools() if registry is not None else []
         return self._out({'tools': tools})
