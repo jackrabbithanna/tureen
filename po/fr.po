@@ -7293,3 +7293,55 @@ msgstr "La réponse a été coupée à sa limite de longueur pendant l’écritu
 #, python-brace-format
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "Cette requête remplit environ {percent} du contexte du modèle : environ {used} de ses {limit} jetons."
+
+#: src/agent/summary.py
+msgid "Earlier work was summarised, and the next request still does not fit."
+msgstr "Le travail précédent a été résumé, et la requête suivante ne tient toujours pas."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
+msgstr "L’hôte a refusé la requête, trop longue pour le contexte du modèle, même après le résumé du travail précédent : {0}"
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
+msgstr "L’hôte a refusé la requête, trop longue pour le contexte du modèle, et il n’y avait aucun travail précédent à résumer : {0}"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
+msgstr "Le travail précédent n’a pas pu être résumé pour tenir dans le contexte du modèle : le modèle n’a donné aucun résumé."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "Earlier work could not be summarised to fit the model’s context: {0}"
+msgstr "Le travail précédent n’a pas pu être résumé pour tenir dans le contexte du modèle : {0}"
+
+#: src/widgets/timeline.py
+msgid "Earlier work was summarised to fit the model’s context."
+msgstr "Le travail précédent a été résumé pour tenir dans le contexte du modèle."
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
+msgstr "Le travail précédent a été résumé pour tenir dans le contexte du modèle : environ {0} jetons sont devenus environ {1}."
+
+#: src/widgets/timeline.py
+msgid "Show the summary"
+msgstr "Afficher le résumé"
+
+#: src/widgets/timeline.py
+msgid "Summary of earlier work"
+msgstr "Résumé du travail précédent"
+
+#: src/widgets/agent_view.py
+msgid "Summarising earlier work"
+msgstr "Résumé du travail précédent en cours"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
+msgstr "Le travail précédent n’a pas pu être résumé pour tenir dans le contexte du modèle : même raccourci, il est trop grand pour être envoyé."
+
+#: src/widgets/timeline.py
+msgid "The summary was cut off at its length limit."
+msgstr "Le résumé a été coupé à sa limite de longueur."

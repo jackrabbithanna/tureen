@@ -1,5 +1,6 @@
 """Cancellable HTTP through libsoup, shared by every provider."""
 import json
+import re
 import threading
 from contextlib import contextmanager
 from gettext import gettext as _
@@ -21,10 +22,12 @@ CONNECTION, TIMEOUT, STATUS, ANSWER, PROTOCOL = 'connection', 'timeout', 'status
 class ProviderError(Exception):
     """A server, protocol, or connection error."""
 
-    def __init__(self, message='', status=None, kind=None):
+    def __init__(self, message='', status=None, kind=None, code=None):
         super().__init__(message)
         self.status = status
         self.kind = kind
+        # The error's code where the host gave one beside its words (OpenAI's `context_length_exceeded`).
+        self.code = code
 
 
 class RequestCancelled(ProviderError):
@@ -70,6 +73,12 @@ def error_text(detail):
     return str(detail) if detail else None
 
 
+def error_code(detail):
+    """The code an error object gives beside its message (`{"error": {"message": …, "code": …}}`), or None."""
+    code = detail.get('code') if isinstance(detail, dict) else None
+    return code if isinstance(code, str) and code else None
+
+
 def error_detail(decoded):
     """What an error body says went wrong, wherever the server put it, or None.
 
@@ -78,6 +87,55 @@ def error_detail(decoded):
     if not isinstance(decoded, dict):
         return None
     return next((decoded[key] for key in ('error', 'message', 'detail') if decoded.get(key)), None)
+
+
+# What a host says when it refuses a request as too long for the model's context, as each kind of host words it
+# (`too_long`). Only clear wordings, each about the context or the prompt's length: a rate limit counted in tokens
+# ("tokens per minute") or a body too large for a proxy is no such refusal. The OpenAI-compatible wordings are every
+# kind's, since a relay (OpenRouter, Vercel) passes on the words of the server behind it, and a plain
+# OpenAI-compatible host or Inference Manager may be vLLM or llama.cpp.
+_TOO_LONG_COMMON = (
+    r'maximum context length is \d+',                  # OpenAI's chat completions, vLLM, OpenRouter
+    r'context_length_exceeded',                         # OpenAI's code, where a relay keeps it in the words
+    r'exceeds? the context window',                     # OpenAI's responses
+    r'exceeds? the available context size',            # llama.cpp's server
+    r'prompt is too long',                              # Anthropic's, through a relay
+    r'exceeds? (the )?context (length|limit|window|size)',  # Anthropic's "input length ... exceed context limit"
+    r'input token count .* exceeds the maximum number of tokens',  # Gemini's, through a relay
+    r'too large for model with \d+ maximum context length',  # Mistral's
+)
+# The error codes such a refusal comes with, where the host keeps a code beside its words.
+_TOO_LONG_CODES = ('context_length_exceeded',)
+_TOO_LONG = {
+    'ollama': (r'input length exceeds (the )?(maximum )?context length',
+               r'prompt too long; exceeded (max )?context length'),  # "… by N tokens"
+    'ollama_cloud': (r'input length exceeds (the )?(maximum )?context length',
+                     r'prompt too long; exceeded (max )?context length'),
+    'lmstudio': (r'context length of only \d+',                 # "loaded with context length of only N tokens"
+                 r'context (the )?overflows',                    # "when context the overflows"
+                 r'context size has been exceeded',
+                 r'tokens to keep from the initial prompt is greater than the context length'),
+}
+# The HTTP statuses such a refusal comes with, where the host gave one.
+_TOO_LONG_STATUSES = (400, 413, 422)
+
+
+def too_long(error, kind=None) -> bool:
+    """Whether `error`, a `ProviderError` from a chat request to a host of `kind` (`Provider.kind`), says the host
+    refused the request as too long for the model's context. Conservative: only the wordings and codes above, with no
+    status or one a refusal comes with, from an error status (`STATUS`) or an error the host said in its answer
+    (`ANSWER`, or none given); never a broken connection (`CONNECTION`), a timeout (`TIMEOUT`) or a body that could
+    not be read (`PROTOCOL`)."""
+    if not isinstance(error, ProviderError) or isinstance(error, RequestCancelled):
+        return False
+    if error.kind in (CONNECTION, TIMEOUT, PROTOCOL):
+        return False
+    if error.status is not None and error.status not in _TOO_LONG_STATUSES:
+        return False
+    if getattr(error, 'code', None) in _TOO_LONG_CODES:
+        return True
+    text = str(error).lower()
+    return any(re.search(pattern, text) for pattern in (*_TOO_LONG_COMMON, *_TOO_LONG.get(kind or '', ())))
 
 
 def json_object(raw):
@@ -141,16 +199,17 @@ class Transport:
                 except (ValueError, UnicodeError):
                     pass
                 status = int(message.get_status())
+                code = error_code(detail)
                 if explain is not None:
                     detail = explain(status, detail)
                 raise ProviderError(str(detail or f'HTTP Error {int(status)}: {message.get_reason_phrase()}'), status,
-                                    STATUS)
+                                    STATUS, code)
             yield stream, cancellable
         except RequestCancelled:
             raise
         except ProviderError as exc:
             if secret:
-                raise ProviderError(str(exc).replace(secret, '[redacted]'), exc.status, exc.kind) from None
+                raise ProviderError(str(exc).replace(secret, '[redacted]'), exc.status, exc.kind, exc.code) from None
             raise
         except GLib.Error as exc:
             if exc.matches(Gio.io_error_quark(), Gio.IOErrorEnum.CANCELLED):
@@ -172,7 +231,7 @@ class Transport:
             raw = read_all(stream, cancel)
             result = json_object(raw) if raw.strip() else {}
             if result.get('error'):
-                raise ProviderError(error_text(result['error']), kind=ANSWER)
+                raise ProviderError(error_text(result['error']), kind=ANSWER, code=error_code(result['error']))
             return result
 
     def stream_lines(self, url, data, timeout=300, cancellable=None, decode=None, **hooks):

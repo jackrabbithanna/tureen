@@ -40,6 +40,9 @@ CONTENT = {TEXT_MESSAGE_START: (TEXT_MESSAGE_CONTENT, 'messageId'),
 
 # Interrupt reasons, outcome kinds, resume statuses, and ACP's four kinds of permission option.
 APPROVAL, QUESTION, LIMIT, PAUSED = 'tureen:approval', 'tureen:question', 'tureen:limit', 'tureen:paused'
+# The name of the `CUSTOM` event that records a summary of an agent's earlier work (`agent.summary`): its `value` holds
+# the summary's text and what the model no longer sees. A custom event's name begins with `TUREEN`.
+SUMMARY = TUREEN + ':summary'
 RESOLVED, CANCELLED = 'resolved', 'cancelled'
 ALLOW_ONCE, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS = 'allow_once', 'allow_always', 'reject_once', 'reject_always'
 OPTION_KINDS = (ALLOW_ONCE, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)

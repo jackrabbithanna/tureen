@@ -782,18 +782,52 @@ def answered_words(fields: dict, options: list) -> str:
                                            else json.dumps(payload, ensure_ascii=False)))
 
 
+def summary_words(value: Any) -> str:
+    """What a summary of an agent's earlier work (a custom event named `events.SUMMARY`) says of itself: how much it
+    summarised, by estimate, and whether it was cut off at its length."""
+    tokens = value.get('tokens') if isinstance(value, dict) else None
+    tokens = tokens if isinstance(tokens, dict) else {}
+    before, after = tokens.get('summarised'), tokens.get('summary')
+    if type(before) is not int or type(after) is not int:
+        said = _('Earlier work was summarised to fit the model’s context.')
+    else:
+        said = _('Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}.').format(
+            before, after)
+    if isinstance(value, dict) and value.get('truncated') is True:
+        said += '\n' + _('The summary was cut off at its length limit.')
+    return said
+
+
 class NoteRow(RowWidget):
-    """An activity or a custom event: its type and its content, shortened."""
+    """An activity or a custom event: its type and its content, shortened. A summary of an agent's earlier work says
+    how much it summarised, and opens to its text; the messages it summarised are still drawn above it."""
     KIND = NOTE
 
     def __init__(self, timeline: 'Timeline') -> None:
         super().__init__(timeline)
         self.title = _caption('', 'caption-heading')
         self.content = _label(css_classes=['dim-label'], lines=6, ellipsize=Pango.EllipsizeMode.END)
+        self.summary = _label()
+        self.expander = Gtk.Expander(label=_('Show the summary'), child=self.summary, visible=False)
+        self.expander.connect('notify::expanded', self._toggled)
         self.append(self.title)
         self.append(self.content)
+        self.append(self.expander)
+
+    def _toggled(self, expander: Gtk.Expander, _spec: Any) -> None:
+        if self.row is not None:
+            self.row.ui['expanded'] = expander.get_expanded()
 
     def draw(self, fields):
+        value = fields.get('value')
+        if fields.get('name') == ev.SUMMARY and isinstance(value, dict):
+            self.title.set_text(_('Summary of earlier work'))
+            self.content.set_text(summary_words(value))
+            self.summary.set_text(plain(value.get('text')))
+            self.expander.set_expanded(self.row.ui.get('expanded', False))
+            self.expander.set_visible(True)
+            return
+        self.expander.set_visible(False)
         self.title.set_text(fields.get('activityType') or fields.get('name') or '')
         self.content.set_text(_bounded_json(fields.get('content', fields.get('value')), RESULT_CHARS))
 

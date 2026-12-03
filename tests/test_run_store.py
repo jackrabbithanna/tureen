@@ -448,7 +448,7 @@ class RunStoreTests(unittest.TestCase):
         self.assertEqual(details['events'][0]['content'], f'text of {details["events"][0]["sequence"]}')
         self.assertIsNone(details['events'][1]['content'])
         self.assertEqual((details['events'][1]['role'], details['events'][2]['parent']), ('assistant', reply))
-        self.assertEqual(self.runs.context_details(str(uuid.uuid4())), {'messages': [], 'runs': {}, 'events': []})
+        self.assertEqual(self.runs.context_details(str(uuid.uuid4())), {'messages': [], 'runs': {}, 'events': [], 'given': {}})
 
     def test_deleting_a_session_removes_its_runs_events_and_changes(self):
         gone, kept = self.session(), self.session()

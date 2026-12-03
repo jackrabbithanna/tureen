@@ -713,7 +713,10 @@ class RunDatabase(Repository):
         the events that close its stretches, each as `run_id`, `sequence`, `stretch_id`, `type`, `content` (the
         text kept so far, of a reasoning start alone), `message_id`, `role`, `owner` (its subagent), `call_id`,
         `name`, `parent`, `code` (a closing error's), and `ours`: Tureen's metadata of a call's start, a result
-        or a closing event. Nothing is read of `RUN_STARTED`, of message ends or of the task's changes."""
+        or a closing event; and each summary of an agent's earlier work (`CUSTOM` named `events.SUMMARY`), its
+        `value` as `ours`. `given`: {message id: sequence} of the user's messages each stretch was given as it
+        started (its `RUN_STARTED`), the first stretch to give one; nothing else is read of `RUN_STARTED`, nor of
+        message ends or the task's changes."""
         ours = f'$.metadata."{events.TUREEN}"'
         with self._get_conn() as conn:
             began = not conn.in_transaction
@@ -733,12 +736,22 @@ class RunDatabase(Repository):
                         json_extract(e.event, '$.parentMessageId') AS parent,
                         json_extract(e.event, '$.code') AS code,
                         CASE WHEN e.type IN ('TOOL_CALL_START', 'TOOL_CALL_RESULT', 'RUN_FINISHED', 'RUN_ERROR')
-                             THEN json_extract(e.event, ?) END AS ours
+                             THEN json_extract(e.event, ?)
+                             WHEN e.type='CUSTOM' THEN json_extract(e.event, '$.value') END AS ours
                     FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
                     WHERE r.session_id=? AND r.id IN ({held})
-                      AND e.type IN ('TEXT_MESSAGE_START', 'REASONING_MESSAGE_START', 'TOOL_CALL_START',
-                                     'TOOL_CALL_RESULT', 'RUN_FINISHED', 'RUN_ERROR')
-                    ORDER BY r.ordinal, e.sequence""", (ours, session_id, session_id)).fetchall()
+                      AND (e.type IN ('TEXT_MESSAGE_START', 'REASONING_MESSAGE_START', 'TOOL_CALL_START',
+                                      'TOOL_CALL_RESULT', 'RUN_FINISHED', 'RUN_ERROR')
+                           OR (e.type='CUSTOM' AND json_extract(e.event, '$.name')=?))
+                    ORDER BY r.ordinal, e.sequence""", (ours, session_id, session_id, events.SUMMARY)).fetchall()
+                given = {}
+                for row in conn.execute(f"""SELECT e.sequence, json_extract(e.event, '$.input.messages') AS given
+                        FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
+                        WHERE r.session_id=? AND r.id IN ({held}) AND e.type='RUN_STARTED'
+                        ORDER BY r.ordinal, e.sequence""", (session_id, session_id)):
+                    for message in json.loads(row['given']) if isinstance(row['given'], str) else ():
+                        if isinstance(message, dict) and message.get('role') == 'user' and isinstance(message.get('id'), str):
+                            given.setdefault(message['id'], row['sequence'])
             finally:
                 if began:
                     conn.rollback()
@@ -747,7 +760,7 @@ class RunDatabase(Repository):
             item = dict(row)
             item['ours'] = json.loads(item['ours']) if isinstance(item['ours'], str) else None
             found.append(item)
-        return {'messages': messages, 'runs': runs, 'events': found}
+        return {'messages': messages, 'runs': runs, 'events': found, 'given': given}
 
     def get_run(self, run_id):
         with self._get_conn() as conn:

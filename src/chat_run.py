@@ -42,7 +42,7 @@ from .engine import reader as rd
 from .engine import records as rec
 from .engine.run import RunKind
 from .knowledge import augmented_messages, validate_rag
-from .providers import ProviderError, RequestCancelled, supports, validate_url
+from .providers import ProviderError, RequestCancelled, supports, too_long, validate_url
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 from .run_derived import call_uid
 from .lanes import model_key
@@ -89,6 +89,8 @@ UNANSWERED = 'unanswered'
 MALFORMED = 'malformed'
 # What a model reads for a call of its reply that has no result in the log (`context_of`).
 NO_RESULT = 'This call has no result.'
+# The mark on a failed reply's end whose host refused the request as too long for the model's context (`ask_model`).
+TOO_LONG = 'tooLong'
 
 
 def _not_asked():
@@ -432,9 +434,20 @@ def _not_asked_runs(details):
     return found
 
 
-def context_of(details, run_id=None):
+def message_order(details):
+    """The message rows of `RunStore.context_details` in the order a context is built from them: each run's
+    together, in their order, where the run's first message stands."""
+    first = {}
+    for row in details['messages']:
+        first[row['run_id']] = min(first.get(row['run_id'], row['position']), row['position'])
+    return sorted(details['messages'], key=lambda row: (first[row['run_id']], row['position']))
+
+
+def context_of(details, run_id=None, origins=None):
     """The messages a turn's context is built from, as a model is sent them, from `RunStore.context_details`:
-    each a chat message whose `images` are artifact ids yet.
+    each a chat message whose `images` are artifact ids yet. Where `origins` is a list, it is given, for each
+    message in turn, the uid of the message row it was made from (a result's, for what is added after a result;
+    the reply's, for the words answering a call left with no result).
 
     Each run's messages go together, in their order, where the run's first message stands (derived positions):
     a run that replaces a turn takes its place with all it said, though its later messages were given places
@@ -481,13 +494,15 @@ def context_of(details, run_id=None):
             thinking[last[stretch]] = thinking.get(last[stretch], '') + text
     dropped = _not_asked_runs(details)
     state = details['runs']
+    ordered = message_order(details)
     first = {}
-    for row in details['messages']:
-        first[row['run_id']] = min(first.get(row['run_id'], row['position']), row['position'])
+    for row in ordered:
+        first.setdefault(row['run_id'], len(first))
     before = first.get(run_id)
     made, children, notes, order, holder, sent_ids, answered = {}, {}, {}, [], {}, {}, set()
+    origin = {}
     retrieval = None
-    for row in sorted(details['messages'], key=lambda row: (first[row['run_id']], row['position'])):
+    for row in ordered:
         if row['run_id'] in dropped or (before is not None and first[row['run_id']] > before):
             continue
         uid, role = row['uid'], row['role']
@@ -544,6 +559,9 @@ def context_of(details, run_id=None):
                                   'images': [image], NOTE: VIEW_IMAGE})
             else:
                 continue  # its reply is not sent: neither is its result
+            origin[id(message)] = uid
+            for extra in added:
+                origin[id(extra)] = uid
             parent = holder.get(call_id)
             if parent in made:
                 held = notes if message['role'] == 'user' else children
@@ -555,20 +573,25 @@ def context_of(details, run_id=None):
         else:
             continue
         made[uid] = message
+        origin[id(message)] = uid
         order.append(uid)
         for number, extra in enumerate(added):
+            origin[id(extra)] = uid
             made[f'{uid}#{number}'] = extra
             order.append(f'{uid}#{number}')
     # A call sent with no result is answered, so that a host is never sent a call left open.
     for call_id, model_id in sent_ids.items():
         if call_id not in answered and holder.get(call_id) in made:
-            children.setdefault(holder[call_id], []).append(
-                _tool_message(NO_RESULT, calls[call_id]['name'], model_id))
+            answer = _tool_message(NO_RESULT, calls[call_id]['name'], model_id)
+            origin[id(answer)] = holder[call_id]
+            children.setdefault(holder[call_id], []).append(answer)
     messages = []
     for uid in order:
         messages.append(made[uid])
         messages += children.get(uid, [])  # a call's result follows its reply, whatever came between
         messages += notes.get(uid, [])  # and what the model reads beside its results, after them all
+    if origins is not None:
+        origins.extend(origin[id(message)] for message in messages)
     return messages, retrieval
 
 
@@ -725,17 +748,21 @@ def _unstepped(items):
             yield item
 
 
-def transcript(tree, encoded, reply) -> list:
+def transcript(tree, encoded, reply, custom=lambda fields: None) -> list:
     """A run's messages as export writes them: the user's, with their images (`encoded`); each reply, made by
     `reply(text, thinking, metadata)`, with the model's calls of Tureen's tools and of the playground's; and each
     call's result, a step's (an agent's turn's) in their place. What the engine's own search found is the next reply's
-    `retrieval`."""
+    `retrieval`. A custom event is the message `custom(fields)` makes of it, in its place, or none."""
     messages: list = []
     for stretch in tree['children']:
         thinking, found = '', None
         for item in _unstepped(stretch['children']):
             fields = item['fields']
-            if item['kind'] == rd.REASONING:
+            if item['kind'] == rd.CUSTOM:
+                made = custom(fields)
+                if made is not None:
+                    messages.append(made)
+            elif item['kind'] == rd.REASONING:
                 thinking += fields.get('text') or ''
             elif item['kind'] == rd.TOOL_CALL and fields.get('origin') == ev.ENGINE:
                 if fields.get('name') == SEARCH and fields.get('state') == rd.CALL_ANSWERED and not (
@@ -1035,22 +1062,7 @@ def ask_model(app, context, connection, model, messages, sending, cancel, base):
     reply's calls are checked against all of them."""
     reply = _Reply(context, sending, base)
     try:
-        if cancel.is_cancelled():
-            raise RequestCancelled()
-        with app.services.models.using(connection, model):
-            for chunk in connection.chat(model=model, messages=messages, cancellable=cancel, tools=sending.tools,
-                                         **sending.provider_args()):
-                # A chunk is taken before a stop is looked at: a stop that comes with the last one does not
-                # lose the answer it ends.
-                piece = _piece(chunk)
-                if chunk.get('done'):
-                    done = chunk
-                    break
-                reply.write(*piece)
-                if cancel.is_cancelled():
-                    raise RequestCancelled()
-            else:
-                raise ProviderError(_('Response ended before completion.'))
+        piece, done = stream_model(app, connection, model, messages, sending, cancel, reply.write)
     except RequestCancelled:
         context.check()  # the run is stopped: the engine closes what is open with the reply's figures
         reply.end(STOPPED)  # the host gave up by itself: a stopped reply, as before
@@ -1058,9 +1070,36 @@ def ask_model(app, context, connection, model, messages, sending, cancel, base):
     except Exception as exc:
         context.check()
         error = str(exc) or _('Error occurred.')
-        reply.end(FAILED, error=error)
+        # A host that refused the request as too long for the model's context says so on the reply's end
+        # (`providers.too_long`), for the agent's loop to summarise and try again (`agent.summary`).
+        reply.end(FAILED, error=error, **{TOO_LONG: True if too_long(exc, connection.kind) else None})
         return context.fail(error)
     return reply, piece, done
+
+
+def stream_model(app, connection, model, messages, sending, cancel, write):
+    """Ask `model` on `connection` with `messages` and the wire `sending`, each chunk's piece (`_piece`: content,
+    thinking, logprobs, calls) given to `write` as it comes: (the last piece, the host's last chunk). Raises
+    `RequestCancelled` on a stop, and what the host raised; a stream that ends before its last chunk is an error."""
+    if cancel.is_cancelled():
+        raise RequestCancelled()
+    with app.services.models.using(connection, model):
+        for chunk in connection.chat(model=model, messages=messages, cancellable=cancel, tools=sending.tools,
+                                     **sending.provider_args()):
+            # A chunk is taken before a stop is looked at: a stop that comes with the last one does not lose the
+            # answer it ends.
+            piece = _piece(chunk)
+            if chunk.get('done'):
+                return piece, chunk
+            write(*piece)
+            if cancel.is_cancelled():
+                raise RequestCancelled()
+    raise ProviderError(_('Response ended before completion.'))
+
+
+def usage_of(provider, model, done):
+    """The token usage a host's last chunk `done` gives, or None."""
+    return _usage(provider, model, {key: done[key] for key in METRIC_KEYS if key in done})
 
 
 def reply_figures(provider, model, reply, done):

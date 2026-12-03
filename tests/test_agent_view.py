@@ -1728,6 +1728,7 @@ class CostViewTests(AgentCase):
         self.begin(tab, 'Read it.', counted, tools=('kit_read',))
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
+        # Nothing older than the task to summarise (WP-107): the request is refused as before, unpaid.
         self.assertEqual(len(self.chat.call_args_list), 1)
         card = self.card(tab, 'kit_read')
         self.note(card, 'the model’s context holds 10000.')
@@ -1744,6 +1745,124 @@ class CostViewTests(AgentCase):
         self.assertEqual(self.chat.call_args_list, [])
         pump_until(lambda: 'the model’s context holds 100.' in tab.progress.get_text(), timeout=WAIT)
         self.assertTrue(tab.progress.get_text().startswith(_('Complete')))
+
+    def summarised_notes(self, tab, count=1):
+        """The notes of the run's summaries, drawn, once there are `count`."""
+        pump_until(lambda: len([row for row in self.rows(tab, tl.NOTE) if row.fields.get('name') == ev.SUMMARY])
+                   >= count, timeout=WAIT)
+        return [self.widget(tab, row) for row in self.rows(tab, tl.NOTE) if row.fields.get('name') == ev.SUMMARY]
+
+    def headings(self, tab):
+        return [self.widget(tab, row).name.get_text() for row in self.rows(tab, tl.STEP)]
+
+    def test_a_run_that_fills_its_context_twice_is_summarised_twice_and_each_note_opens_to_its_summary(self):
+        """WP-107: replies of about 8000 tokens each, and a context of three of them: the fourth request and the
+        sixth would not fit, so each is summarised for. The host counts each request as its estimate."""
+        self.storage.db.settings.set('agent.max_output_tokens', 100)
+        size = 8000
+        self.sized(3 * size + 100, stored=True)
+
+        def reading(key):
+            def chat(**kwargs):
+                yield dict(message={'content': f'Read {key}: ' + 'lorem ipsum ' * (size * 4 // 12),
+                                    'tool_calls': [made('kit_read', key=key)]}, done=False)
+                yield done(eval_count=2)
+            return chat
+        window, _first = self.window()
+        tab = self.conductor(window)
+        first = 'Goal: read a to d.\nFacts found: <b>a</b>, b.'
+        self.begin(tab, 'Read them.', reading('a'), reading('b'), reading('c'), answer(first), reading('d'),
+                   answer('Goal: read a to d.\nFacts found: c, d.'), answer('All read.'), tools=('kit_read',))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual(len(self.chat.call_args_list), 7)
+        self.assertIsNone(self.chat.call_args_list[3].kwargs['tools'])
+        self.assertIsNone(self.chat.call_args_list[5].kwargs['tools'])
+        turn = _('Turn {0}').format
+        summarising = _('Summarising earlier work')
+        self.assertEqual(self.headings(tab), [turn(1), turn(2), turn(3), summarising, turn(4), summarising, turn(5)])
+        one, two = self.summarised_notes(tab, 2)
+        self.assertEqual(one.title.get_text(), _('Summary of earlier work'))
+        self.assertRegex(one.content.get_text(), r'^Earlier work was summarised to fit the model’s context: about '
+                                                 r'\d+ tokens became about \d+\.$')
+        self.assertTrue(one.expander.get_visible())
+        self.assertFalse(one.expander.get_expanded())
+        self.assertEqual(one.summary.get_text(), first)
+        self.assertEqual(two.summary.get_text(), 'Goal: read a to d.\nFacts found: c, d.')
+        one.expander.set_expanded(True)
+        # The messages summarised are still drawn above the notes: all four calls and the answer.
+        self.assertEqual(len(self.rows(tab, tl.TOOL)), 4)
+        kinds = [kind for _row_id, kind in tab.timeline.rows()]
+        notes = [index for index, kind in enumerate(kinds) if kind == tl.NOTE]
+        self.assertEqual(len(notes), 2)
+        self.assertLess(notes[1], len(kinds) - 1 - kinds[::-1].index(tl.ASSISTANT))  # before the answer
+        session, live = tab.strategy.chat_id, self.dump(tab)
+        # Reopened, the run is drawn the same, and the notes open to the same words.
+        self.close_agent(tab)
+        again = self.reopen(window, session)
+        self.settled(again)
+        self.assertEqual(self.dump(again), live)
+        one, two = self.summarised_notes(again, 2)
+        self.assertEqual(one.summary.get_text(), first)
+        self.assertTrue(two.expander.get_visible())
+
+    def test_a_refused_turn_summarised_for_and_tried_again_has_its_heading_again(self):
+        """WP-107: the host refuses the third request as too long: a summary, and the third turn tried again under a
+        heading of its own after the summary's, the refusal noted on the first."""
+        self.storage.db.settings.set('agent.max_output_tokens', 100)
+        refusal = "This model's maximum context length is 4096 tokens. However, your messages resulted in 5000 tokens."
+
+        def reading(key):
+            def chat(**kwargs):
+                yield dict(message={'content': f'Read {key}: ' + 'lorem ipsum ' * 200,
+                                    'tool_calls': [made('kit_read', key=key)]}, done=False)
+                yield done(eval_count=2)
+            return chat
+
+        def refusing(**kwargs):
+            raise ProviderError(refusal, 400, 'status')
+            yield
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Read them.', reading('a'), reading('b'), refusing, answer('Goal: read a and b.'),
+                   answer('Both read.'), tools=('kit_read',))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual(len(self.chat.call_args_list), 5)
+        turn = _('Turn {0}').format
+        self.assertEqual(self.headings(tab), [turn(1), turn(2), turn(3), _('Summarising earlier work'), turn(3)])
+        steps = [self.widget(tab, row) for row in self.rows(tab, tl.STEP)]
+        self.note(steps[2], refusal)
+        self.assertFalse(steps[4].note is not None and steps[4].note.get_visible())
+        note, = self.summarised_notes(tab)
+        self.assertEqual(note.summary.get_text(), 'Goal: read a and b.')
+        kinds = [kind for _row_id, kind in tab.timeline.rows()]
+        self.assertLess(kinds.index(tl.NOTE), len(kinds) - 1 - kinds[::-1].index(tl.ASSISTANT))  # before the answer
+
+    def test_a_summary_cut_off_at_its_length_says_so(self):
+        self.storage.db.settings.set('agent.max_output_tokens', 100)
+        size = 8000
+        self.sized(3 * size + 100, stored=True)
+
+        def reading(key):
+            def chat(**kwargs):
+                yield dict(message={'content': f'Read {key}: ' + 'lorem ipsum ' * (size * 4 // 12),
+                                    'tool_calls': [made('kit_read', key=key)]}, done=False)
+                yield done(eval_count=2)
+            return chat
+
+        def cut_off(**kwargs):
+            yield piece('Goal: read a to c.')
+            yield dict(done(eval_count=100), done_reason='length')
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Read them.', reading('a'), reading('b'), reading('c'), cut_off, answer('All read.'),
+                   tools=('kit_read',))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        note, = self.summarised_notes(tab)
+        pump_until(lambda: note.content.get_text().endswith('\n' + _('The summary was cut off at its length limit.')),
+                   timeout=WAIT)
 
 
 class DecideResultTests(unittest.TestCase):

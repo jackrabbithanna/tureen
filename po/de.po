@@ -7293,3 +7293,55 @@ msgstr "Die Antwort wurde an ihrer Längengrenze abgeschnitten, während sie ein
 #, python-brace-format
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "Diese Anfrage füllt etwa {percent} des Kontexts des Modells: etwa {used} seiner {limit} Tokens."
+
+#: src/agent/summary.py
+msgid "Earlier work was summarised, and the next request still does not fit."
+msgstr "Die bisherige Arbeit wurde zusammengefasst, und die nächste Anfrage passt trotzdem nicht."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
+msgstr "Der Host hat die Anfrage als zu lang für den Kontext des Modells abgelehnt, auch nachdem die bisherige Arbeit zusammengefasst wurde: {0}"
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
+msgstr "Der Host hat die Anfrage als zu lang für den Kontext des Modells abgelehnt, und es gab keine bisherige Arbeit zum Zusammenfassen: {0}"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
+msgstr "Die bisherige Arbeit konnte nicht passend für den Kontext des Modells zusammengefasst werden: Das Modell lieferte keine Zusammenfassung."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "Earlier work could not be summarised to fit the model’s context: {0}"
+msgstr "Die bisherige Arbeit konnte nicht passend für den Kontext des Modells zusammengefasst werden: {0}"
+
+#: src/widgets/timeline.py
+msgid "Earlier work was summarised to fit the model’s context."
+msgstr "Die bisherige Arbeit wurde zusammengefasst, damit sie in den Kontext des Modells passt."
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
+msgstr "Die bisherige Arbeit wurde zusammengefasst, damit sie in den Kontext des Modells passt: Aus etwa {0} Tokens wurden etwa {1}."
+
+#: src/widgets/timeline.py
+msgid "Show the summary"
+msgstr "Zusammenfassung anzeigen"
+
+#: src/widgets/timeline.py
+msgid "Summary of earlier work"
+msgstr "Zusammenfassung der bisherigen Arbeit"
+
+#: src/widgets/agent_view.py
+msgid "Summarising earlier work"
+msgstr "Bisherige Arbeit wird zusammengefasst"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
+msgstr "Die bisherige Arbeit konnte nicht passend für den Kontext des Modells zusammengefasst werden: Selbst gekürzt ist sie zu groß zum Senden."
+
+#: src/widgets/timeline.py
+msgid "The summary was cut off at its length limit."
+msgstr "Die Zusammenfassung wurde an ihrer Längengrenze abgeschnitten."

@@ -7285,3 +7285,55 @@ msgstr "Η απάντηση κόπηκε στο όριο μήκους της ε�
 #, python-brace-format
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "Αυτό το αίτημα γεμίζει περίπου το {percent} του πλαισίου του μοντέλου: περίπου {used} από τα {limit} διακριτικά του."
+
+#: src/agent/summary.py
+msgid "Earlier work was summarised, and the next request still does not fit."
+msgstr "Η προηγούμενη εργασία συνοψίστηκε, και το επόμενο αίτημα εξακολουθεί να μη χωράει."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
+msgstr "Ο διακομιστής απέρριψε το αίτημα ως πολύ μεγάλο για το πλαίσιο του μοντέλου, ακόμη και αφού συνοψίστηκε η προηγούμενη εργασία: {0}"
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
+msgstr "Ο διακομιστής απέρριψε το αίτημα ως πολύ μεγάλο για το πλαίσιο του μοντέλου, και δεν υπήρχε προηγούμενη εργασία για σύνοψη: {0}"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
+msgstr "Η προηγούμενη εργασία δεν μπόρεσε να συνοψιστεί ώστε να χωρά στο πλαίσιο του μοντέλου: το μοντέλο δεν έδωσε σύνοψη."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "Earlier work could not be summarised to fit the model’s context: {0}"
+msgstr "Η προηγούμενη εργασία δεν μπόρεσε να συνοψιστεί ώστε να χωρά στο πλαίσιο του μοντέλου: {0}"
+
+#: src/widgets/timeline.py
+msgid "Earlier work was summarised to fit the model’s context."
+msgstr "Η προηγούμενη εργασία συνοψίστηκε ώστε να χωρά στο πλαίσιο του μοντέλου."
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
+msgstr "Η προηγούμενη εργασία συνοψίστηκε ώστε να χωρά στο πλαίσιο του μοντέλου: περίπου {0} διακριτικά έγιναν περίπου {1}."
+
+#: src/widgets/timeline.py
+msgid "Show the summary"
+msgstr "Εμφάνιση της σύνοψης"
+
+#: src/widgets/timeline.py
+msgid "Summary of earlier work"
+msgstr "Σύνοψη της προηγούμενης εργασίας"
+
+#: src/widgets/agent_view.py
+msgid "Summarising earlier work"
+msgstr "Σύνοψη προηγούμενης εργασίας"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
+msgstr "Η προηγούμενη εργασία δεν μπόρεσε να συνοψιστεί ώστε να χωρά στο πλαίσιο του μοντέλου: ακόμη και συντομευμένη, είναι πολύ μεγάλη για να σταλεί."
+
+#: src/widgets/timeline.py
+msgid "The summary was cut off at its length limit."
+msgstr "Η σύνοψη κόπηκε στο όριο μήκους της."

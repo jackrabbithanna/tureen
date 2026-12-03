@@ -7256,3 +7256,55 @@ msgstr "La risposta è stata troncata al suo limite di lunghezza mentre scriveva
 #, python-brace-format
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "Questa richiesta occupa circa il {percent} del contesto del modello: circa {used} dei suoi {limit} token."
+
+#: src/agent/summary.py
+msgid "Earlier work was summarised, and the next request still does not fit."
+msgstr "Il lavoro precedente è stato riassunto, e la richiesta successiva ancora non ci sta."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
+msgstr "L’host ha rifiutato la richiesta perché troppo lunga per il contesto del modello, anche dopo aver riassunto il lavoro precedente: {0}"
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
+msgstr "L’host ha rifiutato la richiesta perché troppo lunga per il contesto del modello, e non c’era lavoro precedente da riassumere: {0}"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
+msgstr "Non è stato possibile riassumere il lavoro precedente per farlo stare nel contesto del modello: il modello non ha dato alcun riassunto."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "Earlier work could not be summarised to fit the model’s context: {0}"
+msgstr "Non è stato possibile riassumere il lavoro precedente per farlo stare nel contesto del modello: {0}"
+
+#: src/widgets/timeline.py
+msgid "Earlier work was summarised to fit the model’s context."
+msgstr "Il lavoro precedente è stato riassunto per stare nel contesto del modello."
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
+msgstr "Il lavoro precedente è stato riassunto per stare nel contesto del modello: circa {0} token sono diventati circa {1}."
+
+#: src/widgets/timeline.py
+msgid "Show the summary"
+msgstr "Mostra il riassunto"
+
+#: src/widgets/timeline.py
+msgid "Summary of earlier work"
+msgstr "Riassunto del lavoro precedente"
+
+#: src/widgets/agent_view.py
+msgid "Summarising earlier work"
+msgstr "Riepilogo del lavoro precedente"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
+msgstr "Non è stato possibile riassumere il lavoro precedente per farlo stare nel contesto del modello: anche accorciato, è troppo grande per essere inviato."
+
+#: src/widgets/timeline.py
+msgid "The summary was cut off at its length limit."
+msgstr "Il riassunto è stato troncato al suo limite di lunghezza."

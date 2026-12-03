@@ -8,7 +8,9 @@ orchestrator's replies are drawn as the chat's bubbles; each turn is a step, its
 results the tools' renderers draw. A turn that said nothing (a reply of reasoning alone asked again, an empty one
 nudged, a request that failed) draws no blank bubble: its step says, under its heading, what happened. A question of
 the executor's (an approval, a limit) is the large approval card (`approval_card.ApprovalRow`), brought into view as it
-arrives while the view follows the newest rows; a pause is the timeline's plain question row.
+arrives while the view follows the newest rows; a pause is the timeline's plain question row. A summary of earlier
+work, made to fit the model's context, is a step of its own whose note says how much was summarised and opens to the
+summary; what it summarised is still drawn above it.
 
 The tools switched on are the session's settings (`request.tools`); a tab with no session keeps them in its draft.
 Nothing switched, a run has its preset's default, which `tools/list` names for the preset and the switches show.
@@ -54,7 +56,8 @@ AGAIN, REASONED, EMPTY, CUT, WARNED = 'again', 'reasoned', 'empty', 'cut', 'warn
 CONTEXT, NEAR_FULL = 'context', 'nearFull'
 # The setting a run's spending is checked against (`settings_policy`).
 COST_BUDGET = 'limits.cost_budget'
-TURN = 'turn'
+# A turn's step, and the step a summary of earlier work is made in (`agent.loop.TURN`, `agent.summary.STEP`).
+TURN, SUMMARY_STEP = 'turn', 'summary'
 # The profile an agent's run starts from, and the role whose model is the orchestrator's (`settings_store`).
 AGENT_PROFILE = 'agent'
 ORCHESTRATOR = 'orchestrator'
@@ -73,11 +76,19 @@ def _walk(node):
         yield from _walk(child)
 
 
-def _same_steps(reader, fields):
-    """The ids of a run's steps with the name and owner of the step `fields`, in order: a turn is one step, which a
-    later stretch opens again under the same name."""
-    return [item.id for item in _walk(reader.root) if item.kind == rd.STEP
-            and item.fields.get('name') == fields.get('name') and item.fields.get('owner') == fields.get('owner')]
+def _same_steps(reader, step_id, fields):
+    """The ids of the run's steps that are one with the step `step_id` (its `fields`), in order: those of its name and
+    owner with no other step of that owner between, as a turn a later stretch opened again after a question. A turn
+    opened again after a summary of earlier work, and each summary, have a heading of their own."""
+    groups = []
+    for item in _walk(reader.root):
+        if item.kind != rd.STEP or item.fields.get('owner') != fields.get('owner'):
+            continue
+        if groups and groups[-1][0] == item.fields.get('name'):
+            groups[-1][1].append(item.id)
+        else:
+            groups.append((item.fields.get('name'), [item.id]))
+    return next((ids for _name, ids in groups if step_id in ids), [step_id])
 
 
 def _arguments(fields):
@@ -103,8 +114,8 @@ def _cost(ours):
 
 def spending(reader):
     """What a run has spent as its log says: (the cost known, in US dollars, or None; whether some is not known).
-    A reply's cost is on its end, a tool's on its result; a reply a host answered, or a call that asked a model, with
-    no cost is spending not known."""
+    A reply's cost is on its end, a tool's on its result, a summary's of earlier work on its record; a reply a host
+    answered, a call that asked a model, or a summary, with no cost is spending not known."""
     known, unknown = None, False
     for item in _walk(reader.root):
         ours = _ours(item.fields)
@@ -112,6 +123,9 @@ def spending(reader):
             asked = bool(ours.get('metrics'))
         elif item.kind == rd.TOOL_CALL:
             asked = isinstance(ours.get('host'), str)
+        elif item.kind == rd.CUSTOM and item.fields.get('name') == ev.SUMMARY and isinstance(item.fields.get('value'),
+                                                                                             dict):
+            ours, asked = item.fields['value'], True
         else:
             continue
         cost = _cost(ours)
@@ -1056,9 +1070,9 @@ class AgentTab(Gtk.Box):
     def _hidden(self, row):
         if row.kind == tl.STEP:
             # A turn the engine opened again in a later stretch (after a question was answered) is the same turn:
-            # no second heading, its rows simply follow.
+            # no second heading, its rows simply follow; after a summary it has its heading again.
             reader = self._reader_of(row)
-            return reader is not None and _same_steps(reader, row.fields)[:1] != [row.id]
+            return reader is not None and _same_steps(reader, row.id, row.fields)[:1] != [row.id]
         return row.kind == tl.ASSISTANT and (row.id in self._quiet or _quiet(row.fields))
 
     def _run_changed(self):
@@ -1237,11 +1251,13 @@ class AgentTab(Gtk.Box):
             name = row.fields.get('name') or ''
             head, _space, number = name.partition(' ')
             # The notes of the turn, its steps in every stretch, under its one heading.
-            steps = [reader.item(found) for found in _same_steps(reader, row.fields)]
+            steps = [reader.item(found) for found in _same_steps(reader, row.id, row.fields)]
             notes = [note for note in (self._turn_note(step) for step in steps if step is not None) if note]
             said = {'note': '\n'.join(notes) or None}
             if head == TURN and number.isdigit():
                 said['heading'] = _('Turn {0}').format(int(number))
+            elif name == SUMMARY_STEP:
+                said['heading'] = _('Summarising earlier work')
             return said
         if row.kind == tl.TOOL:
             return self._tool_labels(row)

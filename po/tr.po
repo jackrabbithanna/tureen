@@ -7209,3 +7209,55 @@ msgstr "Yanıt bir araç çağrısı yazılırken uzunluk sınırında kesildi, 
 #, python-brace-format
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "Bu istek modelin bağlamının yaklaşık {percent} kadarını dolduruyor: {limit} belirtecinin yaklaşık {used} kadarı."
+
+#: src/agent/summary.py
+msgid "Earlier work was summarised, and the next request still does not fit."
+msgstr "Önceki çalışma özetlendi, ancak sonraki istek yine sığmıyor."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
+msgstr "Ana makine, önceki çalışma özetlendikten sonra bile isteği modelin bağlamı için fazla uzun bularak reddetti: {0}"
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
+msgstr "Ana makine isteği modelin bağlamı için fazla uzun bularak reddetti ve özetlenecek önceki bir çalışma yoktu: {0}"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
+msgstr "Önceki çalışma modelin bağlamına sığacak şekilde özetlenemedi: model bir özet vermedi."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "Earlier work could not be summarised to fit the model’s context: {0}"
+msgstr "Önceki çalışma modelin bağlamına sığacak şekilde özetlenemedi: {0}"
+
+#: src/widgets/timeline.py
+msgid "Earlier work was summarised to fit the model’s context."
+msgstr "Önceki çalışma modelin bağlamına sığması için özetlendi."
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
+msgstr "Önceki çalışma modelin bağlamına sığması için özetlendi: yaklaşık {0} belirteç yaklaşık {1} oldu."
+
+#: src/widgets/timeline.py
+msgid "Show the summary"
+msgstr "Özeti göster"
+
+#: src/widgets/timeline.py
+msgid "Summary of earlier work"
+msgstr "Önceki çalışmanın özeti"
+
+#: src/widgets/agent_view.py
+msgid "Summarising earlier work"
+msgstr "Önceki çalışma özetleniyor"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
+msgstr "Önceki çalışma modelin bağlamına sığacak şekilde özetlenemedi: kısaltıldığında bile gönderilemeyecek kadar büyük."
+
+#: src/widgets/timeline.py
+msgid "The summary was cut off at its length limit."
+msgstr "Özet, uzunluk sınırında kesildi."

@@ -128,6 +128,15 @@ def before(figures: Iterable[dict]) -> Optional[tuple]:
     return found
 
 
+def ratio(previous: Optional[tuple]) -> float:
+    """How much higher the host counted a request than its estimate (`previous`, as `before` gives it), never below
+    1; 1 where nothing was counted."""
+    if previous is None:
+        return 1.0
+    was, counted = previous
+    return max(1.0, counted / was) if was > 0 else 1.0
+
+
 def was_near(kept: Any) -> bool:
     """Whether a request whose reply's end kept `kept` (`Fullness.figures`) reached `NEAR` of the context."""
     if not isinstance(kept, dict) or type(kept.get('tokens')) is not int:
@@ -137,16 +146,20 @@ def was_near(kept: Any) -> bool:
 
 
 def measure(messages: Iterable[dict], tools: Optional[list], limit: Optional[int], output: int = 0,
-            previous: Optional[tuple] = None, most: Optional[int] = None) -> Fullness:
+            previous: Optional[tuple] = None, most: Optional[int] = None, scale: float = 1.0) -> Fullness:
     """A request's `Fullness`: its estimate, raised to the host's count of the request before (`previous`, as
-    `before` gives it) and the estimate of what was added since, where that is higher."""
+    `before` gives it) and the estimate of what was added since, where that is higher; with no such count, the
+    estimate times `scale` (`ratio`: what the host counted against the estimate before, as after a summary, whose
+    request is unlike any counted before it)."""
     plain = estimate(messages, tools)
     used = plain
     if previous is not None:
         was, counted = previous
         used = max(plain, counted + max(0, plain - was))
+    elif scale > 1:
+        used = math.ceil(plain * scale)
     return Fullness(used, limit, max(0, output or 0), plain, most)
 
 
-__all__ = ['FRAME_TOKENS', 'Fullness', 'IMAGE_TOKENS', 'NEAR', 'Window', 'before', 'estimate', 'measure', 'was_near',
-           'window']
+__all__ = ['FRAME_TOKENS', 'Fullness', 'IMAGE_TOKENS', 'NEAR', 'Window', 'before', 'estimate', 'measure', 'ratio',
+           'was_near', 'window']

@@ -7055,3 +7055,55 @@ msgstr "응답이 도구 호출을 쓰는 중에 길이 제한에서 잘려서, 
 #, python-brace-format
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "이 요청은 모델 컨텍스트의 약 {percent}를 차지합니다: {limit}개 토큰 중 약 {used}개."
+
+#: src/agent/summary.py
+msgid "Earlier work was summarised, and the next request still does not fit."
+msgstr "이전 작업을 요약했지만 다음 요청이 여전히 들어가지 않습니다."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
+msgstr "이전 작업을 요약한 뒤에도 호스트가 요청이 모델의 컨텍스트에 비해 너무 길다며 거부했습니다: {0}"
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
+msgstr "호스트가 요청이 모델의 컨텍스트에 비해 너무 길다며 거부했고, 요약할 이전 작업이 없었습니다: {0}"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
+msgstr "이전 작업을 모델의 컨텍스트에 맞게 요약하지 못했습니다: 모델이 요약을 내놓지 않았습니다."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "Earlier work could not be summarised to fit the model’s context: {0}"
+msgstr "이전 작업을 모델의 컨텍스트에 맞게 요약하지 못했습니다: {0}"
+
+#: src/widgets/timeline.py
+msgid "Earlier work was summarised to fit the model’s context."
+msgstr "이전 작업을 모델의 컨텍스트에 맞게 요약했습니다."
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
+msgstr "이전 작업을 모델의 컨텍스트에 맞게 요약했습니다: 약 {0}개 토큰이 약 {1}개가 되었습니다."
+
+#: src/widgets/timeline.py
+msgid "Show the summary"
+msgstr "요약 보기"
+
+#: src/widgets/timeline.py
+msgid "Summary of earlier work"
+msgstr "이전 작업 요약"
+
+#: src/widgets/agent_view.py
+msgid "Summarising earlier work"
+msgstr "이전 작업 요약 중"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
+msgstr "이전 작업을 모델의 컨텍스트에 맞게 요약하지 못했습니다: 줄여도 보내기에는 너무 큽니다."
+
+#: src/widgets/timeline.py
+msgid "The summary was cut off at its length limit."
+msgstr "요약이 길이 제한에서 잘렸습니다."

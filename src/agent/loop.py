@@ -35,8 +35,13 @@ model's details list (`chat_run.reply_cost`), kept on the reply's end, and a hos
 known, which stops nothing. Then the request is built and measured against the context the model is loaded with
 (`agent.context.window`; for Ollama, asked of its running models once a stretch, and not known until then, which
 refuses nothing) (`fullness`): one
-that would not fit is not sent, and the run completes as at a limit nobody raised, its last reply that said something
-its answer, with `contextFull` and words saying how large it was; the first that reaches the last part of the context
+that would not fit is not sent: the older part of what it would send is summarised by the same model, and the request
+built again from the summary on (`agent.summary`); where a summary cannot help (nothing older to summarise), where one
+was made for it already, or where the summary's request fails, the run completes as at a limit nobody raised, its last
+reply that said something its answer, with `contextFull` and words saying why. A request the host refuses as too long
+(`providers.too_long`, marked on the failed reply's end) is summarised for once and tried again in the same turn; refused
+so again, the run ends the same way. A summary is no turn: its request is made in a step of its own (`summary`), and
+what it cost is the run's, counted against the budget. The first request that reaches the last part of the context
 is marked on its reply's end (`nearFull`), which the timeline shows on its turn. Each request asks for at most
 `agent.max_output_tokens` (where the model takes a cap), and for the thinking the record asks for, off unless the
 request or the session switched it on (`sent_thinking`).
@@ -51,19 +56,20 @@ said is answered by another turn instead.
 """
 from dataclasses import dataclass, replace
 from gettext import gettext as _
+import math
 import time
 from typing import Any, Optional
 
 from gi.repository import Gio
 
-from ..chat_run import (COMPLETE, FAILED, NOTE, Spent, agui_tools, ask_model, asking, chat_title, check_target, close,
-                        context_of, encoder, exported_runs, prepare, reply_cost, reply_figures, round_end,
-                        said_nothing, transcript)
+from ..chat_run import (COMPLETE, FAILED, NOTE, TOO_LONG, Spent, agui_tools, ask_model, asking, chat_title,
+                        check_target, close, context_of, encoder, exported_runs, prepare, reply_cost, reply_figures,
+                        round_end, said_nothing, stream_model, transcript, usage_of)
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.run import Fail, Paused, RunKind
-from ..providers import ProviderError, RequestCancelled, thinking_values
+from ..providers import ProviderError, RequestCancelled, thinking_values, too_long
 from ..records import WireOptions
 from ..settings_registry import DEFAULT_AGENT_PROMPT, DEFAULT_MAX_OUTPUT, MAX_OUTPUT
 from ..settings_store import ORCHESTRATOR
@@ -73,6 +79,7 @@ from ..tools.types import Caller
 from . import context as contexts
 from . import presets
 from . import stuck as stuck_loops
+from . import summary as summaries
 from .request import KIND, request_message, request_record, send_params
 
 # The name of a turn's step, and its number in it.
@@ -162,13 +169,17 @@ def replies(context) -> list:
 
 def state(context) -> tuple:
     """What the next request is to do, from the log: (how many requests in a row have failed, what the last reply
-    that did not fail asks of the next (`again`), the ids of the run's replies that failed)."""
+    that did not fail asks of the next (`again`), the ids of the run's replies that failed). A request the host
+    refused as too long (`TOO_LONG`) is no failure in the count: it is summarised for and tried again once, so a turn
+    makes at most three requests of the orchestrator (the refused one, and the try again with one more after it
+    fails) and two of the summary's."""
     found = replies(context)
     failed = 0
     for _id, ours in reversed(found):
         if ours.get('status') != FAILED:
             break
-        failed += 1
+        if not ours.get(TOO_LONG):
+            failed += 1
     again = next((ours.get(AGAIN) for _id, ours in reversed(found) if ours.get('status') != FAILED), None)
     return failed, again, {message_id for message_id, ours in found if ours.get('status') == FAILED}
 
@@ -200,10 +211,26 @@ def fullness(context, messages: list, tools: Optional[list], limit: Optional[int
              output: int = 0, most: Optional[int] = None) -> contexts.Fullness:
     """How full a request of `messages` and `tools` makes the model's context of `limit` tokens, the one it is
     loaded with (None where not known; `most`, the most it takes, only told), `output` kept for its reply: the
-    estimate, made truer by what the host counted of the run's request before (`agent.context.measure`).
+    estimate, made truer by what the host counted of the run's request before (`agent.context.measure`), since its
+    latest summary; with no count since, by how much higher the host counted than the estimate before it.
     `Fullness.used` and `.limit` are what summarising asks."""
-    return contexts.measure(messages, tools, limit, output, contexts.before(ours for _id, ours in replies(context)),
-                            most)
+    previous, scale = _counted(context)
+    return contexts.measure(messages, tools, limit, output, previous, most, scale)
+
+
+def _counted(context) -> tuple:
+    """(the estimate and the host's count of the run's latest request counted since its latest summary, or None;
+    where none, how much higher the host counted the latest request before it, `agent.context.ratio`)."""
+    since: list = []
+    earlier: list = []
+    for _s, event in context.history():
+        if _is_summary(event):
+            earlier += since
+            since = []
+        elif event['type'] == ev.TEXT_MESSAGE_END and not event.get('subagentRunId'):
+            since.append(_ours(event))
+    previous = contexts.before(since)
+    return previous, 1.0 if previous is not None else contexts.ratio(contexts.before(earlier))
 
 
 def _loaded(connection, model: str, cancel) -> Optional[int]:
@@ -223,10 +250,57 @@ def _loaded(connection, model: str, cancel) -> Optional[int]:
 
 
 def _near_before(context) -> bool:
-    """Whether the run's request before was in the last part of the context already: its warning is not given
-    again until a request falls below and crosses once more."""
-    kept = [ours[CONTEXT] for _id, ours in replies(context) if isinstance(ours.get(CONTEXT), dict)]
+    """Whether the run's request before, since its latest summary, was in the last part of the context already: its
+    warning is not given again until a request falls below and crosses once more."""
+    kept = [ours[CONTEXT] for ours in _since_summary(context) if isinstance(ours.get(CONTEXT), dict)]
     return bool(kept) and contexts.was_near(kept[-1])
+
+
+def _is_summary(event: dict) -> bool:
+    return event['type'] == ev.CUSTOM and event.get('name') == ev.SUMMARY and not event.get('subagentRunId')
+
+
+def _since_summary(context) -> list:
+    """Tureen's metadata on the ends of the run's messages since its latest summary, in order: what the host counted
+    of a request before the summary is no measure of one after it."""
+    ends: list = []
+    for _s, event in context.history():
+        if _is_summary(event):
+            ends = []
+        elif event['type'] == ev.TEXT_MESSAGE_END and not event.get('subagentRunId'):
+            ends.append(_ours(event))
+    return ends
+
+
+def summarised(context) -> Optional[str]:
+    """Why the run's latest summary was made (`agent.summary.FULL` or `REFUSED`), when it was made since the run's
+    last turn began; None when a turn began since, or the run made none. A request that does not fit right after a
+    summary is not summarised again; one after a refusal's summary is that turn's request tried again."""
+    found = None
+    for _s, event in context.history():
+        if event['type'] == ev.STEP_STARTED and not event.get('subagentRunId') and turn_of(event.get('stepName')):
+            found = None
+        elif _is_summary(event):
+            value = event.get('value')
+            found = value.get('reason') if isinstance(value, dict) else summaries.FULL
+    return found
+
+
+def _summarised_in(context, number: int) -> bool:
+    """Whether a summary was made since the turn `number` first began: its request was tried again after one."""
+    began = False
+    for _s, event in context.history():
+        if (event['type'] == ev.STEP_STARTED and event.get('stepName') == f'{TURN} {number}'
+                and not event.get('subagentRunId')):
+            began = True
+        elif began and _is_summary(event):
+            return True
+    return False
+
+
+def _fixed(stretch) -> int:
+    """The tokens every request of the stretch holds, by estimate: its system prompt and its tools."""
+    return contexts.estimate([{'role': 'system', 'content': stretch.wire.system or ''}], stretch.wire.tools)
 
 
 def too_large(found: contexts.Fullness) -> str:
@@ -253,7 +327,8 @@ def _abandoned(context) -> bool:
 def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
     """What export writes of an agent's session: its title; the preset, the tools switched on and the editable part
     of the system prompt its last run used; and each run whose host was asked as its messages: the task and every
-    message sent while it worked, each reply with its calls, and each call's result. `runs` are the session's runs as
+    message sent while it worked, each reply with its calls, each call's result, and each summary of earlier work
+    where it was made (role `summary`), the messages it summarised still there. `runs` are the session's runs as
     `read_session` gives them."""
     encoded = encoder(read_artifact)
     messages: list = []
@@ -263,7 +338,8 @@ def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
         target = record.get('target')
         model = {'model': target['model']} if isinstance(target, dict) and target.get('model') else {}
         messages += transcript(tree, encoded, lambda text, thinking, metadata, model=model: dict(
-            role='assistant', **model, content=text, thinking_content=thinking, response_metadata=metadata))
+            role='assistant', **model, content=text, thinking_content=thinking, response_metadata=metadata),
+            _summary_message)
     found = presets.preset(record.get('preset'))
     system = record.get('system')
     if system is None:
@@ -274,11 +350,28 @@ def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
                 system=system if isinstance(system, str) else None, messages=messages)
 
 
+def _summary_message(fields: dict) -> Optional[dict]:
+    """A summary of earlier work as export writes it, in its place: its text, and the rest of its record
+    (`agent.summary`); None for any other custom event."""
+    value = fields.get('value')
+    if fields.get('name') != ev.SUMMARY or not isinstance(value, dict):
+        return None
+    return dict(role='summary', content=value.get('text') if isinstance(value.get('text'), str) else '',
+                summary={key: item for key, item in value.items() if key != 'text'})
+
+
 class _Answer:
     """A turn's reply that called nothing: the run's answer, unless a message came meanwhile."""
 
     def __init__(self, text):
         self.text = text
+
+
+class _TooLong:
+    """A turn whose request the host refused as too long for the model's context, with what it said."""
+
+    def __init__(self, error):
+        self.error = error
 
 
 class _Stretch:
@@ -508,7 +601,10 @@ class AgentKind(RunKind):
             if rule is not None:
                 with context.keeping():
                     return close(context, _said_last(context), stretch.spent, stuck=rule, note=stuck_loops.note(rule))
-            limited = app.executor.request_limit(context, turn)
+            # The request a host refused as too long, summarised for since, is tried again in the same turn: no
+            # turn more is made, and only the budget can stop it.
+            again = summarised(context) == summaries.REFUSED
+            limited = app.executor.request_limit(context, turn - 1 if again else turn)
             if limited is not None:
                 if limited.ask is not None:
                     return limited.ask
@@ -520,13 +616,21 @@ class AgentKind(RunKind):
             if not isinstance(request, _Request):
                 return request
             if request.size.over:
-                # Not sent, nor a turn: the run ends as at a limit, its last reply that said something its answer.
-                with context.keeping():
-                    return close(context, _said_last(context), stretch.spent, note=too_large(request.size),
-                                 **{CONTEXT_FULL: request.size.figures()})
-            turn += 1
+                # Not sent, nor a turn: the earlier work is summarised and the request built again; where a summary
+                # cannot help, or one was made for it already, the run ends as at a limit, its last reply that said
+                # something its answer.
+                outcome = self._full(context, stretch, cancel, request)
+                if outcome is not None:
+                    return outcome
+                continue
+            if not again:
+                turn += 1
             with context.step(f'{TURN} {turn}'):
                 outcome = self._turn(context, stretch, cancel, warn, request)
+            if isinstance(outcome, _TooLong):
+                outcome = self._refused(context, stretch, cancel, request, turn, outcome.error)
+                if outcome is None:
+                    continue
             if isinstance(outcome, _Answer):
                 # Said with no call: the answer, unless a message came as it was said; then another turn has it.
                 if context.steering():
@@ -547,10 +651,10 @@ class AgentKind(RunKind):
         sent with the request. Its reply's end keeps its size (`context`), and, the first time since the run's
         requests were below it, that it reached the last part of the context (`nearFull`)."""
         failed, again, dropped = state(context)
-        details = context.context_details()
-        if dropped:
-            details = dict(details, messages=[row for row in details['messages'] if row['uid'] not in dropped])
-        said = context_of(details, context.task_id)[0]
+        details, found = self._details(context, dropped)
+        said = context_of(summaries.without(details, found), context.task_id)[0]
+        if found is not None:
+            said.insert(0, summaries.note(found.text, found.truncated, stretch.connection.kind in summaries.JOINED))
         if warn is not None:
             said.append({'role': 'user', 'content': stuck_loops.WARNING, NOTE: True})
         if again == EMPTY:
@@ -571,6 +675,121 @@ class AgentKind(RunKind):
         return _Request(messages, dict(base, **{CONTEXT: size.figures(), NEAR_FULL: True if near else None}), size,
                         failed, again)
 
+    @staticmethod
+    def _details(context, dropped):
+        """The session's context details (`RunContext.context_details`) without the run's replies that failed
+        (`dropped`), and its latest summary (`agent.summary.latest`), or None."""
+        details = context.context_details()
+        if dropped:
+            details = dict(details, messages=[row for row in details['messages'] if row['uid'] not in dropped])
+        return details, summaries.latest(details)
+
+    @staticmethod
+    def _ended(context, stretch, note, figures):
+        """The run completed, as at a limit nobody raised, because its next request does not fit: its last reply
+        that said something its answer, `note` the words, `figures` the request's size (`contextFull`)."""
+        with context.keeping():
+            return close(context, _said_last(context), stretch.spent, note=note, **{CONTEXT_FULL: figures})
+
+    def _full(self, context, stretch, cancel, request):
+        """A request that would not fit: the earlier work summarised (None, and the request is built again), or the
+        run's end: where one summary was made for it already, or a summary cannot help."""
+        figures = request.size.figures()
+        if summarised(context) is not None:
+            return self._ended(context, stretch, summaries.still_too_large(too_large(request.size)), figures)
+        return self._summarise(context, stretch, cancel, request, summaries.FULL, stretch.window.limit,
+                               lambda: self._ended(context, stretch, too_large(request.size), figures))
+
+    def _refused(self, context, stretch, cancel, request, number, error):
+        """A request of the turn `number` the host refused as too long (`error`, its words): the earlier work
+        summarised (None, and the turn's request is tried again), or the run's end: where it was the request tried
+        again after a summary, or a summary cannot help. A host that gives no context is taken to hold less than
+        the request refused: its system prompt and tools, and three quarters of its messages, by estimate."""
+        figures = dict(request.size.figures(), refused=True)
+        if _summarised_in(context, number):
+            return self._ended(context, stretch, summaries.refused_again(error), figures)
+        fixed = _fixed(stretch)
+        limit = fixed + max(0, request.size.used - fixed) * 3 // 4
+        if stretch.window.limit is not None:
+            limit = min(limit, stretch.window.limit)
+        return self._summarise(context, stretch, cancel, request, summaries.REFUSED, limit,
+                               lambda: self._ended(context, stretch, summaries.refused_alone(error), figures))
+
+    def _summarise(self, context, stretch, cancel, request, reason, limit, helpless):
+        """Summarise the older part of what `request` would send, for a context of `limit` tokens, in a step of its
+        own: None once the summary is written (`agent.summary`); `helpless()` where there is nothing older worth
+        summarising (`agent.summary.worth`) or the run's task alone does not fit; the run's end, in words, where the
+        summary's request would not fit however shortened, failed twice running, was refused as too long, or gave no
+        summary; or its stop."""
+        details, found = self._details(context, state(context)[2])
+        fixed = _fixed(stretch)
+        # Where the host counted the request higher than the estimate, the difference is laid on the messages, the
+        # system prompt and the tools being the same in every request: each message is counted as much higher.
+        said = request.size.estimate - fixed
+        scale = max(1.0, (request.size.used - fixed) / said) if said > 0 else 1.0
+        made = summaries.cut(summaries.without(details, found), found, context.task_id,
+                             summaries.keep(limit, stretch.output, fixed), scale)
+        size = summaries.cap(context.settings.get(MAX_OUTPUT, DEFAULT_MAX_OUTPUT), limit)
+        if made is None or not summaries.worth(made, found, size, scale):
+            return helpless()
+        messages, fitted = summaries.request(found, made.older, limit - size, scale)
+        if messages is None:
+            return self._ended(context, stretch, summaries.unsendable(), request.size.figures())
+        error = None
+        with context.step(summaries.STEP):
+            for _try in range(TRIES):
+                given = self._ask_summary(context, stretch, cancel, messages, size)
+                if not isinstance(given, tuple):
+                    return given
+                text, spent, error, refused = given
+                if error is None or refused:
+                    break
+            if error is not None or not text.strip():
+                return self._ended(context, stretch, summaries.failed(error), request.size.figures())
+            text = text.strip()
+            truncated = spent.get('doneReason') == 'length'
+            older = summaries.older_size(made, found, scale)
+            shown = math.ceil(contexts.estimate([summaries.note(text, truncated)]) * scale)
+            figures = {'summarised': older, 'summary': shown, 'before': request.size.used,
+                       'after': max(0, request.size.used - older + shown)}
+            with context.holding():
+                context.emit(ev.custom(ev.SUMMARY, summaries.value(text, truncated, reason, made, figures, fitted,
+                                                                   spent)))
+        return None
+
+    def _ask_summary(self, context, stretch, cancel, messages, size):
+        """The summary's request: the orchestrator's model on its host, `messages` (`agent.summary.request`), no
+        tools, thinking off where the model can switch it off, at most `size` tokens out. (its text, what it spent,
+        None, False); (its text so far, {}, the error, whether the host refused it as too long) when it failed; or the
+        run's stop. Its thinking and any call are not kept."""
+        connection, model = stretch.connection, stretch.model
+        options = {key: value for key, value in (stretch.wire.options or {}).items() if key != 'num_predict'}
+        if 'num_predict' not in connection.model_capabilities(stretch.details).left_out:
+            options['num_predict'] = size
+        wire = replace(stretch.wire, options=options, tools=None, format=None, logprobs=False, top_logprobs=None,
+                       thinking=sent_thinking(False, stretch.details))
+        stretch.asked_at = stretch.asked_at or time.monotonic()
+        asking(context, stretch.spent, stretch.asked_at, {'historyImagesOmitted': None})
+        stretch.first = False
+        written: list = []
+        try:
+            piece, done = stream_model(self.app, connection, model, messages, wire, cancel,
+                                       lambda content, *_rest: written.append(content))
+        except RequestCancelled:
+            context.check()
+            return context.cancelled(stretch.spent.usage(), stretch.spent.metadata())
+        except Exception as exc:
+            context.check()
+            return ''.join(written), {}, str(exc) or _('Error occurred.'), too_long(exc, connection.kind)
+        written.append(piece[0])
+        usage = usage_of(connection.kind, model, done)
+        cost = reply_cost(stretch.details, usage, done)
+        stretch.spent.ran(([usage] if usage else None, cost))
+        context.spent(stretch.spent.usage(), stretch.spent.metadata())
+        return ''.join(written), {'usage': [usage] if usage else None,
+                                  'cost': ev.cost(cost) if cost is not None else None,
+                                  'doneReason': done.get('done_reason')}, None, False
+
     def _turn(self, context, stretch, cancel, warn, request):
         """One turn: the request `request` of the model, and the round of calls its reply made; the run's outcome,
         an `_Answer`, or None for the next turn. A reply cut off at the output cap while it wrote a call (`length`)
@@ -582,6 +801,10 @@ class AgentKind(RunKind):
         stretch.first = False
         given = ask_model(app, context, stretch.connection, stretch.model, request.messages, stretch.wire, cancel, base)
         if isinstance(given, Fail):
+            # A refusal as too long is summarised for, not asked again as it was (`_refused`).
+            found = replies(context)
+            if found and found[-1][1].get(TOO_LONG):
+                return _TooLong(given.message)
             # Its figures are what `asking` told: what the stretch spent before, and how long the host was asked.
             return given if failed + 1 >= TRIES else None
         if not isinstance(given, tuple):
@@ -640,4 +863,4 @@ class AgentKind(RunKind):
 
 __all__ = ['AgentKind', 'CONTEXT', 'CONTEXT_FULL', 'CUT_OFF', 'KIND', 'NEAR_FULL', 'NUDGE', 'RULES', 'TURN', 'fullness',
            'replies', 'request_message', 'request_record', 'send_params', 'sent_thinking', 'snapshot', 'state',
-           'system_prompt', 'too_large', 'turn_of', 'turns']
+           'summarised', 'system_prompt', 'too_large', 'turn_of', 'turns']

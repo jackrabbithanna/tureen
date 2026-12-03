@@ -234,7 +234,9 @@ class ContextTests(CostCase):
         self.running.reset_mock()
         task = self.agent('small', [piece('Partly done.', calls=[call('kit_read', key='a')]), done(16000, 20)])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
-        self.assertEqual(len(self.calls), 2)  # the probe's and this run's first
+        self.assertEqual(len(self.calls), 2)  # the probe's and this run's first: nothing older than the task to summarise
+        self.assertTrue(self.ours(self.closing(task['id']))['note'].startswith('The next request was not sent: with '
+                                                                               '4096 tokens kept for the reply'))
         self.assertEqual(self.running.call_count, 1)
         first, = self.ends(task['id'])
         self.assertNotIn('limit', first[loop.CONTEXT])  # not known before the model was loaded

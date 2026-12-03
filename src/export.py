@@ -168,6 +168,10 @@ def export_markdown(snapshot):
             heading = 'Round {} · Model {} · Attempt {} · {}'.format(
                 message['turn'] // 2 + 1, 'A' if message['participant'] == 0 else 'B', message['attempt'], heading)
         parts += ['## ' + heading, '', message.get('content', ''), '']
+        tokens = (message.get('summary') or {}).get('tokens') if message['role'] == 'summary' else None
+        if isinstance(tokens, dict):
+            parts += ['Summarised to fit the model’s context: about {} tokens became about {}.'.format(
+                tokens.get('summarised'), tokens.get('summary')), '']
         for index, encoded in enumerate(message.get('images', [])):
             parts += [_image(index, encoded), '']
         metadata = message.get('response_metadata') or {}

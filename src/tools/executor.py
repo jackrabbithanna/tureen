@@ -1452,9 +1452,10 @@ class Executor:
                 cost = ours.get('cost')
                 if isinstance(cost, dict) and _number(cost.get('amount')):
                     costs.append(cost['amount'])
-            elif kind == ev.TEXT_MESSAGE_END:
-                # What a reply of the run's own model cost, where its kind knows it (the agent's loop).
-                cost = _ours(event).get('cost')
+            elif kind == ev.TEXT_MESSAGE_END or (kind == ev.CUSTOM and event.get('name') == ev.SUMMARY):
+                # What a reply of the run's own model cost, where its kind knows it (the agent's loop), and what a
+                # summary of its earlier work cost, on its record.
+                cost = (_ours(event) if kind == ev.TEXT_MESSAGE_END else event.get('value') or {}).get('cost')
                 if isinstance(cost, dict) and _number(cost.get('amount')):
                     costs.append(cost['amount'])
             elif kind == ev.RUN_FINISHED:

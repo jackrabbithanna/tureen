@@ -7190,3 +7190,55 @@ msgstr "उत्तर टूल कॉल लिखते समय अपन�
 #, python-brace-format
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "यह अनुरोध मॉडल के संदर्भ का लगभग {percent} भरता है: उसके {limit} टोकन में से लगभग {used}।"
+
+#: src/agent/summary.py
+msgid "Earlier work was summarised, and the next request still does not fit."
+msgstr "पहले का काम सारांशित किया गया, और अगला अनुरोध फिर भी नहीं समाता।"
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
+msgstr "होस्ट ने अनुरोध को मॉडल के संदर्भ के लिए बहुत लंबा मानकर अस्वीकार कर दिया, पहले का काम सारांशित करने के बाद भी: {0}"
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
+msgstr "होस्ट ने अनुरोध को मॉडल के संदर्भ के लिए बहुत लंबा मानकर अस्वीकार कर दिया, और सारांशित करने के लिए पहले का कोई काम नहीं था: {0}"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
+msgstr "पहले के काम को मॉडल के संदर्भ में समाने लायक सारांशित नहीं किया जा सका: मॉडल ने कोई सारांश नहीं दिया।"
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "Earlier work could not be summarised to fit the model’s context: {0}"
+msgstr "पहले के काम को मॉडल के संदर्भ में समाने लायक सारांशित नहीं किया जा सका: {0}"
+
+#: src/widgets/timeline.py
+msgid "Earlier work was summarised to fit the model’s context."
+msgstr "पहले के काम को मॉडल के संदर्भ में समाने के लिए सारांशित किया गया।"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
+msgstr "पहले के काम को मॉडल के संदर्भ में समाने के लिए सारांशित किया गया: लगभग {0} टोकन लगभग {1} बन गए।"
+
+#: src/widgets/timeline.py
+msgid "Show the summary"
+msgstr "सारांश दिखाएँ"
+
+#: src/widgets/timeline.py
+msgid "Summary of earlier work"
+msgstr "पहले के काम का सारांश"
+
+#: src/widgets/agent_view.py
+msgid "Summarising earlier work"
+msgstr "पहले के काम का सारांश बनाया जा रहा है"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
+msgstr "पहले के काम को मॉडल के संदर्भ में समाने लायक सारांशित नहीं किया जा सका: छोटा करने पर भी यह भेजने के लिए बहुत बड़ा है।"
+
+#: src/widgets/timeline.py
+msgid "The summary was cut off at its length limit."
+msgstr "सारांश अपनी लंबाई सीमा पर कट गया।"
