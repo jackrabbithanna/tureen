@@ -1863,6 +1863,22 @@ msgstr "النموذج المرتبط بالدور orchestrator غير مسمو�
 msgid "The model gave no answer and called no tool, even when told to."
 msgstr "لم يقدّم النموذج أي إجابة ولم يستدعِ أي أداة، حتى عندما طُلب منه ذلك."
 
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call gave the same result four times running."
+msgstr "توقف: أعاد استدعاء الأداة نفسه النتيجة نفسها أربع مرات متتالية."
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call failed the same way four times running."
+msgstr "توقف: فشل استدعاء الأداة نفسه بالطريقة نفسها أربع مرات متتالية."
+
+#: src/agent/stuck.py
+msgid "Stopped: three replies in a row called no tool and gave no answer."
+msgstr "توقف: ثلاثة ردود متتالية لم تستدعِ أي أداة ولم تقدّم إجابة."
+
+#: src/agent/stuck.py
+msgid "Stopped: two tool calls took turns six times, with the same results."
+msgstr "توقف: تناوب استدعاءان للأدوات ست مرات، بالنتائج نفسها."
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "{0} sent an empty reply, though it counted {1} output tokens."

@@ -1901,6 +1901,22 @@ msgstr "El modelo vinculado al rol orchestrator no está permitido aquí. Vincul
 msgid "The model gave no answer and called no tool, even when told to."
 msgstr "El modelo no dio ninguna respuesta ni llamó a ninguna herramienta, ni siquiera cuando se le pidió."
 
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call gave the same result four times running."
+msgstr "Detenido: la misma llamada a herramienta dio el mismo resultado cuatro veces seguidas."
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call failed the same way four times running."
+msgstr "Detenido: la misma llamada a herramienta falló de la misma manera cuatro veces seguidas."
+
+#: src/agent/stuck.py
+msgid "Stopped: three replies in a row called no tool and gave no answer."
+msgstr "Detenido: tres respuestas seguidas no llamaron a ninguna herramienta ni dieron una respuesta."
+
+#: src/agent/stuck.py
+msgid "Stopped: two tool calls took turns six times, with the same results."
+msgstr "Detenido: dos llamadas a herramientas se alternaron seis veces, con los mismos resultados."
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "{0} sent an empty reply, though it counted {1} output tokens."

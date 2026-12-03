@@ -1887,6 +1887,22 @@ msgstr "Модель, прив’язана до ролі orchestrator, тут �
 msgid "The model gave no answer and called no tool, even when told to."
 msgstr "Модель не дала відповіді й не викликала жодного інструмента, навіть коли їй сказали."
 
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call gave the same result four times running."
+msgstr "Зупинено: той самий виклик інструмента чотири рази поспіль дав той самий результат."
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call failed the same way four times running."
+msgstr "Зупинено: той самий виклик інструмента чотири рази поспіль завершився тією самою помилкою."
+
+#: src/agent/stuck.py
+msgid "Stopped: three replies in a row called no tool and gave no answer."
+msgstr "Зупинено: три відповіді поспіль не викликали жодного інструмента й не дали відповіді."
+
+#: src/agent/stuck.py
+msgid "Stopped: two tool calls took turns six times, with the same results."
+msgstr "Зупинено: два виклики інструментів чергувалися шість разів з тими самими результатами."
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "{0} sent an empty reply, though it counted {1} output tokens."

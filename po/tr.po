@@ -1869,6 +1869,22 @@ msgstr "orchestrator rolüne bağlı modele burada izin verilmiyor. İzin verile
 msgid "The model gave no answer and called no tool, even when told to."
 msgstr "Model, istendiğinde bile yanıt vermedi ve hiçbir araç çağırmadı."
 
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call gave the same result four times running."
+msgstr "Durduruldu: aynı araç çağrısı art arda dört kez aynı sonucu verdi."
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call failed the same way four times running."
+msgstr "Durduruldu: aynı araç çağrısı art arda dört kez aynı şekilde başarısız oldu."
+
+#: src/agent/stuck.py
+msgid "Stopped: three replies in a row called no tool and gave no answer."
+msgstr "Durduruldu: art arda üç yanıt hiçbir araç çağırmadı ve bir cevap vermedi."
+
+#: src/agent/stuck.py
+msgid "Stopped: two tool calls took turns six times, with the same results."
+msgstr "Durduruldu: iki araç çağrısı aynı sonuçlarla altı kez sırayla tekrarlandı."
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "{0} sent an empty reply, though it counted {1} output tokens."

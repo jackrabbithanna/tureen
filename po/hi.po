@@ -1857,6 +1857,22 @@ msgstr "orchestrator भूमिका से जुड़ा मॉडल य�
 msgid "The model gave no answer and called no tool, even when told to."
 msgstr "मॉडल ने कोई उत्तर नहीं दिया और कोई टूल नहीं बुलाया, कहे जाने पर भी नहीं।"
 
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call gave the same result four times running."
+msgstr "रोका गया: एक ही टूल कॉल ने लगातार चार बार एक ही परिणाम दिया।"
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call failed the same way four times running."
+msgstr "रोका गया: एक ही टूल कॉल लगातार चार बार एक ही तरह से विफल हुई।"
+
+#: src/agent/stuck.py
+msgid "Stopped: three replies in a row called no tool and gave no answer."
+msgstr "रोका गया: लगातार तीन जवाबों ने न कोई टूल कॉल किया और न कोई उत्तर दिया।"
+
+#: src/agent/stuck.py
+msgid "Stopped: two tool calls took turns six times, with the same results."
+msgstr "रोका गया: दो टूल कॉल छह बार बारी-बारी से हुईं, एक जैसे परिणामों के साथ।"
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "{0} sent an empty reply, though it counted {1} output tokens."

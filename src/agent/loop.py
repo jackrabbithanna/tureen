@@ -23,6 +23,14 @@ sent back to the model, though it is kept in the log.
 
 Small models (architecture.md, "Small local models"): a reply of reasoning alone is asked again once, and one with
 nothing at all is nudged once, told to use a tool or answer, before either is a failure.
+
+Between turns, after a round's results and before the next request, is the run's safe point. There the messages sent
+to the working run are taken (`RunContext.steering`: the engine writes each into the log as the user's, so the next
+request holds it), a pause asked is taken (the stretch ends with a `tureen:paused` interrupt, and an answer carries the
+run on from the log; one that walks away stops it), and the log is read for a loop that is stuck (`agent.stuck`): such
+a run completes as one at a limit nobody raised does, its last reply its answer, with `stuck` naming the rule. The
+messages are taken before every end the kind writes, so one taken is in the log; one that came while the answer was
+said is answered by another turn instead.
 """
 from gettext import gettext as _
 import time
@@ -35,7 +43,7 @@ from ..chat_run import (COMPLETE, FAILED, NOTE, Spent, agui_tools, ask_model, as
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
-from ..engine.run import Fail, RunKind
+from ..engine.run import Fail, Paused, RunKind
 from ..providers import ProviderError, RequestCancelled
 from ..records import WireOptions
 from ..settings_registry import AGENT_PROMPT, DEFAULT_AGENT_PROMPT
@@ -43,6 +51,7 @@ from ..settings_store import ORCHESTRATOR
 from ..tools import target as targets
 from ..tools.executor import spent_by
 from ..tools.types import Caller
+from . import stuck as stuck_loops
 from .request import KIND, request_message, request_record, send_params
 
 # The name of a turn's step, and its number in it.
@@ -150,6 +159,19 @@ def _waits_on_calls(context) -> bool:
     return any(item.get('toolCallId') or _ours(item).get('calls') for item in context.asked())
 
 
+def _abandoned(context) -> bool:
+    """Whether the answer that opened this stretch walked away from a pause: the run is then stopped."""
+    paused = {item['id'] for item in context.asked() if item.get('reason') == ev.PAUSED}
+    return any(entry.get('interruptId') in paused and entry.get('status') == ev.CANCELLED for entry in context.resume)
+
+
+class _Answer:
+    """A turn's reply that called nothing: the run's answer, unless a message came meanwhile."""
+
+    def __init__(self, text):
+        self.text = text
+
+
 class _Stretch:
     """What one stretch knows as it goes: the model, the host's name, what was spent, and whether the host has
     been asked in the run yet (`first`) and since when."""
@@ -166,14 +188,14 @@ class _Stretch:
 
 class AgentKind(RunKind):
     """An agent's run: the orchestrator, named by the record's `target` or bound to the role `orchestrator`,
-    asked with every tool registered until it answers (see the module). It takes no message while it works and
-    cannot be paused yet.
+    asked with every tool registered until it answers (see the module). A message sent while it works is taken, and a
+    pause, at the safe point between turns.
 
     Constructed with the application's context, for its hosts, providers, model claims, settings, tools and
     executor."""
     name = KIND
-    steerable = False
-    pausable = False
+    steerable = True
+    pausable = True
 
     def __init__(self, context):
         self.app = context
@@ -191,6 +213,14 @@ class AgentKind(RunKind):
         return registry.tool_set(registry.names())
 
     def run(self, context):
+        """One stretch; what was sent to the run meanwhile is taken before it ends, so that it is in the log."""
+        if _abandoned(context):
+            return context.cancelled()
+        outcome = self._stretch(context)
+        context.steering()
+        return outcome
+
+    def _stretch(self, context):
         """The model is counted in use from here until the stretch ends, however it ends."""
         found = self._target(context)
         if isinstance(found, Fail):
@@ -281,6 +311,18 @@ class AgentKind(RunKind):
             return context.fail(str(exc) or _('Error occurred.'), metadata=not_asked)
         stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent)
         while True:
+            # The safe point: a pause asked is taken, and what was sent to the run, before the log is read.
+            try:
+                context.safe_point()
+            except Paused:
+                context.steering()
+                raise
+            context.steering()
+            history = context.history()
+            rule = stuck_loops.stuck(history)
+            if rule is not None:
+                with context.keeping():
+                    return close(context, _said_last(context), stretch.spent, stuck=rule, note=stuck_loops.note(rule))
             limited = app.executor.turn_limit(context, turn)
             if limited is not None:
                 if limited.ask is not None:
@@ -290,7 +332,13 @@ class AgentKind(RunKind):
                                  note=_('Limit reached'))
             turn += 1
             with context.step(f'{TURN} {turn}'):
-                outcome = self._turn(context, stretch, cancel)
+                outcome = self._turn(context, stretch, cancel, stuck_loops.warning_due(history))
+            if isinstance(outcome, _Answer):
+                # Said with no call: the answer, unless a message came as it was said; then another turn has it.
+                if context.steering():
+                    continue
+                with context.keeping():
+                    return close(context, outcome.text, stretch.spent)
             if outcome is not None:
                 return outcome
 
@@ -298,16 +346,19 @@ class AgentKind(RunKind):
         waited = self.app.executor.resume(context, tools, caller=Caller(target['hostId'], target['model'], None))
         return None if waited is None else self._after(context, waited, spent, _said_last)
 
-    def _turn(self, context, stretch, cancel):
-        """One turn: one request of the model, and the round of calls its reply made; the run's outcome, or None for
-        the next turn. What it is to do after a failed request, a reply of reasoning alone or an empty one is read
-        from the log (`state`)."""
+    def _turn(self, context, stretch, cancel, warn):
+        """One turn: one request of the model, and the round of calls its reply made; the run's outcome, an `_Answer`,
+        or None for the next turn. What it is to do after a failed request, a reply of reasoning alone or an empty one
+        is read from the log (`state`); `warn` is the call a stuck loop's warning is for (`stuck.warning_due`), sent
+        with the request and marked on its reply's end."""
         app = self.app
         failed, again, dropped = state(context)
         details = context.context_details()
         if dropped:
             details = dict(details, messages=[row for row in details['messages'] if row['uid'] not in dropped])
         said = context_of(details, context.task_id)[0]
+        if warn is not None:
+            said.append({'role': 'user', 'content': stuck_loops.WARNING, NOTE: True})
         if again == EMPTY:
             said.append({'role': 'user', 'content': NUDGE, NOTE: True})
         prepared = prepare(app, context, said, stretch.wire, None, stretch.sees, stretch.first)
@@ -340,14 +391,13 @@ class AgentKind(RunKind):
                 failure = _('The model gave no answer and called no tool, even when told to.')
             mark = None if failure else REASONED if reasoned else EMPTY if nudge else None
             reply.end(FAILED if failure else COMPLETE, error=failure, metrics=metrics or None,
-                      doneReason=done.get('done_reason'), **{AGAIN: mark})
+                      doneReason=done.get('done_reason'), **{AGAIN: mark, stuck_loops.WARNED: warn})
         if failure:
             return context.fail(failure, 'empty', usage=stretch.spent.usage(), metadata=stretch.spent.metadata())
         if mark is not None:
             return None
         if not reply.calls:
-            with context.keeping():
-                return close(context, reply.text, stretch.spent)
+            return _Answer(reply.text)
         made = app.executor.run_calls(context, stretch.tools, reply.calls, parent=reply.message.id,
                                       caller=stretch.caller)
         return self._after(context, made, stretch.spent, lambda _context: reply.text)

@@ -1797,6 +1797,22 @@ msgstr "orchestrator 역할에 연결된 모델은 여기에서 허용되지 않
 msgid "The model gave no answer and called no tool, even when told to."
 msgstr "모델이 요청을 받고도 답변하지 않았고 도구도 호출하지 않았습니다."
 
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call gave the same result four times running."
+msgstr "중지됨: 같은 도구 호출이 네 번 연속으로 같은 결과를 냈습니다."
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call failed the same way four times running."
+msgstr "중지됨: 같은 도구 호출이 네 번 연속으로 같은 방식으로 실패했습니다."
+
+#: src/agent/stuck.py
+msgid "Stopped: three replies in a row called no tool and gave no answer."
+msgstr "중지됨: 연속된 세 응답이 도구를 호출하지도 답하지도 않았습니다."
+
+#: src/agent/stuck.py
+msgid "Stopped: two tool calls took turns six times, with the same results."
+msgstr "중지됨: 두 도구 호출이 같은 결과로 여섯 번 번갈아 반복되었습니다."
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "{0} sent an empty reply, though it counted {1} output tokens."

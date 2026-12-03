@@ -96,7 +96,7 @@ class RequestTests(unittest.TestCase):
 
     def test_the_kind_is_the_applications(self):
         self.assertIn(AgentKind, APP_KINDS)
-        self.assertEqual((AgentKind.name, AgentKind.steerable, AgentKind.pausable), ('agent', False, False))
+        self.assertEqual((AgentKind.name, AgentKind.steerable, AgentKind.pausable), ('agent', True, True))
         self.assertEqual((loop.turn_of('turn 3'), loop.turn_of('turn'), loop.turn_of('plan 2'), loop.turn_of(None)),
                          (3, 0, 0, 0))
 

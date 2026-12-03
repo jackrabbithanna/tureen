@@ -1793,6 +1793,22 @@ msgstr "绑定到角色 orchestrator 的模型在此处不被允许。请绑定�
 msgid "The model gave no answer and called no tool, even when told to."
 msgstr "即使被要求，模型也没有给出回答，也没有调用任何工具。"
 
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call gave the same result four times running."
+msgstr "已停止：同一个工具调用连续四次得到相同的结果。"
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call failed the same way four times running."
+msgstr "已停止：同一个工具调用连续四次以相同的方式失败。"
+
+#: src/agent/stuck.py
+msgid "Stopped: three replies in a row called no tool and gave no answer."
+msgstr "已停止：连续三个回复既没有调用工具，也没有给出回答。"
+
+#: src/agent/stuck.py
+msgid "Stopped: two tool calls took turns six times, with the same results."
+msgstr "已停止：两个工具调用交替进行了六次，结果都相同。"
+
 #: src/chat_run.py
 #, python-brace-format
 msgid "{0} sent an empty reply, though it counted {1} output tokens."
