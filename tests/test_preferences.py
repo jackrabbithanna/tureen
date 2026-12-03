@@ -480,7 +480,7 @@ class PreferencesWindowTests(unittest.TestCase):
                                           'Reading', 'Writing files', 'Running commands',
                                           'Network access', 'Approval wait (seconds)', 'Maximum tool calls',
                                           'Maximum turns', 'Tool calls at once', 'Cost budget',
-                                          'Rounds of tool calls in a chat'])
+                                          'Rounds of tool calls in a chat', 'Maximum reply length (tokens)'])
         self.assertEqual(groups(dialog), ['Hosts', 'Command Line', 'Roles', 'When to Ask', 'Limits', 'Rules'])
         page = dialog.get_visible_page()
         self.assertEqual((page.get_name(), page.get_title()), ('general', 'General'))
@@ -672,13 +672,16 @@ class ToolsPageTests(unittest.TestCase):
         # The policy's order within each group, the groups in the pages' order: the activity's on the General page.
         self.assertEqual(list(self.dialog.setting_rows),
                          [settings_registry.RECORD_COMMANDS, settings_registry.KEEP_DAYS]
-                         + [key for key in shown if key.startswith('approval.')] + [key for key in shown if key.startswith('limits.')])
+                         + [key for key in shown if key.startswith('approval.')]
+                         + [key for key in shown if key.startswith('limits.')] + [settings_registry.MAX_OUTPUT])
         self.assertNotIn('default_model', self.dialog.setting_rows)
         self.assertNotIn('approval.remember', self.settings.registry)  # removed: an answer says how long it holds
         self.assertEqual(groups(self.dialog), ['Hosts', 'Command Line', 'Roles', 'When to Ask', 'Limits', 'Rules'])
+        # The agent's output cap is the registry's, on the limits' group after the policy's.
+        shown.append(settings_registry.MAX_OUTPUT)
         limits = [key for key in shown if self.settings.registry.get(key).group.id == 'limits']
         self.assertEqual(limits, ['limits.max_tool_calls', 'limits.max_turns', 'limits.parallel_tool_calls',
-                                  'limits.cost_budget', 'limits.chat_tool_rounds'])
+                                  'limits.cost_budget', 'limits.chat_tool_rounds', settings_registry.MAX_OUTPUT])
         for key in shown:
             with self.subTest(key=key):
                 descriptor = self.settings.registry.get(key)
@@ -759,6 +762,25 @@ class ToolsPageTests(unittest.TestCase):
         budget.get_delegate().emit('activate')
         self.settle()
         pump_until(lambda: self.settings.resolve('limits.cost_budget', 'tab').value is None)
+
+    def test_the_output_cap_is_written_and_zero_or_empty_leave_it_to_the_host(self):
+        # WP-106: beside the limits, a number of tokens; 4096 until changed.
+        key = settings_registry.MAX_OUTPUT
+        self.assertEqual(self.settings.registry.get(key).group.id, 'limits')
+        self.assertEqual(self.settings.resolve(key, 'tab').value, settings_registry.DEFAULT_MAX_OUTPUT)
+        row = self.row(key).row
+        self.assertIsInstance(row, Adw.EntryRow)
+        for text, kept in (('2000', 2000), ('0', 0)):
+            row.grab_focus()
+            row.set_text(text)
+            row.get_delegate().emit('activate')
+            self.settle()
+            self.assertEqual(self.stored(key), {'': kept})
+        row.grab_focus()
+        row.set_text('')
+        row.get_delegate().emit('activate')
+        self.settle()
+        pump_until(lambda: self.settings.resolve(key, 'tab').value is None)
 
     def test_the_limits_and_the_wait_are_written_within_their_bounds(self):
         bounds = {'limits.max_tool_calls': (0, 10 ** 9), 'limits.parallel_tool_calls': (1, 4),

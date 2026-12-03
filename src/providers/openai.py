@@ -401,4 +401,8 @@ class OpenAICompatibleProvider(Provider):
         counts = (('prompt_eval_count', usage.get('prompt_tokens')), ('eval_count', usage.get('completion_tokens')),
                   ('prompt_eval_cached_count', table(usage.get('prompt_tokens_details')).get('cached_tokens')))
         last.update({key: value for key, value in counts if type(value) is int})
+        # What the request cost, in US dollars, where the service says (OpenRouter's usage does).
+        cost = usage.get('cost')
+        if isinstance(cost, (int, float)) and not isinstance(cost, bool) and cost >= 0:
+            last['cost'] = cost
         yield last

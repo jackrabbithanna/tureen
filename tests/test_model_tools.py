@@ -130,6 +130,19 @@ class ModelCase(Patched, tureen_tests.TureenCase):
 
 
 class GenerateTextTests(ModelCase):
+    def test_a_priced_model_s_reply_reports_its_cost_and_the_host_s_own_figure_comes_first(self):
+        # WP-106: the tokens at the prices the model's details list, per token; what the host said, where it did.
+        self.runtime.context.services.catalog.models.side_effect = lambda connection, cancel=None, refresh=False: [
+            (name, {'capabilities': ['completion'], 'pricing': {'prompt': '0.001', 'completion': '0.002'}})
+            for name in LISTED]
+        task = self.in_session('generate_text', {'prompt': 'Hi'})
+        self.assertAlmostEqual(self.result(task)['cost']['amount'], 5 * 0.001 + 7 * 0.002)
+        self.script.append(lambda kwargs: iter([piece('Hi.'), dict(done(5, 7), cost=0.5)]))
+        task = self.in_session('generate_text', {'prompt': 'Hi'})
+        self.assertEqual(self.result(task)['cost'], ev.cost(0.5))
+        logged = [ours(event) for _s, event in self.stored(task['id']) if event['type'] == ev.TOOL_CALL_RESULT]
+        self.assertEqual(logged[-1]['cost'], ev.cost(0.5))
+
     def test_by_role_the_writer_s_model_is_asked_and_the_reply_is_stored_as_text_1(self):
         session = str(uuid.uuid4())
         task = self.in_session('generate_text', {'prompt': 'Name a bird.', 'system': 'Be brief.', 'temperature': 0.3,

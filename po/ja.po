@@ -2040,7 +2040,7 @@ msgstr "オプション"
 msgid "Tool Calling"
 msgstr "ツール呼び出し"
 
-#: src/tab.py:141 src/widgets/chat_input.ui:46
+#: src/tab.py:141 src/widgets/chat_input.ui:46 src/widgets/agent_view.py
 msgid "Thinking"
 msgstr "思考"
 
@@ -7009,3 +7009,48 @@ msgstr "すべてのモデル"
 #, python-brace-format
 msgid "Remove {0} on {1}"
 msgstr "{1} の {0} を削除"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
+msgstr "次のリクエストは送信されませんでした: 返信用に {0} トークンを確保すると約 {1} トークン必要ですが、モデルのコンテキストは {2} トークンです。"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: it would need about {0} tokens, and the model’s context holds {1}."
+msgstr "次のリクエストは送信されませんでした: 約 {0} トークン必要ですが、モデルのコンテキストは {1} トークンです。"
+
+#: src/agent/loop.py
+msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
+msgstr "モデルの返信は、ツール呼び出しを書いている途中で長さの上限で切れました。そのことを伝えた後も同じでした。"
+
+#: src/settings_registry.py
+msgid "Maximum reply length (tokens)"
+msgstr "返信の最大長 (トークン)"
+
+#: src/settings_registry.py
+msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
+msgstr "エージェントのオーケストレーターの各返信が含められるトークン数。0 または空欄ならホストに任せます。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0} of a ${1} budget"
+msgstr "これまでの支出: ${1} の予算のうち ${0}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0}"
+msgstr "これまでの支出: ${0}"
+
+#: src/widgets/agent_view.py
+msgid "Some of what the run used has no known cost: its host did not say, and it lists no prices."
+msgstr "この実行が使ったものの一部は費用が不明です: ホストが示さず、価格も載せていません。"
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
+msgstr "返信はツール呼び出しを書いている途中で長さの上限で切れたため、その呼び出しはどれも実行されませんでした。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
+msgstr "このリクエストはモデルのコンテキストの約 {percent} を占めます: {limit} トークン中約 {used}。"

@@ -3,8 +3,8 @@ on when nothing names them, and the setting that holds the editable part of its 
 exists until step 7's "New Agent".
 
 What a session records for its next run is in its settings' `request`, in the request record's fields for kind
-`agent`: `preset`, `tools` (the names switched on) and `system`. A run records what it uses in its own record, fixed
-as it starts (`loop.AgentKind.fill`), which checks a request's preset against `PRESETS`. Pure and light."""
+`agent`: `preset`, `tools` (the names switched on), `system` and `thinking`. A run records what it uses in its own
+record, fixed as it starts (`loop.AgentKind.fill`), which checks a request's preset against `PRESETS`. Pure and light."""
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -51,9 +51,9 @@ def names(value: Any) -> Optional[list]:
 
 
 def requested(settings: Any) -> dict:
-    """What an agent session's settings (`sessions.settings`) name for its next run: `preset`, `tools` and `system`
-    from their `request`, each when it reads as the request record takes it; a session's request is not checked when
-    it is written (`settings_store.check_session`), so one that does not read is left out."""
+    """What an agent session's settings (`sessions.settings`) name for its next run: `preset`, `tools`, `system` and
+    `thinking` from their `request`, each when it reads as the request record takes it; a session's request is not
+    checked when it is written (`settings_store.check_session`), so one that does not read is left out."""
     request = settings.get('request') if isinstance(settings, dict) else None
     if not isinstance(request, dict):
         return {}
@@ -65,6 +65,8 @@ def requested(settings: Any) -> dict:
         found['tools'] = tools
     if isinstance(request.get('system'), str):
         found['system'] = request['system']
+    if isinstance(request.get('thinking'), (bool, str)):
+        found['thinking'] = request['thinking']
     return found
 
 

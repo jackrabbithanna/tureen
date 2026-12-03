@@ -150,6 +150,14 @@ class LoopbackTests(unittest.TestCase):
                                 'stream_options': {'include_usage': True}})
         self.assertIsNone(authorization)
 
+    def test_a_cost_the_service_reports_in_its_usage_is_on_the_last_chunk(self):
+        # As OpenRouter reports it, in US dollars; one that is no amount is left out.
+        for given, kept in ((0.0042, {'cost': 0.0042}), (0, {'cost': 0}), ('0.1', {}), (-1, {}), (True, {})):
+            with self.subTest(cost=given):
+                last = self.chat([event({'content': 'Hi'}), event({}, 'stop'),
+                                  event(usage={'prompt_tokens': 7, 'completion_tokens': 2, 'cost': given}), DONE])[-1]
+                self.assertEqual({key: last[key] for key in ('cost',) if key in last}, kept)
+
     def test_stream_without_usage_or_done_marker_still_completes(self):
         chunks = self.chat([b'data:' + ANSWER[1][6:], event({'content': '!'}, 'length')])
         self.assertEqual(''.join(c['message']['content'] for c in chunks), 'Hel!')

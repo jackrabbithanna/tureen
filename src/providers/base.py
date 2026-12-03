@@ -106,6 +106,28 @@ def supports(details, name):
     return name in listed if isinstance(listed, list) else None
 
 
+# Every thinking setting, in the order offered: the model's default, off, on, then the levels.
+THINKING = (None, False, True, 'low', 'medium', 'high', 'max')
+
+
+def thinking_values(details):
+    """The thinking settings a model's details offer, in `THINKING`'s order, the model's default (None) always
+    among them: those its `thinking_levels` list; for gpt-oss, which cannot be turned off, its levels; none but the
+    default for a model whose details say it does not think; and every one where its details say nothing, or are
+    not known (None)."""
+    if not isinstance(details, dict):
+        return list(THINKING)
+    family = str((details.get('details') or {}).get('family') or '').replace('-', '').lower()
+    levels = details.get('thinking_levels')
+    if isinstance(levels, list):
+        return [value for value in THINKING if value is None or value in levels]
+    if family == 'gptoss':
+        return [None, 'low', 'medium', 'high']
+    if supports(details, 'thinking') is False:
+        return [None]
+    return list(THINKING)
+
+
 def generates(details):
     """Whether a model can be chatted with. False only where its capabilities are listed, and say it
     embeds, decides, or makes images and does not complete; a model that says nothing may chat."""

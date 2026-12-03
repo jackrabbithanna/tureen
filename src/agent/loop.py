@@ -18,7 +18,7 @@ request is one: asking again after a failed request, after a reply of reasoning 
 one each make a new turn, checked against the limit before it is sent. The turns are counted from the steps in the
 log, so the count holds across stretches and a restart. A turn whose round waited on a question goes on in the next
 stretch under the same step's name, so a turn's step may be in two stretches (one in each, never empty). At
-`limits.max_turns` the executor asks to allow more, as it does for tool calls (`Executor.turn_limit`); with nobody to
+`limits.max_turns` the executor asks to allow more, as it does for tool calls (`Executor.request_limit`); with nobody to
 ask, or no answer, the run completes with the limit named.
 
 What the next request is to do is read from the log, so a question between two requests changes nothing: how many
@@ -29,6 +29,18 @@ sent back to the model, though it is kept in the log.
 Small models (architecture.md, "Small local models"): a reply of reasoning alone is asked again once, and one with
 nothing at all is nudged once, told to use a tool or answer, before either is a failure.
 
+Before each request (WP-106): the turn limit, then the cost budget (`Executor.request_limit`): what the run spent,
+its replies' and its tools', where known; each reply's cost is what its host said, else its tokens at the prices its
+model's details list (`chat_run.reply_cost`), kept on the reply's end, and a host that says neither leaves it not
+known, which stops nothing. Then the request is built and measured against the context the model is loaded with
+(`agent.context.window`; for Ollama, asked of its running models once a stretch, and not known until then, which
+refuses nothing) (`fullness`): one
+that would not fit is not sent, and the run completes as at a limit nobody raised, its last reply that said something
+its answer, with `contextFull` and words saying how large it was; the first that reaches the last part of the context
+is marked on its reply's end (`nearFull`), which the timeline shows on its turn. Each request asks for at most
+`agent.max_output_tokens` (where the model takes a cap), and for the thinking the record asks for, off unless the
+request or the session switched it on (`sent_thinking`).
+
 Between turns, after a round's results and before the next request, is the run's safe point. There the messages sent
 to the working run are taken (`RunContext.steering`: the engine writes each into the log as the user's, so the next
 request holds it), a pause asked is taken (the stretch ends with a `tureen:paused` interrupt, and an answer carries the
@@ -37,26 +49,28 @@ a run completes as one at a limit nobody raised does, its last reply its answer,
 messages are taken before every end the kind writes, so one taken is in the log; one that came while the answer was
 said is answered by another turn instead.
 """
+from dataclasses import dataclass, replace
 from gettext import gettext as _
 import time
-from typing import Optional
+from typing import Any, Optional
 
 from gi.repository import Gio
 
 from ..chat_run import (COMPLETE, FAILED, NOTE, Spent, agui_tools, ask_model, asking, chat_title, check_target, close,
-                        context_of, encoder, exported_runs, prepare, reply_figures, round_end, said_nothing,
-                        transcript)
+                        context_of, encoder, exported_runs, prepare, reply_cost, reply_figures, round_end,
+                        said_nothing, transcript)
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.run import Fail, Paused, RunKind
-from ..providers import ProviderError, RequestCancelled
+from ..providers import ProviderError, RequestCancelled, thinking_values
 from ..records import WireOptions
-from ..settings_registry import DEFAULT_AGENT_PROMPT
+from ..settings_registry import DEFAULT_AGENT_PROMPT, DEFAULT_MAX_OUTPUT, MAX_OUTPUT
 from ..settings_store import ORCHESTRATOR
 from ..tools import target as targets
 from ..tools.executor import spent_by
 from ..tools.types import Caller
+from . import context as contexts
 from . import presets
 from . import stuck as stuck_loops
 from .request import KIND, request_message, request_record, send_params
@@ -67,8 +81,17 @@ TURN = 'turn'
 NUDGE = 'Your last reply was empty. Use a tool, or answer.'
 # How many requests in a row may fail before the run does.
 TRIES = 2
-# What a reply's end says the next request is to do (`again`): ask again after reasoning alone, or nudge.
-AGAIN, REASONED, EMPTY = 'again', 'reasoned', 'empty'
+# What a reply's end says the next request is to do (`again`): ask again after reasoning alone, nudge, or say that
+# the reply's calls were cut off at the output cap and not run.
+AGAIN, REASONED, EMPTY, CUT = 'again', 'reasoned', 'empty', 'cut'
+# What a model reads after a reply cut off at the output cap while it wrote a call.
+CUT_OFF = ('Your last reply was cut off at its length limit while you wrote a tool call, so no call of it was run. '
+           'Make the call again, shorter, or answer.')
+# What a request's reply end keeps of its size against the context (`agent.context.Fullness.figures`), and the mark
+# of the one that crossed into its last part (`agent.context.NEAR`).
+CONTEXT, NEAR_FULL = 'context', 'nearFull'
+# What the closing of a run ended before a request too large for the context says of it.
+CONTEXT_FULL = 'contextFull'
 
 
 # The system prompt: the part Tureen writes, which a person cannot change, then theirs.
@@ -163,6 +186,58 @@ def _said_last(context) -> str:
     return found
 
 
+def sent_thinking(wish: Any, details: Any) -> Any:
+    """The thinking a request is sent for the run's record's `thinking` (`wish`): the wish where the model's details
+    offer it (`providers.thinking_values`, as the chat's menu offers them), else the model's default (None), which it
+    is also where the details are not known."""
+    if details is None or wish is None:
+        return None
+    return wish if any(wish is value or (isinstance(wish, str) and wish == value)
+                       for value in thinking_values(details)) else None
+
+
+def fullness(context, messages: list, tools: Optional[list], limit: Optional[int],
+             output: int = 0, most: Optional[int] = None) -> contexts.Fullness:
+    """How full a request of `messages` and `tools` makes the model's context of `limit` tokens, the one it is
+    loaded with (None where not known; `most`, the most it takes, only told), `output` kept for its reply: the
+    estimate, made truer by what the host counted of the run's request before (`agent.context.measure`).
+    `Fullness.used` and `.limit` are what summarising asks."""
+    return contexts.measure(messages, tools, limit, output, contexts.before(ours for _id, ours in replies(context)),
+                            most)
+
+
+def _loaded(connection, model: str, cancel) -> Optional[int]:
+    """The context the host says `model` is loaded with now (Ollama's running models, `/api/ps`); None where it
+    lists no such model or no size, or cannot be asked. Asking loads nothing."""
+    def same(name):
+        return isinstance(name, str) and (name == model or name == f'{model}:latest' or f'{name}:latest' == model)
+    try:
+        listed = connection.running(timeout=5, cancellable=cancel)
+    except (ProviderError, ValueError, TypeError, AttributeError):
+        return None
+    for entry in listed if isinstance(listed, list) else ():
+        if isinstance(entry, dict) and (same(entry.get('name')) or same(entry.get('model'))):
+            length = entry.get('context_length')
+            return length if type(length) is int and length > 0 else None
+    return None
+
+
+def _near_before(context) -> bool:
+    """Whether the run's request before was in the last part of the context already: its warning is not given
+    again until a request falls below and crosses once more."""
+    kept = [ours[CONTEXT] for _id, ours in replies(context) if isinstance(ours.get(CONTEXT), dict)]
+    return bool(kept) and contexts.was_near(kept[-1])
+
+
+def too_large(found: contexts.Fullness) -> str:
+    """What a person reads of a request not sent because it would not fit the model's context."""
+    if found.output:
+        return _('The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, '
+                 'and the model’s context holds {2}.').format(found.output, found.used + found.output, found.limit)
+    return _('The next request was not sent: it would need about {0} tokens, and the model’s context holds '
+             '{1}.').format(found.used, found.limit)
+
+
 def _waits_on_calls(context) -> bool:
     """Whether the stretch before ended on a question about calls of a round: an approval, or a limit with calls
     waiting on it (the turn limit's has none)."""
@@ -207,17 +282,38 @@ class _Answer:
 
 
 class _Stretch:
-    """What one stretch knows as it goes: the model, the host's name, what was spent, and whether the host has
-    been asked in the run yet (`first`) and since when."""
+    """What one stretch knows as it goes: the model, its details, the context it has (`window`, None where not
+    known), the host's name, what was spent, and whether the host has been asked in the run yet (`first`) and since
+    when."""
 
-    def __init__(self, context, target, connection, host_name, sees, tools, wire, spent):
+    def __init__(self, context, target, connection, host_name, sees, tools, wire, spent, details):
         self.target, self.connection, self.host_name, self.tools, self.wire = target, connection, host_name, tools, wire
         self.model = target['model']
         self.caller = Caller(target['hostId'], self.model, sees)
         self.sees = sees
         self.spent = spent
+        self.details = details
+        able = connection.model_capabilities(details)
+        # A host that sets the context per request (Ollama) is asked once a stretch, after the run's first request
+        # has loaded the model, what it is loaded with, where its details do not say (`agent.context`).
+        self.per_request = bool(able.context_size)
+        self.lists_running = bool(able.running_models) and hasattr(connection, 'running')
+        self.window = contexts.window(details, wire.options, self.per_request)
+        self.output = (wire.options or {}).get('num_predict') or 0
         self.first = context.first
+        self.asked_loaded = False
         self.asked_at: Optional[float] = None
+
+
+@dataclass(frozen=True)
+class _Request:
+    """The next request, built before it is sent: its messages, what its reply's end says however it ends (`base`),
+    its size against the context, and what the log says it is to do (requests failed running, `again`)."""
+    messages: list
+    base: dict
+    size: contexts.Fullness
+    failed: int
+    again: Any
 
 
 class AgentKind(RunKind):
@@ -244,9 +340,10 @@ class AgentKind(RunKind):
             raise rec.InvalidRequest('tools: a tool is named more than once', ('tools',))
 
     def fill(self, record, session):
-        """The run's preset, tools and system prompt, fixed as it starts: the request's; else, in an agent's session
-        of the same preset, the session's settings' (`presets.requested`); else the preset's, its default tools (the
-        system prompt is then left out, and the preset's setting is read from the run's settings)."""
+        """The run's preset, tools, system prompt and thinking, fixed as it starts: the request's; else, in an
+        agent's session of the same preset, the session's settings' (`presets.requested`); else the preset's, its
+        default tools (the system prompt is then left out, and the preset's setting is read from the run's settings),
+        and thinking off."""
         given = presets.requested(session['settings']) if session is not None and session['kind'] == KIND else {}
         name = record.get('preset') or given.get('preset') or presets.CONDUCTOR
         if given.get('preset', presets.CONDUCTOR) != name:
@@ -257,6 +354,8 @@ class AgentKind(RunKind):
                                                                                            self.app.tools)
         if 'system' not in filled and 'system' in given:
             filled['system'] = given['system']
+        if 'thinking' not in filled:
+            filled['thinking'] = given.get('thinking', False)  # off unless the request or the session says
         return filled
 
     def refuse(self, record, settings):
@@ -332,7 +431,18 @@ class AgentKind(RunKind):
         editable = record['system'] if 'system' in record else context.settings.get(prompt, DEFAULT_AGENT_PROMPT)
         system = system_prompt(editable if isinstance(editable, str) else '', self._roles(context),
                                self._allowed(context))
-        return WireOptions(system=system, thinking=record.get('thinking'), tools=tools.wire_tools() or None)
+        return WireOptions(system=system, tools=tools.wire_tools() or None)
+
+    @staticmethod
+    def _sending(context, connection, wire, details):
+        """The wire every request of the stretch is sent with, once the model's details are known: the output cap
+        (`agent.max_output_tokens`) as the request's maximum output tokens, where the setting names one and the model
+        takes it; and the thinking the record asks for (`sent_thinking`)."""
+        cap = context.settings.get(MAX_OUTPUT, DEFAULT_MAX_OUTPUT)
+        options = dict(wire.options or {})
+        if type(cap) is int and cap > 0 and 'num_predict' not in connection.model_capabilities(details).left_out:
+            options['num_predict'] = cap
+        return replace(wire, options=options, thinking=sent_thinking(context.request.get('thinking'), details))
 
     def _host_names(self):
         return {host['id']: host.get('name') or host['id'] for host in self.app.storage.get_all_hosts()}
@@ -375,13 +485,16 @@ class AgentKind(RunKind):
         attached = context.first and any('url' in part for part in (context.message or {}).get('parts', []))
         not_asked = ev.tureen_metadata(asked=False) if context.first else None
         try:
-            host, connection, sees = check_target(app, target, wire, attached, cancel)
+            host, connection, sees, details = check_target(app, target, wire, attached, cancel)
+            wire = self._sending(context, connection, wire, details)
+            connection.check(wire, host, target['model'], details)
         except RequestCancelled:
             context.check()
             return context.fail(_('Stopped'), 'cancelled', metadata=not_asked)
         except (ValueError, ProviderError) as exc:
             return context.fail(str(exc) or _('Error occurred.'), metadata=not_asked)
-        stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent)
+        stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent,
+                           details)
         while True:
             # The safe point: a pause asked is taken, and what was sent to the run, before the log is read.
             try:
@@ -395,16 +508,25 @@ class AgentKind(RunKind):
             if rule is not None:
                 with context.keeping():
                     return close(context, _said_last(context), stretch.spent, stuck=rule, note=stuck_loops.note(rule))
-            limited = app.executor.turn_limit(context, turn)
+            limited = app.executor.request_limit(context, turn)
             if limited is not None:
                 if limited.ask is not None:
                     return limited.ask
                 with context.keeping():
                     return close(context, _said_last(context), stretch.spent, limit=limited.limit,
                                  note=_('Limit reached'))
+            warn = stuck_loops.warning_due(history)
+            request = self._request(context, stretch, warn, cancel)
+            if not isinstance(request, _Request):
+                return request
+            if request.size.over:
+                # Not sent, nor a turn: the run ends as at a limit, its last reply that said something its answer.
+                with context.keeping():
+                    return close(context, _said_last(context), stretch.spent, note=too_large(request.size),
+                                 **{CONTEXT_FULL: request.size.figures()})
             turn += 1
             with context.step(f'{TURN} {turn}'):
-                outcome = self._turn(context, stretch, cancel, stuck_loops.warning_due(history))
+                outcome = self._turn(context, stretch, cancel, warn, request)
             if isinstance(outcome, _Answer):
                 # Said with no call: the answer, unless a message came as it was said; then another turn has it.
                 if context.steering():
@@ -418,12 +540,12 @@ class AgentKind(RunKind):
         waited = self.app.executor.resume(context, tools, caller=Caller(target['hostId'], target['model'], None))
         return None if waited is None else self._after(context, waited, spent, _said_last)
 
-    def _turn(self, context, stretch, cancel, warn):
-        """One turn: one request of the model, and the round of calls its reply made; the run's outcome, an `_Answer`,
-        or None for the next turn. What it is to do after a failed request, a reply of reasoning alone or an empty one
-        is read from the log (`state`); `warn` is the call a stuck loop's warning is for (`stuck.warning_due`), sent
-        with the request and marked on its reply's end."""
-        app = self.app
+    def _request(self, context, stretch, warn, cancel):
+        """The next request, built from the log and measured against the model's context; or the run's failure.
+        What it is to do after a failed request, a reply of reasoning alone, an empty one or one cut off as it wrote a
+        call is read from the log (`state`); `warn` is the call a stuck loop's warning is for (`stuck.warning_due`),
+        sent with the request. Its reply's end keeps its size (`context`), and, the first time since the run's
+        requests were below it, that it reached the last part of the context (`nearFull`)."""
         failed, again, dropped = state(context)
         details = context.context_details()
         if dropped:
@@ -433,14 +555,32 @@ class AgentKind(RunKind):
             said.append({'role': 'user', 'content': stuck_loops.WARNING, NOTE: True})
         if again == EMPTY:
             said.append({'role': 'user', 'content': NUDGE, NOTE: True})
-        prepared = prepare(app, context, said, stretch.wire, None, stretch.sees, stretch.first)
+        elif again == CUT:
+            said.append({'role': 'user', 'content': CUT_OFF, NOTE: True})
+        prepared = prepare(self.app, context, said, stretch.wire, None, stretch.sees, stretch.first)
         if not isinstance(prepared, tuple):
             return prepared
         messages, base = prepared
+        if stretch.window.limit is None and stretch.lists_running and not stretch.first and not stretch.asked_loaded:
+            stretch.asked_loaded = True
+            stretch.window = contexts.window(stretch.details, stretch.wire.options, stretch.per_request,
+                                             _loaded(stretch.connection, stretch.model, cancel))
+        size = fullness(context, messages, stretch.wire.tools, stretch.window.limit, stretch.output,
+                        stretch.window.most)
+        near = size.near and not _near_before(context)
+        return _Request(messages, dict(base, **{CONTEXT: size.figures(), NEAR_FULL: True if near else None}), size,
+                        failed, again)
+
+    def _turn(self, context, stretch, cancel, warn, request):
+        """One turn: the request `request` of the model, and the round of calls its reply made; the run's outcome,
+        an `_Answer`, or None for the next turn. A reply cut off at the output cap while it wrote a call (`length`)
+        has none of its calls run: the next request says so, once; cut off so again, the run fails."""
+        app = self.app
+        failed, again, base = request.failed, request.again, request.base
         stretch.asked_at = stretch.asked_at or time.monotonic()
         asking(context, stretch.spent, stretch.asked_at, base)
         stretch.first = False
-        given = ask_model(app, context, stretch.connection, stretch.model, messages, stretch.wire, cancel, base)
+        given = ask_model(app, context, stretch.connection, stretch.model, request.messages, stretch.wire, cancel, base)
         if isinstance(given, Fail):
             # Its figures are what `asking` told: what the stretch spent before, and how long the host was asked.
             return given if failed + 1 >= TRIES else None
@@ -448,8 +588,9 @@ class AgentKind(RunKind):
             return given
         reply, piece, done = given
         metrics, usage, figures = reply_figures(stretch.connection.kind, stretch.model, reply, done)
+        cost = reply_cost(stretch.details, usage, done)
         # What it cost is the stretch's at once, before its reply's end: a stop that comes now keeps it.
-        stretch.spent.replied(usage, figures)
+        stretch.spent.replied(usage, figures, cost)
         context.spent(stretch.spent.usage(), stretch.spent.metadata())
         with context.holding():
             reply.write(*piece)
@@ -461,11 +602,20 @@ class AgentKind(RunKind):
                 failure = None
             elif empty and failure is None:
                 failure = _('The model gave no answer and called no tool, even when told to.')
-            mark = None if failure else REASONED if reasoned else EMPTY if nudge else None
+            # Calls of a reply cut off at its length are never run: the last may be half written.
+            cut = len(reply.calls) if reply.calls and done.get('done_reason') == 'length' else 0
+            if cut:
+                reply.calls = []
+                if again == CUT:
+                    failure = _('The model’s reply was cut off at its length limit while it wrote a tool call, even '
+                                'when told so.')
+            mark = None if failure else CUT if cut else REASONED if reasoned else EMPTY if nudge else None
             reply.end(FAILED if failure else COMPLETE, error=failure, metrics=metrics or None,
-                      doneReason=done.get('done_reason'), **{AGAIN: mark, stuck_loops.WARNED: warn})
+                      doneReason=done.get('done_reason'), cost=ev.cost(cost) if cost is not None else None,
+                      cutCalls=cut or None, **{AGAIN: mark, stuck_loops.WARNED: warn})
         if failure:
-            return context.fail(failure, 'empty', usage=stretch.spent.usage(), metadata=stretch.spent.metadata())
+            return context.fail(failure, 'length' if cut else 'empty', usage=stretch.spent.usage(),
+                                metadata=stretch.spent.metadata())
         if mark is not None:
             return None
         if not reply.calls:
@@ -488,5 +638,6 @@ class AgentKind(RunKind):
             return close(context, said(context), spent, **ending)
 
 
-__all__ = ['AgentKind', 'KIND', 'NUDGE', 'RULES', 'TURN', 'replies', 'request_message', 'request_record', 'send_params',
-           'snapshot', 'state', 'system_prompt', 'turn_of', 'turns']
+__all__ = ['AgentKind', 'CONTEXT', 'CONTEXT_FULL', 'CUT_OFF', 'KIND', 'NEAR_FULL', 'NUDGE', 'RULES', 'TURN', 'fullness',
+           'replies', 'request_message', 'request_record', 'send_params', 'sent_thinking', 'snapshot', 'state',
+           'system_prompt', 'too_large', 'turn_of', 'turns']

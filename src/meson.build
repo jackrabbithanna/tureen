@@ -271,6 +271,7 @@ install_data(tureen_tools_sources, install_dir: moduledir / 'tools')
 
 tureen_agent_sources = [
   'agent/__init__.py',
+  'agent/context.py',
   'agent/loop.py',
   'agent/presets.py',
   'agent/request.py',

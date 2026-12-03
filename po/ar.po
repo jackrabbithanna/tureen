@@ -2105,7 +2105,7 @@ msgstr "الخيارات"
 msgid "Tool Calling"
 msgstr "استدعاء الأدوات"
 
-#: src/tab.py:141 src/widgets/chat_input.ui:46
+#: src/tab.py:141 src/widgets/chat_input.ui:46 src/widgets/agent_view.py
 msgid "Thinking"
 msgstr "التفكير"
 
@@ -7127,3 +7127,48 @@ msgstr "كل النماذج"
 #, python-brace-format
 msgid "Remove {0} on {1}"
 msgstr "إزالة {0} على {1}"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
+msgstr "لم يُرسل الطلب التالي: مع حجز {0} رمزًا للرد سيحتاج إلى نحو {1} رمزًا، وسياق النموذج يتسع لـ {2}."
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: it would need about {0} tokens, and the model’s context holds {1}."
+msgstr "لم يُرسل الطلب التالي: سيحتاج إلى نحو {0} رمزًا، وسياق النموذج يتسع لـ {1}."
+
+#: src/agent/loop.py
+msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
+msgstr "انقطع رد النموذج عند حد طوله وهو يكتب استدعاء أداة، حتى بعد إخباره بذلك."
+
+#: src/settings_registry.py
+msgid "Maximum reply length (tokens)"
+msgstr "أقصى طول للرد (رموز)"
+
+#: src/settings_registry.py
+msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
+msgstr "عدد الرموز التي قد يحملها كل رد من منسق الوكيل. 0 أو الفراغ يترك ذلك للمضيف."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0} of a ${1} budget"
+msgstr "المُنفق حتى الآن: ${0} من ميزانية ${1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0}"
+msgstr "المُنفق حتى الآن: ${0}"
+
+#: src/widgets/agent_view.py
+msgid "Some of what the run used has no known cost: its host did not say, and it lists no prices."
+msgstr "بعض ما استخدمه التشغيل ليس له تكلفة معروفة: لم يذكرها مضيفه، ولا يسرد أسعارًا."
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
+msgstr "انقطع الرد عند حد طوله وهو يكتب استدعاء أداة، لذلك لم يُشغّل أي استدعاء منه."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
+msgstr "يملأ هذا الطلب نحو {percent} من سياق النموذج: نحو {used} من أصل {limit} رمزًا."

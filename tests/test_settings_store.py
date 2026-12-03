@@ -153,6 +153,7 @@ KEYS = {
     'approval.wait_seconds': (300, {}, False, False),
     'activity.record_commands': (True, {}, False, False),
     'activity.keep_days': (30, {}, False, False),
+    'agent.max_output_tokens': (4096, {}, True, True),
     'agent.system_prompt': (settings_registry.DEFAULT_AGENT_PROMPT, {}, False, False),
 }
 PAID = {'ollama': False, 'lmstudio': False, 'openai': False, 'inference_manager': False,
@@ -460,13 +461,14 @@ class DescriptorTests(unittest.TestCase):
             Descriptor('a', 'switch', False, choice_labels=lambda: ('On',))
 
     def test_no_declared_setting_is_shown_in_preferences_until_something_reads_it(self):
-        # What the policy reads is shown (WP-72), the turns and the budget among it (WP-105); default_model has no
-        # reader yet. A declared setting is not shown by default.
+        # What the policy reads is shown (WP-72), the turns and the budget among it (WP-105), and the agent's output
+        # cap beside the limits (WP-106); default_model has no reader yet. A declared setting is not shown by default.
         self.assertEqual([d.key for d in default_registry() if d.shown],
                          ['limits.max_tool_calls', 'limits.max_turns', 'limits.parallel_tool_calls',
                           'limits.cost_budget', 'limits.chat_tool_rounds',
                           'approval.paid', 'approval.read', 'approval.write', 'approval.execute', 'approval.network',
-                          'approval.wait_seconds', 'activity.record_commands', 'activity.keep_days'])
+                          'approval.wait_seconds', 'activity.record_commands', 'activity.keep_days',
+                          'agent.max_output_tokens'])
         self.assertFalse(Descriptor('a', 'switch', False, group=Group('g', GENERAL)).shown)
 
     def test_each_type_is_validated(self):

@@ -2099,7 +2099,7 @@ msgstr "विकल्प"
 msgid "Tool Calling"
 msgstr "टूल कॉल"
 
-#: src/tab.py:141 src/widgets/chat_input.ui:46
+#: src/tab.py:141 src/widgets/chat_input.ui:46 src/widgets/agent_view.py
 msgid "Thinking"
 msgstr "विचार"
 
@@ -7145,3 +7145,48 @@ msgstr "सभी मॉडल"
 #, python-brace-format
 msgid "Remove {0} on {1}"
 msgstr "{1} पर {0} हटाएँ"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
+msgstr "अगला अनुरोध नहीं भेजा गया: उत्तर के लिए {0} टोकन रखने पर इसे लगभग {1} टोकन चाहिए, और मॉडल का संदर्भ {2} टोकन रखता है।"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: it would need about {0} tokens, and the model’s context holds {1}."
+msgstr "अगला अनुरोध नहीं भेजा गया: इसे लगभग {0} टोकन चाहिए, और मॉडल का संदर्भ {1} टोकन रखता है।"
+
+#: src/agent/loop.py
+msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
+msgstr "मॉडल का उत्तर टूल कॉल लिखते समय अपनी लंबाई सीमा पर कट गया, बताए जाने के बाद भी।"
+
+#: src/settings_registry.py
+msgid "Maximum reply length (tokens)"
+msgstr "अधिकतम उत्तर लंबाई (टोकन)"
+
+#: src/settings_registry.py
+msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
+msgstr "किसी एजेंट के ऑर्केस्ट्रेटर का हर उत्तर कितने टोकन रख सकता है। 0 या खाली होने पर होस्ट तय करता है।"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0} of a ${1} budget"
+msgstr "अब तक खर्च: ${1} के बजट में से ${0}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0}"
+msgstr "अब तक खर्च: ${0}"
+
+#: src/widgets/agent_view.py
+msgid "Some of what the run used has no known cost: its host did not say, and it lists no prices."
+msgstr "रन ने जो उपयोग किया उसमें से कुछ की लागत ज्ञात नहीं है: उसके होस्ट ने नहीं बताई, और वह कोई मूल्य सूचीबद्ध नहीं करता।"
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
+msgstr "उत्तर टूल कॉल लिखते समय अपनी लंबाई सीमा पर कट गया, इसलिए उसका कोई कॉल नहीं चलाया गया।"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
+msgstr "यह अनुरोध मॉडल के संदर्भ का लगभग {percent} भरता है: उसके {limit} टोकन में से लगभग {used}।"

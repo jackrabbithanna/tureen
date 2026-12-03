@@ -123,8 +123,9 @@ about (or refused with nobody to ask). A typed call a person answered says `allo
 Words a model reads are English and not translated; the questions and options shown to a person are.
 
 Decided, and not to change here: every call of a reply is checked before any tool starts, so a rule changed while
-a reply's calls run bites from the next reply; the spend handed to the check is what tools' results reported (the
-run's own model cost is added by the kind that knows it); `risk()` runs on the kind's thread with no cancel, so a
+a reply's calls run bites from the next reply; the spend handed to the check is what tools' results reported and
+what the run's own model's replies cost, where the kind that knows it wrote it on a reply's end (`cost`, the agent's
+loop); `risk()` runs on the kind's thread with no cancel, so a
 tool keeps it quick and off the network.
 """
 import json
@@ -310,7 +311,7 @@ class _Call:
 class _Log:
     """What the run's log says, read in one pass: each model's call (`Written`, by id) and each result (by call id);
     the answers given in the run, and those given to the stretch open now (`latest`); the limits raised; how many of
-    the model's calls the policy let run, and what results cost in all (None when none said)."""
+    the model's calls the policy let run, and what results and replies cost in all (None when none said)."""
     starts: dict = field(default_factory=dict)
     results: dict = field(default_factory=dict)
     answers: list = field(default_factory=list)
@@ -675,12 +676,15 @@ class Executor:
         """Check, decide, run and answer calls already in the log, as one reply's: the `Round`."""
         return self._settle(context, tools, [_Call(one) for one in written], self._read(context), caller=caller)
 
-    def turn_limit(self, context, turns: int) -> Optional[Round]:
-        """Before a run's next request of its model, `turns` made: None while it may make one more
-        (`policy.turn_limit`, with the turns raised in the run). Else the limit's question, which `resume` takes up
-        as it does a limit of calls (a `Round` with `ask`), or, with nobody to ask, the limit itself, at which the
-        kind finishes the run (a `Round` with `limit`)."""
-        reached = policy.turn_limit(dict(context.settings), context.profile, turns, self._read(context).raised_turns)
+    def request_limit(self, context, turns: int) -> Optional[Round]:
+        """Before a run's next request of its model, `turns` made: None while it may make one more, under
+        `limits.max_turns` (`policy.turn_limit`) and, with what the run spent so far, its replies' and its tools',
+        under `limits.cost_budget` (`policy.budget_limit`), each with what was raised in the run. Else the limit's
+        question, which `resume` takes up as it does a limit of calls (a `Round` with `ask`), or, with nobody to ask,
+        the limit itself, at which the kind finishes the run (a `Round` with `limit`)."""
+        settings, found = dict(context.settings), self._read(context)
+        reached = policy.turn_limit(settings, context.profile, turns, found.raised_turns) or policy.budget_limit(
+            settings, context.profile, found.spent, found.raised_budget)
         if reached is None:
             return None
         if not answerable(context.profile, context.request):
@@ -1446,6 +1450,11 @@ class Executor:
                 if event['toolCallId'] in found.starts and (ours.get('allowedBy') or ours.get('confirmed')):
                     found.made += 1
                 cost = ours.get('cost')
+                if isinstance(cost, dict) and _number(cost.get('amount')):
+                    costs.append(cost['amount'])
+            elif kind == ev.TEXT_MESSAGE_END:
+                # What a reply of the run's own model cost, where its kind knows it (the agent's loop).
+                cost = _ours(event).get('cost')
                 if isinstance(cost, dict) and _number(cost.get('amount')):
                     costs.append(cost['amount'])
             elif kind == ev.RUN_FINISHED:

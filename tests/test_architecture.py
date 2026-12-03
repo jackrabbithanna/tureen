@@ -11,7 +11,7 @@ SOURCES = sorted((ROOT / 'src').rglob('*.py'))
 # Modules that may use the database object directly.
 PERSISTENCE = {'storage.py', 'database.py', 'library_repository.py', 'history.py'}
 # Modules that run without widgets, and import without the application entry point.
-HEADLESS = ['agent/__init__.py', 'agent/loop.py', 'agent/presets.py', 'agent/request.py', 'agent/stuck.py', 'app_context.py', 'artifact_ids.py', 'artifact_store.py', 'attach_failure.py',
+HEADLESS = ['agent/__init__.py', 'agent/context.py', 'agent/loop.py', 'agent/presets.py', 'agent/request.py', 'agent/stuck.py', 'app_context.py', 'artifact_ids.py', 'artifact_store.py', 'attach_failure.py',
             'cli/__init__.py', 'cli/approver.py', 'cli/chat.py', 'cli/collections.py', 'cli/complete.py', 'cli/decide.py', 'cli/files.py', 'cli/history.py', 'cli/hosts.py', 'cli/image.py',
             'cli/main.py', 'cli/model_options.py', 'cli/models.py',
             'cli/names.py', 'cli/options.py', 'cli/output.py', 'cli/rules.py', 'cli/runner.py', 'cli/search.py',
@@ -86,7 +86,8 @@ CAIRO = {'get_source', 'paint', 'rectangle', 'scale', 'set_line_width', 'set_sou
          'stroke'}
 # The names a view may import from `providers`: plain functions and records that ask no host and hold no key.
 PURE_PROVIDER_NAMES = {'Capabilities', 'LOCAL_SERVER', 'ProviderError', 'RequestCancelled', 'decision_capabilities',
-                       'generates', 'keeps_key', 'on_this_machine', 'same_address', 'supports', 'validate_url', 'bare'}
+                       'generates', 'keeps_key', 'on_this_machine', 'same_address', 'supports', 'validate_url', 'bare',
+                       'THINKING', 'thinking_values'}
 
 
 def view_modules():

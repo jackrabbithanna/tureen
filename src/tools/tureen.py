@@ -592,8 +592,9 @@ class GenerateText(_AsksAModel):
     stored as `text#n`. With `schema`, the schema is checked first, and the reply is checked against it and its JSON
     is the result's `structured`.
 
-    What it cost is not known: the chat's providers report tokens and no cost, so `cost` is None and the run's cost
-    budget does not count this tool's calls. A paid host is still asked about by its class."""
+    What it cost is what its host said, else its tokens at the prices the model's details list
+    (`chat_run.reply_cost`), which the run's cost budget counts; None where neither says, a cost not known. A paid
+    host is asked about by its class."""
     name = 'generate_text'
     description = ('Ask another model for text: a prompt, with an optional system prompt and images as '
                    '{"ref": "image#n"}. Name the model by role (writer by default) or as model {"host", "name"} from '
@@ -648,8 +649,8 @@ class GenerateText(_AsksAModel):
         wire = WireOptions(options=options, system=args.get('system'), format=copy.deepcopy(schema))
         named, host_id = host['name'], host['id']
         try:
-            _found, connection, sees = chat_run.check_target(self.app, {'hostId': host_id, 'model': model}, wire,
-                                                             False, cancel)
+            _found, connection, sees, details = chat_run.check_target(self.app, {'hostId': host_id, 'model': model},
+                                                                      wire, False, cancel)
         except RequestCancelled:
             return self.stopped(host, model)
         except Exception as exc:
@@ -684,7 +685,8 @@ class GenerateText(_AsksAModel):
                 return self.stopped(host, model)
             return self.failed(host, model, exc)
         usage = chat_run._usage(connection.kind, model, {key: done[key] for key in METRIC_KEYS if key in done})
-        figures: dict = dict(host=host_id, model=model, usage=usage, elapsed_seconds=time.monotonic() - began)
+        figures: dict = dict(host=host_id, model=model, usage=usage, cost=chat_run.reply_cost(details, usage, done),
+                             elapsed_seconds=time.monotonic() - began)
         if not text.strip():
             return ToolResult(error=f'{model} on {named} gave an empty reply.', **figures)
         try:

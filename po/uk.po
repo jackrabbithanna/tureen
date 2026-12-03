@@ -2129,7 +2129,7 @@ msgstr "Параметри"
 msgid "Tool Calling"
 msgstr "Виклики інструментів"
 
-#: src/tab.py:141 src/widgets/chat_input.ui:46
+#: src/tab.py:141 src/widgets/chat_input.ui:46 src/widgets/agent_view.py
 msgid "Thinking"
 msgstr "Міркування"
 
@@ -7199,3 +7199,48 @@ msgstr "Усі моделі"
 #, python-brace-format
 msgid "Remove {0} on {1}"
 msgstr "Вилучити {0} на {1}"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
+msgstr "Наступний запит не надіслано: з {0} токенами для відповіді він потребував би близько {1} токенів, а контекст моделі вміщує {2}."
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: it would need about {0} tokens, and the model’s context holds {1}."
+msgstr "Наступний запит не надіслано: він потребував би близько {0} токенів, а контекст моделі вміщує {1}."
+
+#: src/agent/loop.py
+msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
+msgstr "Відповідь моделі обірвалася на межі довжини, коли вона писала виклик інструмента, навіть після попередження."
+
+#: src/settings_registry.py
+msgid "Maximum reply length (tokens)"
+msgstr "Максимальна довжина відповіді (токени)"
+
+#: src/settings_registry.py
+msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
+msgstr "Скільки токенів може містити кожна відповідь оркестратора агента. 0 або порожнє поле залишає це хосту."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0} of a ${1} budget"
+msgstr "Витрачено досі: ${0} з бюджету ${1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0}"
+msgstr "Витрачено досі: ${0}"
+
+#: src/widgets/agent_view.py
+msgid "Some of what the run used has no known cost: its host did not say, and it lists no prices."
+msgstr "Частина того, що використав запуск, не має відомої вартості: його хост її не повідомив і не наводить цін."
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
+msgstr "Відповідь обірвалася на межі довжини під час написання виклику інструмента, тож жоден її виклик не виконано."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
+msgstr "Цей запит заповнює близько {percent} контексту моделі: близько {used} з його {limit} токенів."

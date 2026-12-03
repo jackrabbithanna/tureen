@@ -188,12 +188,19 @@ def _limit(call: Call) -> Optional[Limit]:
         allowed = calls + call.raised_calls
         if call.tool_calls + 1 > allowed:  # this call would be one more
             return Limit(MAX_TOOL_CALLS, calls, call.raised_calls, call.tool_calls + 1 - allowed)
-    budget = _setting(call, COST_BUDGET)
-    if budget is not None and call.spent is not None:
-        allowed = budget + call.raised_budget
-        if call.spent > allowed:
-            return Limit(COST_BUDGET, budget, call.raised_budget, call.spent - allowed)
-    return None
+    return budget_limit(call.settings, call.profile, call.spent, call.raised_budget)
+
+
+def budget_limit(settings: Mapping[str, Any], profile: str, spent: Optional[float], raised: float) -> Optional[Limit]:
+    """Whether a run that has spent `spent` (None when not known, which never stops a run) has passed
+    `limits.cost_budget` (the run's value, or the profile's built-in default) with what was granted beyond it
+    (`raised`)."""
+    descriptor = DEFAULTS[COST_BUDGET]
+    budget = settings[COST_BUDGET] if COST_BUDGET in settings else descriptor.profile_defaults.get(
+        profile, descriptor.default)
+    if budget is None or spent is None or spent <= budget + raised:
+        return None
+    return Limit(COST_BUDGET, budget, raised, spent - (budget + raised))
 
 
 def turn_limit(settings: dict, profile: str, turns: int, raised: float) -> Optional[Limit]:

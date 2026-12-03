@@ -13,6 +13,7 @@ import engine_modes
 import test_engine
 import test_tool_run
 from engine_kind import WAIT
+from provider_fixture import provider_patch
 from src.agent import loop, presets, request
 from src.agent.loop import AgentKind, NUDGE, request_record, send_params, system_prompt
 from src.engine import events as ev
@@ -41,6 +42,10 @@ class AgentCase(LoopCase):
         preset = patch.dict(presets.PRESETS, {presets.CONDUCTOR: kit})
         preset.start()
         self.addCleanup(preset.stop)
+        # The models the host has loaded, which a run asks the context of (`agent.context`): none, unless a test says.
+        running = provider_patch('running', return_value=[])
+        self.running = running.start()
+        self.addCleanup(running.stop)
         super().setUp()
 
     def run_agent(self, *replies, prompt='Do it.', target=TARGET, profile='tab', **fields):

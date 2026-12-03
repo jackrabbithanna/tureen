@@ -2035,7 +2035,7 @@ msgstr "选项"
 msgid "Tool Calling"
 msgstr "工具调用"
 
-#: src/tab.py:141 src/widgets/chat_input.ui:46
+#: src/tab.py:141 src/widgets/chat_input.ui:46 src/widgets/agent_view.py
 msgid "Thinking"
 msgstr "思考"
 
@@ -6995,3 +6995,48 @@ msgstr "所有模型"
 #, python-brace-format
 msgid "Remove {0} on {1}"
 msgstr "移除 {1} 上的 {0}"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
+msgstr "下一个请求未发送：为回复保留 {0} 个令牌后，它约需 {1} 个令牌，而模型的上下文只能容纳 {2} 个。"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: it would need about {0} tokens, and the model’s context holds {1}."
+msgstr "下一个请求未发送：它约需 {0} 个令牌，而模型的上下文只能容纳 {1} 个。"
+
+#: src/agent/loop.py
+msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
+msgstr "模型的回复在编写工具调用时于长度上限处被截断，即使已告知它也是如此。"
+
+#: src/settings_registry.py
+msgid "Maximum reply length (tokens)"
+msgstr "最大回复长度（令牌）"
+
+#: src/settings_registry.py
+msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
+msgstr "代理的编排器每次回复最多可包含的令牌数。0 或留空则由主机决定。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0} of a ${1} budget"
+msgstr "目前已花费：${0}，预算 ${1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0}"
+msgstr "目前已花费：${0}"
+
+#: src/widgets/agent_view.py
+msgid "Some of what the run used has no known cost: its host did not say, and it lists no prices."
+msgstr "此次运行所用的部分内容费用未知：其主机没有说明，也没有列出价格。"
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
+msgstr "回复在编写工具调用时于长度上限处被截断，因此其中的调用均未运行。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
+msgstr "此请求约占模型上下文的 {percent}：{limit} 个令牌中约 {used} 个。"

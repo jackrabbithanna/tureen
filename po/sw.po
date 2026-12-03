@@ -2130,7 +2130,7 @@ msgstr "Chaguo"
 msgid "Tool Calling"
 msgstr "Miito ya zana"
 
-#: src/tab.py:141 src/widgets/chat_input.ui:46
+#: src/tab.py:141 src/widgets/chat_input.ui:46 src/widgets/agent_view.py
 msgid "Thinking"
 msgstr "Ufikiri"
 
@@ -7203,3 +7203,48 @@ msgstr "Kila modeli"
 #, python-brace-format
 msgid "Remove {0} on {1}"
 msgstr "Ondoa {0} kwenye {1}"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
+msgstr "Ombi linalofuata halikutumwa: likiwekea jibu tokeni {0} lingehitaji takriban tokeni {1}, na muktadha wa modeli unachukua {2}."
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: it would need about {0} tokens, and the model’s context holds {1}."
+msgstr "Ombi linalofuata halikutumwa: lingehitaji takriban tokeni {0}, na muktadha wa modeli unachukua {1}."
+
+#: src/agent/loop.py
+msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
+msgstr "Jibu la modeli lilikatika kwenye kikomo chake cha urefu ilipokuwa ikiandika mwito wa zana, hata baada ya kuambiwa."
+
+#: src/settings_registry.py
+msgid "Maximum reply length (tokens)"
+msgstr "Urefu wa juu wa jibu (tokeni)"
+
+#: src/settings_registry.py
+msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
+msgstr "Idadi ya tokeni ambazo kila jibu la mratibu wa wakala linaweza kubeba. 0 au tupu huachia seva pangishi."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0} of a ${1} budget"
+msgstr "Kilichotumika hadi sasa: ${0} kati ya bajeti ya ${1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0}"
+msgstr "Kilichotumika hadi sasa: ${0}"
+
+#: src/widgets/agent_view.py
+msgid "Some of what the run used has no known cost: its host did not say, and it lists no prices."
+msgstr "Baadhi ya kile ambacho uendeshaji ulitumia hakina gharama inayojulikana: seva pangishi yake haikusema, na haiorodheshi bei."
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
+msgstr "Jibu lilikatika kwenye kikomo chake cha urefu likiandika mwito wa zana, kwa hivyo hakuna mwito wake ulioendeshwa."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
+msgstr "Ombi hili linajaza takriban {percent} ya muktadha wa modeli: takriban {used} kati ya tokeni zake {limit}."

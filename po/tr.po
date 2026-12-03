@@ -2113,7 +2113,7 @@ msgstr "Seçenekler"
 msgid "Tool Calling"
 msgstr "Araç çağırma"
 
-#: src/tab.py:141 src/widgets/chat_input.ui:46
+#: src/tab.py:141 src/widgets/chat_input.ui:46 src/widgets/agent_view.py
 msgid "Thinking"
 msgstr "Akıl yürütme"
 
@@ -7164,3 +7164,48 @@ msgstr "Tüm modeller"
 #, python-brace-format
 msgid "Remove {0} on {1}"
 msgstr "{1} üzerindeki {0} modelini kaldır"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
+msgstr "Sonraki istek gönderilmedi: yanıt için {0} belirteç ayrıldığında yaklaşık {1} belirteç gerekir, modelin bağlamı ise {2} belirteç alır."
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: it would need about {0} tokens, and the model’s context holds {1}."
+msgstr "Sonraki istek gönderilmedi: yaklaşık {0} belirteç gerekir, modelin bağlamı ise {1} belirteç alır."
+
+#: src/agent/loop.py
+msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
+msgstr "Modelin yanıtı, bir araç çağrısı yazarken uzunluk sınırında kesildi; bu kendisine söylendikten sonra bile."
+
+#: src/settings_registry.py
+msgid "Maximum reply length (tokens)"
+msgstr "En uzun yanıt (belirteç)"
+
+#: src/settings_registry.py
+msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
+msgstr "Bir ajanın düzenleyicisinin her yanıtının en fazla kaç belirteç içerebileceği. 0 ya da boş bırakmak bunu sunucuya bırakır."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0} of a ${1} budget"
+msgstr "Şimdiye kadar harcanan: ${1} bütçenin ${0} kadarı"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0}"
+msgstr "Şimdiye kadar harcanan: ${0}"
+
+#: src/widgets/agent_view.py
+msgid "Some of what the run used has no known cost: its host did not say, and it lists no prices."
+msgstr "Çalıştırmanın kullandıklarının bir kısmının maliyeti bilinmiyor: sunucusu söylemedi ve fiyat listelemiyor."
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
+msgstr "Yanıt bir araç çağrısı yazılırken uzunluk sınırında kesildi, bu yüzden çağrılarının hiçbiri çalıştırılmadı."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
+msgstr "Bu istek modelin bağlamının yaklaşık {percent} kadarını dolduruyor: {limit} belirtecinin yaklaşık {used} kadarı."

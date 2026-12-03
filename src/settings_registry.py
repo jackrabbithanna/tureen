@@ -3,7 +3,7 @@ Read by the store, which checks each value against it, and by Preferences, which
 from gettext import gettext as _
 
 from . import settings_policy
-from .settings_descriptors import ACTIVITY, Descriptor, Registry
+from .settings_descriptors import ACTIVITY, LIMITS, Descriptor, Registry
 
 DEFAULT_MODEL = Descriptor('default_model', 'text', None, nullable=True,
                            label=lambda: _('Default model'),
@@ -23,6 +23,10 @@ DEFAULT_AGENT_PROMPT = (
     'a tool, read its result, then decide the next step. Do not guess what a tool would return; call it. If a call '
     'fails or is refused, read why, then try another way or tell the user. When the task is done, or you cannot go '
     'further, answer the user plainly: what you did, what you found, and anything left to do.')
+# The most tokens each reply of an agent's orchestrator may hold (step 4, WP-106), sent as the request's maximum output
+# tokens (`num_predict`); 0 or empty leaves it to the host. Read by its loop (`agent.loop`).
+MAX_OUTPUT = 'agent.max_output_tokens'
+DEFAULT_MAX_OUTPUT = 4096
 DESCRIPTORS = (
     DEFAULT_MODEL,
     Descriptor(RECORD_COMMANDS, 'switch', True,
@@ -35,6 +39,11 @@ DESCRIPTORS = (
                help=lambda: _('How long commands and tool runs are kept before they are removed. 0 keeps them '
                               'for ever.'),
                group=ACTIVITY, shown=True),
+    Descriptor(MAX_OUTPUT, 'number', DEFAULT_MAX_OUTPUT, integer=True, minimum=0, nullable=True,
+               label=lambda: _('Maximum reply length (tokens)'),
+               help=lambda: _('How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it '
+                              'to the host.'),
+               per_profile=True, session=True, group=LIMITS, shown=True),
     Descriptor(AGENT_PROMPT, 'text', DEFAULT_AGENT_PROMPT,
                label=lambda: _('Agent instructions'),
                help=lambda: _('What an agent is told about its work, after the rules Tureen gives it.')),

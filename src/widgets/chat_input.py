@@ -2,7 +2,8 @@ from typing import Any, Dict, List, Optional
 from gettext import gettext as _, ngettext
 from gi.repository import Gtk, GObject, Gio, GLib, Gdk, Pango
 from ..model_summary import prices, summary_parts
-from ..providers import RequestCancelled, generates, supports
+from ..providers import RequestCancelled, generates, supports, thinking_values
+from ..providers.base import THINKING
 from .search import searchable
 from .composer import Composer  # noqa: F401 - registers the type chat_input.ui names
 
@@ -97,19 +98,10 @@ class ChatInput(Gtk.Box):
         self._set_thinking_options(None)
 
     def _set_thinking_options(self, details):
-        values = [None, False, True, 'low', 'medium', 'high', 'max']
-        labels = [_('Model default'), _('Off'), _('On'), _('Low'), _('Medium'), _('High'), _('Max')]
-        if details is not None:
-            family = details.get('details', {}).get('family', '').replace('-', '').lower()
-            if details.get('thinking_levels') is not None:
-                offered = [(value, label) for value, label in zip(values, labels)
-                           if value is None or value in details['thinking_levels']]
-                values, labels = [v for v, _label in offered], [label for _v, label in offered]
-            elif family == 'gptoss':
-                values = [None, 'low', 'medium', 'high']
-                labels = [_('Model default'), _('Low'), _('Medium'), _('High')]
-            elif supports(details, 'thinking') is False:
-                values, labels = [None], [_('Model default')]
+        named = dict(zip(THINKING, [_('Model default'), _('Off'), _('On'), _('Low'), _('Medium'), _('High'),
+                                    _('Max')]))
+        values = thinking_values(details)
+        labels = [named[value] for value in values]
         self._setting_thinking = True
         desired = self._desired_thinking
         self._thinking_values = values

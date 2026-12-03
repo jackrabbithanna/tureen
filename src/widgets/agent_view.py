@@ -14,6 +14,7 @@ The tools switched on are the session's settings (`request.tools`); a tab with n
 Nothing switched, a run has its preset's default, which `tools/list` names for the preset and the switches show.
 Closing the tab stops a run that works, keeping what it said; one that waits keeps waiting.
 """
+from decimal import Decimal
 from gettext import gettext as _
 import json
 import logging
@@ -31,6 +32,8 @@ from ..engine import records as rec
 from ..engine.connection import ConnectionClosed
 from ..engine.errors import TaskGenerationMismatchError
 from ..image_generation import OPTIONS as IMAGE_OPTIONS
+from ..model_summary import amount
+from ..providers import thinking_values
 from ..records import WireOptions
 from ..sending import check_target
 from . import timeline as tl
@@ -44,9 +47,13 @@ from .session_guards import GuardPanel
 from .tool_switches import ToolSwitches
 from .tool_view import figures, text_result, tool_renderers
 
-# How a reply's end says what the next turn is to do (`agent.loop.AGAIN`, `REASONED`, `EMPTY`), and that a stuck
-# loop's warning went with its request (`agent.stuck.WARNED`): the loop's names, kept here so the view stays light.
-AGAIN, REASONED, EMPTY, WARNED = 'again', 'reasoned', 'empty', 'warned'
+# How a reply's end says what the next turn is to do (`agent.loop.AGAIN`, `REASONED`, `EMPTY`, `CUT`), that a stuck
+# loop's warning went with its request (`agent.stuck.WARNED`), and its request's size against the model's context
+# (`agent.loop.CONTEXT`, `NEAR_FULL`): the loop's names, kept here so the view stays light.
+AGAIN, REASONED, EMPTY, CUT, WARNED = 'again', 'reasoned', 'empty', 'cut', 'warned'
+CONTEXT, NEAR_FULL = 'context', 'nearFull'
+# The setting a run's spending is checked against (`settings_policy`).
+COST_BUDGET = 'limits.cost_budget'
 TURN = 'turn'
 # The profile an agent's run starts from, and the role whose model is the orchestrator's (`settings_store`).
 AGENT_PROFILE = 'agent'
@@ -86,6 +93,59 @@ def _quiet(fields):
     """Whether a reply is drawn as nothing: it ended having said nothing (reasoning alone, calls alone, an empty
     reply or a failed request), which its step's note or its calls' cards say instead."""
     return fields.get('role') == 'assistant' and not fields.get('text') and not fields.get('open')
+
+
+def _cost(ours):
+    cost = ours.get('cost')
+    found = cost.get('amount') if isinstance(cost, dict) else None
+    return found if isinstance(found, (int, float)) and not isinstance(found, bool) else None
+
+
+def spending(reader):
+    """What a run has spent as its log says: (the cost known, in US dollars, or None; whether some is not known).
+    A reply's cost is on its end, a tool's on its result; a reply a host answered, or a call that asked a model, with
+    no cost is spending not known."""
+    known, unknown = None, False
+    for item in _walk(reader.root):
+        ours = _ours(item.fields)
+        if item.kind == rd.MESSAGE and item.fields.get('role') == 'assistant':
+            asked = bool(ours.get('metrics'))
+        elif item.kind == rd.TOOL_CALL:
+            asked = isinstance(ours.get('host'), str)
+        else:
+            continue
+        cost = _cost(ours)
+        if cost is not None:
+            known = (known or 0) + cost
+        elif asked:
+            unknown = True
+    return known, unknown
+
+
+def spending_words(reader):
+    """The status line of a run's spending and its budget, or '' when there is nothing to say."""
+    known, unknown = spending(reader)
+    budget = ((reader.root.fields.get('request') or {}).get('settings') or {}).get(COST_BUDGET)
+    budget = budget.get('value') if isinstance(budget, dict) else None
+    budget = budget if isinstance(budget, (int, float)) and not isinstance(budget, bool) else None
+    if known is None and budget is None:
+        return ''
+    spent = amount(Decimal(str(known or 0)))
+    # Translators: what an agent's run has spent so far, in US dollars, and its budget.
+    lines = [_('Spent so far: ${0} of a ${1} budget').format(spent, amount(Decimal(str(budget))))
+             if budget is not None else _('Spent so far: ${0}').format(spent)]
+    if unknown:
+        lines.append(_('Some of what the run used has no known cost: its host did not say, and it lists no prices.'))
+    return '\n'.join(lines)
+
+
+def thinks(details):
+    """Whether a model's details say its thinking can be switched on and off: they offer Off and some setting that
+    thinks. Not known (None), they do not."""
+    if details is None:
+        return False
+    values = thinking_values(details)
+    return any(value is False for value in values) and any(value not in (None, False) for value in values)
 
 
 def decide_result(fields, host_name=lambda host_id: None):
@@ -207,6 +267,9 @@ class AgentTab(Gtk.Box):
         self._draft_target = bool(draft and (draft.get('settings') or {}).get('target'))
         # The role orchestrator's binding the picker started from (`_read_orchestrator`), or None.
         self._role_target = None
+        # Thinking switched on or off for the session's runs; None until switched, when a run has it off.
+        self._thinking = None
+        self._showing_thinking = False
         self.draft = DraftController(engine, self.mode, self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=saved['id'] if saved else None)
         self.draft.restoring = True
@@ -232,6 +295,9 @@ class AgentTab(Gtk.Box):
                                 margin_start=12, margin_end=12, visible=False, css_classes=['error'])
         self.progress = Gtk.Label(wrap=True, xalign=0, margin_start=12, margin_end=12, visible=False,
                                   css_classes=['dim-label'])
+        # The newest run's spending, and its budget where one is set.
+        self.spending = Gtk.Label(wrap=True, xalign=0, margin_start=12, margin_end=12, visible=False,
+                                  css_classes=['dim-label'])
         # While a run works: a message for the orchestrator, given between turns, and its controls.
         self.steer_box = Gtk.Box(spacing=6, margin_start=12, margin_end=12, visible=False)
         self.steer_entry = Gtk.Entry(hexpand=True, placeholder_text=_('Tell the orchestrator something'))
@@ -248,7 +314,7 @@ class AgentTab(Gtk.Box):
         self.continue_button.connect('clicked', lambda *args: self.carry_on())
         self.controls.append(self.pause_button)
         self.controls.append(self.continue_button)
-        for child in (self.notice, self.progress, self.steer_box, self.controls):
+        for child in (self.notice, self.progress, self.spending, self.steer_box, self.controls):
             self.append(child)
 
         # The editor: the task, the orchestrator, the tools, and Run and Stop.
@@ -272,6 +338,14 @@ class AgentTab(Gtk.Box):
         orchestrator.append(Gtk.Label(label=_('Orchestrator'), xalign=0, css_classes=['heading']))
         orchestrator.append(self.picker)
         self.editor.append(orchestrator)
+        # Thinking, for a model that can think: off unless switched on.
+        self.thinking_row = Gtk.Box(spacing=12, visible=False)
+        self.thinking_row.append(Gtk.Label(label=_('Thinking'), xalign=0, hexpand=True))
+        self.thinking_switch = Gtk.Switch(valign=Gtk.Align.CENTER)
+        self.thinking_switch.update_property([Gtk.AccessibleProperty.LABEL], [_('Thinking')])
+        self.thinking_switch.connect('notify::active', self._thinking_switched)
+        self.thinking_row.append(self.thinking_switch)
+        self.editor.append(self.thinking_row)
         self.tools_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
         self.tools_list.update_property([Gtk.AccessibleProperty.LABEL], [_('Tools')])
         self.tools_expander = Gtk.Expander(label=_('Tools'), child=Gtk.ScrolledWindow(
@@ -316,6 +390,8 @@ class AgentTab(Gtk.Box):
 
     def read_draft(self):
         settings = dict(target=self.picker.value(), tools=None if self._tools is None else list(self._tools))
+        if self._thinking is not None:
+            settings['thinking'] = self._thinking
         if self.strategy.chat_id is None:
             settings['guards'] = self.guards.values()  # a session's are its settings'
         return dict(text=self.chat_input.entry.read_draft(), settings=settings)
@@ -330,6 +406,8 @@ class AgentTab(Gtk.Box):
         # A session's tools are its settings', which its runs get; a draft's are kept only before there is one.
         if self.strategy.chat_id is None and 'tools' in settings:
             self._tools = presets.names(settings.get('tools'))
+        if self.strategy.chat_id is None and isinstance(settings.get('thinking'), bool):
+            self._thinking = settings['thinking']
         if self.strategy.chat_id is None and 'guards' in settings:
             self.guards.restore(settings.get('guards'))
         self.draft.restored(draft)
@@ -411,7 +489,8 @@ class AgentTab(Gtk.Box):
                 found = None
             try:
                 made = self.engine.get_session({'contextId': session})
-                tools = SimpleNamespace(names=presets.requested(made['settings'] if made else {}).get('tools'))
+                given = presets.requested(made['settings'] if made else {})
+                tools = SimpleNamespace(names=given.get('tools'), thinking=given.get('thinking'))
             except Exception:
                 tools = None
             GLib.idle_add(read, found, tools)
@@ -423,6 +502,8 @@ class AgentTab(Gtk.Box):
             self._tools_failed = tools is None
             if tools is not None:
                 self._tools = tools.names
+                if isinstance(tools.thinking, bool):
+                    self._thinking = tools.thinking
             if found and not self.draft.dirty:
                 self.restore_draft(found)
             self._tools_listed()
@@ -517,20 +598,41 @@ class AgentTab(Gtk.Box):
         self._label_tools()
         self.draft.changed()
         if self.strategy.chat_id:
-            self._write_tools()
+            self._write_request()
         self._changed()
 
-    def _write_tools(self):
-        """Keep the tools switched on in the session's settings (`request.tools`), the other settings as they are;
-        one write at a time, the last switched written last."""
+    def _thinking_switched(self, *args):
+        if self._showing_thinking:
+            return
+        self._thinking = self.thinking_switch.get_active()
+        self.draft.changed()
+        if self.strategy.chat_id:
+            self._write_request()
+        self._changed()
+
+    def _request_part(self):
+        """What the session's settings keep for its next run (`request`): the tools switched on and thinking, each
+        once chosen; None when neither was."""
+        tools = self.tool_names()
+        if tools is None and self._thinking is None:
+            return None
+        part = {'kind': 'agent', 'preset': self.preset}
+        if tools is not None:
+            part['tools'] = list(tools)
+        if self._thinking is not None:
+            part['thinking'] = self._thinking
+        return part
+
+    def _write_request(self):
+        """Keep the tools switched on and thinking in the session's settings (`request`), the other settings as they
+        are; one write at a time, the last switched written last."""
         session = self.strategy.chat_id
-        if session is None or self._tools is None:
+        if session is None or self._request_part() is None:
             return
         if self._writing:
             self._write_again = True
             return
-        self._writing, tools = True, self.tool_names()
-
+        self._writing, part = True, self._request_part()
 
         def written(_result, error):
             self._writing = False
@@ -541,9 +643,9 @@ class AgentTab(Gtk.Box):
                 self._changed()
             if self._write_again:
                 self._write_again = False
-                self._write_tools()
+                self._write_request()
         # In the guardrails' queue: one write of the session's settings at a time, none lost between two.
-        self.guards.change_parts({'request': {'kind': 'agent', 'preset': self.preset, 'tools': tools}}, written)
+        self.guards.change_parts({'request': part}, written)
 
     # Running.
 
@@ -595,8 +697,10 @@ class AgentTab(Gtk.Box):
         carried = None
         if self.strategy.chat_id is None:
             carried = self.guards.values()
-            if tools is not None:
-                carried['request'] = {'kind': 'agent', 'preset': self.preset, 'tools': list(tools)}
+            if self._request_part() is not None:
+                carried['request'] = self._request_part()
+        # Thinking as switched, for a model that can think; else the run's default (off) or the session's.
+        thinking = self.thinking_switch.get_active() if self.thinking_row.get_visible() else None
         self.draft.flush()
         session, draft_id, revision = self.strategy.chat_id, self.draft.id, self.draft.revision
         # A new session's id is chosen here, so that a send whose answer is lost can be looked for in it.
@@ -616,8 +720,9 @@ class AgentTab(Gtk.Box):
                 self.draft.settle()  # the draft's writes asked before are stored first
                 if sending.cancel.is_cancelled():
                     return
-                sent.params = send_params(prompt, target, context_id=context, tools=tools, preset=self.preset,
-                                          draft=(draft_id, revision), session_settings=carried or None)
+                sent.params = send_params(prompt, target, thinking=thinking, context_id=context, tools=tools,
+                                          preset=self.preset, draft=(draft_id, revision),
+                                          session_settings=carried or None)
                 sent.task = self.engine.send(sent.params)
                 made = self.engine.get_session({'contextId': sent.task['contextId']})
                 sent.title = made['title'] if made else None
@@ -1038,6 +1143,14 @@ class AgentTab(Gtk.Box):
         notes = [figures['note'] for figures in said]
         return (last.id, '\n'.join(notes)) if notes else None
 
+    def _unplaced_note(self, reader):
+        """How a run ended, where its closing says and nothing was drawn to stand under; else None."""
+        said = [(stretch.fields.get('figures') or {}).get('note') for stretch in reader.root.children]
+        said = [note for note in said if isinstance(note, str) and note]
+        drawn = any((item.kind == rd.MESSAGE and item.fields.get('role') == 'assistant' and not _quiet(item.fields))
+                    or item.kind in (rd.TOOL_CALL, rd.INTERRUPT) for item in _walk(reader.root))
+        return '\n'.join(said) if said and not drawn else None
+
     def _note_of(self, row):
         reader = self._reader_of(row)
         found = self._run_note(reader) if reader is not None else None
@@ -1058,8 +1171,17 @@ class AgentTab(Gtk.Box):
                 lines.append(_('The reply held only reasoning, so the model was asked again.'))
             elif ours.get(AGAIN) == EMPTY:
                 lines.append(_('The reply was empty, so the model was asked to answer or call a tool.'))
+            elif ours.get(AGAIN) == CUT:
+                lines.append(_('The reply was cut off at its length limit while it wrote a tool call, so no call of it '
+                               'was run.'))
             if ours.get(WARNED):
                 lines.append(_('The model was warned that it was repeating a call.'))
+            size = ours.get(CONTEXT)
+            if ours.get(NEAR_FULL) and isinstance(size, dict) and isinstance(size.get('limit'), int):
+                used = (size.get('tokens') or 0) + (size.get('output') or 0)
+                lines.append(_('This request fills about {percent} of the model’s context: about {used} of its '
+                               '{limit} tokens.').format(percent=f"{-(-100 * used // size['limit'])}%", used=used,
+                                                         limit=size['limit']))
         return '\n'.join(lines) or None
 
     def _tool_labels(self, row):
@@ -1225,10 +1347,26 @@ class AgentTab(Gtk.Box):
                 text = _('Pausing after this turn…')
         if self._stopping and (running or waiting):
             text = _('Stopping…')
+        elif reader is not None and not sending and not running:
+            # A run that ended before anything was drawn to stand under (a first request too large to send).
+            unplaced = self._unplaced_note(reader)
+            text = f'{text}\n{unplaced}' if text and unplaced else text or unplaced or ''
         self.progress.set_text(text)
         self.progress.set_visible(bool(text))
+        said = spending_words(reader) if reader is not None else ''
+        self.spending.set_text(said)
+        self.spending.set_visible(bool(said))
+        self._show_thinking()
         self.emit('request-changed')
         self._finish_close()
+
+    def _show_thinking(self):
+        """The Thinking switch, shown for a model whose details say it can think, as switched (off until then)."""
+        self.thinking_row.set_visible(thinks(self.picker.input.selected_details()))
+        showing, self._showing_thinking = self._showing_thinking, True
+        self.thinking_switch.set_active(bool(self._thinking))
+        self._showing_thinking = showing
+        self.thinking_switch.set_sensitive(self.sending is None)
 
     def show_message(self, uid):
         """Bring a search hit, by its message's id, into view, once the page holding it is in."""

@@ -1,0 +1,152 @@
+"""How full a model's context is before a request is sent, without a tokeniser: an estimate from characters, made
+truer by what the host said of the request before. Pure.
+
+The estimate is `context.estimate_tokens` (UTF-8 bytes ÷ 4, rounded up) over the request as a host is sent it: each
+message as JSON, its images left out and counted at `IMAGE_TOKENS` each, a few tokens more for each message's frame
+(`FRAME_TOKENS`), and the tool definitions as JSON. It runs low for dense text and many languages, so where the
+run's previous request was counted by its host (its reply's `prompt_eval_count`), the count stands for the part sent
+then and the estimate for what was added since; the higher of that and the estimate is taken, since a host that
+reuses a cached prefix may count only what it read anew.
+
+The context a model has is the one it is loaded with (`window`). A `num_ctx` the request itself is sent with rules.
+A host that sets the context per request (`Capabilities.context_size`: Ollama) loads a model with its own default,
+whatever the most the model takes (its details' `context_length`, from the model's information), and cuts what does
+not fit without a word; so there the context is the size the host says the model is loaded with (`/api/ps`'s
+`context_length`), else the `num_ctx` its parameters name (a Modelfile's), never more than the most; and where
+neither is known it is not known: nothing is refused or warned of, and the figures say the most, not that it fits.
+Elsewhere it is what the details say: as loaded where the host says (LM Studio's loaded instance), else the most the
+model takes (`context_length`, `max_context_length`); None where they say nothing. A request whose estimate and the
+reply's cap pass it is not sent; one that reaches `NEAR` of it is warned of, once each time it crosses."""
+import json
+import math
+import re
+from dataclasses import dataclass
+from typing import Any, Iterable, Optional
+
+from ..context import estimate_tokens
+
+# What one image is counted as: hosts do not say before, and models differ widely.
+IMAGE_TOKENS = 1024
+# What each message's frame (its role and the template's markers) is counted as.
+FRAME_TOKENS = 8
+# The share of the context from which a request is warned of.
+NEAR = 0.8
+
+
+@dataclass(frozen=True)
+class Fullness:
+    """A request against its model's context: `used`, the tokens it is reckoned to hold; `limit`, the model's
+    context, None where not known; `output`, the tokens kept for the reply (the output cap sent, else 0);
+    `estimate`, the plain estimate before what the host said of the request before was taken into account."""
+    used: int
+    limit: Optional[int]
+    output: int = 0
+    estimate: int = 0
+    # The most the model takes, where its details say: kept in the figures, never itself a limit where the context
+    # loaded is not known.
+    most: Optional[int] = None
+
+    @property
+    def over(self) -> bool:
+        """Whether the request and its reply cannot fit: it is not sent."""
+        return self.limit is not None and self.used + self.output > self.limit
+
+    @property
+    def near(self) -> bool:
+        """Whether the request and its reply reach `NEAR` of the context."""
+        return self.limit is not None and self.used + self.output >= NEAR * self.limit
+
+    @property
+    def percent(self) -> Optional[int]:
+        return None if not self.limit else math.ceil(100 * (self.used + self.output) / self.limit)
+
+    def figures(self) -> dict:
+        """What a reply's end keeps of it (`context`), for a reader and for the next request's estimate."""
+        made = {'estimate': self.estimate, 'tokens': self.used, 'output': self.output}
+        if self.limit is not None:
+            made['limit'] = self.limit
+        if self.most is not None:
+            made['most'] = self.most
+        return made
+
+
+def _size(value: Any) -> Optional[int]:
+    return value if type(value) is int and value > 0 else None
+
+
+@dataclass(frozen=True)
+class Window:
+    """A model's context: `limit`, the one it is loaded with, None where not known; `most`, the most it takes."""
+    limit: Optional[int]
+    most: Optional[int] = None
+
+
+def _parameter(details: Any, name: str) -> Optional[int]:
+    """A whole number a model's stored parameters name (Ollama's `/api/show` `parameters`, one per line)."""
+    text = details.get('parameters') if isinstance(details, dict) else None
+    found = re.search(rf'^\s*{name}\s+(\d+)\s*$', text, re.MULTILINE) if isinstance(text, str) else None
+    return _size(int(found[1])) if found else None
+
+
+def window(details: Any, options: Optional[dict] = None, per_request: bool = False,
+           loaded: Any = None) -> Window:
+    """The context a model is loaded with (see the module): the request's own `num_ctx` (`options`); for a host that
+    sets it per request (`per_request`), the size the host says it is loaded with (`loaded`), else the `num_ctx` of
+    its parameters, else not known; elsewhere what its details say. Never more than the most it takes."""
+    table = details if isinstance(details, dict) else {}
+    most = _size(table.get('context_length')) or _size(table.get('max_context_length'))
+    asked = _size((options or {}).get('num_ctx'))
+    if asked is None and not per_request:
+        return Window(most, most)
+    known = asked or _size(loaded) or _parameter(table, 'num_ctx')
+    return Window(min(known, most) if known and most else known, most)
+
+
+def estimate(messages: Iterable[dict], tools: Optional[list] = None) -> int:
+    """The tokens a request of `messages` (as a host is sent them) and `tools` (their definitions) is reckoned to
+    hold, rounded up."""
+    total = 0
+    for message in messages:
+        images = message.get('images') if isinstance(message, dict) else None
+        text = {key: value for key, value in message.items() if key != 'images'} if isinstance(message, dict) else message
+        total += estimate_tokens(json.dumps(text, ensure_ascii=False, default=str)) + FRAME_TOKENS
+        total += IMAGE_TOKENS * (len(images) if isinstance(images, list) else 0)
+    if tools:
+        total += estimate_tokens(json.dumps(tools, ensure_ascii=False, default=str))
+    return total
+
+
+def before(figures: Iterable[dict]) -> Optional[tuple]:
+    """(the estimate, the host's count) of the latest request whose reply's end kept both, from the ends' Tureen
+    metadata in order (`context`, and `metrics.prompt_eval_count`); None when none did."""
+    found = None
+    for ours in figures:
+        kept = ours.get('context') if isinstance(ours, dict) else None
+        counted = (ours.get('metrics') or {}).get('prompt_eval_count') if isinstance(ours, dict) else None
+        if isinstance(kept, dict) and type(kept.get('estimate')) is int and type(counted) is int and counted > 0:
+            found = (kept['estimate'], counted)
+    return found
+
+
+def was_near(kept: Any) -> bool:
+    """Whether a request whose reply's end kept `kept` (`Fullness.figures`) reached `NEAR` of the context."""
+    if not isinstance(kept, dict) or type(kept.get('tokens')) is not int:
+        return False
+    limit = kept.get('limit')
+    return Fullness(kept['tokens'], limit if type(limit) is int else None, kept.get('output') or 0).near
+
+
+def measure(messages: Iterable[dict], tools: Optional[list], limit: Optional[int], output: int = 0,
+            previous: Optional[tuple] = None, most: Optional[int] = None) -> Fullness:
+    """A request's `Fullness`: its estimate, raised to the host's count of the request before (`previous`, as
+    `before` gives it) and the estimate of what was added since, where that is higher."""
+    plain = estimate(messages, tools)
+    used = plain
+    if previous is not None:
+        was, counted = previous
+        used = max(plain, counted + max(0, plain - was))
+    return Fullness(used, limit, max(0, output or 0), plain, most)
+
+
+__all__ = ['FRAME_TOKENS', 'Fullness', 'IMAGE_TOKENS', 'NEAR', 'Window', 'before', 'estimate', 'measure', 'was_near',
+           'window']

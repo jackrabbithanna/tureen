@@ -2141,7 +2141,7 @@ msgstr "Opções"
 msgid "Tool Calling"
 msgstr "Chamadas de ferramentas"
 
-#: src/tab.py:141 src/widgets/chat_input.ui:46
+#: src/tab.py:141 src/widgets/chat_input.ui:46 src/widgets/agent_view.py
 msgid "Thinking"
 msgstr "Raciocínio"
 
@@ -7206,3 +7206,48 @@ msgstr "Todos os modelos"
 #, python-brace-format
 msgid "Remove {0} on {1}"
 msgstr "Remover {0} em {1}"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
+msgstr "A próxima solicitação não foi enviada: com {0} tokens reservados para a resposta, precisaria de cerca de {1} tokens, e o contexto do modelo comporta {2}."
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: it would need about {0} tokens, and the model’s context holds {1}."
+msgstr "A próxima solicitação não foi enviada: precisaria de cerca de {0} tokens, e o contexto do modelo comporta {1}."
+
+#: src/agent/loop.py
+msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
+msgstr "A resposta do modelo foi cortada no limite de tamanho enquanto escrevia uma chamada de ferramenta, mesmo depois de avisado."
+
+#: src/settings_registry.py
+msgid "Maximum reply length (tokens)"
+msgstr "Tamanho máximo da resposta (tokens)"
+
+#: src/settings_registry.py
+msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
+msgstr "Quantos tokens cada resposta do orquestrador de um agente pode conter. 0 ou vazio deixa para o host."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0} of a ${1} budget"
+msgstr "Gasto até agora: ${0} de um orçamento de ${1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0}"
+msgstr "Gasto até agora: ${0}"
+
+#: src/widgets/agent_view.py
+msgid "Some of what the run used has no known cost: its host did not say, and it lists no prices."
+msgstr "Parte do que a execução usou não tem custo conhecido: o host não informou e não lista preços."
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
+msgstr "A resposta foi cortada no limite de tamanho enquanto escrevia uma chamada de ferramenta, então nenhuma chamada dela foi executada."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
+msgstr "Esta solicitação ocupa cerca de {percent} do contexto do modelo: cerca de {used} de seus {limit} tokens."

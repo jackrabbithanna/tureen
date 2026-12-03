@@ -104,7 +104,7 @@ class GenerateKind(RunKind):
         parts = (context.message or {}).get('parts', [])
         urls = [part['url'] for part in parts if 'url' in part]
         try:
-            _host, connection, _sees = check_target(self.app, record['target'], wire, bool(urls), cancel)
+            _host, connection, _sees, _details = check_target(self.app, record['target'], wire, bool(urls), cancel)
             reason = unavailable(connection.capabilities, self.name)
             if reason:
                 raise ValueError(reason)

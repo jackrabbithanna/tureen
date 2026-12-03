@@ -28,6 +28,7 @@ import copy
 import dataclasses
 import json
 import logging
+import math
 import time
 import uuid
 
@@ -45,6 +46,7 @@ from .providers import ProviderError, RequestCancelled, supports, validate_url
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 from .run_derived import call_uid
 from .lanes import model_key
+from .model_summary import prices
 from .settings_policy import CHAT_TOOL_ROUNDS, DESCRIPTORS
 from .structured import schema_validator, validate_response
 from .tool_calling import InvalidTools, inspect_calls, parse_tools, valid_call
@@ -370,9 +372,10 @@ def request_from_arguments(arguments, target=None, resolve=None, context_id=None
 # The checks.
 
 def check_target(app, target, wire, images=False, cancellable=None):
-    """(host, connection, sees images) for the record's target, or ValueError (ProviderError for an address that
-    is not one, or a host that cannot say) saying what has to change first, as the tab says it. `images` says
-    whether this turn attaches any. Asks the host for its models, so it is called off the main loop."""
+    """(host, connection, sees images, the model's details or None) for the record's target, or ValueError
+    (ProviderError for an address that is not one, or a host that cannot say) saying what has to change first, as
+    the tab says it. `images` says whether this turn attaches any. Asks the host for its models, and for the model's
+    details when the catalog holds none, so it is called off the main loop."""
     cancellable = cancellable or Gio.Cancellable()
     host = app.storage.get_host(target['hostId']) if target.get('hostId') else None
     if not host:
@@ -399,7 +402,7 @@ def check_target(app, target, wire, images=False, cancellable=None):
     if images and sees is False:
         raise ValueError(_('Remove draft images or select a vision model to send.'))
     connection.check(wire, host, model, details)
-    return host, connection, sees
+    return host, connection, sees, details
 
 
 # The context of a turn.
@@ -899,14 +902,16 @@ class _Reply:
 class Spent:
     """What a stretch has used so far, told to the engine as it grows so that its close says it however the
     stretch ends: each reply's token usage and the usage of what its rounds' tools asked (`executor.spent_by`),
-    each once, their cost, and the figures of the last reply."""
+    each once, their cost (a reply's where its kind knows it, `reply_cost`), and the figures of the last reply."""
 
     def __init__(self):
         self.usages, self.cost, self.figures = [], None, {}
 
-    def replied(self, usage, figures):
+    def replied(self, usage, figures, cost=None):
         if usage:
             self.usages.append([usage])
+        if cost is not None:
+            self.cost = (self.cost or 0) + cost
         self.figures = dict(figures.get(ev.TUREEN) or {})
 
     def ran(self, spent):
@@ -1066,6 +1071,27 @@ def reply_figures(provider, model, reply, done):
     figures = ev.figures(first_token_seconds=reply.first, elapsed_seconds=time.monotonic() - reply.started,
                          done_reason=done.get('done_reason'))
     return metrics, usage, figures
+
+
+def reply_cost(details, usage, done):
+    """What a reply cost in US dollars: what its host said on its last chunk `done` (`cost`), else its token `usage`
+    at the prices its model's `details` list per token (`prompt`, `completion`, and `input_cache_read` for the input
+    read from a cache, where listed); None where neither says, which is a cost not known, never a free one."""
+    said = done.get('cost') if isinstance(done, dict) else None
+    if type(said) in (int, float) and math.isfinite(said) and said >= 0:
+        return float(said)
+    costs = prices(details)
+    entry = usage[0] if isinstance(usage, list) and len(usage) == 1 else usage
+    if not isinstance(entry, dict) or 'prompt' not in costs or 'completion' not in costs:
+        return None
+    given, made = entry.get('inputTokens'), entry.get('outputTokens')
+    if type(given) is not int or type(made) is not int:
+        return None
+    cached = entry.get('cachedInputTokens') if 'input_cache_read' in costs else None
+    cached = cached if type(cached) is int and 0 <= cached <= given else 0
+    amount = (costs['prompt'] * (given - cached) + costs.get('input_cache_read', 0) * cached
+              + costs['completion'] * made)
+    return float(amount)
 
 
 def said_nothing(reply, done, retried, host_name):
@@ -1244,7 +1270,7 @@ class ChatKind(RunKind):
         parts = (context.message or {}).get('parts', [])
         attached = first_ask and any('url' in part for part in parts)
         try:
-            host, connection, sees = check_target(app, record['target'], sending, attached, cancel)
+            host, connection, sees, _details = check_target(app, record['target'], sending, attached, cancel)
             if first_ask and knowledge.get('enabled') and choice != WITHOUT:
                 validate_rag(knowledge)
         except RequestCancelled:
