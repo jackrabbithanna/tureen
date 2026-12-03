@@ -5960,6 +5960,14 @@ msgid "A question: its name and its type, noul, choice, score or box; a choice o
 msgstr "एक प्रश्न: उसका नाम और उसका प्रकार, noul, choice, score या box; choice और score अपने विकल्प कोलन के बाद, अल्पविराम से अलग करके लेते हैं। एक से अधिक बार दिया जा सकता है"
 
 #: src/cli/decide.py
+msgid "NAME=TEXT"
+msgstr "नाम=पाठ"
+
+#: src/cli/decide.py
+msgid "What is asked of the question named NAME, of any type; some hosts refuse a noul question without it. May be given more than once"
+msgstr "नाम नामक प्रश्न में क्या पूछा गया है, किसी भी प्रकार का; कुछ होस्ट इसके बिना noul प्रश्न अस्वीकार करते हैं। एक से अधिक बार दिया जा सकता है"
+
+#: src/cli/decide.py
 msgid "FILE"
 msgstr "फ़ाइल"
 
@@ -5990,6 +5998,18 @@ msgstr "score में अधिकतम {0} स्तर होते है�
 #: src/cli/decide.py
 msgid "The question {0} is given twice."
 msgstr "प्रश्न {0} दो बार दिया गया है।"
+
+#: src/cli/decide.py
+msgid "Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”."
+msgstr "मानदंड नाम=पाठ होते हैं, किसी प्रश्न का नाम और उसमें क्या पूछा गया है, “{0}” नहीं।"
+
+#: src/cli/decide.py
+msgid "No --question gives the question {0} that --criteria names."
+msgstr "कोई --question वह प्रश्न {0} नहीं देता जिसका नाम --criteria लेता है।"
+
+#: src/cli/decide.py
+msgid "The criteria of the question {0} are given twice."
+msgstr "प्रश्न {0} के मानदंड दो बार दिए गए हैं।"
 
 #: src/cli/decide.py
 msgid "At most {0} images may be given."

@@ -118,6 +118,7 @@ complete -c tureen -n '__tureen_at "collections delete"' -l yes-delete -d 'Delet
 # tureen decide
 complete -c tureen -n '__tureen_at "decide"' -l state -x -d 'What the questions are asked about'
 complete -c tureen -n '__tureen_at "decide"' -l question -x -d 'A question: NAME=TYPE[:CHOICES]'
+complete -c tureen -n '__tureen_at "decide"' -l criteria -x -d 'What is asked of a question: NAME=TEXT'
 complete -c tureen -n '__tureen_at "decide"' -l image -r -F -d 'An image the questions are also about'
 complete -c tureen -n '__tureen_at "decide"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
 complete -c tureen -n '__tureen_at "decide"' -l model -x -d 'The model'

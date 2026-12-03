@@ -1,11 +1,15 @@
-"""`tureen decide --state TEXT --question NAME=TYPE[:CHOICES] … [--image FILE …]`: a run of kind `tool` of `decide`
-(`approver.run`; the call the person typed, so it is not asked about, on a paid host too). Its answers are printed
-one a line, `name: answer`, in the order the questions were given; with `--json`, the run's events.
+"""`tureen decide --state TEXT --question NAME=TYPE[:CHOICES] … [--criteria NAME=TEXT …] [--image FILE …]`: a run
+of kind `tool` of `decide` (`approver.run`; the call the person typed, so it is not asked about, on a paid host too).
+Its answers are printed one a line, `name: answer`, in the order the questions were given; with `--json`, the run's
+events.
 
 A question is `NAME=TYPE`, the type one of `TYPES`: `noul` (yes or no, answered with the probability of yes) and
 `box` (a region of an image) take nothing more; `choice` and `score` take their choices after a colon, parted by
-commas (`tone=choice:calm,angry`, `urgency=score:low,middle,high`). Anything else is bad arguments, said in words, with
-nothing sent.
+commas (`tone=choice:calm,angry`, `urgency=score:low,middle,high`). `--criteria NAME=TEXT` says what is asked of the
+question NAME, of any type: the question's `criteria` in the tool's arguments, which the run sends as its
+instructions; some hosts refuse a `noul` question without it. The text is all after the first `=`, stripped; it may
+hold `=` and `:`. Anything else is bad arguments, said in words, with nothing sent: a question or criteria that do not
+read, a question given twice, criteria given twice for one question or for a question no `--question` gives.
 
 **The model:** `--host` and `--model`, or `--role` (`model_options`); with none of them, none is named and the tool
 uses its own role, `judge`, and that role's binding. A role with no binding is the tool's error, in its words: the
@@ -37,6 +41,9 @@ def add(commands):
                         metavar=_('NAME=TYPE[:CHOICES]'),
                         help=_('A question: its name and its type, noul, choice, score or box; a choice or a score '
                                'takes its choices after a colon, parted by commas. May be given more than once'))
+    decide.add_argument('--criteria', dest='criteria', action='append', default=[], metavar=_('NAME=TEXT'),
+                        help=_('What is asked of the question named NAME, of any type; some hosts refuse a noul '
+                               'question without it. May be given more than once'))
     decide.add_argument('--image', dest='images', action='append', default=[], metavar=_('FILE'),
                         help=_('An image the questions are also about. May be given more than once'))
     model_options.add(decide)
@@ -89,13 +96,35 @@ def questions(given: list, output) -> Optional[dict]:
     return made
 
 
+def criteria(given: list, asked: dict, output) -> bool:
+    """Puts what each `--criteria NAME=TEXT` asks into its question in `asked`, as `criteria`; False once what is
+    wrong has been said."""
+    named = set()
+    for text in given:
+        name, equals, words = text.partition('=')
+        name, words = name.strip(), words.strip()
+        if not equals or not name or not words:
+            output.say(_('Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”.')
+                       .format(text))
+            return False
+        if name not in asked:
+            output.say(_('No --question gives the question {0} that --criteria names.').format(name))
+            return False
+        if name in named:
+            output.say(_('The criteria of the question {0} are given twice.').format(name))
+            return False
+        named.add(name)
+        asked[name]['criteria'] = words
+    return True
+
+
 def run_decide(arguments, service) -> int:
     output = service.output
     chosen = options.read(arguments, output)
     if chosen is None:
         return statuses.USAGE
     asked = questions(arguments.questions, output)
-    if asked is None:
+    if asked is None or not criteria(arguments.criteria, asked, output):
         return statuses.USAGE
     if len(arguments.images) > IMAGES:
         output.say(_('At most {0} images may be given.').format(IMAGES))

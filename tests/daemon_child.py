@@ -233,9 +233,10 @@ def decided(*args, images=None, **named):
     import base64
     import hashlib
     said = [arg for arg in args if isinstance(arg, str)]  # the model and the state, after the provider
+    asked = next((arg for arg in args if isinstance(arg, dict)), None)  # the questions, as the host is sent them
     _kept('decide-call.json', {'model': said[0] if said else None, 'state': said[1] if len(said) > 1 else None,
-                               'images': [hashlib.sha256(base64.b64decode(image)).hexdigest()
-                                          for image in images or []]})
+                               'questions': asked, 'images': [hashlib.sha256(base64.b64decode(image)).hexdigest()
+                                                              for image in images or []]})
     path = os.path.join(data, 'decided.json')
     if os.path.exists(path):
         with open(path, encoding='utf-8') as file:

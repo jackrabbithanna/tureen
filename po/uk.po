@@ -6013,6 +6013,14 @@ msgid "A question: its name and its type, noul, choice, score or box; a choice o
 msgstr "Питання: його назва й тип, noul, choice, score або box; choice і score приймають варіанти після двокрапки, через кому. Можна вказати кілька разів"
 
 #: src/cli/decide.py
+msgid "NAME=TEXT"
+msgstr "НАЗВА=ТЕКСТ"
+
+#: src/cli/decide.py
+msgid "What is asked of the question named NAME, of any type; some hosts refuse a noul question without it. May be given more than once"
+msgstr "Що запитує питання з назвою НАЗВА, будь-якого типу; деякі хости відхиляють питання noul без цього. Можна вказати кілька разів"
+
+#: src/cli/decide.py
 msgid "FILE"
 msgstr "ФАЙЛ"
 
@@ -6043,6 +6051,18 @@ msgstr "Score має щонайбільше {0} рівнів."
 #: src/cli/decide.py
 msgid "The question {0} is given twice."
 msgstr "Питання {0} вказано двічі."
+
+#: src/cli/decide.py
+msgid "Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”."
+msgstr "Критерії мають вигляд НАЗВА=ТЕКСТ, назва питання й те, що воно запитує, а не «{0}»."
+
+#: src/cli/decide.py
+msgid "No --question gives the question {0} that --criteria names."
+msgstr "Жоден --question не дає питання {0}, яке називає --criteria."
+
+#: src/cli/decide.py
+msgid "The criteria of the question {0} are given twice."
+msgstr "Критерії питання {0} вказано двічі."
 
 #: src/cli/decide.py
 msgid "At most {0} images may be given."

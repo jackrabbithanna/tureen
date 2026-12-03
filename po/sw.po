@@ -6018,6 +6018,14 @@ msgid "A question: its name and its type, noul, choice, score or box; a choice o
 msgstr "Swali: jina lake na aina yake, noul, choice, score au box; choice na score huchukua chaguo zao baada ya nukta mbili, zikitenganishwa kwa koma. Linaweza kutolewa zaidi ya mara moja"
 
 #: src/cli/decide.py
+msgid "NAME=TEXT"
+msgstr "JINA=MAANDISHI"
+
+#: src/cli/decide.py
+msgid "What is asked of the question named NAME, of any type; some hosts refuse a noul question without it. May be given more than once"
+msgstr "Kinachoulizwa katika swali lenye jina JINA, la aina yoyote; baadhi ya seva hukataa swali la noul bila hicho. Kinaweza kutolewa zaidi ya mara moja"
+
+#: src/cli/decide.py
 msgid "FILE"
 msgstr "FAILI"
 
@@ -6048,6 +6056,18 @@ msgstr "score huwa na viwango visivyozidi {0}."
 #: src/cli/decide.py
 msgid "The question {0} is given twice."
 msgstr "Swali {0} limetolewa mara mbili."
+
+#: src/cli/decide.py
+msgid "Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”."
+msgstr "Vigezo ni JINA=MAANDISHI, jina la swali na kinachoulizwa ndani yake, si “{0}”."
+
+#: src/cli/decide.py
+msgid "No --question gives the question {0} that --criteria names."
+msgstr "Hakuna --question inayotoa swali {0} ambalo --criteria inalitaja."
+
+#: src/cli/decide.py
+msgid "The criteria of the question {0} are given twice."
+msgstr "Vigezo vya swali {0} vimetolewa mara mbili."
 
 #: src/cli/decide.py
 msgid "At most {0} images may be given."

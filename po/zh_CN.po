@@ -5811,6 +5811,14 @@ msgid "A question: its name and its type, noul, choice, score or box; a choice o
 msgstr "一个问题：其名称和类型，noul、choice、score 或 box；choice 和 score 在冒号后接用逗号分隔的选项。可多次指定"
 
 #: src/cli/decide.py
+msgid "NAME=TEXT"
+msgstr "名称=文本"
+
+#: src/cli/decide.py
+msgid "What is asked of the question named NAME, of any type; some hosts refuse a noul question without it. May be given more than once"
+msgstr "名为 名称 的问题所问的内容，任何类型均可；有些主机会拒绝没有它的 noul 问题。可以多次指定"
+
+#: src/cli/decide.py
 msgid "FILE"
 msgstr "文件"
 
@@ -5841,6 +5849,18 @@ msgstr "score 最多有 {0} 个级别。"
 #: src/cli/decide.py
 msgid "The question {0} is given twice."
 msgstr "问题 {0} 被指定了两次。"
+
+#: src/cli/decide.py
+msgid "Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”."
+msgstr "标准的格式为 名称=文本，即问题的名称及其所问的内容，而不是“{0}”。"
+
+#: src/cli/decide.py
+msgid "No --question gives the question {0} that --criteria names."
+msgstr "没有 --question 给出 --criteria 所指的问题 {0}。"
+
+#: src/cli/decide.py
+msgid "The criteria of the question {0} are given twice."
+msgstr "问题 {0} 的标准被指定了两次。"
 
 #: src/cli/decide.py
 msgid "At most {0} images may be given."

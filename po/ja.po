@@ -5825,6 +5825,14 @@ msgid "A question: its name and its type, noul, choice, score or box; a choice o
 msgstr "質問: その名前と種類（noul、choice、score、box）。choice と score はコロンの後にカンマ区切りで選択肢を取ります。複数回指定できます"
 
 #: src/cli/decide.py
+msgid "NAME=TEXT"
+msgstr "名前=テキスト"
+
+#: src/cli/decide.py
+msgid "What is asked of the question named NAME, of any type; some hosts refuse a noul question without it. May be given more than once"
+msgstr "名前 という質問で何を問うか（種類は問いません）。一部のホストはこれのない noul の質問を拒否します。複数回指定できます"
+
+#: src/cli/decide.py
 msgid "FILE"
 msgstr "ファイル"
 
@@ -5855,6 +5863,18 @@ msgstr "score のレベルは最大 {0} 個です。"
 #: src/cli/decide.py
 msgid "The question {0} is given twice."
 msgstr "質問 {0} が2回指定されています。"
+
+#: src/cli/decide.py
+msgid "Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”."
+msgstr "基準は 名前=テキスト の形式です（質問の名前とそこで問う内容）。「{0}」ではありません。"
+
+#: src/cli/decide.py
+msgid "No --question gives the question {0} that --criteria names."
+msgstr "--criteria が指す質問 {0} を与える --question がありません。"
+
+#: src/cli/decide.py
+msgid "The criteria of the question {0} are given twice."
+msgstr "質問 {0} の基準が2回指定されています。"
 
 #: src/cli/decide.py
 msgid "At most {0} images may be given."

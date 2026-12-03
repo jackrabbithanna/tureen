@@ -5979,6 +5979,14 @@ msgid "A question: its name and its type, noul, choice, score or box; a choice o
 msgstr "Bir soru: adı ve türü, noul, choice, score veya box; choice ve score seçeneklerini iki noktadan sonra, virgüllerle ayrılmış olarak alır. Birden fazla kez verilebilir"
 
 #: src/cli/decide.py
+msgid "NAME=TEXT"
+msgstr "AD=METİN"
+
+#: src/cli/decide.py
+msgid "What is asked of the question named NAME, of any type; some hosts refuse a noul question without it. May be given more than once"
+msgstr "AD adlı soruda ne sorulduğu, türü ne olursa olsun; bazı sunucular bu olmadan bir noul sorusunu reddeder. Birden çok kez verilebilir"
+
+#: src/cli/decide.py
 msgid "FILE"
 msgstr "DOSYA"
 
@@ -6009,6 +6017,18 @@ msgstr "Bir score en fazla {0} düzey alır."
 #: src/cli/decide.py
 msgid "The question {0} is given twice."
 msgstr "{0} sorusu iki kez verildi."
+
+#: src/cli/decide.py
+msgid "Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”."
+msgstr "Ölçütler AD=METİN biçimindedir, bir sorunun adı ve onda ne sorulduğu; “{0}” değil."
+
+#: src/cli/decide.py
+msgid "No --question gives the question {0} that --criteria names."
+msgstr "Hiçbir --question, --criteria’nın adlandırdığı {0} sorusunu vermiyor."
+
+#: src/cli/decide.py
+msgid "The criteria of the question {0} are given twice."
+msgstr "{0} sorusunun ölçütleri iki kez verildi."
 
 #: src/cli/decide.py
 msgid "At most {0} images may be given."

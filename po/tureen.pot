@@ -5803,6 +5803,14 @@ msgid "A question: its name and its type, noul, choice, score or box; a choice o
 msgstr ""
 
 #: src/cli/decide.py
+msgid "NAME=TEXT"
+msgstr ""
+
+#: src/cli/decide.py
+msgid "What is asked of the question named NAME, of any type; some hosts refuse a noul question without it. May be given more than once"
+msgstr ""
+
+#: src/cli/decide.py
 msgid "FILE"
 msgstr ""
 
@@ -5832,6 +5840,18 @@ msgstr ""
 
 #: src/cli/decide.py
 msgid "The question {0} is given twice."
+msgstr ""
+
+#: src/cli/decide.py
+msgid "Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”."
+msgstr ""
+
+#: src/cli/decide.py
+msgid "No --question gives the question {0} that --criteria names."
+msgstr ""
+
+#: src/cli/decide.py
+msgid "The criteria of the question {0} are given twice."
 msgstr ""
 
 #: src/cli/decide.py

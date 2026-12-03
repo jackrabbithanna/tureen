@@ -147,6 +147,7 @@ _tureen__decide() {
     '(- : *)--help[show this help and exit]' \
     '--state=[what the questions are asked about]:text: ' \
     '*--question=[a question, NAME=TYPE\[:CHOICES\]]:question: ' \
+    '*--criteria=[what is asked of a question, NAME=TEXT]:criteria: ' \
     '*--image=[an image the questions are also about]:file:_files' \
     '--host=[the model'\''s host]:host:_tureen_names hosts' \
     '--model=[the model]:model: ' \

@@ -6026,6 +6026,14 @@ msgid "A question: its name and its type, noul, choice, score or box; a choice o
 msgstr "Una domanda: il suo nome e il suo tipo, noul, choice, score o box; choice e score prendono le scelte dopo i due punti, separate da virgole. Può essere data più volte"
 
 #: src/cli/decide.py
+msgid "NAME=TEXT"
+msgstr "NOME=TESTO"
+
+#: src/cli/decide.py
+msgid "What is asked of the question named NAME, of any type; some hosts refuse a noul question without it. May be given more than once"
+msgstr "Ciò che chiede la domanda chiamata NOME, di qualsiasi tipo; alcuni host rifiutano una domanda noul senza di esso. Può essere dato più di una volta"
+
+#: src/cli/decide.py
 msgid "FILE"
 msgstr "FILE"
 
@@ -6056,6 +6064,18 @@ msgstr "Uno score ha al massimo {0} livelli."
 #: src/cli/decide.py
 msgid "The question {0} is given twice."
 msgstr "La domanda {0} è data due volte."
+
+#: src/cli/decide.py
+msgid "Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”."
+msgstr "I criteri sono NOME=TESTO, il nome di una domanda e ciò che chiede, non «{0}»."
+
+#: src/cli/decide.py
+msgid "No --question gives the question {0} that --criteria names."
+msgstr "Nessun --question dà la domanda {0} che --criteria nomina."
+
+#: src/cli/decide.py
+msgid "The criteria of the question {0} are given twice."
+msgstr "I criteri della domanda {0} sono dati due volte."
 
 #: src/cli/decide.py
 msgid "At most {0} images may be given."

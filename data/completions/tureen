@@ -6,7 +6,7 @@
 # one: with none running, nothing is offered. Each name is inserted quoted as one word (printf %q).
 
 # The options that take a value, in every command that has them.
-_tureen_valued='--args --budget --continue --count --file --format --host --image --kind --limit --model -o --output --profile --question --role --schema --state --system --tool --yes'
+_tureen_valued='--args --budget --continue --count --criteria --file --format --host --image --kind --limit --model -o --output --profile --question --role --schema --state --system --tool --yes'
 # The commands that hold commands of their own.
 _tureen_groups='collections history hosts rules settings tools'
 
@@ -35,7 +35,7 @@ _tureen_options()
         'collections add') echo '-h --help' ;;
         'collections build') echo '-h --help' ;;
         'collections delete') echo '-h --help --yes-delete' ;;
-        'decide') echo "-h --help --state --question --image --host --model --role $run" ;;
+        'decide') echo "-h --help --state --question --criteria --image --host --model --role $run" ;;
         'history') echo '-h --help' ;;
         'history list') echo '-h --help --activity --kind --limit --json' ;;
         'history show') echo '-h --help --json' ;;

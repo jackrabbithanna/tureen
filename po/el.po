@@ -6055,6 +6055,14 @@ msgid "A question: its name and its type, noul, choice, score or box; a choice o
 msgstr "Μια ερώτηση: το όνομά της και ο τύπος της, noul, choice, score ή box· τα choice και score παίρνουν τις επιλογές τους μετά από άνω και κάτω τελεία, χωρισμένες με κόμματα. Μπορεί να δοθεί περισσότερες από μία φορές"
 
 #: src/cli/decide.py
+msgid "NAME=TEXT"
+msgstr "ΟΝΟΜΑ=ΚΕΙΜΕΝΟ"
+
+#: src/cli/decide.py
+msgid "What is asked of the question named NAME, of any type; some hosts refuse a noul question without it. May be given more than once"
+msgstr "Τι ρωτά η ερώτηση με όνομα ΟΝΟΜΑ, οποιουδήποτε τύπου· ορισμένοι κεντρικοί υπολογιστές αρνούνται μια ερώτηση noul χωρίς αυτό. Μπορεί να δοθεί περισσότερες από μία φορές"
+
+#: src/cli/decide.py
 msgid "FILE"
 msgstr "ΑΡΧΕΙΟ"
 
@@ -6085,6 +6093,18 @@ msgstr "Ένα score έχει το πολύ {0} επίπεδα."
 #: src/cli/decide.py
 msgid "The question {0} is given twice."
 msgstr "Η ερώτηση {0} δίνεται δύο φορές."
+
+#: src/cli/decide.py
+msgid "Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”."
+msgstr "Τα κριτήρια είναι ΟΝΟΜΑ=ΚΕΙΜΕΝΟ, το όνομα μιας ερώτησης και τι ρωτά, όχι «{0}»."
+
+#: src/cli/decide.py
+msgid "No --question gives the question {0} that --criteria names."
+msgstr "Κανένα --question δεν δίνει την ερώτηση {0} που ονομάζει το --criteria."
+
+#: src/cli/decide.py
+msgid "The criteria of the question {0} are given twice."
+msgstr "Τα κριτήρια της ερώτησης {0} δίνονται δύο φορές."
 
 #: src/cli/decide.py
 msgid "At most {0} images may be given."

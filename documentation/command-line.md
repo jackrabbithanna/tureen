@@ -74,7 +74,8 @@ There is no interactive chat: the window is the place for conversations, and `--
 
 ```sh
 tureen decide --state "The parcel arrived torn and wet." \
-    --question damaged=noul --question tone=choice:calm,annoyed,angry
+    --question damaged=noul --criteria "damaged=Is the parcel damaged?" \
+    --question tone=choice:calm,annoyed,angry
 ```
 
 ```text
@@ -82,7 +83,7 @@ damaged: 0.97
 tone: annoyed
 ```
 
-A question is `NAME=TYPE`. `noul` is yes or no, answered with the probability of yes; `box` is a region of an image; `choice` and `score` take their choices after a colon, parted by commas. `--image FILE` adds an image the questions are also about, up to eight.
+A question is `NAME=TYPE`. `noul` is yes or no, answered with the probability of yes; `box` is a region of an image; `choice` and `score` take their choices after a colon, parted by commas. `--criteria NAME=TEXT` says what is asked of the question `NAME`, of any type, once a question; the text is all after the first `=`. Some hosts refuse a `noul` question without it. `--image FILE` adds an image the questions are also about, up to eight.
 
 ### image
 

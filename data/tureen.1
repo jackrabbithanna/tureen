@@ -126,7 +126,7 @@ Ctrl+C during
 or
 .B build
 cancels the work it is waiting on; the command then says what was in fact done.
-.SS "tureen decide \-\-state TEXT \-\-question NAME=TYPE[:CHOICES]... [\-\-image FILE]..."
+.SS "tureen decide \-\-state TEXT \-\-question NAME=TYPE[:CHOICES]... [\-\-criteria NAME=TEXT]... [\-\-image FILE]..."
 Ask a decision model questions about a text, and images if given, and print each answer on a line of its own,
 .IR "name: answer" .
 .TP
@@ -143,6 +143,16 @@ or
 a choice or a score takes its choices after a colon, parted by commas
 .RB ( tone=choice:calm,angry ).
 May be given more than once.
+.TP
+.BI \-\-criteria " NAME=TEXT"
+What is asked of the question named
+.IR NAME ,
+of any type; the text is all after the first
+.BR = .
+Some hosts refuse a
+.B noul
+question without it.
+May be given more than once, once a question.
 .TP
 .BI \-\-image " FILE"
 An image the questions are also about; at most eight.
@@ -532,7 +542,7 @@ said on standard error.
 tureen chat "Name three uses for a paper clip."
 git diff | tureen chat "Write a commit message for this change."
 tureen chat \-\-host lab \-\-model small\-model \-\-schema shape.json "..." > answer.json
-tureen decide \-\-state "The parcel arrived torn." \-\-question damaged=noul
+tureen decide \-\-state "The parcel arrived torn." \-\-question damaged=noul \-\-criteria "damaged=Is the parcel damaged?"
 tureen image "A lighthouse at dawn" \-o pictures/
 tureen search handbook "When is the maintenance window?"
 tureen tools call list_models \-\-args \(aq{"kind": "image"}\(aq

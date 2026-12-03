@@ -64,7 +64,9 @@ class DecideTests(FileCase):
         status, out, err = self.tureen('decide', '--state', 'Charged twice.', *QUESTIONS, '--host', 'Local',
                                        '--model', 'seeing')
         self.assertEqual((status, out, err), (statuses.OK, ANSWERED, ''))
-        self.assertEqual(self.kept('decide-call.json'), {'model': 'seeing', 'state': 'Charged twice.', 'images': []})
+        call = self.kept('decide-call.json')
+        self.assertEqual((call['model'], call['state'], call['images']), ('seeing', 'Charged twice.', []))
+        self.assertEqual(call['questions']['billing'], {'type': 'noul'})
         status, out, err = self.tureen('decide', '--state', 'Charged twice.', *QUESTIONS, '--host', 'Local',
                                        '--model', 'seeing', '--json')
         self.assertEqual(status, statuses.OK)
@@ -140,6 +142,48 @@ class DecideTests(FileCase):
         self.assertEqual(status, statuses.USAGE)
         self.assertIn('The question q is given twice.', err)
         self.assertEqual(self.tasks(), [])
+
+    def test_criteria_are_sent_as_the_questions_instructions_of_any_type(self):
+        status, out, err = self.tureen('decide', '--state', 'Charged twice.', '--question', 'billing=noul',
+                                       '--question', 'tone=choice:angry,calm,excited',
+                                       '--criteria', ' billing = Was the customer charged twice? a=b: c ',
+                                       '--criteria', 'tone=How does the customer sound?',
+                                       '--host', 'Local', '--model', 'seeing')
+        self.assertEqual((status, err), (statuses.OK, ''), err)
+        self.assertEqual(self.kept('decide-call.json')['questions'], {
+            'billing': {'type': 'noul', 'instructions': 'Was the customer charged twice? a=b: c'},
+            'tone': {'type': 'choice', 'instructions': 'How does the customer sound?',
+                     'criteria': {'angry': None, 'calm': None, 'excited': None}}})
+        task, = self.tasks()
+        questions = self.client().get_run({'taskId': task['id']})['request']['arguments']['questions']
+        self.assertEqual(questions['billing'], {'type': 'noul', 'criteria': 'Was the customer charged twice? a=b: c'})
+        self.assertEqual(questions['tone']['criteria'], 'How does the customer sound?')
+        status, out, err = self.tureen('decide', '--state', 'x', '--question', 'billing=noul',
+                                       '--criteria', 'billing=Charged twice?', '--host', 'Local', '--model', 'seeing',
+                                       '--json')
+        self.assertEqual(status, statuses.OK)
+        found, _metadata = self.result_metadata(out)
+        self.assertEqual(found[-1]['type'], ev.RUN_FINISHED)
+        self.assertEqual(self.kept('decide-call.json')['questions'],
+                         {'billing': {'type': 'noul', 'instructions': 'Charged twice?'}})
+
+    def test_malformed_criteria_are_bad_arguments_with_nothing_sent(self):
+        malformed = 'Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”.'
+        for given, words in (('billing', malformed.format('billing')), ('=Charged?', malformed.format('=Charged?')),
+                             ('billing=', malformed.format('billing=')), ('billing=  ', malformed.format('billing=  ')),
+                             ('tone=Calm?', 'No --question gives the question tone that --criteria names.')):
+            with self.subTest(given=given):
+                status, out, err = self.tureen('decide', '--state', 'x', '--question', 'billing=noul',
+                                               '--criteria', given, '--host', 'Local', '--model', 'seeing')
+                self.assertEqual((status, out), (statuses.USAGE, ''))
+                self.assertIn(words, err)
+        status, out, err = self.tureen('decide', '--state', 'x', '--question', 'billing=noul',
+                                       '--criteria', 'billing=One?', '--criteria', ' billing =Two?',
+                                       '--host', 'Local', '--model', 'seeing')
+        self.assertEqual((status, out), (statuses.USAGE, ''))
+        self.assertIn('The criteria of the question billing are given twice.', err)
+        self.assertEqual(self.tasks(), [])
+        self.assertIsNone(self.kept('decide-call.json'))
 
     def test_hostile_answer_text_forges_no_line_and_works_no_terminal(self):
         Path(self.data, 'decided.json').write_text(json.dumps({'model': 'd3', 'answers': {

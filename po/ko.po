@@ -5826,6 +5826,14 @@ msgid "A question: its name and its type, noul, choice, score or box; a choice o
 msgstr "질문: 이름과 유형(noul, choice, score, box). choice와 score는 콜론 뒤에 쉼표로 구분한 선택지를 받습니다. 여러 번 지정할 수 있습니다"
 
 #: src/cli/decide.py
+msgid "NAME=TEXT"
+msgstr "이름=텍스트"
+
+#: src/cli/decide.py
+msgid "What is asked of the question named NAME, of any type; some hosts refuse a noul question without it. May be given more than once"
+msgstr "이름이라는 질문에서 묻는 내용(유형 무관). 일부 호스트는 이것이 없는 noul 질문을 거부합니다. 여러 번 지정할 수 있습니다"
+
+#: src/cli/decide.py
 msgid "FILE"
 msgstr "파일"
 
@@ -5856,6 +5864,18 @@ msgstr "score는 최대 {0}개의 단계를 가집니다."
 #: src/cli/decide.py
 msgid "The question {0} is given twice."
 msgstr "질문 {0}이(가) 두 번 지정되었습니다."
+
+#: src/cli/decide.py
+msgid "Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”."
+msgstr "기준은 이름=텍스트 형식입니다(질문의 이름과 그 질문에서 묻는 내용). “{0}”이(가) 아닙니다."
+
+#: src/cli/decide.py
+msgid "No --question gives the question {0} that --criteria names."
+msgstr "--criteria가 가리키는 질문 {0}을(를) 제공하는 --question이 없습니다."
+
+#: src/cli/decide.py
+msgid "The criteria of the question {0} are given twice."
+msgstr "질문 {0}의 기준이 두 번 지정되었습니다."
 
 #: src/cli/decide.py
 msgid "At most {0} images may be given."
