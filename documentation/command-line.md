@@ -41,7 +41,7 @@ Hosts, settings and rules are changed in the window only. `chat`, `decide`, `ima
 tureen models --kind image
 ```
 
-`--kind embedding` lists the embedding models a collection can use (see [collections](#collections)). It starts no run: it asks each host whose type can embed for its list, as `hosts test` asks a host, and prints every model each gives, with its host and whether the host is paid. A host that did not answer is named on standard error. With `--json` it prints one JSON object, `{"hosts": [{"id", "name", "paid", "models": [...]}], "unavailable": [...]}`. `--trace`, `--no-stream`, `--yes`, `--save` and `--no-log` mean nothing here and are refused as bad arguments.
+`--kind embedding` lists the embedding models a collection can use (see [collections](#collections)). It starts no run: it asks each host whose type can embed for its list, as `hosts test` asks a host, and prints every model each gives, with its host and whether the host is paid. A host that did not answer is named on standard error. With `--json` it prints one JSON object, `{"hosts": [{"id", "name", "paid", "models": [...]}], "unavailable": [...]}`. `--trace`, `--no-stream`, `--yes`, `--ask-window`, `--save` and `--no-log` mean nothing here and are refused as bad arguments.
 
 ### chat
 
@@ -219,6 +219,23 @@ tureen: fetch_url at 192.168.1.20:8080 needs to be asked about, and there is no 
 ```
 
 For other calls, the line names the `--yes` class that would allow the call, or says that an **Always Allow** rule made in the window would. A chat whose tool call was refused may still complete with status 0.
+
+**`--ask-window`** lets a command with no terminal wait for the window instead. The question is asked all the same, and the command says on standard error what it asks and until when it waits:
+
+```text
+tureen: Allow Note to run?
+tureen: Waiting for an answer in Tureen’s window until 14:05:09.
+```
+
+How long it waits is the setting `approval.wait_seconds` (five minutes unless changed). Answered in the window, the run goes on, and the command says so. Not answered in time, the call is refused as unanswered, as a call with no terminal is. With no window open, and no notification that can be sent, nobody could see the question: it is closed at once and the call refused the same way, and the command says:
+
+```text
+tureen: Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was closed unanswered.
+```
+
+On a terminal, `--ask-window` changes nothing of the question on the terminal; a window may answer it first. A run whose command has gone, its connection closed, goes on: with `--ask-window` its next question is still asked, for the window; without it, a call that would ask is refused.
+
+**Who may answer.** A question of a run is answered only by Tureen's window or by the command that started the run. Another command, or another program on the socket, is refused, and the question stays open. After the background service restarts, only the window may answer.
 
 ## Files in and out
 

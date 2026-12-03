@@ -200,7 +200,8 @@ def own_methods(engine) -> list:
 
 def engine_methods(engine, holder_of: Callable = lambda caller: None) -> list:
     """Every call the in-process engine has, and A2A's others answered as the specification says. `holder_of(caller)`
-    is the connection's holder of the sessions it asks not to keep (`Engine.holder`), or None."""
+    is the connection's holder (`Engine.holder`): the starter of its runs, and of the sessions it asks not to keep;
+    None for a marked one."""
     no_push = PushNotificationNotSupportedError('Push notifications are not supported')
     return [
         Method('SendMessage', WRITE,
@@ -235,8 +236,10 @@ def _change(caller: Caller, notify, item: dict):
 
 class EngineService(Service):
     """The engine behind a socket: its calls, Tureen's own, and `notifications/tasks/list_changed` and
-    `notifications/sessions/list_changed` to every connection. A command's connection holds the sessions its runs
-    make that are not kept (`Engine.holder`), each deleted once its run has ended and the connection has closed."""
+    `notifications/sessions/list_changed` to every connection. A connection that may write has a holder
+    (`Engine.holder`): it starts runs, answers the ones it started, counts as attached while open, and, for a
+    command, holds the sessions its runs make that are not kept, each deleted once its run has ended and the
+    connection has closed."""
 
     def __init__(self, engine, address: str, version: str):
         self.engine = engine
@@ -279,7 +282,9 @@ class EngineService(Service):
             changes = self.engine.listen_changes(functools.partial(_change, caller, notify), closed)
         except UnsupportedOperationError:
             return None  # the engine has stopped: there is nothing to be told of
-        holder = self.engine.holder() if caller.profile == CLIENT_KINDS['command'] else None
+        # A connection that may write is known to the engine as a holder: who starts a run and may answer it beside
+        # a window, who is attached to be asked, and a command's sessions not kept. A marked one may only read.
+        holder = None if caller.marked else self.engine.holder(caller.kind)
         if holder is not None:
             with self._holders_lock:
                 self._holders[id(caller)] = (caller, holder)
@@ -288,7 +293,9 @@ class EngineService(Service):
             if holder is not None:
                 with self._holders_lock:
                     self._holders.pop(id(caller), None)
-                self.engine.let_go(holder)  # the sessions it asked not to keep, whose runs have ended
+                # The runs it started and the sessions it asked not to keep, whose runs have ended; and the questions
+                # nobody can now be told of.
+                self.engine.let_go(holder)
             self.engine.unsubscribe(listener)
             self.engine.unsubscribe(sessions)
             self.engine.unsubscribe(changes)

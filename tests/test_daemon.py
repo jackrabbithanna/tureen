@@ -5,6 +5,7 @@ Every daemon a test starts ends: it ends itself after `daemon_child.LIFE`, it ex
 test kills it by its own process id, checked against its command line, if it is still there at the end. Nothing
 here signals a group, and the folders are temporary ones, never the user's.
 """
+import json
 import os
 import shutil
 import signal
@@ -329,6 +330,62 @@ class StartAndLifeTests(DaemonCase):
         again = self.attach()
         self.assertNotEqual(self.state(again)['pid'], pid)
         self.assertEqual(again.call('GetTask', {'id': task['id']}, WAIT)['status']['state'], rec.COMPLETED)
+
+    def asked(self, client, wait, script='asks'):
+        client.call('test/setting', {'key': 'approval.wait_seconds', 'value': wait}, WAIT)
+        task = client.call('SendMessage', started(script), WAIT)['task']
+        return until(lambda: (found := client.call('GetTask', {'id': task['id']}, WAIT))['status']['state']
+                     == rec.INPUT_REQUIRED and found, WAIT, 'The run did not come to wait')
+
+    def said_by(self, task_id, ended=rec.COMPLETED):
+        again = self.attach()
+        found = again.call('GetTask', {'id': task_id}, WAIT)
+        self.assertEqual(found['status']['state'], ended)
+        return json.dumps(again.call('events/read', {'taskId': task_id}, WAIT), ensure_ascii=False)
+
+    def test_an_open_question_keeps_it_past_its_grace_and_at_its_expiry_it_finishes_the_run_and_exits(self):
+        # The notification half of the seam is the test double of `daemon_child --notifies`: a person was told.
+        wait = 4
+        client = self.attach(extra=('--notifies',))
+        pid = self.state(client)['pid']
+        before = time.time()
+        task = self.asked(client, wait)
+        self.assertEqual(set(Path(self.data, 'notified').read_text().split()), {task['id']})
+        client.close()
+        time.sleep(GRACE + 1.5)  # past its grace, before the expiry
+        self.assertAlive(pid)
+        self.ends(pid, wait + WAIT)
+        self.assertGreaterEqual(time.time(), before + wait)
+        self.assertLeftNothing()
+        said = self.said_by(task['id'])
+        self.assertIn('unanswered', said)
+        self.assertNotIn('unattended', said)
+
+    def test_with_nobody_to_tell_the_question_is_closed_at_once_and_it_exits_after_its_grace(self):
+        client = self.attach()
+        pid = self.state(client)['pid']
+        client.call('test/setting', {'key': 'approval.wait_seconds', 'value': 60}, WAIT)
+        task = client.call('SendMessage', started('asks'), WAIT)['task']
+        until(lambda: client.call('GetTask', {'id': task['id']}, WAIT)['status']['state'] == rec.COMPLETED, WAIT,
+              'The question was not closed at once')
+        self.assertFalse(Path(self.data, 'notified').exists())
+        client.close()
+        self.ends(pid, GRACE + WAIT)
+        self.assertIn('unanswered unattended', self.said_by(task['id']))
+
+    def test_a_question_with_no_expiry_keeps_it_for_the_wait_and_then_waits_stored(self):
+        wait = 3
+        client = self.attach()
+        pid = self.state(client)['pid']
+        task = self.asked(client, wait, 'pauses')
+        client.close()
+        left = time.time()
+        time.sleep(GRACE + 1.0)  # past its grace, before the wait
+        self.assertAlive(pid)
+        self.ends(pid, wait + WAIT)
+        self.assertGreaterEqual(time.time() - left, wait - 0.5)
+        self.assertLeftNothing()
+        self.said_by(task['id'], rec.INPUT_REQUIRED)
 
     def test_two_clients_starting_it_at_once_end_with_one_daemon(self):
         code = ('import sys\n'

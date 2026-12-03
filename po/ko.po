@@ -5377,6 +5377,10 @@ msgid "Do not ask about calls of this class for this run: paid, read, write or n
 msgstr "이 실행에서 이 클래스의 호출은 묻지 않음: paid, read, write 또는 network. 여러 번 지정할 수 있음"
 
 #: src/cli/options.py
+msgid "With no terminal to ask on, wait for a question to be answered in Tureen’s window, in place of refusing the call"
+msgstr "물어볼 터미널이 없으면 호출을 거부하지 않고 Tureen 창에서 질문에 답하기를 기다림"
+
+#: src/cli/options.py
 msgid "--yes execute is not allowed: a call that runs a program is always asked about."
 msgstr "--yes execute는 허용되지 않습니다: 프로그램을 실행하는 호출은 항상 확인합니다."
 
@@ -5652,6 +5656,23 @@ msgstr "질문에 다른 곳에서 답했습니다."
 #: src/cli/approver.py
 msgid "The question expired."
 msgstr "질문이 만료되었습니다."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Waiting for an answer in Tureen’s window until {0}."
+msgstr "{0}까지 Tureen 창에서 답을 기다리는 중입니다."
+
+#: src/cli/approver.py
+msgid "Waiting for an answer in Tureen’s window."
+msgstr "Tureen 창에서 답을 기다리는 중입니다."
+
+#: src/cli/approver.py
+msgid "The question was answered in Tureen’s window."
+msgstr "질문에 Tureen 창에서 답했습니다."
+
+#: src/cli/runner.py
+msgid "Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was closed unanswered."
+msgstr "아무에게도 물을 수 없었습니다. 열린 Tureen 창이 없고 알림도 보낼 수 없었습니다. 질문은 답이 없는 채로 닫혔습니다."
 
 #: src/cli/approver.py
 msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
@@ -6259,6 +6280,10 @@ msgstr "수신되지 않았습니다. 다시 보내세요."
 #: src/cli/service.py
 msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
 msgstr "이 명령은 Tureen의 에이전트가 시작했으며, 그런 명령은 읽기만 할 수 있습니다. 실행을 시작하거나 무엇이든 바꿀 수 없습니다."
+
+#: src/cli/service.py
+msgid "Only Tureen’s window, or the command that started the run, may answer its question."
+msgstr "실행의 질문에는 Tureen 창이나 그 실행을 시작한 명령만 답할 수 있습니다."
 
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"

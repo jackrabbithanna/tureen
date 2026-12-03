@@ -83,6 +83,7 @@ _tureen_run=(
   '--trace[print the reasoning, the tool calls and their results]'
   '--no-stream[print the answer whole at the end]'
   '*--yes=[do not ask about calls of this class]:class:(paid read write network)'
+  '--ask-window[with no terminal, wait for an answer in the window]'
   '(--no-log)--save[keep this in the history]'
   '(--save)--no-log[keep nothing of this]'
 )

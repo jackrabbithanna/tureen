@@ -204,7 +204,8 @@ class KeptInStepTests(unittest.TestCase):
 
     def test_the_tree_is_read_from_the_help(self):
         self.assertEqual(self.tree['']['actions'], list(names.COMMANDS))
-        self.assertEqual(self.tree['chat']['options'] >= {'-h', '--help', '--host', '--continue', '--no-log'}, True)
+        self.assertEqual(self.tree['chat']['options'] >= {'-h', '--help', '--host', '--continue', '--ask-window', '--no-log'},
+                         True)
         self.assertIn('-o', self.tree['image']['options'])
         self.assertNotIn(names.COMPLETE, self.tree['']['actions'])
 

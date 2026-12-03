@@ -562,6 +562,15 @@ class CommandRunTests(ExecutorCase):
                                            ('mcp', {}, False), ('mcp', {'canAnswer': True}, False)):
             with self.subTest(profile=profile, request=request):
                 self.assertIs(executor_module.answerable(profile, request), expected)
+        # A terminal answers while the command that started the run is there; a window, with `askWindow`, always.
+        for profile, request, here, expected in (('cli', {'canAnswer': True}, False, False),
+                                                 ('cli', {'askWindow': True}, False, True),
+                                                 ('cli', {'askWindow': True, 'canAnswer': True}, False, True),
+                                                 ('cli', {'askWindow': False}, True, False),
+                                                 ('mcp', {'askWindow': True}, True, False),
+                                                 ('tab', {}, False, True)):
+            with self.subTest(profile=profile, request=request, here=here):
+                self.assertIs(executor_module.answerable(profile, request, here), expected)
 
     def test_with_can_answer_a_command_s_run_asks_and_runs_on_the_answer(self):
         (settled,), _stored, _items = self.one([call('kit_network', self.NETWORK_CALL)], profile='cli')

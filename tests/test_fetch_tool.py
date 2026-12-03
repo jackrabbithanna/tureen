@@ -447,15 +447,15 @@ class FetchTests(FetchCase):
         for task in (local, moved):
             request = self.db.runs.get_run(task['id'])['request']
             self.assertEqual((request['typed'], request['canAnswer'], request['profile']), (True, True, 'cli'))
-        # Still local when the answer comes: it runs on the answer.
-        self.answered(local['id'], 'allow_once')
+        # Still local when the answer comes: it runs on the answer. After a restart only a window may answer.
+        self.answered(local['id'], 'allow_once', window=True)
         self.reach(local['id'], rec.COMPLETED)
         self.assertEqual({key: ours(self.stored(local['id'])[-2][1])[key] for key in ('allowedBy', 'answer')},
                          {'allowedBy': 'answer', 'answer': 'allow_once'})
         # A name that is public by the time the answer comes is the typed call again, read from the kept record: it
         # runs on its confirmed risk, and its one reason is still the answer a person gave it.
         self.names['moved.example'] = ['93.184.216.39']
-        self.answered(moved['id'], 'allow_once')
+        self.answered(moved['id'], 'allow_once', window=True)
         self.reach(moved['id'], rec.COMPLETED)
         self.assertEqual({key: ours(self.stored(moved['id'])[-2][1])[key] for key in ('allowedBy', 'answer')},
                          {'allowedBy': 'answer', 'answer': 'allow_once'})

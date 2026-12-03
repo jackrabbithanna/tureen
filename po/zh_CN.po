@@ -5369,6 +5369,10 @@ msgid "Do not ask about calls of this class for this run: paid, read, write or n
 msgstr "本次运行中不询问此类别的调用：paid、read、write 或 network。可多次指定"
 
 #: src/cli/options.py
+msgid "With no terminal to ask on, wait for a question to be answered in Tureen’s window, in place of refusing the call"
+msgstr "没有可以询问的终端时，等待在 Tureen 窗口中回答问题，而不是拒绝调用"
+
+#: src/cli/options.py
 msgid "--yes execute is not allowed: a call that runs a program is always asked about."
 msgstr "不允许 --yes execute：运行程序的调用总是需要询问。"
 
@@ -5644,6 +5648,23 @@ msgstr "此问题已在别处回答。"
 #: src/cli/approver.py
 msgid "The question expired."
 msgstr "此问题已过期。"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Waiting for an answer in Tureen’s window until {0}."
+msgstr "正在 Tureen 窗口中等待回答，直到 {0}。"
+
+#: src/cli/approver.py
+msgid "Waiting for an answer in Tureen’s window."
+msgstr "正在 Tureen 窗口中等待回答。"
+
+#: src/cli/approver.py
+msgid "The question was answered in Tureen’s window."
+msgstr "此问题已在 Tureen 窗口中回答。"
+
+#: src/cli/runner.py
+msgid "Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was closed unanswered."
+msgstr "无法询问任何人：没有打开的 Tureen 窗口，也无法发送通知。此问题已在未回答的情况下关闭。"
 
 #: src/cli/approver.py
 msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
@@ -6244,6 +6265,10 @@ msgstr "未收到。请重新发送。"
 #: src/cli/service.py
 msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
 msgstr "此命令由 Tureen 的代理启动，这样的命令只能读取：不能开始运行，也不能更改任何内容。"
+
+#: src/cli/service.py
+msgid "Only Tureen’s window, or the command that started the run, may answer its question."
+msgstr "只有 Tureen 窗口或启动该运行的命令才能回答其问题。"
 
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"

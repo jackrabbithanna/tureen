@@ -5362,6 +5362,10 @@ msgid "Do not ask about calls of this class for this run: paid, read, write or n
 msgstr ""
 
 #: src/cli/options.py
+msgid "With no terminal to ask on, wait for a question to be answered in Tureen’s window, in place of refusing the call"
+msgstr ""
+
+#: src/cli/options.py
 msgid "--yes execute is not allowed: a call that runs a program is always asked about."
 msgstr ""
 
@@ -5636,6 +5640,23 @@ msgstr ""
 
 #: src/cli/approver.py
 msgid "The question expired."
+msgstr ""
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Waiting for an answer in Tureen’s window until {0}."
+msgstr ""
+
+#: src/cli/approver.py
+msgid "Waiting for an answer in Tureen’s window."
+msgstr ""
+
+#: src/cli/approver.py
+msgid "The question was answered in Tureen’s window."
+msgstr ""
+
+#: src/cli/runner.py
+msgid "Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was closed unanswered."
 msgstr ""
 
 #: src/cli/approver.py
@@ -6235,6 +6256,10 @@ msgstr ""
 
 #: src/cli/service.py
 msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
+msgstr ""
+
+#: src/cli/service.py
+msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr ""
 
 #: src/cli/history.py

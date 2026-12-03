@@ -5548,6 +5548,10 @@ msgid "Do not ask about calls of this class for this run: paid, read, write or n
 msgstr "Не питати про виклики цього класу в цьому запуску: paid, read, write або network. Можна вказати кілька разів"
 
 #: src/cli/options.py
+msgid "With no terminal to ask on, wait for a question to be answered in Tureen’s window, in place of refusing the call"
+msgstr "Якщо немає термінала, де можна запитати, чекати відповіді на запитання у вікні Tureen замість відмови у виклику"
+
+#: src/cli/options.py
 msgid "--yes execute is not allowed: a call that runs a program is always asked about."
 msgstr "--yes execute не дозволено: про виклик, що запускає програму, завжди питають."
 
@@ -5823,6 +5827,23 @@ msgstr "На запитання відповіли деінде."
 #: src/cli/approver.py
 msgid "The question expired."
 msgstr "Час на запитання минув."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Waiting for an answer in Tureen’s window until {0}."
+msgstr "Очікування відповіді у вікні Tureen до {0}."
+
+#: src/cli/approver.py
+msgid "Waiting for an answer in Tureen’s window."
+msgstr "Очікування відповіді у вікні Tureen."
+
+#: src/cli/approver.py
+msgid "The question was answered in Tureen’s window."
+msgstr "На запитання відповіли у вікні Tureen."
+
+#: src/cli/runner.py
+msgid "Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was closed unanswered."
+msgstr "Нікого не вдалося запитати: жодне вікно Tureen не відкрите, і не вдалося надіслати сповіщення. Запитання закрито без відповіді."
 
 #: src/cli/approver.py
 msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
@@ -6446,6 +6467,10 @@ msgstr "Його не отримано. Надішліть ще раз."
 #: src/cli/service.py
 msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
 msgstr "Цю команду запустив агент Tureen, а така команда може лише читати: вона не може почати запуск чи будь-що змінити."
+
+#: src/cli/service.py
+msgid "Only Tureen’s window, or the command that started the run, may answer its question."
+msgstr "Відповісти на запитання запуску може лише вікно Tureen або команда, яка розпочала запуск."
 
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"

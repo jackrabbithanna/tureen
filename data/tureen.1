@@ -349,6 +349,9 @@ or
 .BR network .
 May be given more than once.
 .TP
+.B \-\-ask\-window
+With no terminal to ask on, wait for a question to be answered in Tureen's window, in place of refusing the call.
+.TP
 .B \-\-save
 Keep this in the history, as the window's own are kept, and not in the activity.
 .TP
@@ -412,6 +415,21 @@ With no terminal (standard error not a terminal, or the command in the backgroun
 is refused at once, the command says which
 .B \-\-yes
 class or which rule made in the window would have allowed it, and ends with status 3.
+With
+.BR \-\-ask\-window ,
+the run waits instead for an answer from Tureen's window, until the question's time runs out
+.RB ( approval.wait_seconds ,
+five minutes unless changed); the command says that it waits and until when.
+Answered, the run goes on.
+Not answered in time, the call is refused as unanswered and the command ends as for a call refused with no
+terminal.
+With no window open, and no notification that can be sent, the question is closed at once, which the command says,
+and the call is refused the same way.
+On a terminal,
+.B \-\-ask\-window
+changes nothing of the question, which a window may answer first.
+Only a window, or the command that started a run, may answer its question.
+.PP
 .B \-\-yes
 takes
 .BR paid ,

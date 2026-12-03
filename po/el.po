@@ -5572,6 +5572,10 @@ msgid "Do not ask about calls of this class for this run: paid, read, write or n
 msgstr "Να μη γίνεται ερώτηση για κλήσεις αυτής της κατηγορίας σε αυτή την εκτέλεση: paid, read, write ή network. Μπορεί να δοθεί περισσότερες από μία φορές"
 
 #: src/cli/options.py
+msgid "With no terminal to ask on, wait for a question to be answered in Tureen’s window, in place of refusing the call"
+msgstr "Χωρίς τερματικό για ερώτηση, αναμονή για απάντηση στην ερώτηση στο παράθυρο του Tureen, αντί να απορριφθεί η κλήση"
+
+#: src/cli/options.py
 msgid "--yes execute is not allowed: a call that runs a program is always asked about."
 msgstr "Το --yes execute δεν επιτρέπεται: για μια κλήση που εκτελεί πρόγραμμα γίνεται πάντα ερώτηση."
 
@@ -5847,6 +5851,23 @@ msgstr "Η ερώτηση απαντήθηκε αλλού."
 #: src/cli/approver.py
 msgid "The question expired."
 msgstr "Η ερώτηση έληξε."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Waiting for an answer in Tureen’s window until {0}."
+msgstr "Αναμονή για απάντηση στο παράθυρο του Tureen έως τις {0}."
+
+#: src/cli/approver.py
+msgid "Waiting for an answer in Tureen’s window."
+msgstr "Αναμονή για απάντηση στο παράθυρο του Tureen."
+
+#: src/cli/approver.py
+msgid "The question was answered in Tureen’s window."
+msgstr "Η ερώτηση απαντήθηκε στο παράθυρο του Tureen."
+
+#: src/cli/runner.py
+msgid "Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was closed unanswered."
+msgstr "Δεν ήταν δυνατό να ερωτηθεί κανείς: κανένα παράθυρο του Tureen δεν είναι ανοιχτό και δεν ήταν δυνατό να σταλεί ειδοποίηση. Η ερώτηση έκλεισε αναπάντητη."
 
 #: src/cli/approver.py
 msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
@@ -6488,6 +6509,10 @@ msgstr "Δεν παραλήφθηκε. Στείλτε το ξανά."
 #: src/cli/service.py
 msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
 msgstr "Αυτή η εντολή ξεκίνησε από τον πράκτορα του Tureen, και μια τέτοια εντολή μπορεί μόνο να διαβάζει: δεν μπορεί να ξεκινήσει εκτέλεση ούτε να αλλάξει τίποτα."
+
+#: src/cli/service.py
+msgid "Only Tureen’s window, or the command that started the run, may answer its question."
+msgstr "Μόνο το παράθυρο του Tureen ή η εντολή που ξεκίνησε την εκτέλεση μπορεί να απαντήσει στην ερώτησή της."
 
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"

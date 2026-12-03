@@ -49,6 +49,13 @@ process). A terminal that went (hung up, closed: `foreground` says `GONE`) is wa
 **Several questions in one stretch** (two calls of one reply) are asked in turn and answered in one message, as the
 window answers. An answer of **a** on the first does not answer the second: the daemon's "for this run" covers later
 calls, and a question already open is asked too.
+
+**`--ask-window`** (the request's `askWindow`, decision 4 of step 4): with no terminal, the run asks all the same, and
+a window answers it (`Window`): the command says, on standard error, each question and until when it waits for an
+answer in Tureen's window, then waits, asking nothing, until the run moves on (answered there, or closed unanswered
+at its expiry) and says which. With nobody to tell (no window attached, no notification), the daemon closes the
+question at once, and the runner says so (`runner.unattended_words`). With a terminal too, the terminal asks as
+without it, and a window may answer first.
 """
 import errno
 import json
@@ -58,6 +65,7 @@ import select
 import termios
 import threading
 import time
+from datetime import datetime
 from gettext import gettext as _
 from typing import Optional
 
@@ -141,7 +149,10 @@ def run(service, record: dict, parts: list, options, answer=None, context_id: Op
     asking = terminal(service.output)
     if asking is not None:
         record = {**record, 'canAnswer': True}
-    made = Runner(service, options, asking, answer, result)
+    if options.ask_window:
+        record = {**record, 'askWindow': True}
+    made = Runner(service, options, asking if asking is not None or not options.ask_window else Window(service.output),
+                  answer, result)
     try:
         status = made.run(record, parts, context_id)
     finally:
@@ -150,6 +161,45 @@ def run(service, record: dict, parts: list, options, answer=None, context_id: Op
     if asking is None:
         explain(service.output, made.refusal)
     return after(made, status) if after is not None else status
+
+
+class Window:
+    """The approver of a command with `--ask-window` and no terminal: nothing is asked here. Each question is said,
+    and until when an answer is waited for in Tureen's window; then the runner's loop is turned until the answer is
+    no longer wanted (`Asked.over`), and why is said when it is the question's own: answered there, or expired.
+    It answers nothing (None): what moved the run on is the window's answer, or the expiry."""
+
+    def __init__(self, output):
+        self.output = output
+
+    def answer(self, asked) -> Optional[list]:
+        for interrupt in asked.interrupts:
+            message = one_line(interrupt.get('message') or '', MESSAGE_WIDTH)
+            if message:
+                self.output.say(message)
+        until = waits_until(asked.interrupts)
+        self.output.say(_('Waiting for an answer in Tureen’s window until {0}.').format(until) if until else
+                        _('Waiting for an answer in Tureen’s window.'))
+        while not asked.over.is_set() and not asked.poll(POLL_SECONDS):
+            pass
+        from . import runner
+        said = {runner.OVER_ANSWERED: _('The question was answered in Tureen’s window.'),
+                runner.OVER_EXPIRED: _('The question expired.')}.get(asked.why())
+        if said:
+            self.output.say(said)
+        return None
+
+
+def waits_until(interrupts) -> Optional[str]:
+    """The time of day, here, at which the first of `interrupts` stops waiting (`expiresAt`); None when none says."""
+    found = []
+    for interrupt in interrupts:
+        try:
+            found.append(datetime.fromisoformat(str(interrupt['expiresAt']).replace('Z', '+00:00')))
+        except (KeyError, ValueError, TypeError):
+            continue
+    found = [when for when in found if when.tzinfo is not None]
+    return min(found).astimezone().strftime('%H:%M:%S') if found else None
 
 
 def no_log_words() -> str:

@@ -467,7 +467,7 @@ class EmbeddingModelsTests(Case):
 
     def test_a_run_option_is_bad_arguments(self):
         self.add_host('Embedding host', EMBED_HOST)
-        for given in (['--trace'], ['--no-stream'], ['--yes', 'read'], ['--save'], ['--no-log']):
+        for given in (['--trace'], ['--no-stream'], ['--yes', 'read'], ['--ask-window'], ['--save'], ['--no-log']):
             with self.subTest(given=given):
                 status, out, err = self.tureen('models', '--kind', 'embedding', *given)
                 self.assertEqual((status, out), (statuses.USAGE, ''))

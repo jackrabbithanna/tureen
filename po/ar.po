@@ -5478,6 +5478,10 @@ msgid "Do not ask about calls of this class for this run: paid, read, write or n
 msgstr "لا تسأل عن استدعاءات هذه الفئة في هذه العملية: paid أو read أو write أو network. يمكن تكراره أكثر من مرة"
 
 #: src/cli/options.py
+msgid "With no terminal to ask on, wait for a question to be answered in Tureen’s window, in place of refusing the call"
+msgstr "عند عدم وجود طرفية يُسأل عليها، انتظر الإجابة عن السؤال في نافذة Tureen بدل رفض الاستدعاء"
+
+#: src/cli/options.py
 msgid "--yes execute is not allowed: a call that runs a program is always asked about."
 msgstr "--yes execute غير مسموح به: يُسأل دائمًا عن الاستدعاء الذي يشغّل برنامجًا."
 
@@ -5753,6 +5757,23 @@ msgstr "أُجيب عن السؤال في مكان آخر."
 #: src/cli/approver.py
 msgid "The question expired."
 msgstr "انتهت مهلة السؤال."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Waiting for an answer in Tureen’s window until {0}."
+msgstr "في انتظار إجابة في نافذة Tureen حتى {0}."
+
+#: src/cli/approver.py
+msgid "Waiting for an answer in Tureen’s window."
+msgstr "في انتظار إجابة في نافذة Tureen."
+
+#: src/cli/approver.py
+msgid "The question was answered in Tureen’s window."
+msgstr "أُجيب عن السؤال في نافذة Tureen."
+
+#: src/cli/runner.py
+msgid "Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was closed unanswered."
+msgstr "تعذّر سؤال أحد: لا توجد نافذة Tureen مفتوحة، وتعذّر إرسال إشعار. أُغلق السؤال دون إجابة."
 
 #: src/cli/approver.py
 msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
@@ -6371,6 +6392,10 @@ msgstr "لم تُستلم. أرسلها مرة أخرى."
 #: src/cli/service.py
 msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
 msgstr "بدأ وكيل Tureen هذا الأمر، ومثل هذا الأمر يمكنه القراءة فقط: لا يمكنه بدء عملية ولا تغيير أي شيء."
+
+#: src/cli/service.py
+msgid "Only Tureen’s window, or the command that started the run, may answer its question."
+msgstr "لا يجيب عن سؤال العملية إلا نافذة Tureen أو الأمر الذي بدأها."
 
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"

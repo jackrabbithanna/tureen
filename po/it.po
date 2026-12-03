@@ -5554,6 +5554,10 @@ msgid "Do not ask about calls of this class for this run: paid, read, write or n
 msgstr "Non chiedere per le chiamate di questa classe in questa esecuzione: paid, read, write o network. Si può indicare più volte"
 
 #: src/cli/options.py
+msgid "With no terminal to ask on, wait for a question to be answered in Tureen’s window, in place of refusing the call"
+msgstr "Senza un terminale su cui chiedere, attendere che alla domanda si risponda nella finestra di Tureen, invece di rifiutare la chiamata"
+
+#: src/cli/options.py
 msgid "--yes execute is not allowed: a call that runs a program is always asked about."
 msgstr "--yes execute non è consentito: per una chiamata che esegue un programma si chiede sempre."
 
@@ -5829,6 +5833,23 @@ msgstr "Alla domanda è stato risposto altrove."
 #: src/cli/approver.py
 msgid "The question expired."
 msgstr "La domanda è scaduta."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Waiting for an answer in Tureen’s window until {0}."
+msgstr "In attesa di una risposta nella finestra di Tureen fino alle {0}."
+
+#: src/cli/approver.py
+msgid "Waiting for an answer in Tureen’s window."
+msgstr "In attesa di una risposta nella finestra di Tureen."
+
+#: src/cli/approver.py
+msgid "The question was answered in Tureen’s window."
+msgstr "Alla domanda è stato risposto nella finestra di Tureen."
+
+#: src/cli/runner.py
+msgid "Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was closed unanswered."
+msgstr "Non è stato possibile chiedere a nessuno: nessuna finestra di Tureen è aperta, e non è stato possibile inviare alcuna notifica. La domanda è stata chiusa senza risposta."
 
 #: src/cli/approver.py
 msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
@@ -6459,6 +6480,10 @@ msgstr "Non è stato ricevuto. Invialo di nuovo."
 #: src/cli/service.py
 msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
 msgstr "Questo comando è stato avviato dall’agente di Tureen, e un comando così può solo leggere: non può avviare un’esecuzione né cambiare nulla."
+
+#: src/cli/service.py
+msgid "Only Tureen’s window, or the command that started the run, may answer its question."
+msgstr "Solo la finestra di Tureen, o il comando che ha avviato l’esecuzione, può rispondere alla sua domanda."
 
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"

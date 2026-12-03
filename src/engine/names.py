@@ -6,8 +6,8 @@ schemas, the knowledge library and the providers (`calls`, `own` and `sessions` 
 PROTOCOL_VERSION = '1'
 A2A_VERSION = '1.1'
 # What `clientInfo.kind` may say, and the policy profile a run it starts begins from. The kind is the client's own
-# claim, and `command` grants something: the `cli` profile's request fields (`canAnswer`, `yes`, `keep`) and the typed call of
-# its `tool` runs (`engine._start`). What stands behind it is the socket's owner-only mode and the peer's user id (the
+# claim, and `command` grants something: the `cli` profile's request fields (`canAnswer`, `askWindow`, `yes`, `keep`)
+# and the typed call of its `tool` runs (`engine._start`). What stands behind it is the socket's owner-only mode and the peer's user id (the
 # same user), and the mark of a process Tureen started, which may only read (`peer`, `server`).
 CLIENT_KINDS = {'window': 'tab', 'command': 'cli', 'mcp': 'mcp', 'notification': 'tab', 'search': 'tab'}
 # The kinds that run as an agent: started from the window (a sender of profile `tab`), they take the profile `agent`,
@@ -69,3 +69,10 @@ SESSION_DELETED = 'deleted'
 # Why a call was refused to a connection whose peer this daemon started (`data.reason` of its
 # ClientNotPermittedError): it may only read. A command says so in its own words (`cli.service`).
 MARKED = 'marked'
+# Why an answer to a waiting run was refused (`data.reason` of its ClientNotPermittedError): it came from neither a
+# window nor the connection that started the run (decision 12 of step 4). The question stays open.
+NOT_YOURS = 'notYours'
+# The client kind that may answer any waiting run; in process, a caller of the profile `tab` is taken as one.
+WINDOW = 'window'
+# What a caller in process is taken to be, by the profile it sends with: it has no `clientInfo` of its own.
+IN_PROCESS_KINDS = {'tab': WINDOW, 'cli': 'command', 'mcp': 'mcp'}

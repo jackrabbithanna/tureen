@@ -114,7 +114,8 @@ bindings and checked live like them; one for the session is also written into th
 the answer is taken up. With nobody to ask, the call ends `error` with the tool's words, as before.
 
 Who is asked. A run has somebody to ask by its profile (`APPROVERS`), or, for a command, by its request's
-`canAnswer` (`answerable`); with nobody, the policy refuses where it would ask. The call a user typed (`typed`: the
+`askWindow` (a window may answer) or `canAnswer` while the command that started it is still there (`answerable`); with
+nobody, the policy refuses where it would ask. The call a user typed (`typed`: the
 daemon's mark on a command's `tool` run, and the first call of the run that is the record's own tool and arguments)
 and the classes of the request's `yes` are handed to the policy at both checks, the first and the one after
 `confirm`; the policy puts the always-ask mark before either, so a typed call whose name turns out local is asked
@@ -153,16 +154,21 @@ log = logging.getLogger(__name__)
 # Whether a profile has somebody to approve a call by default: a window for `tab` and `agent`; nobody for an outside
 # MCP client (`mcp`). A command (`cli`) has somebody when its run says so (`answerable`).
 APPROVERS = {'tab': True, 'agent': True, 'cli': False, 'mcp': False}
-# The profiles whose run may say it has somebody to answer: a command's, which sends `canAnswer` from a terminal.
+# The profiles whose run may say it has somebody to answer: a command's, which sends `canAnswer` from a terminal, or
+# `askWindow` (`--ask-window`).
 ANSWERED_BY_REQUEST = ('cli',)
 
 
-def answerable(profile: str, request: dict) -> bool:
+def answerable(profile: str, request: dict, here: bool = True) -> bool:
     """Whether a run has somebody to approve a call: its profile's default (`APPROVERS`), or, for a command, its
-    request's `canAnswer` (which the engine takes from a command alone)."""
+    request (which the engine takes from a command alone): `askWindow`, a window may answer; `canAnswer`, its
+    terminal does, while the command that started the run is `here` (`RunContext.starter_here`: its connection is
+    open, and the engine has not restarted since)."""
     if APPROVERS.get(profile, False):
         return True
-    return profile in ANSWERED_BY_REQUEST and request.get('canAnswer') is True
+    if profile not in ANSWERED_BY_REQUEST:
+        return False
+    return request.get('askWindow') is True or (request.get('canAnswer') is True and here)
 
 
 def asks_roles(profile: str, request: dict) -> bool:
@@ -687,7 +693,7 @@ class Executor:
             settings, context.profile, found.spent, found.raised_budget)
         if reached is None:
             return None
-        if not answerable(context.profile, context.request):
+        if not answerable(context.profile, context.request, context.starter_here()):
             return Round(limit={'key': reached.key, 'value': reached.value})
         return Round(ask=context.ask([self._limit(context, reached, [])]))
 
@@ -788,7 +794,10 @@ class Executor:
                                    is_allowed=lambda host_id, model: self._allowed(context, session, host_id, model),
                                    caller=caller, resolve_role=lambda name: self._role(context, session, name, found))
         lookup = _lookup(context)
-        can_ask = answerable(context.profile, context.request)
+        can_ask = answerable(context.profile, context.request, context.starter_here())
+        # A call already asked about was answered by whoever could (a window, after its command went): the answer
+        # stands as it would have, and only a new question needs somebody here now.
+        was_asked = answerable(context.profile, context.request)
         ask_role = asks_roles(context.profile, context.request)
         earlier = found.answers[:len(found.answers) - len(found.latest)]
         used: list = []
@@ -823,7 +832,8 @@ class Executor:
                 continue
             answers = found.answers if asked is None else earlier
             counted = made - 1 if asked is not None else made
-            verdict = policy.check(self._facts(context, call, session, counted, spent, answers, found, can_ask))
+            verdict = policy.check(self._facts(context, call, session, counted, spent, answers, found,
+                                               can_ask if asked is None else was_asked))
             if call.waits == _ROLE:
                 # A role with no model: what refuses the call whatever model is chosen (switched off, a deny rule
                 # of its tool), and a limit reached, come first, as for an approval; else the question.
@@ -992,9 +1002,11 @@ class Executor:
             return
         verdict, counted, answers = call.pending
         call.pending = None
-        if call.confirmed:
-            verdict = policy.check(self._facts(context, call, session, counted, spent, answers, found, can_ask))
         asked = call.asked
+        if call.confirmed:
+            verdict = policy.check(self._facts(context, call, session, counted, spent, answers, found,
+                                               can_ask if asked is None else answerable(context.profile,
+                                                                                        context.request)))
         if isinstance(verdict, policy.Allow):
             call.allowed_by = verdict.by
             if asked is not None:

@@ -5376,6 +5376,10 @@ msgid "Do not ask about calls of this class for this run: paid, read, write or n
 msgstr "この実行では、このクラスの呼び出しについて確認しない: paid、read、write、network のいずれか。複数回指定できます"
 
 #: src/cli/options.py
+msgid "With no terminal to ask on, wait for a question to be answered in Tureen’s window, in place of refusing the call"
+msgstr "確認できる端末がないとき、呼び出しを拒否せずに Tureen のウィンドウで質問に回答されるのを待つ"
+
+#: src/cli/options.py
 msgid "--yes execute is not allowed: a call that runs a program is always asked about."
 msgstr "--yes execute は使用できません: プログラムを実行する呼び出しは常に確認されます。"
 
@@ -5651,6 +5655,23 @@ msgstr "質問は別の場所で回答されました。"
 #: src/cli/approver.py
 msgid "The question expired."
 msgstr "質問の期限が切れました。"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Waiting for an answer in Tureen’s window until {0}."
+msgstr "{0} まで Tureen のウィンドウでの回答を待っています。"
+
+#: src/cli/approver.py
+msgid "Waiting for an answer in Tureen’s window."
+msgstr "Tureen のウィンドウでの回答を待っています。"
+
+#: src/cli/approver.py
+msgid "The question was answered in Tureen’s window."
+msgstr "質問は Tureen のウィンドウで回答されました。"
+
+#: src/cli/runner.py
+msgid "Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was closed unanswered."
+msgstr "誰にも確認できませんでした。Tureen のウィンドウが開いておらず、通知も送信できませんでした。質問は未回答のまま閉じられました。"
 
 #: src/cli/approver.py
 msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
@@ -6258,6 +6279,10 @@ msgstr "受信されませんでした。もう一度送信してください。
 #: src/cli/service.py
 msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
 msgstr "このコマンドは Tureen のエージェントが起動したもので、そうしたコマンドは読み取りしかできません。実行を開始することも、何かを変更することもできません。"
+
+#: src/cli/service.py
+msgid "Only Tureen’s window, or the command that started the run, may answer its question."
+msgstr "実行の質問に回答できるのは、Tureen のウィンドウか、その実行を開始したコマンドだけです。"
 
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"

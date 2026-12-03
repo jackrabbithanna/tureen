@@ -123,8 +123,14 @@ NOT_MIRRORED = {
     'on_host': "The engine's lanes to each host, for its own calls.",
     'start_job': "Jobs are begun by the engine's own calls, such as `models/pull`.",
     'find_job': "The engine's own calls look for a job already asked; a client lists them with `jobs/list`.",
-    'holder': "The server's: a command's connection holds the sessions its runs make that are not kept.",
+    'holder': "The server's: a connection's holder starts its runs, may answer them, counts as attached, and for a "
+              "command holds the sessions its runs make that are not kept.",
     'let_go': 'The same: the server lets go as the connection closes.',
+    'starter_here': "The engine's own, as a run asks: whether the connection that started it is still open.",
+    'may_answer': "The engine's own check of an answer; a client is the caller its connection is.",
+    'reachable': "The engine's own, as a question is asked and a connection closes: whether somebody can be told.",
+    'notifier': "The daemon's: who tells a person that a run waits, with nobody attached.",
+    'held_by_questions': "The daemon's own measure of its life, as `idle` is.",
     'unkept_ended': "The engine's own, as a run whose session is not kept ends.",
     'kept': "The engine's own, as a session not kept has a second turn or is moved to the history.",
     'delete_unkept': 'The daemon deletes what a stop left of sessions not kept, as it starts.',
@@ -139,8 +145,8 @@ NOT_TAKEN = {
     ('subscribe_events', 'replayed'): "The server's, to tell a client in the opened notice how many items are the "
                                       "replay; the client counts it itself.",
     ('subscribe_task', 'replayed'): 'The same.',
-    ('send', 'holder'): "The server's, for a command's connection (`Engine.holder`); a client's connection is its "
-                        "own.",
+    ('send', 'holder'): "The server's, for the connection that sends (`Engine.holder`); a client's connection is "
+                        "its own.",
     ('delete_session', 'deadline'): "The engine's bound on stopping the session's runs; the socket's call has "
                                     "none, and the engine's own applies.",
     ('set_role', 'caller'): "The server's, who asks: a value for every session is the window's alone; a client is "

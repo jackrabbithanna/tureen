@@ -80,6 +80,7 @@ for command in chat decide image models search 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -l trace -d 'Print the reasoning, the tool calls and their results'
     complete -c tureen -n "__tureen_at '$command'" -l no-stream -d 'Print the answer whole at the end'
     complete -c tureen -n "__tureen_at '$command'" -l yes -x -a 'paid read write network' -d 'Do not ask about calls of this class'
+    complete -c tureen -n "__tureen_at '$command'" -l ask-window -d 'With no terminal, wait for an answer in the window'
     complete -c tureen -n "__tureen_at '$command'" -l save -d 'Keep this in the history'
     complete -c tureen -n "__tureen_at '$command'" -l no-log -d 'Keep nothing of this'
 end

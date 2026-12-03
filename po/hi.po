@@ -5492,6 +5492,10 @@ msgid "Do not ask about calls of this class for this run: paid, read, write or n
 msgstr "इस रन में इस वर्ग के कॉल के बारे में न पूछें: paid, read, write या network। एक से अधिक बार दिया जा सकता है"
 
 #: src/cli/options.py
+msgid "With no terminal to ask on, wait for a question to be answered in Tureen’s window, in place of refusing the call"
+msgstr "पूछने के लिए कोई टर्मिनल न हो, तो कॉल अस्वीकार करने के बजाय Tureen की विंडो में प्रश्न के उत्तर की प्रतीक्षा करें"
+
+#: src/cli/options.py
 msgid "--yes execute is not allowed: a call that runs a program is always asked about."
 msgstr "--yes execute की अनुमति नहीं है: कोई प्रोग्राम चलाने वाले कॉल के बारे में हमेशा पूछा जाता है।"
 
@@ -5767,6 +5771,23 @@ msgstr "प्रश्न का उत्तर कहीं और दे द
 #: src/cli/approver.py
 msgid "The question expired."
 msgstr "प्रश्न का समय समाप्त हो गया।"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Waiting for an answer in Tureen’s window until {0}."
+msgstr "Tureen की विंडो में {0} तक उत्तर की प्रतीक्षा है।"
+
+#: src/cli/approver.py
+msgid "Waiting for an answer in Tureen’s window."
+msgstr "Tureen की विंडो में उत्तर की प्रतीक्षा है।"
+
+#: src/cli/approver.py
+msgid "The question was answered in Tureen’s window."
+msgstr "प्रश्न का उत्तर Tureen की विंडो में दे दिया गया।"
+
+#: src/cli/runner.py
+msgid "Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was closed unanswered."
+msgstr "किसी से पूछा नहीं जा सका: Tureen की कोई विंडो खुली नहीं है, और कोई सूचना नहीं भेजी जा सकी। प्रश्न बिना उत्तर के बंद कर दिया गया।"
 
 #: src/cli/approver.py
 msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
@@ -6393,6 +6414,10 @@ msgstr "यह प्राप्त नहीं हुआ। इसे फि�
 #: src/cli/service.py
 msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
 msgstr "यह कमांड Tureen के एजेंट ने शुरू किया था, और ऐसा कमांड केवल पढ़ सकता है: वह न कोई रन शुरू कर सकता है, न कुछ बदल सकता है।"
+
+#: src/cli/service.py
+msgid "Only Tureen’s window, or the command that started the run, may answer its question."
+msgstr "रन के प्रश्न का उत्तर केवल Tureen की विंडो, या रन शुरू करने वाला कमांड, दे सकता है।"
 
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"

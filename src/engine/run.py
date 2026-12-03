@@ -244,6 +244,11 @@ class RunContext:
         self.tool_results: list = [m for m in run.input['messages'] if m.get('role') == 'tool']
         self.first: bool = run.first_stretch
 
+    def starter_here(self) -> bool:
+        """Whether the connection that started the run is still open (`Engine.starter_here`): a command's terminal
+        answers only then. Always for a run started in process; never after a restart."""
+        return self._run.engine.starter_here(self.task_id)
+
     # Reading what the log says.
 
     def history(self) -> list:

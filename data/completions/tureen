@@ -25,7 +25,7 @@ _tureen_actions()
 
 _tureen_options()
 {
-    local run='--json --trace --no-stream --yes --save --no-log'
+    local run='--json --trace --no-stream --yes --ask-window --save --no-log'
     case $1 in
         '') echo '-h --help --version' ;;
         'chat') echo "-h --help --system --image --file --schema --tool --continue --host --model --role $run" ;;

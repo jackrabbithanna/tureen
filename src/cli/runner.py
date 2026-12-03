@@ -66,8 +66,10 @@ to `approver` (`Approver`: WP-84's terminal) with the task's generation, and sen
 another change came first (the generation moved on) and the same question still stands, it is asked again, at most
 `ANSWERS` times, and after that the run is stopped as one that cannot be asked. With no approver, the request
 carried no `canAnswer` and the daemon refuses rather than asks; a run that asks all the same is cancelled, and that
-is confirmed (the end is waited for, bounded) and said in words; it ends with the status for a refusal. The answer
-stops being wanted (`Asked.over`) when the run moves on (another client answers, the question expires, a window
+is confirmed (the end is waited for, bounded) and said in words; it ends with the status for a refusal. With
+`--ask-window` and no terminal the approver is `approver.Window`, which asks nothing and waits for a window's answer;
+a question the daemon closed at once, nobody being there to tell, is said as the run moves on (`unattended_words`).
+The answer stops being wanted (`Asked.over`) when the run moves on (another client answers, the question expires, a window
 stops it: each opens a stretch), when the run is no longer followed (the service gone), or on a signal; `Asked.why`
 then says which (`OVER_*`). Before the approver is called, a line of the answer that was cut is ended on a terminal,
 and so is one of the reasoning on standard error, so that the question starts a line of its own. A process ended at
@@ -96,7 +98,7 @@ from ..engine.reader import Follower, RunReader
 from . import statuses
 from .options import Options
 from .output import INDENT, Output, clean, json_line
-from .service import Failed
+from .service import Failed, not_yours, not_yours_words
 
 # How long a stopped run is waited for: the engine's own bound on a kind keeping what it has, and a little more.
 STOP_SECONDS = HOLD_SECONDS + 5.0
@@ -124,6 +126,9 @@ STOPPING = tuple(getattr(signal, name) for name in ('SIGINT', 'SIGTERM', 'SIGHUP
 # followed (the service gone); another client answered; the question expired; the run was stopped or ended otherwise.
 OVER_SIGNAL, OVER_CLOSED, OVER_LOST = 'signal', 'closed', 'lost'
 OVER_ANSWERED, OVER_EXPIRED, OVER_ENDED = 'answered', 'expired', 'ended'
+# The daemon closed the question at once, unanswered: nobody who may answer it was attached, and no notification
+# could be sent (`--ask-window` with no window open). The printer says so as the run moves on (`unattended_words`).
+OVER_UNATTENDED = 'unattended'
 
 _REFUSALS = frozenset({names.REFUSED, names.NOBODY, names.REJECTED, names.UNANSWERED})
 # Each piece's type, and the field that names what it belongs to.
@@ -154,6 +159,21 @@ def session_refused(say, error, session_id: str) -> None:
     if reason == names.SESSION_DELETED:
         say(no_session_words(session_id))
         raise Failed(statuses.USAGE) from error
+
+
+def unattended_words() -> str:
+    """Why a run's question was closed before its time (`OVER_UNATTENDED`)."""
+    return _('Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was '
+             'closed unanswered.')
+
+
+def _unattended(event: dict) -> bool:
+    """Whether `event` opens a stretch whose questions the daemon closed at once, with nobody to tell of them."""
+    if event.get('type') != ev.RUN_STARTED:
+        return False
+    resume = (event.get('input') or {}).get('resume') or []
+    return any(((entry.get('metadata') or {}).get(ev.TUREEN) or {}).get('unattended') for entry in resume
+               if isinstance(entry, dict))
 
 
 def status_of(state: Optional[str], code: Optional[str] = None) -> int:
@@ -340,6 +360,8 @@ class Printer:
         self._track(kind, event)
         if kind in (ev.RUN_FINISHED, ev.RUN_ERROR):
             self._closed(kind, event, sequence)  # known before it is written, which may fail
+        if _unattended(event):
+            self.say(unattended_words())
         if self.options.json:
             self._write(json_line(event), terminal=False)
         else:
@@ -1014,7 +1036,7 @@ class Runner:
             except ConnectionClosed:
                 return  # the service went, which the follower says
             except (EngineError, ValueError) as error:
-                self.printer.say(str(error))
+                self.printer.say(not_yours_words() if not_yours(error) else str(error))
                 self.failed = True
                 self._cancel()
                 return
@@ -1035,6 +1057,8 @@ class Runner:
             resume = (event.get('input') or {}).get('resume') if event.get('type') == ev.RUN_STARTED else None
             if not resume:
                 return OVER_ENDED
+            if _unattended(event):
+                return OVER_UNATTENDED
             if all(entry.get('status') == ev.CANCELLED for entry in resume) and _expired(question.interrupts):
                 return OVER_EXPIRED
             return OVER_ANSWERED
