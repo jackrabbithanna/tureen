@@ -63,15 +63,23 @@ def origin_words(origin):
 
 
 def waiting_outside(engine):
-    """The sessions of outside clients whose run waits for an answer, newest made first, read off the main loop."""
-    found = {}
+    """The sessions of outside clients whose run waits for an answer in Tureen, newest made first, read off the main
+    loop. A run whose client asks its own user (WP-137) is the client's alone to answer, and does not count."""
+    found, read = {}, {}
     for state in rec.WAITING:
         for task in engine.list_tasks({'status': state, 'pageSize': MOST})['tasks']:
             context_id = task.get('contextId')
-            if context_id and context_id not in found:
-                found[context_id] = engine.get_session({'contextId': context_id})
-    sessions = [session for session in found.values() if session is not None and session.get('origin') == OUTSIDE]
-    return sorted(sessions, key=lambda session: session.get('createdAt') or '', reverse=True)
+            if not context_id or context_id in found:
+                continue
+            if context_id not in read:
+                read[context_id] = engine.get_session({'contextId': context_id})
+            session = read[context_id]
+            if session is None or session.get('origin') != OUTSIDE:
+                continue
+            row = engine.get_run({'taskId': task['id']})
+            if row is None or not rec.asks_client(row.get('request')):
+                found[context_id] = session
+    return sorted(found.values(), key=lambda session: session.get('createdAt') or '', reverse=True)
 
 
 def kept_words(days):

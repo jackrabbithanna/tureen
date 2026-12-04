@@ -6,7 +6,8 @@ It speaks either form, by its `revision`: the first (`mcp_schema.LATEST`, which 
 (`mcp_schema.MODERN`), in which each request it sends carries its revision, capabilities and client name (`name`,
 none when None) in `_meta`, and each result's fields of that form (`resultType`, the server in `_meta`, the caching
 hints) are checked and set aside in `envelopes`, so that a test reads the same result in both forms. A request may be
-sent in the other form (`form=`), or as it is given (`raw=True`).
+sent in the other form (`form=`), or as it is given (`raw=True`). A request of the server's (the first form's
+`elicitation/create`) is kept in `asked` as it is read, and answered with `respond`.
 """
 import json
 import queue
@@ -45,6 +46,7 @@ class McpClient:
         self.lock = threading.Lock()
         self.incoming: queue.Queue = queue.Queue()
         self.notices: list = []
+        self.asked: list = []  # the server's requests, as read
         self.answers: dict = {}  # id -> a response read while waiting for another
         threading.Thread(target=self._read, daemon=True).start()
 
@@ -123,9 +125,12 @@ class McpClient:
         request_id = message.get('id')
         method, revision = self.methods.get(request_id), self.revisions.get(request_id, self.revision)
         mcp_schema.check_answer(message, method, revision)
-        if revision == SECOND and 'result' in message:
+        if 'method' in message and 'id' in message:
+            self.asked.append(message)
+        elif revision == SECOND and 'result' in message:
             result = message['result']
-            assert result['resultType'] == 'complete', result
+            assert result['resultType'] == 'complete' or (
+                method == 'tools/call' and result['resultType'] == mcp_schema.INPUT_REQUIRED), result
             info = result['_meta'][jsonrpc.META_SERVER]
             assert (info['name'], info['title']) == (mcp_server.NAME, mcp_server.TITLE), result
             hints = (result.get('ttlMs'), result.get('cacheScope'))
@@ -148,12 +153,36 @@ class McpClient:
         end = time.monotonic() + wait
         while True:
             message = self.read(max(0.0, end - time.monotonic()))
-            if 'method' in message:
+            if 'method' in message and 'id' in message:
+                pass  # kept in `asked`
+            elif 'method' in message:
                 self.notices.append(message)
             elif message.get('id') == request_id:
                 return message
             else:
                 self.answers[message.get('id')] = message
+
+    def question(self, wait: float = WAIT) -> dict:
+        """The next request of the server's: one read before and not yet taken, or the next read."""
+        end = time.monotonic() + wait
+        while not self.asked:
+            message = self.read(max(0.0, end - time.monotonic()))
+            if 'method' in message and 'id' in message:
+                continue
+            if 'method' in message:
+                self.notices.append(message)
+            else:
+                self.answers[message.get('id')] = message
+        return self.asked.pop(0)
+
+    def respond(self, request_id, result=None, error=None):
+        """Answer the server's request `request_id` with `result`, or with `error` (a JSON-RPC error object)."""
+        message: dict = {'jsonrpc': '2.0', 'id': request_id}
+        if error is not None:
+            message['error'] = error
+        else:
+            message['result'] = result
+        self.send(message)
 
     def call(self, method: str, params=None, **how) -> dict:
         """Send a request and read its response."""

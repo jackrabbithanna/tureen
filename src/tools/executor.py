@@ -123,7 +123,10 @@ Who is asked. A run has somebody to ask by its profile (`APPROVERS`), or, for a 
 `askWindow` (a window may answer) or `canAnswer` while the command that started it is still there (`answerable`); or,
 for an outside client that cannot ask its own user (`ANSWERED_BY_WINDOW`, the `mcp` profile), while a person at a
 window can be asked now: a window attached, or a notification the daemon can send (`RunContext.window_reachable`),
-found as the calls are checked (`can_ask`). With nobody, the policy refuses where it would ask. Such a run asks no
+found as the calls are checked (`can_ask`). With nobody, the policy refuses where it would ask. An outside client that
+asks its own user (`asks_client`: the run's `askClient`, WP-137) is somebody always: its question offers a yes for this
+call and a no (`CLIENT_OPTIONS`), never a rule nor an answer for the session, and a limit it reaches is refused at
+once, not raised, as with nobody to ask. Such a run asks no
 role's model (the models an outside client may use are set in Preferences), and its answer "for this run" is named
 and kept for its session (`SESSION_ANSWERS`): read from the session's other runs too, it covers the session's later
 calls. The call a user typed (`typed`: the
@@ -178,6 +181,11 @@ ANSWERED_BY_WINDOW = ('mcp',)
 # The profiles whose answer "for this run" is their session's: each call of an outside MCP client is a run of its own
 # in the client's session, so the answer covers the session's later calls (offered as "for this session").
 SESSION_ANSWERS = ('mcp',)
+# The profiles whose run may be asked of its outside client's own user (WP-137): an MCP client that can be asked by a
+# form, whose run says so (`askClient`, sent by the daemon's MCP server alone). Such a run has somebody to ask whatever
+# the window, is offered these answers alone (a yes covers the one call and makes no rule), and is asked no limit.
+ANSWERED_BY_CLIENT = ('mcp',)
+CLIENT_OPTIONS = (policy.ALLOW_ONCE, policy.REJECT_ONCE)
 
 
 def outside_off(tool_context: ToolContext, name: str) -> bool:
@@ -190,16 +198,22 @@ def outside_off(tool_context: ToolContext, name: str) -> bool:
     return isinstance(off, list) and name in off
 
 
+def asks_client(profile: str, request: dict) -> bool:
+    """Whether a run asks its outside client's own user (`ANSWERED_BY_CLIENT`, its request's `askClient`)."""
+    return profile in ANSWERED_BY_CLIENT and request.get('askClient') is True
+
+
 def answerable(profile: str, request: dict, here: bool = True, window: bool = False) -> bool:
     """Whether a run has somebody to approve a call: its profile's default (`APPROVERS`); for a command, its
     request (which the engine takes from a command alone): `askWindow`, a window may answer; `canAnswer`, its
     terminal does, while the command that started the run is `here` (`RunContext.starter_here`: its connection is
     open, and the engine has not restarted since); for a profile a window alone answers (`ANSWERED_BY_WINDOW`),
-    whether a person at a `window` can be asked now (`RunContext.window_reachable`)."""
+    whether a person at a `window` can be asked now (`RunContext.window_reachable`), or always when its outside
+    client asks its own user (`asks_client`)."""
     if APPROVERS.get(profile, False):
         return True
     if profile in ANSWERED_BY_WINDOW:
-        return window
+        return window or asks_client(profile, request)
     if profile not in ANSWERED_BY_REQUEST:
         return False
     return request.get('askWindow') is True or (request.get('canAnswer') is True and here)
@@ -208,8 +222,10 @@ def answerable(profile: str, request: dict, here: bool = True, window: bool = Fa
 def can_ask(context) -> bool:
     """Whether a run has somebody to ask now (`answerable`), as the engine knows it: whether the command that started
     it is here, and, for a profile a window alone answers, whether a person at a window can be asked (a window
-    attached, or a notification the daemon can send; asked only for such a profile)."""
-    window = context.window_reachable() if context.profile in ANSWERED_BY_WINDOW else False
+    attached, or a notification the daemon can send; asked only for such a profile, and not when its outside client
+    asks its own user)."""
+    window = (context.window_reachable() if context.profile in ANSWERED_BY_WINDOW
+              and not asks_client(context.profile, context.request) else False)
     return answerable(context.profile, context.request, context.starter_here(), window)
 
 
@@ -755,7 +771,7 @@ class Executor:
             settings, context.profile, found.spent, found.raised_budget)
         if reached is None:
             return None
-        if not can_ask(context):
+        if not can_ask(context) or asks_client(context.profile, context.request):
             return Round(limit={'key': reached.key, 'value': reached.value})
         return Round(ask=context.ask([self._limit(context, reached, [])]))
 
@@ -862,6 +878,8 @@ class Executor:
         # stands as it would have, and only a new question needs somebody here now.
         was_asked = answerable(context.profile, context.request, window=True)
         ask_role = asks_roles(context.profile, context.request)
+        # A limit is not put to an outside client's user: a raise is the user of Tureen's alone (WP-137).
+        no_raise = asks_client(context.profile, context.request)
         earlier = found.answers[:len(found.answers) - len(found.latest)]
         used: list = []
         reached: Optional[policy.Limit] = None
@@ -917,7 +935,7 @@ class Executor:
                 made -= asked is not None
                 reached = verdict
                 none_allowed = verdict.key == policy.MAX_TOOL_CALLS and not verdict.value and not verdict.raised
-                if limit is None and (not somebody or none_allowed):
+                if limit is None and (not somebody or none_allowed or no_raise):
                     limit = {'key': verdict.key, 'value': verdict.value}
                 if limit is not None:
                     call.settled = self._over(call, verdict.key)
@@ -1175,9 +1193,12 @@ class Executor:
             message = _('Allow {0} to use {1} on {2}?').format(title, verdict.model, self._host_name(verdict.host_id))
         else:
             message = _('Allow {0} to run?').format(title)
+        offered = verdict.options
+        if asks_client(context.profile, context.request):
+            offered = tuple(option for option in offered if option in CLIENT_OPTIONS)
         options = [ev.permission_option(option, _option_name(option, context.profile),
                                         policy.OPTION_KINDS[option])
-                   for option in verdict.options]
+                   for option in offered]
         facts = {'asker': ASKER, 'tool': call.tool.name, 'alwaysAsk': verdict.always_ask, 'site': verdict.site,
                  'hostId': verdict.host_id, 'model': verdict.model}
         if call.confirmed:
@@ -1617,7 +1638,7 @@ class Executor:
         return row['settings'] if row else None
 
 
-__all__ = ['ANSWERED_BY_REQUEST', 'ANSWERED_BY_WINDOW', 'APPROVERS', 'Executor', 'LIMIT_FINISH', 'LIMIT_RAISE',
-           'REMEMBER_RUN', 'REMEMBER_SESSION', 'ROLE_QUESTION', 'ROLE_SCHEMA', 'Round', 'SESSION_ANSWERS', 'Settled',
-           'Written', 'answerable', 'asks_roles', 'attachments_named', 'can_ask', 'lookup', 'recipe_layer', 'spent_by',
-           'typed']
+__all__ = ['ANSWERED_BY_CLIENT', 'ANSWERED_BY_REQUEST', 'ANSWERED_BY_WINDOW', 'APPROVERS', 'CLIENT_OPTIONS', 'Executor',
+           'LIMIT_FINISH', 'LIMIT_RAISE', 'REMEMBER_RUN', 'REMEMBER_SESSION', 'ROLE_QUESTION', 'ROLE_SCHEMA', 'Round',
+           'SESSION_ANSWERS', 'Settled', 'Written', 'answerable', 'asks_client', 'asks_roles', 'attachments_named',
+           'can_ask', 'lookup', 'recipe_layer', 'spent_by', 'typed']

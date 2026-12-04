@@ -5,8 +5,10 @@ source beside it, and in THIRD-PARTY-NOTICES). A revision is added by copying it
 `check(message, definition)` validates a message against one of the schema's definitions (`$defs`), with the
 dialect the file declares, its references resolved within it. `check_answer(message, method)` validates what a
 server wrote: a response by the JSON-RPC envelope and by the result the request's method gives, an error by MCP's
-error response, a notification by its own definition. In revision 2026-07-28 (`MODERN`) an error is also held to
-the codes that revision lets a server send, and one it defines to its own definition.
+error response, a notification by its own definition, a request of the server's (the first form's
+`elicitation/create`) by its own. In revision 2026-07-28 (`MODERN`) an error is also held to the codes that revision
+lets a server send, and one it defines to its own definition; the server sends no request there, and a result that
+needs input is an `InputRequiredResult`, each of its requests checked as the request it is.
 """
 import functools
 import json
@@ -28,6 +30,8 @@ SERVER_RANGE = range(-32099, -31999)
 RESULTS = {'server/discover': 'DiscoverResult', 'initialize': 'InitializeResult', 'ping': 'EmptyResult',
            'tools/list': 'ListToolsResult', 'tools/call': 'CallToolResult', 'resources/read': 'ReadResourceResult',
            'resources/list': 'ListResourcesResult', 'resources/templates/list': 'ListResourceTemplatesResult'}
+REQUESTS = {'elicitation/create': 'ElicitRequest'}
+INPUT_REQUIRED = 'input_required'
 NOTIFICATIONS = {'notifications/progress': 'ProgressNotification',
                  'notifications/tools/list_changed': 'ToolListChangedNotification',
                  'notifications/cancelled': 'CancelledNotification'}
@@ -56,7 +60,13 @@ def check(message, definition: str, revision: str = LATEST):
 
 def check_answer(message: dict, method=None, revision: str = LATEST):
     """Validate a message a server wrote: a response to a request of `method`, an error, or a notification."""
-    if 'method' in message:
+    if 'method' in message and 'id' in message:
+        if revision == MODERN:
+            raise jsonschema.ValidationError(f'{revision} has the server send no request: {message["method"]}')
+        check(message, 'JSONRPCRequest', revision)
+        check(message, 'ServerRequest', revision)
+        check(message, REQUESTS[message['method']], revision)
+    elif 'method' in message:
         check(message, 'JSONRPCNotification', revision)
         check(message, 'ServerNotification', revision)
         if message['method'] in NOTIFICATIONS:
@@ -69,6 +79,15 @@ def check_answer(message: dict, method=None, revision: str = LATEST):
                 check(message, DEFINED[code], revision)
             elif code in SERVER_RANGE:
                 raise jsonschema.ValidationError(f'{revision} does not let a server send the code {code}')
+    elif revision == MODERN and message.get('result', {}).get('resultType') == INPUT_REQUIRED:
+        check(message, 'JSONRPCResultResponse', revision)
+        check(message, 'CallToolResultResponse', revision)
+        check(message['result'], 'InputRequiredResult', revision)
+        if method != 'tools/call':
+            raise jsonschema.ValidationError(f'{method} is not answered with a result that needs input')
+        for asked in message['result'].get('inputRequests', {}).values():
+            check(asked, 'InputRequest', revision)
+            check(asked, REQUESTS[asked['method']], revision)
     else:
         check(message, 'JSONRPCResultResponse', revision)
         check(message['result'], RESULTS[method], revision)

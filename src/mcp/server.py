@@ -58,10 +58,26 @@ and is refused at once otherwise: its run waits for a window's answer until `app
 session's queue meanwhile. A call with a progress token is told it waits as the question is asked, and again every
 `WAITING_SECONDS` while it does, so that a client that counts its time from the last progress keeps waiting; nothing
 is shortened, and a client that gives up cancels the call, which stops the run and closes the question.
+
+A client that may be asked by a form (`elicits`: `initialize`'s capabilities in the first form, each request's in the
+second) is asked itself instead (WP-137): its call's run says so (`askClient`), has somebody to ask whatever the
+window, is told to no window and no notification, and is answered only through `Engine.answer_as_client`, which marks
+the answer as the client's user's. The question (`question_words`) is a form with nothing to fill in; accept allows
+this one call, decline refuses it, and cancel, an answer that does not fit and no answer by `approval.wait_seconds`
+leave it unanswered (`answer_entry`); a limit is refused before anything is asked (`tools.executor`). In the first form
+the server sends `elicitation/create` while the call waits (`Requests`: its own ids, each answered once, a late one
+ignored), and withdraws it with `notifications/cancelled` when the run moves on without it; a call with a progress
+token is told `WAITS_FOR_CLIENT`. In the second form the call is answered with an `InputRequiredResult`, its question in
+`inputRequests` under the interrupt's id and a random `requestState` (`Sessions.hold`); the run keeps waiting, and holds
+its session's queue, until the client calls the same tool with the same arguments again giving that state back with
+its answer (`_resume`): that request then stands for the call, and is answered when the run ends, or asked again. A
+state is taken once, by the client name it was given to, and dropped as the run moves on.
 """
 import base64
 import collections
+import json
 import logging
+import secrets
 import threading
 import uuid
 from gettext import gettext as _
@@ -78,6 +94,7 @@ from ..engine.errors import (ArtifactNotFoundError, EngineError, InvalidParamsEr
                              MethodNotFoundError, TaskNotCancelableError)
 from ..engine.names import MARKED
 from ..settings_registry import MCP_TOOLS
+from ..tools import policy
 from . import jsonrpc
 
 log = logging.getLogger(__name__)
@@ -130,8 +147,29 @@ TOO_MANY_NAMED = 'Too many calls of this client are waiting ({0}); wait for one 
 STOPPED = 'The call was stopped before it ended.'
 WAITS_FOR_APPROVAL = 'Waiting for approval in Tureen'
 WAITS_FOR_ANSWER = 'Waiting for an answer in Tureen'
+WAITS_FOR_CLIENT = 'Waiting for approval by the client’s user'
 # How often a call that waits for an answer in Tureen is told it still does, when it asked for progress.
 WAITING_SECONDS = 15.0
+
+# Elicitation (WP-137; 2025-11-25 and 2026-07-28, client/elicitation): a call that would ask is put to the client's own
+# user, when the client can be asked by a form, as a question with nothing to fill in: accepting it is the yes.
+ELICIT = 'elicitation/create'
+ASKED_SCHEMA: dict = {'type': 'object', 'properties': {}}
+# The first form's revisions whose question has no `mode` (2025-06-18 brought elicitation, 2025-11-25 its modes).
+OLDER_ELICITATION = ('2025-06-18', '2025-03-26', '2024-11-05')
+ACCEPT, DECLINE, CANCEL = 'accept', 'decline', 'cancel'
+MISFIT = 'misfit'  # an answer that does not fit, or an error answering the question
+# The second form's result of a call that needs the client's answer (2026-07-28, basic/patterns/mrtr).
+INPUT_REQUIRED = 'input_required'
+STATE_WORDS = ('The requestState is not one this server gave this client for this call, or it was used or has '
+               'expired')
+GONE_WORDS = 'The question is no longer open in Tureen.'
+# A class of risk as the question says it, in English (`rule_words` has the window's and the terminal's, translated).
+CLASS_WORDS = {'read': 'reads, and changes nothing', 'write': 'changes files or data',
+               'network': 'reaches the network', 'paid': 'uses a paid host, which may cost money',
+               'execute': 'runs a program'}
+# The most characters of a call's arguments the question shows.
+ARGUMENTS_SHOWN = 400
 
 
 class MarkedConnectionError(EngineError):
@@ -164,6 +202,60 @@ def modern_error(error: EngineError) -> EngineError:
     if error.code in jsonrpc.SERVER_RANGE and error.code not in jsonrpc.DEFINED:
         return EngineError(error.message, {'engineError': error.to_error()})
     return error
+
+
+def elicits(capabilities) -> bool:
+    """Whether a client's capabilities say it may be asked by a form (`elicitation`: `form`, or an empty object,
+    which the specification reads as `form`); a client that offers URL mode alone may not."""
+    found = capabilities.get('elicitation') if isinstance(capabilities, dict) else None
+    return isinstance(found, dict) and (not found or isinstance(found.get('form'), dict))
+
+
+def _shown(text: str, most: int) -> str:
+    said = ' '.join(clean(text).split())
+    return said if len(said) <= most else said[:most - 1] + '…'
+
+
+def question_words(name: str, arguments: dict, facts: dict, host: Optional[dict]) -> str:
+    """What the client shows its user of a call that asks (the approval interrupt's `facts`, `host` its host's
+    record when it names one): the tool, what it does, the address, the model and host, whether it is paid, and the
+    arguments, in English, as the terminal puts a question (`cli.approver.question_lines`)."""
+    tool = facts.get('tool') or name
+    lines = [f'Tureen asks whether this call to its tool {tool} may run, this once.', f'Tool: {tool}']
+    risk = facts.get('risk')
+    if risk in CLASS_WORDS:
+        lines.append(f'What it does: {CLASS_WORDS[risk]}')
+    if facts.get('site'):
+        local = ' (on this computer or the local network)' if facts.get('alwaysAsk') else ''
+        lines.append(f'Address: {_shown(facts["site"], 200)}{local}')
+    if facts.get('model'):
+        lines.append(f'Model: {_shown(facts["model"], 200)}')
+    if facts.get('hostId'):
+        named = host.get('name') if host else None
+        lines.append(f'Host: {_shown(named or facts["hostId"], 200)}')
+    if risk == 'paid' or (host is not None and host.get('paid')):
+        lines.append('Paid: yes, it may cost money')
+    elif facts.get('hostId'):
+        lines.append('Paid: no')
+    lines.append(f'Arguments: {_shown(json.dumps(arguments, ensure_ascii=False), ARGUMENTS_SHOWN)}')
+    lines.append('Accept to let this one call run; decline to refuse it.')
+    return '\n'.join(lines)
+
+
+def answer_entry(interrupt_id: str, answered) -> dict:
+    """The resume entry an answer of the client makes (`answered`, the result of `elicitation/create`, None for an
+    error): accepted, the call is allowed once; declined, refused; cancelled, or one that does not fit, the question is
+    abandoned, as if walked away from. Its action is kept in the entry's metadata."""
+    action = answered.get('action') if isinstance(answered, dict) else None
+    content = answered.get('content', {}) if isinstance(answered, dict) else None
+    if action not in (ACCEPT, DECLINE, CANCEL) or not isinstance(content, dict):
+        action = MISFIT
+    said = ev.tureen_metadata(action=action)
+    if action == ACCEPT:
+        return ev.resume_entry(interrupt_id, payload={'optionId': policy.ALLOW_ONCE}, metadata=said)
+    if action == DECLINE:
+        return ev.resume_entry(interrupt_id, payload={'optionId': policy.REJECT_ONCE}, metadata=said)
+    return ev.resume_entry(interrupt_id, ev.CANCELLED, metadata=said)
 
 
 def _text(words: str) -> dict:
@@ -205,6 +297,14 @@ def _waits(event: dict) -> Optional[str]:
         return None
     asked = [item.get('reason') for item in outcome.get('interrupts') or () if isinstance(item, dict)]
     return WAITS_FOR_APPROVAL if asked and all(reason == ev.APPROVAL for reason in asked) else WAITS_FOR_ANSWER
+
+
+def _approval_asked(event: dict) -> Optional[dict]:
+    """The one approval a stretch that ended asking puts, or None: what alone is put to an outside client (the
+    executor asks a `tool` run nothing else)."""
+    outcome = event.get('outcome') or {}
+    asked = [item for item in outcome.get('interrupts') or () if isinstance(item, dict)]
+    return asked[0] if len(asked) == 1 and asked[0].get('reason') == ev.APPROVAL else None
 
 
 def _is_modern(message) -> bool:
@@ -276,6 +376,7 @@ class Sessions:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._lanes: dict = {}  # a client's name -> its Lane
+        self._states: dict = {}  # a requestState given -> the call whose run waits for the client's answer
 
     def lane(self, name: str) -> Lane:
         with self._lock:
@@ -285,15 +386,43 @@ class Sessions:
                                                  TOO_MANY_NAMED)
             return found
 
+    def hold(self, call: '_Call') -> str:
+        """A new `requestState` for a second-form call whose run waits for its client's answer (WP-137): a random
+        token, which names the call here and nowhere else, and holds nothing a client could change."""
+        state = secrets.token_urlsafe(32)
+        with self._lock:
+            self._states[state] = call
+        return state
+
+    def take(self, state: str, name: str, tool: str, arguments) -> Optional['_Call']:
+        """The call `state` was given for, once: only for a call of the client `name` to `tool` with `arguments`, as
+        the first was made; None (and nothing taken) for any other, or a state unknown, used or dropped."""
+        with self._lock:
+            call = self._states.get(state)
+            if call is None or (call.client, call.name, call.arguments) != (name, tool, arguments):
+                return None
+            del self._states[state]
+            return call
+
+    def drop(self, state: str):
+        """`state` may no longer be used: its run moved on or ended."""
+        with self._lock:
+            self._states.pop(state, None)
+
 
 class _Call:
     """One `tools/call` being answered: its request, the connection it came on and the session it runs in, whether it
-    is in the second form, its run once started, what it has seen of the run's events."""
+    is in the second form, its run once started, what it has seen of the run's events. In the second form a call whose
+    run asks its client is answered by the request that retries it (`Connection._resume`), on whichever connection: its
+    request, connection and progress token are then that retry's."""
 
     def __init__(self, request_id, name: str, arguments: dict, token, connection: 'Connection', lane: Lane,
-                 modern: bool):
+                 modern: bool, asks: bool = False, client: str = UNNAMED):
         self.request_id, self.name, self.arguments, self.token = request_id, name, arguments, token
         self.connection, self.lane, self.modern = connection, lane, modern
+        # Whether the client is asked the run's approval (WP-137), its name in the second form, and where a
+        # `requestState` given for the call is held (the daemon's `Sessions`, shared by every connection).
+        self.asks, self.client, self.states = asks, client, connection.sessions
         self.lock = threading.Lock()
         self.task_id: Optional[str] = None
         self.cancelled = False
@@ -303,6 +432,10 @@ class _Call:
         self.waiting: Optional[str] = None  # what the run waits for in Tureen, said again while it does
         self.result: Optional[dict] = None  # `RUN_FINISHED.result`
         self.error: Optional[str] = None  # `RUN_ERROR.message`
+        self.asked: Optional[dict] = None  # the approval put to the client, while its run waits
+        self.asking = None  # first form: the id of the `elicitation/create` waiting for its response
+        self.state: Optional[str] = None  # second form: the `requestState` given, not yet used
+        self.finished = False  # its last answer was made (`_finish`): a retry can no longer take it
 
 
 class Connection:
@@ -320,6 +453,7 @@ class Connection:
         self.initialized = False  # `notifications/initialized` came
         self.own: Optional[Lane] = None  # the first form's session, from `initialize`
         self.calls = jsonrpc.Incoming()
+        self.requests = jsonrpc.Requests()  # the server's own, to the client: its questions (first form)
         self._closed = threading.Event()
         # The engine's holder of an unmarked connection: the starter of the runs it starts, let go as it closes.
         self.holder = None if caller.marked else engine.holder(caller.kind)
@@ -343,7 +477,8 @@ class Connection:
             self.send(jsonrpc.error_response(None, error))
             return
         if message.kind == jsonrpc.RESPONSE:
-            log.info('An MCP client answered a request never sent; ignored')
+            if not self.requests.answered(message):
+                log.info('An MCP client answered a request not waiting for an answer; ignored')
         elif message.kind == jsonrpc.NOTIFICATION:
             if message.method == INITIALIZED:
                 self.initialized = True
@@ -382,7 +517,7 @@ class Connection:
             return {'resourceTemplates': []}
         if method == READ:
             return self._read(params, False)
-        return self._call(message.id, params, self.own, False)
+        return self._call(message.id, params, self.own, False, elicits(self.client_capabilities))
 
     def _initialize(self, params: dict) -> dict:
         if self.agreed is not None:
@@ -419,8 +554,11 @@ class Connection:
             result = {'resourceTemplates': []}
         elif method == READ:
             result = self._read(params, True)
+        elif 'requestState' in params:
+            result = self._resume(message.id, params, name)
         else:
-            result = self._call(message.id, params, self.sessions.lane(name), True)
+            result = self._call(message.id, params, self.sessions.lane(name), True,
+                                elicits(params['_meta'][jsonrpc.META_CAPABILITIES]), name)
         return None if result is None else self._complete(method, result)
 
     def _switched_off(self) -> list:
@@ -432,10 +570,10 @@ class Connection:
         off = self._switched_off()
         return [tool for tool in self.engine.list_tools({})['tools'] if tool['name'] not in off]
 
-    def _complete(self, method: str, result: dict) -> dict:
-        """A second-form result: `resultType`, the server named in `_meta`, and the caching hints where they are
-        required."""
-        made = {**result, 'resultType': COMPLETE, '_meta': {jsonrpc.META_SERVER: self.server_info()}}
+    def _complete(self, method: str, result: dict, kind: str = COMPLETE) -> dict:
+        """A second-form result: `resultType` (`kind`), the server named in `_meta`, and the caching hints where they
+        are required."""
+        made = {**result, 'resultType': kind, '_meta': {jsonrpc.META_SERVER: self.server_info()}}
         if method in CACHE:
             made['ttlMs'], made['cacheScope'] = CACHE[method]
         return made
@@ -482,7 +620,8 @@ class Connection:
 
     # A call.
 
-    def _call(self, request_id, params: dict, lane: Lane, modern: bool) -> Optional[dict]:
+    def _called(self, request_id, params: dict) -> tuple:
+        """A `tools/call`'s tool, arguments and progress token, once it is found to be one this connection may make."""
         if request_id in self.calls:
             raise InvalidRequestError('The id is already in use on this connection')
         if not isinstance(params.get('name'), str) or not params['name']:
@@ -496,13 +635,18 @@ class Connection:
             raise InvalidParamsError(str(malformed)) from None
         if self.caller.marked:
             raise MarkedConnectionError(MARKED_WORDS, {'reason': MARKED})
+        return name, arguments, token
+
+    def _call(self, request_id, params: dict, lane: Lane, modern: bool, asks: bool = False,
+              client: str = UNNAMED) -> Optional[dict]:
+        name, arguments, token = self._called(request_id, params)
         registry = self.engine.context.tools if self.engine.context is not None else None
         if registry is None or name not in registry.names() or name in self._switched_off():
             raise InvalidParamsError(f'Unknown tool: {name}')
         _arguments, misfit = registry.tool_set([name]).check_arguments(name, arguments)
         if misfit is not None:
             return failed(f'The arguments do not fit {name}: {misfit}')
-        call = _Call(request_id, name, arguments, token, self, lane, modern)
+        call = _Call(request_id, name, arguments, token, self, lane, modern, asks, client)
         with lane.lock:
             if len(lane.waiting) >= MOST_CALLS:
                 return failed(lane.too_many.format(MOST_CALLS))
@@ -530,7 +674,7 @@ class Connection:
         lane = call.lane
         if lane.context_id is None:
             lane.context_id = str(uuid.uuid4())
-        params = tool_run.send_params(call.name, call.arguments, context_id=lane.context_id)
+        params = tool_run.send_params(call.name, call.arguments, context_id=lane.context_id, ask_client=call.asks)
         try:
             task = self.engine.send(params, self.caller.profile, self.holder, title=lane.title)
         except EngineError as error:
@@ -569,7 +713,8 @@ class Connection:
 
     def _event(self, call: _Call, item: dict):
         """A run's event, on the engine's thread for this stream, in order: kept when it ends the run, told as
-        progress when it says how far it got."""
+        progress when it says how far it got. A run that comes to ask while its client asks its own user puts the
+        question to the client (`_ask_client`); one that moves on closes a question still put (`_moved_on`)."""
         event = item.get('event') or {}
         kind = event.get('type')
         if kind == ev.RUN_FINISHED and 'result' in event:
@@ -577,42 +722,181 @@ class Connection:
         elif kind == ev.RUN_ERROR:
             call.error = event.get('message') or ''
         else:
+            if kind == ev.RUN_STARTED:
+                self._moved_on(call)
+            waits = _waits(event)
+            asked = _approval_asked(event) if waits is not None and call.asks else None
+            if waits is not None and call.asks:
+                # Only an approval is put to the client; any other question is left to expire, and said so.
+                waits = WAITS_FOR_CLIENT if asked is not None else WAITS_FOR_ANSWER
             with call.lock:
-                call.waiting = _waits(event)
-            words = _status(event, call.name)
+                call.waiting = waits
+            words = waits if waits is not None else _status(event, call.name)
             if words is not None:
                 self._progress(call, words)
+            if asked is not None:
+                self._ask_client(call, asked)
+            elif waits is not None and call.asks:
+                log.warning('Run %s asks what an outside client is not asked; it is left to expire', call.task_id)
 
     def _progress(self, call: _Call, words: Optional[str]):
-        """Tell a call that asked for progress how far its run got (`words`; None: what it waits for in Tureen, if it
-        still does), the count one more than the last told, in order."""
-        if call.token is None:
-            return
+        """Tell a call that asked for progress how far its run got (`words`; None: what it waits for, if it still
+        does), the count one more than the last told, in order, on the connection that waits for its answer."""
         with call.lock:
             words = call.waiting if words is None else words
-            if words is None or call.cancelled or call.over.is_set():
+            if call.token is None or words is None or call.cancelled or call.over.is_set():
                 return
             call.count += 1
-            self.send(jsonrpc.progress(call.token, call.count, words))
+            call.connection.send(jsonrpc.progress(call.token, call.count, words))
 
     def _still_waits(self, call: _Call):
-        """Every `WAITING_SECONDS` of a call's wait: one that waits for an answer in Tureen is told it still does."""
+        """Every `WAITING_SECONDS` of a call's wait: one that waits for an answer is told it still does."""
         self._progress(call, None)
 
     def _ended(self, call: _Call, record: dict):
         """The run's stream has ended, after its last event: the call's thread answers it (`_serve`)."""
         call.reason = record.get('reason')
+        self._moved_on(call)
         call.over.set()
 
-    def _finish(self, call: _Call, result: Optional[dict] = None, error: Optional[EngineError] = None):
-        """Send the call's answer in its form, unless it was cancelled or the connection has ended."""
-        if not self.calls.end(call.request_id) or self._closed.is_set():
+    def _finish(self, call: _Call, result: Optional[dict] = None, error: Optional[EngineError] = None,
+                kind: str = COMPLETE):
+        """Send the call's answer in its form (`kind` the second form's `resultType`), on the connection that waits
+        for it, unless it was cancelled or that connection has ended. Once a final answer is made, a retry can no
+        longer take the call."""
+        with call.lock:
+            connection, request_id = call.connection, call.request_id
+            if kind == COMPLETE:
+                call.finished = True
+            elif call.state is None or call.finished:
+                return  # the run moved on meanwhile: its own ending answers the request
+            else:
+                call.token = None  # the request is answered: nothing more is told under its token
+        if not connection.calls.end(request_id) or connection._closed.is_set():
             return
         if error is not None:
-            self.send(jsonrpc.error_response(call.request_id, modern_error(error) if call.modern else error))
+            connection.send(jsonrpc.error_response(request_id, modern_error(error) if call.modern else error))
         else:
             assert result is not None
-            self.send(jsonrpc.response(call.request_id, self._complete(CALL, result) if call.modern else result))
+            made = connection._complete(CALL, result, kind) if call.modern else result
+            connection.send(jsonrpc.response(request_id, made))
+
+    # Asking the client (WP-137).
+
+    def _ask_client(self, call: _Call, item: dict):
+        """A run whose client asks its own user has come to ask its one approval (`item`): it is put to the client, in
+        the first form as `elicitation/create`, in the second as the call's `InputRequiredResult`, and the run waits
+        for the answer until `approval.wait_seconds`. The first form's request is sent under the call's lock, so a
+        cancel of the call comes either before it (and nothing is sent) or after the client has it (and nothing more
+        is sent)."""
+        with call.lock:
+            if call.cancelled:
+                return
+            call.asked = item
+        if call.modern:
+            self._input_required(call)
+            return
+        request = self.requests.make(ELICIT, self._elicitation(call, item),
+                                     lambda answer: self._elicited(call, item['id'], answer))
+        with call.lock:
+            if call.cancelled or call.asked is None or self._closed.is_set():
+                self.requests.cancel(request['id'])
+                return
+            call.asking = request['id']
+            self.send(request)
+
+    def _elicitation(self, call: _Call, item: dict) -> dict:
+        """The params of the question put to the client: a form with nothing to fill in, and the call in words."""
+        facts = (item.get('metadata') or {}).get(ev.TUREEN) or {}
+        host = None
+        if isinstance(facts.get('hostId'), str):
+            try:
+                host = self.engine.get_host({'id': facts['hostId']})
+            except Exception:
+                log.info('The host %s of a question could not be read', facts['hostId'], exc_info=True)
+        made = {'message': question_words(call.name, call.arguments, facts, host), 'requestedSchema': ASKED_SCHEMA}
+        if call.modern or self.agreed not in OLDER_ELICITATION:
+            made = {'mode': 'form', **made}  # `mode` came with 2025-11-25; before it every question was a form
+        return made
+
+    def _input_required(self, call: _Call):
+        """The second form: answer the request that waits with the question and a new `requestState`, which the
+        client's retry gives back with its answer (`_resume`); the run goes on waiting."""
+        with call.lock:
+            item = call.asked
+            if item is None or call.over.is_set() or call.finished or call.cancelled:
+                return  # the run moved on: its own ending answers the request that waits
+            state = call.state = call.states.hold(call)
+        self._finish(call, {'inputRequests': {item['id']: {'method': ELICIT, 'params': self._elicitation(call, item)}},
+                            'requestState': state}, kind=INPUT_REQUIRED)
+
+    def _resume(self, request_id, params: dict, name: str) -> Optional[dict]:
+        """A second-form `tools/call` that gives back a `requestState`: the call it was given for, of this client,
+        to the same tool with the same arguments, is now answered by this request, and its run by the client's answer
+        in `inputResponses`. A state unknown, used, dropped, or another client's or call's is invalid params; a retry
+        with no answer to the question is asked it again, under a new state."""
+        tool, arguments, token = self._called(request_id, params)
+        state = params['requestState']
+        if not isinstance(state, str) or not state:
+            raise InvalidParamsError('requestState is a string')
+        found: list = []  # the call, once taken: what a cancel of this request stops
+
+        def stop():
+            if found:
+                self._stop(found[0])
+        if not self.calls.begin(request_id, stop):
+            raise InvalidRequestError('The id is already in use on this connection')
+        call = self.sessions.take(state, name, tool, arguments)
+        if call is None:
+            self.calls.end(request_id)
+            raise InvalidParamsError(STATE_WORDS)
+        with call.lock:
+            if call.finished or call.cancelled or call.over.is_set() or call.asked is None:
+                self.calls.end(request_id)
+                raise InvalidParamsError(STATE_WORDS)
+            found.append(call)
+            call.connection, call.request_id, call.token, call.count = self, request_id, token, 0
+            call.state, call.waiting, item = None, None, call.asked
+        responses = params.get('inputResponses')
+        if responses is None or (isinstance(responses, dict) and item['id'] not in responses):
+            self._input_required(call)  # nothing answers the question: it is asked again
+        else:
+            self._client_answers(call, item['id'], responses.get(item['id']) if isinstance(responses, dict) else None)
+        return None
+
+    def _elicited(self, call: _Call, interrupt_id: str, answer):
+        """The first form: the client's response to the question, taken once (`Requests`); an error is no answer
+        that fits."""
+        with call.lock:
+            if call.asking != answer.id:
+                return
+            call.asking = None
+        self._client_answers(call, interrupt_id, answer.result if answer.error is None else None)
+
+    def _client_answers(self, call: _Call, interrupt_id: str, answered):
+        """Answer the run with what the client's user said (`answer_entry`); one that comes once the run no longer
+        waits is ignored."""
+        with call.lock:
+            call.asked = None
+            task_id = call.task_id
+        try:
+            self.engine.answer_as_client(task_id, [answer_entry(interrupt_id, answered)])
+        except EngineError as error:
+            log.info('An outside client\'s answer to run %s was not taken: %s', task_id, error.message)
+
+    def _moved_on(self, call: _Call):
+        """The run no longer waits on what was put to the client (answered, expired, stopped, ended): a state given
+        is dropped, and a question still waiting for its response is withdrawn, the client told, unless it gave the
+        call up itself."""
+        with call.lock:
+            asking, call.asking = call.asking, None
+            state, call.state = call.state, None
+            call.asked = None
+            told = not call.cancelled
+        if state is not None:
+            call.states.drop(state)
+        if asking is not None and self.requests.cancel(asking) is not None and told and not self._closed.is_set():
+            self.send(jsonrpc.cancelled(asking, GONE_WORDS))
 
     def _result(self, call: _Call, found: dict) -> dict:
         """The `tools/call` result of a run that completed, from its result (`tool_run.result_of`), answering
@@ -667,6 +951,12 @@ class Connection:
         with call.lock:
             call.cancelled = True
             task_id = call.task_id
+            asking, call.asking = call.asking, None
+            state, call.state = call.state, None
+        if asking is not None:
+            call.connection.requests.cancel(asking)  # withdrawn, and the client told nothing more of it
+        if state is not None:
+            call.states.drop(state)
         if task_id is not None:
             threading.Thread(target=self._cancel_run, args=(task_id,), name='TureenMcpCancel', daemon=True).start()
 

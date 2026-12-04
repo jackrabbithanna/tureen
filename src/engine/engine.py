@@ -96,6 +96,9 @@ LIST_PAGE, LIST_MOST = 50, 100
 PROFILE_ORIGIN = {'tab': 'window', 'cli': 'cli', 'mcp': 'mcp', 'agent': 'window'}
 # The profile of a client of kind `command` (`names.CLIENT_KINDS`), and of no other kind.
 COMMAND_PROFILE = 'cli'
+# Who gave an answer the daemon's MCP server took from an outside client's own user (`answer_as_client`), as its
+# resume entry's metadata says (`answeredBy`).
+CLIENT = 'client'
 # The kinds that run as an agent (`names.run_profile`).
 AGENT_KINDS = names.AGENT_KINDS
 TITLE_LENGTH = 80
@@ -123,11 +126,13 @@ class _Asking(NamedTuple):
     (`closing`), when it expires (seconds since the epoch; None for a question with no expiry, a pause), the run's
     `approval.wait_seconds`, and whether the connection that started the run answers its questions (a window's, or
     a command's with a terminal, `canAnswer`), rather than only a window (a command's `askWindow`, an outside
-    client's)."""
+    client's); and whether the outside client that started it asks its own user (`records.asks_client`), whom the
+    daemon's MCP server reaches for as long as the question is open."""
     closing: int
     expires: Optional[float]
     wait: float
     starter_answers: bool
+    client: bool = False
 
 
 def _wire(value):
@@ -1444,7 +1449,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         answers = (profile == COMMAND_PROFILE and request.get('canAnswer') is True
                    or profile not in (COMMAND_PROFILE, names.MCP))
         with self._lock:
-            self._asking[task_id] = _Asking(closing, expires, float(wait), answers)
+            self._asking[task_id] = _Asking(closing, expires, float(wait), answers, rec.asks_client(request))
 
     def _settled(self, task_id: str, closing: int):
         """The question `closing` asked is no longer open: answered, expired, or gone with the run's stretch."""
@@ -1509,15 +1514,19 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         """Whether somebody can be told that run `task_id` waits for an answer (PM7): always, for an engine with no
         `notifier` (in process); else a window attached, or the connection that started the run while it is attached
         and answers its questions (not a command's run that only a window answers, `askWindow`), or else the notifier,
-        which tells a person by a notification (WP-109's: until then it says False). Asked when the question is asked
-        (`arm`), and again for every open question each time a connection closes (`let_go`)."""
+        which tells a person by a notification (WP-109's: until then it says False). A question an outside client asks
+        its own user (`records.asks_client`, WP-137) is reachable while it is open, through the daemon's MCP server,
+        and nobody else is told of it. Asked when the question is asked (`arm`), and again for every open question
+        each time a connection closes (`let_go`)."""
         notifier = self.notifier
         if notifier is None:
             return True
         with self._lock:
+            asking = self._asking.get(task_id)
+            if asking is not None and asking.client:
+                return True
             if any(holder.kind == names.WINDOW for holder in self._attached):
                 return True
-            asking = self._asking.get(task_id)
             starter = self._starters.get(task_id)
         if asking is not None and asking.starter_answers and starter is not None and not starter.gone:
             return True
@@ -1678,6 +1687,10 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             for key in rec.COMMAND_FIELDS:
                 if key in record:
                     raise invalid(f'{key}: only a command may send {key}', ('metadata', rec.EXT, key))
+        if profile != names.MCP:
+            for key in rec.MCP_FIELDS:
+                if key in record:
+                    raise invalid(f'{key}: only an outside client\'s run may carry {key}', ('metadata', rec.EXT, key))
         kind = self.kind(record['kind'])
         if kind is None:
             raise invalid(f"kind: no run of kind {record['kind']!r} can be started here", ('metadata', rec.EXT, 'kind'))
@@ -2108,15 +2121,38 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         except RunFinished:
             raise UnsupportedOperationError('The task has finished and takes no further message') from None
 
-    def _answer(self, sent, kind: str, holder: Optional[Holder]) -> dict:
+    def answer_as_client(self, task_id: str, entries: list) -> dict:
+        """In process, the daemon's MCP server's alone (no call reaches it): the answer of an outside client's own
+        user to the question of a run that client started asking its user (`records.asks_client`, WP-137), each
+        resume entry marked in its metadata as the client's user's (`answeredBy`: `CLIENT`). Taken as any answer is
+        (`_answer`); refused, `ClientNotPermittedError` with `notYours`, for any other run."""
+        self._check_open()
+        marked = []
+        for entry in entries:
+            metadata = entry.get('metadata') or {}
+            marked.append({**entry, 'metadata': {**metadata, ev.TUREEN: {**(metadata.get(ev.TUREEN) or {}),
+                                                                         'answeredBy': CLIENT}}})
+        try:
+            sent = rec.read_send({'message': rec.resume_message(str(uuid.uuid4()), task_id, marked)})
+        except rec.InvalidRecord as exc:
+            raise invalid(str(exc), exc.path) from None
+        return self._out(self._answer(sent, names.MCP, None, client=True))
+
+    def _answer(self, sent, kind: str, holder: Optional[Holder], client: bool = False) -> dict:
         """An answer to a waiting run: taken from a window, or from the connection that started the run
-        (`may_answer`); from anyone else refused, `ClientNotPermittedError` with `data.reason` `notYours`, before
-        anything else is looked at, and the question stays open, its generation as it was."""
+        (`may_answer`); for a run whose outside client asks its own user, from that client alone, through the daemon's
+        MCP server (`client`: `answer_as_client`); from anyone else refused, `ClientNotPermittedError` with
+        `data.reason` `notYours`, before anything else is looked at, and the question stays open, its generation as
+        it was."""
         message = sent.message
         row = self._row(message['taskId'])
         if message.get('contextId', row['session_id']) != row['session_id']:
             raise invalid('message/contextId: not the session of the task', ('message', 'contextId'))
-        if not self.may_answer(row['id'], kind, holder):
+        if rec.asks_client(row['request']) != client:
+            raise ClientNotPermittedError('The run does not ask an outside client' if client else
+                                          'Only the outside client that started the run may answer it',
+                                          {'reason': names.NOT_YOURS})
+        if not client and not self.may_answer(row['id'], kind, holder):
             raise ClientNotPermittedError('Only a window, or the connection that started the run, may answer it',
                                           {'reason': names.NOT_YOURS})
         if row['state'] in rec.TERMINAL:

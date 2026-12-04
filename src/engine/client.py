@@ -143,6 +143,8 @@ NOT_MIRRORED = {
     'start_sweeping': "The daemon starts the activity's sweep once it serves.",
     'sweep_activity': "The daemon's timer sweeps the activity; the setting `activity.keep_days` says how old.",
     'artifact_held': "The daemon's MCP server's, in process: whose an artifact is, for `resources/read`; no call.",
+    'answer_as_client': "The daemon's MCP server's, in process: an outside client's own user answers the run that "
+                        "client started; no call, and a client answers with `send`.",
 }
 # Parameters of a mirrored call the client does not take, with why.
 NOT_TAKEN = {

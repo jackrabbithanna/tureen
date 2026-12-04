@@ -28,7 +28,7 @@ import mcp_schema
 import test_engine
 from engine_kind import WAIT, until
 from mcp_client import FIRST, SECOND, McpClient
-from src import tool_run
+from src import notifications, tool_run
 from src.artifact_ids import artifact_url, parse_artifact_url
 from src.engine import events as ev
 from src.engine import records as rec
@@ -656,6 +656,284 @@ class CardTests(McpCase):
         self.assertEqual(self.kit['kit_network'].calls, [])
 
 
+class Eliciting(McpCase):
+    """A client that may be asked by a form is asked itself (WP-137): in the first form by `elicitation/create` while
+    its call waits, in the second by an `InputRequiredResult` and a retry that gives back its `requestState` with the
+    answer."""
+
+    def asking(self, name='scripted', capabilities=None) -> McpClient:
+        """A client of the case's form that may be asked by a form (`elicitation: {}`, which is form mode)."""
+        capabilities = {'elicitation': {}} if capabilities is None else capabilities
+        made = self.client(initialize=False, name=name)
+        if self.modern:
+            made.capabilities = capabilities
+        else:
+            made.initialize(capabilities=capabilities, name=name)
+        return made
+
+    def put(self, client, name='kit_network', arguments=None, token=None) -> tuple:
+        """`client` calls `name`, which asks: (what the answer goes back by, the question's params, the run's id), once
+        the run waits for the client. In the first form the question is the server's request; in the second the
+        call's result, which needs input."""
+        params: dict = {'name': name, 'arguments': NETWORK_CALL if arguments is None else arguments}
+        if token is not None:
+            params['_meta'] = {'progressToken': token}
+        before = self.runs()
+        sent = client.request('tools/call', params)
+        if self.modern:
+            result = client.answer(sent)['result']
+            self.assertEqual(client.envelopes[sent]['resultType'], 'input_required')
+            (key, request), = result['inputRequests'].items()
+            pending: tuple = (params, key, result['requestState'])
+        else:
+            request = client.question()
+            pending = (sent, request['id'])
+        self.assertEqual(request['method'], 'elicitation/create')
+        task_id = until(lambda: self.runs() > before and self.newest()['id'], WAIT, 'no run was started')
+        self.reach(task_id, rec.AUTH_REQUIRED)
+        return pending, request['params'], task_id
+
+    def reply(self, client, pending, answered) -> dict:
+        """The client's user answers the question with `answered` (an `ElicitResult`, or what stands for one): the
+        call's whole response."""
+        if self.modern:
+            params, key, state = pending
+            return client.call('tools/call', {**params, 'inputResponses': {key: answered}, 'requestState': state})
+        sent, asked = pending
+        client.respond(asked, answered)
+        return client.answer(sent)
+
+    def options(self, task_id) -> list:
+        item, = self.asked(task_id)
+        return [option['optionId'] for option in item['metadata'][ev.TUREEN]['options']]
+
+    def answered_by(self, task_id) -> tuple:
+        """Who answered the run's one question, as its stored resume entry says: (answeredBy, action, status)."""
+        entry, = [entry for _sequence, event in self.stored(task_id) if event['type'] == ev.RUN_STARTED
+                  for entry in (event.get('input') or {}).get('resume') or ()]
+        ours = (entry.get('metadata') or {}).get(ev.TUREEN) or {}
+        return ours.get('answeredBy'), ours.get('action'), entry['status']
+
+
+class ElicitationTests(Eliciting):
+    """A yes runs the one call; a no, a cancel, an answer that does not fit and no answer refuse it; what the user of
+    Tureen did not allow is refused before anything is asked; and the stored run says who answered."""
+
+    def test_yes_runs_the_call_once_and_a_second_like_it_is_asked_again(self):
+        client = self.asking()
+        pending, question, task_id = self.put(client)
+        self.assertEqual((question['mode'], question['requestedSchema']), ('form', {'type': 'object', 'properties': {}}))
+        said = question['message'].split('\n')
+        self.assertEqual(said[:3], ['Tureen asks whether this call to its tool kit_network may run, this once.',
+                                    'Tool: kit_network', 'What it does: reaches the network'])
+        self.assertEqual(said[-2:], ['Arguments: ' + json.dumps(NETWORK_CALL),
+                                     'Accept to let this one call run; decline to refuse it.'])
+        # Only a yes for this call and a no are offered: nothing a client says makes a rule or covers the session.
+        self.assertEqual(self.options(task_id), ['allow_once', 'reject_once'])
+        result = self.reply(client, pending, {'action': 'accept', 'content': {}})['result']
+        self.assertFalse(result['isError'])
+        self.assertEqual(self.state(task_id), rec.COMPLETED)
+        self.assertEqual(self.answered_by(task_id), ('client', 'accept', ev.RESOLVED))
+        pending, _question, second = self.put(client)  # asked again
+        result = self.reply(client, pending, {'action': 'decline'})['result']
+        self.assertIn('did not allow', words({'result': result}))
+        self.assertEqual(self.failed(second)[1], tool_run.REJECTED)
+        self.assertEqual(self.answered_by(second), ('client', 'decline', ev.RESOLVED))
+        self.assertEqual(self.kit['kit_network'].calls, [NETWORK_CALL])
+        self.assertEqual(self.db.rules.rules(), [])
+
+    def test_no_cancel_and_an_answer_that_does_not_fit_each_refuse_the_call(self):
+        client = self.asking()
+        for answered, code, action in (({'action': 'decline'}, tool_run.REJECTED, 'decline'),
+                                       ({'action': 'cancel'}, tool_run.UNANSWERED, 'cancel'),
+                                       ({'action': 'maybe'}, tool_run.UNANSWERED, 'misfit'),
+                                       ({'action': 'accept', 'content': 'yes'}, tool_run.UNANSWERED, 'misfit'),
+                                       ('accept', tool_run.UNANSWERED, 'misfit')):
+            with self.subTest(answered=answered):
+                pending, _question, task_id = self.put(client)
+                result = self.reply(client, pending, answered)['result']
+                self.assertTrue(result['isError'])
+                self.assertEqual(self.failed(task_id)[1], code)
+                self.assertEqual(self.answered_by(task_id)[:2], ('client', action))
+        self.assertEqual(self.kit['kit_network'].calls, [])
+
+    def test_no_answer_by_the_wait_refuses_the_call_as_unanswered(self):
+        self.db.settings.set('approval.wait_seconds', 1)
+        client = self.asking()
+        pending, _question, task_id = self.put(client)
+        if self.modern:
+            self.reach(task_id, rec.FAILED)
+            refused = client.call('tools/call', {**pending[0], 'inputResponses': {pending[1]: {'action': 'accept'}},
+                                                 'requestState': pending[2]})
+            self.assertEqual(refused['error'], {'code': -32602, 'message': mcp_server.STATE_WORDS})
+        else:
+            result = client.answer(pending[0])['result']
+            self.assertIn('Nobody answered', words({'result': result}))
+            # The question is withdrawn, and an answer that comes after is not taken.
+            withdrawn = [notice['params'] for notice in client.notices
+                         if notice['method'] == 'notifications/cancelled']
+            self.assertEqual(withdrawn, [{'requestId': pending[1], 'reason': mcp_server.GONE_WORDS}])
+            client.respond(pending[1], {'action': 'accept'})
+            client.barrier()
+        self.assertEqual(self.failed(task_id)[1], tool_run.UNANSWERED)
+        self.assertEqual(self.answered_by(task_id)[0], None)  # nobody's: it expired
+        self.assertEqual(self.kit['kit_network'].calls, [])
+
+    def test_a_client_that_cannot_be_asked_by_a_form_gets_tureen_s_card(self):
+        window = self.client_of('window')
+        for capabilities in ({}, {'elicitation': {'url': {}}}):
+            with self.subTest(capabilities=capabilities):
+                client = self.asking(capabilities=capabilities)
+                before = self.runs()
+                asked = client.request('tools/call', {'name': 'kit_network', 'arguments': NETWORK_CALL})
+                task_id = until(lambda: self.runs() > before and self.newest()['id'], WAIT, 'no run was started')
+                self.reach(task_id, rec.AUTH_REQUIRED)
+                self.assertIn('allow_run', self.options(task_id))
+                item, = self.asked(task_id)
+                window.send(test_engine.answer(task_id, [ev.resume_entry(item['id'],
+                                                                         payload={'optionId': 'allow_once'})]))
+                self.assertFalse(client.answer(asked)['result']['isError'])
+                self.assertEqual(client.asked, [])
+                self.assertEqual(self.answered_by(task_id)[0], None)
+
+    def test_the_question_goes_to_the_client_alone(self):
+        window = self.client_of('window')
+        self.engine.notifier = Mock(return_value=False)  # as the daemon's, which would tell a person
+        client = self.asking()
+        pending, _question, task_id = self.put(client)
+        self.assertFalse(notifications.told_of(notifications.waiting_question(self.engine, task_id)))
+        self.assertTrue(self.engine.reachable(task_id))
+        window.close()
+        until(lambda: not self.engine.window_reachable(), WAIT, 'the window is still attached')
+        self.assertTrue(self.engine.reachable(task_id))
+        self.engine.notifier.assert_not_called()
+        window = self.client_of('window')
+        item, = self.asked(task_id)
+        params = test_engine.answer(task_id, [ev.resume_entry(item['id'], payload={'optionId': 'allow_once'})])
+        for answering in (window, self.client_of('command')):
+            with self.assertRaises(ClientNotPermittedError):
+                answering.send(params)
+        self.assertEqual(self.state(task_id), rec.AUTH_REQUIRED)
+        self.assertFalse(self.reply(client, pending, {'action': 'accept'})['result']['isError'])
+        # Only the daemon's MCP server sends that a client asks, and only for an outside client's run.
+        with self.assertRaisesRegex(EngineError, 'askClient'):
+            self.engine.send(tool_run.send_params('kit_read', {'key': 'a'}, ask_client=True))
+        tab = self.call('kit_network', NETWORK_CALL)
+        self.reach(tab['id'], rec.AUTH_REQUIRED)
+        with self.assertRaises(ClientNotPermittedError):
+            self.engine.answer_as_client(tab['id'], [])
+        self.engine.cancel_task({'id': tab['id']})
+
+    def test_a_model_the_user_did_not_allow_is_refused_with_no_question(self):
+        client = self.asking()
+        arguments = {'prompt': 'p', 'paid': True, 'host': 'a41d', 'model': 'one'}
+        result = client.tool('kit_choose', arguments)['result']
+        self.assertTrue(words({'result': result}).endswith('on the MCP Clients page.'), result)
+        self.assertEqual(self.failed(self.newest()['id'])[1], tool_run.REFUSED)
+        self.assertEqual(client.asked, [])
+        # Allowed, it is asked, the question naming the model, its host and that it is paid.
+        self.db.settings.add_allowed_model('mcp', 'a41d', 'one')
+        pending, question, task_id = self.put(client, 'kit_choose', arguments)
+        for line in ('What it does: uses a paid host, which may cost money', 'Model: one', 'Host: Local',
+                     'Paid: yes, it may cost money'):
+            self.assertIn(line, question['message'].split('\n'))
+        self.reply(client, pending, {'action': 'decline'})
+        self.assertEqual(self.kit['kit_choose'].calls, [])
+
+    def test_a_limit_is_refused_with_no_question_of_the_client_or_a_window(self):
+        self.client_of('window')
+        self.db.settings.set('limits.max_tool_calls', 1, profile='mcp')
+        client = self.asking()
+        self.assertFalse(client.tool('kit_read', {'key': 'a'})['result']['isError'])
+        result = client.tool('kit_network', NETWORK_CALL)['result']
+        self.assertEqual(words({'result': result}),
+                         'The run has reached its limit of tool calls, so kit_network was not run.')
+        task_id = self.newest()['id']
+        self.assertEqual(self.failed(task_id)[1], tool_run.LIMIT)
+        self.assertNotIn(ev.RUN_STARTED, self.types(task_id)[1:])  # it never waited
+        self.assertEqual(client.asked, [])
+
+    def test_a_tool_switched_off_is_refused_with_no_question(self):
+        self.db.settings.set(MCP_TOOLS, ['kit_network'])
+        client = self.asking()
+        self.assertEqual(client.tool('kit_network', NETWORK_CALL)['error']['code'], -32602)
+        self.assertEqual((client.asked, self.runs()), ([], 0))
+
+    def test_while_it_waits_the_client_is_told_it_waits_for_its_user(self):
+        client = self.asking()
+        pending, _question, task_id = self.put(client, token='w')
+        self.assertFalse(self.reply(client, pending, {'action': 'accept'})['result']['isError'])
+        said = [notice['message'] for notice in client.progress('w')]
+        self.assertEqual(said[:3], ['Started', 'Calling kit_network', mcp_server.WAITS_FOR_CLIENT])
+        self.assertEqual(said[-2:], ['Started', 'kit_network answered'])
+        client.quiet()
+
+
+class FirstFormElicitationTests(Eliciting):
+    """What the first form's question, a request of the server's, alone has."""
+
+    def test_a_cancel_of_the_call_while_it_waits_ends_it_and_nothing_more_is_sent(self):
+        client = self.asking()
+        (sent, asked), _question, task_id = self.put(client)
+        client.notify('notifications/cancelled', {'requestId': sent, 'reason': 'The user stopped it'})
+        self.reach(task_id, rec.CANCELED)
+        client.quiet(0.5)  # no answer to the call, and the question is not withdrawn: the client gave it up
+        client.respond(asked, {'action': 'accept'})  # too late: ignored
+        client.barrier()
+        self.assertNotIn(sent, client.answers)
+        self.assertEqual(client.notices, [])
+        self.assertEqual(self.kit['kit_network'].calls, [])
+
+    def test_an_error_in_place_of_an_answer_refuses_the_call_and_an_answer_is_taken_once(self):
+        client = self.asking()
+        (sent, asked), _question, task_id = self.put(client)
+        client.respond(asked, error={'code': -32602, 'message': 'Not supported'})
+        client.respond(asked, {'action': 'accept'})  # a second answer to the same question: ignored
+        self.assertTrue(client.answer(sent)['result']['isError'])
+        self.assertEqual(self.failed(task_id)[1], tool_run.UNANSWERED)
+        self.assertEqual(self.answered_by(task_id)[:2], ('client', 'misfit'))
+        self.assertEqual(self.kit['kit_network'].calls, [])
+
+    def test_the_server_s_requests_are_numbered_apart_from_the_client_s(self):
+        client = self.asking()
+        (sent, asked), _question, task_id = self.put(client)
+        self.assertEqual(asked, 1)
+        # The client's own request of the same id is its own, answered as any, and the question still waits.
+        self.assertEqual(client.call('ping', request_id=asked), {'jsonrpc': '2.0', 'id': asked, 'result': {}})
+        self.assertEqual(self.state(task_id), rec.AUTH_REQUIRED)
+        client.respond(asked, {'action': 'accept'})
+        self.assertFalse(client.answer(sent)['result']['isError'])
+        (sent, asked), _question, _task_id = self.put(client)
+        self.assertEqual(asked, 2)
+        client.respond(asked, {'action': 'cancel'})
+        self.assertTrue(client.answer(sent)['result']['isError'])
+
+    def test_a_window_s_cancel_while_it_waits_withdraws_the_question(self):
+        client = self.asking()
+        (sent, asked), _question, task_id = self.put(client)
+        self.engine.cancel_task({'id': task_id})
+        self.assertEqual(client.answer(sent)['result'], mcp_server.failed(mcp_server.STOPPED))
+        withdrawn = [notice['params'] for notice in client.notices if notice['method'] == 'notifications/cancelled']
+        self.assertEqual(withdrawn, [{'requestId': asked, 'reason': mcp_server.GONE_WORDS}])
+
+    def test_an_older_revision_s_question_has_no_mode(self):
+        client = self.client(initialize=False)
+        client.result('initialize', {'protocolVersion': '2025-06-18', 'capabilities': {'elicitation': {}},
+                                     'clientInfo': {'name': 'old', 'version': '1.0'}})
+        client.notify('notifications/initialized')
+        sent = client.request('tools/call', {'name': 'kit_network', 'arguments': NETWORK_CALL})
+        request = client.question()
+        self.assertNotIn('mode', request['params'])
+        client.respond(request['id'], {'action': 'decline'})
+        self.assertTrue(client.answer(sent)['result']['isError'])
+
+    def test_the_connection_s_end_while_it_waits_stops_the_run(self):
+        client = self.asking()
+        _pending, _question, task_id = self.put(client)
+        client.close()
+        self.reach(task_id, rec.CANCELED)
+
+
 class CancelTests(McpCase):
     def test_a_cancelled_call_s_run_is_stopped_and_it_is_never_answered(self):
         client = self.client()
@@ -1061,6 +1339,82 @@ class SecondFormCardTests(SecondForm, CardTests):
     pass
 
 
+class SecondFormElicitationTests(SecondForm, ElicitationTests):
+    pass
+
+
+class SecondFormStateTests(SecondForm, Eliciting):
+    """What the second form's alone has: the `requestState`, which one retry of the same call by the same client
+    takes once, on any of its connections, while the run waits."""
+
+    def retry(self, client, pending, answered=None, state=None, **changed) -> dict:
+        params, key, given = pending
+        sent = {**params, **changed, 'requestState': given if state is None else state}
+        if answered is not None:
+            sent['inputResponses'] = {key: answered}
+        return client.call('tools/call', sent)
+
+    def test_a_state_is_taken_once_by_its_own_client_s_retry_of_the_same_call(self):
+        client = self.asking()
+        pending, _question, task_id = self.put(client)
+        refused = {'code': -32602, 'message': mcp_server.STATE_WORDS}
+        accept = {'action': 'accept'}
+        self.assertEqual(self.retry(self.asking('another'), pending, accept)['error'], refused)
+        self.assertEqual(self.retry(client, pending, accept, state='unknown')['error'], refused)
+        self.assertEqual(self.retry(client, pending, accept, arguments={'url': 'http://example.org/other'})['error'],
+                         refused)
+        self.assertEqual(self.retry(client, pending, accept, name='kit_site')['error'], refused)
+        self.assertEqual(self.state(task_id), rec.AUTH_REQUIRED)
+        self.assertFalse(self.retry(client, pending, accept)['result']['isError'])
+        self.assertEqual(self.retry(client, pending, accept)['error'], refused)  # used
+        self.assertEqual(self.kit['kit_network'].calls, [NETWORK_CALL])
+
+    def test_a_call_never_retried_lets_its_session_s_queue_go_at_the_wait(self):
+        self.db.settings.set('approval.wait_seconds', 1)
+        client = self.asking()
+        _pending, _question, task_id = self.put(client)
+        queued = client.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}})
+        self.assertFalse(client.answer(queued)['result']['isError'])
+        self.assertEqual(self.failed(task_id)[1], tool_run.UNANSWERED)
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}])
+
+    def test_a_window_s_cancel_while_it_waits_drops_the_state(self):
+        client = self.asking()
+        pending, _question, task_id = self.put(client)
+        self.engine.cancel_task({'id': task_id})
+        self.reach(task_id, rec.CANCELED)
+        refused = self.retry(client, pending, {'action': 'accept'})
+        self.assertEqual(refused['error'], {'code': -32602, 'message': mcp_server.STATE_WORDS})
+        self.assertEqual(self.kit['kit_network'].calls, [])
+
+    def test_a_retry_that_does_not_answer_is_asked_again_under_a_new_state(self):
+        client = self.asking()
+        pending, _question, task_id = self.put(client)
+        again = self.retry(client, pending)
+        result = again['result']
+        self.assertEqual(client.envelopes[again['id']]['resultType'], 'input_required')
+        self.assertNotEqual(result['requestState'], pending[2])
+        self.assertEqual(list(result['inputRequests']), [pending[1]])
+        self.assertEqual(self.retry(client, pending, {'action': 'accept'})['error']['code'], -32602)
+        renewed = (pending[0], pending[1], result['requestState'])
+        self.assertFalse(self.retry(client, renewed, {'action': 'accept'})['result']['isError'])
+        self.assertEqual(self.answered_by(task_id), ('client', 'accept', ev.RESOLVED))
+
+    def test_the_retry_may_come_on_another_connection_and_the_waiting_call_holds_the_queue(self):
+        first, second = self.asking(), self.asking()
+        pending, _question, task_id = self.put(first)
+        queued = second.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}})
+        second.barrier()
+        second.quiet(0.5)
+        self.assertEqual(self.kit['kit_read'].calls, [])  # held behind the call that waits
+        first.close()  # the connection is not the call: the run goes on waiting
+        until(lambda: not self.engine.starter_here(task_id), WAIT, 'the server did not see the connection close')
+        self.assertEqual(self.state(task_id), rec.AUTH_REQUIRED)
+        self.assertFalse(self.retry(second, pending, {'action': 'accept'})['result']['isError'])
+        self.assertFalse(second.answer(queued)['result']['isError'])
+        self.assertEqual((self.kit['kit_network'].calls, self.kit['kit_read'].calls), ([NETWORK_CALL], [{'key': 'a'}]))
+
+
 class SecondFormCancelTests(SecondForm, CancelTests):
     pass
 
@@ -1390,6 +1744,67 @@ class JsonRpcTests(unittest.TestCase):
         self.assertTrue(incoming.end('b'))
         self.assertFalse(incoming.cancel({'requestId': 'b'}))
         self.assertEqual(stopped, ['a'])
+
+
+class InputRequiredRaceTests(unittest.TestCase):
+    """A retry that asks again while its run moves on (WP-137): nothing is held and nothing answers the request
+    but the run's own ending."""
+
+    def call(self):
+        sent: list = []
+        connection = mcp_server.Connection(Mock(), Mock(marked=True), sent.append, '0.0-test')
+        made = mcp_server._Call(7, 'kit_network', {}, None, connection, mcp_server.Lane('t', 'x'), True, True)
+        connection.calls.begin(7, lambda: None)
+        return connection, made, sent
+
+    def test_a_question_moved_on_is_not_asked_again_and_holds_no_state(self):
+        for moved in ('asked', 'over', 'finished', 'cancelled'):
+            with self.subTest(moved=moved):
+                connection, made, sent = self.call()
+                made.asked = {'id': 'i', 'reason': ev.APPROVAL}
+                if moved == 'asked':
+                    connection._moved_on(made)
+                elif moved == 'over':
+                    made.over.set()
+                else:
+                    setattr(made, moved, True)
+                connection._input_required(made)
+                self.assertEqual((sent, connection.sessions._states, made.state), ([], {}, None))
+                self.assertIn(7, connection.calls)  # left to the run's own ending
+
+    def test_a_state_dropped_before_the_answer_goes_leaves_the_request_to_the_ending(self):
+        connection, made, sent = self.call()
+        made.asked = {'id': 'i', 'reason': ev.APPROVAL}
+        with patch.object(connection, '_finish', wraps=connection._finish) as finish:
+            def dropped(*args, **kwargs):
+                connection._moved_on(made)  # the run moved on between the hold and the answer
+                return mcp_server.Connection._finish(connection, *args, **kwargs)
+            finish.side_effect = dropped
+            connection._input_required(made)
+        self.assertEqual((sent, connection.sessions._states), ([], {}))
+        self.assertIn(7, connection.calls)
+
+
+class ElicitsTests(unittest.TestCase):
+    def test_a_client_may_be_asked_by_a_form_when_it_says_form_or_gives_an_empty_object(self):
+        for capabilities, asked in (({'elicitation': {}}, True), ({'elicitation': {'form': {}}}, True),
+                                    ({'elicitation': {'form': {}, 'url': {}}}, True),
+                                    ({'elicitation': {'url': {}}}, False), ({'elicitation': True}, False),
+                                    ({'elicitation': {'form': True}}, False), ({}, False), (None, False)):
+            with self.subTest(capabilities=capabilities):
+                self.assertIs(mcp_server.elicits(capabilities), asked)
+
+    def test_each_answer_makes_its_resume_entry(self):
+        entry = mcp_server.answer_entry
+        self.assertEqual(entry('i', {'action': 'accept', 'content': {}}),
+                         ev.resume_entry('i', payload={'optionId': 'allow_once'},
+                                         metadata=ev.tureen_metadata(action='accept')))
+        self.assertEqual(entry('i', {'action': 'decline'})['payload'], {'optionId': 'reject_once'})
+        for answered, action in (({'action': 'cancel'}, 'cancel'), ({'action': 'no'}, 'misfit'), (None, 'misfit'),
+                                 ({'action': 'accept', 'content': []}, 'misfit'), ([], 'misfit')):
+            with self.subTest(answered=answered):
+                made = entry('i', answered)
+                self.assertEqual((made['status'], made['metadata'][ev.TUREEN]), (ev.CANCELLED, {'action': action}))
 
 
 class SchemaTests(unittest.TestCase):

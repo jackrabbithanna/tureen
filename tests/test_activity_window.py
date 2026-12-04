@@ -444,7 +444,7 @@ class ActivityTests(AgentCase):
 
     # An outside client's call that waits for the window (WP-136).
 
-    def mcp_client(self, name):
+    def mcp_client(self, name, capabilities=None):
         """A scripted MCP client named `name`, through the door of a socket of this engine, with a window attached
         to the engine (the application's is a window client of the daemon): its calls that would ask wait for it."""
         folder = tempfile.mkdtemp(prefix='tm')
@@ -457,7 +457,7 @@ class ActivityTests(AgentCase):
         self.addCleanup(engine.let_go, holder)
         client = McpClient(path)
         self.addCleanup(client.close)
-        client.initialize(name=name)
+        client.initialize(name=name, capabilities=capabilities)
         return client
 
     def waiting_session(self):
@@ -502,6 +502,21 @@ class ActivityTests(AgentCase):
         pump_until(lambda: activity.row(session) is None and not activity._reading, timeout=WAIT)
         self.assertEqual(self.ids(activity), [command])
         self.assertIs(activity.page, page)
+
+    def test_a_call_its_client_asks_its_own_user_about_is_not_listed(self):
+        client = self.mcp_client('Asker', {'elicitation': {}})  # it may be asked by a form (WP-137)
+        asked = client.request('tools/call', {'name': 'kit_network', 'arguments': {'url': 'https://example.org/'}})
+        question = client.question()
+        session = self.waiting_session()
+        command = self.chat_session()
+        window, _tab = self.window()
+        activity = self.activity(window)
+        pump_until(lambda: self.ids(activity) == [command] and not activity._reading, timeout=WAIT)
+        self.assertIsNone(activity.row(session))
+        self.assertEqual(activity_window.waiting_outside(self.runtime.engine), [])
+        client.respond(question['id'], {'action': 'accept'})
+        self.assertFalse(client.answer(asked)['result']['isError'])
+        self.assertEqual(len(self.kit['kit_network'].calls), 1)
 
     def test_open_session_of_an_outside_client_s_session_opens_the_activity_window_on_it(self):
         client = self.mcp_client('Editor')
