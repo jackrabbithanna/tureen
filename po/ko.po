@@ -7353,3 +7353,292 @@ msgstr "${0}"
 msgid "Kept for {0} day after it was last active, then removed."
 msgid_plural "Kept for {0} days after it was last active, then removed."
 msgstr[0] "마지막 활동 후 {0}일 동안 보관된 뒤 제거됩니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this variable needs a value."
+msgstr "{field}: 이 변수에는 값이 필요합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a JSON object."
+msgstr "{field}: JSON 객체여야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be refuse or fail."
+msgstr "{field}: refuse 또는 fail이어야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this field is needed."
+msgstr "{field}: 이 필드가 필요합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a whole number: 1 for this version of Tureen."
+msgstr "{field}: 정수여야 합니다. 이 버전의 Tureen에서는 1입니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be text."
+msgstr "{field}: 텍스트여야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must not be empty."
+msgstr "{field}: 비어 있으면 안 됩니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be one line."
+msgstr "{field}: 한 줄이어야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a list."
+msgstr "{field}: 목록이어야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be an object."
+msgstr "{field}: 객체여야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be an object of hostId and model."
+msgstr "{field}: hostId와 model의 객체여야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: names a model on no host."
+msgstr "{field}: 호스트 없는 모델을 지정합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe has steps or a prompt, not both."
+msgstr "{field}: 레시피에는 단계나 프롬프트 중 하나만 있습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe needs steps or a prompt."
+msgstr "{field}: 레시피에는 단계나 프롬프트가 필요합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a system prompt goes with a prompt, not with steps."
+msgstr "{field}: 시스템 프롬프트는 단계가 아니라 프롬프트와 함께 씁니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe has no such field."
+msgstr "{field}: 레시피에는 그런 필드가 없습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no such field here."
+msgstr "{field}: 여기에는 그런 필드가 없습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a variable’s name begins with a letter or _ and holds only letters, digits and _, at most 64 of them."
+msgstr "{field}: 변수 이름은 문자나 _로 시작하고 문자, 숫자, _만 최대 64개까지 포함합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this is named twice."
+msgstr "{field}: 두 번 지정되었습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the type is one of text, number, yes_no, choice and file."
+msgstr "{field}: 유형은 text, number, yes_no, choice, file 중 하나입니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this variable is declared and never used."
+msgstr "{field}: 이 변수는 선언되었지만 사용되지 않습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
+msgstr "{field}: 허용된 모델이 허용하지 않는 것을 허용합니다. 레시피는 이를 좁힐 수만 있습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be null or an object of hostId and model."
+msgstr "{field}: null이거나 hostId와 model의 객체여야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this recipe may not use."
+msgstr "{field}: 이 레시피가 사용할 수 없는 모델에 역할을 연결합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the recipe has no variable of this name."
+msgstr "{field}: 레시피에 이 이름의 변수가 없습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: only a choice variable has choices."
+msgstr "{field}: choice 변수에만 선택지가 있습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a file variable has no default, so that a recipe never reads a file its author chose."
+msgstr "{field}: file 변수에는 기본값이 없습니다. 레시피가 작성자가 고른 파일을 읽지 않도록 하기 위함입니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this is not one of the choices."
+msgstr "{field}: 선택지 중 하나가 아닙니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this does not fit the type {type}."
+msgstr "{field}: {type} 유형에 맞지 않습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
+msgstr "{field}: {size}KiB이며, 레시피는 최대 {most}KiB까지 담을 수 있습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: 이 레시피는 더 새로운 버전의 Tureen으로 만들어졌습니다(형식 {format}). 사용하려면 Tureen을 업데이트하세요."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must hold at most {most} characters."
+msgstr "{field}: 최대 {most}자까지 가능합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: may hold at most {most} items."
+msgstr "{field}: 최대 {most}개 항목까지 가능합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a choice variable needs a list of choices: 1 to {most}, each one different text."
+msgstr "{field}: choice 변수에는 선택지 목록이 필요합니다. 1개에서 {most}개까지, 각각 다른 텍스트여야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {tool} is not among the recipe’s tools."
+msgstr "{field}: {tool}은(는) 레시피의 도구에 없습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no tool named {tool}."
+msgstr "{field}: {tool}(이)라는 도구가 없습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: these do not fit {tool}: {reason}"
+msgstr "{field}: {tool}에 맞지 않습니다: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no role named {name}."
+msgstr "{field}: {name}(이)라는 역할이 없습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {handle} names no result of a step before this one."
+msgstr "{field}: {handle}은(는) 이 단계 이전 단계의 결과를 가리키지 않습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is not a JSON Schema an answer can be checked against: {reason}"
+msgstr "{field}: 답변을 검사할 수 있는 JSON Schema가 아닙니다: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds a hidden character, U+{code}. Remove it."
+msgstr "{field}: 숨겨진 문자 U+{code}이(가) 있습니다. 제거하세요."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {reason}"
+msgstr "{field}: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the variable {name} is used here and not declared."
+msgstr "{field}: 변수 {name}이(가) 여기서 사용되지만 선언되지 않았습니다."
+
+#: src/engine/recipes.py
+#, python-brace-format
+msgid "{field}: another recipe is named {name}."
+msgstr "{field}: 다른 레시피의 이름이 {name}입니다."
+
+#: src/engine/recipes.py
+msgid "There is no such recipe."
+msgstr "그런 레시피가 없습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is nested more than {most} levels deep."
+msgstr "{field}: {most}단계보다 깊게 중첩되어 있습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds a value JSON cannot hold, such as NaN or Infinity."
+msgstr "{field}: NaN이나 Infinity처럼 JSON이 담을 수 없는 값이 있습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds text that is not valid Unicode."
+msgstr "{field}: 올바른 유니코드가 아닌 텍스트가 있습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: names a host that does not exist."
+msgstr "{field}: 존재하지 않는 호스트를 지정합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must not begin or end with a space."
+msgstr "{field}: 공백으로 시작하거나 끝나면 안 됩니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is not in Unicode’s composed form (NFC). Save it again as NFC."
+msgstr "{field}: 유니코드 조합형(NFC)이 아닙니다. NFC로 다시 저장하세요."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a host’s id, or null for any host."
+msgstr "{field}: 호스트의 id이거나, 모든 호스트를 뜻하는 null이어야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a model’s name, or null for any model on the host."
+msgstr "{field}: 모델 이름이거나, 호스트의 모든 모델을 뜻하는 null이어야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: braces are opened inside braces: a placeholder may not stand inside a handle, nor a handle inside a placeholder."
+msgstr "{field}: 중괄호 안에서 중괄호가 열렸습니다. 자리표시자는 핸들 안에, 핸들은 자리표시자 안에 둘 수 없습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: hostId and model must each be text."
+msgstr "{field}: hostId와 model은 각각 텍스트여야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a handle’s reference is written as it is, and may not hold a placeholder."
+msgstr "{field}: 핸들의 참조는 있는 그대로 쓰며, 자리표시자를 담을 수 없습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is more to fix than these {most} findings."
+msgstr "{field}: 이 {most}개 외에도 고칠 것이 더 있습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a key is never filled, so it may not hold a placeholder."
+msgstr "{field}: 키는 채워지지 않으므로 자리표시자를 담을 수 없습니다."

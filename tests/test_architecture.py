@@ -11,7 +11,7 @@ SOURCES = sorted((ROOT / 'src').rglob('*.py'))
 # Modules that may use the database object directly.
 PERSISTENCE = {'storage.py', 'database.py', 'library_repository.py', 'history.py'}
 # Modules that run without widgets, and import without the application entry point.
-HEADLESS = ['agent/__init__.py', 'agent/context.py', 'agent/loop.py', 'agent/presets.py', 'agent/request.py', 'agent/stuck.py', 'agent/summary.py', 'app_context.py', 'artifact_ids.py', 'artifact_store.py', 'attach_failure.py',
+HEADLESS = ['agent/__init__.py', 'agent/context.py', 'agent/loop.py', 'agent/presets.py', 'agent/recipe.py', 'agent/request.py', 'agent/stuck.py', 'agent/summary.py', 'app_context.py', 'artifact_ids.py', 'artifact_store.py', 'attach_failure.py',
             'cli/__init__.py', 'cli/approver.py', 'cli/chat.py', 'cli/collections.py', 'cli/complete.py', 'cli/decide.py', 'cli/files.py', 'cli/history.py', 'cli/hosts.py', 'cli/image.py',
             'cli/main.py', 'cli/model_options.py', 'cli/models.py',
             'cli/names.py', 'cli/options.py', 'cli/output.py', 'cli/rules.py', 'cli/runner.py', 'cli/search.py',
@@ -22,14 +22,14 @@ HEADLESS = ['agent/__init__.py', 'agent/context.py', 'agent/loop.py', 'agent/pre
             'engine/__init__.py', 'engine/attach.py', 'engine/calls.py', 'engine/client.py', 'engine/connection.py', 'engine/engine.py', 'engine/errors.py',
             'engine/artifacts.py', 'engine/drafts.py', 'engine/events.py', 'engine/feed.py', 'engine/lock.py', 'engine/own.py',
             'engine/ordering.py', 'engine/peer.py', 'engine/sessions.py', 'engine/hosts.py', 'engine/models.py', 'engine/names.py',
-            'engine/jobs.py', 'engine/notices.py', 'engine/settings.py', 'engine/rules.py', 'engine/roles.py', 'engine/tools.py', 'engine/library.py', 'engine/imports.py',
+            'engine/jobs.py', 'engine/notices.py', 'engine/settings.py', 'engine/rules.py', 'engine/recipes.py', 'engine/roles.py', 'engine/tools.py', 'engine/library.py', 'engine/imports.py',
             'engine/upkeep.py', 'knowledge_service.py', 'lanes.py', 'settings_registry.py', 'rule_words.py', 'allowed_entries.py', 'window_context.py',
             'directory.py', 'keys.py', 'image_files.py',
             'engine/reaper.py', 'engine/reader.py',
             'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',
             'tool_run.py', 'tools/__init__.py', 'tools/executor.py', 'tools/handles.py', 'tools/policy.py', 'tools/registry.py', 'tools/target.py', 'tools/tureen.py', 'tools/types.py', 'tools/web.py',
             'drafts.py', 'export.py', 'history.py', 'run_words.py', 'image_convert.py', 'knowledge.py', 'notifications.py', 'session_links.py', 'knowledge_store.py', 'library_repository.py',
-            'model_conversation.py', 'model_summary.py', 'records.py', 'rule_store.py', 'run_derived.py', 'runtime.py', 'run_store.py',
+            'model_conversation.py', 'model_summary.py', 'records.py', 'recipe_store.py', 'rule_store.py', 'run_derived.py', 'runtime.py', 'run_store.py',
             'sending.py', 'services.py', 'settings_descriptors.py', 'settings_policy.py', 'settings_store.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',
             'vectors.py', 'web_import.py', 'web_store.py', 'window_state.py', 'writer.py',
             'providers/__init__.py', 'providers/base.py', 'providers/imaging.py', 'providers/inference_manager.py',
@@ -217,7 +217,7 @@ class ArchitectureTests(unittest.TestCase):
         from src.database import DatabaseManager
         self.assertEqual(DatabaseManager.__bases__, (object,))
         for name in ('database.py', 'host_store.py', 'knowledge_store.py', 'collections_store.py',
-                     'web_store.py', 'run_store.py', 'artifact_store.py', 'settings_store.py', 'rule_store.py', 'legacy_tables.py',
+                     'web_store.py', 'run_store.py', 'artifact_store.py', 'settings_store.py', 'rule_store.py', 'recipe_store.py', 'legacy_tables.py',
                      'history.py'):
             with self.subTest(module=name):
                 # Connections come from the shared provider, never from a repository.

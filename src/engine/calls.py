@@ -147,7 +147,8 @@ def _stream(engine, subscribe, notice) -> Callable:
     return call
 
 
-# Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules and knowledge, by class
+# Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes and
+# knowledge, by class
 # (engine-protocol.md, "The calls, written out").
 OWN_ACCESS = {
     'sessions/get': READ, 'sessions/overview': READ, 'sessions/list': READ, 'sessions/search': READ,
@@ -164,6 +165,9 @@ OWN_ACCESS = {
     # A value for every session is the window's alone; a session's own is any writer's (`engine.roles`).
     'roles/list': READ, 'roles/set': WRITE, 'roles/clear': WRITE, 'allowedModels/list': READ,
     'allowedModels/set': WRITE,
+    # A command the agent started may read and check recipes, as it may read sessions; storing one writes.
+    'recipes/list': READ, 'recipes/get': READ, 'recipes/check': READ, 'recipes/put': WRITE, 'recipes/delete': WRITE,
+    'recipes/import': WRITE,
     'collections/list': READ, 'collections/get': READ, 'collections/create': WRITE, 'collections/update': WRITE,
     'collections/build': WRITE, 'collections/remove': WRITE, 'collections/delete': WRITE,
     'collections/search': READ, 'collections/check': READ, 'collections/cancelSearch': READ,
@@ -188,12 +192,15 @@ def own_methods(engine) -> list:
              'documents/import': engine._import, 'documents/saveWeb': engine._save_web,
              'collections/search': engine._search, 'indexes/check': engine._check,
              'collections/cancelSearch': engine._cancel_search, 'roles/set': engine.set_role,
-             'roles/clear': engine.clear_role, 'allowedModels/set': engine.set_allowed_models}
+             'roles/clear': engine.clear_role, 'allowedModels/set': engine.set_allowed_models,
+             'recipes/check': engine.check_recipe, 'recipes/put': engine.put_recipe,
+             'recipes/import': engine.import_recipe}
     made = [Method(method, OWN_ACCESS[method], _own(engine, name)) for method, name in own.CALLS.items()
             if method not in owned]
     # An upload, a preview and a named search are their connection's: only it may use them, and they are dropped
     # when it closes (`EngineService.attached`). A role's binding and the allowed models for every session are the
-    # window's to set, a session's own any writer's: the call is told who asks.
+    # window's to set, a session's own any writer's: the call is told who asks. A recipe is checked for the profile
+    # its run would have from the caller.
     return made + [Method(method, OWN_ACCESS[method], lambda caller, params, call=call: call(params, caller))
                    for method, call in owned.items()]
 

@@ -58,6 +58,9 @@ SOME = {
     # For every session, so the window's alone (`test_role_calls` has a session's own).
     'roles/list': {}, 'roles/set': {'name': 'writer', 'hostId': 'x', 'model': 'm'}, 'roles/clear': {'name': 'poet'},
     'allowedModels/list': {}, 'allowedModels/set': {'models': [{'hostId': 'x', 'model': None}]},
+    # Recipes (`test_recipe_calls` makes them work): a document no check passes, stored by none.
+    'recipes/list': {}, 'recipes/get': {'id': 'x'}, 'recipes/check': {'document': {}},
+    'recipes/put': {'document': {}}, 'recipes/delete': {'id': 'x'}, 'recipes/import': {'document': {}},
     # The library's: each refused before any host or page is asked (`test_library_calls` makes them work).
     'collections/list': {}, 'collections/get': {'id': 'x'},
     'collections/create': {'name': 'n', 'host': 'not a url', 'model': 'm', 'digest': 'd'},
@@ -82,7 +85,7 @@ WRITES = {'sessions/update', 'sessions/export', 'drafts/save', 'drafts/delete', 
           'models/pull', 'jobs/cancel', 'collections/create', 'collections/update', 'collections/build',
           'collections/remove', 'collections/delete', 'documents/update', 'documents/delete', 'documents/extract',
           'documents/import', 'documents/saveWeb', 'documents/discard', 'indexes/create', 'indexes/build',
-          'indexes/delete'}
+          'indexes/delete', 'recipes/put', 'recipes/delete', 'recipes/import'}
 WINDOW_CALLS = {'sessions/deleteAll', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'storage/retry'}
 # These write, and for every session (no `contextId`) only the window may make them; a session's own, any writer.
@@ -629,6 +632,13 @@ class AccessTests(test_engine.EngineCase):
         client.clear_role({'name': 'writer'})
         client.list_allowed_models({'contextId': session_id})
         client.set_allowed_models({'models': [{'hostId': 'a41d', 'model': None}], 'contextId': session_id})
+        recipe = {'format': 1, 'name': 'Ask', 'prompt': 'Say hi.'}
+        client.check_recipe({'document': recipe})
+        client.import_recipe({'document': recipe, 'dryRun': True})
+        made = client.put_recipe({'document': recipe})['recipe']
+        client.list_recipes()
+        client.get_recipe({'name': 'Ask'})
+        client.delete_recipe({'id': made['id']})
         client.delete_all_sessions({})
         until(lambda: len(notices) >= 2, WAIT)
         self.assertEqual(self.answers(client)['sessions/get'], 'ok')

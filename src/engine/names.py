@@ -39,12 +39,14 @@ JOBS_CHANGED = 'notifications/jobs/list_changed'
 # Told to every connection when anything of the knowledge library changes (`{}`): a collection, a document, an index
 # or its state, or what uses an embedding model; a client reads again what it shows, as `knowledge.listeners` did.
 COLLECTIONS_CHANGED = 'notifications/collections/list_changed'
+# Told to every connection when a recipe is stored, replaced, renamed or deleted (`{recipeIds}`).
+RECIPES_CHANGED = 'notifications/recipes/list_changed'
 # Told to every connection that may write when the engine's store could not make a write (`{message}`): every later
 # write waits until `storage/retry`, as the window's Retry asks; a client attaching later reads it in `notices/get`.
 STORAGE_FAILED = 'notifications/storage/failed'
 # The notices `Engine.listen_changes` delivers, each as `{method, params}`.
 CHANGES = (HOSTS_CHANGED, MODELS_CHANGED, SETTINGS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, COLLECTIONS_CHANGED,
-           STORAGE_FAILED)
+           RECIPES_CHANGED, STORAGE_FAILED)
 
 # How long a client waits for `sessions/deleteAll`: each session's working runs are given the time one session's
 # delete gives them (the engine's STOP_SECONDS each); a session with none is deleted in a few milliseconds.

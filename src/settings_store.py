@@ -690,6 +690,11 @@ class SettingsDatabase(Repository):
                 'UPDATE hosts SET is_paid=? WHERE id=?', (stored, host_id)).rowcount > 0
         return self._write(work, SettingsChange('hosts', 'is_paid', row=host_id))
 
+    def has_host(self, host_id):
+        """Whether a host of this id is configured."""
+        with self._get_conn() as conn:
+            return conn.execute('SELECT 1 FROM hosts WHERE id=?', (host_id,)).fetchone() is not None
+
     def short_name(self, host_id):
         with self._get_conn() as conn:
             return self._host(conn, host_id)['short_name']

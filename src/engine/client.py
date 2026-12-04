@@ -90,6 +90,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'list_rules', 'delete_rule',
             # On roles and allowed models.
             'list_roles', 'set_role', 'clear_role', 'list_allowed_models', 'set_allowed_models',
+            # On recipes.
+            'list_recipes', 'get_recipe', 'check_recipe', 'put_recipe', 'delete_recipe', 'import_recipe',
             # On Tureen's tools.
             'list_tools',
             # On the knowledge library.
@@ -117,6 +119,7 @@ NOT_MIRRORED = {
     'connections': 'A view never opens the store.',
     'host_store': 'A view never opens the store.',
     'rule_store': 'A view never opens the store.',
+    'recipe_store': 'A view never opens the store.',
     'max_running': "The daemon's pool of workers.",
     'round_trip': 'A test mode of the in-process engine; over the socket every message is JSON.',
     'context': "The application's services the daemon made its engine with.",
@@ -153,6 +156,10 @@ NOT_TAKEN = {
                             "the caller its connection is.",
     ('clear_role', 'caller'): 'The same.',
     ('set_allowed_models', 'caller'): 'The same.',
+    ('check_recipe', 'caller'): "The server's, who asks: a recipe is checked for the profile its run would have from "
+                                "the caller; a client is the caller its connection is.",
+    ('put_recipe', 'caller'): 'The same.',
+    ('import_recipe', 'caller'): 'The same.',
 }
 
 
@@ -363,6 +370,26 @@ class EngineClient:
 
     def set_allowed_models(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('allowedModels/set', params, timeout)
+
+    # On recipes (`engine.recipes`).
+
+    def list_recipes(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('recipes/list', params or {}, timeout)
+
+    def get_recipe(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('recipes/get', params, timeout)
+
+    def check_recipe(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('recipes/check', params, timeout)
+
+    def put_recipe(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('recipes/put', params, timeout)
+
+    def delete_recipe(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('recipes/delete', params, timeout)
+
+    def import_recipe(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('recipes/import', params, timeout)
 
     # On Tureen's tools (`engine.tools`).
 

@@ -1,4 +1,4 @@
-"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, tools and knowledge: the
+"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, tools and knowledge: the
 JSON Schema of each one's params and result and of each notice, the check the engine makes of what it is sent, and
 the records they share.
 
@@ -17,6 +17,7 @@ from typing import Any, Callable, Optional
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import best_match
 
+from ..agent import recipe as recipe_forms
 from ..agent.presets import PRESETS as AGENT_PRESETS
 from ..history import ACTIVITY_KINDS, CATEGORIES, DRAFT_MODES, LISTED
 from ..knowledge import PRESETS
@@ -25,7 +26,7 @@ from . import records as rec
 from .errors import invalid
 # The notices, kept where a client reads them without this module.
 from .names import (CHANGES, COLLECTIONS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
-                    SESSIONS_CHANGED, SETTINGS_CHANGED, STORAGE_FAILED)
+                    RECIPES_CHANGED, SESSIONS_CHANGED, SETTINGS_CHANGED, STORAGE_FAILED)
 
 # The bytes a client reads or writes in one piece, and the most one piece may hold: base64 makes a piece of the most
 # 11 MiB of text, under the 16 MiB line the daemon reads.
@@ -457,6 +458,37 @@ DEFS.update({
     'allowedModels/set#result': CHANGED,
 })
 
+# Recipes (`engine.recipes`): a recipe as a list shows it and whole; what a recipe's checks found, each `{field,
+# message}`; and what a recipe that passed them would change for a run: its settings, each with the value the layers
+# below give and whether it tightens (a setting with no direction is only replaced), the models it lets the run use
+# and the tools it switches on (null where it narrows none).
+FINDINGS = {'type': 'array', 'items': _object({'field': NAME, 'message': TEXT})}
+DOCUMENT = {'type': 'object'}
+DEFS.update({
+    'RecipeRow': _object({'id': ID, 'name': NAME, 'description': TEXT, 'kind': {'enum': list(recipe_forms.FORMS)},
+                          'variables': COUNT, 'createdAt': TIME, 'updatedAt': TIME}),
+    'Recipe': _object({'id': ID, 'name': NAME, 'document': DOCUMENT, 'format': COUNT, 'createdAt': TIME,
+                       'updatedAt': TIME}),
+    'Tightens': _object({'settings': {'type': 'array', 'items': _object({'key': ID, 'value': {}, 'was': {}, 'tightens': FLAG})},
+                         'allowedModels': {'oneOf': [{'type': 'null'}, {'type': 'array', 'items': _ref('Allowed')}]},
+                         'tools': {'oneOf': [{'type': 'null'}, {'type': 'array', 'items': NAME}]}}),
+    'recipes/list#params': _object({}),
+    'recipes/list#result': _object({'recipes': {'type': 'array', 'items': _ref('RecipeRow')}}),
+    'recipes/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
+    'recipes/get#result': {'oneOf': [{'type': 'null'}, _ref('Recipe')]},
+    'recipes/check#params': _object({'document': DOCUMENT}),
+    'recipes/check#result': _object({'findings': FINDINGS,
+                                     'tightens': {'oneOf': [{'type': 'null'}, _ref('Tightens')]}}),
+    'recipes/put#params': _object({'document': DOCUMENT}, {'id': ID}),
+    'recipes/put#result': _object({'recipe': _ref('RecipeRow'), 'created': FLAG}),
+    'recipes/delete#params': _object({'id': ID}),
+    'recipes/delete#result': _object({'deleted': FLAG}),
+    'recipes/import#params': _object({'document': DOCUMENT}, {'dryRun': FLAG}),
+    'recipes/import#result': _object({'findings': FINDINGS, 'tightens': {'oneOf': [{'type': 'null'}, _ref('Tightens')]}},
+                                     {'recipe': _ref('RecipeRow'), 'created': FLAG}),
+    RECIPES_CHANGED: _object({'recipeIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
+})
+
 # Tureen's tools (`engine.tools`), in MCP's shape: what a `tool` run may call. A tool's risk class is not here. With
 # `contextId`, an agent session's tools switched on (its settings', else its preset's); a session of another kind has
 # every tool.
@@ -529,6 +561,8 @@ CALLS = {
     'rules/list': 'list_rules', 'rules/delete': 'delete_rule', 'tools/list': 'list_tools',
     'roles/list': 'list_roles', 'roles/set': 'set_role', 'roles/clear': 'clear_role',
     'allowedModels/list': 'list_allowed_models', 'allowedModels/set': 'set_allowed_models',
+    'recipes/list': 'list_recipes', 'recipes/get': 'get_recipe', 'recipes/check': 'check_recipe',
+    'recipes/put': 'put_recipe', 'recipes/delete': 'delete_recipe', 'recipes/import': 'import_recipe',
     'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'storage/retry': 'retry_storage'}
 # The calls that carry a key inwards: a refusal of their params never quotes what was sent.
 SECRET = {'hosts/test', 'hosts/add', 'hosts/update'}
@@ -695,12 +729,13 @@ def read_capabilities(value: dict) -> Capabilities:
 
 class Part:
     """What the parts of `Engine` that make Tureen's own calls use of it (`sessions`, `drafts`, `artifacts`,
-    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `tools`)."""
+    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `tools`)."""
     storage: Any
     context: Any
     run_store: Any
     settings_store: Any
     rule_store: Any
+    recipe_store: Any
     artifact_store: Any
     host_store: Any
     connections: Any

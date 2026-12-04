@@ -96,7 +96,7 @@ class VectorStorageTests(unittest.TestCase):
         self.assertEqual({i['status'] for i in upgraded.knowledge.knowledge_indexes()}, {'complete', 'interrupted'})
         self.assertEqual(upgraded.knowledge.embedding_config(config['id']), config)
         with upgraded._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 21)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 22)
             # The old chat is in the backup only (test_upgrade).
             self.assertIsNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='chats'").fetchone())
             self.assertNotIn('vector', [r['name'] for r in conn.execute('PRAGMA table_info(knowledge_chunks)')])

@@ -7489,3 +7489,292 @@ msgid "Kept for {0} day after it was last active, then removed."
 msgid_plural "Kept for {0} days after it was last active, then removed."
 msgstr[0] "अंतिम बार सक्रिय होने के बाद {0} दिन रखा जाता है, फिर हटा दिया जाता है।"
 msgstr[1] "अंतिम बार सक्रिय होने के बाद {0} दिन रखा जाता है, फिर हटा दिया जाता है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this variable needs a value."
+msgstr "{field}: इस वेरिएबल को एक मान चाहिए।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a JSON object."
+msgstr "{field}: एक JSON ऑब्जेक्ट होना चाहिए।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be refuse or fail."
+msgstr "{field}: refuse या fail होना चाहिए।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this field is needed."
+msgstr "{field}: यह फ़ील्ड आवश्यक है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a whole number: 1 for this version of Tureen."
+msgstr "{field}: एक पूर्ण संख्या होनी चाहिए: Tureen के इस संस्करण के लिए 1।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be text."
+msgstr "{field}: टेक्स्ट होना चाहिए।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must not be empty."
+msgstr "{field}: खाली नहीं होना चाहिए।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be one line."
+msgstr "{field}: एक ही पंक्ति होनी चाहिए।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a list."
+msgstr "{field}: एक सूची होनी चाहिए।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be an object."
+msgstr "{field}: एक ऑब्जेक्ट होना चाहिए।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be an object of hostId and model."
+msgstr "{field}: hostId और model का ऑब्जेक्ट होना चाहिए।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: names a model on no host."
+msgstr "{field}: बिना होस्ट के एक मॉडल का नाम देता है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe has steps or a prompt, not both."
+msgstr "{field}: एक रेसिपी में चरण या प्रॉम्प्ट होता है, दोनों नहीं।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe needs steps or a prompt."
+msgstr "{field}: एक रेसिपी को चरण या प्रॉम्प्ट चाहिए।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a system prompt goes with a prompt, not with steps."
+msgstr "{field}: सिस्टम प्रॉम्प्ट प्रॉम्प्ट के साथ जाता है, चरणों के साथ नहीं।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe has no such field."
+msgstr "{field}: रेसिपी में ऐसा कोई फ़ील्ड नहीं है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no such field here."
+msgstr "{field}: यहाँ ऐसा कोई फ़ील्ड नहीं है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a variable’s name begins with a letter or _ and holds only letters, digits and _, at most 64 of them."
+msgstr "{field}: वेरिएबल का नाम किसी अक्षर या _ से शुरू होता है और उसमें केवल अक्षर, अंक और _ होते हैं, अधिकतम 64।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this is named twice."
+msgstr "{field}: इसका नाम दो बार दिया गया है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the type is one of text, number, yes_no, choice and file."
+msgstr "{field}: प्रकार text, number, yes_no, choice और file में से एक है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this variable is declared and never used."
+msgstr "{field}: यह वेरिएबल घोषित है और कभी उपयोग नहीं होता।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
+msgstr "{field}: वह अनुमति देता है जो अनुमत मॉडल नहीं देते, और रेसिपी उन्हें केवल सीमित कर सकती है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be null or an object of hostId and model."
+msgstr "{field}: null या hostId और model का ऑब्जेक्ट होना चाहिए।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this recipe may not use."
+msgstr "{field}: भूमिका को ऐसे मॉडल से बाँधता है जिसे यह रेसिपी उपयोग नहीं कर सकती।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the recipe has no variable of this name."
+msgstr "{field}: रेसिपी में इस नाम का कोई वेरिएबल नहीं है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: only a choice variable has choices."
+msgstr "{field}: केवल choice वेरिएबल के विकल्प होते हैं।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a file variable has no default, so that a recipe never reads a file its author chose."
+msgstr "{field}: file वेरिएबल का कोई डिफ़ॉल्ट नहीं होता, ताकि रेसिपी कभी वह फ़ाइल न पढ़े जिसे उसके लेखक ने चुना।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this is not one of the choices."
+msgstr "{field}: यह विकल्पों में से एक नहीं है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this does not fit the type {type}."
+msgstr "{field}: यह प्रकार {type} से मेल नहीं खाता।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
+msgstr "{field}: यह {size} KiB है, और एक रेसिपी में अधिकतम {most} KiB हो सकते हैं।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: यह रेसिपी Tureen के नए संस्करण से बनी थी (फ़ॉर्मेट {format})। इसे उपयोग करने के लिए Tureen अपडेट करें।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must hold at most {most} characters."
+msgstr "{field}: अधिकतम {most} वर्ण होने चाहिए।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: may hold at most {most} items."
+msgstr "{field}: अधिकतम {most} आइटम हो सकते हैं।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a choice variable needs a list of choices: 1 to {most}, each one different text."
+msgstr "{field}: choice वेरिएबल को विकल्पों की सूची चाहिए: 1 से {most}, हर एक अलग टेक्स्ट।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {tool} is not among the recipe’s tools."
+msgstr "{field}: {tool} रेसिपी के टूल में नहीं है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no tool named {tool}."
+msgstr "{field}: {tool} नाम का कोई टूल नहीं है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: these do not fit {tool}: {reason}"
+msgstr "{field}: ये {tool} से मेल नहीं खाते: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no role named {name}."
+msgstr "{field}: {name} नाम की कोई भूमिका नहीं है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {handle} names no result of a step before this one."
+msgstr "{field}: {handle} इससे पहले के किसी चरण के परिणाम का नाम नहीं देता।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is not a JSON Schema an answer can be checked against: {reason}"
+msgstr "{field}: ऐसा JSON Schema नहीं है जिससे किसी उत्तर की जाँच की जा सके: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds a hidden character, U+{code}. Remove it."
+msgstr "{field}: इसमें एक छिपा हुआ वर्ण है, U+{code}। उसे हटाएँ।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {reason}"
+msgstr "{field}: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the variable {name} is used here and not declared."
+msgstr "{field}: वेरिएबल {name} यहाँ उपयोग हुआ है और घोषित नहीं है।"
+
+#: src/engine/recipes.py
+#, python-brace-format
+msgid "{field}: another recipe is named {name}."
+msgstr "{field}: एक अन्य रेसिपी का नाम {name} है।"
+
+#: src/engine/recipes.py
+msgid "There is no such recipe."
+msgstr "ऐसी कोई रेसिपी नहीं है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is nested more than {most} levels deep."
+msgstr "{field}: {most} से अधिक स्तरों तक नेस्टेड है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds a value JSON cannot hold, such as NaN or Infinity."
+msgstr "{field}: इसमें ऐसा मान है जिसे JSON नहीं रख सकता, जैसे NaN या Infinity।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds text that is not valid Unicode."
+msgstr "{field}: इसमें ऐसा टेक्स्ट है जो मान्य Unicode नहीं है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: names a host that does not exist."
+msgstr "{field}: ऐसे होस्ट का नाम देता है जो मौजूद नहीं है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must not begin or end with a space."
+msgstr "{field}: स्पेस से शुरू या खत्म नहीं होना चाहिए।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is not in Unicode’s composed form (NFC). Save it again as NFC."
+msgstr "{field}: Unicode के संयोजित रूप (NFC) में नहीं है। इसे फिर से NFC में सहेजें।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a host’s id, or null for any host."
+msgstr "{field}: किसी होस्ट की id होनी चाहिए, या किसी भी होस्ट के लिए null।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a model’s name, or null for any model on the host."
+msgstr "{field}: किसी मॉडल का नाम होना चाहिए, या होस्ट के किसी भी मॉडल के लिए null।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: braces are opened inside braces: a placeholder may not stand inside a handle, nor a handle inside a placeholder."
+msgstr "{field}: ब्रेसेस के भीतर ब्रेसेस खोले गए हैं: प्लेसहोल्डर हैंडल के भीतर नहीं हो सकता, न ही हैंडल प्लेसहोल्डर के भीतर।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: hostId and model must each be text."
+msgstr "{field}: hostId और model दोनों टेक्स्ट होने चाहिए।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a handle’s reference is written as it is, and may not hold a placeholder."
+msgstr "{field}: हैंडल का संदर्भ जैसा है वैसा लिखा जाता है, और उसमें प्लेसहोल्डर नहीं हो सकता।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is more to fix than these {most} findings."
+msgstr "{field}: इन {most} निष्कर्षों से अधिक सुधारना है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a key is never filled, so it may not hold a placeholder."
+msgstr "{field}: कुंजी कभी भरी नहीं जाती, इसलिए उसमें प्लेसहोल्डर नहीं हो सकता।"

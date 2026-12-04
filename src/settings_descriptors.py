@@ -142,6 +142,12 @@ def _number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+def finite_number(value) -> bool:
+    """Whether `value` is a number a setting or a recipe's variable may hold: an int of any size, or a float that is
+    neither NaN nor infinite (`math.isfinite` alone overflows on an int too large for a float)."""
+    return _number(value) and (isinstance(value, int) or math.isfinite(value))
+
+
 def validate(descriptor, value, layer=None):
     """Return `value` if its descriptor allows it; otherwise raise `InvalidValue`. Every write path calls this."""
     key = descriptor.key
@@ -163,7 +169,7 @@ def validate(descriptor, value, layer=None):
                                 and all(isinstance(value[k], str) and value[k] for k in value)):
         refuse(_('{key} must name a host and a model.'))
     if kind == 'number':
-        if not _number(value) or not math.isfinite(value):
+        if not finite_number(value):
             refuse(_('{key} must be a number.'))
         if descriptor.integer and not isinstance(value, int):
             refuse(_('{key} must be a whole number.'))

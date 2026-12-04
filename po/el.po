@@ -7584,3 +7584,292 @@ msgid "Kept for {0} day after it was last active, then removed."
 msgid_plural "Kept for {0} days after it was last active, then removed."
 msgstr[0] "Φυλάσσεται για {0} ημέρα μετά την τελευταία δραστηριότητα και μετά αφαιρείται."
 msgstr[1] "Φυλάσσεται για {0} ημέρες μετά την τελευταία δραστηριότητα και μετά αφαιρείται."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this variable needs a value."
+msgstr "{field}: αυτή η μεταβλητή χρειάζεται τιμή."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a JSON object."
+msgstr "{field}: πρέπει να είναι αντικείμενο JSON."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be refuse or fail."
+msgstr "{field}: πρέπει να είναι refuse ή fail."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this field is needed."
+msgstr "{field}: αυτό το πεδίο απαιτείται."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a whole number: 1 for this version of Tureen."
+msgstr "{field}: πρέπει να είναι ακέραιος αριθμός: 1 για αυτή την έκδοση του Tureen."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be text."
+msgstr "{field}: πρέπει να είναι κείμενο."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must not be empty."
+msgstr "{field}: δεν πρέπει να είναι κενό."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be one line."
+msgstr "{field}: πρέπει να είναι μία γραμμή."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a list."
+msgstr "{field}: πρέπει να είναι λίστα."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be an object."
+msgstr "{field}: πρέπει να είναι αντικείμενο."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be an object of hostId and model."
+msgstr "{field}: πρέπει να είναι αντικείμενο με hostId και model."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: names a model on no host."
+msgstr "{field}: ονομάζει μοντέλο χωρίς διακομιστή."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe has steps or a prompt, not both."
+msgstr "{field}: μια συνταγή έχει βήματα ή προτροπή, όχι και τα δύο."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe needs steps or a prompt."
+msgstr "{field}: μια συνταγή χρειάζεται βήματα ή προτροπή."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a system prompt goes with a prompt, not with steps."
+msgstr "{field}: μια προτροπή συστήματος συνοδεύει προτροπή, όχι βήματα."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe has no such field."
+msgstr "{field}: μια συνταγή δεν έχει τέτοιο πεδίο."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no such field here."
+msgstr "{field}: δεν υπάρχει τέτοιο πεδίο εδώ."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a variable’s name begins with a letter or _ and holds only letters, digits and _, at most 64 of them."
+msgstr "{field}: το όνομα μιας μεταβλητής αρχίζει με γράμμα ή _ και περιέχει μόνο γράμματα, ψηφία και _, το πολύ 64."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this is named twice."
+msgstr "{field}: αυτό αναφέρεται δύο φορές."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the type is one of text, number, yes_no, choice and file."
+msgstr "{field}: ο τύπος είναι ένας από text, number, yes_no, choice και file."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this variable is declared and never used."
+msgstr "{field}: αυτή η μεταβλητή δηλώνεται και δεν χρησιμοποιείται ποτέ."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
+msgstr "{field}: επιτρέπει ό,τι δεν επιτρέπουν τα επιτρεπόμενα μοντέλα, και μια συνταγή μπορεί μόνο να τα περιορίσει."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be null or an object of hostId and model."
+msgstr "{field}: πρέπει να είναι null ή αντικείμενο με hostId και model."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this recipe may not use."
+msgstr "{field}: δεσμεύει τον ρόλο σε μοντέλο που αυτή η συνταγή δεν μπορεί να χρησιμοποιήσει."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the recipe has no variable of this name."
+msgstr "{field}: η συνταγή δεν έχει μεταβλητή με αυτό το όνομα."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: only a choice variable has choices."
+msgstr "{field}: μόνο μια μεταβλητή choice έχει επιλογές."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a file variable has no default, so that a recipe never reads a file its author chose."
+msgstr "{field}: μια μεταβλητή file δεν έχει προεπιλογή, ώστε μια συνταγή να μη διαβάζει ποτέ αρχείο που επέλεξε ο συντάκτης της."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this is not one of the choices."
+msgstr "{field}: αυτό δεν είναι μία από τις επιλογές."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this does not fit the type {type}."
+msgstr "{field}: αυτό δεν ταιριάζει στον τύπο {type}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
+msgstr "{field}: είναι {size} KiB, και μια συνταγή μπορεί να έχει το πολύ {most} KiB."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: αυτή η συνταγή φτιάχτηκε από νεότερη έκδοση του Tureen (μορφή {format}). Ενημερώστε το Tureen για να τη χρησιμοποιήσετε."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must hold at most {most} characters."
+msgstr "{field}: πρέπει να έχει το πολύ {most} χαρακτήρες."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: may hold at most {most} items."
+msgstr "{field}: μπορεί να έχει το πολύ {most} στοιχεία."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a choice variable needs a list of choices: 1 to {most}, each one different text."
+msgstr "{field}: μια μεταβλητή choice χρειάζεται λίστα επιλογών: 1 έως {most}, η καθεμία διαφορετικό κείμενο."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {tool} is not among the recipe’s tools."
+msgstr "{field}: το {tool} δεν είναι στα εργαλεία της συνταγής."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no tool named {tool}."
+msgstr "{field}: δεν υπάρχει εργαλείο με όνομα {tool}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: these do not fit {tool}: {reason}"
+msgstr "{field}: αυτά δεν ταιριάζουν στο {tool}: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no role named {name}."
+msgstr "{field}: δεν υπάρχει ρόλος με όνομα {name}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {handle} names no result of a step before this one."
+msgstr "{field}: το {handle} δεν ονομάζει αποτέλεσμα βήματος πριν από αυτό."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is not a JSON Schema an answer can be checked against: {reason}"
+msgstr "{field}: δεν είναι JSON Schema με το οποίο μπορεί να ελεγχθεί μια απάντηση: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds a hidden character, U+{code}. Remove it."
+msgstr "{field}: περιέχει κρυφό χαρακτήρα, U+{code}. Αφαιρέστε τον."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {reason}"
+msgstr "{field}: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the variable {name} is used here and not declared."
+msgstr "{field}: η μεταβλητή {name} χρησιμοποιείται εδώ και δεν έχει δηλωθεί."
+
+#: src/engine/recipes.py
+#, python-brace-format
+msgid "{field}: another recipe is named {name}."
+msgstr "{field}: μια άλλη συνταγή ονομάζεται {name}."
+
+#: src/engine/recipes.py
+msgid "There is no such recipe."
+msgstr "Δεν υπάρχει τέτοια συνταγή."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is nested more than {most} levels deep."
+msgstr "{field}: είναι εμφωλευμένο σε βάθος πάνω από {most} επίπεδα."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds a value JSON cannot hold, such as NaN or Infinity."
+msgstr "{field}: περιέχει τιμή που δεν χωρά σε JSON, όπως NaN ή Infinity."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds text that is not valid Unicode."
+msgstr "{field}: περιέχει κείμενο που δεν είναι έγκυρο Unicode."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: names a host that does not exist."
+msgstr "{field}: ονομάζει διακομιστή που δεν υπάρχει."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must not begin or end with a space."
+msgstr "{field}: δεν πρέπει να αρχίζει ή να τελειώνει με κενό."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is not in Unicode’s composed form (NFC). Save it again as NFC."
+msgstr "{field}: δεν είναι στη σύνθετη μορφή του Unicode (NFC). Αποθηκεύστε το ξανά ως NFC."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a host’s id, or null for any host."
+msgstr "{field}: πρέπει να είναι το αναγνωριστικό ενός διακομιστή, ή null για οποιονδήποτε."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a model’s name, or null for any model on the host."
+msgstr "{field}: πρέπει να είναι όνομα μοντέλου, ή null για οποιοδήποτε μοντέλο του διακομιστή."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: braces are opened inside braces: a placeholder may not stand inside a handle, nor a handle inside a placeholder."
+msgstr "{field}: ανοίγουν άγκιστρα μέσα σε άγκιστρα: ένα σύμβολο κράτησης θέσης δεν μπαίνει μέσα σε αναφορά, ούτε αναφορά μέσα σε σύμβολο κράτησης θέσης."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: hostId and model must each be text."
+msgstr "{field}: τα hostId και model πρέπει να είναι κείμενο."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a handle’s reference is written as it is, and may not hold a placeholder."
+msgstr "{field}: η αναφορά γράφεται όπως είναι και δεν μπορεί να περιέχει σύμβολο κράτησης θέσης."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is more to fix than these {most} findings."
+msgstr "{field}: υπάρχουν περισσότερα να διορθωθούν από αυτά τα {most} ευρήματα."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a key is never filled, so it may not hold a placeholder."
+msgstr "{field}: ένα κλειδί δεν συμπληρώνεται ποτέ, οπότε δεν μπορεί να περιέχει σύμβολο κράτησης θέσης."

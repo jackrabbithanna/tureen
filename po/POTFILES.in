@@ -4,6 +4,7 @@ data/io.github.jackrabbithanna.Tureen.metainfo.xml.in
 src/activity_window.py
 src/activity_window.ui
 src/agent/loop.py
+src/agent/recipe.py
 src/agent/stuck.py
 src/agent/summary.py
 src/ai_bubble.ui
@@ -46,6 +47,7 @@ src/engine/jobs.py
 src/engine/library.py
 src/engine/lock.py
 src/engine/models.py
+src/engine/recipes.py
 src/engine/roles.py
 src/engine/sessions.py
 src/engine/tools.py
