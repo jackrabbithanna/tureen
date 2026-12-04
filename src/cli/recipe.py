@@ -226,7 +226,8 @@ class Words:
         return lines
 
     def tightens_lines(self, tightens: Optional[dict]) -> list:
-        """What a recipe tightens for a command and what it only changes (`recipes/check`'s `tightens`)."""
+        """What a recipe tightens for a command and what it only changes (`recipes/check`'s `tightens`); a setting
+        the recipe sets to the value it replaces is neither."""
         from .settings import value_words
         from ..settings_registry import default_registry
         registry = default_registry()
@@ -234,6 +235,8 @@ class Words:
         tightened: list = []
         changed: list = []
         for entry in tightens.get('settings') or ():
+            if entry.get('value') == entry.get('was'):
+                continue
             key = entry.get('key')
             descriptor = registry.get(key) if key in registry else None
             line = INDENT + _('{0}: {1}').format(cell_text(key), _('{0}, was {1}').format(
@@ -631,7 +634,9 @@ def explain(service, document: dict, kept: Optional[dict], values: dict, sent: l
     for row in settings:
         descriptor = registry.get(row['key']) if row['key'] in registry else None
         value = cell_text(value_words(descriptor, row['value']))
-        if row['recipe']:
+        if row['recipe'] and row['value'] == row['was']:
+            value = _('{0}, set by the recipe').format(value)
+        elif row['recipe']:
             value = _('{0}, set by the recipe; was {1}').format(value, cell_text(value_words(descriptor, row['was'])))
         if row['yes']:
             value = _('{0}, but not asked for this run: --yes {1}').format(value, row['key'].partition('.')[2])

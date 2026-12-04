@@ -482,6 +482,28 @@ class KeepTests(Case):
                              for line in lines), out)
 
 
+class SameValueTests(Case):
+    def test_a_setting_given_the_value_it_replaces_is_not_listed_as_a_change(self):
+        document = steps(('kit_read', {'key': 'a'}), settings={'limits.max_tool_calls': 5, 'approval.paid': 'always'})
+        status, out, err = self.tureen('recipe', 'import', self.written(document), '--dry-run')
+        self.assertEqual((status, err), (statuses.OK, ''))
+        lines = out.splitlines()
+        self.assertIn('  limits.max_tool_calls: 5, was 20', lines)
+        self.assertNotIn('Changes', lines)
+        self.assertFalse(any('approval.paid' in line for line in lines), out)
+        self.keep(document)
+        status, out, _err = self.tureen('recipe', 'show', 'Replay')
+        self.assertEqual(status, statuses.OK)
+        self.assertFalse(any('approval.paid' in line for line in out.splitlines()), out)
+        # The table of settings still says the recipe sets it, with no "was".
+        status, out, _err = self.tureen('recipe', 'run', 'Replay', '--explain')
+        self.assertEqual(status, statuses.OK)
+        lines = out.splitlines()
+        self.assertIn('  Paid hosts (approval.paid): Ask Every Time, set by the recipe', lines)
+        self.assertIn('  Maximum tool calls (limits.max_tool_calls): 5, set by the recipe; was 20', lines)
+        self.assertEqual(self.tasks(), [])
+
+
 class ImportExportTests(Case):
     def test_a_clean_file_is_kept_and_what_it_tightens_said(self):
         path = self.written(steps(('kit_read', {'key': 'a'}), settings={'limits.max_tool_calls': 5}))

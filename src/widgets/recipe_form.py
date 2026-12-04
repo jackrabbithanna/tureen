@@ -103,13 +103,16 @@ def tools_words(names, directory) -> str:
 
 def tightens_rows(tightens: Optional[dict], directory, session_tools: Optional[list] = None) -> tuple:
     """(the rows of what a recipe tightens, the rows of what it only changes), from `recipes/check`'s `tightens`:
-    each setting it sets with the value it gives and the value it replaces; the models it narrows to; and the tools
-    it narrows to, when they leave out one of `session_tools` (the session's; with none given, Tureen's tools)."""
+    each setting it sets with the value it gives and the value it replaces, but not one it sets to the value it
+    replaces; the models it narrows to; and the tools it narrows to, when they leave out one of `session_tools` (the
+    session's; with none given, Tureen's tools)."""
     tightened: list = []
     changed: list = []
     tightens = tightens or {}
     registry = default_registry()
     for entry in tightens.get('settings') or ():
+        if entry.get('value') == entry.get('was'):
+            continue
         try:
             label = registry.get(entry['key']).label()
         except Exception:

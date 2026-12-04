@@ -1,0 +1,181 @@
+# Agent runs
+
+The **Agents** section gives a model a task to work on with Tureen's own tools. The model, called the *orchestrator*, works in turns: it calls tools, reads their results and carries on until it answers, is stopped or reaches a limit. Each call is checked by the same approval settings and rules as a chat's tool calls, and the ones that must be asked about wait for your answer.
+
+A finished run can be saved as a [recipe](recipes.md) and run again with other values. The same runs can be started from a terminal or a script with [`tureen run`](command-line.md#run).
+
+## Tools
+
+An agent's run can use Tureen's own tools only:
+
+| Tool | Name | What it does |
+| --- | --- | --- |
+| **List Models** | `list_models` | Lists the models the run may use, of one kind, or the knowledge collections |
+| **Generate Text** | `generate_text` | Asks another model for text, optionally as JSON that fits a schema |
+| **Decide** | `decide` | Asks a decision model questions about a text or an image |
+| **Generate Image** | `generate_image` | Makes images with an image model |
+| **View Image** | `view_image` | Shows the orchestrator an image |
+| **Search Collection** | `search_collection` | Finds passages in a [knowledge collection](knowledge.md) |
+| **Fetch Web Page** | `fetch_url` | Reads a web page |
+
+Tools that change files, run commands or come from outside servers are not built yet. What a tool makes, such as a text or an image, is kept under a handle like `text#1` or `image#2`, which later calls can use.
+
+## Starting a run
+
+**New Conductor** (Ctrl+Shift+C, or the **+** button in the section's sidebar or tab bar) opens an Agents tab. *Conductor* is the name of the only kind of agent session so far.
+
+1. Describe the task in the entry at the bottom: **Describe the task for the orchestrator.**
+2. Choose the **Orchestrator**'s host and model. It must be a model that can call tools, unless every tool is switched off.
+3. Open **Tools** to switch tools off or on for this session. All of Tureen's tools are on in a new session.
+4. Click **Run**, or press Enter in the task.
+
+The run's turns appear above the task as they happen. Each turn is a heading, **Turn 1**, **Turn 2** and so on, with the orchestrator's text and a card for each tool call: its title, the role, host and model it used, its arguments (collapsed), and its result drawn as the tool's own result, such as a decision's answers, an image, a list of passages or text. A turn that showed nothing says under its heading what happened instead: the reply held only reasoning and the model was asked again, the reply was empty and the model was nudged, or the request failed.
+
+A call to **Generate Text**, **Decide** or **Generate Image** has a button to open what it asked in a tab of its own: **Open as Chat**, **Open as Decision** or **Open as Image**. The new tab holds a draft with the prompt (or the text and questions) and the model; nothing is sent.
+
+**Thinking** appears below the orchestrator for a model whose thinking can be switched off. It is off unless you switch it on.
+
+Clicking **Run** again in the same tab, once a run has ended, adds another run to the same session. The model is sent the earlier tasks, with their calls and results, as a chat's earlier turns are sent.
+
+The orchestrator is told a fixed set of rules about tools and handles, the roles and the models it may name, and then the text of the setting `agent.system_prompt`. That setting is not shown in Preferences. `tureen run --system` and a prompt recipe's system prompt replace it for one run.
+
+## While it works
+
+The status under the timeline says **Working…**, **Waiting for an answer**, **Paused**, **Complete**, **Failed** or **Stopped**.
+
+- **Tell the orchestrator something** sends a message to the working run (**Send Message**). It is read at the next point between turns, after the current round of tool calls, and the model sees it as your message.
+- **Pause** stops the run at the end of its current turn (**Pausing after this turn…**). **Continue** carries it on from where it was, also after Tureen or its background service restarts. A pause does not expire.
+- **Stop** ends the run. What was already said is kept.
+
+Closing the tab stops a working run. A run that waits for an answer keeps waiting, and the question can be answered when the session is opened again.
+
+## Approvals
+
+A call the approval settings or rules do not allow by themselves waits for you on a large card in the timeline, **Approval needed**. The card shows the tool, the question (for example **Allow Fetch Web Page to reach example.com?**), the class of the call in words (such as *reaches the network* or *uses a paid host, which may cost money*), the address, model and host where the call has them, the arguments as JSON, which cannot be edited, and the time it must be answered by (**Answer by …**).
+
+| Button | What it does |
+| --- | --- |
+| **Allow Once** | Runs this call |
+| **Allow for This Run** | Runs this call and every call like it for the rest of the run, without asking again |
+| **Always Allow** | Runs it and keeps a rule, so calls of this tool are not asked about again |
+| **Always Allow This Site** | In place of Always Allow for a call that reaches an address: keeps a rule for that site |
+| **No** | Refuses this call. The model reads the refusal and carries on |
+| **Never Allow** | Refuses it and keeps a rule that refuses such calls from now on |
+| **Stop Run** | Ends the run |
+
+A call to an address on this computer or your local network is asked about every time: its card says so and offers only **Allow Once** and **No**. Rules made with **Always Allow** and **Never Allow** are listed and removed in Preferences, on the **Tools** page under **Rules**.
+
+When several calls of one turn wait, each card keeps your choice (**Chosen: …**) until every question of the turn has an answer, and then they are sent together. If another window, or the command that started the run, answered first, the card shows that answer.
+
+A question waits for the setting **Approval wait (seconds)** (`approval.wait_seconds`, 300 unless changed, on the **Tools** page of Preferences). Not answered by then, it is closed as **Not answered**, the call is not run, and the run ends: **Stopped: a question about a tool call was not answered.**
+
+### Which model a role uses
+
+Tools that ask another model take a *role*: `writer` (chat models), `judge` (decision models), `illustrator` (image models), `researcher` (embedding models) and `orchestrator` (the model that runs an agent). Roles are bound to a host and model in Preferences, on the **Tools** page under **Roles**, and a session can bind its own (see [Session settings](#session-settings)).
+
+When a call needs a role that has no model, the run asks on a **Model needed** card: choose a host and model from the models the run may use, then whether the choice holds **For this run** or **For this session**, and click **Use**, or **Stop Run**. The orchestrator's own model is never asked for this way: the tab names it.
+
+## Limits
+
+| Setting | Default | What it limits |
+| --- | --- | --- |
+| **Maximum turns** (`limits.max_turns`) | 12 | Requests to the orchestrator in one run. A retry after a failed request, the re-ask after a reply of reasoning alone and the nudge after an empty reply each count as a turn |
+| **Maximum tool calls** (`limits.max_tool_calls`) | 20 | Tool calls in one run |
+| **Cost budget** (`limits.cost_budget`) | None | What a run may spend on paid hosts, in US dollars |
+| **Tool calls at once** (`limits.parallel_tool_calls`) | 2 | Approved calls of one turn that run at the same time |
+| **Maximum reply length (tokens)** (`agent.max_output_tokens`) | 4096 | Each reply of the orchestrator. 0 or empty leaves it to the host |
+
+They are on the **Tools** page of Preferences under **Limits**. A [recipe](recipes.md) may lower them for its own runs.
+
+At the turn or call limit, or when the budget is spent, the run asks on a **Limit reached** card, for example **This run has reached its limit of turns: 12. Allow 12 more?** **Allow More** grants as many again, or for the budget as much again; **Finish Here** ends the run, completed, with the last reply that said something as its answer. Not answered in time, the run ends at the limit the same way.
+
+A reply cut off at its length limit while the model was writing a tool call has no call run, and the model is told so; cut off a second time, the run fails.
+
+## Cost and context
+
+The status shows what the run has spent, **Spent so far: $…**, with the budget when one is set. A reply's cost is what the host reports, or its tokens at the prices the model's details list. OpenRouter and the Vercel AI Gateway give one; elsewhere the cost is not known, which the status says, and an unknown cost never stops a run.
+
+Before each request the run estimates its size from its characters and compares it with the model's context:
+
+| Host | The context compared with |
+| --- | --- |
+| Ollama | The size the model is loaded with |
+| LM Studio | The loaded instance's, else the model's maximum |
+| OpenRouter, Vercel AI Gateway, OpenAI | The model's declared maximum |
+| Inference Manager, other OpenAI-compatible servers | None: nothing is checked |
+
+The first request that reaches 80% of the context says so under its turn: **This request fills about 85% of the model's context: …**. A request that would not fit is not sent.
+
+### Summarising
+
+When the next request would not fit, or a host refuses one as too long, the older part of the run is summarised by the orchestrator's own model, and the request is built again from the summary. The run's own task and the most recent work, about half the context, are kept word for word, and a tool call is never parted from its result.
+
+The summary shows as a step, **Summarising earlier work**, with a note of how much it shortened (**Earlier work was summarised to fit the model's context: about … tokens became about ….**) and **Show the summary**. Nothing is removed: the timeline, the log and an export keep everything the run did. A summary is not a turn, and its cost counts toward the budget.
+
+A run is summarised once for a request. When the request still does not fit, or there was nothing older to summarise, the run ends, completed, with its last reply that said something as its answer and words saying why.
+
+## Stuck runs
+
+A run that repeats itself is stopped, completed, with its last reply as its answer. The timeline says which rule stopped it:
+
+- **Stopped: the same tool call gave the same result four times running.**
+- **Stopped: the same tool call failed the same way four times running.** The model is warned once, at the third.
+- **Stopped: three replies in a row called no tool and gave no answer.**
+- **Stopped: two tool calls took turns six times, with the same results.**
+
+A message you send to the run starts the count again.
+
+## Session settings
+
+Below **Tools**, three expanders set what this session's runs may do. Before the first run they are kept with the draft and sent with it.
+
+- **Roles**: a host and model for each role, for this session only. **Default** keeps the binding from Preferences, which the row names.
+- **Models**: **Only These Models** limits the session to the hosts and models you add with **Add Model** (**Every model of** a host, or one model). The list can only narrow the models Tureen allows; by default every model of every host is allowed.
+- **Asking**: when to ask for this session's calls, by class: **Paid hosts**, **Reading**, **Writing files**, **Running commands** and **Network access**, each **Allow Without Asking**, **Ask Once per Run** or **Ask Every Time**. A session may set these looser or stricter than Preferences.
+
+Refusals, **Never Allow** rules, the allowed models and the limits always hold.
+
+## History
+
+The Agents sidebar lists the section's sessions under **Saved Agent Runs**, with the search, pinning, renaming and deleting the other sections have, and exports them as Markdown or JSON. A run started with `tureen run --save` is listed there too. While recipes exist, the sidebar also has a **Recipes** section; see [Recipes](recipes.md).
+
+## Notifications
+
+Tureen tells the desktop when something needs you or has finished. Three switches under **Notifications** on the **General** page of Preferences control them:
+
+| Switch | Default | When |
+| --- | --- | --- |
+| **A run waits for an answer** (`notify.approval`) | On | A question whose tab is not the one shown, or whose window is not focused, or asked with no window open. Switched off, a question nobody can see is closed unanswered at once |
+| **A run finished** (`notify.run_finished`) | On | An agent's run that worked ten seconds or more and ended while the window was not focused, and any run that ended after the window was closed |
+| **A reply finished** (`notify.reply_finished`) | Off | The same for a chat, decision or image reply |
+
+A question's notification, **A Run Waits for an Answer**, goes away once the question is answered or closed. Every notification has one action, **Open**, which shows the session in Tureen. Nothing is approved from a notification: the question is answered on its card.
+
+While a window is open, the window sends the notifications. With no window open, Tureen's background service sends them, and keeps running while a question waits, until it expires. With no notification service on the desktop and no window open, a question nobody can see is closed unanswered at once.
+
+## Who may answer
+
+A run's question is answered by Tureen's window, or by the command that started the run. Another command, or another program connected to Tureen, is refused, and the question stays open. After the background service restarts, only the window may answer. Stopping, steering and pausing are not limited this way.
+
+## The Activity window
+
+**Activity**, in the main menu, opens a window listing what commands did, apart from the history: each session's title, what ran (**Chat**, **Decision**, **Image**, **Agent Run** or a tool's title), **From a command**, when it started, how its newest run ended or that it waits, and what it cost. The newest is first; **Show more** loads older ones. The list follows runs as they move.
+
+A row opens its session read-only. **Keep in History** moves it into its section's history (not for a single tool call), and **Delete** removes it. A command's run that waits for the window, started with [`--ask-window`](command-line.md#approval), shows its question here on the same large card, and an answer here goes back to the command.
+
+The foot says how long the activity is kept, from the setting **Keep activity for (days)** (see [The activity](command-line.md#the-activity)).
+
+## Session links and desktop actions
+
+A link `tureen://session/ID` opens that session in Tureen, starting it if it is not running; a command's session opens in the Activity window. A link only shows a session: it never sends, runs, answers or changes anything. A notification's **Open** works the same way.
+
+Right-clicking Tureen's icon offers **New Chat**, **New Decision**, **New Image** and **New Conductor**. Both are described with the command line, in [Session links and desktop actions](command-line.md#session-links-and-desktop-actions).
+
+## Not built yet
+
+- Tools that change files, run commands or come from outside servers, and the "New Agent" kind of session that will use them.
+- A time limit for a run.
+- Editing a call's arguments on its approval card.
+- An Approve button on a notification.
+- An editor in the window for the orchestrator's instructions (`agent.system_prompt`).
+- A context check for hosts that report no context size (Inference Manager and other OpenAI-compatible servers).

@@ -639,15 +639,26 @@ class RecipeViewTests(AgentCase):
     def test_an_import_shows_what_it_tightens_and_what_it_only_changes(self):
         window, _first = self.window()
         document = steps(('kit_read', {'key': 'a'}), name='Strict', tools=['kit_read'],
-                         settings={'limits.max_turns': 5, 'approval.paid': 'always'})
+                         settings={'limits.max_turns': 5, 'approval.paid': 'always',
+                                   'limits.parallel_tool_calls': 1})
         dialog = self.import_file(window, self.write('strict.json', json.dumps(document)))
         pump_until(lambda: dialog.clean and dialog.tightened.get_visible() and dialog.changes.get_visible(),
                    timeout=WAIT)
         # The tools it names leave out every tool a new session has: none of them is left.
         self.assertEqual(self.titles(dialog.tightened), [
             (label('limits.max_turns'), _('{0}, was {1}').format('5', '12')), (_('Tools'), _('None'))])
+        # A setting it gives the value it would replace (Paid hosts, already Ask Every Time) is under neither.
         self.assertEqual(self.titles(dialog.changes), [
-            (label('approval.paid'), _('{0}, was {1}').format('always', 'always'))])
+            (label('limits.parallel_tool_calls'), _('{0}, was {1}').format('1', '2'))])
+        dialog.close()
+
+    def test_a_recipe_that_changes_nothing_but_to_the_same_value_lists_no_changes(self):
+        window, _first = self.window()
+        document = steps(('kit_read', {'key': 'a'}), name='Same', settings={'approval.paid': 'always'})
+        dialog = self.import_file(window, self.write('same.json', json.dumps(document)))
+        pump_until(lambda: dialog.clean, timeout=WAIT)
+        self.assertEqual((self.titles(dialog.tightened), self.titles(dialog.changes)), ([], []))
+        self.assertFalse(dialog.changes.get_visible())
         dialog.close()
 
     def test_files_that_cannot_be_recipes_are_refused_with_their_reason_and_nothing_is_stored(self):

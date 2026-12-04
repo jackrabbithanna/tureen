@@ -101,7 +101,7 @@ Each image is written to a file and its path printed, one a line. `--count N` as
 tureen run --tools list_models,generate_text "Which of my models can see images? Ask one to describe itself."
 ```
 
-`run` gives a model, the orchestrator, a task, as the window's **Agents** section does. It works in turns, calling Tureen's tools, until it answers, is stopped or reaches a limit, and the command prints its answer.
+`run` gives a model, the orchestrator, a task, as the window's **Agents** section does (see [Agent runs](agents.md)). It works in turns, calling Tureen's tools, until it answers, is stopped or reaches a limit, and the command prints its answer.
 
 - **The prompt** is taken as `chat` takes it: the argument, standard input, or both.
 - **The model** is named with `--host` and `--model`, or `--role` (see [Choosing a model](#choosing-a-model)). Without them it is the model bound to the role `orchestrator`; with none bound, the command says so and ends with status 2.
@@ -125,7 +125,7 @@ In a pipe each is a line of its own (`tureen: Turn 1`, `tureen: Turn 1: Look: do
 
 ### recipe
 
-A recipe is a run saved to be run again with other values: fixed steps, replayed with no model, or a prompt that a model works on with Tureen's tools. Each has typed variables. Recipes are made in the window (**Save as Recipe** on a finished run, or a task saved as a prompt), kept by Tureen, and moved between computers as JSON files.
+A recipe is a run saved to be run again with other values: fixed steps, replayed with no model, or a prompt that a model works on with Tureen's tools. Each has typed variables. Recipes are made in the window (**Save Run as Recipe…** on a finished run, or **Save Task as Recipe…**), kept by Tureen, and moved between computers as JSON files. [Recipes](recipes.md) describes them, their variables, what they may tighten and the file's format.
 
 ```sh
 tureen recipe list
@@ -201,7 +201,7 @@ tureen: Step 2: Keep: done
 
 A steps recipe's answer is the text its last step gave; a prompt's is the model's last reply that said something. With `--json` the run's events are printed instead. `recipe run` takes the run options, but not `--no-log`: the run is kept, in the activity, or with `--save` in the history, where the window's **Agents** section lists it.
 
-**Approval.** Each step's call is asked about as a model's call is, not as a call you typed: the recipe's author chose it. A recipe may make the approval settings stricter; `--yes CLASS` is yours, and lets that class run unasked whatever the recipe says. With no terminal and without `--ask-window`, a call that would be asked about cannot be: what happens then is the recipe's `whenUnattended`. With `refuse` (the default) the call is refused: a steps recipe ends failed at that step, and a prompt's model reads the refusal and goes on. With `fail` the run fails at once.
+**Approval.** Each step's call is asked about as a model's call is, not as a call you typed: the recipe's author chose it. A recipe may make the approval settings stricter; `--yes CLASS` is yours, and lets that class run unasked whatever the recipe says. With no terminal and without `--ask-window`, a call that would be asked about cannot be: what happens then is the recipe's `whenUnattended`. With `refuse` (the default) the call is refused: a steps recipe ends failed at that step, and a prompt's model reads the refusal and goes on. With `fail` the run fails at once. See [With nobody to ask](recipes.md#with-nobody-to-ask-whenunattended).
 
 **Statuses.**
 
@@ -407,7 +407,7 @@ The daemon reads hosts' keys from the keyring. When the keyring is locked or can
 
 ## Running on a schedule
 
-Tureen has no scheduler of its own. A cron line or a systemd user timer can run `tureen recipe run`, or `tureen run`, at the times you choose. The examples below are for you to adapt: Tureen installs and enables none of them.
+Tureen has no scheduler of its own. A cron line or a systemd user timer can run `tureen recipe run`, or `tureen run`, at the times you choose. A [recipe](recipes.md) made in the window is the usual thing to schedule. The examples below are for you to adapt: Tureen installs and enables none of them.
 
 **Cron.** A line for `crontab -e`, at half past seven on weekdays:
 
