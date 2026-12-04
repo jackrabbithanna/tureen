@@ -139,6 +139,7 @@ NOT_MIRRORED = {
     'delete_unkept': 'The daemon deletes what a stop left of sessions not kept, as it starts.',
     'start_sweeping': "The daemon starts the activity's sweep once it serves.",
     'sweep_activity': "The daemon's timer sweeps the activity; the setting `activity.keep_days` says how old.",
+    'artifact_held': "The daemon's MCP server's, in process: whose an artifact is, for `resources/read`; no call.",
 }
 # Parameters of a mirrored call the client does not take, with why.
 NOT_TAKEN = {
@@ -150,6 +151,7 @@ NOT_TAKEN = {
     ('subscribe_task', 'replayed'): 'The same.',
     ('send', 'holder'): "The server's, for the connection that sends (`Engine.holder`); a client's connection is "
                         "its own.",
+    ('send', 'title'): "The daemon's MCP server's, in process, for the session it makes; no client sends a title.",
     ('delete_session', 'deadline'): "The engine's bound on stopping the session's runs; the socket's call has "
                                     "none, and the engine's own applies.",
     ('set_role', 'caller'): "The server's, who asks: a value for every session is the window's alone; a client is "
