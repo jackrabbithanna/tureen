@@ -1924,6 +1924,10 @@ msgid "Allow for This Run"
 msgstr "Να επιτραπεί για αυτή την εκτέλεση"
 
 #: src/tools/executor.py
+msgid "Allow for This Session"
+msgstr "Να επιτραπεί για αυτή τη συνεδρία"
+
+#: src/tools/executor.py
 msgid "Always Allow"
 msgstr "Να επιτρέπεται πάντα"
 
@@ -7638,6 +7642,10 @@ msgstr "Εκτέλεση πράκτορα"
 #: src/activity_window.py
 msgid "From a command"
 msgstr "Από εντολή"
+
+#: src/activity_window.py
+msgid "From an MCP client"
+msgstr "Από πρόγραμμα-πελάτη MCP"
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

@@ -1,7 +1,9 @@
 """The Activity window (WP-112): what commands did, listed apart from the history, from a real window over a real
 engine, the host's chat scripted and the kit's tools registered as in test_agent_view.py. The sessions are a
 command's, made through the engine with the `cli` profile, as a command makes them; a command's run that waits for
-the window is started by a test client of kind `command` over a socket of the same engine, with `askWindow`.
+the window is started by a test client of kind `command` over a socket of the same engine, with `askWindow`; an
+outside client's call that waits for the window (WP-136) by a scripted MCP client (`mcp_client`) through the door of
+that socket.
 Every wait has its own condition and deadline. Needs a display."""
 from gettext import gettext as _, ngettext
 import json
@@ -37,6 +39,7 @@ from src.window import TureenWindow
 from test_agent_view import AgentCase, made
 from test_chat_view import ViewCase, answer, calls, script
 from test_ui import pump_until
+from mcp_client import McpClient
 
 ROOT = Path(__file__).resolve().parents[1]
 WAIT = 15
@@ -438,6 +441,86 @@ class ActivityTests(AgentCase):
         pump_until(lambda: any('Fetched.' in text for text in self.texts(page.timeline)), timeout=WAIT)
         pump_until(lambda: _('completed') in page.facts.get_text(), timeout=WAIT)
         self.assertTrue(store_reads.settled(self.storage))
+
+    # An outside client's call that waits for the window (WP-136).
+
+    def mcp_client(self, name):
+        """A scripted MCP client named `name`, through the door of a socket of this engine, with a window attached
+        to the engine (the application's is a window client of the daemon): its calls that would ask wait for it."""
+        folder = tempfile.mkdtemp(prefix='tm')
+        self.addCleanup(shutil.rmtree, folder, True)
+        path = os.path.join(folder, 's')
+        engine = getattr(self.runtime.engine, 'inner', self.runtime.engine)
+        server = Server(path, EngineService(engine, f'unix:{path}', '0.0-test'), marks=lambda _sock: False).start()
+        self.addCleanup(server.stop)
+        holder = engine.holder('window')
+        self.addCleanup(engine.let_go, holder)
+        client = McpClient(path)
+        self.addCleanup(client.close)
+        client.initialize(name=name)
+        return client
+
+    def waiting_session(self):
+        """The session of the run that waits now, once one does."""
+        def found():
+            tasks = self.runtime.engine.list_tasks({'status': rec.AUTH_REQUIRED})['tasks']
+            return tasks[0]['contextId'] if tasks else None
+        pump_until(lambda: found() is not None, timeout=WAIT)
+        return found()
+
+    def test_an_outside_client_s_waiting_call_is_listed_by_its_name_and_answered_from_its_card(self):
+        client = self.mcp_client('Editor')
+        done = client.tool('kit_read', {'key': 'a'})  # a call that does not wait is not listed (WP-138's)
+        self.assertFalse(done['result']['isError'])
+        quiet = self.runtime.engine.list_tasks({})['tasks'][0]['contextId']
+        asked = client.request('tools/call', {'name': 'kit_network', 'arguments': {'url': 'https://example.org/'}})
+        session = self.waiting_session()
+        self.assertEqual(session, quiet)  # one session for the connection's calls
+        command = self.chat_session()
+        window, _tab = self.window()
+        activity = self.activity(window)
+        row = self.row(activity, session)
+        self.assertEqual(self.ids(activity), [session, command])  # the waiting call first
+        self.assertTrue(row.waits)
+        self.assertEqual(row.get_title(), 'MCP: Editor')
+        self.assertIn(_('From an MCP client'), row.get_subtitle())
+        self.assertEqual(row.state.get_text(), _('waiting for an answer'))
+        page = self.page(activity, session)
+        self.assertEqual(page.get_title(), 'MCP: Editor')
+        self.assertFalse(page.keep_button.get_visible())
+        card = self.question(page).large
+        self.assertEqual([button.get_label() for button in card.buttons],
+                         [_('Allow Once'), _('Allow for This Session'), _('Always Allow'), _('No'), _('Never Allow'),
+                          _('Stop Run')])
+        self.press(card, _('Allow Once'))
+        pump_until(lambda: not self.runtime.engine.list_tasks({'status': rec.AUTH_REQUIRED})['tasks']
+                   and self.runtime.engine.list_tasks({})['tasks'][0]['status']['state'] == rec.COMPLETED,
+                   timeout=WAIT)
+        self.assertFalse(client.answer(asked)['result']['isError'])
+        self.assertEqual(len(self.kit['kit_network'].calls), 1)
+        # Answered, it waits no more and leaves the list; its page stays as it was opened.
+        pump_until(lambda: activity.row(session) is None and not activity._reading, timeout=WAIT)
+        self.assertEqual(self.ids(activity), [command])
+        self.assertIs(activity.page, page)
+
+    def test_open_session_of_an_outside_client_s_session_opens_the_activity_window_on_it(self):
+        client = self.mcp_client('Editor')
+        client.request('tools/call', {'name': 'kit_network', 'arguments': {'url': 'https://example.org/'}})
+        session = self.waiting_session()
+        window, _tab = self.window()
+        tabs = window.tabs()
+        window.open_session(session)  # as a notice's Open does
+        pump_until(lambda: window.activity is not None, timeout=WAIT)
+        activity = window.activity
+        self.opened_windows.append(activity)
+        pump_until(lambda: activity.page is not None and activity.page.session_id == session
+                   and activity.navigation.get_visible_page() is activity.page, timeout=WAIT)
+        self.listed(activity)
+        self.assertEqual(window.tabs(), tabs)
+        card = self.question(activity.page).large
+        self.press(card, _('No'))
+        pump_until(lambda: not self.runtime.engine.list_tasks({'status': rec.AUTH_REQUIRED})['tasks'], timeout=WAIT)
+        self.assertEqual(self.kit['kit_network'].calls, [])
 
     # How the window reaches it.
 

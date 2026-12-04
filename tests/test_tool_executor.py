@@ -9,7 +9,7 @@ import time
 import unittest
 import uuid
 from datetime import datetime
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import engine_kind as kit
 import engine_modes
@@ -262,6 +262,18 @@ class ExecutorCase(EngineCase):
         reader.feed_rows(self.db.runs.read_events(task_id))
         self.assertIsNone(reader.fault)
         return rd.find_all(reader.tree(), rd.TOOL_CALL)
+
+    def window(self):
+        """A window attached to the engine, as a window client's connection makes one (in the socket mode one is
+        already): an outside client's run has somebody to ask."""
+        inner = getattr(self.engine, 'inner', self.engine)
+        holder = inner.holder('window')
+        self.addCleanup(inner.let_go, holder)
+        return holder
+
+    def no_window(self):
+        """Nobody at a window to ask, in either mode (the socket mode's client is a window's): a patch, to enter."""
+        return patch.object(getattr(self.engine, 'inner', self.engine), 'window_reachable', lambda: False)
 
     def one(self, calls, record=None, profile='tab'):
         """Run one reply's calls; the settled list, the stored results and the folded items."""
@@ -595,6 +607,12 @@ class CommandRunTests(ExecutorCase):
                                                  ('tab', {}, False, True)):
             with self.subTest(profile=profile, request=request, here=here):
                 self.assertIs(executor_module.answerable(profile, request, here), expected)
+        # An outside client has somebody while a person at a window can be asked now (WP-136); no other profile
+        # is asked by that.
+        for profile, window, expected in (('mcp', True, True), ('mcp', False, False), ('cli', True, False),
+                                          ('tab', False, True)):
+            with self.subTest(profile=profile, window=window):
+                self.assertIs(executor_module.answerable(profile, {}, True, window), expected)
 
     def test_with_can_answer_a_command_s_run_asks_and_runs_on_the_answer(self):
         (settled,), _stored, _items = self.one([call('kit_network', self.NETWORK_CALL)], profile='cli')
@@ -655,7 +673,8 @@ class CommandRunTests(ExecutorCase):
         self.assertEqual([[one.code for one in batch] for batch in self.settled[-2:]], [[None], ['nobody']])
         # The same record of another kind, or from another profile, is not marked.
         for profile in ('tab', 'mcp', 'agent'):
-            with self.subTest(profile=profile), patch.dict(executor_module.APPROVERS, {profile: False}):
+            with self.subTest(profile=profile), patch.dict(executor_module.APPROVERS, {profile: False}), \
+                    self.no_window():
                 (settled,), _stored, _items = self.one([call('kit_network', self.NETWORK_CALL)], record, profile)
                 self.assertEqual(settled.code, 'nobody')
         chat = {'kind': 'chat', 'target': rec.target('a41d', 'one')}
@@ -1010,11 +1029,11 @@ class AskTests(ExecutorCase):
         self.assertEqual(self.kit['kit_choose'].calls + self.kit['kit_site'].calls, [])
 
     def test_an_answer_in_the_mcp_profile_writes_a_rule_for_mcp_alone(self):
-        with patch.dict(executor_module.APPROVERS, {'mcp': True}):
-            task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]), profile='mcp',
-                                      state=rec.AUTH_REQUIRED)
-            self.respond(task_id, 'allow_always')
-            self.reach(task_id, rec.COMPLETED)
+        self.window()
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]), profile='mcp',
+                                  state=rec.AUTH_REQUIRED)
+        self.respond(task_id, 'allow_always')
+        self.reach(task_id, rec.COMPLETED)
         self.assertEqual(self.rule_rows(), [{'kind': 'tool', 'effect': 'allow', 'profile': 'mcp', 'tool': 'kit_network',
                                              'host_id': None, 'model': None, 'server_id': None, 'prefix': None,
                                              'site': None, 'added_by': 'approval', 'added_ref': task_id,
@@ -1100,6 +1119,87 @@ class AskTests(ExecutorCase):
         self.reach(task_id, rec.COMPLETED)
         self.assertEqual([m['ending'] for _i, _c, m in self.results(task_id)], ['ok', 'refused'])
         self.assertIsNone(self.db.rules.get(rule)['last_used_at'])
+
+
+class OutsideClientTests(ExecutorCase):
+    """An outside client's run (`mcp`), which cannot ask its own user (WP-136): it has somebody to ask while a person
+    at a window can be asked, found as its calls are checked; its answer "for this run" is its session's."""
+
+    def test_it_has_somebody_while_a_window_is_attached_or_a_notification_can_be_sent(self):
+        inner = getattr(self.engine, 'inner', self.engine)
+        with self.no_window():
+            (settled,), _stored, _items = self.one([call('kit_network', NETWORK_CALL)], profile='mcp')
+            self.assertEqual((settled.ending, settled.code), ('refused', 'nobody'))
+        if self.engine is inner:  # in the socket mode the client is a window's
+            self.assertFalse(inner.window_reachable())
+            inner.teller = lambda: False
+            self.assertFalse(inner.window_reachable())
+            inner.teller = lambda: True
+            self.assertTrue(inner.window_reachable())
+            inner.teller = Mock(side_effect=RuntimeError('no bus'))
+            self.assertFalse(inner.window_reachable())
+            inner.teller = None
+            self.window()
+        self.assertTrue(inner.window_reachable())
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]), profile='mcp',
+                                  state=rec.AUTH_REQUIRED)
+        item, = self.asked(task_id)
+        self.assertEqual([(option['optionId'], option['name']) for option in item['metadata'][ev.TUREEN]['options']],
+                         [('allow_once', 'Allow Once'), ('allow_run', 'Allow for This Session'),
+                          ('allow_always', 'Always Allow'), ('reject_once', 'No'), ('reject_always', 'Never Allow')])
+        self.respond(task_id, 'allow_once')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(self.results(task_id)[0][2]['allowedBy'], 'answer')
+
+    def test_for_this_session_covers_the_session_s_later_runs_and_once_does_not(self):
+        self.window()
+        session, other = str(uuid.uuid4()), str(uuid.uuid4())
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]), profile='mcp',
+                                  state=rec.AUTH_REQUIRED, context_id=session)
+        self.respond(task_id, 'allow_run')
+        self.reach(task_id, rec.COMPLETED)
+        task_id = self.run_script([[self.calling([call('kit_network', NETWORK_CALL)])]], profile='mcp',
+                                  context_id=session)
+        self.assertEqual(self.results(task_id)[0][2]['allowedBy'], 'answer')
+        # Another session is asked; there "once" covers nothing after.
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]), profile='mcp',
+                                  state=rec.AUTH_REQUIRED, context_id=other)
+        self.respond(task_id, 'allow_once')
+        self.reach(task_id, rec.COMPLETED)
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]), profile='mcp',
+                                  state=rec.AUTH_REQUIRED, context_id=other)
+        self.engine.cancel_task({'id': task_id})
+        # A tab's answer for its run stays its run's: a later run of its session is asked.
+        tab = str(uuid.uuid4())
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]), state=rec.AUTH_REQUIRED,
+                                  context_id=tab)
+        self.respond(task_id, 'allow_run')
+        self.reach(task_id, rec.COMPLETED)
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]), state=rec.AUTH_REQUIRED,
+                                  context_id=tab)
+        self.engine.cancel_task({'id': task_id})
+        self.assertEqual(len(self.kit['kit_network'].calls), 4)
+        self.assertEqual(self.rule_rows(), [])
+
+    def test_never_writes_a_deny_rule_for_mcp_alone(self):
+        self.window()
+        task_id = self.run_script(self.asking_script([call('kit_network', NETWORK_CALL)]), profile='mcp',
+                                  state=rec.AUTH_REQUIRED)
+        self.respond(task_id, 'reject_always')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual([(row['effect'], row['profile']) for row in self.rule_rows()], [('deny', 'mcp')])
+        (settled,), _stored, _items = self.one([call('kit_network', NETWORK_CALL)], profile='mcp')
+        self.assertEqual((settled.ending, settled.code), ('refused', 'deny'))
+        task_id = self.run_script([[self.calling([call('kit_network', NETWORK_CALL)])]], state=rec.AUTH_REQUIRED)
+        self.engine.cancel_task({'id': task_id})
+        self.assertEqual(self.kit['kit_network'].calls, [])
+
+    def test_no_role_s_model_is_asked_of_a_window_for_it(self):
+        self.window()
+        self.db.settings.add_allowed_model('mcp')
+        (settled,), _stored, _items = self.one([call('kit_roled')], profile='mcp')
+        self.assertEqual((settled.ending, settled.code), ('error', 'risk'))
+        self.assertEqual(self.kit['kit_roled'].models, [])
 
 
 class RoleQuestionTests(ExecutorCase):

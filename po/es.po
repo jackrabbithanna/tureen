@@ -1923,6 +1923,10 @@ msgid "Allow for This Run"
 msgstr "Permitir en esta ejecución"
 
 #: src/tools/executor.py
+msgid "Allow for This Session"
+msgstr "Permitir en esta sesión"
+
+#: src/tools/executor.py
 msgid "Always Allow"
 msgstr "Permitir siempre"
 
@@ -7615,6 +7619,10 @@ msgstr "Ejecución de agente"
 #: src/activity_window.py
 msgid "From a command"
 msgstr "Desde una orden"
+
+#: src/activity_window.py
+msgid "From an MCP client"
+msgstr "Desde un cliente MCP"
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

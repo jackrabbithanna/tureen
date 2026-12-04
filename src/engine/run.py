@@ -271,6 +271,11 @@ class RunContext:
         answers only then. Always for a run started in process; never after a restart."""
         return self._run.engine.starter_here(self.task_id)
 
+    def window_reachable(self) -> bool:
+        """Whether a person at a window can be asked now (`Engine.window_reachable`): what an outside client's run,
+        which a window alone answers, has somebody to ask by."""
+        return self._run.engine.window_reachable()
+
     # Reading what the log says.
 
     def history(self) -> list:

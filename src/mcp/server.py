@@ -52,6 +52,12 @@ starts only once the run before it has ended. A call's `task` (MCP's task-augmen
 that does not declare that capability must: the call runs as any. A call whose request carried a progress token is
 sent `notifications/progress` as its run's events come: a count, and a few words for the step it reached. The
 connection's end stops its own calls, and so does a stream of its run's events that ends before the run.
+
+A call that would ask (WP-136) waits for Tureen's card when a person at a window can be asked (`executor.can_ask`),
+and is refused at once otherwise: its run waits for a window's answer until `approval.wait_seconds`, and holds its
+session's queue meanwhile. A call with a progress token is told it waits as the question is asked, and again every
+`WAITING_SECONDS` while it does, so that a client that counts its time from the last progress keeps waiting; nothing
+is shortened, and a client that gives up cancels the call, which stops the run and closes the question.
 """
 import base64
 import collections
@@ -122,6 +128,10 @@ MARKED_WORDS = ('This connection comes from a process Tureen started, such as a 
 TOO_MANY = 'Too many calls of this connection are waiting ({0}); wait for one to end and call again.'
 TOO_MANY_NAMED = 'Too many calls of this client are waiting ({0}); wait for one to end and call again.'
 STOPPED = 'The call was stopped before it ended.'
+WAITS_FOR_APPROVAL = 'Waiting for approval in Tureen'
+WAITS_FOR_ANSWER = 'Waiting for an answer in Tureen'
+# How often a call that waits for an answer in Tureen is told it still does, when it asked for progress.
+WAITING_SECONDS = 15.0
 
 
 class MarkedConnectionError(EngineError):
@@ -184,7 +194,17 @@ def _status(event: dict, name: str) -> Optional[str]:
         return f'Calling {name}'
     if kind == ev.TOOL_CALL_RESULT:
         return f'{name} answered'
-    return None
+    return _waits(event)
+
+
+def _waits(event: dict) -> Optional[str]:
+    """What a run that has come to wait for an answer in Tureen is said to do: its stretch ended asking; None for
+    any other event."""
+    outcome = event.get('outcome') or {} if event.get('type') == ev.RUN_FINISHED else {}
+    if outcome.get('type') != 'interrupt':
+        return None
+    asked = [item.get('reason') for item in outcome.get('interrupts') or () if isinstance(item, dict)]
+    return WAITS_FOR_APPROVAL if asked and all(reason == ev.APPROVAL for reason in asked) else WAITS_FOR_ANSWER
 
 
 def _is_modern(message) -> bool:
@@ -280,6 +300,7 @@ class _Call:
         self.over = threading.Event()  # the stream of its run's events has ended
         self.reason: Optional[str] = None  # why (`FINISHED` once the run has ended)
         self.count = 0  # the progress notifications sent
+        self.waiting: Optional[str] = None  # what the run waits for in Tureen, said again while it does
         self.result: Optional[dict] = None  # `RUN_FINISHED.result`
         self.error: Optional[str] = None  # `RUN_ERROR.message`
 
@@ -531,7 +552,8 @@ class Connection:
             self._cancel_run(task['id'])  # nothing follows it: it is not left to run unseen
             self._finish(call, error=error)
             return
-        call.over.wait()
+        while not call.over.wait(WAITING_SECONDS):
+            self._still_waits(call)
         if call.reason != FINISHED:
             # A stream that ended before its run did (`slow`, `error`, `stopped`, `deleted`, `unclosed`,
             # `unsubscribed`) leaves a run nobody follows: it is stopped first, so that a client told the call failed
@@ -554,15 +576,28 @@ class Connection:
             call.result = event['result']
         elif kind == ev.RUN_ERROR:
             call.error = event.get('message') or ''
-        elif call.token is not None:
+        else:
+            with call.lock:
+                call.waiting = _waits(event)
             words = _status(event, call.name)
             if words is not None:
-                with call.lock:
-                    if call.cancelled:
-                        return
-                    call.count += 1
-                    count = call.count
-                self.send(jsonrpc.progress(call.token, count, words))
+                self._progress(call, words)
+
+    def _progress(self, call: _Call, words: Optional[str]):
+        """Tell a call that asked for progress how far its run got (`words`; None: what it waits for in Tureen, if it
+        still does), the count one more than the last told, in order."""
+        if call.token is None:
+            return
+        with call.lock:
+            words = call.waiting if words is None else words
+            if words is None or call.cancelled or call.over.is_set():
+                return
+            call.count += 1
+            self.send(jsonrpc.progress(call.token, call.count, words))
+
+    def _still_waits(self, call: _Call):
+        """Every `WAITING_SECONDS` of a call's wait: one that waits for an answer in Tureen is told it still does."""
+        self._progress(call, None)
 
     def _ended(self, call: _Call, record: dict):
         """The run's stream has ended, after its last event: the call's thread answers it (`_serve`)."""

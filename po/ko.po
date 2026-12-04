@@ -1820,6 +1820,10 @@ msgid "Allow for This Run"
 msgstr "이번 실행에서 허용"
 
 #: src/tools/executor.py
+msgid "Allow for This Session"
+msgstr "이번 세션에서 허용"
+
+#: src/tools/executor.py
 msgid "Always Allow"
 msgstr "항상 허용"
 
@@ -7408,6 +7412,10 @@ msgstr "에이전트 실행"
 #: src/activity_window.py
 msgid "From a command"
 msgstr "명령에서"
+
+#: src/activity_window.py
+msgid "From an MCP client"
+msgstr "MCP 클라이언트에서"
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

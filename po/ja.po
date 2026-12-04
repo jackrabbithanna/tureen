@@ -1821,6 +1821,10 @@ msgid "Allow for This Run"
 msgstr "この実行中は許可"
 
 #: src/tools/executor.py
+msgid "Allow for This Session"
+msgstr "このセッション中は許可"
+
+#: src/tools/executor.py
 msgid "Always Allow"
 msgstr "常に許可"
 
@@ -7407,6 +7411,10 @@ msgstr "エージェントの実行"
 #: src/activity_window.py
 msgid "From a command"
 msgstr "コマンドから"
+
+#: src/activity_window.py
+msgid "From an MCP client"
+msgstr "MCP クライアントから"
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

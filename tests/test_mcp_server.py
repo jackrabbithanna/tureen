@@ -25,17 +25,20 @@ from unittest.mock import Mock, call as mock_call, patch
 import jsonschema
 
 import mcp_schema
+import test_engine
 from engine_kind import WAIT, until
 from mcp_client import FIRST, SECOND, McpClient
 from src import tool_run
 from src.artifact_ids import artifact_url, parse_artifact_url
+from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.calls import EngineService
-from src.engine.errors import EngineError, InvalidParamsError, SessionNotFoundError, UnsupportedOperationError
+from src.engine.client import EngineClient
+from src.engine.errors import (ClientNotPermittedError, EngineError, InvalidParamsError, SessionNotFoundError,
+                               UnsupportedOperationError)
 from src.engine.server import Server
 from src.mcp import jsonrpc, server as mcp_server
 from src.settings_registry import MCP_TOOLS
-from src.tools import executor
 from test_tool_run import NETWORK_CALL, PRIVATE_CALL, PRODUCT, ToolCase
 from tool_kit import handle_tools
 
@@ -399,14 +402,8 @@ class EndingTests(McpCase):
         self.assertIn('kit_network', said)
         self.assertEqual(self.kit['kit_network'].calls, [])
 
-    def asking(self):
-        """The `mcp` profile with somebody to ask, as WP-136 will give it, so a window can answer here."""
-        approvers = patch.dict(executor.APPROVERS, {'mcp': True})
-        approvers.start()
-        self.addCleanup(approvers.stop)
-
     def answered(self, given, code) -> str:
-        self.asking()
+        self.client_of('window')  # a window attached: the `mcp` profile has somebody to ask (WP-136)
         client = self.client()
         asked = client.request('tools/call', {'name': 'kit_network', 'arguments': NETWORK_CALL})
         task_id = until(lambda: self.runs() and self.newest()['id'], WAIT, 'no run was started')
@@ -447,6 +444,216 @@ class EndingTests(McpCase):
         result = client.answer(asked)['result']
         self.assertEqual(result, mcp_server.failed(mcp_server.STOPPED))
         self.assertEqual(self.newest()['state'], rec.CANCELED)
+
+
+class CardTests(McpCase):
+    """A call that would ask waits for Tureen's card while a person at a window can be asked (WP-136): a window
+    attached, or a notification that can be sent (the daemon's `teller`, here a stand-in), found as the call would
+    ask. A window answers it, and each answer does what it says."""
+
+    def window(self) -> EngineClient:
+        """A window attached to the engine, as the application's is: a client of kind `window` on a socket."""
+        return self.client_of('window')
+
+    def waits(self, client, token=None, arguments=None) -> tuple:
+        """`client` calls kit_network, which asks: the request's id and its run, once the run waits for the card."""
+        before = self.runs()
+        params = {'name': 'kit_network', 'arguments': arguments or NETWORK_CALL}
+        if token is not None:
+            params['_meta'] = {'progressToken': token}
+        asked = client.request('tools/call', params)
+        task_id = until(lambda: self.runs() > before and self.newest()['id'], WAIT, 'no run was started')
+        self.reach(task_id, rec.AUTH_REQUIRED)
+        return asked, task_id
+
+    def options(self, task_id) -> list:
+        item, = self.asked(task_id)
+        return [(option['optionId'], option['name']) for option in
+                item['metadata'][ev.TUREEN]['options']]
+
+    def answer_from(self, window, task_id, option):
+        item, = self.asked(task_id)
+        task = self.task(task_id)
+        window.send(test_engine.answer(task_id, [ev.resume_entry(item['id'], payload={'optionId': option})],
+                                       int(task['generation'])))
+
+    def test_with_nobody_to_ask_the_call_is_refused_at_once_and_with_a_window_it_waits(self):
+        client = self.client()
+        refused = client.tool('kit_network', NETWORK_CALL)['result']
+        self.assertEqual(words({'result': refused}),
+                         'The call to kit_network needs approval, and nobody is there to approve it.')
+        self.assertEqual(self.failed(self.newest()['id'])[1], tool_run.NOBODY)
+        # Who is there is found as the call would ask, not as the client connected: a window attached since.
+        window = self.window()
+        asked, task_id = self.waits(client)
+        self.assertEqual(self.options(task_id), [('allow_once', 'Allow Once'), ('allow_run', 'Allow for This Session'),
+                                                 ('allow_always', 'Always Allow'), ('reject_once', 'No'),
+                                                 ('reject_always', 'Never Allow')])
+        self.answer_from(window, task_id, 'allow_once')
+        self.assertFalse(client.answer(asked)['result']['isError'])
+        self.assertEqual(self.kit['kit_network'].calls, [NETWORK_CALL])
+        # The window gone, nobody is there again.
+        window.close()
+        until(lambda: not self.engine.window_reachable(), WAIT, 'the window is still attached')
+        refused = client.tool('kit_network', NETWORK_CALL)['result']
+        self.assertEqual(self.failed(self.newest()['id'])[1], tool_run.NOBODY)
+        self.assertTrue(refused['isError'])
+
+    def test_a_notification_that_can_be_sent_is_somebody_to_ask(self):
+        client = self.client()
+        self.engine.teller = lambda: False
+        client.tool('kit_network', NETWORK_CALL)
+        self.assertEqual(self.failed(self.newest()['id'])[1], tool_run.NOBODY)
+        self.engine.teller = lambda: True
+        asked, task_id = self.waits(client)
+        self.respond(task_id, 'allow_once')
+        self.assertFalse(client.answer(asked)['result']['isError'])
+
+    def test_once_runs_this_call_and_asks_the_next(self):
+        window, client = self.window(), self.client()
+        asked, task_id = self.waits(client)
+        self.answer_from(window, task_id, 'allow_once')
+        self.assertFalse(client.answer(asked)['result']['isError'])
+        asked, task_id = self.waits(client)
+        self.answer_from(window, task_id, 'reject_once')
+        result = client.answer(asked)['result']
+        self.assertTrue(result['isError'])
+        self.assertIn('did not allow', words({'result': result}))
+        self.assertEqual(self.failed(task_id)[1], tool_run.REJECTED)
+        self.assertEqual(self.kit['kit_network'].calls, [NETWORK_CALL])
+        self.assertEqual(self.db.rules.rules(), [])
+
+    def test_for_this_session_lets_the_session_s_next_such_call_through_and_no_other_session_s(self):
+        window, client = self.window(), self.client()
+        asked, task_id = self.waits(client)
+        self.answer_from(window, task_id, 'allow_run')
+        self.assertFalse(client.answer(asked)['result']['isError'])
+        result = client.tool('kit_network', NETWORK_CALL)['result']  # not asked: the answer covers it
+        self.assertFalse(result['isError'])
+        self.assertEqual(self.failed_or_none(self.newest()['id']), None)
+        self.assertEqual(len(self.kit['kit_network'].calls), 2)
+        self.assertEqual(self.db.rules.rules(), [])
+        # Another session (another connection; in the second form another name) is asked.
+        asked, task_id = self.waits(self.other())
+        self.answer_from(window, task_id, 'reject_once')
+
+    def failed_or_none(self, task_id):
+        event = self.last(task_id)
+        return event.get('code') if event['type'] == ev.RUN_ERROR else None
+
+    def test_always_writes_a_rule_for_mcp_clients_alone_and_the_next_call_is_not_asked(self):
+        window, client = self.window(), self.client()
+        asked, task_id = self.waits(client)
+        self.answer_from(window, task_id, 'allow_always')
+        self.assertFalse(client.answer(asked)['result']['isError'])
+        listed = window.list_rules({'profile': 'mcp'})['rules']  # what Preferences' MCP Clients page lists
+        self.assertEqual([(rule['kind'], rule['effect'], rule['tool'], rule['profile']) for rule in listed],
+                         [('tool', 'allow', 'kit_network', 'mcp')])
+        self.assertEqual(window.list_rules({'profile': ''})['rules'], [])
+        # The next such call, from any outside client, runs unasked, allowed by the rule.
+        self.assertFalse(self.other().tool('kit_network', NETWORK_CALL)['result']['isError'])
+        self.assertEqual(len(self.kit['kit_network'].calls), 2)
+        # A tab's call is not covered: it is asked.
+        tab = self.call('kit_network', NETWORK_CALL)
+        self.reach(tab['id'], rec.AUTH_REQUIRED)
+        self.engine.cancel_task({'id': tab['id']})
+
+    def test_never_writes_a_deny_rule_for_mcp_clients_alone(self):
+        window, client = self.window(), self.client()
+        asked, task_id = self.waits(client)
+        self.answer_from(window, task_id, 'reject_always')
+        self.assertTrue(client.answer(asked)['result']['isError'])
+        self.assertEqual(self.failed(task_id)[1], tool_run.REJECTED)
+        listed = window.list_rules({'profile': 'mcp'})['rules']
+        self.assertEqual([(rule['effect'], rule['tool']) for rule in listed], [('deny', 'kit_network')])
+        result = client.tool('kit_network', NETWORK_CALL)['result']  # refused unasked
+        self.assertEqual(words({'result': result}), 'A rule the user set refuses this call to kit_network.')
+        tab = self.call('kit_network', NETWORK_CALL)
+        self.reach(tab['id'], rec.AUTH_REQUIRED)
+        self.engine.cancel_task({'id': tab['id']})
+        self.assertEqual(self.kit['kit_network'].calls, [])
+
+    def test_the_question_expires_at_the_wait_and_the_call_is_refused_as_unanswered(self):
+        self.db.settings.set('approval.wait_seconds', 1)
+        self.window()
+        client = self.client()
+        asked, task_id = self.waits(client)
+        result = client.answer(asked, WAIT)['result']
+        self.assertIn('Nobody answered', words({'result': result}))
+        self.assertEqual(self.failed(task_id)[1], tool_run.UNANSWERED)
+
+    def test_another_mcp_connection_cannot_answer_nor_can_a_command(self):
+        self.window()
+        client = self.client()
+        asked, task_id = self.waits(client)
+        item, = self.asked(task_id)
+        task = self.task(task_id)
+        params = test_engine.answer(task_id, [ev.resume_entry(item['id'], payload={'optionId': 'allow_once'})],
+                                    int(task['generation']))
+        for each in (self.other(), client):
+            refused = each.call('SendMessage', params)
+            self.assertEqual(refused['error']['code'], -32601)
+        with self.assertRaises(ClientNotPermittedError):
+            self.client_of('command').send(params)
+        self.assertEqual(self.task(task_id)['generation'], task['generation'])
+        self.assertEqual(self.state(task_id), rec.AUTH_REQUIRED)
+        self.respond(task_id, 'reject_once')
+        self.assertTrue(client.answer(asked)['result']['isError'])
+
+    def test_while_it_waits_the_client_is_told_so_and_again_until_it_is_answered(self):
+        self.window()
+        client = self.client()
+        with patch.object(mcp_server, 'WAITING_SECONDS', 0.2):
+            asked, task_id = self.waits(client, token='w')
+            until(lambda: [notice['message'] for notice in self.told(client, 'w')].count(
+                mcp_server.WAITS_FOR_APPROVAL) >= 3, WAIT, 'the client was not told it still waits')
+            self.respond(task_id, 'allow_once')
+            self.assertFalse(client.answer(asked)['result']['isError'])
+        told = client.progress('w')
+        self.assertEqual([notice['progress'] for notice in told], list(range(1, len(told) + 1)))
+        said = [notice['message'] for notice in told]
+        self.assertEqual(said[:3], ['Started', 'Calling kit_network', mcp_server.WAITS_FOR_APPROVAL])
+        self.assertEqual(said[-2:], ['Started', 'kit_network answered'])
+        self.assertEqual(set(said[2:-2]), {mcp_server.WAITS_FOR_APPROVAL})
+        client.quiet()  # nothing after the answer
+
+    def told(self, client, token) -> list:
+        """The progress read so far for `token`, reading what has come meanwhile."""
+        try:
+            while True:
+                message = client.read(0.05)
+                if 'method' in message:
+                    client.notices.append(message)
+                else:
+                    client.answers[message.get('id')] = message
+        except AssertionError:
+            pass
+        return client.progress(token)
+
+    def test_a_call_that_waits_holds_its_session_s_later_calls_and_no_other_session_s(self):
+        window, client = self.window(), self.client()
+        asked, task_id = self.waits(client)
+        queued = client.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}})
+        client.barrier()
+        client.quiet(0.5)
+        self.assertEqual(self.kit['kit_read'].calls, [])  # held behind the call that waits
+        self.assertFalse(self.other().tool('kit_read', {'key': 'b'})['result']['isError'])  # not held
+        self.answer_from(window, task_id, 'allow_once')
+        self.assertFalse(client.answer(asked)['result']['isError'])
+        self.assertFalse(client.answer(queued)['result']['isError'])
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'b'}, {'key': 'a'}])
+
+    def test_a_client_that_gives_up_cancels_the_call_which_closes_the_question_and_the_queue_moves_on(self):
+        self.window()
+        client = self.client()
+        asked, task_id = self.waits(client)
+        queued = client.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}})
+        client.notify('notifications/cancelled', {'requestId': asked, 'reason': 'Timed out'})
+        self.reach(task_id, rec.CANCELED)
+        self.assertFalse(client.answer(queued)['result']['isError'])
+        client.quiet(0.5)
+        self.assertNotIn(asked, client.answers)
+        self.assertEqual(self.kit['kit_network'].calls, [])
 
 
 class CancelTests(McpCase):
@@ -847,6 +1054,10 @@ class SecondFormCallTests(SecondForm, CallTests):
 
 
 class SecondFormEndingTests(SecondForm, EndingTests):
+    pass
+
+
+class SecondFormCardTests(SecondForm, CardTests):
     pass
 
 

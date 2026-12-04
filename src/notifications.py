@@ -46,6 +46,7 @@ BODY = 200
 PORTAL = ('org.freedesktop.portal.Desktop', '/org/freedesktop/portal/desktop', 'org.freedesktop.portal.Notification')
 CLASSIC = ('org.freedesktop.Notifications', '/org/freedesktop/Notifications', 'org.freedesktop.Notifications')
 APPLICATION = 'org.freedesktop.Application'
+BUS = ('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus')
 # How long the classic service may take to start the application, which happens after the notice was clicked.
 ACTIVATE_SECONDS = 30.0
 
@@ -376,6 +377,17 @@ class Sender:
             self._capabilities = list(self._call(CLASSIC, 'GetCapabilities', None, '(as)').unpack()[0])
         return self._capabilities
 
+    def has_service(self) -> bool:
+        """Whether a notice could be sent now, without sending one: the portal's or the classic service's name owned
+        on the bus, or one the bus would start. On the sender's thread."""
+        try:
+            owned, = self._call(BUS, 'ListNames', None, '(as)').unpack()
+            startable, = self._call(BUS, 'ListActivatableNames', None, '(as)').unpack()
+        except Exception as error:
+            log.info('Whether a notification service is there could not be found: %s', _error_words(error))
+            return False
+        return any(service[0] in owned or service[0] in startable for service in (PORTAL, CLASSIC))
+
     def remove(self, notice_id: str):
         """Withdraw a notice this sender sent, if it still stands."""
         from gi.repository import GLib
@@ -456,6 +468,15 @@ class Notices:
     def waiting(self, task_id: str) -> bool:
         """Whether a person was told that run `task_id` waits: told now, or already for this very question."""
         return bool(self.sender.run(self._waiting, task_id))
+
+    def can_tell(self) -> bool:
+        """Whether a person could be told now of a question nobody attached can see, before it is asked: a service
+        on the bus (`Sender.has_service`), and `notify.approval` on. What an outside client's call has somebody to ask
+        by with no window attached (`Engine.teller`)."""
+        return bool(self.sender.run(self._can_tell))
+
+    def _can_tell(self) -> bool:
+        return _switched_on(self.engine, NOTIFY_APPROVAL) and self.sender.has_service()
 
     def _waiting(self, task_id: str) -> bool:
         question = waiting_question(self.engine, task_id)

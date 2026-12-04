@@ -1891,6 +1891,10 @@ msgid "Allow for This Run"
 msgstr "Bu çalıştırma için izin ver"
 
 #: src/tools/executor.py
+msgid "Allow for This Session"
+msgstr "Bu oturum için izin ver"
+
+#: src/tools/executor.py
 msgid "Always Allow"
 msgstr "Her zaman izin ver"
 
@@ -7562,6 +7566,10 @@ msgstr "Ajan Çalıştırması"
 #: src/activity_window.py
 msgid "From a command"
 msgstr "Bir komuttan"
+
+#: src/activity_window.py
+msgid "From an MCP client"
+msgstr "Bir MCP istemcisinden"
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

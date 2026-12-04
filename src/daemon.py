@@ -22,7 +22,8 @@ expiry (`approval.wait_seconds`), at which the engine closes it unanswered and t
 then finishes it and exits; a question with no expiry (a pause) for `approval.wait_seconds` from when nobody was
 attached, after which it stays stored as it waits and the next daemon takes it up. A question nobody can be told of
 is closed at once (`Engine.reachable`): nobody attached who may answer it, and no notification sent
-(`notify_waiting`). The daemon sends its own notifications only while no window is attached (`notifications.Notices`):
+(`notify_waiting`). An outside client's call that would ask, with no window attached, is asked only when a
+notification could be sent (`can_notify`); else it is refused at once. The daemon sends its own notifications only while no window is attached (`notifications.Notices`):
 a question nobody can see, withdrawn once it is closed, and each run of a window that finished with nobody attached.
 SIGTERM and SIGINT stop it at once: working runs are closed as cancelled, the socket removed, exit 0.
 
@@ -529,6 +530,7 @@ class Daemon:
             self.notices = notifications.Notices(runtime.engine, notifications.Sender(NOTIFY_BUS),
                                                  alone=lambda: life.attached == 0).start()
             runtime.engine.notifier = self.notify_waiting
+            runtime.engine.teller = self.can_notify
             service = EngineService(runtime.engine, f'unix:{self.path}', self.version)
             folder = attach.folder_identity(self.data)
             assert folder is not None, 'the data lock is held'
@@ -615,6 +617,12 @@ class Daemon:
         (`notify.approval`), or a command's run that no window answers. Waits on the notifications' own thread, a few
         seconds at most (`notifications.TOLD_SECONDS`)."""
         return self.notices is not None and self.notices.waiting(task_id)
+
+    def can_notify(self) -> bool:
+        """Whether a person could be told by a notification now that a run waits, before anything is asked
+        (`Engine.teller`): a notification service on the bus and `notify.approval` on. With no window attached, an
+        outside client's call that would ask has somebody to ask by it, and is otherwise refused at once (WP-136)."""
+        return self.notices is not None and self.notices.can_tell()
 
     def finished_alone(self):
         """The runs in progress when the last client left have finished: each of a window's is told of (PM7), once,

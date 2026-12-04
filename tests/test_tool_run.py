@@ -9,6 +9,7 @@ import tempfile
 import threading
 import unittest
 import uuid
+from unittest.mock import patch
 
 import engine_modes
 import mcp_schema
@@ -207,6 +208,12 @@ def calls_profile(kind):
 def in_process(engine):
     """The engine itself, in either mode: an `mcp` caller's way to what MCP cannot carry (an answer, a raw record)."""
     return getattr(engine, 'inner', engine)
+
+
+def no_window(engine):
+    """Nobody at a window to ask, in either mode (the socket mode's client is a window's), a patch to enter: an
+    outside client's call that would ask is refused at once with `nobody` (WP-136)."""
+    return patch.object(in_process(engine), 'window_reachable', lambda: False)
 
 
 class RunTests(ToolCase):
@@ -665,7 +672,8 @@ class CommandTests(ToolCase):
                 task = self.reach(send(self.params('kit_read', {'key': 'a'}))['id'], rec.COMPLETED)
                 self.assertNotIn('typed', self.db.runs.get_run(task['id'])['request'], name)
 
-    def test_the_mcp_profile_is_as_before(self):
+    def test_the_mcp_profile_with_no_window_to_ask_is_as_before(self):
+        self.enterContext(no_window(self.engine))
         task = self.ran('kit_network', NETWORK_CALL, profile='mcp', state=rec.FAILED)
         self.assertEqual(self.failed(task['id'])[1], tool_run.NOBODY)
         request = self.db.runs.get_run(task['id'])['request']

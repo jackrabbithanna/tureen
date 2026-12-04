@@ -1808,6 +1808,10 @@ msgid "Allow for This Run"
 msgstr ""
 
 #: src/tools/executor.py
+msgid "Allow for This Session"
+msgstr ""
+
+#: src/tools/executor.py
 msgid "Always Allow"
 msgstr ""
 
@@ -7389,6 +7393,10 @@ msgstr ""
 
 #: src/activity_window.py
 msgid "From a command"
+msgstr ""
+
+#: src/activity_window.py
+msgid "From an MCP client"
 msgstr ""
 
 #: src/activity_window.py

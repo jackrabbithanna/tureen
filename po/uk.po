@@ -1908,6 +1908,10 @@ msgid "Allow for This Run"
 msgstr "Дозволити для цього запуску"
 
 #: src/tools/executor.py
+msgid "Allow for This Session"
+msgstr "Дозволити для цього сеансу"
+
+#: src/tools/executor.py
 msgid "Always Allow"
 msgstr "Завжди дозволяти"
 
@@ -7597,6 +7601,10 @@ msgstr "Запуск агента"
 #: src/activity_window.py
 msgid "From a command"
 msgstr "З команди"
+
+#: src/activity_window.py
+msgid "From an MCP client"
+msgstr "З клієнта MCP"
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

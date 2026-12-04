@@ -1,8 +1,11 @@
-"""The Activity window: what commands did (step 4, decisions 8 and 11; UI5), apart from the history.
+"""The Activity window: what commands did (step 4, decisions 8 and 11; UI5), apart from the history, and the calls of
+outside MCP clients that wait for an answer (step 5, WP-136).
 
 A window of the application, one at a time, opened from the main menu, and by a link or a notice's Open on a
-command's session (`TureenWindow.open_session`). It lists the activity record's sessions (`sessions/list` by origin,
-`history.ACTIVITY`'s `cli`, a command's tool runs among them), newest made first, a page at a time with Show more:
+command's or an outside client's session (`TureenWindow.open_session`). It lists the activity record's sessions
+(`sessions/list` by origin, `history.ACTIVITY`'s `cli`, a command's tool runs among them), newest made first, a page
+at a time with Show more, and above them every session of an outside client (`mcp`) whose run waits (`ListTasks` by
+each waiting state; the rest of theirs are WP-138's):
 each by its title, what ran (its kind, a tool run by its tool's title), from where (its origin, read from the
 session), when it was started, how its newest run ended or where it stands, and what its runs cost, in the words
 `tureen history` uses (`run_words`). A run that waits says so. The list is read again whenever the engine says a
@@ -10,8 +13,9 @@ session was made, changed or removed, or a run moved (the notices the sidebars f
 
 A row opens its session on a page of its own, read-only, in the shared `Timeline`: nothing is sent from it but an
 answer. A command's run that waits for the window (`--ask-window`, WP-108) shows its question as the large card the
-Agents tab draws, answered the same way (`answering`), the window being a window client; a run that works is
-followed as it goes. Keep in History moves the session to the history (`sessions/update`, origin `cli` to
+Agents tab draws, answered the same way (`answering`), the window being a window client; so does an outside client's
+call that waits for the window, its page titled by the session's, which names the client ("MCP: …"). A run that works
+is followed as it goes. Keep in History moves the session to the history (`sessions/update`, origin `cli` to
 `window`), where its section's sidebar lists it; Delete removes it, after the question the history asks.
 
 The foot says how long the activity is kept (`activity.keep_days`, as the sweep reads it for the `cli` profile)."""
@@ -22,6 +26,7 @@ from types import SimpleNamespace
 from gi.repository import Adw, GLib, Gtk, Pango
 
 from .engine import reader as rd
+from .engine import records as rec
 from .engine.reader import SessionReader
 from .history import ACTIVITY, HISTORY, LISTED, display_chat_title
 from .run_words import cost_words, read_runs, spending, state_words, when
@@ -35,8 +40,9 @@ log = logging.getLogger(__name__)
 # How many sessions a page of the list holds, and the most one read may ask for (`own.PAGE_MOST`).
 PAGE = 20
 MOST = 100
-# The activity's origin the list is read by: a command's. An outside client's (`mcp`) is step 5's.
+# The activity's origin the list is read by: a command's. An outside client's (`mcp`) is listed while its run waits.
 ORIGIN = ACTIVITY[0]
+OUTSIDE = ACTIVITY[1]
 # The profile a command's runs resolve their settings for, the activity's keeping among them.
 PROFILE = 'cli'
 # A run's states, as its log reads, in which it may still be stopped.
@@ -53,7 +59,19 @@ def kind_words(kind, tool_title=None):
 
 def origin_words(origin):
     """Where a session came from, in words."""
-    return {ORIGIN: _('From a command')}.get(origin, tl.plain(origin))
+    return {ORIGIN: _('From a command'), OUTSIDE: _('From an MCP client')}.get(origin, tl.plain(origin))
+
+
+def waiting_outside(engine):
+    """The sessions of outside clients whose run waits for an answer, newest made first, read off the main loop."""
+    found = {}
+    for state in rec.WAITING:
+        for task in engine.list_tasks({'status': state, 'pageSize': MOST})['tasks']:
+            context_id = task.get('contextId')
+            if context_id and context_id not in found:
+                found[context_id] = engine.get_session({'contextId': context_id})
+    sessions = [session for session in found.values() if session is not None and session.get('origin') == OUTSIDE]
+    return sorted(sessions, key=lambda session: session.get('createdAt') or '', reverse=True)
 
 
 def kept_words(days):
@@ -351,7 +369,10 @@ class ActivityWindow(Adw.Window):
         def read():
             params = {'origin': ORIGIN, 'limit': limit, **({'cursor': cursor} if cursor else {})}
             listed = engine.list_sessions(params)
-            found = [summary(engine, session) for session in listed.get('sessions') or []]
+            # The waiting calls of outside clients come first, with the first page.
+            waiting = [] if cursor else [summary(engine, session) for session in waiting_outside(engine)]
+            found = [*(each for each in waiting if each.waits),
+                     *(summary(engine, session) for session in listed.get('sessions') or [])]
             days = None
             try:
                 value = engine.get_settings({'keys': [KEEP_DAYS], 'profile': PROFILE})['values'][KEEP_DAYS]['value']

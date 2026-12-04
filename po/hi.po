@@ -1879,6 +1879,10 @@ msgid "Allow for This Run"
 msgstr "इस रन के लिए अनुमति दें"
 
 #: src/tools/executor.py
+msgid "Allow for This Session"
+msgstr "इस सत्र के लिए अनुमति दें"
+
+#: src/tools/executor.py
 msgid "Always Allow"
 msgstr "हमेशा अनुमति दें"
 
@@ -7543,6 +7547,10 @@ msgstr "एजेंट रन"
 #: src/activity_window.py
 msgid "From a command"
 msgstr "एक कमांड से"
+
+#: src/activity_window.py
+msgid "From an MCP client"
+msgstr "एक MCP क्लाइंट से"
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

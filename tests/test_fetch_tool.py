@@ -36,6 +36,7 @@ from src.engine import records as rec
 from src.tools import NETWORK, Risk, ToolContext, ToolError
 from src.tools import web
 from src.tools.web import FetchUrl, local_address, local_name, web_tools
+from test_tool_run import no_window
 from tool_kit import KitTool, _object
 
 TUREEN = ev.TUREEN
@@ -243,7 +244,8 @@ class FetchTests(FetchCase):
         self.assertEqual(self.said(task), f'Allow Fetch Web Page to reach {self.at()}?')
         self.respond(task['id'], 'reject_once')
         self.reach(task['id'], rec.FAILED)
-        self.fetched({'url': self.url('/page')}, state=rec.FAILED, profile='mcp')  # nobody to ask
+        with no_window(self.engine):
+            self.fetched({'url': self.url('/page')}, state=rec.FAILED, profile='mcp')  # nobody to ask
         self.db.rules.add('site', 'deny', tool='fetch_url', site=self.at('other.example'))
         self.fetched({'url': self.url('/page', 'other.example')}, state=rec.FAILED)
         self.db.settings.set('limits.max_tool_calls', 0)

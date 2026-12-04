@@ -1816,6 +1816,10 @@ msgid "Allow for This Run"
 msgstr "本次运行中允许"
 
 #: src/tools/executor.py
+msgid "Allow for This Session"
+msgstr "本次会话中允许"
+
+#: src/tools/executor.py
 msgid "Always Allow"
 msgstr "始终允许"
 
@@ -7393,6 +7397,10 @@ msgstr "智能体运行"
 #: src/activity_window.py
 msgid "From a command"
 msgstr "来自命令"
+
+#: src/activity_window.py
+msgid "From an MCP client"
+msgstr "来自 MCP 客户端"
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

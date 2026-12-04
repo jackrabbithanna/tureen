@@ -1910,6 +1910,10 @@ msgid "Allow for This Run"
 msgstr "Ruhusu kwa uendeshaji huu"
 
 #: src/tools/executor.py
+msgid "Allow for This Session"
+msgstr "Ruhusu kwa kipindi hiki"
+
+#: src/tools/executor.py
 msgid "Always Allow"
 msgstr "Ruhusu kila wakati"
 
@@ -7601,6 +7605,10 @@ msgstr "Uendeshaji wa Wakala"
 #: src/activity_window.py
 msgid "From a command"
 msgstr "Kutoka kwa amri"
+
+#: src/activity_window.py
+msgid "From an MCP client"
+msgstr "Kutoka kwa mteja wa MCP"
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

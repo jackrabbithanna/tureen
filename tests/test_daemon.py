@@ -24,6 +24,7 @@ from unittest.mock import patch
 import notify_service
 import socket_daemon
 from engine_kind import until
+from mcp_client import McpClient
 from src.engine import attach as attaching
 from src.engine import events as ev
 from src.engine import lock as locks
@@ -572,6 +573,47 @@ class NotificationTests(DaemonCase):
         window.close()
         self.closed_at_once(task, WAIT)
         self.assertEqual(fake.calls, [])
+
+    def outside(self, *extra):
+        """A daemon of the application's kinds and the kit's tools, started by a command (no window attached), and
+        a scripted MCP client of it through its door; the command's client and the MCP client."""
+        command = self.attach(extra=('--app', '--kit', *extra))
+        client = McpClient(self.path)
+        self.addCleanup(client.close)
+        client.initialize(name='Editor')
+        return command, client
+
+    def test_an_outside_client_s_call_with_no_window_and_no_service_is_refused_at_once(self):
+        self.notified()
+        _command, client = self.outside('--bus', self.bus.address)
+        start = time.monotonic()
+        result = client.tool('kit_network', {'url': 'https://example.org'})['result']
+        self.assertLess(time.monotonic() - start, WAIT)
+        self.assertEqual(result['content'][0]['text'],
+                         'The call to kit_network needs approval, and nobody is there to approve it.')
+        self.assertTrue(result['isError'])
+
+    def test_an_outside_client_s_call_is_told_of_and_waits_for_a_window_which_answers_it(self):
+        fake = self.notified(portal=True)
+        bus = ('--bus', self.bus.address)
+        _command, client = self.outside(*bus)
+        asked = client.request('tools/call', {'name': 'kit_network', 'arguments': {'url': 'https://example.org'},
+                                              '_meta': {'progressToken': 'w'}})
+        fake.wait_for(lambda calls: fake.named('portal', 'AddNotification'), WAIT)
+        (identifier, given), = fake.named('portal', 'AddNotification')
+        self.assertEqual((given['title'], [button['label'] for button in given['buttons']], given['default-action']),
+                         ('A Run Waits for an Answer', ['Open'], 'app.open-session'))
+        window = self.attach(extra=('--app', '--kit', *bus), kind='window')
+        task, = window.call('ListTasks', {'status': rec.AUTH_REQUIRED}, WAIT)['tasks']
+        self.assertEqual(identifier, self.question(window, task))
+        self.assertEqual(given['default-action-target'], task['contextId'])
+        asked_items = window.call('events/read', {'taskId': task['id']}, WAIT)[-1]['event']['outcome']['interrupts']
+        window.call('SendMessage', rec.send_params(rec.resume_message(str(uuid.uuid4()), task['id'], [
+            ev.resume_entry(asked_items[0]['id'], payload={'optionId': 'allow_once'})])), WAIT)
+        result = client.answer(asked)['result']
+        self.assertFalse(result['isError'], result)
+        self.assertIn('Waiting for approval in Tureen', [notice['message'] for notice in client.progress('w')])
+        fake.wait_for(lambda calls: ('portal', 'RemoveNotification', (identifier,)) in calls, WAIT)
 
     def test_a_run_of_a_window_that_finishes_with_nobody_attached_is_told(self):
         fake = self.notified(portal=True)

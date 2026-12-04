@@ -1881,6 +1881,10 @@ msgid "Allow for This Run"
 msgstr "السماح لهذا التشغيل"
 
 #: src/tools/executor.py
+msgid "Allow for This Session"
+msgstr "السماح لهذه الجلسة"
+
+#: src/tools/executor.py
 msgid "Always Allow"
 msgstr "السماح دائمًا"
 
@@ -7525,6 +7529,10 @@ msgstr "تشغيل وكيل"
 #: src/activity_window.py
 msgid "From a command"
 msgstr "من أمر"
+
+#: src/activity_window.py
+msgid "From an MCP client"
+msgstr "من عميل MCP"
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

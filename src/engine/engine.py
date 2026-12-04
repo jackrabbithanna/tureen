@@ -122,7 +122,8 @@ class _Asking(NamedTuple):
     """A run's open question, as the engine holds it while the run waits: the number of the event that asked
     (`closing`), when it expires (seconds since the epoch; None for a question with no expiry, a pause), the run's
     `approval.wait_seconds`, and whether the connection that started the run answers its questions (a window's, or
-    a command's with a terminal, `canAnswer`), rather than only a window (`askWindow`)."""
+    a command's with a terminal, `canAnswer`), rather than only a window (a command's `askWindow`, an outside
+    client's)."""
     closing: int
     expires: Optional[float]
     wait: float
@@ -1086,6 +1087,10 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         # called with the run's id, True when a person can be told (WP-109's notification). None for an engine with
         # no daemon around it (in process: its caller is in its own process, and is always there to be asked).
         self.notifier: Optional[Callable[[str], bool]] = None
+        # Whether a person could be told now by a notification that a run waits, with no window attached (the
+        # daemon's: a notification service there, and `notify.approval` on), before anything is asked
+        # (`window_reachable`). None for an engine with no daemon around it.
+        self.teller: Optional[Callable[[], bool]] = None
         self._ids = itertools.count(1)
         self._queue: queue.Queue = queue.Queue()
         self._workers: list = []
@@ -1433,7 +1438,11 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
     def _asked(self, task_id: str, request: dict, closing: int, expires: Optional[float]):
         wait = (request.get('settings', {}).get('approval.wait_seconds', {}).get('value') or WAIT_SECONDS) \
             if isinstance(request, dict) else WAIT_SECONDS
-        answers = rec.profile_of(request) != COMMAND_PROFILE or request.get('canAnswer') is True
+        profile = rec.profile_of(request)
+        # A command's run is answered by its starter with a terminal (`canAnswer`); an outside client's never by its
+        # starter, the MCP connection, which has no engine call (a window alone answers it).
+        answers = (profile == COMMAND_PROFILE and request.get('canAnswer') is True
+                   or profile not in (COMMAND_PROFILE, names.MCP))
         with self._lock:
             self._asking[task_id] = _Asking(closing, expires, float(wait), answers)
 
@@ -1486,9 +1495,11 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         `task_id`'s question (decision 12): a window, whichever started the run, or the very connection that started
         it while it is open. A caller in process has no connection: it is a window by its profile, or else the
         starter of the runs started in process in this engine's life, and of no other. The kind is the client's own
-        claim (step 5 proves it)."""
+        claim (step 5 proves it). An outside client (`mcp`) never answers: a window answers its runs (WP-136)."""
         if kind == names.WINDOW:
             return True
+        if kind == names.MCP:
+            return False
         if holder is not None and holder.gone:
             return False
         with self._lock:
@@ -1514,6 +1525,23 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             return bool(notifier(task_id))
         except Exception:
             log.exception('Whether a person can be told that run %s waits could not be found', task_id)
+            return False
+
+    def window_reachable(self) -> bool:
+        """Whether a person at a window can be asked now, before anything is asked: a window attached, or else a
+        notification the daemon can send (`teller`). Never for an engine with no daemon around it and no window
+        attached. Asked as a run of a profile a window alone answers (an outside client's) would ask
+        (`executor.can_ask`): with nobody, its call is refused at once."""
+        with self._lock:
+            if any(holder.kind == names.WINDOW for holder in self._attached):
+                return True
+        teller = self.teller
+        if teller is None:
+            return False
+        try:
+            return bool(teller())
+        except Exception:
+            log.exception('Whether a person can be told of a question could not be found')
             return False
 
     def held_by_questions(self, alone: float) -> bool:
