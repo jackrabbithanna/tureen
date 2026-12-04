@@ -56,6 +56,7 @@ src/engine/roles.py
 src/engine/sessions.py
 src/engine/tools.py
 src/export.py
+src/mcp/server.py
 src/sent_files.py
 src/generate_run.py
 src/history.py

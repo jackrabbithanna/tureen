@@ -19,7 +19,8 @@ LATEST = REVISIONS[0]
 
 # The result each request's method is answered with, by the schema's names.
 RESULTS = {'initialize': 'InitializeResult', 'ping': 'EmptyResult', 'tools/list': 'ListToolsResult',
-           'tools/call': 'CallToolResult'}
+           'tools/call': 'CallToolResult', 'resources/read': 'ReadResourceResult',
+           'resources/list': 'ListResourcesResult', 'resources/templates/list': 'ListResourceTemplatesResult'}
 NOTIFICATIONS = {'notifications/progress': 'ProgressNotification',
                  'notifications/tools/list_changed': 'ToolListChangedNotification',
                  'notifications/cancelled': 'CancelledNotification'}

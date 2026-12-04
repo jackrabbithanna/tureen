@@ -1600,14 +1600,16 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             return function
         return lambda item: function(_wire(item))
 
-    def send(self, params: Any, profile: str = 'tab', holder: Optional[Holder] = None) -> dict:
+    def send(self, params: Any, profile: str = 'tab', holder: Optional[Holder] = None,
+             title: Optional[str] = None) -> dict:
         """`SendMessage`: start a run, steer a working one, or answer a waiting one. Returns the task. `profile` is
         the sender's, from its kind (`names.CLIENT_KINDS`: `cli` is a command's alone). A marked sender never comes
         here: `SendMessage` writes, and the server refuses a marked connection every call that writes. `holder` is
         the sender's connection (`holder(kind)`): the starter of the runs it starts, the one connection beside a
         window that may answer them (`may_answer`), and what a session not kept waits for; without one (in process)
         such a session is deleted as its run ends, and the sender is what its profile says (`names.IN_PROCESS_KINDS`:
-        `tab` a window)."""
+        `tab` a window). `title` is the title of the session a run started here makes, given by the daemon's own MCP
+        server in process (no client sends one); without it the kind titles the session."""
         self._check_open()
         params = self._in(params)
         try:
@@ -1615,13 +1617,13 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         except rec.InvalidRecord as exc:
             raise invalid(str(exc), exc.path) from None
         if sent.use == 'start':
-            return self._out(self._start(sent, profile, holder))
+            return self._out(self._start(sent, profile, holder, title))
         if sent.use == 'steer':
             return self._out(self._steer(sent))
         kind = holder.kind if holder is not None else names.IN_PROCESS_KINDS.get(profile, profile)
         return self._out(self._answer(sent, kind, holder))
 
-    def _start(self, sent, profile, holder=None) -> dict:
+    def _start(self, sent, profile, holder=None, title=None) -> dict:
         """Start a run. A command's own fields (`records.COMMAND_FIELDS`: `canAnswer`, `askWindow`, `yes`, `keep`) are
         refused from any other sender. `holder`, the sender's connection, is kept as the run's starter (`may_answer`,
         `starter_here`) while the run lives in this engine. The daemon marks the run `typed` when it is a `tool` run
@@ -1695,7 +1697,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         record = rec.with_settings(record, resolved, profile, typed) if refusal is None else record
         # Named artifacts are checked before any bytes are written, so a refusal leaves no file behind.
         taken = self._named_artifacts(message['parts'], context_id, sent.draft)
-        title = None if session is not None else self._session_title(kind, record, message)
+        title = None if session is not None else (title or self._session_title(kind, record, message))[:TITLE_LENGTH]
         files, parts = [], []
         for part in message['parts']:
             if 'raw' in part:

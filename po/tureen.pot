@@ -1892,6 +1892,12 @@ msgstr ""
 msgid "The arguments do not fit {0}: {1}"
 msgstr ""
 
+#. Translators: the title of the session an outside MCP client's calls are kept in; {0} is the client's name.
+#: src/mcp/server.py
+#, python-brace-format
+msgid "MCP: {0}"
+msgstr ""
+
 #: src/tools/tureen.py
 msgid "Search Collection"
 msgstr ""

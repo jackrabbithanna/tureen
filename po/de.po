@@ -2017,6 +2017,12 @@ msgstr "Angehalten: Eine Frage zu einem Werkzeugaufruf wurde nicht beantwortet."
 msgid "The arguments do not fit {0}: {1}"
 msgstr "Die Argumente passen nicht zu {0}: {1}"
 
+#. Translators: the title of the session an outside MCP client's calls are kept in; {0} is the client's name.
+#: src/mcp/server.py
+#, python-brace-format
+msgid "MCP: {0}"
+msgstr "MCP: {0}"
+
 #: src/tools/tureen.py
 msgid "Search Collection"
 msgstr "Sammlung durchsuchen"

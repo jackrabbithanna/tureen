@@ -1993,6 +1993,12 @@ msgstr "Зупинено: на запитання про виклик інстр
 msgid "The arguments do not fit {0}: {1}"
 msgstr "Аргументи не підходять для {0}: {1}"
 
+#. Translators: the title of the session an outside MCP client's calls are kept in; {0} is the client's name.
+#: src/mcp/server.py
+#, python-brace-format
+msgid "MCP: {0}"
+msgstr "MCP: {0}"
+
 #: src/tools/tureen.py
 msgid "Search Collection"
 msgstr "Шукати в колекції"

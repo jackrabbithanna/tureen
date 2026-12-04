@@ -2002,6 +2002,12 @@ msgstr "Interrotto: una domanda su una chiamata a strumento non ha avuto rispost
 msgid "The arguments do not fit {0}: {1}"
 msgstr "Gli argomenti non sono adatti a {0}: {1}"
 
+#. Translators: the title of the session an outside MCP client's calls are kept in; {0} is the client's name.
+#: src/mcp/server.py
+#, python-brace-format
+msgid "MCP: {0}"
+msgstr "MCP: {0}"
+
 #: src/tools/tureen.py
 msgid "Search Collection"
 msgstr "Cerca in una raccolta"

@@ -1903,6 +1903,12 @@ msgstr "중지됨: 도구 호출에 관한 질문에 답하지 않았습니다."
 msgid "The arguments do not fit {0}: {1}"
 msgstr "인수가 {0}에 맞지 않습니다: {1}"
 
+#. Translators: the title of the session an outside MCP client's calls are kept in; {0} is the client's name.
+#: src/mcp/server.py
+#, python-brace-format
+msgid "MCP: {0}"
+msgstr "MCP: {0}"
+
 #: src/tools/tureen.py
 msgid "Search Collection"
 msgstr "컬렉션 검색"

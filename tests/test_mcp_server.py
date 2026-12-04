@@ -4,7 +4,9 @@ process, the kit's tools registered beside the product's). Every message the ser
 specification's schema for revision 2025-11-25 (`mcp_schema`) before a test reads it. The run behind each call is
 read from the store, to show what the client's answer stands for. Every wait has a deadline."""
 import base64
+import hashlib
 import json
+import uuid
 import os
 import shutil
 import subprocess
@@ -21,6 +23,7 @@ import mcp_schema
 from engine_kind import WAIT, until
 from mcp_client import McpClient
 from src import tool_run
+from src.artifact_ids import artifact_url, parse_artifact_url
 from src.engine import records as rec
 from src.engine.calls import EngineService
 from src.engine.errors import UnsupportedOperationError
@@ -97,7 +100,8 @@ class LifecycleTests(McpCase):
             with self.subTest(asked=asked):
                 client = self.client(initialize=False)
                 result = client.initialize(asked, {'elicitation': {}}, name='Editor')
-                self.assertEqual(result, {'protocolVersion': agreed, 'capabilities': {'tools': {'listChanged': False}},
+                self.assertEqual(result, {'protocolVersion': agreed,
+                                          'capabilities': {'tools': {'listChanged': False}, 'resources': {}},
                                           'serverInfo': {'name': 'tureen', 'title': 'Tureen', 'version': '0.0-test'}})
                 self.assertIn('tools', client.result('tools/list'))
         self.assertEqual(mcp_server.SERVED, ('2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'))
@@ -152,7 +156,8 @@ class LifecycleTests(McpCase):
         client.methods[5] = 'ping'
         client.send({'jsonrpc': '2.0', 'id': 5, 'method': 'ping', 'extra': True})
         self.assertEqual(client.answer(5)['result'], {})
-        self.assertEqual(client.call('resources/list')['error'], {'code': -32601, 'message': 'No method resources/list'})
+        self.assertEqual(client.call('prompts/list')['error'], {'code': -32601, 'message': 'No method prompts/list'})
+        self.assertEqual(client.call('resources/subscribe', {'uri': 'tureen:x'})['error']['code'], -32601)
         self.assertEqual(client.call('SendMessage', {})['error']['code'], -32601)  # no engine call here
         # A notification or a response the server does not know is not answered.
         client.notify('notifications/roots/list_changed')
@@ -233,18 +238,22 @@ class CallTests(McpCase):
         self.assertFalse(result['isError'])
         self.assertEqual((self.newest()['state'], self.kit['kit_read'].calls), (rec.COMPLETED, [{'key': 'a'}]))
 
-    def test_calls_past_the_most_at_once_are_answered_as_a_limit(self):
+    def test_calls_past_the_most_that_may_wait_are_answered_as_a_limit(self):
         client = self.client()
         waiting = self.kit['kit_wait']
         with patch.object(mcp_server, 'MOST_CALLS', 1):
             held = client.request('tools/call', {'name': 'kit_wait', 'arguments': {}})
             self.assertTrue(waiting.reached.wait(WAIT))
-            result = client.tool('kit_read', {'key': 'a'})['result']
+            queued = client.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}})
+            result = client.tool('kit_read', {'key': 'b'})['result']
         self.assertTrue(result['isError'])
-        self.assertIn('Too many calls of this connection are running', words({'result': result}))
+        self.assertEqual(words({'result': result}),
+                         'Too many calls of this connection are waiting (1); wait for one to end and call again.')
         self.assertEqual((self.runs(), self.kit['kit_read'].calls), (1, []))
         waiting.release()
         self.assertEqual(words(client.answer(held)), 'released')
+        self.assertFalse(client.answer(queued)['result']['isError'])
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}])
 
     def test_an_engine_that_refuses_the_run_is_answered_with_its_own_error(self):
         client = self.client()
@@ -473,16 +482,68 @@ class ProgressTests(McpCase):
 
 
 class TogetherTests(McpCase):
-    def test_two_calls_at_once_are_answered_each_as_it_ends(self):
+    def test_calls_made_together_run_one_after_another_in_order_each_answered_as_it_ends(self):
         client = self.client()
         waiting = self.kit['kit_wait']
         held = client.request('tools/call', {'name': 'kit_wait', 'arguments': {}}, request_id='held')
         self.assertTrue(waiting.reached.wait(WAIT))
-        quick = client.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}}, request_id='quick')
-        self.assertFalse(client.answer(quick)['result']['isError'])
-        self.assertNotIn(held, client.answers)
+        first = client.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}}, request_id='first')
+        second = client.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'b'}, '_meta':
+                                               {'progressToken': 'second'}}, request_id='second')
+        self.assertEqual(client.result('ping'), {})  # both calls have been taken
+        client.quiet(0.5)  # they wait: neither is started, and nothing is told of them
+        self.assertEqual((self.runs(), self.kit['kit_read'].calls), (1, []))
         waiting.release()
         self.assertEqual(words(client.answer(held)), 'released')
+        self.assertFalse(client.answer(first)['result']['isError'])
+        self.assertFalse(client.answer(second)['result']['isError'])
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}, {'key': 'b'}])
+        self.assertEqual(client.progress('second')[0]['message'], 'Started')
+        rows, _total = self.db.runs.list_runs()
+        self.assertEqual([row['request']['arguments'] for row in reversed(rows)], [{}, {'key': 'a'}, {'key': 'b'}])
+        self.assertEqual(len({row['session_id'] for row in rows}), 1)
+
+    def test_a_call_cancelled_while_it_waits_is_never_started_and_never_answered(self):
+        client = self.client()
+        waiting = self.kit['kit_wait']
+        held = client.request('tools/call', {'name': 'kit_wait', 'arguments': {}})
+        self.assertTrue(waiting.reached.wait(WAIT))
+        dropped = client.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}})
+        kept = client.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'b'}})
+        client.notify('notifications/cancelled', {'requestId': dropped})
+        self.assertEqual(client.result('ping'), {})
+        waiting.release()
+        self.assertEqual(words(client.answer(held)), 'released')
+        self.assertFalse(client.answer(kept)['result']['isError'])
+        client.quiet(0.5)
+        self.assertNotIn(dropped, client.answers)
+        self.assertEqual((self.runs(), self.kit['kit_read'].calls), (2, [{'key': 'b'}]))
+
+    def test_the_next_call_starts_only_once_a_cancelled_run_has_ended(self):
+        # A run that is slow to stop (here its cancel is held back) keeps the next call waiting: two runs of the
+        # connection never go on side by side.
+        client = self.client()
+        waiting = self.kit['kit_wait']
+        entered, go = threading.Event(), threading.Event()
+        real = self.engine.cancel_task
+
+        def slow(*args, **kwargs):
+            entered.set()
+            go.wait(WAIT)
+            return real(*args, **kwargs)
+        with patch.object(self.engine, 'cancel_task', slow):
+            stopped = client.request('tools/call', {'name': 'kit_wait', 'arguments': {}})
+            self.assertTrue(waiting.reached.wait(WAIT))
+            client.notify('notifications/cancelled', {'requestId': stopped})
+            self.assertTrue(entered.wait(WAIT))
+            following = client.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}})
+            client.quiet(0.5)
+            self.assertEqual((self.runs(), self.kit['kit_read'].calls), (1, []))
+            go.set()
+            self.assertFalse(client.answer(following)['result']['isError'])
+        self.assertNotIn(stopped, client.answers)
+        rows, _total = self.db.runs.list_runs()
+        self.assertEqual([row['state'] for row in reversed(rows)], [rec.CANCELED, rec.COMPLETED])
 
     def test_an_id_in_use_by_a_call_running_is_refused(self):
         client = self.client()
@@ -499,6 +560,178 @@ class TogetherTests(McpCase):
         waiting.release()
         self.assertEqual(words(client.answer('same')), 'released')
         self.assertEqual(self.kit['kit_read'].calls, [])
+
+
+class SessionTests(McpCase):
+    """A connection is one Tureen session, made by its first call: each call a run in it."""
+
+    def session_of(self, task_id) -> dict:
+        return self.db.runs.get_session(self.db.runs.get_run(task_id)['session_id'])
+
+    def test_a_connection_s_calls_are_runs_of_one_session_of_origin_mcp_titled_by_its_client_cleaned(self):
+        client = self.client(initialize=False)
+        client.initialize(name='Edi\x1btor\u202e  of\nmine\x00')
+        self.assertFalse(client.tool('kit_read', {'key': 'a'})['result']['isError'])
+        first = self.newest()
+        self.assertFalse(client.tool('kit_read', {'key': 'b'})['result']['isError'])
+        second = self.newest()
+        self.assertEqual(first['session_id'], second['session_id'])
+        session = self.session_of(second['id'])
+        self.assertEqual((session['origin'], session['kind'], session['title']),
+                         ('mcp', 'tool', 'MCP: Edi\ufffdtor\ufffd of mine\ufffd'))
+        self.assertEqual(mcp_server.session_title('Editor'), 'MCP: Editor')
+        self.assertEqual(len(mcp_server.session_title('x' * 500)), 505)
+        # The engine cuts a title to a session title's length.
+        client.close()
+        other = self.client(initialize=False)
+        other.initialize(name='y' * 500)
+        self.assertFalse(other.tool('kit_read', {'key': 'c'})['result']['isError'])
+        self.assertEqual(self.session_of(self.newest()['id'])['title'], 'MCP: ' + 'y' * 75)
+        # The connection's end leaves its session and runs in the record; the window's history does not list it.
+        self.assertEqual(self.db.runs.list_runs(session_id=session['id'])[1], 2)
+        def listed(origin):
+            return {row['contextId'] for row in self.engine.list_sessions({'origin': origin})['sessions']}
+        self.assertIn(session['id'], listed('mcp'))
+        self.assertNotIn(session['id'], listed('window'))
+
+    def test_two_connections_each_have_a_session_of_their_own(self):
+        one, two = self.client(), self.client()
+        self.assertFalse(one.tool('kit_read', {'key': 'a'})['result']['isError'])
+        first = self.newest()['session_id']
+        self.assertFalse(two.tool('kit_read', {'key': 'b'})['result']['isError'])
+        second = self.newest()['session_id']
+        self.assertFalse(one.tool('kit_read', {'key': 'c'})['result']['isError'])
+        self.assertNotEqual(first, second)
+        self.assertEqual(self.newest()['session_id'], first)
+
+    def test_a_handle_resolves_in_a_later_call_of_the_same_connection_and_not_from_another(self):
+        one, two = self.client(), self.client()
+        self.assertIn('stored text#1', words(one.tool('kit_store', {'kind': 'text', 'text': 'kept'})))
+        taken = one.tool('kit_take', {'prompt': 'p', 'image': {'ref': 'text#1'}})['result']
+        self.assertFalse(taken['isError'], taken)
+        self.assertEqual(self.handles['kit_take'].read, [('text#1', b'kept', 'text/plain')])
+        refused = two.tool('kit_take', {'prompt': 'p', 'image': {'ref': 'text#1'}})['result']
+        self.assertTrue(refused['isError'])
+        self.assertIn('There is no artifact text#1 in this session.', words({'result': refused}))
+        self.assertEqual(len(self.handles['kit_take'].read), 1)
+
+
+class LimitTests(McpCase):
+    """The `mcp` profile's limits count across a connection's calls, each of which is a run."""
+
+    def refused_as_a_limit(self, client, name, arguments, what):
+        result = client.tool(name, arguments)['result']
+        self.assertTrue(result['isError'])
+        self.assertEqual(words({'result': result}), f'The run has reached {what}, so {name} was not run.')
+        _message, code, _metadata = self.failed(self.newest()['id'])
+        self.assertEqual(code, tool_run.LIMIT)
+
+    def test_fifty_calls_and_the_fifty_first_is_refused_as_a_limit(self):
+        client = self.client()
+        for number in range(50):
+            self.assertFalse(client.tool('kit_read', {'key': str(number)})['result']['isError'], number)
+        self.refused_as_a_limit(client, 'kit_read', {'key': 'last'}, 'its limit of tool calls')
+        self.assertEqual(len(self.kit['kit_read'].calls), 50)
+        self.assertEqual(self.runs(), 51)
+        # Another connection's session has its own count.
+        self.assertFalse(self.client().tool('kit_read', {'key': 'other'})['result']['isError'])
+
+    def test_a_lower_limit_counts_only_the_calls_that_ran(self):
+        self.db.settings.set('limits.max_tool_calls', 2, profile='mcp')
+        client = self.client()
+        self.assertTrue(client.tool('kit_read', {})['result']['isError'])  # no run: arguments that do not fit
+        self.db.rules.add('tool', 'deny', profile='mcp', tool='kit_tags')
+        self.assertTrue(client.tool('kit_tags', {'tags': 'one'})['result']['isError'])  # refused: not counted
+        for key in ('a', 'b'):
+            self.assertFalse(client.tool('kit_read', {'key': key})['result']['isError'])
+        self.refused_as_a_limit(client, 'kit_read', {'key': 'c'}, 'its limit of tool calls')
+        self.refused_as_a_limit(client, 'kit_priced', {}, 'its limit of tool calls')
+
+    def test_the_cost_budget_counts_what_the_connection_s_calls_spent(self):
+        self.db.settings.set('limits.cost_budget', 0.9, profile='mcp')
+        client = self.client()
+        for _turn in range(2):
+            self.assertFalse(client.tool('kit_priced', {'cost': 0.5})['result']['isError'])
+        self.refused_as_a_limit(client, 'kit_priced', {'cost': 0.5}, 'its cost budget')
+        self.assertEqual(len(self.kit['kit_priced'].calls), 2)
+        self.assertFalse(self.client().tool('kit_priced', {'cost': 0.5})['result']['isError'])
+
+
+class ImageTests(McpCase):
+    """An image the tool stored is inline up to `INLINE_MOST` bytes (C14), and a link the client reads back above."""
+
+    def store(self, client, data: bytes) -> dict:
+        result = client.tool('kit_store', {'kind': 'image', 'data': base64.b64encode(data).decode('ascii'),
+                                           'media_type': 'image/png'})['result']
+        self.assertFalse(result['isError'], result)
+        return result
+
+    def image(self, size: int) -> bytes:
+        return PNG + bytes(size - len(PNG))  # what follows a PNG's end is not read as the picture
+
+    def test_an_image_of_the_size_is_inline_and_one_byte_more_is_a_link_that_reads_back_whole(self):
+        client = self.client()
+        under = self.image(mcp_server.INLINE_MOST)
+        image, = [part for part in self.store(client, under)['content'] if part['type'] != 'text']
+        self.assertEqual((image['type'], base64.b64decode(image['data']), image['mimeType']),
+                         ('image', under, 'image/png'))
+        over = self.image(mcp_server.INLINE_MOST + 1)
+        link, = [part for part in self.store(client, over)['content'] if part['type'] != 'text']
+        artifact_id = parse_artifact_url(link['uri'])
+        self.assertEqual(link, {'type': 'resource_link', 'uri': artifact_url(artifact_id), 'name': 'image#2',
+                                'description': mcp_server.LINKED, 'mimeType': 'image/png', 'size': len(over)})
+        read = client.result('resources/read', {'uri': link['uri']})
+        content, = read['contents']
+        self.assertEqual((content['uri'], content['mimeType']), (link['uri'], 'image/png'))
+        data = base64.b64decode(content['blob'])
+        self.assertEqual(data, over)
+        self.assertEqual(hashlib.sha256(data).hexdigest(), self.engine.artifact_held(artifact_id)['sha256'])
+
+    def test_an_image_that_would_take_the_answer_past_its_line_is_a_link(self):
+        client = self.client()
+        asked = client.request('tools/call', {'name': 'kit_store', 'arguments': {
+            'kind': 'image', 'data': base64.b64encode(PNG).decode('ascii'), 'media_type': 'image/png'}})
+        inline = client.answer(asked)
+        line = len(json.dumps(inline, ensure_ascii=False, separators=(',', ':')).encode()) + 1
+        self.assertIn('image', [part['type'] for part in inline['result']['content']])
+        with patch.object(mcp_server, 'LINE_MOST', line - 10):
+            linked = self.store(client, PNG)
+        self.assertEqual([part['type'] for part in linked['content']], ['text', 'resource_link'])
+        self.assertEqual(base64.b64decode(client.result('resources/read', {'uri': linked['content'][1]['uri']})
+                                          ['contents'][0]['blob']), PNG)
+
+
+class ResourceTests(McpCase):
+    """`resources/read` gives back artifacts of the connection's own session, and nothing else."""
+
+    def test_the_lists_are_empty_and_a_text_artifact_reads_back_as_text(self):
+        client = self.client()
+        self.assertEqual(client.result('resources/list'), {'resources': []})
+        self.assertEqual(client.result('resources/templates/list', {'cursor': 'x'}), {'resourceTemplates': []})
+        client.tool('kit_store', {'kind': 'text', 'text': 'kept'})
+        row = self.db.artifacts.find(self.newest()['session_id'], 'text#1')
+        uri = artifact_url(row['id'])
+        self.assertEqual(client.result('resources/read', {'uri': uri}),
+                         {'contents': [{'uri': uri, 'mimeType': 'text/plain', 'text': 'kept'}]})
+
+    def test_another_connection_s_artifact_an_unknown_one_and_any_other_uri_are_not_found(self):
+        one, two = self.client(), self.client()
+        before = artifact_url(str(uuid.uuid4()))
+        self.assertEqual(one.call('resources/read', {'uri': before})['error'],
+                         {'code': -32002, 'message': 'Resource not found', 'data': {'uri': before}})  # no session yet
+        one.tool('kit_store', {'kind': 'text', 'text': 'kept'})
+        uri = artifact_url(self.db.artifacts.find(self.newest()['session_id'], 'text#1')['id'])
+        two.tool('kit_read', {'key': 'a'})  # the second has a session of its own
+        for client, asked in ((two, uri), (one, artifact_url(str(uuid.uuid4()))), (one, 'tureen:artifact/x'),
+                              (one, 'file:///etc/hostname')):
+            with self.subTest(asked=asked):
+                self.assertEqual(client.call('resources/read', {'uri': asked})['error'],
+                                 {'code': -32002, 'message': 'Resource not found', 'data': {'uri': asked}})
+        for params in ({}, {'uri': 3}, {'uri': ''}):
+            with self.subTest(params=params):
+                self.assertEqual(one.call('resources/read', params)['error']['code'], -32602)
+        fresh = self.client(initialize=False)
+        self.assertEqual(fresh.call('resources/read', {'uri': uri})['error']['code'], -32600)
 
 
 class LineLimitTests(McpCase):

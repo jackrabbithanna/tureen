@@ -25,6 +25,14 @@ CANCELLED = 'notifications/cancelled'
 PROGRESS = 'notifications/progress'
 
 
+class ResourceNotFoundError(EngineError):
+    """MCP: no resource the receiver may give has the URI asked for (server/resources, "Error Handling")."""
+    code, name = -32002, 'ResourceNotFoundError'
+
+    def __init__(self, uri: str):
+        super().__init__('Resource not found', {'uri': uri})
+
+
 def parse(line: bytes) -> wire.Message:
     """One line as an MCP message, or raise the `EngineError` that answers it (`wire.parse`, not strict). Params that
     are not an object are left to the receiver (`params_of`), which can answer the request by its id."""

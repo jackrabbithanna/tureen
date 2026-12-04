@@ -2007,6 +2007,12 @@ msgstr "Detenido: no se respondió a una pregunta sobre una llamada a herramient
 msgid "The arguments do not fit {0}: {1}"
 msgstr "Los argumentos no encajan con {0}: {1}"
 
+#. Translators: the title of the session an outside MCP client's calls are kept in; {0} is the client's name.
+#: src/mcp/server.py
+#, python-brace-format
+msgid "MCP: {0}"
+msgstr "MCP: {0}"
+
 #: src/tools/tureen.py
 msgid "Search Collection"
 msgstr "Buscar en una colección"

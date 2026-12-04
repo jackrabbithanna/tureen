@@ -160,6 +160,9 @@ log = logging.getLogger(__name__)
 # Whether a profile has somebody to approve a call by default: a window for `tab` and `agent`; nobody for an outside
 # MCP client (`mcp`). A command (`cli`) has somebody when its run says so (`answerable`).
 APPROVERS = {'tab': True, 'agent': True, 'cli': False, 'mcp': False}
+# The profiles whose limits of tool calls and cost are their session's, counted across its runs: an outside MCP
+# client's session is its connection, each call a run in it (`mcp.server`).
+SESSION_LIMITS = ('mcp',)
 # The profiles whose run may say it has somebody to answer: a command's, which sends `canAnswer` from a terminal, or
 # `askWindow` (`--ask-window`).
 ANSWERED_BY_REQUEST = ('cli',)
@@ -1462,11 +1465,32 @@ class Executor:
         """The run's log, read in one pass (`_Log`). A call counts toward `limits.max_tool_calls` when its result
         says what allowed it (`allowedBy`); calls the engine made itself (`origin: engine`), refused ones, unfit ones
         and ones not yet settled do not. An answer is an executor's approval interrupt with the resume entry the next
-        stretch was given for it, resolved with an option it offered; a raise, its limit interrupt answered so."""
+        stretch was given for it, resolved with an option it offered; a raise, its limit interrupt answered so.
+
+        A run of a profile whose limits are its session's (`SESSION_LIMITS`) also counts what the session's other
+        runs made and spent, and what was raised in them: the calls, the cost and the raises of the tool calls and
+        the budget, never the turns, which are each run's own, nor the answers."""
+        found = self._fold(self._rows(context))
+        if context.profile in SESSION_LIMITS:
+            runs, _before = self.runs.read_session(context.context_id)
+            for run in runs:
+                if run['id'] == context.task_id:
+                    continue
+                other = self._fold(run['events'])
+                found.made += other.made
+                found.raised_calls += other.raised_calls
+                found.raised_budget += other.raised_budget
+                if other.spent is not None:
+                    found.spent = (found.spent or 0) + other.spent
+        return found
+
+    @staticmethod
+    def _fold(rows) -> _Log:
+        """One run's log rows, read in one pass (`_read`)."""
         found = _Log()
         costs = []
         asked: Optional[list] = None
-        for row in self._rows(context):
+        for row in rows:
             kind, event = row['type'], row['event']
             if kind == ev.TOOL_CALL_START and _ours(event).get('origin') != ev.ENGINE:
                 ours = _ours(event)
