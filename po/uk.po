@@ -8134,3 +8134,247 @@ msgstr "{field}: не вдалося прочитати файл {0}: {1}"
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}: {0} більший за {1} — найбільший розмір файлу, надісланого до Tureen."
+
+#: src/cli/recipe.py
+msgid "List, show, run, import and export recipes"
+msgstr "Перелічити, показати, запустити, імпортувати й експортувати рецепти"
+
+#: src/cli/recipe.py
+msgid "Tureen’s recipes: fixed steps replayed with no model, or a prompt a model works on with Tureen’s tools, each with variables. They are made and changed in Tureen’s window, and moved as JSON files."
+msgstr "Рецепти Tureen: фіксовані кроки, що відтворюються без моделі, або запит, над яким модель працює з інструментами Tureen, кожен зі змінними. Їх створюють і змінюють у вікні Tureen, а переносять як файли JSON."
+
+#: src/cli/recipe.py
+msgid "List the recipes"
+msgstr "Перелічити рецепти"
+
+#: src/cli/recipe.py
+msgid "List the recipes kept: each one’s name, form, how many variables it has, and its description."
+msgstr "Перелічити збережені рецепти: назву кожного, форму, кількість змінних та опис."
+
+#: src/cli/recipe.py
+msgid "Show a recipe"
+msgstr "Показати рецепт"
+
+#: src/cli/recipe.py
+msgid "Show a recipe in words: its variables, roles, tools and settings, what it would tighten for a command, and its steps or its prompt."
+msgstr "Показати рецепт словами: його змінні, ролі, інструменти й налаштування, що він посилив би для команди, і його кроки або запит."
+
+#: src/cli/recipe.py
+msgid "The recipe’s name, as tureen recipe list gives it"
+msgstr "Назва рецепта, як її дає tureen recipe list"
+
+#: src/cli/recipe.py
+msgid "Run a recipe"
+msgstr "Запустити рецепт"
+
+#: src/cli/recipe.py
+msgid "Run a kept recipe, or one from a file, with its variables’ values, and print its answer once it is done. Its steps are shown on standard error as they come, and each call is asked about as tureen run asks. An argument that is a file, ends in .json or holds a slash is a file; else it is a recipe’s name. --file and --name say which."
+msgstr "Запустити збережений рецепт або рецепт із файлу зі значеннями його змінних і вивести його відповідь, коли він завершиться. Його кроки показуються в стандартному потоці помилок у міру надходження, а про кожен виклик питають так, як питає tureen run. Аргумент, що є файлом, закінчується на .json або містить скісну риску, — це файл; інакше це назва рецепта. --file і --name вказують, що саме."
+
+#: src/cli/recipe.py
+msgid "NAME|FILE"
+msgstr "НАЗВА|ФАЙЛ"
+
+#: src/cli/recipe.py
+msgid "A kept recipe’s name, or a recipe’s file"
+msgstr "Назва збереженого рецепта або файл рецепта"
+
+#: src/cli/recipe.py
+msgid "The argument is a file"
+msgstr "Аргумент — це файл"
+
+#: src/cli/recipe.py
+msgid "The argument is a recipe’s name"
+msgstr "Аргумент — це назва рецепта"
+
+#: src/cli/recipe.py
+msgid "NAME=VALUE"
+msgstr "НАЗВА=ЗНАЧЕННЯ"
+
+#: src/cli/recipe.py
+msgid "A variable’s value: text, a number, yes or no, one of its choices, or @PATH for a file. Once for each variable"
+msgstr "Значення змінної: текст, число, yes або no, один із її варіантів або @PATH для файлу. Один раз для кожної змінної"
+
+#: src/cli/recipe.py
+msgid "Print what would run, with the variables filled, and run nothing"
+msgstr "Вивести, що буде запущено, із заповненими змінними, і нічого не запускати"
+
+#: src/cli/recipe.py
+msgid "Import a recipe from a file"
+msgstr "Імпортувати рецепт із файлу"
+
+#: src/cli/recipe.py
+msgid "Check a recipe’s JSON file and keep it as a new recipe. What the checks find is said, and nothing is kept."
+msgstr "Перевірити JSON-файл рецепта і зберегти його як новий рецепт. Що знайдуть перевірки, буде сказано, і нічого не збережеться."
+
+#: src/cli/recipe.py
+msgid "The recipe’s file"
+msgstr "Файл рецепта"
+
+#: src/cli/recipe.py
+msgid "Only check it, and say what it would tighten: keep nothing"
+msgstr "Лише перевірити й сказати, що він посилив би: нічого не зберігати"
+
+#: src/cli/recipe.py
+msgid "Write a recipe out as a JSON file"
+msgstr "Записати рецепт як файл JSON"
+
+#: src/cli/recipe.py
+msgid "Write a recipe’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "Записати документ рецепта як JSON, так, як його експортує вікно: у стандартний вивід або, з -o, у файл."
+
+#: src/cli/recipe.py
+msgid "A new file, or a folder to write it to under the recipe’s name"
+msgstr "Новий файл або тека, куди записати його під назвою рецепта"
+
+#: src/cli/recipe.py
+msgid "--no-log cannot be given with recipe run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log не можна вказати з recipe run: запуск завжди зберігається, щоб можна було подивитися, що він зробив. Він зберігається в активності або, з --save, в історії."
+
+#: src/cli/recipe.py
+msgid "This recipe is a prompt, and no model is bound to the role orchestrator, which runs it. Bind the role in Tureen’s window."
+msgstr "Цей рецепт — запит, і до ролі orchestrator, яка його запускає, не прив’язано жодної моделі. Прив’яжіть роль у вікні Tureen."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "There is no recipe named {0}. tureen recipe list gives the recipes."
+msgstr "Немає рецепта з назвою {0}. tureen recipe list дає рецепти."
+
+#: src/cli/recipe.py
+msgid "Not bound"
+msgstr "Не прив’язано"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe"
+msgstr "{0}, задано рецептом"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} ({1})"
+msgstr "{0} ({1})"
+
+#: src/cli/recipe.py
+msgid "No recipe is kept. tureen recipe import FILE adds one."
+msgstr "Жодного рецепта не збережено. tureen recipe import FILE додає рецепт."
+
+#: src/cli/recipe.py
+msgid "All of Tureen’s tools"
+msgstr "Усі інструменти Tureen"
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer fails the run."
+msgstr "Коли нема кого спитати, виклик, що потребує відповіді, завершує запуск невдачею."
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer is refused."
+msgstr "Коли нема кого спитати, виклик, що потребує відповіді, відхиляється."
+
+#: src/cli/recipe.py
+msgid "Its answer must fit a JSON Schema."
+msgstr "Його відповідь має відповідати JSON Schema."
+
+#: src/cli/recipe.py
+msgid "For a command"
+msgstr "Для команди"
+
+#: src/cli/recipe.py
+msgid "Nothing was imported."
+msgstr "Нічого не імпортовано."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} can be imported. Nothing was kept."
+msgstr "{0} можна імпортувати. Нічого не збережено."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "Imported {0}."
+msgstr "{0} імпортовано."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe could not be written out: {0}"
+msgstr "Не вдалося записати рецепт: {0}"
+
+#: src/cli/recipe.py
+msgid "Stopped before the recipe was written out."
+msgstr "Зупинено до того, як рецепт було записано."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var takes NAME=VALUE, not “{0}”."
+msgstr "--var приймає НАЗВА=ЗНАЧЕННЯ, а не «{0}»."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var {0} is given more than once."
+msgstr "--var {0} вказано більше одного разу."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not a number."
+msgstr "{field}: «{value}» — не число."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: give yes or no, not “{value}”."
+msgstr "{field}: вкажіть yes або no, а не «{value}»."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not one of its choices: {choices}."
+msgstr "{field}: «{value}» — не один з її варіантів: {choices}."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: a file is given as --var {name}=@PATH."
+msgstr "{field}: файл вказують як --var {name}=@PATH."
+
+#: src/cli/recipe.py
+msgid "It cannot run:"
+msgstr "Його не можна запустити:"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe and its values are larger than {0}, the most one request can carry."
+msgstr "Рецепт і його значення більші за {0} — найбільше, що може нести один запит."
+
+#: src/cli/recipe.py
+msgid "Steps, with the variables filled"
+msgstr "Кроки із заповненими змінними"
+
+#: src/cli/recipe.py
+msgid "Prompt, with the variables filled"
+msgstr "Запит із заповненими змінними"
+
+#: src/cli/recipe.py
+msgid "System prompt, with the variables filled"
+msgstr "Системний запит із заповненими змінними"
+
+#: src/cli/recipe.py
+msgid "Limits and approval, for a command"
+msgstr "Обмеження й схвалення для команди"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe; was {1}"
+msgstr "{0}, задано рецептом; було {1}"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, but not asked for this run: --yes {1}"
+msgstr "{0}, але не питати під час цього запуску: --yes {1}"
+
+#: src/cli/recipe.py
+msgid "It can run."
+msgstr "Його можна запустити."
+
+#: src/cli/run.py
+msgid "Its result was not checked: the run did not end with a final answer."
+msgstr "Його результат не перевірено: запуск не завершився остаточною відповіддю."
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "Step {0}"
+msgstr "Крок {0}"

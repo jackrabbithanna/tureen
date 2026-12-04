@@ -142,10 +142,10 @@ _PIECES = {piece: key for piece, key in ev.CONTENT.values()}
 _ENDS = {ev.TEXT_MESSAGE_END: ev.TEXT_MESSAGE_CONTENT, ev.REASONING_MESSAGE_END: ev.REASONING_MESSAGE_CONTENT,
          ev.TOOL_CALL_END: ev.TOOL_CALL_ARGS}
 _CLOSED_OUTPUT = (errno.EPIPE, errno.EIO, errno.EBADF)
-# An agent's steps by name (`agent.loop.TURN` with its number, `agent.summary.STEP`), named here so that a command
-# loads nothing of the agent; the most cells a tool's title or a step's name takes on a line; the narrowest a line in
+# An agent's steps by name (`agent.loop.TURN` with its number, `agent.summary.STEP`, a recipe's `agent.player.STEP`
+# with its number and title), named here so that a command loads nothing of the agent; the most cells a tool's title or a step's name takes on a line; the narrowest a line in
 # place is cut to.
-TURN_STEP, SUMMARY_STEP = 'turn', 'summary'
+TURN_STEP, SUMMARY_STEP, RECIPE_STEP = 'turn', 'summary', 'step'
 TITLE_CELLS = 60
 NARROWEST = 20
 
@@ -302,20 +302,34 @@ def run(service, record: dict, parts: list, options: Options, approver: Optional
 
 
 def step_words(name) -> str:
-    """An agent's step in words: its turn, or the summary of earlier work; another step by its name, cleaned."""
+    """An agent's step in words: its turn, a recipe's step by its number and its tool's title (`step 2: Look`, as
+    the window says it), or the summary of earlier work; another step by its name, cleaned."""
     text = str(name or '')
     head, _space, number = text.partition(' ')
     if head == TURN_STEP and number.isdigit():
         return _('Turn {0}').format(int(number))
+    count, _colon, title = number.partition(': ')
+    if head == RECIPE_STEP and count.isdigit() and title:
+        return _('Step {0}: {1}').format(int(count), cut(cell_text(title), TITLE_CELLS))
     if text == SUMMARY_STEP:
         return _('Summarising earlier work')
     return cut(cell_text(text), TITLE_CELLS)
 
 
+def step_lead(name) -> str:
+    """What a call's line in a step begins with: a recipe's step by its number alone (`Step 2`), as its one call's
+    title follows; any other step in its words (`step_words`)."""
+    head, _space, number = str(name or '').partition(' ')
+    count, _colon, title = number.partition(': ')
+    if head == RECIPE_STEP and count.isdigit() and title:
+        return _('Step {0}').format(int(count))
+    return step_words(name)
+
+
 class Steps:
     """An agent's steps and tool calls, on standard error as they come (`Printer` with `titles`): each step as it
     starts (`step_words`), and each tool call by its title (`titles`, by the tool's name; the name for a tool not
-    listed) as it ends, with how it ended. On a terminal (`in_place`) the step under way, and the call under way in
+    listed) as it ends, with how it ended, after its step's lead (`step_lead`). On a terminal (`in_place`) the step under way, and the call under way in
     it, is one line rewritten in place, cut to the terminal's width, and a call that ended is a line of its own; it is
     rubbed out (`rub`) before anything else is written to the terminal, and drawn again by the next event. Otherwise
     a line a step (each name once in a row: a turn taken up again after a question is not said twice) and a line a
@@ -324,6 +338,7 @@ class Steps:
     def __init__(self, output: Output, titles: dict, in_place: bool):
         self.output, self.titles, self.in_place = output, titles, in_place
         self.step: Optional[str] = None  # the words of the step under way
+        self.lead: Optional[str] = None  # what its calls' lines begin with (`step_lead`)
         self.shown = 0                   # the cells of the line shown in place; 0 for none
 
     def take(self, kind: str, event: dict, calls: dict):
@@ -331,6 +346,7 @@ class Steps:
             return
         if kind == ev.STEP_STARTED:
             words = step_words(event.get('stepName'))
+            self.lead = step_lead(event.get('stepName'))
             if self.in_place:
                 self.step = words
                 self._place(words)
@@ -351,7 +367,7 @@ class Steps:
         return cut(cell_text(self.titles.get(name) or name), TITLE_CELLS)
 
     def _lead(self, text: str) -> str:
-        return _('{0}: {1}').format(self.step, text) if self.step else text
+        return _('{0}: {1}').format(self.lead, text) if self.lead else text
 
     def _width(self) -> int:
         try:

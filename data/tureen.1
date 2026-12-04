@@ -20,7 +20,8 @@ opens Tureen's window.
 With a
 .IR COMMAND ,
 it does from a terminal or a script what the window does: it asks a model, makes a decision or an image, searches
-a collection, gives a model a task to work on with Tureen's tools, and lists hosts, models, tools, sessions, settings and rules.
+a collection, gives a model a task to work on with Tureen's tools, runs recipes, and lists hosts, models, tools,
+sessions, settings and rules.
 .PP
 Every command is a client of Tureen's background service, the daemon that the window uses too.
 The command opens no database and reads no keyring: it asks the daemon.
@@ -45,6 +46,7 @@ With neither, the command says how to get one and ends with status 5.
 .BR decide ,
 .BR image ,
 .BR run ,
+.BR "recipe run" ,
 .BR search ,
 .B models
 and
@@ -256,6 +258,101 @@ prints one JSON object,
 The run options other than
 .B \-\-json
 are bad arguments with it.
+.SS "tureen recipe list"
+List the recipes kept: each one's name, its form (fixed steps, or a prompt), how many variables it has, and its
+description.
+A recipe is made in the window, with Save as Recipe, or imported from a file.
+.BR \-\-json .
+.SS "tureen recipe show NAME"
+Show a recipe in words: its description and form, each variable with its type, its default and its choices, the
+roles it uses and whether each is bound, its tools, what it does with nobody to ask, its steps with their tools and
+arguments or its prompt, and what it would tighten for a command, or what its checks find for one.
+A name is the same whatever its case.
+.B \-\-json
+prints the recipe as it is kept, its document whole.
+.SS "tureen recipe run NAME|FILE"
+Run a kept recipe, or one from a JSON file, and print its answer once it is done.
+An argument that is an existing file, ends in
+.B .json
+or holds a slash is a file; else it is a recipe's name.
+A file's recipe is checked before anything is sent and carried with the run; it is not kept.
+.TP
+.B \-\-file
+The argument is a file.
+.TP
+.B \-\-name
+The argument is a recipe's name.
+.TP
+.BI \-\-var " NAME=VALUE"
+A variable's value, once for each variable: text as given; a number; a yes or no as
+.BR yes ,
+.BR no ,
+.B true
+or
+.BR false ;
+one of a choice's choices; or for a file,
+.IB NAME =@ PATH\fR,
+read by the command and sent with the run, at most 64 MiB.
+A variable with a default may be left out.
+A name the recipe has not, a value that does not fit, a variable given twice and one with no default left out are
+bad arguments, naming the variable, and nothing is sent.
+.TP
+.B \-\-explain
+Print what would run, and run nothing: the steps with the variables filled (a handle to an earlier step's result is
+shown as written), or the prompt and the system prompt filled; the tools; the limits and approval settings a command
+has, with what the recipe changes; the roles and which are not bound; and whether it could run.
+Only reads: it starts no run and asks nothing.
+Its status is 0 when the recipe could run, and 2 when it could not.
+.B \-\-json
+prints it as one JSON object.
+.PP
+It also takes the run options.
+As with
+.BR run ,
+.B \-\-no\-log
+is refused: the run is kept in the activity or, with
+.BR \-\-save ,
+in the history.
+.B \-\-yes
+is the command's own and applies over the approval settings a recipe tightens.
+.PP
+The recipe is checked for a command first: what its checks find is said, with status 2.
+A tool the recipe needs that is switched off, and for a prompt the role
+.B orchestrator
+bound to no model, are said with status 2 before anything is sent: a prompt is run by the model of that role.
+Each step is said on standard error as it starts
+.RI ( "Step 1: Look" ),
+and each call that ended
+.RI ( "Step 1: Look: done" );
+a prompt's turns as
+.B run
+says them.
+Only the answer goes to standard output: a prompt's last reply that said something, or the last step's text.
+A step that failed is said as the run says it
+.RI ( "Step 2 (Look) failed: ..." ),
+with status 1; a step refused, or that nobody could be asked about, with status 3.
+An answer that does not fit the recipe's result is printed all the same, the reason said on standard error, with
+status 1.
+A run that reached a limit, was stuck or filled its model's context ends with status 4, and when the recipe has a
+result, says that it was not checked.
+With nobody to ask, a call that needs an answer is refused, or the run fails at once when the recipe says so
+.RB ( whenUnattended ).
+.SS "tureen recipe import FILE"
+Check a recipe's JSON file and keep it as a new recipe; say what it would tighten for a command.
+What the checks find is said, each naming the field, and nothing is kept, with status 2; so is a name another recipe
+has, whatever its case, a file that is not JSON, not an object, or larger than a recipe may be.
+.TP
+.B \-\-dry\-run
+Only check it, and say what it would tighten: keep nothing.
+.PP
+.BR \-\-json .
+.SS "tureen recipe export NAME"
+Write a recipe's document out as JSON, as the window exports it: to standard output, or with
+.B \-o
+to a new file, or to a folder under the recipe's name.
+.TP
+.BR \-o ", " \-\-output " \fIPATH\fR"
+A new file, or a folder.
 .SS "tureen rules list"
 List the answers to approvals Tureen keeps, made with Always Allow or Never Allow in the window: what each allows or
 refuses, whom it applies to, and when it was last used.
@@ -513,7 +610,8 @@ status 3.
 Done.
 .TP
 .B 1
-The request failed: the host, the model, or a tool failed; a reply did not fit its schema; a host did not answer
+The request failed: the host, the model, or a tool failed; a reply did not fit its schema; a recipe's step failed,
+or its answer did not fit its result; a host did not answer
 .RB ( "hosts test" );
 a file was not added, or a document is not ready
 .RB ( collections ).
@@ -527,7 +625,8 @@ the command was started by Tureen's agent.
 .TP
 .B 4
 A limit on the run was reached; or an agent's run
-.RB ( run )
+.RB ( run ,
+.BR "recipe run" )
 was stuck, or its model's context was full.
 .TP
 .B 5
@@ -610,7 +709,8 @@ in the Flatpak,
 .TQ
 .I /usr/share/fish/vendor_completions.d/tureen.fish
 Completion for bash, zsh and fish, under the install's prefix.
-They complete the names of hosts, collections, tools, sessions and settings from a daemon that is running, and
+They complete the names of hosts, collections, tools, sessions, settings and recipes, and a recipe's variables,
+from a daemon that is running, and
 never start one.
 .SH ENVIRONMENT
 .TP
@@ -631,12 +731,30 @@ tureen chat \-\-host lab \-\-model small\-model \-\-schema shape.json "..." > an
 tureen decide \-\-state "The parcel arrived torn." \-\-question damaged=noul \-\-criteria "damaged=Is the parcel damaged?"
 tureen image "A lighthouse at dawn" \-o pictures/
 tureen run \-\-tools list_models,generate_text "Which of my models can see images? Ask one to describe itself."
+tureen recipe run weekly\-report \-\-var topic=sales \-\-var notes=@notes.txt
+tureen recipe run report.json \-\-explain
 tureen search handbook "When is the maintenance window?"
 tureen tools call list_models \-\-args \(aq{"kind": "image"}\(aq
 tureen collections add handbook notes.pdf chapter\-2.md
 tureen history list \-\-activity \-\-limit 5
 alias tureen=\(aqflatpak run io.github.jackrabbithanna.Tureen\(aq
 .fi
+.SH SCHEDULING
+Tureen has no scheduler.
+A cron line or a systemd user timer may run
+.B "tureen recipe run"
+or
+.BR "tureen run" ;
+the documentation's page on the command line has an example of each.
+With no terminal, a call that would be asked about is refused at once, and the recipe's
+.B whenUnattended
+says whether the run then goes on or fails;
+.B \-\-ask\-window
+waits for the window instead, and
+.B \-\-yes
+lets a class run unasked.
+Whether a cron job has the session bus, a runtime folder or the keyring, and what lingering gives it, has not been
+measured.
 .SH "SEE ALSO"
 .BR flatpak (1),
 .BR loginctl (1),

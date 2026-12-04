@@ -7942,3 +7942,247 @@ msgstr "{field}: ファイル {0} を読み込めませんでした: {1}"
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}: {0} は {1} を超えています。これは Tureen に送るファイルの上限です。"
+
+#: src/cli/recipe.py
+msgid "List, show, run, import and export recipes"
+msgstr "レシピの一覧、表示、実行、インポート、エクスポート"
+
+#: src/cli/recipe.py
+msgid "Tureen’s recipes: fixed steps replayed with no model, or a prompt a model works on with Tureen’s tools, each with variables. They are made and changed in Tureen’s window, and moved as JSON files."
+msgstr "Tureen のレシピ: モデルなしで再生される固定のステップ、またはモデルが Tureen のツールで取り組むプロンプトで、どちらも変数を持ちます。Tureen のウィンドウで作成・変更し、JSON ファイルとして移します。"
+
+#: src/cli/recipe.py
+msgid "List the recipes"
+msgstr "レシピを一覧表示"
+
+#: src/cli/recipe.py
+msgid "List the recipes kept: each one’s name, form, how many variables it has, and its description."
+msgstr "保存されているレシピを一覧表示します: それぞれの名前、形式、変数の数、説明。"
+
+#: src/cli/recipe.py
+msgid "Show a recipe"
+msgstr "レシピを表示"
+
+#: src/cli/recipe.py
+msgid "Show a recipe in words: its variables, roles, tools and settings, what it would tighten for a command, and its steps or its prompt."
+msgstr "レシピを言葉で表示します: 変数、役割、ツール、設定、コマンドに対して厳しくするもの、ステップまたはプロンプト。"
+
+#: src/cli/recipe.py
+msgid "The recipe’s name, as tureen recipe list gives it"
+msgstr "tureen recipe list が示すレシピの名前"
+
+#: src/cli/recipe.py
+msgid "Run a recipe"
+msgstr "レシピを実行"
+
+#: src/cli/recipe.py
+msgid "Run a kept recipe, or one from a file, with its variables’ values, and print its answer once it is done. Its steps are shown on standard error as they come, and each call is asked about as tureen run asks. An argument that is a file, ends in .json or holds a slash is a file; else it is a recipe’s name. --file and --name say which."
+msgstr "保存されたレシピ、またはファイルのレシピを変数の値で実行し、終わったら答えを出力します。ステップは届くたびに標準エラーに表示され、各呼び出しは tureen run と同じように確認されます。ファイルである引数、.json で終わる引数、スラッシュを含む引数はファイルで、それ以外はレシピの名前です。--file と --name でどちらかを指定します。"
+
+#: src/cli/recipe.py
+msgid "NAME|FILE"
+msgstr "名前|ファイル"
+
+#: src/cli/recipe.py
+msgid "A kept recipe’s name, or a recipe’s file"
+msgstr "保存されたレシピの名前、またはレシピのファイル"
+
+#: src/cli/recipe.py
+msgid "The argument is a file"
+msgstr "引数はファイル"
+
+#: src/cli/recipe.py
+msgid "The argument is a recipe’s name"
+msgstr "引数はレシピの名前"
+
+#: src/cli/recipe.py
+msgid "NAME=VALUE"
+msgstr "名前=値"
+
+#: src/cli/recipe.py
+msgid "A variable’s value: text, a number, yes or no, one of its choices, or @PATH for a file. Once for each variable"
+msgstr "変数の値: テキスト、数値、yes または no、選択肢のひとつ、ファイルなら @PATH。変数ごとに一度"
+
+#: src/cli/recipe.py
+msgid "Print what would run, with the variables filled, and run nothing"
+msgstr "変数を埋めて実行される内容を出力し、何も実行しない"
+
+#: src/cli/recipe.py
+msgid "Import a recipe from a file"
+msgstr "ファイルからレシピをインポート"
+
+#: src/cli/recipe.py
+msgid "Check a recipe’s JSON file and keep it as a new recipe. What the checks find is said, and nothing is kept."
+msgstr "レシピの JSON ファイルを確認し、新しいレシピとして保存します。チェックで見つかったことがあれば伝え、何も保存しません。"
+
+#: src/cli/recipe.py
+msgid "The recipe’s file"
+msgstr "レシピのファイル"
+
+#: src/cli/recipe.py
+msgid "Only check it, and say what it would tighten: keep nothing"
+msgstr "確認だけして、厳しくするものを伝える: 何も保存しない"
+
+#: src/cli/recipe.py
+msgid "Write a recipe out as a JSON file"
+msgstr "レシピを JSON ファイルとして書き出す"
+
+#: src/cli/recipe.py
+msgid "Write a recipe’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "レシピのドキュメントを、ウィンドウがエクスポートするのと同じ JSON で書き出します: 標準出力へ、または -o でファイルへ。"
+
+#: src/cli/recipe.py
+msgid "A new file, or a folder to write it to under the recipe’s name"
+msgstr "新しいファイル、またはレシピの名前で書き込むフォルダー"
+
+#: src/cli/recipe.py
+msgid "--no-log cannot be given with recipe run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log は recipe run と一緒に指定できません: 実行は、何をしたか後で見られるよう常に保存されます。アクティビティに、または --save を付けると履歴に保存されます。"
+
+#: src/cli/recipe.py
+msgid "This recipe is a prompt, and no model is bound to the role orchestrator, which runs it. Bind the role in Tureen’s window."
+msgstr "このレシピはプロンプトで、それを実行する役割 orchestrator にモデルが割り当てられていません。Tureen のウィンドウで役割を割り当ててください。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "There is no recipe named {0}. tureen recipe list gives the recipes."
+msgstr "{0} という名前のレシピはありません。tureen recipe list でレシピがわかります。"
+
+#: src/cli/recipe.py
+msgid "Not bound"
+msgstr "未割り当て"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe"
+msgstr "{0}（レシピで指定）"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} ({1})"
+msgstr "{0}（{1}）"
+
+#: src/cli/recipe.py
+msgid "No recipe is kept. tureen recipe import FILE adds one."
+msgstr "保存されたレシピはありません。tureen recipe import FILE で追加できます。"
+
+#: src/cli/recipe.py
+msgid "All of Tureen’s tools"
+msgstr "Tureen のすべてのツール"
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer fails the run."
+msgstr "尋ねる相手がいないとき、答えが必要な呼び出しは実行を失敗させます。"
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer is refused."
+msgstr "尋ねる相手がいないとき、答えが必要な呼び出しは拒否されます。"
+
+#: src/cli/recipe.py
+msgid "Its answer must fit a JSON Schema."
+msgstr "答えは JSON Schema に合っている必要があります。"
+
+#: src/cli/recipe.py
+msgid "For a command"
+msgstr "コマンドの場合"
+
+#: src/cli/recipe.py
+msgid "Nothing was imported."
+msgstr "何もインポートされませんでした。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} can be imported. Nothing was kept."
+msgstr "{0} はインポートできます。何も保存していません。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "Imported {0}."
+msgstr "{0} をインポートしました。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe could not be written out: {0}"
+msgstr "レシピを書き出せませんでした: {0}"
+
+#: src/cli/recipe.py
+msgid "Stopped before the recipe was written out."
+msgstr "レシピを書き出す前に停止しました。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var takes NAME=VALUE, not “{0}”."
+msgstr "--var は 名前=値 を取ります。「{0}」ではありません。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var {0} is given more than once."
+msgstr "--var {0} が複数回指定されています。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not a number."
+msgstr "{field}: 「{value}」は数値ではありません。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: give yes or no, not “{value}”."
+msgstr "{field}: yes か no を指定してください。「{value}」ではありません。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not one of its choices: {choices}."
+msgstr "{field}: 「{value}」は選択肢にありません: {choices}。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: a file is given as --var {name}=@PATH."
+msgstr "{field}: ファイルは --var {name}=@PATH の形で指定します。"
+
+#: src/cli/recipe.py
+msgid "It cannot run:"
+msgstr "実行できません:"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe and its values are larger than {0}, the most one request can carry."
+msgstr "レシピとその値が、1 回の要求で運べる上限の {0} を超えています。"
+
+#: src/cli/recipe.py
+msgid "Steps, with the variables filled"
+msgstr "ステップ（変数を埋めたもの）"
+
+#: src/cli/recipe.py
+msgid "Prompt, with the variables filled"
+msgstr "プロンプト（変数を埋めたもの）"
+
+#: src/cli/recipe.py
+msgid "System prompt, with the variables filled"
+msgstr "システムプロンプト（変数を埋めたもの）"
+
+#: src/cli/recipe.py
+msgid "Limits and approval, for a command"
+msgstr "制限と承認（コマンドの場合）"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe; was {1}"
+msgstr "{0}（レシピで指定。元は {1}）"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, but not asked for this run: --yes {1}"
+msgstr "{0}（ただしこの実行では確認しない: --yes {1}）"
+
+#: src/cli/recipe.py
+msgid "It can run."
+msgstr "実行できます。"
+
+#: src/cli/run.py
+msgid "Its result was not checked: the run did not end with a final answer."
+msgstr "結果はチェックされていません: 実行が最終的な答えで終わりませんでした。"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "Step {0}"
+msgstr "ステップ {0}"

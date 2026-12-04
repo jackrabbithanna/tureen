@@ -256,6 +256,7 @@ tureen_cli_sources = [
   'cli/names.py',
   'cli/options.py',
   'cli/output.py',
+  'cli/recipe.py',
   'cli/rules.py',
   'cli/run.py',
   'cli/runner.py',

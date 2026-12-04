@@ -8098,3 +8098,247 @@ msgstr "{field}: {0} dosyası okunamadı: {1}"
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}: {0}, Tureen’e gönderilen bir dosyanın en fazla olabileceği {1} değerinden büyük."
+
+#: src/cli/recipe.py
+msgid "List, show, run, import and export recipes"
+msgstr "Tarifleri listele, göster, çalıştır, içe ve dışa aktar"
+
+#: src/cli/recipe.py
+msgid "Tureen’s recipes: fixed steps replayed with no model, or a prompt a model works on with Tureen’s tools, each with variables. They are made and changed in Tureen’s window, and moved as JSON files."
+msgstr "Tureen tarifleri: model olmadan yeniden oynatılan sabit adımlar ya da bir modelin Tureen araçlarıyla üzerinde çalıştığı bir istem; her biri değişkenlerle. Tureen penceresinde oluşturulur ve değiştirilir, JSON dosyaları olarak taşınır."
+
+#: src/cli/recipe.py
+msgid "List the recipes"
+msgstr "Tarifleri listele"
+
+#: src/cli/recipe.py
+msgid "List the recipes kept: each one’s name, form, how many variables it has, and its description."
+msgstr "Saklanan tarifleri listele: her birinin adı, biçimi, kaç değişkeni olduğu ve açıklaması."
+
+#: src/cli/recipe.py
+msgid "Show a recipe"
+msgstr "Bir tarifi göster"
+
+#: src/cli/recipe.py
+msgid "Show a recipe in words: its variables, roles, tools and settings, what it would tighten for a command, and its steps or its prompt."
+msgstr "Bir tarifi sözcüklerle göster: değişkenleri, rolleri, araçları ve ayarları, bir komut için neyi sıkılaştıracağı, ve adımları ya da istemi."
+
+#: src/cli/recipe.py
+msgid "The recipe’s name, as tureen recipe list gives it"
+msgstr "Tarifin adı, tureen recipe list’in verdiği gibi"
+
+#: src/cli/recipe.py
+msgid "Run a recipe"
+msgstr "Bir tarifi çalıştır"
+
+#: src/cli/recipe.py
+msgid "Run a kept recipe, or one from a file, with its variables’ values, and print its answer once it is done. Its steps are shown on standard error as they come, and each call is asked about as tureen run asks. An argument that is a file, ends in .json or holds a slash is a file; else it is a recipe’s name. --file and --name say which."
+msgstr "Saklanan bir tarifi ya da bir dosyadaki tarifi değişkenlerinin değerleriyle çalıştır ve bitince yanıtını yazdır. Adımları geldikçe standart hatada gösterilir ve her çağrı tureen run’ın sorduğu gibi sorulur. Dosya olan, .json ile biten ya da eğik çizgi içeren bir bağımsız değişken dosyadır; değilse bir tarifin adıdır. --file ve --name hangisi olduğunu söyler."
+
+#: src/cli/recipe.py
+msgid "NAME|FILE"
+msgstr "AD|DOSYA"
+
+#: src/cli/recipe.py
+msgid "A kept recipe’s name, or a recipe’s file"
+msgstr "Saklanan bir tarifin adı ya da bir tarifin dosyası"
+
+#: src/cli/recipe.py
+msgid "The argument is a file"
+msgstr "Bağımsız değişken bir dosyadır"
+
+#: src/cli/recipe.py
+msgid "The argument is a recipe’s name"
+msgstr "Bağımsız değişken bir tarifin adıdır"
+
+#: src/cli/recipe.py
+msgid "NAME=VALUE"
+msgstr "AD=DEĞER"
+
+#: src/cli/recipe.py
+msgid "A variable’s value: text, a number, yes or no, one of its choices, or @PATH for a file. Once for each variable"
+msgstr "Bir değişkenin değeri: metin, bir sayı, yes ya da no, seçeneklerinden biri ya da bir dosya için @PATH. Her değişken için bir kez"
+
+#: src/cli/recipe.py
+msgid "Print what would run, with the variables filled, and run nothing"
+msgstr "Değişkenler doldurulmuş olarak neyin çalışacağını yazdır ve hiçbir şey çalıştırma"
+
+#: src/cli/recipe.py
+msgid "Import a recipe from a file"
+msgstr "Bir dosyadan tarif içe aktar"
+
+#: src/cli/recipe.py
+msgid "Check a recipe’s JSON file and keep it as a new recipe. What the checks find is said, and nothing is kept."
+msgstr "Bir tarifin JSON dosyasını denetle ve yeni bir tarif olarak sakla. Denetimlerin bulduğu söylenir ve hiçbir şey saklanmaz."
+
+#: src/cli/recipe.py
+msgid "The recipe’s file"
+msgstr "Tarifin dosyası"
+
+#: src/cli/recipe.py
+msgid "Only check it, and say what it would tighten: keep nothing"
+msgstr "Yalnızca denetle ve neyi sıkılaştıracağını söyle: hiçbir şey saklama"
+
+#: src/cli/recipe.py
+msgid "Write a recipe out as a JSON file"
+msgstr "Bir tarifi JSON dosyası olarak yaz"
+
+#: src/cli/recipe.py
+msgid "Write a recipe’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "Bir tarifin belgesini pencerenin dışa aktardığı gibi JSON olarak yaz: standart çıktıya ya da -o ile bir dosyaya."
+
+#: src/cli/recipe.py
+msgid "A new file, or a folder to write it to under the recipe’s name"
+msgstr "Yeni bir dosya ya da tarifin adıyla içine yazılacak bir klasör"
+
+#: src/cli/recipe.py
+msgid "--no-log cannot be given with recipe run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log, recipe run ile verilemez: bir çalıştırma, ne yaptığına bakılabilsin diye her zaman saklanır. Etkinlikte ya da --save ile geçmişte saklanır."
+
+#: src/cli/recipe.py
+msgid "This recipe is a prompt, and no model is bound to the role orchestrator, which runs it. Bind the role in Tureen’s window."
+msgstr "Bu tarif bir istemdir ve onu çalıştıran orchestrator rolüne bağlı bir model yok. Rolü Tureen penceresinde bağlayın."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "There is no recipe named {0}. tureen recipe list gives the recipes."
+msgstr "{0} adlı bir tarif yok. tureen recipe list tarifleri verir."
+
+#: src/cli/recipe.py
+msgid "Not bound"
+msgstr "Bağlı değil"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe"
+msgstr "{0}, tarif tarafından ayarlı"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} ({1})"
+msgstr "{0} ({1})"
+
+#: src/cli/recipe.py
+msgid "No recipe is kept. tureen recipe import FILE adds one."
+msgstr "Saklanan bir tarif yok. tureen recipe import FILE bir tane ekler."
+
+#: src/cli/recipe.py
+msgid "All of Tureen’s tools"
+msgstr "Tureen’in tüm araçları"
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer fails the run."
+msgstr "Sorulacak kimse yokken, yanıt gerektiren bir çağrı çalıştırmayı başarısız kılar."
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer is refused."
+msgstr "Sorulacak kimse yokken, yanıt gerektiren bir çağrı reddedilir."
+
+#: src/cli/recipe.py
+msgid "Its answer must fit a JSON Schema."
+msgstr "Yanıtı bir JSON Schema’ya uymalıdır."
+
+#: src/cli/recipe.py
+msgid "For a command"
+msgstr "Bir komut için"
+
+#: src/cli/recipe.py
+msgid "Nothing was imported."
+msgstr "Hiçbir şey içe aktarılmadı."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} can be imported. Nothing was kept."
+msgstr "{0} içe aktarılabilir. Hiçbir şey saklanmadı."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "Imported {0}."
+msgstr "{0} içe aktarıldı."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe could not be written out: {0}"
+msgstr "Tarif yazılamadı: {0}"
+
+#: src/cli/recipe.py
+msgid "Stopped before the recipe was written out."
+msgstr "Tarif yazılmadan önce durduruldu."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var takes NAME=VALUE, not “{0}”."
+msgstr "--var, “{0}” değil AD=DEĞER alır."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var {0} is given more than once."
+msgstr "--var {0} birden çok kez verildi."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not a number."
+msgstr "{field}: “{value}” bir sayı değil."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: give yes or no, not “{value}”."
+msgstr "{field}: “{value}” değil, yes ya da no verin."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not one of its choices: {choices}."
+msgstr "{field}: “{value}” seçeneklerinden biri değil: {choices}."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: a file is given as --var {name}=@PATH."
+msgstr "{field}: dosya --var {name}=@PATH biçiminde verilir."
+
+#: src/cli/recipe.py
+msgid "It cannot run:"
+msgstr "Çalışamaz:"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe and its values are larger than {0}, the most one request can carry."
+msgstr "Tarif ve değerleri, bir isteğin taşıyabileceği en fazla boyut olan {0} değerinden büyük."
+
+#: src/cli/recipe.py
+msgid "Steps, with the variables filled"
+msgstr "Adımlar, değişkenler doldurulmuş"
+
+#: src/cli/recipe.py
+msgid "Prompt, with the variables filled"
+msgstr "İstem, değişkenler doldurulmuş"
+
+#: src/cli/recipe.py
+msgid "System prompt, with the variables filled"
+msgstr "Sistem istemi, değişkenler doldurulmuş"
+
+#: src/cli/recipe.py
+msgid "Limits and approval, for a command"
+msgstr "Sınırlar ve onay, bir komut için"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe; was {1}"
+msgstr "{0}, tarif tarafından ayarlı; önceden {1}"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, but not asked for this run: --yes {1}"
+msgstr "{0}, ama bu çalıştırmada sorulmaz: --yes {1}"
+
+#: src/cli/recipe.py
+msgid "It can run."
+msgstr "Çalışabilir."
+
+#: src/cli/run.py
+msgid "Its result was not checked: the run did not end with a final answer."
+msgstr "Sonucu denetlenmedi: çalıştırma son bir yanıtla bitmedi."
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "Step {0}"
+msgstr "Adım {0}"

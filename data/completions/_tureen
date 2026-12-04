@@ -2,8 +2,8 @@
 #
 # zsh completion for tureen, Tureen's command line. Installed where zsh looks for completion functions
 # (data/meson.build). The commands and their options are fixed text, kept in step with the command line's parsers
-# by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions, settings and the roles the user
-# added come from `tureen complete`, which asks a Tureen that is running and never starts one: with none running, nothing is
+# by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions, settings, recipes, a recipe's
+# variables and the roles the user added come from `tureen complete`, which asks a Tureen that is running and never starts one: with none running, nothing is
 # offered. compadd quotes each name as one word as it inserts it.
 
 # The names of $1, from a Tureen that is running.
@@ -18,6 +18,14 @@ _tureen_roles() {
   local -a names
   names=(${=2} ${(f)"$(tureen complete $1-roles 2>/dev/null </dev/null)"})
   compadd -a names
+}
+
+# --var: the variables of the recipe named as the first argument, each as NAME=, with nothing after it.
+_tureen_variables() {
+  local -a names
+  [[ -n $line[1] ]] || return 1
+  names=(${(f)"$(tureen complete variables ${(Q)line[1]} 2>/dev/null </dev/null)"})
+  compadd -S '' -a names
 }
 
 # --tools: all, none, or tool names parted by commas.
@@ -68,6 +76,7 @@ _tureen() {
         'hosts:list and test the hosts'
         'image:make images from a prompt'
         'models:list the models a command may use'
+        'recipe:list, show, run, import and export recipes'
         'rules:list the remembered answers to approvals'
         'run:give a model a task to work on with Tureen'\''s tools'
         'search:search a collection for passages'
@@ -240,6 +249,55 @@ _tureen__models() {
     '(- : *)--help[show this help and exit]' \
     '--kind=[the kind of model]:kind:(chat decision image embedding)' \
     $_tureen_run
+}
+
+_tureen__recipe() {
+  _tureen_group recipe list show run import export
+}
+
+_tureen__recipe_list() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--json[print the result as JSON]'
+}
+
+_tureen__recipe_show() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--json[print the result as JSON]' \
+    '1:recipe:_tureen_names recipes'
+}
+
+_tureen__recipe_run() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '(--name)--file[the argument is a file]' \
+    '(--file)--name[the argument is a recipe'\''s name]' \
+    '*--var=[a variable'\''s value, NAME=VALUE or NAME=@PATH]:variable:_tureen_variables' \
+    '--explain[print what would run, and run nothing]' \
+    $_tureen_run \
+    '1:recipe:{ if (( $+opt_args[--file] )); then _files; else _tureen_names recipes; fi }'
+}
+
+_tureen__recipe_import() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--dry-run[only check it, and keep nothing]' \
+    '--json[print the result as JSON]' \
+    '1:file:_files'
+}
+
+_tureen__recipe_export() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '(-o --output)-o+[a new file, or a folder]:path:_files' \
+    '(-o --output)--output=[a new file, or a folder]:path:_files' \
+    '1:recipe:_tureen_names recipes'
 }
 
 _tureen__rules() {

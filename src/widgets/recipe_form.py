@@ -27,6 +27,7 @@ from typing import Callable, Optional
 from gi.repository import Adw, GLib, Gtk, Pango
 
 from ..agent import recipe as recipes
+from ..agent.recipe import form_words, roles_used, run_tools, type_words
 from ..agent.saving import read_number
 from ..allowed_entries import merged
 from ..settings_registry import default_registry
@@ -36,30 +37,15 @@ from .timeline import plain
 
 # The profile a window's recipe run has (`names.run_profile`).
 PROFILE = 'agent'
-# The role a prompt's run asks (`settings_store.ORCHESTRATOR`, which the window does not import).
-ORCHESTRATOR = 'orchestrator'
+# The role a prompt's run asks.
+ORCHESTRATOR = recipes.ORCHESTRATOR
 # A finding's or a refusal's field that names a variable.
 FIELD = re.compile(r'variables\.([A-Za-z_][A-Za-z0-9_]*)')
 
 
-def type_words(kind: str) -> str:
-    """A variable's type, in words."""
-    return {'text': _('Text'), 'number': _('Number'), 'yes_no': _('Yes/No'), 'choice': _('Choice'),
-            'file': _('File')}.get(kind, plain(kind))
-
-
-def form_words(kind: str) -> str:
-    """A recipe's form, in words: fixed steps, or a prompt."""
-    return _('Steps') if kind == recipes.STEPS else _('Prompt')
-
-
 def value_words(value) -> str:
     """A setting's or a default's value as a row says it."""
-    if isinstance(value, bool):
-        return _('Yes') if value else _('No')
-    if value is None:
-        return _('None')
-    return plain(value if isinstance(value, str) else recipes.text_of(value))
+    return plain(recipes.value_words(value))
 
 
 def plain_row(title, subtitle=None) -> Adw.ActionRow:
@@ -138,33 +124,6 @@ def tightens_rows(tightens: Optional[dict], directory, session_tools: Optional[l
             tightened.append(plain_row(_('Tools'), tools_words([name for name in tightens['tools'] if name in have],
                                                                directory)))
     return tightened, changed
-
-
-def steps_of(document: dict) -> list:
-    return [step for step in document.get('steps') or () if isinstance(step, dict)]
-
-
-def roles_used(document: dict) -> list:
-    """The roles a recipe uses: those it names, then those its steps name as text with no placeholder; a prompt's
-    run asks the orchestrator, so a prompt uses it."""
-    found = [name for name in document.get('roles') or {}]
-    if recipes.form(document) == recipes.PROMPT and ORCHESTRATOR not in found:
-        found.append(ORCHESTRATOR)
-    for step in steps_of(document):
-        role = (step.get('args') or {}).get('role') if isinstance(step.get('args'), dict) else None
-        if isinstance(role, str) and role and not recipes.PLACEHOLDER.search(role) and role not in found:
-            found.append(role)
-    return found
-
-
-def run_tools(document: dict) -> Optional[list]:
-    """The tools a run of the recipe needs the session to have on: the recipe's own, else its steps' tools; None for
-    a prompt that names none (it takes the session's as they are)."""
-    if isinstance(document.get('tools'), list):
-        return list(document['tools'])
-    if recipes.form(document) == recipes.STEPS:
-        return list(dict.fromkeys(step.get('tool') for step in steps_of(document) if isinstance(step.get('tool'), str)))
-    return None
 
 
 class VariableRow:

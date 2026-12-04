@@ -41,6 +41,8 @@ KIND, PRESET, ORCHESTRATOR = 'agent', 'conductor', 'orchestrator'
 ANSWER = 'text#1'
 # What `--tools` takes besides names.
 ALL, NONE = 'all', 'none'
+# The `RUN_ERROR.code` of a recipe's answer that does not fit its result (`agent.player.RESULT`).
+RESULT = 'result'
 # The setting `--max-turns` lowers, and the profile a command's run starts from.
 MAX_TURNS = 'limits.max_turns'
 PROFILE = 'cli'
@@ -194,13 +196,13 @@ def start(service, chosen, prompt: str, target: Optional[dict] = None, system: O
     return follow(service, record, [rec.text_part(prompt)], chosen, titles)
 
 
-def follow(service, record: dict, parts: list, chosen, titles: Optional[dict] = None) -> int:
+def follow(service, record: dict, parts: list, chosen, titles: Optional[dict] = None, after=None) -> int:
     """Send a run of `record` with a message of `parts` and follow it as an agent's: its questions asked on the
     terminal (`approver.run`), its steps and calls on standard error with `titles`, the tools' titles by name, its
-    answer (`ANSWER`) on standard output once it completed; the exit status, the closing's figures read (`ending`).
-    `tureen recipe run` follows its runs with it too."""
+    answer (`ANSWER`) on standard output once it completed; the exit status, the closing's figures read (`after`,
+    `ending` unless given). `tureen recipe run` follows its runs with it too, and `recipe_ending`."""
     from . import approver
-    return approver.run(service, record, parts, chosen, after=ending, named=ANSWER, titles=titles or {})
+    return approver.run(service, record, parts, chosen, after=after or ending, named=ANSWER, titles=titles or {})
 
 
 def ending(made, status: int) -> int:
@@ -217,3 +219,29 @@ def ending(made, status: int) -> int:
     if any(ours.get(key) for key in ('limit', 'stuck', 'contextFull')):
         return statuses.LIMIT
     return status
+
+
+def recipe_ending(made, status: int) -> int:
+    """The exit status of a recipe's run (`tureen recipe run`), its closing read as `ending` reads an agent's, with
+    what only a recipe's run has. Failed at a step that could not be filled or did not fit its tool (`invalid`), or
+    on an answer that does not fit the recipe's result (`result`), it failed: a failure, not bad arguments. For
+    `result`, the answer that did not fit (Tureen's metadata `answer`) is printed on standard output all the same, the
+    validation's words having been said on standard error. A run that completed with its result not checked
+    (`resultChecked` false: at a limit, stuck, its context full or its question unanswered) says so."""
+    from ..engine import events as ev
+    from ..engine import names
+    closing = made.printer.closing or {}
+    ours = (closing.get('metadata') or {}).get(ev.TUREEN) or {}
+    if closing.get('type') == ev.RUN_ERROR:
+        code = closing.get('code')
+        if code == RESULT and isinstance(ours.get('answer'), str) and not made.options.json:
+            try:
+                made.printer.finish_answer(ours['answer'])
+            except OSError:
+                return statuses.FAILED
+        if code in (names.INVALID, RESULT) and status == statuses.USAGE:
+            return statuses.FAILED
+        return status
+    if ours.get('resultChecked') is False:
+        made.printer.say(_('Its result was not checked: the run did not end with a final answer.'))
+    return ending(made, status)

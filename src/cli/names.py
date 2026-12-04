@@ -4,7 +4,7 @@ imports nothing, as the launcher reads it before anything else is loaded.
 `COMMANDS` is the one list: the parser (`cli.main`) registers a module of this package for each name, and the
 launcher sends each to the command line. A later command adds its module and its name here."""
 
-COMMANDS = ('chat', 'collections', 'decide', 'history', 'hosts', 'image', 'models', 'rules', 'run', 'search', 'settings', 'tools')
+COMMANDS = ('chat', 'collections', 'decide', 'history', 'hosts', 'image', 'models', 'recipe', 'rules', 'run', 'search', 'settings', 'tools')
 # The hidden command, in no help: the names a shell's completion offers (`cli.complete`).
 COMPLETE = 'complete'
 # The command line's own options with no command, which the window (GApplication) no longer takes: `--help` is the

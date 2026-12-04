@@ -316,6 +316,8 @@ case $2 in
     sessions) printf '%s\\n' 'abc-123' ;;
     settings) printf '%s\\n' 'activity.keep_days' ;;
     chat-roles) printf '%s\\n' 'poet' ;;
+    recipes) printf '%s\\n' 'Weekly report' ;;
+    variables) [ "$3" = 'Weekly report' ] && printf '%s\\n' 'topic=' 'tone=' ;;
 esac
 '''
 
@@ -399,6 +401,26 @@ class BashTests(unittest.TestCase):
                                   text=True, timeout=60, env={'PATH': '/usr/bin:/bin'})
             self.assertEqual(made.stdout, name)
 
+    def test_recipes_their_variables_and_files(self):
+        replies, asked = self.complete(['tureen', 'recipe', ''], ['tureen', 'recipe', 'run', ''],
+                                       ['tureen', 'recipe', 'run', 'Weekly\\ report', '--var', ''],
+                                       ['tureen', 'recipe', 'run', "'Weekly report'", '--var', 'x=1', '--var', 't'],
+                                       ['tureen', 'recipe', 'run', '--file', 'dri'],
+                                       ['tureen', 'recipe', 'run', '--file', 'driver.sh', '--var', ''],
+                                       ['tureen', 'recipe', 'import', 'dri'],
+                                       ['tureen', 'recipe', 'export', 'Weekly\\ report', '-o', 'dri'],
+                                       ['tureen', 'recipe', 'show', 'W'], ['tureen', 'recipe', 'run', '--'])
+        self.assertEqual(replies[0], ['list', 'show', 'run', 'import', 'export'])
+        self.assertEqual(replies[1], ['Weekly\\ report'])
+        self.assertEqual(replies[2:4], [['topic=', 'tone='], ['topic=', 'tone=']])
+        self.assertEqual(replies[4:8], [['driver.sh'], [], ['driver.sh'], ['driver.sh']])
+        self.assertEqual(replies[8], ['Weekly\\ report'])
+        self.assertEqual(replies[9], ['--help', '--file', '--name', '--var', '--explain', '--json', '--trace',
+                                      '--no-stream', '--yes', '--ask-window', '--save', '--no-log'])
+        self.assertEqual(asked, ['complete recipes ', 'complete variables Weekly report ',
+                                 'complete variables Weekly report t', 'complete variables driver.sh ',
+                                 'complete recipes W'])
+
     def test_files_where_an_option_takes_a_file(self):
         replies, asked = self.complete(['tureen', 'chat', '--image', 'dri'],
                                        ['tureen', 'tools', 'call', 'x', '--args', '@dri'],
@@ -440,6 +462,21 @@ class HelperTests(Case):
         self.assertEqual(self.complete('chat-roles'), [])
         client.connection.call('test/role', {'name': 'poet', 'kind': 'chat'}, WAIT)
         self.assertEqual((self.complete('chat-roles'), self.complete('decision-roles')), (['poet'], []))
+
+    def test_recipes_and_a_recipe_s_variables(self):
+        client = self.client()
+        self.assertEqual(self.complete('recipes'), [])
+        for name in ('Weekly report', 'Wider'):
+            client.put_recipe({'document': {'format': 1, 'name': name, 'prompt': 'Say {{topic}} {{tone}}.',
+                                            'variables': [{'name': 'topic', 'type': 'text'},
+                                                          {'name': 'tone', 'type': 'text', 'default': 'plain'}]}})
+        self.assertEqual(sorted(self.complete('recipes')), ['Weekly report', 'Wider'])
+        self.assertEqual(self.complete('recipes', 'Wee'), ['Weekly report'])
+        self.assertEqual(self.complete('variables', 'weekly report'), ['topic=', 'tone='])
+        self.assertEqual(self.complete('variables', 'Weekly report', 'to'), ['topic=', 'tone='])
+        self.assertEqual(self.complete('variables', 'Weekly report', 'top'), ['topic='])
+        self.assertEqual(self.complete('variables', 'Nothing'), [])
+        self.assertEqual(self.complete('variables'), [])
 
     def test_a_prefix_keeps_the_names_that_begin_with_it(self):
         self.add_host('Lab Box', shortName='lab')

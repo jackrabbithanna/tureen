@@ -7943,3 +7943,247 @@ msgstr "{field}: 파일 {0}을(를) 읽을 수 없습니다: {1}"
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}: {0}은(는) Tureen에 보내는 파일의 최대 크기인 {1}보다 큽니다."
+
+#: src/cli/recipe.py
+msgid "List, show, run, import and export recipes"
+msgstr "레시피 나열, 표시, 실행, 가져오기, 내보내기"
+
+#: src/cli/recipe.py
+msgid "Tureen’s recipes: fixed steps replayed with no model, or a prompt a model works on with Tureen’s tools, each with variables. They are made and changed in Tureen’s window, and moved as JSON files."
+msgstr "Tureen의 레시피: 모델 없이 다시 실행되는 고정된 단계, 또는 모델이 Tureen의 도구로 작업하는 프롬프트이며, 각각 변수를 가집니다. Tureen 창에서 만들고 바꾸며, JSON 파일로 옮깁니다."
+
+#: src/cli/recipe.py
+msgid "List the recipes"
+msgstr "레시피 나열"
+
+#: src/cli/recipe.py
+msgid "List the recipes kept: each one’s name, form, how many variables it has, and its description."
+msgstr "보관된 레시피를 나열합니다: 각각의 이름, 형식, 변수 개수, 설명."
+
+#: src/cli/recipe.py
+msgid "Show a recipe"
+msgstr "레시피 표시"
+
+#: src/cli/recipe.py
+msgid "Show a recipe in words: its variables, roles, tools and settings, what it would tighten for a command, and its steps or its prompt."
+msgstr "레시피를 말로 표시합니다: 변수, 역할, 도구와 설정, 명령에 대해 강화할 항목, 그리고 단계 또는 프롬프트."
+
+#: src/cli/recipe.py
+msgid "The recipe’s name, as tureen recipe list gives it"
+msgstr "tureen recipe list가 보여 주는 레시피 이름"
+
+#: src/cli/recipe.py
+msgid "Run a recipe"
+msgstr "레시피 실행"
+
+#: src/cli/recipe.py
+msgid "Run a kept recipe, or one from a file, with its variables’ values, and print its answer once it is done. Its steps are shown on standard error as they come, and each call is asked about as tureen run asks. An argument that is a file, ends in .json or holds a slash is a file; else it is a recipe’s name. --file and --name say which."
+msgstr "보관된 레시피나 파일의 레시피를 변수 값과 함께 실행하고, 끝나면 답을 출력합니다. 단계는 오는 대로 표준 오류에 표시되며, 각 호출은 tureen run처럼 묻습니다. 파일이거나 .json으로 끝나거나 슬래시를 포함한 인수는 파일이고, 그 밖에는 레시피 이름입니다. --file과 --name으로 어느 쪽인지 정합니다."
+
+#: src/cli/recipe.py
+msgid "NAME|FILE"
+msgstr "이름|파일"
+
+#: src/cli/recipe.py
+msgid "A kept recipe’s name, or a recipe’s file"
+msgstr "보관된 레시피의 이름 또는 레시피 파일"
+
+#: src/cli/recipe.py
+msgid "The argument is a file"
+msgstr "인수는 파일"
+
+#: src/cli/recipe.py
+msgid "The argument is a recipe’s name"
+msgstr "인수는 레시피 이름"
+
+#: src/cli/recipe.py
+msgid "NAME=VALUE"
+msgstr "이름=값"
+
+#: src/cli/recipe.py
+msgid "A variable’s value: text, a number, yes or no, one of its choices, or @PATH for a file. Once for each variable"
+msgstr "변수의 값: 텍스트, 숫자, yes 또는 no, 선택지 중 하나, 파일이면 @PATH. 변수마다 한 번"
+
+#: src/cli/recipe.py
+msgid "Print what would run, with the variables filled, and run nothing"
+msgstr "변수를 채워 실행될 내용을 출력하고, 아무것도 실행하지 않음"
+
+#: src/cli/recipe.py
+msgid "Import a recipe from a file"
+msgstr "파일에서 레시피 가져오기"
+
+#: src/cli/recipe.py
+msgid "Check a recipe’s JSON file and keep it as a new recipe. What the checks find is said, and nothing is kept."
+msgstr "레시피의 JSON 파일을 검사하고 새 레시피로 보관합니다. 검사에서 찾은 것이 있으면 알리고, 아무것도 보관하지 않습니다."
+
+#: src/cli/recipe.py
+msgid "The recipe’s file"
+msgstr "레시피 파일"
+
+#: src/cli/recipe.py
+msgid "Only check it, and say what it would tighten: keep nothing"
+msgstr "검사만 하고 강화할 항목을 알림: 아무것도 보관하지 않음"
+
+#: src/cli/recipe.py
+msgid "Write a recipe out as a JSON file"
+msgstr "레시피를 JSON 파일로 내보내기"
+
+#: src/cli/recipe.py
+msgid "Write a recipe’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "레시피 문서를 창이 내보내는 것과 같은 JSON으로 씁니다: 표준 출력으로, 또는 -o로 파일에."
+
+#: src/cli/recipe.py
+msgid "A new file, or a folder to write it to under the recipe’s name"
+msgstr "새 파일, 또는 레시피 이름으로 쓸 폴더"
+
+#: src/cli/recipe.py
+msgid "--no-log cannot be given with recipe run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log는 recipe run과 함께 줄 수 없습니다: 실행은 무엇을 했는지 볼 수 있도록 항상 보관됩니다. 활동에, 또는 --save를 주면 기록에 보관됩니다."
+
+#: src/cli/recipe.py
+msgid "This recipe is a prompt, and no model is bound to the role orchestrator, which runs it. Bind the role in Tureen’s window."
+msgstr "이 레시피는 프롬프트이며, 이를 실행하는 역할 orchestrator에 연결된 모델이 없습니다. Tureen 창에서 역할을 연결하세요."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "There is no recipe named {0}. tureen recipe list gives the recipes."
+msgstr "{0}라는 이름의 레시피가 없습니다. tureen recipe list가 레시피를 보여 줍니다."
+
+#: src/cli/recipe.py
+msgid "Not bound"
+msgstr "연결되지 않음"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe"
+msgstr "{0}, 레시피가 정함"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} ({1})"
+msgstr "{0} ({1})"
+
+#: src/cli/recipe.py
+msgid "No recipe is kept. tureen recipe import FILE adds one."
+msgstr "보관된 레시피가 없습니다. tureen recipe import FILE로 추가합니다."
+
+#: src/cli/recipe.py
+msgid "All of Tureen’s tools"
+msgstr "Tureen의 모든 도구"
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer fails the run."
+msgstr "물어볼 사람이 없으면, 답이 필요한 호출은 실행을 실패시킵니다."
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer is refused."
+msgstr "물어볼 사람이 없으면, 답이 필요한 호출은 거부됩니다."
+
+#: src/cli/recipe.py
+msgid "Its answer must fit a JSON Schema."
+msgstr "답은 JSON Schema에 맞아야 합니다."
+
+#: src/cli/recipe.py
+msgid "For a command"
+msgstr "명령의 경우"
+
+#: src/cli/recipe.py
+msgid "Nothing was imported."
+msgstr "아무것도 가져오지 않았습니다."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} can be imported. Nothing was kept."
+msgstr "{0}을(를) 가져올 수 있습니다. 아무것도 보관하지 않았습니다."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "Imported {0}."
+msgstr "{0}을(를) 가져왔습니다."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe could not be written out: {0}"
+msgstr "레시피를 내보낼 수 없었습니다: {0}"
+
+#: src/cli/recipe.py
+msgid "Stopped before the recipe was written out."
+msgstr "레시피를 내보내기 전에 멈췄습니다."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var takes NAME=VALUE, not “{0}”."
+msgstr "--var는 이름=값을 받습니다. “{0}”이(가) 아닙니다."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var {0} is given more than once."
+msgstr "--var {0}이(가) 두 번 이상 주어졌습니다."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not a number."
+msgstr "{field}: “{value}”은(는) 숫자가 아닙니다."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: give yes or no, not “{value}”."
+msgstr "{field}: yes 또는 no를 주세요. “{value}”이(가) 아닙니다."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not one of its choices: {choices}."
+msgstr "{field}: “{value}”은(는) 선택지에 없습니다: {choices}."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: a file is given as --var {name}=@PATH."
+msgstr "{field}: 파일은 --var {name}=@PATH 형식으로 줍니다."
+
+#: src/cli/recipe.py
+msgid "It cannot run:"
+msgstr "실행할 수 없습니다:"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe and its values are larger than {0}, the most one request can carry."
+msgstr "레시피와 그 값이 한 요청이 담을 수 있는 최대인 {0}보다 큽니다."
+
+#: src/cli/recipe.py
+msgid "Steps, with the variables filled"
+msgstr "단계 (변수를 채움)"
+
+#: src/cli/recipe.py
+msgid "Prompt, with the variables filled"
+msgstr "프롬프트 (변수를 채움)"
+
+#: src/cli/recipe.py
+msgid "System prompt, with the variables filled"
+msgstr "시스템 프롬프트 (변수를 채움)"
+
+#: src/cli/recipe.py
+msgid "Limits and approval, for a command"
+msgstr "제한과 승인 (명령의 경우)"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe; was {1}"
+msgstr "{0}, 레시피가 정함; 원래 {1}"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, but not asked for this run: --yes {1}"
+msgstr "{0}, 하지만 이번 실행에서는 묻지 않음: --yes {1}"
+
+#: src/cli/recipe.py
+msgid "It can run."
+msgstr "실행할 수 있습니다."
+
+#: src/cli/run.py
+msgid "Its result was not checked: the run did not end with a final answer."
+msgstr "결과를 검사하지 않았습니다: 실행이 최종 답으로 끝나지 않았습니다."
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "Step {0}"
+msgstr "단계 {0}"

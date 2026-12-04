@@ -8174,3 +8174,247 @@ msgstr "{field}: δεν ήταν δυνατή η ανάγνωση του αρχ�
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}: το {0} είναι μεγαλύτερο από {1}, το μέγιστο για ένα αρχείο που αποστέλλεται στο Tureen."
+
+#: src/cli/recipe.py
+msgid "List, show, run, import and export recipes"
+msgstr "Λίστα, εμφάνιση, εκτέλεση, εισαγωγή και εξαγωγή συνταγών"
+
+#: src/cli/recipe.py
+msgid "Tureen’s recipes: fixed steps replayed with no model, or a prompt a model works on with Tureen’s tools, each with variables. They are made and changed in Tureen’s window, and moved as JSON files."
+msgstr "Οι συνταγές του Tureen: σταθερά βήματα που επαναλαμβάνονται χωρίς μοντέλο, ή μια προτροπή πάνω στην οποία δουλεύει ένα μοντέλο με τα εργαλεία του Tureen, η καθεμία με μεταβλητές. Φτιάχνονται και αλλάζουν στο παράθυρο του Tureen, και μεταφέρονται ως αρχεία JSON."
+
+#: src/cli/recipe.py
+msgid "List the recipes"
+msgstr "Λίστα των συνταγών"
+
+#: src/cli/recipe.py
+msgid "List the recipes kept: each one’s name, form, how many variables it has, and its description."
+msgstr "Λίστα των συνταγών που κρατιούνται: το όνομα, η μορφή, πόσες μεταβλητές έχει και η περιγραφή της καθεμίας."
+
+#: src/cli/recipe.py
+msgid "Show a recipe"
+msgstr "Εμφάνιση μιας συνταγής"
+
+#: src/cli/recipe.py
+msgid "Show a recipe in words: its variables, roles, tools and settings, what it would tighten for a command, and its steps or its prompt."
+msgstr "Εμφάνιση μιας συνταγής με λόγια: οι μεταβλητές, οι ρόλοι, τα εργαλεία και οι ρυθμίσεις της, τι θα αυστηροποιούσε για μια εντολή, και τα βήματα ή η προτροπή της."
+
+#: src/cli/recipe.py
+msgid "The recipe’s name, as tureen recipe list gives it"
+msgstr "Το όνομα της συνταγής, όπως το δίνει το tureen recipe list"
+
+#: src/cli/recipe.py
+msgid "Run a recipe"
+msgstr "Εκτέλεση μιας συνταγής"
+
+#: src/cli/recipe.py
+msgid "Run a kept recipe, or one from a file, with its variables’ values, and print its answer once it is done. Its steps are shown on standard error as they come, and each call is asked about as tureen run asks. An argument that is a file, ends in .json or holds a slash is a file; else it is a recipe’s name. --file and --name say which."
+msgstr "Εκτέλεση μιας συνταγής που κρατιέται, ή μιας από αρχείο, με τις τιμές των μεταβλητών της, και εκτύπωση της απάντησής της μόλις τελειώσει. Τα βήματά της εμφανίζονται στο τυπικό σφάλμα καθώς έρχονται, και για κάθε κλήση γίνεται ερώτηση όπως ρωτά το tureen run. Ένα όρισμα που είναι αρχείο, τελειώνει σε .json ή περιέχει κάθετο είναι αρχείο· αλλιώς είναι όνομα συνταγής. Τα --file και --name ορίζουν ποιο."
+
+#: src/cli/recipe.py
+msgid "NAME|FILE"
+msgstr "ΟΝΟΜΑ|ΑΡΧΕΙΟ"
+
+#: src/cli/recipe.py
+msgid "A kept recipe’s name, or a recipe’s file"
+msgstr "Το όνομα μιας συνταγής που κρατιέται, ή το αρχείο μιας συνταγής"
+
+#: src/cli/recipe.py
+msgid "The argument is a file"
+msgstr "Το όρισμα είναι αρχείο"
+
+#: src/cli/recipe.py
+msgid "The argument is a recipe’s name"
+msgstr "Το όρισμα είναι όνομα συνταγής"
+
+#: src/cli/recipe.py
+msgid "NAME=VALUE"
+msgstr "ΟΝΟΜΑ=ΤΙΜΗ"
+
+#: src/cli/recipe.py
+msgid "A variable’s value: text, a number, yes or no, one of its choices, or @PATH for a file. Once for each variable"
+msgstr "Η τιμή μιας μεταβλητής: κείμενο, αριθμός, yes ή no, μία από τις επιλογές της, ή @PATH για αρχείο. Μία φορά για κάθε μεταβλητή"
+
+#: src/cli/recipe.py
+msgid "Print what would run, with the variables filled, and run nothing"
+msgstr "Εκτύπωση του τι θα εκτελούνταν, με τις μεταβλητές συμπληρωμένες, χωρίς να εκτελεστεί τίποτα"
+
+#: src/cli/recipe.py
+msgid "Import a recipe from a file"
+msgstr "Εισαγωγή μιας συνταγής από αρχείο"
+
+#: src/cli/recipe.py
+msgid "Check a recipe’s JSON file and keep it as a new recipe. What the checks find is said, and nothing is kept."
+msgstr "Έλεγχος του αρχείου JSON μιας συνταγής και διατήρησή του ως νέας συνταγής. Ό,τι βρίσκουν οι έλεγχοι λέγεται, και τίποτα δεν κρατιέται."
+
+#: src/cli/recipe.py
+msgid "The recipe’s file"
+msgstr "Το αρχείο της συνταγής"
+
+#: src/cli/recipe.py
+msgid "Only check it, and say what it would tighten: keep nothing"
+msgstr "Μόνο έλεγχος, και τι θα αυστηροποιούσε: να μην κρατηθεί τίποτα"
+
+#: src/cli/recipe.py
+msgid "Write a recipe out as a JSON file"
+msgstr "Εγγραφή μιας συνταγής ως αρχείου JSON"
+
+#: src/cli/recipe.py
+msgid "Write a recipe’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "Εγγραφή του εγγράφου μιας συνταγής ως JSON, όπως το εξάγει το παράθυρο: στην τυπική έξοδο, ή σε αρχείο με το -o."
+
+#: src/cli/recipe.py
+msgid "A new file, or a folder to write it to under the recipe’s name"
+msgstr "Ένα νέο αρχείο, ή ένας φάκελος όπου θα γραφτεί με το όνομα της συνταγής"
+
+#: src/cli/recipe.py
+msgid "--no-log cannot be given with recipe run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "Το --no-log δεν μπορεί να δοθεί με το recipe run: μια εκτέλεση κρατιέται πάντα, ώστε να μπορεί κανείς να δει τι έκανε. Κρατιέται στη δραστηριότητα, ή στο ιστορικό με το --save."
+
+#: src/cli/recipe.py
+msgid "This recipe is a prompt, and no model is bound to the role orchestrator, which runs it. Bind the role in Tureen’s window."
+msgstr "Αυτή η συνταγή είναι προτροπή, και κανένα μοντέλο δεν είναι δεμένο στον ρόλο orchestrator, που την εκτελεί. Δέστε τον ρόλο στο παράθυρο του Tureen."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "There is no recipe named {0}. tureen recipe list gives the recipes."
+msgstr "Δεν υπάρχει συνταγή με όνομα {0}. Το tureen recipe list δίνει τις συνταγές."
+
+#: src/cli/recipe.py
+msgid "Not bound"
+msgstr "Δεν είναι δεμένος"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe"
+msgstr "{0}, ορισμένο από τη συνταγή"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} ({1})"
+msgstr "{0} ({1})"
+
+#: src/cli/recipe.py
+msgid "No recipe is kept. tureen recipe import FILE adds one."
+msgstr "Δεν κρατιέται καμία συνταγή. Το tureen recipe import FILE προσθέτει μία."
+
+#: src/cli/recipe.py
+msgid "All of Tureen’s tools"
+msgstr "Όλα τα εργαλεία του Tureen"
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer fails the run."
+msgstr "Χωρίς κανέναν να ρωτηθεί, μια κλήση που χρειάζεται απάντηση κάνει την εκτέλεση να αποτύχει."
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer is refused."
+msgstr "Χωρίς κανέναν να ρωτηθεί, μια κλήση που χρειάζεται απάντηση απορρίπτεται."
+
+#: src/cli/recipe.py
+msgid "Its answer must fit a JSON Schema."
+msgstr "Η απάντησή της πρέπει να ταιριάζει σε ένα JSON Schema."
+
+#: src/cli/recipe.py
+msgid "For a command"
+msgstr "Για μια εντολή"
+
+#: src/cli/recipe.py
+msgid "Nothing was imported."
+msgstr "Δεν εισήχθη τίποτα."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} can be imported. Nothing was kept."
+msgstr "Η {0} μπορεί να εισαχθεί. Δεν κρατήθηκε τίποτα."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "Imported {0}."
+msgstr "Εισήχθη η {0}."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe could not be written out: {0}"
+msgstr "Η συνταγή δεν μπόρεσε να γραφτεί: {0}"
+
+#: src/cli/recipe.py
+msgid "Stopped before the recipe was written out."
+msgstr "Σταμάτησε πριν γραφτεί η συνταγή."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var takes NAME=VALUE, not “{0}”."
+msgstr "Το --var παίρνει ΟΝΟΜΑ=ΤΙΜΗ, όχι «{0}»."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var {0} is given more than once."
+msgstr "Το --var {0} δίνεται περισσότερες από μία φορές."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not a number."
+msgstr "{field}: το «{value}» δεν είναι αριθμός."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: give yes or no, not “{value}”."
+msgstr "{field}: δώστε yes ή no, όχι «{value}»."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not one of its choices: {choices}."
+msgstr "{field}: το «{value}» δεν είναι μία από τις επιλογές της: {choices}."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: a file is given as --var {name}=@PATH."
+msgstr "{field}: ένα αρχείο δίνεται ως --var {name}=@PATH."
+
+#: src/cli/recipe.py
+msgid "It cannot run:"
+msgstr "Δεν μπορεί να εκτελεστεί:"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe and its values are larger than {0}, the most one request can carry."
+msgstr "Η συνταγή και οι τιμές της είναι μεγαλύτερες από {0}, το μέγιστο που μπορεί να μεταφέρει ένα αίτημα."
+
+#: src/cli/recipe.py
+msgid "Steps, with the variables filled"
+msgstr "Βήματα, με τις μεταβλητές συμπληρωμένες"
+
+#: src/cli/recipe.py
+msgid "Prompt, with the variables filled"
+msgstr "Προτροπή, με τις μεταβλητές συμπληρωμένες"
+
+#: src/cli/recipe.py
+msgid "System prompt, with the variables filled"
+msgstr "Προτροπή συστήματος, με τις μεταβλητές συμπληρωμένες"
+
+#: src/cli/recipe.py
+msgid "Limits and approval, for a command"
+msgstr "Όρια και έγκριση, για μια εντολή"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe; was {1}"
+msgstr "{0}, ορισμένο από τη συνταγή· ήταν {1}"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, but not asked for this run: --yes {1}"
+msgstr "{0}, αλλά χωρίς ερώτηση για αυτή την εκτέλεση: --yes {1}"
+
+#: src/cli/recipe.py
+msgid "It can run."
+msgstr "Μπορεί να εκτελεστεί."
+
+#: src/cli/run.py
+msgid "Its result was not checked: the run did not end with a final answer."
+msgstr "Το αποτέλεσμά της δεν ελέγχθηκε: η εκτέλεση δεν τελείωσε με τελική απάντηση."
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "Step {0}"
+msgstr "Βήμα {0}"

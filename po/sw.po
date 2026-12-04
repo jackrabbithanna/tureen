@@ -8137,3 +8137,247 @@ msgstr "{field}: faili {0} halikuweza kusomwa: {1}"
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}: {0} ni kubwa kuliko {1}, kiwango cha juu cha faili inayotumwa kwa Tureen."
+
+#: src/cli/recipe.py
+msgid "List, show, run, import and export recipes"
+msgstr "Orodhesha, onyesha, endesha, leta na peleka mapishi"
+
+#: src/cli/recipe.py
+msgid "Tureen’s recipes: fixed steps replayed with no model, or a prompt a model works on with Tureen’s tools, each with variables. They are made and changed in Tureen’s window, and moved as JSON files."
+msgstr "Mapishi ya Tureen: hatua zisizobadilika zinazorudiwa bila modeli, au ingizo ambalo modeli hulifanyia kazi kwa zana za Tureen, kila moja likiwa na vigeu. Hutengenezwa na kubadilishwa kwenye dirisha la Tureen, na kuhamishwa kama faili za JSON."
+
+#: src/cli/recipe.py
+msgid "List the recipes"
+msgstr "Orodhesha mapishi"
+
+#: src/cli/recipe.py
+msgid "List the recipes kept: each one’s name, form, how many variables it has, and its description."
+msgstr "Orodhesha mapishi yaliyohifadhiwa: jina la kila moja, muundo wake, idadi ya vigeu vyake, na maelezo yake."
+
+#: src/cli/recipe.py
+msgid "Show a recipe"
+msgstr "Onyesha mapishi"
+
+#: src/cli/recipe.py
+msgid "Show a recipe in words: its variables, roles, tools and settings, what it would tighten for a command, and its steps or its prompt."
+msgstr "Onyesha mapishi kwa maneno: vigeu vyake, majukumu, zana na mipangilio, kile ambacho yangebana kwa amri, na hatua zake au ingizo lake."
+
+#: src/cli/recipe.py
+msgid "The recipe’s name, as tureen recipe list gives it"
+msgstr "Jina la mapishi, kama tureen recipe list inavyolitoa"
+
+#: src/cli/recipe.py
+msgid "Run a recipe"
+msgstr "Endesha mapishi"
+
+#: src/cli/recipe.py
+msgid "Run a kept recipe, or one from a file, with its variables’ values, and print its answer once it is done. Its steps are shown on standard error as they come, and each call is asked about as tureen run asks. An argument that is a file, ends in .json or holds a slash is a file; else it is a recipe’s name. --file and --name say which."
+msgstr "Endesha mapishi yaliyohifadhiwa, au ya kutoka faili, kwa thamani za vigeu vyake, na uchapishe jibu lake yanapokamilika. Hatua zake huonyeshwa kwenye hitilafu ya kawaida zinapokuja, na kila mwito huulizwa kama tureen run inavyouliza. Hoja iliyo faili, inayoishia kwa .json au yenye mkwaju ni faili; vinginevyo ni jina la mapishi. --file na --name husema ni ipi."
+
+#: src/cli/recipe.py
+msgid "NAME|FILE"
+msgstr "JINA|FAILI"
+
+#: src/cli/recipe.py
+msgid "A kept recipe’s name, or a recipe’s file"
+msgstr "Jina la mapishi yaliyohifadhiwa, au faili ya mapishi"
+
+#: src/cli/recipe.py
+msgid "The argument is a file"
+msgstr "Hoja ni faili"
+
+#: src/cli/recipe.py
+msgid "The argument is a recipe’s name"
+msgstr "Hoja ni jina la mapishi"
+
+#: src/cli/recipe.py
+msgid "NAME=VALUE"
+msgstr "JINA=THAMANI"
+
+#: src/cli/recipe.py
+msgid "A variable’s value: text, a number, yes or no, one of its choices, or @PATH for a file. Once for each variable"
+msgstr "Thamani ya kigeu: maandishi, nambari, yes au no, mojawapo ya chaguo zake, au @PATH kwa faili. Mara moja kwa kila kigeu"
+
+#: src/cli/recipe.py
+msgid "Print what would run, with the variables filled, and run nothing"
+msgstr "Chapisha kile ambacho kingeendeshwa, vigeu vikiwa vimejazwa, na usiendeshe chochote"
+
+#: src/cli/recipe.py
+msgid "Import a recipe from a file"
+msgstr "Leta mapishi kutoka faili"
+
+#: src/cli/recipe.py
+msgid "Check a recipe’s JSON file and keep it as a new recipe. What the checks find is said, and nothing is kept."
+msgstr "Kagua faili ya JSON ya mapishi na uihifadhi kama mapishi mapya. Kile ukaguzi unachopata husemwa, na hakuna kinachohifadhiwa."
+
+#: src/cli/recipe.py
+msgid "The recipe’s file"
+msgstr "Faili ya mapishi"
+
+#: src/cli/recipe.py
+msgid "Only check it, and say what it would tighten: keep nothing"
+msgstr "Kagua tu, na useme kile ambacho yangebana: usihifadhi chochote"
+
+#: src/cli/recipe.py
+msgid "Write a recipe out as a JSON file"
+msgstr "Andika mapishi kama faili ya JSON"
+
+#: src/cli/recipe.py
+msgid "Write a recipe’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "Andika hati ya mapishi kama JSON, kama dirisha linavyoipeleka: kwenye towe la kawaida, au kwenye faili kwa -o."
+
+#: src/cli/recipe.py
+msgid "A new file, or a folder to write it to under the recipe’s name"
+msgstr "Faili mpya, au folda ya kuiandikia kwa jina la mapishi"
+
+#: src/cli/recipe.py
+msgid "--no-log cannot be given with recipe run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log haiwezi kutolewa pamoja na recipe run: uendeshaji huhifadhiwa daima, ili kilichofanywa kiweze kutazamwa. Huhifadhiwa kwenye shughuli, au kwenye historia kwa --save."
+
+#: src/cli/recipe.py
+msgid "This recipe is a prompt, and no model is bound to the role orchestrator, which runs it. Bind the role in Tureen’s window."
+msgstr "Mapishi haya ni ingizo, na hakuna modeli iliyofungwa kwa jukumu orchestrator, linaloyaendesha. Funga jukumu kwenye dirisha la Tureen."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "There is no recipe named {0}. tureen recipe list gives the recipes."
+msgstr "Hakuna mapishi yanayoitwa {0}. tureen recipe list hutoa mapishi."
+
+#: src/cli/recipe.py
+msgid "Not bound"
+msgstr "Haijafungwa"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe"
+msgstr "{0}, imewekwa na mapishi"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} ({1})"
+msgstr "{0} ({1})"
+
+#: src/cli/recipe.py
+msgid "No recipe is kept. tureen recipe import FILE adds one."
+msgstr "Hakuna mapishi yaliyohifadhiwa. tureen recipe import FILE huongeza moja."
+
+#: src/cli/recipe.py
+msgid "All of Tureen’s tools"
+msgstr "Zana zote za Tureen"
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer fails the run."
+msgstr "Bila mtu wa kuulizwa, mwito unaohitaji jibu hushindisha uendeshaji."
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer is refused."
+msgstr "Bila mtu wa kuulizwa, mwito unaohitaji jibu hukataliwa."
+
+#: src/cli/recipe.py
+msgid "Its answer must fit a JSON Schema."
+msgstr "Jibu lake lazima lilingane na JSON Schema."
+
+#: src/cli/recipe.py
+msgid "For a command"
+msgstr "Kwa amri"
+
+#: src/cli/recipe.py
+msgid "Nothing was imported."
+msgstr "Hakuna kilicholetwa."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} can be imported. Nothing was kept."
+msgstr "{0} yanaweza kuletwa. Hakuna kilichohifadhiwa."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "Imported {0}."
+msgstr "{0} yameletwa."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe could not be written out: {0}"
+msgstr "Mapishi hayakuweza kuandikwa: {0}"
+
+#: src/cli/recipe.py
+msgid "Stopped before the recipe was written out."
+msgstr "Imesimamishwa kabla mapishi hayajaandikwa."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var takes NAME=VALUE, not “{0}”."
+msgstr "--var huchukua JINA=THAMANI, si “{0}”."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var {0} is given more than once."
+msgstr "--var {0} imetolewa zaidi ya mara moja."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not a number."
+msgstr "{field}: “{value}” si nambari."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: give yes or no, not “{value}”."
+msgstr "{field}: toa yes au no, si “{value}”."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not one of its choices: {choices}."
+msgstr "{field}: “{value}” si mojawapo ya chaguo zake: {choices}."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: a file is given as --var {name}=@PATH."
+msgstr "{field}: faili hutolewa kama --var {name}=@PATH."
+
+#: src/cli/recipe.py
+msgid "It cannot run:"
+msgstr "Haiwezi kuendeshwa:"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe and its values are larger than {0}, the most one request can carry."
+msgstr "Mapishi na thamani zake ni makubwa kuliko {0}, kiwango cha juu ombi moja linachoweza kubeba."
+
+#: src/cli/recipe.py
+msgid "Steps, with the variables filled"
+msgstr "Hatua, vigeu vikiwa vimejazwa"
+
+#: src/cli/recipe.py
+msgid "Prompt, with the variables filled"
+msgstr "Ingizo, vigeu vikiwa vimejazwa"
+
+#: src/cli/recipe.py
+msgid "System prompt, with the variables filled"
+msgstr "Ingizo la mfumo, vigeu vikiwa vimejazwa"
+
+#: src/cli/recipe.py
+msgid "Limits and approval, for a command"
+msgstr "Mipaka na idhini, kwa amri"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe; was {1}"
+msgstr "{0}, imewekwa na mapishi; ilikuwa {1}"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, but not asked for this run: --yes {1}"
+msgstr "{0}, lakini haiulizwi kwa uendeshaji huu: --yes {1}"
+
+#: src/cli/recipe.py
+msgid "It can run."
+msgstr "Inaweza kuendeshwa."
+
+#: src/cli/run.py
+msgid "Its result was not checked: the run did not end with a final answer."
+msgstr "Matokeo yake hayakukaguliwa: uendeshaji haukuisha kwa jibu la mwisho."
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "Step {0}"
+msgstr "Hatua {0}"

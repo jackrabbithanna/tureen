@@ -39,6 +39,8 @@ KINDS = ('chat', 'comparison', 'conversation', 'decision', 'image', 'agent', 'to
 TURNS = ('chat', 'comparison', 'conversation')
 EXPORTED = ('chat', 'comparison', 'conversation', 'decision', 'image', 'agent')
 HISTORY, ACTIVITY = 'window', 'cli'
+# A recipe's run (`agent.request.RECIPE`), shown with its recipe's name and its steps.
+RECIPE = 'recipe'
 # How many sessions `list` gives without `--limit`, and the most it may (`own.PAGE_MOST`).
 LIMIT, MOST = 20, 100
 # The most cells a summary takes (reasoning, a call's result, a question).
@@ -242,6 +244,9 @@ class Shown:
         error = fields.get('error') or (fields.get('statusMessage') if fields.get('state') == 'rejected' else None)
         record = fields.get('request') or row.get('request') or {}
         target = record.get('target') if isinstance(record.get('target'), dict) else None
+        if record.get('kind') == RECIPE:
+            made.append(INDENT + _('{0}: {1}').format(_('Recipe'), cell_text((record.get('recipe') or {}).get('name')
+                                                                            or (record.get('document') or {}).get('name'))))
         if target:
             made.append(INDENT + _('Model: {0} on {1}').format(
                 cell_text(target.get('model')),
@@ -258,10 +263,15 @@ class Shown:
     # What a run holds.
 
     def items(self, items: list, record: dict, lead: str) -> list:
+        from .runner import step_lead, step_words
         made: list = []
         for item in items:
             kind, fields = item['kind'], item['fields']
-            if kind == 'message':
+            if kind == 'message' and fields.get('role') == 'user' and 'steps' in (record.get('document') or {}):
+                # A steps recipe's message is its name, said above: only its files.
+                made += [lead + _('Attached: {0}').format(self.artifact(artifact))
+                         for artifact in fields.get('artifacts') or []]
+            elif kind == 'message':
                 made += self.message(fields, lead)
             elif kind == 'reasoning' and fields.get('text'):
                 made.append(lead + _('Reasoning: {0}').format(summary(fields['text'])))
@@ -269,6 +279,10 @@ class Shown:
                 made += self.call(fields, record, lead)
             elif kind == 'interrupt':
                 made += self.question(fields, lead)
+            elif kind == 'step' and step_lead(fields.get('name')) != step_words(fields.get('name')):
+                # A recipe's step, by its number and its tool's title, over what it holds.
+                made.append(lead + step_words(fields.get('name')))
+                made += self.items(item['children'], record, lead + INDENT)
             elif kind == 'step':  # an agent's turn: what it holds, in its place
                 made += self.items(item['children'], record, lead)
             elif kind == 'subagent':

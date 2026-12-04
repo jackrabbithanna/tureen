@@ -101,10 +101,11 @@ class File(NamedTuple):
     media_type: str
 
 
-def read(path: str, output, most: int = MOST_BYTES) -> Optional[File]:
+def read(path: str, output, most: int = MOST_BYTES, whole: bool = True) -> Optional[File]:
     """The file at `path`, read whole; None once what is wrong has been said: it cannot be opened or read, it is not a
     regular file (a folder, a device, a pipe), or it holds more than `most` bytes (no more than one byte over is
-    read)."""
+    read). With `whole` false, a file over `most` is not refused: its first `most` and one bytes are given, for the
+    caller to judge in its own words (a recipe's file, `export.read_recipe`)."""
     try:
         fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NONBLOCK)
     except OSError as error:
@@ -126,7 +127,7 @@ def read(path: str, output, most: int = MOST_BYTES) -> Optional[File]:
         return None
     finally:
         os.close(fd)
-    if size > most:
+    if size > most and whole:
         output.say(_('{0} is larger than {1}, the most a file sent to Tureen may hold.').format(
             path, size_words(most)))
         return None

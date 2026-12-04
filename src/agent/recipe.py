@@ -58,6 +58,9 @@ MOST_REASON = 300
 MOST_BITS = 13000
 STEPS, PROMPT = 'steps', 'prompt'
 FORMS = (STEPS, PROMPT)
+# The role a prompt's run asks for its model (`settings_store.ORCHESTRATOR`, named here so that a view and a command
+# load nothing of the settings store).
+ORCHESTRATOR = 'orchestrator'
 TYPES = ('text', 'number', 'yes_no', 'choice', 'file')
 UNATTENDED = ('refuse', 'fail')
 REFUSE = 'refuse'
@@ -171,6 +174,54 @@ def form(document: dict) -> str:
 def when_unattended(document: dict) -> str:
     """What a checked recipe's run does when a call would be asked about and nobody can answer: refuse or fail."""
     return document.get('whenUnattended', REFUSE)
+
+
+def steps_of(document: dict) -> list:
+    """A recipe's steps that are objects, in order."""
+    return [step for step in document.get('steps') or () if isinstance(step, dict)]
+
+
+def roles_used(document: dict) -> list:
+    """The roles a recipe uses: those it names, then those its steps name as text with no placeholder; a prompt's
+    run asks the orchestrator, so a prompt uses it."""
+    found = [name for name in document.get('roles') or {}]
+    if form(document) == PROMPT and ORCHESTRATOR not in found:
+        found.append(ORCHESTRATOR)
+    for step in steps_of(document):
+        role = (step.get('args') or {}).get('role') if isinstance(step.get('args'), dict) else None
+        if isinstance(role, str) and role and not PLACEHOLDER.search(role) and role not in found:
+            found.append(role)
+    return found
+
+
+def run_tools(document: dict) -> Optional[list]:
+    """The tools a run of the recipe needs its session to have on: the recipe's own, else its steps' tools; None for
+    a prompt that names none (it takes the session's as they are)."""
+    if isinstance(document.get('tools'), list):
+        return list(document['tools'])
+    if form(document) == STEPS:
+        return list(dict.fromkeys(step.get('tool') for step in steps_of(document) if isinstance(step.get('tool'), str)))
+    return None
+
+
+def type_words(kind: str) -> str:
+    """A variable's type, in words."""
+    return {'text': _('Text'), 'number': _('Number'), 'yes_no': _('Yes/No'), 'choice': _('Choice'),
+            'file': _('File')}.get(kind, str(kind))
+
+
+def form_words(kind: str) -> str:
+    """A recipe's form, in words: fixed steps, or a prompt."""
+    return _('Steps') if kind == STEPS else _('Prompt')
+
+
+def value_words(value: Any) -> str:
+    """A setting's or a default's value in words: yes or no, none, or as a placeholder puts it in text."""
+    if isinstance(value, bool):
+        return _('Yes') if value else _('No')
+    if value is None:
+        return _('None')
+    return text_of(value)
 
 
 def _fillable(document: dict) -> list:

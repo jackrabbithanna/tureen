@@ -8140,3 +8140,247 @@ msgstr "{field}: não foi possível ler o ficheiro {0}: {1}"
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}: {0} tem mais de {1}, o máximo que um ficheiro enviado ao Tureen pode ter."
+
+#: src/cli/recipe.py
+msgid "List, show, run, import and export recipes"
+msgstr "Listar, mostrar, executar, importar e exportar receitas"
+
+#: src/cli/recipe.py
+msgid "Tureen’s recipes: fixed steps replayed with no model, or a prompt a model works on with Tureen’s tools, each with variables. They are made and changed in Tureen’s window, and moved as JSON files."
+msgstr "As receitas do Tureen: passos fixos repetidos sem modelo, ou um prompt em que um modelo trabalha com as ferramentas do Tureen, cada uma com variáveis. São criadas e alteradas na janela do Tureen, e movidas como ficheiros JSON."
+
+#: src/cli/recipe.py
+msgid "List the recipes"
+msgstr "Listar as receitas"
+
+#: src/cli/recipe.py
+msgid "List the recipes kept: each one’s name, form, how many variables it has, and its description."
+msgstr "Listar as receitas guardadas: o nome de cada uma, a sua forma, quantas variáveis tem e a sua descrição."
+
+#: src/cli/recipe.py
+msgid "Show a recipe"
+msgstr "Mostrar uma receita"
+
+#: src/cli/recipe.py
+msgid "Show a recipe in words: its variables, roles, tools and settings, what it would tighten for a command, and its steps or its prompt."
+msgstr "Mostrar uma receita em palavras: as suas variáveis, papéis, ferramentas e definições, o que restringiria para um comando, e os seus passos ou o seu prompt."
+
+#: src/cli/recipe.py
+msgid "The recipe’s name, as tureen recipe list gives it"
+msgstr "O nome da receita, tal como tureen recipe list o dá"
+
+#: src/cli/recipe.py
+msgid "Run a recipe"
+msgstr "Executar uma receita"
+
+#: src/cli/recipe.py
+msgid "Run a kept recipe, or one from a file, with its variables’ values, and print its answer once it is done. Its steps are shown on standard error as they come, and each call is asked about as tureen run asks. An argument that is a file, ends in .json or holds a slash is a file; else it is a recipe’s name. --file and --name say which."
+msgstr "Executar uma receita guardada, ou uma de um ficheiro, com os valores das suas variáveis, e imprimir a sua resposta quando terminar. Os seus passos são mostrados na saída de erro padrão à medida que chegam, e cada chamada é perguntada como tureen run pergunta. Um argumento que é um ficheiro, termina em .json ou contém uma barra é um ficheiro; caso contrário é o nome de uma receita. --file e --name dizem qual."
+
+#: src/cli/recipe.py
+msgid "NAME|FILE"
+msgstr "NOME|FICHEIRO"
+
+#: src/cli/recipe.py
+msgid "A kept recipe’s name, or a recipe’s file"
+msgstr "O nome de uma receita guardada, ou o ficheiro de uma receita"
+
+#: src/cli/recipe.py
+msgid "The argument is a file"
+msgstr "O argumento é um ficheiro"
+
+#: src/cli/recipe.py
+msgid "The argument is a recipe’s name"
+msgstr "O argumento é o nome de uma receita"
+
+#: src/cli/recipe.py
+msgid "NAME=VALUE"
+msgstr "NOME=VALOR"
+
+#: src/cli/recipe.py
+msgid "A variable’s value: text, a number, yes or no, one of its choices, or @PATH for a file. Once for each variable"
+msgstr "O valor de uma variável: texto, um número, yes ou no, uma das suas escolhas, ou @PATH para um ficheiro. Uma vez para cada variável"
+
+#: src/cli/recipe.py
+msgid "Print what would run, with the variables filled, and run nothing"
+msgstr "Imprimir o que seria executado, com as variáveis preenchidas, e não executar nada"
+
+#: src/cli/recipe.py
+msgid "Import a recipe from a file"
+msgstr "Importar uma receita de um ficheiro"
+
+#: src/cli/recipe.py
+msgid "Check a recipe’s JSON file and keep it as a new recipe. What the checks find is said, and nothing is kept."
+msgstr "Verificar o ficheiro JSON de uma receita e guardá-lo como nova receita. O que as verificações encontram é dito, e nada é guardado."
+
+#: src/cli/recipe.py
+msgid "The recipe’s file"
+msgstr "O ficheiro da receita"
+
+#: src/cli/recipe.py
+msgid "Only check it, and say what it would tighten: keep nothing"
+msgstr "Apenas verificá-la, e dizer o que restringiria: não guardar nada"
+
+#: src/cli/recipe.py
+msgid "Write a recipe out as a JSON file"
+msgstr "Escrever uma receita como ficheiro JSON"
+
+#: src/cli/recipe.py
+msgid "Write a recipe’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "Escrever o documento de uma receita como JSON, tal como a janela o exporta: para a saída padrão, ou para um ficheiro com -o."
+
+#: src/cli/recipe.py
+msgid "A new file, or a folder to write it to under the recipe’s name"
+msgstr "Um novo ficheiro, ou uma pasta onde a escrever com o nome da receita"
+
+#: src/cli/recipe.py
+msgid "--no-log cannot be given with recipe run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log não pode ser dado com recipe run: uma execução é sempre guardada, para que se possa ver o que fez. É guardada na atividade, ou no histórico com --save."
+
+#: src/cli/recipe.py
+msgid "This recipe is a prompt, and no model is bound to the role orchestrator, which runs it. Bind the role in Tureen’s window."
+msgstr "Esta receita é um prompt, e nenhum modelo está associado ao papel orchestrator, que a executa. Associe o papel na janela do Tureen."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "There is no recipe named {0}. tureen recipe list gives the recipes."
+msgstr "Não há nenhuma receita chamada {0}. tureen recipe list dá as receitas."
+
+#: src/cli/recipe.py
+msgid "Not bound"
+msgstr "Não associado"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe"
+msgstr "{0}, definido pela receita"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} ({1})"
+msgstr "{0} ({1})"
+
+#: src/cli/recipe.py
+msgid "No recipe is kept. tureen recipe import FILE adds one."
+msgstr "Não há nenhuma receita guardada. tureen recipe import FILE adiciona uma."
+
+#: src/cli/recipe.py
+msgid "All of Tureen’s tools"
+msgstr "Todas as ferramentas do Tureen"
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer fails the run."
+msgstr "Sem ninguém a quem perguntar, uma chamada que precisa de resposta faz falhar a execução."
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer is refused."
+msgstr "Sem ninguém a quem perguntar, uma chamada que precisa de resposta é recusada."
+
+#: src/cli/recipe.py
+msgid "Its answer must fit a JSON Schema."
+msgstr "A sua resposta tem de se ajustar a um JSON Schema."
+
+#: src/cli/recipe.py
+msgid "For a command"
+msgstr "Para um comando"
+
+#: src/cli/recipe.py
+msgid "Nothing was imported."
+msgstr "Nada foi importado."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} can be imported. Nothing was kept."
+msgstr "{0} pode ser importada. Nada foi guardado."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "Imported {0}."
+msgstr "{0} foi importada."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe could not be written out: {0}"
+msgstr "Não foi possível escrever a receita: {0}"
+
+#: src/cli/recipe.py
+msgid "Stopped before the recipe was written out."
+msgstr "Parado antes de a receita ser escrita."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var takes NAME=VALUE, not “{0}”."
+msgstr "--var recebe NOME=VALOR, não «{0}»."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var {0} is given more than once."
+msgstr "--var {0} é dado mais de uma vez."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not a number."
+msgstr "{field}: «{value}» não é um número."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: give yes or no, not “{value}”."
+msgstr "{field}: indique yes ou no, não «{value}»."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not one of its choices: {choices}."
+msgstr "{field}: «{value}» não é uma das suas escolhas: {choices}."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: a file is given as --var {name}=@PATH."
+msgstr "{field}: um ficheiro é dado como --var {name}=@PATH."
+
+#: src/cli/recipe.py
+msgid "It cannot run:"
+msgstr "Não pode ser executada:"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe and its values are larger than {0}, the most one request can carry."
+msgstr "A receita e os seus valores excedem {0}, o máximo que um pedido pode levar."
+
+#: src/cli/recipe.py
+msgid "Steps, with the variables filled"
+msgstr "Passos, com as variáveis preenchidas"
+
+#: src/cli/recipe.py
+msgid "Prompt, with the variables filled"
+msgstr "Prompt, com as variáveis preenchidas"
+
+#: src/cli/recipe.py
+msgid "System prompt, with the variables filled"
+msgstr "Prompt do sistema, com as variáveis preenchidas"
+
+#: src/cli/recipe.py
+msgid "Limits and approval, for a command"
+msgstr "Limites e aprovação, para um comando"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe; was {1}"
+msgstr "{0}, definido pela receita; era {1}"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, but not asked for this run: --yes {1}"
+msgstr "{0}, mas sem perguntar nesta execução: --yes {1}"
+
+#: src/cli/recipe.py
+msgid "It can run."
+msgstr "Pode ser executada."
+
+#: src/cli/run.py
+msgid "Its result was not checked: the run did not end with a final answer."
+msgstr "O seu resultado não foi verificado: a execução não terminou com uma resposta final."
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "Step {0}"
+msgstr "Passo {0}"

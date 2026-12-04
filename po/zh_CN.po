@@ -7928,3 +7928,247 @@ msgstr "{field}：无法读取文件 {0}：{1}"
 #, python-brace-format
 msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
 msgstr "{field}：{0} 大于 {1}，这是发送给 Tureen 的文件的上限。"
+
+#: src/cli/recipe.py
+msgid "List, show, run, import and export recipes"
+msgstr "列出、显示、运行、导入和导出配方"
+
+#: src/cli/recipe.py
+msgid "Tureen’s recipes: fixed steps replayed with no model, or a prompt a model works on with Tureen’s tools, each with variables. They are made and changed in Tureen’s window, and moved as JSON files."
+msgstr "Tureen 的配方：不用模型重放的固定步骤，或由模型借助 Tureen 的工具处理的提示词，各带变量。它们在 Tureen 的窗口中创建和更改，并以 JSON 文件的形式移动。"
+
+#: src/cli/recipe.py
+msgid "List the recipes"
+msgstr "列出配方"
+
+#: src/cli/recipe.py
+msgid "List the recipes kept: each one’s name, form, how many variables it has, and its description."
+msgstr "列出保存的配方：每个配方的名称、形式、变量个数和描述。"
+
+#: src/cli/recipe.py
+msgid "Show a recipe"
+msgstr "显示配方"
+
+#: src/cli/recipe.py
+msgid "Show a recipe in words: its variables, roles, tools and settings, what it would tighten for a command, and its steps or its prompt."
+msgstr "用文字显示配方：它的变量、角色、工具和设置，它会为命令收紧什么，以及它的步骤或提示词。"
+
+#: src/cli/recipe.py
+msgid "The recipe’s name, as tureen recipe list gives it"
+msgstr "配方的名称，与 tureen recipe list 给出的一致"
+
+#: src/cli/recipe.py
+msgid "Run a recipe"
+msgstr "运行配方"
+
+#: src/cli/recipe.py
+msgid "Run a kept recipe, or one from a file, with its variables’ values, and print its answer once it is done. Its steps are shown on standard error as they come, and each call is asked about as tureen run asks. An argument that is a file, ends in .json or holds a slash is a file; else it is a recipe’s name. --file and --name say which."
+msgstr "用变量的值运行一个保存的配方或文件中的配方，并在完成后输出它的回答。它的步骤一出现就显示在标准错误上，每个调用都像 tureen run 那样询问。是文件、以 .json 结尾或含有斜杠的参数是文件；否则是配方的名称。--file 和 --name 指明是哪一种。"
+
+#: src/cli/recipe.py
+msgid "NAME|FILE"
+msgstr "名称|文件"
+
+#: src/cli/recipe.py
+msgid "A kept recipe’s name, or a recipe’s file"
+msgstr "保存的配方的名称，或配方文件"
+
+#: src/cli/recipe.py
+msgid "The argument is a file"
+msgstr "参数是文件"
+
+#: src/cli/recipe.py
+msgid "The argument is a recipe’s name"
+msgstr "参数是配方的名称"
+
+#: src/cli/recipe.py
+msgid "NAME=VALUE"
+msgstr "名称=值"
+
+#: src/cli/recipe.py
+msgid "A variable’s value: text, a number, yes or no, one of its choices, or @PATH for a file. Once for each variable"
+msgstr "变量的值：文本、数字、yes 或 no、它的一个选项，或文件的 @PATH。每个变量一次"
+
+#: src/cli/recipe.py
+msgid "Print what would run, with the variables filled, and run nothing"
+msgstr "输出将运行的内容（已填入变量），不运行任何东西"
+
+#: src/cli/recipe.py
+msgid "Import a recipe from a file"
+msgstr "从文件导入配方"
+
+#: src/cli/recipe.py
+msgid "Check a recipe’s JSON file and keep it as a new recipe. What the checks find is said, and nothing is kept."
+msgstr "检查配方的 JSON 文件并将其保存为新配方。检查发现问题时会说明，且不保存任何内容。"
+
+#: src/cli/recipe.py
+msgid "The recipe’s file"
+msgstr "配方文件"
+
+#: src/cli/recipe.py
+msgid "Only check it, and say what it would tighten: keep nothing"
+msgstr "只检查，并说明它会收紧什么：不保存任何内容"
+
+#: src/cli/recipe.py
+msgid "Write a recipe out as a JSON file"
+msgstr "将配方写出为 JSON 文件"
+
+#: src/cli/recipe.py
+msgid "Write a recipe’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "将配方的文档写出为 JSON，与窗口导出的相同：写到标准输出，或用 -o 写到文件。"
+
+#: src/cli/recipe.py
+msgid "A new file, or a folder to write it to under the recipe’s name"
+msgstr "新文件，或以配方名称写入的文件夹"
+
+#: src/cli/recipe.py
+msgid "--no-log cannot be given with recipe run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log 不能与 recipe run 一起使用：运行总会被保留，以便查看它做了什么。它保留在活动中，或在使用 --save 时保留在历史中。"
+
+#: src/cli/recipe.py
+msgid "This recipe is a prompt, and no model is bound to the role orchestrator, which runs it. Bind the role in Tureen’s window."
+msgstr "此配方是提示词，而运行它的角色 orchestrator 没有绑定模型。请在 Tureen 的窗口中绑定该角色。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "There is no recipe named {0}. tureen recipe list gives the recipes."
+msgstr "没有名为 {0} 的配方。tureen recipe list 会列出配方。"
+
+#: src/cli/recipe.py
+msgid "Not bound"
+msgstr "未绑定"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe"
+msgstr "{0}，由配方设定"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} ({1})"
+msgstr "{0}（{1}）"
+
+#: src/cli/recipe.py
+msgid "No recipe is kept. tureen recipe import FILE adds one."
+msgstr "没有保存任何配方。tureen recipe import FILE 可添加一个。"
+
+#: src/cli/recipe.py
+msgid "All of Tureen’s tools"
+msgstr "Tureen 的所有工具"
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer fails the run."
+msgstr "无人可问时，需要回答的调用会使运行失败。"
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer is refused."
+msgstr "无人可问时，需要回答的调用会被拒绝。"
+
+#: src/cli/recipe.py
+msgid "Its answer must fit a JSON Schema."
+msgstr "它的回答必须符合一个 JSON Schema。"
+
+#: src/cli/recipe.py
+msgid "For a command"
+msgstr "对于命令"
+
+#: src/cli/recipe.py
+msgid "Nothing was imported."
+msgstr "未导入任何内容。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} can be imported. Nothing was kept."
+msgstr "{0} 可以导入。未保存任何内容。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "Imported {0}."
+msgstr "已导入 {0}。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe could not be written out: {0}"
+msgstr "无法写出配方：{0}"
+
+#: src/cli/recipe.py
+msgid "Stopped before the recipe was written out."
+msgstr "在写出配方之前已停止。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var takes NAME=VALUE, not “{0}”."
+msgstr "--var 接受 名称=值，而不是“{0}”。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var {0} is given more than once."
+msgstr "--var {0} 给出了不止一次。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not a number."
+msgstr "{field}：“{value}”不是数字。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: give yes or no, not “{value}”."
+msgstr "{field}：请给出 yes 或 no，而不是“{value}”。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not one of its choices: {choices}."
+msgstr "{field}：“{value}”不是它的选项之一：{choices}。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: a file is given as --var {name}=@PATH."
+msgstr "{field}：文件以 --var {name}=@PATH 的形式给出。"
+
+#: src/cli/recipe.py
+msgid "It cannot run:"
+msgstr "无法运行："
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe and its values are larger than {0}, the most one request can carry."
+msgstr "配方及其值大于 {0}，即一个请求最多能携带的大小。"
+
+#: src/cli/recipe.py
+msgid "Steps, with the variables filled"
+msgstr "步骤（已填入变量）"
+
+#: src/cli/recipe.py
+msgid "Prompt, with the variables filled"
+msgstr "提示词（已填入变量）"
+
+#: src/cli/recipe.py
+msgid "System prompt, with the variables filled"
+msgstr "系统提示词（已填入变量）"
+
+#: src/cli/recipe.py
+msgid "Limits and approval, for a command"
+msgstr "限制与批准（对于命令）"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe; was {1}"
+msgstr "{0}，由配方设定；原为 {1}"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, but not asked for this run: --yes {1}"
+msgstr "{0}，但此次运行不询问：--yes {1}"
+
+#: src/cli/recipe.py
+msgid "It can run."
+msgstr "可以运行。"
+
+#: src/cli/run.py
+msgid "Its result was not checked: the run did not end with a final answer."
+msgstr "其结果未经检查：运行没有以最终回答结束。"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "Step {0}"
+msgstr "步骤 {0}"

@@ -2,21 +2,22 @@
 #
 # Installed where bash-completion looks for it (data/meson.build). The commands and their options are fixed text,
 # kept in step with the command line's parsers by tests/test_cli_complete.py. The names of hosts, collections,
-# tools, sessions, settings and the roles the user added come from `tureen complete`, which asks a Tureen that is running and never starts
-# one: with none running, nothing is offered. Each name is inserted quoted as one word (printf %q).
+# tools, sessions, settings, recipes, a recipe's variables and the roles the user added come from `tureen complete`,
+# which asks a Tureen that is running and never starts one: with none running, nothing is offered. Each name is inserted quoted as one word (printf %q).
 
-# The options that take a value, in every command that has them.
-_tureen_valued='--args --budget --continue --count --criteria --file --format --host --image --kind --limit --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --yes'
+# The options that take a value, in every command that has them; but --file of `recipe run` takes none.
+_tureen_valued='--args --budget --continue --count --criteria --file --format --host --image --kind --limit --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --var --yes'
 # The commands that hold commands of their own.
-_tureen_groups='collections history hosts rules settings tools'
+_tureen_groups='collections history hosts recipe rules settings tools'
 
 _tureen_actions()
 {
     case $1 in
-        '') echo 'chat collections decide history hosts image models rules run search settings tools' ;;
+        '') echo 'chat collections decide history hosts image models recipe rules run search settings tools' ;;
         'collections') echo 'list create add build delete' ;;
         'history') echo 'list show export' ;;
         'hosts') echo 'list test' ;;
+        'recipe') echo 'list show run import export' ;;
         'rules') echo 'list' ;;
         'settings') echo 'list get' ;;
         'tools') echo 'list call' ;;
@@ -45,6 +46,12 @@ _tureen_options()
         'hosts test') echo '-h --help --json' ;;
         'image') echo "-h --help -o --output --count --host --model --role $run" ;;
         'models') echo "-h --help --kind $run" ;;
+        'recipe') echo '-h --help' ;;
+        'recipe list') echo '-h --help --json' ;;
+        'recipe show') echo '-h --help --json' ;;
+        'recipe run') echo "-h --help --file --name --var --explain $run" ;;
+        'recipe import') echo '-h --help --dry-run --json' ;;
+        'recipe export') echo '-h --help -o --output' ;;
         'rules') echo '-h --help' ;;
         'rules list') echo '-h --help --json' ;;
         'run') echo "-h --help --tools --system --max-turns --host --model --role $run" ;;
@@ -84,14 +91,25 @@ _tureen_tool_set()
     COMPREPLY=("${COMPREPLY[@]/#/$before}")
 }
 
-# The names of $1 that begin with what is typed, each quoted as one word.
+# The names of $1 that begin with what is typed, each quoted as one word; $2, when given, is what $1 is of (the
+# recipe whose variables are asked for).
 _tureen_names()
 {
     local prefix=${cur#[\"\']} name
     prefix=${prefix//\\/}
     while IFS= read -r name; do
         COMPREPLY+=("$(printf '%q' "$name")")
-    done < <(tureen complete "$1" "$prefix" 2>/dev/null </dev/null)
+    done < <(tureen complete "$@" "$prefix" 2>/dev/null </dev/null)
+}
+
+# --var: the variables of the recipe named first after `recipe run`, each as NAME=, with no space after it.
+_tureen_variables()
+{
+    local recipe=${first//\\/}
+    recipe=${recipe#[\"\']} recipe=${recipe%[\"\']}
+    [[ -n $recipe ]] || return
+    compopt -o nospace 2>/dev/null
+    _tureen_names variables "$recipe"
 }
 
 _tureen_value()
@@ -101,6 +119,7 @@ _tureen_value()
         --tool) _tureen_names tools ;;
         --tools) _tureen_tool_set ;;
         --continue) _tureen_names sessions ;;
+        --var) [[ $1 == 'recipe run' ]] && _tureen_variables ;;
         --image|--file|--schema|-o|--output) _tureen_files '' ;;
         --args) [[ $cur == @* ]] && _tureen_files @ ;;
         --yes) _tureen_words 'paid read write network' ;;
@@ -130,12 +149,15 @@ _tureen_argument()
         'history show:0'|'history export:0') _tureen_names sessions ;;
         'settings get:0') _tureen_names settings ;;
         'hosts test:0') _tureen_names hosts ;;
+        'recipe run:0') if [[ -n $as_file ]]; then _tureen_files ''; else _tureen_names recipes; fi ;;
+        'recipe show:0'|'recipe export:0') _tureen_names recipes ;;
+        'recipe import:0') _tureen_files '' ;;
     esac
 }
 
 _tureen()
 {
-    local cur=${COMP_WORDS[COMP_CWORD]} prev='' option='' command='' action='' word i count=0
+    local cur=${COMP_WORDS[COMP_CWORD]} prev='' option='' command='' action='' first='' as_file='' word i count=0
     COMPREPLY=()
     (( COMP_CWORD > 0 )) && prev=${COMP_WORDS[COMP_CWORD-1]}
     # The option whose value is typed: `--host NAME`, or `--host=NAME`, which bash splits at the =.
@@ -148,7 +170,9 @@ _tureen()
     fi
     for (( i = 1; i < COMP_CWORD; i++ )); do
         word=${COMP_WORDS[i]}
-        if [[ $word == -* ]]; then
+        if [[ $word == --file && $command${action:+ $action} == 'recipe run' ]]; then
+            as_file=1
+        elif [[ $word == -* ]]; then
             if [[ " $_tureen_valued " == *" $word "* ]]; then
                 if [[ ${COMP_WORDS[i+1]} == = ]]; then (( i += 2 )); else (( i += 1 )); fi
             fi
@@ -157,10 +181,12 @@ _tureen()
         elif [[ -z $action && " $_tureen_groups " == *" $command "* ]]; then
             action=$word
         else
+            (( count == 0 )) && first=$word
             (( count += 1 ))
         fi
     done
     local path=$command${action:+ $action}
+    [[ $option == --file && $path == 'recipe run' && $prev == --file ]] && option=''
     if [[ -n $option ]]; then
         _tureen_value "$path" "$option"
     elif [[ $cur == -* ]]; then
