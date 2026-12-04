@@ -195,6 +195,7 @@ class Sender:
         self._classic: dict = {}  # the classic service's number -> (notice, whether it offers Open)
         self._tokens: dict = {}  # the classic service's number -> the activation token it gave
         self._capabilities: Optional[list] = None
+        self._unseen_said: Optional[str] = None  # why `has_service` last could not look, as last logged
 
     # The thread.
 
@@ -386,8 +387,13 @@ class Sender:
             owned, = self._call(BUS, 'ListNames', None, '(as)').unpack()
             startable, = self._call(BUS, 'ListActivatableNames', None, '(as)').unpack()
         except Exception as error:
-            log.info('Whether a notification service is there could not be found: %s', _error_words(error))
+            # Said once for each reason: an outside client calling again and again would fill the log with it.
+            words = _error_words(error)
+            if words != self._unseen_said:
+                self._unseen_said = words
+                log.info('Whether a notification service is there could not be found: %s', words)
             return False
+        self._unseen_said = None
         return any(service[0] in owned or service[0] in startable for service in (PORTAL, CLASSIC))
 
     def remove(self, notice_id: str):
