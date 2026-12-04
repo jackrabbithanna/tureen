@@ -6428,6 +6428,10 @@ msgstr ""
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr ""
 
+#: src/cli/service.py
+msgid "Only Tureen’s window may change the settings of a session a command did not make."
+msgstr ""
+
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"
 msgstr ""

@@ -6432,6 +6432,10 @@ msgstr "此命令由 Tureen 的代理启动，这样的命令只能读取：不�
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "只有 Tureen 窗口或启动该运行的命令才能回答其问题。"
 
+#: src/cli/service.py
+msgid "Only Tureen’s window may change the settings of a session a command did not make."
+msgstr "只有 Tureen 窗口才能更改不是由命令创建的会话的设置。"
+
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"
 msgstr "列出、显示和导出 Tureen 保存的会话"

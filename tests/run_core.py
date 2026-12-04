@@ -15,6 +15,7 @@ suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name)
                  'test_checklist', 'test_tool_registry', 'test_rule_store', 'test_tool_policy', 'test_tool_executor', 'test_tool_run',
                  'test_tool_handles', 'test_tureen_tools', 'test_model_tools', 'test_fetch_tool', 'test_cli', 'test_cli_run',
                  'test_cli_approval', 'test_cli_commands', 'test_cli_files', 'test_cli_chat', 'test_cli_agent', 'test_cli_activity',
-                 'test_cli_history', 'test_cli_collections', 'test_cli_complete', 'test_cli_recipe', 'test_mcp_bridge'))
+                 'test_cli_history', 'test_cli_collections', 'test_cli_complete', 'test_cli_recipe', 'test_mcp_bridge',
+                 'test_mcp_door'))
 result = unittest.TextTestRunner(verbosity=2).run(suite)
 sys.exit(not result.wasSuccessful())

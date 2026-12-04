@@ -6639,6 +6639,10 @@ msgstr "Amri hii ilianzishwa na wakala wa Tureen, na amri ya aina hiyo inaweza k
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "Ni dirisha la Tureen pekee, au amri iliyoanzisha uendeshaji, linaloweza kujibu swali lake."
 
+#: src/cli/service.py
+msgid "Only Tureen’s window may change the settings of a session a command did not make."
+msgstr "Ni dirisha la Tureen pekee linaloweza kubadilisha mipangilio ya kipindi ambacho hakikuundwa na amri."
+
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"
 msgstr "Orodhesha, onyesha na hamisha vipindi ambavyo Tureen huhifadhi"

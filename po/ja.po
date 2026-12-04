@@ -6446,6 +6446,10 @@ msgstr "このコマンドは Tureen のエージェントが起動したもの�
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "実行の質問に回答できるのは、Tureen のウィンドウか、その実行を開始したコマンドだけです。"
 
+#: src/cli/service.py
+msgid "Only Tureen’s window may change the settings of a session a command did not make."
+msgstr "コマンドが作成していないセッションの設定を変更できるのは、Tureen のウィンドウだけです。"
+
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"
 msgstr "Tureen が保存しているセッションを一覧、表示、エクスポート"

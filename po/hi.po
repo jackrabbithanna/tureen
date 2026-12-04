@@ -6581,6 +6581,10 @@ msgstr "यह कमांड Tureen के एजेंट ने शुरू
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "रन के प्रश्न का उत्तर केवल Tureen की विंडो, या रन शुरू करने वाला कमांड, दे सकता है।"
 
+#: src/cli/service.py
+msgid "Only Tureen’s window may change the settings of a session a command did not make."
+msgstr "जो सत्र किसी कमांड ने नहीं बनाया, उसकी सेटिंग्स केवल Tureen की विंडो बदल सकती है।"
+
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"
 msgstr "Tureen द्वारा रखे गए सत्रों को सूचीबद्ध करें, दिखाएँ और निर्यात करें"

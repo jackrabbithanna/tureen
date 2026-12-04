@@ -6647,6 +6647,10 @@ msgstr "Questo comando è stato avviato dall’agente di Tureen, e un comando co
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "Solo la finestra di Tureen, o il comando che ha avviato l’esecuzione, può rispondere alla sua domanda."
 
+#: src/cli/service.py
+msgid "Only Tureen’s window may change the settings of a session a command did not make."
+msgstr "Solo la finestra di Tureen può modificare le impostazioni di una sessione non creata da un comando."
+
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"
 msgstr "Elenca, mostra ed esporta le sessioni che Tureen conserva"

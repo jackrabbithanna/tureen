@@ -1,7 +1,8 @@
 """Who may answer a waiting run (decision 12 of step 4), and who can be told of its question (PM7): a window, or the
 very connection that started the run; anyone else is refused `notYours` and the question stays open, its generation
 as it was. Each test runs in process, with holders as the server makes them (`EngineService.attached`), and over a
-real socket, with a connection for each client. Every wait has a deadline."""
+real socket, with a connection for each client; an `mcp` caller is in process in both, since no connection may say
+it is one (the daemon gives the profile through its door, WP-131). Every wait has a deadline."""
 import os
 import shutil
 import tempfile
@@ -20,6 +21,10 @@ from src.engine.server import Server
 from test_engine import TOOL, EngineCase, answer, asking, finishing, user
 
 
+# The profile each kind sends with, `mcp` the daemon's own (`names.MCP`).
+PROFILES = {**names.CLIENT_KINDS, names.MCP: names.MCP}
+
+
 class InProcess:
     """A client as the server makes one: a holder of its kind, given with each call that sends, let go as it
     closes."""
@@ -29,7 +34,7 @@ class InProcess:
         self.holder = engine.holder(kind)
 
     def send(self, params):
-        return self.engine.send(params, names.CLIENT_KINDS[self.kind], self.holder)
+        return self.engine.send(params, PROFILES[self.kind], self.holder)
 
     def close(self):
         self.engine.let_go(self.holder)
@@ -76,7 +81,8 @@ class WhoAnswersCase(EngineCase):
                 pass
 
     def connect(self, kind):
-        made = OverSocket(self.path, kind) if self.mode == 'socket' else InProcess(self.engine, kind)
+        over = self.mode == 'socket' and kind != names.MCP
+        made = OverSocket(self.path, kind) if over else InProcess(self.engine, kind)
         self.clients.append(made)
         return made
 

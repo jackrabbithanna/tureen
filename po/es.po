@@ -6653,6 +6653,10 @@ msgstr "Esta orden la inició el agente de Tureen, y una orden así solo puede l
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "Solo la ventana de Tureen, o el comando que inició la ejecución, puede responder a su pregunta."
 
+#: src/cli/service.py
+msgid "Only Tureen’s window may change the settings of a session a command did not make."
+msgstr "Solo la ventana de Tureen puede cambiar los ajustes de una sesión que no creó una orden."
+
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"
 msgstr "Listar, mostrar y exportar las sesiones que guarda Tureen"

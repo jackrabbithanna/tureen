@@ -6634,6 +6634,10 @@ msgstr "Цю команду запустив агент Tureen, а така ко
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "Відповісти на запитання запуску може лише вікно Tureen або команда, яка розпочала запуск."
 
+#: src/cli/service.py
+msgid "Only Tureen’s window may change the settings of a session a command did not make."
+msgstr "Змінювати налаштування сеансу, який створила не команда, може лише вікно Tureen."
+
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"
 msgstr "Перелічити, показати й експортувати сеанси, які зберігає Tureen"

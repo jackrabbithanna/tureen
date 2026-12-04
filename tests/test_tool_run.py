@@ -38,8 +38,10 @@ PRIVATE_CALL = {'url': 'http://10.0.0.5/'}
 # The product's own tools, which every runtime registers as it starts.
 PRODUCT = ['search_collection', 'list_models', 'view_image', 'generate_text', 'decide', 'generate_image',
            'fetch_url']
-# The client kind a connection says it is, for the profile a run it starts begins from (`calls.CLIENT_KINDS`).
-CLIENT_KIND = {'cli': 'command', 'mcp': 'mcp'}
+# The client kind a connection says it is, for the profile a run it starts begins from (`calls.CLIENT_KINDS`). The
+# `mcp` profile has no client kind: only the daemon gives it, through the door (`tureen mcp`), and until the door can
+# carry a call (WP-132) its runs are sent in process in both modes (`in_process`).
+CLIENT_KIND = {'cli': 'command'}
 
 # MCP's `Tool` definition, written by hand from the specification's revision 2025-06-18 (schema.ts, "Tool"): a name,
 # an optional title and description, an input schema that is an object schema, an optional output schema likewise.
@@ -129,9 +131,9 @@ class ToolCase(test_engine.EngineCase):
         params = tool_run.send_params(name, arguments, text)
         if profile == 'tab':
             return self.engine.send(params)
-        if getattr(self, 'mode', None) == 'socket':
+        if getattr(self, 'mode', None) == 'socket' and profile in CLIENT_KIND:
             return self.client_of(CLIENT_KIND[profile]).send(params)
-        return self.engine.send(params, profile)
+        return in_process(self.engine).send(params, profile)
 
     def params(self, name, arguments=None, **fields):
         """`SendMessage` params of a `tool` run as a command makes them, with the light builders
@@ -202,7 +204,12 @@ class ToolCase(test_engine.EngineCase):
 
 
 def calls_profile(kind):
-    return {'command': 'cli', 'mcp': 'mcp'}.get(kind, 'tab')
+    return {'command': 'cli'}.get(kind, 'tab')
+
+
+def in_process(engine):
+    """The engine itself, in either mode: the way to an `mcp` caller until the door carries a call."""
+    return getattr(engine, 'inner', engine)
 
 
 class RunTests(ToolCase):
@@ -495,10 +502,13 @@ class CommandTests(ToolCase):
             return [('tab', engine.send, InvalidParamsError),
                     ('mcp', lambda p: engine.send(p, 'mcp'), InvalidParamsError),
                     ('agent', lambda p: engine.send(p, 'agent'), InvalidParamsError)]
+        # No connection says `mcp` (the handshake refuses it): that profile is sent in process.
+        engine = in_process(self.engine)
         made = [(kind, self.client_of(kind).send, InvalidParamsError)
-                for kind in ('window', 'mcp', 'notification', 'search')]
+                for kind in ('window', 'notification', 'search')]
+        made.append(('mcp', lambda p: engine.send(p, 'mcp'), InvalidParamsError))
         return made + [(f'marked {kind}', self.client_of(kind, marked=True).send, ClientNotPermittedError)
-                       for kind in ('command', 'window', 'mcp')]
+                       for kind in ('command', 'window')]
 
     def result_of(self, task_id):
         return ours(self.stored(task_id)[-2][1])
@@ -677,8 +687,9 @@ class ListAccessTests(ToolCase):
     """Over the socket alone: `tools/list` is a Read call, which any client may make."""
 
     def test_a_marked_client_and_one_that_is_no_window_may_list_the_tools(self):
+        # An `mcp` connection lists through the door (WP-132), not by the engine's call.
         found = self.engine.list_tools()
-        for kind, marked in (('window', True), ('command', False), ('command', True), ('mcp', False)):
+        for kind, marked in (('window', True), ('command', False), ('command', True), ('search', False)):
             with self.subTest(kind=kind, marked=marked):
                 self.assertEqual(self.client_of(kind, marked).list_tools({}), found)
 

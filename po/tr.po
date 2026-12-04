@@ -6600,6 +6600,10 @@ msgstr "Bu komutu Tureen’in aracısı başlattı ve böyle bir komut yalnızca
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "Çalıştırmanın sorusunu yalnızca Tureen penceresi ya da çalıştırmayı başlatan komut yanıtlayabilir."
 
+#: src/cli/service.py
+msgid "Only Tureen’s window may change the settings of a session a command did not make."
+msgstr "Bir komutun oluşturmadığı bir oturumun ayarlarını yalnızca Tureen penceresi değiştirebilir."
+
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"
 msgstr "Tureen’in tuttuğu oturumları listele, göster ve dışa aktar"

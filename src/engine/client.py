@@ -154,6 +154,8 @@ NOT_TAKEN = {
                                     "none, and the engine's own applies.",
     ('set_role', 'caller'): "The server's, who asks: a value for every session is the window's alone; a client is "
                             "the caller its connection is.",
+    ('update_session', 'caller'): "The server's, who asks: a session's settings are a window's to change, or a "
+                                  "command's for a command's session; a client is the caller its connection is.",
     ('clear_role', 'caller'): 'The same.',
     ('set_allowed_models', 'caller'): 'The same.',
     ('check_recipe', 'caller'): "The server's, who asks: a recipe is checked for the profile its run would have from "

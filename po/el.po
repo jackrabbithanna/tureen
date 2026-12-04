@@ -6676,6 +6676,10 @@ msgstr "Αυτή η εντολή ξεκίνησε από τον πράκτορα
 msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr "Μόνο το παράθυρο του Tureen ή η εντολή που ξεκίνησε την εκτέλεση μπορεί να απαντήσει στην ερώτησή της."
 
+#: src/cli/service.py
+msgid "Only Tureen’s window may change the settings of a session a command did not make."
+msgstr "Μόνο το παράθυρο του Tureen μπορεί να αλλάξει τις ρυθμίσεις μιας συνεδρίας που δεν δημιούργησε μια εντολή."
+
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"
 msgstr "Λίστα, εμφάνιση και εξαγωγή των συνεδριών που φυλάσσει το Tureen"

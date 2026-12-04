@@ -24,7 +24,7 @@ from unittest.mock import patch
 from engine_kind import until
 from src.attach_failure import COMMAND, explain
 from src.cli import main as cli
-from src.cli import names, output, statuses
+from src.cli import bridge, names, output, statuses
 from src.cli.service import Failed, Service
 from src.engine import attach as attaching
 from src.engine import lock as locks
@@ -457,6 +457,15 @@ class OlderDaemonTests(Folders):
         finally:
             probe.close()
 
+    def counted_with(self, attached: int) -> dict:
+        """The daemon's state once `attached` clients are counted, read as `counted` reads it."""
+        probe = self.client('9.9')
+        try:
+            until(lambda: probe.call('test/state', {}, WAIT)['attached'] == attached, WAIT, 'Not as many were counted')
+            return probe.call('test/state', {}, WAIT)
+        finally:
+            probe.close()
+
     def refused(self, process, words):
         self.counted()
         status, out, err = self.command_run()
@@ -482,11 +491,13 @@ class OlderDaemonTests(Folders):
         for kind, words in (('window', 'a window is open'), ('command', 'another command is using it'),
                             ('mcp', 'another program is connected to it')):
             with self.subTest(kind=kind):
-                held = self.client(kind=kind)
+                # An MCP client comes through the door (`tureen mcp`'s opening), never the engine's handshake.
+                held = (bridge.opening(self.OLD)(attaching.socket_path(self.runtime), WAIT)[0] if kind == 'mcp'
+                        else self.client(kind=kind))
                 status, out, err = self.command_run()
                 self.assertEqual((status, out), (statuses.NO_SERVICE, ''))
                 self.assertIn(f'is running and is in use ({words}).', err)
-                self.assertEqual(held.call('test/state', {}, WAIT)['pid'], process.pid)
+                self.assertEqual(self.counted_with(1)['pid'], process.pid)
                 held.close()
                 self.counted()
 

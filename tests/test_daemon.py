@@ -31,7 +31,8 @@ from src.engine import records as rec
 from src import daemon as daemons
 from src.engine import own
 from src.engine.connection import Connection, hello
-from src.engine.errors import EngineError
+from src.cli import bridge
+from src.engine.errors import EngineError, InvalidParamsError
 from src.engine.lock import FolderInUse
 from src.runtime import Runtime
 from src.window_context import OtherVersion, engine_of
@@ -974,8 +975,7 @@ class TakeOverTests(Versions):
         process, client = self.old(version='0.2-test')
         refusals = []
         for name, version, kind in (('earlier', '0.1-test', 'window'), ('same', '0.2-test', 'window'),
-                                    ('unordered', '0.2-test-dev', 'window'), ('command', '0.3-test', 'command'),
-                                    ('mcp', '0.3-test', 'mcp')):
+                                    ('unordered', '0.2-test-dev', 'window'), ('command', '0.3-test', 'command')):
             asker = Connection.open(self.path, hello(name, version, kind))
             try:
                 with self.assertRaises(EngineError) as refused:
@@ -985,7 +985,21 @@ class TakeOverTests(Versions):
             refusals.append((name, refused.exception.code))
         # A command of a later version may ask (step 3), and is refused here: the test's own client is attached.
         self.assertEqual(refusals, [('earlier', -32004), ('same', -32004), ('unordered', -32004),
-                                    ('command', -32004), ('mcp', -32050)])
+                                    ('command', -32004)])
+        # An MCP client cannot say it is one to the engine's handshake; through the door it has no engine call, so
+        # `daemon/exit` is unknown to it.
+        with self.assertRaises(InvalidParamsError):
+            Connection.open(self.path, hello('mcp', '0.3-test', 'mcp'))
+        door = bridge.opening('0.3-test')(self.path, WAIT)[0]
+        try:
+            door.sock.settimeout(WAIT)
+            door.sock.sendall(json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': attaching.EXIT,
+                                          'params': {'version': '0.3-test', 'reason': attaching.UPDATE}}).encode()
+                              + b'\n')
+            with door.sock.makefile('rb') as reader:
+                self.assertEqual(json.loads(reader.readline())['error']['code'], -32601)
+        finally:
+            door.close()
         # Something the daemon started may never ask, whatever it says it is.
         self.assertEqual(client.call('test/askExit', {}, WAIT), {'said': '-32050'})
         self.assertEqual(client.call('test/askExit', {'kind': 'command'}, WAIT), {'said': '-32050'})
@@ -1059,7 +1073,7 @@ class CommandTakeOverTests(Versions):
         self.refused(asker, [attaching.CLIENTS], {'command': 1})
         window = Connection.open(self.path, hello('window', self.OLD, 'window'))
         self.addCleanup(window.close)
-        outside = Connection.open(self.path, hello('outside', self.OLD, 'mcp'))
+        outside = bridge.opening(self.OLD)(self.path, WAIT)[0]  # an MCP client, through the door
         self.addCleanup(outside.close)
         self.refused(asker, [attaching.CLIENTS], {'command': 1, 'window': 1, 'mcp': 1})
         # Another command of a later version is not in the way: it is taking the daemon over too.
@@ -1067,7 +1081,7 @@ class CommandTakeOverTests(Versions):
         self.refused(other, [attaching.CLIENTS], {'command': 1, 'window': 1, 'mcp': 1})
         self.assertIn('Tureen 0.1-test (asker, a command) may not take this daemon over: clients',
                       Path(self.data, 'daemon.log').read_text())
-        for made in (client, window, outside):
+        for made in (client, window):
             self.assertEqual(made.call('test/state', {}, WAIT)['pid'], process.pid)
         self.assertAlive(process.pid)
 

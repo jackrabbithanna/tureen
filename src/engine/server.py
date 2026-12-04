@@ -17,9 +17,11 @@ refused for its whole life (`ClientNotPermittedError`).
 
 A connection whose first line is the bridge's opening (`names.BRIDGE`, from `tureen mcp`) is the service's to take
 or refuse (`Service.bridge`), and is answered with one line of the opening's own. Once taken it carries MCP's lines:
-none of the engine's calls and none of its notices. For now each request on it is refused with `MCP_UNAVAILABLE`
-(`MethodNotFoundError`, -32601), a notification or a response is not answered, and a line that is not JSON-RPC is
-answered as the engine answers one.
+none of the engine's calls and none of its notices. Each message on it goes to the service's MCP side, made for the
+connection's caller (`Service.mcp`); a line that is not JSON-RPC is answered as the engine answers one. Until the
+daemon speaks MCP that side is `refusing`: an engine call is unknown there, as is every request, with
+`MCP_UNAVAILABLE` (`MethodNotFoundError`, -32601), but for a marked connection's `tools/call`, refused in words
+(`MCP_MARKED`, `ClientNotPermittedError`, -32050).
 """
 import errno
 import itertools
@@ -78,6 +80,11 @@ PASSED_POLL_SECONDS = 0.2
 OPENING_LIMIT = 4096
 # What every MCP request is refused with until the daemon speaks MCP (not translated: it is protocol).
 MCP_UNAVAILABLE = 'Tureen’s MCP server is not available yet'
+# MCP's call of a tool, and what it is refused with on a connection whose bridge a process Tureen started launched
+# (Tureen's agent, or something it ran): it may list the tools and call none. Protocol text the client's model reads.
+MCP_CALL = 'tools/call'
+MCP_MARKED = ('This connection comes from a process Tureen started, such as a command its agent ran; it may list '
+              'Tureen’s tools but not call them')
 
 
 @dataclass(frozen=True)
@@ -145,6 +152,25 @@ class Service:
         """(Caller, result, what ends it or None) for the bridge's opening line, `opening`; or raise the EngineError
         that refuses it. A bridged connection has no calls and is told nothing."""
         raise UnsupportedOperationError('This service takes no bridge')
+
+    def mcp(self, caller: Caller, send: Callable[[dict], bool]) -> Callable[[Any], None]:
+        """What takes each message (`wire.parse`'s) of a bridged connection whose caller is `caller`, answering with
+        `send`: the MCP side. Until the daemon speaks MCP, `refusing`."""
+        return refusing(caller, send)
+
+
+def refusing(caller: Caller, send: Callable[[dict], bool]) -> Callable[[Any], None]:
+    """The MCP side before there is one: every request is refused as unknown (`MCP_UNAVAILABLE`), the engine's calls
+    among them, but a marked caller's `tools/call`, which is refused because of the mark (`MCP_MARKED`). A notification
+    or a response is not answered."""
+    def take(message):
+        if message.kind != wire.REQUEST:
+            return
+        if message.method == MCP_CALL and caller.marked:
+            send(wire.error_response(message.id, ClientNotPermittedError(MCP_MARKED, {'reason': MARKED})))
+        else:
+            send(wire.error_response(message.id, MethodNotFoundError(MCP_UNAVAILABLE)))
+    return take
 
 
 def opening_of(line: bytes) -> Optional[dict]:
@@ -283,6 +309,7 @@ class _Connection:
         self.detach: Optional[Callable[[], None]] = None
         self.answered = threading.Event()  # `initialize` is answered: its notices may go
         self.bridged = False  # taken as the bridge's: MCP's lines from here on
+        self.mcp: Optional[Callable[[Any], None]] = None  # what takes them (`Service.mcp`)
         self.reader = threading.Thread(target=self._read, name=f'TureenSocketReader{number}', daemon=True)
         self.writer = threading.Thread(target=self._write, name=f'TureenSocketWriter{number}', daemon=True)
 
@@ -457,6 +484,15 @@ class _Connection:
             self.send({BRIDGE: REFUSED, 'reason': None, 'message': 'Internal error'})
             self.close('refused', drain=True)
             return
+        try:
+            self.mcp = self.server.service.mcp(caller, self.send)
+        except Exception:
+            log.exception('The bridge could not be served')
+            if ends is not None:
+                ends()
+            self.send({BRIDGE: REFUSED, 'reason': None, 'message': 'Internal error'})
+            self.close('refused', drain=True)
+            return
         self.caller, self.bridged, self.detach = caller, True, ends
         log.info('Connection %s is a bridge (%s) of %s %s', self.number, BRIDGE_MCP, caller.name, caller.version)
         self.send({BRIDGE: ACCEPTED, **result})
@@ -468,8 +504,13 @@ class _Connection:
         except EngineError as error:
             self.send(wire.error_response(None, error))
             return
-        if message.kind == wire.REQUEST:
-            self.send(wire.error_response(message.id, MethodNotFoundError(MCP_UNAVAILABLE)))
+        assert self.mcp is not None
+        try:
+            self.mcp(message)
+        except Exception:
+            log.exception('An MCP message could not be taken')
+            if message.kind == wire.REQUEST:
+                self.send(wire.error_response(message.id, EngineError('Internal error')))
 
     def _notice(self, method: str, params: Any) -> bool:
         self.answered.wait()

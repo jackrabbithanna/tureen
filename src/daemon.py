@@ -271,8 +271,9 @@ class Counted(Service):
     """A service whose unmarked clients are counted by `life` from `initialize` on, and which refuses every
     client once it is ending. A marked connection (something the daemon started) is served but not counted:
     it cannot keep the daemon alive, and is closed with the rest when it stops. The result of `initialize`
-    names the data folder served (`dataFolder`), for a client to check it reached its own. A bridge (`bridge`) is
-    counted and refused the same way, and its answer names the data folder too."""
+    names the data folder served (`dataFolder`), for a client to check it reached its own. A bridge (`bridge`, an MCP
+    connection) is counted and refused the same way, from its opening line on (not from its first request) until it
+    closes, unless marked; its answer names the data folder too, and its lines go to the inner service's MCP side."""
 
     def __init__(self, inner: Service, life: Life, folder: dict, version: str = ''):
         self.inner, self.life, self.folder, self.version = inner, life, folder, version
@@ -307,6 +308,9 @@ class Counted(Service):
                 if counted:
                     self.life.leave((caller.kind, caller.version))
         return caller, {**result, 'dataFolder': self.folder}, detach
+
+    def mcp(self, caller: Caller, send):
+        return self.inner.mcp(caller, send)
 
     def attached(self, caller: Caller, notify, close):
         try:
