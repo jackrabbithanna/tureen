@@ -6,7 +6,10 @@ HTTP client (`mcp_client.HttpMcpClient`, `Http`): every message the server write
 schema as it is read. Beside them: each check refused with its own status, the two forms' headers, streams (progress,
 a call cancelled by closing its request, the first form's question and its answer by POST), sessions and DELETE, the
 listener's close, and its life in the daemon (`Door`, and a real daemon: open while a client is attached, never with no
-token, off with its port in use). No request leaves the machine: every connection is to 127.0.0.1."""
+token, off with its port in use). The token (WP-140): made as HTTP is switched on, kept in a keyring kept in memory
+(`host_kit.MemoryKeys`; no test reaches the desktop's), the window's alone to see or renew, a new one refusing the old
+on the next request, none with the keyring locked or absent, and in no log line nor command line. No request leaves
+the machine: every connection is to 127.0.0.1."""
 import http.client
 import json
 import logging
@@ -17,13 +20,17 @@ from unittest.mock import patch
 
 import mcp_schema
 import test_daemon
+from host_kit import MemoryKeys
 import test_mcp_server as lines
 from engine_kind import WAIT, until
+from src.credentials import CredentialError
 from mcp_client import FIRST, SECOND, HttpMcpClient, header_value
 from src.engine import attach as attaching
 from src.engine import own
+from src.engine.errors import EngineError
 from src.engine import records as rec
 from src.mcp import http as mcp_http, jsonrpc, server as mcp_server
+from src.mcp.http_token import HttpToken
 from src.settings_registry import DEFAULT_HTTP_PORT, MCP_HTTP, MCP_HTTP_PORT
 from test_tool_run import NETWORK_CALL
 
@@ -181,6 +188,18 @@ class CheckTests(HttpCase):
         status, _headers, answered = self.exchange(body=PING, headers=self.headers(
             Authorization=f'bearer {TOKEN}', Mcp_Session_Id=session))
         self.assertEqual((status, json.loads(answered)['result']), (200, {}))
+
+    def test_a_wrong_token_and_one_a_character_short_are_refused_alike(self):
+        session = self.initialize()
+        found = []
+        for given in (TOKEN[:-1], TOKEN[:-1] + chr(ord(TOKEN[-1]) + 1), 'z' * len(TOKEN), TOKEN + TOKEN):
+            status, headers, answered = self.exchange(body=PING, headers=self.headers(
+                Authorization=f'Bearer {given}', Mcp_Session_Id=session))
+            headers.pop('Date', None)
+            found.append((status, headers, answered))
+        self.assertEqual(found[0][0], 401)
+        for other in found[1:]:
+            self.assertEqual(other, found[0])
 
     def test_with_no_token_held_nothing_passes(self):
         with patch.object(self.listener, 'token', lambda: None):
@@ -751,6 +770,70 @@ class DoorTests(lines.McpCase):
         self.db.settings.set(MCP_HTTP, True)
         self.settled(mcp_http.OPEN, busy)
 
+    def test_the_keyring_s_token_is_made_once_none_while_it_is_locked_and_a_new_one_refuses_the_old(self):
+        self.door.stop()
+        keys = MemoryKeys()
+        keys.refusing = 'locked'
+        told: list = []
+        token = HttpToken(keys, lambda: self.door.poke())
+        self.door = mcp_http.Door(self.service, token.value, lambda: self.attached, token.load)
+        self.door.changed = told.append
+        self.door.start()
+        self.addCleanup(self.door.stop)
+        self.attached = True
+        self.settled(mcp_http.OFF)
+        self.assertEqual(keys.token_reads, 0)  # off: the keyring is not read
+        with self.assertLogs('src.mcp', logging.INFO) as logged:
+            self.db.settings.set(MCP_HTTP, True)
+            self.settled(mcp_http.KEYRING_LOCKED)
+            self.assertTrue(refused_at_connect(self.port))
+            self.door.poke()
+            self.door.poke()
+            keys.refusing = 'absent'
+            self.settled(mcp_http.NO_KEYRING)
+            keys.refusing = None
+            self.settled(mcp_http.OPEN)
+        lines = [record.getMessage() for record in logged.records]
+        self.assertEqual(sum('the keyring is locked' in line for line in lines), 1, lines)
+        self.assertEqual(sum('no keyring could be reached' in line for line in lines), 1, lines)
+        self.assertEqual([state['state'] for state in told],
+                         [mcp_http.OFF, mcp_http.KEYRING_LOCKED, mcp_http.NO_KEYRING, mcp_http.OPEN])
+        made = keys.token
+        self.assertEqual((token.value(), len(made)), (made, 43))
+        self.assertFalse([line for line in lines if made in line])
+        client = HttpMcpClient(self.port, made, FIRST)
+        self.addCleanup(client.close)
+        client.initialize()
+        self.assertEqual(client.result('ping'), {})
+        # Switched off and on again: the same token; the keyring is not read again. The listener closed, and its
+        # sessions with it.
+        reads = keys.token_reads
+        self.db.settings.set(MCP_HTTP, False)
+        self.settled(mcp_http.OFF)
+        self.db.settings.set(MCP_HTTP, True)
+        self.settled(mcp_http.OPEN)
+        self.assertEqual((keys.token, keys.token_reads), (made, reads))
+        client = HttpMcpClient(self.port, made, FIRST)
+        self.addCleanup(client.close)
+        client.initialize()
+        # A new one: the old is refused at the next request, on the session it opened.
+        with self.assertLogs('src.mcp', logging.INFO) as logged:
+            renewed = token.renew()
+        self.assertFalse([record for record in logged.records if renewed in record.getMessage()
+                          or made in record.getMessage()])
+        self.assertNotEqual(renewed, made)
+        ping = {'jsonrpc': '2.0', 'id': 40, 'method': 'ping'}
+        status, answered = client.post_now(json.dumps(ping).encode(), client.headers(ping, FIRST))
+        self.assertEqual((status, answered['error']['message']), (401, 'Unauthorized: a bearer token is needed'))
+        client.token = renewed
+        self.assertEqual(client.result('ping'), {})
+        # The keyring locked: a new one cannot be kept, and the one held still passes.
+        keys.refusing = 'locked'
+        with self.assertRaises(CredentialError):
+            token.renew()
+        self.assertEqual((token.value(), keys.token, token.keyring), (renewed, renewed, 'locked'))
+        self.assertEqual(client.result('ping'), {})
+
     def test_stopping_closes_it(self):
         self.db.settings.set(MCP_HTTP, True)
         self.attached = True
@@ -824,13 +907,102 @@ class DaemonHttpTests(test_daemon.DaemonCase):
         self.ends(pid, WAIT)
         self.assertTrue(refused_at_connect(port))
 
-    def test_with_no_token_it_is_never_opened(self):
-        client = self.attach(grace=0.5)
+    def test_with_the_keyring_locked_or_absent_it_is_never_opened_and_says_why_once(self):
+        port = free_port()  # one for both daemons, which keep the settings of the one data folder
+        for found, state in (('locked', mcp_http.KEYRING_LOCKED), ('absent', mcp_http.NO_KEYRING)):
+            with self.subTest(keyring=found):
+                client = self.attach(grace=0.3, extra=('--keyring', found), kind='window')
+                pid = self.state(client)['pid']
+                client.call('test/setting', {'key': MCP_HTTP_PORT, 'value': port}, WAIT)
+                client.call('test/setting', {'key': MCP_HTTP, 'value': True}, WAIT)
+                self.assertEqual(self.state_of(client, state), {'state': state, 'port': port})
+                self.assertTrue(refused_at_connect(port))
+                self.assertEqual(client.call(attaching.HTTP_TOKEN, {}, WAIT), {'token': None, 'keyring': found})
+                reads = client.call('test/keyring', {}, WAIT)['reads']
+                other = self.attach(grace=0.3, extra=('--keyring', found))  # a poke: the keyring is read again
+                until(lambda: client.call('test/keyring', {}, WAIT)['reads'] > reads, WAIT, 'it was not read again')
+                self.assertEqual(self.http(client)['state'], state)
+                with self.assertRaises(EngineError) as refused:
+                    client.call(attaching.NEW_HTTP_TOKEN, {}, WAIT)
+                self.assertEqual(refused.exception.code, -32060)
+                with open(self.state(client)['log'], encoding='utf-8') as file:
+                    logged = file.read()
+                said = {'locked': 'MCP over HTTP is off: the keyring is locked',
+                        'absent': 'MCP over HTTP is off: no keyring could be reached'}[found]
+                self.assertEqual(logged.count(said), 1, logged)
+                other.close()
+                client.close()
+                self.ends(pid, WAIT)
+
+    def test_a_keyring_that_answers_again_is_read_at_the_next_poke_and_the_token_made(self):
+        window = self.attach(grace=0.5, extra=('--keyring', 'locked'), kind='window')
         port = free_port()
-        client.call('test/setting', {'key': MCP_HTTP_PORT, 'value': port}, WAIT)
-        client.call('test/setting', {'key': MCP_HTTP, 'value': True}, WAIT)
-        self.assertEqual(self.state_of(client, mcp_http.NO_TOKEN), {'state': mcp_http.NO_TOKEN, 'port': port})
-        self.assertTrue(refused_at_connect(port))
+        window.call('test/setting', {'key': MCP_HTTP_PORT, 'value': port}, WAIT)
+        window.call('test/setting', {'key': MCP_HTTP, 'value': True}, WAIT)
+        self.state_of(window, mcp_http.KEYRING_LOCKED)
+        told = []
+        window.on(attaching.HTTP_CHANGED, told.append)
+        self.assertEqual(window.call('test/keyring', {'state': 'available'}, WAIT)['kept'], False)
+        self.assertEqual(self.http(window)['state'], mcp_http.KEYRING_LOCKED)  # nothing watches the keyring
+        self.attach(grace=0.5)  # the next poke
+        self.state_of(window, mcp_http.OPEN)
+        until(lambda: told and told[-1] == {'state': mcp_http.OPEN, 'port': port}, WAIT, 'the change was not told')
+        own.result(attaching.HTTP, told[-1])
+        token = window.call(attaching.HTTP_TOKEN, {}, WAIT)
+        self.assertEqual((token['keyring'], len(token['token'])), ('available', 43))
+        over = HttpMcpClient(port, token['token'], SECOND)
+        self.addCleanup(over.close)
+        self.assertEqual(over.result('server/discover')['supportedVersions'], [SECOND])
+
+    def test_the_token_is_made_as_http_is_switched_on_and_is_the_window_s_alone_to_see_and_renew(self):
+        window = self.attach(grace=0.5, kind='window')
+        found = self.state(window)
+        command = self.attach(grace=0.5)
+        self.assertEqual(window.call(attaching.HTTP_TOKEN, {}, WAIT), {'token': None, 'keyring': 'available'})
+        port = free_port()
+        window.call('test/setting', {'key': MCP_HTTP_PORT, 'value': port}, WAIT)
+        window.call('test/setting', {'key': MCP_HTTP, 'value': True}, WAIT)
+        self.state_of(window, mcp_http.OPEN)
+        made = window.call(attaching.HTTP_TOKEN, {}, WAIT)
+        own.result(attaching.HTTP_TOKEN, made)
+        made = made['token']
+        self.assertEqual(len(made), 43)
+        # A command, which `tureen settings` is, may neither read it nor have a new one made.
+        for method in (attaching.HTTP_TOKEN, attaching.NEW_HTTP_TOKEN):
+            with self.subTest(method=method), self.assertRaises(EngineError) as refused:
+                command.call(method, {}, WAIT)
+            self.assertEqual(refused.exception.code, -32050)
+        over = HttpMcpClient(port, made, FIRST)
+        self.addCleanup(over.close)
+        over.initialize()
+        self.assertEqual(over.result('ping'), {})
+        # Off and on again: the same.
+        window.call('test/setting', {'key': MCP_HTTP, 'value': False}, WAIT)
+        self.state_of(window, mcp_http.OFF)
+        window.call('test/setting', {'key': MCP_HTTP, 'value': True}, WAIT)
+        self.state_of(window, mcp_http.OPEN)
+        self.assertEqual(window.call(attaching.HTTP_TOKEN, {}, WAIT)['token'], made)
+        over = HttpMcpClient(port, made, FIRST)  # the listener closed, and its sessions with it
+        self.addCleanup(over.close)
+        over.initialize()
+        # A new one refuses the old on the next request, on the session it opened.
+        renewed = window.call(attaching.NEW_HTTP_TOKEN, {}, WAIT)
+        own.result(attaching.NEW_HTTP_TOKEN, renewed)
+        renewed = renewed['token']
+        self.assertNotEqual(renewed, made)
+        self.assertEqual(window.call(attaching.HTTP_TOKEN, {}, WAIT)['token'], renewed)
+        ping = {'jsonrpc': '2.0', 'id': 40, 'method': 'ping'}
+        status, answered = over.post_now(json.dumps(ping).encode(), over.headers(ping, FIRST))
+        self.assertEqual(status, 401, answered)
+        over.token = renewed
+        self.assertEqual(over.result('ping'), {})
+        # In no log line, and on no command line of a process started.
+        with open(found['log'], encoding='utf-8') as file:
+            logged = file.read()
+        self.assertIn('A token for MCP over HTTP was made and kept in the keyring', logged)
+        for token in (made, renewed):
+            self.assertNotIn(token, logged)
+            self.assertNotIn(token, test_daemon.cmdline(found['pid']))
 
     def test_a_port_in_use_leaves_it_off_and_says_so(self):
         taken = socket.socket()

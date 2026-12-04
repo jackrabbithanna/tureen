@@ -2207,6 +2207,14 @@ msgstr "Autre chose écoute déjà sur {0}."
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "Interrompue par la mise à jour vers Tureen {0}"
 
+#: src/daemon.py
+msgid "No keyring could be reached, so a new token could not be kept."
+msgstr "Aucun trousseau n’a pu être joint, le nouveau jeton n’a donc pas pu être conservé."
+
+#: src/daemon.py
+msgid "The keyring is locked, so a new token could not be kept. Unlock it and try again."
+msgstr "Le trousseau est verrouillé, le nouveau jeton n’a donc pas pu être conservé. Déverrouillez-le et réessayez."
+
 #: src/storage.py:127
 msgid "This host was removed."
 msgstr "Ce serveur a été supprimé."
@@ -4543,6 +4551,14 @@ msgstr "Compté pour chaque client extérieur sur l’ensemble de ses appels, qu
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "Réponses gardées pour les clients extérieurs seulement. Retirez-en une pour que la question soit de nouveau posée."
+
+#: src/preferences.py
+msgid "HTTP"
+msgstr "HTTP"
+
+#: src/preferences.py
+msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is in use, each request with the token. A client that starts “tureen mcp” needs none of this."
+msgstr "Les programmes de cet ordinateur peuvent aussi joindre Tureen par HTTP pendant que Tureen est utilisé, chaque requête avec le jeton. Un client qui lance « tureen mcp » n’a besoin de rien de tout cela."
 
 #: src/preferences.py
 msgid "How many tools one outside client may call before its calls are refused."
@@ -7556,6 +7572,89 @@ msgstr "Un modèle payant est autorisé : l’utilisateur d’un client extérie
 #: src/widgets/mcp_clients.py
 msgid "Every model of every host"
 msgstr "Tous les modèles de tous les serveurs"
+
+#: src/widgets/mcp_clients.py
+msgid "Off: the keyring is locked, so the token cannot be read. Unlock it to use HTTP."
+msgstr "Désactivé : le trousseau est verrouillé, le jeton ne peut donc pas être lu. Déverrouillez-le pour utiliser HTTP."
+
+#: src/widgets/mcp_clients.py
+msgid "Off: no keyring could be reached to keep the token. HTTP needs one."
+msgstr "Désactivé : aucun trousseau n’a pu être joint pour conserver le jeton. HTTP en a besoin."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Open at {0}"
+msgstr "Ouvert à {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: it opens while Tureen is in use"
+msgstr "Fermé : il s’ouvre lorsque Tureen est utilisé"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: there is no token yet"
+msgstr "Fermé : il n’y a pas encore de jeton"
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: port {0} is in use by another program. Choose another port."
+msgstr "Désactivé : le port {0} est utilisé par un autre programme. Choisissez un autre port."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: the port could not be opened: {0}"
+msgstr "Désactivé : le port n’a pas pu être ouvert : {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Status"
+msgstr "État"
+
+#: src/widgets/mcp_clients.py
+msgid "Token"
+msgstr "Jeton"
+
+#: src/widgets/mcp_clients.py
+msgid "Show Token"
+msgstr "Afficher le jeton"
+
+#: src/widgets/mcp_clients.py
+msgid "Hide Token"
+msgstr "Masquer le jeton"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Token"
+msgstr "Copier le jeton"
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token"
+msgstr "Créer un nouveau jeton"
+
+#: src/widgets/mcp_clients.py
+msgid "The current token stops working at once: clients using it must be given the new one."
+msgstr "Le jeton actuel cesse de fonctionner immédiatement : les clients qui l’utilisent doivent recevoir le nouveau."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New One"
+msgstr "En créer un nouveau"
+
+#: src/widgets/mcp_clients.py
+msgid "Client Configuration"
+msgstr "Configuration du client"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Configuration"
+msgstr "Copier la configuration"
+
+#: src/widgets/mcp_clients.py
+msgid "No token yet: one is made when HTTP is switched on."
+msgstr "Pas encore de jeton : il est créé lorsque HTTP est activé."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token?"
+msgstr "Créer un nouveau jeton ?"
+
+#: src/widgets/mcp_clients.py
+msgid "Clients using the current token stop working until they are given the new one."
+msgstr "Les clients qui utilisent le jeton actuel cessent de fonctionner jusqu’à ce qu’ils reçoivent le nouveau."
 
 #: src/agent/loop.py
 #, python-brace-format

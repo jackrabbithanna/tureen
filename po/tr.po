@@ -2163,6 +2163,14 @@ msgstr "{0} üzerinde zaten başka bir şey dinliyor."
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "Tureen {0} güncellemesiyle kesintiye uğradı"
 
+#: src/daemon.py
+msgid "No keyring could be reached, so a new token could not be kept."
+msgstr "Hiçbir anahtarlığa ulaşılamadı, bu yüzden yeni belirteç saklanamadı."
+
+#: src/daemon.py
+msgid "The keyring is locked, so a new token could not be kept. Unlock it and try again."
+msgstr "Anahtarlık kilitli, bu yüzden yeni belirteç saklanamadı. Kilidini açıp yeniden deneyin."
+
 #: src/storage.py:127
 msgid "This host was removed."
 msgstr "Bu sunucu kaldırıldı."
@@ -4463,6 +4471,14 @@ msgstr "Her dış istemci için tüm çağrıları boyunca sayılır; çağrıla
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "Yalnızca dış istemciler için saklanan yanıtlar. Yeniden sorulması için birini kaldırın."
+
+#: src/preferences.py
+msgid "HTTP"
+msgstr "HTTP"
+
+#: src/preferences.py
+msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is in use, each request with the token. A client that starts “tureen mcp” needs none of this."
+msgstr "Bu bilgisayardaki programlar, Tureen kullanılırken Tureen’e HTTP üzerinden de ulaşabilir; her istek belirteçle yapılır. “tureen mcp” başlatan bir istemcinin bunların hiçbirine ihtiyacı yoktur."
 
 #: src/preferences.py
 msgid "How many tools one outside client may call before its calls are refused."
@@ -7472,6 +7488,89 @@ msgstr "Ücretli bir modele izin verildi: bir dış istemcinin kullanıcısı on
 #: src/widgets/mcp_clients.py
 msgid "Every model of every host"
 msgstr "Tüm sunucuların tüm modelleri"
+
+#: src/widgets/mcp_clients.py
+msgid "Off: the keyring is locked, so the token cannot be read. Unlock it to use HTTP."
+msgstr "Kapalı: anahtarlık kilitli, bu yüzden belirteç okunamıyor. HTTP kullanmak için kilidini açın."
+
+#: src/widgets/mcp_clients.py
+msgid "Off: no keyring could be reached to keep the token. HTTP needs one."
+msgstr "Kapalı: belirteci saklamak için hiçbir anahtarlığa ulaşılamadı. HTTP bir anahtarlık gerektirir."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Open at {0}"
+msgstr "{0} adresinde açık"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: it opens while Tureen is in use"
+msgstr "Kapalı: Tureen kullanılırken açılır"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: there is no token yet"
+msgstr "Kapalı: henüz belirteç yok"
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: port {0} is in use by another program. Choose another port."
+msgstr "Kapalı: {0} bağlantı noktası başka bir program tarafından kullanılıyor. Başka bir bağlantı noktası seçin."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: the port could not be opened: {0}"
+msgstr "Kapalı: bağlantı noktası açılamadı: {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Status"
+msgstr "Durum"
+
+#: src/widgets/mcp_clients.py
+msgid "Token"
+msgstr "Belirteç"
+
+#: src/widgets/mcp_clients.py
+msgid "Show Token"
+msgstr "Belirteci Göster"
+
+#: src/widgets/mcp_clients.py
+msgid "Hide Token"
+msgstr "Belirteci Gizle"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Token"
+msgstr "Belirteci Kopyala"
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token"
+msgstr "Yeni Belirteç Oluştur"
+
+#: src/widgets/mcp_clients.py
+msgid "The current token stops working at once: clients using it must be given the new one."
+msgstr "Geçerli belirteç hemen çalışmayı bırakır: onu kullanan istemcilere yenisi verilmelidir."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New One"
+msgstr "Yenisini Oluştur"
+
+#: src/widgets/mcp_clients.py
+msgid "Client Configuration"
+msgstr "İstemci Yapılandırması"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Configuration"
+msgstr "Yapılandırmayı Kopyala"
+
+#: src/widgets/mcp_clients.py
+msgid "No token yet: one is made when HTTP is switched on."
+msgstr "Henüz belirteç yok: HTTP açıldığında oluşturulur."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token?"
+msgstr "Yeni belirteç oluşturulsun mu?"
+
+#: src/widgets/mcp_clients.py
+msgid "Clients using the current token stop working until they are given the new one."
+msgstr "Geçerli belirteci kullanan istemciler, yenisi verilene kadar çalışmaz."
 
 #: src/agent/loop.py
 #, python-brace-format

@@ -9,14 +9,19 @@ call after another in the order made, and reads again on the notice of a change 
   window's alone), drawn as the session's panel draws its own (`session_guards`): a check for each host's every model,
   a row for each model added with a button that removes it, and a picker to add one. Nothing is allowed until one is
   added, which the row says; where an entry allowed is on a paid host, a line says that an outside client's own user
-  may approve its use."""
+  may approve its use.
+- **HTTP** (`McpHttp`, step 5's WP-140), past the rows of its switch and port: how the daemon's listener is
+  (`daemon/http`, read as the page opens and as either setting changes, and told by the daemon as it changes), the
+  token (hidden until shown, read from the daemon only when shown or copied, made anew after a question), and the
+  lines a client's configuration needs: the address, `http://127.0.0.1:<port>/mcp` (the listener is IPv4 alone, and
+  `localhost` may be `::1` first), and the header `Authorization: Bearer <token>`. Copying copies them whole."""
 from gettext import gettext as _
 from typing import Optional
 
 from gi.repository import Adw, GLib, Gtk
 
 from ..drafts import Lane
-from ..settings_registry import MCP_TOOLS
+from ..settings_registry import DEFAULT_HTTP_PORT, MCP_HTTP, MCP_HTTP_PORT, MCP_TOOLS
 from .role_picker import RolePicker, entries_of
 from .timeline import plain
 from .tool_switches import ToolSwitches
@@ -311,3 +316,220 @@ class McpModels(_Read):
     def close(self) -> None:
         super().close()
         self.adding.dispose_picker()
+
+
+# How the token is shown while hidden.
+HIDDEN = '•' * 16
+
+
+def address(port) -> str:
+    """Where a client reaches MCP over HTTP on `port`."""
+    return f'http://127.0.0.1:{port}/mcp'
+
+
+def configuration(port, token: str) -> str:
+    """The lines a client's configuration needs."""
+    return f'{address(port)}\nAuthorization: Bearer {token}'
+
+
+def keyring_words(keyring: str) -> Optional[str]:
+    """Why there is no token when the keyring is locked or absent; None when it answered."""
+    if keyring == 'locked':
+        return _('Off: the keyring is locked, so the token cannot be read. Unlock it to use HTTP.')
+    if keyring == 'absent':
+        return _('Off: no keyring could be reached to keep the token. HTTP needs one.')
+    return None
+
+
+def state_words(state: dict) -> str:
+    """How MCP over HTTP is (`daemon/http`), in words."""
+    found, port = state.get('state'), state.get('port') or DEFAULT_HTTP_PORT
+    if found == 'open':
+        return _('Open at {0}').format(address(port))
+    if found == 'unused':
+        return _('Closed: it opens while Tureen is in use')
+    if found == 'noToken':
+        return _('Closed: there is no token yet')
+    if found == 'keyringLocked':
+        return keyring_words('locked') or ''
+    if found == 'noKeyring':
+        return keyring_words('absent') or ''
+    if found == 'portInUse':
+        return _('Off: port {0} is in use by another program. Choose another port.').format(port)
+    if found == 'failed':
+        return _('Off: the port could not be opened: {0}').format(state.get('message') or port)
+    return _('Off')
+
+
+class McpHttp(_Read):
+    """See the module. Its rows go in the group after the switch's and the port's (`group_rows`)."""
+    setting = MCP_HTTP
+
+    def __init__(self, context) -> None:
+        super().__init__(context)
+        self.state: Optional[dict] = None  # as `daemon/http` gave it; None until read
+        self.token: Optional[str] = None  # as the daemon gave it, once shown or copied; never before
+        self.fetched = False  # whether it was asked for
+        self.keyring = 'available'
+        self.status = Adw.ActionRow(title=_('Status'), use_markup=False, subtitle_selectable=True)
+        self.token_row = Adw.ActionRow(title=_('Token'), use_markup=False, subtitle=HIDDEN, subtitle_selectable=True)
+        self.reveal = Gtk.ToggleButton(icon_name='view-reveal-symbolic', tooltip_text=_('Show Token'),
+                                       valign=Gtk.Align.CENTER, css_classes=['flat'])
+        self.reveal.connect('toggled', self._revealed)
+        self.copy = Gtk.Button(icon_name='edit-copy-symbolic', tooltip_text=_('Copy Token'), valign=Gtk.Align.CENTER,
+                               css_classes=['flat'])
+        self.copy.connect('clicked', lambda _button: self._copy(lambda token: token))
+        self.token_row.add_suffix(self.reveal)
+        self.token_row.add_suffix(self.copy)
+        self.renew_row = Adw.ActionRow(title=_('Make a New Token'), use_markup=False,
+                                       subtitle=_('The current token stops working at once: clients using it must be '
+                                                  'given the new one.'))
+        self.renew = Gtk.Button(label=_('Make a New One'), valign=Gtk.Align.CENTER)
+        self.renew.connect('clicked', self._ask_renew)
+        self.renew_row.add_suffix(self.renew)
+        self.lines_row = Adw.ActionRow(title=_('Client Configuration'), use_markup=False, subtitle_selectable=True)
+        self.lines_row.add_css_class('property')
+        self.copy_lines = Gtk.Button(icon_name='edit-copy-symbolic', tooltip_text=_('Copy Configuration'),
+                                     valign=Gtk.Align.CENTER, css_classes=['flat'])
+        self.copy_lines.connect('clicked', lambda _button: self._copy(lambda token: configuration(self.port, token)))
+        self.lines_row.add_suffix(self.copy_lines)
+        self.group_rows = [self.status, self.token_row, self.renew_row, self.lines_row, self.notice]
+        self.question: Optional[Adw.AlertDialog] = None
+        self._disconnect = [self.directory.connect('http', self._told),
+                            self.directory.connect('settings', self._settings)]
+        self._draw()
+        self.refresh()
+
+    @property
+    def loaded(self) -> bool:
+        return self.state is not None
+
+    @property
+    def port(self) -> int:
+        return (self.state or {}).get('port') or DEFAULT_HTTP_PORT
+
+    @property
+    def shown(self) -> bool:
+        return self.reveal.get_active()
+
+    def _read(self):
+        return self.engine.http_state()
+
+    def _settings(self, keys) -> None:
+        if {MCP_HTTP, MCP_HTTP_PORT} & set(keys or ()):
+            self.refresh()
+
+    def _told(self, state) -> None:
+        if not self.closed:
+            self._show(state)
+
+    def _show(self, state) -> None:
+        self.state = dict(state)
+        self._draw()
+        if self.fetched and self.token is None:
+            self._fetch(lambda: None)  # made, or the keyring answers again, since it was asked
+
+    def _draw(self) -> None:
+        if self.closed:
+            return
+        self.status.set_subtitle(state_words(self.state) if self.state is not None else '')
+        none = self.fetched and self.token is None
+        if none:
+            words = keyring_words(self.keyring) or _('No token yet: one is made when HTTP is switched on.')
+            self.token_row.set_subtitle(words)
+        else:
+            self.token_row.set_subtitle(self.token if self.shown and self.token else HIDDEN)
+        self.reveal.set_tooltip_text(_('Hide Token') if self.shown else _('Show Token'))
+        self.reveal.set_icon_name('view-conceal-symbolic' if self.shown else 'view-reveal-symbolic')
+        self.copy.set_sensitive(not none)
+        self.copy_lines.set_sensitive(not none)
+        shown = self.token if self.shown and self.token else HIDDEN
+        self.lines_row.set_subtitle(configuration(self.port, shown))
+
+    def _fetch(self, then) -> None:
+        """Ask the daemon for the token on the lane, then `then()` on the main loop with it known."""
+        engine = self.engine
+
+        def work():
+            found = error = None
+            try:
+                found = engine.http_token()
+            except Exception as exc:  # refused, the connection lost, or anything else: shown, never silent
+                error = str(exc) or _('Error occurred.')
+            GLib.idle_add(self._fetched, found, error, then)
+        self.lane.submit(work)
+
+    def _fetched(self, found, error, then) -> bool:
+        if self.closed:
+            return False
+        self._say(error or '')
+        if found is not None:
+            self.token, self.keyring, self.fetched = found['token'], found['keyring'], True
+        self._draw()
+        if found is not None:
+            then()
+        return False
+
+    def _revealed(self, *_args) -> None:
+        if self.shown and not self.fetched:
+            self._fetch(lambda: None)
+        self._draw()
+
+    def _copy(self, lines) -> None:
+        def copied():
+            if self.token:
+                self.copy.get_clipboard().set(lines(self.token))
+                dialog = self.copy.get_ancestor(Adw.PreferencesDialog)
+                if dialog is not None:
+                    dialog.add_toast(Adw.Toast(title=_('Copied')))
+        if self.fetched:
+            copied()
+        else:
+            self._fetch(copied)
+
+    def _ask_renew(self, *_args) -> None:
+        dialog = Adw.AlertDialog(heading=_('Make a New Token?'),
+                                 body=_('Clients using the current token stop working until they are given the new '
+                                        'one.'))
+        dialog.add_response('cancel', _('Cancel'))
+        dialog.add_response('renew', _('Make a New One'))
+        dialog.set_response_appearance('renew', Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_default_response('cancel')
+        dialog.set_close_response('cancel')
+        dialog.connect('response', lambda _dialog, response: self._answered(response))
+        self.question = dialog
+        dialog.present(self.renew)
+
+    def _answered(self, response: str) -> None:
+        self.question = None
+        if response != 'renew' or self.closed:
+            return
+        engine = self.engine
+
+        def work():
+            found = error = None
+            try:
+                found = engine.new_http_token()
+            except Exception as exc:
+                error = str(exc) or _('Error occurred.')
+            GLib.idle_add(self._renewed, found, error)
+        self._say('')
+        self.renew.set_sensitive(False)
+        self.lane.submit(work)
+
+    def _renewed(self, found, error) -> bool:
+        if self.closed:
+            return False
+        self.renew.set_sensitive(True)
+        self._say(error or '')
+        if found is not None:
+            self.token, self.keyring, self.fetched = found['token'], 'available', True
+        self._draw()
+        self.refresh()
+        return False
+
+    def close(self) -> None:
+        super().close()
+        self.token = None
+        if self.question is not None:
+            self.question.force_close()

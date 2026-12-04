@@ -2182,6 +2182,14 @@ msgstr "Kitu kingine tayari kinasikiliza kwenye {0}."
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "Yamekatizwa na sasisho kwenda Tureen {0}"
 
+#: src/daemon.py
+msgid "No keyring could be reached, so a new token could not be kept."
+msgstr "Hakuna hifadhi ya funguo iliyofikiwa, kwa hivyo tokeni mpya haikuweza kuwekwa."
+
+#: src/daemon.py
+msgid "The keyring is locked, so a new token could not be kept. Unlock it and try again."
+msgstr "Hifadhi ya funguo imefungwa, kwa hivyo tokeni mpya haikuweza kuwekwa. Ifungue na ujaribu tena."
+
 #: src/storage.py:127
 msgid "This host was removed."
 msgstr "Seva hii imeondolewa."
@@ -4497,6 +4505,14 @@ msgstr "Huhesabiwa kwa kila mteja wa nje katika miito yake yote, inayoendeshwa m
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "Majibu yaliyohifadhiwa kwa wateja wa nje pekee. Ondoa moja ili uulizwe tena."
+
+#: src/preferences.py
+msgid "HTTP"
+msgstr "HTTP"
+
+#: src/preferences.py
+msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is in use, each request with the token. A client that starts “tureen mcp” needs none of this."
+msgstr "Programu kwenye kompyuta hii zinaweza pia kufikia Tureen kupitia HTTP wakati Tureen inatumika, kila ombi likiwa na tokeni. Mteja anayeanzisha “tureen mcp” hahitaji chochote kati ya haya."
 
 #: src/preferences.py
 msgid "How many tools one outside client may call before its calls are refused."
@@ -7511,6 +7527,89 @@ msgstr "Modeli ya kulipia imeruhusiwa: mtumiaji wa mteja wa nje anaweza kuidhini
 #: src/widgets/mcp_clients.py
 msgid "Every model of every host"
 msgstr "Kila modeli ya kila seva"
+
+#: src/widgets/mcp_clients.py
+msgid "Off: the keyring is locked, so the token cannot be read. Unlock it to use HTTP."
+msgstr "Imezimwa: hifadhi ya funguo imefungwa, kwa hivyo tokeni haiwezi kusomwa. Ifungue ili kutumia HTTP."
+
+#: src/widgets/mcp_clients.py
+msgid "Off: no keyring could be reached to keep the token. HTTP needs one."
+msgstr "Imezimwa: hakuna hifadhi ya funguo iliyofikiwa ili kuweka tokeni. HTTP inahitaji moja."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Open at {0}"
+msgstr "Imefunguliwa kwenye {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: it opens while Tureen is in use"
+msgstr "Imefungwa: hufunguka wakati Tureen inatumika"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: there is no token yet"
+msgstr "Imefungwa: bado hakuna tokeni"
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: port {0} is in use by another program. Choose another port."
+msgstr "Imezimwa: mlango {0} unatumiwa na programu nyingine. Chagua mlango mwingine."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: the port could not be opened: {0}"
+msgstr "Imezimwa: mlango haukuweza kufunguliwa: {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Status"
+msgstr "Hali"
+
+#: src/widgets/mcp_clients.py
+msgid "Token"
+msgstr "Tokeni"
+
+#: src/widgets/mcp_clients.py
+msgid "Show Token"
+msgstr "Onyesha Tokeni"
+
+#: src/widgets/mcp_clients.py
+msgid "Hide Token"
+msgstr "Ficha Tokeni"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Token"
+msgstr "Nakili Tokeni"
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token"
+msgstr "Tengeneza Tokeni Mpya"
+
+#: src/widgets/mcp_clients.py
+msgid "The current token stops working at once: clients using it must be given the new one."
+msgstr "Tokeni ya sasa inaacha kufanya kazi mara moja: wateja wanaoitumia lazima wapewe mpya."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New One"
+msgstr "Tengeneza Mpya"
+
+#: src/widgets/mcp_clients.py
+msgid "Client Configuration"
+msgstr "Usanidi wa Mteja"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Configuration"
+msgstr "Nakili Usanidi"
+
+#: src/widgets/mcp_clients.py
+msgid "No token yet: one is made when HTTP is switched on."
+msgstr "Bado hakuna tokeni: moja hutengenezwa HTTP inapowashwa."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token?"
+msgstr "Tengeneza tokeni mpya?"
+
+#: src/widgets/mcp_clients.py
+msgid "Clients using the current token stop working until they are given the new one."
+msgstr "Wateja wanaotumia tokeni ya sasa wanaacha kufanya kazi hadi wapewe mpya."
 
 #: src/agent/loop.py
 #, python-brace-format

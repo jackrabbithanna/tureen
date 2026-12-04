@@ -2205,6 +2205,14 @@ msgstr "Auf {0} lauscht bereits etwas anderes."
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "Durch das Update auf Tureen {0} unterbrochen"
 
+#: src/daemon.py
+msgid "No keyring could be reached, so a new token could not be kept."
+msgstr "Es war kein Schlüsselbund erreichbar, daher konnte kein neues Token aufbewahrt werden."
+
+#: src/daemon.py
+msgid "The keyring is locked, so a new token could not be kept. Unlock it and try again."
+msgstr "Der Schlüsselbund ist gesperrt, daher konnte kein neues Token aufbewahrt werden. Entsperren Sie ihn und versuchen Sie es erneut."
+
 #: src/storage.py:127
 msgid "This host was removed."
 msgstr "Dieser Host wurde entfernt."
@@ -4537,6 +4545,14 @@ msgstr "Für jeden externen Client über alle seine Aufrufe gezählt, die nachei
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "Antworten, die nur für externe Clients gespeichert wurden. Entfernen Sie eine, um wieder gefragt zu werden."
+
+#: src/preferences.py
+msgid "HTTP"
+msgstr "HTTP"
+
+#: src/preferences.py
+msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is in use, each request with the token. A client that starts “tureen mcp” needs none of this."
+msgstr "Programme auf diesem Computer können Tureen auch über HTTP erreichen, während Tureen verwendet wird, jede Anfrage mit dem Token. Ein Client, der „tureen mcp“ startet, braucht nichts davon."
 
 #: src/preferences.py
 msgid "How many tools one outside client may call before its calls are refused."
@@ -7556,6 +7572,89 @@ msgstr "Ein kostenpflichtiges Modell ist erlaubt: Der Benutzer eines externen Cl
 #: src/widgets/mcp_clients.py
 msgid "Every model of every host"
 msgstr "Jedes Modell jedes Hosts"
+
+#: src/widgets/mcp_clients.py
+msgid "Off: the keyring is locked, so the token cannot be read. Unlock it to use HTTP."
+msgstr "Aus: Der Schlüsselbund ist gesperrt, daher kann das Token nicht gelesen werden. Entsperren Sie ihn, um HTTP zu nutzen."
+
+#: src/widgets/mcp_clients.py
+msgid "Off: no keyring could be reached to keep the token. HTTP needs one."
+msgstr "Aus: Es war kein Schlüsselbund erreichbar, um das Token aufzubewahren. HTTP braucht einen."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Open at {0}"
+msgstr "Offen unter {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: it opens while Tureen is in use"
+msgstr "Geschlossen: Es öffnet sich, während Tureen verwendet wird"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: there is no token yet"
+msgstr "Geschlossen: Es gibt noch kein Token"
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: port {0} is in use by another program. Choose another port."
+msgstr "Aus: Port {0} wird von einem anderen Programm verwendet. Wählen Sie einen anderen Port."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: the port could not be opened: {0}"
+msgstr "Aus: Der Port konnte nicht geöffnet werden: {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Status"
+msgstr "Status"
+
+#: src/widgets/mcp_clients.py
+msgid "Token"
+msgstr "Token"
+
+#: src/widgets/mcp_clients.py
+msgid "Show Token"
+msgstr "Token anzeigen"
+
+#: src/widgets/mcp_clients.py
+msgid "Hide Token"
+msgstr "Token verbergen"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Token"
+msgstr "Token kopieren"
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token"
+msgstr "Neues Token erstellen"
+
+#: src/widgets/mcp_clients.py
+msgid "The current token stops working at once: clients using it must be given the new one."
+msgstr "Das aktuelle Token funktioniert sofort nicht mehr: Clients, die es verwenden, müssen das neue erhalten."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New One"
+msgstr "Neues erstellen"
+
+#: src/widgets/mcp_clients.py
+msgid "Client Configuration"
+msgstr "Client-Konfiguration"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Configuration"
+msgstr "Konfiguration kopieren"
+
+#: src/widgets/mcp_clients.py
+msgid "No token yet: one is made when HTTP is switched on."
+msgstr "Noch kein Token: Es wird erstellt, wenn HTTP eingeschaltet wird."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token?"
+msgstr "Neues Token erstellen?"
+
+#: src/widgets/mcp_clients.py
+msgid "Clients using the current token stop working until they are given the new one."
+msgstr "Clients, die das aktuelle Token verwenden, funktionieren nicht mehr, bis sie das neue erhalten."
 
 #: src/agent/loop.py
 #, python-brace-format

@@ -2157,6 +2157,14 @@ msgstr "هناك شيء آخر يستمع بالفعل على {0}."
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "انقطعت بسبب التحديث إلى Tureen {0}"
 
+#: src/daemon.py
+msgid "No keyring could be reached, so a new token could not be kept."
+msgstr "تعذّر الوصول إلى أي حلقة مفاتيح، لذا تعذّر حفظ رمز مميز جديد."
+
+#: src/daemon.py
+msgid "The keyring is locked, so a new token could not be kept. Unlock it and try again."
+msgstr "حلقة المفاتيح مقفلة، لذا تعذّر حفظ رمز مميز جديد. افتح قفلها وأعد المحاولة."
+
 #: src/storage.py:127
 msgid "This host was removed."
 msgstr "أُزيل هذا الخادم."
@@ -4430,6 +4438,14 @@ msgstr "تُحسب لكل عميل خارجي عبر جميع استدعاءات
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "إجابات محفوظة للعملاء الخارجيين فقط. أزل إحداها ليُسأل مرة أخرى."
+
+#: src/preferences.py
+msgid "HTTP"
+msgstr "HTTP"
+
+#: src/preferences.py
+msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is in use, each request with the token. A client that starts “tureen mcp” needs none of this."
+msgstr "يمكن للبرامج على هذا الحاسوب أيضًا الوصول إلى Tureen عبر HTTP ما دام Tureen قيد الاستخدام، وكل طلب مع الرمز المميز. العميل الذي يشغّل «tureen mcp» لا يحتاج إلى أي من هذا."
 
 #: src/preferences.py
 msgid "How many tools one outside client may call before its calls are refused."
@@ -7435,6 +7451,89 @@ msgstr "نموذج مدفوع مسموح به: يمكن لمستخدم عميل 
 #: src/widgets/mcp_clients.py
 msgid "Every model of every host"
 msgstr "كل نماذج كل الخوادم"
+
+#: src/widgets/mcp_clients.py
+msgid "Off: the keyring is locked, so the token cannot be read. Unlock it to use HTTP."
+msgstr "متوقف: حلقة المفاتيح مقفلة، لذا لا يمكن قراءة الرمز المميز. افتح قفلها لاستخدام HTTP."
+
+#: src/widgets/mcp_clients.py
+msgid "Off: no keyring could be reached to keep the token. HTTP needs one."
+msgstr "متوقف: تعذّر الوصول إلى أي حلقة مفاتيح لحفظ الرمز المميز. يحتاج HTTP إلى واحدة."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Open at {0}"
+msgstr "مفتوح على {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: it opens while Tureen is in use"
+msgstr "مغلق: يُفتح ما دام Tureen قيد الاستخدام"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: there is no token yet"
+msgstr "مغلق: لا يوجد رمز مميز بعد"
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: port {0} is in use by another program. Choose another port."
+msgstr "متوقف: المنفذ {0} يستخدمه برنامج آخر. اختر منفذًا آخر."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: the port could not be opened: {0}"
+msgstr "متوقف: تعذّر فتح المنفذ: {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Status"
+msgstr "الحالة"
+
+#: src/widgets/mcp_clients.py
+msgid "Token"
+msgstr "الرمز المميز"
+
+#: src/widgets/mcp_clients.py
+msgid "Show Token"
+msgstr "إظهار الرمز المميز"
+
+#: src/widgets/mcp_clients.py
+msgid "Hide Token"
+msgstr "إخفاء الرمز المميز"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Token"
+msgstr "نسخ الرمز المميز"
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token"
+msgstr "إنشاء رمز مميز جديد"
+
+#: src/widgets/mcp_clients.py
+msgid "The current token stops working at once: clients using it must be given the new one."
+msgstr "يتوقف الرمز المميز الحالي عن العمل فورًا: يجب إعطاء العملاء الذين يستخدمونه الرمز الجديد."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New One"
+msgstr "إنشاء واحد جديد"
+
+#: src/widgets/mcp_clients.py
+msgid "Client Configuration"
+msgstr "إعداد العميل"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Configuration"
+msgstr "نسخ الإعداد"
+
+#: src/widgets/mcp_clients.py
+msgid "No token yet: one is made when HTTP is switched on."
+msgstr "لا يوجد رمز مميز بعد: يُنشأ واحد عند تشغيل HTTP."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token?"
+msgstr "إنشاء رمز مميز جديد؟"
+
+#: src/widgets/mcp_clients.py
+msgid "Clients using the current token stop working until they are given the new one."
+msgstr "يتوقف العملاء الذين يستخدمون الرمز المميز الحالي عن العمل حتى يُعطوا الرمز الجديد."
 
 #: src/agent/loop.py
 #, python-brace-format

@@ -5,7 +5,8 @@ Values kept as a column of another table have their own row classes, listed in `
 apply-at-once behaviour, as the remembered answers to approvals have (`RulesList`). Groups stand in the order of
 `ORDER`; the built-in roles' models are a list of pickers (`RolesList`). Every row writes the value for every
 profile, but on the MCP clients page, whose rows are the `mcp` profile's own (`MCP_ROWS`, with the tools offered to
-outside clients, the models they may use and the rules made for them). Everything is read and
+outside clients, the models they may use and the rules made for them), except HTTP's, which are global (`HTTP_KEYS`),
+with how the listener is and its token (`McpHttp`). Everything is read and
 written through the engine's calls (`settings/...`, `hosts/update`, `rules/...`) on a worker, and a change made
 anywhere comes back as its notice.
 """
@@ -22,8 +23,8 @@ from .engine import own
 from .engine.errors import EngineError
 from .rule_words import rule_words
 from .settings_descriptors import ACTIVITY, APPROVALS, GENERAL, LIMITS, NOTIFICATIONS, RULES, TOOLS, Group, Page
-from .settings_registry import default_registry
-from .widgets.mcp_clients import McpModels, McpTools
+from .settings_registry import MCP_HTTP as HTTP_ON, MCP_HTTP_PORT, default_registry
+from .widgets.mcp_clients import McpHttp, McpModels, McpTools
 from .widgets.role_picker import RolePicker, entries_of
 from .widgets.session_guards import ASKING, kind_words
 from .widgets.setting_rows import SettingRow
@@ -381,7 +382,7 @@ class McpRulesList(RulesList):
 
 
 # The MCP clients page (step 5, WP-135): what programs that reach Tureen over MCP are offered and may do. Every
-# client gets the same; HTTP's rows are not here yet.
+# client gets the same. HTTP's rows (WP-140) are for every profile: whether it is on, its port, then `McpHttp`.
 MCP = Page('mcp', lambda: _('MCP Clients'), 'network-server-symbolic')
 MCP_TOOLS = Group('mcp_tools', MCP, lambda: _('Tools'),
                   lambda: _('The tools programs that reach Tureen over MCP may list and call. A client may keep the '
@@ -394,6 +395,10 @@ MCP_LIMITS = Group('mcp_limits', MCP, lambda: _('Limits'),
                    lambda: _('Counted for each outside client across its calls, which run one at a time.'))
 MCP_RULES = Group('mcp_rules', MCP, lambda: _('Rules'),
                   lambda: _('Answers kept for outside clients alone. Remove one to be asked again.'))
+MCP_HTTP = Group('mcp_http', MCP, lambda: _('HTTP'),
+                 lambda: _('Programs on this computer may also reach Tureen over HTTP while Tureen is in use, each '
+                           'request with the token. A client that starts “tureen mcp” needs none of this.'))
+HTTP_KEYS = (HTTP_ON, MCP_HTTP_PORT)
 # The profile whose own values the MCP clients page shows and writes, and those values: each key, its group and the
 # help it is shown with there (None for its descriptor's own).
 MCP_PROFILE = 'mcp'
@@ -406,10 +411,10 @@ MCP_ROWS = (*((key, MCP_APPROVALS, None) for key in ASKING),
 # The rows for values that are columns of other tables, by the group they are shown in. A row that reads a setting
 # (`setting`) is placed only where the registry declares it.
 COLUMN_ROWS = ((HOSTS, DefaultHostRow), (ROLES, RolesList), (RULES, RulesList), (MCP_TOOLS, McpTools),
-               (MCP_MODELS, McpModels), (MCP_RULES, McpRulesList))
+               (MCP_MODELS, McpModels), (MCP_RULES, McpRulesList), (MCP_HTTP, McpHttp))
 # The groups in the order they stand; any other after them, in the order met.
 ORDER = (HOSTS.id, NOTIFICATIONS.id, ACTIVITY.id, ROLES.id, APPROVALS.id, LIMITS.id, RULES.id, MCP_TOOLS.id,
-         MCP_MODELS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id)
+         MCP_MODELS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id)
 
 
 class PreferencesDialog(Adw.PreferencesDialog):
@@ -428,8 +433,10 @@ class PreferencesDialog(Adw.PreferencesDialog):
         self.setting_rows = {}
         self.profile_rows = {}  # the `mcp` profile's own values, by key
         registry = registry or default_registry()
-        placed = [(group, kind) for group, kind in COLUMN_ROWS
-                  if getattr(kind, 'setting', None) is None or kind.setting in registry]
+        # HTTP's settings first: the group's other rows follow them.
+        placed = [(MCP_HTTP, registry.get(key)) for key in HTTP_KEYS if key in registry]
+        placed += [(group, kind) for group, kind in COLUMN_ROWS
+                   if getattr(kind, 'setting', None) is None or kind.setting in registry]
         placed += [(descriptor.group, descriptor) for descriptor in registry if descriptor.shown]
         placed += [(group, (registry.get(key), words)) for key, group, words in MCP_ROWS if key in registry]
         placed.sort(key=lambda item: ORDER.index(item[0].id) if item[0].id in ORDER else len(ORDER))
@@ -437,6 +444,10 @@ class PreferencesDialog(Adw.PreferencesDialog):
             if isinstance(what, type):
                 row = what(context)
                 self.column_rows.append(row)
+                if hasattr(row, 'group_rows'):  # rows of their own in the group, not one widget
+                    for widget in row.group_rows:
+                        self._group(group).add(widget)
+                    continue
             elif isinstance(what, tuple):
                 descriptor, words = what
                 row = SettingRow(self.engine, self.lane.submit, replace(descriptor, help=words) if words else descriptor,

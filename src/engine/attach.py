@@ -58,6 +58,11 @@ EXIT = 'daemon/exit'
 EXITING = 'notifications/daemon/exiting'
 # How the daemon's MCP over HTTP is (step 5, WP-139: `mcp.http.Door.state`), which any client may read.
 HTTP = 'daemon/http'
+# Told to every connection as that changes (WP-140), for Preferences to show.
+HTTP_CHANGED = 'notifications/daemon/http'
+# MCP over HTTP's token (WP-140: `mcp.http_token`), shown and made anew for the window alone, never for a command, an
+# MCP client or a connection the daemon's own runs started.
+HTTP_TOKEN, NEW_HTTP_TOKEN = 'daemon/httpToken', 'daemon/newHttpToken'
 UPDATE = 'update'
 # Who may ask: a window of a later version, granted whatever is in progress (C41), and a command of a later version
 # that is not marked, granted only an idle daemon (decision 7 of step 3). A refusal is -32004 with `{reason, version}`:

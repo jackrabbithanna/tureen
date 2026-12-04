@@ -2151,6 +2151,14 @@ msgstr "{0} पर पहले से कुछ और सुन रहा ह�
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "Tureen {0} में अपडेट के कारण बाधित"
 
+#: src/daemon.py
+msgid "No keyring could be reached, so a new token could not be kept."
+msgstr "कोई कीरिंग नहीं मिल सकी, इसलिए नया टोकन रखा नहीं जा सका।"
+
+#: src/daemon.py
+msgid "The keyring is locked, so a new token could not be kept. Unlock it and try again."
+msgstr "कीरिंग लॉक है, इसलिए नया टोकन रखा नहीं जा सका। इसे अनलॉक करें और फिर से प्रयास करें।"
+
 #: src/storage.py:127
 msgid "This host was removed."
 msgstr "यह सर्वर हटा दिया गया है।"
@@ -4444,6 +4452,14 @@ msgstr "हर बाहरी क्लाइंट के लिए उसक�
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "केवल बाहरी क्लाइंट के लिए रखे गए उत्तर। फिर से पूछे जाने के लिए किसी एक को हटाएँ।"
+
+#: src/preferences.py
+msgid "HTTP"
+msgstr "HTTP"
+
+#: src/preferences.py
+msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is in use, each request with the token. A client that starts “tureen mcp” needs none of this."
+msgstr "इस कंप्यूटर के प्रोग्राम Tureen के उपयोग में रहते हुए HTTP से भी Tureen तक पहुँच सकते हैं, हर अनुरोध टोकन के साथ। “tureen mcp” शुरू करने वाले क्लाइंट को इनमें से किसी की ज़रूरत नहीं है।"
 
 #: src/preferences.py
 msgid "How many tools one outside client may call before its calls are refused."
@@ -7453,6 +7469,89 @@ msgstr "एक सशुल्क मॉडल अनुमत है: किस
 #: src/widgets/mcp_clients.py
 msgid "Every model of every host"
 msgstr "सभी सर्वरों के सभी मॉडल"
+
+#: src/widgets/mcp_clients.py
+msgid "Off: the keyring is locked, so the token cannot be read. Unlock it to use HTTP."
+msgstr "बंद: कीरिंग लॉक है, इसलिए टोकन पढ़ा नहीं जा सकता। HTTP इस्तेमाल करने के लिए इसे अनलॉक करें।"
+
+#: src/widgets/mcp_clients.py
+msgid "Off: no keyring could be reached to keep the token. HTTP needs one."
+msgstr "बंद: टोकन रखने के लिए कोई कीरिंग नहीं मिल सकी। HTTP को एक कीरिंग चाहिए।"
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Open at {0}"
+msgstr "{0} पर खुला"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: it opens while Tureen is in use"
+msgstr "बंद: Tureen के उपयोग में रहते हुए यह खुलता है"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: there is no token yet"
+msgstr "बंद: अभी कोई टोकन नहीं है"
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: port {0} is in use by another program. Choose another port."
+msgstr "बंद: पोर्ट {0} किसी दूसरे प्रोग्राम के उपयोग में है। कोई दूसरा पोर्ट चुनें।"
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: the port could not be opened: {0}"
+msgstr "बंद: पोर्ट खोला नहीं जा सका: {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Status"
+msgstr "स्थिति"
+
+#: src/widgets/mcp_clients.py
+msgid "Token"
+msgstr "टोकन"
+
+#: src/widgets/mcp_clients.py
+msgid "Show Token"
+msgstr "टोकन दिखाएँ"
+
+#: src/widgets/mcp_clients.py
+msgid "Hide Token"
+msgstr "टोकन छिपाएँ"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Token"
+msgstr "टोकन कॉपी करें"
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token"
+msgstr "नया टोकन बनाएँ"
+
+#: src/widgets/mcp_clients.py
+msgid "The current token stops working at once: clients using it must be given the new one."
+msgstr "मौजूदा टोकन तुरंत काम करना बंद कर देता है: इसे इस्तेमाल करने वाले क्लाइंट को नया टोकन देना होगा।"
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New One"
+msgstr "नया बनाएँ"
+
+#: src/widgets/mcp_clients.py
+msgid "Client Configuration"
+msgstr "क्लाइंट कॉन्फ़िगरेशन"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Configuration"
+msgstr "कॉन्फ़िगरेशन कॉपी करें"
+
+#: src/widgets/mcp_clients.py
+msgid "No token yet: one is made when HTTP is switched on."
+msgstr "अभी कोई टोकन नहीं: HTTP चालू करने पर एक बनाया जाता है।"
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token?"
+msgstr "नया टोकन बनाएँ?"
+
+#: src/widgets/mcp_clients.py
+msgid "Clients using the current token stop working until they are given the new one."
+msgstr "मौजूदा टोकन इस्तेमाल करने वाले क्लाइंट तब तक काम नहीं करेंगे जब तक उन्हें नया टोकन न दिया जाए।"
 
 #: src/agent/loop.py
 #, python-brace-format

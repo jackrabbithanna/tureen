@@ -30,7 +30,7 @@ import logging
 import threading
 from typing import Any, Callable, Optional, Sequence
 
-from .attach import EXITING, attach
+from .attach import EXITING, HTTP, HTTP_CHANGED, HTTP_TOKEN, NEW_HTTP_TOKEN, attach
 from .connection import CALL_SECONDS, Connection, ConnectionClosed, hello
 from .errors import EngineError
 from .feed import ERROR, LOST, SLOW, STOPPED, UNSUBSCRIBED, Outbox
@@ -72,7 +72,7 @@ TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_S
             'collections/update': LIBRARY_WRITE_SECONDS, 'collections/remove': LIBRARY_WRITE_SECONDS,
             'collections/delete': LIBRARY_WRITE_SECONDS, 'documents/update': LIBRARY_WRITE_SECONDS,
             'documents/delete': LIBRARY_WRITE_SECONDS, 'indexes/delete': LIBRARY_WRITE_SECONDS,
-            'documents/extract': LIBRARY_WRITE_SECONDS}
+            'documents/extract': LIBRARY_WRITE_SECONDS, HTTP_TOKEN: KEYRING_SECONDS, NEW_HTTP_TOKEN: KEYRING_SECONDS}
 
 # The engine's public members a client has, and those it has not, with why. A test holds these to `Engine`.
 MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', 'subscribe_events', 'unsubscribe',
@@ -199,7 +199,7 @@ class EngineClient:
         connection.on(EXITING, self._exiting)
         connection.on(LIST_CHANGED, self._notice)
         connection.on(SESSIONS_CHANGED, self._session_notice)
-        for method in CHANGES:
+        for method in (*CHANGES, HTTP_CHANGED):
             connection.on(method, functools.partial(self._change_notice, method))
         connection.on_close(self._lost)
 
@@ -505,6 +505,18 @@ class EngineClient:
     def retry_storage(self, params: Any = None, timeout: Optional[float] = None) -> dict:
         return self._call('storage/retry', params or {}, timeout)
 
+    # The daemon's own calls on MCP over HTTP (step 5), which an engine in process has not: how it is (`attach.HTTP`,
+    # told again as it changes among the notices `listen_changes` gives), and its token, the window's alone.
+
+    def http_state(self, timeout: Optional[float] = None) -> dict:
+        return self._call(HTTP, {}, timeout)
+
+    def http_token(self, timeout: Optional[float] = None) -> dict:
+        return self._call(HTTP_TOKEN, {}, timeout)
+
+    def new_http_token(self, timeout: Optional[float] = None) -> dict:
+        return self._call(NEW_HTTP_TOKEN, {}, timeout)
+
     # Following.
 
     def subscribe_events(self, params: Any, deliver: Callable[[dict], Any], closed: Optional[Callable] = None,
@@ -591,8 +603,8 @@ class EngineClient:
         return self._listen(self._session_listeners, deliver, closed, 'TureenClientSessions')
 
     def listen_changes(self, deliver: Callable[[dict], Any], closed: Optional[Callable] = None) -> int:
-        """The notices of hosts, models, settings and jobs (`names.CHANGES`): as the engine's. Returns the
-        subscription, for `unsubscribe`."""
+        """The notices of hosts, models, settings and jobs (`names.CHANGES`): as the engine's; and the daemon's own of
+        how its MCP over HTTP is (`attach.HTTP_CHANGED`). Returns the subscription, for `unsubscribe`."""
         return self._listen(self._change_listeners, deliver, closed, 'TureenClientChanges')
 
     def _change_notice(self, method, params):

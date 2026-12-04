@@ -2081,6 +2081,14 @@ msgstr ""
 msgid "Interrupted by the update to Tureen {0}"
 msgstr ""
 
+#: src/daemon.py
+msgid "No keyring could be reached, so a new token could not be kept."
+msgstr ""
+
+#: src/daemon.py
+msgid "The keyring is locked, so a new token could not be kept. Unlock it and try again."
+msgstr ""
+
 #: src/storage.py:127
 msgid "This host was removed."
 msgstr ""
@@ -4316,6 +4324,14 @@ msgstr ""
 
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
+msgstr ""
+
+#: src/preferences.py
+msgid "HTTP"
+msgstr ""
+
+#: src/preferences.py
+msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is in use, each request with the token. A client that starts “tureen mcp” needs none of this."
 msgstr ""
 
 #: src/preferences.py
@@ -7299,6 +7315,89 @@ msgstr ""
 
 #: src/widgets/mcp_clients.py
 msgid "Every model of every host"
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "Off: the keyring is locked, so the token cannot be read. Unlock it to use HTTP."
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "Off: no keyring could be reached to keep the token. HTTP needs one."
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Open at {0}"
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: it opens while Tureen is in use"
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: there is no token yet"
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: port {0} is in use by another program. Choose another port."
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: the port could not be opened: {0}"
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "Status"
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "Token"
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "Show Token"
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "Hide Token"
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Token"
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token"
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "The current token stops working at once: clients using it must be given the new one."
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New One"
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "Client Configuration"
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Configuration"
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "No token yet: one is made when HTTP is switched on."
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token?"
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "Clients using the current token stop working until they are given the new one."
 msgstr ""
 
 #: src/agent/loop.py

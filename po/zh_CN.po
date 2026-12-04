@@ -2087,6 +2087,14 @@ msgstr "{0} 上已有其他程序在监听。"
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "因更新到 Tureen {0} 而中断"
 
+#: src/daemon.py
+msgid "No keyring could be reached, so a new token could not be kept."
+msgstr "无法连接到任何密钥环，因此无法保存新令牌。"
+
+#: src/daemon.py
+msgid "The keyring is locked, so a new token could not be kept. Unlock it and try again."
+msgstr "密钥环已锁定，因此无法保存新令牌。请解锁后重试。"
+
 #: src/storage.py:127
 msgid "This host was removed."
 msgstr "此服务器已移除。"
@@ -4321,6 +4329,14 @@ msgstr "按每个外部客户端的全部调用计算，这些调用逐个运行
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "仅为外部客户端记住的回答。移除一条后将再次询问。"
+
+#: src/preferences.py
+msgid "HTTP"
+msgstr "HTTP"
+
+#: src/preferences.py
+msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is in use, each request with the token. A client that starts “tureen mcp” needs none of this."
+msgstr "在 Tureen 使用期间，本计算机上的程序也可以通过 HTTP 访问 Tureen，每个请求都需附带令牌。启动“tureen mcp”的客户端无需进行这些设置。"
 
 #: src/preferences.py
 msgid "How many tools one outside client may call before its calls are refused."
@@ -7303,6 +7319,89 @@ msgstr "已允许付费模型：外部客户端的用户可以批准其使用，
 #: src/widgets/mcp_clients.py
 msgid "Every model of every host"
 msgstr "所有服务器的所有模型"
+
+#: src/widgets/mcp_clients.py
+msgid "Off: the keyring is locked, so the token cannot be read. Unlock it to use HTTP."
+msgstr "已关闭：密钥环已锁定，因此无法读取令牌。请解锁以使用 HTTP。"
+
+#: src/widgets/mcp_clients.py
+msgid "Off: no keyring could be reached to keep the token. HTTP needs one."
+msgstr "已关闭：无法连接到任何密钥环来保存令牌。HTTP 需要密钥环。"
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Open at {0}"
+msgstr "已在 {0} 开放"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: it opens while Tureen is in use"
+msgstr "已关闭：Tureen 使用期间会开放"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: there is no token yet"
+msgstr "已关闭：尚无令牌"
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: port {0} is in use by another program. Choose another port."
+msgstr "已关闭：端口 {0} 正被其他程序使用。请选择其他端口。"
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: the port could not be opened: {0}"
+msgstr "已关闭：无法打开端口：{0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Status"
+msgstr "状态"
+
+#: src/widgets/mcp_clients.py
+msgid "Token"
+msgstr "令牌"
+
+#: src/widgets/mcp_clients.py
+msgid "Show Token"
+msgstr "显示令牌"
+
+#: src/widgets/mcp_clients.py
+msgid "Hide Token"
+msgstr "隐藏令牌"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Token"
+msgstr "复制令牌"
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token"
+msgstr "生成新令牌"
+
+#: src/widgets/mcp_clients.py
+msgid "The current token stops working at once: clients using it must be given the new one."
+msgstr "当前令牌将立即失效：使用它的客户端必须获得新令牌。"
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New One"
+msgstr "生成新的"
+
+#: src/widgets/mcp_clients.py
+msgid "Client Configuration"
+msgstr "客户端配置"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Configuration"
+msgstr "复制配置"
+
+#: src/widgets/mcp_clients.py
+msgid "No token yet: one is made when HTTP is switched on."
+msgstr "尚无令牌：开启 HTTP 时会生成一个。"
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token?"
+msgstr "生成新令牌？"
+
+#: src/widgets/mcp_clients.py
+msgid "Clients using the current token stop working until they are given the new one."
+msgstr "使用当前令牌的客户端将停止工作，直到获得新令牌。"
 
 #: src/agent/loop.py
 #, python-brace-format

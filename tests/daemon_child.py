@@ -21,8 +21,9 @@ A session whose id begins `gated:` works until a file `open` is made in the data
 Its notifications (`Daemon.notify_waiting`, `notifications`) go to the bus `--bus` names, a test's own with a fake
 notification service (`tests/notify_service.py`); without it, to no bus at all, so that no test's daemon ever reaches
 a desktop's.
-With `--http-token` MCP over HTTP takes the token given (`daemon.HTTP_TOKEN`), a test's own; without it there is
-none, and the listener is never opened.
+With `--http-token` MCP over HTTP takes the token given (`daemon.HTTP_TOKEN`), a test's own; without it the token is
+the one kept in memory for the keyring, made as HTTP is switched on (`mcp.http_token`), which a test reads as the window
+does (`daemon/httpToken`), never on a command line.
 
 `--version` is the version the daemon says it is: a test's "old" daemon is this one with an earlier version, as
 there is no earlier release with a daemon. With `--ignore-exit` it answers `daemon/exit` as accepted and does
@@ -39,9 +40,10 @@ apart by its address (`listed_models`): one holding `down` fails every request, 
 whose name holds an escape sequence and a line break, and `EMBED_HOST` lists the embedding model of the collection
 `test/collection` makes, whose embedding is patched (`embedded`: it fails, or waits at a gate, while the data folder
 holds `embed-fails`, `embed-gate` or `embed-stuck`, a stuck one making `embed-cancelled` once asked to stop), and a
-document's import waits, once written, while it holds `import-gate` (`held_import`); `test/allowed` sets a profile's allowed models. Its keys are
-kept in memory (`host_kit.MemoryKeys`): no test reaches the desktop's keyring, and `--keyring locked` or `absent`
-says the keyring was last found so. With `--fail-open` its engine cannot open
+document's import waits, once written, while it holds `import-gate` (`held_import`); `test/allowed` sets a profile's allowed models.
+Whatever its kinds, its keys are kept in memory (`host_kit.MemoryKeys`, `keys_in_memory`): no test reaches the desktop's
+keyring, and `--keyring locked` or `absent` says the keyring was last found so, MCP over HTTP's token then neither read
+nor kept until `test/keyring` says otherwise. With `--fail-open` its engine cannot open
 the data folder, as a database that cannot be upgraded; with `--migrate SECONDS` opening it says what an upgrade
 says, as it would, and takes that long. With `--kit` the test tools (`tool_kit.kit_tools`) are registered beside the
 product's as it starts, and `test/rule` adds a rule to its store as the window's answers would (`RuleStore.add`'s
@@ -275,13 +277,29 @@ def models_patched():
     provider_patch('list_image_models', return_value=IMAGE_MODELS).start()
 
 
-def as_the_application(fail_open: bool, migrate: float = 0.0, kit: bool = False, keyring: Optional[str] = None):
-    """The application's kinds, over providers patched in this process and keys in memory: no host is asked
-    anything, and no keyring. With `kit`, the test tools beside the product's."""
+def keys_in_memory(keyring: Optional[str] = None):
+    """Every runtime's keys kept in memory (`host_kit.MemoryKeys`), whatever the kinds: no daemon of the tests reads
+    or writes the desktop's keyring, MCP over HTTP's token among them. `keyring` is what it was last found to be;
+    locked or absent, the token can be neither read nor kept (`MemoryKeys.refusing`) until `test/keyring` says."""
     from host_kit import MemoryKeys
-    from provider_fixture import provider_patch
     from src.runtime import Runtime
     made = Runtime.__init__
+
+    def kept_in_memory(self, *args, credentials=None, **named):
+        if credentials is None:
+            credentials = MemoryKeys()
+            if keyring is not None:
+                credentials.keyring = keyring  # as the keyring was last found: locked, or absent
+                credentials.refusing = keyring if keyring != 'available' else None
+        made(self, *args, credentials=credentials, **named)
+    Runtime.__init__ = kept_in_memory
+
+
+def as_the_application(fail_open: bool, migrate: float = 0.0, kit: bool = False):
+    """The application's kinds, over providers patched in this process: no host is asked anything. With `kit`, the
+    test tools beside the product's."""
+    from provider_fixture import provider_patch
+    from src.runtime import Runtime
     if kit:
         from tool_kit import kit_tools
         begun = Runtime.start
@@ -291,14 +309,6 @@ def as_the_application(fail_open: bool, migrate: float = 0.0, kit: bool = False,
             self.context.tools.register('kit', kit_tools())
             return self
         Runtime.start = with_the_kit
-
-    def kept_in_memory(self, *args, credentials=None, **named):
-        if credentials is None:
-            credentials = MemoryKeys()
-            if keyring is not None:
-                credentials.keyring = keyring  # as the keyring was last found: locked, or absent
-        made(self, *args, credentials=credentials, **named)
-    Runtime.__init__ = kept_in_memory
     if migrate:
         opened = Runtime.start
 
@@ -487,6 +497,15 @@ def methods(daemon):
         daemon.runtime.context.storage.db.settings.set(params['key'], params['value'])
         return {}
 
+    def keyring(_caller, params):
+        # The keyring found locked, absent or available from now on, by MCP over HTTP's token; `token` says whether
+        # it keeps one (never what).
+        keys = daemon.runtime.context.credentials
+        state = params.get('state')
+        if state is not None:
+            keys.refusing = None if state == 'available' else state
+        return {'reads': keys.token_reads, 'kept': keys.token is not None}
+
     def role(_caller, params):
         # A role the user added, which no call adds.
         daemon.runtime.context.storage.db.settings.add_role(params['name'], params.get('kind', 'chat'))
@@ -496,7 +515,8 @@ def methods(daemon):
             Method('test/allowed', WRITE, allowed), Method('test/state', READ, state), Method('test/orphan', WRITE, orphan),
             Method('test/hold', READ, hold), Method('test/failWrites', WRITE, fail_writes),
             Method('test/askExit', READ, ask_exit), Method('test/command', READ, command),
-            Method('test/job', WRITE, job), Method('test/setting', WRITE, setting)]
+            Method('test/job', WRITE, job), Method('test/setting', WRITE, setting),
+            Method('test/keyring', WRITE, keyring)]
 
 
 def main(argv):
@@ -545,8 +565,9 @@ def main(argv):
         os.environ['LISTEN_PID'] = str(os.getpid() + (0 if options.listen_pid == 'self' else 1))
     if '--data' in rest:
         data = rest[rest.index('--data') + 1]
+    keys_in_memory(options.keyring)
     if options.app or options.fail_open:
-        as_the_application(options.fail_open, options.migrate, options.kit, options.keyring)
+        as_the_application(options.fail_open, options.migrate, options.kit)
         if options.models:
             models_patched()
     kinds = None if options.app or options.fail_open else socket_daemon.kinds()

@@ -14,6 +14,9 @@ __all__ = ['AVAILABLE', 'ABSENT', 'CredentialError', 'CredentialStore', 'LOCKED'
 # What the keyring was found to be the last time it was asked (`CredentialStore.keyring`): it answered; it is
 # there and locked (or the person dismissed its unlock prompt); or no keyring service could be reached.
 AVAILABLE, LOCKED, ABSENT = 'available', 'locked', 'absent'
+# MCP over HTTP's one token (step 5, WP-140), kept under a schema of its own: no host's key is ever taken for it.
+TOKEN_SCHEMA = 'io.github.jackrabbithanna.Tureen.HttpToken'
+TOKEN_ATTRIBUTES = {'listener': 'mcp-http'}
 
 
 def _state(error):
@@ -32,6 +35,8 @@ class CredentialStore:
         self.schema = Secret.Schema.new(
             'io.github.jackrabbithanna.Tureen.ApiKey', Secret.SchemaFlags.NONE,
             {'credential': Secret.SchemaAttributeType.STRING})
+        self.token_schema = Secret.Schema.new(TOKEN_SCHEMA, Secret.SchemaFlags.NONE,
+                                              {'listener': Secret.SchemaAttributeType.STRING})
 
     validate = staticmethod(check_key)
 
@@ -91,3 +96,27 @@ class CredentialStore:
             except GLib.Error as error:
                 self.keyring = _state(error)
                 raise CredentialError(_('Could not remove the saved API key. Unlock the keyring and retry.')) from None
+
+    def http_token(self, cancellable=None):
+        """MCP over HTTP's token as the keyring keeps it, or None when it keeps none. CredentialError when the keyring
+        could not be read, `keyring` then saying whether it is locked or absent. The token is in no message."""
+        try:
+            found = Secret.password_lookup_sync(self.token_schema, dict(TOKEN_ATTRIBUTES), cancellable)
+        except GLib.Error as error:
+            self.keyring = _state(error)
+            raise CredentialError('The keyring could not be read') from None
+        self.keyring = AVAILABLE
+        return found or None
+
+    def save_http_token(self, token, cancellable=None):
+        """Keep `token` as MCP over HTTP's, in place of any kept before; CredentialError when the keyring could not
+        keep it, `keyring` saying why."""
+        try:
+            saved = Secret.password_store_sync(self.token_schema, dict(TOKEN_ATTRIBUTES), Secret.COLLECTION_DEFAULT,
+                                               'Tureen MCP over HTTP token', token, cancellable)
+            self.keyring = AVAILABLE if saved else LOCKED
+            if saved:
+                return
+        except GLib.Error as error:
+            self.keyring = _state(error)
+        raise CredentialError('The keyring could not keep the token')

@@ -2181,6 +2181,14 @@ msgstr "На {0} вже слухає щось інше."
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "Перервано оновленням до Tureen {0}"
 
+#: src/daemon.py
+msgid "No keyring could be reached, so a new token could not be kept."
+msgstr "Не вдалося дістатися жодної в’язки ключів, тож новий токен не вдалося зберегти."
+
+#: src/daemon.py
+msgid "The keyring is locked, so a new token could not be kept. Unlock it and try again."
+msgstr "В’язку ключів заблоковано, тож новий токен не вдалося зберегти. Розблокуйте її і спробуйте ще раз."
+
 #: src/storage.py:127
 msgid "This host was removed."
 msgstr "Цей сервер видалено."
@@ -4500,6 +4508,14 @@ msgstr "Рахується для кожного зовнішнього кліє
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "Відповіді, збережені лише для зовнішніх клієнтів. Вилучіть одну, щоб вас знову запитали."
+
+#: src/preferences.py
+msgid "HTTP"
+msgstr "HTTP"
+
+#: src/preferences.py
+msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is in use, each request with the token. A client that starts “tureen mcp” needs none of this."
+msgstr "Програми на цьому комп’ютері також можуть звертатися до Tureen через HTTP, поки Tureen використовується, кожен запит — з токеном. Клієнтові, який запускає «tureen mcp», нічого з цього не потрібно."
 
 #: src/preferences.py
 msgid "How many tools one outside client may call before its calls are refused."
@@ -7507,6 +7523,89 @@ msgstr "Дозволено платну модель: користувач зо�
 #: src/widgets/mcp_clients.py
 msgid "Every model of every host"
 msgstr "Усі моделі всіх серверів"
+
+#: src/widgets/mcp_clients.py
+msgid "Off: the keyring is locked, so the token cannot be read. Unlock it to use HTTP."
+msgstr "Вимкнено: в’язку ключів заблоковано, тож токен неможливо прочитати. Розблокуйте її, щоб користуватися HTTP."
+
+#: src/widgets/mcp_clients.py
+msgid "Off: no keyring could be reached to keep the token. HTTP needs one."
+msgstr "Вимкнено: не вдалося дістатися жодної в’язки ключів, щоб зберегти токен. HTTP потребує її."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Open at {0}"
+msgstr "Відкрито за адресою {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: it opens while Tureen is in use"
+msgstr "Закрито: відкривається, поки Tureen використовується"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: there is no token yet"
+msgstr "Закрито: токена ще немає"
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: port {0} is in use by another program. Choose another port."
+msgstr "Вимкнено: порт {0} використовує інша програма. Виберіть інший порт."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: the port could not be opened: {0}"
+msgstr "Вимкнено: не вдалося відкрити порт: {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Status"
+msgstr "Стан"
+
+#: src/widgets/mcp_clients.py
+msgid "Token"
+msgstr "Токен"
+
+#: src/widgets/mcp_clients.py
+msgid "Show Token"
+msgstr "Показати токен"
+
+#: src/widgets/mcp_clients.py
+msgid "Hide Token"
+msgstr "Сховати токен"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Token"
+msgstr "Копіювати токен"
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token"
+msgstr "Створити новий токен"
+
+#: src/widgets/mcp_clients.py
+msgid "The current token stops working at once: clients using it must be given the new one."
+msgstr "Поточний токен одразу перестає діяти: клієнтам, які ним користуються, треба дати новий."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New One"
+msgstr "Створити новий"
+
+#: src/widgets/mcp_clients.py
+msgid "Client Configuration"
+msgstr "Налаштування клієнта"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Configuration"
+msgstr "Копіювати налаштування"
+
+#: src/widgets/mcp_clients.py
+msgid "No token yet: one is made when HTTP is switched on."
+msgstr "Токена ще немає: його буде створено, коли HTTP увімкнуть."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token?"
+msgstr "Створити новий токен?"
+
+#: src/widgets/mcp_clients.py
+msgid "Clients using the current token stop working until they are given the new one."
+msgstr "Клієнти, які користуються поточним токеном, перестануть працювати, доки не отримають новий."
 
 #: src/agent/loop.py
 #, python-brace-format

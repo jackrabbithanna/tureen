@@ -40,7 +40,8 @@ running), and is 503 when every one is busy. A later request's header, when it g
 `initialize` agreed (else 400). Any other revision in the header is 400, naming those served.
 
 **Its life** is the daemon's to decide (`Door`): the listener is open while a client is attached to the daemon, HTTP is
-switched on (`mcp_server.http`) and the daemon holds a token, and closed otherwise, every request it was answering
+switched on (`mcp_server.http`) and the daemon holds a token (`http_token`: none while the keyring is locked or absent),
+and closed otherwise, every request it was answering
 ended as a connection's end ends a line's (its calls stopped). An HTTP request does not keep the daemon alive.
 """
 import base64
@@ -103,9 +104,13 @@ SENTINEL = ('=?base64?', '?=')
 # Why `Listener.keep` kept no session.
 STOPPED, FULL = 'stopped', 'full'
 
-# The listener's state, as the daemon keeps it readable (`Door.state`, the daemon's `daemon/http`).
+# The listener's state, as the daemon keeps it readable (`Door.state`, the daemon's `daemon/http`): with the keyring
+# locked or absent there is no token, and the listener is not opened (WP-140).
 OFF, UNUSED, NO_TOKEN, OPEN, PORT_IN_USE, FAILED = 'off', 'unused', 'noToken', 'open', 'portInUse', 'failed'
-STATES = (OFF, UNUSED, NO_TOKEN, OPEN, PORT_IN_USE, FAILED)
+KEYRING_LOCKED, NO_KEYRING = 'keyringLocked', 'noKeyring'
+STATES = (OFF, UNUSED, NO_TOKEN, KEYRING_LOCKED, NO_KEYRING, OPEN, PORT_IN_USE, FAILED)
+# What `Door`'s `load` says of the keyring (`credentials.LOCKED`, `ABSENT`), as a state.
+KEYRING_STATES = {'locked': KEYRING_LOCKED, 'absent': NO_KEYRING}
 
 
 def caller() -> Caller:
@@ -838,10 +843,15 @@ class Door:
     on (`mcp_server.http`) and `token()` gives a token, on the port the settings name (`mcp_server.http_port`); closed
     otherwise. `poke` asks it to look again, which it does on a thread of its own, so that no caller waits for a bind or
     a close: as a client attaches or leaves, and as either setting changes. `state` says how it is (`STATES`), for the
-    daemon to show: a port in use or a bind that failed leaves HTTP off, said once in the log, until something changes."""
+    daemon to show: a port in use or a bind that failed leaves HTTP off, said once in the log, until something changes.
+    `load()`, when given, is asked before the token each time HTTP is on and in use, for the token to be read from the
+    keyring or made (`http_token.HttpToken.load`): it says None, or why the keyring could not (`KEYRING_STATES`).
+    `changed(state)` is called on the door's thread each time the state changes."""
 
-    def __init__(self, service, token: Callable[[], Optional[str]], in_use: Callable[[], bool]):
-        self.service, self.token, self.in_use = service, token, in_use
+    def __init__(self, service, token: Callable[[], Optional[str]], in_use: Callable[[], bool],
+                 load: Optional[Callable[[], Optional[str]]] = None):
+        self.service, self.token, self.in_use, self.load = service, token, in_use, load
+        self.changed: Callable[[dict], None] = lambda state: None
         self._cond = threading.Condition()
         self._poked = False
         self._stopped = False
@@ -900,6 +910,8 @@ class Door:
             state = OFF
         elif not self.in_use():
             state = UNUSED
+        elif self.load is not None and (why := self.load()) is not None:
+            state = KEYRING_STATES.get(why, KEYRING_LOCKED)
         elif self.token() is None:
             state = NO_TOKEN
         else:
@@ -916,6 +928,7 @@ class Door:
             before, self._state = self._state, made
         if made != before:
             self._said(made)
+            self.changed(dict(made))
 
     def _open(self, port: int) -> dict:
         try:
@@ -948,6 +961,10 @@ class Door:
                         state.get('message'))
         elif found == NO_TOKEN:
             log.info('MCP over HTTP stays closed: there is no token')
+        elif found == KEYRING_LOCKED:
+            log.warning('MCP over HTTP is off: the keyring is locked, so its token cannot be read')
+        elif found == NO_KEYRING:
+            log.warning('MCP over HTTP is off: no keyring could be reached to keep its token')
         elif found == UNUSED:
             log.info('MCP over HTTP is closed while no client is attached')
         elif found == OFF:

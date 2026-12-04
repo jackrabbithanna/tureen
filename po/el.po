@@ -2196,6 +2196,14 @@ msgstr "Κάτι άλλο ακούει ήδη στο {0}."
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "Διακόπηκε από την ενημέρωση στο Tureen {0}"
 
+#: src/daemon.py
+msgid "No keyring could be reached, so a new token could not be kept."
+msgstr "Δεν ήταν δυνατή η πρόσβαση σε καμία κλειδοθήκη, οπότε δεν ήταν δυνατή η φύλαξη νέου διακριτικού."
+
+#: src/daemon.py
+msgid "The keyring is locked, so a new token could not be kept. Unlock it and try again."
+msgstr "Η κλειδοθήκη είναι κλειδωμένη, οπότε δεν ήταν δυνατή η φύλαξη νέου διακριτικού. Ξεκλειδώστε την και δοκιμάστε ξανά."
+
 #: src/storage.py:127
 msgid "This host was removed."
 msgstr "Αυτός ο διακομιστής αφαιρέθηκε."
@@ -4524,6 +4532,14 @@ msgstr "Μετριέται για κάθε εξωτερικό πελάτη σε 
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "Απαντήσεις που κρατήθηκαν μόνο για εξωτερικούς πελάτες. Αφαιρέστε μία για να ερωτηθείτε ξανά."
+
+#: src/preferences.py
+msgid "HTTP"
+msgstr "HTTP"
+
+#: src/preferences.py
+msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is in use, each request with the token. A client that starts “tureen mcp” needs none of this."
+msgstr "Τα προγράμματα αυτού του υπολογιστή μπορούν επίσης να φτάσουν στο Tureen μέσω HTTP όσο το Tureen χρησιμοποιείται, κάθε αίτημα με το διακριτικό. Ένας πελάτης που εκκινεί το «tureen mcp» δεν χρειάζεται τίποτα από αυτά."
 
 #: src/preferences.py
 msgid "How many tools one outside client may call before its calls are refused."
@@ -7548,6 +7564,89 @@ msgstr "Επιτρέπεται ένα μοντέλο επί πληρωμή: ο �
 #: src/widgets/mcp_clients.py
 msgid "Every model of every host"
 msgstr "Κάθε μοντέλο κάθε διακομιστή"
+
+#: src/widgets/mcp_clients.py
+msgid "Off: the keyring is locked, so the token cannot be read. Unlock it to use HTTP."
+msgstr "Ανενεργό: η κλειδοθήκη είναι κλειδωμένη, οπότε το διακριτικό δεν μπορεί να διαβαστεί. Ξεκλειδώστε την για να χρησιμοποιήσετε HTTP."
+
+#: src/widgets/mcp_clients.py
+msgid "Off: no keyring could be reached to keep the token. HTTP needs one."
+msgstr "Ανενεργό: δεν ήταν δυνατή η πρόσβαση σε καμία κλειδοθήκη για τη φύλαξη του διακριτικού. Το HTTP χρειάζεται μία."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Open at {0}"
+msgstr "Ανοιχτό στο {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: it opens while Tureen is in use"
+msgstr "Κλειστό: ανοίγει όσο το Tureen χρησιμοποιείται"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: there is no token yet"
+msgstr "Κλειστό: δεν υπάρχει ακόμη διακριτικό"
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: port {0} is in use by another program. Choose another port."
+msgstr "Ανενεργό: η θύρα {0} χρησιμοποιείται από άλλο πρόγραμμα. Επιλέξτε άλλη θύρα."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: the port could not be opened: {0}"
+msgstr "Ανενεργό: δεν ήταν δυνατό το άνοιγμα της θύρας: {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Status"
+msgstr "Κατάσταση"
+
+#: src/widgets/mcp_clients.py
+msgid "Token"
+msgstr "Διακριτικό"
+
+#: src/widgets/mcp_clients.py
+msgid "Show Token"
+msgstr "Εμφάνιση διακριτικού"
+
+#: src/widgets/mcp_clients.py
+msgid "Hide Token"
+msgstr "Απόκρυψη διακριτικού"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Token"
+msgstr "Αντιγραφή διακριτικού"
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token"
+msgstr "Δημιουργία νέου διακριτικού"
+
+#: src/widgets/mcp_clients.py
+msgid "The current token stops working at once: clients using it must be given the new one."
+msgstr "Το τρέχον διακριτικό σταματά να λειτουργεί αμέσως: οι πελάτες που το χρησιμοποιούν πρέπει να λάβουν το νέο."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New One"
+msgstr "Δημιουργία νέου"
+
+#: src/widgets/mcp_clients.py
+msgid "Client Configuration"
+msgstr "Ρύθμιση πελάτη"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Configuration"
+msgstr "Αντιγραφή ρύθμισης"
+
+#: src/widgets/mcp_clients.py
+msgid "No token yet: one is made when HTTP is switched on."
+msgstr "Δεν υπάρχει ακόμη διακριτικό: δημιουργείται όταν ενεργοποιείται το HTTP."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token?"
+msgstr "Δημιουργία νέου διακριτικού;"
+
+#: src/widgets/mcp_clients.py
+msgid "Clients using the current token stop working until they are given the new one."
+msgstr "Οι πελάτες που χρησιμοποιούν το τρέχον διακριτικό σταματούν να λειτουργούν μέχρι να λάβουν το νέο."
 
 #: src/agent/loop.py
 #, python-brace-format

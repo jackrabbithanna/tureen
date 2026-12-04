@@ -1,5 +1,6 @@
 """The window's one copy of the engine's hosts and of the knowledge library's collections, and its one listener of
-the notices of hosts, models, settings and rules, jobs, collections and recipes (`engine.own.CHANGES`), shared by every view.
+the notices of hosts, models, settings and rules, jobs, collections and recipes (`engine.own.CHANGES`), and of how the
+daemon's MCP over HTTP is (`engine.attach.HTTP_CHANGED`, signal `http`), shared by every view.
 
 A view reads the hosts (`hosts`, `host`, `default`), the type each is (`type_of`, `capabilities`) and the
 keyring's state from here, on the main loop, without a call. The copy is loaded once before the window is made,
@@ -38,11 +39,12 @@ from gi.repository import GLib
 
 from .engine import own
 from .engine.artifacts import write_whole
+from .engine.attach import HTTP_CHANGED
 from .providers import Capabilities, ProviderError, RequestCancelled, keeps_key
 from .lanes import host_key, model_key
 
 # Notices a view may follow by name, and what its callback is given.
-SIGNALS = ('hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools', 'recipes')
+SIGNALS = ('hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools', 'recipes', 'http')
 # The `jobs` notice given once attached again (`restart`).
 REATTACHED = 'reattached'
 
@@ -378,7 +380,7 @@ class Directory:
         progress or `{id}` (or
         `{REATTACHED: True}` once attached again, when every job is to be read again), `storage`
         with the message of a write the engine's store could not make, `recipes` with the ids of the recipes stored,
-        replaced or deleted. Returns
+        replaced or deleted, `http` with how the daemon's MCP over HTTP now is (`daemon/http`'s result). Returns
         the disconnecter."""
         self._listeners[signal].append(callback)
 
@@ -414,6 +416,8 @@ class Directory:
             self._emit('storage', params['message'])
         elif method == own.RECIPES_CHANGED:
             self._emit('recipes', params['recipeIds'])
+        elif method == HTTP_CHANGED:
+            self._emit('http', params)
         else:
             self._emit('jobs', params)
         return False
