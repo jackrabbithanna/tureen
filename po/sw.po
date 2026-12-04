@@ -1084,6 +1084,22 @@ msgstr "Hifadhidata imesasishwa"
 msgid "Runs interrupted by the update: {0}"
 msgstr "Uendeshaji uliokatizwa na sasisho: {0}"
 
+#: src/main.py
+msgid "This link does not name a session"
+msgstr "Kiungo hiki hakielekezi kipindi chochote"
+
+#: src/window.py
+msgid "This session does not exist"
+msgstr "Kipindi hiki hakipo"
+
+#: src/window.py
+msgid "This session cannot be opened"
+msgstr "Kipindi hiki hakiwezi kufunguliwa"
+
+#: src/window.py
+msgid "This session was made by a command. Read it with tureen history show {0}"
+msgstr "Kipindi hiki kiliundwa na amri. Kisome kwa tureen history show {0}"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""

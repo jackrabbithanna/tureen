@@ -70,6 +70,7 @@ tureen_sources = [
   'window_notices.py',
   'window_state.py',
   'notifications.py',
+  'session_links.py',
   'tab.py',
   'records.py',
   'services.py',

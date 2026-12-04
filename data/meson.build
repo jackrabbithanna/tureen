@@ -19,10 +19,9 @@ desktop_file = custom_target('desktop-translations',
   install_dir: get_option('datadir') / 'applications'
 )
 
-desktop_utils = find_program('desktop-file-validate', required: false)
-if desktop_utils.found()
-  test('Validate desktop file', desktop_utils, args: [desktop_file])
-endif
+# Its actions and the scheme of session links too; skipped where the program is not installed.
+desktop_utils = find_program('desktop-file-validate', required: false, disabler: true)
+test('Validate desktop file', desktop_utils, args: [desktop_file])
 
 appstream_file = custom_target('appstream-translations',
         input: 'io.github.jackrabbithanna.Tureen.metainfo.xml.in',

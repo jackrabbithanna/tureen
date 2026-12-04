@@ -1005,6 +1005,22 @@ msgstr ""
 msgid "Runs interrupted by the update: {0}"
 msgstr ""
 
+#: src/main.py
+msgid "This link does not name a session"
+msgstr ""
+
+#: src/window.py
+msgid "This session does not exist"
+msgstr ""
+
+#: src/window.py
+msgid "This session cannot be opened"
+msgstr ""
+
+#: src/window.py
+msgid "This session was made by a command. Read it with tureen history show {0}"
+msgstr ""
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -1940,6 +1956,7 @@ msgid "Wait for the model operation to finish."
 msgstr ""
 
 #: src/history.py:26 src/widgets/chat_view.py:318
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Chat"
 msgstr ""
 
@@ -2574,10 +2591,12 @@ msgid "Leave empty for a random seed."
 msgstr ""
 
 #: src/widgets/image_view.py
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Image"
 msgstr ""
 
 #: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Conductor"
 msgstr ""
 
@@ -4830,6 +4849,7 @@ msgid "The state is not valid JSON: {0}"
 msgstr ""
 
 #: src/shortcuts-dialog.ui src/widgets/decision_view.py src/window.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Decision"
 msgstr ""
 

@@ -12,18 +12,23 @@ COMPLETE = 'complete'
 OPTIONS = ('-h', '--help', '--version')
 
 DAEMON, COMMAND, WINDOW = 'daemon', 'command', 'window'
+# What a link the window opens begins with (`session_links`): the desktop hands one to `tureen %u`.
+LINK = 'tureen:'
 
 
 def branch(arguments) -> str:
     """Where the launcher sends `arguments` (those after the program's name): `DAEMON` for `tureen daemon`;
-    `WINDOW` with none, or when the first is an option of GApplication's (any but `OPTIONS`); else `COMMAND`. That is
-    a known command, `COMPLETE`, an option in `OPTIONS`, and every other first word, which the window never took: it opens no
-    file, and refuses any argument that is not an option. The command line says what is wrong with such a word."""
+    `WINDOW` with none, when the first is an option of GApplication's (any but `OPTIONS`), or a link (`LINK`, in either
+    case), which the window opens or refuses in words; else `COMMAND`. That is a known command, `COMPLETE`, an option
+    in `OPTIONS`, and every other first word, which the window never took: it opens no file. The command line says
+    what is wrong with such a word."""
     if not arguments:
         return WINDOW
     first = arguments[0]
     if first == 'daemon':
         return DAEMON
+    if first[:len(LINK)].lower() == LINK:
+        return WINDOW
     if first in COMMANDS or first == COMPLETE or first in OPTIONS:
         return COMMAND
     return WINDOW if first.startswith('-') and first != '-' else COMMAND

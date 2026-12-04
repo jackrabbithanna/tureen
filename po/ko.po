@@ -1007,6 +1007,22 @@ msgstr "데이터베이스 업그레이드 완료"
 msgid "Runs interrupted by the update: {0}"
 msgstr "업데이트로 중단된 실행: {0}"
 
+#: src/main.py
+msgid "This link does not name a session"
+msgstr "이 링크는 세션을 가리키지 않습니다"
+
+#: src/window.py
+msgid "This session does not exist"
+msgstr "이 세션은 존재하지 않습니다"
+
+#: src/window.py
+msgid "This session cannot be opened"
+msgstr "이 세션을 열 수 없습니다"
+
+#: src/window.py
+msgid "This session was made by a command. Read it with tureen history show {0}"
+msgstr "이 세션은 명령이 만들었습니다. tureen history show {0}(으)로 읽으세요"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""

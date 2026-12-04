@@ -1,10 +1,28 @@
 [Desktop Entry]
 Name=Tureen
-Exec=tureen
+Exec=tureen %u
 Icon=io.github.jackrabbithanna.Tureen
 Terminal=false
 Type=Application
 Categories=Network;Chat;
 Keywords=Ollama;LLM;AI;Chat;Assistant;
+MimeType=x-scheme-handler/tureen;
 StartupNotify=true
 DBusActivatable=true
+Actions=new-chat;new-decision;new-image;new-conductor;
+
+[Desktop Action new-chat]
+Name=New Chat
+Exec=gapplication action io.github.jackrabbithanna.Tureen new-chat
+
+[Desktop Action new-decision]
+Name=New Decision
+Exec=gapplication action io.github.jackrabbithanna.Tureen new-decision
+
+[Desktop Action new-image]
+Name=New Image
+Exec=gapplication action io.github.jackrabbithanna.Tureen new-image
+
+[Desktop Action new-conductor]
+Name=New Conductor
+Exec=gapplication action io.github.jackrabbithanna.Tureen new-conductor

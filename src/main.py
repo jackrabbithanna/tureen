@@ -10,17 +10,26 @@ from gi.repository import Gtk, Gio, GLib, Adw, Pango
 from .window import TureenWindow
 from .startup import StartupWindow
 from .window_context import attached
+from .notifications import ACTION as OPEN_SESSION
+from . import session_links
 
 # The window's actions that open a new tab, offered to the desktop as application actions.
 NEW_TAB_ACTIONS = ('new_tab', 'new_chat_tab', 'new_comparison', 'new_model_conversation', 'new_decision', 'new_image',
                    'new_conductor')
+# The desktop file's actions (its `Actions=`), each the name of the application action it activates over D-Bus, and
+# the window's action that opens the tab. GLib takes no underscore in an action's name (`Gio.action_name_is_valid`),
+# so these are names of their own beside the older ones above, which shortcuts and menus keep.
+DESKTOP_ACTIONS = {'new-chat': 'new_chat_tab', 'new-decision': 'new_decision', 'new-image': 'new_image',
+                   'new-conductor': 'new_conductor'}
+# The actions that ask for a new chat, which a window that starts for them already shows.
+NEW_CHAT = ('new_chat_tab', 'new-chat')
 
 class TureenApplication(Adw.Application):
     """The main application singleton class."""
 
     def __init__(self, version="0.21.0", open_context: Optional[Callable] = None, **attach: Any) -> None:
         super().__init__(application_id='io.github.jackrabbithanna.Tureen',
-                         flags=Gio.ApplicationFlags.DEFAULT_FLAGS,
+                         flags=Gio.ApplicationFlags.HANDLES_OPEN,
                          resource_base_path='/io/github/jackrabbithanna/Tureen')
         self.version = version
         # How the window's context is made, off the main loop: a client of the daemon for the data folder, which
@@ -41,12 +50,12 @@ class TureenApplication(Adw.Application):
         self.set_accels_for_action('win.previous_tab', ['<control>Page_Up'])
         self.set_accels_for_action('win.toggle_sidebar', ['F9'])
         self.set_accels_for_action('win.preferences', ['<control>comma'])
-        # Desktop actions, notifications and D-Bus calls open things in the window; they never start runs.
+        # Desktop actions, notifications, links and D-Bus calls open things in the window; they never start runs.
         self._pending: List[tuple] = []
-        for name in NEW_TAB_ACTIONS:
-            self._window_action(name, None, lambda window, param, name=name: window.lookup_action(name).activate(None))
+        for name, opens in [(name, name) for name in NEW_TAB_ACTIONS] + list(DESKTOP_ACTIONS.items()):
+            self._window_action(name, None, lambda window, param, opens=opens: window.lookup_action(opens).activate(None))
         # Named with a hyphen: a notification's action may hold no underscore (WP-109).
-        self._window_action('open-session', GLib.VariantType.new('s'),
+        self._window_action(OPEN_SESSION, GLib.VariantType.new('s'),
                             lambda window, param: window.open_session(param.get_string()))
         self.connect('window-removed', self._window_removed)
 
@@ -95,11 +104,26 @@ class TureenApplication(Adw.Application):
         action.connect('activate', lambda action, param: self._in_window(name, param, forward))
         self.add_action(action)
 
+    def do_open(self, files, n_files, hint) -> None:
+        """The links the desktop or the launcher hands over (`tureen://session/ID`), each opened in turn."""
+        for file in files:
+            self.open_link(file.get_uri())
+
+    def open_link(self, text: str) -> None:
+        """Show the session a link names, through `open-session` as a notification's Open does; a link that names
+        none presents the window and says so. A link reaches nothing else: it never sends, answers or changes
+        anything."""
+        session_id = session_links.session_of(text)
+        if session_id is None:
+            self._in_window('link', _('This link does not name a session'), lambda window, words: window.say(words))
+        else:
+            self.activate_action(OPEN_SESSION, GLib.Variant('s', session_id))
+
     def _in_window(self, name, param, forward):
         """Present the main window and act in it; with none yet, start it and act once it is ready."""
         window = self.main_window()
         if window is None:
-            self._pending.append((name, param))
+            self._pending.append((name, param, forward))
             self.activate()
         elif not window._shutting_down:
             window.present()
@@ -116,10 +140,11 @@ class TureenApplication(Adw.Application):
         pending = list(self._pending)
         self._pending.clear()
         # A new window starts with an empty chat, which is the one the first waiting request for a chat asked for.
-        if ('new_chat_tab', None) in pending:
-            pending.remove(('new_chat_tab', None))
-        for name, param in pending:
-            self.activate_action(name, param)
+        chat = next((entry for entry in pending if entry[0] in NEW_CHAT), None)
+        if chat is not None:
+            pending.remove(chat)
+        for name, param, forward in pending:
+            self._in_window(name, param, forward)
         # An earlier daemon taken over as this window opened: the runs it had in progress were interrupted (PM7),
         # each saying so in its own session.
         working = (context.took_over or {}).get('working') or 0

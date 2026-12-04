@@ -1057,6 +1057,22 @@ msgstr "डेटाबेस अपग्रेड हो गया"
 msgid "Runs interrupted by the update: {0}"
 msgstr "अपडेट से बाधित रन: {0}"
 
+#: src/main.py
+msgid "This link does not name a session"
+msgstr "यह लिंक किसी सत्र की ओर संकेत नहीं करता"
+
+#: src/window.py
+msgid "This session does not exist"
+msgstr "यह सत्र मौजूद नहीं है"
+
+#: src/window.py
+msgid "This session cannot be opened"
+msgstr "यह सत्र खोला नहीं जा सकता"
+
+#: src/window.py
+msgid "This session was made by a command. Read it with tureen history show {0}"
+msgstr "यह सत्र एक कमांड ने बनाया था। इसे tureen history show {0} से पढ़ें"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""

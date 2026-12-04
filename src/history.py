@@ -273,6 +273,12 @@ def is_listed(session):
     return session is not None and session['kind'] in LISTED
 
 
+def is_activity(session):
+    """Whether a session's record (`sessions/get`) is the activity record's: a command's or an outside client's, or
+    a tool run's."""
+    return session is not None and (session['origin'] in ACTIVITY or session['kind'] in ACTIVITY_KINDS)
+
+
 def sessions_of(connections, kind):
     """The ids of the run store's sessions of a kind, as the engine names it (a single response's: `generate`)."""
     with connections.connection() as conn:

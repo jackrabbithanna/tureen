@@ -20,6 +20,8 @@ import store_reads
 NEW_TABS = {'new_tab': 'generate', 'new_chat_tab': 'chat', 'new_comparison': 'comparison',
             'new_model_conversation': 'conversation', 'new_decision': 'decision', 'new_image': 'image',
             'new_conductor': 'agent'}
+# The desktop file's actions, by the names it gives them (`main.DESKTOP_ACTIONS`).
+DESKTOP = {'new-chat': 'chat', 'new-decision': 'decision', 'new-image': 'image', 'new-conductor': 'agent'}
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
@@ -99,14 +101,15 @@ class AppActionTests(unittest.TestCase):
 
     def test_only_actions_that_open_things_are_on_the_application(self):
         # Adw.Application adds 'shortcuts', for the shortcuts dialog in the app's resources.
-        self.assertEqual(set(self.app.list_actions()), {'quit', 'about', 'shortcuts', 'open-session', *NEW_TABS})
-        for name in NEW_TABS:
+        self.assertEqual(set(self.app.list_actions()),
+                         {'quit', 'about', 'shortcuts', 'open-session', *NEW_TABS, *DESKTOP})
+        for name in [*NEW_TABS, *DESKTOP]:
             self.assertIsNone(self.app.lookup_action(name).get_parameter_type(), name)
         self.assertEqual(self.app.lookup_action('open-session').get_parameter_type().dup_string(), 's')
 
     def test_each_new_tab_action_presents_the_window_and_opens_its_kind(self):
         window = self.make_window()
-        for name, mode in NEW_TABS.items():
+        for name, mode in [*NEW_TABS.items(), *DESKTOP.items()]:
             with self.subTest(action=name), patch.object(window, 'present', wraps=window.present) as present:
                 count = len(window.tabs())
                 self.app.activate_action(name, None)
@@ -177,7 +180,7 @@ class AppActionTests(unittest.TestCase):
             self.app.activate_action('open-session', GLib.Variant('s', chat_id))
             # One start-up window, and nothing done until the main window exists.
             self.assertEqual(self.app.get_windows(), [starting])
-            self.assertEqual([name for name, param in self.app._pending], ['new_image', 'new_decision', 'open-session'])
+            self.assertEqual([entry[0] for entry in self.app._pending], ['new_image', 'new_decision', 'open-session'])
             release.set()
             pump_until(lambda: self.app.main_window() is not None and starting not in self.app.get_windows())
         window = self.app.main_window()
@@ -202,6 +205,14 @@ class AppActionTests(unittest.TestCase):
         opening, started = self.opening()
         with opening:
             self.app.activate_action('new_chat_tab', None)
+            pump_until(lambda: self.app.main_window() is not None)
+        self.assertEqual([tab.mode for tab in self.app.main_window().tabs()], ['chat'])
+        self.assertEqual(self.app._pending, [])
+
+    def test_the_desktop_s_new_chat_with_nothing_open_is_the_chat_the_window_starts_with(self):
+        opening, started = self.opening()
+        with opening:
+            self.app.activate_action('new-chat', None)
             pump_until(lambda: self.app.main_window() is not None)
         self.assertEqual([tab.mode for tab in self.app.main_window().tabs()], ['chat'])
         self.assertEqual(self.app._pending, [])

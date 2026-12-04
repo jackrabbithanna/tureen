@@ -288,6 +288,27 @@ The daemon reads hosts' keys from the keyring. When the keyring is locked or can
 
 After an update, a daemon of the earlier version may still be running. A command asks it to make way only when nothing is using it: no window or other client, no run working or waiting for an answer, no import or other job. Otherwise the command says what is in the way and ends with status 5: close the window or wait, then try again. A daemon of a later version than the command is never asked.
 
+## Session links and desktop actions
+
+A link of the form `tureen://session/ID`, with a session's id as `tureen history list` gives it, opens that session in Tureen's window, starting Tureen if it is not running:
+
+```sh
+xdg-open tureen://session/3f0c9a2e-…
+tureen tureen://session/3f0c9a2e-…
+```
+
+- The session opens in its section (Chats, Decisions, Images or Agents), in its tab, or in the tab already showing it.
+- A link only shows a session. It never sends a message, starts or answers a run, or changes a setting, even when the session has an unsent draft.
+- A link that is not exactly `tureen://session/` followed by an id, and a link to a session that does not exist, open nothing: the window says so.
+- A session a command made is not in the window's history: the window says to read it with `tureen history show ID`.
+- A notification's **Open** shows its session the same way.
+
+The desktop file declares the `tureen` scheme, so the desktop sends such links to Tureen once it is installed. Right-clicking Tureen's icon in the dock or the app grid offers **New Chat**, **New Decision**, **New Image** and **New Conductor**, each opening that kind of tab. They are the application's actions `new-chat`, `new-decision`, `new-image` and `new-conductor`, which a keyboard shortcut set in Settings can also run:
+
+```sh
+gapplication action io.github.jackrabbithanna.Tureen new-chat
+```
+
 ## Flatpak
 
 The Flatpak's command is `flatpak run io.github.jackrabbithanna.Tureen`, followed by a command. An alias makes it `tureen`:

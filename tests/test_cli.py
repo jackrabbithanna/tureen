@@ -99,7 +99,10 @@ class BranchTests(unittest.TestCase):
                  ('--gapplication-service',): names.WINDOW, ('--unknown',): names.WINDOW,
                  # The window opens no file and takes no word: these are the command line's to refuse.
                  ('why is the sky blue',): names.COMMAND, ('tols',): names.COMMAND, ('-',): names.COMMAND,
-                 ('notes.txt',): names.COMMAND,
+                 ('notes.txt',): names.COMMAND, ('tureen',): names.COMMAND, ('tureens://x',): names.COMMAND,
+                 # A link is the window's, which opens it or says what is wrong with it (test_session_links.py).
+                 ('tureen://session/3f0c9a2e-0000-4000-8000-000000000000',): names.WINDOW,
+                 ('TUREEN://session/x',): names.WINDOW, ('tureen:',): names.WINDOW, ('tureen://history',): names.WINDOW,
                  # The hidden helper of the shells' completion is the command line's.
                  ('complete', 'hosts'): names.COMMAND}
         for arguments, branch in cases.items():

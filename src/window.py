@@ -25,7 +25,7 @@ from gi.repository import Adw, Gtk, Gio, GLib, Gdk, GObject
 from collections import ChainMap
 from .drafts import read_draft, writing
 from .engine.errors import InvalidParamsError, SessionNotFoundError
-from .history import display_chat_title, is_listed
+from .history import display_chat_title, is_activity, is_listed
 from .host_manager import HostManagerDialog
 from .model_manager import ModelManagerDialog
 from .preferences import PreferencesDialog
@@ -35,6 +35,12 @@ log = logging.getLogger(__name__)
 # Stop and Quit stops.
 QUIT_SECONDS = 10.0
 STOP_SECONDS = 15.0
+
+
+def tab_session(session, match_uid=None):
+    """A listed session's record (`sessions/get`) as its tab opens it, with the message a search found."""
+    return dict(id=session['contextId'], kind=session['kind'], title=session['title'],
+                is_pinned=session['isPinned'], settings=session['settings'], match_uid=match_uid)
 
 
 @Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/window.ui')
@@ -780,20 +786,37 @@ class TureenWindow(Adw.ApplicationWindow):
         """A listed session as its tab opens it, with the message a search found, or None if there is none. Runs off
         the main thread."""
         session = self.context.engine.get_session({'contextId': chat_id})
-        if not is_listed(session):
-            return None
-        return dict(id=session['contextId'], kind=session['kind'], title=session['title'],
-                    is_pinned=session['isPinned'], settings=session['settings'], match_uid=match_uid)
+        return tab_session(session, match_uid) if is_listed(session) else None
 
     def open_session(self, chat_id):
-        """Open a stored session of any kind by its id, or select its tab if it is open."""
+        """Open a stored session of any kind by its id, or select its tab if it is open: the one way a link, a
+        notification's Open and the `open-session` action show a session, and all they can do. A session there is
+        none of is said in a toast, and one a command made is said where it can be seen (`_activity_session`)."""
         def read():
-            GLib.idle_add(deliver, self._read_session(chat_id))
-        def deliver(chat):
-            if chat and not self._shutting_down:
-                self.open_chat_tab(chat)
+            GLib.idle_add(deliver, self.context.engine.get_session({'contextId': chat_id}))
+        def deliver(session):
+            if self._shutting_down:
+                return False
+            if session is None:
+                self.say(_('This session does not exist'))
+            elif is_activity(session):
+                self._activity_session(session)
+            elif is_listed(session):
+                self.open_chat_tab(tab_session(session))
+            else:
+                self.say(_('This session cannot be opened'))
             return False
         self.context.services.control.submit(read)
+
+    def _activity_session(self, session):
+        """A session of the activity record's, a command's: until the Activity window (WP-112) opens it, the toast
+        says where it can be read."""
+        self.say(_('This session was made by a command. Read it with tureen history show {0}').format(
+            session['contextId']))
+
+    def say(self, words):
+        """A toast of plain words."""
+        self.toast_overlay.add_toast(Adw.Toast(title=words, use_markup=False))
 
     def on_tab_switched(self, section=None):
         """Select, in a section's sidebar, the session its selected tab shows."""

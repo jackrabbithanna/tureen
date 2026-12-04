@@ -62,7 +62,7 @@ def read_moved(engine, task_id: str) -> Optional[dict]:
 class WindowNotices:
     """See the module. Made by the window before its link; `noticed` for each run that moved, on the main loop."""
 
-    def __init__(self, window):
+    def __init__(self, window) -> None:
         self.window = window
         self.closed = False
         self.reading = 0  # reads not yet handled, for tests to wait on

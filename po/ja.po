@@ -1007,6 +1007,22 @@ msgstr "データベースの更新完了"
 msgid "Runs interrupted by the update: {0}"
 msgstr "更新により中断された実行: {0}"
 
+#: src/main.py
+msgid "This link does not name a session"
+msgstr "このリンクはセッションを指していません"
+
+#: src/window.py
+msgid "This session does not exist"
+msgstr "このセッションは存在しません"
+
+#: src/window.py
+msgid "This session cannot be opened"
+msgstr "このセッションは開けません"
+
+#: src/window.py
+msgid "This session was made by a command. Read it with tureen history show {0}"
+msgstr "このセッションはコマンドが作成しました。tureen history show {0} で読めます"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""

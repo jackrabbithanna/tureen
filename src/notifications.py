@@ -266,7 +266,7 @@ class Sender:
 
     # The bus, on the sender's thread.
 
-    def _connection(self):
+    def _connection(self) -> Any:
         if self._bus is not None and not self._bus.is_closed():
             return self._bus
         self._bus = None
@@ -290,7 +290,11 @@ class Sender:
             Gio.DBusConnection.new_for_address(address, flags, None, cancel, made)
             late: list = []
             timer = GLib.timeout_source_new(int(CALL_SECONDS * 1000))
-            timer.set_callback(lambda *args: late.append(True) or False)
+
+            def expired(*args):
+                late.append(True)
+                return False
+            timer.set_callback(expired)
             timer.attach(waiting)
             while not found and not late:
                 waiting.iteration(True)

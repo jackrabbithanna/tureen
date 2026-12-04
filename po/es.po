@@ -1094,6 +1094,22 @@ msgstr "Base de datos actualizada"
 msgid "Runs interrupted by the update: {0}"
 msgstr "Ejecuciones interrumpidas por la actualización: {0}"
 
+#: src/main.py
+msgid "This link does not name a session"
+msgstr "Este enlace no corresponde a ninguna sesión"
+
+#: src/window.py
+msgid "This session does not exist"
+msgstr "Esta sesión no existe"
+
+#: src/window.py
+msgid "This session cannot be opened"
+msgstr "No se puede abrir esta sesión"
+
+#: src/window.py
+msgid "This session was made by a command. Read it with tureen history show {0}"
+msgstr "Esta sesión la creó un comando. Léela con tureen history show {0}"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""

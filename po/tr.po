@@ -1067,6 +1067,22 @@ msgstr "Veritabanı yükseltildi"
 msgid "Runs interrupted by the update: {0}"
 msgstr "Güncelleme nedeniyle kesintiye uğrayan çalıştırmalar: {0}"
 
+#: src/main.py
+msgid "This link does not name a session"
+msgstr "Bu bağlantı herhangi bir oturumu göstermiyor"
+
+#: src/window.py
+msgid "This session does not exist"
+msgstr "Bu oturum mevcut değil"
+
+#: src/window.py
+msgid "This session cannot be opened"
+msgstr "Bu oturum açılamıyor"
+
+#: src/window.py
+msgid "This session was made by a command. Read it with tureen history show {0}"
+msgstr "Bu oturumu bir komut oluşturdu. tureen history show {0} ile okuyun"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""

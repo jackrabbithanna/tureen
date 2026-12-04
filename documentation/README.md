@@ -16,7 +16,7 @@ User documentation for Tureen, one page per area of the app.
 - [Knowledge and RAG](knowledge.md): document collections, embeddings, and sources for chat answers
 - [Structured output](structured-output.md): JSON and JSON Schema responses
 - [Tool calling playground](tool-calling.md): testing tool use with mock results
-- [Command line](command-line.md): `tureen` commands from a terminal or a script, approval, JSON output, exit statuses, the activity, the Flatpak alias, and shell completion
+- [Command line](command-line.md): `tureen` commands from a terminal or a script, approval, JSON output, exit statuses, the activity, session links and desktop actions, the Flatpak alias, and shell completion
 
 ## Reference
 

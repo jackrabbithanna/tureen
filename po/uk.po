@@ -1081,6 +1081,22 @@ msgstr "Базу даних оновлено"
 msgid "Runs interrupted by the update: {0}"
 msgstr "Запусків, перерваних оновленням: {0}"
 
+#: src/main.py
+msgid "This link does not name a session"
+msgstr "Це посилання не вказує на жоден сеанс"
+
+#: src/window.py
+msgid "This session does not exist"
+msgstr "Цього сеансу не існує"
+
+#: src/window.py
+msgid "This session cannot be opened"
+msgstr "Цей сеанс не можна відкрити"
+
+#: src/window.py
+msgid "This session was made by a command. Read it with tureen history show {0}"
+msgstr "Цей сеанс створила команда. Прочитайте його за допомогою tureen history show {0}"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""

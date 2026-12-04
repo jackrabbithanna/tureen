@@ -1094,6 +1094,22 @@ msgstr "Η βάση δεδομένων αναβαθμίστηκε"
 msgid "Runs interrupted by the update: {0}"
 msgstr "Εκτελέσεις που διακόπηκαν από την ενημέρωση: {0}"
 
+#: src/main.py
+msgid "This link does not name a session"
+msgstr "Αυτός ο σύνδεσμος δεν δείχνει καμία συνεδρία"
+
+#: src/window.py
+msgid "This session does not exist"
+msgstr "Αυτή η συνεδρία δεν υπάρχει"
+
+#: src/window.py
+msgid "This session cannot be opened"
+msgstr "Αυτή η συνεδρία δεν μπορεί να ανοίξει"
+
+#: src/window.py
+msgid "This session was made by a command. Read it with tureen history show {0}"
+msgstr "Αυτή η συνεδρία δημιουργήθηκε από μια εντολή. Διαβάστε την με το tureen history show {0}"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""

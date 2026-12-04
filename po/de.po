@@ -1100,6 +1100,22 @@ msgstr "Datenbank aktualisiert"
 msgid "Runs interrupted by the update: {0}"
 msgstr "Durch das Update unterbrochene Läufe: {0}"
 
+#: src/main.py
+msgid "This link does not name a session"
+msgstr "Dieser Link verweist auf keine Sitzung"
+
+#: src/window.py
+msgid "This session does not exist"
+msgstr "Diese Sitzung existiert nicht"
+
+#: src/window.py
+msgid "This session cannot be opened"
+msgstr "Diese Sitzung kann nicht geöffnet werden"
+
+#: src/window.py
+msgid "This session was made by a command. Read it with tureen history show {0}"
+msgstr "Diese Sitzung wurde von einem Befehl erstellt. Lesen Sie sie mit tureen history show {0}"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""
