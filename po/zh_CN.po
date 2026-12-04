@@ -5400,6 +5400,18 @@ msgstr "没有“{0}”这个命令。运行 tureen --help 查看可用的命令
 msgid "A question needs a command first: tureen chat followed by the question."
 msgstr "提问前需要先写命令：tureen chat，后接问题。"
 
+#: src/cli/bridge.py
+msgid "The connection to Tureen’s background service was lost."
+msgstr "与 Tureen 后台服务的连接已断开。"
+
+#: src/cli/bridge.py
+msgid "tureen mcp takes no arguments."
+msgstr "tureen mcp 不接受任何参数。"
+
+#: src/cli/bridge.py
+msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
+msgstr "Tureen 后台服务未将此连接作为 MCP 客户端接受。如果 Tureen 已更新，请关闭所有 Tureen 窗口，等待服务退出后再试。"
+
 #: src/cli/service.py
 msgid "The connection to Tureen’s background service was lost before it answered."
 msgstr "在 Tureen 后台服务应答之前，与它的连接已断开。"

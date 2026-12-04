@@ -311,9 +311,9 @@ def folder_identity(data: str) -> Optional[dict]:
     return {'device': found.st_dev, 'inode': found.st_ino}
 
 
-def _connect(path: str, params: dict, timeout: float) -> Connection:
+def _connect(path: str, params: dict, timeout: float) -> tuple:
     """`Connection.open`, but a failure to connect is raised as the OSError itself, and a failure after it as
-    `_Unanswered`, since only the first may mean that no daemon is there."""
+    `Unanswered`, since only the first may mean that no daemon is there: an opening for `reach`."""
     connection = Connection(path)
     connection.connect(timeout)
     try:
@@ -321,18 +321,18 @@ def _connect(path: str, params: dict, timeout: float) -> Connection:
     except EngineError as error:
         connection.close()
         if _stopping(error) or isinstance(error, ConnectionClosed):
-            raise _Unanswered(str(error)) from error
+            raise Unanswered(str(error)) from error
         raise
     except BaseException as error:
         connection.close()
         if isinstance(error, OSError):
-            raise _Unanswered(str(error)) from error
+            raise Unanswered(str(error)) from error
         raise
-    return connection
+    return connection, connection.server
 
 
-class _Unanswered(Exception):
-    """Connected, but `initialize` was not answered: a daemon is there, stopping or busy."""
+class Unanswered(Exception):
+    """Connected, but the opening was not answered: a daemon is there, stopping or busy."""
 
 
 def attach(params: dict, runtime: Optional[str] = None, data: Optional[str] = None,
@@ -349,6 +349,18 @@ def attach(params: dict, runtime: Optional[str] = None, data: Optional[str] = No
     seconds. Otherwise `deadline` applies. Meanwhile `progress(message)` is told each new thing the engine opening
     says it is doing (`read_status`), from this thread. A refusal of `initialize` is raised; `WrongDataFolder` when the
     daemon there serves another data folder; `NoRuntimeFolder`, `DaemonFailed`, or TimeoutError."""
+    return reach(lambda path, timeout: _connect(path, params, timeout), runtime, data, command, environ, deadline,
+                 starting, progress)
+
+
+def reach(opening: Callable[[str, float], tuple], runtime: Optional[str] = None, data: Optional[str] = None,
+          command: Optional[Sequence[str]] = None, environ: Optional[Mapping[str, str]] = None,
+          deadline: float = START_SECONDS, starting: float = STARTING_SECONDS,
+          progress: Optional[Callable[[str], Any]] = None) -> Any:
+    """`attach` with an opening of the caller's: `opening(path, timeout)` connects to the socket at `path` and makes
+    the first exchange within `timeout`, giving (what it opened, which has `close()`; the daemon's answer, a dict
+    naming its `dataFolder`). It raises the OSError of a connect that failed, `Unanswered` when it connected and was
+    not answered (a daemon stopping), or what refuses it, which is raised from here. What it opened is returned."""
     runtime = runtime or runtime_folder(environ)
     data = os.path.abspath(data or data_folder(environ))
     path, held = socket_path(runtime), lock_path(runtime)
@@ -363,18 +375,18 @@ def attach(params: dict, runtime: Optional[str] = None, data: Optional[str] = No
             left = max(end, time.monotonic() + RETRY_SECONDS) - time.monotonic()
             absent = False
             try:
-                connection = _connect(path, params, max(0.1, min(left, CONNECT_SECONDS)))
-            except _Unanswered as error:
+                opened, answer = opening(path, max(0.1, min(left, CONNECT_SECONDS)))
+            except Unanswered as error:
                 last = error
             except OSError as error:
                 last = error
                 absent = error.errno in (errno.ENOENT, errno.ECONNREFUSED)
             else:
-                served = connection.server.get('dataFolder') if isinstance(connection.server, dict) else None
+                served = answer.get('dataFolder') if isinstance(answer, dict) else None
                 if served is None or served != folder_identity(data):
-                    connection.close()
+                    opened.close()
                     raise WrongDataFolder(f'The daemon at {path} serves another data folder than {data}')
-                return connection
+                return opened
             if progress is not None:
                 status = read_status(data)
                 if status is not None and status != said:

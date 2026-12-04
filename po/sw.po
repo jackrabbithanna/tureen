@@ -5576,6 +5576,18 @@ msgstr "Hakuna amri “{0}”. Endesha tureen --help kuona amri zilizopo."
 msgid "A question needs a command first: tureen chat followed by the question."
 msgstr "Swali linahitaji amri kwanza: tureen chat ikifuatiwa na swali."
 
+#: src/cli/bridge.py
+msgid "The connection to Tureen’s background service was lost."
+msgstr "Muunganisho na huduma ya usuli ya Tureen ulipotea."
+
+#: src/cli/bridge.py
+msgid "tureen mcp takes no arguments."
+msgstr "tureen mcp haipokei hoja zozote."
+
+#: src/cli/bridge.py
+msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
+msgstr "Huduma ya usuli ya Tureen haikukubali muunganisho huu kama mteja wa MCP. Ikiwa Tureen ilisasishwa, funga madirisha yote ya Tureen, subiri hadi huduma ifungwe, kisha ujaribu tena."
+
 #: src/cli/service.py
 msgid "The connection to Tureen’s background service was lost before it answered."
 msgstr "Muunganisho na huduma ya usuli ya Tureen ulipotea kabla haijajibu."

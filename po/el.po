@@ -5603,6 +5603,18 @@ msgstr "Δεν υπάρχει εντολή «{0}». Εκτελέστε tureen --
 msgid "A question needs a command first: tureen chat followed by the question."
 msgstr "Μια ερώτηση χρειάζεται πρώτα μια εντολή: tureen chat και μετά η ερώτηση."
 
+#: src/cli/bridge.py
+msgid "The connection to Tureen’s background service was lost."
+msgstr "Η σύνδεση με την υπηρεσία παρασκηνίου του Tureen χάθηκε."
+
+#: src/cli/bridge.py
+msgid "tureen mcp takes no arguments."
+msgstr "Η εντολή tureen mcp δεν δέχεται ορίσματα."
+
+#: src/cli/bridge.py
+msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
+msgstr "Η υπηρεσία παρασκηνίου του Tureen δεν δέχτηκε αυτή τη σύνδεση ως πελάτη MCP. Αν το Tureen ενημερώθηκε, κλείστε όλα τα παράθυρα του Tureen, περιμένετε να τερματιστεί η υπηρεσία και δοκιμάστε ξανά."
+
 #: src/cli/service.py
 msgid "The connection to Tureen’s background service was lost before it answered."
 msgstr "Η σύνδεση με την υπηρεσία παρασκηνίου του Tureen χάθηκε πριν απαντήσει."

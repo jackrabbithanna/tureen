@@ -16,6 +16,18 @@ CLIENT_KINDS = {'window': 'tab', 'command': 'cli', 'mcp': 'mcp', 'notification':
 AGENT_KINDS = ('agent', 'recipe')
 
 
+# The bridge's opening (`tureen mcp`, `cli.bridge`): its first line is a JSON object that is no JSON-RPC message,
+# `{BRIDGE: BRIDGE_MCP, BRIDGE_FORM: 1, 'version': <its Tureen's>}`, read before any `initialize`
+# (`server._Connection`). The daemon answers with one line, `{BRIDGE: ACCEPTED, BRIDGE_FORM, version, dataFolder}`, or
+# `{BRIDGE: REFUSED, 'reason', 'message'}` (`reason` is `attach.STOPPING` from a daemon about to exit), and from
+# then on the connection carries MCP's lines and nothing of the engine's. Fixed: a later form adds a number.
+BRIDGE = 'tureen'
+BRIDGE_MCP = 'mcp'
+BRIDGE_FORM = 'bridge'
+BRIDGE_FORMS = (1,)
+ACCEPTED, REFUSED = 'accepted', 'refused'
+
+
 def run_profile(profile: str, kind: str) -> str:
     """The profile a run of `kind` starts from, sent by a client of `profile`."""
     return 'agent' if profile == 'tab' and kind in AGENT_KINDS else profile

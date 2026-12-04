@@ -5594,6 +5594,18 @@ msgstr "No existe el comando «{0}». Ejecute tureen --help para ver los comando
 msgid "A question needs a command first: tureen chat followed by the question."
 msgstr "Una pregunta necesita primero un comando: tureen chat seguido de la pregunta."
 
+#: src/cli/bridge.py
+msgid "The connection to Tureen’s background service was lost."
+msgstr "Se perdió la conexión con el servicio en segundo plano de Tureen."
+
+#: src/cli/bridge.py
+msgid "tureen mcp takes no arguments."
+msgstr "tureen mcp no admite argumentos."
+
+#: src/cli/bridge.py
+msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
+msgstr "El servicio en segundo plano de Tureen no aceptó esta conexión como cliente MCP. Si Tureen se actualizó, cierre todas las ventanas de Tureen, espere a que el servicio se cierre e inténtelo de nuevo."
+
 #: src/cli/service.py
 msgid "The connection to Tureen’s background service was lost before it answered."
 msgstr "Se perdió la conexión con el servicio en segundo plano de Tureen antes de que respondiera."

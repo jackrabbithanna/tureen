@@ -5397,6 +5397,18 @@ msgstr ""
 msgid "A question needs a command first: tureen chat followed by the question."
 msgstr ""
 
+#: src/cli/bridge.py
+msgid "The connection to Tureen’s background service was lost."
+msgstr ""
+
+#: src/cli/bridge.py
+msgid "tureen mcp takes no arguments."
+msgstr ""
+
+#: src/cli/bridge.py
+msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
+msgstr ""
+
 #: src/cli/service.py
 msgid "The connection to Tureen’s background service was lost before it answered."
 msgstr ""

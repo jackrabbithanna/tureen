@@ -14,6 +14,7 @@ src/attach_failure.py
 src/bubbles.py
 src/chat_run.py
 src/cli/approver.py
+src/cli/bridge.py
 src/cli/chat.py
 src/cli/collections.py
 src/cli/decide.py

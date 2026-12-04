@@ -17,7 +17,8 @@ from . import own
 from . import records as rec
 from .errors import (ExtendedAgentCardNotConfiguredError, ExtensionSupportRequiredError, InvalidParamsError,
                      PushNotificationNotSupportedError, UnsupportedOperationError, VersionNotSupportedError)
-from .names import A2A_VERSION, CLIENT_KINDS, LIST_CHANGED, PROTOCOL_VERSION, SESSIONS_CHANGED
+from .names import (A2A_VERSION, BRIDGE, BRIDGE_FORM, BRIDGE_FORMS, BRIDGE_MCP, CLIENT_KINDS, LIST_CHANGED,
+                    PROTOCOL_VERSION, SESSIONS_CHANGED)
 from .server import READ, WINDOW, WRITE, Caller, Method, Methods, Service
 
 log = logging.getLogger(__name__)
@@ -272,6 +273,17 @@ class EngineService(Service):
                   'agUiProtocolVersion': ev.PROTOCOL_VERSION,
                   'agentCard': self.card}
         return caller, result
+
+    def bridge(self, opening: dict, marked: bool, pid: int) -> tuple:
+        """`tureen mcp`'s opening (`names.BRIDGE`): a caller of kind `mcp`, which no engine call is served to and no
+        notice is sent, and nothing to end."""
+        if opening.get(BRIDGE) != BRIDGE_MCP or opening.get(BRIDGE_FORM) not in BRIDGE_FORMS:
+            raise InvalidParamsError(f'No bridge {opening.get(BRIDGE)!r} of form {opening.get(BRIDGE_FORM)!r} is served')
+        version = opening.get('version')
+        if not isinstance(version, str) or not version:
+            raise InvalidParamsError('The bridge names its version')
+        caller = Caller(BRIDGE_MCP, CLIENT_KINDS[BRIDGE_MCP], marked, pid, 'tureen mcp', version)
+        return caller, {BRIDGE_FORM: opening[BRIDGE_FORM], 'version': self.version}, None
 
     def _holder_of(self, caller: Caller):
         with self._holders_lock:

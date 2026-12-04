@@ -5407,6 +5407,18 @@ msgstr "「{0}」というコマンドはありません。使えるコマンド
 msgid "A question needs a command first: tureen chat followed by the question."
 msgstr "質問の前にコマンドが必要です: tureen chat に続けて質問を書いてください。"
 
+#: src/cli/bridge.py
+msgid "The connection to Tureen’s background service was lost."
+msgstr "Tureen のバックグラウンドサービスとの接続が切れました。"
+
+#: src/cli/bridge.py
+msgid "tureen mcp takes no arguments."
+msgstr "tureen mcp は引数を受け付けません。"
+
+#: src/cli/bridge.py
+msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
+msgstr "Tureen のバックグラウンドサービスは、この接続を MCP クライアントとして受け付けませんでした。Tureen を更新した場合は、Tureen のウィンドウをすべて閉じ、サービスが終了するまで待ってから、もう一度お試しください。"
+
 #: src/cli/service.py
 msgid "The connection to Tureen’s background service was lost before it answered."
 msgstr "Tureen のバックグラウンドサービスが応答する前に接続が切れました。"

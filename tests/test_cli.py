@@ -104,7 +104,9 @@ class BranchTests(unittest.TestCase):
                  ('tureen://session/3f0c9a2e-0000-4000-8000-000000000000',): names.WINDOW,
                  ('TUREEN://session/x',): names.WINDOW, ('tureen:',): names.WINDOW, ('tureen://history',): names.WINDOW,
                  # The hidden helper of the shells' completion is the command line's.
-                 ('complete', 'hosts'): names.COMMAND}
+                 ('complete', 'hosts'): names.COMMAND,
+                 # An MCP client's bridge has a branch of its own (`cli.bridge`).
+                 ('mcp',): names.BRIDGE}
         for arguments, branch in cases.items():
             with self.subTest(arguments=arguments):
                 self.assertEqual(names.branch(list(arguments)), branch)

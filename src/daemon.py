@@ -271,7 +271,8 @@ class Counted(Service):
     """A service whose unmarked clients are counted by `life` from `initialize` on, and which refuses every
     client once it is ending. A marked connection (something the daemon started) is served but not counted:
     it cannot keep the daemon alive, and is closed with the rest when it stops. The result of `initialize`
-    names the data folder served (`dataFolder`), for a client to check it reached its own."""
+    names the data folder served (`dataFolder`), for a client to check it reached its own. A bridge (`bridge`) is
+    counted and refused the same way, and its answer names the data folder too."""
 
     def __init__(self, inner: Service, life: Life, folder: dict, version: str = ''):
         self.inner, self.life, self.folder, self.version = inner, life, folder, version
@@ -289,6 +290,23 @@ class Counted(Service):
         if not self.life.attach((caller.kind, caller.version)) if self.counts(caller) else self.life.ending:
             raise UnsupportedOperationError('The engine is stopping', {'reason': attach.STOPPING})
         return caller, {**result, 'dataFolder': self.folder}
+
+    def bridge(self, opening: dict, marked: bool, pid: int) -> tuple:
+        """A bridge (`tureen mcp`) is counted as `initialize` counts a client, as kind `mcp`, until its connection
+        closes; it is told nothing (`tell` does not reach it)."""
+        caller, result, ends = self.inner.bridge(opening, marked, pid)
+        counted = self.counts(caller)
+        if not self.life.attach((caller.kind, caller.version)) if counted else self.life.ending:
+            raise UnsupportedOperationError('The engine is stopping', {'reason': attach.STOPPING})
+
+        def detach():
+            try:
+                if ends is not None:
+                    ends()
+            finally:
+                if counted:
+                    self.life.leave((caller.kind, caller.version))
+        return caller, {**result, 'dataFolder': self.folder}, detach
 
     def attached(self, caller: Caller, notify, close):
         try:
