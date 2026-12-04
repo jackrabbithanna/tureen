@@ -28,6 +28,7 @@ from src.engine.reader import Added, Changed, SessionReader
 from src.run_store import RUN_COLUMNS
 from src.runtime import Runtime
 from src.widgets import timeline as tl
+from src.widgets.approval_card import CompactToolRow
 from test_engine import EngineCase, answer, finishing
 from test_reader import answered, broken, call_for_approval, half_message, snapshot, thinking_and_tools, turn, two_models
 from test_ui import pump_until
@@ -1127,6 +1128,8 @@ class OwnerTests(unittest.TestCase):
         self.assertTrue(timeline.show_row('short-2/message:sa-2'))
         self.assertFalse(timeline.following)
         pump_until(lambda: y_of(timeline, 'short-2/message:sa-2') is not None, WAIT)
+        # Far from the end, which is out of view now: the view offers to jump back.
+        pump_until(lambda: timeline.jump_button.get_visible(), WAIT)
         self.assertFalse(timeline.show_row('short-2/message:nothing'))
         # Asked to, the row takes the focus as well: a search's hit is read out where it is.
         root = timeline.get_root()
@@ -1179,7 +1182,7 @@ class CompactCardTests(unittest.TestCase):
     def timeline(self, said=None, width=900, renderers=None):
         session = SessionReader('compact')
         said = said if said is not None else {}
-        timeline = tl.Timeline(renderers=renderers, row_widgets={tl.TOOL: tl.CompactToolRow},
+        timeline = tl.Timeline(renderers=renderers, row_widgets={tl.TOOL: CompactToolRow},
                                labels=lambda row: said.get(row.id, {'title': 'Look'}) if row.kind == tl.TOOL else None)
         runs, ended = compact_calls('compact')
         timeline.apply(session.add_page(runs, None))
@@ -1200,7 +1203,7 @@ class CompactCardTests(unittest.TestCase):
         for how in ended:
             card = self.card(timeline, f'd-{how}')
             with self.subTest(how=how):
-                self.assertIsInstance(card, tl.CompactToolRow)
+                self.assertIsInstance(card, CompactToolRow)
                 self.assertEqual((card.name.get_text(), card.state.get_text()), ('Look', words[how]))
                 self.assertFalse(card.spinner.get_visible())
                 self.assertFalse(card.actions.get_visible())

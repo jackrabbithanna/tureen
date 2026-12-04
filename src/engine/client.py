@@ -88,6 +88,10 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'listen_changes',
             # On the remembered answers to approvals.
             'list_rules', 'delete_rule',
+            # On roles and allowed models.
+            'list_roles', 'set_role', 'clear_role', 'list_allowed_models', 'set_allowed_models',
+            # On recipes.
+            'list_recipes', 'get_recipe', 'check_recipe', 'put_recipe', 'delete_recipe', 'import_recipe',
             # On Tureen's tools.
             'list_tools',
             # On the knowledge library.
@@ -115,14 +119,21 @@ NOT_MIRRORED = {
     'connections': 'A view never opens the store.',
     'host_store': 'A view never opens the store.',
     'rule_store': 'A view never opens the store.',
+    'recipe_store': 'A view never opens the store.',
     'max_running': "The daemon's pool of workers.",
     'round_trip': 'A test mode of the in-process engine; over the socket every message is JSON.',
     'context': "The application's services the daemon made its engine with.",
     'on_host': "The engine's lanes to each host, for its own calls.",
     'start_job': "Jobs are begun by the engine's own calls, such as `models/pull`.",
     'find_job': "The engine's own calls look for a job already asked; a client lists them with `jobs/list`.",
-    'holder': "The server's: a command's connection holds the sessions its runs make that are not kept.",
+    'holder': "The server's: a connection's holder starts its runs, may answer them, counts as attached, and for a "
+              "command holds the sessions its runs make that are not kept.",
     'let_go': 'The same: the server lets go as the connection closes.',
+    'starter_here': "The engine's own, as a run asks: whether the connection that started it is still open.",
+    'may_answer': "The engine's own check of an answer; a client is the caller its connection is.",
+    'reachable': "The engine's own, as a question is asked and a connection closes: whether somebody can be told.",
+    'notifier': "The daemon's: who tells a person that a run waits, with nobody attached.",
+    'held_by_questions': "The daemon's own measure of its life, as `idle` is.",
     'unkept_ended': "The engine's own, as a run whose session is not kept ends.",
     'kept': "The engine's own, as a session not kept has a second turn or is moved to the history.",
     'delete_unkept': 'The daemon deletes what a stop left of sessions not kept, as it starts.',
@@ -137,10 +148,18 @@ NOT_TAKEN = {
     ('subscribe_events', 'replayed'): "The server's, to tell a client in the opened notice how many items are the "
                                       "replay; the client counts it itself.",
     ('subscribe_task', 'replayed'): 'The same.',
-    ('send', 'holder'): "The server's, for a command's connection (`Engine.holder`); a client's connection is its "
-                        "own.",
+    ('send', 'holder'): "The server's, for the connection that sends (`Engine.holder`); a client's connection is "
+                        "its own.",
     ('delete_session', 'deadline'): "The engine's bound on stopping the session's runs; the socket's call has "
                                     "none, and the engine's own applies.",
+    ('set_role', 'caller'): "The server's, who asks: a value for every session is the window's alone; a client is "
+                            "the caller its connection is.",
+    ('clear_role', 'caller'): 'The same.',
+    ('set_allowed_models', 'caller'): 'The same.',
+    ('check_recipe', 'caller'): "The server's, who asks: a recipe is checked for the profile its run would have from "
+                                "the caller; a client is the caller its connection is.",
+    ('put_recipe', 'caller'): 'The same.',
+    ('import_recipe', 'caller'): 'The same.',
 }
 
 
@@ -334,6 +353,43 @@ class EngineClient:
 
     def delete_rule(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('rules/delete', params, timeout)
+
+    # On roles and allowed models (`engine.roles`).
+
+    def list_roles(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('roles/list', params or {}, timeout)
+
+    def set_role(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('roles/set', params, timeout)
+
+    def clear_role(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('roles/clear', params, timeout)
+
+    def list_allowed_models(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('allowedModels/list', params or {}, timeout)
+
+    def set_allowed_models(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('allowedModels/set', params, timeout)
+
+    # On recipes (`engine.recipes`).
+
+    def list_recipes(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('recipes/list', params or {}, timeout)
+
+    def get_recipe(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('recipes/get', params, timeout)
+
+    def check_recipe(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('recipes/check', params, timeout)
+
+    def put_recipe(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('recipes/put', params, timeout)
+
+    def delete_recipe(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('recipes/delete', params, timeout)
+
+    def import_recipe(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('recipes/import', params, timeout)
 
     # On Tureen's tools (`engine.tools`).
 

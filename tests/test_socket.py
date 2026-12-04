@@ -54,7 +54,8 @@ CALLS = {'send': 'SendMessage', 'get_task': 'GetTask', 'list_tasks': 'ListTasks'
          'listen_changes': own.HOSTS_CHANGED}
 NOT_CALLS = {'register', 'kind', 'start', 'stop', 'idle', 'stopped', 'write', 'submit', 'published', 'ended',
              'later', 'arm', 'deleted', 'on_host', 'start_job', 'find_job', 'delete_unkept', 'kept', 'holder',
-             'let_go', 'unkept_ended', 'start_sweeping', 'sweep_activity'}
+             'let_go', 'unkept_ended', 'start_sweeping', 'sweep_activity', 'starter_here', 'may_answer',
+             'reachable', 'held_by_questions'}
 WRITES = {'SendMessage', 'CancelTask', 'runs/pause', 'runs/stopSubagent', 'sessions/delete', 'SendStreamingMessage',
           'CreateTaskPushNotificationConfig', 'DeleteTaskPushNotificationConfig', 'sessions/update',
           'sessions/deleteAll', 'drafts/save', 'drafts/delete', 'artifacts/write', 'sessions/export',
@@ -62,7 +63,8 @@ WRITES = {'SendMessage', 'CancelTask', 'runs/pause', 'runs/stopSubagent', 'sessi
           'jobs/cancel', 'settings/set', 'settings/clear', 'rules/delete', 'collections/create', 'collections/update',
           'collections/build', 'collections/remove', 'collections/delete', 'documents/update', 'documents/delete',
           'documents/extract', 'documents/fetch', 'documents/discard', 'documents/import', 'documents/saveWeb',
-          'indexes/create', 'indexes/build', 'indexes/delete', 'notices/get', 'notices/settle', 'storage/retry'}
+          'indexes/create', 'indexes/build', 'indexes/delete', 'notices/get', 'notices/settle', 'storage/retry',
+          'roles/set', 'roles/clear', 'allowedModels/set', 'recipes/put', 'recipes/delete', 'recipes/import'}
 REFUSED = {'SendMessage', 'SendMessage#steer', 'SendMessage#answer', 'CancelTask', 'runs/pause',
            'runs/stopSubagent', 'sessions/delete'}
 
@@ -576,6 +578,25 @@ class StreamTests(ServerCase):
         except ConnectionClosed as error:
             return type(error)
         return None
+
+    def test_a_connection_is_told_every_change_made_once_it_is_answered_and_its_answer_comes_first(self):
+        attach = EngineService.attached
+
+        def slow(service, *args):  # the reader's thread, put aside as it attaches; a change is told meanwhile
+            time.sleep(0.3)
+            made = attach(service, *args)
+            self.engine._changed(own.HOSTS_CHANGED, {'hostIds': ['during']})
+            return made
+        told: list = []
+        with mock.patch.object(EngineService, 'attached', slow):
+            client = self.client()
+            raw = self.raw()
+            self.assertIn('result', raw.initialize())
+        client.on(own.HOSTS_CHANGED, told.append)
+        self.engine._changed(own.HOSTS_CHANGED, {'hostIds': ['after']})
+        until(lambda: {'hostIds': ['after']} in told)
+        self.assertEqual(raw.answer(), wire.notification(own.HOSTS_CHANGED, {'hostIds': ['during']}))
+        self.checker.assertClean(self)
 
     def test_every_connection_is_told_when_a_run_is_added_or_changes(self):
         told: list = [[], []]

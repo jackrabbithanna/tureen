@@ -1,7 +1,18 @@
 """A remembered answer to approvals (`rules/list`'s rule) in the words a person reads, for Preferences' list and for
-`tureen rules list`; no widgets."""
+`tureen rules list`, and a call's class of risk as a question about it says it, for the terminal's and the window's
+approval; no widgets."""
 from gettext import gettext as _
-from typing import Callable
+from typing import Callable, Optional
+
+_CLASSES = {'read': lambda: _('reads, and changes nothing'), 'write': lambda: _('changes files or data'),
+            'network': lambda: _('reaches the network'), 'paid': lambda: _('uses a paid host, which may cost money'),
+            'execute': lambda: _('runs a program')}
+
+
+def risk_words(risk) -> Optional[str]:
+    """What a class of risk (`tools.RISKS`) means, in words; None for a class these do not know."""
+    words = _CLASSES.get(risk)
+    return words() if words is not None else None
 
 
 def rule_words(rule: dict, tool_title: Callable, host_name: Callable, shown: Callable = str) -> str:

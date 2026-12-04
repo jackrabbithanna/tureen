@@ -49,6 +49,13 @@ process). A terminal that went (hung up, closed: `foreground` says `GONE`) is wa
 **Several questions in one stretch** (two calls of one reply) are asked in turn and answered in one message, as the
 window answers. An answer of **a** on the first does not answer the second: the daemon's "for this run" covers later
 calls, and a question already open is asked too.
+
+**`--ask-window`** (the request's `askWindow`, decision 4 of step 4): with no terminal, the run asks all the same, and
+a window answers it (`Window`): the command says, on standard error, each question and until when it waits for an
+answer in Tureen's window, then waits, asking nothing, until the run moves on (answered there, or closed unanswered
+at its expiry) and says which. With nobody to tell (no window attached, no notification), the daemon closes the
+question at once, and the runner says so (`runner.unattended_words`). With a terminal too, the terminal asks as
+without it, and a window may answer first.
 """
 import errno
 import json
@@ -58,11 +65,13 @@ import select
 import termios
 import threading
 import time
+from datetime import datetime
 from gettext import gettext as _
 from typing import Optional
 
 from ..engine import events as ev
 from ..engine import names
+from ..rule_words import risk_words
 from . import statuses
 from .output import INDENT, MARK, PROGRAM, clean, width_of, wrap
 
@@ -123,11 +132,12 @@ def terminal(output, device: Optional[str] = None) -> Optional['Terminal']:
 
 
 def run(service, record: dict, parts: list, options, answer=None, context_id: Optional[str] = None,
-        result=None, after=None) -> int:
+        result=None, after=None, named: Optional[str] = None, titles: Optional[dict] = None) -> int:
     """Start a run of `record` and follow it to its end (`runner.Runner`), asking its questions on the terminal when
     there is one; the exit status. With no terminal, a call refused for want of one is explained (`explain`), after
     a run that completed too (a chat goes on past a refused call). `after(runner, status)`, when given, is called
-    last, and gives the exit status in its place (a chat's reply checked against its schema). Where the session is
+    last, and gives the exit status in its place (a chat's reply checked against its schema). `named` and `titles`
+    are an agent's run's (the runner's: its answer, and its steps shown with the tools' titles). Where the session is
     kept (`options.keep`, `--save` or `--no-log`) goes in the request here, for every command; `--no-log` is for a
     new session alone, and with `context_id` is bad arguments, said before anything is sent."""
     from . import options as given
@@ -140,7 +150,10 @@ def run(service, record: dict, parts: list, options, answer=None, context_id: Op
     asking = terminal(service.output)
     if asking is not None:
         record = {**record, 'canAnswer': True}
-    made = Runner(service, options, asking, answer, result)
+    if options.ask_window:
+        record = {**record, 'askWindow': True}
+    made = Runner(service, options, asking if asking is not None or not options.ask_window else Window(service.output),
+                  answer, result, named, titles)
     try:
         status = made.run(record, parts, context_id)
     finally:
@@ -149,6 +162,59 @@ def run(service, record: dict, parts: list, options, answer=None, context_id: Op
     if asking is None:
         explain(service.output, made.refusal)
     return after(made, status) if after is not None else status
+
+
+class Window:
+    """The approver of a command with `--ask-window` and no terminal: nothing is asked here. Each question is said,
+    and until when an answer is waited for in Tureen's window; then the runner's loop is turned until the answer is
+    no longer wanted (`Asked.over`), and why is said when it is the question's own: answered there, or expired. It is
+    said as the event that moved the run on is taken (`moved`, from the runner's printer), before the lines of the
+    steps after it; else once the wait ends. It answers nothing (None): what moved the run on is the window's
+    answer, or the expiry."""
+
+    def __init__(self, output):
+        self.output = output
+        self._told: set = set()  # the questions (their `Asked.over`) whose end was said
+        self._lock = threading.Lock()
+
+    def moved(self, asked) -> Optional[str]:
+        """Why the run moved on from `asked`, in words, when it is the question's own and not yet said; else None.
+        Called on the follower's thread as the event is taken, and once the wait ends: said once."""
+        from . import runner
+        words = {runner.OVER_ANSWERED: _('The question was answered in Tureen’s window.'),
+                 runner.OVER_EXPIRED: _('The question expired.')}.get(asked.why())
+        with self._lock:
+            if words is None or asked.over in self._told:
+                return None
+            self._told.add(asked.over)
+        return words
+
+    def answer(self, asked) -> Optional[list]:
+        for interrupt in asked.interrupts:
+            message = one_line(interrupt.get('message') or '', MESSAGE_WIDTH)
+            if message:
+                self.output.say(message)
+        until = waits_until(asked.interrupts)
+        self.output.say(_('Waiting for an answer in Tureen’s window until {0}.').format(until) if until else
+                        _('Waiting for an answer in Tureen’s window.'))
+        while not asked.over.is_set() and not asked.poll(POLL_SECONDS):
+            pass
+        said = self.moved(asked)
+        if said:
+            self.output.say(said)
+        return None
+
+
+def waits_until(interrupts) -> Optional[str]:
+    """The time of day, here, at which the first of `interrupts` stops waiting (`expiresAt`); None when none says."""
+    found = []
+    for interrupt in interrupts:
+        try:
+            found.append(datetime.fromisoformat(str(interrupt['expiresAt']).replace('Z', '+00:00')))
+        except (KeyError, ValueError, TypeError):
+            continue
+    found = [when for when in found if when.tzinfo is not None]
+    return min(found).astimezone().strftime('%H:%M:%S') if found else None
 
 
 def no_log_words() -> str:
@@ -238,14 +304,9 @@ def arguments_shown(text) -> tuple:
     return shown, cut
 
 
-_CLASSES = {'read': lambda: _('reads, and changes nothing'), 'write': lambda: _('changes files or data'),
-            'network': lambda: _('reaches the network'), 'paid': lambda: _('uses a paid host, which may cost money'),
-            'execute': lambda: _('runs a program')}
-
-
 def class_words(risk) -> str:
-    words = _CLASSES.get(risk)
-    return words() if words is not None else one_line(risk, VALUE_WIDTH)
+    words = risk_words(risk)
+    return words if words is not None else one_line(risk, VALUE_WIDTH)
 
 
 def _facts(interrupt) -> dict:
@@ -278,6 +339,8 @@ def _option_words(option: str, facts: dict) -> str:
     if limit.get('key') == 'limits.cost_budget' and isinstance(by, (int, float)):
         from .runner import amount
         return _('carry on, the budget raised by ${0}').format(amount(by))
+    if limit.get('key') == 'limits.max_turns' and isinstance(by, (int, float)):
+        return _('carry on, the limit of turns raised by {0}').format(int(by))
     if isinstance(by, (int, float)):
         return _('carry on, the limit of tool calls raised by {0}').format(int(by))
     return _('carry on')

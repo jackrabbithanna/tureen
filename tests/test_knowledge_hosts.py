@@ -298,7 +298,7 @@ class HostKindMigrationTests(unittest.TestCase):
             context = AppContext(temp)
             try:
                 db = context.storage.db
-                self.assertIn('.pre-v20-', db.backup_path)
+                self.assertIn('.pre-v22-', db.backup_path)
                 with sqlite3.connect(db.backup_path) as backup:
                     self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 12)
                     self.assertNotIn('host_kind', self.columns(backup, 'knowledge_collections'))
@@ -306,7 +306,7 @@ class HostKindMigrationTests(unittest.TestCase):
                     # The chat is in the backup only, its options as it saved them.
                     saved = json.loads(backup.execute("SELECT options FROM chats WHERE id='chat'").fetchone()[0])['knowledge']
                 with db._get_conn() as conn:
-                    self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 20)
+                    self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 22)
                 collection, index = db.knowledge.knowledge_collections()[0], db.knowledge.knowledge_indexes()[0]
                 self.assertEqual((collection['host'], collection['host_kind'], collection['ready']), (URL, 'ollama', 1))
                 self.assertEqual((index['host'], index['host_kind'], index['status']), (URL, 'ollama', 'complete'))

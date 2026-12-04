@@ -3,7 +3,7 @@
 Descriptor-built rows are placed by their descriptors' groups, and only where a descriptor says it is shown.
 Values kept as a column of another table have their own row classes, listed in `COLUMN_ROWS`, with the same
 apply-at-once behaviour, as the remembered answers to approvals have (`RulesList`). Groups stand in the order of
-`ORDER`. Every row writes the value for every profile; a per-profile editor is not built yet. Everything is read and
+`ORDER`; the built-in roles' models are a list of pickers (`RolesList`). Every row writes the value for every profile; a per-profile editor is not built yet. Everything is read and
 written through the engine's calls (`settings/...`, `hosts/update`, `rules/...`) on a worker, and a change made
 anywhere comes back as its notice.
 """
@@ -17,14 +17,18 @@ from .drafts import Lane
 from .engine import own
 from .engine.errors import EngineError
 from .rule_words import rule_words
-from .settings_descriptors import ACTIVITY, APPROVALS, GENERAL, LIMITS, RULES, Group
+from .settings_descriptors import ACTIVITY, APPROVALS, GENERAL, LIMITS, NOTIFICATIONS, RULES, TOOLS, Group
 from .settings_registry import default_registry
+from .widgets.role_picker import RolePicker, entries_of
+from .widgets.session_guards import kind_words
 from .widgets.setting_rows import SettingRow
 from .widgets.timeline import plain
 
 log = logging.getLogger(__name__)
 
 HOSTS = Group('hosts', GENERAL, lambda: _('Hosts'))
+ROLES = Group('roles', TOOLS, lambda: _('Roles'),
+              lambda: _('The model each role uses, in every session that does not choose its own.'))
 
 
 class DefaultHostRow:
@@ -245,10 +249,124 @@ class RulesList:
             disconnect()
 
 
+class RolesList:
+    """The built-in roles' models for every session (`roles/list`'s `binding`): a picker for each, limited to the
+    models a tab may use (`allowedModels/list`), first offering "None"; a choice binds the role (`roles/set`), "None"
+    unbinds it (`roles/clear`). Read as it is made, and again on a notice of the roles or the allowed models, or when
+    the hosts change; a write refused is said under the list."""
+
+    def __init__(self, context) -> None:
+        self.context = context
+        self.engine, self.directory = context.engine, context.directory
+        self.roles = None  # the built-in roles as `roles/list` gave them; None until read
+        self.pickers: dict = {}  # name -> RolePicker
+        self.closed = False
+        self._reading = self._again = False
+        self.row = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
+        self.list.update_property([Gtk.AccessibleProperty.LABEL], [_('Roles')])
+        self.notice = Gtk.Label(wrap=True, xalign=0, visible=False, css_classes=['error'])
+        self.row.append(self.list)
+        self.row.append(self.notice)
+        self._disconnect = [self.directory.connect('roles', lambda *args: self.refresh())]
+        self.refresh()
+
+    @property
+    def loaded(self):
+        return self.roles is not None
+
+    def refresh(self):
+        """Read the roles and the allowed models again on a worker. One read at a time; asked during one, another
+        follows it."""
+        if self.closed:
+            return
+        if self._reading:
+            self._again = True
+            return
+        self._reading, self._again = True, False
+        engine = self.engine
+
+        def work():
+            found = error = None
+            try:
+                found = (engine.list_roles()['roles'], engine.list_allowed_models()['allowed'])
+            except Exception as exc:
+                log.exception('The roles could not be read')
+                error = str(exc) or _('Error occurred.')
+            GLib.idle_add(self._read, found, error)
+        self.context.services.control.submit(work)
+
+    def _read(self, found, error):
+        self._reading = False
+        if self.closed:
+            return False
+        if self._again:
+            self.refresh()
+        if found is None:
+            self._say(error)
+            return False
+        roles, allowed = found
+        self.roles = [role for role in roles if role['builtin']]
+        if list(self.pickers) != [role['name'] for role in self.roles]:
+            self.list.remove_all()
+            for picker in self.pickers.values():
+                picker.dispose_picker()
+            self.pickers = {}
+            for role in self.roles:
+                picker = RolePicker(self.directory, role['kind'], role['name'], _('None'))
+                picker.connect('changed', lambda made, name=role['name']: self._bound(name, made.selection()))
+                row = Adw.ActionRow(title=plain(role['name']), subtitle=kind_words(role['kind']), use_markup=False)
+                row.add_suffix(picker)
+                self.pickers[role['name']] = picker
+                self.list.append(row)
+        for role in self.roles:
+            picker = self.pickers[role['name']]
+            picker.set_allowed(entries_of(allowed))
+            binding = role.get('binding')
+            picker.select((binding['hostId'], binding['model']) if binding else None)
+        return False
+
+    def _say(self, words):
+        self.notice.set_text(plain(words))
+        self.notice.set_visible(bool(words))
+
+    def _bound(self, name, binding):
+        engine = self.engine
+
+        def work():
+            error = None
+            try:
+                if binding is None:
+                    engine.clear_role({'name': name})
+                else:
+                    engine.set_role({'name': name, 'hostId': binding[0], 'model': binding[1]})
+            except EngineError as exc:
+                error = str(exc)
+            except Exception as exc:
+                log.exception('The role could not be set')
+                error = str(exc) or _('Error occurred.')
+            GLib.idle_add(self._written, error)
+        self._say('')
+        self.context.services.control.submit(work)
+
+    def _written(self, error):
+        if not self.closed:
+            self._say(error)
+            self.refresh()  # shows what is stored, the choice refused undone
+        return False
+
+    def close(self):
+        self.closed = True
+        for disconnect in self._disconnect:
+            disconnect()
+        for picker in self.pickers.values():
+            picker.dispose_picker()
+
+
 # The rows for values that are columns of other tables, by the group they are shown in.
-COLUMN_ROWS = ((HOSTS, DefaultHostRow), (RULES, RulesList))
+COLUMN_ROWS = ((HOSTS, DefaultHostRow), (ROLES, RolesList), (RULES, RulesList))
 # The groups in the order they stand; any other after them, in the order met.
-ORDER = (HOSTS.id, ACTIVITY.id, APPROVALS.id, LIMITS.id, RULES.id)
+ORDER = (HOSTS.id, NOTIFICATIONS.id, ACTIVITY.id, ROLES.id, APPROVALS.id, LIMITS.id, RULES.id)
 
 
 class PreferencesDialog(Adw.PreferencesDialog):

@@ -17,6 +17,7 @@ feeds and subscriptions. No lock is held while a reader's function or a kind is 
 """
 import base64
 import dataclasses
+import functools
 import heapq
 import itertools
 import json
@@ -28,7 +29,7 @@ import uuid
 from contextlib import contextmanager, nullcontext
 from datetime import datetime
 from gettext import gettext as _
-from typing import Any, Callable, Optional
+from typing import Any, Callable, NamedTuple, Optional
 
 import jsonschema
 
@@ -39,7 +40,7 @@ from ..settings_descriptors import MalformedSettings, SettingRefused
 from . import events as ev
 from . import names
 from . import records as rec
-from .errors import (ContentTypeNotSupportedError, EngineError, TaskGenerationMismatchError,
+from .errors import (ClientNotPermittedError, ContentTypeNotSupportedError, EngineError, TaskGenerationMismatchError,
                      TaskNotCancelableError, TaskNotFoundError, UnsupportedOperationError, invalid)
 from .feed import DELETED, ENDS, FINISHED, STOPPED, UNCLOSED, UNSUBSCRIBED, Feed, Outbox, key_of, replay_after
 from .artifacts import ArtifactCalls
@@ -51,6 +52,8 @@ from .library import LibraryCalls
 from .models import ModelCalls
 from .notices import NoticeCalls
 from .ordering import ACTIVE, OrderViolation, StreamOrder
+from .recipes import RecipeCalls
+from .roles import RoleCalls
 from .rules import RuleCalls
 from .run import Ask, Cancel, Fail, Finish, Paused, Pending, RunContext, RunKind, Stopped
 from .schema import SchemaViolation
@@ -81,6 +84,9 @@ INTERRUPTED = 'interrupted'
 # An interrupt whose expiry could not be written is tried again after this, a few times; then a restart does it.
 EXPIRY_RETRY_SECONDS = 2.0
 EXPIRY_RETRIES = 3
+# How long past its expiry an open question still keeps a daemon nobody is attached to, while its expiry is written
+# (and tried again): after that it is a restart's to expire.
+EXPIRY_LATE_SECONDS = EXPIRY_RETRY_SECONDS * (EXPIRY_RETRIES + 1)
 # How many times a run or a feed is read again when the run moved while it was being read.
 READ_TRIES = 5
 # How long an interrupt waits when the run's settings say nothing, in seconds.
@@ -90,6 +96,8 @@ LIST_PAGE, LIST_MOST = 50, 100
 PROFILE_ORIGIN = {'tab': 'window', 'cli': 'cli', 'mcp': 'mcp', 'agent': 'window'}
 # The profile of a client of kind `command` (`names.CLIENT_KINDS`), and of no other kind.
 COMMAND_PROFILE = 'cli'
+# The kinds that run as an agent (`names.run_profile`).
+AGENT_KINDS = names.AGENT_KINDS
 TITLE_LENGTH = 80
 
 
@@ -98,13 +106,27 @@ class EngineFault(EngineError):
 
 
 class Holder:
-    """A connection of a command, for the sessions its runs make that are not kept (`keep: none`): such a session
-    is deleted once its run has ended and its holder has let go (`Engine.let_go`, as the connection closes), so the
-    command reads what the run left before it goes. `gone` once let go."""
-    __slots__ = ('gone',)
+    """A connection that may write, as the engine knows it (`Engine.holder`), its client's `kind` (`clientInfo.kind`):
+    who started a run (the one connection beside a window that may answer it, `Engine.may_answer`), who is attached
+    to be asked (`Engine.reachable`), and, for a command, the sessions its runs make that are not kept (`keep:
+    none`): such a session is deleted once its run has ended and its holder has let go (`Engine.let_go`, as the
+    connection closes), so the command reads what the run left before it goes. `gone` once let go."""
+    __slots__ = ('gone', 'kind')
 
-    def __init__(self):
+    def __init__(self, kind: str = 'command'):
         self.gone = False
+        self.kind = kind
+
+
+class _Asking(NamedTuple):
+    """A run's open question, as the engine holds it while the run waits: the number of the event that asked
+    (`closing`), when it expires (seconds since the epoch; None for a question with no expiry, a pause), the run's
+    `approval.wait_seconds`, and whether the connection that started the run answers its questions (a window's, or
+    a command's with a terminal, `canAnswer`), rather than only a window (`askWindow`)."""
+    closing: int
+    expires: Optional[float]
+    wait: float
+    starter_answers: bool
 
 
 def _wire(value):
@@ -143,6 +165,12 @@ def _targets(record: dict) -> list:
 def _request_layer(record: dict) -> Optional[dict]:
     layer = {key: record[key] for key in ('overrides', 'allowedModels', 'roles') if key in record}
     return layer or None
+
+
+def _settings_for_new(context_id: str) -> Exception:
+    return invalid(f'sessionSettings: the session {context_id} is there already; only a request that makes its session '
+                   'gives it settings, and a session\'s settings are changed with sessions/update',
+                   ('message', 'metadata', rec.EXT, 'sessionSettings'))
 
 
 def _title(message: dict) -> str:
@@ -1019,12 +1047,12 @@ class _Timers:
 
 
 class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls, RuleCalls,
-             ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
+             RoleCalls, RecipeCalls, ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
-    Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, tools, the knowledge
-    library and the store itself are its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `rules`,
-    `tools`, `library`, `imports`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
+    Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, recipes, tools, the
+    knowledge library and the store itself are its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`,
+    `settings`, `rules`, `roles`, `recipes`, `tools`, `library`, `imports`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
     `context`, the application's services the window or daemon made the storage with, and `tools/list` lists its tools;
     the library's work runs as this engine's jobs."""
 
@@ -1035,6 +1063,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         stores = storage.db
         self.run_store, self.settings_store, self.artifact_store = stores.runs, stores.settings, stores.artifacts
         self.connections, self.host_store, self.rule_store = stores.connections, stores.hosts, stores.rules
+        self.recipe_store = stores.recipes
         self.max_running = max_running
         self.queue_limit = queue_limit
         # A test mode: every argument, result and delivered item goes through JSON and back.
@@ -1048,6 +1077,15 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self._deleted: set = set()      # sessions deleted while the engine runs: no run starts in them again
         # Sessions not kept (`keep: none`) whose run started here: id -> [its Holder or None, whether the run ended].
         self._unkept: dict = {}
+        # Who started each run in this engine's life: its connection's Holder, or None for a caller in process. A
+        # run not here was started before a restart: its starter is gone (`starter_here`).
+        self._starters: dict = {}
+        self._attached: set = set()     # the Holders of the connections open now that may write
+        self._asking: dict = {}         # task id -> _Asking, while its question is open
+        # Who tells a person that a run waits when no client that may answer it is attached (PM7): set by the daemon,
+        # called with the run's id, True when a person can be told (WP-109's notification). None for an engine with
+        # no daemon around it (in process: its caller is in its own process, and is always there to be asked).
+        self.notifier: Optional[Callable[[str], bool]] = None
         self._ids = itertools.count(1)
         self._queue: queue.Queue = queue.Queue()
         self._workers: list = []
@@ -1329,6 +1367,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                 del self._runs[run.task_id]
             if self._feeds.get(run.task_id) is run.feed:
                 del self._feeds[run.task_id]
+            self._asking.pop(run.task_id, None)
+            self._starters.pop(run.task_id, None)
 
     def _enqueue(self, run: _Run) -> bool:
         """Queue a stretch for a worker; refused once the engine is stopping. A queued run counts as busy."""
@@ -1365,25 +1405,152 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self._timers.call_at(time.time() + max(0.0, delay), function)
 
     def arm(self, run: _Run):
+        """A run's stretch has ended asking (`last_asked`): its question is open, expiring at the earliest expiry of
+        its interrupts. Somebody must be able to be told of it (`reachable`): else it is closed at once, unanswered,
+        as at its expiry (PM7). A question with no expiry (a pause) is never closed so."""
         times = [_when(item['expiresAt']) for item in run.last_asked if 'expiresAt' in item]
-        if times:
-            self._timers.add(min(times), run.task_id, run.feed.last_sequence)
+        closing = run.feed.last_sequence
+        expires = min(times) if times else None
+        if expires is not None:
+            self._timers.add(expires, run.task_id, closing)
+        self._asked(run.task_id, run.request, closing, expires)
+        if expires is not None and not self.reachable(run.task_id):
+            self._close_at_once(run.task_id, closing)
 
     def _rearm(self, row):
         rows = self.run_store.read_events(row['id'])
         if not rows or rows[-1]['type'] != ev.RUN_FINISHED:
             return
         outcome = rows[-1]['event']['outcome']
+        if outcome.get('type') != 'interrupt':
+            return
         times = [_when(item['expiresAt']) for item in outcome.get('interrupts', []) if 'expiresAt' in item]
-        if times:
-            self._timers.add(min(times), row['id'], rows[-1]['sequence'])
+        expires = min(times) if times else None
+        if expires is not None:
+            self._timers.add(expires, row['id'], rows[-1]['sequence'])
+        self._asked(row['id'], row['request'], rows[-1]['sequence'], expires)
 
-    def _expire(self, task_id: str, closing: int):
-        """Nobody answered in time: every open interrupt is abandoned, and the kind is called to carry on."""
+    def _asked(self, task_id: str, request: dict, closing: int, expires: Optional[float]):
+        wait = (request.get('settings', {}).get('approval.wait_seconds', {}).get('value') or WAIT_SECONDS) \
+            if isinstance(request, dict) else WAIT_SECONDS
+        answers = rec.profile_of(request) != COMMAND_PROFILE or request.get('canAnswer') is True
+        with self._lock:
+            self._asking[task_id] = _Asking(closing, expires, float(wait), answers)
+
+    def _settled(self, task_id: str, closing: int):
+        """The question `closing` asked is no longer open: answered, expired, or gone with the run's stretch."""
+        with self._lock:
+            asking = self._asking.get(task_id)
+            if asking is not None and asking.closing == closing:
+                del self._asking[task_id]
+
+    # Who may answer, and who can be told.
+
+    def holder(self, kind: str = 'command') -> Holder:
+        """A holder for a connection that may write, its client's `kind`: given with each run it starts and each
+        answer it sends (`send`), counted as attached (`reachable`) until let go as it closes (`let_go`)."""
+        made = Holder(kind)
+        with self._lock:
+            self._attached.add(made)
+        return made
+
+    def let_go(self, holder: Holder):
+        """The connection `holder` stands for has closed: it no longer answers the runs it started, and no longer
+        counts as attached, so each open question that nobody can now be told of is closed at once (`reachable`).
+        Each session not kept whose run has ended is deleted, and each whose run has not is deleted when it ends."""
+        with self._lock:
+            holder.gone = True
+            self._attached.discard(holder)
+            for task_id in [task_id for task_id, held in self._starters.items() if held is holder]:
+                del self._starters[task_id]
+            ended = [context_id for context_id, (held, done, _task) in self._unkept.items() if held is holder and done]
+            for context_id in ended:
+                del self._unkept[context_id]
+            if self._stopped:
+                return
+        for context_id in ended:
+            self._drop_unkept(context_id)
+        self._close_unreachable()
+
+    def starter_here(self, task_id: str) -> bool:
+        """Whether the connection that started run `task_id` is still open: always for a run started in process
+        (no connection), never for one started before a restart, or by a connection that has closed since."""
+        with self._lock:
+            if task_id not in self._starters:
+                return False
+            holder = self._starters[task_id]
+        return holder is None or not holder.gone
+
+    def may_answer(self, task_id: str, kind: str, holder: Optional[Holder]) -> bool:
+        """Whether a caller of client kind `kind`, on the connection `holder` (None in process), may answer run
+        `task_id`'s question (decision 12): a window, whichever started the run, or the very connection that started
+        it while it is open. A caller in process has no connection: it is a window by its profile, or else the
+        starter of the runs started in process in this engine's life, and of no other. The kind is the client's own
+        claim (step 5 proves it)."""
+        if kind == names.WINDOW:
+            return True
+        if holder is not None and holder.gone:
+            return False
+        with self._lock:
+            return task_id in self._starters and self._starters[task_id] is holder
+
+    def reachable(self, task_id: str) -> bool:
+        """Whether somebody can be told that run `task_id` waits for an answer (PM7): always, for an engine with no
+        `notifier` (in process); else a window attached, or the connection that started the run while it is attached
+        and answers its questions (not a command's run that only a window answers, `askWindow`), or else the notifier,
+        which tells a person by a notification (WP-109's: until then it says False). Asked when the question is asked
+        (`arm`), and again for every open question each time a connection closes (`let_go`)."""
+        notifier = self.notifier
+        if notifier is None:
+            return True
+        with self._lock:
+            if any(holder.kind == names.WINDOW for holder in self._attached):
+                return True
+            asking = self._asking.get(task_id)
+            starter = self._starters.get(task_id)
+        if asking is not None and asking.starter_answers and starter is not None and not starter.gone:
+            return True
+        try:
+            return bool(notifier(task_id))
+        except Exception:
+            log.exception('Whether a person can be told that run %s waits could not be found', task_id)
+            return False
+
+    def held_by_questions(self, alone: float) -> bool:
+        """Whether an open question keeps a daemon nobody has been attached to for `alone` seconds (PM7): one whose
+        expiry has not passed (nor `EXPIRY_LATE_SECONDS` after it, while it is closed); one with no expiry for its run's
+        `approval.wait_seconds` from when nobody was attached, after which the daemon may go and the run waits, stored,
+        for the next one."""
+        now = time.time()
+        with self._lock:
+            open_ = list(self._asking.values())
+        return any(now < asking.expires + EXPIRY_LATE_SECONDS if asking.expires is not None else alone < asking.wait
+                   for asking in open_)
+
+    def _close_unreachable(self):
+        """Close at once every open question with an expiry that nobody can now be told of."""
+        if self.notifier is None:
+            return
+        with self._lock:
+            open_ = [(task_id, asking.closing) for task_id, asking in self._asking.items()
+                     if asking.expires is not None]
+        for task_id, closing in open_:
+            if not self.reachable(task_id):
+                self._close_at_once(task_id, closing)
+
+    def _close_at_once(self, task_id: str, closing: int):
+        log.info('Nobody can be told that run %s waits for an answer: its question is closed unanswered', task_id)
+        self._timers.call_at(time.time(), functools.partial(self._expire, task_id, closing, True))
+
+    def _expire(self, task_id: str, closing: int, unattended: bool = False):
+        """Nobody answered in time: every open interrupt is abandoned, and the kind is called to carry on. With
+        `unattended`, it was closed before its time, nobody being there to be told of it (`reachable`): each resume
+        entry says so in its metadata (`unattended`), for a command to say why."""
         if self._stopped:
             return
         row = self.run_store.get_run(task_id)
         if row is None or row['state'] not in rec.WAITING or row['last_sequence'] != closing:
+            self._settled(task_id, closing)
             return
         try:
             run = self._run_for(row)
@@ -1399,7 +1566,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                 run.fault = run.fault or error  # the stretch to open cannot be: the run fails cleanly
                 run.end(None)
                 return
-            entries = [ev.resume_entry(item['id'], ev.CANCELLED) for item in run.last_asked]
+            said = ev.tureen_metadata(unattended=True) if unattended else None
+            entries = [ev.resume_entry(item['id'], ev.CANCELLED, metadata=said) for item in run.last_asked]
             try:
                 run.open_stretch((), entries, tools=tools)
             except RunFinished:
@@ -1410,12 +1578,14 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                 run.expiry_failures += 1
                 if run.expiry_failures <= EXPIRY_RETRIES:
                     log.exception('An interrupt of run %s could not expire; it is tried again', task_id)
-                    self._timers.add(time.time() + EXPIRY_RETRY_SECONDS, task_id, closing)
+                    self._timers.call_at(time.time() + EXPIRY_RETRY_SECONDS,
+                                         functools.partial(self._expire, task_id, closing, unattended))
                 else:
                     log.exception('An interrupt of run %s could not expire; a restart expires it', task_id)
                 return
             run.expiry_failures = 0
         self._enqueue(run)
+        self._settled(task_id, closing)  # once the run counts as busy: a daemon's life is never between the two
 
     # The calls. Each takes and returns plain records.
 
@@ -1434,8 +1604,10 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         """`SendMessage`: start a run, steer a working one, or answer a waiting one. Returns the task. `profile` is
         the sender's, from its kind (`names.CLIENT_KINDS`: `cli` is a command's alone). A marked sender never comes
         here: `SendMessage` writes, and the server refuses a marked connection every call that writes. `holder` is
-        the sender's connection (`holder()`), which a session not kept waits for; without one (in process) such a
-        session is deleted as its run ends."""
+        the sender's connection (`holder(kind)`): the starter of the runs it starts, the one connection beside a
+        window that may answer them (`may_answer`), and what a session not kept waits for; without one (in process)
+        such a session is deleted as its run ends, and the sender is what its profile says (`names.IN_PROCESS_KINDS`:
+        `tab` a window)."""
         self._check_open()
         params = self._in(params)
         try:
@@ -1446,19 +1618,32 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             return self._out(self._start(sent, profile, holder))
         if sent.use == 'steer':
             return self._out(self._steer(sent))
-        return self._out(self._answer(sent))
+        kind = holder.kind if holder is not None else names.IN_PROCESS_KINDS.get(profile, profile)
+        return self._out(self._answer(sent, kind, holder))
 
     def _start(self, sent, profile, holder=None) -> dict:
-        """Start a run. A command's own fields (`records.COMMAND_FIELDS`: `canAnswer`, `yes`, `keep`) are refused from
-        any other sender. The daemon marks the run `typed` when it is a `tool` run a command started (an unmarked one:
-        the server refuses the marked): its one call is the one the user typed, which the policy does not ask about
-        (`tools.policy`). The mark is kept in the run's record beside its settings and profile, never taken from the
+        """Start a run. A command's own fields (`records.COMMAND_FIELDS`: `canAnswer`, `askWindow`, `yes`, `keep`) are
+        refused from any other sender. `holder`, the sender's connection, is kept as the run's starter (`may_answer`,
+        `starter_here`) while the run lives in this engine. The daemon marks the run `typed` when it is a `tool` run
+        a command started (an unmarked one: the server refuses the marked): its one call is the one the user typed,
+        which the policy does not ask about (`tools.policy`). The mark is kept in the run's record beside its settings and profile, never taken from the
         client (`records.DAEMON_FIELDS`), so a later stretch and a restart read it from the record as kept.
+
+        An agent's run from the window starts from the profile `agent` (`AGENT_KINDS`).
+
+        A message that makes its session may give it its settings (`sessionSettings` in its metadata, checked as
+        `sessions/update` checks `settings`; refused for a session there already): they are the run's session layer
+        from its start (`_starting_session`) and are stored as the new session's in the run's own transaction.
+
+        What the request leaves out the kind may fill from the session's settings (`RunKind.fill`: an agent's preset,
+        tools and system prompt), here, before the record is kept: a later stretch and a restart read what the run
+        started with, however the session's settings change meanwhile.
 
         Where a command's session is kept (`keep`, `_keeping`): `none` only for a session the request makes, and
         then the session is deleted once the run has ended, however it ends, and `holder` has let go; `history`
         makes the session the history's (origin `window`), or moves a command's session there."""
         record, message = sent.request, sent.message
+        profile = names.run_profile(profile, record['kind'])
         if profile != COMMAND_PROFILE:
             for key in rec.COMMAND_FIELDS:
                 if key in record:
@@ -1476,22 +1661,32 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         session = self.run_store.get_session(context_id) if context_id else None
         if self.run_store.known_messages([message['messageId']]):
             raise invalid('message/messageId: the id is already used', ('message', 'messageId'))
+        # The session as this run starts in it: the one stored, or the one the request makes, with the settings it
+        # gives it (`sessionSettings`). Its settings are the run's session layer, and the new session's as stored.
+        starting = self._starting_session(session, sent.session_settings, kind.session_kind or record['kind'])
+        settings = starting['settings'] if starting is not None else None
+        record = kind.fill(record, starting)
         keep = self._keeping(record, profile, session)
         if keep is not None:
             record = {**record, 'keep': keep}
-        refusal, code, resolved = None, None, {}
+        # The kind's look at what starts (a recipe's run: its document checked, its values filled, its message
+        # written), and the recipe layer it resolves with.
+        begun = kind.begin(record, message, profile)
+        record, message, recipe, refusal = begun.record, begun.message, begun.recipe, begun.refusal
+        code, resolved = None, {}
         try:
-            resolved = self.settings_store.resolve_all(profile, session=session['settings'] if session else None,
-                                                    request=_request_layer(record), yes=record.get('yes', ()))
+            if refusal is None:
+                resolved = self.settings_store.resolve_all(profile, session=settings, recipe=recipe,
+                                                        request=_request_layer(record), yes=record.get('yes', ()))
         except MalformedSettings as exc:
             raise invalid(str(exc), ('metadata', rec.EXT)) from None
         except SettingRefused as exc:
-            refusal = str(exc)
+            refusal = str(exc) if exc.layer != 'recipe' else _('This recipe cannot run here: {0}').format(exc)
         if refusal is None:
             layer = _request_layer(record)
             for target in _targets(record):
                 if not self.settings_store.is_allowed(profile, target['hostId'], target['model'],
-                                                   session=session['settings'] if session else None, request=layer):
+                                                   session=settings, recipe=recipe, request=layer):
                     refusal, code = _('This model is not allowed.'), names.REFUSED
                     break
         if refusal is None:
@@ -1549,8 +1744,9 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             if refusal is not None:
                 following.append(_status(task_id, context_id, rec.REJECTED, _said(refusal, code)))
             new = None if session is not None else {
-                'kind': record['kind'], 'title': title,
-                'origin': 'window' if keep == rec.HISTORY else PROFILE_ORIGIN.get(profile, 'window')}
+                'kind': kind.session_kind or record['kind'], 'title': title,
+                'origin': 'window' if keep == rec.HISTORY else PROFILE_ORIGIN.get(profile, 'window'),
+                'settings': sent.session_settings}
             self.run_store.start_run(context_id, task_id, record['kind'], record, first, at, changes=following,
                                      artifacts=files, session=new, taken=taken, draft=sent.draft,
                                      new_only=keep == rec.NOT_KEPT)
@@ -1584,6 +1780,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         except SessionTaken:
             self._forget(task_id, run, files)
             self._unkeep(context_id, keep, task_id)
+            if sent.session_settings is not None:
+                raise _settings_for_new(context_id) from None
             raise invalid('keep: none is for a session the request makes, and this one is there already',
                           ('metadata', rec.EXT, 'keep')) from None
         except Exception as exc:
@@ -1597,6 +1795,9 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             self.kept(context_id)  # a session not kept that has a second turn is kept from now on
         task = self._task(task_id)  # as stored: a session not kept may be gone once the run has ended
         if run is not None:
+            with self._lock:
+                if not run.terminal:  # one that ended at once is forgotten (`ended`)
+                    self._starters[task_id] = holder
             self._enqueue(run)  # a stop that came first has cancelled it
         else:
             with self._lock:
@@ -1604,6 +1805,22 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             if keep == rec.NOT_KEPT:
                 self.unkept_ended(context_id)  # rejected: the run has ended
         return task
+
+    def _starting_session(self, session: Optional[dict], carried: Optional[dict], kind: str) -> Optional[dict]:
+        """The session a run starts in, as its start reads it: `session`, the one stored; else, for the session the
+        request makes, `{kind, settings}` with the settings it gives it (`carried`), checked as `sessions/update`
+        checks a session's settings; None for a new session given none. Settings given for a session there already
+        are refused, never ignored: its settings are changed with `sessions/update`."""
+        if carried is None:
+            return session
+        path = ('message', 'metadata', rec.EXT, 'sessionSettings')
+        if session is not None:
+            raise _settings_for_new(session['id'])
+        try:
+            self.settings_store.check_session(carried)
+        except (MalformedSettings, SettingRefused) as exc:
+            raise invalid(f'sessionSettings: {exc}', path) from None
+        return {'kind': kind, 'settings': carried}
 
     def _keeping(self, record, profile, session) -> Optional[str]:
         """Where a command's session is kept (`records.KEEPS`), as its request is to be stored; None for any other
@@ -1637,10 +1854,6 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
 
     # Sessions not kept.
 
-    def holder(self) -> Holder:
-        """A holder for a command's connection, given with each run it starts (`send`) and let go as it closes."""
-        return Holder()
-
     def kept(self, context_id: str):
         """Something else was done in a session not kept (a second turn, a move to the history): it is kept from now
         on, and nothing here deletes it. The store says the same (`RunStore.unkept_sessions`), for the next start."""
@@ -1662,19 +1875,6 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             if self._stopped:
                 return
         self._drop_unkept(context_id)
-
-    def let_go(self, holder: Holder):
-        """The connection `holder` stands for has closed: each session not kept whose run has ended is deleted, and
-        each whose run has not is deleted when it ends."""
-        with self._lock:
-            holder.gone = True
-            ended = [context_id for context_id, (held, done, _task) in self._unkept.items() if held is holder and done]
-            for context_id in ended:
-                del self._unkept[context_id]
-            if self._stopped:
-                return
-        for context_id in ended:
-            self._drop_unkept(context_id)
 
     def _drop_unkept(self, context_id: str) -> bool:
         """Delete a session not kept, if the store says it is one still (`RunStore.unkept_sessions`)."""
@@ -1852,7 +2052,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         if any('text' not in part for part in message['parts']):
             raise ContentTypeNotSupportedError('A message to a working run holds text only')
         run = self._run_for(row)
-        if run.kind is not None and not run.kind.steerable:
+        if run.kind is not None and not run.kind.steers(row['request']):
             raise UnsupportedOperationError('This kind of run takes no message while it works')
         if (self.run_store.known_messages([message['messageId']]) or message['messageId'] in run.order.messages
                 or message['messageId'] in run.steering_ids()):
@@ -1878,11 +2078,17 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         except RunFinished:
             raise UnsupportedOperationError('The task has finished and takes no further message') from None
 
-    def _answer(self, sent) -> dict:
+    def _answer(self, sent, kind: str, holder: Optional[Holder]) -> dict:
+        """An answer to a waiting run: taken from a window, or from the connection that started the run
+        (`may_answer`); from anyone else refused, `ClientNotPermittedError` with `data.reason` `notYours`, before
+        anything else is looked at, and the question stays open, its generation as it was."""
         message = sent.message
         row = self._row(message['taskId'])
         if message.get('contextId', row['session_id']) != row['session_id']:
             raise invalid('message/contextId: not the session of the task', ('message', 'contextId'))
+        if not self.may_answer(row['id'], kind, holder):
+            raise ClientNotPermittedError('Only a window, or the connection that started the run, may answer it',
+                                          {'reason': names.NOT_YOURS})
         if row['state'] in rec.TERMINAL:
             raise UnsupportedOperationError('The task has finished and takes no further message')
         run = self._run_for(row)
@@ -1908,6 +2114,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             # Everything is checked: the answer and the stretch it opens are one transaction, so a refusal
             # here changes nothing.
             taken = RunChange(rec.message_update(row['id'], row['session_id'], message))
+            closing = run.feed.last_sequence
             try:
                 run.open_stretch(results, entries or None, tools=tools, before=[taken], expected=current['generation'])
             except StaleGeneration:
@@ -1918,6 +2125,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                 run.fault = None  # nothing was written: the run still waits, and may be answered again
                 raise
         self._enqueue(run)
+        self._settled(row['id'], closing)  # once the run counts as busy, as at an expiry
         return self._task(row['id'])
 
     def _check_answers(self, run, entries, results):

@@ -231,7 +231,7 @@ msgstr ""
 msgid "Stopped"
 msgstr ""
 
-#: src/bubbles.py:141 src/knowledge.py:296
+#: src/bubbles.py:141 src/knowledge.py:296 src/widgets/approval_card.py
 msgid "Failed"
 msgstr ""
 
@@ -1005,6 +1005,18 @@ msgstr ""
 msgid "Runs interrupted by the update: {0}"
 msgstr ""
 
+#: src/main.py
+msgid "This link does not name a session"
+msgstr ""
+
+#: src/window.py
+msgid "This session does not exist"
+msgstr ""
+
+#: src/window.py
+msgid "This session cannot be opened"
+msgstr ""
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -1255,7 +1267,7 @@ msgstr ""
 msgid "Download Model…"
 msgstr ""
 
-#: src/model_manager.ui:102
+#: src/model_manager.ui:102 src/widgets/approval_card.py
 msgid "Running"
 msgstr ""
 
@@ -1485,14 +1497,6 @@ msgid "When to ask before a tool reaches the network."
 msgstr ""
 
 #: src/settings_policy.py
-msgid "Remember approvals for"
-msgstr ""
-
-#: src/settings_policy.py
-msgid "How long an approval lasts unless you choose otherwise."
-msgstr ""
-
-#: src/settings_policy.py
 msgid "Approval wait (seconds)"
 msgstr ""
 
@@ -1536,8 +1540,80 @@ msgstr ""
 msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
 msgstr ""
 
+#: src/settings_registry.py
+msgid "Agent instructions"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "What an agent is told about its work, after the rules Tureen gives it."
+msgstr ""
+
 #: src/settings_descriptors.py
 msgid "Command Line"
+msgstr ""
+
+#: src/settings_descriptors.py
+msgid "Notifications"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "A run waits for an answer"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Notify when a run asks a question and its tab is not in view or Tureen is closed. Switched off, a question nobody can see is closed unanswered."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "A run finished"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Notify when an agent’s run that took a while finishes while Tureen is in the background, and when a run finishes after Tureen was closed."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "A reply finished"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
+msgstr ""
+
+#: src/notifications.py
+msgid "A Run Waits for an Answer"
+msgstr ""
+
+#: src/notifications.py
+msgid "Open Tureen to answer it."
+msgstr ""
+
+#: src/notifications.py src/window_notices.py
+msgid "Open"
+msgstr ""
+
+#: src/notifications.py
+msgid "A Run Failed in the Background"
+msgstr ""
+
+#: src/notifications.py
+msgid "A Run Finished in the Background"
+msgstr ""
+
+#: src/notifications.py
+msgid "Agent Run Failed"
+msgstr ""
+
+#: src/notifications.py
+msgid "Agent Run Finished"
+msgstr ""
+
+#: src/notifications.py
+msgid "Reply Failed"
+msgstr ""
+
+#: src/notifications.py
+msgid "Reply Finished"
 msgstr ""
 
 #: src/settings_descriptors.py
@@ -1613,27 +1689,35 @@ msgstr ""
 msgid "Attachment {0}"
 msgstr ""
 
-#: src/widgets/timeline.py src/cli/main.py
+#: src/widgets/timeline.py src/cli/main.py src/widgets/approval_card.py
 msgid "Arguments"
 msgstr ""
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Result"
 msgstr ""
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting for approval"
 msgstr ""
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Approval needed"
+msgstr ""
+
+#: src/widgets/approval_card.py
+msgid "Stop Run"
+msgstr ""
+
+#: src/widgets/approval_card.py
+msgid "Answer by {0}"
 msgstr ""
 
 #: src/widgets/timeline.py
 msgid "Question"
 msgstr ""
 
-#: src/chat_run.py src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr ""
 
@@ -1652,15 +1736,15 @@ msgid_plural "{0} Tools"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not run"
 msgstr ""
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Refused"
 msgstr ""
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting"
 msgstr ""
 
@@ -1724,7 +1808,12 @@ msgstr ""
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
 msgstr ""
 
 #: src/tools/executor.py
@@ -1759,6 +1848,34 @@ msgstr[1] ""
 
 #: src/chat_run.py
 msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr ""
+
+#: src/agent/loop.py
+msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
+msgstr ""
+
+#: src/agent/loop.py
+msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
+msgstr ""
+
+#: src/agent/loop.py
+msgid "The model gave no answer and called no tool, even when told to."
+msgstr ""
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call gave the same result four times running."
+msgstr ""
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call failed the same way four times running."
+msgstr ""
+
+#: src/agent/stuck.py
+msgid "Stopped: three replies in a row called no tool and gave no answer."
+msgstr ""
+
+#: src/agent/stuck.py
+msgid "Stopped: two tool calls took turns six times, with the same results."
 msgstr ""
 
 #: src/chat_run.py
@@ -1808,7 +1925,7 @@ msgstr ""
 msgid "Answered: {0}"
 msgstr ""
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not answered"
 msgstr ""
 
@@ -1835,6 +1952,7 @@ msgid "Wait for the model operation to finish."
 msgstr ""
 
 #: src/history.py:26 src/widgets/chat_view.py:318
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Chat"
 msgstr ""
 
@@ -1987,7 +2105,7 @@ msgstr "Chaguo"
 msgid "Tool Calling"
 msgstr ""
 
-#: src/tab.py:141 src/widgets/chat_input.ui:46
+#: src/tab.py:141 src/widgets/chat_input.ui:46 src/widgets/agent_view.py
 msgid "Thinking"
 msgstr ""
 
@@ -2436,6 +2554,10 @@ msgstr "Imenakiliwa"
 msgid "Recent images"
 msgstr ""
 
+#: src/widgets/history_sidebar.py
+msgid "Recent agent runs"
+msgstr ""
+
 #: src/widgets/image_results.py
 msgid "This image cannot be shown here. Use Save Image… to open it in another app."
 msgstr ""
@@ -2465,7 +2587,13 @@ msgid "Leave empty for a random seed."
 msgstr ""
 
 #: src/widgets/image_view.py
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Image"
+msgstr ""
+
+#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
+msgid "New Conductor"
 msgstr ""
 
 #: src/widgets/image_view.py
@@ -3280,7 +3408,7 @@ msgstr ""
 msgid "Chat Settings"
 msgstr ""
 
-#: src/widgets/options_panel.py:189
+#: src/widgets/options_panel.py:189 src/widgets/approval_card.py
 msgid "Done"
 msgstr ""
 
@@ -3870,6 +3998,22 @@ msgid "Search images"
 msgstr ""
 
 #: src/widgets/workspace_section.py
+msgid "Agents"
+msgstr ""
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agent Runs"
+msgstr ""
+
+#: src/widgets/workspace_section.py
+msgid "No Saved Agent Runs"
+msgstr ""
+
+#: src/widgets/workspace_section.py
+msgid "Search agent runs"
+msgstr ""
+
+#: src/widgets/workspace_section.py
 msgid "Nothing Open"
 msgstr ""
 
@@ -4266,6 +4410,79 @@ msgstr ""
 msgid "Pausing after this response…"
 msgstr ""
 
+#: src/widgets/agent_view.py
+msgid "Tell the orchestrator something"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Describe the task for the orchestrator."
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Task"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Orchestrator"
+msgstr ""
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Tools: {on}/{total}"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "This run has already been continued."
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "The request failed: {0}"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "The reply held only reasoning, so the model was asked again."
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "The reply was empty, so the model was asked to answer or call a tool."
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "The model was warned that it was repeating a call."
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Role: {0}"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Open as Chat"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Open as Decision"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Open as Image"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Waiting for an answer"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Starting…"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Working…"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Pausing after this turn…"
+msgstr ""
+
 #: src/widgets/model_conversation_view.py:236
 msgid "Stopping…"
 msgstr ""
@@ -4628,6 +4845,7 @@ msgid "The state is not valid JSON: {0}"
 msgstr ""
 
 #: src/shortcuts-dialog.ui src/widgets/decision_view.py src/window.ui
+#: data/io.github.jackrabbithanna.Tureen.desktop.in
 msgid "New Decision"
 msgstr ""
 
@@ -4704,7 +4922,7 @@ msgstr ""
 msgid "Cost: ${0}"
 msgstr ""
 
-#: src/widgets/decision_answers.py
+#: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"
 msgstr ""
 
@@ -5224,6 +5442,10 @@ msgid "Do not ask about calls of this class for this run: paid, read, write or n
 msgstr ""
 
 #: src/cli/options.py
+msgid "With no terminal to ask on, wait for a question to be answered in Tureen’s window, in place of refusing the call"
+msgstr ""
+
+#: src/cli/options.py
 msgid "--yes execute is not allowed: a call that runs a program is always asked about."
 msgstr ""
 
@@ -5383,23 +5605,23 @@ msgstr ""
 msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
 msgstr ""
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reads, and changes nothing"
 msgstr ""
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "changes files or data"
 msgstr ""
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reaches the network"
 msgstr ""
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "uses a paid host, which may cost money"
 msgstr ""
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "runs a program"
 msgstr ""
 
@@ -5428,6 +5650,11 @@ msgid "carry on, the limit of tool calls raised by {0}"
 msgstr ""
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the limit of turns raised by {0}"
+msgstr ""
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr ""
 
@@ -5439,23 +5666,23 @@ msgstr ""
 msgid "Tool: {0}"
 msgstr ""
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Class: {0}"
 msgstr ""
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr ""
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"
 msgstr ""
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Host: {0}"
 msgstr ""
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Asked about every time: it can be allowed for this call only."
 msgstr ""
 
@@ -5493,6 +5720,23 @@ msgstr ""
 
 #: src/cli/approver.py
 msgid "The question expired."
+msgstr ""
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Waiting for an answer in Tureen’s window until {0}."
+msgstr ""
+
+#: src/cli/approver.py
+msgid "Waiting for an answer in Tureen’s window."
+msgstr ""
+
+#: src/cli/approver.py
+msgid "The question was answered in Tureen’s window."
+msgstr ""
+
+#: src/cli/runner.py
+msgid "Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was closed unanswered."
 msgstr ""
 
 #: src/cli/approver.py
@@ -6002,6 +6246,80 @@ msgstr ""
 msgid "There is no tool named {0}. tureen tools list gives the tools."
 msgstr ""
 
+#: src/cli/run.py
+msgid "Give a model a task to work on with Tureen’s tools"
+msgstr ""
+
+#: src/cli/run.py
+msgid "Give the orchestrator a task, and print its answer once it is done. It works in turns, calling Tureen’s tools; each turn and each call is shown on standard error as it comes. Each call is asked about on the terminal, or refused when there is none, unless --yes allows its class. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT."
+msgstr ""
+
+#: src/cli/run.py
+msgid "The task"
+msgstr ""
+
+#: src/cli/run.py
+msgid "NAMES"
+msgstr ""
+
+#: src/cli/run.py
+msgid "The tools the model may call, their names parted by commas, as tureen tools list gives them; all for every tool, none for none. Without it, all of Tureen’s tools"
+msgstr ""
+
+#: src/cli/run.py
+msgid "What to tell the model besides the rules Tureen gives it, in place of the setting agent.system_prompt"
+msgstr ""
+
+#: src/cli/run.py
+msgid "The most turns the model may take before it is asked whether to go on: no more than the setting limits.max_turns"
+msgstr ""
+
+#: src/cli/run.py
+msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr ""
+
+#: src/cli/run.py
+msgid "--tools takes tool names parted by commas, or all, or none."
+msgstr ""
+
+#: src/cli/run.py
+msgid "--max-turns is a whole number, 1 or more."
+msgstr ""
+
+#: src/cli/run.py
+msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
+msgstr ""
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The task is larger than {0}, the most one request can carry."
+msgstr ""
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "{0} cannot call tools. Give --tools none to run it with none."
+msgstr ""
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
+msgstr ""
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The run cannot be asked: {0}"
+msgstr ""
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "The run’s answer could not be read: {0}"
+msgstr ""
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "calling {0}"
+msgstr ""
+
 #: src/cli/chat.py
 msgid "{0} cannot call tools, so --tool cannot be given for it."
 msgstr ""
@@ -6092,6 +6410,10 @@ msgstr ""
 
 #: src/cli/service.py
 msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
+msgstr ""
+
+#: src/cli/service.py
+msgid "Only Tureen’s window, or the command that started the run, may answer its question."
 msgstr ""
 
 #: src/cli/history.py
@@ -6252,6 +6574,18 @@ msgstr ""
 
 #: src/cli/history.py
 msgid "stopped at a limit"
+msgstr ""
+
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr ""
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr ""
+
+#: src/run_words.py
+msgid "stopped: its context was full"
 msgstr ""
 
 #: src/cli/history.py
@@ -6699,4 +7033,1140 @@ msgstr ""
 
 #: src/cli/collections.py
 msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
+msgstr ""
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} on {1} is not among the allowed models."
+msgstr ""
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a chat model of {1}."
+msgstr ""
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a decision model of {1}."
+msgstr ""
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not an image model of {1}."
+msgstr ""
+
+#: src/engine/roles.py
+msgid "A profile’s list of allowed models cannot be cleared; an empty list allows nothing."
+msgstr ""
+
+#: src/preferences.py
+msgid "The model each role uses, in every session that does not choose its own."
+msgstr ""
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Chat"
+msgstr ""
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Decision"
+msgstr ""
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Image"
+msgstr ""
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Embedding"
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one for {1}."
+msgstr ""
+
+#: src/widgets/chat_view.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "Chosen: {0} on {1}. Sent once every question here is answered."
+msgstr ""
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this session"
+msgstr ""
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this run"
+msgstr ""
+
+#: src/widgets/approval_card.py
+msgid "For this run"
+msgstr ""
+
+#: src/widgets/approval_card.py
+msgid "Model needed"
+msgstr ""
+
+#: src/widgets/approval_card.py
+msgid "Waiting for a model"
+msgstr ""
+
+#: src/widgets/approval_card.py
+msgid "Use"
+msgstr ""
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Host for {0}"
+msgstr ""
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Model for {0}"
+msgstr ""
+
+#: src/widgets/role_picker.py
+msgid "Choose a Host"
+msgstr ""
+
+#: src/widgets/role_picker.py
+msgid "Choose a Model"
+msgstr ""
+
+#: src/widgets/session_guards.py
+msgid "Models"
+msgstr ""
+
+#: src/widgets/session_guards.py
+msgid "Asking"
+msgstr ""
+
+#: src/widgets/session_guards.py
+msgid "Only These Models"
+msgstr ""
+
+#: src/widgets/session_guards.py
+msgid "This session may use only the models chosen here."
+msgstr ""
+
+#: src/widgets/session_guards.py
+msgid "the model to add"
+msgstr ""
+
+#: src/widgets/session_guards.py
+msgid "Add Model"
+msgstr ""
+
+#: src/widgets/session_guards.py
+msgid "Default: none"
+msgstr ""
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Default: {0} on {1}"
+msgstr ""
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Every model of {0}"
+msgstr ""
+
+#: src/widgets/session_guards.py
+msgid "Every model"
+msgstr ""
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Remove {0} on {1}"
+msgstr ""
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
+msgstr ""
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: it would need about {0} tokens, and the model’s context holds {1}."
+msgstr ""
+
+#: src/agent/loop.py
+msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Maximum reply length (tokens)"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
+msgstr ""
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0} of a ${1} budget"
+msgstr ""
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0}"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Some of what the run used has no known cost: its host did not say, and it lists no prices."
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
+msgstr ""
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
+msgstr ""
+
+#: src/agent/summary.py
+msgid "Earlier work was summarised, and the next request still does not fit."
+msgstr ""
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
+msgstr ""
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
+msgstr ""
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
+msgstr ""
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "Earlier work could not be summarised to fit the model’s context: {0}"
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "Earlier work was summarised to fit the model’s context."
+msgstr ""
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "Show the summary"
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "Summary of earlier work"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Summarising earlier work"
+msgstr ""
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
+msgstr ""
+
+#: src/widgets/timeline.py
+msgid "The summary was cut off at its length limit."
+msgstr ""
+
+#: src/activity_window.py
+#: src/activity_window.ui
+#: src/window.ui
+msgid "Activity"
+msgstr ""
+
+#: src/activity_window.py
+msgid "Tool Run"
+msgstr ""
+
+#: src/activity_window.py
+msgid "Agent Run"
+msgstr ""
+
+#: src/activity_window.py
+msgid "From a command"
+msgstr ""
+
+#: src/activity_window.py
+msgid "Kept for ever: nothing here is removed by its age."
+msgstr ""
+
+#: src/activity_window.py
+msgid "Keep in History"
+msgstr ""
+
+#: src/activity_window.py
+msgid "Kept in the history"
+msgstr ""
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "The activity could not be read: {0}"
+msgstr ""
+
+#: src/run_words.py
+msgid "cost not known"
+msgstr ""
+
+#: src/run_words.py
+msgid "no cost"
+msgstr ""
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}, and some cost not known"
+msgstr ""
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}"
+msgstr ""
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "Kept for {0} day after it was last active, then removed."
+msgid_plural "Kept for {0} days after it was last active, then removed."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this variable needs a value."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a JSON object."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be refuse or fail."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this field is needed."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a whole number: 1 for this version of Tureen."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be text."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must not be empty."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be one line."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a list."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be an object."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be an object of hostId and model."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: names a model on no host."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe has steps or a prompt, not both."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe needs steps or a prompt."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a system prompt goes with a prompt, not with steps."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe has no such field."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no such field here."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a variable’s name begins with a letter or _ and holds only letters, digits and _, at most 64 of them."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this is named twice."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the type is one of text, number, yes_no, choice and file."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this variable is declared and never used."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be null or an object of hostId and model."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this recipe may not use."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the recipe has no variable of this name."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: only a choice variable has choices."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a file variable has no default, so that a recipe never reads a file its author chose."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this is not one of the choices."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this does not fit the type {type}."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must hold at most {most} characters."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: may hold at most {most} items."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a choice variable needs a list of choices: 1 to {most}, each one different text."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {tool} is not among the recipe’s tools."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no tool named {tool}."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: these do not fit {tool}: {reason}"
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no role named {name}."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {handle} names no result of a step before this one."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is not a JSON Schema an answer can be checked against: {reason}"
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds a hidden character, U+{code}. Remove it."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {reason}"
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the variable {name} is used here and not declared."
+msgstr ""
+
+#: src/engine/recipes.py
+#, python-brace-format
+msgid "{field}: another recipe is named {name}."
+msgstr ""
+
+#: src/engine/recipes.py
+msgid "There is no such recipe."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is nested more than {most} levels deep."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds a value JSON cannot hold, such as NaN or Infinity."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds text that is not valid Unicode."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: names a host that does not exist."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must not begin or end with a space."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is not in Unicode’s composed form (NFC). Save it again as NFC."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a host’s id, or null for any host."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a model’s name, or null for any model on the host."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: braces are opened inside braces: a placeholder may not stand inside a handle, nor a handle inside a placeholder."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: hostId and model must each be text."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a handle’s reference is written as it is, and may not hold a placeholder."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is more to fix than these {most} findings."
+msgstr ""
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a key is never filled, so it may not hold a placeholder."
+msgstr ""
+
+#: src/engine/engine.py
+#, python-brace-format
+msgid "This recipe cannot run here: {0}"
+msgstr ""
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The answer does not fit the recipe’s result: {0}"
+msgstr ""
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "A call to {0} needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr ""
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "There is no recipe {0}."
+msgstr ""
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "This recipe cannot run: {0}"
+msgstr ""
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "{field}: name one of the files sent with the run, as attachment#1 for the first."
+msgstr ""
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) cannot run: its tool is not among the tools this run may use."
+msgstr ""
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) failed: {2}"
+msgstr ""
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr ""
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0}, nobody could raise it, and the recipe says to fail then."
+msgstr ""
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
+msgstr ""
+
+#: src/widgets/recipe_dialogs.py
+msgid "Asking and limits"
+msgstr ""
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "Bound by the recipe: {0} on {1}"
+msgstr ""
+
+#: src/widgets/recipe_form.py
+msgid "Changes"
+msgstr ""
+
+#: src/widgets/recipe_form.py
+msgid "Choose File…"
+msgstr ""
+
+#: src/widgets/recipe_list.py
+msgid "Delete Recipe?"
+msgstr ""
+
+#: src/widgets/recipe_list.py
+msgid "Delete…"
+msgstr ""
+
+#: src/widgets/recipe_list.py
+msgid "Enter a new name for this recipe."
+msgstr ""
+
+#: src/export.py
+msgid "Export Recipe"
+msgstr ""
+
+#: src/widgets/recipe_form.py
+msgid "File"
+msgstr ""
+
+#: src/widgets/recipe_dialogs.py
+msgid "Form"
+msgstr ""
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import"
+msgstr ""
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import Recipe"
+msgstr ""
+
+#: src/widgets/recipe_list.py
+msgid "Import Recipe…"
+msgstr ""
+
+#: src/widgets/recipe_dialogs.py
+msgid "Label"
+msgstr ""
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "Make {0} a variable"
+msgstr ""
+
+#: src/widgets/recipe_form.py
+msgid "No file chosen"
+msgstr ""
+
+#: src/widgets/recipe_form.py
+msgid "Number"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Only a finished run with a call that succeeded can be saved as steps."
+msgstr ""
+
+#: src/widgets/recipe_list.py
+#, python-brace-format
+msgid "Permanently delete the recipe “{0}”?"
+msgstr ""
+
+#: src/widgets/recipe_dialogs.py
+msgid "Recipe"
+msgstr ""
+
+#: src/widgets/recipe_list.py
+msgid "Recipe actions"
+msgstr ""
+
+#: src/export.py
+msgid "Recipe exported"
+msgstr ""
+
+#: src/widgets/recipe_list.py
+msgid "Recipe imported"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Recipe saved"
+msgstr ""
+
+#: src/widgets/recipe_list.py
+msgid "Recipes"
+msgstr ""
+
+#: src/widgets/recipe_list.py
+msgid "Rename Recipe"
+msgstr ""
+
+#: src/widgets/recipe_list.py
+msgid "Rename…"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Save Run as Recipe…"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Save Task as Recipe…"
+msgstr ""
+
+#: src/widgets/recipe_dialogs.py
+msgid "Save as Recipe"
+msgstr ""
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, which no saved step made: the result of a call that is not kept, or of an earlier run. These steps cannot be saved as a recipe."
+msgstr ""
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Step {0}: {1}"
+msgstr ""
+
+#: src/widgets/recipe_form.py
+msgid "Steps"
+msgstr ""
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one here, or the run asks for one when it needs it."
+msgstr ""
+
+
+#: src/export.py
+msgid "This file is not JSON."
+msgstr ""
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is not JSON: line {0}, column {1}."
+msgstr ""
+
+#: src/export.py
+msgid "This file is not text in UTF-8."
+msgstr ""
+
+#: src/widgets/recipe_list.py
+msgid "This recipe no longer exists."
+msgstr ""
+
+#: src/widgets/recipe_form.py
+msgid "Tightens"
+msgstr ""
+
+#: src/widgets/recipe_dialogs.py
+msgid "Variable name"
+msgstr ""
+
+#: src/widgets/recipe_form.py
+msgid "Variables"
+msgstr ""
+
+#: src/widgets/recipe_form.py
+msgid "What the checks found"
+msgstr ""
+
+#: src/widgets/recipe_dialogs.py
+msgid "Write {{name}} where a value is to be given when the recipe runs: each one becomes a variable."
+msgstr ""
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0} on {1}"
+msgstr ""
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "{0}, by default {1}"
+msgstr ""
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0}, was {1}"
+msgstr ""
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{field}: write a number."
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "A recipe’s fixed steps ran here: their arguments were filled in, so this run cannot be saved as steps again."
+msgstr ""
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, but step {3} ({4}) stored results whose handles are not known, so a recipe could not number it. These steps cannot be saved as a recipe."
+msgstr ""
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}): the argument {2} holds {3} as it was written, which a recipe would read as a variable. Make the argument a variable, or these steps cannot be saved as a recipe."
+msgstr ""
+
+#: src/widgets/recipe_form.py
+msgid "The role orchestrator has no model, and a prompt’s run asks it first: choose a model for it here to run this recipe."
+msgstr ""
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a recipe."
+msgstr ""
+
+#: src/export.py
+msgid "This file is not a recipe."
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
+msgstr ""
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are switched off: {0}"
+msgstr ""
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: the file {0} could not be read: {1}"
+msgstr ""
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "List, show, run, import and export recipes"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "Tureen’s recipes: fixed steps replayed with no model, or a prompt a model works on with Tureen’s tools, each with variables. They are made and changed in Tureen’s window, and moved as JSON files."
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "List the recipes"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "List the recipes kept: each one’s name, form, how many variables it has, and its description."
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "Show a recipe"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "Show a recipe in words: its variables, roles, tools and settings, what it would tighten for a command, and its steps or its prompt."
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "The recipe’s name, as tureen recipe list gives it"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "Run a recipe"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "Run a kept recipe, or one from a file, with its variables’ values, and print its answer once it is done. Its steps are shown on standard error as they come, and each call is asked about as tureen run asks. An argument that is a file, ends in .json or holds a slash is a file; else it is a recipe’s name. --file and --name say which."
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "NAME|FILE"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "A kept recipe’s name, or a recipe’s file"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "The argument is a file"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "The argument is a recipe’s name"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "NAME=VALUE"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "A variable’s value: text, a number, yes or no, one of its choices, or @PATH for a file. Once for each variable"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "Print what would run, with the variables filled, and run nothing"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "Import a recipe from a file"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "Check a recipe’s JSON file and keep it as a new recipe. What the checks find is said, and nothing is kept."
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "The recipe’s file"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "Only check it, and say what it would tighten: keep nothing"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "Write a recipe out as a JSON file"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "Write a recipe’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "A new file, or a folder to write it to under the recipe’s name"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "--no-log cannot be given with recipe run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "This recipe is a prompt, and no model is bound to the role orchestrator, which runs it. Bind the role in Tureen’s window."
+msgstr ""
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "There is no recipe named {0}. tureen recipe list gives the recipes."
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "Not bound"
+msgstr ""
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe"
+msgstr ""
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} ({1})"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "No recipe is kept. tureen recipe import FILE adds one."
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "All of Tureen’s tools"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer fails the run."
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer is refused."
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "Its answer must fit a JSON Schema."
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "For a command"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "Nothing was imported."
+msgstr ""
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} can be imported. Nothing was kept."
+msgstr ""
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "Imported {0}."
+msgstr ""
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe could not be written out: {0}"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "Stopped before the recipe was written out."
+msgstr ""
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var takes NAME=VALUE, not “{0}”."
+msgstr ""
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var {0} is given more than once."
+msgstr ""
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not a number."
+msgstr ""
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: give yes or no, not “{value}”."
+msgstr ""
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not one of its choices: {choices}."
+msgstr ""
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: a file is given as --var {name}=@PATH."
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "It cannot run:"
+msgstr ""
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe and its values are larger than {0}, the most one request can carry."
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "Steps, with the variables filled"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "Prompt, with the variables filled"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "System prompt, with the variables filled"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "Limits and approval, for a command"
+msgstr ""
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe; was {1}"
+msgstr ""
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, but not asked for this run: --yes {1}"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "It can run."
+msgstr ""
+
+#: src/cli/run.py
+msgid "Its result was not checked: the run did not end with a final answer."
+msgstr ""
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "Step {0}"
 msgstr ""

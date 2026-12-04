@@ -37,7 +37,7 @@ import store_reads
 import window_modes
 from src.engine.feed import LOST
 from test_timeline import Log, shown
-from tool_kit import KitTool, kit_tools
+from tool_kit import KitTool, Roled, kit_tools
 from src.tools import NETWORK, Risk
 from src.tools.executor import Executor
 from urllib.parse import urlsplit
@@ -2750,6 +2750,69 @@ class ToolSwitchTests(window_modes.NoDatabase, ToolCase):
         self.assertEqual(tab.options_panel.tool_names(), ['kit_read'])
 
 
+class RoleQuestionTests(window_modes.NoDatabase, ToolCase):
+    """A call whose role has no model asks which in the chat, on the approval card's large form with its picker;
+    with no database behind the window."""
+
+    def setUp(self):
+        super().setUp()
+        self.roled = Roled()
+        self.runtime.context.tools.register('roles', [self.roled])
+        self.context.directory.apply_tools(self.runtime.engine.list_tools())
+
+    def test_the_model_chosen_is_used_for_the_run_and_said_once_answered(self):
+        window, tab = self.window()
+        host = self.storage.get_all_hosts()[0]
+        self.turn(tab, 'Write it', calls({'function': {'name': 'kit_roled', 'arguments': {}}}), answer('Written.'),
+                  names=('kit_roled',))
+        self.waiting(tab)
+        pump_until(lambda: self.shown(tab, tl.INTERRUPT), timeout=WAIT)
+        row, = self.drawn(tab, tl.INTERRUPT)
+        asked = row.large
+        pump_until(lambda: asked is not None and asked.role_picker is not None, timeout=WAIT)
+        self.assertFalse(row.card.get_visible())
+        self.assertEqual((asked.kind.get_text(), asked.title.get_text()), (_('Model needed'), 'Roled'))
+        self.assertEqual(asked.facts.get_text(), _('Role: {0}').format('writer'))
+        picker = asked.role_picker
+        pump_until(lambda: host['name'] in [picker.hosts.get_model().get_string(i)
+                                            for i in range(picker.hosts.get_model().get_n_items())], timeout=WAIT)
+        picker.hosts.set_selected(1)
+        pump_until(lambda: picker.models.get_model().get_n_items() == 2, timeout=WAIT)
+        picker.models.set_selected(1)
+        self.click(asked.use_button)
+        self.reach(tab, rec.COMPLETED)
+        self.reply(tab, 'Written.')
+        self.assertEqual(self.roled.models, [(host['id'], 'test')])
+        self.assertEqual(list(self.answers(tab)[0].values()), [{'hostId': host['id'], 'model': 'test',
+                                                                 'remember': 'run'}])
+
+
+    def test_for_this_session_keeps_the_model_in_the_session_s_settings(self):
+        window, tab = self.window()
+        host = self.storage.get_all_hosts()[0]
+        self.turn(tab, 'Write it', calls({'function': {'name': 'kit_roled', 'arguments': {}}}), answer('Written.'),
+                  names=('kit_roled',))
+        self.waiting(tab)
+        pump_until(lambda: self.shown(tab, tl.INTERRUPT), timeout=WAIT)
+        row, = self.drawn(tab, tl.INTERRUPT)
+        asked = row.large
+        pump_until(lambda: asked is not None and asked.role_picker is not None, timeout=WAIT)
+        picker = asked.role_picker
+        pump_until(lambda: picker.hosts.get_model().get_n_items() > 1, timeout=WAIT)
+        picker.hosts.set_selected(1)
+        pump_until(lambda: picker.models.get_model().get_n_items() == 2, timeout=WAIT)
+        picker.models.set_selected(1)
+        pump_until(lambda: asked.for_session.get_mapped() and asked.for_session.get_sensitive(), timeout=WAIT)
+        asked.for_session.activate()
+        self.click(asked.use_button)
+        self.reach(tab, rec.COMPLETED)
+        self.reply(tab, 'Written.')
+        self.assertEqual(list(self.answers(tab)[0].values()), [{'hostId': host['id'], 'model': 'test',
+                                                                 'remember': 'session'}])
+        self.assertEqual(self.runtime.engine.get_session({'contextId': tab.session_id})['settings']['roles'],
+                         {'writer': {'hostId': host['id'], 'model': 'test'}})
+
+
 class ToolCardTests(window_modes.NoDatabase, ToolCase):
     """A call of Tureen's tools in the chat: one line, its approval's buttons on it, every way it ends; with no
     database behind the window."""
@@ -3265,7 +3328,7 @@ class QuestionRowTests(unittest.TestCase):
         return timeline.row_widget(row_id)
 
     def test_each_question_is_titled_by_what_it_asks_and_its_words_are_cleaned(self):
-        limit = self.row(ev.LIMIT, 'This run has reached its limit of tool calls: 8. Allow that many more?')
+        limit = self.row(ev.LIMIT, 'This run has reached its limit of tool calls: 8. Allow 8 more?')
         self.assertEqual(limit.title.get_text(), _('Limit reached'))
         approval = self.row(ev.APPROVAL, 'Allow Spend to use \u202emodel\x07 on Cloud?', 'gone-call')
         self.assertEqual(approval.title.get_text(), _('Approval needed'))

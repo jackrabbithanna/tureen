@@ -64,6 +64,10 @@
         <attribute name="label" translatable="yes">New Image</attribute>
         <attribute name="action">win.new_image</attribute>
       </item>
+      <item>
+        <attribute name="label" translatable="yes">New Conductor</attribute>
+        <attribute name="action">win.new_conductor</attribute>
+      </item>
     </section>
     <section>
       <item>
@@ -73,6 +77,10 @@
       <item>
         <attribute name="label" translatable="yes">_Manage models</attribute>
         <attribute name="action">win.manage_models</attribute>
+      </item>
+      <item>
+        <attribute name="label" translatable="yes">Activity</attribute>
+        <attribute name="action">win.activity</attribute>
       </item>
       <item>
         <attribute name="label" translatable="yes">Clear chat history</attribute>

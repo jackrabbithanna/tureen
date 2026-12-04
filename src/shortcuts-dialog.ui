@@ -47,6 +47,12 @@
         </child>
         <child>
           <object class="AdwShortcutsItem">
+            <property name="title" translatable="yes">New Conductor</property>
+            <property name="action-name">win.new_conductor</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
             <property name="title" translatable="yes" context="shortcut window">Close Tab</property>
             <property name="action-name">win.close_tab</property>
           </object>

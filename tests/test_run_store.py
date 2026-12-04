@@ -9,7 +9,8 @@ from pathlib import Path
 from src.database import DatabaseManager
 from src.engine.events import TUREEN
 from src.engine.schema import validate_event
-from src.run_store import (NotAStartEvent, RunChange, RunFinished, SessionBusy, StaleGeneration, replay)
+from src.run_store import (NotAStartEvent, RunChange, RunFinished, SessionBusy, SessionTaken, StaleGeneration,
+                           replay)
 import store_reads
 
 WORKING, FAILED, COMPLETED = 'TASK_STATE_WORKING', 'TASK_STATE_FAILED', 'TASK_STATE_COMPLETED'
@@ -209,6 +210,15 @@ class RunStoreTests(unittest.TestCase):
             self.runs.set_content(open_run, 9, 'text')
         with self.assertRaises(KeyError):
             self.runs.start_run('no-such-session', str(uuid.uuid4()), 'chat', {}, {})
+        # Settings for a session the request makes, found there already: refused, never written over its own.
+        with self.assertRaises(SessionTaken):
+            self.runs.start_run(session, str(uuid.uuid4()), 'chat', {}, {}, session={
+                'kind': 'chat', 'title': 'T', 'settings': {'overrides': {'approval.read': 'always'}}})
+        self.assertEqual(self.runs.get_session(session)['settings'], {})
+        made = str(uuid.uuid4())
+        self.runs.start_run(made, str(uuid.uuid4()), 'chat', {}, status('TASK_STATE_SUBMITTED'), session={
+            'kind': 'chat', 'title': 'T', 'settings': {'overrides': {'approval.read': 'always'}}})
+        self.assertEqual(self.runs.get_session(made)['settings'], {'overrides': {'approval.read': 'always'}})
         with self.assertRaises(KeyError):
             self.runs.append_event('no-such-run', 's', {'type': 'STEP_STARTED', 'stepName': 'x'})
         self.assertEqual(self.runs.read_events(open_run)[1]['content'], 'text of 2')
@@ -438,7 +448,7 @@ class RunStoreTests(unittest.TestCase):
         self.assertEqual(details['events'][0]['content'], f'text of {details["events"][0]["sequence"]}')
         self.assertIsNone(details['events'][1]['content'])
         self.assertEqual((details['events'][1]['role'], details['events'][2]['parent']), ('assistant', reply))
-        self.assertEqual(self.runs.context_details(str(uuid.uuid4())), {'messages': [], 'runs': {}, 'events': []})
+        self.assertEqual(self.runs.context_details(str(uuid.uuid4())), {'messages': [], 'runs': {}, 'events': [], 'given': {}})
 
     def test_deleting_a_session_removes_its_runs_events_and_changes(self):
         gone, kept = self.session(), self.session()

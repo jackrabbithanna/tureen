@@ -271,7 +271,7 @@ msgstr "لم تُضمّن الصور السابقة في الطلب النصي �
 msgid "Stopped"
 msgstr "متوقف"
 
-#: src/bubbles.py:141 src/knowledge.py:296
+#: src/bubbles.py:141 src/knowledge.py:296 src/widgets/approval_card.py
 msgid "Failed"
 msgstr "فشل"
 
@@ -1057,6 +1057,18 @@ msgstr "تمت ترقية قاعدة البيانات"
 msgid "Runs interrupted by the update: {0}"
 msgstr "عمليات انقطعت بسبب التحديث: {0}"
 
+#: src/main.py
+msgid "This link does not name a session"
+msgstr "هذا الرابط لا يشير إلى أي جلسة"
+
+#: src/window.py
+msgid "This session does not exist"
+msgstr "هذه الجلسة غير موجودة"
+
+#: src/window.py
+msgid "This session cannot be opened"
+msgstr "لا يمكن فتح هذه الجلسة"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -1322,7 +1334,7 @@ msgstr "تحديث قائمة النماذج"
 msgid "Download Model…"
 msgstr "تنزيل نموذج…"
 
-#: src/model_manager.ui:102
+#: src/model_manager.ui:102 src/widgets/approval_card.py
 msgid "Running"
 msgstr "العاملة"
 
@@ -1554,14 +1566,6 @@ msgid "When to ask before a tool reaches the network."
 msgstr "متى يُسأل قبل أن تصل أداة إلى الشبكة."
 
 #: src/settings_policy.py
-msgid "Remember approvals for"
-msgstr "تذكّر الموافقات لمدة"
-
-#: src/settings_policy.py
-msgid "How long an approval lasts unless you choose otherwise."
-msgstr "المدة التي تبقى فيها الموافقة سارية ما لم تختر غير ذلك."
-
-#: src/settings_policy.py
 msgid "Approval wait (seconds)"
 msgstr "انتظار الموافقة (بالثواني)"
 
@@ -1605,9 +1609,81 @@ msgstr "الاحتفاظ بالنشاط لمدة (أيام)"
 msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
 msgstr "المدة التي تُحفظ فيها الأوامر وتشغيلات الأدوات قبل إزالتها. القيمة 0 تحفظها إلى الأبد."
 
+#: src/settings_registry.py
+msgid "Agent instructions"
+msgstr "تعليمات الوكيل"
+
+#: src/settings_registry.py
+msgid "What an agent is told about its work, after the rules Tureen gives it."
+msgstr "ما يُقال للوكيل عن عمله، بعد القواعد التي يعطيه إياها Tureen."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "سطر الأوامر"
+
+#: src/settings_descriptors.py
+msgid "Notifications"
+msgstr "إشعارات"
+
+#: src/settings_registry.py
+msgid "A run waits for an answer"
+msgstr "عملية تنتظر إجابة"
+
+#: src/settings_registry.py
+msgid "Notify when a run asks a question and its tab is not in view or Tureen is closed. Switched off, a question nobody can see is closed unanswered."
+msgstr "أرسل إشعارًا عندما تطرح عملية سؤالًا وتبويبها غير ظاهر أو Tureen مغلق. عند إيقافه، يُغلق السؤال الذي لا يراه أحد دون إجابة."
+
+#: src/settings_registry.py
+msgid "A run finished"
+msgstr "انتهت عملية"
+
+#: src/settings_registry.py
+msgid "Notify when an agent’s run that took a while finishes while Tureen is in the background, and when a run finishes after Tureen was closed."
+msgstr "أرسل إشعارًا عندما تنتهي عملية وكيل استغرقت وقتًا بينما Tureen في الخلفية، وعندما تنتهي عملية بعد إغلاق Tureen."
+
+#: src/settings_registry.py
+msgid "A reply finished"
+msgstr "انتهى رد"
+
+#: src/settings_registry.py
+msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
+msgstr "أرسل إشعارًا عندما ينتهي رد محادثة أو قرار أو صورة استغرق وقتًا بينما Tureen في الخلفية."
+
+#: src/notifications.py
+msgid "A Run Waits for an Answer"
+msgstr "عملية تنتظر إجابة"
+
+#: src/notifications.py
+msgid "Open Tureen to answer it."
+msgstr "افتح Tureen للإجابة عنه."
+
+#: src/notifications.py src/window_notices.py
+msgid "Open"
+msgstr "فتح"
+
+#: src/notifications.py
+msgid "A Run Failed in the Background"
+msgstr "فشلت عملية في الخلفية"
+
+#: src/notifications.py
+msgid "A Run Finished in the Background"
+msgstr "انتهت عملية في الخلفية"
+
+#: src/notifications.py
+msgid "Agent Run Failed"
+msgstr "فشلت عملية الوكيل"
+
+#: src/notifications.py
+msgid "Agent Run Finished"
+msgstr "انتهت عملية الوكيل"
+
+#: src/notifications.py
+msgid "Reply Failed"
+msgstr "فشل الرد"
+
+#: src/notifications.py
+msgid "Reply Finished"
+msgstr "اكتمل الرد"
 
 #: src/settings_descriptors.py
 msgid "What commands run from a terminal do is kept apart from the history."
@@ -1682,27 +1758,35 @@ msgstr "يستخدم خادم آخر الاسم المختصر {name} بالفع
 msgid "Attachment {0}"
 msgstr "مرفق {0}"
 
-#: src/widgets/timeline.py src/cli/main.py
+#: src/widgets/timeline.py src/cli/main.py src/widgets/approval_card.py
 msgid "Arguments"
 msgstr "الوسائط"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Result"
 msgstr "النتيجة"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting for approval"
 msgstr "في انتظار الموافقة"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Approval needed"
 msgstr "الموافقة مطلوبة"
+
+#: src/widgets/approval_card.py
+msgid "Stop Run"
+msgstr "إيقاف التشغيل"
+
+#: src/widgets/approval_card.py
+msgid "Answer by {0}"
+msgstr "أجب قبل {0}"
 
 #: src/widgets/timeline.py
 msgid "Question"
 msgstr "سؤال"
 
-#: src/chat_run.py src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "تم بلوغ الحد"
 
@@ -1725,15 +1809,15 @@ msgstr[3] "{0} أدوات"
 msgstr[4] "{0} أداة"
 msgstr[5] "{0} أداة"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not run"
 msgstr "لم تُشغَّل"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Refused"
 msgstr "مرفوضة"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting"
 msgstr "قيد الانتظار"
 
@@ -1797,8 +1881,13 @@ msgstr "لا تسمح أبدًا"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
-msgstr "بلغ هذا التشغيل حده من استدعاءات الأدوات: {0}. هل تسمح بالعدد نفسه مرة أخرى؟"
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
+msgstr "بلغ هذا التشغيل حده من استدعاءات الأدوات: {0}. هل تسمح بـ {1} أخرى؟"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
+msgstr "بلغ هذا التشغيل حده من الأدوار: {0}. هل تسمح بـ {1} أخرى؟"
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -1837,6 +1926,34 @@ msgstr[5] "توقف بعد {0} جولة من استدعاءات الأدوات."
 #: src/chat_run.py
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "لم يقدّم النموذج سوى استدلاله، ولم يقدّم أي إجابة عند سؤاله مرة أخرى."
+
+#: src/agent/loop.py
+msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
+msgstr "لا يوجد نموذج مرتبط بالدور orchestrator. اربط نموذجًا، أو سمِّ مضيفًا ونموذجًا."
+
+#: src/agent/loop.py
+msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
+msgstr "النموذج المرتبط بالدور orchestrator غير مسموح به هنا. اربط نموذجًا مسموحًا به، أو سمِّ مضيفًا ونموذجًا."
+
+#: src/agent/loop.py
+msgid "The model gave no answer and called no tool, even when told to."
+msgstr "لم يقدّم النموذج أي إجابة ولم يستدعِ أي أداة، حتى عندما طُلب منه ذلك."
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call gave the same result four times running."
+msgstr "توقف: أعاد استدعاء الأداة نفسه النتيجة نفسها أربع مرات متتالية."
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call failed the same way four times running."
+msgstr "توقف: فشل استدعاء الأداة نفسه بالطريقة نفسها أربع مرات متتالية."
+
+#: src/agent/stuck.py
+msgid "Stopped: three replies in a row called no tool and gave no answer."
+msgstr "توقف: ثلاثة ردود متتالية لم تستدعِ أي أداة ولم تقدّم إجابة."
+
+#: src/agent/stuck.py
+msgid "Stopped: two tool calls took turns six times, with the same results."
+msgstr "توقف: تناوب استدعاءان للأدوات ست مرات، بالنتائج نفسها."
 
 #: src/chat_run.py
 #, python-brace-format
@@ -1885,7 +2002,7 @@ msgstr "جلب صفحة ويب"
 msgid "Answered: {0}"
 msgstr "تمت الإجابة: {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not answered"
 msgstr "لم تتم الإجابة"
 
@@ -2064,7 +2181,7 @@ msgstr "الخيارات"
 msgid "Tool Calling"
 msgstr "استدعاء الأدوات"
 
-#: src/tab.py:141 src/widgets/chat_input.ui:46
+#: src/tab.py:141 src/widgets/chat_input.ui:46 src/widgets/agent_view.py
 msgid "Thinking"
 msgstr "التفكير"
 
@@ -2517,6 +2634,10 @@ msgstr "تم النسخ"
 msgid "Recent images"
 msgstr "الصور الأخيرة"
 
+#: src/widgets/history_sidebar.py
+msgid "Recent agent runs"
+msgstr "تشغيلات الوكلاء الأخيرة"
+
 #: src/widgets/image_results.py
 msgid "This image cannot be shown here. Use Save Image… to open it in another app."
 msgstr "لا يمكن عرض هذه الصورة هنا. استخدم «حفظ الصورة…» لفتحها في تطبيق آخر."
@@ -2548,6 +2669,10 @@ msgstr "اتركه فارغًا لبذرة عشوائية."
 #: src/widgets/image_view.py
 msgid "New Image"
 msgstr "صورة جديدة"
+
+#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
+msgid "New Conductor"
+msgstr "قائد جديد"
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -3375,7 +3500,7 @@ msgstr "عدد احتمالات وحدات النص البديلة، من 0 إل
 msgid "Chat Settings"
 msgstr "إعدادات الدردشة"
 
-#: src/widgets/options_panel.py:189
+#: src/widgets/options_panel.py:189 src/widgets/approval_card.py
 msgid "Done"
 msgstr "تم"
 
@@ -3986,6 +4111,22 @@ msgid "Search images"
 msgstr "البحث في الصور"
 
 #: src/widgets/workspace_section.py
+msgid "Agents"
+msgstr "الوكلاء"
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agent Runs"
+msgstr "تشغيلات الوكلاء المحفوظة"
+
+#: src/widgets/workspace_section.py
+msgid "No Saved Agent Runs"
+msgstr "لا توجد تشغيلات وكلاء محفوظة"
+
+#: src/widgets/workspace_section.py
+msgid "Search agent runs"
+msgstr "البحث في تشغيلات الوكلاء"
+
+#: src/widgets/workspace_section.py
 msgid "Nothing Open"
 msgstr "لا شيء مفتوح"
 
@@ -4381,6 +4522,79 @@ msgstr "الجولة {0} من {1} · {2} يجيب"
 #: src/widgets/model_conversation_view.py:234
 msgid "Pausing after this response…"
 msgstr "سيتوقف مؤقتًا بعد هذه الإجابة…"
+
+#: src/widgets/agent_view.py
+msgid "Tell the orchestrator something"
+msgstr "أخبر المنسّق بشيء"
+
+#: src/widgets/agent_view.py
+msgid "Describe the task for the orchestrator."
+msgstr "صف المهمة للمنسّق."
+
+#: src/widgets/agent_view.py
+msgid "Task"
+msgstr "المهمة"
+
+#: src/widgets/agent_view.py
+msgid "Orchestrator"
+msgstr "المنسّق"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Tools: {on}/{total}"
+msgstr "الأدوات: {on}/{total}"
+
+#: src/widgets/agent_view.py
+msgid "This run has already been continued."
+msgstr "تمت متابعة هذا التشغيل بالفعل."
+
+#: src/widgets/agent_view.py
+msgid "The request failed: {0}"
+msgstr "فشل الطلب: {0}"
+
+#: src/widgets/agent_view.py
+msgid "The reply held only reasoning, so the model was asked again."
+msgstr "احتوى الرد على استدلال فقط، لذا سُئل النموذج مرة أخرى."
+
+#: src/widgets/agent_view.py
+msgid "The reply was empty, so the model was asked to answer or call a tool."
+msgstr "كان الرد فارغًا، لذا طُلب من النموذج أن يجيب أو يستدعي أداة."
+
+#: src/widgets/agent_view.py
+msgid "The model was warned that it was repeating a call."
+msgstr "حُذّر النموذج من أنه يكرر استدعاءً."
+
+#: src/widgets/agent_view.py
+msgid "Role: {0}"
+msgstr "الدور: {0}"
+
+#: src/widgets/agent_view.py
+msgid "Open as Chat"
+msgstr "افتح كدردشة"
+
+#: src/widgets/agent_view.py
+msgid "Open as Decision"
+msgstr "افتح كقرار"
+
+#: src/widgets/agent_view.py
+msgid "Open as Image"
+msgstr "افتح كصورة"
+
+#: src/widgets/agent_view.py
+msgid "Waiting for an answer"
+msgstr "في انتظار إجابة"
+
+#: src/widgets/agent_view.py
+msgid "Starting…"
+msgstr "جارٍ البدء…"
+
+#: src/widgets/agent_view.py
+msgid "Working…"
+msgstr "جارٍ العمل…"
+
+#: src/widgets/agent_view.py
+msgid "Pausing after this turn…"
+msgstr "سيتوقف مؤقتًا بعد هذا الدور…"
 
 #: src/widgets/model_conversation_view.py:236
 msgid "Stopping…"
@@ -4820,7 +5034,7 @@ msgstr "وحدات نص الإخراج: {0}"
 msgid "Cost: ${0}"
 msgstr "التكلفة: ${0}"
 
-#: src/widgets/decision_answers.py
+#: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"
 msgstr "أُلغي"
 
@@ -5340,6 +5554,10 @@ msgid "Do not ask about calls of this class for this run: paid, read, write or n
 msgstr "لا تسأل عن استدعاءات هذه الفئة في هذه العملية: paid أو read أو write أو network. يمكن تكراره أكثر من مرة"
 
 #: src/cli/options.py
+msgid "With no terminal to ask on, wait for a question to be answered in Tureen’s window, in place of refusing the call"
+msgstr "عند عدم وجود طرفية يُسأل عليها، انتظر الإجابة عن السؤال في نافذة Tureen بدل رفض الاستدعاء"
+
+#: src/cli/options.py
 msgid "--yes execute is not allowed: a call that runs a program is always asked about."
 msgstr "--yes execute غير مسموح به: يُسأل دائمًا عن الاستدعاء الذي يشغّل برنامجًا."
 
@@ -5499,23 +5717,23 @@ msgstr "لا يسمح --yes باستدعاء من هذه الفئة: يحتاج 
 msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
 msgstr "لا يمكن إعطاء --no-log مع --continue: فهو يحذف فقط جلسة ينشئها الأمر، وهذه الجلسة موجودة بالفعل."
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reads, and changes nothing"
 msgstr "يقرأ، ولا يغيّر شيئًا"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "changes files or data"
 msgstr "يغيّر ملفات أو بيانات"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reaches the network"
 msgstr "يصل إلى الشبكة"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "uses a paid host, which may cost money"
 msgstr "يستخدم خادمًا مدفوعًا، وقد يكلّف مالًا"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "runs a program"
 msgstr "يشغّل برنامجًا"
 
@@ -5544,6 +5762,11 @@ msgid "carry on, the limit of tool calls raised by {0}"
 msgstr "المتابعة، مع رفع حد استدعاءات الأدوات بمقدار {0}"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the limit of turns raised by {0}"
+msgstr "المتابعة، مع رفع حد الأدوار بمقدار {0}"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "المتابعة"
 
@@ -5555,23 +5778,23 @@ msgstr "السؤال {0} من {1}: {2}"
 msgid "Tool: {0}"
 msgstr "الأداة: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Class: {0}"
 msgstr "الفئة: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "العنوان: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"
 msgstr "النموذج: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Host: {0}"
 msgstr "الخادم: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Asked about every time: it can be allowed for this call only."
 msgstr "يُسأل عنه في كل مرة: يمكن السماح به لهذا الاستدعاء فقط."
 
@@ -5610,6 +5833,23 @@ msgstr "أُجيب عن السؤال في مكان آخر."
 #: src/cli/approver.py
 msgid "The question expired."
 msgstr "انتهت مهلة السؤال."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Waiting for an answer in Tureen’s window until {0}."
+msgstr "في انتظار إجابة في نافذة Tureen حتى {0}."
+
+#: src/cli/approver.py
+msgid "Waiting for an answer in Tureen’s window."
+msgstr "في انتظار إجابة في نافذة Tureen."
+
+#: src/cli/approver.py
+msgid "The question was answered in Tureen’s window."
+msgstr "أُجيب عن السؤال في نافذة Tureen."
+
+#: src/cli/runner.py
+msgid "Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was closed unanswered."
+msgstr "تعذّر سؤال أحد: لا توجد نافذة Tureen مفتوحة، وتعذّر إرسال إشعار. أُغلق السؤال دون إجابة."
 
 #: src/cli/approver.py
 msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
@@ -6137,6 +6377,80 @@ msgstr "أعطِ مطالبة: كوسيط، أو على الإدخال القي�
 msgid "There is no tool named {0}. tureen tools list gives the tools."
 msgstr "لا توجد أداة باسم {0}. يعرض tureen tools list الأدوات."
 
+#: src/cli/run.py
+msgid "Give a model a task to work on with Tureen’s tools"
+msgstr "أعطِ نموذجًا مهمة يعمل عليها بأدوات Tureen"
+
+#: src/cli/run.py
+msgid "Give the orchestrator a task, and print its answer once it is done. It works in turns, calling Tureen’s tools; each turn and each call is shown on standard error as it comes. Each call is asked about on the terminal, or refused when there is none, unless --yes allows its class. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT."
+msgstr "أعطِ المنسّق مهمة، واطبع إجابته عند انتهائه. يعمل على أدوار، مستدعيًا أدوات Tureen؛ ويُعرض كل دور وكل استدعاء على الخطأ القياسي حال حدوثه. يُسأل عن كل استدعاء على الطرفية، أو يُرفض إن لم توجد، ما لم يسمح --yes بفئته. يُقرأ الإدخال القياسي كلما لم يكن طرفية (أعطِ < /dev/null حيث يكون أنبوبًا متروكًا مفتوحًا): يأتي ما يحتويه أولًا، ثم سطر فارغ، ثم PROMPT."
+
+#: src/cli/run.py
+msgid "The task"
+msgstr "المهمة"
+
+#: src/cli/run.py
+msgid "NAMES"
+msgstr "الأسماء"
+
+#: src/cli/run.py
+msgid "The tools the model may call, their names parted by commas, as tureen tools list gives them; all for every tool, none for none. Without it, all of Tureen’s tools"
+msgstr "الأدوات التي يمكن للنموذج استدعاؤها، بأسمائها مفصولة بفواصل كما يعطيها tureen tools list؛ all لكل الأدوات، وnone لا شيء. بدونه، كل أدوات Tureen"
+
+#: src/cli/run.py
+msgid "What to tell the model besides the rules Tureen gives it, in place of the setting agent.system_prompt"
+msgstr "ما يُقال للنموذج إلى جانب القواعد التي يعطيها له Tureen، بدلًا من الإعداد agent.system_prompt"
+
+#: src/cli/run.py
+msgid "The most turns the model may take before it is asked whether to go on: no more than the setting limits.max_turns"
+msgstr "أقصى عدد من الأدوار يمكن للنموذج أخذها قبل أن يُسأل هل يتابع: لا أكثر من الإعداد limits.max_turns"
+
+#: src/cli/run.py
+msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "لا يمكن إعطاء --no-log مع run: تُحفظ العملية دائمًا، لكي يمكن النظر في ما فعلته. تُحفظ في النشاط، أو في السجل مع --save."
+
+#: src/cli/run.py
+msgid "--tools takes tool names parted by commas, or all, or none."
+msgstr "يأخذ --tools أسماء أدوات مفصولة بفواصل، أو all، أو none."
+
+#: src/cli/run.py
+msgid "--max-turns is a whole number, 1 or more."
+msgstr "--max-turns عدد صحيح، 1 أو أكثر."
+
+#: src/cli/run.py
+msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
+msgstr "لا يوجد نموذج مربوط بالدور orchestrator. سمِّ نموذجًا بـ --host و--model، أو دورًا بـ --role، أو اربط الدور في نافذة Tureen."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The task is larger than {0}, the most one request can carry."
+msgstr "المهمة أكبر من {0}، وهو أقصى ما يمكن أن يحمله طلب واحد."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "{0} cannot call tools. Give --tools none to run it with none."
+msgstr "لا يستطيع {0} استدعاء الأدوات. أعطِ --tools none لتشغيله بدونها."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
+msgstr "يمكن لـ --max-turns فقط خفض حد الأدوار، وهو {0} لأمر."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The run cannot be asked: {0}"
+msgstr "لا يمكن طلب العملية: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "The run’s answer could not be read: {0}"
+msgstr "تعذّرت قراءة إجابة العملية: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "calling {0}"
+msgstr "جارٍ استدعاء {0}"
+
 #: src/cli/chat.py
 msgid "{0} cannot call tools, so --tool cannot be given for it."
 msgstr "لا يستطيع {0} استدعاء الأدوات، لذا لا يمكن إعطاء --tool له."
@@ -6228,6 +6542,10 @@ msgstr "لم تُستلم. أرسلها مرة أخرى."
 #: src/cli/service.py
 msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
 msgstr "بدأ وكيل Tureen هذا الأمر، ومثل هذا الأمر يمكنه القراءة فقط: لا يمكنه بدء عملية ولا تغيير أي شيء."
+
+#: src/cli/service.py
+msgid "Only Tureen’s window, or the command that started the run, may answer its question."
+msgstr "لا يجيب عن سؤال العملية إلا نافذة Tureen أو الأمر الذي بدأها."
 
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"
@@ -6388,6 +6706,18 @@ msgstr "رُفضت قبل أن تبدأ"
 #: src/cli/history.py
 msgid "stopped at a limit"
 msgstr "توقفت عند حد"
+
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr "توقفت: لم تتم الإجابة عن سؤال"
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr "توقفت: علقت في حلقة"
+
+#: src/run_words.py
+msgid "stopped: its context was full"
+msgstr "توقفت: امتلأ سياقها"
 
 #: src/cli/history.py
 msgid "failed"
@@ -6839,3 +7169,1143 @@ msgstr "أُوقفت المهمة من مكان آخر: في نافذة Tureen �
 #: src/cli/collections.py
 msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
 msgstr "لم تُجب خدمة Tureen في الخلفية حين طُلب منها إيقاف المهمة، لذا لا يُعرف إن كانت قد توقفت."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} on {1} is not among the allowed models."
+msgstr "{0} على {1} ليس من النماذج المسموح بها."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a chat model of {1}."
+msgstr "{0} ليس نموذج محادثة على {1}."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a decision model of {1}."
+msgstr "{0} ليس نموذج قرار على {1}."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not an image model of {1}."
+msgstr "{0} ليس نموذج صور على {1}."
+
+#: src/engine/roles.py
+msgid "A profile’s list of allowed models cannot be cleared; an empty list allows nothing."
+msgstr "لا يمكن مسح قائمة النماذج المسموح بها لملف التعريف؛ القائمة الفارغة لا تسمح بشيء."
+
+#: src/preferences.py
+msgid "The model each role uses, in every session that does not choose its own."
+msgstr "النموذج الذي يستخدمه كل دور، في كل جلسة لا تختار نموذجها الخاص."
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Chat"
+msgstr "محادثة"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Decision"
+msgstr "قرار"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Image"
+msgstr "صورة"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Embedding"
+msgstr "تضمين"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one for {1}."
+msgstr "الدور {0} ليس له نموذج. اختر نموذجًا لـ {1}."
+
+#: src/widgets/chat_view.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "Chosen: {0} on {1}. Sent once every question here is answered."
+msgstr "المختار: {0} على {1}. يُرسل عند الإجابة عن كل سؤال هنا."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this session"
+msgstr "تمت الإجابة: {0} على {1}، لهذه الجلسة"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this run"
+msgstr "تمت الإجابة: {0} على {1}، لهذا التشغيل"
+
+#: src/widgets/approval_card.py
+msgid "For this run"
+msgstr "لهذا التشغيل"
+
+#: src/widgets/approval_card.py
+msgid "Model needed"
+msgstr "مطلوب نموذج"
+
+#: src/widgets/approval_card.py
+msgid "Waiting for a model"
+msgstr "بانتظار نموذج"
+
+#: src/widgets/approval_card.py
+msgid "Use"
+msgstr "استخدام"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Host for {0}"
+msgstr "المضيف لـ {0}"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Model for {0}"
+msgstr "النموذج لـ {0}"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Host"
+msgstr "اختر مضيفًا"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Model"
+msgstr "اختر نموذجًا"
+
+#: src/widgets/session_guards.py
+msgid "Models"
+msgstr "النماذج"
+
+#: src/widgets/session_guards.py
+msgid "Asking"
+msgstr "السؤال"
+
+#: src/widgets/session_guards.py
+msgid "Only These Models"
+msgstr "هذه النماذج فقط"
+
+#: src/widgets/session_guards.py
+msgid "This session may use only the models chosen here."
+msgstr "يمكن لهذه الجلسة استخدام النماذج المختارة هنا فقط."
+
+#: src/widgets/session_guards.py
+msgid "the model to add"
+msgstr "النموذج المراد إضافته"
+
+#: src/widgets/session_guards.py
+msgid "Add Model"
+msgstr "إضافة نموذج"
+
+#: src/widgets/session_guards.py
+msgid "Default: none"
+msgstr "الافتراضي: لا شيء"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Default: {0} on {1}"
+msgstr "الافتراضي: {0} على {1}"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Every model of {0}"
+msgstr "كل نماذج {0}"
+
+#: src/widgets/session_guards.py
+msgid "Every model"
+msgstr "كل النماذج"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Remove {0} on {1}"
+msgstr "إزالة {0} على {1}"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
+msgstr "لم يُرسل الطلب التالي: مع حجز {0} رمزًا للرد سيحتاج إلى نحو {1} رمزًا، وسياق النموذج يتسع لـ {2}."
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: it would need about {0} tokens, and the model’s context holds {1}."
+msgstr "لم يُرسل الطلب التالي: سيحتاج إلى نحو {0} رمزًا، وسياق النموذج يتسع لـ {1}."
+
+#: src/agent/loop.py
+msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
+msgstr "انقطع رد النموذج عند حد طوله وهو يكتب استدعاء أداة، حتى بعد إخباره بذلك."
+
+#: src/settings_registry.py
+msgid "Maximum reply length (tokens)"
+msgstr "أقصى طول للرد (رموز)"
+
+#: src/settings_registry.py
+msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
+msgstr "عدد الرموز التي قد يحملها كل رد من منسق الوكيل. 0 أو الفراغ يترك ذلك للمضيف."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0} of a ${1} budget"
+msgstr "المُنفق حتى الآن: ${0} من ميزانية ${1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0}"
+msgstr "المُنفق حتى الآن: ${0}"
+
+#: src/widgets/agent_view.py
+msgid "Some of what the run used has no known cost: its host did not say, and it lists no prices."
+msgstr "بعض ما استخدمه التشغيل ليس له تكلفة معروفة: لم يذكرها مضيفه، ولا يسرد أسعارًا."
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
+msgstr "انقطع الرد عند حد طوله وهو يكتب استدعاء أداة، لذلك لم يُشغّل أي استدعاء منه."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
+msgstr "يملأ هذا الطلب نحو {percent} من سياق النموذج: نحو {used} من أصل {limit} رمزًا."
+
+#: src/agent/summary.py
+msgid "Earlier work was summarised, and the next request still does not fit."
+msgstr "لُخّص العمل السابق، ولا يزال الطلب التالي لا يتسع."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
+msgstr "رفض المضيف الطلب لأنه أطول من سياق النموذج، حتى بعد تلخيص العمل السابق: {0}"
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
+msgstr "رفض المضيف الطلب لأنه أطول من سياق النموذج، ولم يكن هناك عمل سابق لتلخيصه: {0}"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
+msgstr "تعذّر تلخيص العمل السابق ليتسع في سياق النموذج: لم يقدّم النموذج ملخصًا."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "Earlier work could not be summarised to fit the model’s context: {0}"
+msgstr "تعذّر تلخيص العمل السابق ليتسع في سياق النموذج: {0}"
+
+#: src/widgets/timeline.py
+msgid "Earlier work was summarised to fit the model’s context."
+msgstr "لُخّص العمل السابق ليتسع في سياق النموذج."
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
+msgstr "لُخّص العمل السابق ليتسع في سياق النموذج: صار نحو {0} رمزًا نحو {1}."
+
+#: src/widgets/timeline.py
+msgid "Show the summary"
+msgstr "إظهار الملخص"
+
+#: src/widgets/timeline.py
+msgid "Summary of earlier work"
+msgstr "ملخص العمل السابق"
+
+#: src/widgets/agent_view.py
+msgid "Summarising earlier work"
+msgstr "تلخيص العمل السابق"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
+msgstr "تعذّر تلخيص العمل السابق ليتسع في سياق النموذج: حتى بعد تقصيره، هو أكبر من أن يُرسل."
+
+#: src/widgets/timeline.py
+msgid "The summary was cut off at its length limit."
+msgstr "انقطع الملخص عند حد طوله."
+
+#: src/activity_window.py
+#: src/activity_window.ui
+#: src/window.ui
+msgid "Activity"
+msgstr "النشاط"
+
+#: src/activity_window.py
+msgid "Tool Run"
+msgstr "تشغيل أداة"
+
+#: src/activity_window.py
+msgid "Agent Run"
+msgstr "تشغيل وكيل"
+
+#: src/activity_window.py
+msgid "From a command"
+msgstr "من أمر"
+
+#: src/activity_window.py
+msgid "Kept for ever: nothing here is removed by its age."
+msgstr "محفوظ إلى الأبد: لا يُزال شيء هنا بسبب قِدَمه."
+
+#: src/activity_window.py
+msgid "Keep in History"
+msgstr "الاحتفاظ في السجل"
+
+#: src/activity_window.py
+msgid "Kept in the history"
+msgstr "محفوظ في السجل"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "The activity could not be read: {0}"
+msgstr "تعذّرت قراءة النشاط: {0}"
+
+#: src/run_words.py
+msgid "cost not known"
+msgstr "التكلفة غير معروفة"
+
+#: src/run_words.py
+msgid "no cost"
+msgstr "بلا تكلفة"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}, and some cost not known"
+msgstr "${0}، وبعض التكلفة غير معروفة"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}"
+msgstr "${0}"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "Kept for {0} day after it was last active, then removed."
+msgid_plural "Kept for {0} days after it was last active, then removed."
+msgstr[0] "يُحفظ لمدة {0} يوم بعد آخر نشاط له، ثم يُزال."
+msgstr[1] "يُحفظ لمدة يوم واحد ({0}) بعد آخر نشاط له، ثم يُزال."
+msgstr[2] "يُحفظ لمدة يومين ({0}) بعد آخر نشاط له، ثم يُزال."
+msgstr[3] "يُحفظ لمدة {0} أيام بعد آخر نشاط له، ثم يُزال."
+msgstr[4] "يُحفظ لمدة {0} يومًا بعد آخر نشاط له، ثم يُزال."
+msgstr[5] "يُحفظ لمدة {0} يوم بعد آخر نشاط له، ثم يُزال."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this variable needs a value."
+msgstr "{field}: يحتاج هذا المتغير إلى قيمة."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a JSON object."
+msgstr "{field}: يجب أن يكون كائن JSON."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be refuse or fail."
+msgstr "{field}: يجب أن يكون refuse أو fail."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this field is needed."
+msgstr "{field}: هذا الحقل مطلوب."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a whole number: 1 for this version of Tureen."
+msgstr "{field}: يجب أن يكون عددًا صحيحًا: 1 لهذا الإصدار من Tureen."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be text."
+msgstr "{field}: يجب أن يكون نصًا."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must not be empty."
+msgstr "{field}: يجب ألا يكون فارغًا."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be one line."
+msgstr "{field}: يجب أن يكون سطرًا واحدًا."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a list."
+msgstr "{field}: يجب أن يكون قائمة."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be an object."
+msgstr "{field}: يجب أن يكون كائنًا."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be an object of hostId and model."
+msgstr "{field}: يجب أن يكون كائنًا من hostId وmodel."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: names a model on no host."
+msgstr "{field}: يسمّي نموذجًا بلا مضيف."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe has steps or a prompt, not both."
+msgstr "{field}: للوصفة خطوات أو موجّه، لا كلاهما."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe needs steps or a prompt."
+msgstr "{field}: تحتاج الوصفة إلى خطوات أو موجّه."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a system prompt goes with a prompt, not with steps."
+msgstr "{field}: موجّه النظام يأتي مع موجّه، لا مع خطوات."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe has no such field."
+msgstr "{field}: لا يوجد في الوصفة حقل كهذا."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no such field here."
+msgstr "{field}: لا يوجد حقل كهذا هنا."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a variable’s name begins with a letter or _ and holds only letters, digits and _, at most 64 of them."
+msgstr "{field}: يبدأ اسم المتغير بحرف أو _ ولا يحوي إلا أحرفًا وأرقامًا و_، بحد أقصى 64."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this is named twice."
+msgstr "{field}: هذا مذكور مرتين."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the type is one of text, number, yes_no, choice and file."
+msgstr "{field}: النوع واحد من text وnumber وyes_no وchoice وfile."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this variable is declared and never used."
+msgstr "{field}: هذا المتغير مُعلن ولا يُستخدم أبدًا."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
+msgstr "{field}: يسمح بما لا تسمح به النماذج المسموح بها، والوصفة لا يمكنها إلا تضييقها."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be null or an object of hostId and model."
+msgstr "{field}: يجب أن يكون null أو كائنًا من hostId وmodel."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this recipe may not use."
+msgstr "{field}: يربط الدور بنموذج لا يمكن لهذه الوصفة استخدامه."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the recipe has no variable of this name."
+msgstr "{field}: لا يوجد في الوصفة متغير بهذا الاسم."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: only a choice variable has choices."
+msgstr "{field}: لا يملك خيارات إلا متغير من نوع choice."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a file variable has no default, so that a recipe never reads a file its author chose."
+msgstr "{field}: ليس لمتغير file قيمة افتراضية، حتى لا تقرأ الوصفة أبدًا ملفًا اختاره كاتبها."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this is not one of the choices."
+msgstr "{field}: هذا ليس أحد الخيارات."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this does not fit the type {type}."
+msgstr "{field}: هذا لا يناسب النوع {type}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
+msgstr "{field}: حجمها {size} KiB، ويمكن أن تحوي الوصفة {most} KiB على الأكثر."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: صُنعت هذه الوصفة بإصدار أحدث من Tureen (التنسيق {format}). حدّث Tureen لاستخدامها."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must hold at most {most} characters."
+msgstr "{field}: يجب ألا يتجاوز {most} حرفًا."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: may hold at most {most} items."
+msgstr "{field}: يمكن أن يحوي {most} عنصرًا على الأكثر."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a choice variable needs a list of choices: 1 to {most}, each one different text."
+msgstr "{field}: يحتاج متغير choice إلى قائمة خيارات: من 1 إلى {most}، كل منها نص مختلف."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {tool} is not among the recipe’s tools."
+msgstr "{field}: {tool} ليست من أدوات الوصفة."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no tool named {tool}."
+msgstr "{field}: لا توجد أداة باسم {tool}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: these do not fit {tool}: {reason}"
+msgstr "{field}: هذه لا تناسب {tool}: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no role named {name}."
+msgstr "{field}: لا يوجد دور باسم {name}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {handle} names no result of a step before this one."
+msgstr "{field}: {handle} لا يسمّي نتيجة أي خطوة قبل هذه."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is not a JSON Schema an answer can be checked against: {reason}"
+msgstr "{field}: ليس مخطط JSON يمكن التحقق من إجابة بموجبه: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds a hidden character, U+{code}. Remove it."
+msgstr "{field}: يحوي محرفًا مخفيًا، U+{code}. أزِله."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {reason}"
+msgstr "{field}: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the variable {name} is used here and not declared."
+msgstr "{field}: يُستخدم المتغير {name} هنا ولم يُعلن عنه."
+
+#: src/engine/recipes.py
+#, python-brace-format
+msgid "{field}: another recipe is named {name}."
+msgstr "{field}: توجد وصفة أخرى باسم {name}."
+
+#: src/engine/recipes.py
+msgid "There is no such recipe."
+msgstr "لا توجد وصفة كهذه."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is nested more than {most} levels deep."
+msgstr "{field}: متداخل بأكثر من {most} مستوى."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds a value JSON cannot hold, such as NaN or Infinity."
+msgstr "{field}: يحوي قيمة لا يمكن لـ JSON حملها، مثل NaN أو Infinity."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds text that is not valid Unicode."
+msgstr "{field}: يحوي نصًا ليس Unicode صالحًا."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: names a host that does not exist."
+msgstr "{field}: يسمّي مضيفًا غير موجود."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must not begin or end with a space."
+msgstr "{field}: يجب ألا يبدأ بمسافة أو ينتهي بها."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is not in Unicode’s composed form (NFC). Save it again as NFC."
+msgstr "{field}: ليس بصيغة Unicode المركّبة (NFC). احفظه مجددًا بصيغة NFC."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a host’s id, or null for any host."
+msgstr "{field}: يجب أن يكون معرّف مضيف، أو null لأي مضيف."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a model’s name, or null for any model on the host."
+msgstr "{field}: يجب أن يكون اسم نموذج، أو null لأي نموذج على المضيف."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: braces are opened inside braces: a placeholder may not stand inside a handle, nor a handle inside a placeholder."
+msgstr "{field}: فُتحت أقواس داخل أقواس: لا يجوز وضع عنصر نائب داخل مقبض، ولا مقبض داخل عنصر نائب."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: hostId and model must each be text."
+msgstr "{field}: يجب أن يكون كل من hostId وmodel نصًا."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a handle’s reference is written as it is, and may not hold a placeholder."
+msgstr "{field}: يُكتب مرجع المقبض كما هو، ولا يجوز أن يحوي عنصرًا نائبًا."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is more to fix than these {most} findings."
+msgstr "{field}: هناك ما يجب إصلاحه أكثر من هذه النتائج الـ {most}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a key is never filled, so it may not hold a placeholder."
+msgstr "{field}: لا يُملأ المفتاح أبدًا، لذا لا يجوز أن يحوي عنصرًا نائبًا."
+
+#: src/engine/engine.py
+#, python-brace-format
+msgid "This recipe cannot run here: {0}"
+msgstr "لا يمكن تشغيل هذه الوصفة هنا: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The answer does not fit the recipe’s result: {0}"
+msgstr "الإجابة لا تطابق نتيجة الوصفة: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "A call to {0} needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "احتاج استدعاء {0} إلى إجابة ولم يستطع أحد تقديمها، والوصفة تقول بالإخفاق حينها."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "There is no recipe {0}."
+msgstr "لا توجد وصفة باسم {0}."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "This recipe cannot run: {0}"
+msgstr "لا يمكن تشغيل هذه الوصفة: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "{field}: name one of the files sent with the run, as attachment#1 for the first."
+msgstr "{field}: سمِّ أحد الملفات المرسلة مع التشغيل، مثل attachment#1 للأول."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) cannot run: its tool is not among the tools this run may use."
+msgstr "لا يمكن تشغيل الخطوة {0} ({1}): أداتها ليست من الأدوات التي يمكن لهذا التشغيل استخدامها."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) failed: {2}"
+msgstr "أخفقت الخطوة {0} ({1}): {2}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "احتاجت الخطوة {0} ({1}) إلى إجابة ولم يستطع أحد تقديمها، والوصفة تقول بالإخفاق حينها."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0}, nobody could raise it, and the recipe says to fail then."
+msgstr "بلغ التشغيل الحد {0} ولم يستطع أحد رفعه، والوصفة تقول بالإخفاق حينها."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
+msgstr "بلغت الخطوة {0} ({1}) الحد {2} ولم يستطع أحد رفعه، والوصفة تقول بالإخفاق حينها."
+
+#: src/widgets/recipe_dialogs.py
+msgid "Asking and limits"
+msgstr "السؤال والحدود"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "Bound by the recipe: {0} on {1}"
+msgstr "مربوط بالوصفة: {0} على {1}"
+
+#: src/widgets/recipe_form.py
+msgid "Changes"
+msgstr "يغيّر"
+
+#: src/widgets/recipe_form.py
+msgid "Choose File…"
+msgstr "اختر ملفًا…"
+
+#: src/widgets/recipe_list.py
+msgid "Delete Recipe?"
+msgstr "حذف الوصفة؟"
+
+#: src/widgets/recipe_list.py
+msgid "Delete…"
+msgstr "حذف…"
+
+#: src/widgets/recipe_list.py
+msgid "Enter a new name for this recipe."
+msgstr "أدخل اسمًا جديدًا لهذه الوصفة."
+
+#: src/export.py
+msgid "Export Recipe"
+msgstr "تصدير الوصفة"
+
+#: src/widgets/recipe_form.py
+msgid "File"
+msgstr "ملف"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Form"
+msgstr "الشكل"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import"
+msgstr "استيراد"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import Recipe"
+msgstr "استيراد وصفة"
+
+#: src/widgets/recipe_list.py
+msgid "Import Recipe…"
+msgstr "استيراد وصفة…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Label"
+msgstr "التسمية"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "Make {0} a variable"
+msgstr "اجعل {0} متغيرًا"
+
+#: src/widgets/recipe_form.py
+msgid "No file chosen"
+msgstr "لم يُختر ملف"
+
+#: src/widgets/recipe_form.py
+msgid "Number"
+msgstr "رقم"
+
+#: src/widgets/agent_view.py
+msgid "Only a finished run with a call that succeeded can be saved as steps."
+msgstr "لا يمكن حفظ سوى تشغيل منتهٍ فيه استدعاء نجح كخطوات."
+
+#: src/widgets/recipe_list.py
+#, python-brace-format
+msgid "Permanently delete the recipe “{0}”?"
+msgstr "هل تريد حذف الوصفة “{0}” نهائيًا؟"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Recipe"
+msgstr "وصفة"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe actions"
+msgstr "إجراءات الوصفة"
+
+#: src/export.py
+msgid "Recipe exported"
+msgstr "صُدّرت الوصفة"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe imported"
+msgstr "استُوردت الوصفة"
+
+#: src/widgets/agent_view.py
+msgid "Recipe saved"
+msgstr "حُفظت الوصفة"
+
+#: src/widgets/recipe_list.py
+msgid "Recipes"
+msgstr "الوصفات"
+
+#: src/widgets/recipe_list.py
+msgid "Rename Recipe"
+msgstr "إعادة تسمية الوصفة"
+
+#: src/widgets/recipe_list.py
+msgid "Rename…"
+msgstr "إعادة تسمية…"
+
+#: src/widgets/agent_view.py
+msgid "Save Run as Recipe…"
+msgstr "حفظ التشغيل كوصفة…"
+
+#: src/widgets/agent_view.py
+msgid "Save Task as Recipe…"
+msgstr "حفظ المهمة كوصفة…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Save as Recipe"
+msgstr "حفظ كوصفة"
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, which no saved step made: the result of a call that is not kept, or of an earlier run. These steps cannot be saved as a recipe."
+msgstr "تستخدم الخطوة {0} ({1}) ‏{2}، ولم تصنعه أي خطوة محفوظة: نتيجة استدعاء غير محتفظ به، أو نتيجة تشغيل سابق. لا يمكن حفظ هذه الخطوات كوصفة."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Step {0}: {1}"
+msgstr "الخطوة {0}: {1}"
+
+#: src/widgets/recipe_form.py
+msgid "Steps"
+msgstr "الخطوات"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one here, or the run asks for one when it needs it."
+msgstr "لا يوجد نموذج للدور {0}. اختر واحدًا هنا، أو سيطلب التشغيل واحدًا عندما يحتاج إليه."
+
+
+#: src/export.py
+msgid "This file is not JSON."
+msgstr "هذا الملف ليس JSON."
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is not JSON: line {0}, column {1}."
+msgstr "هذا الملف ليس JSON: السطر {0}، العمود {1}."
+
+#: src/export.py
+msgid "This file is not text in UTF-8."
+msgstr "هذا الملف ليس نصًا بترميز UTF-8."
+
+#: src/widgets/recipe_list.py
+msgid "This recipe no longer exists."
+msgstr "لم تعد هذه الوصفة موجودة."
+
+#: src/widgets/recipe_form.py
+msgid "Tightens"
+msgstr "يشدّد"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Variable name"
+msgstr "اسم المتغير"
+
+#: src/widgets/recipe_form.py
+msgid "Variables"
+msgstr "المتغيرات"
+
+#: src/widgets/recipe_form.py
+msgid "What the checks found"
+msgstr "ما وجدته الفحوص"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Write {{name}} where a value is to be given when the recipe runs: each one becomes a variable."
+msgstr "اكتب {{name}} حيث تُعطى قيمة عند تشغيل الوصفة: يصبح كل واحد منها متغيرًا."
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0} on {1}"
+msgstr "{0} على {1}"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "{0}, by default {1}"
+msgstr "{0}، افتراضيًا {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0}, was {1}"
+msgstr "{0}، كان {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{field}: write a number."
+msgstr "{field}: اكتب رقمًا."
+
+#: src/widgets/agent_view.py
+msgid "A recipe’s fixed steps ran here: their arguments were filled in, so this run cannot be saved as steps again."
+msgstr "نُفّذت هنا خطوات وصفة ثابتة: مُلئت وسائطها، لذا لا يمكن حفظ هذا التشغيل كخطوات مرة أخرى."
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, but step {3} ({4}) stored results whose handles are not known, so a recipe could not number it. These steps cannot be saved as a recipe."
+msgstr "تستخدم الخطوة {0} ({1}) ‏{2}، لكن الخطوة {3} ({4}) خزّنت نتائج مقابضها غير معروفة، فلا تستطيع الوصفة ترقيمه. لا يمكن حفظ هذه الخطوات كوصفة."
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}): the argument {2} holds {3} as it was written, which a recipe would read as a variable. Make the argument a variable, or these steps cannot be saved as a recipe."
+msgstr "الخطوة {0} ({1}): يحمل الوسيط {2} النص {3} كما كُتب، وستقرؤه الوصفة كمتغير. اجعل الوسيط متغيرًا، وإلا فلا يمكن حفظ هذه الخطوات كوصفة."
+
+#: src/widgets/recipe_form.py
+msgid "The role orchestrator has no model, and a prompt’s run asks it first: choose a model for it here to run this recipe."
+msgstr "لا يوجد نموذج للدور orchestrator، وتشغيل الموجّه يسأله أولًا: اختر له نموذجًا هنا لتشغيل هذه الوصفة."
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a recipe."
+msgstr "هذا الملف أكبر من {0} KiB: لا يمكن أن يكون وصفة."
+
+#: src/export.py
+msgid "This file is not a recipe."
+msgstr "هذا الملف ليس وصفة."
+
+#: src/widgets/agent_view.py
+msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
+msgstr "تغيّرت هذه الوصفة منذ عرضها. تُعرض الآن من جديد كما هي: راجعها ثم شغّلها مرة أخرى."
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are switched off: {0}"
+msgstr "تحتاج هذه الوصفة إلى أدوات مطفأة: {0}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: the file {0} could not be read: {1}"
+msgstr "{field}: تعذّرت قراءة الملف {0}: {1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{field}: ‏{0} أكبر من {1}، وهو أقصى حجم لملف يُرسل إلى Tureen."
+
+#: src/cli/recipe.py
+msgid "List, show, run, import and export recipes"
+msgstr "اعرض الوصفات وشغّلها واستوردها وصدّرها"
+
+#: src/cli/recipe.py
+msgid "Tureen’s recipes: fixed steps replayed with no model, or a prompt a model works on with Tureen’s tools, each with variables. They are made and changed in Tureen’s window, and moved as JSON files."
+msgstr "وصفات Tureen: خطوات ثابتة تُعاد دون نموذج، أو مطالبة يعمل عليها نموذج بأدوات Tureen، ولكلٍّ منها متغيرات. تُنشأ وتُغيَّر في نافذة Tureen، وتُنقل كملفات JSON."
+
+#: src/cli/recipe.py
+msgid "List the recipes"
+msgstr "اعرض الوصفات"
+
+#: src/cli/recipe.py
+msgid "List the recipes kept: each one’s name, form, how many variables it has, and its description."
+msgstr "اعرض الوصفات المحفوظة: اسم كلٍّ منها وشكلها وعدد متغيراتها ووصفها."
+
+#: src/cli/recipe.py
+msgid "Show a recipe"
+msgstr "اعرض وصفة"
+
+#: src/cli/recipe.py
+msgid "Show a recipe in words: its variables, roles, tools and settings, what it would tighten for a command, and its steps or its prompt."
+msgstr "اعرض وصفة بالكلمات: متغيراتها وأدوارها وأدواتها وإعداداتها، وما ستشدّده لأمر، وخطواتها أو مطالبتها."
+
+#: src/cli/recipe.py
+msgid "The recipe’s name, as tureen recipe list gives it"
+msgstr "اسم الوصفة، كما يعطيه tureen recipe list"
+
+#: src/cli/recipe.py
+msgid "Run a recipe"
+msgstr "شغّل وصفة"
+
+#: src/cli/recipe.py
+msgid "Run a kept recipe, or one from a file, with its variables’ values, and print its answer once it is done. Its steps are shown on standard error as they come, and each call is asked about as tureen run asks. An argument that is a file, ends in .json or holds a slash is a file; else it is a recipe’s name. --file and --name say which."
+msgstr "شغّل وصفة محفوظة، أو وصفة من ملف، بقيم متغيراتها، واطبع إجابتها عند انتهائها. تُعرض خطواتها على الخطأ القياسي حين تأتي، ويُسأل عن كل استدعاء كما يسأل tureen run. الوسيط الذي هو ملف، أو ينتهي بـ .json أو يحوي شرطة مائلة، ملف؛ وإلا فهو اسم وصفة. يحدد --file و--name أيّهما."
+
+#: src/cli/recipe.py
+msgid "NAME|FILE"
+msgstr "الاسم|الملف"
+
+#: src/cli/recipe.py
+msgid "A kept recipe’s name, or a recipe’s file"
+msgstr "اسم وصفة محفوظة، أو ملف وصفة"
+
+#: src/cli/recipe.py
+msgid "The argument is a file"
+msgstr "الوسيط ملف"
+
+#: src/cli/recipe.py
+msgid "The argument is a recipe’s name"
+msgstr "الوسيط اسم وصفة"
+
+#: src/cli/recipe.py
+msgid "NAME=VALUE"
+msgstr "الاسم=القيمة"
+
+#: src/cli/recipe.py
+msgid "A variable’s value: text, a number, yes or no, one of its choices, or @PATH for a file. Once for each variable"
+msgstr "قيمة متغير: نص، أو رقم، أو yes أو no، أو أحد خياراته، أو @PATH لملف. مرة لكل متغير"
+
+#: src/cli/recipe.py
+msgid "Print what would run, with the variables filled, and run nothing"
+msgstr "اطبع ما سيعمل، والمتغيرات معبأة، ولا تشغّل شيئًا"
+
+#: src/cli/recipe.py
+msgid "Import a recipe from a file"
+msgstr "استورد وصفة من ملف"
+
+#: src/cli/recipe.py
+msgid "Check a recipe’s JSON file and keep it as a new recipe. What the checks find is said, and nothing is kept."
+msgstr "افحص ملف JSON لوصفة واحفظه كوصفة جديدة. يُقال ما تجده الفحوص، ولا يُحفظ شيء."
+
+#: src/cli/recipe.py
+msgid "The recipe’s file"
+msgstr "ملف الوصفة"
+
+#: src/cli/recipe.py
+msgid "Only check it, and say what it would tighten: keep nothing"
+msgstr "افحصها فقط، وقل ما ستشدّده: لا تحفظ شيئًا"
+
+#: src/cli/recipe.py
+msgid "Write a recipe out as a JSON file"
+msgstr "اكتب وصفة كملف JSON"
+
+#: src/cli/recipe.py
+msgid "Write a recipe’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "اكتب مستند الوصفة بصيغة JSON، كما تصدّره النافذة: إلى الخرج القياسي، أو إلى ملف مع -o."
+
+#: src/cli/recipe.py
+msgid "A new file, or a folder to write it to under the recipe’s name"
+msgstr "ملف جديد، أو مجلد تُكتب فيه باسم الوصفة"
+
+#: src/cli/recipe.py
+msgid "--no-log cannot be given with recipe run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "لا يمكن إعطاء --no-log مع recipe run: تُحفظ العملية دائمًا، لكي يمكن النظر في ما فعلته. تُحفظ في النشاط، أو في السجل مع --save."
+
+#: src/cli/recipe.py
+msgid "This recipe is a prompt, and no model is bound to the role orchestrator, which runs it. Bind the role in Tureen’s window."
+msgstr "هذه الوصفة مطالبة، ولا نموذج مرتبط بالدور orchestrator الذي يشغّلها. اربط الدور في نافذة Tureen."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "There is no recipe named {0}. tureen recipe list gives the recipes."
+msgstr "لا توجد وصفة باسم {0}. يعطي tureen recipe list الوصفات."
+
+#: src/cli/recipe.py
+msgid "Not bound"
+msgstr "غير مرتبط"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe"
+msgstr "{0}، تحدده الوصفة"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} ({1})"
+msgstr "{0} ({1})"
+
+#: src/cli/recipe.py
+msgid "No recipe is kept. tureen recipe import FILE adds one."
+msgstr "لا توجد وصفة محفوظة. يضيف tureen recipe import FILE وصفة."
+
+#: src/cli/recipe.py
+msgid "All of Tureen’s tools"
+msgstr "كل أدوات Tureen"
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer fails the run."
+msgstr "إن لم يوجد من يُسأل، يُفشل الاستدعاء الذي يحتاج إجابة العملية."
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer is refused."
+msgstr "إن لم يوجد من يُسأل، يُرفض الاستدعاء الذي يحتاج إجابة."
+
+#: src/cli/recipe.py
+msgid "Its answer must fit a JSON Schema."
+msgstr "يجب أن تطابق إجابتها مخطط JSON."
+
+#: src/cli/recipe.py
+msgid "For a command"
+msgstr "لأمر"
+
+#: src/cli/recipe.py
+msgid "Nothing was imported."
+msgstr "لم يُستورد شيء."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} can be imported. Nothing was kept."
+msgstr "يمكن استيراد {0}. لم يُحفظ شيء."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "Imported {0}."
+msgstr "استُوردت {0}."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe could not be written out: {0}"
+msgstr "تعذّرت كتابة الوصفة: {0}"
+
+#: src/cli/recipe.py
+msgid "Stopped before the recipe was written out."
+msgstr "توقف قبل كتابة الوصفة."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var takes NAME=VALUE, not “{0}”."
+msgstr "يأخذ --var الصيغة NAME=VALUE، لا «{0}»."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var {0} is given more than once."
+msgstr "أُعطي --var {0} أكثر من مرة."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not a number."
+msgstr "{field}: «{value}» ليس رقمًا."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: give yes or no, not “{value}”."
+msgstr "{field}: أعطِ yes أو no، لا «{value}»."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not one of its choices: {choices}."
+msgstr "{field}: «{value}» ليس من خياراته: {choices}."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: a file is given as --var {name}=@PATH."
+msgstr "{field}: يُعطى الملف بالصيغة --var {name}=@PATH."
+
+#: src/cli/recipe.py
+msgid "It cannot run:"
+msgstr "لا يمكن تشغيلها:"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe and its values are larger than {0}, the most one request can carry."
+msgstr "الوصفة وقيمها أكبر من {0}، أقصى ما يحمله طلب واحد."
+
+#: src/cli/recipe.py
+msgid "Steps, with the variables filled"
+msgstr "الخطوات، والمتغيرات معبأة"
+
+#: src/cli/recipe.py
+msgid "Prompt, with the variables filled"
+msgstr "المطالبة، والمتغيرات معبأة"
+
+#: src/cli/recipe.py
+msgid "System prompt, with the variables filled"
+msgstr "مطالبة النظام، والمتغيرات معبأة"
+
+#: src/cli/recipe.py
+msgid "Limits and approval, for a command"
+msgstr "الحدود والموافقة، لأمر"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe; was {1}"
+msgstr "{0}، تحدده الوصفة؛ كانت {1}"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, but not asked for this run: --yes {1}"
+msgstr "{0}، لكن لا يُسأل عنها في هذه العملية: --yes {1}"
+
+#: src/cli/recipe.py
+msgid "It can run."
+msgstr "يمكن تشغيلها."
+
+#: src/cli/run.py
+msgid "Its result was not checked: the run did not end with a final answer."
+msgstr "لم تُفحص نتيجتها: لم تنتهِ العملية بإجابة نهائية."
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "Step {0}"
+msgstr "الخطوة {0}"

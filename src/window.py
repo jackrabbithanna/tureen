@@ -25,7 +25,7 @@ from gi.repository import Adw, Gtk, Gio, GLib, Gdk, GObject
 from collections import ChainMap
 from .drafts import read_draft, writing
 from .engine.errors import InvalidParamsError, SessionNotFoundError
-from .history import display_chat_title, is_listed
+from .history import display_chat_title, is_activity, is_listed
 from .host_manager import HostManagerDialog
 from .model_manager import ModelManagerDialog
 from .preferences import PreferencesDialog
@@ -35,6 +35,26 @@ log = logging.getLogger(__name__)
 # Stop and Quit stops.
 QUIT_SECONDS = 10.0
 STOP_SECONDS = 15.0
+
+
+def tab_session(session, match_uid=None):
+    """A listed session's record (`sessions/get`) as its tab opens it, with the message a search found."""
+    return dict(id=session['contextId'], kind=session['kind'], title=session['title'],
+                is_pinned=session['isPinned'], settings=session['settings'], match_uid=match_uid)
+
+
+def delete_question(title, confirmed):
+    """The question a session's delete asks first, the history's and the Activity window's: `confirmed()` once
+    Delete is chosen. Its title, or the word for one, names it."""
+    dialog = Adw.AlertDialog(heading=_('Delete Conversation?'),
+                             body=_('Permanently delete “{0}” and its messages?').format(title or _('Conversation')))
+    dialog.add_response('cancel', _('Cancel'))
+    dialog.add_response('delete', _('Delete'))
+    dialog.set_response_appearance('delete', Adw.ResponseAppearance.DESTRUCTIVE)
+    dialog.set_default_response('cancel')
+    dialog.set_close_response('cancel')
+    dialog.connect('response', lambda d, choice: confirmed() if choice == 'delete' else None)
+    return dialog
 
 
 @Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/window.ui')
@@ -55,7 +75,7 @@ class TureenWindow(Adw.ApplicationWindow):
         # The window's engine and what it holds of it (`window_context`): a client of the daemon, which closing
         # the window lets go of.
         self.context = context
-        # Chats, decisions, and images each have a section: its own sidebar and tabs.
+        # Chats, decisions, images and agents each have a section: its own sidebar and tabs.
         from .widgets.workspace_section import KINDS, WorkspaceSection
         self.sections = {}
         for kind in KINDS:
@@ -97,6 +117,8 @@ class TureenWindow(Adw.ApplicationWindow):
         self._failed_calls = []
         self.model_managers = []
         self.preferences = None
+        # The Activity window, while it is open: one at a time.
+        self.activity = None
         from .widgets.history_sidebar import HistorySidebar
         self._sidebar_menu = Gio.Menu()
         for section in self.sections.values():
@@ -106,6 +128,9 @@ class TureenWindow(Adw.ApplicationWindow):
             section.sidebar.connect('activated', self.on_history_activated)
             section.tab_view.connect('notify::selected-page', lambda *args, s=section: self.on_tab_switched(s))
             section.tab_view.connect('close-page', self._on_close_page)
+        # The recipes, under the Agents section's history.
+        from .widgets.recipe_list import RecipeList
+        self.recipes = RecipeList(self, self.sections['agents'])
         # Every section's rows, for the actions on a session wherever it is listed.
         self.chat_rows = ChainMap(*(section.history.chat_rows for section in self.sections.values()))
         self.draft_rows = ChainMap(*(section.history.draft_rows for section in self.sections.values()))
@@ -115,13 +140,16 @@ class TureenWindow(Adw.ApplicationWindow):
         self.connect('close-request', self.on_close_request)
         self.load_css()
         from .window_link import WindowLink
+        from .window_notices import WindowNotices
+        # The desktop's notifications of runs that wait or end, told by the link of each run that moves.
+        self.notices = WindowNotices(self)
         # Another client's changes to the sessions, and a lost connection to the engine.
         self.link = WindowLink(self)
         self.load_history_sidebar()
         self.new_chat_tab()
 
     def _restore_state(self):
-        """Open at the saved size and keep it saved. The three sections' sidebars are one to the user: shown or
+        """Open at the saved size and keep it saved. The sections' sidebars are one to the user: shown or
         hidden together, and only while the window is wide; a narrow window hiding them is not the user's choice."""
         from .window_state import WINDOW_KEYS, window_settings
         self.settings = window_settings()
@@ -212,6 +240,7 @@ class TureenWindow(Adw.ApplicationWindow):
             section.history.invalidate()
             section.history.popover.popdown()
             section.set_sensitive(False)
+        self.recipes.close()
         self.knowledge_view.set_sensitive(False)
         self.knowledge_view.close_dialogs()
         keep_runs = self.context.runs_outlive and not stop_runs
@@ -230,6 +259,8 @@ class TureenWindow(Adw.ApplicationWindow):
                 dialog.force_close()
         if self.preferences is not None:
             self.preferences.force_close()
+        if self.activity is not None:
+            self.activity.close()
         GLib.timeout_add(50, self._poll_shutdown)
 
     def _calls_made(self):
@@ -287,6 +318,7 @@ class TureenWindow(Adw.ApplicationWindow):
         if self._stopped_runs and not self.context.idle:
             log.warning('Quitting before the runs asked to stop were stopped; these may still be working: %s',
                         ', '.join(self._stopped_runs))
+        self.notices.close()
         self.link.close()
         self.context.close()
         Gio.Settings.sync()
@@ -449,11 +481,13 @@ class TureenWindow(Adw.ApplicationWindow):
                    ('new_model_conversation', lambda *args: self.new_model_conversation_tab()),
                    ('new_decision', lambda *args: self.new_decision_tab()),
                    ('new_image', lambda *args: self.new_image_tab()),
+                   ('new_conductor', lambda *args: self.new_conductor_tab()),
                    ('new_chat_tab', lambda *args: self.new_chat_tab()),
                    ('clear_history', self.on_clear_history),
                    ('manage_hosts', self.on_manage_hosts),
                    ('manage_models', self.on_manage_models),
                    ('preferences', self.show_preferences),
+                   ('activity', lambda *args: self.show_activity()),
                    ('close_tab', self.close_selected_tab),
                    ('next_tab', lambda *args: self._in_section(lambda s: s.tab_view.select_next_page())),
                    ('previous_tab', lambda *args: self._in_section(lambda s: s.tab_view.select_previous_page())),
@@ -499,7 +533,7 @@ class TureenWindow(Adw.ApplicationWindow):
     def clear_history(self):
         """Delete every saved conversation and close the tabs that show one."""
         for tab in self.tabs():
-            # Every tab with a session: chats, comparisons, model conversations, decisions and images.
+            # Every tab with a session: chats, comparisons, model conversations, decisions, images and agent runs.
             if tab.strategy.chat_id is not None:
                 self.close_tab(tab, delete=True)
         engine = self.context.engine
@@ -529,6 +563,17 @@ class TureenWindow(Adw.ApplicationWindow):
             self.preferences.connect('closed', self._forget_preferences)
             self.preferences.present(self)
         return self.preferences
+
+    def show_activity(self, session_id=None):
+        """Open the Activity window, or present the one open; with `session_id`, on that session's page. Returns
+        it."""
+        if self.activity is None:
+            from .activity_window import ActivityWindow
+            self.activity = ActivityWindow(self)
+        self.activity.present()
+        if session_id is not None:
+            self.activity.open_session(session_id)
+        return self.activity
 
     def _forget_preferences(self, dialog):
         if self.preferences is dialog:
@@ -568,7 +613,7 @@ class TureenWindow(Adw.ApplicationWindow):
         page = section.tab_view.append(tab)
         tab.bind_property('title', page, 'title', GObject.BindingFlags.SYNC_CREATE)
         icons = dict(chat='network-server-symbolic', decision='tureen-decision-symbolic',
-                     image='tureen-image-symbolic')
+                     image='tureen-image-symbolic', agent='tureen-conductor-symbolic')
         page.set_icon(Gio.ThemedIcon.new(icons.get(tab.mode, 'edit-find-symbolic')))
         def request_changed(*args):
             page.set_loading(tab.request is not None)
@@ -596,6 +641,10 @@ class TureenWindow(Adw.ApplicationWindow):
         from .widgets.image_view import ImageTab
         return self._add_tab(ImageTab(self.context, self.context.engine))
 
+    def new_conductor_tab(self):
+        from .widgets.agent_view import AgentTab
+        return self._add_tab(AgentTab(self.context, self.context.engine))
+
     def new_tab(self):
         from .widgets.chat_view import GenerateTab
         return self._add_tab(GenerateTab(self.context, self.context.engine))
@@ -621,6 +670,9 @@ class TureenWindow(Adw.ApplicationWindow):
         if chat_data.get('kind') == 'image':
             from .widgets.image_view import ImageTab
             return self._add_tab(ImageTab(self.context, self.context.engine, saved=chat_data))
+        if chat_data.get('kind') == 'agent':
+            from .widgets.agent_view import AgentTab
+            return self._add_tab(AgentTab(self.context, self.context.engine, saved=chat_data))
         from .widgets.chat_view import ChatTab
         return self._add_tab(ChatTab(self.context, self.context.engine, saved=chat_data))
 
@@ -647,7 +699,9 @@ class TureenWindow(Adw.ApplicationWindow):
         self._sidebar_menu.remove_all()
         if item is None or hasattr(item, 'category_toggle'):
             return
-        if hasattr(item, 'draft_id'):
+        if hasattr(item, 'recipe_id'):
+            self.recipes.menu(item.recipe_id, self._sidebar_menu)
+        elif hasattr(item, 'draft_id'):
             for label, action in [(_('Continue'), 'draft_open'), (_('Discard Draft'), 'draft_discard')]:
                 entry = Gio.MenuItem.new(label, None)
                 entry.set_action_and_target_value('win.' + action, GLib.Variant('s', item.draft_id))
@@ -712,6 +766,13 @@ class TureenWindow(Adw.ApplicationWindow):
     def _open_history_item(self, item):
         if item is None:
             return
+        if hasattr(item, 'recipe_id'):
+            # A recipe's row runs it, in an Agents tab of its own.
+            agents = self.sections['agents']
+            if agents.split_view.get_collapsed():
+                agents.split_view.set_show_sidebar(False)
+            self.recipes.run(item.recipe_id)
+            return
         section = self._listing(item)
         if hasattr(item, 'category_toggle'):
             section.history.toggle(item.category_toggle)
@@ -754,6 +815,9 @@ class TureenWindow(Adw.ApplicationWindow):
                 elif draft['mode'] == 'image':
                     from .widgets.image_view import ImageTab
                     self._add_tab(ImageTab(self.context, self.context.engine, draft=draft))
+                elif draft['mode'] == 'agent':
+                    from .widgets.agent_view import AgentTab
+                    self._add_tab(AgentTab(self.context, self.context.engine, draft=draft))
                 else:
                     from .widgets.chat_view import ChatTab
                     self._add_tab(ChatTab(self.context, self.context.engine, draft=draft,
@@ -765,20 +829,35 @@ class TureenWindow(Adw.ApplicationWindow):
         """A listed session as its tab opens it, with the message a search found, or None if there is none. Runs off
         the main thread."""
         session = self.context.engine.get_session({'contextId': chat_id})
-        if not is_listed(session):
-            return None
-        return dict(id=session['contextId'], kind=session['kind'], title=session['title'],
-                    is_pinned=session['isPinned'], settings=session['settings'], match_uid=match_uid)
+        return tab_session(session, match_uid) if is_listed(session) else None
 
     def open_session(self, chat_id):
-        """Open a stored session of any kind by its id, or select its tab if it is open."""
+        """Open a stored session of any kind by its id, or select its tab if it is open: the one way a link, a
+        notification's Open and the `open-session` action show a session, and all they can do. A session there is
+        none of is said in a toast, and one a command made is shown in the Activity window (`_activity_session`)."""
         def read():
-            GLib.idle_add(deliver, self._read_session(chat_id))
-        def deliver(chat):
-            if chat and not self._shutting_down:
-                self.open_chat_tab(chat)
+            GLib.idle_add(deliver, self.context.engine.get_session({'contextId': chat_id}))
+        def deliver(session):
+            if self._shutting_down:
+                return False
+            if session is None:
+                self.say(_('This session does not exist'))
+            elif is_activity(session):
+                self._activity_session(session)
+            elif is_listed(session):
+                self.open_chat_tab(tab_session(session))
+            else:
+                self.say(_('This session cannot be opened'))
             return False
         self.context.services.control.submit(read)
+
+    def _activity_session(self, session):
+        """A session of the activity record's, a command's: the Activity window opens on it."""
+        self.show_activity(session['contextId'])
+
+    def say(self, words):
+        """A toast of plain words."""
+        self.toast_overlay.add_toast(Adw.Toast(title=words, use_markup=False))
 
     def on_tab_switched(self, section=None):
         """Select, in a section's sidebar, the session its selected tab shows."""
@@ -836,15 +915,8 @@ class TureenWindow(Adw.ApplicationWindow):
 
     def delete_chat(self, chat_id):
         item = self.chat_rows.get(chat_id)
-        dialog = Adw.AlertDialog(heading=_('Delete Conversation?'),
-            body=_('Permanently delete “{0}” and its messages?').format(item.get_title() if item else _('Conversation')))
-        dialog.add_response('cancel', _('Cancel'))
-        dialog.add_response('delete', _('Delete'))
-        dialog.set_response_appearance('delete', Adw.ResponseAppearance.DESTRUCTIVE)
-        dialog.set_default_response('cancel')
-        dialog.set_close_response('cancel')
-        dialog.connect('response', lambda d, choice: self._delete_chat_confirmed(chat_id)
-                       if choice == 'delete' and not self._shutting_down else None)
+        dialog = delete_question(item.get_title() if item else None,
+                                 lambda: self._delete_chat_confirmed(chat_id) if not self._shutting_down else None)
         dialog.present(self)
         return dialog
 

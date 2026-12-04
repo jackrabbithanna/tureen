@@ -183,9 +183,9 @@ class ReleaseUpgradeTests(UpgradeCase):
         self.assertGreater(size, 9 * 1024 * 1024)
         self.assertEqual(free, 0)
         db = self.open()
-        self.assertEqual(self.version(self.path), 20)
+        self.assertEqual(self.version(self.path), 22)
         # The backup holds the database as it was, old sessions and all.
-        self.assertIn('.pre-v20-', db.backup_path)
+        self.assertIn('.pre-v22-', db.backup_path)
         self.assertEqual(db.upgraded_from, 16)
         self.assertTrue(db.removed_old_sessions)
         # The warning is owed, naming the backup, until the user has read it.
@@ -255,7 +255,7 @@ class ReleaseUpgradeTests(UpgradeCase):
         before = self.read(self.path, kept)
         with patch.object(DatabaseManager, '_vacuum', side_effect=sqlite3.OperationalError('database or disk is full')):
             db = self.open()
-        self.assertEqual(self.version(self.path), 20)
+        self.assertEqual(self.version(self.path), 22)
         self.assertTrue(db.removed_old_sessions)
         self.assertTrue((self.folder / 'artifacts').is_dir())
         with db._get_conn() as conn:
@@ -289,22 +289,22 @@ class ReleaseUpgradeTests(UpgradeCase):
             self.assertEqual({name: conn.execute(f'SELECT count(*) FROM {name}').fetchone()[0] for name in OLD_TABLES}, rows)
         self.assertEqual(rows['chats'], 6)
         db = self.open()
-        self.assertEqual(self.version(self.path), 20)
+        self.assertEqual(self.version(self.path), 22)
         self.assertTrue(db.removed_old_sessions)
         self.assertEqual(db.notices.owed(), {'backup_path': db.backup_path})
 
     def test_a_database_from_a_newer_version_is_refused_and_left_alone(self):
         version_0_21_0(self.path)
         with sqlite3.connect(self.path) as conn:
-            conn.execute('PRAGMA user_version=21')
+            conn.execute('PRAGMA user_version=23')
         with self.assertRaisesRegex(DatabaseUpgradeError, 'newer'):
             DatabaseManager(str(self.path))
-        self.assertEqual(self.version(self.path), 21)
+        self.assertEqual(self.version(self.path), 23)
         self.assertEqual(list(self.folder.glob('*.bak')), [])
 
     def test_a_new_database_has_none_of_the_old_tables(self):
         db = self.open()
-        self.assertEqual(self.version(self.path), 20)
+        self.assertEqual(self.version(self.path), 22)
         self.assertEqual((db.backup_path, db.upgraded_from, db.removed_old_sessions), (None, 0, False))
         self.assertIsNone(db.notices.owed())
         with db._get_conn() as conn:
@@ -371,7 +371,7 @@ class DevelopmentUpgradeTests(UpgradeCase):
         files = sorted(str(path.relative_to(self.folder)) for path in (self.folder / 'artifacts').rglob('*') if path.is_file())
         self.assertEqual(len(files), 2)
         db = self.open()
-        self.assertIn('.pre-v20-', db.backup_path)
+        self.assertIn('.pre-v22-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 18)
         self.assertEqual((db.upgraded_from, db.removed_old_sessions), (18, True))
         self.assertEqual(db.notices.owed(), {'backup_path': db.backup_path})
@@ -381,6 +381,10 @@ class DevelopmentUpgradeTests(UpgradeCase):
         with db._get_conn() as conn:
             self.assertNoOldTables(conn)
             after = kept_after(conn, before)
+            # Version 21 adds the orchestrator role (`settings_store.migrate_roles`).
+            columns, roles = after['roles']
+            self.assertEqual([row[:2] for row in roles if row[0] == 'orchestrator'], [('orchestrator', 'chat')])
+            after['roles'] = (columns, [row for row in roles if row[0] != 'orchestrator'])
             # A draft of the conversation is given its type's name; every other row is as it was.
             self.assertEqual(sorted(row[:2] for row in after['drafts'][1]), [('chatting', 'chat'), ('conversing', 'conversation')])
             self.assertEqual({name: rows for name, rows in after.items() if name != 'drafts'},

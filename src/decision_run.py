@@ -78,14 +78,21 @@ def prepare(context, host, settings, text, images=(), entry=None):
                     capabilities.decision_image_formats)
 
 
-def model_entry(app, connection, model, cancel=None):
-    """The model's entry in the host's list of decision models, as the catalogue `app.services.catalog` has it;
-    None if unknown, or when the list cannot be had. Asks the host when the list is not cached."""
+def decision_models(app, connection, cancel=None):
+    """The host's list of decision models, as the catalogue `app.services.catalog` has it; None when it cannot be
+    had. Asks the host when the list is not cached (the catalogue keeps it a minute)."""
     try:
         listed = app.services.catalog.request_decision_models(connection, cancel).result()
     except Exception:
         return None
-    return next((entry for entry in listed if isinstance(entry, dict) and entry.get('name') == model), None)
+    return [entry for entry in listed if isinstance(entry, dict)] if isinstance(listed, list) else None
+
+
+def model_entry(app, connection, model, cancel=None, listed=None):
+    """The model's entry in the host's list of decision models (`listed`, else `decision_models`); None if unknown,
+    or when the list cannot be had."""
+    listed = decision_models(app, connection, cancel) if listed is None else listed
+    return next((entry for entry in listed or () if entry.get('name') == model), None)
 
 
 @dataclass

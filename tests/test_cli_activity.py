@@ -323,7 +323,7 @@ class LeftTests(Case):
         for context_id in (asking['contextId'], kept['contextId'], window['contextId'], before):
             self.assertIsNotNone(self.session(context_id))
         self.assertEqual(self.state(asking['id']), rec.AUTH_REQUIRED)  # it waits on, and goes once it ends
-        self.answered(asking['id'], 'reject_once')
+        self.answered(asking['id'], 'reject_once', window=True)  # after the restart only a window may answer
         self.gone(asking['contextId'])
         self.assertEqual(self.engine.delete_unkept(), 0)
 

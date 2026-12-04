@@ -474,7 +474,9 @@ class NoTerminalTests(Case):
                               'tureen: kit_write needs to be asked about, and there is no terminal here to ask on. '
                               '--yes write would allow it for this command, and so would a rule made in Tureen’s '
                               'window (Always Allow).\n')
-        self.assertNotIn('canAnswer', self.client().get_run({'taskId': self.last_task()['id']})['request'])
+        request = self.client().get_run({'taskId': self.last_task()['id']})['request']
+        self.assertNotIn('canAnswer', request)
+        self.assertNotIn('askWindow', request)
         status, out, err = self.call('kit_write', '--args', json.dumps(WRITE_ARGS), '--yes', 'write')
         self.assertEqual((status, err), (statuses.OK, ''))
         self.assertTrue(out.startswith('kit_write ran\n'), out)
@@ -500,6 +502,102 @@ class NoTerminalTests(Case):
         self.assertEqual(status, statuses.REFUSED)
         self.assertIn('--yes write', err)
         self.assertEqual(screen.raw(), b'')
+
+
+WAITING = re.compile(r'^tureen: Waiting for an answer in Tureen’s window until \d\d:\d\d:\d\d\.$', re.M)
+UNATTENDED = ('tureen: Nobody could be asked: no Tureen window is open, and no notification could be sent. The '
+              'question was closed unanswered.\n')
+NOT_RUN = 'tureen: Nobody answered the request to run kit_write, so it was not run.\n'
+
+
+class AskWindowTests(Case):
+    """`--ask-window` with no terminal: the question is asked all the same, and Tureen's window (the test's client, of
+    kind `window`) answers it; unanswered, it expires; with no window attached and no notification, it is closed at
+    once."""
+
+    call = NoTerminalTests.call
+
+    def waiting_task(self):
+        return until(lambda: next((task for task in self.client().list_tasks({})['tasks']
+                                   if task['status']['state'] in rec.WAITING), None), WAIT, 'No run came to wait')
+
+    def in_thread(self, *argv):
+        made: dict = {}
+
+        def run():
+            made['result'] = self.call(*argv)
+        thread = threading.Thread(target=run, daemon=True)
+        thread.start()
+        return thread, made
+
+    def test_a_window_answers_and_the_call_runs(self):
+        thread, made = self.in_thread('kit_write', '--args', json.dumps(WRITE_ARGS), '--ask-window')
+        task = self.waiting_task()
+        request = self.client().get_run({'taskId': task['id']})['request']
+        self.assertEqual((request.get('askWindow'), 'canAnswer' in request), (True, False))
+        interrupt, = self.client().read_events({'taskId': task['id']})[-1]['event']['outcome']['interrupts']
+        self.client().send(rec.send_params(rec.resume_message('window', task['id'], [
+            ev.resume_entry(interrupt['id'], payload={'optionId': policy.ALLOW_ONCE})]),
+            if_generation_match=int(task['generation'])))
+        thread.join(ASKING_SECONDS)
+        self.assertFalse(thread.is_alive())
+        status, out, err = made['result']
+        self.assertEqual(status, statuses.OK, err)
+        self.assertTrue(out.startswith('kit_write ran\n'), out)
+        lines = err.splitlines()
+        self.assertEqual(lines[0], 'tureen: Allow Note to run?')
+        self.assertRegex(lines[1], WAITING)
+        self.assertEqual(lines[2:], ['tureen: The question was answered in Tureen’s window.'])
+        self.assertEqual(self.answers(task['id']), [[policy.ALLOW_ONCE]])
+
+    def test_unanswered_it_expires_and_ends_with_status_3(self):
+        self.client().set_setting({'key': 'approval.wait_seconds', 'value': 2})
+        status, out, err = self.call('kit_write', '--args', json.dumps(WRITE_ARGS), '--ask-window')
+        self.assertEqual((status, out), (statuses.REFUSED, ''))
+        lines = err.splitlines(keepends=True)
+        self.assertEqual(lines[0], 'tureen: Allow Note to run?\n')
+        self.assertRegex(lines[1], WAITING)
+        self.assertEqual(lines[2:], ['tureen: The question expired.\n', NOT_RUN])
+        self.assertEqual(self.answers(), [[ev.CANCELLED]])
+
+    def test_with_no_window_open_the_question_is_closed_at_once_in_words(self):
+        out, err = io.StringIO(), io.StringIO()  # no window attached: the command starts the daemon itself
+        with patch.object(sys, 'stdout', out), patch.object(sys, 'stderr', err):
+            status = cli.main(['tools', 'call', 'kit_write', '--args', json.dumps(WRITE_ARGS), '--ask-window'],
+                              VERSION, **self.options())
+        self.assertEqual((status, out.getvalue()), (statuses.REFUSED, ''))
+        said = err.getvalue()
+        self.assertIn(UNATTENDED, said)
+        self.assertTrue(said.endswith(NOT_RUN), said)
+        self.assertNotIn('expired', said)
+        self.assertEqual(self.answers(), [[ev.CANCELLED]])
+
+    def test_with_a_terminal_too_the_terminal_asks_and_a_window_may_answer_first(self):
+        screen = Screen(self)
+
+        def window():
+            task = self.last_task()
+            self.assertTrue(self.client().get_run({'taskId': task['id']})['request']['askWindow'])
+            interrupt, = self.client().read_events({'taskId': task['id']})[-1]['event']['outcome']['interrupts']
+            self.client().send(rec.send_params(rec.resume_message('window', task['id'], [
+                ev.resume_entry(interrupt['id'], payload={'optionId': policy.ALLOW_ONCE})]),
+                if_generation_match=int(task['generation'])))
+        status, out, err = self.asking(screen, ['tools', 'call', 'kit_write', '--args', json.dumps(WRITE_ARGS),
+                                                '--ask-window'], window)
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertTrue(out.startswith('kit_write ran\n'), out)
+        self.assertTrue(screen.text().endswith(QUESTION + '\ntureen: The question was answered elsewhere.\n'),
+                        screen.text())
+
+    def test_a_refusal_as_not_yours_is_said_in_words(self):
+        from src.cli.service import not_yours, not_yours_words
+        from src.engine.errors import ClientNotPermittedError
+        error = ClientNotPermittedError('Only a window, or the connection that started the run, may answer it',
+                                        {'reason': 'notYours'})
+        self.assertTrue(not_yours(error))
+        self.assertFalse(not_yours(ClientNotPermittedError('No', {'reason': 'marked'})))
+        self.assertEqual(not_yours_words(), 'Only Tureen’s window, or the command that started the run, may answer '
+                                            'its question.')
 
 
 class Child:
@@ -696,7 +794,7 @@ class ChatTests(test_chat_run.LoopCase):
                 self.assertEqual(self.answers_of(task_id), [[option]])
                 self.assertEqual(len(self.kit['kit_read'].calls), ran)
                 question = screen.text().split(PROMPT)[0]
-                self.assertEqual(question, 'tureen: This run has reached its limit of tool calls: 1. Allow that many '
+                self.assertEqual(question, 'tureen: This run has reached its limit of tool calls: 1. Allow 1 '
                                            'more?\n'
                                            '  c = carry on, the limit of tool calls raised by 1\n'
                                            '  f = finish here\n')
@@ -890,6 +988,14 @@ class TerminalTests(unittest.TestCase):
         self.assertEqual([key for key, _o, _w in approver.choices(interrupt(policy.OPTION_IDS))], ['y', 'a', 'n'])
         self.assertEqual((approver.ALLOW_ONCE, approver.ALLOW_RUN, approver.REJECT_ONCE), policy.TERMINAL_OPTIONS)
         self.assertEqual((approver.LIMIT_RAISE, approver.LIMIT_FINISH), (LIMIT_RAISE, LIMIT_FINISH))
+
+    def test_each_limit_s_raise_is_said_in_its_own_words(self):
+        def words(key, by):
+            made = interrupt((LIMIT_RAISE, LIMIT_FINISH), ev.LIMIT, limit={'key': key, 'value': by, 'raise': by})
+            return [said for _key, _option, said in approver.choices(made)]
+        self.assertEqual(words('limits.max_turns', 12), ['carry on, the limit of turns raised by 12', 'finish here'])
+        self.assertEqual(words('limits.max_tool_calls', 3)[0], 'carry on, the limit of tool calls raised by 3')
+        self.assertEqual(words('limits.cost_budget', 0.5)[0], 'carry on, the budget raised by $0.5')
 
     def test_a_question_with_no_option_the_terminal_knows_is_walked_away_from_in_words(self):
         screen = Screen(self)

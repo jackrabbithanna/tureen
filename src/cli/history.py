@@ -5,8 +5,8 @@ sidebar), with it the activity's (origin `cli`, a command's, its tool runs among
 `--limit` sessions, `LIMIT` without it and `MOST` at the most (the call's own bound); that there are older ones is
 said on standard error, and `--json` gives the call's result, its `nextCursor` with it.
 
-`history show ID` reads the session (`sessions/get`) and its runs (`sessions/read`, a page of `PAGE` runs at a time,
-from the end) and prints each run as the reader folds its events (`reader.SessionReader.fold`): its prompt and
+`history show ID` reads the session (`sessions/get`) and its runs (`sessions/read`, a page of `run_words.PAGE` runs
+at a time, from the end) and prints each run as the reader folds its events (`reader.SessionReader.fold`): its prompt and
 reply in full; reasoning, a tool call and its result each summarised on one line (a call's name, how it ended, its
 arguments as the terminal's approver cuts them); a decision's state, its questions and the answers; an image's
 prompt and the files it made, by id, type and size (`artifacts/read` of no bytes); a tool run's tool, arguments,
@@ -25,23 +25,24 @@ answer is; on a terminal every line is broken to the width, a broken line going 
 replaced, never through a link, a taken name numbered). A tool run is not exported: `show --json` gives it whole."""
 import json
 import time
-from datetime import datetime
 from gettext import gettext as _
 from typing import Callable, Optional
 
+from .. import run_words
+from ..run_words import ending_words, state_words, when
 from . import files, statuses
 from .output import INDENT, cell_text, cut, width_of, wrap
 
 # The kinds `--kind` takes: the history's (`history.LISTED`) and a tool run's (`history.ACTIVITY_KINDS`).
-KINDS = ('chat', 'comparison', 'conversation', 'decision', 'image', 'tool')
+KINDS = ('chat', 'comparison', 'conversation', 'decision', 'image', 'agent', 'tool')
 # The kinds a session of which is a conversation of turns, and those that export (`history.LISTED`).
 TURNS = ('chat', 'comparison', 'conversation')
-EXPORTED = ('chat', 'comparison', 'conversation', 'decision', 'image')
+EXPORTED = ('chat', 'comparison', 'conversation', 'decision', 'image', 'agent')
 HISTORY, ACTIVITY = 'window', 'cli'
+# A recipe's run (`agent.request.RECIPE`), shown with its recipe's name and its steps.
+RECIPE = 'recipe'
 # How many sessions `list` gives without `--limit`, and the most it may (`own.PAGE_MOST`).
 LIMIT, MOST = 20, 100
-# How many runs `show` reads in one call.
-PAGE = 20
 # The most cells a summary takes (reasoning, a call's result, a question).
 SUMMARY = 100
 # The pattern of a file's name that `export -o` writes when it names a folder: `tureen-session-<date>-<time>.<ext>`.
@@ -81,16 +82,6 @@ def add(commands):
                         help=_('markdown or json; markdown without it'))
     files.add_output(export, _('A new file, or a folder, to write the session to. Without it, standard output'))
     export.set_defaults(run=export_session)
-
-
-def when(value) -> str:
-    """A time in the local zone, to the minute: a record's (RFC 3339) or a row's (seconds since the epoch)."""
-    try:
-        seconds = float(value) if isinstance(value, (int, float)) else \
-            datetime.fromisoformat(str(value).replace('Z', '+00:00')).timestamp()
-    except (TypeError, ValueError):
-        return ''
-    return time.strftime('%Y-%m-%d %H:%M', time.localtime(seconds))
 
 
 # list
@@ -133,18 +124,8 @@ def _session(service, session_id: str) -> Optional[dict]:
 
 
 def read_runs(service, session_id: str) -> list:
-    """Every run of the session, oldest first, as `sessions/read` gives them: a page of `PAGE` at a time."""
-    runs: list = []
-    before = None
-    while True:
-        params: dict = {'contextId': session_id, 'limit': PAGE}
-        if before is not None:
-            params['before'] = before
-        page = service.call(lambda engine, params=params: engine.read_session(params))
-        runs[:0] = page.get('runs') or []
-        before = page.get('before')
-        if before is None or not page.get('runs'):
-            return runs
+    """Every run of the session, oldest first, as `sessions/read` gives them (`run_words.read_runs`)."""
+    return run_words.read_runs(lambda params: service.call(lambda engine: engine.read_session(params)), session_id)
 
 
 def show_session(arguments, service) -> int:
@@ -259,10 +240,13 @@ class Shown:
     def run(self, number: int, row: dict, tree: dict) -> list:
         fields = tree['fields']
         heading = _('Turn {0}') if self.kind in TURNS else _('Run {0}')
-        made = [' · '.join([heading.format(number), when(row.get('created_at')), self.state_words(fields)])]
+        made = [' · '.join([heading.format(number), when(row.get('created_at')), state_words(fields)])]
         error = fields.get('error') or (fields.get('statusMessage') if fields.get('state') == 'rejected' else None)
         record = fields.get('request') or row.get('request') or {}
         target = record.get('target') if isinstance(record.get('target'), dict) else None
+        if record.get('kind') == RECIPE:
+            made.append(INDENT + _('{0}: {1}').format(_('Recipe'), cell_text((record.get('recipe') or {}).get('name')
+                                                                            or (record.get('document') or {}).get('name'))))
         if target:
             made.append(INDENT + _('Model: {0} on {1}').format(
                 cell_text(target.get('model')),
@@ -276,36 +260,18 @@ class Shown:
             made.append(INDENT + _('Why: {0}').format(summary(error)))
         return made
 
-    @staticmethod
-    def state_words(fields: dict) -> str:
-        """How a run ended, or where it stands, in words."""
-        from ..engine import names
-        state, code = fields.get('state'), fields.get('code') or fields.get('statusCode')
-        if state == 'finished':
-            return _('completed')
-        if state == 'cancelled':
-            return _('cancelled')
-        if state == 'rejected':
-            return _('refused before it started')
-        if state == 'failed':
-            if code in (names.REFUSED, names.NOBODY, names.REJECTED, names.UNANSWERED):
-                return _('refused')
-            if code == names.LIMIT:
-                return _('stopped at a limit')
-            return _('failed')
-        if state == 'waiting':
-            return _('waiting for an answer')
-        if state == 'pending':
-            return _('waiting for the results of its tool calls')
-        return _('under way')
-
     # What a run holds.
 
     def items(self, items: list, record: dict, lead: str) -> list:
+        from .runner import step_lead, step_words
         made: list = []
         for item in items:
             kind, fields = item['kind'], item['fields']
-            if kind == 'message':
+            if kind == 'message' and fields.get('role') == 'user' and 'steps' in (record.get('document') or {}):
+                # A steps recipe's message is its name, said above: only its files.
+                made += [lead + _('Attached: {0}').format(self.artifact(artifact))
+                         for artifact in fields.get('artifacts') or []]
+            elif kind == 'message':
                 made += self.message(fields, lead)
             elif kind == 'reasoning' and fields.get('text'):
                 made.append(lead + _('Reasoning: {0}').format(summary(fields['text'])))
@@ -313,6 +279,12 @@ class Shown:
                 made += self.call(fields, record, lead)
             elif kind == 'interrupt':
                 made += self.question(fields, lead)
+            elif kind == 'step' and step_lead(fields.get('name')) != step_words(fields.get('name')):
+                # A recipe's step, by its number and its tool's title, over what it holds.
+                made.append(lead + step_words(fields.get('name')))
+                made += self.items(item['children'], record, lead + INDENT)
+            elif kind == 'step':  # an agent's turn: what it holds, in its place
+                made += self.items(item['children'], record, lead)
             elif kind == 'subagent':
                 made.append(lead + _('Subagent {0}').format(summary(fields.get('name') or fields.get('subagentRunId'))))
                 made += self.items(item['children'], record, lead + INDENT)
@@ -339,7 +311,7 @@ class Shown:
             return self.answers(fields, record, lead)
         if self.kind == 'image' and name == 'generate_image':
             return self.images(fields, lead)
-        made = [lead + _('Tool call {0} ({1}): {2}').format(summary(name), self.ending_words(fields),
+        made = [lead + _('Tool call {0} ({1}): {2}').format(summary(name), ending_words(fields),
                                                             arguments_shown(fields.get('arguments'))[0])]
         result = content_text(fields.get('result'))
         if result.strip():
@@ -347,24 +319,6 @@ class Shown:
         made += [lead + INDENT + _('File: {0}').format(self.artifact(artifact))
                  for artifact in fields.get('artifacts') or []]
         return made
-
-    @staticmethod
-    def ending_words(fields: dict) -> str:
-        """How a call ended, in words."""
-        from ..engine import events as ev
-        ending = fields.get('ending')
-        words = {ev.ENDED_OK: _('done'), ev.ENDED_ERROR: _('failed'), ev.ENDED_REFUSED: _('refused'),
-                 ev.ENDED_INVALID: _('no longer fits the tool'), ev.ENDED_CANCELLED: _('cancelled')}
-        if ending in words:
-            return words[ending]
-        state = fields.get('state')
-        if state == 'answered':
-            return _('done')
-        if state == 'approval':
-            return _('waiting for an answer')
-        if state == 'pending':
-            return _('waiting for its result')
-        return _('no result')
 
     def answers(self, fields: dict, record: dict, lead: str) -> list:
         """A decision's questions, each with its answer: the host's answer as it came, the value of its type."""
@@ -392,14 +346,17 @@ class Shown:
         """How a run's own call ended, when it did not end well."""
         if fields.get('ending') in (None, 'ok') and fields.get('state') == 'answered':
             return []
-        return [lead + _('How the call ended: {0}').format(self.ending_words(fields))]
+        return [lead + _('How the call ended: {0}').format(ending_words(fields))]
 
     def question(self, fields: dict, lead: str) -> list:
         made = [lead + _('Asked: {0}').format(summary(fields.get('message') or fields.get('reason')))]
         given = fields.get('payload')
         payload: dict = given if isinstance(given, dict) else {}
         if payload.get('optionId'):
-            made.append(lead + INDENT + _('Answer: {0}').format(summary(payload['optionId'])))
+            # The option by its name, as the question offered it and its card says it; else by its id.
+            name = next((option.get('name') for option in fields.get('options') or () if isinstance(option, dict)
+                         and option.get('optionId') == payload['optionId'] and option.get('name')), None)
+            made.append(lead + INDENT + _('Answer: {0}').format(summary(name or payload['optionId'])))
         elif fields.get('state') == 'open':
             made.append(lead + INDENT + _('Not answered yet'))
         else:
@@ -420,7 +377,7 @@ class Shown:
         made = [INDENT + _('Tool: {0}').format(summary(call.get('name') or record.get('name'))),
                 INDENT + _('Arguments: {0}').format(arguments_shown(arguments)[0])]
         if call:
-            made.append(INDENT + _('Ending: {0}').format(self.ending_words(call)))
+            made.append(INDENT + _('Ending: {0}').format(ending_words(call)))
         result = block(given if given is not None else content_text(call.get('result')), CONTENT)
         if result:
             made += [INDENT + _('Result:'), *result]

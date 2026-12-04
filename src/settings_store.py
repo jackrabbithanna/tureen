@@ -17,6 +17,7 @@ from gettext import gettext as _
 from typing import Any, NamedTuple, Optional
 
 from . import settings_policy
+from .allowed_entries import merged
 from .providers.registry import provider_class
 from .settings_descriptors import (PROFILES, LooserValue, MalformedSettings, NotOverridable, NotPerProfile, SettingRefused,
                                    validate)
@@ -24,7 +25,10 @@ from .settings_registry import default_registry
 from .store_common import Repository
 
 SET_BY = ('preferences', 'approval', 'command', 'import', 'default')
-BUILTIN_ROLES = (('writer', 'chat'), ('judge', 'decision'), ('illustrator', 'image'), ('researcher', 'embedding'))
+# The built-in roles version 18 made; version 21 added the orchestrator, the model an agent's loop asks (`agent`).
+ROLES_V18 = (('writer', 'chat'), ('judge', 'decision'), ('illustrator', 'image'), ('researcher', 'embedding'))
+ORCHESTRATOR = 'orchestrator'
+BUILTIN_ROLES = (*ROLES_V18, (ORCHESTRATOR, 'chat'))
 ROLE_KINDS = ('chat', 'decision', 'image', 'embedding')
 # The profiles given "any configured host" when the database is made; `mcp` allows nothing until the user adds some.
 ANY_HOST_PROFILES = ('tab', 'cli', 'agent')
@@ -169,7 +173,18 @@ def migrate_settings(conn, progress=None):
     conn.executemany("INSERT INTO allowed_models(profile, host_id, model, added_by, added_at) VALUES (?, NULL, NULL, 'default', ?)",
                      [(profile, at) for profile in ANY_HOST_PROFILES])
     conn.executemany('INSERT INTO roles(name, kind, is_builtin, updated_at) VALUES (?, ?, 1, ?)',
-                     [(name, kind, at) for name, kind in BUILTIN_ROLES])
+                     [(name, kind, at) for name, kind in ROLES_V18])
+
+
+def migrate_roles(conn, progress=None):
+    """Version 21: the orchestrator, a built-in role of kind chat. A role of that name a person made becomes it: of
+    kind chat, its binding kept when it was a chat role's."""
+    at = time.time()
+    conn.execute("INSERT INTO roles(name, kind, is_builtin, updated_at) VALUES (?, 'chat', 1, ?) "
+                 "ON CONFLICT(name) DO UPDATE SET is_builtin=1, kind='chat', "
+                 "host_id=CASE WHEN roles.kind='chat' THEN roles.host_id END, "
+                 "model=CASE WHEN roles.kind='chat' THEN roles.model END, updated_at=excluded.updated_at",
+                 (ORCHESTRATOR, at))
 
 
 class Resolved(NamedTuple):
@@ -254,6 +269,13 @@ def _matches(entry_host, entry_model, host_id, model):
     if entry_host is None:
         return True
     return entry_host == host_id and (entry_model is None or entry_model == model)
+
+
+def entries_of(values):
+    """The allowed-models list of a session's settings, or a recipe's or a request's values, as entries; None
+    where they have none."""
+    found = (values or {}).get('allowedModels')
+    return None if found is None else [(entry['hostId'], entry['model']) for entry in found]
 
 
 class SettingsDatabase(Repository):
@@ -475,20 +497,57 @@ class SettingsDatabase(Repository):
             'DELETE FROM allowed_models WHERE profile=? AND host_id IS ? AND model IS ?', (profile, host_id, model)).rowcount > 0,
             SettingsChange('allowed_models', profile=profile, row=(host_id, model)))
 
-    def is_allowed(self, profile, host_id, model, session=None, recipe=None, request=None):
-        """Whether a configured host's model is allowed by the profile's list and each narrowing list given."""
+    def set_allowed_models(self, profile, entries, added_by='preferences', added_ref=None, at=None):
+        """Make the profile's list `entries`, each (host id or None, model or None): rows not among them go, new ones
+        are added, those kept keep how they arrived. KeyError for a host that does not exist. Returns whether it
+        changed."""
+        _check_profile(profile)
+        _check_set_by(added_by)
+        wanted = list(dict.fromkeys((host_id, model) for host_id, model in entries))
+        for host_id, model in wanted:
+            if model is not None and (host_id is None or not _named(model)):
+                raise ValueError('A model is allowed only on a host')
+        at = time.time() if at is None else at
+
+        def work(conn):
+            for host_id in {host_id for host_id, _model in wanted if host_id is not None}:
+                if not conn.execute('SELECT 1 FROM hosts WHERE id=?', (host_id,)).fetchone():
+                    raise KeyError(host_id)
+            stored = {(row[0], row[1]) for row in conn.execute(
+                'SELECT host_id, model FROM allowed_models WHERE profile=?', (profile,))}
+            changed = False
+            for host_id, model in stored - set(wanted):
+                conn.execute('DELETE FROM allowed_models WHERE profile=? AND host_id IS ? AND model IS ?',
+                             (profile, host_id, model))
+                changed = True
+            for host_id, model in wanted:
+                if (host_id, model) not in stored:
+                    conn.execute('INSERT INTO allowed_models(profile, host_id, model, added_by, added_ref, added_at) '
+                                 'VALUES (?, ?, ?, ?, ?, ?)', (profile, host_id, model, added_by, added_ref, at))
+                    changed = True
+            return changed
+        return self._write(work, SettingsChange('allowed_models', profile=profile))
+
+    def allowed(self, profile, session=None, recipe=None, request=None):
+        """The models a run of `profile` may use, as entries (host id or None, model or None; None for any): the
+        profile's list narrowed by the session's, the recipe's and the request's lists that are given (`merged`),
+        on hosts that exist. The one list the policy checks (`is_allowed`) and an agent's prompt names."""
         _check_profile(profile)
         with self._get_conn() as conn:
+            hosts = {row[0] for row in conn.execute('SELECT id FROM hosts')}
+            rows = conn.execute('SELECT host_id, model FROM allowed_models WHERE profile=? ORDER BY id',
+                                (profile,)).fetchall()
+        found = merged([(row[0], row[1]) for row in rows], *(entries_of(values) for values in (session, recipe, request)))
+        return [entry for entry in found if entry[0] is None or entry[0] in hosts]
+
+    def is_allowed(self, profile, host_id, model, session=None, recipe=None, request=None):
+        """Whether a configured host's model is allowed by the profile's list and each narrowing list given."""
+        with self._get_conn() as conn:
             if not conn.execute('SELECT 1 FROM hosts WHERE id=?', (host_id,)).fetchone():
+                _check_profile(profile)
                 return False
-            rows = conn.execute('SELECT host_id, model FROM allowed_models WHERE profile=?', (profile,)).fetchall()
-        if not any(_matches(row[0], row[1], host_id, model) for row in rows):
-            return False
-        for values in (session, recipe, request):
-            entries = (values or {}).get('allowedModels')
-            if entries is not None and not any(_matches(e['hostId'], e['model'], host_id, model) for e in entries):
-                return False
-        return True
+        return any(_matches(entry[0], entry[1], host_id, model)
+                   for entry in self.allowed(profile, session, recipe, request))
 
     # Roles.
 
@@ -630,6 +689,11 @@ class SettingsDatabase(Repository):
             return self._host(conn, host_id)['is_paid'] != stored and conn.execute(
                 'UPDATE hosts SET is_paid=? WHERE id=?', (stored, host_id)).rowcount > 0
         return self._write(work, SettingsChange('hosts', 'is_paid', row=host_id))
+
+    def has_host(self, host_id):
+        """Whether a host of this id is configured."""
+        with self._get_conn() as conn:
+            return conn.execute('SELECT 1 FROM hosts WHERE id=?', (host_id,)).fetchone() is not None
 
     def short_name(self, host_id):
         with self._get_conn() as conn:

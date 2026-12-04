@@ -65,13 +65,19 @@ tureen_sources = [
   'runtime.py',
   'vectors.py',
   'window.py',
+  'activity_window.py',
   'window_context.py',
   'window_link.py',
+  'window_notices.py',
   'window_state.py',
+  'notifications.py',
+  'session_links.py',
   'tab.py',
   'records.py',
+  'sent_files.py',
   'services.py',
   'history.py',
+  'run_words.py',
   'drafts.py',
   'context.py',
   'daemon.py',
@@ -116,6 +122,8 @@ tureen_sources = [
   'settings_descriptors.py',
   'settings_policy.py',
   'settings_store.py',
+  'allowed_entries.py',
+  'recipe_store.py',
   'rule_store.py',
   'rule_words.py',
   'settings_registry.py',
@@ -148,9 +156,18 @@ tureen_widget_sources = [
   'widgets/model_target.py',
   'widgets/setting_rows.py',
   'widgets/model_conversation_view.py',
+  'widgets/agent_view.py',
+  'widgets/approval_card.py',
+  'widgets/answering.py',
+  'widgets/role_picker.py',
+  'widgets/session_guards.py',
+  'widgets/recipe_dialogs.py',
+  'widgets/recipe_form.py',
+  'widgets/recipe_list.py',
   'widgets/chat_input.py',
   'widgets/options_panel.py',
   'widgets/json_view.py',
+  'widgets/tool_switches.py',
   'widgets/tool_view.py',
   'widgets/knowledge_view.py',
   'widgets/knowledge_common.py',
@@ -212,6 +229,8 @@ tureen_engine_sources = [
   'engine/server.py',
   'engine/sessions.py',
   'engine/settings.py',
+  'engine/recipes.py',
+  'engine/roles.py',
   'engine/rules.py',
   'engine/tools.py',
   'engine/upkeep.py',
@@ -237,7 +256,9 @@ tureen_cli_sources = [
   'cli/names.py',
   'cli/options.py',
   'cli/output.py',
+  'cli/recipe.py',
   'cli/rules.py',
+  'cli/run.py',
   'cli/runner.py',
   'cli/search.py',
   'cli/service.py',
@@ -261,6 +282,21 @@ tureen_tools_sources = [
 ]
 
 install_data(tureen_tools_sources, install_dir: moduledir / 'tools')
+
+tureen_agent_sources = [
+  'agent/__init__.py',
+  'agent/context.py',
+  'agent/loop.py',
+  'agent/player.py',
+  'agent/presets.py',
+  'agent/recipe.py',
+  'agent/request.py',
+  'agent/saving.py',
+  'agent/stuck.py',
+  'agent/summary.py',
+]
+
+install_data(tureen_agent_sources, install_dir: moduledir / 'agent')
 
 # AG-UI's schema, vendored with its licence, beside the module that loads it.
 tureen_engine_schema = [

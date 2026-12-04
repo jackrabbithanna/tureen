@@ -763,7 +763,7 @@ class UnregisteredKindTests(EngineCase):
 
     def test_a_kind_nobody_registered_is_refused_and_no_task_is_made(self):
         with self.assertRaises(InvalidParamsError):
-            self.engine.send(rec.send_params(user(), rec.request_record('recipe', recipe='weekly')))
+            self.engine.send(rec.send_params(user(), rec.request_record('recipe', recipe_name='weekly')))
         self.assertEqual(self.db.runs.list_runs()[1], 0)
         with self.assertRaises(ValueError):
             self.engine.register(kit.ScriptedKind('nothing'))

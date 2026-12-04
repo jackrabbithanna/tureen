@@ -14,8 +14,8 @@ PROFILES = ('tab', 'cli', 'mcp', 'agent')
 # The layering rule's seven layers, from the bottom up.
 LAYERS = ('default', 'profile_default', 'global', 'profile', 'session', 'recipe', 'request')
 KINDS = ('switch', 'number', 'text', 'choice', 'model')
-# Which way a policy setting is tighter: a smaller number, or a choice later or earlier in its order.
-DIRECTIONS = ('smaller', 'later', 'earlier')
+# Which way a policy setting is tighter: a smaller number, or a choice later in its order.
+DIRECTIONS = ('smaller', 'later')
 
 
 class SettingRefused(ValueError):
@@ -75,6 +75,8 @@ GENERAL = Page('general', lambda: _('General'), 'preferences-system-symbolic')
 # What commands leave behind (`activity.*`): kept apart from the history, and removed after a time.
 ACTIVITY = Group('activity', GENERAL, lambda: _('Command Line'),
                  lambda: _('What commands run from a terminal do is kept apart from the history.'))
+# What the desktop is told (`notify.*`, step 4, WP-109): a run that waits for an answer, and runs and replies that end.
+NOTIFICATIONS = Group('notifications', GENERAL, lambda: _('Notifications'))
 # The policy's page: when to ask (`approval.*`), the limits on a run, and the remembered answers (`preferences`).
 TOOLS = Page('tools', lambda: _('Tools'), 'applications-engineering-symbolic')
 APPROVALS = Group('approvals', TOOLS, lambda: _('When to Ask'))
@@ -110,7 +112,7 @@ class Descriptor:
             raise ValueError(f'{self.key}: unknown kind {self.kind!r}')
         if self.tighter is not None and self.tighter not in DIRECTIONS:
             raise ValueError(f'{self.key}: unknown direction {self.tighter!r}')
-        if self.tighter == 'smaller' and self.kind != 'number' or self.tighter in ('later', 'earlier') and self.kind != 'choice':
+        if self.tighter == 'smaller' and self.kind != 'number' or self.tighter == 'later' and self.kind != 'choice':
             raise ValueError(f'{self.key}: {self.tighter} does not apply to a {self.kind}')
         if self.profile_defaults and not self.per_profile:
             raise ValueError(f'{self.key}: a default per profile needs a value per profile')
@@ -131,14 +133,19 @@ class Descriptor:
             if value is None or than is None:
                 return value is None and than is not None
             return value > than
-        if self.tighter in ('later', 'earlier'):
-            step = self.choices.index(value) - self.choices.index(than)
-            return step < 0 if self.tighter == 'later' else step > 0
+        if self.tighter == 'later':
+            return self.choices.index(value) < self.choices.index(than)
         return False
 
 
 def _number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def finite_number(value) -> bool:
+    """Whether `value` is a number a setting or a recipe's variable may hold: an int of any size, or a float that is
+    neither NaN nor infinite (`math.isfinite` alone overflows on an int too large for a float)."""
+    return _number(value) and (isinstance(value, int) or math.isfinite(value))
 
 
 def validate(descriptor, value, layer=None):
@@ -162,7 +169,7 @@ def validate(descriptor, value, layer=None):
                                 and all(isinstance(value[k], str) and value[k] for k in value)):
         refuse(_('{key} must name a host and a model.'))
     if kind == 'number':
-        if not _number(value) or not math.isfinite(value):
+        if not finite_number(value):
             refuse(_('{key} must be a number.'))
         if descriptor.integer and not isinstance(value, int):
             refuse(_('{key} must be a whole number.'))

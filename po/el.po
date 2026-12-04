@@ -278,7 +278,7 @@ msgstr "Οι προηγούμενες εικόνες παραλείφθηκαν 
 msgid "Stopped"
 msgstr "Διακόπηκε"
 
-#: src/bubbles.py:141 src/knowledge.py:296
+#: src/bubbles.py:141 src/knowledge.py:296 src/widgets/approval_card.py
 msgid "Failed"
 msgstr "Απέτυχε"
 
@@ -1094,6 +1094,18 @@ msgstr "Η βάση δεδομένων αναβαθμίστηκε"
 msgid "Runs interrupted by the update: {0}"
 msgstr "Εκτελέσεις που διακόπηκαν από την ενημέρωση: {0}"
 
+#: src/main.py
+msgid "This link does not name a session"
+msgstr "Αυτός ο σύνδεσμος δεν δείχνει καμία συνεδρία"
+
+#: src/window.py
+msgid "This session does not exist"
+msgstr "Αυτή η συνεδρία δεν υπάρχει"
+
+#: src/window.py
+msgid "This session cannot be opened"
+msgstr "Αυτή η συνεδρία δεν μπορεί να ανοίξει"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -1369,7 +1381,7 @@ msgstr "Ανανέωση λίστας μοντέλων"
 msgid "Download Model…"
 msgstr "Λήψη μοντέλου…"
 
-#: src/model_manager.ui:102
+#: src/model_manager.ui:102 src/widgets/approval_card.py
 msgid "Running"
 msgstr "Σε εκτέλεση"
 
@@ -1601,14 +1613,6 @@ msgid "When to ask before a tool reaches the network."
 msgstr "Πότε να ρωτάει πριν ένα εργαλείο αποκτήσει πρόσβαση στο δίκτυο."
 
 #: src/settings_policy.py
-msgid "Remember approvals for"
-msgstr "Απομνημόνευση εγκρίσεων για"
-
-#: src/settings_policy.py
-msgid "How long an approval lasts unless you choose otherwise."
-msgstr "Πόσο διαρκεί μια έγκριση, εκτός αν επιλέξετε διαφορετικά."
-
-#: src/settings_policy.py
 msgid "Approval wait (seconds)"
 msgstr "Αναμονή έγκρισης (δευτερόλεπτα)"
 
@@ -1652,9 +1656,81 @@ msgstr "Φύλαξη δραστηριότητας για (ημέρες)"
 msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
 msgstr "Πόσο καιρό φυλάσσονται οι εντολές και οι εκτελέσεις εργαλείων πριν αφαιρεθούν. Το 0 τις φυλάσσει για πάντα."
 
+#: src/settings_registry.py
+msgid "Agent instructions"
+msgstr "Οδηγίες του πράκτορα"
+
+#: src/settings_registry.py
+msgid "What an agent is told about its work, after the rules Tureen gives it."
+msgstr "Τι λέγεται σε έναν πράκτορα για τη δουλειά του, μετά τους κανόνες που του δίνει το Tureen."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "Γραμμή εντολών"
+
+#: src/settings_descriptors.py
+msgid "Notifications"
+msgstr "Ειδοποιήσεις"
+
+#: src/settings_registry.py
+msgid "A run waits for an answer"
+msgstr "Μια εκτέλεση περιμένει απάντηση"
+
+#: src/settings_registry.py
+msgid "Notify when a run asks a question and its tab is not in view or Tureen is closed. Switched off, a question nobody can see is closed unanswered."
+msgstr "Ειδοποίηση όταν μια εκτέλεση κάνει ερώτηση και η καρτέλα της δεν είναι ορατή ή το Tureen είναι κλειστό. Όταν είναι απενεργοποιημένο, μια ερώτηση που δεν μπορεί να δει κανείς κλείνει αναπάντητη."
+
+#: src/settings_registry.py
+msgid "A run finished"
+msgstr "Μια εκτέλεση ολοκληρώθηκε"
+
+#: src/settings_registry.py
+msgid "Notify when an agent’s run that took a while finishes while Tureen is in the background, and when a run finishes after Tureen was closed."
+msgstr "Ειδοποίηση όταν μια εκτέλεση πράκτορα που διήρκεσε αρκετά ολοκληρώνεται ενώ το Tureen είναι στο παρασκήνιο, και όταν μια εκτέλεση ολοκληρώνεται αφού έκλεισε το Tureen."
+
+#: src/settings_registry.py
+msgid "A reply finished"
+msgstr "Μια απάντηση ολοκληρώθηκε"
+
+#: src/settings_registry.py
+msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
+msgstr "Ειδοποίηση όταν μια απάντηση συνομιλίας, απόφασης ή εικόνας που διήρκεσε αρκετά ολοκληρώνεται ενώ το Tureen είναι στο παρασκήνιο."
+
+#: src/notifications.py
+msgid "A Run Waits for an Answer"
+msgstr "Μια εκτέλεση περιμένει απάντηση"
+
+#: src/notifications.py
+msgid "Open Tureen to answer it."
+msgstr "Ανοίξτε το Tureen για να την απαντήσετε."
+
+#: src/notifications.py src/window_notices.py
+msgid "Open"
+msgstr "Άνοιγμα"
+
+#: src/notifications.py
+msgid "A Run Failed in the Background"
+msgstr "Μια εκτέλεση απέτυχε στο παρασκήνιο"
+
+#: src/notifications.py
+msgid "A Run Finished in the Background"
+msgstr "Μια εκτέλεση ολοκληρώθηκε στο παρασκήνιο"
+
+#: src/notifications.py
+msgid "Agent Run Failed"
+msgstr "Η εκτέλεση του πράκτορα απέτυχε"
+
+#: src/notifications.py
+msgid "Agent Run Finished"
+msgstr "Η εκτέλεση του πράκτορα ολοκληρώθηκε"
+
+#: src/notifications.py
+msgid "Reply Failed"
+msgstr "Η απάντηση απέτυχε"
+
+#: src/notifications.py
+msgid "Reply Finished"
+msgstr "Η απάντηση ολοκληρώθηκε"
 
 #: src/settings_descriptors.py
 msgid "What commands run from a terminal do is kept apart from the history."
@@ -1729,27 +1805,35 @@ msgstr "Άλλος διακομιστής έχει ήδη το σύντομο ό
 msgid "Attachment {0}"
 msgstr "Συνημμένο {0}"
 
-#: src/widgets/timeline.py src/cli/main.py
+#: src/widgets/timeline.py src/cli/main.py src/widgets/approval_card.py
 msgid "Arguments"
 msgstr "Ορίσματα"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Result"
 msgstr "Αποτέλεσμα"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting for approval"
 msgstr "Αναμονή για έγκριση"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Approval needed"
 msgstr "Απαιτείται έγκριση"
+
+#: src/widgets/approval_card.py
+msgid "Stop Run"
+msgstr "Διακοπή εκτέλεσης"
+
+#: src/widgets/approval_card.py
+msgid "Answer by {0}"
+msgstr "Απαντήστε έως τις {0}"
 
 #: src/widgets/timeline.py
 msgid "Question"
 msgstr "Ερώτηση"
 
-#: src/chat_run.py src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "Συμπληρώθηκε το όριο"
 
@@ -1768,15 +1852,15 @@ msgid_plural "{0} Tools"
 msgstr[0] "{0} εργαλείο"
 msgstr[1] "{0} εργαλεία"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not run"
 msgstr "Δεν εκτελέστηκε"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Refused"
 msgstr "Απορρίφθηκε"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting"
 msgstr "Σε αναμονή"
 
@@ -1840,8 +1924,13 @@ msgstr "Να μην επιτρέπεται ποτέ"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
-msgstr "Αυτή η εκτέλεση έφτασε το όριο κλήσεων εργαλείων: {0}. Να επιτραπούν άλλες τόσες;"
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
+msgstr "Αυτή η εκτέλεση έφτασε το όριο κλήσεων εργαλείων: {0}. Να επιτραπούν άλλες {1};"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
+msgstr "Αυτή η εκτέλεση έφτασε το όριο γύρων: {0}. Να επιτραπούν άλλοι {1};"
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -1876,6 +1965,34 @@ msgstr[1] "Διακόπηκε μετά από {0} γύρους κλήσεων ε
 #: src/chat_run.py
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Το μοντέλο έδωσε μόνο τη συλλογιστική του, και καμία απάντηση όταν ρωτήθηκε ξανά."
+
+#: src/agent/loop.py
+msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
+msgstr "Κανένα μοντέλο δεν είναι δεμένο στον ρόλο orchestrator. Δέστε ένα, ή ορίστε έναν διακομιστή και ένα μοντέλο."
+
+#: src/agent/loop.py
+msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
+msgstr "Το μοντέλο που είναι δεμένο στον ρόλο orchestrator δεν επιτρέπεται εδώ. Δέστε ένα επιτρεπόμενο, ή ορίστε έναν διακομιστή και ένα μοντέλο."
+
+#: src/agent/loop.py
+msgid "The model gave no answer and called no tool, even when told to."
+msgstr "Το μοντέλο δεν έδωσε απάντηση ούτε κάλεσε εργαλείο, ακόμη και όταν του ζητήθηκε."
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call gave the same result four times running."
+msgstr "Διακόπηκε: η ίδια κλήση εργαλείου έδωσε το ίδιο αποτέλεσμα τέσσερις φορές στη σειρά."
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call failed the same way four times running."
+msgstr "Διακόπηκε: η ίδια κλήση εργαλείου απέτυχε με τον ίδιο τρόπο τέσσερις φορές στη σειρά."
+
+#: src/agent/stuck.py
+msgid "Stopped: three replies in a row called no tool and gave no answer."
+msgstr "Διακόπηκε: τρεις διαδοχικές απαντήσεις δεν κάλεσαν κανένα εργαλείο και δεν έδωσαν απάντηση."
+
+#: src/agent/stuck.py
+msgid "Stopped: two tool calls took turns six times, with the same results."
+msgstr "Διακόπηκε: δύο κλήσεις εργαλείων εναλλάχθηκαν έξι φορές, με τα ίδια αποτελέσματα."
 
 #: src/chat_run.py
 #, python-brace-format
@@ -1924,7 +2041,7 @@ msgstr "Λήψη ιστοσελίδας"
 msgid "Answered: {0}"
 msgstr "Απαντήθηκε: {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not answered"
 msgstr "Δεν απαντήθηκε"
 
@@ -2103,7 +2220,7 @@ msgstr "Επιλογές"
 msgid "Tool Calling"
 msgstr "Κλήσεις εργαλείων"
 
-#: src/tab.py:141 src/widgets/chat_input.ui:46
+#: src/tab.py:141 src/widgets/chat_input.ui:46 src/widgets/agent_view.py
 msgid "Thinking"
 msgstr "Συλλογισμός"
 
@@ -2578,6 +2695,10 @@ msgstr "Αντιγράφηκε"
 msgid "Recent images"
 msgstr "Πρόσφατες εικόνες"
 
+#: src/widgets/history_sidebar.py
+msgid "Recent agent runs"
+msgstr "Πρόσφατες εκτελέσεις πρακτόρων"
+
 #: src/widgets/image_results.py
 msgid "This image cannot be shown here. Use Save Image… to open it in another app."
 msgstr "Αυτή η εικόνα δεν μπορεί να εμφανιστεί εδώ. Χρησιμοποιήστε την «Αποθήκευση εικόνας…» για να την ανοίξετε σε άλλη εφαρμογή."
@@ -2609,6 +2730,10 @@ msgstr "Αφήστε κενό για τυχαίο σπόρο."
 #: src/widgets/image_view.py
 msgid "New Image"
 msgstr "Νέα εικόνα"
+
+#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
+msgid "New Conductor"
+msgstr "Νέος μαέστρος"
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -3451,7 +3576,7 @@ msgstr "Πλήθος πιθανοτήτων εναλλακτικών token, απ
 msgid "Chat Settings"
 msgstr "Ρυθμίσεις συνομιλίας"
 
-#: src/widgets/options_panel.py:189
+#: src/widgets/options_panel.py:189 src/widgets/approval_card.py
 msgid "Done"
 msgstr "Τέλος"
 
@@ -4078,6 +4203,22 @@ msgid "Search images"
 msgstr "Αναζήτηση εικόνων"
 
 #: src/widgets/workspace_section.py
+msgid "Agents"
+msgstr "Πράκτορες"
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agent Runs"
+msgstr "Αποθηκευμένες εκτελέσεις πρακτόρων"
+
+#: src/widgets/workspace_section.py
+msgid "No Saved Agent Runs"
+msgstr "Δεν υπάρχουν αποθηκευμένες εκτελέσεις πρακτόρων"
+
+#: src/widgets/workspace_section.py
+msgid "Search agent runs"
+msgstr "Αναζήτηση εκτελέσεων πρακτόρων"
+
+#: src/widgets/workspace_section.py
 msgid "Nothing Open"
 msgstr "Τίποτα ανοιχτό"
 
@@ -4475,6 +4616,79 @@ msgstr "Γύρος {0} από {1} · Το {2} απαντά"
 #: src/widgets/model_conversation_view.py:234
 msgid "Pausing after this response…"
 msgstr "Παύση μετά από αυτή την απάντηση…"
+
+#: src/widgets/agent_view.py
+msgid "Tell the orchestrator something"
+msgstr "Πείτε κάτι στον ενορχηστρωτή"
+
+#: src/widgets/agent_view.py
+msgid "Describe the task for the orchestrator."
+msgstr "Περιγράψτε την εργασία για τον ενορχηστρωτή."
+
+#: src/widgets/agent_view.py
+msgid "Task"
+msgstr "Εργασία"
+
+#: src/widgets/agent_view.py
+msgid "Orchestrator"
+msgstr "Ενορχηστρωτής"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Tools: {on}/{total}"
+msgstr "Εργαλεία: {on}/{total}"
+
+#: src/widgets/agent_view.py
+msgid "This run has already been continued."
+msgstr "Αυτή η εκτέλεση έχει ήδη συνεχιστεί."
+
+#: src/widgets/agent_view.py
+msgid "The request failed: {0}"
+msgstr "Το αίτημα απέτυχε: {0}"
+
+#: src/widgets/agent_view.py
+msgid "The reply held only reasoning, so the model was asked again."
+msgstr "Η απάντηση περιείχε μόνο συλλογισμό, οπότε το μοντέλο ρωτήθηκε ξανά."
+
+#: src/widgets/agent_view.py
+msgid "The reply was empty, so the model was asked to answer or call a tool."
+msgstr "Η απάντηση ήταν κενή, οπότε ζητήθηκε από το μοντέλο να απαντήσει ή να καλέσει ένα εργαλείο."
+
+#: src/widgets/agent_view.py
+msgid "The model was warned that it was repeating a call."
+msgstr "Το μοντέλο προειδοποιήθηκε ότι επαναλάμβανε μια κλήση."
+
+#: src/widgets/agent_view.py
+msgid "Role: {0}"
+msgstr "Ρόλος: {0}"
+
+#: src/widgets/agent_view.py
+msgid "Open as Chat"
+msgstr "Άνοιγμα ως συνομιλία"
+
+#: src/widgets/agent_view.py
+msgid "Open as Decision"
+msgstr "Άνοιγμα ως απόφαση"
+
+#: src/widgets/agent_view.py
+msgid "Open as Image"
+msgstr "Άνοιγμα ως εικόνα"
+
+#: src/widgets/agent_view.py
+msgid "Waiting for an answer"
+msgstr "Αναμονή για απάντηση"
+
+#: src/widgets/agent_view.py
+msgid "Starting…"
+msgstr "Έναρξη…"
+
+#: src/widgets/agent_view.py
+msgid "Working…"
+msgstr "Σε εξέλιξη…"
+
+#: src/widgets/agent_view.py
+msgid "Pausing after this turn…"
+msgstr "Παύση μετά από αυτόν τον γύρο…"
 
 #: src/widgets/model_conversation_view.py:236
 msgid "Stopping…"
@@ -4914,7 +5128,7 @@ msgstr "Token εξόδου: {0}"
 msgid "Cost: ${0}"
 msgstr "Κόστος: ${0}"
 
-#: src/widgets/decision_answers.py
+#: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"
 msgstr "Ακυρώθηκε"
 
@@ -5434,6 +5648,10 @@ msgid "Do not ask about calls of this class for this run: paid, read, write or n
 msgstr "Να μη γίνεται ερώτηση για κλήσεις αυτής της κατηγορίας σε αυτή την εκτέλεση: paid, read, write ή network. Μπορεί να δοθεί περισσότερες από μία φορές"
 
 #: src/cli/options.py
+msgid "With no terminal to ask on, wait for a question to be answered in Tureen’s window, in place of refusing the call"
+msgstr "Χωρίς τερματικό για ερώτηση, αναμονή για απάντηση στην ερώτηση στο παράθυρο του Tureen, αντί να απορριφθεί η κλήση"
+
+#: src/cli/options.py
 msgid "--yes execute is not allowed: a call that runs a program is always asked about."
 msgstr "Το --yes execute δεν επιτρέπεται: για μια κλήση που εκτελεί πρόγραμμα γίνεται πάντα ερώτηση."
 
@@ -5593,23 +5811,23 @@ msgstr "Το --yes δεν επιτρέπει κλήση αυτής της κατ
 msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
 msgstr "Το --no-log δεν μπορεί να δοθεί με το --continue: διαγράφει μόνο μια συνεδρία που δημιουργεί η εντολή, και αυτή η συνεδρία υπάρχει ήδη."
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reads, and changes nothing"
 msgstr "διαβάζει και δεν αλλάζει τίποτα"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "changes files or data"
 msgstr "αλλάζει αρχεία ή δεδομένα"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reaches the network"
 msgstr "συνδέεται στο δίκτυο"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "uses a paid host, which may cost money"
 msgstr "χρησιμοποιεί διακομιστή επί πληρωμή, που μπορεί να κοστίσει χρήματα"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "runs a program"
 msgstr "εκτελεί ένα πρόγραμμα"
 
@@ -5638,6 +5856,11 @@ msgid "carry on, the limit of tool calls raised by {0}"
 msgstr "συνέχεια, με το όριο κλήσεων εργαλείων αυξημένο κατά {0}"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the limit of turns raised by {0}"
+msgstr "συνέχεια, με το όριο γύρων αυξημένο κατά {0}"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "συνέχεια"
 
@@ -5649,23 +5872,23 @@ msgstr "Ερώτηση {0} από {1}: {2}"
 msgid "Tool: {0}"
 msgstr "Εργαλείο: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Class: {0}"
 msgstr "Κατηγορία: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "Διεύθυνση: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"
 msgstr "Μοντέλο: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Host: {0}"
 msgstr "Διακομιστής: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Asked about every time: it can be allowed for this call only."
 msgstr "Γίνεται ερώτηση κάθε φορά: μπορεί να επιτραπεί μόνο για αυτή την κλήση."
 
@@ -5704,6 +5927,23 @@ msgstr "Η ερώτηση απαντήθηκε αλλού."
 #: src/cli/approver.py
 msgid "The question expired."
 msgstr "Η ερώτηση έληξε."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Waiting for an answer in Tureen’s window until {0}."
+msgstr "Αναμονή για απάντηση στο παράθυρο του Tureen έως τις {0}."
+
+#: src/cli/approver.py
+msgid "Waiting for an answer in Tureen’s window."
+msgstr "Αναμονή για απάντηση στο παράθυρο του Tureen."
+
+#: src/cli/approver.py
+msgid "The question was answered in Tureen’s window."
+msgstr "Η ερώτηση απαντήθηκε στο παράθυρο του Tureen."
+
+#: src/cli/runner.py
+msgid "Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was closed unanswered."
+msgstr "Δεν ήταν δυνατό να ερωτηθεί κανείς: κανένα παράθυρο του Tureen δεν είναι ανοιχτό και δεν ήταν δυνατό να σταλεί ειδοποίηση. Η ερώτηση έκλεισε αναπάντητη."
 
 #: src/cli/approver.py
 msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
@@ -6254,6 +6494,80 @@ msgstr "Δώστε μια προτροπή: ως όρισμα, στην τυπι
 msgid "There is no tool named {0}. tureen tools list gives the tools."
 msgstr "Δεν υπάρχει εργαλείο με όνομα {0}. Το tureen tools list δίνει τα εργαλεία."
 
+#: src/cli/run.py
+msgid "Give a model a task to work on with Tureen’s tools"
+msgstr "Αναθέστε σε ένα μοντέλο μια εργασία να δουλέψει με τα εργαλεία του Tureen"
+
+#: src/cli/run.py
+msgid "Give the orchestrator a task, and print its answer once it is done. It works in turns, calling Tureen’s tools; each turn and each call is shown on standard error as it comes. Each call is asked about on the terminal, or refused when there is none, unless --yes allows its class. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT."
+msgstr "Αναθέστε μια εργασία στον ενορχηστρωτή και τυπώστε την απάντησή του μόλις τελειώσει. Δουλεύει σε γύρους, καλώντας τα εργαλεία του Tureen· κάθε γύρος και κάθε κλήση εμφανίζονται στο τυπικό σφάλμα καθώς έρχονται. Για κάθε κλήση γίνεται ερώτηση στο τερματικό, ή απορρίπτεται όταν δεν υπάρχει, εκτός αν το --yes επιτρέπει την κλάση της. Η τυπική είσοδος διαβάζεται όποτε δεν είναι τερματικό (δώστε < /dev/null όπου είναι σωλήνας που έμεινε ανοιχτός): ό,τι περιέχει έρχεται πρώτο, μετά μια κενή γραμμή, μετά το PROMPT."
+
+#: src/cli/run.py
+msgid "The task"
+msgstr "Η εργασία"
+
+#: src/cli/run.py
+msgid "NAMES"
+msgstr "ΟΝΟΜΑΤΑ"
+
+#: src/cli/run.py
+msgid "The tools the model may call, their names parted by commas, as tureen tools list gives them; all for every tool, none for none. Without it, all of Tureen’s tools"
+msgstr "Τα εργαλεία που μπορεί να καλέσει το μοντέλο, τα ονόματά τους χωρισμένα με κόμματα, όπως τα δίνει το tureen tools list· all για κάθε εργαλείο, none για κανένα. Χωρίς αυτό, όλα τα εργαλεία του Tureen"
+
+#: src/cli/run.py
+msgid "What to tell the model besides the rules Tureen gives it, in place of the setting agent.system_prompt"
+msgstr "Τι να ειπωθεί στο μοντέλο πέρα από τους κανόνες που του δίνει το Tureen, στη θέση της ρύθμισης agent.system_prompt"
+
+#: src/cli/run.py
+msgid "The most turns the model may take before it is asked whether to go on: no more than the setting limits.max_turns"
+msgstr "Οι περισσότεροι γύροι που μπορεί να κάνει το μοντέλο πριν ερωτηθεί αν θα συνεχίσει: όχι περισσότεροι από τη ρύθμιση limits.max_turns"
+
+#: src/cli/run.py
+msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "Το --no-log δεν μπορεί να δοθεί με το run: μια εκτέλεση κρατιέται πάντα, ώστε να μπορεί κανείς να δει τι έκανε. Κρατιέται στη δραστηριότητα, ή στο ιστορικό με το --save."
+
+#: src/cli/run.py
+msgid "--tools takes tool names parted by commas, or all, or none."
+msgstr "Το --tools παίρνει ονόματα εργαλείων χωρισμένα με κόμματα, ή all, ή none."
+
+#: src/cli/run.py
+msgid "--max-turns is a whole number, 1 or more."
+msgstr "Το --max-turns είναι ακέραιος αριθμός, 1 ή περισσότερο."
+
+#: src/cli/run.py
+msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
+msgstr "Κανένα μοντέλο δεν είναι δεμένο στον ρόλο orchestrator. Ονομάστε ένα με --host και --model, ή έναν ρόλο με --role, ή δέστε τον ρόλο στο παράθυρο του Tureen."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The task is larger than {0}, the most one request can carry."
+msgstr "Η εργασία είναι μεγαλύτερη από {0}, το μέγιστο που μπορεί να μεταφέρει ένα αίτημα."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "{0} cannot call tools. Give --tools none to run it with none."
+msgstr "Το {0} δεν μπορεί να καλέσει εργαλεία. Δώστε --tools none για να το εκτελέσετε χωρίς."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
+msgstr "Το --max-turns μπορεί μόνο να χαμηλώσει το όριο γύρων, που είναι {0} για μια εντολή."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The run cannot be asked: {0}"
+msgstr "Η εκτέλεση δεν μπορεί να ζητηθεί: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "The run’s answer could not be read: {0}"
+msgstr "Η απάντηση της εκτέλεσης δεν μπόρεσε να διαβαστεί: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "calling {0}"
+msgstr "κλήση του {0}"
+
 #: src/cli/chat.py
 msgid "{0} cannot call tools, so --tool cannot be given for it."
 msgstr "Το {0} δεν μπορεί να καλέσει εργαλεία, οπότε το --tool δεν μπορεί να δοθεί για αυτό."
@@ -6345,6 +6659,10 @@ msgstr "Δεν παραλήφθηκε. Στείλτε το ξανά."
 #: src/cli/service.py
 msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
 msgstr "Αυτή η εντολή ξεκίνησε από τον πράκτορα του Tureen, και μια τέτοια εντολή μπορεί μόνο να διαβάζει: δεν μπορεί να ξεκινήσει εκτέλεση ούτε να αλλάξει τίποτα."
+
+#: src/cli/service.py
+msgid "Only Tureen’s window, or the command that started the run, may answer its question."
+msgstr "Μόνο το παράθυρο του Tureen ή η εντολή που ξεκίνησε την εκτέλεση μπορεί να απαντήσει στην ερώτησή της."
 
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"
@@ -6505,6 +6823,18 @@ msgstr "απορρίφθηκε πριν ξεκινήσει"
 #: src/cli/history.py
 msgid "stopped at a limit"
 msgstr "σταμάτησε σε όριο"
+
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr "σταμάτησε: μια ερώτηση δεν απαντήθηκε"
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr "σταμάτησε: κόλλησε σε βρόχο"
+
+#: src/run_words.py
+msgid "stopped: its context was full"
+msgstr "σταμάτησε: το πλαίσιό της γέμισε"
 
 #: src/cli/history.py
 msgid "failed"
@@ -6952,3 +7282,1139 @@ msgstr "Η εργασία σταμάτησε από αλλού: στο παρά�
 #: src/cli/collections.py
 msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
 msgstr "Η υπηρεσία παρασκηνίου του Tureen δεν απάντησε όταν της ζητήθηκε να σταματήσει την εργασία, οπότε δεν είναι γνωστό αν σταμάτησε."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} on {1} is not among the allowed models."
+msgstr "Το {0} στο {1} δεν είναι στα επιτρεπόμενα μοντέλα."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a chat model of {1}."
+msgstr "Το {0} δεν είναι μοντέλο συνομιλίας του {1}."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a decision model of {1}."
+msgstr "Το {0} δεν είναι μοντέλο αποφάσεων του {1}."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not an image model of {1}."
+msgstr "Το {0} δεν είναι μοντέλο εικόνων του {1}."
+
+#: src/engine/roles.py
+msgid "A profile’s list of allowed models cannot be cleared; an empty list allows nothing."
+msgstr "Η λίστα επιτρεπόμενων μοντέλων ενός προφίλ δεν μπορεί να διαγραφεί· μια κενή λίστα δεν επιτρέπει τίποτα."
+
+#: src/preferences.py
+msgid "The model each role uses, in every session that does not choose its own."
+msgstr "Το μοντέλο που χρησιμοποιεί κάθε ρόλος, σε κάθε συνεδρία που δεν επιλέγει δικό της."
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Chat"
+msgstr "Συνομιλία"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Decision"
+msgstr "Απόφαση"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Image"
+msgstr "Εικόνα"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Embedding"
+msgstr "Ενσωμάτωση"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one for {1}."
+msgstr "Ο ρόλος {0} δεν έχει μοντέλο. Επιλέξτε ένα για το {1}."
+
+#: src/widgets/chat_view.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "Chosen: {0} on {1}. Sent once every question here is answered."
+msgstr "Επιλέχθηκε: {0} στο {1}. Αποστέλλεται μόλις απαντηθεί κάθε ερώτηση εδώ."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this session"
+msgstr "Απαντήθηκε: {0} στο {1}, για αυτή τη συνεδρία"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this run"
+msgstr "Απαντήθηκε: {0} στο {1}, για αυτή την εκτέλεση"
+
+#: src/widgets/approval_card.py
+msgid "For this run"
+msgstr "Για αυτή την εκτέλεση"
+
+#: src/widgets/approval_card.py
+msgid "Model needed"
+msgstr "Απαιτείται μοντέλο"
+
+#: src/widgets/approval_card.py
+msgid "Waiting for a model"
+msgstr "Αναμονή για μοντέλο"
+
+#: src/widgets/approval_card.py
+msgid "Use"
+msgstr "Χρήση"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Host for {0}"
+msgstr "Διακομιστής για {0}"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Model for {0}"
+msgstr "Μοντέλο για {0}"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Host"
+msgstr "Επιλέξτε διακομιστή"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Model"
+msgstr "Επιλέξτε μοντέλο"
+
+#: src/widgets/session_guards.py
+msgid "Models"
+msgstr "Μοντέλα"
+
+#: src/widgets/session_guards.py
+msgid "Asking"
+msgstr "Ερωτήσεις"
+
+#: src/widgets/session_guards.py
+msgid "Only These Models"
+msgstr "Μόνο αυτά τα μοντέλα"
+
+#: src/widgets/session_guards.py
+msgid "This session may use only the models chosen here."
+msgstr "Αυτή η συνεδρία μπορεί να χρησιμοποιεί μόνο τα μοντέλα που επιλέγονται εδώ."
+
+#: src/widgets/session_guards.py
+msgid "the model to add"
+msgstr "το μοντέλο προς προσθήκη"
+
+#: src/widgets/session_guards.py
+msgid "Add Model"
+msgstr "Προσθήκη μοντέλου"
+
+#: src/widgets/session_guards.py
+msgid "Default: none"
+msgstr "Προεπιλογή: κανένα"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Default: {0} on {1}"
+msgstr "Προεπιλογή: {0} στο {1}"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Every model of {0}"
+msgstr "Κάθε μοντέλο του {0}"
+
+#: src/widgets/session_guards.py
+msgid "Every model"
+msgstr "Κάθε μοντέλο"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Remove {0} on {1}"
+msgstr "Αφαίρεση {0} στο {1}"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
+msgstr "Το επόμενο αίτημα δεν στάλθηκε: με {0} διακριτικά για την απάντηση θα χρειαζόταν περίπου {1} διακριτικά, και το πλαίσιο του μοντέλου χωράει {2}."
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: it would need about {0} tokens, and the model’s context holds {1}."
+msgstr "Το επόμενο αίτημα δεν στάλθηκε: θα χρειαζόταν περίπου {0} διακριτικά, και το πλαίσιο του μοντέλου χωράει {1}."
+
+#: src/agent/loop.py
+msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
+msgstr "Η απάντηση του μοντέλου κόπηκε στο όριο μήκους της ενώ έγραφε μια κλήση εργαλείου, ακόμη και αφού ενημερώθηκε."
+
+#: src/settings_registry.py
+msgid "Maximum reply length (tokens)"
+msgstr "Μέγιστο μήκος απάντησης (διακριτικά)"
+
+#: src/settings_registry.py
+msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
+msgstr "Πόσα διακριτικά μπορεί να έχει κάθε απάντηση του ενορχηστρωτή ενός πράκτορα. Το 0 ή το κενό το αφήνει στον διακομιστή."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0} of a ${1} budget"
+msgstr "Δαπανήθηκαν έως τώρα: ${0} από προϋπολογισμό ${1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0}"
+msgstr "Δαπανήθηκαν έως τώρα: ${0}"
+
+#: src/widgets/agent_view.py
+msgid "Some of what the run used has no known cost: its host did not say, and it lists no prices."
+msgstr "Μέρος όσων χρησιμοποίησε η εκτέλεση δεν έχει γνωστό κόστος: ο διακομιστής του δεν το ανέφερε και δεν παραθέτει τιμές."
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
+msgstr "Η απάντηση κόπηκε στο όριο μήκους της ενώ έγραφε μια κλήση εργαλείου, οπότε καμία κλήση της δεν εκτελέστηκε."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
+msgstr "Αυτό το αίτημα γεμίζει περίπου το {percent} του πλαισίου του μοντέλου: περίπου {used} από τα {limit} διακριτικά του."
+
+#: src/agent/summary.py
+msgid "Earlier work was summarised, and the next request still does not fit."
+msgstr "Η προηγούμενη εργασία συνοψίστηκε, και το επόμενο αίτημα εξακολουθεί να μη χωράει."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
+msgstr "Ο διακομιστής απέρριψε το αίτημα ως πολύ μεγάλο για το πλαίσιο του μοντέλου, ακόμη και αφού συνοψίστηκε η προηγούμενη εργασία: {0}"
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
+msgstr "Ο διακομιστής απέρριψε το αίτημα ως πολύ μεγάλο για το πλαίσιο του μοντέλου, και δεν υπήρχε προηγούμενη εργασία για σύνοψη: {0}"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
+msgstr "Η προηγούμενη εργασία δεν μπόρεσε να συνοψιστεί ώστε να χωρά στο πλαίσιο του μοντέλου: το μοντέλο δεν έδωσε σύνοψη."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "Earlier work could not be summarised to fit the model’s context: {0}"
+msgstr "Η προηγούμενη εργασία δεν μπόρεσε να συνοψιστεί ώστε να χωρά στο πλαίσιο του μοντέλου: {0}"
+
+#: src/widgets/timeline.py
+msgid "Earlier work was summarised to fit the model’s context."
+msgstr "Η προηγούμενη εργασία συνοψίστηκε ώστε να χωρά στο πλαίσιο του μοντέλου."
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
+msgstr "Η προηγούμενη εργασία συνοψίστηκε ώστε να χωρά στο πλαίσιο του μοντέλου: περίπου {0} διακριτικά έγιναν περίπου {1}."
+
+#: src/widgets/timeline.py
+msgid "Show the summary"
+msgstr "Εμφάνιση της σύνοψης"
+
+#: src/widgets/timeline.py
+msgid "Summary of earlier work"
+msgstr "Σύνοψη της προηγούμενης εργασίας"
+
+#: src/widgets/agent_view.py
+msgid "Summarising earlier work"
+msgstr "Σύνοψη προηγούμενης εργασίας"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
+msgstr "Η προηγούμενη εργασία δεν μπόρεσε να συνοψιστεί ώστε να χωρά στο πλαίσιο του μοντέλου: ακόμη και συντομευμένη, είναι πολύ μεγάλη για να σταλεί."
+
+#: src/widgets/timeline.py
+msgid "The summary was cut off at its length limit."
+msgstr "Η σύνοψη κόπηκε στο όριο μήκους της."
+
+#: src/activity_window.py
+#: src/activity_window.ui
+#: src/window.ui
+msgid "Activity"
+msgstr "Δραστηριότητα"
+
+#: src/activity_window.py
+msgid "Tool Run"
+msgstr "Εκτέλεση εργαλείου"
+
+#: src/activity_window.py
+msgid "Agent Run"
+msgstr "Εκτέλεση πράκτορα"
+
+#: src/activity_window.py
+msgid "From a command"
+msgstr "Από εντολή"
+
+#: src/activity_window.py
+msgid "Kept for ever: nothing here is removed by its age."
+msgstr "Φυλάσσεται για πάντα: τίποτα εδώ δεν αφαιρείται λόγω παλαιότητας."
+
+#: src/activity_window.py
+msgid "Keep in History"
+msgstr "Διατήρηση στο ιστορικό"
+
+#: src/activity_window.py
+msgid "Kept in the history"
+msgstr "Διατηρήθηκε στο ιστορικό"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "The activity could not be read: {0}"
+msgstr "Δεν ήταν δυνατή η ανάγνωση της δραστηριότητας: {0}"
+
+#: src/run_words.py
+msgid "cost not known"
+msgstr "άγνωστο κόστος"
+
+#: src/run_words.py
+msgid "no cost"
+msgstr "χωρίς κόστος"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}, and some cost not known"
+msgstr "${0}, και κάποιο κόστος άγνωστο"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}"
+msgstr "${0}"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "Kept for {0} day after it was last active, then removed."
+msgid_plural "Kept for {0} days after it was last active, then removed."
+msgstr[0] "Φυλάσσεται για {0} ημέρα μετά την τελευταία δραστηριότητα και μετά αφαιρείται."
+msgstr[1] "Φυλάσσεται για {0} ημέρες μετά την τελευταία δραστηριότητα και μετά αφαιρείται."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this variable needs a value."
+msgstr "{field}: αυτή η μεταβλητή χρειάζεται τιμή."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a JSON object."
+msgstr "{field}: πρέπει να είναι αντικείμενο JSON."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be refuse or fail."
+msgstr "{field}: πρέπει να είναι refuse ή fail."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this field is needed."
+msgstr "{field}: αυτό το πεδίο απαιτείται."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a whole number: 1 for this version of Tureen."
+msgstr "{field}: πρέπει να είναι ακέραιος αριθμός: 1 για αυτή την έκδοση του Tureen."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be text."
+msgstr "{field}: πρέπει να είναι κείμενο."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must not be empty."
+msgstr "{field}: δεν πρέπει να είναι κενό."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be one line."
+msgstr "{field}: πρέπει να είναι μία γραμμή."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a list."
+msgstr "{field}: πρέπει να είναι λίστα."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be an object."
+msgstr "{field}: πρέπει να είναι αντικείμενο."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be an object of hostId and model."
+msgstr "{field}: πρέπει να είναι αντικείμενο με hostId και model."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: names a model on no host."
+msgstr "{field}: ονομάζει μοντέλο χωρίς διακομιστή."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe has steps or a prompt, not both."
+msgstr "{field}: μια συνταγή έχει βήματα ή προτροπή, όχι και τα δύο."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe needs steps or a prompt."
+msgstr "{field}: μια συνταγή χρειάζεται βήματα ή προτροπή."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a system prompt goes with a prompt, not with steps."
+msgstr "{field}: μια προτροπή συστήματος συνοδεύει προτροπή, όχι βήματα."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe has no such field."
+msgstr "{field}: μια συνταγή δεν έχει τέτοιο πεδίο."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no such field here."
+msgstr "{field}: δεν υπάρχει τέτοιο πεδίο εδώ."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a variable’s name begins with a letter or _ and holds only letters, digits and _, at most 64 of them."
+msgstr "{field}: το όνομα μιας μεταβλητής αρχίζει με γράμμα ή _ και περιέχει μόνο γράμματα, ψηφία και _, το πολύ 64."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this is named twice."
+msgstr "{field}: αυτό αναφέρεται δύο φορές."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the type is one of text, number, yes_no, choice and file."
+msgstr "{field}: ο τύπος είναι ένας από text, number, yes_no, choice και file."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this variable is declared and never used."
+msgstr "{field}: αυτή η μεταβλητή δηλώνεται και δεν χρησιμοποιείται ποτέ."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
+msgstr "{field}: επιτρέπει ό,τι δεν επιτρέπουν τα επιτρεπόμενα μοντέλα, και μια συνταγή μπορεί μόνο να τα περιορίσει."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be null or an object of hostId and model."
+msgstr "{field}: πρέπει να είναι null ή αντικείμενο με hostId και model."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this recipe may not use."
+msgstr "{field}: δεσμεύει τον ρόλο σε μοντέλο που αυτή η συνταγή δεν μπορεί να χρησιμοποιήσει."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the recipe has no variable of this name."
+msgstr "{field}: η συνταγή δεν έχει μεταβλητή με αυτό το όνομα."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: only a choice variable has choices."
+msgstr "{field}: μόνο μια μεταβλητή choice έχει επιλογές."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a file variable has no default, so that a recipe never reads a file its author chose."
+msgstr "{field}: μια μεταβλητή file δεν έχει προεπιλογή, ώστε μια συνταγή να μη διαβάζει ποτέ αρχείο που επέλεξε ο συντάκτης της."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this is not one of the choices."
+msgstr "{field}: αυτό δεν είναι μία από τις επιλογές."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this does not fit the type {type}."
+msgstr "{field}: αυτό δεν ταιριάζει στον τύπο {type}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
+msgstr "{field}: είναι {size} KiB, και μια συνταγή μπορεί να έχει το πολύ {most} KiB."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: αυτή η συνταγή φτιάχτηκε από νεότερη έκδοση του Tureen (μορφή {format}). Ενημερώστε το Tureen για να τη χρησιμοποιήσετε."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must hold at most {most} characters."
+msgstr "{field}: πρέπει να έχει το πολύ {most} χαρακτήρες."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: may hold at most {most} items."
+msgstr "{field}: μπορεί να έχει το πολύ {most} στοιχεία."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a choice variable needs a list of choices: 1 to {most}, each one different text."
+msgstr "{field}: μια μεταβλητή choice χρειάζεται λίστα επιλογών: 1 έως {most}, η καθεμία διαφορετικό κείμενο."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {tool} is not among the recipe’s tools."
+msgstr "{field}: το {tool} δεν είναι στα εργαλεία της συνταγής."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no tool named {tool}."
+msgstr "{field}: δεν υπάρχει εργαλείο με όνομα {tool}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: these do not fit {tool}: {reason}"
+msgstr "{field}: αυτά δεν ταιριάζουν στο {tool}: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no role named {name}."
+msgstr "{field}: δεν υπάρχει ρόλος με όνομα {name}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {handle} names no result of a step before this one."
+msgstr "{field}: το {handle} δεν ονομάζει αποτέλεσμα βήματος πριν από αυτό."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is not a JSON Schema an answer can be checked against: {reason}"
+msgstr "{field}: δεν είναι JSON Schema με το οποίο μπορεί να ελεγχθεί μια απάντηση: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds a hidden character, U+{code}. Remove it."
+msgstr "{field}: περιέχει κρυφό χαρακτήρα, U+{code}. Αφαιρέστε τον."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {reason}"
+msgstr "{field}: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the variable {name} is used here and not declared."
+msgstr "{field}: η μεταβλητή {name} χρησιμοποιείται εδώ και δεν έχει δηλωθεί."
+
+#: src/engine/recipes.py
+#, python-brace-format
+msgid "{field}: another recipe is named {name}."
+msgstr "{field}: μια άλλη συνταγή ονομάζεται {name}."
+
+#: src/engine/recipes.py
+msgid "There is no such recipe."
+msgstr "Δεν υπάρχει τέτοια συνταγή."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is nested more than {most} levels deep."
+msgstr "{field}: είναι εμφωλευμένο σε βάθος πάνω από {most} επίπεδα."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds a value JSON cannot hold, such as NaN or Infinity."
+msgstr "{field}: περιέχει τιμή που δεν χωρά σε JSON, όπως NaN ή Infinity."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds text that is not valid Unicode."
+msgstr "{field}: περιέχει κείμενο που δεν είναι έγκυρο Unicode."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: names a host that does not exist."
+msgstr "{field}: ονομάζει διακομιστή που δεν υπάρχει."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must not begin or end with a space."
+msgstr "{field}: δεν πρέπει να αρχίζει ή να τελειώνει με κενό."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is not in Unicode’s composed form (NFC). Save it again as NFC."
+msgstr "{field}: δεν είναι στη σύνθετη μορφή του Unicode (NFC). Αποθηκεύστε το ξανά ως NFC."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a host’s id, or null for any host."
+msgstr "{field}: πρέπει να είναι το αναγνωριστικό ενός διακομιστή, ή null για οποιονδήποτε."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a model’s name, or null for any model on the host."
+msgstr "{field}: πρέπει να είναι όνομα μοντέλου, ή null για οποιοδήποτε μοντέλο του διακομιστή."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: braces are opened inside braces: a placeholder may not stand inside a handle, nor a handle inside a placeholder."
+msgstr "{field}: ανοίγουν άγκιστρα μέσα σε άγκιστρα: ένα σύμβολο κράτησης θέσης δεν μπαίνει μέσα σε αναφορά, ούτε αναφορά μέσα σε σύμβολο κράτησης θέσης."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: hostId and model must each be text."
+msgstr "{field}: τα hostId και model πρέπει να είναι κείμενο."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a handle’s reference is written as it is, and may not hold a placeholder."
+msgstr "{field}: η αναφορά γράφεται όπως είναι και δεν μπορεί να περιέχει σύμβολο κράτησης θέσης."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is more to fix than these {most} findings."
+msgstr "{field}: υπάρχουν περισσότερα να διορθωθούν από αυτά τα {most} ευρήματα."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a key is never filled, so it may not hold a placeholder."
+msgstr "{field}: ένα κλειδί δεν συμπληρώνεται ποτέ, οπότε δεν μπορεί να περιέχει σύμβολο κράτησης θέσης."
+
+#: src/engine/engine.py
+#, python-brace-format
+msgid "This recipe cannot run here: {0}"
+msgstr "Αυτή η συνταγή δεν μπορεί να εκτελεστεί εδώ: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The answer does not fit the recipe’s result: {0}"
+msgstr "Η απάντηση δεν ταιριάζει με το αποτέλεσμα της συνταγής: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "A call to {0} needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "Μια κλήση στο {0} χρειαζόταν απάντηση και κανείς δεν μπορούσε να τη δώσει, και η συνταγή λέει τότε να αποτύχει."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "There is no recipe {0}."
+msgstr "Δεν υπάρχει συνταγή {0}."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "This recipe cannot run: {0}"
+msgstr "Αυτή η συνταγή δεν μπορεί να εκτελεστεί: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "{field}: name one of the files sent with the run, as attachment#1 for the first."
+msgstr "{field}: ονομάστε ένα από τα αρχεία που στάλθηκαν με την εκτέλεση, π.χ. attachment#1 για το πρώτο."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) cannot run: its tool is not among the tools this run may use."
+msgstr "Το βήμα {0} ({1}) δεν μπορεί να εκτελεστεί: το εργαλείο του δεν είναι ανάμεσα σε αυτά που μπορεί να χρησιμοποιήσει αυτή η εκτέλεση."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) failed: {2}"
+msgstr "Το βήμα {0} ({1}) απέτυχε: {2}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "Το βήμα {0} ({1}) χρειαζόταν απάντηση και κανείς δεν μπορούσε να τη δώσει, και η συνταγή λέει τότε να αποτύχει."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0}, nobody could raise it, and the recipe says to fail then."
+msgstr "Η εκτέλεση έφτασε το όριο {0}, κανείς δεν μπορούσε να το αυξήσει, και η συνταγή λέει τότε να αποτύχει."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
+msgstr "Το βήμα {0} ({1}) έφτασε το όριο {2}, κανείς δεν μπορούσε να το αυξήσει, και η συνταγή λέει τότε να αποτύχει."
+
+#: src/widgets/recipe_dialogs.py
+msgid "Asking and limits"
+msgstr "Ερωτήσεις και όρια"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "Bound by the recipe: {0} on {1}"
+msgstr "Δεσμευμένο από τη συνταγή: {0} στο {1}"
+
+#: src/widgets/recipe_form.py
+msgid "Changes"
+msgstr "Αλλάζει"
+
+#: src/widgets/recipe_form.py
+msgid "Choose File…"
+msgstr "Επιλογή αρχείου…"
+
+#: src/widgets/recipe_list.py
+msgid "Delete Recipe?"
+msgstr "Διαγραφή συνταγής;"
+
+#: src/widgets/recipe_list.py
+msgid "Delete…"
+msgstr "Διαγραφή…"
+
+#: src/widgets/recipe_list.py
+msgid "Enter a new name for this recipe."
+msgstr "Εισαγάγετε νέο όνομα για αυτή τη συνταγή."
+
+#: src/export.py
+msgid "Export Recipe"
+msgstr "Εξαγωγή συνταγής"
+
+#: src/widgets/recipe_form.py
+msgid "File"
+msgstr "Αρχείο"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Form"
+msgstr "Μορφή"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import"
+msgstr "Εισαγωγή"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import Recipe"
+msgstr "Εισαγωγή συνταγής"
+
+#: src/widgets/recipe_list.py
+msgid "Import Recipe…"
+msgstr "Εισαγωγή συνταγής…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Label"
+msgstr "Ετικέτα"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "Make {0} a variable"
+msgstr "Να γίνει το {0} μεταβλητή"
+
+#: src/widgets/recipe_form.py
+msgid "No file chosen"
+msgstr "Δεν επιλέχθηκε αρχείο"
+
+#: src/widgets/recipe_form.py
+msgid "Number"
+msgstr "Αριθμός"
+
+#: src/widgets/agent_view.py
+msgid "Only a finished run with a call that succeeded can be saved as steps."
+msgstr "Μόνο μια ολοκληρωμένη εκτέλεση με κλήση που πέτυχε μπορεί να αποθηκευτεί ως βήματα."
+
+#: src/widgets/recipe_list.py
+#, python-brace-format
+msgid "Permanently delete the recipe “{0}”?"
+msgstr "Οριστική διαγραφή της συνταγής «{0}»;"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Recipe"
+msgstr "Συνταγή"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe actions"
+msgstr "Ενέργειες συνταγής"
+
+#: src/export.py
+msgid "Recipe exported"
+msgstr "Η συνταγή εξήχθη"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe imported"
+msgstr "Η συνταγή εισήχθη"
+
+#: src/widgets/agent_view.py
+msgid "Recipe saved"
+msgstr "Η συνταγή αποθηκεύτηκε"
+
+#: src/widgets/recipe_list.py
+msgid "Recipes"
+msgstr "Συνταγές"
+
+#: src/widgets/recipe_list.py
+msgid "Rename Recipe"
+msgstr "Μετονομασία συνταγής"
+
+#: src/widgets/recipe_list.py
+msgid "Rename…"
+msgstr "Μετονομασία…"
+
+#: src/widgets/agent_view.py
+msgid "Save Run as Recipe…"
+msgstr "Αποθήκευση εκτέλεσης ως συνταγής…"
+
+#: src/widgets/agent_view.py
+msgid "Save Task as Recipe…"
+msgstr "Αποθήκευση εργασίας ως συνταγής…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Save as Recipe"
+msgstr "Αποθήκευση ως συνταγής"
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, which no saved step made: the result of a call that is not kept, or of an earlier run. These steps cannot be saved as a recipe."
+msgstr "Το βήμα {0} ({1}) χρησιμοποιεί το {2}, που δεν το έφτιαξε κανένα αποθηκευμένο βήμα: το αποτέλεσμα κλήσης που δεν κρατήθηκε ή προηγούμενης εκτέλεσης. Αυτά τα βήματα δεν μπορούν να αποθηκευτούν ως συνταγή."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Step {0}: {1}"
+msgstr "Βήμα {0}: {1}"
+
+#: src/widgets/recipe_form.py
+msgid "Steps"
+msgstr "Βήματα"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one here, or the run asks for one when it needs it."
+msgstr "Ο ρόλος {0} δεν έχει μοντέλο. Επιλέξτε ένα εδώ, αλλιώς η εκτέλεση θα ζητήσει ένα όταν το χρειαστεί."
+
+
+#: src/export.py
+msgid "This file is not JSON."
+msgstr "Αυτό το αρχείο δεν είναι JSON."
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is not JSON: line {0}, column {1}."
+msgstr "Αυτό το αρχείο δεν είναι JSON: γραμμή {0}, στήλη {1}."
+
+#: src/export.py
+msgid "This file is not text in UTF-8."
+msgstr "Αυτό το αρχείο δεν είναι κείμενο σε UTF-8."
+
+#: src/widgets/recipe_list.py
+msgid "This recipe no longer exists."
+msgstr "Αυτή η συνταγή δεν υπάρχει πια."
+
+#: src/widgets/recipe_form.py
+msgid "Tightens"
+msgstr "Αυστηροποιεί"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Variable name"
+msgstr "Όνομα μεταβλητής"
+
+#: src/widgets/recipe_form.py
+msgid "Variables"
+msgstr "Μεταβλητές"
+
+#: src/widgets/recipe_form.py
+msgid "What the checks found"
+msgstr "Τι βρήκαν οι έλεγχοι"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Write {{name}} where a value is to be given when the recipe runs: each one becomes a variable."
+msgstr "Γράψτε {{name}} όπου θα δίνεται τιμή όταν εκτελείται η συνταγή: το καθένα γίνεται μεταβλητή."
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0} on {1}"
+msgstr "{0} στο {1}"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "{0}, by default {1}"
+msgstr "{0}, προεπιλογή {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0}, was {1}"
+msgstr "{0}, ήταν {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{field}: write a number."
+msgstr "{field}: γράψτε έναν αριθμό."
+
+#: src/widgets/agent_view.py
+msgid "A recipe’s fixed steps ran here: their arguments were filled in, so this run cannot be saved as steps again."
+msgstr "Εδώ εκτελέστηκαν τα σταθερά βήματα μιας συνταγής: τα ορίσματά τους συμπληρώθηκαν, οπότε αυτή η εκτέλεση δεν μπορεί να αποθηκευτεί ξανά ως βήματα."
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, but step {3} ({4}) stored results whose handles are not known, so a recipe could not number it. These steps cannot be saved as a recipe."
+msgstr "Το βήμα {0} ({1}) χρησιμοποιεί το {2}, αλλά το βήμα {3} ({4}) αποθήκευσε αποτελέσματα με άγνωστα αναγνωριστικά, οπότε μια συνταγή δεν θα μπορούσε να το αριθμήσει. Αυτά τα βήματα δεν μπορούν να αποθηκευτούν ως συνταγή."
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}): the argument {2} holds {3} as it was written, which a recipe would read as a variable. Make the argument a variable, or these steps cannot be saved as a recipe."
+msgstr "Βήμα {0} ({1}): το όρισμα {2} περιέχει το {3} όπως γράφτηκε, το οποίο μια συνταγή θα διάβαζε ως μεταβλητή. Κάντε το όρισμα μεταβλητή, αλλιώς αυτά τα βήματα δεν μπορούν να αποθηκευτούν ως συνταγή."
+
+#: src/widgets/recipe_form.py
+msgid "The role orchestrator has no model, and a prompt’s run asks it first: choose a model for it here to run this recipe."
+msgstr "Ο ρόλος orchestrator δεν έχει μοντέλο, και η εκτέλεση μιας προτροπής τον ρωτά πρώτα: επιλέξτε εδώ ένα μοντέλο για αυτόν ώστε να εκτελέσετε αυτή τη συνταγή."
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a recipe."
+msgstr "Αυτό το αρχείο είναι μεγαλύτερο από {0} KiB: δεν μπορεί να είναι συνταγή."
+
+#: src/export.py
+msgid "This file is not a recipe."
+msgstr "Αυτό το αρχείο δεν είναι συνταγή."
+
+#: src/widgets/agent_view.py
+msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
+msgstr "Αυτή η συνταγή άλλαξε από τότε που εμφανίστηκε. Εμφανίζεται ξανά όπως είναι τώρα: ελέγξτε την και εκτελέστε την ξανά."
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are switched off: {0}"
+msgstr "Αυτή η συνταγή χρειάζεται εργαλεία που είναι απενεργοποιημένα: {0}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: the file {0} could not be read: {1}"
+msgstr "{field}: δεν ήταν δυνατή η ανάγνωση του αρχείου {0}: {1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{field}: το {0} είναι μεγαλύτερο από {1}, το μέγιστο για ένα αρχείο που αποστέλλεται στο Tureen."
+
+#: src/cli/recipe.py
+msgid "List, show, run, import and export recipes"
+msgstr "Λίστα, εμφάνιση, εκτέλεση, εισαγωγή και εξαγωγή συνταγών"
+
+#: src/cli/recipe.py
+msgid "Tureen’s recipes: fixed steps replayed with no model, or a prompt a model works on with Tureen’s tools, each with variables. They are made and changed in Tureen’s window, and moved as JSON files."
+msgstr "Οι συνταγές του Tureen: σταθερά βήματα που επαναλαμβάνονται χωρίς μοντέλο, ή μια προτροπή πάνω στην οποία δουλεύει ένα μοντέλο με τα εργαλεία του Tureen, η καθεμία με μεταβλητές. Φτιάχνονται και αλλάζουν στο παράθυρο του Tureen, και μεταφέρονται ως αρχεία JSON."
+
+#: src/cli/recipe.py
+msgid "List the recipes"
+msgstr "Λίστα των συνταγών"
+
+#: src/cli/recipe.py
+msgid "List the recipes kept: each one’s name, form, how many variables it has, and its description."
+msgstr "Λίστα των συνταγών που κρατιούνται: το όνομα, η μορφή, πόσες μεταβλητές έχει και η περιγραφή της καθεμίας."
+
+#: src/cli/recipe.py
+msgid "Show a recipe"
+msgstr "Εμφάνιση μιας συνταγής"
+
+#: src/cli/recipe.py
+msgid "Show a recipe in words: its variables, roles, tools and settings, what it would tighten for a command, and its steps or its prompt."
+msgstr "Εμφάνιση μιας συνταγής με λόγια: οι μεταβλητές, οι ρόλοι, τα εργαλεία και οι ρυθμίσεις της, τι θα αυστηροποιούσε για μια εντολή, και τα βήματα ή η προτροπή της."
+
+#: src/cli/recipe.py
+msgid "The recipe’s name, as tureen recipe list gives it"
+msgstr "Το όνομα της συνταγής, όπως το δίνει το tureen recipe list"
+
+#: src/cli/recipe.py
+msgid "Run a recipe"
+msgstr "Εκτέλεση μιας συνταγής"
+
+#: src/cli/recipe.py
+msgid "Run a kept recipe, or one from a file, with its variables’ values, and print its answer once it is done. Its steps are shown on standard error as they come, and each call is asked about as tureen run asks. An argument that is a file, ends in .json or holds a slash is a file; else it is a recipe’s name. --file and --name say which."
+msgstr "Εκτέλεση μιας συνταγής που κρατιέται, ή μιας από αρχείο, με τις τιμές των μεταβλητών της, και εκτύπωση της απάντησής της μόλις τελειώσει. Τα βήματά της εμφανίζονται στο τυπικό σφάλμα καθώς έρχονται, και για κάθε κλήση γίνεται ερώτηση όπως ρωτά το tureen run. Ένα όρισμα που είναι αρχείο, τελειώνει σε .json ή περιέχει κάθετο είναι αρχείο· αλλιώς είναι όνομα συνταγής. Τα --file και --name ορίζουν ποιο."
+
+#: src/cli/recipe.py
+msgid "NAME|FILE"
+msgstr "ΟΝΟΜΑ|ΑΡΧΕΙΟ"
+
+#: src/cli/recipe.py
+msgid "A kept recipe’s name, or a recipe’s file"
+msgstr "Το όνομα μιας συνταγής που κρατιέται, ή το αρχείο μιας συνταγής"
+
+#: src/cli/recipe.py
+msgid "The argument is a file"
+msgstr "Το όρισμα είναι αρχείο"
+
+#: src/cli/recipe.py
+msgid "The argument is a recipe’s name"
+msgstr "Το όρισμα είναι όνομα συνταγής"
+
+#: src/cli/recipe.py
+msgid "NAME=VALUE"
+msgstr "ΟΝΟΜΑ=ΤΙΜΗ"
+
+#: src/cli/recipe.py
+msgid "A variable’s value: text, a number, yes or no, one of its choices, or @PATH for a file. Once for each variable"
+msgstr "Η τιμή μιας μεταβλητής: κείμενο, αριθμός, yes ή no, μία από τις επιλογές της, ή @PATH για αρχείο. Μία φορά για κάθε μεταβλητή"
+
+#: src/cli/recipe.py
+msgid "Print what would run, with the variables filled, and run nothing"
+msgstr "Εκτύπωση του τι θα εκτελούνταν, με τις μεταβλητές συμπληρωμένες, χωρίς να εκτελεστεί τίποτα"
+
+#: src/cli/recipe.py
+msgid "Import a recipe from a file"
+msgstr "Εισαγωγή μιας συνταγής από αρχείο"
+
+#: src/cli/recipe.py
+msgid "Check a recipe’s JSON file and keep it as a new recipe. What the checks find is said, and nothing is kept."
+msgstr "Έλεγχος του αρχείου JSON μιας συνταγής και διατήρησή του ως νέας συνταγής. Ό,τι βρίσκουν οι έλεγχοι λέγεται, και τίποτα δεν κρατιέται."
+
+#: src/cli/recipe.py
+msgid "The recipe’s file"
+msgstr "Το αρχείο της συνταγής"
+
+#: src/cli/recipe.py
+msgid "Only check it, and say what it would tighten: keep nothing"
+msgstr "Μόνο έλεγχος, και τι θα αυστηροποιούσε: να μην κρατηθεί τίποτα"
+
+#: src/cli/recipe.py
+msgid "Write a recipe out as a JSON file"
+msgstr "Εγγραφή μιας συνταγής ως αρχείου JSON"
+
+#: src/cli/recipe.py
+msgid "Write a recipe’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "Εγγραφή του εγγράφου μιας συνταγής ως JSON, όπως το εξάγει το παράθυρο: στην τυπική έξοδο, ή σε αρχείο με το -o."
+
+#: src/cli/recipe.py
+msgid "A new file, or a folder to write it to under the recipe’s name"
+msgstr "Ένα νέο αρχείο, ή ένας φάκελος όπου θα γραφτεί με το όνομα της συνταγής"
+
+#: src/cli/recipe.py
+msgid "--no-log cannot be given with recipe run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "Το --no-log δεν μπορεί να δοθεί με το recipe run: μια εκτέλεση κρατιέται πάντα, ώστε να μπορεί κανείς να δει τι έκανε. Κρατιέται στη δραστηριότητα, ή στο ιστορικό με το --save."
+
+#: src/cli/recipe.py
+msgid "This recipe is a prompt, and no model is bound to the role orchestrator, which runs it. Bind the role in Tureen’s window."
+msgstr "Αυτή η συνταγή είναι προτροπή, και κανένα μοντέλο δεν είναι δεμένο στον ρόλο orchestrator, που την εκτελεί. Δέστε τον ρόλο στο παράθυρο του Tureen."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "There is no recipe named {0}. tureen recipe list gives the recipes."
+msgstr "Δεν υπάρχει συνταγή με όνομα {0}. Το tureen recipe list δίνει τις συνταγές."
+
+#: src/cli/recipe.py
+msgid "Not bound"
+msgstr "Δεν είναι δεμένος"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe"
+msgstr "{0}, ορισμένο από τη συνταγή"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} ({1})"
+msgstr "{0} ({1})"
+
+#: src/cli/recipe.py
+msgid "No recipe is kept. tureen recipe import FILE adds one."
+msgstr "Δεν κρατιέται καμία συνταγή. Το tureen recipe import FILE προσθέτει μία."
+
+#: src/cli/recipe.py
+msgid "All of Tureen’s tools"
+msgstr "Όλα τα εργαλεία του Tureen"
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer fails the run."
+msgstr "Χωρίς κανέναν να ρωτηθεί, μια κλήση που χρειάζεται απάντηση κάνει την εκτέλεση να αποτύχει."
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer is refused."
+msgstr "Χωρίς κανέναν να ρωτηθεί, μια κλήση που χρειάζεται απάντηση απορρίπτεται."
+
+#: src/cli/recipe.py
+msgid "Its answer must fit a JSON Schema."
+msgstr "Η απάντησή της πρέπει να ταιριάζει σε ένα JSON Schema."
+
+#: src/cli/recipe.py
+msgid "For a command"
+msgstr "Για μια εντολή"
+
+#: src/cli/recipe.py
+msgid "Nothing was imported."
+msgstr "Δεν εισήχθη τίποτα."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} can be imported. Nothing was kept."
+msgstr "Η {0} μπορεί να εισαχθεί. Δεν κρατήθηκε τίποτα."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "Imported {0}."
+msgstr "Εισήχθη η {0}."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe could not be written out: {0}"
+msgstr "Η συνταγή δεν μπόρεσε να γραφτεί: {0}"
+
+#: src/cli/recipe.py
+msgid "Stopped before the recipe was written out."
+msgstr "Σταμάτησε πριν γραφτεί η συνταγή."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var takes NAME=VALUE, not “{0}”."
+msgstr "Το --var παίρνει ΟΝΟΜΑ=ΤΙΜΗ, όχι «{0}»."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var {0} is given more than once."
+msgstr "Το --var {0} δίνεται περισσότερες από μία φορές."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not a number."
+msgstr "{field}: το «{value}» δεν είναι αριθμός."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: give yes or no, not “{value}”."
+msgstr "{field}: δώστε yes ή no, όχι «{value}»."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not one of its choices: {choices}."
+msgstr "{field}: το «{value}» δεν είναι μία από τις επιλογές της: {choices}."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: a file is given as --var {name}=@PATH."
+msgstr "{field}: ένα αρχείο δίνεται ως --var {name}=@PATH."
+
+#: src/cli/recipe.py
+msgid "It cannot run:"
+msgstr "Δεν μπορεί να εκτελεστεί:"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe and its values are larger than {0}, the most one request can carry."
+msgstr "Η συνταγή και οι τιμές της είναι μεγαλύτερες από {0}, το μέγιστο που μπορεί να μεταφέρει ένα αίτημα."
+
+#: src/cli/recipe.py
+msgid "Steps, with the variables filled"
+msgstr "Βήματα, με τις μεταβλητές συμπληρωμένες"
+
+#: src/cli/recipe.py
+msgid "Prompt, with the variables filled"
+msgstr "Προτροπή, με τις μεταβλητές συμπληρωμένες"
+
+#: src/cli/recipe.py
+msgid "System prompt, with the variables filled"
+msgstr "Προτροπή συστήματος, με τις μεταβλητές συμπληρωμένες"
+
+#: src/cli/recipe.py
+msgid "Limits and approval, for a command"
+msgstr "Όρια και έγκριση, για μια εντολή"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe; was {1}"
+msgstr "{0}, ορισμένο από τη συνταγή· ήταν {1}"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, but not asked for this run: --yes {1}"
+msgstr "{0}, αλλά χωρίς ερώτηση για αυτή την εκτέλεση: --yes {1}"
+
+#: src/cli/recipe.py
+msgid "It can run."
+msgstr "Μπορεί να εκτελεστεί."
+
+#: src/cli/run.py
+msgid "Its result was not checked: the run did not end with a final answer."
+msgstr "Το αποτέλεσμά της δεν ελέγχθηκε: η εκτέλεση δεν τελείωσε με τελική απάντηση."
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "Step {0}"
+msgstr "Βήμα {0}"

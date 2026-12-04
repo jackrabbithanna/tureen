@@ -291,6 +291,30 @@ class RunDatabase(Repository):
             conn.commit()
         return bool(changed)
 
+    def change_session_settings(self, session_id, change):
+        """Change a session's settings in one transaction, so that no other write of them comes between the read
+        and the write: `change(settings)` is given a copy and gives the new settings, which the settings store checks
+        (raising its refusal, and nothing is written). Returns None for no session, else whether they changed."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            try:
+                row = conn.execute('SELECT settings FROM sessions WHERE id=?', (session_id,)).fetchone()
+                if row is None:
+                    conn.rollback()
+                    return None
+                old = json.loads(row[0])
+                new = change(json.loads(row[0]))
+                if new == old:
+                    conn.rollback()
+                    return False
+                self.settings.check_session(new)
+                conn.execute('UPDATE sessions SET settings=? WHERE id=?', (_dump(new), session_id))
+            except BaseException:
+                conn.rollback()
+                raise
+            conn.commit()
+        return True
+
     def move_to_history(self, session_id):
         """A command's session (origin `cli`) becomes one of the history's (`window`); any other is left. Returns
         whether it moved."""
@@ -488,8 +512,9 @@ class RunDatabase(Repository):
         """Accept a request, in one transaction: the session's next run, submitted, at generation 1 with its
         first change, stamped 1.
 
-        `session` (a dict of `kind`, `title`, `origin`) makes the session, with its title's search entry, when
-        there is none of that id. `changes` are `RunChange`s that follow, each its own generation (the arriving
+        `session` (a dict of `kind`, `title`, `origin` and, given, `settings`, already checked) makes the session,
+        with its title's search entry, when there is none of that id; one there already is refused (`SessionTaken`)
+        when `session` gives settings, which are only for a session the request makes. `changes` are `RunChange`s that follow, each its own generation (the arriving
         message; a refusal, which ends the run rejected). `artifacts` are `ArtifactFile`s already written: the
         request's attachments, whose rows are the run's; `taken` the ids of artifacts stored before, untaken (a
         draft's images, an upload), that the run takes. `draft` is the (id, revision) of the draft the message was
@@ -503,13 +528,13 @@ class RunDatabase(Repository):
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             if conn.execute('SELECT 1 FROM sessions WHERE id=?', (session_id,)).fetchone():
-                if new_only:
+                if new_only or (session is not None and session.get('settings') is not None):
                     raise SessionTaken(session_id)
             else:
                 if session is None:
                     raise KeyError(session_id)
                 self._insert_session(conn, session_id, session['kind'], session['title'],
-                                     session.get('origin', 'window'), None, at)
+                                     session.get('origin', 'window'), session.get('settings'), at)
             ordinal = conn.execute('SELECT coalesce(max(ordinal),0)+1 FROM runs WHERE session_id=?',
                                    (session_id,)).fetchone()[0]
             try:
@@ -688,7 +713,10 @@ class RunDatabase(Repository):
         the events that close its stretches, each as `run_id`, `sequence`, `stretch_id`, `type`, `content` (the
         text kept so far, of a reasoning start alone), `message_id`, `role`, `owner` (its subagent), `call_id`,
         `name`, `parent`, `code` (a closing error's), and `ours`: Tureen's metadata of a call's start, a result
-        or a closing event. Nothing is read of `RUN_STARTED`, of message ends or of the task's changes."""
+        or a closing event; and each summary of an agent's earlier work (`CUSTOM` named `events.SUMMARY`), its
+        `value` as `ours`. `given`: {message id: sequence} of the user's messages each stretch was given as it
+        started (its `RUN_STARTED`), the first stretch to give one; nothing else is read of `RUN_STARTED`, nor of
+        message ends or the task's changes."""
         ours = f'$.metadata."{events.TUREEN}"'
         with self._get_conn() as conn:
             began = not conn.in_transaction
@@ -708,12 +736,22 @@ class RunDatabase(Repository):
                         json_extract(e.event, '$.parentMessageId') AS parent,
                         json_extract(e.event, '$.code') AS code,
                         CASE WHEN e.type IN ('TOOL_CALL_START', 'TOOL_CALL_RESULT', 'RUN_FINISHED', 'RUN_ERROR')
-                             THEN json_extract(e.event, ?) END AS ours
+                             THEN json_extract(e.event, ?)
+                             WHEN e.type='CUSTOM' THEN json_extract(e.event, '$.value') END AS ours
                     FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
                     WHERE r.session_id=? AND r.id IN ({held})
-                      AND e.type IN ('TEXT_MESSAGE_START', 'REASONING_MESSAGE_START', 'TOOL_CALL_START',
-                                     'TOOL_CALL_RESULT', 'RUN_FINISHED', 'RUN_ERROR')
-                    ORDER BY r.ordinal, e.sequence""", (ours, session_id, session_id)).fetchall()
+                      AND (e.type IN ('TEXT_MESSAGE_START', 'REASONING_MESSAGE_START', 'TOOL_CALL_START',
+                                      'TOOL_CALL_RESULT', 'RUN_FINISHED', 'RUN_ERROR')
+                           OR (e.type='CUSTOM' AND json_extract(e.event, '$.name')=?))
+                    ORDER BY r.ordinal, e.sequence""", (ours, session_id, session_id, events.SUMMARY)).fetchall()
+                given = {}
+                for row in conn.execute(f"""SELECT e.sequence, json_extract(e.event, '$.input.messages') AS given
+                        FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
+                        WHERE r.session_id=? AND r.id IN ({held}) AND e.type='RUN_STARTED'
+                        ORDER BY r.ordinal, e.sequence""", (session_id, session_id)):
+                    for message in json.loads(row['given']) if isinstance(row['given'], str) else ():
+                        if isinstance(message, dict) and message.get('role') == 'user' and isinstance(message.get('id'), str):
+                            given.setdefault(message['id'], row['sequence'])
             finally:
                 if began:
                     conn.rollback()
@@ -722,7 +760,7 @@ class RunDatabase(Repository):
             item = dict(row)
             item['ours'] = json.loads(item['ours']) if isinstance(item['ours'], str) else None
             found.append(item)
-        return {'messages': messages, 'runs': runs, 'events': found}
+        return {'messages': messages, 'runs': runs, 'events': found, 'given': given}
 
     def get_run(self, run_id):
         with self._get_conn() as conn:

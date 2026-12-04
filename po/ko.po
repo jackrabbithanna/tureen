@@ -234,7 +234,7 @@ msgstr "텍스트 전용 요청에서 이전 이미지를 제외했습니다."
 msgid "Stopped"
 msgstr "중지됨"
 
-#: src/bubbles.py:141 src/knowledge.py:296
+#: src/bubbles.py:141 src/knowledge.py:296 src/widgets/approval_card.py
 msgid "Failed"
 msgstr "실패"
 
@@ -1007,6 +1007,18 @@ msgstr "데이터베이스 업그레이드 완료"
 msgid "Runs interrupted by the update: {0}"
 msgstr "업데이트로 중단된 실행: {0}"
 
+#: src/main.py
+msgid "This link does not name a session"
+msgstr "이 링크는 세션을 가리키지 않습니다"
+
+#: src/window.py
+msgid "This session does not exist"
+msgstr "이 세션은 존재하지 않습니다"
+
+#: src/window.py
+msgid "This session cannot be opened"
+msgstr "이 세션을 열 수 없습니다"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -1268,7 +1280,7 @@ msgstr "모델 목록 새로 고침"
 msgid "Download Model…"
 msgstr "모델 다운로드…"
 
-#: src/model_manager.ui:102
+#: src/model_manager.ui:102 src/widgets/approval_card.py
 msgid "Running"
 msgstr "실행 중"
 
@@ -1498,14 +1510,6 @@ msgid "When to ask before a tool reaches the network."
 msgstr "도구가 네트워크에 접근하기 전에 언제 물을지 정합니다."
 
 #: src/settings_policy.py
-msgid "Remember approvals for"
-msgstr "승인 기억 기간"
-
-#: src/settings_policy.py
-msgid "How long an approval lasts unless you choose otherwise."
-msgstr "따로 선택하지 않으면 승인이 유지되는 기간입니다."
-
-#: src/settings_policy.py
 msgid "Approval wait (seconds)"
 msgstr "승인 대기 시간(초)"
 
@@ -1549,9 +1553,81 @@ msgstr "활동 보관 기간(일)"
 msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
 msgstr "명령과 도구 실행을 제거하기 전까지 보관하는 기간입니다. 0이면 영구히 보관합니다."
 
+#: src/settings_registry.py
+msgid "Agent instructions"
+msgstr "에이전트 지침"
+
+#: src/settings_registry.py
+msgid "What an agent is told about its work, after the rules Tureen gives it."
+msgstr "Tureen이 주는 규칙 다음에 에이전트에게 작업에 대해 알려 주는 내용입니다."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "명령줄"
+
+#: src/settings_descriptors.py
+msgid "Notifications"
+msgstr "알림"
+
+#: src/settings_registry.py
+msgid "A run waits for an answer"
+msgstr "실행이 답을 기다림"
+
+#: src/settings_registry.py
+msgid "Notify when a run asks a question and its tab is not in view or Tureen is closed. Switched off, a question nobody can see is closed unanswered."
+msgstr "실행이 질문했는데 그 탭이 보이지 않거나 Tureen이 닫혀 있으면 알립니다. 끄면 아무도 볼 수 없는 질문은 답 없이 닫힙니다."
+
+#: src/settings_registry.py
+msgid "A run finished"
+msgstr "실행이 끝남"
+
+#: src/settings_registry.py
+msgid "Notify when an agent’s run that took a while finishes while Tureen is in the background, and when a run finishes after Tureen was closed."
+msgstr "시간이 걸린 에이전트 실행이 Tureen이 백그라운드에 있는 동안 끝나거나, Tureen을 닫은 뒤 실행이 끝나면 알립니다."
+
+#: src/settings_registry.py
+msgid "A reply finished"
+msgstr "응답이 끝남"
+
+#: src/settings_registry.py
+msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
+msgstr "시간이 걸린 채팅, 결정 또는 이미지 응답이 Tureen이 백그라운드에 있는 동안 끝나면 알립니다."
+
+#: src/notifications.py
+msgid "A Run Waits for an Answer"
+msgstr "실행이 답을 기다립니다"
+
+#: src/notifications.py
+msgid "Open Tureen to answer it."
+msgstr "답하려면 Tureen을 여세요."
+
+#: src/notifications.py src/window_notices.py
+msgid "Open"
+msgstr "열기"
+
+#: src/notifications.py
+msgid "A Run Failed in the Background"
+msgstr "백그라운드에서 실행이 실패했습니다"
+
+#: src/notifications.py
+msgid "A Run Finished in the Background"
+msgstr "백그라운드에서 실행이 끝났습니다"
+
+#: src/notifications.py
+msgid "Agent Run Failed"
+msgstr "에이전트 실행 실패"
+
+#: src/notifications.py
+msgid "Agent Run Finished"
+msgstr "에이전트 실행 완료"
+
+#: src/notifications.py
+msgid "Reply Failed"
+msgstr "응답 실패"
+
+#: src/notifications.py
+msgid "Reply Finished"
+msgstr "응답 완료"
 
 #: src/settings_descriptors.py
 msgid "What commands run from a terminal do is kept apart from the history."
@@ -1626,27 +1702,35 @@ msgstr "다른 서버가 이미 짧은 이름 {name}을(를) 쓰고 있습니다
 msgid "Attachment {0}"
 msgstr "첨부 파일 {0}"
 
-#: src/widgets/timeline.py src/cli/main.py
+#: src/widgets/timeline.py src/cli/main.py src/widgets/approval_card.py
 msgid "Arguments"
 msgstr "인수"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Result"
 msgstr "결과"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting for approval"
 msgstr "승인 대기 중"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Approval needed"
 msgstr "승인 필요"
+
+#: src/widgets/approval_card.py
+msgid "Stop Run"
+msgstr "실행 중지"
+
+#: src/widgets/approval_card.py
+msgid "Answer by {0}"
+msgstr "{0}까지 응답"
 
 #: src/widgets/timeline.py
 msgid "Question"
 msgstr "질문"
 
-#: src/chat_run.py src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "한도에 도달함"
 
@@ -1664,15 +1748,15 @@ msgid "{0} Tool"
 msgid_plural "{0} Tools"
 msgstr[0] "도구 {0}개"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not run"
 msgstr "실행 안 됨"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Refused"
 msgstr "거부됨"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting"
 msgstr "대기 중"
 
@@ -1736,8 +1820,13 @@ msgstr "항상 허용 안 함"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
-msgstr "이 실행이 도구 호출 한도에 도달했습니다: {0}. 같은 수만큼 더 허용할까요?"
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
+msgstr "이 실행이 도구 호출 한도에 도달했습니다: {0}. {1}회 더 허용할까요?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
+msgstr "이 실행이 턴 한도에 도달했습니다: {0}. {1}턴 더 허용할까요?"
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -1771,6 +1860,34 @@ msgstr[0] "도구 호출 {0}라운드 후 중지했습니다."
 #: src/chat_run.py
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "모델이 추론만 제공했고, 다시 요청해도 답변하지 않았습니다."
+
+#: src/agent/loop.py
+msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
+msgstr "orchestrator 역할에 연결된 모델이 없습니다. 하나를 연결하거나 호스트와 모델을 지정하세요."
+
+#: src/agent/loop.py
+msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
+msgstr "orchestrator 역할에 연결된 모델은 여기에서 허용되지 않습니다. 허용된 모델을 연결하거나 호스트와 모델을 지정하세요."
+
+#: src/agent/loop.py
+msgid "The model gave no answer and called no tool, even when told to."
+msgstr "모델이 요청을 받고도 답변하지 않았고 도구도 호출하지 않았습니다."
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call gave the same result four times running."
+msgstr "중지됨: 같은 도구 호출이 네 번 연속으로 같은 결과를 냈습니다."
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call failed the same way four times running."
+msgstr "중지됨: 같은 도구 호출이 네 번 연속으로 같은 방식으로 실패했습니다."
+
+#: src/agent/stuck.py
+msgid "Stopped: three replies in a row called no tool and gave no answer."
+msgstr "중지됨: 연속된 세 응답이 도구를 호출하지도 답하지도 않았습니다."
+
+#: src/agent/stuck.py
+msgid "Stopped: two tool calls took turns six times, with the same results."
+msgstr "중지됨: 두 도구 호출이 같은 결과로 여섯 번 번갈아 반복되었습니다."
 
 #: src/chat_run.py
 #, python-brace-format
@@ -1819,7 +1936,7 @@ msgstr "웹 페이지 가져오기"
 msgid "Answered: {0}"
 msgstr "응답함: {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not answered"
 msgstr "응답하지 않음"
 
@@ -1998,7 +2115,7 @@ msgstr "옵션"
 msgid "Tool Calling"
 msgstr "도구 호출"
 
-#: src/tab.py:141 src/widgets/chat_input.ui:46
+#: src/tab.py:141 src/widgets/chat_input.ui:46 src/widgets/agent_view.py
 msgid "Thinking"
 msgstr "추론"
 
@@ -2446,6 +2563,10 @@ msgstr "복사됨"
 msgid "Recent images"
 msgstr "최근 이미지"
 
+#: src/widgets/history_sidebar.py
+msgid "Recent agent runs"
+msgstr "최근 에이전트 실행"
+
 #: src/widgets/image_results.py
 msgid "This image cannot be shown here. Use Save Image… to open it in another app."
 msgstr "이 이미지는 여기에서 표시할 수 없습니다. \"이미지 저장…\"을 사용해 다른 앱에서 여세요."
@@ -2477,6 +2598,10 @@ msgstr "무작위 시드를 사용하려면 비워 두세요."
 #: src/widgets/image_view.py
 msgid "New Image"
 msgstr "새 이미지"
+
+#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
+msgid "New Conductor"
+msgstr "새 지휘자"
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -3291,7 +3416,7 @@ msgstr "대체 토큰 확률의 개수입니다. 0~20 사이로 설정합니다.
 msgid "Chat Settings"
 msgstr "채팅 설정"
 
-#: src/widgets/options_panel.py:189
+#: src/widgets/options_panel.py:189 src/widgets/approval_card.py
 msgid "Done"
 msgstr "완료"
 
@@ -3885,6 +4010,22 @@ msgid "Search images"
 msgstr "이미지 검색"
 
 #: src/widgets/workspace_section.py
+msgid "Agents"
+msgstr "에이전트"
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agent Runs"
+msgstr "저장된 에이전트 실행"
+
+#: src/widgets/workspace_section.py
+msgid "No Saved Agent Runs"
+msgstr "저장된 에이전트 실행 없음"
+
+#: src/widgets/workspace_section.py
+msgid "Search agent runs"
+msgstr "에이전트 실행 검색"
+
+#: src/widgets/workspace_section.py
 msgid "Nothing Open"
 msgstr "열린 항목 없음"
 
@@ -4280,6 +4421,79 @@ msgstr "라운드 {0}/{1} · {2} 응답 중"
 #: src/widgets/model_conversation_view.py:234
 msgid "Pausing after this response…"
 msgstr "이 답변 후 일시 정지합니다…"
+
+#: src/widgets/agent_view.py
+msgid "Tell the orchestrator something"
+msgstr "오케스트레이터에게 전달하기"
+
+#: src/widgets/agent_view.py
+msgid "Describe the task for the orchestrator."
+msgstr "오케스트레이터에게 맡길 작업을 설명하세요."
+
+#: src/widgets/agent_view.py
+msgid "Task"
+msgstr "작업"
+
+#: src/widgets/agent_view.py
+msgid "Orchestrator"
+msgstr "오케스트레이터"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Tools: {on}/{total}"
+msgstr "도구: {on}/{total}"
+
+#: src/widgets/agent_view.py
+msgid "This run has already been continued."
+msgstr "이 실행은 이미 계속되었습니다."
+
+#: src/widgets/agent_view.py
+msgid "The request failed: {0}"
+msgstr "요청이 실패했습니다: {0}"
+
+#: src/widgets/agent_view.py
+msgid "The reply held only reasoning, so the model was asked again."
+msgstr "응답에 추론만 있어서 모델에 다시 요청했습니다."
+
+#: src/widgets/agent_view.py
+msgid "The reply was empty, so the model was asked to answer or call a tool."
+msgstr "응답이 비어 있어서 모델에 답하거나 도구를 호출하도록 요청했습니다."
+
+#: src/widgets/agent_view.py
+msgid "The model was warned that it was repeating a call."
+msgstr "모델에 같은 호출을 반복하고 있다고 경고했습니다."
+
+#: src/widgets/agent_view.py
+msgid "Role: {0}"
+msgstr "역할: {0}"
+
+#: src/widgets/agent_view.py
+msgid "Open as Chat"
+msgstr "채팅으로 열기"
+
+#: src/widgets/agent_view.py
+msgid "Open as Decision"
+msgstr "판단으로 열기"
+
+#: src/widgets/agent_view.py
+msgid "Open as Image"
+msgstr "이미지로 열기"
+
+#: src/widgets/agent_view.py
+msgid "Waiting for an answer"
+msgstr "답변 대기 중"
+
+#: src/widgets/agent_view.py
+msgid "Starting…"
+msgstr "시작하는 중…"
+
+#: src/widgets/agent_view.py
+msgid "Working…"
+msgstr "작업 중…"
+
+#: src/widgets/agent_view.py
+msgid "Pausing after this turn…"
+msgstr "이 턴 후 일시 정지합니다…"
 
 #: src/widgets/model_conversation_view.py:236
 msgid "Stopping…"
@@ -4719,7 +4933,7 @@ msgstr "출력: {0}토큰"
 msgid "Cost: ${0}"
 msgstr "비용: ${0}"
 
-#: src/widgets/decision_answers.py
+#: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"
 msgstr "취소됨"
 
@@ -5239,6 +5453,10 @@ msgid "Do not ask about calls of this class for this run: paid, read, write or n
 msgstr "이 실행에서 이 클래스의 호출은 묻지 않음: paid, read, write 또는 network. 여러 번 지정할 수 있음"
 
 #: src/cli/options.py
+msgid "With no terminal to ask on, wait for a question to be answered in Tureen’s window, in place of refusing the call"
+msgstr "물어볼 터미널이 없으면 호출을 거부하지 않고 Tureen 창에서 질문에 답하기를 기다림"
+
+#: src/cli/options.py
 msgid "--yes execute is not allowed: a call that runs a program is always asked about."
 msgstr "--yes execute는 허용되지 않습니다: 프로그램을 실행하는 호출은 항상 확인합니다."
 
@@ -5398,23 +5616,23 @@ msgstr "--yes로는 이 클래스의 호출을 허용할 수 없습니다. 물�
 msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
 msgstr "--no-log는 --continue와 함께 지정할 수 없습니다. 명령이 만드는 세션만 삭제하는데, 이 세션은 이미 있습니다."
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reads, and changes nothing"
 msgstr "읽기만 하고 아무것도 바꾸지 않음"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "changes files or data"
 msgstr "파일이나 데이터를 바꿈"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reaches the network"
 msgstr "네트워크에 접근함"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "uses a paid host, which may cost money"
 msgstr "유료 서버를 사용하며 비용이 들 수 있음"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "runs a program"
 msgstr "프로그램을 실행함"
 
@@ -5443,6 +5661,11 @@ msgid "carry on, the limit of tool calls raised by {0}"
 msgstr "계속, 도구 호출 한도를 {0} 늘림"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the limit of turns raised by {0}"
+msgstr "계속, 턴 한도를 {0} 늘림"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "계속"
 
@@ -5454,23 +5677,23 @@ msgstr "질문 {0}/{1}: {2}"
 msgid "Tool: {0}"
 msgstr "도구: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Class: {0}"
 msgstr "클래스: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "주소: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"
 msgstr "모델: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Host: {0}"
 msgstr "서버: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Asked about every time: it can be allowed for this call only."
 msgstr "매번 묻습니다: 이번 호출에만 허용할 수 있습니다."
 
@@ -5509,6 +5732,23 @@ msgstr "질문에 다른 곳에서 답했습니다."
 #: src/cli/approver.py
 msgid "The question expired."
 msgstr "질문이 만료되었습니다."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Waiting for an answer in Tureen’s window until {0}."
+msgstr "{0}까지 Tureen 창에서 답을 기다리는 중입니다."
+
+#: src/cli/approver.py
+msgid "Waiting for an answer in Tureen’s window."
+msgstr "Tureen 창에서 답을 기다리는 중입니다."
+
+#: src/cli/approver.py
+msgid "The question was answered in Tureen’s window."
+msgstr "질문에 Tureen 창에서 답했습니다."
+
+#: src/cli/runner.py
+msgid "Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was closed unanswered."
+msgstr "아무에게도 물을 수 없었습니다. 열린 Tureen 창이 없고 알림도 보낼 수 없었습니다. 질문은 답이 없는 채로 닫혔습니다."
 
 #: src/cli/approver.py
 msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
@@ -6025,6 +6265,80 @@ msgstr "프롬프트를 주세요: 인수로, 표준 입력으로, 또는 둘 �
 msgid "There is no tool named {0}. tureen tools list gives the tools."
 msgstr "{0}(이)라는 도구가 없습니다. tureen tools list에서 도구를 확인하세요."
 
+#: src/cli/run.py
+msgid "Give a model a task to work on with Tureen’s tools"
+msgstr "Tureen의 도구로 작업할 과제를 모델에 줍니다"
+
+#: src/cli/run.py
+msgid "Give the orchestrator a task, and print its answer once it is done. It works in turns, calling Tureen’s tools; each turn and each call is shown on standard error as it comes. Each call is asked about on the terminal, or refused when there is none, unless --yes allows its class. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT."
+msgstr "오케스트레이터에게 과제를 주고, 끝나면 그 답을 출력합니다. Tureen의 도구를 호출하며 턴 단위로 작업하고, 각 턴과 각 호출은 오는 대로 표준 오류에 표시됩니다. 각 호출은 터미널에서 묻고, 터미널이 없으면 --yes가 그 등급을 허용하지 않는 한 거부됩니다. 표준 입력은 터미널이 아니면 항상 읽습니다(열린 채로 남은 파이프라면 < /dev/null을 주십시오). 그 내용이 먼저 오고, 빈 줄, 그다음 PROMPT가 옵니다."
+
+#: src/cli/run.py
+msgid "The task"
+msgstr "과제"
+
+#: src/cli/run.py
+msgid "NAMES"
+msgstr "이름들"
+
+#: src/cli/run.py
+msgid "The tools the model may call, their names parted by commas, as tureen tools list gives them; all for every tool, none for none. Without it, all of Tureen’s tools"
+msgstr "모델이 호출할 수 있는 도구. tureen tools list가 주는 이름을 쉼표로 구분합니다. all은 모든 도구, none은 없음. 없으면 Tureen의 모든 도구"
+
+#: src/cli/run.py
+msgid "What to tell the model besides the rules Tureen gives it, in place of the setting agent.system_prompt"
+msgstr "Tureen이 주는 규칙 외에 모델에게 말할 내용. 설정 agent.system_prompt 대신 쓰입니다"
+
+#: src/cli/run.py
+msgid "The most turns the model may take before it is asked whether to go on: no more than the setting limits.max_turns"
+msgstr "계속할지 묻기 전에 모델이 할 수 있는 최대 턴 수. 설정 limits.max_turns보다 많을 수 없습니다"
+
+#: src/cli/run.py
+msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log는 run과 함께 줄 수 없습니다: 실행은 무엇을 했는지 볼 수 있도록 항상 보관됩니다. 활동에, 또는 --save를 주면 기록에 보관됩니다."
+
+#: src/cli/run.py
+msgid "--tools takes tool names parted by commas, or all, or none."
+msgstr "--tools에는 쉼표로 구분한 도구 이름, all 또는 none을 줍니다."
+
+#: src/cli/run.py
+msgid "--max-turns is a whole number, 1 or more."
+msgstr "--max-turns는 1 이상의 정수입니다."
+
+#: src/cli/run.py
+msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
+msgstr "역할 orchestrator에 연결된 모델이 없습니다. --host와 --model로 모델을, 또는 --role로 역할을 지정하거나, Tureen 창에서 역할을 연결하십시오."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The task is larger than {0}, the most one request can carry."
+msgstr "과제가 요청 하나가 담을 수 있는 최대치인 {0}보다 큽니다."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "{0} cannot call tools. Give --tools none to run it with none."
+msgstr "{0}은(는) 도구를 호출할 수 없습니다. 도구 없이 실행하려면 --tools none을 주십시오."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
+msgstr "--max-turns는 턴 한도를 낮출 수만 있으며, 명령의 한도는 {0}입니다."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The run cannot be asked: {0}"
+msgstr "실행을 요청할 수 없습니다: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "The run’s answer could not be read: {0}"
+msgstr "실행의 답을 읽을 수 없었습니다: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "calling {0}"
+msgstr "{0} 호출 중"
+
 #: src/cli/chat.py
 msgid "{0} cannot call tools, so --tool cannot be given for it."
 msgstr "{0}은(는) 도구를 호출할 수 없으므로 --tool을 지정할 수 없습니다."
@@ -6116,6 +6430,10 @@ msgstr "수신되지 않았습니다. 다시 보내세요."
 #: src/cli/service.py
 msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
 msgstr "이 명령은 Tureen의 에이전트가 시작했으며, 그런 명령은 읽기만 할 수 있습니다. 실행을 시작하거나 무엇이든 바꿀 수 없습니다."
+
+#: src/cli/service.py
+msgid "Only Tureen’s window, or the command that started the run, may answer its question."
+msgstr "실행의 질문에는 Tureen 창이나 그 실행을 시작한 명령만 답할 수 있습니다."
 
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"
@@ -6276,6 +6594,18 @@ msgstr "시작 전에 거부됨"
 #: src/cli/history.py
 msgid "stopped at a limit"
 msgstr "한도에서 멈춤"
+
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr "멈춤: 질문에 답하지 않았습니다"
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr "멈춤: 반복에 갇혔습니다"
+
+#: src/run_words.py
+msgid "stopped: its context was full"
+msgstr "멈춤: 컨텍스트가 가득 찼습니다"
 
 #: src/cli/history.py
 msgid "failed"
@@ -6722,3 +7052,1138 @@ msgstr "작업이 다른 곳에서 중지되었습니다: Tureen 창이나 다�
 #: src/cli/collections.py
 msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
 msgstr "Tureen 백그라운드 서비스가 작업 중지 요청에 응답하지 않아 중지되었는지 알 수 없습니다."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} on {1} is not among the allowed models."
+msgstr "{1}의 {0}은(는) 허용된 모델이 아닙니다."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a chat model of {1}."
+msgstr "{0}은(는) {1}의 채팅 모델이 아닙니다."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a decision model of {1}."
+msgstr "{0}은(는) {1}의 결정 모델이 아닙니다."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not an image model of {1}."
+msgstr "{0}은(는) {1}의 이미지 모델이 아닙니다."
+
+#: src/engine/roles.py
+msgid "A profile’s list of allowed models cannot be cleared; an empty list allows nothing."
+msgstr "프로필의 허용 모델 목록은 지울 수 없습니다. 빈 목록은 아무것도 허용하지 않습니다."
+
+#: src/preferences.py
+msgid "The model each role uses, in every session that does not choose its own."
+msgstr "각 역할이 사용하는 모델로, 자체 모델을 고르지 않는 모든 세션에 적용됩니다."
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Chat"
+msgstr "채팅"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Decision"
+msgstr "결정"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Image"
+msgstr "이미지"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Embedding"
+msgstr "임베딩"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one for {1}."
+msgstr "{0} 역할에 모델이 없습니다. {1}에 사용할 모델을 선택하세요."
+
+#: src/widgets/chat_view.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "Chosen: {0} on {1}. Sent once every question here is answered."
+msgstr "선택됨: {1}의 {0}. 여기의 모든 질문에 답하면 전송됩니다."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this session"
+msgstr "응답함: {1}의 {0}, 이 세션 동안"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this run"
+msgstr "응답함: {1}의 {0}, 이번 실행 동안"
+
+#: src/widgets/approval_card.py
+msgid "For this run"
+msgstr "이번 실행 동안"
+
+#: src/widgets/approval_card.py
+msgid "Model needed"
+msgstr "모델 필요"
+
+#: src/widgets/approval_card.py
+msgid "Waiting for a model"
+msgstr "모델 대기 중"
+
+#: src/widgets/approval_card.py
+msgid "Use"
+msgstr "사용"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Host for {0}"
+msgstr "{0}의 호스트"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Model for {0}"
+msgstr "{0}의 모델"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Host"
+msgstr "호스트 선택"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Model"
+msgstr "모델 선택"
+
+#: src/widgets/session_guards.py
+msgid "Models"
+msgstr "모델"
+
+#: src/widgets/session_guards.py
+msgid "Asking"
+msgstr "확인 요청"
+
+#: src/widgets/session_guards.py
+msgid "Only These Models"
+msgstr "이 모델만"
+
+#: src/widgets/session_guards.py
+msgid "This session may use only the models chosen here."
+msgstr "이 세션은 여기에서 고른 모델만 사용할 수 있습니다."
+
+#: src/widgets/session_guards.py
+msgid "the model to add"
+msgstr "추가할 모델"
+
+#: src/widgets/session_guards.py
+msgid "Add Model"
+msgstr "모델 추가"
+
+#: src/widgets/session_guards.py
+msgid "Default: none"
+msgstr "기본값: 없음"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Default: {0} on {1}"
+msgstr "기본값: {1}의 {0}"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Every model of {0}"
+msgstr "{0}의 모든 모델"
+
+#: src/widgets/session_guards.py
+msgid "Every model"
+msgstr "모든 모델"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Remove {0} on {1}"
+msgstr "{1}의 {0} 제거"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
+msgstr "다음 요청을 보내지 않았습니다: 응답용으로 {0}개 토큰을 남기면 약 {1}개 토큰이 필요하지만 모델의 컨텍스트는 {2}개입니다."
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: it would need about {0} tokens, and the model’s context holds {1}."
+msgstr "다음 요청을 보내지 않았습니다: 약 {0}개 토큰이 필요하지만 모델의 컨텍스트는 {1}개입니다."
+
+#: src/agent/loop.py
+msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
+msgstr "모델의 응답이 도구 호출을 쓰는 중에 길이 제한에서 잘렸습니다. 이를 알린 뒤에도 마찬가지였습니다."
+
+#: src/settings_registry.py
+msgid "Maximum reply length (tokens)"
+msgstr "최대 응답 길이(토큰)"
+
+#: src/settings_registry.py
+msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
+msgstr "에이전트 오케스트레이터의 각 응답이 담을 수 있는 토큰 수입니다. 0이거나 비어 있으면 호스트에 맡깁니다."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0} of a ${1} budget"
+msgstr "지금까지 지출: ${1} 예산 중 ${0}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0}"
+msgstr "지금까지 지출: ${0}"
+
+#: src/widgets/agent_view.py
+msgid "Some of what the run used has no known cost: its host did not say, and it lists no prices."
+msgstr "이 실행이 사용한 것 중 일부는 비용을 알 수 없습니다: 호스트가 알려 주지 않았고 가격도 나와 있지 않습니다."
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
+msgstr "응답이 도구 호출을 쓰는 중에 길이 제한에서 잘려서, 그 호출은 하나도 실행되지 않았습니다."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
+msgstr "이 요청은 모델 컨텍스트의 약 {percent}를 차지합니다: {limit}개 토큰 중 약 {used}개."
+
+#: src/agent/summary.py
+msgid "Earlier work was summarised, and the next request still does not fit."
+msgstr "이전 작업을 요약했지만 다음 요청이 여전히 들어가지 않습니다."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
+msgstr "이전 작업을 요약한 뒤에도 호스트가 요청이 모델의 컨텍스트에 비해 너무 길다며 거부했습니다: {0}"
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
+msgstr "호스트가 요청이 모델의 컨텍스트에 비해 너무 길다며 거부했고, 요약할 이전 작업이 없었습니다: {0}"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
+msgstr "이전 작업을 모델의 컨텍스트에 맞게 요약하지 못했습니다: 모델이 요약을 내놓지 않았습니다."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "Earlier work could not be summarised to fit the model’s context: {0}"
+msgstr "이전 작업을 모델의 컨텍스트에 맞게 요약하지 못했습니다: {0}"
+
+#: src/widgets/timeline.py
+msgid "Earlier work was summarised to fit the model’s context."
+msgstr "이전 작업을 모델의 컨텍스트에 맞게 요약했습니다."
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
+msgstr "이전 작업을 모델의 컨텍스트에 맞게 요약했습니다: 약 {0}개 토큰이 약 {1}개가 되었습니다."
+
+#: src/widgets/timeline.py
+msgid "Show the summary"
+msgstr "요약 보기"
+
+#: src/widgets/timeline.py
+msgid "Summary of earlier work"
+msgstr "이전 작업 요약"
+
+#: src/widgets/agent_view.py
+msgid "Summarising earlier work"
+msgstr "이전 작업 요약 중"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
+msgstr "이전 작업을 모델의 컨텍스트에 맞게 요약하지 못했습니다: 줄여도 보내기에는 너무 큽니다."
+
+#: src/widgets/timeline.py
+msgid "The summary was cut off at its length limit."
+msgstr "요약이 길이 제한에서 잘렸습니다."
+
+#: src/activity_window.py
+#: src/activity_window.ui
+#: src/window.ui
+msgid "Activity"
+msgstr "활동"
+
+#: src/activity_window.py
+msgid "Tool Run"
+msgstr "도구 실행"
+
+#: src/activity_window.py
+msgid "Agent Run"
+msgstr "에이전트 실행"
+
+#: src/activity_window.py
+msgid "From a command"
+msgstr "명령에서"
+
+#: src/activity_window.py
+msgid "Kept for ever: nothing here is removed by its age."
+msgstr "영구 보관: 여기 있는 것은 오래되었다고 제거되지 않습니다."
+
+#: src/activity_window.py
+msgid "Keep in History"
+msgstr "기록에 보관"
+
+#: src/activity_window.py
+msgid "Kept in the history"
+msgstr "기록에 보관됨"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "The activity could not be read: {0}"
+msgstr "활동을 읽을 수 없습니다: {0}"
+
+#: src/run_words.py
+msgid "cost not known"
+msgstr "비용 알 수 없음"
+
+#: src/run_words.py
+msgid "no cost"
+msgstr "비용 없음"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}, and some cost not known"
+msgstr "${0}, 일부 비용은 알 수 없음"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}"
+msgstr "${0}"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "Kept for {0} day after it was last active, then removed."
+msgid_plural "Kept for {0} days after it was last active, then removed."
+msgstr[0] "마지막 활동 후 {0}일 동안 보관된 뒤 제거됩니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this variable needs a value."
+msgstr "{field}: 이 변수에는 값이 필요합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a JSON object."
+msgstr "{field}: JSON 객체여야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be refuse or fail."
+msgstr "{field}: refuse 또는 fail이어야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this field is needed."
+msgstr "{field}: 이 필드가 필요합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a whole number: 1 for this version of Tureen."
+msgstr "{field}: 정수여야 합니다. 이 버전의 Tureen에서는 1입니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be text."
+msgstr "{field}: 텍스트여야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must not be empty."
+msgstr "{field}: 비어 있으면 안 됩니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be one line."
+msgstr "{field}: 한 줄이어야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a list."
+msgstr "{field}: 목록이어야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be an object."
+msgstr "{field}: 객체여야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be an object of hostId and model."
+msgstr "{field}: hostId와 model의 객체여야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: names a model on no host."
+msgstr "{field}: 호스트 없는 모델을 지정합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe has steps or a prompt, not both."
+msgstr "{field}: 레시피에는 단계나 프롬프트 중 하나만 있습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe needs steps or a prompt."
+msgstr "{field}: 레시피에는 단계나 프롬프트가 필요합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a system prompt goes with a prompt, not with steps."
+msgstr "{field}: 시스템 프롬프트는 단계가 아니라 프롬프트와 함께 씁니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe has no such field."
+msgstr "{field}: 레시피에는 그런 필드가 없습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no such field here."
+msgstr "{field}: 여기에는 그런 필드가 없습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a variable’s name begins with a letter or _ and holds only letters, digits and _, at most 64 of them."
+msgstr "{field}: 변수 이름은 문자나 _로 시작하고 문자, 숫자, _만 최대 64개까지 포함합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this is named twice."
+msgstr "{field}: 두 번 지정되었습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the type is one of text, number, yes_no, choice and file."
+msgstr "{field}: 유형은 text, number, yes_no, choice, file 중 하나입니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this variable is declared and never used."
+msgstr "{field}: 이 변수는 선언되었지만 사용되지 않습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
+msgstr "{field}: 허용된 모델이 허용하지 않는 것을 허용합니다. 레시피는 이를 좁힐 수만 있습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be null or an object of hostId and model."
+msgstr "{field}: null이거나 hostId와 model의 객체여야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this recipe may not use."
+msgstr "{field}: 이 레시피가 사용할 수 없는 모델에 역할을 연결합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the recipe has no variable of this name."
+msgstr "{field}: 레시피에 이 이름의 변수가 없습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: only a choice variable has choices."
+msgstr "{field}: choice 변수에만 선택지가 있습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a file variable has no default, so that a recipe never reads a file its author chose."
+msgstr "{field}: file 변수에는 기본값이 없습니다. 레시피가 작성자가 고른 파일을 읽지 않도록 하기 위함입니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this is not one of the choices."
+msgstr "{field}: 선택지 중 하나가 아닙니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this does not fit the type {type}."
+msgstr "{field}: {type} 유형에 맞지 않습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
+msgstr "{field}: {size}KiB이며, 레시피는 최대 {most}KiB까지 담을 수 있습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: 이 레시피는 더 새로운 버전의 Tureen으로 만들어졌습니다(형식 {format}). 사용하려면 Tureen을 업데이트하세요."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must hold at most {most} characters."
+msgstr "{field}: 최대 {most}자까지 가능합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: may hold at most {most} items."
+msgstr "{field}: 최대 {most}개 항목까지 가능합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a choice variable needs a list of choices: 1 to {most}, each one different text."
+msgstr "{field}: choice 변수에는 선택지 목록이 필요합니다. 1개에서 {most}개까지, 각각 다른 텍스트여야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {tool} is not among the recipe’s tools."
+msgstr "{field}: {tool}은(는) 레시피의 도구에 없습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no tool named {tool}."
+msgstr "{field}: {tool}(이)라는 도구가 없습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: these do not fit {tool}: {reason}"
+msgstr "{field}: {tool}에 맞지 않습니다: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no role named {name}."
+msgstr "{field}: {name}(이)라는 역할이 없습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {handle} names no result of a step before this one."
+msgstr "{field}: {handle}은(는) 이 단계 이전 단계의 결과를 가리키지 않습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is not a JSON Schema an answer can be checked against: {reason}"
+msgstr "{field}: 답변을 검사할 수 있는 JSON Schema가 아닙니다: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds a hidden character, U+{code}. Remove it."
+msgstr "{field}: 숨겨진 문자 U+{code}이(가) 있습니다. 제거하세요."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {reason}"
+msgstr "{field}: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the variable {name} is used here and not declared."
+msgstr "{field}: 변수 {name}이(가) 여기서 사용되지만 선언되지 않았습니다."
+
+#: src/engine/recipes.py
+#, python-brace-format
+msgid "{field}: another recipe is named {name}."
+msgstr "{field}: 다른 레시피의 이름이 {name}입니다."
+
+#: src/engine/recipes.py
+msgid "There is no such recipe."
+msgstr "그런 레시피가 없습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is nested more than {most} levels deep."
+msgstr "{field}: {most}단계보다 깊게 중첩되어 있습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds a value JSON cannot hold, such as NaN or Infinity."
+msgstr "{field}: NaN이나 Infinity처럼 JSON이 담을 수 없는 값이 있습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds text that is not valid Unicode."
+msgstr "{field}: 올바른 유니코드가 아닌 텍스트가 있습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: names a host that does not exist."
+msgstr "{field}: 존재하지 않는 호스트를 지정합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must not begin or end with a space."
+msgstr "{field}: 공백으로 시작하거나 끝나면 안 됩니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is not in Unicode’s composed form (NFC). Save it again as NFC."
+msgstr "{field}: 유니코드 조합형(NFC)이 아닙니다. NFC로 다시 저장하세요."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a host’s id, or null for any host."
+msgstr "{field}: 호스트의 id이거나, 모든 호스트를 뜻하는 null이어야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a model’s name, or null for any model on the host."
+msgstr "{field}: 모델 이름이거나, 호스트의 모든 모델을 뜻하는 null이어야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: braces are opened inside braces: a placeholder may not stand inside a handle, nor a handle inside a placeholder."
+msgstr "{field}: 중괄호 안에서 중괄호가 열렸습니다. 자리표시자는 핸들 안에, 핸들은 자리표시자 안에 둘 수 없습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: hostId and model must each be text."
+msgstr "{field}: hostId와 model은 각각 텍스트여야 합니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a handle’s reference is written as it is, and may not hold a placeholder."
+msgstr "{field}: 핸들의 참조는 있는 그대로 쓰며, 자리표시자를 담을 수 없습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is more to fix than these {most} findings."
+msgstr "{field}: 이 {most}개 외에도 고칠 것이 더 있습니다."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a key is never filled, so it may not hold a placeholder."
+msgstr "{field}: 키는 채워지지 않으므로 자리표시자를 담을 수 없습니다."
+
+#: src/engine/engine.py
+#, python-brace-format
+msgid "This recipe cannot run here: {0}"
+msgstr "이 레시피는 여기서 실행할 수 없습니다: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The answer does not fit the recipe’s result: {0}"
+msgstr "답변이 레시피의 결과와 맞지 않습니다: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "A call to {0} needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "{0} 호출에 답변이 필요했지만 아무도 답할 수 없었고, 레시피는 그때 실패하라고 합니다."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "There is no recipe {0}."
+msgstr "{0} 레시피가 없습니다."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "This recipe cannot run: {0}"
+msgstr "이 레시피는 실행할 수 없습니다: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "{field}: name one of the files sent with the run, as attachment#1 for the first."
+msgstr "{field}: 실행과 함께 보낸 파일 중 하나를 지정하세요. 첫 번째 파일은 attachment#1입니다."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) cannot run: its tool is not among the tools this run may use."
+msgstr "단계 {0}({1})을(를) 실행할 수 없습니다: 해당 도구가 이 실행이 사용할 수 있는 도구에 없습니다."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) failed: {2}"
+msgstr "단계 {0}({1}) 실패: {2}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "단계 {0}({1})에 답변이 필요했지만 아무도 답할 수 없었고, 레시피는 그때 실패하라고 합니다."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0}, nobody could raise it, and the recipe says to fail then."
+msgstr "실행이 한도 {0}에 도달했지만 아무도 한도를 올릴 수 없었고, 레시피는 그때 실패하라고 합니다."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
+msgstr "단계 {0}({1})이(가) 한도 {2}에 도달했지만 아무도 한도를 올릴 수 없었고, 레시피는 그때 실패하라고 합니다."
+
+#: src/widgets/recipe_dialogs.py
+msgid "Asking and limits"
+msgstr "확인과 한도"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "Bound by the recipe: {0} on {1}"
+msgstr "레시피가 지정함: {1}의 {0}"
+
+#: src/widgets/recipe_form.py
+msgid "Changes"
+msgstr "변경하는 항목"
+
+#: src/widgets/recipe_form.py
+msgid "Choose File…"
+msgstr "파일 선택…"
+
+#: src/widgets/recipe_list.py
+msgid "Delete Recipe?"
+msgstr "레시피를 삭제할까요?"
+
+#: src/widgets/recipe_list.py
+msgid "Delete…"
+msgstr "삭제…"
+
+#: src/widgets/recipe_list.py
+msgid "Enter a new name for this recipe."
+msgstr "이 레시피의 새 이름을 입력하세요."
+
+#: src/export.py
+msgid "Export Recipe"
+msgstr "레시피 내보내기"
+
+#: src/widgets/recipe_form.py
+msgid "File"
+msgstr "파일"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Form"
+msgstr "형식"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import"
+msgstr "가져오기"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import Recipe"
+msgstr "레시피 가져오기"
+
+#: src/widgets/recipe_list.py
+msgid "Import Recipe…"
+msgstr "레시피 가져오기…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Label"
+msgstr "레이블"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "Make {0} a variable"
+msgstr "{0}을(를) 변수로 만들기"
+
+#: src/widgets/recipe_form.py
+msgid "No file chosen"
+msgstr "선택한 파일 없음"
+
+#: src/widgets/recipe_form.py
+msgid "Number"
+msgstr "숫자"
+
+#: src/widgets/agent_view.py
+msgid "Only a finished run with a call that succeeded can be saved as steps."
+msgstr "성공한 호출이 있는 완료된 실행만 단계로 저장할 수 있습니다."
+
+#: src/widgets/recipe_list.py
+#, python-brace-format
+msgid "Permanently delete the recipe “{0}”?"
+msgstr "레시피 “{0}”을(를) 영구히 삭제할까요?"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Recipe"
+msgstr "레시피"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe actions"
+msgstr "레시피 작업"
+
+#: src/export.py
+msgid "Recipe exported"
+msgstr "레시피를 내보냈습니다"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe imported"
+msgstr "레시피를 가져왔습니다"
+
+#: src/widgets/agent_view.py
+msgid "Recipe saved"
+msgstr "레시피를 저장했습니다"
+
+#: src/widgets/recipe_list.py
+msgid "Recipes"
+msgstr "레시피"
+
+#: src/widgets/recipe_list.py
+msgid "Rename Recipe"
+msgstr "레시피 이름 바꾸기"
+
+#: src/widgets/recipe_list.py
+msgid "Rename…"
+msgstr "이름 바꾸기…"
+
+#: src/widgets/agent_view.py
+msgid "Save Run as Recipe…"
+msgstr "실행을 레시피로 저장…"
+
+#: src/widgets/agent_view.py
+msgid "Save Task as Recipe…"
+msgstr "작업을 레시피로 저장…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Save as Recipe"
+msgstr "레시피로 저장"
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, which no saved step made: the result of a call that is not kept, or of an earlier run. These steps cannot be saved as a recipe."
+msgstr "단계 {0}({1})은(는) 저장되는 어떤 단계도 만들지 않은 {2}을(를) 사용합니다. 유지되지 않는 호출이나 이전 실행의 결과입니다. 이 단계들은 레시피로 저장할 수 없습니다."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Step {0}: {1}"
+msgstr "단계 {0}: {1}"
+
+#: src/widgets/recipe_form.py
+msgid "Steps"
+msgstr "단계"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one here, or the run asks for one when it needs it."
+msgstr "역할 {0}에 모델이 없습니다. 여기에서 선택하거나, 필요할 때 실행이 물어봅니다."
+
+
+#: src/export.py
+msgid "This file is not JSON."
+msgstr "이 파일은 JSON이 아닙니다."
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is not JSON: line {0}, column {1}."
+msgstr "이 파일은 JSON이 아닙니다: {0}행 {1}열."
+
+#: src/export.py
+msgid "This file is not text in UTF-8."
+msgstr "이 파일은 UTF-8 텍스트가 아닙니다."
+
+#: src/widgets/recipe_list.py
+msgid "This recipe no longer exists."
+msgstr "이 레시피는 더 이상 없습니다."
+
+#: src/widgets/recipe_form.py
+msgid "Tightens"
+msgstr "강화하는 항목"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Variable name"
+msgstr "변수 이름"
+
+#: src/widgets/recipe_form.py
+msgid "Variables"
+msgstr "변수"
+
+#: src/widgets/recipe_form.py
+msgid "What the checks found"
+msgstr "검사에서 찾은 내용"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Write {{name}} where a value is to be given when the recipe runs: each one becomes a variable."
+msgstr "레시피를 실행할 때 값을 줄 자리에 {{name}}을(를) 쓰세요. 각각이 변수가 됩니다."
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0} on {1}"
+msgstr "{1}의 {0}"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "{0}, by default {1}"
+msgstr "{0}, 기본값 {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0}, was {1}"
+msgstr "{0}, 이전 {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{field}: write a number."
+msgstr "{field}: 숫자를 입력하세요."
+
+#: src/widgets/agent_view.py
+msgid "A recipe’s fixed steps ran here: their arguments were filled in, so this run cannot be saved as steps again."
+msgstr "여기서는 레시피의 고정 단계가 실행되었습니다. 인수가 채워진 것이므로 이 실행을 다시 단계로 저장할 수 없습니다."
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, but step {3} ({4}) stored results whose handles are not known, so a recipe could not number it. These steps cannot be saved as a recipe."
+msgstr "단계 {0}({1})은(는) {2}을(를) 사용하지만, 단계 {3}({4})이(가) 핸들을 알 수 없는 결과를 저장해서 레시피가 번호를 매길 수 없습니다. 이 단계들은 레시피로 저장할 수 없습니다."
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}): the argument {2} holds {3} as it was written, which a recipe would read as a variable. Make the argument a variable, or these steps cannot be saved as a recipe."
+msgstr "단계 {0}({1}): 인수 {2}에 작성된 그대로의 {3}이(가) 있으며, 레시피는 이를 변수로 읽습니다. 인수를 변수로 만들지 않으면 이 단계들은 레시피로 저장할 수 없습니다."
+
+#: src/widgets/recipe_form.py
+msgid "The role orchestrator has no model, and a prompt’s run asks it first: choose a model for it here to run this recipe."
+msgstr "역할 orchestrator에 모델이 없으며, 프롬프트 실행은 먼저 이 역할에 묻습니다. 이 레시피를 실행하려면 여기에서 모델을 선택하세요."
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a recipe."
+msgstr "이 파일은 {0} KiB보다 큽니다. 레시피일 수 없습니다."
+
+#: src/export.py
+msgid "This file is not a recipe."
+msgstr "이 파일은 레시피가 아닙니다."
+
+#: src/widgets/agent_view.py
+msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
+msgstr "이 레시피는 표시된 후 변경되었습니다. 현재 상태로 다시 표시했습니다. 확인한 뒤 다시 실행하세요."
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are switched off: {0}"
+msgstr "이 레시피에는 꺼져 있는 도구가 필요합니다: {0}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: the file {0} could not be read: {1}"
+msgstr "{field}: 파일 {0}을(를) 읽을 수 없습니다: {1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{field}: {0}은(는) Tureen에 보내는 파일의 최대 크기인 {1}보다 큽니다."
+
+#: src/cli/recipe.py
+msgid "List, show, run, import and export recipes"
+msgstr "레시피 나열, 표시, 실행, 가져오기, 내보내기"
+
+#: src/cli/recipe.py
+msgid "Tureen’s recipes: fixed steps replayed with no model, or a prompt a model works on with Tureen’s tools, each with variables. They are made and changed in Tureen’s window, and moved as JSON files."
+msgstr "Tureen의 레시피: 모델 없이 다시 실행되는 고정된 단계, 또는 모델이 Tureen의 도구로 작업하는 프롬프트이며, 각각 변수를 가집니다. Tureen 창에서 만들고 바꾸며, JSON 파일로 옮깁니다."
+
+#: src/cli/recipe.py
+msgid "List the recipes"
+msgstr "레시피 나열"
+
+#: src/cli/recipe.py
+msgid "List the recipes kept: each one’s name, form, how many variables it has, and its description."
+msgstr "보관된 레시피를 나열합니다: 각각의 이름, 형식, 변수 개수, 설명."
+
+#: src/cli/recipe.py
+msgid "Show a recipe"
+msgstr "레시피 표시"
+
+#: src/cli/recipe.py
+msgid "Show a recipe in words: its variables, roles, tools and settings, what it would tighten for a command, and its steps or its prompt."
+msgstr "레시피를 말로 표시합니다: 변수, 역할, 도구와 설정, 명령에 대해 강화할 항목, 그리고 단계 또는 프롬프트."
+
+#: src/cli/recipe.py
+msgid "The recipe’s name, as tureen recipe list gives it"
+msgstr "tureen recipe list가 보여 주는 레시피 이름"
+
+#: src/cli/recipe.py
+msgid "Run a recipe"
+msgstr "레시피 실행"
+
+#: src/cli/recipe.py
+msgid "Run a kept recipe, or one from a file, with its variables’ values, and print its answer once it is done. Its steps are shown on standard error as they come, and each call is asked about as tureen run asks. An argument that is a file, ends in .json or holds a slash is a file; else it is a recipe’s name. --file and --name say which."
+msgstr "보관된 레시피나 파일의 레시피를 변수 값과 함께 실행하고, 끝나면 답을 출력합니다. 단계는 오는 대로 표준 오류에 표시되며, 각 호출은 tureen run처럼 묻습니다. 파일이거나 .json으로 끝나거나 슬래시를 포함한 인수는 파일이고, 그 밖에는 레시피 이름입니다. --file과 --name으로 어느 쪽인지 정합니다."
+
+#: src/cli/recipe.py
+msgid "NAME|FILE"
+msgstr "이름|파일"
+
+#: src/cli/recipe.py
+msgid "A kept recipe’s name, or a recipe’s file"
+msgstr "보관된 레시피의 이름 또는 레시피 파일"
+
+#: src/cli/recipe.py
+msgid "The argument is a file"
+msgstr "인수는 파일"
+
+#: src/cli/recipe.py
+msgid "The argument is a recipe’s name"
+msgstr "인수는 레시피 이름"
+
+#: src/cli/recipe.py
+msgid "NAME=VALUE"
+msgstr "이름=값"
+
+#: src/cli/recipe.py
+msgid "A variable’s value: text, a number, yes or no, one of its choices, or @PATH for a file. Once for each variable"
+msgstr "변수의 값: 텍스트, 숫자, yes 또는 no, 선택지 중 하나, 파일이면 @PATH. 변수마다 한 번"
+
+#: src/cli/recipe.py
+msgid "Print what would run, with the variables filled, and run nothing"
+msgstr "변수를 채워 실행될 내용을 출력하고, 아무것도 실행하지 않음"
+
+#: src/cli/recipe.py
+msgid "Import a recipe from a file"
+msgstr "파일에서 레시피 가져오기"
+
+#: src/cli/recipe.py
+msgid "Check a recipe’s JSON file and keep it as a new recipe. What the checks find is said, and nothing is kept."
+msgstr "레시피의 JSON 파일을 검사하고 새 레시피로 보관합니다. 검사에서 찾은 것이 있으면 알리고, 아무것도 보관하지 않습니다."
+
+#: src/cli/recipe.py
+msgid "The recipe’s file"
+msgstr "레시피 파일"
+
+#: src/cli/recipe.py
+msgid "Only check it, and say what it would tighten: keep nothing"
+msgstr "검사만 하고 강화할 항목을 알림: 아무것도 보관하지 않음"
+
+#: src/cli/recipe.py
+msgid "Write a recipe out as a JSON file"
+msgstr "레시피를 JSON 파일로 내보내기"
+
+#: src/cli/recipe.py
+msgid "Write a recipe’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "레시피 문서를 창이 내보내는 것과 같은 JSON으로 씁니다: 표준 출력으로, 또는 -o로 파일에."
+
+#: src/cli/recipe.py
+msgid "A new file, or a folder to write it to under the recipe’s name"
+msgstr "새 파일, 또는 레시피 이름으로 쓸 폴더"
+
+#: src/cli/recipe.py
+msgid "--no-log cannot be given with recipe run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log는 recipe run과 함께 줄 수 없습니다: 실행은 무엇을 했는지 볼 수 있도록 항상 보관됩니다. 활동에, 또는 --save를 주면 기록에 보관됩니다."
+
+#: src/cli/recipe.py
+msgid "This recipe is a prompt, and no model is bound to the role orchestrator, which runs it. Bind the role in Tureen’s window."
+msgstr "이 레시피는 프롬프트이며, 이를 실행하는 역할 orchestrator에 연결된 모델이 없습니다. Tureen 창에서 역할을 연결하세요."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "There is no recipe named {0}. tureen recipe list gives the recipes."
+msgstr "{0}라는 이름의 레시피가 없습니다. tureen recipe list가 레시피를 보여 줍니다."
+
+#: src/cli/recipe.py
+msgid "Not bound"
+msgstr "연결되지 않음"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe"
+msgstr "{0}, 레시피가 정함"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} ({1})"
+msgstr "{0} ({1})"
+
+#: src/cli/recipe.py
+msgid "No recipe is kept. tureen recipe import FILE adds one."
+msgstr "보관된 레시피가 없습니다. tureen recipe import FILE로 추가합니다."
+
+#: src/cli/recipe.py
+msgid "All of Tureen’s tools"
+msgstr "Tureen의 모든 도구"
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer fails the run."
+msgstr "물어볼 사람이 없으면, 답이 필요한 호출은 실행을 실패시킵니다."
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer is refused."
+msgstr "물어볼 사람이 없으면, 답이 필요한 호출은 거부됩니다."
+
+#: src/cli/recipe.py
+msgid "Its answer must fit a JSON Schema."
+msgstr "답은 JSON Schema에 맞아야 합니다."
+
+#: src/cli/recipe.py
+msgid "For a command"
+msgstr "명령의 경우"
+
+#: src/cli/recipe.py
+msgid "Nothing was imported."
+msgstr "아무것도 가져오지 않았습니다."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} can be imported. Nothing was kept."
+msgstr "{0}을(를) 가져올 수 있습니다. 아무것도 보관하지 않았습니다."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "Imported {0}."
+msgstr "{0}을(를) 가져왔습니다."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe could not be written out: {0}"
+msgstr "레시피를 내보낼 수 없었습니다: {0}"
+
+#: src/cli/recipe.py
+msgid "Stopped before the recipe was written out."
+msgstr "레시피를 내보내기 전에 멈췄습니다."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var takes NAME=VALUE, not “{0}”."
+msgstr "--var는 이름=값을 받습니다. “{0}”이(가) 아닙니다."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var {0} is given more than once."
+msgstr "--var {0}이(가) 두 번 이상 주어졌습니다."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not a number."
+msgstr "{field}: “{value}”은(는) 숫자가 아닙니다."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: give yes or no, not “{value}”."
+msgstr "{field}: yes 또는 no를 주세요. “{value}”이(가) 아닙니다."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not one of its choices: {choices}."
+msgstr "{field}: “{value}”은(는) 선택지에 없습니다: {choices}."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: a file is given as --var {name}=@PATH."
+msgstr "{field}: 파일은 --var {name}=@PATH 형식으로 줍니다."
+
+#: src/cli/recipe.py
+msgid "It cannot run:"
+msgstr "실행할 수 없습니다:"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe and its values are larger than {0}, the most one request can carry."
+msgstr "레시피와 그 값이 한 요청이 담을 수 있는 최대인 {0}보다 큽니다."
+
+#: src/cli/recipe.py
+msgid "Steps, with the variables filled"
+msgstr "단계 (변수를 채움)"
+
+#: src/cli/recipe.py
+msgid "Prompt, with the variables filled"
+msgstr "프롬프트 (변수를 채움)"
+
+#: src/cli/recipe.py
+msgid "System prompt, with the variables filled"
+msgstr "시스템 프롬프트 (변수를 채움)"
+
+#: src/cli/recipe.py
+msgid "Limits and approval, for a command"
+msgstr "제한과 승인 (명령의 경우)"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe; was {1}"
+msgstr "{0}, 레시피가 정함; 원래 {1}"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, but not asked for this run: --yes {1}"
+msgstr "{0}, 하지만 이번 실행에서는 묻지 않음: --yes {1}"
+
+#: src/cli/recipe.py
+msgid "It can run."
+msgstr "실행할 수 있습니다."
+
+#: src/cli/run.py
+msgid "Its result was not checked: the run did not end with a final answer."
+msgstr "결과를 검사하지 않았습니다: 실행이 최종 답으로 끝나지 않았습니다."
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "Step {0}"
+msgstr "단계 {0}"

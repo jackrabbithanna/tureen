@@ -29,7 +29,7 @@ from src.tools import NETWORK, PAID, READ, Risk, Tool, ToolError, ToolResult
 from src.tools import executor as executor_module
 from src.tools.executor import APPROVERS, LIMIT_FINISH, LIMIT_RAISE, Executor
 from test_engine import TOOL, EngineCase, answer, answering, asking, user
-from tool_kit import KitTool, _object, kit_tools
+from tool_kit import KitTool, Roled, _object, kit_tools
 
 TUREEN = ev.TUREEN
 
@@ -170,7 +170,7 @@ class ExecutorCase(EngineCase):
 
     def setUp(self):
         self.kit = {tool.name: tool for tool in [*kit_tools(), Wrong(), Unsure(), Odd(), Held(['a', 'b', 'c']), Push(),
-                                                 Certain()]}
+                                                 Certain(), Roled()]}
         self.settled: list = []  # what each reply handed over settled at once
         self.rounds: list = []  # each `Round`, from `run_calls` and `resume` alike
         self.resumed: list = []  # what each `resume` gave, None included
@@ -562,6 +562,15 @@ class CommandRunTests(ExecutorCase):
                                            ('mcp', {}, False), ('mcp', {'canAnswer': True}, False)):
             with self.subTest(profile=profile, request=request):
                 self.assertIs(executor_module.answerable(profile, request), expected)
+        # A terminal answers while the command that started the run is there; a window, with `askWindow`, always.
+        for profile, request, here, expected in (('cli', {'canAnswer': True}, False, False),
+                                                 ('cli', {'askWindow': True}, False, True),
+                                                 ('cli', {'askWindow': True, 'canAnswer': True}, False, True),
+                                                 ('cli', {'askWindow': False}, True, False),
+                                                 ('mcp', {'askWindow': True}, True, False),
+                                                 ('tab', {}, False, True)):
+            with self.subTest(profile=profile, request=request, here=here):
+                self.assertIs(executor_module.answerable(profile, request, here), expected)
 
     def test_with_can_answer_a_command_s_run_asks_and_runs_on_the_answer(self):
         (settled,), _stored, _items = self.one([call('kit_network', self.NETWORK_CALL)], profile='cli')
@@ -1069,6 +1078,70 @@ class AskTests(ExecutorCase):
         self.assertIsNone(self.db.rules.get(rule)['last_used_at'])
 
 
+class RoleQuestionTests(ExecutorCase):
+    """A call whose role has no model the run may use: asked which (`tureen:question`), once for the role in a round,
+    the answer checked as it arrives and read back from the log for the rest of the run."""
+
+    def choose(self, task_id, host_id, model, remember='run'):
+        (item,) = self.asked(task_id)
+        payload = {'hostId': host_id, 'model': model, 'remember': remember}
+        return self.engine.send(answer(task_id, [ev.resume_entry(item['id'], payload=payload)]))
+
+    def test_the_calls_of_a_role_wait_on_one_question_and_run_once_it_is_answered(self):
+        calls = [call('kit_roled', {}, 'r1'), call('kit_read', {'key': 'a'}, 'k1'), call('kit_roled', {}, 'r2')]
+        task_id = self.run_script([[self.calling(calls)], [self.resuming(), self.calling([call('kit_roled', {}, 'r3')])]],
+                                  state=rec.INPUT_REQUIRED)
+        (first,) = self.rounds
+        self.assertEqual(([one.model_id for one in first.settled], [one.model_id for one in first.waiting]),
+                         (['k1'], ['r1', 'r2']))
+        (item,) = self.asked(task_id)
+        facts = item['metadata'][TUREEN]
+        self.assertEqual((item['reason'], item['toolCallId'], item['message']),
+                         (ev.QUESTION, first.waiting[0].call_id, 'The role writer has no model. Choose one for Roled.'))
+        self.assertEqual(facts, {'asker': 'executor', 'question': 'role', 'role': 'writer', 'roleKind': 'chat',
+                                 'tool': 'kit_roled', 'calls': [one.call_id for one in first.waiting]})
+        self.assertEqual(item['responseSchema'], executor_module.ROLE_SCHEMA)
+        self.assertEqual(self.kit['kit_roled'].models, [])
+        self.choose(task_id, 'a41d', 'm')
+        self.reach(task_id, rec.COMPLETED)
+        # Both waiting calls ran on the choice, and a later reply's call of the run with no question.
+        self.assertEqual(self.kit['kit_roled'].models, [('a41d', 'm')] * 3)
+        self.assertEqual([(one.model_id, one.ending) for one in self.rounds[1].settled],
+                         [('r1', 'ok'), ('k1', 'ok'), ('r2', 'ok')])
+        self.assertEqual([one.ending for one in self.rounds[2].settled], ['ok'])
+        self.assertEqual(self.db.runs.get_session(self.task(task_id)['contextId'])['settings'], {})
+
+    def test_a_choice_not_allowed_is_refused_in_words_and_nobody_to_ask_is_the_error(self):
+        self.db.settings.remove_allowed_model('tab')
+        self.db.settings.add_allowed_model('tab', 'a41d', 'm')
+        task_id = self.run_script(self.asking_script([call('kit_roled', {}, 'r1')]), state=rec.INPUT_REQUIRED)
+        self.choose(task_id, 'b52e', 'm', 'session')
+        self.reach(task_id, rec.COMPLETED)
+        (result,) = self.results(task_id)
+        self.assertEqual((result[1], result[2]['ending'], result[2]['code']),
+                         ('m on OpenRouter, chosen for the role writer, is not among the models this run may use. So '
+                          'kit_roled was not run.', 'refused', 'model'))
+        self.assertEqual(self.db.runs.get_session(self.task(task_id)['contextId'])['settings'], {})
+        for profile in ('mcp', 'cli'):
+            with self.subTest(profile=profile):
+                self.db.settings.add_allowed_model(profile)
+                settled, stored, _items = self.one([call('kit_roled')], profile=profile)
+                self.assertEqual((settled[0].ending, settled[0].code, settled[0].content),
+                                 ('error', 'risk', 'The role writer is not bound to a model this run may use.'))
+        self.assertEqual(self.kit['kit_roled'].models, [])
+
+    def test_a_question_walked_away_from_refuses_every_call_waiting_on_it_as_unanswered(self):
+        task_id = self.run_script(self.asking_script([call('kit_roled', {}, 'r1'), call('kit_roled', {}, 'r2')]),
+                                  state=rec.INPUT_REQUIRED)
+        self.respond(task_id, None)
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual([(one.ending, one.code) for one in self.rounds[-1].settled],
+                         [('refused', 'unanswered'), ('refused', 'unanswered')])
+        self.assertTrue(self.rounds[-1].unanswered)
+        self.assertEqual(self.results(task_id)[0][1], 'Nobody chose a model for the role writer, so kit_roled was '
+                                                       'not run.')
+
+
 class RecheckTests(ExecutorCase):
     """Rules and lists are read live: an answer is taken up after the call is checked again."""
 
@@ -1118,7 +1191,7 @@ class LimitAskTests(ExecutorCase):
                          (['a', 'b'], ['c', 'd']))
         (item,) = self.asked(task_id)
         self.assertEqual((item['reason'], item.get('toolCallId'), item['message']),
-                         (ev.LIMIT, None, 'This run has reached its limit of tool calls: 2. Allow that many more?'))
+                         (ev.LIMIT, None, 'This run has reached its limit of tool calls: 2. Allow 2 more?'))
         ours_ = item['metadata'][TUREEN]
         self.assertEqual([(o['optionId'], o['name'], o['kind']) for o in ours_['options']],
                          [(LIMIT_RAISE, 'Allow More', 'allow_once'), (LIMIT_FINISH, 'Finish Here', 'reject_once')])

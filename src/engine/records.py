@@ -366,12 +366,37 @@ class Sent(NamedTuple):
     if_generation_match: Optional[int]
     answers: dict
     draft: Optional[tuple] = None
+    session_settings: Optional[dict] = None
 
 
 def draft_metadata(draft_id: str, revision: int) -> dict:
     """A message's `metadata` naming the draft it was written in: kept out of the request record, which the log
     echoes, and dropped from the message the run stores."""
     return {EXT: {'draft': {'id': draft_id, 'revision': revision}}}
+
+
+def start_metadata(draft: Optional[tuple] = None, session_settings: Optional[dict] = None) -> Optional[dict]:
+    """A starting message's `metadata`: the (id, revision) of the `draft` it was written in, and the settings of the
+    session it makes (`sessionSettings`, as `sessions/update` takes a session's `settings`); None for neither. Both
+    are kept out of the request record and dropped from the message the run stores."""
+    ours: dict = {}
+    if draft is not None:
+        ours['draft'] = {'id': draft[0], 'revision': draft[1]}
+    if session_settings is not None:
+        ours['sessionSettings'] = session_settings
+    return {EXT: ours} if ours else None
+
+
+def read_session_settings(message: dict) -> Optional[dict]:
+    """The settings a starting message gives the session it makes (`sessionSettings` in its metadata), or None;
+    refused when not an object. What they hold is the settings store's to check."""
+    named = ((message.get('metadata') or {}).get(EXT) or {})
+    if not isinstance(named, dict) or 'sessionSettings' not in named:
+        return None
+    if not isinstance(named['sessionSettings'], dict):
+        raise InvalidRequest(f'message/metadata/{EXT}/sessionSettings: a session\'s settings are an object',
+                             ('message', 'metadata', EXT, 'sessionSettings'))
+    return named['sessionSettings']
 
 
 def read_draft(message: dict) -> Optional[tuple]:
@@ -440,7 +465,10 @@ def read_send(params: Any) -> Sent:
         if answers:
             raise InvalidRequest('message: a message that starts a run answers nothing', ('message',))
         return Sent('start', sent, check_request(request), None if match is None else read_int64(match), answers,
-                    read_draft(sent))
+                    read_draft(sent), read_session_settings(sent))
+    if read_session_settings(sent) is not None:
+        raise InvalidRequest(f'message/metadata/{EXT}/sessionSettings: only a message that starts a run, and makes its '
+                             'session, gives the session its settings', ('message', 'metadata', EXT, 'sessionSettings'))
     if request is not None:
         raise InvalidRequest(f'metadata/{EXT}: only a message that starts a run carries a request record', ('metadata', EXT))
     use = 'answer' if answers else 'steer'
@@ -573,22 +601,23 @@ _object = SCALARS['object']
 EDITOR_BYTES = 64 * 1024
 # Fields every kind may have: what it replaces, the request's own layer of settings (as a session's, checked
 # against the descriptors by the settings store), and the settings the run started with and the policy profile it
-# started from, both written by the daemon. A command's own three: `canAnswer`, that a person at a terminal answers
-# the run's approvals, `yes`, the risk classes `--yes` stops the asking for (`SKIPPABLE`), and `keep`, where the
-# session is kept (`KEEPS`). And `typed`, written by the daemon: the run's one call is the one the user typed
-# (`with_settings`).
+# started from, both written by the daemon. A command's own four: `canAnswer`, that a person at a terminal answers
+# the run's approvals, `askWindow`, that a window may answer them where no terminal can (`--ask-window`), `yes`, the
+# risk classes `--yes` stops the asking for (`SKIPPABLE`), and `keep`, where the session is kept (`KEEPS`). And
+# `typed`, written by the daemon: the run's one call is the one the user typed (`with_settings`).
 COMMON: dict = {
     'kind': _is_text, 'supersedes': _strings,
     'overrides': _object, 'allowedModels': lambda v: isinstance(v, list) and all(isinstance(i, dict) for i in v),
     'roles': _object, 'settings': _is_resolved, 'profile': lambda v: v in PROFILES,
-    'canAnswer': lambda v: isinstance(v, bool), 'yes': _is_yes, 'typed': lambda v: v is True,
+    'canAnswer': lambda v: isinstance(v, bool), 'askWindow': lambda v: isinstance(v, bool), 'yes': _is_yes,
+    'typed': lambda v: v is True,
     'keep': lambda v: v in KEEPS,
 }
 # What the daemon writes into a request record, and a client may not send.
 DAEMON_FIELDS = ('settings', 'profile', 'typed')
 # What only a client of kind `command` may send (the `cli` profile, `names.CLIENT_KINDS`); from any other the
 # request is refused (`engine`).
-COMMAND_FIELDS = ('canAnswer', 'yes', 'keep')
+COMMAND_FIELDS = ('canAnswer', 'askWindow', 'yes', 'keep')
 # A model's reply as a chat asks for it. `keepAlive` is how long the host keeps the model loaded after (seconds,
 # or the host's own form such as "5m"); `logprobs` asks for each token's log probability, and `topLogprobs` for
 # that many alternatives to each.
@@ -624,9 +653,27 @@ KINDS: dict = {
     'decision': ({'target': _is_target, 'questions': _object, 'stateMode': lambda v: v in ('text', 'json')},
                  ('target', 'questions')),
     'image': ({'target': _is_target, 'options': _object}, ('target',)),
-    'agent': ({'tools': _strings, 'folder': _is_text,
+    # An agent's loop (`agent`): its orchestrator's `target`, or the role `orchestrator` when it names none; `system`,
+    # the editable part of its system prompt in place of its preset's setting; `preset`, the preset its session
+    # started from (`agent.presets`, which the kind checks, so that a command need not load it); `tools`, the registered tools switched on, by name. The daemon fills the last
+    # three from the session when the request leaves them out (`agent.loop.AgentKind.fill`). `folder` and
+    # `environment` are taken for the agent's later parts and not read yet.
+    'agent': ({'target': _is_target, 'system': CHAT['system'], 'thinking': CHAT['thinking'], 'tools': _strings,
+               'preset': _is_text, 'folder': _is_text,
                'environment': lambda v: isinstance(v, dict) and all(isinstance(i, str) for i in v.values())}, ()),
-    'recipe': ({'recipe': _is_text, 'variables': _object}, ('recipe',)),
+    # A recipe's run (`agent.player`): a stored recipe by its `recipeId` or its `recipeName`, or a `document` carried
+    # whole, exactly one of the three, and its variables' `values` (a file variable's, `attachment#k`: the k-th file
+    # of the message). The daemon fills the rest as the run starts, and refuses it from a client: the document of a
+    # stored one, every variable's value, `recipe` (what ran: its `id` when stored, `name`, `format` and `updatedAt`),
+    # `tools` (the session's, narrowed by the recipe's), `thinking`, a prompt's `system`, filled, and what the executor
+    # reads without knowing the kind: `recipeLayer` (the recipe's settings layer) and, for fixed steps,
+    # `namesAttachments` (`attachment#k` names the message's files).
+    'recipe': ({'recipeId': _is_text, 'recipeName': _is_text, 'document': _object, 'values': _object,
+                'recipe': lambda v: (isinstance(v, dict) and set(v) <= {'id', 'name', 'format', 'updatedAt'}
+                                     and _is_text(v.get('name')) and _between(1, 2 ** 31)(v.get('format'))
+                                     and all(_is_text(v[key]) for key in ('id', 'updatedAt') if key in v)),
+                'tools': _strings, 'thinking': CHAT['thinking'], 'system': CHAT['system'], 'recipeLayer': _object,
+                'namesAttachments': lambda v: v is True}, ()),
     'tool': ({'name': _is_text, 'arguments': _object}, ('name',)),
 }
 
@@ -646,7 +693,7 @@ def check_request(record: Any, from_client: bool = True) -> dict:
     """Refuse a request record that is unknown or malformed; return it if not.
 
     From a client it may not carry `settings`, `profile` or `typed`: the daemon writes what the run started with. Whether
-    the client may send `canAnswer`, `yes` and `keep` depends on its kind, which only the engine knows. A chat's, a comparison's or a
+    the client may send `canAnswer`, `askWindow`, `yes` and `keep` depends on its kind, which only the engine knows. A chat's, a comparison's or a
     conversation's `editor` is client state, kept and echoed, which no reader but its client reads; it may hold no more than
     `EDITOR_BYTES`.
     """

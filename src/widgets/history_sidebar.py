@@ -10,7 +10,7 @@ from ..history import display_chat_title
 ICONS = dict(drafts='tureen-draft-symbolic', pinned='pin-active-symbolic',
              chat='tureen-chats-symbolic', comparison='tureen-comparison-symbolic',
              conversation='tureen-model-conversation-symbolic', decision='tureen-decision-symbolic',
-             image='tureen-image-symbolic')
+             image='tureen-image-symbolic', agent='tureen-conductor-symbolic')
 
 
 class HistorySidebar:
@@ -61,9 +61,10 @@ class HistorySidebar:
             child=Gtk.ScrolledWindow(child=self.suggestion_list, hscrollbar_policy=Gtk.PolicyType.NEVER,
                 max_content_height=280, propagate_natural_height=True))
         titles = dict(zip(CATEGORIES, (_('Drafts'), _('Pinned'), _('Recent chats'), _('Recent comparisons'),
-                  _('Recent model conversations'), _('Recent decisions'), _('Recent images'))))
+                  _('Recent model conversations'), _('Recent decisions'), _('Recent images'), _('Recent agent runs'))))
         attrs = dict(zip(CATEGORIES[2:], ('recent_chats_section', 'recent_comparisons_section',
-                 'recent_model_conversations_section', 'recent_decisions_section', 'recent_images_section')))
+                 'recent_model_conversations_section', 'recent_decisions_section', 'recent_images_section',
+                 'recent_agent_runs_section')))
         if section.name == 'chats':
             # Each section has its own drafts and pinned groups; the window names the chats one.
             attrs.update(drafts='drafts_section', pinned='pinned_section')
@@ -225,7 +226,8 @@ class HistorySidebar:
         item.match_uid = row.get('matchId')
         item.set_title((row['title'] or _('Draft')) if key == 'drafts' else display_chat_title(row['title']))
         item.set_subtitle(row.get('snippet') if query.strip() and item.match_uid else None)
-        item.set_tooltip(row.get('snippet') or item.get_title())
+        # A sidebar item's tooltip is markup; a title and a snippet are the user's or a model's words.
+        item.set_tooltip(GLib.markup_escape_text(row.get('snippet') or item.get_title()))
         item.set_icon_name(ICONS[key])
         section = self.sections[key]
         if item.get_section() != section or item.get_section_index() != position:

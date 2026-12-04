@@ -46,9 +46,7 @@ For the owner (WP-33, WP-35):
   or ended, a tool call's state changed), for an owner's controls; and for a run whose following was cut off
   (its connection lost), which `followed(task_id)` no longer says is followed live.
   The timeline never calls the engine except to read and follow.
-- `CompactToolRow`, for `row_widgets[TOOL]`: a call in one line (its title, a spinner while it runs, how it stands
-  as `tool_state` says it), its result made when opened, and its approval's question and buttons on it, which
-  answer through `answer`; what it shows comes from the owner's `labels` (see the class).
+- The rows of an approval's card, large and small, are `approval_card.py`'s, given as `row_widgets`.
 - `following`, `complete`, `rows()` (those shown), `row_widget(row_id)`, `go_to_end()`, `show_row(row_id)` (a
   search hit), and `stats` (timings and counts).
 """
@@ -69,6 +67,7 @@ from ..engine import records as rec
 from ..engine.errors import EngineError
 from ..engine.reader import Added, Changed, Follower, SessionReader
 from ..markdown_view import MarkdownView
+from ..notifications import plain
 from .feedback import copy_text
 from .json_view import code_view
 
@@ -90,10 +89,6 @@ RESULT_LINES = 30
 ARGUMENT_CHARS = 200
 ARGUMENTS_LINES = 8
 ARGUMENTS_CHARS = 800
-# Characters a model's or a server's text may hold that would change how the rest reads: controls but the newline
-# and the tab, and the bidirectional embeddings, overrides and isolates. Each is shown as U+FFFD.
-_UNSAFE = {code: '\ufffd' for code in [*range(0x00, 0x09), 0x0b, 0x0c, *range(0x0e, 0x20), *range(0x7f, 0xa0),
-                                       *range(0x202a, 0x202f), *range(0x2066, 0x206a)]}
 
 # Row kinds.
 USER, ASSISTANT, REASONING, TOOL, STEP, SUBAGENT = 'user', 'assistant', 'reasoning', 'tool', 'step', 'subagent'
@@ -196,12 +191,6 @@ def _caption(text='', *classes) -> Gtk.Label:
     for name in classes:
         label.add_css_class(name)
     return label
-
-
-def plain(text: Any) -> str:
-    """Text written by a model or a server, safe to set in a label: every control character but the newline and
-    the tab, and every bidirectional override, shown as U+FFFD."""
-    return str(text or '').translate(_UNSAFE)
 
 
 def _cut(text: str, limit: int) -> str:
@@ -600,175 +589,6 @@ class ToolRow(RowWidget):
             self.result.set_visible(fields.get('state') == rd.CALL_ANSWERED)
 
 
-def tool_state(fields: dict, working: bool = False) -> str:
-    """The word for how a call stands, as its compact card says it: from its state, how its result says it ended
-    (`ending` and `code`), and whether its run is working now (`working`: a call with no result is running only
-    then; else it waits, or was left open when its run ended)."""
-    state, ended = fields.get('state'), fields.get('ended')
-    if state == rd.CALL_ANSWERED:
-        ending = fields.get('ending')
-        code = ((fields.get('metadata') or {}).get(ev.TUREEN) or {}).get('code')
-        if ending == ev.ENDED_ERROR:
-            return _('Failed')
-        if ending == ev.ENDED_CANCELLED:
-            return _('Cancelled')
-        if ending == ev.ENDED_INVALID:
-            return _('Not run')
-        if ending == ev.ENDED_REFUSED:
-            if code == 'unanswered':
-                return _('Not answered')
-            return _('Not run') if code in ('rounds', 'ended', 'limit') else _('Refused')
-        return _('Done')
-    if ended:
-        return _ended_word(ended)
-    if state == rd.CALL_APPROVAL:
-        return _('Waiting for approval')
-    if state == rd.CALL_PENDING:
-        return _('Awaiting manual tool results')
-    return _('Running') if working else _('Waiting')
-
-
-class CompactToolRow(RowWidget):
-    """A tool call in its small form: one line with the tool's title, a spinner while it runs and the word for how
-    it stands (`tool_state`); behind the line, opened as the person chooses and made only then, its arguments and
-    its result. While it waits for approval: the question, the arguments in view (`arguments_text`: each value
-    cut, the whole behind an arrow), and a button for each option offered, which answer through the timeline's
-    `answer` signal and are all made insensitive at a press until the owner says they may be pressed again.
-
-    What the owner's `labels` say of it: `title` (else the call's name), `working` (its run works now), `question`
-    and `interruptId` (its approval), `options` (offered only while it can be answered here), `ready` (the buttons
-    may be pressed), and, for a choice kept until the run's other questions have theirs, `choice` (the option
-    marked, the others still there to change it) and `chosen` (words saying so); `note`, a line under the card. Every text is set as plain text,
-    the model's and a server's cleaned (`plain`): nothing in them is markup, and nothing is opened."""
-    KIND = TOOL
-
-    def __init__(self, timeline: 'Timeline') -> None:
-        super().__init__(timeline)
-        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, css_classes=['card', 'timeline-card'],
-                       accessible_role=Gtk.AccessibleRole.GROUP)
-        self.card = card
-        self.line = Gtk.Box(spacing=8)
-        self.spinner = Gtk.Spinner(visible=False)
-        self.name = _caption('', 'heading')
-        self.name.set_hexpand(True)
-        self.state = _caption('', 'dim-label')
-        self.state.set_hexpand(False)
-        for widget in (self.spinner, self.name, self.state):
-            self.line.append(widget)
-        self.expander = Gtk.Expander(visible=False)
-        self.expander.connect('notify::expanded', self._toggled)
-        self.result = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        self.expander.set_child(self.result)
-        self.question = _label(visible=False)
-        # The arguments while it asks: their short form in view, the whole behind an arrow when it was cut.
-        self.arguments = _label(css_classes=['monospace'], visible=False)
-        self.whole = Gtk.Expander(label=_('Arguments'), visible=False)
-        self.whole.set_child(_label(css_classes=['monospace']))
-        self.actions = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=6, row_spacing=6,
-                                   max_children_per_line=6, homogeneous=False, visible=False)
-        self.chosen = _label(css_classes=['dim-label'], visible=False)
-        for widget in (self.line, self.expander, self.question, self.arguments, self.whole, self.actions,
-                       self.chosen):
-            card.append(widget)
-        self.append(card)
-        self.buttons: List[Gtk.Button] = []
-        self._ids: List[str] = []
-        self._in_expander = False
-        self._shown: Optional[tuple] = None
-        self._result_key: Optional[tuple] = None
-
-    def _place(self, expandable: bool) -> None:
-        """The line alone, or the line as the expander's label when there is a result to open."""
-        if expandable == self._in_expander:
-            return
-        self._in_expander = expandable
-        if expandable:
-            self.card.remove(self.line)
-            self.expander.set_label_widget(self.line)
-        else:
-            self.expander.set_label_widget(None)
-            self.card.prepend(self.line)
-        self.expander.set_visible(expandable)
-
-    def _toggled(self, expander, _spec):
-        if self.row is None:
-            return
-        self.row.ui['expanded'] = expander.get_expanded()
-        self._show_result(self.row.fields)
-
-    def _show_result(self, fields):
-        opened = self.expander.get_expanded() and fields.get('state') == rd.CALL_ANSWERED
-        key = (self.row.id, fields.get('resultId'), opened)
-        if key == self._result_key:
-            return
-        self._result_key = key
-        _clear(self.result)
-        if opened:  # made the first time it is opened: most never are
-            _short, whole, _cut_off = arguments_text(fields.get('arguments') or '')
-            self.result.append(_caption(_('Arguments'), 'caption-heading'))
-            self.result.append(_text(whole))
-            self.result.append(_caption(_('Result'), 'caption-heading'))
-            timeline = self.timeline
-            render = (timeline.renderers.get(fields.get('name') or '') if timeline is not None else None) or default_result
-            self.result.append(render(fields))
-
-    def _answer(self, option_id):
-        for button in self.buttons:
-            button.set_sensitive(False)  # at once: one press answers; the owner says when they may be pressed again
-        timeline, row = self.timeline, self.row
-        if timeline is not None and row is not None:
-            timeline.emit('answer', row.task_id or '', self.said().get('interruptId') or '', {'optionId': option_id})
-
-    def draw(self, fields):
-        said = self.said()
-        title = said.get('title') or fields.get('name') or ''
-        self.name.set_text(title)
-        self.card.update_property([Gtk.AccessibleProperty.LABEL], [title])
-        working = bool(said.get('working'))
-        word = tool_state(fields, working)
-        self.state.set_text(word)
-        running = working and fields.get('state') in (rd.CALL_OPEN, rd.CALL_ENDED) and not fields.get('ended')
-        self.spinner.set_visible(running)
-        self.spinner.set_spinning(running)
-        answered = fields.get('state') == rd.CALL_ANSWERED
-        self._place(answered)
-        self.expander.set_expanded(answered and bool(self.row.ui.get('expanded')))
-        self._show_result(fields)
-        waiting = fields.get('state') == rd.CALL_APPROVAL and not fields.get('ended')
-        question = plain(said.get('question')) if waiting else ''
-        self.question.set_text(question)
-        self.question.set_visible(bool(question))
-        short, whole, cut_off = arguments_text(fields.get('arguments') or '') if waiting else ('', '', False)
-        self.arguments.set_text(short)
-        self.arguments.set_visible(bool(short))
-        self.whole.get_child().set_text(whole if cut_off else '')
-        self.whole.set_visible(cut_off)
-        options = said.get('options') if waiting else None
-        key = (self.row.id, json.dumps(options))
-        if key != self._shown:
-            self._shown = key
-            self.actions.remove_all()
-            self.buttons, self._ids = [], []
-            for option in options or ():
-                button = Gtk.Button(label=option.get('name') or option.get('optionId') or '')
-                if str(option.get('kind', '')).startswith('reject'):
-                    button.add_css_class('destructive-action')
-                button.connect('clicked', lambda _button, option_id=option.get('optionId'): self._answer(option_id))
-                self.actions.append(button)
-                self.buttons.append(button)
-                self._ids.append(option.get('optionId'))
-        ready = bool(said.get('ready'))
-        choice = said.get('choice') if waiting else None
-        for button, option_id in zip(self.buttons, self._ids):
-            button.set_sensitive(ready)
-            mark(button, option_id == choice)
-        self.actions.set_visible(bool(self.buttons))
-        chosen = said.get('chosen') if waiting else None
-        self.chosen.set_text(chosen or '')
-        self.chosen.set_visible(bool(chosen))
-        self.footnote(said.get('note'))
-
-
 def mark(button: Gtk.Button, chosen: bool) -> None:
     """Mark an option's button as the one chosen, to be sent with the rest, or not: a look and a pressed state, the
     button where it was."""
@@ -776,8 +596,9 @@ def mark(button: Gtk.Button, chosen: bool) -> None:
         button.add_css_class('timeline-chosen')
     else:
         button.remove_css_class('timeline-chosen')
-    button.update_state([Gtk.AccessibleState.PRESSED],
-                        [Gtk.AccessibleTristate.TRUE if chosen else Gtk.AccessibleTristate.FALSE])
+    # GTK reads a tristate as an int: the enum itself would be a GValue of the enum's type, which it cannot read.
+    pressed = Gtk.AccessibleTristate.TRUE if chosen else Gtk.AccessibleTristate.FALSE
+    button.update_state([Gtk.AccessibleState.PRESSED], [GObject.Value(GObject.TYPE_INT, int(pressed))])
 
 
 class StepRow(RowWidget):
@@ -897,9 +718,10 @@ class InterruptRow(RowWidget):
         reason = fields.get('reason')
         title = self.said().get('heading') or {ev.APPROVAL: _('Approval needed'), ev.QUESTION: _('Question'),
                                                ev.LIMIT: _('Limit reached'), ev.PAUSED: _('Paused')}.get(reason, reason or '')
+        title = plain(title)
         self.title.set_text(title)
         self.card.update_property([Gtk.AccessibleProperty.LABEL], [title])
-        self.message.set_text(fields.get('message') or '')
+        self.message.set_text(plain(fields.get('message')))
         self.message.set_visible(bool(fields.get('message')))
         waiting = fields.get('state') == rd.OPEN and not fields.get('ended')
         options = fields.get('options') or []
@@ -913,12 +735,12 @@ class InterruptRow(RowWidget):
             self._drawing = True
             self.entry.set_text(self.row.ui.get('draft', ''))
             self._drawing = False
-            self.entry.update_property([Gtk.AccessibleProperty.LABEL], [fields.get('message') or title])
+            self.entry.update_property([Gtk.AccessibleProperty.LABEL], [plain(fields.get('message')) or title])
             if waiting:
                 if options:
                     for option in options:
                         destructive = str(option.get('kind', '')).startswith('reject')
-                        self._button(option.get('name') or option.get('optionId'),
+                        self._button(plain(option.get('name') or option.get('optionId')),
                                      lambda option=option: self._send({'optionId': option.get('optionId')}),
                                      'destructive-action' if destructive else 'suggested-action')
                 elif reason == ev.QUESTION:
@@ -930,35 +752,73 @@ class InterruptRow(RowWidget):
         self.actions.set_visible(waiting)
         self.answered.set_visible(not waiting)
         if not waiting:
-            self.answered.set_text(self._how(fields, options))
+            self.answered.set_text(answered_words(fields, options))
 
-    @staticmethod
-    def _how(fields, options):
-        if fields.get('state') != ev.RESOLVED:
-            return _('Not answered')  # expired, cancelled, or its run ended first
-        payload = fields.get('payload')
-        if isinstance(payload, dict) and 'optionId' in payload:
-            chosen = next((option.get('name') for option in options if option.get('optionId') == payload['optionId']),
-                          payload['optionId'])
-            said = payload.get('message')
-            return _('Answered: {0}').format(chosen + (f' ({said})' if said else ''))
-        if payload is None:
-            return _('Answered: {0}').format(_('Continue'))
-        return _('Answered: {0}').format(payload if isinstance(payload, str) else json.dumps(payload, ensure_ascii=False))
+
+def answered_words(fields: dict, options: list) -> str:
+    """How a question that no longer waits ended, in words: the option chosen, by its name among `options` (the
+    question's own), with the person's message; the answer given; or not answered (expired, walked away from, or
+    its run ended first). What came from another client is cleaned (`plain`)."""
+    if fields.get('state') != ev.RESOLVED:
+        return _('Not answered')
+    payload = fields.get('payload')
+    if isinstance(payload, dict) and 'optionId' in payload:
+        chosen = next((option.get('name') for option in options or () if isinstance(option, dict)
+                       and option.get('optionId') == payload['optionId']), payload['optionId'])
+        said = payload.get('message')
+        return plain(_('Answered: {0}').format(str(chosen) + (f' ({said})' if said else '')))
+    if payload is None:
+        return _('Answered: {0}').format(_('Continue'))
+    return plain(_('Answered: {0}').format(payload if isinstance(payload, str)
+                                           else json.dumps(payload, ensure_ascii=False)))
+
+
+def summary_words(value: Any) -> str:
+    """What a summary of an agent's earlier work (a custom event named `events.SUMMARY`) says of itself: how much it
+    summarised, by estimate, and whether it was cut off at its length."""
+    tokens = value.get('tokens') if isinstance(value, dict) else None
+    tokens = tokens if isinstance(tokens, dict) else {}
+    before, after = tokens.get('summarised'), tokens.get('summary')
+    if type(before) is not int or type(after) is not int:
+        said = _('Earlier work was summarised to fit the model’s context.')
+    else:
+        said = _('Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}.').format(
+            before, after)
+    if isinstance(value, dict) and value.get('truncated') is True:
+        said += '\n' + _('The summary was cut off at its length limit.')
+    return said
 
 
 class NoteRow(RowWidget):
-    """An activity or a custom event: its type and its content, shortened."""
+    """An activity or a custom event: its type and its content, shortened. A summary of an agent's earlier work says
+    how much it summarised, and opens to its text; the messages it summarised are still drawn above it."""
     KIND = NOTE
 
     def __init__(self, timeline: 'Timeline') -> None:
         super().__init__(timeline)
         self.title = _caption('', 'caption-heading')
         self.content = _label(css_classes=['dim-label'], lines=6, ellipsize=Pango.EllipsizeMode.END)
+        self.summary = _label()
+        self.expander = Gtk.Expander(label=_('Show the summary'), child=self.summary, visible=False)
+        self.expander.connect('notify::expanded', self._toggled)
         self.append(self.title)
         self.append(self.content)
+        self.append(self.expander)
+
+    def _toggled(self, expander: Gtk.Expander, _spec: Any) -> None:
+        if self.row is not None:
+            self.row.ui['expanded'] = expander.get_expanded()
 
     def draw(self, fields):
+        value = fields.get('value')
+        if fields.get('name') == ev.SUMMARY and isinstance(value, dict):
+            self.title.set_text(_('Summary of earlier work'))
+            self.content.set_text(summary_words(value))
+            self.summary.set_text(plain(value.get('text')))
+            self.expander.set_expanded(self.row.ui.get('expanded', False))
+            self.expander.set_visible(True)
+            return
+        self.expander.set_visible(False)
         self.title.set_text(fields.get('activityType') or fields.get('name') or '')
         self.content.set_text(_bounded_json(fields.get('content', fields.get('value')), RESULT_CHARS))
 
@@ -1124,6 +984,9 @@ class Timeline(Gtk.Overlay):
         self.labels = labels
         self.row_widgets: Dict[str, type] = dict(row_widgets or {})
         self.hide = hide
+        # The owner's host and model picker for a role's question (`approval_card`), a callable of the role's kind and
+        # name and the question's interrupt id; None where no question of a role is answered.
+        self.pickers: Optional[Callable[[str, str, str], Gtk.Widget]] = None
         self.stats: Dict[str, Any] = {'built': {}, 'setups': 0, 'binds': 0, 'updates': 0, 'pieces': [],
                                       'end_frames': [], 'end_by_adjustment': 0, 'opened': None, 'first_rows': None}
         self.store = Gio.ListStore(item_type=Row)
@@ -1743,7 +1606,7 @@ class Timeline(Gtk.Overlay):
             if self.shown.get_item(position).id == row_id:
                 self._stop_going(None)
                 self.following = False
-                self.jump_button.set_visible(True)
+                self._show_jump()  # not while the end is in view: once the view moves away, it is
                 self.list_view.scroll_to(position, Gtk.ListScrollFlags.FOCUS if focus else Gtk.ListScrollFlags.NONE,
                                          None)
                 return True
@@ -1757,7 +1620,7 @@ class Timeline(Gtk.Overlay):
         if keyval in _UP_KEYS:  # the list view moves on its next layout: stop following now
             self._stop_going(None)
             self.following = False
-            self.jump_button.set_visible(True)
+            self._show_jump()
         elif keyval in _DOWN_KEYS:
             self._stop_going(None)
         return False
@@ -1793,3 +1656,12 @@ class Timeline(Gtk.Overlay):
     def _resized(self, _adjustment):
         if self.following and not self._end_tick and self.shown.get_n_items():
             self.go_to_end()
+        elif not self.following:
+            self._show_jump()  # rows came below the view, or went, with the view where the person left it
+
+    def _show_jump(self) -> None:
+        """Jump to latest, shown while the view does not follow the newest rows and its end is out of view: a move
+        that leaves the end in view (a row shown in a session that fits) does not show it."""
+        adjustment = self.scrolled.get_vadjustment()
+        in_view = adjustment.get_value() + adjustment.get_page_size() >= adjustment.get_upper() - SLACK
+        self.jump_button.set_visible(not self.following and not in_view)

@@ -14,9 +14,10 @@ from .host_store import HostDatabase
 from .knowledge_store import KnowledgeDatabase, MIGRATION as KNOWLEDGE_MIGRATION, MEDIA_MIGRATION
 from .legacy_tables import (DECISION_MIGRATION, IMAGE_MIGRATION, NoticeDatabase, drop_legacy, migrate_model_conversations,
                             migrate_workspace)
+from .recipe_store import RecipeDatabase, migrate_recipes
 from .rule_store import RuleDatabase, migrate_rules
 from .run_store import RunDatabase, migrate_runs
-from .settings_store import SettingsDatabase, migrate_settings
+from .settings_store import SettingsDatabase, migrate_roles, migrate_settings
 from .vectors import load_extension, migrate_vectors, preflight_legacy_vectors
 from .web_store import MIGRATION as WEB_MIGRATION
 
@@ -71,6 +72,10 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     drop_legacy,
     # Version 20: `approval_rules` made again, for a site and a tool that uses no model.
     migrate_rules,
+    # Version 21: the orchestrator role.
+    migrate_roles,
+    # Version 22: the recipes.
+    migrate_recipes,
 ]
 
 
@@ -101,6 +106,7 @@ class DatabaseManager:
         self.settings = SettingsDatabase(self.connections)
         self.rules = RuleDatabase(self.connections, self.settings)
         self.runs = RunDatabase(self.connections, self.artifacts, self.settings)
+        self.recipes = RecipeDatabase(self.connections)
         try:
             self._prepare_upgrade()
             self._init_db()

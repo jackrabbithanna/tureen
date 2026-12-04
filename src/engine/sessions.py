@@ -41,6 +41,16 @@ def _when(text: str) -> float:
         raise invalid('until: not a time', ('until',)) from None
 
 
+def changed_parts(settings: dict, change: dict) -> dict:
+    """A session's `settings` with each part `change` names given its value, a null one removed."""
+    for part, value in change.items():
+        if value is None:
+            settings.pop(part, None)
+        else:
+            settings[part] = value
+    return settings
+
+
 class SessionCalls(own.Part):
     """The engine's calls on sessions (`Engine` is made of this). Its state: `_session_listeners`."""
 
@@ -76,22 +86,25 @@ class SessionCalls(own.Part):
 
     def list_sessions(self, params: Any = None) -> dict:
         """`sessions/list`: the listed sessions, newest made first, a page at a time. A session keeps its place
-        however it changes, so pages read while others write see each session that stays exactly once."""
+        however it changes, so pages read while others write see each session that stays exactly once. With `preset`,
+        only the agent sessions a run of which started from it (`agent.presets`)."""
         params = own.params('sessions/list', self._in(params or {}))
         limit = params.get('limit', own.PAGE)
         rows = history.session_page(self.connections, params.get('kinds'), params.get('pinned'),
-                                    params.get('origin'), own.read_cursor(params.get('cursor'), (float, str)), limit)
+                                    params.get('origin'), own.read_cursor(params.get('cursor'), (float, str)), limit,
+                                    params.get('preset'))
         rows, following = own.page(rows, limit, lambda row: (float(row['created_at']), row['id']))
         return self._out(dict({'sessions': [own.session(row) for row in rows]},
                               **({'nextCursor': following} if following else {})))
 
     def search_sessions(self, params: Any) -> dict:
         """`sessions/search`: the listed sessions whose title, and the messages whose text, hold every word of
-        `query` as a prefix; with `contextId`, that session's messages only (find in session)."""
+        `query` as a prefix; with `contextId`, that session's messages only (find in session); with `preset`, in the
+        agent sessions a run of which started from it only."""
         params = own.params('sessions/search', self._in(params))
         limit = params.get('limit', own.PAGE)
         rows = history.search_hits(self.connections, params['query'], params.get('contextId'),
-                                   own.read_cursor(params.get('cursor'), (int, int)), limit)
+                                   own.read_cursor(params.get('cursor'), (int, int)), limit, params.get('preset'))
         rows, following = own.page(rows, limit, lambda row: (row['phase'], row['rowid']))
         return self._out(dict({'hits': [own.hit(row) for row in rows]},
                               **({'nextCursor': following} if following else {})))
@@ -160,10 +173,20 @@ class SessionCalls(own.Part):
 
     def update_session(self, params: Any) -> dict:
         """`sessions/update`: rename a session, pin or unpin a listed one, replace its settings, as the settings store
-        allows them, or move a command's session to the history (`origin` `window`, from `cli` alone: any other
+        allows them, or change some of their parts (`settingsChange`: each part named given its new value, null
+        removing it, read and written in one transaction, so a write of another part made meanwhile is kept), or move a command's session to the history (`origin` `window`, from `cli` alone: any other
         change of origin is refused, and nothing is changed). Returns the session."""
         params = own.params('sessions/update', self._in(params))
         context_id = params['contextId']
+        if 'settings' in params and 'settingsChange' in params:
+            raise invalid('settingsChange: give the whole settings or a change of their parts, not both',
+                          ('settingsChange',))
+        if 'settingsChange' in params:
+            try:  # each part as a whole settings value's would be; the whole is checked again as it is written
+                self.settings_store.check_session({part: value for part, value in params['settingsChange'].items()
+                                                   if value is not None})
+            except (MalformedSettings, SettingRefused) as exc:
+                raise invalid(f'settingsChange: {exc}', ('settingsChange',)) from None
         if 'settings' in params:
             try:
                 self.settings_store.check_session(params['settings'])
@@ -187,8 +210,15 @@ class SessionCalls(own.Part):
                 history.pin_session(self.connections, context_id, params['isPinned'])
             if 'settings' in params:
                 runs.set_session_settings(context_id, params['settings'])
+            if 'settingsChange' in params:
+                if runs.change_session_settings(context_id, lambda settings: changed_parts(settings, change)) is None:
+                    return None
             return runs.get_session(context_id)
-        found = self.write(job)
+        change = params.get('settingsChange') or {}
+        try:
+            found = self.write(job)
+        except (MalformedSettings, SettingRefused) as exc:
+            raise invalid(f'settingsChange: {exc}', ('settingsChange',)) from None
         if found is None:
             raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
         if found is False:

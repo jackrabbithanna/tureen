@@ -1,4 +1,4 @@
-"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, tools and knowledge: the
+"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, tools and knowledge: the
 JSON Schema of each one's params and result and of each notice, the check the engine makes of what it is sent, and
 the records they share.
 
@@ -17,6 +17,8 @@ from typing import Any, Callable, Optional
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import best_match
 
+from ..agent import recipe as recipe_forms
+from ..agent.presets import PRESETS as AGENT_PRESETS
 from ..history import ACTIVITY_KINDS, CATEGORIES, DRAFT_MODES, LISTED
 from ..knowledge import PRESETS
 from ..providers import Capabilities
@@ -24,7 +26,7 @@ from . import records as rec
 from .errors import invalid
 # The notices, kept where a client reads them without this module.
 from .names import (CHANGES, COLLECTIONS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
-                    SESSIONS_CHANGED, SETTINGS_CHANGED, STORAGE_FAILED)
+                    RECIPES_CHANGED, SESSIONS_CHANGED, SETTINGS_CHANGED, STORAGE_FAILED)
 
 # The bytes a client reads or writes in one piece, and the most one piece may hold: base64 makes a piece of the most
 # 11 MiB of text, under the 16 MiB line the daemon reads.
@@ -45,7 +47,11 @@ LIMIT = {'type': 'integer', 'minimum': 1, 'maximum': PAGE_MOST}
 KINDS = {'type': 'array', 'items': {'enum': list(LISTED)}, 'uniqueItems': True}
 # What `sessions/list` may list: the listed kinds and a `tool` run's, which the activity record holds.
 LIST_KINDS = {'type': 'array', 'items': {'enum': [*LISTED, *ACTIVITY_KINDS]}, 'uniqueItems': True}
+# The parts of a session's settings (`settings_store.PARTS['session']`), which `sessions/update`'s `settingsChange` names.
+SESSION_PARTS = ('request', 'overrides', 'allowedModels', 'roles')
 ORIGINS = ['window', 'cli', 'mcp']
+# An agent session's preset, by which a listing or a search may be narrowed (`agent.presets`).
+PRESET = {'enum': list(AGENT_PRESETS)}
 MODES = {'type': 'array', 'items': {'enum': list(DRAFT_MODES)}, 'uniqueItems': True}
 TEXT = {'type': 'string'}
 FLAG = {'type': 'boolean'}
@@ -116,13 +122,17 @@ DEFS: dict = {
     'sessions/overview#result': _object({'sections': {'type': 'array', 'items': _ref('Section')},
                                          'suggestions': {'type': 'array', 'items': _ref('Suggestion')}}),
     'sessions/list#params': _object({}, {'kinds': LIST_KINDS, 'pinned': {'type': 'boolean'},
-                                         'origin': {'enum': ORIGINS}, 'cursor': ID, 'limit': LIMIT}),
+                                         'origin': {'enum': ORIGINS}, 'preset': PRESET, 'cursor': ID, 'limit': LIMIT}),
     'sessions/list#result': _list('sessions', 'Session'),
-    'sessions/search#params': _object({'query': {'type': 'string'}}, {'contextId': ID, 'cursor': ID, 'limit': LIMIT}),
+    'sessions/search#params': _object({'query': {'type': 'string'}}, {'contextId': ID, 'preset': PRESET, 'cursor': ID,
+                                                                       'limit': LIMIT}),
     'sessions/search#result': _list('hits', 'Hit'),
     'sessions/update#params': {**_object({'contextId': ID}, {'title': {'type': 'string', 'minLength': 1},
                                                              'isPinned': {'type': 'boolean'},
                                                              'settings': {'type': 'object'},
+                                                             'settingsChange': {
+                                                                 'type': 'object', 'minProperties': 1,
+                                                                 'propertyNames': {'enum': list(SESSION_PARTS)}},
                                                              'origin': {'enum': ORIGINS}}),
                                'minProperties': 2},
     'sessions/update#result': _ref('Session'),
@@ -244,9 +254,13 @@ DEFS.update({
     # The notices.
     HOSTS_CHANGED: _object({'hostIds': {'type': 'array', 'items': ID}}),
     MODELS_CHANGED: _object({'hostId': ID}),
-    # A setting's keys, or the ids of the rules that changed (`rules/list`).
+    # A setting's keys, the ids of the rules that changed (`rules/list`), the roles whose binding for every session
+    # changed (`roles/list`), or the profiles whose allowed models did (`allowedModels/list`).
     SETTINGS_CHANGED: {**_object({}, {'keys': {'type': 'array', 'items': ID, 'minItems': 1},
-                                      'rules': {'type': 'array', 'items': ID, 'minItems': 1}}), 'minProperties': 1},
+                                      'rules': {'type': 'array', 'items': ID, 'minItems': 1},
+                                      'roles': {'type': 'array', 'items': ID, 'minItems': 1},
+                                      'allowedModels': {'type': 'array', 'items': ID, 'minItems': 1}}),
+                       'minProperties': 1},
     JOB_PROGRESS: _object({'id': ID, 'state': {'enum': list(JOB_STATES)}, 'done': COUNT, 'total': COUNT},
                           {'status': TEXT, 'error': TEXT}),
     JOBS_CHANGED: _object({'id': ID}),
@@ -412,11 +426,76 @@ DEFS.update({
     'rules/delete#result': _object({'deleted': FLAG}),
 })
 
-# Tureen's tools (`engine.tools`), in MCP's shape: what a `tool` run may call. A tool's risk class is not here.
+# Roles and allowed models (`engine.roles`): a role's binding for every session (the table's) and a session's own; the
+# models a profile may use, a session's narrowing of them, and what applies. An allowed entry is a host's model, any
+# model of a host (`model` null), or any configured host (both null).
+ALL_ROLE_KINDS = ('chat', 'decision', 'image', 'embedding')
+PROFILE = {'enum': ['tab', 'cli', 'mcp', 'agent']}
+CHANGED = _object({'changed': FLAG})
+DEFS.update({
+    'Binding': _object({'hostId': ID, 'model': ID}),
+    'Role': _object({'name': NAME, 'kind': {'enum': list(ALL_ROLE_KINDS)}, 'builtin': FLAG,
+                     'binding': {'oneOf': [{'type': 'null'}, _ref('Binding')]},
+                     'applies': {'oneOf': [{'type': 'null'}, _object(
+                         {'hostId': ID, 'model': ID, 'layer': {'enum': ['global', 'session', 'recipe', 'request']}})]}},
+                    {'own': {'oneOf': [{'type': 'null'}, _ref('Binding')]}}),
+    'Allowed': {'oneOf': [_object({'hostId': {'type': 'null'}, 'model': {'type': 'null'}}),
+                          _object({'hostId': ID, 'model': {'oneOf': [{'type': 'null'}, ID]}})]},
+    'roles/list#params': _object({}, {'profile': PROFILE, 'contextId': ID}),
+    'roles/list#result': _object({'roles': {'type': 'array', 'items': _ref('Role')}}),
+    'roles/set#params': _object({'name': NAME, 'hostId': ID, 'model': ID}, {'contextId': ID, 'profile': PROFILE}),
+    'roles/set#result': CHANGED,
+    'roles/clear#params': _object({'name': NAME}, {'contextId': ID}),
+    'roles/clear#result': CHANGED,
+    'allowedModels/list#params': _object({}, {'profile': PROFILE, 'contextId': ID}),
+    'allowedModels/list#result': _object({'allowed': {'type': 'array', 'items': _ref('Allowed')},
+                                          'applies': {'type': 'array', 'items': _ref('Allowed')}},
+                                         {'own': {'oneOf': [{'type': 'null'},
+                                                            {'type': 'array', 'items': _ref('Allowed')}]}}),
+    'allowedModels/set#params': _object({'models': {'oneOf': [{'type': 'null'},
+                                                              {'type': 'array', 'items': _ref('Allowed')}]}},
+                                        {'profile': PROFILE, 'contextId': ID}),
+    'allowedModels/set#result': CHANGED,
+})
+
+# Recipes (`engine.recipes`): a recipe as a list shows it and whole; what a recipe's checks found, each `{field,
+# message}`; and what a recipe that passed them would change for a run: its settings, each with the value the layers
+# below give and whether it tightens (a setting with no direction is only replaced), the models it lets the run use
+# and the tools it switches on (null where it narrows none).
+FINDINGS = {'type': 'array', 'items': _object({'field': NAME, 'message': TEXT})}
+DOCUMENT = {'type': 'object'}
+DEFS.update({
+    'RecipeRow': _object({'id': ID, 'name': NAME, 'description': TEXT, 'kind': {'enum': list(recipe_forms.FORMS)},
+                          'variables': COUNT, 'createdAt': TIME, 'updatedAt': TIME}),
+    'Recipe': _object({'id': ID, 'name': NAME, 'document': DOCUMENT, 'format': COUNT, 'createdAt': TIME,
+                       'updatedAt': TIME}),
+    'Tightens': _object({'settings': {'type': 'array', 'items': _object({'key': ID, 'value': {}, 'was': {}, 'tightens': FLAG})},
+                         'allowedModels': {'oneOf': [{'type': 'null'}, {'type': 'array', 'items': _ref('Allowed')}]},
+                         'tools': {'oneOf': [{'type': 'null'}, {'type': 'array', 'items': NAME}]}}),
+    'recipes/list#params': _object({}),
+    'recipes/list#result': _object({'recipes': {'type': 'array', 'items': _ref('RecipeRow')}}),
+    'recipes/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
+    'recipes/get#result': {'oneOf': [{'type': 'null'}, _ref('Recipe')]},
+    'recipes/check#params': _object({'document': DOCUMENT}),
+    'recipes/check#result': _object({'findings': FINDINGS,
+                                     'tightens': {'oneOf': [{'type': 'null'}, _ref('Tightens')]}}),
+    'recipes/put#params': _object({'document': DOCUMENT}, {'id': ID}),
+    'recipes/put#result': _object({'recipe': _ref('RecipeRow'), 'created': FLAG}),
+    'recipes/delete#params': _object({'id': ID}),
+    'recipes/delete#result': _object({'deleted': FLAG}),
+    'recipes/import#params': _object({'document': DOCUMENT}, {'dryRun': FLAG}),
+    'recipes/import#result': _object({'findings': FINDINGS, 'tightens': {'oneOf': [{'type': 'null'}, _ref('Tightens')]}},
+                                     {'recipe': _ref('RecipeRow'), 'created': FLAG}),
+    RECIPES_CHANGED: _object({'recipeIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
+})
+
+# Tureen's tools (`engine.tools`), in MCP's shape: what a `tool` run may call. A tool's risk class is not here. With
+# `contextId`, an agent session's tools switched on (its settings', else its preset's); a session of another kind has
+# every tool.
 DEFS.update({
     'McpTool': _object({'name': NAME, 'title': TEXT, 'description': TEXT, 'inputSchema': {'type': 'object'}},
                        {'outputSchema': {'type': 'object'}}),
-    'tools/list#params': _object({}, {'contextId': ID}),
+    'tools/list#params': _object({}, {'contextId': ID, 'preset': ID}),
     'tools/list#result': _object({'tools': {'type': 'array', 'items': _ref('McpTool')}}),
 })
 
@@ -480,6 +559,10 @@ CALLS = {
     'indexes/delete': 'delete_index', 'indexes/chunks': 'list_chunks', 'indexes/chunkIds': 'chunk_ids',
     'indexes/vector': 'read_vector', 'indexes/check': 'check_indexes',
     'rules/list': 'list_rules', 'rules/delete': 'delete_rule', 'tools/list': 'list_tools',
+    'roles/list': 'list_roles', 'roles/set': 'set_role', 'roles/clear': 'clear_role',
+    'allowedModels/list': 'list_allowed_models', 'allowedModels/set': 'set_allowed_models',
+    'recipes/list': 'list_recipes', 'recipes/get': 'get_recipe', 'recipes/check': 'check_recipe',
+    'recipes/put': 'put_recipe', 'recipes/delete': 'delete_recipe', 'recipes/import': 'import_recipe',
     'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'storage/retry': 'retry_storage'}
 # The calls that carry a key inwards: a refusal of their params never quotes what was sent.
 SECRET = {'hosts/test', 'hosts/add', 'hosts/update'}
@@ -646,12 +729,13 @@ def read_capabilities(value: dict) -> Capabilities:
 
 class Part:
     """What the parts of `Engine` that make Tureen's own calls use of it (`sessions`, `drafts`, `artifacts`,
-    `hosts`, `models`, `jobs`, `settings`, `rules`, `tools`)."""
+    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `tools`)."""
     storage: Any
     context: Any
     run_store: Any
     settings_store: Any
     rule_store: Any
+    recipe_store: Any
     artifact_store: Any
     host_store: Any
     connections: Any

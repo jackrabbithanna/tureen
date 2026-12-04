@@ -581,7 +581,7 @@ class RecordTests(unittest.TestCase):
                                            options={'seed': 1}, format={'type': 'object'}, keep_alive='5m',
                                            logprobs=True, top_logprobs=2),
             'agent': rec.request_record('agent', tools=['shell'], folder='~/site', environment={'LANG': 'C'}),
-            'recipe': rec.request_record('recipe', recipe='weekly-report', variables={'week': 48}),
+            'recipe': rec.request_record('recipe', recipe_name='weekly-report', values={'week': 48}),
             'tool': rec.request_record('tool', name='search_collection', arguments={'query': 'x'}),
         }
         self.assertEqual(set(made), set(rec.KINDS))
@@ -669,9 +669,10 @@ class RecordTests(unittest.TestCase):
                                    editor={}))
 
     def test_a_command_s_fields_and_the_typed_mark(self):
-        # `canAnswer`, `yes` and `keep` are any kind's (whether the sender may send them is the engine's to say), built
-        # by the light builders; `yes` takes the four classes of `SKIPPABLE`, each once; `keep` one of `KEEPS`.
-        self.assertEqual(rec.COMMAND_FIELDS, ('canAnswer', 'yes', 'keep'))
+        # `canAnswer`, `askWindow`, `yes` and `keep` are any kind's (whether the sender may send them is the engine's
+        # to say), built by the light builders; `yes` takes the four classes of `SKIPPABLE`, each once; `keep` one of
+        # `KEEPS`.
+        self.assertEqual(rec.COMMAND_FIELDS, ('canAnswer', 'askWindow', 'yes', 'keep'))
         self.assertEqual(rec.KEEPS, ('none', 'activity', 'history'))
         for keep in rec.KEEPS:
             made = rec.request_record('chat', target=walks.TARGET, keep=keep)
@@ -693,8 +694,10 @@ class RecordTests(unittest.TestCase):
                     rec.InvalidRequest, r'^yes: .* is not a list of paid, read, write, network, each at most once'):
                 rec.check_request({'kind': 'tool', 'name': 'x', 'yes': value})
         for value in (1, 'true', None, []):
-            with self.subTest(canAnswer=value), self.assertRaises(rec.InvalidRequest):
-                rec.check_request({'kind': 'tool', 'name': 'x', 'canAnswer': value})
+            for field in ('canAnswer', 'askWindow'):
+                with self.subTest(field=field, value=value), self.assertRaises(rec.InvalidRequest):
+                    rec.check_request({'kind': 'tool', 'name': 'x', field: value})
+        self.assertIs(rec.check_request({'kind': 'tool', 'name': 'x', 'askWindow': True})['askWindow'], True)
         # The typed mark is the daemon's: refused from a client whatever its value, written by `with_settings`.
         self.assertIn('typed', rec.DAEMON_FIELDS)
         for value in (True, False, 1, 'yes'):

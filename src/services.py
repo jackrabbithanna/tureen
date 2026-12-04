@@ -124,6 +124,10 @@ class ModelIdentity:
 LISTS = {'models': 'list_models', 'decision_models': 'list_decision_models', 'image_models': 'list_image_models'}
 
 
+# The host's list a role's kind is checked against, as the catalog keeps it; an embedding's is not kept so.
+KIND_LISTS = {'chat': 'models', 'decision': 'decision_models', 'image': 'image_models'}
+
+
 class ModelCatalog:
     """Share discovery requests without occupying workers for each subscriber. Each host's requests run in its own
     lane of `lanes`, so one that does not answer holds up no other."""
@@ -250,6 +254,24 @@ class ModelCatalog:
     def request_image_models(self, connection, cancel=None, refresh=False):
         """The image models of a host, each entry with the settings it takes; shared and cached as the chat list is."""
         return self._request(connection, 'image_models', cancel, refresh=refresh)
+
+    def cached_list(self, connection, kind):
+        """The names in a host's list of `kind` (`LISTS`: 'models', 'decision_models', 'image_models') as the cache
+        holds it now, or None when it holds none: nothing is asked."""
+        key = self.connection_key(connection)
+        with self._condition:
+            cached = self._cache.get((key, kind, None, self._digests.get((key, None), '')))
+            if not cached or time.monotonic() - cached[0] >= 60:
+                return None
+            return [tag['name'] for tag in cached[1] if isinstance(tag, dict) and tag.get('name')]
+
+    def cached_kind(self, connection, kind):
+        """The names a host's list of a role's `kind` holds as the cache has it now (`KIND_LISTS`), what a choice of
+        a model for the role is checked against; None when the kind has no such list, none is held, or the one held
+        is empty (a host that lists nothing of the kind is not known to have none): nothing is asked."""
+        if kind not in KIND_LISTS:
+            return None
+        return self.cached_list(connection, KIND_LISTS[kind]) or None
 
     def cached_details(self, connection, name):
         key = self.connection_key(connection)

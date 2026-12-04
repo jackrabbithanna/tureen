@@ -55,6 +55,12 @@ SOME = {
     'jobs/list': {}, 'jobs/get': {'id': 'x'}, 'jobs/cancel': {'id': 'x'}, 'settings/get': {'keys': ['limits.max_turns']},
     'settings/set': {'key': 'x', 'value': 1}, 'settings/clear': {'key': 'x'},
     'rules/list': {}, 'rules/delete': {'id': '999'}, 'tools/list': {},
+    # For every session, so the window's alone (`test_role_calls` has a session's own).
+    'roles/list': {}, 'roles/set': {'name': 'writer', 'hostId': 'x', 'model': 'm'}, 'roles/clear': {'name': 'poet'},
+    'allowedModels/list': {}, 'allowedModels/set': {'models': [{'hostId': 'x', 'model': None}]},
+    # Recipes (`test_recipe_calls` makes them work): a document no check passes, stored by none.
+    'recipes/list': {}, 'recipes/get': {'id': 'x'}, 'recipes/check': {'document': {}},
+    'recipes/put': {'document': {}}, 'recipes/delete': {'id': 'x'}, 'recipes/import': {'document': {}},
     # The library's: each refused before any host or page is asked (`test_library_calls` makes them work).
     'collections/list': {}, 'collections/get': {'id': 'x'},
     'collections/create': {'name': 'n', 'host': 'not a url', 'model': 'm', 'digest': 'd'},
@@ -79,9 +85,11 @@ WRITES = {'sessions/update', 'sessions/export', 'drafts/save', 'drafts/delete', 
           'models/pull', 'jobs/cancel', 'collections/create', 'collections/update', 'collections/build',
           'collections/remove', 'collections/delete', 'documents/update', 'documents/delete', 'documents/extract',
           'documents/import', 'documents/saveWeb', 'documents/discard', 'indexes/create', 'indexes/build',
-          'indexes/delete'}
+          'indexes/delete', 'recipes/put', 'recipes/delete', 'recipes/import'}
 WINDOW_CALLS = {'sessions/deleteAll', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'storage/retry'}
+# These write, and for every session (no `contextId`) only the window may make them; a session's own, any writer.
+WINDOW_UNLESS_OWN = {'roles/set', 'roles/clear', 'allowedModels/set'}
 
 
 def seed(db, count, kind='chat', prefix='s', at=1000.0):
@@ -518,8 +526,7 @@ class RuleCallTests(OwnCase):
                     self.engine.list_rules(params)
 
     def test_a_rule_deleted_is_told_and_gone_and_an_unknown_one_is_no_error(self):
-        notices = []
-        self.engine.listen_changes(notices.append)
+        notices = engine_modes.heard(self.engine, WAIT)  # setUp's adds told before
         self.assertEqual(self.call('delete_rule', {'id': str(self.site)}), {'deleted': True})
         until(lambda: notices, WAIT)
         self.assertEqual(notices, [{'method': own.SETTINGS_CHANGED, 'params': {'rules': [str(self.site)]}}])
@@ -575,7 +582,7 @@ class AccessTests(test_engine.EngineCase):
         client, checker = self.connect(True)
         answers = self.answers(client)
         refused = {method for method, answer in answers.items() if answer == ClientNotPermittedError.code}
-        self.assertEqual(refused, WRITES | WINDOW_CALLS, answers)
+        self.assertEqual(refused, WRITES | WINDOW_CALLS | WINDOW_UNLESS_OWN, answers)
         self.assertEqual(refused, {method for method, access in OWN_ACCESS.items() if access != READ})
         checker.assertClean(self)
 
@@ -583,8 +590,8 @@ class AccessTests(test_engine.EngineCase):
         client, checker = self.connect(False, kind='command')
         answers = self.answers(client)
         refused = {method for method, answer in answers.items() if answer == ClientNotPermittedError.code}
-        self.assertEqual(refused, WINDOW_CALLS, answers)
-        self.assertEqual(refused, {method for method, access in OWN_ACCESS.items() if access == WINDOW})
+        self.assertEqual(refused, WINDOW_CALLS | WINDOW_UNLESS_OWN, answers)
+        self.assertEqual(refused - WINDOW_UNLESS_OWN, {method for method, access in OWN_ACCESS.items() if access == WINDOW})
         checker.assertClean(self)
 
     def test_a_connection_s_uploads_are_dropped_when_it_closes(self):
@@ -619,6 +626,18 @@ class AccessTests(test_engine.EngineCase):
         self.assertEqual(len(client.list_tools({'contextId': session_id})['tools']), len(kit_tools()) + len(self.runtime.context.tools.names('tureen')))
         self.assertEqual(client.resolve_model({'model': {'host': 'Local', 'name': 'one'}}),
                          {'hostId': 'a41d', 'model': 'one'})
+        client.list_roles({'contextId': session_id})
+        client.set_role({'name': 'writer', 'hostId': 'a41d', 'model': 'one', 'contextId': session_id})
+        client.clear_role({'name': 'writer'})
+        client.list_allowed_models({'contextId': session_id})
+        client.set_allowed_models({'models': [{'hostId': 'a41d', 'model': None}], 'contextId': session_id})
+        recipe = {'format': 1, 'name': 'Ask', 'prompt': 'Say hi.'}
+        client.check_recipe({'document': recipe})
+        client.import_recipe({'document': recipe, 'dryRun': True})
+        made = client.put_recipe({'document': recipe})['recipe']
+        client.list_recipes()
+        client.get_recipe({'name': 'Ask'})
+        client.delete_recipe({'id': made['id']})
         client.delete_all_sessions({})
         until(lambda: len(notices) >= 2, WAIT)
         self.assertEqual(self.answers(client)['sessions/get'], 'ok')

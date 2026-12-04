@@ -277,7 +277,7 @@ msgstr "Önceki görüntüler yalnızca metin içeren isteğe dahil edilmedi."
 msgid "Stopped"
 msgstr "Durduruldu"
 
-#: src/bubbles.py:141 src/knowledge.py:296
+#: src/bubbles.py:141 src/knowledge.py:296 src/widgets/approval_card.py
 msgid "Failed"
 msgstr "Başarısız"
 
@@ -1067,6 +1067,18 @@ msgstr "Veritabanı yükseltildi"
 msgid "Runs interrupted by the update: {0}"
 msgstr "Güncelleme nedeniyle kesintiye uğrayan çalıştırmalar: {0}"
 
+#: src/main.py
+msgid "This link does not name a session"
+msgstr "Bu bağlantı herhangi bir oturumu göstermiyor"
+
+#: src/window.py
+msgid "This session does not exist"
+msgstr "Bu oturum mevcut değil"
+
+#: src/window.py
+msgid "This session cannot be opened"
+msgstr "Bu oturum açılamıyor"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -1336,7 +1348,7 @@ msgstr "Model listesini yenile"
 msgid "Download Model…"
 msgstr "Model indir…"
 
-#: src/model_manager.ui:102
+#: src/model_manager.ui:102 src/widgets/approval_card.py
 msgid "Running"
 msgstr "Çalışan"
 
@@ -1568,14 +1580,6 @@ msgid "When to ask before a tool reaches the network."
 msgstr "Bir araç ağa erişmeden önce ne zaman sorulacağı."
 
 #: src/settings_policy.py
-msgid "Remember approvals for"
-msgstr "Onayları hatırlama süresi"
-
-#: src/settings_policy.py
-msgid "How long an approval lasts unless you choose otherwise."
-msgstr "Aksini seçmediğiniz sürece bir onayın ne kadar geçerli olacağı."
-
-#: src/settings_policy.py
 msgid "Approval wait (seconds)"
 msgstr "Onay bekleme süresi (saniye)"
 
@@ -1619,9 +1623,81 @@ msgstr "Etkinliği tutma süresi (gün)"
 msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
 msgstr "Komutların ve araç çalıştırmalarının kaldırılmadan önce ne kadar süre tutulacağı. 0 onları süresiz tutar."
 
+#: src/settings_registry.py
+msgid "Agent instructions"
+msgstr "Ajan yönergeleri"
+
+#: src/settings_registry.py
+msgid "What an agent is told about its work, after the rules Tureen gives it."
+msgstr "Tureen’in verdiği kurallardan sonra bir ajana işi hakkında söylenenler."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "Komut Satırı"
+
+#: src/settings_descriptors.py
+msgid "Notifications"
+msgstr "Bildirimler"
+
+#: src/settings_registry.py
+msgid "A run waits for an answer"
+msgstr "Bir çalıştırma yanıt bekliyor"
+
+#: src/settings_registry.py
+msgid "Notify when a run asks a question and its tab is not in view or Tureen is closed. Switched off, a question nobody can see is closed unanswered."
+msgstr "Bir çalıştırma soru sorduğunda ve sekmesi görünmüyorsa ya da Tureen kapalıysa bildir. Kapalıyken, kimsenin göremediği bir soru yanıtsız kapatılır."
+
+#: src/settings_registry.py
+msgid "A run finished"
+msgstr "Bir çalıştırma bitti"
+
+#: src/settings_registry.py
+msgid "Notify when an agent’s run that took a while finishes while Tureen is in the background, and when a run finishes after Tureen was closed."
+msgstr "Biraz süren bir ajan çalıştırması Tureen arka plandayken bittiğinde ve bir çalıştırma Tureen kapatıldıktan sonra bittiğinde bildir."
+
+#: src/settings_registry.py
+msgid "A reply finished"
+msgstr "Bir yanıt bitti"
+
+#: src/settings_registry.py
+msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
+msgstr "Biraz süren bir sohbet, karar ya da görsel yanıtı Tureen arka plandayken bittiğinde bildir."
+
+#: src/notifications.py
+msgid "A Run Waits for an Answer"
+msgstr "Bir Çalıştırma Yanıt Bekliyor"
+
+#: src/notifications.py
+msgid "Open Tureen to answer it."
+msgstr "Yanıtlamak için Tureen’i açın."
+
+#: src/notifications.py src/window_notices.py
+msgid "Open"
+msgstr "Aç"
+
+#: src/notifications.py
+msgid "A Run Failed in the Background"
+msgstr "Bir Çalıştırma Arka Planda Başarısız Oldu"
+
+#: src/notifications.py
+msgid "A Run Finished in the Background"
+msgstr "Bir Çalıştırma Arka Planda Bitti"
+
+#: src/notifications.py
+msgid "Agent Run Failed"
+msgstr "Ajan Çalıştırması Başarısız"
+
+#: src/notifications.py
+msgid "Agent Run Finished"
+msgstr "Ajan Çalıştırması Bitti"
+
+#: src/notifications.py
+msgid "Reply Failed"
+msgstr "Yanıt Başarısız"
+
+#: src/notifications.py
+msgid "Reply Finished"
+msgstr "Yanıt Bitti"
 
 #: src/settings_descriptors.py
 msgid "What commands run from a terminal do is kept apart from the history."
@@ -1696,27 +1772,35 @@ msgstr "Başka bir sunucu zaten {name} kısa adını kullanıyor."
 msgid "Attachment {0}"
 msgstr "Ek {0}"
 
-#: src/widgets/timeline.py src/cli/main.py
+#: src/widgets/timeline.py src/cli/main.py src/widgets/approval_card.py
 msgid "Arguments"
 msgstr "Bağımsız değişkenler"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Result"
 msgstr "Sonuç"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting for approval"
 msgstr "Onay bekleniyor"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Approval needed"
 msgstr "Onay gerekli"
+
+#: src/widgets/approval_card.py
+msgid "Stop Run"
+msgstr "Çalıştırmayı durdur"
+
+#: src/widgets/approval_card.py
+msgid "Answer by {0}"
+msgstr "{0} saatine kadar yanıtla"
 
 #: src/widgets/timeline.py
 msgid "Question"
 msgstr "Soru"
 
-#: src/chat_run.py src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "Sınıra ulaşıldı"
 
@@ -1735,15 +1819,15 @@ msgid_plural "{0} Tools"
 msgstr[0] "{0} araç"
 msgstr[1] "{0} araç"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not run"
 msgstr "Çalıştırılmadı"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Refused"
 msgstr "Reddedildi"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting"
 msgstr "Bekliyor"
 
@@ -1807,8 +1891,13 @@ msgstr "Asla izin verme"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
-msgstr "Bu çalıştırma araç çağrısı sınırına ulaştı: {0}. Bir o kadar daha izin verilsin mi?"
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
+msgstr "Bu çalıştırma araç çağrısı sınırına ulaştı: {0}. {1} tane daha izin verilsin mi?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
+msgstr "Bu çalıştırma tur sınırına ulaştı: {0}. {1} tur daha izin verilsin mi?"
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -1843,6 +1932,34 @@ msgstr[1] "{0} tur araç çağrısından sonra durduruldu."
 #: src/chat_run.py
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Model yalnızca akıl yürütmesini verdi ve yeniden sorulduğunda yanıt vermedi."
+
+#: src/agent/loop.py
+msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
+msgstr "orchestrator rolüne bağlı bir model yok. Bir tane bağlayın ya da bir sunucu ve bir model belirtin."
+
+#: src/agent/loop.py
+msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
+msgstr "orchestrator rolüne bağlı modele burada izin verilmiyor. İzin verilen bir model bağlayın ya da bir sunucu ve bir model belirtin."
+
+#: src/agent/loop.py
+msgid "The model gave no answer and called no tool, even when told to."
+msgstr "Model, istendiğinde bile yanıt vermedi ve hiçbir araç çağırmadı."
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call gave the same result four times running."
+msgstr "Durduruldu: aynı araç çağrısı art arda dört kez aynı sonucu verdi."
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call failed the same way four times running."
+msgstr "Durduruldu: aynı araç çağrısı art arda dört kez aynı şekilde başarısız oldu."
+
+#: src/agent/stuck.py
+msgid "Stopped: three replies in a row called no tool and gave no answer."
+msgstr "Durduruldu: art arda üç yanıt hiçbir araç çağırmadı ve bir cevap vermedi."
+
+#: src/agent/stuck.py
+msgid "Stopped: two tool calls took turns six times, with the same results."
+msgstr "Durduruldu: iki araç çağrısı aynı sonuçlarla altı kez sırayla tekrarlandı."
 
 #: src/chat_run.py
 #, python-brace-format
@@ -1891,7 +2008,7 @@ msgstr "Web sayfasını getir"
 msgid "Answered: {0}"
 msgstr "Yanıtlandı: {0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not answered"
 msgstr "Yanıtlanmadı"
 
@@ -2072,7 +2189,7 @@ msgstr "Seçenekler"
 msgid "Tool Calling"
 msgstr "Araç çağırma"
 
-#: src/tab.py:141 src/widgets/chat_input.ui:46
+#: src/tab.py:141 src/widgets/chat_input.ui:46 src/widgets/agent_view.py
 msgid "Thinking"
 msgstr "Akıl yürütme"
 
@@ -2535,6 +2652,10 @@ msgstr "Kopyalandı"
 msgid "Recent images"
 msgstr "Son görseller"
 
+#: src/widgets/history_sidebar.py
+msgid "Recent agent runs"
+msgstr "Son ajan çalıştırmaları"
+
 #: src/widgets/image_results.py
 msgid "This image cannot be shown here. Use Save Image… to open it in another app."
 msgstr "Bu görsel burada gösterilemiyor. Başka bir uygulamada açmak için \"Görseli Kaydet…\" seçeneğini kullanın."
@@ -2566,6 +2687,10 @@ msgstr "Rastgele bir tohum için boş bırakın."
 #: src/widgets/image_view.py
 msgid "New Image"
 msgstr "Yeni Görsel"
+
+#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
+msgid "New Conductor"
+msgstr "Yeni Şef"
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -3403,7 +3528,7 @@ msgstr "0 ile 20 arasında alternatif token olasılığı sayısı."
 msgid "Chat Settings"
 msgstr "Sohbet ayarları"
 
-#: src/widgets/options_panel.py:189
+#: src/widgets/options_panel.py:189 src/widgets/approval_card.py
 msgid "Done"
 msgstr "Bitti"
 
@@ -4017,6 +4142,22 @@ msgid "Search images"
 msgstr "Görsellerde ara"
 
 #: src/widgets/workspace_section.py
+msgid "Agents"
+msgstr "Ajanlar"
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agent Runs"
+msgstr "Kayıtlı ajan çalıştırmaları"
+
+#: src/widgets/workspace_section.py
+msgid "No Saved Agent Runs"
+msgstr "Kayıtlı ajan çalıştırması yok"
+
+#: src/widgets/workspace_section.py
+msgid "Search agent runs"
+msgstr "Ajan çalıştırmalarında ara"
+
+#: src/widgets/workspace_section.py
 msgid "Nothing Open"
 msgstr "Açık bir şey yok"
 
@@ -4414,6 +4555,79 @@ msgstr "Tur {0}/{1} · {2} yanıtlıyor"
 #: src/widgets/model_conversation_view.py:234
 msgid "Pausing after this response…"
 msgstr "Bu yanıttan sonra duraklatılacak…"
+
+#: src/widgets/agent_view.py
+msgid "Tell the orchestrator something"
+msgstr "Düzenleyiciye bir şey söyleyin"
+
+#: src/widgets/agent_view.py
+msgid "Describe the task for the orchestrator."
+msgstr "Düzenleyici için görevi açıklayın."
+
+#: src/widgets/agent_view.py
+msgid "Task"
+msgstr "Görev"
+
+#: src/widgets/agent_view.py
+msgid "Orchestrator"
+msgstr "Düzenleyici"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Tools: {on}/{total}"
+msgstr "Araçlar: {on}/{total}"
+
+#: src/widgets/agent_view.py
+msgid "This run has already been continued."
+msgstr "Bu çalıştırma zaten sürdürüldü."
+
+#: src/widgets/agent_view.py
+msgid "The request failed: {0}"
+msgstr "İstek başarısız oldu: {0}"
+
+#: src/widgets/agent_view.py
+msgid "The reply held only reasoning, so the model was asked again."
+msgstr "Yanıt yalnızca akıl yürütme içeriyordu, bu yüzden modele yeniden soruldu."
+
+#: src/widgets/agent_view.py
+msgid "The reply was empty, so the model was asked to answer or call a tool."
+msgstr "Yanıt boştu, bu yüzden modelden yanıt vermesi veya bir araç çağırması istendi."
+
+#: src/widgets/agent_view.py
+msgid "The model was warned that it was repeating a call."
+msgstr "Modele bir çağrıyı tekrarladığı konusunda uyarı verildi."
+
+#: src/widgets/agent_view.py
+msgid "Role: {0}"
+msgstr "Rol: {0}"
+
+#: src/widgets/agent_view.py
+msgid "Open as Chat"
+msgstr "Sohbet olarak aç"
+
+#: src/widgets/agent_view.py
+msgid "Open as Decision"
+msgstr "Karar olarak aç"
+
+#: src/widgets/agent_view.py
+msgid "Open as Image"
+msgstr "Görsel olarak aç"
+
+#: src/widgets/agent_view.py
+msgid "Waiting for an answer"
+msgstr "Yanıt bekleniyor"
+
+#: src/widgets/agent_view.py
+msgid "Starting…"
+msgstr "Başlatılıyor…"
+
+#: src/widgets/agent_view.py
+msgid "Working…"
+msgstr "Çalışıyor…"
+
+#: src/widgets/agent_view.py
+msgid "Pausing after this turn…"
+msgstr "Bu turdan sonra duraklatılacak…"
 
 #: src/widgets/model_conversation_view.py:236
 msgid "Stopping…"
@@ -4853,7 +5067,7 @@ msgstr "Çıktı tokenları: {0}"
 msgid "Cost: ${0}"
 msgstr "Maliyet: ${0}"
 
-#: src/widgets/decision_answers.py
+#: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"
 msgstr "İptal edildi"
 
@@ -5373,6 +5587,10 @@ msgid "Do not ask about calls of this class for this run: paid, read, write or n
 msgstr "Bu çalıştırmada bu sınıftaki çağrılar için sorma: paid, read, write ya da network. Birden çok kez verilebilir"
 
 #: src/cli/options.py
+msgid "With no terminal to ask on, wait for a question to be answered in Tureen’s window, in place of refusing the call"
+msgstr "Sorulabilecek bir uçbirim yoksa çağrıyı reddetmek yerine sorunun Tureen penceresinde yanıtlanmasını bekle"
+
+#: src/cli/options.py
 msgid "--yes execute is not allowed: a call that runs a program is always asked about."
 msgstr "--yes execute kullanılamaz: bir program çalıştıran çağrı için her zaman sorulur."
 
@@ -5532,23 +5750,23 @@ msgstr "--yes bu sınıftaki bir çağrıya izin vermez: sorulabilecek bir uçbi
 msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
 msgstr "--no-log, --continue ile verilemez: yalnızca komutun oluşturduğu bir oturumu siler ve bu oturum zaten var."
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reads, and changes nothing"
 msgstr "okur ve hiçbir şeyi değiştirmez"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "changes files or data"
 msgstr "dosyaları ya da verileri değiştirir"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reaches the network"
 msgstr "ağa erişir"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "uses a paid host, which may cost money"
 msgstr "ücretli bir sunucu kullanır, bu para tutabilir"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "runs a program"
 msgstr "bir program çalıştırır"
 
@@ -5577,6 +5795,11 @@ msgid "carry on, the limit of tool calls raised by {0}"
 msgstr "devam et, araç çağrısı sınırı {0} artırılarak"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the limit of turns raised by {0}"
+msgstr "devam et, tur sınırı {0} artırılarak"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "devam et"
 
@@ -5588,23 +5811,23 @@ msgstr "Soru {0}/{1}: {2}"
 msgid "Tool: {0}"
 msgstr "Araç: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Class: {0}"
 msgstr "Sınıf: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "Adres: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"
 msgstr "Model: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Host: {0}"
 msgstr "Sunucu: {0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Asked about every time: it can be allowed for this call only."
 msgstr "Her seferinde sorulur: yalnızca bu çağrı için izin verilebilir."
 
@@ -5643,6 +5866,23 @@ msgstr "Soru başka bir yerde yanıtlandı."
 #: src/cli/approver.py
 msgid "The question expired."
 msgstr "Sorunun süresi doldu."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Waiting for an answer in Tureen’s window until {0}."
+msgstr "Tureen penceresinde {0} saatine kadar yanıt bekleniyor."
+
+#: src/cli/approver.py
+msgid "Waiting for an answer in Tureen’s window."
+msgstr "Tureen penceresinde yanıt bekleniyor."
+
+#: src/cli/approver.py
+msgid "The question was answered in Tureen’s window."
+msgstr "Soru Tureen penceresinde yanıtlandı."
+
+#: src/cli/runner.py
+msgid "Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was closed unanswered."
+msgstr "Kimseye sorulamadı: açık bir Tureen penceresi yok ve bildirim gönderilemedi. Soru yanıtlanmadan kapatıldı."
 
 #: src/cli/approver.py
 msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
@@ -6178,6 +6418,80 @@ msgstr "Bir istem verin: argüman olarak, standart girdide ya da ikisiyle."
 msgid "There is no tool named {0}. tureen tools list gives the tools."
 msgstr "{0} adlı bir araç yok. tureen tools list araçları verir."
 
+#: src/cli/run.py
+msgid "Give a model a task to work on with Tureen’s tools"
+msgstr "Bir modele Tureen’in araçlarıyla üzerinde çalışacağı bir görev ver"
+
+#: src/cli/run.py
+msgid "Give the orchestrator a task, and print its answer once it is done. It works in turns, calling Tureen’s tools; each turn and each call is shown on standard error as it comes. Each call is asked about on the terminal, or refused when there is none, unless --yes allows its class. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT."
+msgstr "Düzenleyiciye bir görev ver ve bitirdiğinde yanıtını yazdır. Tureen’in araçlarını çağırarak turlar hâlinde çalışır; her tur ve her çağrı geldikçe standart hatada gösterilir. Her çağrı terminalde sorulur ya da terminal yoksa --yes sınıfına izin vermedikçe reddedilir. Standart girdi terminal olmadığı her durumda okunur (açık bırakılmış bir boru olduğunda < /dev/null verin): içindeki önce gelir, sonra boş bir satır, sonra PROMPT."
+
+#: src/cli/run.py
+msgid "The task"
+msgstr "Görev"
+
+#: src/cli/run.py
+msgid "NAMES"
+msgstr "ADLAR"
+
+#: src/cli/run.py
+msgid "The tools the model may call, their names parted by commas, as tureen tools list gives them; all for every tool, none for none. Without it, all of Tureen’s tools"
+msgstr "Modelin çağırabileceği araçlar, adları tureen tools list’in verdiği gibi virgülle ayrılmış; her araç için all, hiçbiri için none. Verilmezse Tureen’in tüm araçları"
+
+#: src/cli/run.py
+msgid "What to tell the model besides the rules Tureen gives it, in place of the setting agent.system_prompt"
+msgstr "Tureen’in verdiği kuralların yanı sıra modele söylenecekler; agent.system_prompt ayarının yerine"
+
+#: src/cli/run.py
+msgid "The most turns the model may take before it is asked whether to go on: no more than the setting limits.max_turns"
+msgstr "Devam edip etmeyeceği sorulmadan önce modelin alabileceği en çok tur: limits.max_turns ayarından fazla değil"
+
+#: src/cli/run.py
+msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log, run ile verilemez: bir çalıştırma, ne yaptığına bakılabilsin diye her zaman saklanır. Etkinlikte ya da --save ile geçmişte saklanır."
+
+#: src/cli/run.py
+msgid "--tools takes tool names parted by commas, or all, or none."
+msgstr "--tools virgülle ayrılmış araç adları ya da all ya da none alır."
+
+#: src/cli/run.py
+msgid "--max-turns is a whole number, 1 or more."
+msgstr "--max-turns 1 ya da daha büyük bir tam sayıdır."
+
+#: src/cli/run.py
+msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
+msgstr "orchestrator rolüne bağlı bir model yok. --host ve --model ile bir model ya da --role ile bir rol belirtin veya rolü Tureen’in penceresinde bağlayın."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The task is larger than {0}, the most one request can carry."
+msgstr "Görev, bir isteğin taşıyabileceği en çok miktar olan {0} boyutundan büyük."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "{0} cannot call tools. Give --tools none to run it with none."
+msgstr "{0} araç çağıramaz. Araçsız çalıştırmak için --tools none verin."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
+msgstr "--max-turns yalnızca tur sınırını düşürebilir; bir komut için sınır {0}."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The run cannot be asked: {0}"
+msgstr "Çalıştırma istenemiyor: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "The run’s answer could not be read: {0}"
+msgstr "Çalıştırmanın yanıtı okunamadı: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "calling {0}"
+msgstr "{0} çağrılıyor"
+
 #: src/cli/chat.py
 msgid "{0} cannot call tools, so --tool cannot be given for it."
 msgstr "{0} araç çağıramaz, bu yüzden onun için --tool verilemez."
@@ -6269,6 +6583,10 @@ msgstr "Alınmadı. Yeniden gönderin."
 #: src/cli/service.py
 msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
 msgstr "Bu komutu Tureen’in aracısı başlattı ve böyle bir komut yalnızca okuyabilir: çalıştırma başlatamaz ve hiçbir şeyi değiştiremez."
+
+#: src/cli/service.py
+msgid "Only Tureen’s window, or the command that started the run, may answer its question."
+msgstr "Çalıştırmanın sorusunu yalnızca Tureen penceresi ya da çalıştırmayı başlatan komut yanıtlayabilir."
 
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"
@@ -6429,6 +6747,18 @@ msgstr "başlamadan reddedildi"
 #: src/cli/history.py
 msgid "stopped at a limit"
 msgstr "bir sınırda durdu"
+
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr "durdu: bir soru yanıtlanmadı"
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr "durdu: bir döngüye takıldı"
+
+#: src/run_words.py
+msgid "stopped: its context was full"
+msgstr "durdu: bağlamı doldu"
 
 #: src/cli/history.py
 msgid "failed"
@@ -6876,3 +7206,1139 @@ msgstr "İş başka bir yerden durduruldu: Tureen penceresinde ya da başka bir 
 #: src/cli/collections.py
 msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
 msgstr "Tureen’in arka plan hizmeti işi durdurma isteğine yanıt vermedi, bu yüzden durup durmadığı bilinmiyor."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} on {1} is not among the allowed models."
+msgstr "{1} üzerindeki {0} izin verilen modeller arasında değil."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a chat model of {1}."
+msgstr "{0}, {1} sunucusunun bir sohbet modeli değil."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a decision model of {1}."
+msgstr "{0}, {1} sunucusunun bir karar modeli değil."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not an image model of {1}."
+msgstr "{0}, {1} sunucusunun bir görüntü modeli değil."
+
+#: src/engine/roles.py
+msgid "A profile’s list of allowed models cannot be cleared; an empty list allows nothing."
+msgstr "Bir profilin izin verilen modeller listesi temizlenemez; boş bir liste hiçbir şeye izin vermez."
+
+#: src/preferences.py
+msgid "The model each role uses, in every session that does not choose its own."
+msgstr "Her rolün kullandığı model; kendi modelini seçmeyen her oturumda geçerlidir."
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Chat"
+msgstr "Sohbet"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Decision"
+msgstr "Karar"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Image"
+msgstr "Görüntü"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Embedding"
+msgstr "Gömme"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one for {1}."
+msgstr "{0} rolünün modeli yok. {1} için bir model seçin."
+
+#: src/widgets/chat_view.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "Chosen: {0} on {1}. Sent once every question here is answered."
+msgstr "Seçildi: {1} üzerinde {0}. Buradaki her soru yanıtlanınca gönderilir."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this session"
+msgstr "Yanıtlandı: {1} üzerinde {0}, bu oturum için"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this run"
+msgstr "Yanıtlandı: {1} üzerinde {0}, bu çalıştırma için"
+
+#: src/widgets/approval_card.py
+msgid "For this run"
+msgstr "Bu çalıştırma için"
+
+#: src/widgets/approval_card.py
+msgid "Model needed"
+msgstr "Model gerekli"
+
+#: src/widgets/approval_card.py
+msgid "Waiting for a model"
+msgstr "Model bekleniyor"
+
+#: src/widgets/approval_card.py
+msgid "Use"
+msgstr "Kullan"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Host for {0}"
+msgstr "{0} için sunucu"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Model for {0}"
+msgstr "{0} için model"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Host"
+msgstr "Bir sunucu seçin"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Model"
+msgstr "Bir model seçin"
+
+#: src/widgets/session_guards.py
+msgid "Models"
+msgstr "Modeller"
+
+#: src/widgets/session_guards.py
+msgid "Asking"
+msgstr "Sorma"
+
+#: src/widgets/session_guards.py
+msgid "Only These Models"
+msgstr "Yalnızca bu modeller"
+
+#: src/widgets/session_guards.py
+msgid "This session may use only the models chosen here."
+msgstr "Bu oturum yalnızca burada seçilen modelleri kullanabilir."
+
+#: src/widgets/session_guards.py
+msgid "the model to add"
+msgstr "eklenecek model"
+
+#: src/widgets/session_guards.py
+msgid "Add Model"
+msgstr "Model ekle"
+
+#: src/widgets/session_guards.py
+msgid "Default: none"
+msgstr "Varsayılan: yok"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Default: {0} on {1}"
+msgstr "Varsayılan: {1} üzerinde {0}"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Every model of {0}"
+msgstr "{0} sunucusunun tüm modelleri"
+
+#: src/widgets/session_guards.py
+msgid "Every model"
+msgstr "Tüm modeller"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Remove {0} on {1}"
+msgstr "{1} üzerindeki {0} modelini kaldır"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
+msgstr "Sonraki istek gönderilmedi: yanıt için {0} belirteç ayrıldığında yaklaşık {1} belirteç gerekir, modelin bağlamı ise {2} belirteç alır."
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: it would need about {0} tokens, and the model’s context holds {1}."
+msgstr "Sonraki istek gönderilmedi: yaklaşık {0} belirteç gerekir, modelin bağlamı ise {1} belirteç alır."
+
+#: src/agent/loop.py
+msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
+msgstr "Modelin yanıtı, bir araç çağrısı yazarken uzunluk sınırında kesildi; bu kendisine söylendikten sonra bile."
+
+#: src/settings_registry.py
+msgid "Maximum reply length (tokens)"
+msgstr "En uzun yanıt (belirteç)"
+
+#: src/settings_registry.py
+msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
+msgstr "Bir ajanın düzenleyicisinin her yanıtının en fazla kaç belirteç içerebileceği. 0 ya da boş bırakmak bunu sunucuya bırakır."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0} of a ${1} budget"
+msgstr "Şimdiye kadar harcanan: ${1} bütçenin ${0} kadarı"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0}"
+msgstr "Şimdiye kadar harcanan: ${0}"
+
+#: src/widgets/agent_view.py
+msgid "Some of what the run used has no known cost: its host did not say, and it lists no prices."
+msgstr "Çalıştırmanın kullandıklarının bir kısmının maliyeti bilinmiyor: sunucusu söylemedi ve fiyat listelemiyor."
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
+msgstr "Yanıt bir araç çağrısı yazılırken uzunluk sınırında kesildi, bu yüzden çağrılarının hiçbiri çalıştırılmadı."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
+msgstr "Bu istek modelin bağlamının yaklaşık {percent} kadarını dolduruyor: {limit} belirtecinin yaklaşık {used} kadarı."
+
+#: src/agent/summary.py
+msgid "Earlier work was summarised, and the next request still does not fit."
+msgstr "Önceki çalışma özetlendi, ancak sonraki istek yine sığmıyor."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
+msgstr "Ana makine, önceki çalışma özetlendikten sonra bile isteği modelin bağlamı için fazla uzun bularak reddetti: {0}"
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
+msgstr "Ana makine isteği modelin bağlamı için fazla uzun bularak reddetti ve özetlenecek önceki bir çalışma yoktu: {0}"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
+msgstr "Önceki çalışma modelin bağlamına sığacak şekilde özetlenemedi: model bir özet vermedi."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "Earlier work could not be summarised to fit the model’s context: {0}"
+msgstr "Önceki çalışma modelin bağlamına sığacak şekilde özetlenemedi: {0}"
+
+#: src/widgets/timeline.py
+msgid "Earlier work was summarised to fit the model’s context."
+msgstr "Önceki çalışma modelin bağlamına sığması için özetlendi."
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
+msgstr "Önceki çalışma modelin bağlamına sığması için özetlendi: yaklaşık {0} belirteç yaklaşık {1} oldu."
+
+#: src/widgets/timeline.py
+msgid "Show the summary"
+msgstr "Özeti göster"
+
+#: src/widgets/timeline.py
+msgid "Summary of earlier work"
+msgstr "Önceki çalışmanın özeti"
+
+#: src/widgets/agent_view.py
+msgid "Summarising earlier work"
+msgstr "Önceki çalışma özetleniyor"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
+msgstr "Önceki çalışma modelin bağlamına sığacak şekilde özetlenemedi: kısaltıldığında bile gönderilemeyecek kadar büyük."
+
+#: src/widgets/timeline.py
+msgid "The summary was cut off at its length limit."
+msgstr "Özet, uzunluk sınırında kesildi."
+
+#: src/activity_window.py
+#: src/activity_window.ui
+#: src/window.ui
+msgid "Activity"
+msgstr "Etkinlik"
+
+#: src/activity_window.py
+msgid "Tool Run"
+msgstr "Araç Çalıştırması"
+
+#: src/activity_window.py
+msgid "Agent Run"
+msgstr "Ajan Çalıştırması"
+
+#: src/activity_window.py
+msgid "From a command"
+msgstr "Bir komuttan"
+
+#: src/activity_window.py
+msgid "Kept for ever: nothing here is removed by its age."
+msgstr "Sonsuza dek tutulur: buradaki hiçbir şey eskiliği yüzünden kaldırılmaz."
+
+#: src/activity_window.py
+msgid "Keep in History"
+msgstr "Geçmişte Tut"
+
+#: src/activity_window.py
+msgid "Kept in the history"
+msgstr "Geçmişte tutuldu"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "The activity could not be read: {0}"
+msgstr "Etkinlik okunamadı: {0}"
+
+#: src/run_words.py
+msgid "cost not known"
+msgstr "maliyet bilinmiyor"
+
+#: src/run_words.py
+msgid "no cost"
+msgstr "maliyet yok"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}, and some cost not known"
+msgstr "${0}, ve bazı maliyetler bilinmiyor"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}"
+msgstr "${0}"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "Kept for {0} day after it was last active, then removed."
+msgid_plural "Kept for {0} days after it was last active, then removed."
+msgstr[0] "Son etkinliğinden sonra {0} gün tutulur, sonra kaldırılır."
+msgstr[1] "Son etkinliğinden sonra {0} gün tutulur, sonra kaldırılır."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this variable needs a value."
+msgstr "{field}: bu değişkenin bir değere ihtiyacı var."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a JSON object."
+msgstr "{field}: bir JSON nesnesi olmalı."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be refuse or fail."
+msgstr "{field}: refuse ya da fail olmalı."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this field is needed."
+msgstr "{field}: bu alan gerekli."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a whole number: 1 for this version of Tureen."
+msgstr "{field}: bir tam sayı olmalı: Tureen’in bu sürümü için 1."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be text."
+msgstr "{field}: metin olmalı."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must not be empty."
+msgstr "{field}: boş olmamalı."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be one line."
+msgstr "{field}: tek satır olmalı."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a list."
+msgstr "{field}: bir liste olmalı."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be an object."
+msgstr "{field}: bir nesne olmalı."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be an object of hostId and model."
+msgstr "{field}: hostId ve model içeren bir nesne olmalı."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: names a model on no host."
+msgstr "{field}: ana makinesi olmayan bir model belirtiyor."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe has steps or a prompt, not both."
+msgstr "{field}: bir tarifte adımlar ya da istem olur, ikisi birden değil."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe needs steps or a prompt."
+msgstr "{field}: bir tarifin adımlara ya da bir isteme ihtiyacı var."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a system prompt goes with a prompt, not with steps."
+msgstr "{field}: sistem istemi adımlarla değil, bir istemle birlikte kullanılır."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe has no such field."
+msgstr "{field}: bir tarifte böyle bir alan yok."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no such field here."
+msgstr "{field}: burada böyle bir alan yok."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a variable’s name begins with a letter or _ and holds only letters, digits and _, at most 64 of them."
+msgstr "{field}: bir değişkenin adı bir harf ya da _ ile başlar ve yalnızca harf, rakam ve _ içerir, en çok 64 tane."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this is named twice."
+msgstr "{field}: bu iki kez belirtilmiş."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the type is one of text, number, yes_no, choice and file."
+msgstr "{field}: tür text, number, yes_no, choice ve file türlerinden biridir."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this variable is declared and never used."
+msgstr "{field}: bu değişken bildirilmiş ve hiç kullanılmıyor."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
+msgstr "{field}: izin verilen modellerin izin vermediğine izin veriyor ve bir tarif onları yalnızca daraltabilir."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be null or an object of hostId and model."
+msgstr "{field}: null ya da hostId ve model içeren bir nesne olmalı."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this recipe may not use."
+msgstr "{field}: rolü bu tarifin kullanamayacağı bir modele bağlıyor."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the recipe has no variable of this name."
+msgstr "{field}: tarifte bu adda bir değişken yok."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: only a choice variable has choices."
+msgstr "{field}: yalnızca choice değişkeninin seçenekleri olur."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a file variable has no default, so that a recipe never reads a file its author chose."
+msgstr "{field}: file değişkeninin varsayılanı yoktur; böylece bir tarif, yazarının seçtiği bir dosyayı asla okumaz."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this is not one of the choices."
+msgstr "{field}: bu seçeneklerden biri değil."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this does not fit the type {type}."
+msgstr "{field}: bu {type} türüne uymuyor."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
+msgstr "{field}: {size} KiB boyutunda ve bir tarif en çok {most} KiB olabilir."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: bu tarif Tureen’in daha yeni bir sürümüyle yapılmış (biçim {format}). Kullanmak için Tureen’i güncelleyin."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must hold at most {most} characters."
+msgstr "{field}: en çok {most} karakter içermeli."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: may hold at most {most} items."
+msgstr "{field}: en çok {most} öğe içerebilir."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a choice variable needs a list of choices: 1 to {most}, each one different text."
+msgstr "{field}: choice değişkeninin bir seçenek listesine ihtiyacı var: 1 ile {most} arası, her biri farklı bir metin."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {tool} is not among the recipe’s tools."
+msgstr "{field}: {tool} tarifin araçları arasında değil."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no tool named {tool}."
+msgstr "{field}: {tool} adında bir araç yok."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: these do not fit {tool}: {reason}"
+msgstr "{field}: bunlar {tool} için uygun değil: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no role named {name}."
+msgstr "{field}: {name} adında bir rol yok."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {handle} names no result of a step before this one."
+msgstr "{field}: {handle} bundan önceki bir adımın sonucunu belirtmiyor."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is not a JSON Schema an answer can be checked against: {reason}"
+msgstr "{field}: bir yanıtın denetlenebileceği bir JSON Schema değil: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds a hidden character, U+{code}. Remove it."
+msgstr "{field}: gizli bir karakter içeriyor, U+{code}. Kaldırın."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {reason}"
+msgstr "{field}: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the variable {name} is used here and not declared."
+msgstr "{field}: {name} değişkeni burada kullanılıyor ve bildirilmemiş."
+
+#: src/engine/recipes.py
+#, python-brace-format
+msgid "{field}: another recipe is named {name}."
+msgstr "{field}: başka bir tarifin adı {name}."
+
+#: src/engine/recipes.py
+msgid "There is no such recipe."
+msgstr "Böyle bir tarif yok."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is nested more than {most} levels deep."
+msgstr "{field}: {most} düzeyden daha derin iç içe geçmiş."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds a value JSON cannot hold, such as NaN or Infinity."
+msgstr "{field}: JSON’ın tutamayacağı bir değer içeriyor, örneğin NaN ya da Infinity."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds text that is not valid Unicode."
+msgstr "{field}: geçerli Unicode olmayan metin içeriyor."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: names a host that does not exist."
+msgstr "{field}: var olmayan bir ana makine belirtiyor."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must not begin or end with a space."
+msgstr "{field}: boşlukla başlamamalı ya da bitmemeli."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is not in Unicode’s composed form (NFC). Save it again as NFC."
+msgstr "{field}: Unicode’un birleşik biçiminde (NFC) değil. NFC olarak yeniden kaydedin."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a host’s id, or null for any host."
+msgstr "{field}: bir ana makinenin kimliği ya da herhangi biri için null olmalı."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a model’s name, or null for any model on the host."
+msgstr "{field}: bir modelin adı ya da ana makinedeki herhangi bir model için null olmalı."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: braces are opened inside braces: a placeholder may not stand inside a handle, nor a handle inside a placeholder."
+msgstr "{field}: süslü parantez içinde süslü parantez açılmış: bir yer tutucu bir tanıtıcının, bir tanıtıcı da bir yer tutucunun içinde olamaz."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: hostId and model must each be text."
+msgstr "{field}: hostId ve model ayrı ayrı metin olmalı."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a handle’s reference is written as it is, and may not hold a placeholder."
+msgstr "{field}: bir tanıtıcının başvurusu olduğu gibi yazılır ve yer tutucu içeremez."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is more to fix than these {most} findings."
+msgstr "{field}: bu {most} bulgudan daha fazla düzeltilecek şey var."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a key is never filled, so it may not hold a placeholder."
+msgstr "{field}: bir anahtar hiç doldurulmaz, bu yüzden yer tutucu içeremez."
+
+#: src/engine/engine.py
+#, python-brace-format
+msgid "This recipe cannot run here: {0}"
+msgstr "Bu tarif burada çalışamaz: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The answer does not fit the recipe’s result: {0}"
+msgstr "Yanıt tarifin sonucuna uymuyor: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "A call to {0} needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "{0} çağrısı bir yanıt gerektiriyordu ve kimse veremedi; tarif bu durumda başarısız olmasını söylüyor."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "There is no recipe {0}."
+msgstr "{0} adlı bir tarif yok."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "This recipe cannot run: {0}"
+msgstr "Bu tarif çalışamaz: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "{field}: name one of the files sent with the run, as attachment#1 for the first."
+msgstr "{field}: çalıştırmayla gönderilen dosyalardan birini belirtin, ilki için attachment#1 gibi."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) cannot run: its tool is not among the tools this run may use."
+msgstr "{0}. adım ({1}) çalışamaz: aracı bu çalıştırmanın kullanabileceği araçlar arasında değil."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) failed: {2}"
+msgstr "{0}. adım ({1}) başarısız oldu: {2}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "{0}. adım ({1}) bir yanıt gerektiriyordu ve kimse veremedi; tarif bu durumda başarısız olmasını söylüyor."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0}, nobody could raise it, and the recipe says to fail then."
+msgstr "Çalıştırma {0} sınırına ulaştı, kimse sınırı artıramadı; tarif bu durumda başarısız olmasını söylüyor."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
+msgstr "{0}. adım ({1}) {2} sınırına ulaştı, kimse sınırı artıramadı; tarif bu durumda başarısız olmasını söylüyor."
+
+#: src/widgets/recipe_dialogs.py
+msgid "Asking and limits"
+msgstr "Sorma ve sınırlar"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "Bound by the recipe: {0} on {1}"
+msgstr "Tarif tarafından bağlandı: {1} üzerinde {0}"
+
+#: src/widgets/recipe_form.py
+msgid "Changes"
+msgstr "Değiştirir"
+
+#: src/widgets/recipe_form.py
+msgid "Choose File…"
+msgstr "Dosya Seç…"
+
+#: src/widgets/recipe_list.py
+msgid "Delete Recipe?"
+msgstr "Tarif silinsin mi?"
+
+#: src/widgets/recipe_list.py
+msgid "Delete…"
+msgstr "Sil…"
+
+#: src/widgets/recipe_list.py
+msgid "Enter a new name for this recipe."
+msgstr "Bu tarif için yeni bir ad girin."
+
+#: src/export.py
+msgid "Export Recipe"
+msgstr "Tarifi Dışa Aktar"
+
+#: src/widgets/recipe_form.py
+msgid "File"
+msgstr "Dosya"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Form"
+msgstr "Biçim"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import"
+msgstr "İçe Aktar"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import Recipe"
+msgstr "Tarif İçe Aktar"
+
+#: src/widgets/recipe_list.py
+msgid "Import Recipe…"
+msgstr "Tarif İçe Aktar…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Label"
+msgstr "Etiket"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "Make {0} a variable"
+msgstr "{0} öğesini değişken yap"
+
+#: src/widgets/recipe_form.py
+msgid "No file chosen"
+msgstr "Dosya seçilmedi"
+
+#: src/widgets/recipe_form.py
+msgid "Number"
+msgstr "Sayı"
+
+#: src/widgets/agent_view.py
+msgid "Only a finished run with a call that succeeded can be saved as steps."
+msgstr "Yalnızca başarılı bir çağrı içeren tamamlanmış bir çalıştırma adımlar olarak kaydedilebilir."
+
+#: src/widgets/recipe_list.py
+#, python-brace-format
+msgid "Permanently delete the recipe “{0}”?"
+msgstr "“{0}” tarifi kalıcı olarak silinsin mi?"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Recipe"
+msgstr "Tarif"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe actions"
+msgstr "Tarif eylemleri"
+
+#: src/export.py
+msgid "Recipe exported"
+msgstr "Tarif dışa aktarıldı"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe imported"
+msgstr "Tarif içe aktarıldı"
+
+#: src/widgets/agent_view.py
+msgid "Recipe saved"
+msgstr "Tarif kaydedildi"
+
+#: src/widgets/recipe_list.py
+msgid "Recipes"
+msgstr "Tarifler"
+
+#: src/widgets/recipe_list.py
+msgid "Rename Recipe"
+msgstr "Tarifi Yeniden Adlandır"
+
+#: src/widgets/recipe_list.py
+msgid "Rename…"
+msgstr "Yeniden Adlandır…"
+
+#: src/widgets/agent_view.py
+msgid "Save Run as Recipe…"
+msgstr "Çalıştırmayı Tarif Olarak Kaydet…"
+
+#: src/widgets/agent_view.py
+msgid "Save Task as Recipe…"
+msgstr "Görevi Tarif Olarak Kaydet…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Save as Recipe"
+msgstr "Tarif Olarak Kaydet"
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, which no saved step made: the result of a call that is not kept, or of an earlier run. These steps cannot be saved as a recipe."
+msgstr "Adım {0} ({1}), kaydedilen hiçbir adımın üretmediği {2} öğesini kullanıyor: tutulmayan bir çağrının ya da önceki bir çalıştırmanın sonucu. Bu adımlar tarif olarak kaydedilemez."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Step {0}: {1}"
+msgstr "Adım {0}: {1}"
+
+#: src/widgets/recipe_form.py
+msgid "Steps"
+msgstr "Adımlar"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one here, or the run asks for one when it needs it."
+msgstr "{0} rolünün modeli yok. Burada bir model seçin ya da çalıştırma gerektiğinde sorar."
+
+
+#: src/export.py
+msgid "This file is not JSON."
+msgstr "Bu dosya JSON değil."
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is not JSON: line {0}, column {1}."
+msgstr "Bu dosya JSON değil: satır {0}, sütun {1}."
+
+#: src/export.py
+msgid "This file is not text in UTF-8."
+msgstr "Bu dosya UTF-8 metin değil."
+
+#: src/widgets/recipe_list.py
+msgid "This recipe no longer exists."
+msgstr "Bu tarif artık yok."
+
+#: src/widgets/recipe_form.py
+msgid "Tightens"
+msgstr "Sıkılaştırır"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Variable name"
+msgstr "Değişken adı"
+
+#: src/widgets/recipe_form.py
+msgid "Variables"
+msgstr "Değişkenler"
+
+#: src/widgets/recipe_form.py
+msgid "What the checks found"
+msgstr "Denetimlerin bulduğu"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Write {{name}} where a value is to be given when the recipe runs: each one becomes a variable."
+msgstr "Tarif çalışırken değer verilecek yere {{name}} yazın: her biri bir değişken olur."
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0} on {1}"
+msgstr "{1} üzerinde {0}"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "{0}, by default {1}"
+msgstr "{0}, varsayılan {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0}, was {1}"
+msgstr "{0}, önceden {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{field}: write a number."
+msgstr "{field}: bir sayı yazın."
+
+#: src/widgets/agent_view.py
+msgid "A recipe’s fixed steps ran here: their arguments were filled in, so this run cannot be saved as steps again."
+msgstr "Burada bir tarifin sabit adımları çalıştı: bağımsız değişkenleri dolduruldu, bu yüzden bu çalıştırma yeniden adımlar olarak kaydedilemez."
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, but step {3} ({4}) stored results whose handles are not known, so a recipe could not number it. These steps cannot be saved as a recipe."
+msgstr "Adım {0} ({1}), {2} öğesini kullanıyor, ancak adım {3} ({4}) tanıtıcıları bilinmeyen sonuçlar sakladı; bu yüzden bir tarif onu numaralandıramaz. Bu adımlar tarif olarak kaydedilemez."
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}): the argument {2} holds {3} as it was written, which a recipe would read as a variable. Make the argument a variable, or these steps cannot be saved as a recipe."
+msgstr "Adım {0} ({1}): {2} bağımsız değişkeni yazıldığı haliyle {3} içeriyor; bir tarif bunu değişken olarak okur. Bağımsız değişkeni değişken yapın, yoksa bu adımlar tarif olarak kaydedilemez."
+
+#: src/widgets/recipe_form.py
+msgid "The role orchestrator has no model, and a prompt’s run asks it first: choose a model for it here to run this recipe."
+msgstr "orchestrator rolünün modeli yok ve bir istemin çalıştırması önce ona sorar: bu tarifi çalıştırmak için burada ona bir model seçin."
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a recipe."
+msgstr "Bu dosya {0} KiB’tan büyük: bir tarif olamaz."
+
+#: src/export.py
+msgid "This file is not a recipe."
+msgstr "Bu dosya bir tarif değil."
+
+#: src/widgets/agent_view.py
+msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
+msgstr "Bu tarif gösterildiğinden beri değişti. Şimdiki haliyle yeniden gösteriliyor: kontrol edip yeniden çalıştırın."
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are switched off: {0}"
+msgstr "Bu tarifin kapalı olan araçlara ihtiyacı var: {0}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: the file {0} could not be read: {1}"
+msgstr "{field}: {0} dosyası okunamadı: {1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{field}: {0}, Tureen’e gönderilen bir dosyanın en fazla olabileceği {1} değerinden büyük."
+
+#: src/cli/recipe.py
+msgid "List, show, run, import and export recipes"
+msgstr "Tarifleri listele, göster, çalıştır, içe ve dışa aktar"
+
+#: src/cli/recipe.py
+msgid "Tureen’s recipes: fixed steps replayed with no model, or a prompt a model works on with Tureen’s tools, each with variables. They are made and changed in Tureen’s window, and moved as JSON files."
+msgstr "Tureen tarifleri: model olmadan yeniden oynatılan sabit adımlar ya da bir modelin Tureen araçlarıyla üzerinde çalıştığı bir istem; her biri değişkenlerle. Tureen penceresinde oluşturulur ve değiştirilir, JSON dosyaları olarak taşınır."
+
+#: src/cli/recipe.py
+msgid "List the recipes"
+msgstr "Tarifleri listele"
+
+#: src/cli/recipe.py
+msgid "List the recipes kept: each one’s name, form, how many variables it has, and its description."
+msgstr "Saklanan tarifleri listele: her birinin adı, biçimi, kaç değişkeni olduğu ve açıklaması."
+
+#: src/cli/recipe.py
+msgid "Show a recipe"
+msgstr "Bir tarifi göster"
+
+#: src/cli/recipe.py
+msgid "Show a recipe in words: its variables, roles, tools and settings, what it would tighten for a command, and its steps or its prompt."
+msgstr "Bir tarifi sözcüklerle göster: değişkenleri, rolleri, araçları ve ayarları, bir komut için neyi sıkılaştıracağı, ve adımları ya da istemi."
+
+#: src/cli/recipe.py
+msgid "The recipe’s name, as tureen recipe list gives it"
+msgstr "Tarifin adı, tureen recipe list’in verdiği gibi"
+
+#: src/cli/recipe.py
+msgid "Run a recipe"
+msgstr "Bir tarifi çalıştır"
+
+#: src/cli/recipe.py
+msgid "Run a kept recipe, or one from a file, with its variables’ values, and print its answer once it is done. Its steps are shown on standard error as they come, and each call is asked about as tureen run asks. An argument that is a file, ends in .json or holds a slash is a file; else it is a recipe’s name. --file and --name say which."
+msgstr "Saklanan bir tarifi ya da bir dosyadaki tarifi değişkenlerinin değerleriyle çalıştır ve bitince yanıtını yazdır. Adımları geldikçe standart hatada gösterilir ve her çağrı tureen run’ın sorduğu gibi sorulur. Dosya olan, .json ile biten ya da eğik çizgi içeren bir bağımsız değişken dosyadır; değilse bir tarifin adıdır. --file ve --name hangisi olduğunu söyler."
+
+#: src/cli/recipe.py
+msgid "NAME|FILE"
+msgstr "AD|DOSYA"
+
+#: src/cli/recipe.py
+msgid "A kept recipe’s name, or a recipe’s file"
+msgstr "Saklanan bir tarifin adı ya da bir tarifin dosyası"
+
+#: src/cli/recipe.py
+msgid "The argument is a file"
+msgstr "Bağımsız değişken bir dosyadır"
+
+#: src/cli/recipe.py
+msgid "The argument is a recipe’s name"
+msgstr "Bağımsız değişken bir tarifin adıdır"
+
+#: src/cli/recipe.py
+msgid "NAME=VALUE"
+msgstr "AD=DEĞER"
+
+#: src/cli/recipe.py
+msgid "A variable’s value: text, a number, yes or no, one of its choices, or @PATH for a file. Once for each variable"
+msgstr "Bir değişkenin değeri: metin, bir sayı, yes ya da no, seçeneklerinden biri ya da bir dosya için @PATH. Her değişken için bir kez"
+
+#: src/cli/recipe.py
+msgid "Print what would run, with the variables filled, and run nothing"
+msgstr "Değişkenler doldurulmuş olarak neyin çalışacağını yazdır ve hiçbir şey çalıştırma"
+
+#: src/cli/recipe.py
+msgid "Import a recipe from a file"
+msgstr "Bir dosyadan tarif içe aktar"
+
+#: src/cli/recipe.py
+msgid "Check a recipe’s JSON file and keep it as a new recipe. What the checks find is said, and nothing is kept."
+msgstr "Bir tarifin JSON dosyasını denetle ve yeni bir tarif olarak sakla. Denetimlerin bulduğu söylenir ve hiçbir şey saklanmaz."
+
+#: src/cli/recipe.py
+msgid "The recipe’s file"
+msgstr "Tarifin dosyası"
+
+#: src/cli/recipe.py
+msgid "Only check it, and say what it would tighten: keep nothing"
+msgstr "Yalnızca denetle ve neyi sıkılaştıracağını söyle: hiçbir şey saklama"
+
+#: src/cli/recipe.py
+msgid "Write a recipe out as a JSON file"
+msgstr "Bir tarifi JSON dosyası olarak yaz"
+
+#: src/cli/recipe.py
+msgid "Write a recipe’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "Bir tarifin belgesini pencerenin dışa aktardığı gibi JSON olarak yaz: standart çıktıya ya da -o ile bir dosyaya."
+
+#: src/cli/recipe.py
+msgid "A new file, or a folder to write it to under the recipe’s name"
+msgstr "Yeni bir dosya ya da tarifin adıyla içine yazılacak bir klasör"
+
+#: src/cli/recipe.py
+msgid "--no-log cannot be given with recipe run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log, recipe run ile verilemez: bir çalıştırma, ne yaptığına bakılabilsin diye her zaman saklanır. Etkinlikte ya da --save ile geçmişte saklanır."
+
+#: src/cli/recipe.py
+msgid "This recipe is a prompt, and no model is bound to the role orchestrator, which runs it. Bind the role in Tureen’s window."
+msgstr "Bu tarif bir istemdir ve onu çalıştıran orchestrator rolüne bağlı bir model yok. Rolü Tureen penceresinde bağlayın."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "There is no recipe named {0}. tureen recipe list gives the recipes."
+msgstr "{0} adlı bir tarif yok. tureen recipe list tarifleri verir."
+
+#: src/cli/recipe.py
+msgid "Not bound"
+msgstr "Bağlı değil"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe"
+msgstr "{0}, tarif tarafından ayarlı"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} ({1})"
+msgstr "{0} ({1})"
+
+#: src/cli/recipe.py
+msgid "No recipe is kept. tureen recipe import FILE adds one."
+msgstr "Saklanan bir tarif yok. tureen recipe import FILE bir tane ekler."
+
+#: src/cli/recipe.py
+msgid "All of Tureen’s tools"
+msgstr "Tureen’in tüm araçları"
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer fails the run."
+msgstr "Sorulacak kimse yokken, yanıt gerektiren bir çağrı çalıştırmayı başarısız kılar."
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer is refused."
+msgstr "Sorulacak kimse yokken, yanıt gerektiren bir çağrı reddedilir."
+
+#: src/cli/recipe.py
+msgid "Its answer must fit a JSON Schema."
+msgstr "Yanıtı bir JSON Schema’ya uymalıdır."
+
+#: src/cli/recipe.py
+msgid "For a command"
+msgstr "Bir komut için"
+
+#: src/cli/recipe.py
+msgid "Nothing was imported."
+msgstr "Hiçbir şey içe aktarılmadı."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} can be imported. Nothing was kept."
+msgstr "{0} içe aktarılabilir. Hiçbir şey saklanmadı."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "Imported {0}."
+msgstr "{0} içe aktarıldı."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe could not be written out: {0}"
+msgstr "Tarif yazılamadı: {0}"
+
+#: src/cli/recipe.py
+msgid "Stopped before the recipe was written out."
+msgstr "Tarif yazılmadan önce durduruldu."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var takes NAME=VALUE, not “{0}”."
+msgstr "--var, “{0}” değil AD=DEĞER alır."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var {0} is given more than once."
+msgstr "--var {0} birden çok kez verildi."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not a number."
+msgstr "{field}: “{value}” bir sayı değil."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: give yes or no, not “{value}”."
+msgstr "{field}: “{value}” değil, yes ya da no verin."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not one of its choices: {choices}."
+msgstr "{field}: “{value}” seçeneklerinden biri değil: {choices}."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: a file is given as --var {name}=@PATH."
+msgstr "{field}: dosya --var {name}=@PATH biçiminde verilir."
+
+#: src/cli/recipe.py
+msgid "It cannot run:"
+msgstr "Çalışamaz:"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe and its values are larger than {0}, the most one request can carry."
+msgstr "Tarif ve değerleri, bir isteğin taşıyabileceği en fazla boyut olan {0} değerinden büyük."
+
+#: src/cli/recipe.py
+msgid "Steps, with the variables filled"
+msgstr "Adımlar, değişkenler doldurulmuş"
+
+#: src/cli/recipe.py
+msgid "Prompt, with the variables filled"
+msgstr "İstem, değişkenler doldurulmuş"
+
+#: src/cli/recipe.py
+msgid "System prompt, with the variables filled"
+msgstr "Sistem istemi, değişkenler doldurulmuş"
+
+#: src/cli/recipe.py
+msgid "Limits and approval, for a command"
+msgstr "Sınırlar ve onay, bir komut için"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe; was {1}"
+msgstr "{0}, tarif tarafından ayarlı; önceden {1}"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, but not asked for this run: --yes {1}"
+msgstr "{0}, ama bu çalıştırmada sorulmaz: --yes {1}"
+
+#: src/cli/recipe.py
+msgid "It can run."
+msgstr "Çalışabilir."
+
+#: src/cli/run.py
+msgid "Its result was not checked: the run did not end with a final answer."
+msgstr "Sonucu denetlenmedi: çalıştırma son bir yanıtla bitmedi."
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "Step {0}"
+msgstr "Adım {0}"

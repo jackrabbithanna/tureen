@@ -1,0 +1,548 @@
+"""`tureen run` (`cli.run`): an agent's run a command starts, printed, asked about and ended with a status.
+
+Most tests call `cli.main(argv)` in this process against an engine in this process (`test_agent_cost.CostCase`, an
+agent's case: the scripted host, the kit's tools on in Conductor's preset), reached over a socket by a client of kind
+`command`, as `test_cli_chat` does. A call is asked about on a pseudo-terminal the test opens (`Screen`), never the
+test's own. A signal and a closed standard output run the command as a child against `daemon_child.py --app`, whose
+model `test` says `Partial` and waits at its gate; the child is signalled by its own process id alone, and every
+process a test starts ends at a deadline."""
+import io
+import json
+import os
+import signal
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from unittest.mock import patch
+
+import test_cli_chat
+import test_tool_run
+from engine_kind import until
+from src.agent import loop
+from src.agent import summary as summaries
+from src.cli import approver, options, run, runner, statuses
+from src.cli.output import Output
+from src.cli.service import Service, marked_words
+from src.engine import events as ev
+from src.engine import records as rec
+from src.engine.client import attached
+from src.engine.schema import validate_event
+from src.settings_registry import MAX_OUTPUT
+from src.tools import policy
+from test_agent_cost import CAPABLE, MOST, CostCase
+from test_chat_run import bare, call, done, piece
+from test_cli_approval import AT_PROMPT, Screen, resumed
+from test_cli_chat import BASES, CHILD, MODEL, VERSION, WAIT, Piped, reply_begun, setUpModule, tearDownModule  # noqa: F401
+from test_cli_run import RUN_ID, Terminal, expanded, merged
+from test_cli_run import Child as CommandChild
+from test_daemon import ours as ours_of, signal_exactly
+
+SMALL = ('--host', 'Local', '--model', 'small')
+NETWORK_CALL = call('kit_network', url='https://a.example/')
+OUT = 100
+
+
+def shown(err: str) -> str:
+    """What a terminal shows of `err`: each carriage return goes back to the start of its line, and what follows
+    writes over what was there; the spaces a line ends with dropped."""
+    lines = []
+    for line in err.split('\n'):
+        cells: list = []
+        at = 0
+        for character in line:
+            if character == '\r':
+                at = 0
+                continue
+            if at < len(cells):
+                cells[at] = character
+            else:
+                cells.append(character)
+            at += 1
+        lines.append(''.join(cells).rstrip())
+    return '\n'.join(lines)
+
+
+class Case(test_cli_chat.Case, CostCase):
+    """A command's agent run in this process, against `CostCase`'s engine reached over a socket by a client of kind
+    `command`."""
+
+    def ask(self, *argv, **named):
+        return self.tureen('run', *argv, **named)
+
+    def kept(self, length):
+        """The model `small` is loaded with a context of `length` (a Modelfile's `num_ctx`)."""
+        self.extra['small'] = {'capabilities': CAPABLE, 'context_length': MOST,
+                               'parameters': f'num_ctx                        {length}'}
+
+    def ours(self, event):
+        return (event.get('metadata') or {}).get(ev.TUREEN) or {}
+
+    def task_of(self) -> dict:
+        return self.last()
+
+    def offered(self, index=0) -> list:
+        return [tool['function']['name'] for tool in self.calls[index]['tools'] or []]
+
+
+class AnswerTests(Case):
+    def test_the_answer_alone_goes_to_standard_output_and_the_steps_and_calls_to_standard_error(self):
+        self.replies([piece('Reading.', calls=[call('kit_read', key='a')]), done(10, 2)],
+                     [piece('Counting.', calls=[bare('kit_counted')]), done(12, 3)],
+                     [piece('All done.'), done(20, 4)])
+        status, out, err = self.ask(*MODEL, 'Do it.')
+        self.assertEqual((status, out), (statuses.OK, 'All done.\n'))
+        # Plain (standard error is no terminal): a line a turn, and a line a call that ended, by its title.
+        self.assertEqual(err, 'tureen: Turn 1\ntureen: Turn 1: Look: done\ntureen: Turn 2\n'
+                              'tureen: Turn 2: Counted: done\ntureen: Turn 3\n')
+        task = self.task_of()
+        request = self.request(task['id'])
+        self.assertEqual((request['kind'], request['preset'], request['target']),
+                         ('agent', 'conductor', rec.target('a41d', 'one')))
+        self.assertEqual(self.engine.get_session({'contextId': task['contextId']})['origin'], 'cli')
+        self.assertEqual(self.answer_text(task['id']), [rec.text_part('All done.')])
+
+    def test_on_a_terminal_the_step_under_way_is_one_line_rewritten_in_place(self):
+        self.replies([piece('Reading.', calls=[call('kit_read', key='a')]), done(10, 2)],
+                     [piece('All done.'), done(20, 4)])
+        err = Terminal()
+        out = io.StringIO()
+        with patch.object(sys, 'stderr', err):
+            status = self.in_process('Do it.', out)
+        text = err.getvalue()
+        self.assertEqual((status, out.getvalue()), (statuses.OK, 'All done.\n'))
+        self.assertIn('\rtureen: Turn 1', text)
+        self.assertIn('\rtureen: Turn 1: calling Look', text)
+        # What the terminal shows at the end: the calls that ended, then the tokens; the line in place is rubbed out.
+        self.assertEqual(shown(text), 'tureen: Turn 1: Look: done\ntureen: Tokens: 30 in, 6 out\n')
+
+    def in_process(self, prompt, out):
+        """`tureen run` with standard error as the test set it (the device is still none)."""
+        with patch.object(Service, 'engine', lambda _self: self.command_client), \
+                patch.object(sys, 'stdin', Piped(b'')), patch.object(sys, 'stdout', out):
+            return test_cli_chat.cli.main(['run', *MODEL, prompt], VERSION)
+
+    def test_json_prints_the_events_one_a_line_and_they_are_the_stored_ones(self):
+        self.replies([piece('Reading.', calls=[call('kit_read', key='a')]), done()], [piece('Read.'), done()])
+        status, out, err = self.ask(*MODEL, '--json', 'Do it.')
+        self.assertEqual(status, statuses.OK)
+        events = [json.loads(line) for line in out.splitlines()]
+        for event in events:
+            validate_event(event)
+            self.assertNotIn('sequence', event)
+        task_id = self.task_of()['id']
+        self.assertEqual(merged(events), expanded(self.command_client.read_events({'taskId': task_id})))
+        self.assertEqual((events[0]['type'], events[-1]['type']), (ev.RUN_STARTED, ev.RUN_FINISHED))
+        self.assertIn((ev.STEP_STARTED, 'turn 1'), [(event['type'], event.get('stepName')) for event in events])
+        # The run's id, and no steps: the events hold them.
+        self.assertEqual(err, f'tureen: run {task_id}\n')
+        self.assertEqual(RUN_ID.match(err).group(1), task_id)
+
+    def test_the_system_prompt_is_the_editable_part(self):
+        self.replies([piece('Yes.'), done()])
+        status, _out, _err = self.ask(*MODEL, '--system', 'Be brief.', 'Do it.')
+        self.assertEqual(status, statuses.OK)
+        self.assertEqual(self.request()['system'], 'Be brief.')
+        system = self.given()[0]
+        self.assertTrue(system['content'].startswith(loop.RULES))
+        self.assertTrue(system['content'].endswith('\n\nBe brief.'))
+
+
+class PromptTests(Case):
+    def test_the_prompt_is_the_argument_standard_input_or_both(self):
+        for argv, stdin, sent in ((('Argument.',), '', 'Argument.'), ((), 'Piped.\n', 'Piped.'),
+                                  (('Summarise it.',), 'Text from a pipe.\n', 'Text from a pipe.\n\nSummarise it.')):
+            with self.subTest(argv=argv):
+                self.replies([piece('Done.'), done()])
+                status, out, _err = self.ask(*MODEL, *argv, stdin=stdin)
+                self.assertEqual((status, out), (statuses.OK, 'Done.\n'))
+                self.assertEqual(self.given()[1], {'role': 'user', 'content': sent})
+
+    def test_no_prompt_is_bad_arguments_and_nothing_is_sent(self):
+        status, out, err = self.ask(*MODEL, stdin='  \n')
+        self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: Give a prompt: as an argument, on '
+                                                                  'standard input, or both.\n'))
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+
+
+class ToolSetTests(Case):
+    def test_two_tools_named_are_the_ones_offered_and_a_call_to_another_is_refused_as_switched_off(self):
+        self.replies([piece(calls=[call('kit_read', key='a')]), done()],
+                     [piece(calls=[NETWORK_CALL]), done()], [piece('Done.'), done()])
+        status, out, _err = self.ask(*MODEL, '--tools', 'kit_read, kit_counted', 'Do it.')
+        self.assertEqual((status, out), (statuses.OK, 'Done.\n'))
+        self.assertEqual(self.offered(), ['kit_read', 'kit_counted'])
+        self.assertEqual(self.request()['tools'], ['kit_read', 'kit_counted'])
+        task_id = self.task_of()['id']
+        self.assertEqual(self.ended(task_id), [('kit_read', 'ok', None), ('kit_network', 'refused', policy.SWITCHED_OFF)])
+        self.assertEqual(self.kit['kit_network'].calls, [])
+
+    def test_all_names_every_tool_listed_none_names_none_and_without_it_the_preset_s(self):
+        listed = [tool['name'] for tool in self.command_client.list_tools()['tools']]
+        self.replies([piece('Done.'), done()], [piece('Done.'), done()], [piece('Done.'), done()])
+        status, _out, _err = self.ask(*MODEL, '--tools', 'all', 'Do it.')
+        self.assertEqual((status, self.request()['tools']), (statuses.OK, listed))
+        self.assertEqual(self.offered(-1), listed)
+        status, _out, _err = self.ask(*MODEL, '--tools', 'none', 'Do it.')
+        self.assertEqual((status, self.request()['tools']), (statuses.OK, []))
+        self.assertIsNone(self.calls[-1]['tools'])
+        status, _out, _err = self.ask(*MODEL, 'Do it.')
+        preset = [tool['name'] for tool in self.command_client.list_tools({'preset': 'conductor'})['tools']]
+        self.assertEqual((status, self.request()['tools']), (statuses.OK, preset))
+
+    def test_an_unknown_or_empty_name_is_bad_arguments_before_any_run(self):
+        for given, said in (('kit_read,no_such_tool', 'There is no tool named no_such_tool. tureen tools list gives '
+                                                      'the tools.'),
+                            ('', '--tools cannot be empty.'),
+                            ('kit_read,,kit_counted', '--tools takes tool names parted by commas, or all, or none.')):
+            with self.subTest(given=given):
+                status, out, err = self.ask(*MODEL, '--tools', given, 'Do it.')
+                self.assertEqual((status, out, err), (statuses.USAGE, '', f'tureen: {said}\n'))
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+
+
+class ModelTests(Case):
+    def test_a_host_and_a_model_or_a_role_name_the_target(self):
+        self.db.settings.bind_role('writer', 'a41d', 'two')
+        self.replies([piece('Done.'), done()], [piece('Done.'), done()])
+        status, _out, _err = self.ask(*MODEL, 'Do it.')
+        self.assertEqual((status, self.request()['target']), (statuses.OK, rec.target('a41d', 'one')))
+        status, _out, _err = self.ask('--role', 'writer', 'Do it.')
+        self.assertEqual((status, self.request()['target']), (statuses.OK, rec.target('a41d', 'two')))
+        status, out, err = self.ask('--role', 'judge', 'Do it.')
+        self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: The role judge is not a role for chatting.\n'))
+
+    def test_with_neither_the_run_uses_the_orchestrator_role(self):
+        status, out, err = self.ask('Do it.')
+        self.assertEqual((status, out), (statuses.USAGE, ''))
+        self.assertEqual(err, 'tureen: No model is bound to the role orchestrator. Name one with --host and --model, '
+                              'or a role with --role, or bind the role in Tureen’s window.\n')
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+        self.db.settings.bind_role('orchestrator', 'a41d', 'two')
+        self.replies([piece('Done.'), done()])
+        status, out, _err = self.ask('Do it.')
+        self.assertEqual((status, out), (statuses.OK, 'Done.\n'))
+        self.assertNotIn('target', self.request())  # the run resolved the role itself
+        self.assertEqual(self.calls[-1]['model'], 'two')
+
+
+class TurnTests(Case):
+    def two_turns(self):
+        self.replies([piece('Reading.', calls=[call('kit_read', key='a')]), done()],
+                     [piece('More.', calls=[call('kit_read', key='b')]), done()], [piece('Done.'), done()])
+
+    def test_a_lower_limit_with_no_terminal_completes_at_the_limit_with_4(self):
+        self.two_turns()
+        status, out, err = self.ask(*MODEL, '--max-turns', '1', 'Do it.')
+        self.assertEqual((status, out), (statuses.LIMIT, 'Reading.\n'))
+        self.assertEqual(err.splitlines()[-1], 'tureen: Limit reached')
+        self.assertEqual(self.request()['overrides'], {'limits.max_turns': 1})
+        self.assertEqual(self.request()['settings']['limits.max_turns'], {'value': 1, 'layer': 'request'})
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'a'}])
+        self.assertEqual(self.ours(self.closing(self.task_of()['id']))['limit']['key'], 'limits.max_turns')
+
+    def test_a_lower_limit_on_a_terminal_asks_and_finish_here_gives_4(self):
+        self.two_turns()
+        screen = Screen(self)
+        status, out, _err = self.ask(*MODEL, '--max-turns', '1', 'Do it.', screen=screen, steps=(b'f\n',))
+        self.assertEqual((status, out), (statuses.LIMIT, 'Reading.\n'))
+        self.assertIn('f = finish here', screen.text())
+        self.assertEqual(resumed([{'event': event} for _s, event in self.stored(self.task_of()['id'])]),
+                         [[approver.LIMIT_FINISH]])
+
+    def test_a_higher_limit_is_bad_arguments_and_nothing_is_sent(self):
+        status, out, err = self.ask(*MODEL, '--max-turns', '13', 'Do it.')
+        self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: --max-turns can only lower the limit of '
+                                                                  'turns, which is 12 for a command.\n'))
+        status, _out, err = self.ask(*MODEL, '--max-turns', '0', 'Do it.')
+        self.assertEqual((status, err), (statuses.USAGE, 'tureen: --max-turns is a whole number, 1 or more.\n'))
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+        # As high as the limit is the limit: nothing loosened.
+        self.replies([piece('Done.'), done()])
+        status, _out, _err = self.ask(*MODEL, '--max-turns', '12', 'Do it.')
+        self.assertEqual(status, statuses.OK)
+
+    def test_the_daemon_refuses_a_looser_value_with_2_as_the_command_does(self):
+        # The command's check passed over: the request's layer may only tighten, and the run is refused.
+        with patch.object(run, 'turns_allowed', lambda _service: None):
+            status, out, err = self.ask(*MODEL, '--max-turns', '13', 'Do it.')
+        self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: limits.max_turns can only be made stricter '
+                                                                  'here.\n'))
+        self.assertEqual(self.task_of()['status']['state'], rec.REJECTED)
+
+    def test_a_stuck_run_ends_with_4_its_answer_and_its_note(self):
+        self.replies(*[[piece('Again.', calls=[call('kit_read', key='a')]), done()] for _turn in range(4)])
+        status, out, err = self.ask(*MODEL, 'Do it.')
+        self.assertEqual((status, out), (statuses.LIMIT, 'Again.\n'))
+        closing = self.ours(self.closing(self.task_of()['id']))
+        self.assertEqual(closing['stuck'], 'repeated_call')
+        self.assertEqual(err.splitlines()[-1], f'tureen: {closing["note"]}')
+
+    def test_a_context_that_is_full_ends_with_4_and_its_note(self):
+        self.kept(500)
+        status, out, err = self.ask(*SMALL, 'Do it.')
+        self.assertEqual((status, out), (statuses.LIMIT, ''))
+        self.assertEqual(self.calls, [])
+        closing = self.ours(self.closing(self.task_of()['id']))
+        self.assertIn(loop.CONTEXT_FULL, closing)
+        self.assertEqual(err, f'tureen: {closing["note"]}\n')
+        self.assertTrue(err.startswith('tureen: The next request was not sent: '), err)
+
+    def test_a_summary_of_earlier_work_is_a_step_said_in_words(self):
+        self.db.settings.set(MAX_OUTPUT, OUT)
+
+        def script():
+            return [[piece(f'Reply {number}: ' + 'lorem ipsum ' * 160, calls=[call('kit_read', key=f'k{number}')]),
+                     done()] for number in (1, 2, 3)]
+        # The sizes of the run's requests, with no context known; then a context the fourth does not fit.
+        self.extra['small'] = {'capabilities': CAPABLE, 'context_length': MOST}
+        self.replies(*script(), [piece('Done.'), done()])
+        status, _out, _err = self.ask(*SMALL, '--tools', 'kit_read', 'Do it.')
+        self.assertEqual(status, statuses.OK)
+        sizes = [self.ours(event)[loop.CONTEXT]['tokens'] for event in self.stored_of(self.task_of()['id'],
+                                                                                       ev.TEXT_MESSAGE_END)
+                 if self.ours(event).get(loop.CONTEXT)]
+        self.kept((sizes[2] + sizes[3]) // 2 + OUT)
+        self.replies(*script(), [piece('Goal: read keys.'), done()], [piece('Done.'), done()])
+        status, out, err = self.ask(*SMALL, '--tools', 'kit_read', 'Do it.')
+        self.assertEqual((status, out), (statuses.OK, 'Done.\n'))
+        steps = [name for kind, name in self.steps(self.task_of()['id']) if kind == ev.STEP_STARTED]
+        self.assertEqual(steps, ['turn 1', 'turn 2', 'turn 3', summaries.STEP, 'turn 4'])
+        self.assertIn('tureen: Turn 3: Look: done\ntureen: Summarising earlier work\ntureen: Turn 4\n', err)
+
+
+class ApprovalTests(Case):
+    def fetch(self, twice=False):
+        self.replies([piece(calls=[NETWORK_CALL]), done()],
+                     *([[piece(calls=[NETWORK_CALL]), done()]] if twice else []), [piece('Fetched.'), done()])
+
+    def test_yes_once_on_the_terminal(self):
+        self.fetch()
+        screen = Screen(self)
+        status, out, _err = self.ask(*MODEL, 'Fetch it.', screen=screen, steps=(b'y\n',))
+        self.assertEqual((status, out), (statuses.OK, 'Fetched.\n'))
+        self.assertIn('Tool: kit_network', screen.text())
+        self.assertIn('Answered: yes, once.', screen.text())
+        self.assertEqual(len(self.kit['kit_network'].calls), 1)
+        self.assertEqual(self.request()['canAnswer'], True)
+
+    def test_no_on_the_terminal_the_model_reads_the_refusal_and_goes_on(self):
+        self.fetch()
+        screen = Screen(self)
+        status, out, err = self.ask(*MODEL, 'Fetch it.', screen=screen, steps=(b'n\n',))
+        self.assertEqual((status, out), (statuses.OK, 'Fetched.\n'))
+        self.assertEqual(self.kit['kit_network'].calls, [])
+        self.assertIn('tureen: Turn 1: Fetch: refused', shown(err))
+        self.assertEqual(self.ended(self.task_of()['id'])[0][:2], ('kit_network', 'refused'))
+
+    def test_for_this_run_is_not_asked_a_second_time(self):
+        self.fetch(twice=True)
+        screen = Screen(self)
+        status, out, _err = self.ask(*MODEL, 'Fetch it.', screen=screen, steps=(b'a\n',))
+        self.assertEqual((status, out), (statuses.OK, 'Fetched.\n'))
+        self.assertEqual(screen.text().count(AT_PROMPT), 1)
+        self.assertEqual(len(self.kit['kit_network'].calls), 2)
+
+    def test_yes_lets_the_class_run_unasked(self):
+        self.fetch()
+        status, out, err = self.ask(*MODEL, '--yes', 'network', 'Fetch it.')
+        self.assertEqual((status, out), (statuses.OK, 'Fetched.\n'))
+        self.assertEqual(len(self.kit['kit_network'].calls), 1)
+        self.assertEqual(self.request()['yes'], ['network'])
+        self.assertNotIn('needs to be asked about', err)
+
+    def test_with_no_terminal_the_call_is_refused_and_the_yes_class_named(self):
+        self.fetch()
+        status, out, err = self.ask(*MODEL, 'Fetch it.')
+        self.assertEqual((status, out), (statuses.OK, 'Fetched.\n'))
+        self.assertEqual(self.kit['kit_network'].calls, [])
+        self.assertIn('tureen: Turn 1: Fetch: refused\n', err)
+        self.assertIn('--yes network would allow it for this command', err.splitlines()[-1])
+
+    def test_ask_window_with_no_terminal_waits_for_a_window_s_answer(self):
+        self.fetch()
+        answered: list = []
+        waiting = threading.Event()
+        wait = approver.Window.answer
+
+        def asked(window, question):
+            waiting.set()  # the command has said that it waits: only now does the window answer
+            return wait(window, question)
+
+        def window():
+            try:
+                if not waiting.wait(WAIT):
+                    raise AssertionError('The command never came to wait')
+                found = until(lambda: next((task for task in self.tasks()
+                                            if task['status']['state'] in rec.WAITING), None), WAIT)
+                answered.append(self.respond(found['id'], policy.ALLOW_ONCE))
+            except BaseException as error:
+                answered.append(error)
+        thread = threading.Thread(target=window, daemon=True)
+        thread.start()
+        with patch.object(approver.Window, 'answer', asked):
+            status, out, err = self.ask(*MODEL, '--ask-window', 'Fetch it.')
+        thread.join(WAIT)
+        self.assertEqual((status, out), (statuses.OK, 'Fetched.\n'))
+        self.assertNotIsInstance(answered[0], BaseException)
+        self.assertIn('tureen: Waiting for an answer in Tureen’s window', err)
+        self.assertIn('tureen: The question was answered in Tureen’s window.\n', err)
+        # Said as the answer moved the run on: before the lines of the steps after it.
+        lines = err.splitlines()
+        self.assertLess(lines.index('tureen: The question was answered in Tureen’s window.'),
+                        lines.index('tureen: Turn 1: Fetch: done'), err)
+        self.assertEqual(lines.count('tureen: The question was answered in Tureen’s window.'), 1, err)
+        self.assertEqual(len(self.kit['kit_network'].calls), 1)
+        self.assertEqual(self.request()['askWindow'], True)
+
+    def test_a_question_nobody_answered_ends_the_run_with_3(self):
+        # With --ask-window and no terminal, nobody answers: the question is closed, and the run ends unanswered.
+        self.db.settings.set('approval.wait_seconds', 1)
+        self.fetch()
+        status, out, err = self.ask(*MODEL, '--ask-window', 'Fetch it.')
+        self.assertEqual(status, statuses.REFUSED, err)
+        self.assertEqual(self.kit['kit_network'].calls, [])
+        closing = self.ours(self.closing(self.task_of()['id']))
+        self.assertIs(closing['unanswered'], True)
+        self.assertEqual(err.splitlines()[-1], f'tureen: {closing["note"]}')
+        # The expiry is said as it moved the run on: before the refused call's line.
+        lines = err.splitlines()
+        self.assertLess(lines.index('tureen: The question expired.'), lines.index('tureen: Turn 1: Fetch: refused'),
+                        err)
+        self.assertEqual(lines.count('tureen: The question expired.'), 1, err)
+
+    def test_the_status_by_the_closing_s_figures(self):
+        made = runner.Runner.__new__(runner.Runner)
+        made.printer = runner.Printer(Output(io.StringIO(), io.StringIO()), options.Options(), False)
+        made.printer.closing = {'type': ev.RUN_FINISHED, 'metadata': {ev.TUREEN: {'unanswered': True}}}
+        self.assertEqual(run.ending(made, statuses.OK), statuses.REFUSED)
+        for key in ('limit', 'stuck', 'contextFull'):
+            made.printer.closing = {'type': ev.RUN_FINISHED, 'metadata': {ev.TUREEN: {key: {'value': 1}}}}
+            self.assertEqual(run.ending(made, statuses.OK), statuses.LIMIT)
+        self.assertEqual(run.ending(made, statuses.FAILED), statuses.FAILED)
+        made.printer.closing = None
+        self.assertEqual(run.ending(made, statuses.OK), statuses.OK)
+
+
+class KeepTests(Case):
+    def test_no_log_is_refused_with_2_and_says_why(self):
+        status, out, err = self.ask(*MODEL, '--no-log', 'Do it.')
+        self.assertEqual((status, out), (statuses.USAGE, ''))
+        self.assertEqual(err, 'tureen: --no-log cannot be given with run: a run is always kept, so that what it did '
+                              'can be looked at. It is kept in the activity, or in the history with --save.\n')
+        self.assertEqual(self.tasks(), [])
+
+    def test_save_puts_it_in_the_agents_history_and_without_it_it_is_in_the_activity(self):
+        self.replies([piece('Kept.'), done()], [piece('Recorded.'), done()])
+        status, _out, _err = self.ask(*MODEL, '--save', 'Do it.')
+        self.assertEqual(status, statuses.OK)
+        saved = self.task_of()['contextId']
+        status, _out, _err = self.ask(*MODEL, 'Do it.')
+        self.assertEqual(status, statuses.OK)
+        recorded = self.task_of()['contextId']
+        listed = {origin: [(session['contextId'], session['kind']) for session in
+                           self.command_client.list_sessions({'origin': origin, 'kinds': ['agent']})['sessions']]
+                  for origin in ('window', 'cli')}
+        self.assertEqual(listed, {'window': [(saved, 'agent')], 'cli': [(recorded, 'agent')]})
+        # `tureen history` lists, shows and exports both.
+        status, out, _err = self.tureen('history', 'list', '--kind', 'agent')
+        self.assertEqual((status, [line.split('\t')[0] for line in out.splitlines()]), (statuses.OK, [saved]))
+        status, out, _err = self.tureen('history', 'list', '--activity', '--kind', 'agent')
+        self.assertEqual((status, [line.split('\t')[0] for line in out.splitlines()]), (statuses.OK, [recorded]))
+        status, out, _err = self.tureen('history', 'show', recorded)
+        self.assertEqual(status, statuses.OK)
+        for words in ('Kind: agent', 'In the activity: made by a command', 'Run 1', 'completed', 'Model: one on Local',
+                      'Prompt:', 'Do it.', 'Reply:', 'Recorded.'):
+            self.assertIn(words, out)
+        status, out, _err = self.tureen('history', 'export', saved)
+        self.assertEqual(status, statuses.OK)
+        self.assertIn('Do it.', out)
+        self.assertIn('Kept.', out)
+        status, out, _err = self.tureen('history', 'export', recorded, '--format', 'json')
+        self.assertEqual(status, statuses.OK)
+        self.assertIn('Recorded.', json.dumps(json.loads(out)))
+
+
+class MarkedTests(Case):
+    def test_a_command_tureen_s_agent_started_is_refused_with_3(self):
+        marked = test_tool_run.ToolCase.client_of(self, 'command', marked=True)
+        with patch.object(Service, 'engine', lambda _self: marked), \
+                patch.object(sys, 'stdin', Piped(b'')), patch.object(sys, 'stdout', io.StringIO()) as out, \
+                patch.object(sys, 'stderr', io.StringIO()) as err:
+            status = test_cli_chat.cli.main(['run', *MODEL, 'Do it.'], VERSION)
+        self.assertEqual((status, out.getvalue(), err.getvalue()), (statuses.REFUSED, '', f'tureen: {marked_words()}\n'))
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+
+
+class ParserTests(unittest.TestCase):
+    def test_the_step_words(self):
+        self.assertEqual(runner.step_words('turn 3'), 'Turn 3')
+        self.assertEqual(runner.step_words(summaries.STEP), 'Summarising earlier work')
+        self.assertEqual(runner.step_words('plan\x1b[2J'), 'plan�[2J')
+        # The names the agent gives its steps, which the command names without loading the agent.
+        self.assertEqual((runner.TURN_STEP, runner.SUMMARY_STEP), (loop.TURN, summaries.STEP))
+        self.assertEqual((run.KIND, run.PRESET), (loop.KIND, 'conductor'))
+
+    def test_the_tools_given(self):
+        listed = ['kit_read', 'kit_counted', 'decide']
+        output = Output(io.StringIO(), io.StringIO())
+        self.assertEqual(run.tools_of(None, listed, output), (True, None))
+        self.assertEqual(run.tools_of(' all ', listed, output), (True, listed))
+        self.assertEqual(run.tools_of('none', listed, output), (True, []))
+        self.assertEqual(run.tools_of('decide, kit_read,decide', listed, output), (True, ['decide', 'kit_read']))
+        self.assertEqual(run.tools_of('kit_read,', listed, output), (False, None))
+
+
+class ChildTests(unittest.TestCase):
+    """A command run as a child of the test against `daemon_child.py --app`, signalled by its own process id."""
+
+    def setUp(self):
+        self.base = tempfile.mkdtemp(dir=BASES[0])
+        self.runtime = os.path.join(self.base, 'r')
+        self.data = os.path.join(self.base, 'd')
+        self.addCleanup(self.end_processes)
+
+    def end_processes(self):
+        end = time.monotonic() + WAIT
+        while ours_of(self.base) and time.monotonic() < end:
+            time.sleep(0.1)
+        left = ours_of(self.base)
+        for pid in left:
+            signal_exactly(pid, self.base)
+        self.assertEqual(left, [], 'processes were left')
+
+    def options(self):
+        return {'runtime': self.runtime, 'data': self.data,
+                'command': [sys.executable, str(CHILD), '--app', '--grace', '2']}
+
+    def window(self):
+        client = attached(VERSION, self.runtime, self.data, self.options()['command'], kind='window')
+        self.addCleanup(client.close)
+        return client
+
+    def test_ctrl_c_stops_the_run_and_ends_with_130(self):
+        client = self.window()
+        child = CommandChild(self, ['run', '--model', 'test', '--tools', 'none', '--json', 'Hello?'])
+        task_id = RUN_ID.match(child.line()).group(1)
+        before = reply_begun(child)  # its first words are printed: the model has begun, and waits at its gate
+        child.signal(signal.SIGINT)
+        status, out, err = child.wait()
+        self.assertEqual((status, err), (statuses.INTERRUPTED, 'tureen: Stopped\n'))
+        self.assertEqual(client.get_task({'id': task_id})['status']['state'], rec.CANCELED)
+        events = [json.loads(line) for line in (before + out).splitlines()]
+        self.assertEqual((events[-1]['type'], events[-1]['outcome']['type']), (ev.RUN_FINISHED, 'cancelled'))
+        self.assertEqual(client.get_run({'taskId': task_id})['request']['kind'], 'agent')
+
+    def test_a_closed_standard_output_stops_the_run_and_ends_with_1(self):
+        client = self.window()
+        child = CommandChild(self, ['run', '--model', 'test', '--tools', 'none', '--json', 'Hello?'],
+                             close_stdout=True)
+        task_id = RUN_ID.match(child.line()).group(1)
+        status, _out, err = child.wait()
+        self.assertEqual((status, err), (statuses.FAILED, ''))
+        until(lambda: client.get_task({'id': task_id})['status']['state'] == rec.CANCELED, WAIT)
+
+
+if __name__ == '__main__':
+    unittest.main()

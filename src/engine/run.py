@@ -77,9 +77,22 @@ class Fail:
     metadata: Optional[dict] = None
 
 
+@dataclass
+class Begun:
+    """What a new run starts with once its kind has looked at it (`RunKind.begin`): its record and its message, the
+    recipe layer its settings, roles and allowed models resolve with (`settings_store`'s `recipe`, None for none),
+    and `refusal`, the words a person reads when it may not start (the run is then rejected)."""
+    record: dict
+    message: dict
+    recipe: Optional[dict] = None
+    refusal: Optional[str] = None
+
+
 class RunKind:
     """The base of every kind of run. `name` is one of the request record's kinds (`records.KINDS`)."""
     name: str = ''
+    # The kind of the session a run of this kind makes; None for its own name.
+    session_kind: Optional[str] = None
     # Whether a message sent to a working run is taken (`steering`); a kind that has no use for one says False,
     # and the engine refuses such a message.
     steerable: bool = True
@@ -89,6 +102,21 @@ class RunKind:
 
     def check(self, record: dict) -> None:
         """Refuse what the record's table of fields does not catch, with `records.InvalidRequest`."""
+
+    def fill(self, record: dict, session: Optional[dict]) -> dict:
+        """The record a new run keeps, given the session it starts in (its run store row, None for a new one): what
+        the request leaves out a kind may take from the session's settings, so that the run's own record says what it
+        used however the session changes after. By default the record as it was sent."""
+        return record
+
+    def begin(self, record: dict, message: dict, profile: str) -> Begun:
+        """After `fill`, before the settings are resolved: the record and message the run starts with, for `profile`,
+        and the recipe layer it resolves with (`Begun`). By default as they are, with none."""
+        return Begun(record, message)
+
+    def steers(self, record: dict) -> bool:
+        """Whether a run of `record` takes a message while it works; by default, whether the kind does."""
+        return self.steerable
 
     def refuse(self, record: dict, settings: dict) -> Optional[str]:
         """Why a well-formed request is not allowed, for a person; None when it is. The run is then rejected."""
@@ -238,6 +266,11 @@ class RunContext:
         self.tool_results: list = [m for m in run.input['messages'] if m.get('role') == 'tool']
         self.first: bool = run.first_stretch
 
+    def starter_here(self) -> bool:
+        """Whether the connection that started the run is still open (`Engine.starter_here`): a command's terminal
+        answers only then. Always for a run started in process; never after a restart."""
+        return self._run.engine.starter_here(self.task_id)
+
     # Reading what the log says.
 
     def history(self) -> list:
@@ -321,6 +354,16 @@ class RunContext:
         """Run `job`, a function of none that writes through a store (a rule marked used), on the storage writer,
         as the engine's own writes are made, and return what it gave; what it raised is raised here."""
         return self._run.engine.write(job)
+
+    def change_session(self, change) -> bool:
+        """Change the run's session's own settings on the storage writer, in one transaction (`change(settings)` gives
+        the new ones, which the settings store checks), told to every connection as the session's change; whether they
+        changed. What it raised is raised here."""
+        engine = self._run.engine
+        changed = engine.write(lambda: engine.run_store.change_session_settings(self.context_id, change))
+        if changed:
+            engine._sessions_changed([self.context_id])
+        return bool(changed)
 
     @staticmethod
     def artifact_url(file) -> str:

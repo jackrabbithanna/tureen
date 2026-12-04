@@ -20,7 +20,7 @@ PNG = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000'
                     '1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082')
 WALKS = {'chat': walks.chat_turn, 'tool_call': walks.answered_tool_call, 'decision': walks.decision,
          'image': lambda: walks.image_generation(artifact_url), 'comparison': walks.comparison,
-         'conversation': walks.conversation}
+         'conversation': walks.conversation, 'agent': walks.approval}
 
 
 def store(storage, walk):

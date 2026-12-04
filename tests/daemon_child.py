@@ -15,7 +15,12 @@ daemon to exit for a later version (`daemon/exit`), as a window or as the `kind`
 answered; `test/command` runs `tureen tools list` (or the command `argv` names) of the `version` given as a child
 of the daemon (so marked) and says how it ended; `test/job` starts a job that works until a file `job-open` is made in the data folder.
 A session whose id begins `gated:` works until a file `open` is made in the data folder; one whose id begins
-`pauses:` says a word and waits for an answer.
+`pauses:` says a word and waits for an answer; one whose id begins `asks:` asks a question that expires
+(`approval.wait_seconds`, which `test/setting` sets), and once moved on finishes saying how: `answered`, or
+`unanswered` with `unattended` when it was closed at once. `test/setting` sets a setting as the window's preferences do.
+Its notifications (`Daemon.notify_waiting`, `notifications`) go to the bus `--bus` names, a test's own with a fake
+notification service (`tests/notify_service.py`); without it, to no bus at all, so that no test's daemon ever reaches
+a desktop's.
 
 `--version` is the version the daemon says it is: a test's "old" daemon is this one with an earlier version, as
 there is no earlier release with a daemon. With `--ignore-exit` it answers `daemon/exit` as accepted and does
@@ -59,6 +64,7 @@ if __name__ == '__main__':
     sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 
 import socket_daemon  # noqa: E402
+from src.engine import events as ev  # noqa: E402
 from src.engine.run import Finish, Paused  # noqa: E402
 
 LIFE = 60
@@ -337,8 +343,21 @@ def pauses(context):
     raise Paused()
 
 
+def asks(context):
+    if context.resume:
+        unattended = any(((entry.get('metadata') or {}).get(ev.TUREEN) or {}).get('unattended')
+                         for entry in context.resume)
+        said = 'answered' if context.resume[0].get('status') != ev.CANCELLED else \
+            'unanswered unattended' if unattended else 'unanswered'
+        with context.text() as message:
+            message.write(said)
+        return Finish()
+    return context.ask([context.interrupt(ev.QUESTION, 'Which?')])
+
+
 socket_daemon.SCRIPTS['gated'] = gated
 socket_daemon.SCRIPTS['pauses'] = pauses
+socket_daemon.SCRIPTS['asks'] = asks
 
 
 def _fds() -> list:
@@ -461,11 +480,21 @@ def methods(daemon):
             store.add_allowed_model(profile, row.get('hostId'), row.get('model'))
         return {}
 
-    return [Method('test/rule', WRITE, rule), Method('test/collection', WRITE, collection),
+    def setting(_caller, params):
+        # A setting, as the window's preferences set it.
+        daemon.runtime.context.storage.db.settings.set(params['key'], params['value'])
+        return {}
+
+    def role(_caller, params):
+        # A role the user added, which no call adds.
+        daemon.runtime.context.storage.db.settings.add_role(params['name'], params.get('kind', 'chat'))
+        return {}
+
+    return [Method('test/rule', WRITE, rule), Method('test/collection', WRITE, collection), Method('test/role', WRITE, role),
             Method('test/allowed', WRITE, allowed), Method('test/state', READ, state), Method('test/orphan', WRITE, orphan),
             Method('test/hold', READ, hold), Method('test/failWrites', WRITE, fail_writes),
             Method('test/askExit', READ, ask_exit), Method('test/command', READ, command),
-            Method('test/job', WRITE, job)]
+            Method('test/job', WRITE, job), Method('test/setting', WRITE, setting)]
 
 
 def main(argv):
@@ -486,6 +515,7 @@ def main(argv):
     parser.add_argument('--ignore-exit', action='store_true')
     parser.add_argument('--run-user')
     parser.add_argument('--keyring', choices=('available', 'locked', 'absent'))
+    parser.add_argument('--bus', default='')
     options, rest = parser.parse_known_args(argv)
     if options.run_user:
         from src.engine import attach
@@ -494,6 +524,7 @@ def main(argv):
     if options.ignore_exit:
         daemon.Daemon.exit_asked = lambda self, caller, params: {'exiting': True, 'version': self.version,
                                                                  'working': 0}
+    daemon.NOTIFY_BUS = options.bus
     from src.runtime import Runtime
     if options.start_delay:
         Runtime.start = _delayed(Runtime.start, options.start_delay)

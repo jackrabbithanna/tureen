@@ -2,7 +2,8 @@
 defaults and the value for every profile, as Preferences shows them, and setting or clearing that value.
 
 Each change the store commits, made here or anywhere else, is told to every listener of `listen_changes`:
-`notifications/settings/changed` with its key, or for a rule (`rule_store`) with its id in `rules`; for a host's
+`notifications/settings/changed` with its key, or for a rule (`rule_store`) with its id in `rules`, for a role's
+binding with its name in `roles`, for a profile's allowed models with the profile in `allowedModels`; for a host's
 short name or whether it is paid, `notifications/hosts/list_changed` with the host."""
 from typing import Any
 
@@ -25,6 +26,10 @@ class SettingCalls(own.Part):
             self._changed(own.SETTINGS_CHANGED, {'keys': [change.key]})
         elif change.table == 'approval_rules':
             self._changed(own.SETTINGS_CHANGED, {'rules': [str(change.row)]})
+        elif change.table == 'roles' and change.key:
+            self._changed(own.SETTINGS_CHANGED, {'roles': [change.key]})
+        elif change.table == 'allowed_models' and change.profile:
+            self._changed(own.SETTINGS_CHANGED, {'allowedModels': [change.profile]})
         elif change.table == 'hosts' and isinstance(change.row, str):
             self._changed(own.HOSTS_CHANGED, {'hostIds': [change.row]})
 

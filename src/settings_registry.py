@@ -3,7 +3,7 @@ Read by the store, which checks each value against it, and by Preferences, which
 from gettext import gettext as _
 
 from . import settings_policy
-from .settings_descriptors import ACTIVITY, Descriptor, Registry
+from .settings_descriptors import ACTIVITY, LIMITS, NOTIFICATIONS, Descriptor, Registry
 
 DEFAULT_MODEL = Descriptor('default_model', 'text', None, nullable=True,
                            label=lambda: _('Default model'),
@@ -15,8 +15,41 @@ RECORD_COMMANDS = 'activity.record_commands'
 KEEP_DAYS = 'activity.keep_days'
 # The most days `KEEP_DAYS` takes: ten years.
 MOST_DAYS = 3650
+# The part of an agent's system prompt a person may change (step 4, WP-100), read by its loop (`agent.loop`) after
+# the part Tureen writes. A model reads it: English, never translated. Not shown in Preferences.
+AGENT_PROMPT = 'agent.system_prompt'
+DEFAULT_AGENT_PROMPT = (
+    'You help the user with a task. Work one step at a time: when you need to find, read or change something, call '
+    'a tool, read its result, then decide the next step. Do not guess what a tool would return; call it. If a call '
+    'fails or is refused, read why, then try another way or tell the user. When the task is done, or you cannot go '
+    'further, answer the user plainly: what you did, what you found, and anything left to do.')
+# The most tokens each reply of an agent's orchestrator may hold (step 4, WP-106), sent as the request's maximum output
+# tokens (`num_predict`); 0 or empty leaves it to the host. Read by its loop (`agent.loop`).
+MAX_OUTPUT = 'agent.max_output_tokens'
+DEFAULT_MAX_OUTPUT = 4096
+# The desktop's notifications (step 4, WP-109), read by the window and by the daemon (`notifications`): a run that
+# waits for an answer nobody sees; an agent's run that finished, or any run that finished with no window; a chat,
+# decision or image reply that finished.
+NOTIFY_APPROVAL = 'notify.approval'
+NOTIFY_RUN_FINISHED = 'notify.run_finished'
+NOTIFY_REPLY_FINISHED = 'notify.reply_finished'
 DESCRIPTORS = (
     DEFAULT_MODEL,
+    Descriptor(NOTIFY_APPROVAL, 'switch', True,
+               label=lambda: _('A run waits for an answer'),
+               help=lambda: _('Notify when a run asks a question and its tab is not in view or Tureen is closed. '
+                              'Switched off, a question nobody can see is closed unanswered.'),
+               group=NOTIFICATIONS, shown=True),
+    Descriptor(NOTIFY_RUN_FINISHED, 'switch', True,
+               label=lambda: _('A run finished'),
+               help=lambda: _('Notify when an agent’s run that took a while finishes while Tureen is in the '
+                              'background, and when a run finishes after Tureen was closed.'),
+               group=NOTIFICATIONS, shown=True),
+    Descriptor(NOTIFY_REPLY_FINISHED, 'switch', False,
+               label=lambda: _('A reply finished'),
+               help=lambda: _('Notify when a chat, decision or image reply that took a while finishes while Tureen '
+                              'is in the background.'),
+               group=NOTIFICATIONS, shown=True),
     Descriptor(RECORD_COMMANDS, 'switch', True,
                label=lambda: _('Record commands'),
                help=lambda: _('Keep what each command did in the activity, apart from the history. A command run '
@@ -27,6 +60,14 @@ DESCRIPTORS = (
                help=lambda: _('How long commands and tool runs are kept before they are removed. 0 keeps them '
                               'for ever.'),
                group=ACTIVITY, shown=True),
+    Descriptor(MAX_OUTPUT, 'number', DEFAULT_MAX_OUTPUT, integer=True, minimum=0, nullable=True,
+               label=lambda: _('Maximum reply length (tokens)'),
+               help=lambda: _('How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it '
+                              'to the host.'),
+               per_profile=True, session=True, group=LIMITS, shown=True),
+    Descriptor(AGENT_PROMPT, 'text', DEFAULT_AGENT_PROMPT,
+               label=lambda: _('Agent instructions'),
+               help=lambda: _('What an agent is told about its work, after the rules Tureen gives it.')),
 )
 
 

@@ -233,7 +233,7 @@ msgstr "本次纯文本请求未包含之前的图片。"
 msgid "Stopped"
 msgstr "已停止"
 
-#: src/bubbles.py:141 src/knowledge.py:296
+#: src/bubbles.py:141 src/knowledge.py:296 src/widgets/approval_card.py
 msgid "Failed"
 msgstr "失败"
 
@@ -1006,6 +1006,18 @@ msgstr "数据库已升级"
 msgid "Runs interrupted by the update: {0}"
 msgstr "因更新而中断的运行：{0}"
 
+#: src/main.py
+msgid "This link does not name a session"
+msgstr "此链接未指向任何会话"
+
+#: src/window.py
+msgid "This session does not exist"
+msgstr "此会话不存在"
+
+#: src/window.py
+msgid "This session cannot be opened"
+msgstr "无法打开此会话"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -1264,7 +1276,7 @@ msgstr "刷新模型列表"
 msgid "Download Model…"
 msgstr "下载模型…"
 
-#: src/model_manager.ui:102
+#: src/model_manager.ui:102 src/widgets/approval_card.py
 msgid "Running"
 msgstr "运行中"
 
@@ -1494,14 +1506,6 @@ msgid "When to ask before a tool reaches the network."
 msgstr "工具访问网络之前何时询问。"
 
 #: src/settings_policy.py
-msgid "Remember approvals for"
-msgstr "记住批准的时长"
-
-#: src/settings_policy.py
-msgid "How long an approval lasts unless you choose otherwise."
-msgstr "除非另行选择，批准的有效时长。"
-
-#: src/settings_policy.py
 msgid "Approval wait (seconds)"
 msgstr "批准等待时间（秒）"
 
@@ -1545,9 +1549,81 @@ msgstr "活动保留天数"
 msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
 msgstr "命令和工具运行在被删除之前保留多长时间。0 表示永久保留。"
 
+#: src/settings_registry.py
+msgid "Agent instructions"
+msgstr "智能体说明"
+
+#: src/settings_registry.py
+msgid "What an agent is told about its work, after the rules Tureen gives it."
+msgstr "在 Tureen 给出的规则之后，告诉智能体的关于其工作的内容。"
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "命令行"
+
+#: src/settings_descriptors.py
+msgid "Notifications"
+msgstr "通知"
+
+#: src/settings_registry.py
+msgid "A run waits for an answer"
+msgstr "运行在等待回答"
+
+#: src/settings_registry.py
+msgid "Notify when a run asks a question and its tab is not in view or Tureen is closed. Switched off, a question nobody can see is closed unanswered."
+msgstr "当运行提出问题而其标签页不在视野中或 Tureen 已关闭时发出通知。关闭后，没人能看到的问题会在未回答的情况下关闭。"
+
+#: src/settings_registry.py
+msgid "A run finished"
+msgstr "运行已结束"
+
+#: src/settings_registry.py
+msgid "Notify when an agent’s run that took a while finishes while Tureen is in the background, and when a run finishes after Tureen was closed."
+msgstr "当耗时较长的智能体运行在 Tureen 处于后台时结束，以及在 Tureen 关闭后有运行结束时发出通知。"
+
+#: src/settings_registry.py
+msgid "A reply finished"
+msgstr "回复已完成"
+
+#: src/settings_registry.py
+msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
+msgstr "当耗时较长的聊天、决策或图像回复在 Tureen 处于后台时完成，发出通知。"
+
+#: src/notifications.py
+msgid "A Run Waits for an Answer"
+msgstr "有运行在等待回答"
+
+#: src/notifications.py
+msgid "Open Tureen to answer it."
+msgstr "打开 Tureen 来回答。"
+
+#: src/notifications.py src/window_notices.py
+msgid "Open"
+msgstr "打开"
+
+#: src/notifications.py
+msgid "A Run Failed in the Background"
+msgstr "有运行在后台失败"
+
+#: src/notifications.py
+msgid "A Run Finished in the Background"
+msgstr "有运行在后台结束"
+
+#: src/notifications.py
+msgid "Agent Run Failed"
+msgstr "智能体运行失败"
+
+#: src/notifications.py
+msgid "Agent Run Finished"
+msgstr "智能体运行已结束"
+
+#: src/notifications.py
+msgid "Reply Failed"
+msgstr "回复失败"
+
+#: src/notifications.py
+msgid "Reply Finished"
+msgstr "回复已完成"
 
 #: src/settings_descriptors.py
 msgid "What commands run from a terminal do is kept apart from the history."
@@ -1622,27 +1698,35 @@ msgstr "另一台服务器已使用短名称 {name}。"
 msgid "Attachment {0}"
 msgstr "附件 {0}"
 
-#: src/widgets/timeline.py src/cli/main.py
+#: src/widgets/timeline.py src/cli/main.py src/widgets/approval_card.py
 msgid "Arguments"
 msgstr "参数"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Result"
 msgstr "结果"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting for approval"
 msgstr "等待批准"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Approval needed"
 msgstr "需要批准"
+
+#: src/widgets/approval_card.py
+msgid "Stop Run"
+msgstr "停止运行"
+
+#: src/widgets/approval_card.py
+msgid "Answer by {0}"
+msgstr "请在 {0} 前回答"
 
 #: src/widgets/timeline.py
 msgid "Question"
 msgstr "问题"
 
-#: src/chat_run.py src/widgets/timeline.py
+#: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Limit reached"
 msgstr "已达上限"
 
@@ -1660,15 +1744,15 @@ msgid "{0} Tool"
 msgid_plural "{0} Tools"
 msgstr[0] "{0} 个工具"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not run"
 msgstr "未运行"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Refused"
 msgstr "已拒绝"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Waiting"
 msgstr "等待中"
 
@@ -1732,8 +1816,13 @@ msgstr "永不允许"
 
 #: src/tools/executor.py
 #, python-brace-format
-msgid "This run has reached its limit of tool calls: {0}. Allow that many more?"
-msgstr "本次运行已达到工具调用上限：{0}。再允许同样多次吗？"
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
+msgstr "本次运行已达到工具调用上限：{0}。再允许 {1} 次吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
+msgstr "本次运行已达到轮次上限：{0}。再允许 {1} 轮吗？"
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -1767,6 +1856,34 @@ msgstr[0] "已在 {0} 轮工具调用后停止。"
 #: src/chat_run.py
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "模型只给出了推理过程，再次询问后仍没有回答。"
+
+#: src/agent/loop.py
+msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
+msgstr "角色 orchestrator 没有绑定模型。请绑定一个，或指定主机和模型。"
+
+#: src/agent/loop.py
+msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
+msgstr "绑定到角色 orchestrator 的模型在此处不被允许。请绑定一个允许的模型，或指定主机和模型。"
+
+#: src/agent/loop.py
+msgid "The model gave no answer and called no tool, even when told to."
+msgstr "即使被要求，模型也没有给出回答，也没有调用任何工具。"
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call gave the same result four times running."
+msgstr "已停止：同一个工具调用连续四次得到相同的结果。"
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call failed the same way four times running."
+msgstr "已停止：同一个工具调用连续四次以相同的方式失败。"
+
+#: src/agent/stuck.py
+msgid "Stopped: three replies in a row called no tool and gave no answer."
+msgstr "已停止：连续三个回复既没有调用工具，也没有给出回答。"
+
+#: src/agent/stuck.py
+msgid "Stopped: two tool calls took turns six times, with the same results."
+msgstr "已停止：两个工具调用交替进行了六次，结果都相同。"
 
 #: src/chat_run.py
 #, python-brace-format
@@ -1815,7 +1932,7 @@ msgstr "获取网页"
 msgid "Answered: {0}"
 msgstr "已回答：{0}"
 
-#: src/widgets/timeline.py
+#: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not answered"
 msgstr "未回答"
 
@@ -1994,7 +2111,7 @@ msgstr "选项"
 msgid "Tool Calling"
 msgstr "工具调用"
 
-#: src/tab.py:141 src/widgets/chat_input.ui:46
+#: src/tab.py:141 src/widgets/chat_input.ui:46 src/widgets/agent_view.py
 msgid "Thinking"
 msgstr "思考"
 
@@ -2442,6 +2559,10 @@ msgstr "已复制"
 msgid "Recent images"
 msgstr "最近的图像"
 
+#: src/widgets/history_sidebar.py
+msgid "Recent agent runs"
+msgstr "最近的智能体运行"
+
 #: src/widgets/image_results.py
 msgid "This image cannot be shown here. Use Save Image… to open it in another app."
 msgstr "此处无法显示此图像。请使用“保存图像…”在其他应用中打开。"
@@ -2473,6 +2594,10 @@ msgstr "留空则使用随机种子。"
 #: src/widgets/image_view.py
 msgid "New Image"
 msgstr "新建图像"
+
+#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
+msgid "New Conductor"
+msgstr "新建指挥"
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -3285,7 +3410,7 @@ msgstr "备选词元的概率数量，范围为 0 到 20。"
 msgid "Chat Settings"
 msgstr "聊天设置"
 
-#: src/widgets/options_panel.py:189
+#: src/widgets/options_panel.py:189 src/widgets/approval_card.py
 msgid "Done"
 msgstr "完成"
 
@@ -3877,6 +4002,22 @@ msgid "Search images"
 msgstr "搜索图像"
 
 #: src/widgets/workspace_section.py
+msgid "Agents"
+msgstr "智能体"
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agent Runs"
+msgstr "已保存的智能体运行"
+
+#: src/widgets/workspace_section.py
+msgid "No Saved Agent Runs"
+msgstr "没有已保存的智能体运行"
+
+#: src/widgets/workspace_section.py
+msgid "Search agent runs"
+msgstr "搜索智能体运行"
+
+#: src/widgets/workspace_section.py
 msgid "Nothing Open"
 msgstr "没有打开的内容"
 
@@ -4272,6 +4413,79 @@ msgstr "第 {0}/{1} 轮 · {2} 正在回复"
 #: src/widgets/model_conversation_view.py:234
 msgid "Pausing after this response…"
 msgstr "将在本次回复后暂停…"
+
+#: src/widgets/agent_view.py
+msgid "Tell the orchestrator something"
+msgstr "告诉编排器一些事"
+
+#: src/widgets/agent_view.py
+msgid "Describe the task for the orchestrator."
+msgstr "描述交给编排器的任务。"
+
+#: src/widgets/agent_view.py
+msgid "Task"
+msgstr "任务"
+
+#: src/widgets/agent_view.py
+msgid "Orchestrator"
+msgstr "编排器"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Tools: {on}/{total}"
+msgstr "工具：{on}/{total}"
+
+#: src/widgets/agent_view.py
+msgid "This run has already been continued."
+msgstr "此运行已继续。"
+
+#: src/widgets/agent_view.py
+msgid "The request failed: {0}"
+msgstr "请求失败：{0}"
+
+#: src/widgets/agent_view.py
+msgid "The reply held only reasoning, so the model was asked again."
+msgstr "回复只包含推理，因此再次询问了模型。"
+
+#: src/widgets/agent_view.py
+msgid "The reply was empty, so the model was asked to answer or call a tool."
+msgstr "回复为空，因此要求模型作答或调用工具。"
+
+#: src/widgets/agent_view.py
+msgid "The model was warned that it was repeating a call."
+msgstr "已警告模型它在重复同一调用。"
+
+#: src/widgets/agent_view.py
+msgid "Role: {0}"
+msgstr "角色：{0}"
+
+#: src/widgets/agent_view.py
+msgid "Open as Chat"
+msgstr "作为聊天打开"
+
+#: src/widgets/agent_view.py
+msgid "Open as Decision"
+msgstr "作为决策打开"
+
+#: src/widgets/agent_view.py
+msgid "Open as Image"
+msgstr "作为图像打开"
+
+#: src/widgets/agent_view.py
+msgid "Waiting for an answer"
+msgstr "正在等待回答"
+
+#: src/widgets/agent_view.py
+msgid "Starting…"
+msgstr "正在启动…"
+
+#: src/widgets/agent_view.py
+msgid "Working…"
+msgstr "正在工作…"
+
+#: src/widgets/agent_view.py
+msgid "Pausing after this turn…"
+msgstr "将在本轮后暂停…"
 
 #: src/widgets/model_conversation_view.py:236
 msgid "Stopping…"
@@ -4711,7 +4925,7 @@ msgstr "输出词元数：{0}"
 msgid "Cost: ${0}"
 msgstr "费用：${0}"
 
-#: src/widgets/decision_answers.py
+#: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"
 msgstr "已取消"
 
@@ -5231,6 +5445,10 @@ msgid "Do not ask about calls of this class for this run: paid, read, write or n
 msgstr "本次运行中不询问此类别的调用：paid、read、write 或 network。可多次指定"
 
 #: src/cli/options.py
+msgid "With no terminal to ask on, wait for a question to be answered in Tureen’s window, in place of refusing the call"
+msgstr "没有可以询问的终端时，等待在 Tureen 窗口中回答问题，而不是拒绝调用"
+
+#: src/cli/options.py
 msgid "--yes execute is not allowed: a call that runs a program is always asked about."
 msgstr "不允许 --yes execute：运行程序的调用总是需要询问。"
 
@@ -5390,23 +5608,23 @@ msgstr "--yes 不能允许此类别的调用：需要可以询问的终端，或
 msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
 msgstr "--no-log 不能与 --continue 一起给出：它只删除命令创建的会话，而该会话已经存在。"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reads, and changes nothing"
 msgstr "只读取，不做任何更改"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "changes files or data"
 msgstr "更改文件或数据"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "reaches the network"
 msgstr "访问网络"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "uses a paid host, which may cost money"
 msgstr "使用付费服务器，可能产生费用"
 
-#: src/cli/approver.py
+#: src/rule_words.py
 msgid "runs a program"
 msgstr "运行程序"
 
@@ -5435,6 +5653,11 @@ msgid "carry on, the limit of tool calls raised by {0}"
 msgstr "继续，工具调用上限提高 {0}"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the limit of turns raised by {0}"
+msgstr "继续，轮次上限提高 {0}"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "继续"
 
@@ -5446,23 +5669,23 @@ msgstr "问题 {0}/{1}：{2}"
 msgid "Tool: {0}"
 msgstr "工具：{0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Class: {0}"
 msgstr "类别：{0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "地址：{0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"
 msgstr "模型：{0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Host: {0}"
 msgstr "服务器：{0}"
 
-#: src/cli/approver.py
+#: src/cli/approver.py src/widgets/approval_card.py
 msgid "Asked about every time: it can be allowed for this call only."
 msgstr "每次都会询问：只能允许这一次调用。"
 
@@ -5501,6 +5724,23 @@ msgstr "此问题已在别处回答。"
 #: src/cli/approver.py
 msgid "The question expired."
 msgstr "此问题已过期。"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Waiting for an answer in Tureen’s window until {0}."
+msgstr "正在 Tureen 窗口中等待回答，直到 {0}。"
+
+#: src/cli/approver.py
+msgid "Waiting for an answer in Tureen’s window."
+msgstr "正在 Tureen 窗口中等待回答。"
+
+#: src/cli/approver.py
+msgid "The question was answered in Tureen’s window."
+msgstr "此问题已在 Tureen 窗口中回答。"
+
+#: src/cli/runner.py
+msgid "Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was closed unanswered."
+msgstr "无法询问任何人：没有打开的 Tureen 窗口，也无法发送通知。此问题已在未回答的情况下关闭。"
 
 #: src/cli/approver.py
 msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
@@ -6010,6 +6250,80 @@ msgstr "请提供提示词：作为参数、通过标准输入，或两者兼用
 msgid "There is no tool named {0}. tureen tools list gives the tools."
 msgstr "没有名为 {0} 的工具。tureen tools list 会列出工具。"
 
+#: src/cli/run.py
+msgid "Give a model a task to work on with Tureen’s tools"
+msgstr "给模型一个用 Tureen 的工具完成的任务"
+
+#: src/cli/run.py
+msgid "Give the orchestrator a task, and print its answer once it is done. It works in turns, calling Tureen’s tools; each turn and each call is shown on standard error as it comes. Each call is asked about on the terminal, or refused when there is none, unless --yes allows its class. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT."
+msgstr "给编排者一个任务，并在完成后打印其回答。它按轮次工作，调用 Tureen 的工具；每一轮和每次调用到来时都显示在标准错误上。每次调用都会在终端上询问，没有终端时则拒绝，除非 --yes 允许其类别。只要标准输入不是终端就会读取它（若是保持打开的管道，请给出 < /dev/null）：其内容在前，然后是一个空行，然后是 PROMPT。"
+
+#: src/cli/run.py
+msgid "The task"
+msgstr "任务"
+
+#: src/cli/run.py
+msgid "NAMES"
+msgstr "名称"
+
+#: src/cli/run.py
+msgid "The tools the model may call, their names parted by commas, as tureen tools list gives them; all for every tool, none for none. Without it, all of Tureen’s tools"
+msgstr "模型可调用的工具，名称按 tureen tools list 给出的写法以逗号分隔；all 表示所有工具，none 表示不用。不给则为 Tureen 的所有工具"
+
+#: src/cli/run.py
+msgid "What to tell the model besides the rules Tureen gives it, in place of the setting agent.system_prompt"
+msgstr "除 Tureen 给出的规则外要告诉模型的内容，代替设置 agent.system_prompt"
+
+#: src/cli/run.py
+msgid "The most turns the model may take before it is asked whether to go on: no more than the setting limits.max_turns"
+msgstr "在询问是否继续之前模型最多可进行的轮数：不超过设置 limits.max_turns"
+
+#: src/cli/run.py
+msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log 不能与 run 一起使用：运行总会被保留，以便查看它做了什么。它保留在活动中，或在使用 --save 时保留在历史中。"
+
+#: src/cli/run.py
+msgid "--tools takes tool names parted by commas, or all, or none."
+msgstr "--tools 接受以逗号分隔的工具名称，或 all，或 none。"
+
+#: src/cli/run.py
+msgid "--max-turns is a whole number, 1 or more."
+msgstr "--max-turns 是一个整数，1 或更大。"
+
+#: src/cli/run.py
+msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
+msgstr "没有模型绑定到角色 orchestrator。用 --host 和 --model 指定一个模型，或用 --role 指定一个角色，或在 Tureen 的窗口中绑定该角色。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The task is larger than {0}, the most one request can carry."
+msgstr "任务大于 {0}，即一个请求最多能携带的大小。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "{0} cannot call tools. Give --tools none to run it with none."
+msgstr "{0} 无法调用工具。给出 --tools none 以不带工具运行它。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
+msgstr "--max-turns 只能降低轮数上限，命令的上限为 {0}。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The run cannot be asked: {0}"
+msgstr "无法请求该运行：{0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "The run’s answer could not be read: {0}"
+msgstr "无法读取该运行的回答：{0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "calling {0}"
+msgstr "正在调用 {0}"
+
 #: src/cli/chat.py
 msgid "{0} cannot call tools, so --tool cannot be given for it."
 msgstr "{0} 无法调用工具，因此不能为其指定 --tool。"
@@ -6101,6 +6415,10 @@ msgstr "未收到。请重新发送。"
 #: src/cli/service.py
 msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
 msgstr "此命令由 Tureen 的代理启动，这样的命令只能读取：不能开始运行，也不能更改任何内容。"
+
+#: src/cli/service.py
+msgid "Only Tureen’s window, or the command that started the run, may answer its question."
+msgstr "只有 Tureen 窗口或启动该运行的命令才能回答其问题。"
 
 #: src/cli/history.py
 msgid "List, show and export the sessions Tureen keeps"
@@ -6261,6 +6579,18 @@ msgstr "开始前被拒绝"
 #: src/cli/history.py
 msgid "stopped at a limit"
 msgstr "在限制处停止"
+
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr "已停止：有问题未得到回答"
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr "已停止：陷入循环"
+
+#: src/run_words.py
+msgid "stopped: its context was full"
+msgstr "已停止：其上下文已满"
 
 #: src/cli/history.py
 msgid "failed"
@@ -6707,3 +7037,1138 @@ msgstr "作业已在别处停止：在 Tureen 窗口中或由另一个命令。"
 #: src/cli/collections.py
 msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
 msgstr "Tureen 后台服务没有回应停止作业的请求，因此不知道它是否已停止。"
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} on {1} is not among the allowed models."
+msgstr "{1} 上的 {0} 不在允许的模型之列。"
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a chat model of {1}."
+msgstr "{0} 不是 {1} 的聊天模型。"
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a decision model of {1}."
+msgstr "{0} 不是 {1} 的决策模型。"
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not an image model of {1}."
+msgstr "{0} 不是 {1} 的图像模型。"
+
+#: src/engine/roles.py
+msgid "A profile’s list of allowed models cannot be cleared; an empty list allows nothing."
+msgstr "配置文件的允许模型列表不能清除；空列表表示什么都不允许。"
+
+#: src/preferences.py
+msgid "The model each role uses, in every session that does not choose its own."
+msgstr "每个角色使用的模型，适用于所有未自行选择的会话。"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Chat"
+msgstr "聊天"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Decision"
+msgstr "决策"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Image"
+msgstr "图像"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Embedding"
+msgstr "嵌入"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one for {1}."
+msgstr "角色 {0} 没有模型。请为 {1} 选择一个。"
+
+#: src/widgets/chat_view.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "Chosen: {0} on {1}. Sent once every question here is answered."
+msgstr "已选择：{1} 上的 {0}。此处每个问题都回答后发送。"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this session"
+msgstr "已回答：{1} 上的 {0}，用于此会话"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this run"
+msgstr "已回答：{1} 上的 {0}，用于此次运行"
+
+#: src/widgets/approval_card.py
+msgid "For this run"
+msgstr "仅限此次运行"
+
+#: src/widgets/approval_card.py
+msgid "Model needed"
+msgstr "需要模型"
+
+#: src/widgets/approval_card.py
+msgid "Waiting for a model"
+msgstr "正在等待模型"
+
+#: src/widgets/approval_card.py
+msgid "Use"
+msgstr "使用"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Host for {0}"
+msgstr "{0} 的主机"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Model for {0}"
+msgstr "{0} 的模型"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Host"
+msgstr "选择主机"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Model"
+msgstr "选择模型"
+
+#: src/widgets/session_guards.py
+msgid "Models"
+msgstr "模型"
+
+#: src/widgets/session_guards.py
+msgid "Asking"
+msgstr "询问"
+
+#: src/widgets/session_guards.py
+msgid "Only These Models"
+msgstr "仅这些模型"
+
+#: src/widgets/session_guards.py
+msgid "This session may use only the models chosen here."
+msgstr "此会话只能使用在此选择的模型。"
+
+#: src/widgets/session_guards.py
+msgid "the model to add"
+msgstr "要添加的模型"
+
+#: src/widgets/session_guards.py
+msgid "Add Model"
+msgstr "添加模型"
+
+#: src/widgets/session_guards.py
+msgid "Default: none"
+msgstr "默认：无"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Default: {0} on {1}"
+msgstr "默认：{1} 上的 {0}"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Every model of {0}"
+msgstr "{0} 的所有模型"
+
+#: src/widgets/session_guards.py
+msgid "Every model"
+msgstr "所有模型"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Remove {0} on {1}"
+msgstr "移除 {1} 上的 {0}"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
+msgstr "下一个请求未发送：为回复保留 {0} 个令牌后，它约需 {1} 个令牌，而模型的上下文只能容纳 {2} 个。"
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: it would need about {0} tokens, and the model’s context holds {1}."
+msgstr "下一个请求未发送：它约需 {0} 个令牌，而模型的上下文只能容纳 {1} 个。"
+
+#: src/agent/loop.py
+msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
+msgstr "模型的回复在编写工具调用时于长度上限处被截断，即使已告知它也是如此。"
+
+#: src/settings_registry.py
+msgid "Maximum reply length (tokens)"
+msgstr "最大回复长度（令牌）"
+
+#: src/settings_registry.py
+msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
+msgstr "代理的编排器每次回复最多可包含的令牌数。0 或留空则由主机决定。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0} of a ${1} budget"
+msgstr "目前已花费：${0}，预算 ${1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0}"
+msgstr "目前已花费：${0}"
+
+#: src/widgets/agent_view.py
+msgid "Some of what the run used has no known cost: its host did not say, and it lists no prices."
+msgstr "此次运行所用的部分内容费用未知：其主机没有说明，也没有列出价格。"
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
+msgstr "回复在编写工具调用时于长度上限处被截断，因此其中的调用均未运行。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
+msgstr "此请求约占模型上下文的 {percent}：{limit} 个令牌中约 {used} 个。"
+
+#: src/agent/summary.py
+msgid "Earlier work was summarised, and the next request still does not fit."
+msgstr "已总结之前的工作，但下一个请求仍然放不下。"
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
+msgstr "即使在总结之前的工作之后，主机仍以对模型的上下文来说过长为由拒绝了请求：{0}"
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
+msgstr "主机以对模型的上下文来说过长为由拒绝了请求，且没有可总结的之前的工作：{0}"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
+msgstr "无法将之前的工作总结到模型的上下文能容纳的大小：模型没有给出总结。"
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "Earlier work could not be summarised to fit the model’s context: {0}"
+msgstr "无法将之前的工作总结到模型的上下文能容纳的大小：{0}"
+
+#: src/widgets/timeline.py
+msgid "Earlier work was summarised to fit the model’s context."
+msgstr "已总结之前的工作，以便放入模型的上下文。"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
+msgstr "已总结之前的工作，以便放入模型的上下文：约 {0} 个令牌变为约 {1} 个。"
+
+#: src/widgets/timeline.py
+msgid "Show the summary"
+msgstr "显示总结"
+
+#: src/widgets/timeline.py
+msgid "Summary of earlier work"
+msgstr "之前工作的总结"
+
+#: src/widgets/agent_view.py
+msgid "Summarising earlier work"
+msgstr "正在总结之前的工作"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
+msgstr "无法将之前的工作总结到模型的上下文能容纳的大小：即使缩短，也太大而无法发送。"
+
+#: src/widgets/timeline.py
+msgid "The summary was cut off at its length limit."
+msgstr "总结在长度上限处被截断。"
+
+#: src/activity_window.py
+#: src/activity_window.ui
+#: src/window.ui
+msgid "Activity"
+msgstr "活动"
+
+#: src/activity_window.py
+msgid "Tool Run"
+msgstr "工具运行"
+
+#: src/activity_window.py
+msgid "Agent Run"
+msgstr "智能体运行"
+
+#: src/activity_window.py
+msgid "From a command"
+msgstr "来自命令"
+
+#: src/activity_window.py
+msgid "Kept for ever: nothing here is removed by its age."
+msgstr "永久保留：这里的内容不会因时间久而被删除。"
+
+#: src/activity_window.py
+msgid "Keep in History"
+msgstr "保留在历史记录中"
+
+#: src/activity_window.py
+msgid "Kept in the history"
+msgstr "已保留在历史记录中"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "The activity could not be read: {0}"
+msgstr "无法读取活动：{0}"
+
+#: src/run_words.py
+msgid "cost not known"
+msgstr "费用未知"
+
+#: src/run_words.py
+msgid "no cost"
+msgstr "无费用"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}, and some cost not known"
+msgstr "${0}，部分费用未知"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}"
+msgstr "${0}"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "Kept for {0} day after it was last active, then removed."
+msgid_plural "Kept for {0} days after it was last active, then removed."
+msgstr[0] "最后一次活动后保留 {0} 天，然后删除。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this variable needs a value."
+msgstr "{field}：此变量需要一个值。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a JSON object."
+msgstr "{field}：必须是 JSON 对象。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be refuse or fail."
+msgstr "{field}：必须是 refuse 或 fail。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this field is needed."
+msgstr "{field}：此字段为必填项。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a whole number: 1 for this version of Tureen."
+msgstr "{field}：必须是整数：此版本的 Tureen 为 1。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be text."
+msgstr "{field}：必须是文本。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must not be empty."
+msgstr "{field}：不能为空。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be one line."
+msgstr "{field}：必须是单行。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a list."
+msgstr "{field}：必须是列表。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be an object."
+msgstr "{field}：必须是对象。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be an object of hostId and model."
+msgstr "{field}：必须是包含 hostId 和 model 的对象。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: names a model on no host."
+msgstr "{field}：指定了没有主机的模型。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe has steps or a prompt, not both."
+msgstr "{field}：配方包含步骤或提示词，不能两者都有。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe needs steps or a prompt."
+msgstr "{field}：配方需要步骤或提示词。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a system prompt goes with a prompt, not with steps."
+msgstr "{field}：系统提示词与提示词搭配，而不是与步骤搭配。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe has no such field."
+msgstr "{field}：配方没有这样的字段。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no such field here."
+msgstr "{field}：此处没有这样的字段。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a variable’s name begins with a letter or _ and holds only letters, digits and _, at most 64 of them."
+msgstr "{field}：变量名以字母或 _ 开头，只包含字母、数字和 _，最多 64 个。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this is named twice."
+msgstr "{field}：此项被指定了两次。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the type is one of text, number, yes_no, choice and file."
+msgstr "{field}：类型是 text、number、yes_no、choice 和 file 之一。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this variable is declared and never used."
+msgstr "{field}：此变量已声明但从未使用。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
+msgstr "{field}：允许了允许的模型所不允许的内容，而配方只能缩小其范围。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be null or an object of hostId and model."
+msgstr "{field}：必须为 null 或包含 hostId 和 model 的对象。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this recipe may not use."
+msgstr "{field}：将角色绑定到此配方不能使用的模型。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the recipe has no variable of this name."
+msgstr "{field}：配方中没有此名称的变量。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: only a choice variable has choices."
+msgstr "{field}：只有 choice 变量才有选项。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a file variable has no default, so that a recipe never reads a file its author chose."
+msgstr "{field}：file 变量没有默认值，这样配方永远不会读取其作者选择的文件。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this is not one of the choices."
+msgstr "{field}：这不是选项之一。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this does not fit the type {type}."
+msgstr "{field}：这与类型 {type} 不符。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
+msgstr "{field}：大小为 {size} KiB，而配方最多只能有 {most} KiB。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}：此配方由更新版本的 Tureen 制作（格式 {format}）。请更新 Tureen 以使用它。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must hold at most {most} characters."
+msgstr "{field}：最多只能有 {most} 个字符。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: may hold at most {most} items."
+msgstr "{field}：最多只能有 {most} 项。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a choice variable needs a list of choices: 1 to {most}, each one different text."
+msgstr "{field}：choice 变量需要一个选项列表：1 到 {most} 个，每个都是不同的文本。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {tool} is not among the recipe’s tools."
+msgstr "{field}：{tool} 不在配方的工具中。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no tool named {tool}."
+msgstr "{field}：没有名为 {tool} 的工具。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: these do not fit {tool}: {reason}"
+msgstr "{field}：这些与 {tool} 不符：{reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no role named {name}."
+msgstr "{field}：没有名为 {name} 的角色。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {handle} names no result of a step before this one."
+msgstr "{field}：{handle} 没有指向此步骤之前任何步骤的结果。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is not a JSON Schema an answer can be checked against: {reason}"
+msgstr "{field}：不是可用于检查回答的 JSON Schema：{reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds a hidden character, U+{code}. Remove it."
+msgstr "{field}：包含隐藏字符 U+{code}。请将其删除。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {reason}"
+msgstr "{field}：{reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the variable {name} is used here and not declared."
+msgstr "{field}：此处使用了变量 {name}，但未声明。"
+
+#: src/engine/recipes.py
+#, python-brace-format
+msgid "{field}: another recipe is named {name}."
+msgstr "{field}：另一个配方名为 {name}。"
+
+#: src/engine/recipes.py
+msgid "There is no such recipe."
+msgstr "没有这样的配方。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is nested more than {most} levels deep."
+msgstr "{field}：嵌套超过 {most} 层。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds a value JSON cannot hold, such as NaN or Infinity."
+msgstr "{field}：包含 JSON 无法容纳的值，例如 NaN 或 Infinity。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds text that is not valid Unicode."
+msgstr "{field}：包含无效的 Unicode 文本。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: names a host that does not exist."
+msgstr "{field}：指定了不存在的主机。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must not begin or end with a space."
+msgstr "{field}：开头和结尾不能是空格。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is not in Unicode’s composed form (NFC). Save it again as NFC."
+msgstr "{field}：不是 Unicode 的组合形式 (NFC)。请以 NFC 重新保存。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a host’s id, or null for any host."
+msgstr "{field}：必须是主机的 id，或用 null 表示任意主机。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a model’s name, or null for any model on the host."
+msgstr "{field}：必须是模型名称，或用 null 表示该主机上的任意模型。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: braces are opened inside braces: a placeholder may not stand inside a handle, nor a handle inside a placeholder."
+msgstr "{field}：花括号内又打开了花括号：占位符不能放在句柄内，句柄也不能放在占位符内。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: hostId and model must each be text."
+msgstr "{field}：hostId 和 model 都必须是文本。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a handle’s reference is written as it is, and may not hold a placeholder."
+msgstr "{field}：句柄的引用按原样书写，不能包含占位符。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is more to fix than these {most} findings."
+msgstr "{field}：需要修复的问题不止这 {most} 项。"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a key is never filled, so it may not hold a placeholder."
+msgstr "{field}：键从不被填充，因此不能包含占位符。"
+
+#: src/engine/engine.py
+#, python-brace-format
+msgid "This recipe cannot run here: {0}"
+msgstr "此配方无法在此运行：{0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The answer does not fit the recipe’s result: {0}"
+msgstr "回答不符合配方的结果：{0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "A call to {0} needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "对 {0} 的调用需要回答，但没有人能回答，而配方要求此时失败。"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "There is no recipe {0}."
+msgstr "没有名为 {0} 的配方。"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "This recipe cannot run: {0}"
+msgstr "此配方无法运行：{0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "{field}: name one of the files sent with the run, as attachment#1 for the first."
+msgstr "{field}：请指定随运行发送的文件之一，例如第一个文件为 attachment#1。"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) cannot run: its tool is not among the tools this run may use."
+msgstr "步骤 {0}（{1}）无法运行：它的工具不在此运行可用的工具之中。"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) failed: {2}"
+msgstr "步骤 {0}（{1}）失败：{2}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "步骤 {0}（{1}）需要回答，但没有人能回答，而配方要求此时失败。"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0}, nobody could raise it, and the recipe says to fail then."
+msgstr "运行已达到上限 {0}，没有人能提高它，而配方要求此时失败。"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
+msgstr "步骤 {0}（{1}）已达到上限 {2}，没有人能提高它，而配方要求此时失败。"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Asking and limits"
+msgstr "询问与限制"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "Bound by the recipe: {0} on {1}"
+msgstr "由配方绑定：{1} 上的 {0}"
+
+#: src/widgets/recipe_form.py
+msgid "Changes"
+msgstr "更改"
+
+#: src/widgets/recipe_form.py
+msgid "Choose File…"
+msgstr "选择文件…"
+
+#: src/widgets/recipe_list.py
+msgid "Delete Recipe?"
+msgstr "删除配方？"
+
+#: src/widgets/recipe_list.py
+msgid "Delete…"
+msgstr "删除…"
+
+#: src/widgets/recipe_list.py
+msgid "Enter a new name for this recipe."
+msgstr "输入此配方的新名称。"
+
+#: src/export.py
+msgid "Export Recipe"
+msgstr "导出配方"
+
+#: src/widgets/recipe_form.py
+msgid "File"
+msgstr "文件"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Form"
+msgstr "形式"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import"
+msgstr "导入"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import Recipe"
+msgstr "导入配方"
+
+#: src/widgets/recipe_list.py
+msgid "Import Recipe…"
+msgstr "导入配方…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Label"
+msgstr "标签"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "Make {0} a variable"
+msgstr "将 {0} 设为变量"
+
+#: src/widgets/recipe_form.py
+msgid "No file chosen"
+msgstr "未选择文件"
+
+#: src/widgets/recipe_form.py
+msgid "Number"
+msgstr "数字"
+
+#: src/widgets/agent_view.py
+msgid "Only a finished run with a call that succeeded can be saved as steps."
+msgstr "只有包含成功调用的已完成运行才能保存为步骤。"
+
+#: src/widgets/recipe_list.py
+#, python-brace-format
+msgid "Permanently delete the recipe “{0}”?"
+msgstr "永久删除配方“{0}”？"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Recipe"
+msgstr "配方"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe actions"
+msgstr "配方操作"
+
+#: src/export.py
+msgid "Recipe exported"
+msgstr "配方已导出"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe imported"
+msgstr "配方已导入"
+
+#: src/widgets/agent_view.py
+msgid "Recipe saved"
+msgstr "配方已保存"
+
+#: src/widgets/recipe_list.py
+msgid "Recipes"
+msgstr "配方"
+
+#: src/widgets/recipe_list.py
+msgid "Rename Recipe"
+msgstr "重命名配方"
+
+#: src/widgets/recipe_list.py
+msgid "Rename…"
+msgstr "重命名…"
+
+#: src/widgets/agent_view.py
+msgid "Save Run as Recipe…"
+msgstr "将运行保存为配方…"
+
+#: src/widgets/agent_view.py
+msgid "Save Task as Recipe…"
+msgstr "将任务保存为配方…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Save as Recipe"
+msgstr "保存为配方"
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, which no saved step made: the result of a call that is not kept, or of an earlier run. These steps cannot be saved as a recipe."
+msgstr "步骤 {0}（{1}）使用了 {2}，但没有任何保存的步骤生成它：它是未保留的调用或之前运行的结果。这些步骤无法保存为配方。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Step {0}: {1}"
+msgstr "步骤 {0}：{1}"
+
+#: src/widgets/recipe_form.py
+msgid "Steps"
+msgstr "步骤"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one here, or the run asks for one when it needs it."
+msgstr "角色 {0} 没有模型。请在此选择一个，否则运行需要时会询问。"
+
+
+#: src/export.py
+msgid "This file is not JSON."
+msgstr "此文件不是 JSON。"
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is not JSON: line {0}, column {1}."
+msgstr "此文件不是 JSON：第 {0} 行，第 {1} 列。"
+
+#: src/export.py
+msgid "This file is not text in UTF-8."
+msgstr "此文件不是 UTF-8 文本。"
+
+#: src/widgets/recipe_list.py
+msgid "This recipe no longer exists."
+msgstr "此配方已不存在。"
+
+#: src/widgets/recipe_form.py
+msgid "Tightens"
+msgstr "收紧"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Variable name"
+msgstr "变量名"
+
+#: src/widgets/recipe_form.py
+msgid "Variables"
+msgstr "变量"
+
+#: src/widgets/recipe_form.py
+msgid "What the checks found"
+msgstr "检查发现的问题"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Write {{name}} where a value is to be given when the recipe runs: each one becomes a variable."
+msgstr "在运行配方时需要给出值的地方写 {{name}}：每一个都会成为变量。"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0} on {1}"
+msgstr "{1} 上的 {0}"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "{0}, by default {1}"
+msgstr "{0}，默认 {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0}, was {1}"
+msgstr "{0}，原为 {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{field}: write a number."
+msgstr "{field}：请输入数字。"
+
+#: src/widgets/agent_view.py
+msgid "A recipe’s fixed steps ran here: their arguments were filled in, so this run cannot be saved as steps again."
+msgstr "这里运行的是配方的固定步骤：其参数是填入的，因此此运行不能再次保存为步骤。"
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, but step {3} ({4}) stored results whose handles are not known, so a recipe could not number it. These steps cannot be saved as a recipe."
+msgstr "步骤 {0}（{1}）使用了 {2}，但步骤 {3}（{4}）保存的结果其句柄未知，因此配方无法为它编号。这些步骤无法保存为配方。"
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}): the argument {2} holds {3} as it was written, which a recipe would read as a variable. Make the argument a variable, or these steps cannot be saved as a recipe."
+msgstr "步骤 {0}（{1}）：参数 {2} 按原样包含 {3}，配方会把它当作变量读取。请把该参数设为变量，否则这些步骤无法保存为配方。"
+
+#: src/widgets/recipe_form.py
+msgid "The role orchestrator has no model, and a prompt’s run asks it first: choose a model for it here to run this recipe."
+msgstr "角色 orchestrator 没有模型，而提示的运行首先询问它：请在此为它选择一个模型以运行此配方。"
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a recipe."
+msgstr "此文件大于 {0} KiB：不可能是配方。"
+
+#: src/export.py
+msgid "This file is not a recipe."
+msgstr "此文件不是配方。"
+
+#: src/widgets/agent_view.py
+msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
+msgstr "此配方在显示后已更改。现已按当前内容重新显示：请检查后再次运行。"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are switched off: {0}"
+msgstr "此配方需要已关闭的工具：{0}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: the file {0} could not be read: {1}"
+msgstr "{field}：无法读取文件 {0}：{1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{field}：{0} 大于 {1}，这是发送给 Tureen 的文件的上限。"
+
+#: src/cli/recipe.py
+msgid "List, show, run, import and export recipes"
+msgstr "列出、显示、运行、导入和导出配方"
+
+#: src/cli/recipe.py
+msgid "Tureen’s recipes: fixed steps replayed with no model, or a prompt a model works on with Tureen’s tools, each with variables. They are made and changed in Tureen’s window, and moved as JSON files."
+msgstr "Tureen 的配方：不用模型重放的固定步骤，或由模型借助 Tureen 的工具处理的提示词，各带变量。它们在 Tureen 的窗口中创建和更改，并以 JSON 文件的形式移动。"
+
+#: src/cli/recipe.py
+msgid "List the recipes"
+msgstr "列出配方"
+
+#: src/cli/recipe.py
+msgid "List the recipes kept: each one’s name, form, how many variables it has, and its description."
+msgstr "列出保存的配方：每个配方的名称、形式、变量个数和描述。"
+
+#: src/cli/recipe.py
+msgid "Show a recipe"
+msgstr "显示配方"
+
+#: src/cli/recipe.py
+msgid "Show a recipe in words: its variables, roles, tools and settings, what it would tighten for a command, and its steps or its prompt."
+msgstr "用文字显示配方：它的变量、角色、工具和设置，它会为命令收紧什么，以及它的步骤或提示词。"
+
+#: src/cli/recipe.py
+msgid "The recipe’s name, as tureen recipe list gives it"
+msgstr "配方的名称，与 tureen recipe list 给出的一致"
+
+#: src/cli/recipe.py
+msgid "Run a recipe"
+msgstr "运行配方"
+
+#: src/cli/recipe.py
+msgid "Run a kept recipe, or one from a file, with its variables’ values, and print its answer once it is done. Its steps are shown on standard error as they come, and each call is asked about as tureen run asks. An argument that is a file, ends in .json or holds a slash is a file; else it is a recipe’s name. --file and --name say which."
+msgstr "用变量的值运行一个保存的配方或文件中的配方，并在完成后输出它的回答。它的步骤一出现就显示在标准错误上，每个调用都像 tureen run 那样询问。是文件、以 .json 结尾或含有斜杠的参数是文件；否则是配方的名称。--file 和 --name 指明是哪一种。"
+
+#: src/cli/recipe.py
+msgid "NAME|FILE"
+msgstr "名称|文件"
+
+#: src/cli/recipe.py
+msgid "A kept recipe’s name, or a recipe’s file"
+msgstr "保存的配方的名称，或配方文件"
+
+#: src/cli/recipe.py
+msgid "The argument is a file"
+msgstr "参数是文件"
+
+#: src/cli/recipe.py
+msgid "The argument is a recipe’s name"
+msgstr "参数是配方的名称"
+
+#: src/cli/recipe.py
+msgid "NAME=VALUE"
+msgstr "名称=值"
+
+#: src/cli/recipe.py
+msgid "A variable’s value: text, a number, yes or no, one of its choices, or @PATH for a file. Once for each variable"
+msgstr "变量的值：文本、数字、yes 或 no、它的一个选项，或文件的 @PATH。每个变量一次"
+
+#: src/cli/recipe.py
+msgid "Print what would run, with the variables filled, and run nothing"
+msgstr "输出将运行的内容（已填入变量），不运行任何东西"
+
+#: src/cli/recipe.py
+msgid "Import a recipe from a file"
+msgstr "从文件导入配方"
+
+#: src/cli/recipe.py
+msgid "Check a recipe’s JSON file and keep it as a new recipe. What the checks find is said, and nothing is kept."
+msgstr "检查配方的 JSON 文件并将其保存为新配方。检查发现问题时会说明，且不保存任何内容。"
+
+#: src/cli/recipe.py
+msgid "The recipe’s file"
+msgstr "配方文件"
+
+#: src/cli/recipe.py
+msgid "Only check it, and say what it would tighten: keep nothing"
+msgstr "只检查，并说明它会收紧什么：不保存任何内容"
+
+#: src/cli/recipe.py
+msgid "Write a recipe out as a JSON file"
+msgstr "将配方写出为 JSON 文件"
+
+#: src/cli/recipe.py
+msgid "Write a recipe’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "将配方的文档写出为 JSON，与窗口导出的相同：写到标准输出，或用 -o 写到文件。"
+
+#: src/cli/recipe.py
+msgid "A new file, or a folder to write it to under the recipe’s name"
+msgstr "新文件，或以配方名称写入的文件夹"
+
+#: src/cli/recipe.py
+msgid "--no-log cannot be given with recipe run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log 不能与 recipe run 一起使用：运行总会被保留，以便查看它做了什么。它保留在活动中，或在使用 --save 时保留在历史中。"
+
+#: src/cli/recipe.py
+msgid "This recipe is a prompt, and no model is bound to the role orchestrator, which runs it. Bind the role in Tureen’s window."
+msgstr "此配方是提示词，而运行它的角色 orchestrator 没有绑定模型。请在 Tureen 的窗口中绑定该角色。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "There is no recipe named {0}. tureen recipe list gives the recipes."
+msgstr "没有名为 {0} 的配方。tureen recipe list 会列出配方。"
+
+#: src/cli/recipe.py
+msgid "Not bound"
+msgstr "未绑定"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe"
+msgstr "{0}，由配方设定"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} ({1})"
+msgstr "{0}（{1}）"
+
+#: src/cli/recipe.py
+msgid "No recipe is kept. tureen recipe import FILE adds one."
+msgstr "没有保存任何配方。tureen recipe import FILE 可添加一个。"
+
+#: src/cli/recipe.py
+msgid "All of Tureen’s tools"
+msgstr "Tureen 的所有工具"
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer fails the run."
+msgstr "无人可问时，需要回答的调用会使运行失败。"
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer is refused."
+msgstr "无人可问时，需要回答的调用会被拒绝。"
+
+#: src/cli/recipe.py
+msgid "Its answer must fit a JSON Schema."
+msgstr "它的回答必须符合一个 JSON Schema。"
+
+#: src/cli/recipe.py
+msgid "For a command"
+msgstr "对于命令"
+
+#: src/cli/recipe.py
+msgid "Nothing was imported."
+msgstr "未导入任何内容。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} can be imported. Nothing was kept."
+msgstr "{0} 可以导入。未保存任何内容。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "Imported {0}."
+msgstr "已导入 {0}。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe could not be written out: {0}"
+msgstr "无法写出配方：{0}"
+
+#: src/cli/recipe.py
+msgid "Stopped before the recipe was written out."
+msgstr "在写出配方之前已停止。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var takes NAME=VALUE, not “{0}”."
+msgstr "--var 接受 名称=值，而不是“{0}”。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var {0} is given more than once."
+msgstr "--var {0} 给出了不止一次。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not a number."
+msgstr "{field}：“{value}”不是数字。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: give yes or no, not “{value}”."
+msgstr "{field}：请给出 yes 或 no，而不是“{value}”。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not one of its choices: {choices}."
+msgstr "{field}：“{value}”不是它的选项之一：{choices}。"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: a file is given as --var {name}=@PATH."
+msgstr "{field}：文件以 --var {name}=@PATH 的形式给出。"
+
+#: src/cli/recipe.py
+msgid "It cannot run:"
+msgstr "无法运行："
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe and its values are larger than {0}, the most one request can carry."
+msgstr "配方及其值大于 {0}，即一个请求最多能携带的大小。"
+
+#: src/cli/recipe.py
+msgid "Steps, with the variables filled"
+msgstr "步骤（已填入变量）"
+
+#: src/cli/recipe.py
+msgid "Prompt, with the variables filled"
+msgstr "提示词（已填入变量）"
+
+#: src/cli/recipe.py
+msgid "System prompt, with the variables filled"
+msgstr "系统提示词（已填入变量）"
+
+#: src/cli/recipe.py
+msgid "Limits and approval, for a command"
+msgstr "限制与批准（对于命令）"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe; was {1}"
+msgstr "{0}，由配方设定；原为 {1}"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, but not asked for this run: --yes {1}"
+msgstr "{0}，但此次运行不询问：--yes {1}"
+
+#: src/cli/recipe.py
+msgid "It can run."
+msgstr "可以运行。"
+
+#: src/cli/run.py
+msgid "Its result was not checked: the run did not end with a final answer."
+msgstr "其结果未经检查：运行没有以最终回答结束。"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "Step {0}"
+msgstr "步骤 {0}"

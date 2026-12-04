@@ -27,7 +27,7 @@ def profile_words(profile) -> str:
 
 def list_rules(arguments, service) -> int:
     from ..rule_words import rule_words
-    from .history import when
+    from ..run_words import when
     output = service.output
     found = service.call(lambda engine: engine.list_rules())
     if arguments.json:

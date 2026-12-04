@@ -1,7 +1,9 @@
 """Preferences rows built from settings descriptors: one builder for every kind but `model`.
 
 A row shows what the `tab` profile gets from the global layer (`settings/get`, which its dialog makes for every
-row at once) and has a reset button while that layer holds a value. It writes the value for every profile with
+row at once) and has a reset button while that layer holds a value. Given `write` and `clear`, a row writes another
+layer's value through them instead (`layer`: a session's own, which the session's panel keeps, `session_guards`), and
+has its reset button while that layer holds one. It writes the value for every profile with
 `settings/set` and `settings/clear` on its dialog's one ordered worker (`submit`), so they are stored in the order
 made: a switch or a choice at once, a text or a nullable number when applied, a number in a spin row once its edit
 has settled. A value the descriptor or the store refuses, or a write that fails, is shown on the row, and the
@@ -25,10 +27,11 @@ class SettingRow:
     """One descriptor's row, bound to the engine's settings. `row` is the widget to add to a group; `submit` runs
     a call on a worker."""
 
-    def __init__(self, engine, submit, descriptor):
+    def __init__(self, engine, submit, descriptor, write=None, clear=None, layer='global'):
         if descriptor.kind == 'model':
             raise ValueError(f'{descriptor.key}: Preferences has no row for a model setting yet')
         self.engine, self.submit, self.descriptor = engine, submit, descriptor
+        self._write_value, self._clear_value, self.layer = write, clear, layer
         self.loaded = False
         self._settle = 0
         self._closed = False
@@ -114,11 +117,14 @@ class SettingRow:
 
     def _write(self, value):
         try:
-            validate(self.descriptor, value, 'global')
+            validate(self.descriptor, value, self.layer)
         except SettingRefused as exc:
             self._refused(exc)
             return
         self._show_help()
+        if self._write_value is not None:
+            self._write_value(value)
+            return
         self._call(self.engine.set_setting, {'key': self.key, 'value': value})
 
     def _call(self, call, params):
@@ -133,6 +139,11 @@ class SettingRow:
             GLib.idle_add(self._written, refusal)
         self.submit(work)
 
+    def refused(self, refusal):
+        """A write made through `write` was refused: said on the row."""
+        if not self._closed:
+            self._refused(refusal)
+
     def _written(self, refusal):
         if refusal is not None and not self._closed:
             self._refused(refusal)
@@ -140,6 +151,9 @@ class SettingRow:
 
     def _reset(self, *args):
         self._show_help()
+        if self._clear_value is not None:
+            self._clear_value()
+            return
         self._call(self.engine.clear_setting, {'key': self.key})
 
     def failed(self, message):
@@ -177,7 +191,7 @@ class SettingRow:
         self.row.set_sensitive(True)
         if self._settle:
             # An edit not yet written is the user's latest word: it is written as it settles, then told back.
-            self.reset.set_visible(layer == 'global')
+            self.reset.set_visible(layer == self.layer)
             return
         row = self.row
         row.handler_block(self._handler)
@@ -193,4 +207,4 @@ class SettingRow:
         finally:
             row.handler_unblock(self._handler)
         self._show_help()
-        self.reset.set_visible(layer == 'global')
+        self.reset.set_visible(layer == self.layer)

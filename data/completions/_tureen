@@ -2,8 +2,8 @@
 #
 # zsh completion for tureen, Tureen's command line. Installed where zsh looks for completion functions
 # (data/meson.build). The commands and their options are fixed text, kept in step with the command line's parsers
-# by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions and settings come from
-# `tureen complete`, which asks a Tureen that is running and never starts one: with none running, nothing is
+# by tests/test_cli_complete.py. The names of hosts, collections, tools, sessions, settings, recipes, a recipe's
+# variables and the roles the user added come from `tureen complete`, which asks a Tureen that is running and never starts one: with none running, nothing is
 # offered. compadd quotes each name as one word as it inserts it.
 
 # The names of $1, from a Tureen that is running.
@@ -11,6 +11,26 @@ _tureen_names() {
   local -a names
   names=(${(f)"$(tureen complete $1 2>/dev/null </dev/null)"})
   compadd -a names
+}
+
+# The roles of kind $1: the built-in ones, $2, and those the user added, from a Tureen that is running.
+_tureen_roles() {
+  local -a names
+  names=(${=2} ${(f)"$(tureen complete $1-roles 2>/dev/null </dev/null)"})
+  compadd -a names
+}
+
+# --var: the variables of the recipe named as the first argument, each as NAME=, with nothing after it.
+_tureen_variables() {
+  local -a names
+  [[ -n $line[1] ]] || return 1
+  names=(${(f)"$(tureen complete variables ${(Q)line[1]} 2>/dev/null </dev/null)"})
+  compadd -S '' -a names
+}
+
+# --tools: all, none, or tool names parted by commas.
+_tureen_tool_set() {
+  _alternative 'words:word:(all none)' 'tools:tool:_sequence _tureen_names tools'
 }
 
 # --args: JSON, - for standard input, or @FILE.
@@ -56,7 +76,9 @@ _tureen() {
         'hosts:list and test the hosts'
         'image:make images from a prompt'
         'models:list the models a command may use'
+        'recipe:list, show, run, import and export recipes'
         'rules:list the remembered answers to approvals'
+        'run:give a model a task to work on with Tureen'\''s tools'
         'search:search a collection for passages'
         'settings:list and read the settings'
         'tools:list and call tools'
@@ -76,6 +98,7 @@ _tureen_run=(
   '--trace[print the reasoning, the tool calls and their results]'
   '--no-stream[print the answer whole at the end]'
   '*--yes=[do not ask about calls of this class]:class:(paid read write network)'
+  '--ask-window[with no terminal, wait for an answer in the window]'
   '(--no-log)--save[keep this in the history]'
   '(--save)--no-log[keep nothing of this]'
 )
@@ -92,7 +115,7 @@ _tureen__chat() {
     '--continue=[a new turn in this session]:session:_tureen_names sessions' \
     '--host=[the model'\''s host]:host:_tureen_names hosts' \
     '--model=[the model]:model: ' \
-    '--role=[a role whose model to use]:role:(writer)' \
+    '--role=[a role whose model to use]:role:_tureen_roles chat "writer orchestrator"' \
     $_tureen_run \
     '1::prompt: '
 }
@@ -151,7 +174,7 @@ _tureen__decide() {
     '*--image=[an image the questions are also about]:file:_files' \
     '--host=[the model'\''s host]:host:_tureen_names hosts' \
     '--model=[the model]:model: ' \
-    '--role=[a role whose model to use]:role:(judge)' \
+    '--role=[a role whose model to use]:role:_tureen_roles decision judge' \
     $_tureen_run
 }
 
@@ -164,7 +187,7 @@ _tureen__history_list() {
     '(- : *)-h[show this help and exit]' \
     '(- : *)--help[show this help and exit]' \
     '--activity[list what commands did]' \
-    '--kind=[only sessions of this kind]:kind:(chat comparison conversation decision image tool)' \
+    '--kind=[only sessions of this kind]:kind:(chat comparison conversation decision image agent tool)' \
     '--limit=[the most sessions to list]:number: ' \
     '--json[print the result as JSON]'
 }
@@ -215,7 +238,7 @@ _tureen__image() {
     '--count=[how many images, from 1 to 4]:number: ' \
     '--host=[the model'\''s host]:host:_tureen_names hosts' \
     '--model=[the model]:model: ' \
-    '--role=[a role whose model to use]:role:(illustrator)' \
+    '--role=[a role whose model to use]:role:_tureen_roles image illustrator' \
     $_tureen_run \
     '1:prompt: '
 }
@@ -228,6 +251,55 @@ _tureen__models() {
     $_tureen_run
 }
 
+_tureen__recipe() {
+  _tureen_group recipe list show run import export
+}
+
+_tureen__recipe_list() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--json[print the result as JSON]'
+}
+
+_tureen__recipe_show() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--json[print the result as JSON]' \
+    '1:recipe:_tureen_names recipes'
+}
+
+_tureen__recipe_run() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '(--name)--file[the argument is a file]' \
+    '(--file)--name[the argument is a recipe'\''s name]' \
+    '*--var=[a variable'\''s value, NAME=VALUE or NAME=@PATH]:variable:_tureen_variables' \
+    '--explain[print what would run, and run nothing]' \
+    $_tureen_run \
+    '1:recipe:{ if (( $+opt_args[--file] )); then _files; else _tureen_names recipes; fi }'
+}
+
+_tureen__recipe_import() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--dry-run[only check it, and keep nothing]' \
+    '--json[print the result as JSON]' \
+    '1:file:_files'
+}
+
+_tureen__recipe_export() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '(-o --output)-o+[a new file, or a folder]:path:_files' \
+    '(-o --output)--output=[a new file, or a folder]:path:_files' \
+    '1:recipe:_tureen_names recipes'
+}
+
 _tureen__rules() {
   _tureen_group rules list
 }
@@ -237,6 +309,20 @@ _tureen__rules_list() {
     '(- : *)-h[show this help and exit]' \
     '(- : *)--help[show this help and exit]' \
     '--json[print the result as JSON]'
+}
+
+_tureen__run() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--tools=[the tools the model may call, parted by commas]:tools:_tureen_tool_set' \
+    '--system=[what to tell the model besides Tureen'\''s rules]:text: ' \
+    '--max-turns=[the most turns, no more than the setting]:number: ' \
+    '--host=[the model'\''s host]:host:_tureen_names hosts' \
+    '--model=[the model]:model: ' \
+    '--role=[a role whose model to use]:role:_tureen_roles chat "writer orchestrator"' \
+    $_tureen_run \
+    '1::task: '
 }
 
 _tureen__search() {

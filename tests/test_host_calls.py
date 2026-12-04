@@ -127,10 +127,9 @@ class HostCase(test_engine.EngineCase):
         return made
 
     def notices(self):
-        """Listen for the engine's notices of hosts, models, settings and jobs: the list they arrive in."""
-        found: list = []
-        self.engine.listen_changes(found.append)
-        return found
+        """Listen for the engine's notices of hosts, models, settings and jobs: the list they arrive in, from now on
+        (`engine_modes.heard`)."""
+        return engine_modes.heard(self.engine, WAIT)
 
     def assertNoKey(self, *where):
         self.assertNotIn(KEY, json.dumps(where, default=repr))

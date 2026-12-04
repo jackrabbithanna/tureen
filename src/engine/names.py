@@ -6,10 +6,19 @@ schemas, the knowledge library and the providers (`calls`, `own` and `sessions` 
 PROTOCOL_VERSION = '1'
 A2A_VERSION = '1.1'
 # What `clientInfo.kind` may say, and the policy profile a run it starts begins from. The kind is the client's own
-# claim, and `command` grants something: the `cli` profile's request fields (`canAnswer`, `yes`, `keep`) and the typed call of
-# its `tool` runs (`engine._start`). What stands behind it is the socket's owner-only mode and the peer's user id (the
+# claim, and `command` grants something: the `cli` profile's request fields (`canAnswer`, `askWindow`, `yes`, `keep`)
+# and the typed call of its `tool` runs (`engine._start`). What stands behind it is the socket's owner-only mode and the peer's user id (the
 # same user), and the mark of a process Tureen started, which may only read (`peer`, `server`).
 CLIENT_KINDS = {'window': 'tab', 'command': 'cli', 'mcp': 'mcp', 'notification': 'tab', 'search': 'tab'}
+# The kinds that run as an agent: started from the window (a sender of profile `tab`), they take the profile `agent`,
+# whose settings and allowed models are the agent's own. A client never names it (`records.DAEMON_FIELDS`); from a
+# command they stay `cli`. A session of one of them is an agent's (`run_profile`).
+AGENT_KINDS = ('agent', 'recipe')
+
+
+def run_profile(profile: str, kind: str) -> str:
+    """The profile a run of `kind` starts from, sent by a client of `profile`."""
+    return 'agent' if profile == 'tab' and kind in AGENT_KINDS else profile
 
 # Told to every connection when a run is added to a session, or its state moves.
 LIST_CHANGED = 'notifications/tasks/list_changed'
@@ -18,8 +27,9 @@ LIST_CHANGED = 'notifications/tasks/list_changed'
 # session, and a delete, cause both.
 SESSIONS_CHANGED = 'notifications/sessions/list_changed'
 # Told to every connection: a host added, changed or removed, its key among it (`{hostIds}`); a host's models
-# pulled, deleted or unloaded (`{hostId}`); a setting set or cleared (`{keys}`), or a rule added, changed or removed
-# (`{rules}`, their ids); a job's progress, no oftener than `jobs.PROGRESS_SECONDS` but for a new status and its end;
+# pulled, deleted or unloaded (`{hostId}`); a setting set or cleared (`{keys}`), a rule added, changed or removed
+# (`{rules}`, their ids), a role bound or unbound for every session (`{roles}`, their names) or a profile's allowed
+# models changed (`{allowedModels}`, the profiles); a job's progress, no oftener than `jobs.PROGRESS_SECONDS` but for a new status and its end;
 # a job begun or ended (`{id}`).
 HOSTS_CHANGED = 'notifications/hosts/list_changed'
 MODELS_CHANGED = 'notifications/models/list_changed'
@@ -29,12 +39,14 @@ JOBS_CHANGED = 'notifications/jobs/list_changed'
 # Told to every connection when anything of the knowledge library changes (`{}`): a collection, a document, an index
 # or its state, or what uses an embedding model; a client reads again what it shows, as `knowledge.listeners` did.
 COLLECTIONS_CHANGED = 'notifications/collections/list_changed'
+# Told to every connection when a recipe is stored, replaced, renamed or deleted (`{recipeIds}`).
+RECIPES_CHANGED = 'notifications/recipes/list_changed'
 # Told to every connection that may write when the engine's store could not make a write (`{message}`): every later
 # write waits until `storage/retry`, as the window's Retry asks; a client attaching later reads it in `notices/get`.
 STORAGE_FAILED = 'notifications/storage/failed'
 # The notices `Engine.listen_changes` delivers, each as `{method, params}`.
 CHANGES = (HOSTS_CHANGED, MODELS_CHANGED, SETTINGS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, COLLECTIONS_CHANGED,
-           STORAGE_FAILED)
+           RECIPES_CHANGED, STORAGE_FAILED)
 
 # How long a client waits for `sessions/deleteAll`: each session's working runs are given the time one session's
 # delete gives them (the engine's STOP_SECONDS each); a session with none is deleted in a few milliseconds.
@@ -59,3 +71,10 @@ SESSION_DELETED = 'deleted'
 # Why a call was refused to a connection whose peer this daemon started (`data.reason` of its
 # ClientNotPermittedError): it may only read. A command says so in its own words (`cli.service`).
 MARKED = 'marked'
+# Why an answer to a waiting run was refused (`data.reason` of its ClientNotPermittedError): it came from neither a
+# window nor the connection that started the run (decision 12 of step 4). The question stays open.
+NOT_YOURS = 'notYours'
+# The client kind that may answer any waiting run; in process, a caller of the profile `tab` is taken as one.
+WINDOW = 'window'
+# What a caller in process is taken to be, by the profile it sends with: it has no `clientInfo` of its own.
+IN_PROCESS_KINDS = {'tab': WINDOW, 'cli': 'command', 'mcp': 'mcp'}

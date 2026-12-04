@@ -9,6 +9,9 @@ EXECUTE = 'execute'
 NETWORK = 'network'
 PAID = 'paid'
 RISKS = (READ, WRITE, EXECUTE, NETWORK, PAID)
+# The `role` argument of Tureen's own tools that ask a model (conductor.md, its version 1): a tool whose schema's
+# `role` is this one names a role by it (`agent.saving` keeps it as one of a recipe's roles).
+ROLE = {'type': 'string', 'description': 'Role whose bound model does this, such as writer or judge.'}
 
 
 @dataclass(frozen=True)
@@ -75,6 +78,16 @@ class ToolResult:
 class ToolError(ValueError):
     """Raised by `Tool.risk` for a call that cannot be made as it stands (a role with no binding, a host that does
     not exist): the call ends as an error whose words, these alone, a model reads."""
+
+
+class RoleUnbound(ToolError):
+    """The `ToolError` of a call whose role (`role`, named or the tool's own, of the kind `kind`) is bound to no model
+    the run may use: a run with somebody to ask asks which model the role is to use (`executor`), and one with nobody
+    ends the call with these words."""
+
+    def __init__(self, words: str, role: str, kind: str):
+        super().__init__(words)
+        self.role, self.kind = role, kind
 
 
 @dataclass(frozen=True)

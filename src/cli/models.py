@@ -19,7 +19,8 @@ KINDS = ('chat', 'decision', 'image', 'embedding')
 EMBEDDING = 'embedding'
 # The options of a run, by their flag and as `options.read` would find them given.
 RUN_ONLY = (('--trace', lambda arguments: arguments.trace), ('--no-stream', lambda arguments: not arguments.stream),
-            ('--yes', lambda arguments: bool(arguments.yes)), ('--save', lambda arguments: arguments.save),
+            ('--yes', lambda arguments: bool(arguments.yes)), ('--ask-window', lambda arguments: arguments.ask_window),
+            ('--save', lambda arguments: arguments.save),
             ('--no-log', lambda arguments: arguments.no_log))
 
 

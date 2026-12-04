@@ -19,6 +19,7 @@ from src.providers.registry import PROVIDERS
 from src.settings_descriptors import (GENERAL, LAYERS, Descriptor, Group, InvalidValue, LooserValue, MalformedSettings, NotOverridable,
                                       NotPerProfile, Registry, SettingRefused, UnknownSetting, validate)
 from src.settings_registry import default_registry
+from src.allowed_entries import merged
 from src.settings_store import SHORT_NAME, Resolved, SettingsChange, SkipRefused, migrate_settings, short_name_for
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -149,10 +150,14 @@ KEYS = {
     'approval.write': ('once_per_run', {}, True, True),
     'approval.execute': ('always', {}, True, True),
     'approval.network': ('always', {}, True, True),
-    'approval.remember': ('call', {}, True, False),
     'approval.wait_seconds': (300, {}, False, False),
+    'notify.approval': (True, {}, False, False),
+    'notify.run_finished': (True, {}, False, False),
+    'notify.reply_finished': (False, {}, False, False),
     'activity.record_commands': (True, {}, False, False),
     'activity.keep_days': (30, {}, False, False),
+    'agent.max_output_tokens': (4096, {}, True, True),
+    'agent.system_prompt': (settings_registry.DEFAULT_AGENT_PROMPT, {}, False, False),
 }
 PAID = {'ollama': False, 'lmstudio': False, 'openai': False, 'inference_manager': False,
         'ollama_cloud': True, 'openrouter': True, 'vercel': True, 'openai_official': True}
@@ -215,7 +220,7 @@ class MigrationTests(Fixture):
         self.assertEqual(self.version(self.path), 17)
 
     def test_a_new_database_has_the_tables_and_indexes_as_the_page_writes_them(self):
-        self.assertEqual(self.version(self.path), 20)
+        self.assertEqual(self.version(self.path), 22)
         with self.db._get_conn() as conn:
             stored = schema(conn)
             for statement in statements(PAGE_SQL) + statements(ARTIFACT_INDEXES):
@@ -240,7 +245,8 @@ class MigrationTests(Fixture):
             self.assertEqual(conn.execute('SELECT count(*) FROM settings').fetchone()[0], 0)
         self.assertEqual(made, ([('agent', None, None, 'default'), ('cli', None, None, 'default'), ('tab', None, None, 'default')],
                                 [('illustrator', 'image', None, None, 1), ('judge', 'decision', None, None, 1),
-                                 ('researcher', 'embedding', None, None, 1), ('writer', 'chat', None, None, 1)]))
+                                 ('orchestrator', 'chat', None, None, 1), ('researcher', 'embedding', None, None, 1),
+                                 ('writer', 'chat', None, None, 1)]))
         again = self.open()
         with again._get_conn() as conn:
             self.assertEqual(defaults(conn), made)
@@ -248,19 +254,57 @@ class MigrationTests(Fixture):
     def test_an_upgrade_from_version_17_names_every_host_and_writes_the_defaults(self):
         self.version_17(['Local Ollama', 'local  ollama', 'LM Studio (10.0.0.136)', '本地', '', 'Local-Ollama'])
         db = self.open()
-        self.assertIn('.pre-v20-', db.backup_path)
+        self.assertIn('.pre-v22-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 17)
-        self.assertEqual(self.version(self.path), 20)
+        self.assertEqual(self.version(self.path), 22)
         names = [db.settings.short_name(f'h{index}') for index in range(6)]
         self.assertEqual(names, ['local-ollama', 'local-ollama-2', 'lm-studio-10-0-0-136', 'host', 'host-2', 'local-ollama-3'])
         for name in names:
             self.assertTrue(SHORT_NAME.fullmatch(name))
         self.assertEqual(len(db.settings.allowed_models('tab')), 1)
-        self.assertEqual(len(db.settings.roles()), 4)
+        self.assertEqual(len(db.settings.roles()), 5)
         db.close()
         again = self.open()
         self.assertIsNone(again.backup_path)
         self.assertEqual([again.settings.short_name(f'h{index}') for index in range(6)], names)
+
+    def version_20(self, rows=()):
+        """A database as version 20 left it, with `rows` (name, kind, host id, model) among its roles."""
+        self.db.close()
+        for path in Path(self.temp.name).glob('tureen.db*'):
+            path.unlink()
+        old = database_at(self.path, 20)
+        old.hosts.add_host('h', 'Local', 'http://localhost:11434', False, 'ollama')
+        with old._get_conn() as conn:
+            conn.executemany('INSERT INTO roles(name, kind, host_id, model, updated_at) VALUES (?, ?, ?, ?, 1)', rows)
+            conn.commit()
+        old.close()
+        self.assertEqual(self.version(self.path), 20)
+
+    def roles_of(self, db):
+        return [(r['name'], r['kind'], r['host_id'], r['model'], r['is_builtin']) for r in db.settings.roles()]
+
+    def test_version_21_adds_the_orchestrator_once_whatever_path_the_database_took(self):
+        self.version_20()
+        upgraded = self.open()
+        self.assertIn('.pre-v22-', upgraded.backup_path)
+        self.assertEqual(self.version(self.path), 22)
+        roles = self.roles_of(upgraded)
+        self.assertEqual([role for role in roles if role[0] == 'orchestrator'], [('orchestrator', 'chat', None, None, 1)])
+        fresh = DatabaseManager(str(Path(self.temp.name) / 'fresh.db'))
+        self.addCleanup(fresh.close)
+        self.assertEqual(self.roles_of(fresh), roles)
+        upgraded.close()
+        self.assertEqual(self.roles_of(self.open()), roles)  # a second start adds nothing
+
+    def test_a_role_a_person_named_orchestrator_becomes_the_built_in_one(self):
+        for kind, bound in (('chat', ('h', 'm')), ('image', (None, None))):
+            with self.subTest(kind=kind):
+                self.version_20([('orchestrator', kind, 'h', 'm')])
+                db = self.open()
+                self.assertEqual([role for role in self.roles_of(db) if role[0] == 'orchestrator'],
+                                 [('orchestrator', 'chat', *bound, 1)])
+                db.close()
 
     def test_a_second_start_changes_nothing(self):
         self.version_17(['First'])
@@ -380,7 +424,7 @@ class DescriptorTests(unittest.TestCase):
         policy = {d.key for d in registry if d.is_policy}
         self.assertEqual(policy, {'limits.max_tool_calls', 'limits.max_turns', 'limits.cost_budget',
                                   'limits.chat_tool_rounds', 'approval.paid',
-                                  'approval.read', 'approval.write', 'approval.execute', 'approval.network', 'approval.remember'})
+                                  'approval.read', 'approval.write', 'approval.execute', 'approval.network'})
         self.assertEqual(registry.get('approval.write').choices, ('never', 'once_per_run', 'always'))
         self.assertEqual(registry.get('limits.parallel_tool_calls').maximum, 4)
 
@@ -420,12 +464,15 @@ class DescriptorTests(unittest.TestCase):
             Descriptor('a', 'switch', False, choice_labels=lambda: ('On',))
 
     def test_no_declared_setting_is_shown_in_preferences_until_something_reads_it(self):
-        # What the policy reads is shown (WP-72); default_model, the turns, the budget and what an approval
-        # remembers by default have no reader yet. A declared setting is not shown by default.
+        # What the policy reads is shown (WP-72), the turns and the budget among it (WP-105), and the agent's output
+        # cap beside the limits (WP-106), the notifications' switches (WP-109); default_model has no reader yet. A declared setting is not shown by default.
         self.assertEqual([d.key for d in default_registry() if d.shown],
-                         ['limits.max_tool_calls', 'limits.parallel_tool_calls', 'limits.chat_tool_rounds',
+                         ['limits.max_tool_calls', 'limits.max_turns', 'limits.parallel_tool_calls',
+                          'limits.cost_budget', 'limits.chat_tool_rounds',
                           'approval.paid', 'approval.read', 'approval.write', 'approval.execute', 'approval.network',
-                          'approval.wait_seconds', 'activity.record_commands', 'activity.keep_days'])
+                          'approval.wait_seconds', 'notify.approval', 'notify.run_finished',
+                          'notify.reply_finished', 'activity.record_commands', 'activity.keep_days',
+                          'agent.max_output_tokens'])
         self.assertFalse(Descriptor('a', 'switch', False, group=Group('g', GENERAL)).shown)
 
     def test_each_type_is_validated(self):
@@ -462,9 +509,6 @@ class DescriptorTests(unittest.TestCase):
         ask = registry.get('approval.write')
         self.assertTrue(ask.looser('never', 'once_per_run'))
         self.assertFalse(ask.looser('always', 'once_per_run'))
-        remember = registry.get('approval.remember')
-        self.assertTrue(remember.looser('always', 'call'))
-        self.assertFalse(remember.looser('call', 'run'))
         self.assertFalse(registry.get('limits.parallel_tool_calls').looser(4, 1))
 
     def test_labels_and_help_are_translated_when_asked(self):
@@ -496,6 +540,21 @@ class DescriptorTests(unittest.TestCase):
 
 
 class SingleValueTests(Fixture):
+    def test_a_stored_value_of_a_key_no_longer_registered_is_ignored(self):
+        # `approval.remember`, removed in step 4, may still be stored: nothing reads it, and nothing fails on it.
+        with self.db._get_conn() as conn:
+            conn.execute("INSERT INTO settings(key, profile, value, set_by, updated_at) VALUES "
+                         "('approval.remember', '', '\"run\"', 'preferences', 1.0)")
+            conn.commit()
+        self.assertNotIn('approval.remember', self.settings.resolve_all('tab'))
+        self.assertEqual(self.settings.resolve('approval.paid', 'tab').value, 'always')
+        self.settings.set('limits.max_turns', 10)
+        self.assertEqual(self.settings.resolve_all('cli')['limits.max_turns']['value'], 10)
+        # `settings/clear` still removes it, once.
+        self.assertTrue(self.settings.clear('approval.remember'))
+        self.assertEqual([row['key'] for row in self.settings.rows('approval.remember')], [])
+        self.assertFalse(self.settings.clear('approval.remember'))
+
     def test_set_validates_and_records_how_it_was_set(self):
         self.assertTrue(self.settings.set('limits.max_turns', 10, set_by='command', set_ref='run-1', at=5.0))
         self.assertEqual(self.settings.rows(), [dict(key='limits.max_turns', profile='', value=10, set_by='command',
@@ -593,7 +652,7 @@ class SingleValueTests(Fixture):
 
 class RuleTests(Fixture):
     def test_rule_1_refuses_a_key_only_the_global_layers_may_set(self):
-        for layer, key, value in (('session', 'approval.remember', 'run'), ('recipe', 'default_model', 'm'),
+        for layer, key, value in (('session', 'approval.wait_seconds', 9), ('recipe', 'default_model', 'm'),
                                   ('request', 'approval.wait_seconds', 10)):
             given = {layer: {'overrides': {key: value}}}
             for resolve in (lambda: self.settings.resolve(key, 'tab', **given), lambda: self.settings.resolve_all('tab', **given),
@@ -699,7 +758,7 @@ class SessionSettingsTests(Fixture):
             'an unknown part': ({'target': 'm'}, MalformedSettings),
             'overrides not an object': ({'overrides': [['limits.max_turns', 3]]}, MalformedSettings),
             'an unknown key': ({'overrides': {'limits.forever': 3}}, UnknownSetting),
-            'a key a session may not set': ({'overrides': {'approval.remember': 'run'}}, NotOverridable),
+            'a key a session may not set': ({'overrides': {'approval.wait_seconds': 9}}, NotOverridable),
             'a value its descriptor refuses': ({'overrides': {'limits.max_tool_calls': -1}}, InvalidValue),
             'allowed models not a list': ({'allowedModels': {'hostId': 'h', 'model': None}}, MalformedSettings),
             'an entry missing its model': ({'allowedModels': [{'hostId': 'h'}]}, MalformedSettings),
@@ -781,6 +840,44 @@ class AllowedModelTests(Fixture):
         self.assertFalse(allowed('tab', self.a, 'y', {'allowedModels': []}))
         self.assertTrue(allowed('tab', self.a, 'y', {'overrides': {}}))
 
+    def test_what_applies_is_the_intersection_in_the_profile_s_order_on_hosts_that_exist(self):
+        settings = self.settings
+        settings.remove_allowed_model('tab')
+        settings.add_allowed_model('tab', self.a)
+        settings.add_allowed_model('tab', self.b, 'small')
+        self.assertEqual(settings.allowed('tab'), [(self.a, None), (self.b, 'small')])
+        session = {'allowedModels': [{'hostId': self.a, 'model': 'x'}, {'hostId': self.b, 'model': None},
+                                     {'hostId': self.a, 'model': None}]}
+        # A narrower entry another covers is left out: the host's every model covers one of its models.
+        self.assertEqual(settings.allowed('tab', session), [(self.a, None), (self.b, 'small')])
+        session = {'allowedModels': [{'hostId': self.a, 'model': 'x'}, {'hostId': self.b, 'model': 'large'}]}
+        self.assertEqual(settings.allowed('tab', session), [(self.a, 'x')])
+        self.assertEqual(settings.allowed('tab', session, request={'allowedModels': [{'hostId': None, 'model': None}]}),
+                         [(self.a, 'x')])
+        self.assertEqual(settings.allowed('tab', session, request={'allowedModels': []}), [])
+        # Any host, narrowed, is the narrowing's hosts; and each entry is one `is_allowed` agrees with.
+        settings.set_allowed_models('tab', [(None, None)])
+        self.assertEqual(settings.allowed('tab', session), [(self.a, 'x'), (self.b, 'large')])
+        for host_id, model in ((self.a, 'x'), (self.b, 'large'), (self.a, 'y')):
+            self.assertEqual(settings.is_allowed('tab', host_id, model, session),
+                             (host_id, model) in settings.allowed('tab', session))
+        self.assertEqual(merged([(None, None)], None, [('h', None)], [('h', 'm'), ('g', 'm')]), [('h', 'm')])
+
+    def test_a_profile_s_list_is_set_whole_and_told(self):
+        settings = self.settings
+        self.changes.clear()
+        self.assertTrue(settings.set_allowed_models('cli', [(self.a, None), (self.b, 'small')]))
+        self.assertEqual([(r['host_id'], r['model']) for r in settings.allowed_models('cli')],
+                         [(self.a, None), (self.b, 'small')])
+        self.assertFalse(settings.set_allowed_models('cli', [(self.b, 'small'), (self.a, None)]))
+        self.assertTrue(settings.set_allowed_models('cli', []))
+        self.assertEqual(settings.allowed_models('cli'), [])
+        self.assertEqual({(change.table, change.profile) for change in self.changes}, {('allowed_models', 'cli')})
+        with self.assertRaises(KeyError):
+            settings.set_allowed_models('cli', [('no-such-host', None)])
+        with self.assertRaises(ValueError):
+            settings.set_allowed_models('cli', [(None, 'm')])
+
     def test_a_change_bites_at_once(self):
         self.assertTrue(self.settings.is_allowed('tab', self.a, 'm'))
         self.settings.remove_allowed_model('tab')
@@ -824,7 +921,8 @@ class RoleTests(Fixture):
 
     def test_the_users_own_roles_and_the_built_in_ones(self):
         self.assertEqual([(r['name'], r['kind'], r['is_builtin']) for r in self.settings.roles()],
-                         [('illustrator', 'image', 1), ('judge', 'decision', 1), ('researcher', 'embedding', 1), ('writer', 'chat', 1)])
+                         [('illustrator', 'image', 1), ('judge', 'decision', 1), ('orchestrator', 'chat', 1),
+                          ('researcher', 'embedding', 1), ('writer', 'chat', 1)])
         for change in (lambda: self.settings.remove_role('writer'), lambda: self.settings.rename_role('judge', 'critic')):
             with self.assertRaises(SettingRefused):
                 change()

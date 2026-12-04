@@ -23,7 +23,8 @@ from src.engine.client import EngineClient
 from src.engine.settings import SettingCalls
 from src.host_manager import HostEditDialog, HostManagerDialog
 from src.main import TureenApplication
-from src.preferences import PreferencesDialog, RulesList
+from src.preferences import PreferencesDialog, RolesList, RulesList
+from src.settings_store import BUILTIN_ROLES
 from src.runtime import Runtime
 from src import settings_policy, settings_registry
 from src.settings_descriptors import Descriptor, Group, Page, Registry
@@ -73,6 +74,20 @@ def titles(widget):
         found.extend(titles(child))
         child = child.get_next_sibling()
     return found
+
+
+def strings(dropdown):
+    model = dropdown.get_model()
+    return [model.get_string(i) for i in range(model.get_n_items())]
+
+
+def pick(picker, host, model):
+    """Choose `host` (its name) and its `model` in a role's picker, as a person does: the host, then the model once
+    its list has come."""
+    pump_until(lambda: host in strings(picker.hosts))
+    picker.hosts.set_selected(strings(picker.hosts).index(host))
+    pump_until(lambda: model in strings(picker.models))
+    picker.models.set_selected(strings(picker.models).index(model))
 
 
 def groups(widget):
@@ -456,12 +471,18 @@ class PreferencesWindowTests(unittest.TestCase):
         self.assertEqual(self.window.get_dialogs().get_n_items(), 1)
         self.assertIs(self.window.preferences, dialog)
         self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 1)
-        # What the app reads: the General page with the default host, and the Tools page with the policy.
-        self.assertEqual(titles(dialog), ['Default Host', 'Record commands', 'Keep activity for (days)', 'Paid hosts',
+        # What the app reads: the General page with the default host, and the Tools page with the built-in roles'
+        # models and the policy.
+        roles = next(row for row in dialog.column_rows if isinstance(row, RolesList))
+        pump_until(lambda: roles.loaded)
+        self.assertEqual(titles(dialog), ['Default Host', 'A run waits for an answer', 'A run finished',
+                                          'A reply finished', 'Record commands', 'Keep activity for (days)',
+                                          *[name for name, _kind in BUILTIN_ROLES], 'Paid hosts',
                                           'Reading', 'Writing files', 'Running commands',
                                           'Network access', 'Approval wait (seconds)', 'Maximum tool calls',
-                                          'Tool calls at once', 'Rounds of tool calls in a chat'])
-        self.assertEqual(groups(dialog), ['Hosts', 'Command Line', 'When to Ask', 'Limits', 'Rules'])
+                                          'Maximum turns', 'Tool calls at once', 'Cost budget',
+                                          'Rounds of tool calls in a chat', 'Maximum reply length (tokens)'])
+        self.assertEqual(groups(dialog), ['Hosts', 'Notifications', 'Command Line', 'Roles', 'When to Ask', 'Limits', 'Rules'])
         page = dialog.get_visible_page()
         self.assertEqual((page.get_name(), page.get_title()), ('general', 'General'))
         dialog.close()
@@ -651,18 +672,27 @@ class ToolsPageTests(unittest.TestCase):
         self.assertEqual(sorted(set(classes) - set(shown)), [])
         # The policy's order within each group, the groups in the pages' order: the activity's on the General page.
         self.assertEqual(list(self.dialog.setting_rows),
-                         [settings_registry.RECORD_COMMANDS, settings_registry.KEEP_DAYS]
-                         + [key for key in shown if key.startswith('approval.')] + [key for key in shown if key.startswith('limits.')])
-        for key in ('limits.max_turns', 'limits.cost_budget', 'approval.remember', 'default_model'):
-            self.assertNotIn(key, self.dialog.setting_rows)
-        self.assertEqual(groups(self.dialog), ['Hosts', 'Command Line', 'When to Ask', 'Limits', 'Rules'])
+                         [settings_registry.NOTIFY_APPROVAL, settings_registry.NOTIFY_RUN_FINISHED,
+                          settings_registry.NOTIFY_REPLY_FINISHED, settings_registry.RECORD_COMMANDS,
+                          settings_registry.KEEP_DAYS]
+                         + [key for key in shown if key.startswith('approval.')]
+                         + [key for key in shown if key.startswith('limits.')] + [settings_registry.MAX_OUTPUT])
+        self.assertNotIn('default_model', self.dialog.setting_rows)
+        self.assertNotIn('approval.remember', self.settings.registry)  # removed: an answer says how long it holds
+        self.assertEqual(groups(self.dialog), ['Hosts', 'Notifications', 'Command Line', 'Roles', 'When to Ask', 'Limits', 'Rules'])
+        # The agent's output cap is the registry's, on the limits' group after the policy's.
+        shown.append(settings_registry.MAX_OUTPUT)
         limits = [key for key in shown if self.settings.registry.get(key).group.id == 'limits']
-        self.assertEqual(limits, ['limits.max_tool_calls', 'limits.parallel_tool_calls', 'limits.chat_tool_rounds'])
+        self.assertEqual(limits, ['limits.max_tool_calls', 'limits.max_turns', 'limits.parallel_tool_calls',
+                                  'limits.cost_budget', 'limits.chat_tool_rounds', settings_registry.MAX_OUTPUT])
         for key in shown:
             with self.subTest(key=key):
                 descriptor = self.settings.registry.get(key)
                 self.assertEqual(self.row(key).row.get_title(), descriptor.label())
-                self.assertEqual(self.row(key).row.get_subtitle(), descriptor.help())
+                row = self.row(key).row
+                # An entry's help is its tooltip: an entry row has no subtitle.
+                self.assertEqual(row.get_tooltip_text() if isinstance(row, Adw.EntryRow) else row.get_subtitle(),
+                                 descriptor.help())
 
     def test_each_approval_row_offers_every_value_the_policy_allows_in_words_and_writes_each(self):
         for key in [f'approval.{name}' for name in RISKS]:
@@ -679,6 +709,82 @@ class ToolsPageTests(unittest.TestCase):
                     self.assertEqual(self.stored(key), {'': choices[index]})
                     self.assertEqual(self.settings.resolve(key, 'tab').value, choices[index])
 
+    def roles(self):
+        found = next(row for row in self.dialog.column_rows if isinstance(row, RolesList))
+        pump_until(lambda: found.loaded)
+        return found
+
+    def test_each_built_in_role_has_a_picker_that_binds_it_for_every_session(self):
+        self.enterContext(provider_patch('list_models', return_value=['test', 'other']))
+        roles = self.roles()
+        self.assertEqual(list(roles.pickers), [name for name, _kind in BUILTIN_ROLES])
+        picker = roles.pickers['writer']
+        self.assertEqual(strings(picker.hosts)[0], 'None')
+        self.assertIsNone(picker.selection())
+        pick(picker, self.host['name'], 'other')
+        self.settle()
+        pump_until(lambda: (self.settings.role('writer') or {}).get('model') == 'other')
+        self.assertEqual(self.settings.role('writer')['host_id'], self.host['id'])
+        # Bound elsewhere: shown here.
+        made = self.context.engine.set_role({'name': 'judge', 'hostId': self.host['id'], 'model': 'test'})
+        self.assertTrue(made['changed'])
+        pump_until(lambda: roles.pickers['judge'].selection() == (self.host['id'], 'test'))
+        # None unbinds it.
+        picker.hosts.set_selected(0)
+        self.settle()
+        pump_until(lambda: self.settings.role('writer')['model'] is None)
+        self.assertIsNone(picker.selection())
+
+    def test_only_the_models_a_tab_may_use_are_offered(self):
+        self.enterContext(provider_patch('list_models', return_value=['test', 'other']))
+        self.settings.set_allowed_models('tab', [(self.host['id'], 'test')])
+        roles = self.roles()
+        picker = roles.pickers['writer']
+        # The list is read again on the notice of the change, which comes from a thread of its own.
+        pump_until(lambda: picker.allowed == [(self.host['id'], 'test')])
+        pick(picker, self.host['name'], 'test')
+        self.assertEqual(strings(picker.models), ['Choose a Model', 'test'])
+        pump_until(lambda: (self.settings.role('writer') or {}).get('model') == 'test')
+        self.assertFalse(roles.notice.get_visible())
+
+    def test_the_turns_and_the_budget_are_written_and_an_empty_budget_is_none(self):
+        turns = self.row('limits.max_turns')
+        turns.row.set_value(20)
+        turns.flush()
+        self.settle()
+        self.assertEqual(self.stored('limits.max_turns'), {'': 20})
+        budget = self.row('limits.cost_budget').row
+        self.assertIsInstance(budget, Adw.EntryRow)
+        budget.grab_focus()
+        budget.set_text('2.5')
+        budget.get_delegate().emit('activate')
+        self.settle()
+        self.assertEqual(self.stored('limits.cost_budget'), {'': 2.5})
+        budget.grab_focus()
+        budget.set_text('')
+        budget.get_delegate().emit('activate')
+        self.settle()
+        pump_until(lambda: self.settings.resolve('limits.cost_budget', 'tab').value is None)
+
+    def test_the_output_cap_is_written_and_zero_or_empty_leave_it_to_the_host(self):
+        # WP-106: beside the limits, a number of tokens; 4096 until changed.
+        key = settings_registry.MAX_OUTPUT
+        self.assertEqual(self.settings.registry.get(key).group.id, 'limits')
+        self.assertEqual(self.settings.resolve(key, 'tab').value, settings_registry.DEFAULT_MAX_OUTPUT)
+        row = self.row(key).row
+        self.assertIsInstance(row, Adw.EntryRow)
+        for text, kept in (('2000', 2000), ('0', 0)):
+            row.grab_focus()
+            row.set_text(text)
+            row.get_delegate().emit('activate')
+            self.settle()
+            self.assertEqual(self.stored(key), {'': kept})
+        row.grab_focus()
+        row.set_text('')
+        row.get_delegate().emit('activate')
+        self.settle()
+        pump_until(lambda: self.settings.resolve(key, 'tab').value is None)
+
     def test_the_limits_and_the_wait_are_written_within_their_bounds(self):
         bounds = {'limits.max_tool_calls': (0, 10 ** 9), 'limits.parallel_tool_calls': (1, 4),
                   'limits.chat_tool_rounds': (1, 50), 'approval.wait_seconds': (1, 10 ** 9)}
@@ -692,6 +798,22 @@ class ToolsPageTests(unittest.TestCase):
                     setting.flush()
                     self.settle()
                     self.assertEqual(self.stored(key), {'': kept})
+
+    def test_the_notifications_switches_are_on_the_general_page_and_write_what_is_read(self):
+        keys = (settings_registry.NOTIFY_APPROVAL, settings_registry.NOTIFY_RUN_FINISHED,
+                settings_registry.NOTIFY_REPLY_FINISHED)
+        for key, default in zip(keys, (True, True, False)):
+            with self.subTest(key=key):
+                descriptor = self.settings.registry.get(key)
+                self.assertEqual((descriptor.group.id, descriptor.group.page.id), ('notifications', 'general'))
+                row = self.row(key).row
+                self.assertIsInstance(row, Adw.SwitchRow)
+                self.assertEqual((row.get_title(), row.get_subtitle()), (descriptor.label(), descriptor.help()))
+                self.assertIs(row.get_active(), default)
+                row.set_active(not default)
+                self.settle()
+                self.assertEqual(self.stored(key), {'': not default})
+                self.assertIs(self.settings.resolve(key, 'tab').value, not default)
 
     def test_the_activity_s_rows_are_on_the_general_page_and_write_what_the_daemon_reads(self):
         for key in (settings_registry.RECORD_COMMANDS, settings_registry.KEEP_DAYS):

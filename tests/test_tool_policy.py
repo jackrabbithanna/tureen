@@ -33,7 +33,7 @@ def settings(**asking):
     values = {f'approval.{risk}': ALWAYS for risk in RISKS}
     values.update({f'approval.{risk}': value for risk, value in asking.items()})
     values.update({MAX_TOOL_CALLS: 20, 'limits.max_turns': 12, 'limits.parallel_tool_calls': 2, COST_BUDGET: None,
-                   'approval.remember': 'call', 'approval.wait_seconds': 300})
+                   'approval.wait_seconds': 300})
     return values
 
 

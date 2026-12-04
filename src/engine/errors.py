@@ -171,6 +171,17 @@ class KnowledgeRefusedError(EngineError):
     code, name = -32066, 'KnowledgeRefusedError'
 
 
+class RecipeNotFoundError(EngineError):
+    """Tureen: no recipe of that id (or name); `data` names which was asked."""
+    code, name = -32067, 'RecipeNotFoundError'
+
+
+class RecipeRefusedError(EngineError):
+    """Tureen: a recipe that cannot be stored: its checks found something, or another recipe has its name. The
+    message is the first finding's; `data.findings` holds each, `{field, message}`."""
+    code, name = -32068, 'RecipeRefusedError'
+
+
 ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidRequestError, MethodNotFoundError,
                                           InvalidParamsError, TaskNotFoundError, TaskNotCancelableError,
                                           PushNotificationNotSupportedError, UnsupportedOperationError,
@@ -182,7 +193,8 @@ ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidReques
                                           ArtifactMissingError, ArtifactDamagedError, UploadNotFoundError, HostNotFoundError,
                                           HostError, HostTimedOutError, CredentialRefusedError, ModelBusyError,
                                           JobNotFoundError, SettingRefusedError, KnowledgeNotFoundError,
-                                          KnowledgeBusyError, KnowledgeRefusedError)}
+                                          KnowledgeBusyError, KnowledgeRefusedError, RecipeNotFoundError,
+                                          RecipeRefusedError)}
 
 
 def from_error(error: dict) -> EngineError:

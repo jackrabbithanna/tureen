@@ -147,7 +147,8 @@ def _stream(engine, subscribe, notice) -> Callable:
     return call
 
 
-# Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules and knowledge, by class
+# Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes and
+# knowledge, by class
 # (engine-protocol.md, "The calls, written out").
 OWN_ACCESS = {
     'sessions/get': READ, 'sessions/overview': READ, 'sessions/list': READ, 'sessions/search': READ,
@@ -161,6 +162,12 @@ OWN_ACCESS = {
     'jobs/list': READ, 'jobs/get': READ, 'jobs/cancel': WRITE,
     'settings/get': READ, 'settings/set': WINDOW, 'settings/clear': WINDOW, 'rules/list': READ, 'rules/delete': WINDOW,
     'tools/list': READ,
+    # A value for every session is the window's alone; a session's own is any writer's (`engine.roles`).
+    'roles/list': READ, 'roles/set': WRITE, 'roles/clear': WRITE, 'allowedModels/list': READ,
+    'allowedModels/set': WRITE,
+    # A command the agent started may read and check recipes, as it may read sessions; storing one writes.
+    'recipes/list': READ, 'recipes/get': READ, 'recipes/check': READ, 'recipes/put': WRITE, 'recipes/delete': WRITE,
+    'recipes/import': WRITE,
     'collections/list': READ, 'collections/get': READ, 'collections/create': WRITE, 'collections/update': WRITE,
     'collections/build': WRITE, 'collections/remove': WRITE, 'collections/delete': WRITE,
     'collections/search': READ, 'collections/check': READ, 'collections/cancelSearch': READ,
@@ -184,18 +191,24 @@ def own_methods(engine) -> list:
              'documents/media': engine._document_media, 'documents/discard': engine._discard_preview,
              'documents/import': engine._import, 'documents/saveWeb': engine._save_web,
              'collections/search': engine._search, 'indexes/check': engine._check,
-             'collections/cancelSearch': engine._cancel_search}
+             'collections/cancelSearch': engine._cancel_search, 'roles/set': engine.set_role,
+             'roles/clear': engine.clear_role, 'allowedModels/set': engine.set_allowed_models,
+             'recipes/check': engine.check_recipe, 'recipes/put': engine.put_recipe,
+             'recipes/import': engine.import_recipe}
     made = [Method(method, OWN_ACCESS[method], _own(engine, name)) for method, name in own.CALLS.items()
             if method not in owned]
     # An upload, a preview and a named search are their connection's: only it may use them, and they are dropped
-    # when it closes (`EngineService.attached`).
+    # when it closes (`EngineService.attached`). A role's binding and the allowed models for every session are the
+    # window's to set, a session's own any writer's: the call is told who asks. A recipe is checked for the profile
+    # its run would have from the caller.
     return made + [Method(method, OWN_ACCESS[method], lambda caller, params, call=call: call(params, caller))
                    for method, call in owned.items()]
 
 
 def engine_methods(engine, holder_of: Callable = lambda caller: None) -> list:
     """Every call the in-process engine has, and A2A's others answered as the specification says. `holder_of(caller)`
-    is the connection's holder of the sessions it asks not to keep (`Engine.holder`), or None."""
+    is the connection's holder (`Engine.holder`): the starter of its runs, and of the sessions it asks not to keep;
+    None for a marked one."""
     no_push = PushNotificationNotSupportedError('Push notifications are not supported')
     return [
         Method('SendMessage', WRITE,
@@ -230,8 +243,10 @@ def _change(caller: Caller, notify, item: dict):
 
 class EngineService(Service):
     """The engine behind a socket: its calls, Tureen's own, and `notifications/tasks/list_changed` and
-    `notifications/sessions/list_changed` to every connection. A command's connection holds the sessions its runs
-    make that are not kept (`Engine.holder`), each deleted once its run has ended and the connection has closed."""
+    `notifications/sessions/list_changed` to every connection. A connection that may write has a holder
+    (`Engine.holder`): it starts runs, answers the ones it started, counts as attached while open, and, for a
+    command, holds the sessions its runs make that are not kept, each deleted once its run has ended and the
+    connection has closed."""
 
     def __init__(self, engine, address: str, version: str):
         self.engine = engine
@@ -274,7 +289,9 @@ class EngineService(Service):
             changes = self.engine.listen_changes(functools.partial(_change, caller, notify), closed)
         except UnsupportedOperationError:
             return None  # the engine has stopped: there is nothing to be told of
-        holder = self.engine.holder() if caller.profile == CLIENT_KINDS['command'] else None
+        # A connection that may write is known to the engine as a holder: who starts a run and may answer it beside
+        # a window, who is attached to be asked, and a command's sessions not kept. A marked one may only read.
+        holder = None if caller.marked else self.engine.holder(caller.kind)
         if holder is not None:
             with self._holders_lock:
                 self._holders[id(caller)] = (caller, holder)
@@ -283,7 +300,9 @@ class EngineService(Service):
             if holder is not None:
                 with self._holders_lock:
                     self._holders.pop(id(caller), None)
-                self.engine.let_go(holder)  # the sessions it asked not to keep, whose runs have ended
+                # The runs it started and the sessions it asked not to keep, whose runs have ended; and the questions
+                # nobody can now be told of.
+                self.engine.let_go(holder)
             self.engine.unsubscribe(listener)
             self.engine.unsubscribe(sessions)
             self.engine.unsubscribe(changes)

@@ -17,7 +17,7 @@ from ..engine import attach
 from ..engine.client import CallTimedOut, EngineClient, attached
 from ..engine.connection import ConnectionClosed
 from ..engine.errors import ClientNotPermittedError, EngineError, InvalidParamsError
-from ..engine.names import MARKED
+from ..engine.names import MARKED, NOT_YOURS
 from . import statuses
 from .output import Output
 
@@ -57,6 +57,17 @@ def marked(error: Exception) -> bool:
 def marked_words() -> str:
     return _('This command was started by Tureen’s agent, and such a command may only read: it cannot start a run '
              'or change anything.')
+
+
+def not_yours(error: Exception) -> bool:
+    """Whether `error` is the daemon's refusal of an answer to a run that neither a window nor this command's own
+    connection started (decision 12 of step 4)."""
+    data = getattr(error, 'data', None)
+    return isinstance(error, ClientNotPermittedError) and isinstance(data, dict) and data.get('reason') == NOT_YOURS
+
+
+def not_yours_words() -> str:
+    return _('Only Tureen’s window, or the command that started the run, may answer its question.')
 
 
 class Failed(Exception):
@@ -114,7 +125,7 @@ class Service:
             self.output.say(_('The request could not be sent: {0}').format(error))
             return Failed(statuses.FAILED)
         if isinstance(error, ClientNotPermittedError):
-            self.output.say(marked_words() if marked(error) else str(error))
+            self.output.say(marked_words() if marked(error) else not_yours_words() if not_yours(error) else str(error))
             return Failed(statuses.REFUSED)
         self.output.say(str(error))
         return Failed(statuses.USAGE if isinstance(error, InvalidParamsError) else statuses.FAILED)

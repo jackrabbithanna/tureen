@@ -140,19 +140,26 @@ class ToolCase(test_engine.EngineCase):
         return rec.send_params(tool_run.request_message(name), record)
 
     def send_command(self, params):
+        """Send as the command: over the socket on one connection of its own for the engine as it now is, which
+        started the runs it answers (only a window, or the connection that started a run, may answer it)."""
         if getattr(self, 'mode', None) == 'socket':
-            return self.client_of('command').send(params)
+            engine = getattr(self.engine, 'inner', self.engine)
+            held = getattr(self, '_command', None)
+            if held is None or held[0] is not engine:
+                held = self._command = (engine, self.client_of('command'))
+            return held[1].send(params)
         return self.engine.send(params, 'cli')
 
     def command(self, name, arguments=None, state=rec.COMPLETED, **fields):
         """A `tool` run a command starts, `fields` (`can_answer`, `yes`, …) in its record, reached `state`."""
         return self.reach(self.send_command(self.params(name, arguments, **fields))['id'], state)
 
-    def answered(self, task_id, option):
-        """The command answers the run's one question: on a connection of its own over the socket, made now (so
-        after a restart too)."""
+    def answered(self, task_id, option, window=False):
+        """The command that started the run answers its one question; with `window`, the window does (after a
+        restart, only a window may)."""
         item, = self.asked(task_id)
-        return self.send_command(test_engine.answer(task_id, [ev.resume_entry(item['id'], payload={'optionId': option})]))
+        params = test_engine.answer(task_id, [ev.resume_entry(item['id'], payload={'optionId': option})])
+        return self.engine.send(params) if window else self.send_command(params)
 
     def ran(self, name, arguments=None, profile='tab', state=rec.COMPLETED):
         task = self.call(name, arguments, profile)
@@ -445,7 +452,8 @@ class ListTests(ToolCase):
         self.assertEqual([tool['name'] for tool in tools if 'outputSchema' in tool], ['kit_paid'])
         self.assertNotIn('risk', json.dumps(found).lower())
         self.assertFalse(set(RISKS) & {value for tool in tools for value in tool.values() if isinstance(value, str)})
-        self.assertEqual(self.engine.list_tools({'contextId': 'any'}), found)  # taken, and no effect yet
+        with self.assertRaises(SessionNotFoundError):
+            self.engine.list_tools({'contextId': 'any'})  # a session there is not
 
     def test_bad_params_are_refused(self):
         for params in ({'contextId': 3}, {'contextId': ''}, {'more': 1}):
@@ -593,7 +601,9 @@ class CommandTests(ToolCase):
         self.restart()
         request = self.db.runs.get_run(task['id'])['request']
         self.assertEqual((request['canAnswer'], request['typed'], request['profile']), (True, True, 'cli'))
-        self.answered(task['id'], 'allow_once')
+        with self.assertRaises(ClientNotPermittedError):  # its command is no longer there: only a window may answer
+            self.answered(task['id'], 'allow_once')
+        self.answered(task['id'], 'allow_once', window=True)
         self.reach(task['id'], rec.COMPLETED)
         self.assertEqual(self.kit['kit_site'].calls, [PRIVATE_CALL])
 

@@ -61,9 +61,24 @@ class RegistryTests(unittest.TestCase):
         self.assertIsInstance(tools.get('kit_paid'), Tool)
         self.assertEqual(len(registry.tool_set([])), 0)
 
+    def test_a_tool_switched_off_is_known_and_never_offered(self):
+        tools = kit_registry().tool_set(['kit_read'], off=['kit_write', 'kit_read'])
+        self.assertEqual((tools.names(), len(tools)), (['kit_read'], 1))
+        self.assertEqual([tool['function']['name'] for tool in tools.wire_tools()], ['kit_read'])
+        self.assertEqual([tool['name'] for tool in tools.mcp_tools()], ['kit_read'])
+        self.assertIn('kit_write', tools)
+        self.assertEqual((tools.is_off('kit_write'), tools.is_off('kit_read'), tools.is_off('kit_paid')),
+                         (True, False, False))
+        self.assertEqual(tools.check_arguments('kit_write', {'key': 'a', 'lines': ['x']}),
+                         ({'key': 'a', 'lines': ['x']}, None))
+        self.assertEqual(tools.check_arguments('kit_paid', {})[1],
+                         'Unknown tool: kit_paid. The tools available are: kit_read.')
+
     def test_an_unknown_name_refuses_the_set_and_is_named(self):
         with self.assertRaisesRegex(UnknownTool, 'no_such_tool'):
             kit_registry().tool_set(['kit_read', 'no_such_tool'])
+        with self.assertRaisesRegex(UnknownTool, 'no_such_tool'):
+            kit_registry().tool_set(['kit_read'], off=['no_such_tool'])
 
     def test_the_wire_shape_passes_the_playgrounds_check(self):
         registry = kit_registry()

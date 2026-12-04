@@ -27,6 +27,7 @@ from src.cli import main as cli
 from src.cli import names, output, statuses
 from src.cli.service import Failed, Service
 from src.engine import attach as attaching
+from src.engine import lock as locks
 from src.engine.client import attached
 from src.engine.connection import Connection, hello
 from test_daemon import cmdline, ours, settled, signal_exactly, started, without_text
@@ -98,7 +99,10 @@ class BranchTests(unittest.TestCase):
                  ('--gapplication-service',): names.WINDOW, ('--unknown',): names.WINDOW,
                  # The window opens no file and takes no word: these are the command line's to refuse.
                  ('why is the sky blue',): names.COMMAND, ('tols',): names.COMMAND, ('-',): names.COMMAND,
-                 ('notes.txt',): names.COMMAND,
+                 ('notes.txt',): names.COMMAND, ('tureen',): names.COMMAND, ('tureens://x',): names.COMMAND,
+                 # A link is the window's, which opens it or says what is wrong with it (test_session_links.py).
+                 ('tureen://session/3f0c9a2e-0000-4000-8000-000000000000',): names.WINDOW,
+                 ('TUREEN://session/x',): names.WINDOW, ('tureen:',): names.WINDOW, ('tureen://history',): names.WINDOW,
                  # The hidden helper of the shells' completion is the command line's.
                  ('complete', 'hosts'): names.COMMAND}
         for arguments, branch in cases.items():
@@ -337,8 +341,12 @@ class Launcher(Folders):
                               capture_output=True, text=True, cwd=self.base, env=self.env, timeout=WAIT)
 
     def serve(self):
-        """A daemon of the application's kinds for the launcher's folders, which ends itself once nobody is attached
-        for a few seconds; it is serving when this returns."""
+        """A daemon of the application's kinds for the launcher's folders, serving when this returns, and attached
+        to until the test ends; then it ends itself once nobody is attached for a few seconds.
+
+        It is attached to only once it holds the lock: attaching earlier finds nothing there and starts a daemon of
+        its own (`command`, which ends half a second after the last client goes), and this one then finds the lock
+        held and exits. The attachment is held so that no launch's timing decides whether the daemon is still there."""
         out = open(os.path.join(self.base, 'daemon.out'), 'w+')
         self.addCleanup(out.close)
         process = subprocess.Popen([sys.executable, str(CHILD), '--app', '--runtime', self.runtime, '--data',
@@ -346,7 +354,14 @@ class Launcher(Folders):
                                    cwd=ROOT, env=self.env)
         self.addCleanup(lambda: process.poll() is None and signal_exactly(process.pid, self.base))
         self.addCleanup(process.wait, WAIT)
-        self.listed()  # attaches, and so serves
+        held = attaching.lock_path(self.runtime)
+        until(lambda: process.poll() is not None or (os.path.exists(held) and locks.held(held)),
+              message='The daemon never took its lock')
+        out.seek(0)
+        self.assertIsNone(process.poll(), out.read())
+        engine = attached(VERSION, self.runtime, self.data, self.command(), kind='command')
+        self.addCleanup(engine.close)
+        self.assertIsNone(process.poll())  # the client is this daemon's, not one it started
         return process
 
 
@@ -612,11 +627,11 @@ PARSER_MODULES = ['src', 'src.cli', 'src.cli.main', 'src.cli.names', 'src.cli.ou
 # the client and the words for a failure.
 COMMAND_MODULES = sorted(PARSER_MODULES + [
     'src.attach_failure', 'src.cli.chat', 'src.cli.collections', 'src.cli.decide', 'src.cli.files', 'src.cli.history', 'src.cli.hosts',
-    'src.cli.image', 'src.cli.model_options', 'src.cli.models', 'src.cli.options', 'src.cli.rules',
-    'src.cli.search', 'src.cli.service', 'src.cli.settings', 'src.cli.tools', 'src.engine', 'src.engine.attach',
+    'src.cli.image', 'src.cli.model_options', 'src.cli.models', 'src.cli.options', 'src.cli.recipe', 'src.cli.rules',
+    'src.cli.run', 'src.cli.search', 'src.cli.service', 'src.cli.settings', 'src.cli.tools', 'src.engine', 'src.engine.attach',
     'src.engine.client', 'src.engine.connection', 'src.engine.errors', 'src.engine.events', 'src.engine.feed',
     'src.engine.lock', 'src.engine.names', 'src.engine.peer', 'src.engine.records', 'src.engine.schema',
-    'src.engine.server', 'src.engine.wire', 'src.settings_descriptors',
+    'src.engine.server', 'src.engine.wire', 'src.run_words', 'src.sent_files', 'src.settings_descriptors',
     'src.settings_policy'])  # `SKIPPABLE`, for a request's `yes` (WP-82); it loads no more than its descriptors
 # What a command that starts a run loads besides (`tools call`): the runner, and the reader it follows the run with.
 RUN_MODULES = sorted(COMMAND_MODULES + ['src.artifact_ids', 'src.cli.runner', 'src.engine.reader'])

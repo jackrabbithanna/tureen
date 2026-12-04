@@ -12,6 +12,7 @@ import unittest
 import uuid
 from pathlib import Path
 
+import test_agent_loop as agent_tests
 import test_architecture as architecture
 import test_chat_run as chat_tests
 import test_comparison_run as comparison_tests
@@ -19,8 +20,11 @@ import test_decision_run as decision_tests
 import test_generate_run as generate_tests
 import test_image_run as image_tests
 import test_model_conversation_run as conversation_tests
+import test_recipe_run as recipe_tests
 import test_tool_run as tool_tests
 from src import chat_run, comparison, decision_run, generate_run, image_run, model_conversation, tool_run
+from src.agent import loop as agent_loop
+from src.agent import request as agent_request
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.errors import InvalidParamsError
@@ -38,6 +42,10 @@ EXCEPTIONS = {
     ('tool', 3): 'Not yet (WP-65): no view draws a tool session; the history lists none, and the window opens no tab '
                  'for one. Step 3\'s `tureen tools call` prints one and step 5\'s MCP server answers with one; the '
                  'package that first draws one from its events names its modules in VIEWS.',
+    ('agent', 8): 'Does not apply (WP-100): no tool starts an agent. A window\'s tab sends the record '
+                  '(`agent.loop.send_params`), and step 4\'s `tureen run` (WP-111) a command\'s.',
+    ('recipe', 8): 'Does not apply (WP-114): no tool starts a recipe. The window (WP-115) and `tureen recipe` '
+                   '(WP-116) send the record (`agent.request.recipe_params`).',
 }
 
 # The events Tureen emits (engine-protocol.md, "Events Tureen emits"). CUSTOM is allowed there but none is defined.
@@ -55,7 +63,7 @@ RUN_STORE = frozenset({'sessions', 'runs', 'run_events', 'run_changes', 'artifac
 # for each index), and the first-start warning owed since the upgrade.
 OTHER_TABLES = frozenset({
     'settings', 'allowed_models', 'roles', 'approval_rules', 'agent_folders', 'agent_folder_binds', 'mcp_servers',
-    'mcp_server_tools', 'model_settings',
+    'mcp_server_tools', 'model_settings', 'recipes',
     'hosts', 'knowledge_documents', 'embedding_configs', 'knowledge_indexes', 'knowledge_chunks', 'knowledge_media',
     'knowledge_collections', 'knowledge_collection_documents', 'knowledge_web_sources',
     'removed_sessions_notice'})
@@ -80,9 +88,12 @@ VIEWS = {
     'image': ('widgets/image_view.py', 'widgets/image_results.py', 'widgets/image_settings.py'),
     'comparison': ('widgets/comparison_view.py',),
     'conversation': ('widgets/model_conversation_view.py', 'widgets/timeline.py'),
-    'chat': ('widgets/chat_view.py', 'widgets/timeline.py', 'tab.py'),
-    'generate': ('widgets/chat_view.py', 'widgets/timeline.py', 'tab.py'),
+    'chat': ('widgets/chat_view.py', 'widgets/timeline.py', 'widgets/approval_card.py', 'tab.py'),
+    'generate': ('widgets/chat_view.py', 'widgets/timeline.py', 'widgets/approval_card.py', 'tab.py'),
     'tool': (),  # none yet: see EXCEPTIONS
+    'agent': ('widgets/agent_view.py', 'widgets/timeline.py', 'widgets/approval_card.py'),
+    # A recipe's run is a run of an agent's session, drawn by the agent's views.
+    'recipe': ('widgets/agent_view.py', 'widgets/timeline.py', 'widgets/approval_card.py'),
 }
 # What the run store reads of a run: its row, its log and the rows derived from it.
 RUN_READS = frozenset({'get_run', 'read_events', 'read_session', 'read_changes', 'context_details', 'context_messages',
@@ -281,7 +292,22 @@ class ToolWalk(Walk, tool_tests.ToolCase):
         return tool_run.send_params('kit_read', {'key': 'a'})
 
 
-WALKS = (DecisionWalk, ImageWalk, ComparisonWalk, ConversationWalk, ChatWalk, GenerateWalk, ToolWalk)
+class AgentWalk(Walk, agent_tests.AgentCase):
+    kind = 'agent'
+
+    def plain(self):
+        return agent_loop.send_params('Describe a lantern.', rec.target('a41d', 'one'))
+
+
+class RecipeWalk(Walk, recipe_tests.RecipeCase):
+    kind = 'recipe'
+
+    def plain(self):
+        return agent_request.recipe_params(document=recipe_tests.steps(('kit_read', {'key': 'a'})))
+
+
+WALKS = (DecisionWalk, ImageWalk, ComparisonWalk, ConversationWalk, ChatWalk, GenerateWalk, ToolWalk, AgentWalk,
+         RecipeWalk)
 
 
 class KindsTests(unittest.TestCase):

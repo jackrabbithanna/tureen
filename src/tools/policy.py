@@ -64,6 +64,7 @@ NOBODY = 'nobody'
 
 MAX_TOOL_CALLS = 'limits.max_tool_calls'
 COST_BUDGET = 'limits.cost_budget'
+MAX_TURNS = 'limits.max_turns'
 DEFAULTS = {descriptor.key: descriptor for descriptor in DESCRIPTORS}
 
 
@@ -129,7 +130,7 @@ class Allow:
 @dataclass(frozen=True)
 class Ask:
     """A person is asked. `options` are the option ids to offer, in order; the rest is what the card is worded
-    from. `approval.remember` is not read here: it is the option a card selects first."""
+    from."""
     risk_class: str
     options: tuple
     tool: Tool
@@ -187,12 +188,29 @@ def _limit(call: Call) -> Optional[Limit]:
         allowed = calls + call.raised_calls
         if call.tool_calls + 1 > allowed:  # this call would be one more
             return Limit(MAX_TOOL_CALLS, calls, call.raised_calls, call.tool_calls + 1 - allowed)
-    budget = _setting(call, COST_BUDGET)
-    if budget is not None and call.spent is not None:
-        allowed = budget + call.raised_budget
-        if call.spent > allowed:
-            return Limit(COST_BUDGET, budget, call.raised_budget, call.spent - allowed)
-    return None
+    return budget_limit(call.settings, call.profile, call.spent, call.raised_budget)
+
+
+def budget_limit(settings: Mapping[str, Any], profile: str, spent: Optional[float], raised: float) -> Optional[Limit]:
+    """Whether a run that has spent `spent` (None when not known, which never stops a run) has passed
+    `limits.cost_budget` (the run's value, or the profile's built-in default) with what was granted beyond it
+    (`raised`)."""
+    descriptor = DEFAULTS[COST_BUDGET]
+    budget = settings[COST_BUDGET] if COST_BUDGET in settings else descriptor.profile_defaults.get(
+        profile, descriptor.default)
+    if budget is None or spent is None or spent <= budget + raised:
+        return None
+    return Limit(COST_BUDGET, budget, raised, spent - (budget + raised))
+
+
+def turn_limit(settings: dict, profile: str, turns: int, raised: float) -> Optional[Limit]:
+    """Whether a run that has made `turns` requests of its model may not make one more: `limits.max_turns` (the
+    run's value, or the profile's built-in default) with what was granted beyond it (`raised`) reached."""
+    descriptor = DEFAULTS[MAX_TURNS]
+    value = settings[MAX_TURNS] if MAX_TURNS in settings else descriptor.profile_defaults.get(profile, descriptor.default)
+    if value is None or turns + 1 <= value + raised:
+        return None
+    return Limit(MAX_TURNS, value, raised, turns + 1 - (value + raised))
 
 
 def _ask(call: Call, risk: Risk) -> Verdict:

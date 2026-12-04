@@ -46,7 +46,7 @@ from ..lanes import model_key
 from ..providers import ProviderError, RequestCancelled, supports
 from ..providers.transport import ANSWER, CONNECTION, PROTOCOL, STATUS, TIMEOUT
 from . import target as targets
-from .types import PAID, READ, Risk, Tool, ToolContext, ToolError, ToolResult
+from .types import PAID, READ, ROLE, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult
 
 log = logging.getLogger(__name__)
 
@@ -61,8 +61,7 @@ REF = {'type': 'object', 'properties': {'ref': {'type': 'string', 'pattern': '^[
 NAMED = 20
 # How many images a call that asks a model takes; no tab of the app sets a lower bound of its own.
 IMAGES = 8
-# `role` and `model`, common to the tools that ask a model (conductor.md, its version 1).
-ROLE = {'type': 'string', 'description': 'Role whose bound model does this, such as writer or judge.'}
+# `role` (`types.ROLE`) and `model`, common to the tools that ask a model (conductor.md, its version 1).
 MODEL = {'type': 'object', 'description': 'A specific allowed model, from list_models; overrides role. Its host is '
                                           'the host\'s name, or its hostId.',
          'properties': {'host': {'type': 'string', 'minLength': 1}, 'name': {'type': 'string', 'minLength': 1}},
@@ -510,6 +509,8 @@ class _AsksAModel(Tool):
             return targets.target(args, self.model_kind, self.role, self.app.storage.get_all_hosts, self.settings,
                                   ctx.resolve_role or (lambda _name: None))
         except targets.NoTarget as missing:
+            if missing.reason == targets.UNBOUND:
+                raise RoleUnbound(self._missing(missing, ctx), missing.named, self.model_kind) from None
             raise ToolError(self._missing(missing, ctx)) from None
 
     def _missing(self, missing: targets.NoTarget, ctx: ToolContext) -> str:
@@ -590,8 +591,9 @@ class GenerateText(_AsksAModel):
     stored as `text#n`. With `schema`, the schema is checked first, and the reply is checked against it and its JSON
     is the result's `structured`.
 
-    What it cost is not known: the chat's providers report tokens and no cost, so `cost` is None and the run's cost
-    budget does not count this tool's calls. A paid host is still asked about by its class."""
+    What it cost is what its host said, else its tokens at the prices the model's details list
+    (`chat_run.reply_cost`), which the run's cost budget counts; None where neither says, a cost not known. A paid
+    host is asked about by its class."""
     name = 'generate_text'
     description = ('Ask another model for text: a prompt, with an optional system prompt and images as '
                    '{"ref": "image#n"}. Name the model by role (writer by default) or as model {"host", "name"} from '
@@ -646,8 +648,8 @@ class GenerateText(_AsksAModel):
         wire = WireOptions(options=options, system=args.get('system'), format=copy.deepcopy(schema))
         named, host_id = host['name'], host['id']
         try:
-            _found, connection, sees = chat_run.check_target(self.app, {'hostId': host_id, 'model': model}, wire,
-                                                             False, cancel)
+            _found, connection, sees, details = chat_run.check_target(self.app, {'hostId': host_id, 'model': model},
+                                                                      wire, False, cancel)
         except RequestCancelled:
             return self.stopped(host, model)
         except Exception as exc:
@@ -682,7 +684,8 @@ class GenerateText(_AsksAModel):
                 return self.stopped(host, model)
             return self.failed(host, model, exc)
         usage = chat_run._usage(connection.kind, model, {key: done[key] for key in METRIC_KEYS if key in done})
-        figures: dict = dict(host=host_id, model=model, usage=usage, elapsed_seconds=time.monotonic() - began)
+        figures: dict = dict(host=host_id, model=model, usage=usage, cost=chat_run.reply_cost(details, usage, done),
+                             elapsed_seconds=time.monotonic() - began)
         if not text.strip():
             return ToolResult(error=f'{model} on {named} gave an empty reply.', **figures)
         try:
@@ -735,6 +738,22 @@ class Decide(_AsksAModel):
     def __init__(self, app, settings):
         super().__init__(app, settings)
         self.title = _('Decide')
+
+    def risk(self, args, ctx):
+        """As any model's, and refused before anything is asked when the model is not one of its host's decision
+        models, as far as the catalogue holds the host's list now (`ModelCatalog.cached_kind`; nothing is asked of
+        the host, and a list that is not held, or empty, is not known)."""
+        found = super().risk(args, ctx)
+        host = self.app.storage.get_host(found.host_id)
+        try:
+            listed = self.app.services.catalog.cached_kind(self.app.connection(host), 'decision') if host else None
+        except Exception:
+            listed = None
+        if listed is not None and found.model not in listed:
+            named = host['name']
+            raise ToolError(f'{found.model} on {named} is not a decision model, so decide cannot ask it. The decision '
+                            f'models of {named} are: {", ".join(sorted(listed))}.')
+        return found
 
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
         from .. import decision_run  # late: it imports this module's schema

@@ -3,14 +3,15 @@
 Each tool keeps the arguments of its calls in `calls`. `kit_registry()` registers a fresh set under the source
 'kit'. `Waiting` holds its call until the test releases it or the call is stopped; `Cancel` is a stop for a
 test that has no run (a `Gio.Cancellable` serves as well). `handle_tools()` are two more, kept out of `kit_tools()`:
-one that stores an artifact and one that takes artifact values.
+one that stores an artifact and one that takes artifact values. `Roled` asks the role writer's model, kept out too.
 """
 import base64
 import ipaddress
 import threading
 from urllib.parse import urlsplit
 
-from src.tools import ARTIFACT_KINDS, EXECUTE, NETWORK, PAID, READ, WRITE, Risk, Tool, ToolRegistry, ToolResult
+from src.tools import (ARTIFACT_KINDS, EXECUTE, NETWORK, PAID, READ, WRITE, Risk, RoleUnbound, Tool, ToolRegistry,
+                       ToolResult)
 
 WAIT = 10.0  # a waiting tool gives up after this, rather than hang a test
 
@@ -242,6 +243,28 @@ class Take(KitTool):
 
 def handle_tools():
     return [Keep(), Take()]
+
+
+class Roled(KitTool):
+    """Asks the model the role writer is bound to for the run, as the product's tools do: a call with none raises
+    `RoleUnbound`; keeps the model each call ran with."""
+    name, title, risk_class = 'kit_roled', 'Roled', READ
+    description = 'Use the writer.'
+    input_schema = {'type': 'object', 'properties': {}}
+
+    def __init__(self):
+        super().__init__()
+        self.models: list = []
+
+    def risk(self, args, ctx):
+        bound = ctx.resolve_role('writer') if ctx.resolve_role is not None else None
+        if bound is None:
+            raise RoleUnbound('The role writer is not bound to a model this run may use.', 'writer', 'chat')
+        return Risk(READ, host_id=bound[0], model=bound[1])
+
+    def run(self, args, ctx, cancel):
+        self.models.append((ctx.risk.host_id, ctx.risk.model))
+        return ToolResult(summary='wrote')
 
 
 def kit_tools():
