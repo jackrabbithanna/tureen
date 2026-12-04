@@ -19,7 +19,8 @@ from .errors import (ExtendedAgentCardNotConfiguredError, ExtensionSupportRequir
                      PushNotificationNotSupportedError, UnsupportedOperationError, VersionNotSupportedError)
 from .names import (A2A_VERSION, BRIDGE, BRIDGE_FORM, BRIDGE_FORMS, BRIDGE_MCP, CLIENT_KINDS, LIST_CHANGED, MCP,
                     PROTOCOL_VERSION, SESSIONS_CHANGED)
-from .server import READ, WINDOW, WRITE, Caller, Method, Methods, Service
+from ..mcp import server as mcp_server
+from .server import READ, WINDOW, WRITE, Caller, McpSide, Method, Methods, Service
 
 log = logging.getLogger(__name__)
 
@@ -293,6 +294,10 @@ class EngineService(Service):
             raise InvalidParamsError('The bridge names its version')
         caller = Caller(MCP, MCP, marked, pid, 'tureen mcp', version)
         return caller, {BRIDGE_FORM: opening[BRIDGE_FORM], 'version': self.version}, None
+
+    def mcp(self, caller: Caller, send) -> McpSide:
+        """The MCP server for a bridged connection (`mcp.server`), given this engine."""
+        return mcp_server.Connection(self.engine, caller, send, self.version)
 
     def _holder_of(self, caller: Caller):
         with self._holders_lock:

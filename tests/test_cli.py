@@ -342,9 +342,10 @@ class Launcher(Folders):
         return subprocess.run([sys.executable, *python, self.launcher, *argv], stdin=subprocess.DEVNULL,
                               capture_output=True, text=True, cwd=self.base, env=self.env, timeout=WAIT)
 
-    def serve(self):
+    def serve(self, *options):
         """A daemon of the application's kinds for the launcher's folders, serving when this returns, and attached
-        to until the test ends; then it ends itself once nobody is attached for a few seconds.
+        to until the test ends; then it ends itself once nobody is attached for a few seconds. `options` are more of
+        `daemon_child.py`'s (`--kit`).
 
         It is attached to only once it holds the lock: attaching earlier finds nothing there and starts a daemon of
         its own (`command`, which ends half a second after the last client goes), and this one then finds the lock
@@ -352,8 +353,8 @@ class Launcher(Folders):
         out = open(os.path.join(self.base, 'daemon.out'), 'w+')
         self.addCleanup(out.close)
         process = subprocess.Popen([sys.executable, str(CHILD), '--app', '--runtime', self.runtime, '--data',
-                                    self.data, '--grace', '5'], stdin=subprocess.DEVNULL, stdout=out, stderr=out,
-                                   cwd=ROOT, env=self.env)
+                                    self.data, '--grace', '5', *options], stdin=subprocess.DEVNULL, stdout=out,
+                                   stderr=out, cwd=ROOT, env=self.env)
         self.addCleanup(lambda: process.poll() is None and signal_exactly(process.pid, self.base))
         self.addCleanup(process.wait, WAIT)
         held = attaching.lock_path(self.runtime)

@@ -14,3 +14,16 @@ Licence:    MIT, in src/engine/schema/LICENSE
 Source:     https://github.com/ag-ui-protocol/ag-ui, spec/1.0/schema.json
 Commit:     ed94ca4a3240527d3ef20fd0f0cc63501f44e469 (2026-11-23)
 Use:        The daemon checks every AG-UI event it writes against it.
+
+
+Model Context Protocol schema, revision 2025-11-25
+--------------------------------------------------
+
+File:       tests/fixtures/mcp/2025-11-25/schema.json
+Licence:    Apache-2.0, or MIT for contributions not yet relicensed; the repository's
+            LICENSE, which holds both texts, is in tests/fixtures/mcp/LICENSE
+Source:     https://github.com/modelcontextprotocol/modelcontextprotocol,
+            schema/2025-11-25/schema.json
+Commit:     e1effa02221f6406a7ae04940df16801c9e16351 (2026-12-03), fetched 2026-12-04
+Use:        The tests check every message Tureen's MCP server writes against it.
+            It is not installed.

@@ -1,0 +1,143 @@
+"""A scripted MCP client for the tests: it reaches a daemon's socket as `tureen mcp` does (the bridge's opening, then
+MCP's lines), sends lines of its own making and reads what comes back, checking every message the server writes
+against the specification's schema (`mcp_schema.check_answer`) before a test sees it. Every read has a deadline.
+"""
+import json
+import queue
+import socket
+import threading
+import time
+
+import mcp_schema
+from src.cli import bridge
+
+WAIT = 10.0
+
+
+class McpClient:
+    """A connection to the socket at `path`, opened with the bridge's opening line; `accepted` is the daemon's
+    answer to it. `request` sends a request and gives its id, `notify` a notification; `answer(id)` reads until that
+    request's response, keeping the notifications and other responses met on the way (`notices`, `answers`)."""
+
+    def __init__(self, path: str, revision: str = mcp_schema.LATEST, version: str = '0.0-test'):
+        self.revision = revision
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(WAIT)
+        self.sock.connect(path)
+        self.sock.sendall(bridge.opening_line(version))
+        self.reader = self.sock.makefile('rb')
+        self.accepted = json.loads(self.reader.readline())
+        self.methods: dict = {}  # id -> the method of the request sent with it
+        self.ids = 0
+        self.lock = threading.Lock()
+        self.incoming: queue.Queue = queue.Queue()
+        self.notices: list = []
+        self.answers: dict = {}  # id -> a response read while waiting for another
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self):
+        try:
+            for line in self.reader:
+                self.incoming.put(json.loads(line))
+        except (OSError, ValueError) as error:
+            self.incoming.put(error)
+        self.incoming.put(None)
+
+    def close(self):
+        try:
+            self.sock.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+        self.reader.close()
+        self.sock.close()
+
+    # Writing.
+
+    def send_line(self, line: bytes):
+        self.sock.sendall(line if line.endswith(b'\n') else line + b'\n')
+
+    def send(self, message: dict):
+        self.send_line(json.dumps(message, ensure_ascii=False).encode())
+
+    def request(self, method: str, params=None, request_id=None):
+        """Send a request; its id, the next number unless one is given."""
+        with self.lock:
+            if request_id is None:
+                self.ids += 1
+                request_id = self.ids
+            self.methods[request_id] = method
+        message = {'jsonrpc': '2.0', 'id': request_id, 'method': method}
+        if params is not None:
+            message['params'] = params
+        self.send(message)
+        return request_id
+
+    def notify(self, method: str, params=None):
+        message = {'jsonrpc': '2.0', 'method': method}
+        if params is not None:
+            message['params'] = params
+        self.send(message)
+
+    # Reading.
+
+    def read(self, wait: float = WAIT) -> dict:
+        """The next message the server wrote, checked against the schema; AssertionError when none comes in time or
+        the connection has ended."""
+        try:
+            message = self.incoming.get(timeout=wait)
+        except queue.Empty:
+            raise AssertionError(f'Nothing came from the server in {wait} s') from None
+        if message is None or isinstance(message, Exception):
+            self.incoming.put(None)
+            raise AssertionError(f'The connection ended: {message!r}')
+        mcp_schema.check_answer(message, self.methods.get(message.get('id')), self.revision)
+        return message
+
+    def quiet(self, wait: float = 0.3):
+        """Assert that the server writes nothing for `wait` seconds."""
+        try:
+            message = self.incoming.get(timeout=wait)
+        except queue.Empty:
+            return
+        raise AssertionError(f'The server wrote {message!r}')
+
+    def answer(self, request_id, wait: float = WAIT) -> dict:
+        """The response to `request_id`: one read before, or the next that answers it."""
+        if request_id in self.answers:
+            return self.answers.pop(request_id)
+        end = time.monotonic() + wait
+        while True:
+            message = self.read(max(0.0, end - time.monotonic()))
+            if 'method' in message:
+                self.notices.append(message)
+            elif message.get('id') == request_id:
+                return message
+            else:
+                self.answers[message.get('id')] = message
+
+    def call(self, method: str, params=None) -> dict:
+        """Send a request and read its response."""
+        return self.answer(self.request(method, params))
+
+    def result(self, method: str, params=None) -> dict:
+        """The result of a request, which must not be refused."""
+        answered = self.call(method, params)
+        assert 'result' in answered, answered
+        return answered['result']
+
+    def initialize(self, version: str = mcp_schema.LATEST, capabilities=None, name: str = 'scripted') -> dict:
+        """Open as the lifecycle says: `initialize`, then `notifications/initialized`. The result."""
+        result = self.result('initialize', {'protocolVersion': version, 'capabilities': capabilities or {},
+                                            'clientInfo': {'name': name, 'version': '1.0'}})
+        self.notify('notifications/initialized')
+        return result
+
+    def tool(self, name: str, arguments=None, **params) -> dict:
+        """`tools/call` of `name`: its whole response."""
+        return self.call('tools/call', {'name': name, **({} if arguments is None else {'arguments': arguments}),
+                                        **params})
+
+    def progress(self, token) -> list:
+        """The progress notifications read so far for `token`, in order."""
+        return [notice['params'] for notice in self.notices
+                if notice['method'] == 'notifications/progress' and notice['params']['progressToken'] == token]

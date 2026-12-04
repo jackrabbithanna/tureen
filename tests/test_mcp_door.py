@@ -1,10 +1,10 @@
 """The door (step 5's WP-131): an MCP client reaches the daemon only through `tureen mcp`'s opening, and the daemon
 gives that connection the `mcp` profile itself (decision 5). Over a real socket (`Server` and `EngineService` of an
 engine in this process): the engine's handshake refuses `kind: 'mcp'` in words; a bridged connection is refused every
-engine call as unknown, and nothing changes; a marked one is refused `tools/call` in words while an unmarked one gets
-the fixed refusal until the daemon speaks MCP (WP-132). A session's own settings (decision 8): a command changes a
-command's session's by each route and is refused a window's, with the reason a command says in its words; a window
-changes both. The `mcp` caller in process still runs. Every wait has a deadline."""
+engine call as unknown, and nothing changes; a marked one may initialize and list the tools and is refused `tools/call`
+in words, while an unmarked one's call reaches the tools (WP-132's server). A session's own settings (decision 8): a
+command changes a command's session's by each route and is refused a window's, with the reason a command says in its
+words; a window changes both. The `mcp` caller in process still runs. Every wait has a deadline."""
 import io
 import json
 import os
@@ -25,12 +25,13 @@ from src.engine.calls import EngineService
 from src.engine.client import EngineClient
 from src.engine.connection import Connection, hello
 from src.engine.errors import ClientNotPermittedError, InvalidParamsError
-from src.engine.server import MCP_MARKED, MCP_UNAVAILABLE, Server
+from src.engine.server import Server
+from src.mcp.server import MARKED_WORDS
 from test_engine import TOOL, EngineCase, answer, asking, finishing, user
 
 ANY = {'hostId': None, 'model': None}
 SETTINGS = {'overrides': {'limits.max_tool_calls': 40}}
-UNKNOWN = {'code': -32601, 'message': MCP_UNAVAILABLE}
+INITIALIZE = {'protocolVersion': '2025-11-25', 'capabilities': {}, 'clientInfo': {'name': 'test', 'version': '1'}}
 
 
 class Door:
@@ -134,7 +135,7 @@ class EngineCallTests(DoorCase):
                 ('CancelTask', {'id': task['id']}),
                 ('daemon/exit', {'version': '9.9', 'reason': 'update'})):
             with self.subTest(method=method):
-                self.assertEqual(door.ask(method, params)['error'], UNKNOWN)
+                self.assertEqual(door.ask(method, params)['error'], {'code': -32601, 'message': f'No method {method}'})
         # The run waits as it did, at its generation; no setting, session or run was made or changed.
         self.assertEqual(self.task(task['id'])['generation'], task['generation'])
         self.assertIn(self.state(task['id']), rec.WAITING)
@@ -150,17 +151,18 @@ class EngineCallTests(DoorCase):
 
 
 class MarkedTests(DoorCase):
-    def test_a_marked_bridge_is_refused_a_tool_call_in_words_and_an_unmarked_one_gets_the_fixed_refusal(self):
+    def test_a_marked_bridge_may_initialize_and_list_and_is_refused_a_tool_call_in_words(self):
         marked = self.door(marked=True)
+        self.assertIn('protocolVersion', marked.ask('initialize', INITIALIZE)['result'])
+        self.assertIn('tools', marked.ask('tools/list')['result'])
         call = {'name': 'echo', 'arguments': {}}
         refused = marked.ask('tools/call', call)['error']
-        self.assertEqual(refused, {'code': ClientNotPermittedError.code, 'message': MCP_MARKED,
+        self.assertEqual(refused, {'code': ClientNotPermittedError.code, 'message': MARKED_WORDS,
                                    'data': {'reason': names.MARKED}})
-        # Not yet anything else, marked or not, until the daemon speaks MCP.
-        for method in ('initialize', 'tools/list'):
-            with self.subTest(method=method):
-                self.assertEqual(marked.ask(method, {})['error'], UNKNOWN)
-        self.assertEqual(self.door().ask('tools/call', call)['error'], UNKNOWN)
+        # An unmarked one's call reaches the tools, where there is none of that name.
+        door = self.door()
+        door.ask('initialize', INITIALIZE)
+        self.assertEqual(door.ask('tools/call', call)['error'], {'code': -32602, 'message': 'Unknown tool: echo'})
 
 
 class SessionSettingsTests(DoorCase):

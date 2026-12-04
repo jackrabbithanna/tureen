@@ -2,7 +2,9 @@
 very connection that started the run; anyone else is refused `notYours` and the question stays open, its generation
 as it was. Each test runs in process, with holders as the server makes them (`EngineService.attached`), and over a
 real socket, with a connection for each client; an `mcp` caller is in process in both, since no connection may say
-it is one (the daemon gives the profile through its door, WP-131). Every wait has a deadline."""
+it is one (the daemon gives the profile through its door, WP-131), and MCP, which the door speaks, has no way to answer
+a run or to send `askWindow`: there those engine calls are unknown methods (`test_mcp_door`). Every wait has a
+deadline."""
 import os
 import shutil
 import tempfile

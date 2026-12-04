@@ -1,6 +1,7 @@
 """The framing of the socket: JSON-RPC 2.0, one message to a line, in UTF-8, ended by a newline.
 
-The same framing serves the engine protocol and, later, MCP over standard input and output. A message is
+The same framing serves the engine protocol and MCP over standard input and output (`mcp.jsonrpc`, which reads it
+as MCP allows: `parse` with `strict` false, and an error whose id is unknown written without one). A message is
 written with every newline inside it escaped, as JSON does, and with U+0085, U+2028 and U+2029 escaped as well,
 so that a line never holds more or less than one message for a reader that splits on any line separator.
 A line is read whole whatever the reads it arrives in. Batches (a JSON array) are not part of this binding.
@@ -68,9 +69,13 @@ def response(request_id, result: Any) -> dict:
     return {'jsonrpc': VERSION, 'id': request_id, 'result': result}
 
 
-def error_response(request_id, error: EngineError) -> dict:
-    """The error answering `request_id`, which is None when the request could not be read."""
-    return {'jsonrpc': VERSION, 'id': request_id, 'error': error.to_error()}
+def error_response(request_id, error: EngineError, null_id: bool = True) -> dict:
+    """The error answering `request_id`, which is None when the request could not be read: then the id is null, or,
+    without `null_id`, left out, as MCP has it (its ids are never null)."""
+    made = {'jsonrpc': VERSION, 'id': request_id, 'error': error.to_error()}
+    if request_id is None and not null_id:
+        del made['id']
+    return made
 
 
 class LineReader:
@@ -153,13 +158,17 @@ def too_deep(line: bytes) -> bool:
     return False
 
 
-def parse(line: bytes, bounded: bool = True) -> Message:
+def parse(line: bytes, bounded: bool = True, strict: bool = True) -> Message:
     """Read one line as a JSON-RPC message, or raise the error that answers it (with no id: the id is unknown).
 
     ParseError for a line that is not JSON in UTF-8; InvalidRequestError for one that is not an object (a
     batch included), or not a request, a notification or a response. An id is a string or a whole number;
     null is refused, as MCP refuses it. A line nested too deep (`too_deep`) is a ParseError as well, unless
     `bounded` is false: a client reads its own daemon's answers so, which the daemon made from lines it bounded.
+
+    `strict` refuses a member JSON-RPC does not name, and a response with no id, as the engine's protocol does.
+    MCP's schema allows other members, and an error response with no id (to a request whose id was unknown): with
+    `strict` false they are taken, the other members ignored and the missing id read as None.
     """
     if bounded and too_deep(line):
         raise ParseError('The line nests deeper than can be read')
@@ -179,7 +188,7 @@ def parse(line: bytes, bounded: bool = True) -> Message:
         raise InvalidRequestError('jsonrpc must be "2.0"')
     if 'method' in value:
         method = value['method']
-        unknown = set(value) - {'jsonrpc', 'id', 'method', 'params'}
+        unknown = set(value) - {'jsonrpc', 'id', 'method', 'params'} if strict else set()
         if not isinstance(method, str) or not method or unknown:
             raise InvalidRequestError('A request has a method and nothing but id and params')
         params = value.get('params')
@@ -190,13 +199,13 @@ def parse(line: bytes, bounded: bool = True) -> Message:
         if not is_id(value['id']):
             raise InvalidRequestError('An id is a string or a whole number')
         return Message(REQUEST, value['id'], method, params)
-    if 'id' in value and ('result' in value) != ('error' in value):
-        unknown = set(value) - {'jsonrpc', 'id', 'result', 'error'}
+    if ('id' in value or not strict and 'error' in value) and ('result' in value) != ('error' in value):
+        unknown = set(value) - {'jsonrpc', 'id', 'result', 'error'} if strict else set()
         error = value.get('error')
-        if unknown or (value['id'] is not None and not is_id(value['id'])):
+        if unknown or (value.get('id') is not None and not is_id(value['id'])):
             raise InvalidRequestError('A response has an id and one of result and error')
         if 'error' in value and not (isinstance(error, dict) and isinstance(error.get('code'), int)
                                      and isinstance(error.get('message'), str)):
             raise InvalidRequestError('An error has a code and a message')
-        return Message(RESPONSE, value['id'], result=value.get('result'), error=error)
+        return Message(RESPONSE, value.get('id'), result=value.get('result'), error=error)
     raise InvalidRequestError('Not a request, a notification or a response')

@@ -10,11 +10,11 @@ import threading
 import unittest
 import uuid
 
-import jsonschema
-
 import engine_modes
+import mcp_schema
 import test_engine
 from engine_kind import WAIT, until
+from mcp_client import McpClient
 from src import tool_run
 from src.engine import events as ev
 from src.engine import reader as rd
@@ -39,35 +39,9 @@ PRIVATE_CALL = {'url': 'http://10.0.0.5/'}
 PRODUCT = ['search_collection', 'list_models', 'view_image', 'generate_text', 'decide', 'generate_image',
            'fetch_url']
 # The client kind a connection says it is, for the profile a run it starts begins from (`calls.CLIENT_KINDS`). The
-# `mcp` profile has no client kind: only the daemon gives it, through the door (`tureen mcp`), and until the door can
-# carry a call (WP-132) its runs are sent in process in both modes (`in_process`).
+# `mcp` profile has no client kind: only the daemon gives it, through the door (`tureen mcp`). Over the socket its
+# runs are MCP's `tools/call` on a bridged connection (`through_door`); in process the engine is told the profile.
 CLIENT_KIND = {'cli': 'command'}
-
-# MCP's `Tool` definition, written by hand from the specification's revision 2025-06-18 (schema.ts, "Tool"): a name,
-# an optional title and description, an input schema that is an object schema, an optional output schema likewise.
-# Nothing may be fetched, so no copy of the published schema is used. `annotations` and `_meta` are allowed there;
-# Tureen sends neither, which the test checks apart.
-MCP_TOOL = {
-    'type': 'object',
-    'required': ['name', 'inputSchema'],
-    'properties': {
-        'name': {'type': 'string'},
-        'title': {'type': 'string'},
-        'description': {'type': 'string'},
-        'inputSchema': {'type': 'object', 'required': ['type'],
-                        'properties': {'type': {'const': 'object'}, 'properties': {'type': 'object'},
-                                       'required': {'type': 'array', 'items': {'type': 'string'}}}},
-        'outputSchema': {'type': 'object', 'required': ['type'],
-                         'properties': {'type': {'const': 'object'}, 'properties': {'type': 'object'},
-                                        'required': {'type': 'array', 'items': {'type': 'string'}}}},
-        'annotations': {'type': 'object'},
-        '_meta': {'type': 'object'},
-    },
-}
-# `tools/list`'s result (MCP's `ListToolsResult`, its paging left out: Tureen sends every tool at once).
-MCP_LIST = {'type': 'object', 'required': ['tools'],
-            'properties': {'tools': {'type': 'array', 'items': MCP_TOOL}, 'nextCursor': {'type': 'string'}}}
-
 
 class Tags(KitTool):
     """A read whose one argument is a list: the lone value a small model sends is wrapped into one."""
@@ -133,7 +107,30 @@ class ToolCase(test_engine.EngineCase):
             return self.engine.send(params)
         if getattr(self, 'mode', None) == 'socket' and profile in CLIENT_KIND:
             return self.client_of(CLIENT_KIND[profile]).send(params)
+        if getattr(self, 'mode', None) == 'socket' and profile == 'mcp':
+            return self.through_door(name, arguments)
         return in_process(self.engine).send(params, profile)
+
+    def through_door(self, name, arguments=None):
+        """MCP's `tools/call` of `name` on a bridged connection (`tureen mcp`'s opening) to a server of the engine as
+        it now is, answered once its run has ended: the task the call started."""
+        engine = in_process(self.engine)
+        held = getattr(self, '_door', None)
+        if held is None or held[0] is not engine:
+            folder = tempfile.mkdtemp(prefix='td')
+            self.addCleanup(shutil.rmtree, folder, True)
+            path = os.path.join(folder, 's')
+            server = Server(path, EngineService(engine, f'unix:{path}', '0.0-test'), marks=lambda _sock: False).start()
+            self.addCleanup(server.stop)
+            door = McpClient(path)
+            self.addCleanup(door.close)
+            door.initialize()
+            held = self._door = (engine, door)
+        before = {row['id'] for row in self.db.runs.list_runs()[0]}
+        answered = held[1].tool(name, arguments)
+        self.assertIn('result', answered)
+        made, = [row['id'] for row in self.db.runs.list_runs()[0] if row['id'] not in before]
+        return engine.get_task({'id': made})
 
     def params(self, name, arguments=None, **fields):
         """`SendMessage` params of a `tool` run as a command makes them, with the light builders
@@ -208,7 +205,7 @@ def calls_profile(kind):
 
 
 def in_process(engine):
-    """The engine itself, in either mode: the way to an `mcp` caller until the door carries a call."""
+    """The engine itself, in either mode: an `mcp` caller's way to what MCP cannot carry (an answer, a raw record)."""
     return getattr(engine, 'inner', engine)
 
 
@@ -444,7 +441,7 @@ class FailureTests(ToolCase):
 class ListTests(ToolCase):
     def test_every_tool_is_listed_in_mcp_s_shape_in_order_with_no_risk(self):
         found = self.engine.list_tools()
-        jsonschema.validate(found, MCP_LIST)
+        mcp_schema.check(found, 'ListToolsResult')
         tools = found['tools']
         self.assertEqual([tool['name'] for tool in tools], [*PRODUCT, *self.kit])
         tools = tools[len(PRODUCT):]
@@ -473,7 +470,7 @@ class ProductListTests(test_engine.EngineCase):
 
     def test_the_product_s_registry_lists_tureen_s_lookup_model_and_web_tools(self):
         found = self.engine.list_tools()
-        jsonschema.validate(found, MCP_LIST)
+        mcp_schema.check(found, 'ListToolsResult')
         self.assertEqual([(tool['name'], tool['title']) for tool in found['tools']],
                          [('search_collection', 'Search Collection'), ('list_models', 'List Models'),
                           ('view_image', 'View Image'), ('generate_text', 'Generate Text'), ('decide', 'Decide'),
@@ -502,7 +499,8 @@ class CommandTests(ToolCase):
             return [('tab', engine.send, InvalidParamsError),
                     ('mcp', lambda p: engine.send(p, 'mcp'), InvalidParamsError),
                     ('agent', lambda p: engine.send(p, 'agent'), InvalidParamsError)]
-        # No connection says `mcp` (the handshake refuses it): that profile is sent in process.
+        # No connection says `mcp` (the handshake refuses it), and MCP's `tools/call` makes its record itself, so no
+        # client of the door can put a command's field in one: that profile's raw records are sent in process.
         engine = in_process(self.engine)
         made = [(kind, self.client_of(kind).send, InvalidParamsError)
                 for kind in ('window', 'notification', 'search')]

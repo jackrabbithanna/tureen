@@ -17,11 +17,9 @@ refused for its whole life (`ClientNotPermittedError`).
 
 A connection whose first line is the bridge's opening (`names.BRIDGE`, from `tureen mcp`) is the service's to take
 or refuse (`Service.bridge`), and is answered with one line of the opening's own. Once taken it carries MCP's lines:
-none of the engine's calls and none of its notices. Each message on it goes to the service's MCP side, made for the
-connection's caller (`Service.mcp`); a line that is not JSON-RPC is answered as the engine answers one. Until the
-daemon speaks MCP that side is `refusing`: an engine call is unknown there, as is every request, with
-`MCP_UNAVAILABLE` (`MethodNotFoundError`, -32601), but for a marked connection's `tools/call`, refused in words
-(`MCP_MARKED`, `ClientNotPermittedError`, -32050).
+none of the engine's calls and none of its notices. Each line on it, read whole, goes to the service's MCP side, made
+for the connection's caller (`Service.mcp`, an `McpSide`), which parses and answers it; the side is closed as the
+connection ends. A line over the limit is answered as MCP has it, with no id.
 """
 import errno
 import itertools
@@ -35,7 +33,7 @@ import threading
 import time
 from collections import deque
 from dataclasses import dataclass
-from typing import Any, Callable, NamedTuple, Optional
+from typing import Any, Callable, NamedTuple, Optional, Protocol
 
 from . import peer as peers
 from . import wire
@@ -78,13 +76,6 @@ READ_SIZE = 65536
 PASSED_POLL_SECONDS = 0.2
 # The longest first line read as the bridge's opening: a longer one is read as JSON-RPC.
 OPENING_LIMIT = 4096
-# What every MCP request is refused with until the daemon speaks MCP (not translated: it is protocol).
-MCP_UNAVAILABLE = 'Tureen’s MCP server is not available yet'
-# MCP's call of a tool, and what it is refused with on a connection whose bridge a process Tureen started launched
-# (Tureen's agent, or something it ran): it may list the tools and call none. Protocol text the client's model reads.
-MCP_CALL = 'tools/call'
-MCP_MARKED = ('This connection comes from a process Tureen started, such as a command its agent ran; it may list '
-              'Tureen’s tools but not call them')
 
 
 @dataclass(frozen=True)
@@ -133,6 +124,15 @@ class Caller(NamedTuple):
     version: str = ''
 
 
+class McpSide(Protocol):
+    """What serves a bridged connection (`Service.mcp`): `take` each line it sends, whole and without its newline, on
+    the connection's reader, never waiting long; `close` once, when the connection has ended."""
+
+    def take(self, line: bytes) -> None: ...
+
+    def close(self) -> None: ...
+
+
 class Service:
     """What a server serves: a table, and the opening of a connection. See `calls.EngineService`."""
 
@@ -153,24 +153,10 @@ class Service:
         that refuses it. A bridged connection has no calls and is told nothing."""
         raise UnsupportedOperationError('This service takes no bridge')
 
-    def mcp(self, caller: Caller, send: Callable[[dict], bool]) -> Callable[[Any], None]:
-        """What takes each message (`wire.parse`'s) of a bridged connection whose caller is `caller`, answering with
-        `send`: the MCP side. Until the daemon speaks MCP, `refusing`."""
-        return refusing(caller, send)
-
-
-def refusing(caller: Caller, send: Callable[[dict], bool]) -> Callable[[Any], None]:
-    """The MCP side before there is one: every request is refused as unknown (`MCP_UNAVAILABLE`), the engine's calls
-    among them, but a marked caller's `tools/call`, which is refused because of the mark (`MCP_MARKED`). A notification
-    or a response is not answered."""
-    def take(message):
-        if message.kind != wire.REQUEST:
-            return
-        if message.method == MCP_CALL and caller.marked:
-            send(wire.error_response(message.id, ClientNotPermittedError(MCP_MARKED, {'reason': MARKED})))
-        else:
-            send(wire.error_response(message.id, MethodNotFoundError(MCP_UNAVAILABLE)))
-    return take
+    def mcp(self, caller: Caller, send: Callable[[dict], bool]) -> McpSide:
+        """The MCP side of a bridged connection whose caller is `caller`, answering with `send` (`mcp.server`); or
+        raise, and the bridge is refused."""
+        raise UnsupportedOperationError('This service serves no MCP')
 
 
 def opening_of(line: bytes) -> Optional[dict]:
@@ -309,7 +295,7 @@ class _Connection:
         self.detach: Optional[Callable[[], None]] = None
         self.answered = threading.Event()  # `initialize` is answered: its notices may go
         self.bridged = False  # taken as the bridge's: MCP's lines from here on
-        self.mcp: Optional[Callable[[Any], None]] = None  # what takes them (`Service.mcp`)
+        self.mcp: Optional[McpSide] = None  # what takes them (`Service.mcp`)
         self.reader = threading.Thread(target=self._read, name=f'TureenSocketReader{number}', daemon=True)
         self.writer = threading.Thread(target=self._write, name=f'TureenSocketWriter{number}', daemon=True)
 
@@ -411,7 +397,8 @@ class _Connection:
                 if self.closed.is_set():
                     return
             if reader.failed:
-                self.send(wire.error_response(None, InvalidRequestError('A line is over the limit')))
+                self.send(wire.error_response(None, InvalidRequestError('A line is over the limit'),
+                                              null_id=not self.bridged))
                 self.close('too long', drain=True)
                 return
 
@@ -499,18 +486,11 @@ class _Connection:
         self.answered.set()
 
     def _mcp(self, line: bytes):
-        try:
-            message = wire.parse(line)
-        except EngineError as error:
-            self.send(wire.error_response(None, error))
-            return
         assert self.mcp is not None
         try:
-            self.mcp(message)
+            self.mcp.take(line)
         except Exception:
-            log.exception('An MCP message could not be taken')
-            if message.kind == wire.REQUEST:
-                self.send(wire.error_response(message.id, EngineError('Internal error')))
+            log.exception('An MCP line could not be taken')
 
     def _notice(self, method: str, params: Any) -> bool:
         self.answered.wait()
@@ -671,6 +651,11 @@ class _Connection:
                     ends()
                 except Exception:
                     log.exception('A stream could not be ended')
+        if self.mcp is not None:
+            try:
+                self.mcp.close()
+            except Exception:
+                log.exception('A bridged connection\'s MCP side could not be closed')
         if self.detach is not None:
             try:
                 self.detach()

@@ -226,6 +226,7 @@ class SearchCollection(Tool):
         'additionalProperties': False,
     }
     kind = 'passages'
+    read_only = True  # its risk is `read` for every call
 
     def __init__(self, app):
         self.app = app
@@ -304,6 +305,7 @@ class ListModels(Tool):
         'additionalProperties': False,
     }
     kind = None
+    read_only = True  # its risk is `read` for every call
 
     def __init__(self, app, settings):
         self.app, self.settings = app, settings
@@ -419,6 +421,7 @@ class ViewImage(Tool):
     input_schema = {'type': 'object', 'properties': {'image': REF}, 'required': ['image'],
                     'additionalProperties': False}
     kind = 'image'
+    read_only = True  # its risk is `read` for every call
 
     def __init__(self):
         self.title = _('View Image')

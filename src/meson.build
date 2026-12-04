@@ -299,6 +299,14 @@ tureen_agent_sources = [
 
 install_data(tureen_agent_sources, install_dir: moduledir / 'agent')
 
+tureen_mcp_sources = [
+  'mcp/__init__.py',
+  'mcp/jsonrpc.py',
+  'mcp/server.py',
+]
+
+install_data(tureen_mcp_sources, install_dir: moduledir / 'mcp')
+
 # AG-UI's schema, vendored with its licence, beside the module that loads it.
 tureen_engine_schema = [
   'engine/schema/__init__.py',

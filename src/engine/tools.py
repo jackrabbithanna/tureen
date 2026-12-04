@@ -16,7 +16,8 @@ class ToolCalls(own.Part):
     """The engine's call on tools (`Engine` is made of this)."""
 
     def list_tools(self, params: Any = None) -> dict:
-        """`tools/list`: `{tools: [{name, title, description, inputSchema, outputSchema?}]}`, in the order the
+        """`tools/list`: `{tools: [{name, title, description, inputSchema, outputSchema?, annotations?}]}` (the
+        annotations of a tool that only looks things up: `readOnlyHint`), in the order the
         tools were registered. With `contextId`, an agent session's tools switched on, in the order its settings name
         them: their request's `tools`, else its preset's default (`agent.presets.session_tools`), each still
         registered; a session of another kind has every tool, and a session there is not is refused. With `preset`, the

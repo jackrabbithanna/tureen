@@ -3,8 +3,8 @@ run through the real launcher built from `tureen.in` (`test_cli.Launcher`), and 
 (`server._Connection`'s opening, `Counted.bridge`, `EngineService.bridge`).
 
 A stand-in listener the test makes at the launcher's socket answers the opening and echoes every byte back, to show
-the relay passes lines both ways unchanged; a real daemon (`daemon_child.py --app`) shows the fixed refusal, the
-count and the endings. Folders are `test_cli`'s: temporary, and never `/run/user`; every process is ended by its own
+the relay passes lines both ways unchanged; a real daemon (`daemon_child.py --app --kit`) shows MCP spoken end to end
+(each message it writes checked against the specification's schema, `mcp_schema`), the count and the endings. Folders are `test_cli`'s: temporary, and never `/run/user`; every process is ended by its own
 process id."""
 import json
 import os
@@ -24,7 +24,8 @@ from src.engine import attach as attaching
 from src.engine import lock as locks
 from src.engine.connection import Connection, hello
 from src.engine.names import SETTINGS_CHANGED
-from src.engine.server import MCP_UNAVAILABLE, Caller, Methods, Server, Service
+import mcp_schema
+from src.engine.server import Caller, Methods, Server, Service
 from test_cli import ROOT, VERSION, WAIT, Launcher
 from test_daemon import signal_exactly
 
@@ -244,8 +245,8 @@ class DaemonTests(Launcher):
         self.addCleanup(made.close)
         return made
 
-    def test_each_request_is_refused_with_the_fixed_error_and_the_bridge_is_counted(self):
-        self.serve()
+    def test_the_daemon_speaks_mcp_through_the_launcher_and_the_bridge_is_counted(self):
+        self.serve('--kit')
         probe = self.probe()
         self.assertEqual(probe.call('test/state', {}, WAIT)['attached'], 1)
         process = Bridge(self)
@@ -255,17 +256,25 @@ class DaemonTests(Launcher):
         process.send(line({'jsonrpc': '2.0', 'method': 'notifications/initialized'}))
         process.send(b'{"not": json\n')
         process.send(line({'jsonrpc': '2.0', 'id': 'two', 'method': 'tools/list', 'params': {'q': 'Grüße 🍲'}}))
-        first, parse, second = process.lines(3)
-        refusal = {'code': -32601, 'message': MCP_UNAVAILABLE}
-        self.assertEqual(first, {'jsonrpc': '2.0', 'id': 1, 'error': refusal})
-        self.assertEqual((parse['id'], parse['error']['code']), (None, -32700))
-        self.assertEqual(second, {'jsonrpc': '2.0', 'id': 'two', 'error': refusal})
+        process.send(line({'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call',
+                           'params': {'name': 'kit_read', 'arguments': {'key': 'Grüße 🍲'}}}))
+        first, parse, second, third = process.lines(4)
+        for message, method in ((first, 'initialize'), (parse, None), (second, 'tools/list'), (third, 'tools/call')):
+            mcp_schema.check_answer(message, method)
+        self.assertEqual(first['result']['protocolVersion'], '2025-11-25')
+        self.assertEqual((first['result']['serverInfo']['name'], first['result']['serverInfo']['version']),
+                         ('tureen', VERSION))
+        self.assertNotIn('id', parse)
+        self.assertEqual(parse['error']['code'], -32700)
+        self.assertIn('kit_read', [tool['name'] for tool in second['result']['tools']])
+        self.assertEqual((third['id'], third['result']['isError'], third['result']['structuredContent']),
+                         (3, False, {'tool': 'kit_read', 'arguments': {'key': 'Grüße 🍲'}}))
         until(lambda: probe.call('test/state', {}, WAIT)['attached'] == 2, WAIT, 'the bridge was not counted')
         # Told nothing of the engine's: a change every other connection hears of does not reach it.
         probe.call('settings/set', {'key': 'approval.wait_seconds', 'value': 60}, WAIT)
         notices.get(timeout=WAIT)
         process.send(line({'jsonrpc': '2.0', 'id': 4, 'method': 'ping'}))
-        self.assertEqual(process.lines(4)[3], {'jsonrpc': '2.0', 'id': 4, 'error': refusal})
+        self.assertEqual(process.lines(5)[4], {'jsonrpc': '2.0', 'id': 4, 'result': {}})
         log = open(os.path.join(self.data, 'daemon.log'), encoding='utf-8').read()
         self.assertIn(f'is a bridge (mcp) of tureen mcp {VERSION}', log)
         # Standard input closed: the bridge ends with 0, and the daemon lets it go.
@@ -304,16 +313,35 @@ class DaemonTests(Launcher):
             self.assertNotIn(name, imported)
 
 
+class Refusing:
+    """An MCP side that refuses every request as unknown, and says when it is closed."""
+
+    def __init__(self, send, closed):
+        self.send, self.closed = send, closed
+
+    def take(self, line):
+        message = json.loads(line)
+        if 'method' in message and 'id' in message:
+            self.send({'jsonrpc': '2.0', 'id': message['id'], 'error': {'code': -32601, 'message': 'No'}})
+
+    def close(self):
+        self.closed.set()
+
+
 class Opening(Service):
     """A service that takes every bridge, for the server's own tests."""
 
     def __init__(self):
         self.methods = Methods()
         self.let_go = threading.Event()
+        self.closed = threading.Event()
 
     def bridge(self, opening, marked, pid):
         return Caller('mcp', 'mcp', marked, pid, 'tureen mcp', str(opening.get('version'))), {'bridge': 1}, \
             self.let_go.set
+
+    def mcp(self, caller, send):
+        return Refusing(send, self.closed)
 
 
 class ServerTests(unittest.TestCase):
@@ -333,21 +361,26 @@ class ServerTests(unittest.TestCase):
             self.assertEqual(json.loads(reader.readline())['error']['code'], -32601)
             reader.close()
         self.assertTrue(service.let_go.wait(WAIT))
+        self.assertTrue(service.closed.wait(WAIT))
 
-    def test_a_service_with_no_bridge_refuses_and_closes(self):
-        folder = os.path.join(test_cli.BASES[0], 'plain')
-        service = Service()
-        service.methods = Methods()
-        server = Server(os.path.join(folder, 's.sock'), service).start()
-        self.addCleanup(server.stop)
-        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
-            sock.settimeout(WAIT)
-            sock.connect(server.path)
-            sock.sendall(bridge.opening_line('1.0'))
-            reader = sock.makefile('rb')
-            self.assertEqual(json.loads(reader.readline())['tureen'], 'refused')
-            self.assertEqual(reader.readline(), b'')
-            reader.close()
+    def test_a_service_with_no_bridge_or_no_mcp_side_refuses_and_closes(self):
+        plain = Service()
+        plain.methods = Methods()
+        unserved = Opening()
+        unserved.mcp = Service.mcp.__get__(unserved)  # the base's: no MCP side
+        for name, service in (('plain', plain), ('unserved', unserved)):
+            with self.subTest(service=name):
+                server = Server(os.path.join(test_cli.BASES[0], name, 's.sock'), service).start()
+                self.addCleanup(server.stop)
+                with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+                    sock.settimeout(WAIT)
+                    sock.connect(server.path)
+                    sock.sendall(bridge.opening_line('1.0'))
+                    reader = sock.makefile('rb')
+                    self.assertEqual(json.loads(reader.readline())['tureen'], 'refused')
+                    self.assertEqual(reader.readline(), b'')
+                    reader.close()
+        self.assertTrue(unserved.let_go.wait(WAIT))  # what the bridge took is let go
 
 
 class OpeningTests(unittest.TestCase):
