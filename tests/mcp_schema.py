@@ -5,7 +5,8 @@ source beside it, and in THIRD-PARTY-NOTICES). A revision is added by copying it
 `check(message, definition)` validates a message against one of the schema's definitions (`$defs`), with the
 dialect the file declares, its references resolved within it. `check_answer(message, method)` validates what a
 server wrote: a response by the JSON-RPC envelope and by the result the request's method gives, an error by MCP's
-error response, a notification by its own definition.
+error response, a notification by its own definition. In revision 2026-07-28 (`MODERN`) an error is also held to
+the codes that revision lets a server send, and one it defines to its own definition.
 """
 import functools
 import json
@@ -14,12 +15,18 @@ from pathlib import Path
 import jsonschema
 
 FOLDER = Path(__file__).resolve().parent / 'fixtures' / 'mcp'
-REVISIONS = ('2025-11-25',)
-LATEST = REVISIONS[0]
+REVISIONS = ('2025-11-25', '2026-07-28')
+# The first form's latest revision, and the second form's.
+LATEST, MODERN = REVISIONS
+# 2026-07-28's errors it defines (basic/index, "Error Codes"), by the schema's names, in JSON-RPC's server range, of
+# which it keeps -32020 to -32099 for itself and asks a new server not to use the rest.
+DEFINED = {-32020: 'HeaderMismatchError', -32021: 'MissingRequiredClientCapabilityError',
+           -32022: 'UnsupportedProtocolVersionError'}
+SERVER_RANGE = range(-32099, -31999)
 
 # The result each request's method is answered with, by the schema's names.
-RESULTS = {'initialize': 'InitializeResult', 'ping': 'EmptyResult', 'tools/list': 'ListToolsResult',
-           'tools/call': 'CallToolResult', 'resources/read': 'ReadResourceResult',
+RESULTS = {'server/discover': 'DiscoverResult', 'initialize': 'InitializeResult', 'ping': 'EmptyResult',
+           'tools/list': 'ListToolsResult', 'tools/call': 'CallToolResult', 'resources/read': 'ReadResourceResult',
            'resources/list': 'ListResourcesResult', 'resources/templates/list': 'ListResourceTemplatesResult'}
 NOTIFICATIONS = {'notifications/progress': 'ProgressNotification',
                  'notifications/tools/list_changed': 'ToolListChangedNotification',
@@ -56,6 +63,12 @@ def check_answer(message: dict, method=None, revision: str = LATEST):
             check(message, NOTIFICATIONS[message['method']], revision)
     elif 'error' in message:
         check(message, 'JSONRPCErrorResponse', revision)
+        code = message['error']['code']
+        if revision == MODERN:
+            if code in DEFINED:
+                check(message, DEFINED[code], revision)
+            elif code in SERVER_RANGE:
+                raise jsonschema.ValidationError(f'{revision} does not let a server send the code {code}')
     else:
         check(message, 'JSONRPCResultResponse', revision)
         check(message['result'], RESULTS[method], revision)

@@ -6,6 +6,9 @@ allows, which the engine's own protocol does not: members beside JSON-RPC's are 
 come with no id; `params` is an object, never an array (`params_of`). An error answering a line whose id could not be read is
 written with no id (`error_response`), since MCP's ids are never null.
 
+The second form's own (revision 2026-07-28): the keys a request's `_meta` carries its revision, capabilities and
+client by, and a result's its server by (`META_*`), and the error a revision not served is answered with.
+
 Requests go both ways. `Incoming` keeps the requests of the other side being answered here, so that a duplicate id
 is refused and a `notifications/cancelled` stops one and keeps its answer from being sent; `Requests` gives this
 side's own requests their ids and hands each response to whoever waits for it.
@@ -23,14 +26,35 @@ REQUEST, NOTIFICATION, RESPONSE = wire.REQUEST, wire.NOTIFICATION, wire.RESPONSE
 
 CANCELLED = 'notifications/cancelled'
 PROGRESS = 'notifications/progress'
+# The second form's fields of `_meta` (2026-07-28, basic/index, "_meta"): a request's revision and capabilities, each
+# required, and its client's name and version; a result's server.
+META_VERSION = 'io.modelcontextprotocol/protocolVersion'
+META_CAPABILITIES = 'io.modelcontextprotocol/clientCapabilities'
+META_CLIENT = 'io.modelcontextprotocol/clientInfo'
+META_SERVER = 'io.modelcontextprotocol/serverInfo'
+# JSON-RPC's server range, which revision 2026-07-28 splits (basic/index, "Error Codes"): -32000 to -32019 is what
+# implementations used before, which a new one should not use at all; -32020 to -32099 is that revision's own, of which
+# it defines these alone.
+SERVER_RANGE = range(-32099, -31999)
+DEFINED = (-32020, -32021, -32022)
 
 
 class ResourceNotFoundError(EngineError):
-    """MCP: no resource the receiver may give has the URI asked for (server/resources, "Error Handling")."""
+    """MCP up to 2025-11-25: no resource the receiver may give has the URI asked for (server/resources, "Error
+    Handling"). Revision 2026-07-28 answers it as invalid params (-32602) and must not send this code."""
     code, name = -32002, 'ResourceNotFoundError'
 
     def __init__(self, uri: str):
         super().__init__('Resource not found', {'uri': uri})
+
+
+class UnsupportedProtocolVersionError(EngineError):
+    """MCP 2026-07-28: a request's revision is one the receiver does not serve; `supported` are those it does
+    (basic/versioning, "Protocol Version Negotiation")."""
+    code, name = -32022, 'UnsupportedProtocolVersionError'
+
+    def __init__(self, requested: str, supported):
+        super().__init__('Unsupported protocol version', {'supported': list(supported), 'requested': requested})
 
 
 def parse(line: bytes) -> wire.Message:

@@ -1975,6 +1975,11 @@ msgstr "الوسائط لا تناسب {0}: {1}"
 msgid "MCP: {0}"
 msgstr "MCP: {0}"
 
+#. Translators: the title of the session kept for the calls of outside MCP clients that give no name.
+#: src/mcp/server.py
+msgid "MCP: an unnamed client"
+msgstr "MCP: عميل بلا اسم"
+
 #: src/tools/tureen.py
 msgid "Search Collection"
 msgstr "البحث في مجموعة"

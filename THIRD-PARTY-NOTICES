@@ -27,3 +27,16 @@ Source:     https://github.com/modelcontextprotocol/modelcontextprotocol,
 Commit:     e1effa02221f6406a7ae04940df16801c9e16351 (2026-12-03), fetched 2026-12-04
 Use:        The tests check every message Tureen's MCP server writes against it.
             It is not installed.
+
+
+Model Context Protocol schema, revision 2026-07-28
+--------------------------------------------------
+
+File:       tests/fixtures/mcp/2026-07-28/schema.json
+Licence:    Apache-2.0, or MIT for contributions not yet relicensed; the repository's
+            LICENSE, which holds both texts, is in tests/fixtures/mcp/LICENSE
+Source:     https://github.com/modelcontextprotocol/modelcontextprotocol,
+            schema/2026-07-28/schema.json
+Commit:     e1effa02221f6406a7ae04940df16801c9e16351 (2026-12-03), fetched 2026-12-04
+Use:        The tests check every message Tureen's MCP server writes against it.
+            It is not installed.

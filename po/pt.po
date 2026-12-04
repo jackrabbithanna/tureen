@@ -2011,6 +2011,11 @@ msgstr "Os argumentos não servem para {0}: {1}"
 msgid "MCP: {0}"
 msgstr "MCP: {0}"
 
+#. Translators: the title of the session kept for the calls of outside MCP clients that give no name.
+#: src/mcp/server.py
+msgid "MCP: an unnamed client"
+msgstr "MCP: um cliente sem nome"
+
 #: src/tools/tureen.py
 msgid "Search Collection"
 msgstr "Pesquisar numa coleção"

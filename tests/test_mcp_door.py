@@ -26,7 +26,7 @@ from src.engine.client import EngineClient
 from src.engine.connection import Connection, hello
 from src.engine.errors import ClientNotPermittedError, InvalidParamsError
 from src.engine.server import Server
-from src.mcp.server import MARKED_WORDS
+from src.mcp.server import MARKED_WORDS, MarkedConnectionError
 from test_engine import TOOL, EngineCase, answer, asking, finishing, user
 
 ANY = {'hostId': None, 'model': None}
@@ -157,8 +157,9 @@ class MarkedTests(DoorCase):
         self.assertIn('tools', marked.ask('tools/list')['result'])
         call = {'name': 'echo', 'arguments': {}}
         refused = marked.ask('tools/call', call)['error']
-        self.assertEqual(refused, {'code': ClientNotPermittedError.code, 'message': MARKED_WORDS,
+        self.assertEqual(refused, {'code': MarkedConnectionError.code, 'message': MARKED_WORDS,
                                    'data': {'reason': names.MARKED}})
+        self.assertEqual(refused['code'], -31050)  # outside JSON-RPC's reserved range, as 2026-07-28 asks
         # An unmarked one's call reaches the tools, where there is none of that name.
         door = self.door()
         door.ask('initialize', INITIALIZE)

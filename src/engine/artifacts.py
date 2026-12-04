@@ -70,15 +70,17 @@ class ArtifactCalls(own.Part):
 
     def artifact_held(self, artifact_id: str) -> Optional[dict]:
         """In process, for the daemon's MCP server, not a call of the protocol: the artifact's `sessionId` (None when
-        no session holds it), its handle (`name`, None without one), `mediaType`, `size` and `sha256`; None when
-        `artifact_id` is not an artifact id or names none."""
+        no session holds it) and that session's `origin` (None likewise), its handle (`name`, None without one),
+        `mediaType`, `size` and `sha256`; None when `artifact_id` is not an artifact id or names none."""
         try:
             row = self.artifact_store.get(artifact_id)
         except ValueError:
             return None
         if row is None:
             return None
-        return {'artifactId': row['id'], 'sessionId': row['session_id'], 'name': row['name'],
+        session = self.run_store.get_session(row['session_id']) if row['session_id'] else None
+        return {'artifactId': row['id'], 'sessionId': row['session_id'],
+                'origin': session['origin'] if session is not None else None, 'name': row['name'],
                 'mediaType': row['media_type'], 'size': row['size'], 'sha256': row['sha256']}
 
     def write_artifact(self, params: Any) -> dict:

@@ -1,13 +1,18 @@
-"""Tureen's MCP server, first form (step 5's WP-132), driven by a scripted client (`mcp_client`) through the door: a
-connection opened with `tureen mcp`'s line to a real socket (`Server` and `EngineService` of an engine in this
-process, the kit's tools registered beside the product's). Every message the server writes is checked against the
-specification's schema for revision 2025-11-25 (`mcp_schema`) before a test reads it. The run behind each call is
-read from the store, to show what the client's answer stands for. Every wait has a deadline."""
+"""Tureen's MCP server in both its forms (step 5's WP-132 to WP-134), driven by a scripted client (`mcp_client`)
+through the door: a connection opened with `tureen mcp`'s line to a real socket (`Server` and `EngineService` of an
+engine in this process, the kit's tools registered beside the product's). Every message the server writes is checked
+against the specification's schema of the revision it was written in (`mcp_schema`) before a test reads it. The run
+behind each call is read from the store, to show what the client's answer stands for. Every wait has a deadline.
+
+The exchanges both forms share are written once and run in each: a class of them is the first form's, and its twin of
+the second form's is the same class with `SecondForm` before it (`FORM`). What differs between the forms is said by
+the case (`other`, `not_found`, `as_sent`, `too_many`); what one form alone has is in a class of its own."""
 import base64
 import hashlib
 import json
 import uuid
 import os
+import types
 import shutil
 import subprocess
 import sys
@@ -15,18 +20,18 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, call as mock_call, patch
 
 import jsonschema
 
 import mcp_schema
 from engine_kind import WAIT, until
-from mcp_client import McpClient
+from mcp_client import FIRST, SECOND, McpClient
 from src import tool_run
 from src.artifact_ids import artifact_url, parse_artifact_url
 from src.engine import records as rec
 from src.engine.calls import EngineService
-from src.engine.errors import UnsupportedOperationError
+from src.engine.errors import EngineError, InvalidParamsError, SessionNotFoundError, UnsupportedOperationError
 from src.engine.server import Server
 from src.mcp import jsonrpc, server as mcp_server
 from src.tools import executor
@@ -49,12 +54,19 @@ KIT_CALLS = {
 }
 
 
+def padded(size: int) -> bytes:
+    """A PNG of `size` bytes: what follows a PNG's end is not read as the picture."""
+    return PNG + bytes(size - len(PNG))
+
+
 def words(answered: dict) -> str:
     return ''.join(part['text'] for part in answered['result']['content'] if part['type'] == 'text')
 
 
 class McpCase(ToolCase):
-    """The engine of `ToolCase` with the handle tools as well, served on a socket; `marked` marks what connects."""
+    """The engine of `ToolCase` with the handle tools as well, served on a socket; `marked` marks what connects. Its
+    clients speak `FORM`, the first form unless a `SecondForm` says otherwise."""
+    FORM = FIRST
 
     def setUp(self):
         self.marked = False
@@ -72,17 +84,39 @@ class McpCase(ToolCase):
         runtime.context.tools.register('handles', self.handles.values())
         return runtime
 
-    def client(self, marked=False, initialize=True) -> McpClient:
+    @property
+    def modern(self) -> bool:
+        return self.FORM == SECOND
+
+    def client(self, marked=False, initialize=True, name='scripted') -> McpClient:
+        """A client of the case's form named `name`: in the first form opened with `initialize` unless told not to."""
         self.marked = marked
         try:
-            made = McpClient(self.path)
+            made = McpClient(self.path, self.FORM, name=name)
         finally:
             self.marked = False
         self.addCleanup(made.close)
         self.assertEqual(made.accepted['tureen'], 'accepted')
-        if initialize:
-            made.initialize()
+        if initialize and not self.modern:
+            made.initialize(name=name)
         return made
+
+    def other(self) -> McpClient:
+        """A client whose calls are kept in a session of their own: in the first form another connection, in the
+        second another client's name."""
+        return self.client(name='another') if self.modern else self.client()
+
+    def not_found(self, uri: str) -> dict:
+        """The error a resource not found is answered with, in the case's form."""
+        return {'code': -32602 if self.modern else -32002, 'message': 'Resource not found', 'data': {'uri': uri}}
+
+    def as_sent(self, error: EngineError) -> dict:
+        """The engine's own error as the case's form sends it."""
+        return (mcp_server.modern_error(error) if self.modern else error).to_error()
+
+    @property
+    def too_many(self) -> str:
+        return mcp_server.TOO_MANY_NAMED if self.modern else mcp_server.TOO_MANY
 
     def newest(self) -> dict:
         """The run started last."""
@@ -247,8 +281,7 @@ class CallTests(McpCase):
             queued = client.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}})
             result = client.tool('kit_read', {'key': 'b'})['result']
         self.assertTrue(result['isError'])
-        self.assertEqual(words({'result': result}),
-                         'Too many calls of this connection are waiting (1); wait for one to end and call again.')
+        self.assertEqual(words({'result': result}), self.too_many.format(1))
         self.assertEqual((self.runs(), self.kit['kit_read'].calls), (1, []))
         waiting.release()
         self.assertEqual(words(client.answer(held)), 'released')
@@ -260,7 +293,7 @@ class CallTests(McpCase):
         refusal = UnsupportedOperationError('The engine is not running', {'reason': 'test'})
         with patch.object(self.engine, 'send', side_effect=refusal):
             refused = client.tool('kit_read', {'key': 'a'})['error']
-        self.assertEqual(refused, refusal.to_error())
+        self.assertEqual(refused, self.as_sent(refusal))
         self.assertEqual(self.kit['kit_read'].calls, [])
 
     def test_a_run_that_cannot_be_followed_is_stopped_and_the_call_refused(self):
@@ -299,7 +332,8 @@ class CallTests(McpCase):
         client = self.client(marked=True)
         self.assertTrue(client.result('tools/list')['tools'])
         refused = client.tool('kit_read', {'key': 'a'})['error']
-        self.assertEqual(refused, {'code': -32050, 'message': mcp_server.MARKED_WORDS, 'data': {'reason': 'marked'}})
+        # Tureen's own code, outside JSON-RPC's reserved range, in both forms.
+        self.assertEqual(refused, {'code': -31050, 'message': mcp_server.MARKED_WORDS, 'data': {'reason': 'marked'}})
         self.assertEqual((self.runs(), self.kit['kit_read'].calls), (0, []))
 
 
@@ -392,7 +426,7 @@ class CancelTests(McpCase):
         self.assertTrue(waiting.stopped.wait(WAIT))
         self.reach(self.newest()['id'], rec.CANCELED)
         client.quiet(0.5)
-        self.assertEqual(client.result('ping'), {})
+        client.barrier()
         self.assertNotIn(asked, client.answers)
         # A cancel of an id unknown, answered or malformed is ignored.
         done = client.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}})
@@ -400,7 +434,7 @@ class CancelTests(McpCase):
         for params in ({'requestId': done}, {'requestId': 'never'}, {'requestId': None}, {}, None):
             client.notify('notifications/cancelled', params)
         client.quiet()
-        self.assertEqual(client.result('ping'), {})
+        client.barrier()
 
     def test_a_cancel_that_comes_before_the_run_is_started_stops_it_once_started(self):
         client = self.client()
@@ -415,7 +449,7 @@ class CancelTests(McpCase):
             asked = client.request('tools/call', {'name': 'kit_wait', 'arguments': {}})
             self.assertTrue(entered.wait(WAIT))
             client.notify('notifications/cancelled', {'requestId': asked})
-            self.assertEqual(client.result('ping'), {})  # the cancel, read before it, has been taken
+            client.barrier()  # the cancel, read before it, has been taken
             go.set()
             task_id = until(lambda: self.runs() and self.newest()['id'], WAIT, 'no run was started')
         self.reach(task_id, rec.CANCELED)
@@ -490,7 +524,7 @@ class TogetherTests(McpCase):
         first = client.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}}, request_id='first')
         second = client.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'b'}, '_meta':
                                                {'progressToken': 'second'}}, request_id='second')
-        self.assertEqual(client.result('ping'), {})  # both calls have been taken
+        client.barrier()  # both calls have been taken
         client.quiet(0.5)  # they wait: neither is started, and nothing is told of them
         self.assertEqual((self.runs(), self.kit['kit_read'].calls), (1, []))
         waiting.release()
@@ -511,7 +545,7 @@ class TogetherTests(McpCase):
         dropped = client.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}})
         kept = client.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'b'}})
         client.notify('notifications/cancelled', {'requestId': dropped})
-        self.assertEqual(client.result('ping'), {})
+        client.barrier()
         waiting.release()
         self.assertEqual(words(client.answer(held)), 'released')
         self.assertFalse(client.answer(kept)['result']['isError'])
@@ -550,11 +584,10 @@ class TogetherTests(McpCase):
         waiting = self.kit['kit_wait']
         client.request('tools/call', {'name': 'kit_wait', 'arguments': {}}, request_id='same')
         self.assertTrue(waiting.reached.wait(WAIT))
-        client.send({'jsonrpc': '2.0', 'id': 'same', 'method': 'tools/call',
-                     'params': {'name': 'kit_read', 'arguments': {'key': 'a'}}})
+        client.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}}, request_id='same')
         refused = client.read()
         self.assertEqual((refused['id'], refused['error']['code']), ('same', -32600))
-        client.send({'jsonrpc': '2.0', 'id': 'same', 'method': 'tools/call', 'params': {'name': 'kit_read'}})
+        client.request('tools/call', {'name': 'kit_read'}, request_id='same')
         refused = client.read()
         self.assertEqual((refused['id'], refused['error']['code']), ('same', -32600))
         waiting.release()
@@ -563,14 +596,14 @@ class TogetherTests(McpCase):
 
 
 class SessionTests(McpCase):
-    """A connection is one Tureen session, made by its first call: each call a run in it."""
+    """A client's calls are runs of one Tureen session, made by its first call: in the first form the connection's,
+    in the second its name's."""
 
     def session_of(self, task_id) -> dict:
         return self.db.runs.get_session(self.db.runs.get_run(task_id)['session_id'])
 
-    def test_a_connection_s_calls_are_runs_of_one_session_of_origin_mcp_titled_by_its_client_cleaned(self):
-        client = self.client(initialize=False)
-        client.initialize(name='Edi\x1btor\u202e  of\nmine\x00')
+    def test_a_client_s_calls_are_runs_of_one_session_of_origin_mcp_titled_by_its_name_cleaned(self):
+        client = self.client(name='Edi\x1btor\u202e  of\nmine\x00')
         self.assertFalse(client.tool('kit_read', {'key': 'a'})['result']['isError'])
         first = self.newest()
         self.assertFalse(client.tool('kit_read', {'key': 'b'})['result']['isError'])
@@ -583,8 +616,7 @@ class SessionTests(McpCase):
         self.assertEqual(len(mcp_server.session_title('x' * 500)), 505)
         # The engine cuts a title to a session title's length.
         client.close()
-        other = self.client(initialize=False)
-        other.initialize(name='y' * 500)
+        other = self.client(name='y' * 500)
         self.assertFalse(other.tool('kit_read', {'key': 'c'})['result']['isError'])
         self.assertEqual(self.session_of(self.newest()['id'])['title'], 'MCP: ' + 'y' * 75)
         # The connection's end leaves its session and runs in the record; the window's history does not list it.
@@ -594,8 +626,8 @@ class SessionTests(McpCase):
         self.assertIn(session['id'], listed('mcp'))
         self.assertNotIn(session['id'], listed('window'))
 
-    def test_two_connections_each_have_a_session_of_their_own(self):
-        one, two = self.client(), self.client()
+    def test_another_client_has_a_session_of_its_own(self):
+        one, two = self.client(), self.other()
         self.assertFalse(one.tool('kit_read', {'key': 'a'})['result']['isError'])
         first = self.newest()['session_id']
         self.assertFalse(two.tool('kit_read', {'key': 'b'})['result']['isError'])
@@ -604,8 +636,8 @@ class SessionTests(McpCase):
         self.assertNotEqual(first, second)
         self.assertEqual(self.newest()['session_id'], first)
 
-    def test_a_handle_resolves_in_a_later_call_of_the_same_connection_and_not_from_another(self):
-        one, two = self.client(), self.client()
+    def test_a_handle_resolves_in_a_later_call_of_the_same_session_and_not_from_another(self):
+        one, two = self.client(), self.other()
         self.assertIn('stored text#1', words(one.tool('kit_store', {'kind': 'text', 'text': 'kept'})))
         taken = one.tool('kit_take', {'prompt': 'p', 'image': {'ref': 'text#1'}})['result']
         self.assertFalse(taken['isError'], taken)
@@ -617,7 +649,7 @@ class SessionTests(McpCase):
 
 
 class LimitTests(McpCase):
-    """The `mcp` profile's limits count across a connection's calls, each of which is a run."""
+    """The `mcp` profile's limits count across a session's calls, each of which is a run."""
 
     def refused_as_a_limit(self, client, name, arguments, what):
         result = client.tool(name, arguments)['result']
@@ -633,8 +665,8 @@ class LimitTests(McpCase):
         self.refused_as_a_limit(client, 'kit_read', {'key': 'last'}, 'its limit of tool calls')
         self.assertEqual(len(self.kit['kit_read'].calls), 50)
         self.assertEqual(self.runs(), 51)
-        # Another connection's session has its own count.
-        self.assertFalse(self.client().tool('kit_read', {'key': 'other'})['result']['isError'])
+        # Another session has its own count.
+        self.assertFalse(self.other().tool('kit_read', {'key': 'other'})['result']['isError'])
 
     def test_a_lower_limit_counts_only_the_calls_that_ran(self):
         self.db.settings.set('limits.max_tool_calls', 2, profile='mcp')
@@ -654,7 +686,7 @@ class LimitTests(McpCase):
             self.assertFalse(client.tool('kit_priced', {'cost': 0.5})['result']['isError'])
         self.refused_as_a_limit(client, 'kit_priced', {'cost': 0.5}, 'its cost budget')
         self.assertEqual(len(self.kit['kit_priced'].calls), 2)
-        self.assertFalse(self.client().tool('kit_priced', {'cost': 0.5})['result']['isError'])
+        self.assertFalse(self.other().tool('kit_priced', {'cost': 0.5})['result']['isError'])
 
 
 class ImageTests(McpCase):
@@ -666,16 +698,13 @@ class ImageTests(McpCase):
         self.assertFalse(result['isError'], result)
         return result
 
-    def image(self, size: int) -> bytes:
-        return PNG + bytes(size - len(PNG))  # what follows a PNG's end is not read as the picture
-
     def test_an_image_of_the_size_is_inline_and_one_byte_more_is_a_link_that_reads_back_whole(self):
         client = self.client()
-        under = self.image(mcp_server.INLINE_MOST)
+        under = padded(mcp_server.INLINE_MOST)
         image, = [part for part in self.store(client, under)['content'] if part['type'] != 'text']
         self.assertEqual((image['type'], base64.b64decode(image['data']), image['mimeType']),
                          ('image', under, 'image/png'))
-        over = self.image(mcp_server.INLINE_MOST + 1)
+        over = padded(mcp_server.INLINE_MOST + 1)
         link, = [part for part in self.store(client, over)['content'] if part['type'] != 'text']
         artifact_id = parse_artifact_url(link['uri'])
         self.assertEqual(link, {'type': 'resource_link', 'uri': artifact_url(artifact_id), 'name': 'image#2',
@@ -692,7 +721,8 @@ class ImageTests(McpCase):
         asked = client.request('tools/call', {'name': 'kit_store', 'arguments': {
             'kind': 'image', 'data': base64.b64encode(PNG).decode('ascii'), 'media_type': 'image/png'}})
         inline = client.answer(asked)
-        line = len(json.dumps(inline, ensure_ascii=False, separators=(',', ':')).encode()) + 1
+        whole = {**inline, 'result': {**inline['result'], **client.envelopes.get(asked, {})}}  # as it was written
+        line = len(json.dumps(whole, ensure_ascii=False, separators=(',', ':')).encode()) + 1
         self.assertIn('image', [part['type'] for part in inline['result']['content']])
         with patch.object(mcp_server, 'LINE_MOST', line - 10):
             linked = self.store(client, PNG)
@@ -702,34 +732,56 @@ class ImageTests(McpCase):
 
 
 class ResourceTests(McpCase):
-    """`resources/read` gives back artifacts of the connection's own session, and nothing else."""
+    """`resources/read` gives back the artifacts a client may read: in the first form those of the connection's own
+    session, in the second those of any MCP session; and nothing else."""
+
+    def stored(self, client) -> str:
+        """The URL of a text a call of `client` stored."""
+        client.tool('kit_store', {'kind': 'text', 'text': 'kept'})
+        return artifact_url(self.db.artifacts.find(self.newest()['session_id'], 'text#1')['id'])
 
     def test_the_lists_are_empty_and_a_text_artifact_reads_back_as_text(self):
         client = self.client()
         self.assertEqual(client.result('resources/list'), {'resources': []})
         self.assertEqual(client.result('resources/templates/list', {'cursor': 'x'}), {'resourceTemplates': []})
-        client.tool('kit_store', {'kind': 'text', 'text': 'kept'})
-        row = self.db.artifacts.find(self.newest()['session_id'], 'text#1')
-        uri = artifact_url(row['id'])
+        uri = self.stored(client)
         self.assertEqual(client.result('resources/read', {'uri': uri}),
                          {'contents': [{'uri': uri, 'mimeType': 'text/plain', 'text': 'kept'}]})
 
-    def test_another_connection_s_artifact_an_unknown_one_and_any_other_uri_are_not_found(self):
-        one, two = self.client(), self.client()
+    def test_an_unknown_artifact_and_any_other_uri_are_not_found(self):
+        one = self.client()
         before = artifact_url(str(uuid.uuid4()))
-        self.assertEqual(one.call('resources/read', {'uri': before})['error'],
-                         {'code': -32002, 'message': 'Resource not found', 'data': {'uri': before}})  # no session yet
-        one.tool('kit_store', {'kind': 'text', 'text': 'kept'})
-        uri = artifact_url(self.db.artifacts.find(self.newest()['session_id'], 'text#1')['id'])
-        two.tool('kit_read', {'key': 'a'})  # the second has a session of its own
-        for client, asked in ((two, uri), (one, artifact_url(str(uuid.uuid4()))), (one, 'tureen:artifact/x'),
-                              (one, 'file:///etc/hostname')):
+        self.assertEqual(one.call('resources/read', {'uri': before})['error'], self.not_found(before))  # no session
+        self.stored(one)
+        for asked in (artifact_url(str(uuid.uuid4())), 'tureen:artifact/x', 'file:///etc/hostname'):
             with self.subTest(asked=asked):
-                self.assertEqual(client.call('resources/read', {'uri': asked})['error'],
-                                 {'code': -32002, 'message': 'Resource not found', 'data': {'uri': asked}})
+                self.assertEqual(one.call('resources/read', {'uri': asked})['error'], self.not_found(asked))
         for params in ({}, {'uri': 3}, {'uri': ''}):
             with self.subTest(params=params):
                 self.assertEqual(one.call('resources/read', params)['error']['code'], -32602)
+
+    def test_an_artifact_of_a_window_s_session_or_of_none_is_not_found(self):
+        task = self.call('kit_store', {'kind': 'text', 'text': 'the window\'s'})
+        self.reach(task['id'], rec.COMPLETED)
+        session = self.db.runs.get_session(self.newest()['session_id'])
+        self.assertEqual(session['origin'], 'window')
+        held = artifact_url(self.db.artifacts.find(session['id'], 'text#1')['id'])
+        loose = artifact_url(self.engine.write_artifact({'mediaType': 'text/plain',
+                                                         'data': base64.b64encode(b'x').decode('ascii')})['artifactId'])
+        client = self.client()
+        self.stored(client)
+        for uri in (held, loose):
+            with self.subTest(uri=uri):
+                self.assertEqual(client.call('resources/read', {'uri': uri})['error'], self.not_found(uri))
+
+
+class FirstFormResourceTests(McpCase):
+    def test_another_connection_s_artifact_is_not_found_nor_one_read_before_initialize(self):
+        one, two = self.client(), self.client()
+        one.tool('kit_store', {'kind': 'text', 'text': 'kept'})
+        uri = artifact_url(self.db.artifacts.find(self.newest()['session_id'], 'text#1')['id'])
+        two.tool('kit_read', {'key': 'a'})  # the second has a session of its own
+        self.assertEqual(two.call('resources/read', {'uri': uri})['error'], self.not_found(uri))
         fresh = self.client(initialize=False)
         self.assertEqual(fresh.call('resources/read', {'uri': uri})['error']['code'], -32600)
 
@@ -746,6 +798,291 @@ class LineLimitTests(McpCase):
         self.assertEqual(refused, {'jsonrpc': '2.0', 'error': {'code': -32600, 'message': 'A line is over the limit'}})
         with self.assertRaises(AssertionError):
             client.read(WAIT)  # the connection ended
+
+
+class SecondForm:
+    """Before an `McpCase` class: its tests run again in the second form."""
+    FORM = SECOND
+
+
+class SecondFormListTests(SecondForm, ListTests):
+    pass
+
+
+class SecondFormCallTests(SecondForm, CallTests):
+    pass
+
+
+class SecondFormEndingTests(SecondForm, EndingTests):
+    pass
+
+
+class SecondFormCancelTests(SecondForm, CancelTests):
+    pass
+
+
+class SecondFormProgressTests(SecondForm, ProgressTests):
+    pass
+
+
+class SecondFormTogetherTests(SecondForm, TogetherTests):
+    pass
+
+
+class SecondFormSessionTests(SecondForm, SessionTests):
+    pass
+
+
+class SecondFormLimitTests(SecondForm, LimitTests):
+    pass
+
+
+class SecondFormImageTests(SecondForm, ImageTests):
+    pass
+
+
+class SecondFormResourceTests(SecondForm, ResourceTests):
+    pass
+
+
+SERVER_INFO = {'name': 'tureen', 'title': 'Tureen', 'version': '0.0-test'}
+
+
+class ModernTests(SecondForm, McpCase):
+    """What the second form alone has: no opening, `server/discover`, each request's own `_meta`, the fields each
+    result must carry, and the codes this revision gives."""
+
+    def envelope(self, ttl=None, scope=None) -> dict:
+        made: dict = {'resultType': 'complete', '_meta': {jsonrpc.META_SERVER: SERVER_INFO}}
+        if ttl is not None:
+            made.update(ttlMs=ttl, cacheScope=scope)
+        return made
+
+    def test_discover_is_answered_at_once_from_what_the_server_knows(self):
+        client = self.client()
+        asked = client.request('server/discover')
+        self.assertEqual(client.answer(asked)['result'], {'supportedVersions': ['2026-07-28'],
+                                                          'capabilities': {'tools': {'listChanged': False},
+                                                                           'resources': {}}})
+        self.assertEqual(client.envelopes[asked], self.envelope(3_600_000, 'public'))
+        # The engine is not asked anything: a server with an engine that answers nothing answers it the same.
+        engine, sent = Mock(), []
+        server = mcp_server.Connection(engine, types.SimpleNamespace(kind='mcp', profile='mcp', marked=False),
+                                       sent.append, '0.0-test')
+        line = {'jsonrpc': '2.0', 'id': 1, 'method': 'server/discover', 'params': {'_meta': client.meta()}}
+        server.take(json.dumps(line).encode())
+        self.assertEqual(sent[0]['result']['supportedVersions'], ['2026-07-28'])
+        self.assertEqual(engine.mock_calls, [mock_call.holder('mcp')])
+        self.assertEqual(self.runs(), 0)
+
+    def test_each_result_carries_the_fields_this_form_requires(self):
+        client = self.client()
+        for method, params, ttl, scope in (('tools/list', None, 60_000, 'public'),
+                                           ('resources/list', None, 3_600_000, 'public'),
+                                           ('resources/templates/list', None, 3_600_000, 'public'),
+                                           ('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}}, None, None),
+                                           ('tools/call', {'name': 'kit_read', 'arguments': {}}, None, None)):
+            with self.subTest(method=method, params=params):
+                asked = client.request(method, params)
+                self.assertIn('result', client.answer(asked))
+                self.assertEqual(client.envelopes[asked], self.envelope(ttl, scope))
+        client.tool('kit_store', {'kind': 'text', 'text': 'kept'})
+        uri = artifact_url(self.db.artifacts.find(self.newest()['session_id'], 'text#1')['id'])
+        asked = client.request('resources/read', {'uri': uri})
+        self.assertIn('result', client.answer(asked))
+        self.assertEqual(client.envelopes[asked], self.envelope(86_400_000, 'private'))
+        # The first form's results carry none of them.
+        client.initialize()
+        self.assertEqual(set(client.result('tools/list', form=FIRST)), {'tools'})
+
+    def test_a_request_without_its_revision_or_capabilities_is_invalid_params(self):
+        client = self.client()
+        version, capabilities, info = jsonrpc.META_VERSION, jsonrpc.META_CAPABILITIES, jsonrpc.META_CLIENT
+        whole = client.meta()
+        for method, meta in (('server/discover', None), ('server/discover', {}),
+                             ('tools/list', {info: whole[info]}),
+                             ('tools/list', {version: '2026-07-28', info: whole[info]}),
+                             ('tools/call', {capabilities: {}, info: whole[info]}),
+                             ('tools/list', {**whole, version: 3}),
+                             ('tools/list', {**whole, capabilities: []}),
+                             ('tools/list', {**whole, info: {'name': 'scripted'}}),
+                             ('tools/list', {**whole, info: 'scripted'})):
+            with self.subTest(method=method, meta=meta):
+                params = {} if meta is None else {'_meta': meta}
+                if method == 'tools/call':
+                    params.update(name='kit_read', arguments={'key': 'a'})
+                refused = client.call(method, params, raw=True)['error']
+                self.assertEqual(refused['code'], -32602)
+        self.assertEqual((self.runs(), self.kit['kit_read'].calls), (0, []))
+
+    def test_a_revision_not_served_is_refused_with_the_revisions_that_are(self):
+        client = self.client()
+        for asked in ('2025-11-25', '2099-01-01'):
+            with self.subTest(asked=asked):
+                refused = client.call('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'},
+                                                     '_meta': {jsonrpc.META_VERSION: asked}})['error']
+                self.assertEqual(refused, {'code': -32022, 'message': 'Unsupported protocol version',
+                                           'data': {'supported': ['2026-07-28'], 'requested': asked}})
+        self.assertEqual((self.runs(), self.kit['kit_read'].calls), (0, []))
+
+    def test_methods_this_revision_does_not_have_are_unknown(self):
+        client = self.client()
+        for method in ('ping', 'prompts/list', 'resources/subscribe', 'logging/setLevel', 'SendMessage'):
+            with self.subTest(method=method):
+                self.assertEqual(client.call(method, {})['error'], {'code': -32601, 'message': f'No method {method}'})
+
+    def test_the_engine_s_own_codes_are_sent_as_an_internal_error(self):
+        for error in (UnsupportedOperationError('Stopping', {'reason': 'test'}), SessionNotFoundError('Gone'),
+                      InvalidParamsError('Bad')):
+            with self.subTest(code=error.code):
+                sent = mcp_server.modern_error(error)
+                if error.code == -32602:
+                    self.assertIs(sent, error)
+                else:
+                    self.assertEqual(sent.to_error(), {'code': -32603, 'message': error.message,
+                                                       'data': {'engineError': error.to_error()}})
+                mcp_schema.check(jsonrpc.error_response(1, sent), 'JSONRPCErrorResponse', SECOND)
+
+    def test_probe_then_initialize_is_served_in_the_first_form(self):
+        client = self.client()
+        client.barrier()  # the probe a dual-era client sends first
+        client.revision = FIRST
+        result = client.initialize(name='Editor')
+        self.assertEqual(result['protocolVersion'], '2025-11-25')
+        self.assertNotIn('resultType', result)
+        self.assertEqual(set(client.result('tools/list')), {'tools'})
+        called = client.tool('kit_read', {'key': 'a'})['result']
+        self.assertEqual(set(called), {'content', 'structuredContent', 'isError'})
+        self.assertEqual(self.db.runs.get_session(self.newest()['session_id'])['title'], 'MCP: Editor')
+        self.assertEqual(client.result('ping'), {})
+
+    def test_each_request_on_one_connection_is_served_in_its_own_form(self):
+        client = self.client(name='Editor')
+        # A first-form request with no initialize yet is refused as that form refuses it; a second-form one is served.
+        refused = client.call('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}}, form=FIRST)['error']
+        self.assertEqual(refused, {'code': -32600, 'message': 'initialize comes first'})
+        client.initialize(name='Editor')
+        modern = client.request('tools/call', {'name': 'kit_store', 'arguments': {'kind': 'text', 'text': 'new'}})
+        self.assertFalse(client.answer(modern)['result']['isError'])
+        self.assertEqual(client.envelopes[modern]['resultType'], 'complete')
+        named = self.newest()['session_id']
+        old = client.request('tools/call', {'name': 'kit_store', 'arguments': {'kind': 'text', 'text': 'old'}},
+                             form=FIRST)
+        self.assertFalse(client.answer(old)['result']['isError'])
+        self.assertNotIn(old, client.envelopes)
+        connection = self.newest()['session_id']
+        # The connection's session and the name's are two, though the name is the same.
+        self.assertNotEqual(named, connection)
+        self.assertEqual({self.db.runs.get_session(named)['title'], self.db.runs.get_session(connection)['title']},
+                         {'MCP: Editor'})
+        new_uri = artifact_url(self.db.artifacts.find(named, 'text#1')['id'])
+        old_uri = artifact_url(self.db.artifacts.find(connection, 'text#1')['id'])
+        # Each form reads back as it does: the second any MCP session's, the first only the connection's own.
+        self.assertEqual(client.result('resources/read', {'uri': old_uri})['contents'][0]['text'], 'old')
+        self.assertEqual(client.result('resources/read', {'uri': old_uri}, form=FIRST)['contents'][0]['text'], 'old')
+        self.assertEqual(client.call('resources/read', {'uri': new_uri}, form=FIRST)['error']['code'], -32002)
+        self.assertEqual(client.result('ping', form=FIRST), {})
+
+
+class NamedSessionTests(SecondForm, McpCase):
+    """The second form's sessions: one for each client's name, whichever connection its calls come on."""
+
+    def session(self) -> dict:
+        return self.db.runs.get_session(self.newest()['session_id'])
+
+    def test_two_connections_of_one_name_share_its_session_and_its_limits(self):
+        self.db.settings.set('limits.max_tool_calls', 2, profile='mcp')
+        one, two = self.client(name='Editor'), self.client(name='Editor')
+        self.assertFalse(one.tool('kit_read', {'key': 'a'})['result']['isError'])
+        first = self.session()
+        self.assertFalse(two.tool('kit_read', {'key': 'b'})['result']['isError'])
+        self.assertEqual(self.session()['id'], first['id'])
+        self.assertEqual(first['title'], 'MCP: Editor')
+        result = one.tool('kit_read', {'key': 'c'})['result']
+        self.assertEqual(words({'result': result}),
+                         'The run has reached its limit of tool calls, so kit_read was not run.')
+        # Another name has a session of its own, with its own count.
+        self.assertFalse(self.client(name='Other').tool('kit_read', {'key': 'd'})['result']['isError'])
+        self.assertNotEqual(self.session()['id'], first['id'])
+        self.assertEqual(self.session()['title'], 'MCP: Other')
+
+    def test_a_handle_from_one_connection_resolves_on_another_of_the_same_name(self):
+        one, two = self.client(name='Editor'), self.client(name='Editor')
+        self.assertIn('stored text#1', words(one.tool('kit_store', {'kind': 'text', 'text': 'kept'})))
+        taken = two.tool('kit_take', {'prompt': 'p', 'image': {'ref': 'text#1'}})['result']
+        self.assertFalse(taken['isError'], taken)
+        self.assertEqual(self.handles['kit_take'].read, [('text#1', b'kept', 'text/plain')])
+        refused = self.client(name='Other').tool('kit_take', {'prompt': 'p', 'image': {'ref': 'text#1'}})['result']
+        self.assertIn('There is no artifact text#1 in this session.', words({'result': refused}))
+
+    def test_a_name_s_calls_wait_for_each_other_across_connections_and_another_name_s_do_not(self):
+        waiting = self.kit['kit_wait']
+        one, two, other = self.client(name='Editor'), self.client(name='Editor'), self.client(name='Other')
+        held = one.request('tools/call', {'name': 'kit_wait', 'arguments': {}})
+        self.assertTrue(waiting.reached.wait(WAIT))
+        queued = two.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}})
+        two.barrier()
+        two.quiet(0.5)
+        self.assertEqual(self.kit['kit_read'].calls, [])
+        self.assertFalse(other.tool('kit_read', {'key': 'b'})['result']['isError'])  # not held
+        waiting.release()
+        self.assertEqual(words(one.answer(held)), 'released')
+        self.assertFalse(two.answer(queued)['result']['isError'])
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'b'}, {'key': 'a'}])
+
+    def test_a_cancel_and_a_connection_s_end_stop_only_that_connection_s_calls(self):
+        waiting = self.kit['kit_wait']
+        one, two, three = (self.client(name='Editor') for _each in range(3))
+        held = one.request('tools/call', {'name': 'kit_wait', 'arguments': {}}, request_id='same')
+        self.assertTrue(waiting.reached.wait(WAIT))
+        two.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'two'}}, request_id='same')
+        kept = three.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'three'}})
+        three.notify('notifications/cancelled', {'requestId': 'same'})  # names no request of its own
+        three.barrier()
+        two.close()  # its waiting call goes; the run of the first goes on
+        self.assertFalse(waiting.stopped.wait(0.5))
+        waiting.release()
+        self.assertEqual(words(one.answer(held)), 'released')
+        self.assertFalse(three.answer(kept)['result']['isError'])
+        self.assertEqual(self.kit['kit_read'].calls, [{'key': 'three'}])
+        # The first's end stops its run, and the next of the name's calls then runs.
+        waiting.reached.clear()
+        waiting.released.clear()
+        one.request('tools/call', {'name': 'kit_wait', 'arguments': {}})
+        self.assertTrue(waiting.reached.wait(WAIT))
+        after = three.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'after'}})
+        one.close()
+        self.assertTrue(waiting.stopped.wait(WAIT))
+        self.assertFalse(three.answer(after)['result']['isError'])
+
+    def test_a_client_with_no_name_has_the_unnamed_session(self):
+        for name in (None, ' \n'):
+            with self.subTest(name=name):
+                self.assertFalse(self.client(name=name).tool('kit_read', {'key': 'a'})['result']['isError'])
+                self.assertEqual(self.session()['title'], 'MCP: an unnamed client')
+        rows, _total = self.db.runs.list_runs()
+        self.assertEqual(len({row['session_id'] for row in rows}), 1)
+        self.assertFalse(self.client(name='unnamed').tool('kit_read', {'key': 'b'})['result']['isError'])
+        self.assertEqual(self.session()['title'], 'MCP: unnamed')
+
+    def test_a_link_from_one_connection_reads_back_on_another_of_any_name(self):
+        one = self.client(name='Editor')
+        data = padded(mcp_server.INLINE_MOST + 1)
+        result = one.tool('kit_store', {'kind': 'image', 'data': base64.b64encode(data).decode('ascii'),
+                                        'media_type': 'image/png'})['result']
+        link, = [part for part in result['content'] if part['type'] == 'resource_link']
+        for reader in (self.client(name='Editor'), self.client(name='Other'), self.client(name=None)):
+            with self.subTest(name=reader.name):
+                content, = reader.result('resources/read', {'uri': link['uri']})['contents']
+                self.assertEqual(base64.b64decode(content['blob']), data)
+
+    def test_the_sessions_outlive_their_connections_while_the_daemon_runs(self):
+        one = self.client(name='Editor')
+        self.assertFalse(one.tool('kit_read', {'key': 'a'})['result']['isError'])
+        first = self.session()['id']
+        one.close()
+        self.assertFalse(self.client(name='Editor').tool('kit_read', {'key': 'b'})['result']['isError'])
+        self.assertEqual(self.session()['id'], first)
 
 
 class JsonRpcTests(unittest.TestCase):
@@ -818,7 +1155,17 @@ class SchemaTests(unittest.TestCase):
         self.assertIn('Apache License', licence)
         self.assertIn('MIT License', licence)
         notices = (ROOT / 'THIRD-PARTY-NOTICES').read_text(encoding='utf-8')
-        self.assertIn('tests/fixtures/mcp/2025-11-25/schema.json', notices)
+        for revision in mcp_schema.REVISIONS:
+            self.assertEqual(mcp_schema.schema(revision)['$schema'], 'https://json-schema.org/draft/2020-12/schema')
+            self.assertIn(f'tests/fixtures/mcp/{revision}/schema.json', notices)
+        # 2026-07-28 requires what 2025-11-25 did not, and holds a server to its codes.
+        with self.assertRaises(jsonschema.ValidationError):
+            mcp_schema.check({'content': []}, 'CallToolResult', SECOND)
+        mcp_schema.check({'content': []}, 'CallToolResult')
+        for code in (-32002, -32050):
+            with self.assertRaises(jsonschema.ValidationError):
+                mcp_schema.check_answer({'jsonrpc': '2.0', 'id': 1, 'error': {'code': code, 'message': 'x'}},
+                                        'tools/call', SECOND)
         with self.assertRaises(jsonschema.ValidationError):
             mcp_schema.check({'content': 'not a list'}, 'CallToolResult')
 

@@ -265,6 +265,8 @@ class EngineService(Service):
         self.methods = Methods(engine_methods(engine, self._holder_of) + own_methods(engine))
         self.card = agent_card([name for name in rec.KINDS if engine.kind(name) is not None], address, version)
         self.version = version
+        # The MCP server's second-form sessions, one for each client name, shared by every bridged connection.
+        self.mcp_sessions = mcp_server.Sessions()
 
     def initialize(self, params: Any, marked: bool, pid: int) -> tuple:
         if not isinstance(params, dict):
@@ -296,8 +298,9 @@ class EngineService(Service):
         return caller, {BRIDGE_FORM: opening[BRIDGE_FORM], 'version': self.version}, None
 
     def mcp(self, caller: Caller, send) -> McpSide:
-        """The MCP server for a bridged connection (`mcp.server`), given this engine."""
-        return mcp_server.Connection(self.engine, caller, send, self.version)
+        """The MCP server for a bridged connection (`mcp.server`), given this engine and the second form's sessions
+        by client name, which every connection shares."""
+        return mcp_server.Connection(self.engine, caller, send, self.version, self.mcp_sessions)
 
     def _holder_of(self, caller: Caller):
         with self._holders_lock:
