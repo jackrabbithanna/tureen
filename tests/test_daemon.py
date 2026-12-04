@@ -878,7 +878,9 @@ class StopTests(DaemonCase):
         self.assertTrue(signal_exactly(pid, self.base, signal.SIGTERM))
         self.assertEqual(process.wait(WAIT), 0, self.said(process))
         self.assertLeftNothing()
-        self.assertEqual(stream.reason, 'finished')  # the run was closed, and its stream with it
+        # The run was closed, and its stream with it: the stream's reader takes the last line on its own thread.
+        until(lambda: stream.reason is not None, WAIT, 'The stream did not close')
+        self.assertEqual(stream.reason, 'finished')
         again = self.attach()
         self.assertEqual(again.call('GetTask', {'id': task['id']}, WAIT)['status']['state'], rec.CANCELED)
 
