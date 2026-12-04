@@ -20,9 +20,11 @@ import test_decision_run as decision_tests
 import test_generate_run as generate_tests
 import test_image_run as image_tests
 import test_model_conversation_run as conversation_tests
+import test_recipe_run as recipe_tests
 import test_tool_run as tool_tests
 from src import chat_run, comparison, decision_run, generate_run, image_run, model_conversation, tool_run
 from src.agent import loop as agent_loop
+from src.agent import request as agent_request
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.errors import InvalidParamsError
@@ -42,6 +44,8 @@ EXCEPTIONS = {
                  'package that first draws one from its events names its modules in VIEWS.',
     ('agent', 8): 'Does not apply (WP-100): no tool starts an agent. A window\'s tab sends the record '
                   '(`agent.loop.send_params`), and step 4\'s `tureen run` (WP-111) a command\'s.',
+    ('recipe', 8): 'Does not apply (WP-114): no tool starts a recipe. The window (WP-115) and `tureen recipe` '
+                   '(WP-116) send the record (`agent.request.recipe_params`).',
 }
 
 # The events Tureen emits (engine-protocol.md, "Events Tureen emits"). CUSTOM is allowed there but none is defined.
@@ -88,6 +92,8 @@ VIEWS = {
     'generate': ('widgets/chat_view.py', 'widgets/timeline.py', 'widgets/approval_card.py', 'tab.py'),
     'tool': (),  # none yet: see EXCEPTIONS
     'agent': ('widgets/agent_view.py', 'widgets/timeline.py', 'widgets/approval_card.py'),
+    # A recipe's run is a run of an agent's session, drawn by the agent's views.
+    'recipe': ('widgets/agent_view.py', 'widgets/timeline.py', 'widgets/approval_card.py'),
 }
 # What the run store reads of a run: its row, its log and the rows derived from it.
 RUN_READS = frozenset({'get_run', 'read_events', 'read_session', 'read_changes', 'context_details', 'context_messages',
@@ -293,7 +299,15 @@ class AgentWalk(Walk, agent_tests.AgentCase):
         return agent_loop.send_params('Describe a lantern.', rec.target('a41d', 'one'))
 
 
-WALKS = (DecisionWalk, ImageWalk, ComparisonWalk, ConversationWalk, ChatWalk, GenerateWalk, ToolWalk, AgentWalk)
+class RecipeWalk(Walk, recipe_tests.RecipeCase):
+    kind = 'recipe'
+
+    def plain(self):
+        return agent_request.recipe_params(document=recipe_tests.steps(('kit_read', {'key': 'a'})))
+
+
+WALKS = (DecisionWalk, ImageWalk, ComparisonWalk, ConversationWalk, ChatWalk, GenerateWalk, ToolWalk, AgentWalk,
+         RecipeWalk)
 
 
 class KindsTests(unittest.TestCase):

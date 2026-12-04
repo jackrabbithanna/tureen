@@ -282,6 +282,7 @@ tureen_agent_sources = [
   'agent/__init__.py',
   'agent/context.py',
   'agent/loop.py',
+  'agent/player.py',
   'agent/presets.py',
   'agent/recipe.py',
   'agent/request.py',

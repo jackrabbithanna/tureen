@@ -86,8 +86,14 @@ wait reads them from the artifact. Nothing is stored for a tool that stores noth
 arguments (`tools.handles`) are replaced each time the call is checked, from its arguments as the log keeps them:
 text first, then the schema, then the values; the risk and the policy see the arguments as the tool will get them, the
 log and the approval keep them as the model wrote them, and a handle that no longer fits when an answer arrives ends
-the call `invalid` then. A handle names an artifact of the run's session alone; in a `tool` run, `attachment#k` names
-the k-th artifact the run's message names instead (`attachments_named`).
+the call `invalid` then. A handle names an artifact of the run's session alone; in a `tool` run and a recipe's run of
+fixed steps (its record marked `namesAttachments`), `attachment#k` names the k-th artifact the run's message names
+instead (`attachments_named`). A call
+whose writer filled its arguments already (a recipe's step: `write_calls(filled=True)`, kept as `filled` on its start)
+has no `{{handle}}` in its text replaced, so that a filled text that holds one is not read again; its values are.
+
+A recipe's run resolves the roles and the allowed models of its calls with its recipe's layer, which the daemon keeps
+in its record (`recipeLayer`, `recipe_layer`), as it resolved its settings when it started.
 
 Risk, then confirm. A tool's `risk` reaches no network: every call gets it, before the policy. A tool's `confirm`
 (`Tool.confirm`) may reach the network (`fetch_url` resolves its host name there), so it runs only for a call the
@@ -235,12 +241,14 @@ _UNBOUND = Risk(READ)
 class Written:
     """A call as the log holds it: its id in the log, its name ('' when the model gave none), its arguments as text,
     the model's own id for it (None when it gave none), which a provider is answered with, and the mark of the reply
-    it came in (`round_id`)."""
+    it came in (`round_id`). `filled`: its arguments were filled already by whoever wrote it (a recipe's player,
+    `write_calls(filled=True)`), handles in text among them, so no `{{handle}}` in its text is read again."""
     call_id: str
     name: str
     arguments: str
     model_id: Optional[str] = None
     round_id: Optional[str] = None
+    filled: bool = False
 
 
 @dataclass
@@ -564,11 +572,20 @@ ATTACHMENT = 'attachment'
 
 
 def attachments_named(context) -> bool:
-    """Whether `attachment#k` names the run's message's attachments: in a `tool` run alone, whose one call is the
-    one the person (or the program) that started the run wrote (`tureen decide --image`). In any other kind a call
-    is a model's, and the handle is unknown there, as any handle the session does not hold: whether a model may pass
-    on what the person attached is not decided (step 3, WP-86)."""
-    return context.kind == 'tool'
+    """Whether `attachment#k` names the run's message's attachments: in a `tool` run, whose one call is the one the
+    person (or the program) that started the run wrote (`tureen decide --image`), and in a run whose record the daemon
+    marked `namesAttachments` (a recipe's run of fixed steps, whose calls its author wrote and whose file variables
+    name what was sent with it: `agent.player`). In any other run a call is a model's, and the handle is unknown
+    there, as any handle the session does not hold: whether a model may pass on what the person attached is not
+    decided (step 3, WP-86)."""
+    return context.kind == 'tool' or context.request.get('namesAttachments') is True
+
+
+def recipe_layer(context) -> Optional[dict]:
+    """The recipe layer a run resolves the roles and allowed models of its calls with: its record's `recipeLayer`,
+    which the daemon writes for a recipe's run (`settings_store`'s `recipe`); None for any other."""
+    layer = context.request.get('recipeLayer')
+    return layer if isinstance(layer, dict) else None
 
 
 def _attachment(context, handle: str) -> Optional[handles.Artifact]:
@@ -588,16 +605,16 @@ def _attachment(context, handle: str) -> Optional[handles.Artifact]:
     return handles.Artifact(handle, artifact_id, media_type, len(data), lambda: data)
 
 
-def _lookup(context) -> handles.Lookup:
+def lookup(context) -> handles.Lookup:
     """The lookup handles are replaced with: the run's session's artifacts, each looked up once, bytes read when
-    wanted (`RunContext.read_artifact`, which reads only what the session holds); in a `tool` run, `attachment#k`
-    too (`attachments_named`)."""
+    wanted (`RunContext.read_artifact`, which reads only what the session holds); where `attachments_named`,
+    `attachment#k` too."""
     found: dict = {}
 
     def reader(artifact_id: str) -> Callable[[], bytes]:
         return lambda: context.read_artifact(artifact_id)[0]
 
-    def lookup(handle: str) -> Optional[handles.Artifact]:
+    def find(handle: str) -> Optional[handles.Artifact]:
         if handle not in found:
             if handle.split('#', 1)[0] == ATTACHMENT:
                 found[handle] = _attachment(context, handle) if attachments_named(context) else None
@@ -606,7 +623,7 @@ def _lookup(context) -> handles.Lookup:
             found[handle] = None if row is None else handles.Artifact(handle, row['id'], row['media_type'],
                                                                       row['size'], reader(row['id']))
         return found[handle]
-    return lookup
+    return find
 
 
 def spent_by(settled: Iterable[Settled]) -> tuple:
@@ -646,10 +663,12 @@ class Executor:
 
     # Writing the calls.
 
-    def write_calls(self, context, calls: Iterable[Any], parent: Optional[str] = None) -> list:
+    def write_calls(self, context, calls: Iterable[Any], parent: Optional[str] = None, filled: bool = False) -> list:
         """Write each call into the run's log, in order; the `Written` calls. Each gets a new id of the log's own,
         whatever id the model gave, and keeps the model's call under Tureen's key as `call` (the chat's way) and the
-        reply's mark as `round`. A call with no name is written with the name ''."""
+        reply's mark as `round`. A call with no name is written with the name ''. With `filled`, calls whose arguments
+        their writer filled already, handles in text among them (a recipe's steps): marked so (`filled`), no
+        `{{handle}}` in their text is read again when they are checked; a `{"ref": handle}` still is."""
         written = []
         round_id = str(uuid.uuid4())
         for call in calls:
@@ -660,8 +679,9 @@ class Executor:
             given = call.get('id') if isinstance(call, dict) else None
             model_id = given if isinstance(given, str) and given else None
             call_id = context.tool_call(name, text, parent=parent,
-                                        metadata=ev.tureen_metadata(call=_model_call(call), round=round_id))
-            written.append(Written(call_id, name, text, model_id, round_id))
+                                        metadata=ev.tureen_metadata(call=_model_call(call), round=round_id,
+                                                                    filled=True if filled else None))
+            written.append(Written(call_id, name, text, model_id, round_id, filled))
         return written
 
     def open_calls(self, context) -> list:
@@ -711,7 +731,7 @@ class Executor:
         """The models the run may use, as (host id or None, model or None) entries: the profile's list narrowed by
         the session's and the request's (`settings_store.allowed`), the list `_allowed` checks a call against."""
         layer = context.request.get('allowedModels')
-        return self.settings.allowed(context.profile, session=self._session(context),
+        return self.settings.allowed(context.profile, session=self._session(context), recipe=recipe_layer(context),
                                      request={'allowedModels': layer} if layer is not None else None)
 
     def binding(self, context, name: str) -> Optional[tuple]:
@@ -721,7 +741,8 @@ class Executor:
         if chosen is not None and self._unfit(context, self._session(context), name, *chosen) is None:
             return chosen
         layer = {key: context.request[key] for key in ('roles', 'allowedModels') if context.request.get(key) is not None}
-        found = self.settings.role_binding(name, self._session(context), request=layer or None).value
+        found = self.settings.role_binding(name, self._session(context), recipe=recipe_layer(context),
+                                           request=layer or None).value
         return (found['hostId'], found['model']) if found else None
 
     def resume(self, context, tools: ToolSet, caller: Optional[Caller] = None) -> Optional[Round]:
@@ -793,7 +814,7 @@ class Executor:
                                    store_artifact=_storer(context), read_artifact=context.read_artifact,
                                    is_allowed=lambda host_id, model: self._allowed(context, session, host_id, model),
                                    caller=caller, resolve_role=lambda name: self._role(context, session, name, found))
-        lookup = _lookup(context)
+        found_handle = lookup(context)
         can_ask = answerable(context.profile, context.request, context.starter_here())
         # A call already asked about was answered by whoever could (a window, after its command went): the answer
         # stands as it would have, and only a new question needs somebody here now.
@@ -811,7 +832,7 @@ class Executor:
             call.confirmed = bool(call.asked.facts.get('confirmed'))
             if call.asked.option not in policy.ALLOWING:
                 if call.asked.option is not None:
-                    self._check(call, tools, tool_context, lookup)
+                    self._check(call, tools, tool_context, found_handle)
                 call.settled = self._unallowed(context, call, call.asked)
                 made -= not call.confirmed
         # Checks next, one call at a time and in order, before any tool starts.
@@ -826,7 +847,7 @@ class Executor:
                 else:
                     call.waits = _LIMIT
                 continue
-            self._check(call, tools, tool_context, lookup, ask_role)
+            self._check(call, tools, tool_context, found_handle, ask_role)
             if call.settled is not None:
                 made -= asked is not None and not call.confirmed
                 continue
@@ -907,10 +928,11 @@ class Executor:
         saying it could not say what the call may do. A role with no model the run may use (`RoleUnbound`) is asked
         about when `ask_role` (the call waits on `_ROLE`), and ends the call so otherwise. A call to a tool the set has switched off
         is checked as any and marked so (`off`), and the policy refuses it (`policy.SWITCHED_OFF`); a name the set
-        does not hold is an unknown tool."""
+        does not hold is an unknown tool. A call its writer filled (`Written.filled`) has no handle in its text
+        replaced: what was put in is not read again."""
         written = call.written
         arguments = _parsed(written.arguments)
-        if written.name in tools and isinstance(arguments, dict):
+        if written.name in tools and isinstance(arguments, dict) and not written.filled:
             try:
                 arguments = handles.resolve_text(arguments, lookup)
             except handles.HandleError as exc:
@@ -1049,7 +1071,7 @@ class Executor:
         """Whether the run may use `model` on `host_id`: allowed by the profile's list, the session's and the
         request's, each that is given."""
         layer = context.request.get('allowedModels')
-        return self.settings.is_allowed(context.profile, host_id, model, session=session,
+        return self.settings.is_allowed(context.profile, host_id, model, session=session, recipe=recipe_layer(context),
                                         request={'allowedModels': layer} if layer is not None else None)
 
     def _role(self, context, session: Optional[dict], name: str, found: Optional[_Log] = None) -> Optional[tuple]:
@@ -1060,7 +1082,8 @@ class Executor:
         if chosen is not None and self._unfit(context, session, name, *chosen) is None:
             return chosen
         layer = {key: context.request[key] for key in ('roles', 'allowedModels') if context.request.get(key) is not None}
-        binding = self.settings.resolve_role(name, context.profile, session=session, request=layer or None).value
+        binding = self.settings.resolve_role(name, context.profile, session=session, recipe=recipe_layer(context),
+                                             request=layer or None).value
         return (binding['hostId'], binding['model']) if binding else None
 
     @staticmethod
@@ -1453,7 +1476,8 @@ class Executor:
                 found.starts[event['toolCallId']] = Written(event['toolCallId'], event['toolCallName'],
                                                             row['content'] or '',
                                                             given if isinstance(given, str) and given else None,
-                                                            mark if isinstance(mark, str) else None)
+                                                            mark if isinstance(mark, str) else None,
+                                                            ours.get('filled') is True)
             elif kind == ev.TOOL_CALL_RESULT:
                 ours = _ours(event)
                 found.results[event['toolCallId']] = event
@@ -1520,4 +1544,4 @@ class Executor:
 
 __all__ = ['ANSWERED_BY_REQUEST', 'APPROVERS', 'Executor', 'LIMIT_FINISH', 'LIMIT_RAISE', 'REMEMBER_RUN',
            'REMEMBER_SESSION', 'ROLE_QUESTION', 'ROLE_SCHEMA', 'Round', 'Settled', 'Written', 'answerable', 'asks_roles',
-           'spent_by', 'typed']
+           'attachments_named', 'lookup', 'recipe_layer', 'spent_by', 'typed']

@@ -7833,3 +7833,58 @@ msgstr "{field}: виправити треба більше, ніж ці {most} 
 #, python-brace-format
 msgid "{field}: a key is never filled, so it may not hold a placeholder."
 msgstr "{field}: ключ ніколи не заповнюється, тому не може містити заповнювач."
+
+#: src/engine/engine.py
+#, python-brace-format
+msgid "This recipe cannot run here: {0}"
+msgstr "Цей рецепт не може виконатися тут: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The answer does not fit the recipe’s result: {0}"
+msgstr "Відповідь не відповідає результату рецепта: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "A call to {0} needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "Виклик {0} потребував відповіді, і ніхто не міг її дати, а рецепт каже тоді завершитися невдачею."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "There is no recipe {0}."
+msgstr "Рецепта {0} немає."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "This recipe cannot run: {0}"
+msgstr "Цей рецепт не може виконатися: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "{field}: name one of the files sent with the run, as attachment#1 for the first."
+msgstr "{field}: назвіть один із файлів, надісланих із запуском, наприклад attachment#1 для першого."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) cannot run: its tool is not among the tools this run may use."
+msgstr "Крок {0} ({1}) не може виконатися: його інструмента немає серед інструментів, які може використовувати цей запуск."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) failed: {2}"
+msgstr "Крок {0} ({1}) не вдався: {2}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "Крок {0} ({1}) потребував відповіді, і ніхто не міг її дати, а рецепт каже тоді завершитися невдачею."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0}, nobody could raise it, and the recipe says to fail then."
+msgstr "Запуск досяг обмеження {0}, ніхто не міг його підняти, а рецепт каже тоді завершитися невдачею."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
+msgstr "Крок {0} ({1}) досяг обмеження {2}, ніхто не міг його підняти, а рецепт каже тоді завершитися невдачею."

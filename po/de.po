@@ -7881,3 +7881,58 @@ msgstr "{field}: Es gibt mehr zu beheben als diese {most} Befunde."
 #, python-brace-format
 msgid "{field}: a key is never filled, so it may not hold a placeholder."
 msgstr "{field}: Ein Schlüssel wird nie gefüllt, darf also keinen Platzhalter enthalten."
+
+#: src/engine/engine.py
+#, python-brace-format
+msgid "This recipe cannot run here: {0}"
+msgstr "Dieses Rezept kann hier nicht laufen: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The answer does not fit the recipe’s result: {0}"
+msgstr "Die Antwort passt nicht zum Ergebnis des Rezepts: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "A call to {0} needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "Ein Aufruf von {0} brauchte eine Antwort, niemand konnte sie geben, und das Rezept sagt, dann abzubrechen."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "There is no recipe {0}."
+msgstr "Es gibt kein Rezept {0}."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "This recipe cannot run: {0}"
+msgstr "Dieses Rezept kann nicht laufen: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "{field}: name one of the files sent with the run, as attachment#1 for the first."
+msgstr "{field}: Nenne eine der Dateien, die mit dem Lauf gesendet wurden, etwa attachment#1 für die erste."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) cannot run: its tool is not among the tools this run may use."
+msgstr "Schritt {0} ({1}) kann nicht laufen: Sein Werkzeug gehört nicht zu den Werkzeugen, die dieser Lauf nutzen darf."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) failed: {2}"
+msgstr "Schritt {0} ({1}) ist fehlgeschlagen: {2}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "Schritt {0} ({1}) brauchte eine Antwort, niemand konnte sie geben, und das Rezept sagt, dann abzubrechen."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0}, nobody could raise it, and the recipe says to fail then."
+msgstr "Der Lauf hat das Limit {0} erreicht, niemand konnte es erhöhen, und das Rezept sagt, dann abzubrechen."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
+msgstr "Schritt {0} ({1}) hat das Limit {2} erreicht, niemand konnte es erhöhen, und das Rezept sagt, dann abzubrechen."

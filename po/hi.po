@@ -7778,3 +7778,58 @@ msgstr "{field}: इन {most} निष्कर्षों से अधि�
 #, python-brace-format
 msgid "{field}: a key is never filled, so it may not hold a placeholder."
 msgstr "{field}: कुंजी कभी भरी नहीं जाती, इसलिए उसमें प्लेसहोल्डर नहीं हो सकता।"
+
+#: src/engine/engine.py
+#, python-brace-format
+msgid "This recipe cannot run here: {0}"
+msgstr "यह रेसिपी यहाँ नहीं चल सकती: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The answer does not fit the recipe’s result: {0}"
+msgstr "उत्तर रेसिपी के परिणाम से मेल नहीं खाता: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "A call to {0} needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "{0} की कॉल को उत्तर चाहिए था और कोई उत्तर नहीं दे सका, और रेसिपी कहती है कि तब विफल हो जाए।"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "There is no recipe {0}."
+msgstr "{0} नाम की कोई रेसिपी नहीं है।"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "This recipe cannot run: {0}"
+msgstr "यह रेसिपी नहीं चल सकती: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "{field}: name one of the files sent with the run, as attachment#1 for the first."
+msgstr "{field}: रन के साथ भेजी गई फ़ाइलों में से एक का नाम दें, जैसे पहली के लिए attachment#1।"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) cannot run: its tool is not among the tools this run may use."
+msgstr "चरण {0} ({1}) नहीं चल सकता: इसका टूल उन टूल में नहीं है जिन्हें यह रन उपयोग कर सकता है।"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) failed: {2}"
+msgstr "चरण {0} ({1}) विफल रहा: {2}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "चरण {0} ({1}) को उत्तर चाहिए था और कोई उत्तर नहीं दे सका, और रेसिपी कहती है कि तब विफल हो जाए।"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0}, nobody could raise it, and the recipe says to fail then."
+msgstr "रन सीमा {0} तक पहुँच गया, कोई उसे बढ़ा नहीं सका, और रेसिपी कहती है कि तब विफल हो जाए।"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
+msgstr "चरण {0} ({1}) सीमा {2} तक पहुँच गया, कोई उसे बढ़ा नहीं सका, और रेसिपी कहती है कि तब विफल हो जाए।"

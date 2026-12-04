@@ -7839,3 +7839,58 @@ msgstr "{field}: há mais a corrigir além destas {most} constatações."
 #, python-brace-format
 msgid "{field}: a key is never filled, so it may not hold a placeholder."
 msgstr "{field}: uma chave nunca é preenchida, por isso não pode conter um marcador."
+
+#: src/engine/engine.py
+#, python-brace-format
+msgid "This recipe cannot run here: {0}"
+msgstr "Esta receita não pode ser executada aqui: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The answer does not fit the recipe’s result: {0}"
+msgstr "A resposta não corresponde ao resultado da receita: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "A call to {0} needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "Uma chamada a {0} precisava de uma resposta e ninguém podia dá-la, e a receita diz para falhar nesse caso."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "There is no recipe {0}."
+msgstr "Não existe a receita {0}."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "This recipe cannot run: {0}"
+msgstr "Esta receita não pode ser executada: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "{field}: name one of the files sent with the run, as attachment#1 for the first."
+msgstr "{field}: indique um dos ficheiros enviados com a execução, como attachment#1 para o primeiro."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) cannot run: its tool is not among the tools this run may use."
+msgstr "O passo {0} ({1}) não pode ser executado: a sua ferramenta não está entre as que esta execução pode usar."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) failed: {2}"
+msgstr "O passo {0} ({1}) falhou: {2}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "O passo {0} ({1}) precisava de uma resposta e ninguém podia dá-la, e a receita diz para falhar nesse caso."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0}, nobody could raise it, and the recipe says to fail then."
+msgstr "A execução atingiu o limite {0}, ninguém o podia aumentar e a receita diz para falhar nesse caso."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
+msgstr "O passo {0} ({1}) atingiu o limite {2}, ninguém o podia aumentar e a receita diz para falhar nesse caso."

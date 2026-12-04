@@ -581,7 +581,7 @@ class RecordTests(unittest.TestCase):
                                            options={'seed': 1}, format={'type': 'object'}, keep_alive='5m',
                                            logprobs=True, top_logprobs=2),
             'agent': rec.request_record('agent', tools=['shell'], folder='~/site', environment={'LANG': 'C'}),
-            'recipe': rec.request_record('recipe', recipe='weekly-report', variables={'week': 48}),
+            'recipe': rec.request_record('recipe', recipe_name='weekly-report', values={'week': 48}),
             'tool': rec.request_record('tool', name='search_collection', arguments={'query': 'x'}),
         }
         self.assertEqual(set(made), set(rec.KINDS))

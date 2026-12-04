@@ -661,7 +661,19 @@ KINDS: dict = {
     'agent': ({'target': _is_target, 'system': CHAT['system'], 'thinking': CHAT['thinking'], 'tools': _strings,
                'preset': _is_text, 'folder': _is_text,
                'environment': lambda v: isinstance(v, dict) and all(isinstance(i, str) for i in v.values())}, ()),
-    'recipe': ({'recipe': _is_text, 'variables': _object}, ('recipe',)),
+    # A recipe's run (`agent.player`): a stored recipe by its `recipeId` or its `recipeName`, or a `document` carried
+    # whole, exactly one of the three, and its variables' `values` (a file variable's, `attachment#k`: the k-th file
+    # of the message). The daemon fills the rest as the run starts, and refuses it from a client: the document of a
+    # stored one, every variable's value, `recipe` (what ran: its `id` when stored, `name`, `format` and `updatedAt`),
+    # `tools` (the session's, narrowed by the recipe's), `thinking`, a prompt's `system`, filled, and what the executor
+    # reads without knowing the kind: `recipeLayer` (the recipe's settings layer) and, for fixed steps,
+    # `namesAttachments` (`attachment#k` names the message's files).
+    'recipe': ({'recipeId': _is_text, 'recipeName': _is_text, 'document': _object, 'values': _object,
+                'recipe': lambda v: (isinstance(v, dict) and set(v) <= {'id', 'name', 'format', 'updatedAt'}
+                                     and _is_text(v.get('name')) and _between(1, 2 ** 31)(v.get('format'))
+                                     and all(_is_text(v[key]) for key in ('id', 'updatedAt') if key in v)),
+                'tools': _strings, 'thinking': CHAT['thinking'], 'system': CHAT['system'], 'recipeLayer': _object,
+                'namesAttachments': lambda v: v is True}, ()),
     'tool': ({'name': _is_text, 'arguments': _object}, ('name',)),
 }
 

@@ -7873,3 +7873,58 @@ msgstr "{field}: υπάρχουν περισσότερα να διορθωθού
 #, python-brace-format
 msgid "{field}: a key is never filled, so it may not hold a placeholder."
 msgstr "{field}: ένα κλειδί δεν συμπληρώνεται ποτέ, οπότε δεν μπορεί να περιέχει σύμβολο κράτησης θέσης."
+
+#: src/engine/engine.py
+#, python-brace-format
+msgid "This recipe cannot run here: {0}"
+msgstr "Αυτή η συνταγή δεν μπορεί να εκτελεστεί εδώ: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The answer does not fit the recipe’s result: {0}"
+msgstr "Η απάντηση δεν ταιριάζει με το αποτέλεσμα της συνταγής: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "A call to {0} needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "Μια κλήση στο {0} χρειαζόταν απάντηση και κανείς δεν μπορούσε να τη δώσει, και η συνταγή λέει τότε να αποτύχει."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "There is no recipe {0}."
+msgstr "Δεν υπάρχει συνταγή {0}."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "This recipe cannot run: {0}"
+msgstr "Αυτή η συνταγή δεν μπορεί να εκτελεστεί: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "{field}: name one of the files sent with the run, as attachment#1 for the first."
+msgstr "{field}: ονομάστε ένα από τα αρχεία που στάλθηκαν με την εκτέλεση, π.χ. attachment#1 για το πρώτο."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) cannot run: its tool is not among the tools this run may use."
+msgstr "Το βήμα {0} ({1}) δεν μπορεί να εκτελεστεί: το εργαλείο του δεν είναι ανάμεσα σε αυτά που μπορεί να χρησιμοποιήσει αυτή η εκτέλεση."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) failed: {2}"
+msgstr "Το βήμα {0} ({1}) απέτυχε: {2}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "Το βήμα {0} ({1}) χρειαζόταν απάντηση και κανείς δεν μπορούσε να τη δώσει, και η συνταγή λέει τότε να αποτύχει."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0}, nobody could raise it, and the recipe says to fail then."
+msgstr "Η εκτέλεση έφτασε το όριο {0}, κανείς δεν μπορούσε να το αυξήσει, και η συνταγή λέει τότε να αποτύχει."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
+msgstr "Το βήμα {0} ({1}) έφτασε το όριο {2}, κανείς δεν μπορούσε να το αυξήσει, και η συνταγή λέει τότε να αποτύχει."

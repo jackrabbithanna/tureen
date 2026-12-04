@@ -227,12 +227,9 @@ def fill(value: Any, values: dict, handle: Optional[Callable[[str], Any]] = None
     `handle`, handles are left as they are (to show what a run would do). RecipeError for a placeholder `values` has
     no value for; whatever `handle` raises, as it is.
 
-    WP-114's player fills a step with its resolver as `handle` and must then hand the executor arguments in which no
-    text handle is left to expand: the executor puts in `{{handle}}` text again for every call it checks
-    (`tools.executor.Executor._check`, `handles.resolve_text`, with no way to be told not to), so a filled text
-    that holds `{{text#1}}` would be read again there. The player's calls need the executor to skip
-    `resolve_text` for them (`resolve_refs` only replaces a whole `{"ref": handle}` object, which filling never
-    makes)."""
+    The player (`agent.player`) fills a step with its resolver as `handle`, and writes its call marked filled
+    (`Executor.write_calls(filled=True)`), so that the executor does not put in `{{handle}}` text again: a filled text
+    that holds `{{text#1}}` reaches the tool as that text. `{"ref": handle}` is still the executor's to replace."""
     def token(match) -> str:
         found = match.group(0)
         placeholder = PLACEHOLDER.fullmatch(found)
@@ -781,7 +778,9 @@ class _Check:
                      reason=shown(error, MOST_REASON))
 
     def _handles(self, field: str, args: Any, made: dict) -> None:
-        """Each handle in a step's arguments names what a step before it made."""
+        """Each handle in a step's arguments names what a step before it may make: one result for each earlier step
+        whose tool makes that kind (any number of images). An upper bound only: a tool may store nothing, and the run
+        (`agent.player`) numbers what its steps stored and fails a step whose handle names nothing."""
         named: list = []
         for value in _walk(args):
             if handles.is_ref(value):

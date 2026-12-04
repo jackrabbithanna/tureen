@@ -1663,25 +1663,30 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             raise invalid('message/messageId: the id is already used', ('message', 'messageId'))
         # The session as this run starts in it: the one stored, or the one the request makes, with the settings it
         # gives it (`sessionSettings`). Its settings are the run's session layer, and the new session's as stored.
-        starting = self._starting_session(session, sent.session_settings, record['kind'])
+        starting = self._starting_session(session, sent.session_settings, kind.session_kind or record['kind'])
         settings = starting['settings'] if starting is not None else None
         record = kind.fill(record, starting)
         keep = self._keeping(record, profile, session)
         if keep is not None:
             record = {**record, 'keep': keep}
-        refusal, code, resolved = None, None, {}
+        # The kind's look at what starts (a recipe's run: its document checked, its values filled, its message
+        # written), and the recipe layer it resolves with.
+        begun = kind.begin(record, message, profile)
+        record, message, recipe, refusal = begun.record, begun.message, begun.recipe, begun.refusal
+        code, resolved = None, {}
         try:
-            resolved = self.settings_store.resolve_all(profile, session=settings,
-                                                    request=_request_layer(record), yes=record.get('yes', ()))
+            if refusal is None:
+                resolved = self.settings_store.resolve_all(profile, session=settings, recipe=recipe,
+                                                        request=_request_layer(record), yes=record.get('yes', ()))
         except MalformedSettings as exc:
             raise invalid(str(exc), ('metadata', rec.EXT)) from None
         except SettingRefused as exc:
-            refusal = str(exc)
+            refusal = str(exc) if exc.layer != 'recipe' else _('This recipe cannot run here: {0}').format(exc)
         if refusal is None:
             layer = _request_layer(record)
             for target in _targets(record):
                 if not self.settings_store.is_allowed(profile, target['hostId'], target['model'],
-                                                   session=settings, request=layer):
+                                                   session=settings, recipe=recipe, request=layer):
                     refusal, code = _('This model is not allowed.'), names.REFUSED
                     break
         if refusal is None:
@@ -1739,7 +1744,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             if refusal is not None:
                 following.append(_status(task_id, context_id, rec.REJECTED, _said(refusal, code)))
             new = None if session is not None else {
-                'kind': record['kind'], 'title': title,
+                'kind': kind.session_kind or record['kind'], 'title': title,
                 'origin': 'window' if keep == rec.HISTORY else PROFILE_ORIGIN.get(profile, 'window'),
                 'settings': sent.session_settings}
             self.run_store.start_run(context_id, task_id, record['kind'], record, first, at, changes=following,
@@ -2047,7 +2052,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         if any('text' not in part for part in message['parts']):
             raise ContentTypeNotSupportedError('A message to a working run holds text only')
         run = self._run_for(row)
-        if run.kind is not None and not run.kind.steerable:
+        if run.kind is not None and not run.kind.steers(row['request']):
             raise UnsupportedOperationError('This kind of run takes no message while it works')
         if (self.run_store.known_messages([message['messageId']]) or message['messageId'] in run.order.messages
                 or message['messageId'] in run.steering_ids()):

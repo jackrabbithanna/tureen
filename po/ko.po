@@ -7642,3 +7642,58 @@ msgstr "{field}: 이 {most}개 외에도 고칠 것이 더 있습니다."
 #, python-brace-format
 msgid "{field}: a key is never filled, so it may not hold a placeholder."
 msgstr "{field}: 키는 채워지지 않으므로 자리표시자를 담을 수 없습니다."
+
+#: src/engine/engine.py
+#, python-brace-format
+msgid "This recipe cannot run here: {0}"
+msgstr "이 레시피는 여기서 실행할 수 없습니다: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The answer does not fit the recipe’s result: {0}"
+msgstr "답변이 레시피의 결과와 맞지 않습니다: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "A call to {0} needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "{0} 호출에 답변이 필요했지만 아무도 답할 수 없었고, 레시피는 그때 실패하라고 합니다."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "There is no recipe {0}."
+msgstr "{0} 레시피가 없습니다."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "This recipe cannot run: {0}"
+msgstr "이 레시피는 실행할 수 없습니다: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "{field}: name one of the files sent with the run, as attachment#1 for the first."
+msgstr "{field}: 실행과 함께 보낸 파일 중 하나를 지정하세요. 첫 번째 파일은 attachment#1입니다."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) cannot run: its tool is not among the tools this run may use."
+msgstr "단계 {0}({1})을(를) 실행할 수 없습니다: 해당 도구가 이 실행이 사용할 수 있는 도구에 없습니다."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) failed: {2}"
+msgstr "단계 {0}({1}) 실패: {2}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "단계 {0}({1})에 답변이 필요했지만 아무도 답할 수 없었고, 레시피는 그때 실패하라고 합니다."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0}, nobody could raise it, and the recipe says to fail then."
+msgstr "실행이 한도 {0}에 도달했지만 아무도 한도를 올릴 수 없었고, 레시피는 그때 실패하라고 합니다."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
+msgstr "단계 {0}({1})이(가) 한도 {2}에 도달했지만 아무도 한도를 올릴 수 없었고, 레시피는 그때 실패하라고 합니다."

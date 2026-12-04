@@ -318,7 +318,7 @@ def _waits_on_calls(context) -> bool:
     return any(item.get('toolCallId') or _ours(item).get('calls') for item in context.asked())
 
 
-def _abandoned(context) -> bool:
+def abandoned(context) -> bool:
     """Whether the answer that opened this stretch walked away from a pause: the run is then stopped."""
     paused = {item['id'] for item in context.asked() if item.get('reason') == ev.PAUSED}
     return any(entry.get('interruptId') in paused and entry.get('status') == ev.CANCELLED for entry in context.resume)
@@ -460,12 +460,12 @@ class AgentKind(RunKind):
 
     def tools(self, record):
         """The tools the run offers the model: those its record switches on."""
-        return agui_tools(self._tool_set(record).wire_tools()) or None
+        return agui_tools(self.tool_set(record).wire_tools()) or None
 
     def title(self, record, message):
         return chat_title(''.join(part['text'] for part in message.get('parts', []) if 'text' in part))
 
-    def _tool_set(self, record):
+    def tool_set(self, record):
         """The run's set: the tools its record switches on that are registered now, and every other registered tool
         switched off. A name no longer registered is left out, and a call to it is settled as unknown."""
         registry = self.app.tools
@@ -475,7 +475,7 @@ class AgentKind(RunKind):
 
     def run(self, context):
         """One stretch; what was sent to the run meanwhile is taken before it ends, so that it is in the log."""
-        if _abandoned(context):
+        if abandoned(context):
             return context.cancelled()
         outcome = self._stretch(context)
         context.steering()
@@ -557,7 +557,7 @@ class AgentKind(RunKind):
 
     def _run(self, context, target):
         app = self.app
-        tools = self._tool_set(context.request)
+        tools = self.tool_set(context.request)
         if context.first:
             context.spent(None, ev.tureen_metadata(asked=False))  # a stop before the host is asked says so
         wire = self._wire(context, tools)
@@ -608,9 +608,7 @@ class AgentKind(RunKind):
             if limited is not None:
                 if limited.ask is not None:
                     return limited.ask
-                with context.keeping():
-                    return close(context, _said_last(context), stretch.spent, limit=limited.limit,
-                                 note=_('Limit reached'))
+                return self._limited(context, limited.limit, stretch.spent)
             warn = stuck_loops.warning_due(history)
             request = self._request(context, stretch, warn, cancel)
             if not isinstance(request, _Request):
@@ -635,8 +633,7 @@ class AgentKind(RunKind):
                 # Said with no call: the answer, unless a message came as it was said; then another turn has it.
                 if context.steering():
                     continue
-                with context.keeping():
-                    return close(context, outcome.text, stretch.spent)
+                return self._answered(context, outcome.text, stretch.spent)
             if outcome is not None:
                 return outcome
 
@@ -847,20 +844,37 @@ class AgentKind(RunKind):
                                       caller=stretch.caller)
         return self._after(context, made, stretch.spent, lambda _context: reply.text)
 
-    @staticmethod
-    def _after(context, made, spent, said):
+    def _after(self, context, made, spent, said):
         """What follows the executor's round `made` (`chat_run.round_end`): the stretch ends to ask, the run ends
         (an approval nobody answered, a limit nobody raised) with `said(context)` as its answer, or None: the model
-        is asked again."""
+        is asked again. A kind built on the loop may end it otherwise (`_round_ended`)."""
         asked, ending = round_end(context, made, spent, spent_by)
         if asked is not None:
             return asked
-        if ending is None:
-            return None
+        ending = self._round_ended(context, made, ending, spent)
+        if ending is None or isinstance(ending, Fail):
+            return ending
         with context.keeping():
             return close(context, said(context), spent, **ending)
 
+    def _round_ended(self, context, made, ending, spent):
+        """What a round that asks nothing more comes to: `ending`, the figures the run completes with, None for the
+        model to be asked again, or a failure (`Fail`). The loop's own: `ending` as `round_end` gave it."""
+        return ending
 
-__all__ = ['AgentKind', 'CONTEXT', 'CONTEXT_FULL', 'CUT_OFF', 'KIND', 'NEAR_FULL', 'NUDGE', 'RULES', 'TURN', 'fullness',
-           'replies', 'request_message', 'request_record', 'send_params', 'sent_thinking', 'snapshot', 'state',
-           'summarised', 'system_prompt', 'too_large', 'turn_of', 'turns']
+    def _limited(self, context, limit, spent):
+        """The run's end at a limit of its requests (turns, the budget) nobody raised: it completes with its last
+        reply that said something. A kind built on the loop may end it otherwise."""
+        with context.keeping():
+            return close(context, _said_last(context), spent, limit=limit, note=_('Limit reached'))
+
+    def _answered(self, context, text, spent):
+        """The run's end on a reply that called nothing: it completes with `text` as its answer. A kind built on the
+        loop may check the answer first."""
+        with context.keeping():
+            return close(context, text, spent)
+
+
+__all__ = ['AgentKind', 'CONTEXT', 'CONTEXT_FULL', 'CUT_OFF', 'KIND', 'NEAR_FULL', 'NUDGE', 'RULES', 'TURN', 'abandoned',
+           'fullness', 'replies', 'request_message', 'request_record', 'send_params', 'sent_thinking', 'snapshot',
+           'state', 'summarised', 'system_prompt', 'too_large', 'turn_of', 'turns']

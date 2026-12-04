@@ -1,5 +1,5 @@
-"""What a client sends to start an agent's run: its request record and message. Pure, and light enough for the
-window to import: nothing of the executor, the providers or the stores."""
+"""What a client sends to start an agent's run, or a recipe's: its request record and message. Pure, and light enough
+for the window to import: nothing of the executor, the providers or the stores."""
 import uuid
 from typing import Iterable, Optional
 
@@ -7,6 +7,7 @@ from ..engine import events as ev
 from ..engine import records as rec
 
 KIND = 'agent'
+RECIPE = 'recipe'
 
 
 def request_record(target: Optional[dict] = None, system: Optional[str] = None, thinking=None,
@@ -35,6 +36,31 @@ def send_params(prompt: str, target: Optional[dict] = None, system: Optional[str
     layer of its first run."""
     return rec.send_params(request_message(prompt, context_id, draft=draft, session_settings=session_settings),
                            request_record(target, system, thinking, tools, preset))
+
+
+def recipe_record(recipe_id: Optional[str] = None, name: Optional[str] = None, document: Optional[dict] = None,
+                  values: Optional[dict] = None) -> dict:
+    """The request record of a recipe's run (`agent.player`): a stored recipe by its id or its name, or a `document`
+    carried whole (exactly one), and its variables' `values`; a file variable's is `attachment#k`, the k-th file of
+    the message (`recipe_message`)."""
+    return rec.request_record(RECIPE, recipe_id=recipe_id, recipe_name=name, document=document, values=values)
+
+
+def recipe_message(files: Iterable[dict] = (), context_id=None, message_id=None,
+                   session_settings: Optional[dict] = None) -> dict:
+    """The message that starts a recipe's run: `files`, the parts its file variables name (`records.raw_part` or
+    `url_part`, in order: the first is `attachment#1`). Its text is the daemon's to write (the recipe's name, or its
+    prompt filled)."""
+    return rec.message(message_id or str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part(RECIPE), *files],
+                       context_id=context_id, metadata=rec.start_metadata(None, session_settings))
+
+
+def recipe_params(recipe_id: Optional[str] = None, name: Optional[str] = None, document: Optional[dict] = None,
+                  values: Optional[dict] = None, files: Iterable[dict] = (), context_id=None,
+                  session_settings: Optional[dict] = None) -> dict:
+    """`SendMessage` params that run a recipe in the session `context_id`, or in a new agent's session."""
+    return rec.send_params(recipe_message(files, context_id, session_settings=session_settings),
+                           recipe_record(recipe_id, name, document, values))
 
 
 def steer_params(task_id: str, context_id: str, text: str) -> dict:

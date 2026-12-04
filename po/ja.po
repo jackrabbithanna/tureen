@@ -7641,3 +7641,58 @@ msgstr "{field}: この {most} 件のほかにも直すべき点があります�
 #, python-brace-format
 msgid "{field}: a key is never filled, so it may not hold a placeholder."
 msgstr "{field}: キーは埋められないため、プレースホルダーを含めることはできません。"
+
+#: src/engine/engine.py
+#, python-brace-format
+msgid "This recipe cannot run here: {0}"
+msgstr "このレシピはここでは実行できません: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The answer does not fit the recipe’s result: {0}"
+msgstr "回答がレシピの結果に合いません: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "A call to {0} needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "{0} の呼び出しには回答が必要でしたが、誰も答えられませんでした。レシピはその場合に失敗するよう指定しています。"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "There is no recipe {0}."
+msgstr "レシピ {0} はありません。"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "This recipe cannot run: {0}"
+msgstr "このレシピは実行できません: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "{field}: name one of the files sent with the run, as attachment#1 for the first."
+msgstr "{field}: 実行と一緒に送られたファイルのいずれかを指定してください（最初のファイルは attachment#1）。"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) cannot run: its tool is not among the tools this run may use."
+msgstr "ステップ {0}（{1}）は実行できません: そのツールはこの実行で使えるツールに含まれていません。"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) failed: {2}"
+msgstr "ステップ {0}（{1}）が失敗しました: {2}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "ステップ {0}（{1}）には回答が必要でしたが、誰も答えられませんでした。レシピはその場合に失敗するよう指定しています。"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0}, nobody could raise it, and the recipe says to fail then."
+msgstr "実行が上限 {0} に達しましたが、誰も上限を上げられませんでした。レシピはその場合に失敗するよう指定しています。"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
+msgstr "ステップ {0}（{1}）が上限 {2} に達しましたが、誰も上限を上げられませんでした。レシピはその場合に失敗するよう指定しています。"

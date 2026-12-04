@@ -7836,3 +7836,58 @@ msgstr "{field}: kuna mengi zaidi ya kurekebisha kuliko matokeo haya {most}."
 #, python-brace-format
 msgid "{field}: a key is never filled, so it may not hold a placeholder."
 msgstr "{field}: ufunguo haujazwi kamwe, hivyo hauwezi kuwa na kishika-nafasi."
+
+#: src/engine/engine.py
+#, python-brace-format
+msgid "This recipe cannot run here: {0}"
+msgstr "Mapishi haya hayawezi kuendeshwa hapa: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The answer does not fit the recipe’s result: {0}"
+msgstr "Jibu halilingani na matokeo ya mapishi: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "A call to {0} needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "Mwito wa {0} ulihitaji jibu na hakuna aliyeweza kulitoa, na mapishi yanasema ishindwe hapo."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "There is no recipe {0}."
+msgstr "Hakuna mapishi {0}."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "This recipe cannot run: {0}"
+msgstr "Mapishi haya hayawezi kuendeshwa: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "{field}: name one of the files sent with the run, as attachment#1 for the first."
+msgstr "{field}: taja mojawapo ya faili zilizotumwa pamoja na uendeshaji, kama attachment#1 kwa ya kwanza."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) cannot run: its tool is not among the tools this run may use."
+msgstr "Hatua {0} ({1}) haiwezi kuendeshwa: zana yake haimo kati ya zana ambazo uendeshaji huu unaweza kutumia."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) failed: {2}"
+msgstr "Hatua {0} ({1}) imeshindwa: {2}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "Hatua {0} ({1}) ilihitaji jibu na hakuna aliyeweza kulitoa, na mapishi yanasema ishindwe hapo."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0}, nobody could raise it, and the recipe says to fail then."
+msgstr "Uendeshaji umefikia kikomo {0}, hakuna aliyeweza kukiongeza, na mapishi yanasema ishindwe hapo."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
+msgstr "Hatua {0} ({1}) imefikia kikomo {2}, hakuna aliyeweza kukiongeza, na mapishi yanasema ishindwe hapo."

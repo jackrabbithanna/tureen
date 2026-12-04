@@ -77,9 +77,22 @@ class Fail:
     metadata: Optional[dict] = None
 
 
+@dataclass
+class Begun:
+    """What a new run starts with once its kind has looked at it (`RunKind.begin`): its record and its message, the
+    recipe layer its settings, roles and allowed models resolve with (`settings_store`'s `recipe`, None for none),
+    and `refusal`, the words a person reads when it may not start (the run is then rejected)."""
+    record: dict
+    message: dict
+    recipe: Optional[dict] = None
+    refusal: Optional[str] = None
+
+
 class RunKind:
     """The base of every kind of run. `name` is one of the request record's kinds (`records.KINDS`)."""
     name: str = ''
+    # The kind of the session a run of this kind makes; None for its own name.
+    session_kind: Optional[str] = None
     # Whether a message sent to a working run is taken (`steering`); a kind that has no use for one says False,
     # and the engine refuses such a message.
     steerable: bool = True
@@ -95,6 +108,15 @@ class RunKind:
         the request leaves out a kind may take from the session's settings, so that the run's own record says what it
         used however the session changes after. By default the record as it was sent."""
         return record
+
+    def begin(self, record: dict, message: dict, profile: str) -> Begun:
+        """After `fill`, before the settings are resolved: the record and message the run starts with, for `profile`,
+        and the recipe layer it resolves with (`Begun`). By default as they are, with none."""
+        return Begun(record, message)
+
+    def steers(self, record: dict) -> bool:
+        """Whether a run of `record` takes a message while it works; by default, whether the kind does."""
+        return self.steerable
 
     def refuse(self, record: dict, settings: dict) -> Optional[str]:
         """Why a well-formed request is not allowed, for a person; None when it is. The run is then rejected."""
