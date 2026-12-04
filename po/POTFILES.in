@@ -148,6 +148,7 @@ src/widgets/answering.py
 src/widgets/approval_card.py
 src/widgets/role_picker.py
 src/widgets/session_guards.py
+src/widgets/mcp_clients.py
 src/widgets/recipe_dialogs.py
 src/widgets/recipe_form.py
 src/widgets/recipe_list.py

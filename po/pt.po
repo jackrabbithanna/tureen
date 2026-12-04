@@ -1506,6 +1506,11 @@ msgstr "{key} deve indicar um servidor e um modelo."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of names, none twice."
+msgstr "{key} deve ser uma lista de nomes, sem nenhum repetido."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "{key} deve ser um número."
 
@@ -1660,6 +1665,14 @@ msgstr "Instruções do agente"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "O que é dito a um agente sobre o seu trabalho, depois das regras que o Tureen lhe dá."
+
+#: src/settings_registry.py
+msgid "Tools switched off for MCP clients"
+msgstr "Ferramentas desligadas para os clientes MCP"
+
+#: src/settings_registry.py
+msgid "The tools programs that reach Tureen over MCP may neither list nor call."
+msgstr "As ferramentas que os programas que chegam ao Tureen por MCP não podem listar nem chamar."
 
 #: src/settings_descriptors.py
 msgid "Command Line"
@@ -4445,6 +4458,42 @@ msgstr "um servidor que foi removido"
 #: src/preferences.py
 msgid "No remembered rules"
 msgstr "Nenhuma regra guardada"
+
+#: src/preferences.py
+msgid "No rules for MCP clients"
+msgstr "Nenhuma regra para os clientes MCP"
+
+#: src/preferences.py
+msgid "MCP Clients"
+msgstr "Clientes MCP"
+
+#: src/preferences.py
+msgid "The tools programs that reach Tureen over MCP may list and call. A client may keep the list it was given for up to a minute."
+msgstr "As ferramentas que os programas que chegam ao Tureen por MCP podem listar e chamar. Um cliente pode guardar a lista recebida até um minuto."
+
+#: src/preferences.py
+msgid "The models an outside client’s calls may use, whatever the client asks for."
+msgstr "Os modelos que as chamadas de um cliente externo podem usar, peça o cliente o que pedir."
+
+#: src/preferences.py
+msgid "For the calls of outside clients alone."
+msgstr "Só para as chamadas de clientes externos."
+
+#: src/preferences.py
+msgid "Counted for each outside client across its calls, which run one at a time."
+msgstr "Contado para cada cliente externo em todas as suas chamadas, que correm uma de cada vez."
+
+#: src/preferences.py
+msgid "Answers kept for outside clients alone. Remove one to be asked again."
+msgstr "Respostas guardadas só para clientes externos. Remova uma para voltar a ser perguntado."
+
+#: src/preferences.py
+msgid "How many tools one outside client may call before its calls are refused."
+msgstr "Quantas ferramentas um cliente externo pode chamar antes de as suas chamadas serem recusadas."
+
+#: src/preferences.py
+msgid "The most one outside client may spend on paid hosts. Empty means no budget."
+msgstr "O máximo que um cliente externo pode gastar em servidores pagos. Vazio significa sem orçamento."
 
 #: src/preferences.py
 msgid "Remove Rule"
@@ -7420,6 +7469,26 @@ msgstr "Todos os modelos"
 #, python-brace-format
 msgid "Remove {0} on {1}"
 msgstr "Remover {0} em {1}"
+
+#: src/widgets/mcp_clients.py
+msgid "Tools for MCP clients"
+msgstr "Ferramentas para clientes MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "Models for MCP clients"
+msgstr "Modelos para clientes MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
+msgstr "Ainda nada é permitido: um cliente externo não pode usar nenhum modelo até ser adicionado um aqui."
+
+#: src/widgets/mcp_clients.py
+msgid "A paid model is allowed: the user of an outside client may approve its use, which may cost money."
+msgstr "Um modelo pago é permitido: o utilizador de um cliente externo pode aprovar o seu uso, o que pode custar dinheiro."
+
+#: src/widgets/mcp_clients.py
+msgid "Every model of every host"
+msgstr "Todos os modelos de todos os servidores"
 
 #: src/agent/loop.py
 #, python-brace-format

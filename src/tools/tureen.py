@@ -46,6 +46,7 @@ from ..lanes import model_key
 from ..providers import ProviderError, RequestCancelled, supports
 from ..providers.transport import ANSWER, CONNECTION, PROTOCOL, STATUS, TIMEOUT
 from . import target as targets
+from .policy import OUTSIDE_MODELS
 from .types import PAID, READ, ROLE, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult
 
 log = logging.getLogger(__name__)
@@ -318,7 +319,9 @@ class ListModels(Tool):
         kind = args.get('kind', 'chat')
         if kind == 'collections':
             return self._collections()
-        none = ToolResult(structured={'kind': kind, 'models': []}, summary='No models are allowed for this run.')
+        words = 'No models are allowed for this run.'
+        none = ToolResult(structured={'kind': kind, 'models': []},
+                          summary=f'{words} {OUTSIDE_MODELS}' if ctx.profile == 'mcp' else words)
         settings = self.settings
         if ctx.is_allowed is None or ctx.profile is None:
             return none
@@ -531,8 +534,9 @@ class _AsksAModel(Tool):
         if missing.reason == targets.OTHER_KIND:
             return f'The role {named} is for {missing.role_kind} models, not {kind} models. {self.name} takes a ' \
                    f'{kind} role, such as {self.role}.'
-        return f'The role {named} is not bound to a model this run may use. Name a model instead, as ' \
-               f'{{"host": host, "name": name}}; list_models with kind "{kind}" lists the models this run may use.'
+        words = f'The role {named} is not bound to a model this run may use. Name a model instead, as ' \
+                f'{{"host": host, "name": name}}; list_models with kind "{kind}" lists the models this run may use.'
+        return f'{words} {OUTSIDE_MODELS}' if ctx.profile == 'mcp' else words
 
     def _usable(self, hosts: list, ctx: ToolContext) -> list:
         """The hosts with a model this run may use, as far as the allowed list says without asking a host: every

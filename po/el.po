@@ -1509,6 +1509,11 @@ msgstr "Το {key} πρέπει να ορίζει διακομιστή και μ
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of names, none twice."
+msgstr "Το {key} πρέπει να είναι λίστα ονομάτων, χωρίς επαναλήψεις."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "Το {key} πρέπει να είναι αριθμός."
 
@@ -1663,6 +1668,14 @@ msgstr "Οδηγίες του πράκτορα"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Τι λέγεται σε έναν πράκτορα για τη δουλειά του, μετά τους κανόνες που του δίνει το Tureen."
+
+#: src/settings_registry.py
+msgid "Tools switched off for MCP clients"
+msgstr "Εργαλεία απενεργοποιημένα για προγράμματα-πελάτες MCP"
+
+#: src/settings_registry.py
+msgid "The tools programs that reach Tureen over MCP may neither list nor call."
+msgstr "Τα εργαλεία που τα προγράμματα που φτάνουν στο Tureen μέσω MCP δεν μπορούν ούτε να απαριθμήσουν ούτε να καλέσουν."
 
 #: src/settings_descriptors.py
 msgid "Command Line"
@@ -4463,6 +4476,42 @@ msgstr "έναν διακομιστή που αφαιρέθηκε"
 #: src/preferences.py
 msgid "No remembered rules"
 msgstr "Δεν υπάρχουν αποθηκευμένοι κανόνες"
+
+#: src/preferences.py
+msgid "No rules for MCP clients"
+msgstr "Κανένας κανόνας για προγράμματα-πελάτες MCP"
+
+#: src/preferences.py
+msgid "MCP Clients"
+msgstr "Προγράμματα-πελάτες MCP"
+
+#: src/preferences.py
+msgid "The tools programs that reach Tureen over MCP may list and call. A client may keep the list it was given for up to a minute."
+msgstr "Τα εργαλεία που μπορούν να απαριθμήσουν και να καλέσουν τα προγράμματα που φτάνουν στο Tureen μέσω MCP. Ένας πελάτης μπορεί να κρατήσει τη λίστα που πήρε έως ένα λεπτό."
+
+#: src/preferences.py
+msgid "The models an outside client’s calls may use, whatever the client asks for."
+msgstr "Τα μοντέλα που μπορούν να χρησιμοποιούν οι κλήσεις ενός εξωτερικού πελάτη, ό,τι κι αν ζητήσει ο πελάτης."
+
+#: src/preferences.py
+msgid "For the calls of outside clients alone."
+msgstr "Μόνο για τις κλήσεις εξωτερικών πελατών."
+
+#: src/preferences.py
+msgid "Counted for each outside client across its calls, which run one at a time."
+msgstr "Μετριέται για κάθε εξωτερικό πελάτη σε όλες τις κλήσεις του, που εκτελούνται μία κάθε φορά."
+
+#: src/preferences.py
+msgid "Answers kept for outside clients alone. Remove one to be asked again."
+msgstr "Απαντήσεις που κρατήθηκαν μόνο για εξωτερικούς πελάτες. Αφαιρέστε μία για να ερωτηθείτε ξανά."
+
+#: src/preferences.py
+msgid "How many tools one outside client may call before its calls are refused."
+msgstr "Πόσα εργαλεία μπορεί να καλέσει ένας εξωτερικός πελάτης πριν απορριφθούν οι κλήσεις του."
+
+#: src/preferences.py
+msgid "The most one outside client may spend on paid hosts. Empty means no budget."
+msgstr "Το μέγιστο που μπορεί να ξοδέψει ένας εξωτερικός πελάτης σε διακομιστές επί πληρωμή. Κενό σημαίνει χωρίς προϋπολογισμό."
 
 #: src/preferences.py
 msgid "Remove Rule"
@@ -7454,6 +7503,26 @@ msgstr "Κάθε μοντέλο"
 #, python-brace-format
 msgid "Remove {0} on {1}"
 msgstr "Αφαίρεση {0} στο {1}"
+
+#: src/widgets/mcp_clients.py
+msgid "Tools for MCP clients"
+msgstr "Εργαλεία για προγράμματα-πελάτες MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "Models for MCP clients"
+msgstr "Μοντέλα για προγράμματα-πελάτες MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
+msgstr "Τίποτα δεν επιτρέπεται ακόμη: ένας εξωτερικός πελάτης δεν μπορεί να χρησιμοποιήσει κανένα μοντέλο μέχρι να προστεθεί ένα εδώ."
+
+#: src/widgets/mcp_clients.py
+msgid "A paid model is allowed: the user of an outside client may approve its use, which may cost money."
+msgstr "Επιτρέπεται ένα μοντέλο επί πληρωμή: ο χρήστης ενός εξωτερικού πελάτη μπορεί να εγκρίνει τη χρήση του, που μπορεί να κοστίσει χρήματα."
+
+#: src/widgets/mcp_clients.py
+msgid "Every model of every host"
+msgstr "Κάθε μοντέλο κάθε διακομιστή"
 
 #: src/agent/loop.py
 #, python-brace-format

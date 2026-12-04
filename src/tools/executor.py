@@ -151,6 +151,7 @@ from gi.repository import Gio
 from ..artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from ..engine import events as ev
 from ..model_summary import amount as _amount
+from ..settings_registry import MCP_TOOLS
 from . import handles, policy
 from .registry import ToolSet
 from .types import ARTIFACT_KINDS, READ, Caller, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk
@@ -166,6 +167,16 @@ SESSION_LIMITS = ('mcp',)
 # The profiles whose run may say it has somebody to answer: a command's, which sends `canAnswer` from a terminal, or
 # `askWindow` (`--ask-window`).
 ANSWERED_BY_REQUEST = ('cli',)
+
+
+def outside_off(tool_context: ToolContext, name: str) -> bool:
+    """Whether a run of an outside client (the `mcp` profile) calls a tool the user switched off for outside
+    clients (`mcp_server.tools`, as the run started with it): the policy refuses it as switched off, whatever path
+    started the run, as the MCP server neither lists nor takes it."""
+    if tool_context.profile != 'mcp':
+        return False
+    off = (tool_context.settings or {}).get(MCP_TOOLS)
+    return isinstance(off, list) and name in off
 
 
 def answerable(profile: str, request: dict, here: bool = True) -> bool:
@@ -929,8 +940,9 @@ class Executor:
         will get them. A handle that cannot be put in ends the call `invalid`, with the code `arguments`. A risk that
         cannot be had ends it `error` with the code `risk`: in the tool's own words when it raised `ToolError`, else
         saying it could not say what the call may do. A role with no model the run may use (`RoleUnbound`) is asked
-        about when `ask_role` (the call waits on `_ROLE`), and ends the call so otherwise. A call to a tool the set has switched off
-        is checked as any and marked so (`off`), and the policy refuses it (`policy.SWITCHED_OFF`); a name the set
+        about when `ask_role` (the call waits on `_ROLE`), and ends the call so otherwise. A call to a tool the set has switched off,
+        or an outside client's to one switched off for them (`outside_off`), is checked as any and marked so (`off`),
+        and the policy refuses it (`policy.SWITCHED_OFF`); a name the set
         does not hold is an unknown tool. A call its writer filled (`Written.filled`) has no handle in its text
         replaced: what was put in is not read again."""
         written = call.written
@@ -957,7 +969,8 @@ class Executor:
         except handles.HandleError as exc:
             call.settled = self._ended(call, ev.ENDED_INVALID, str(exc), code=ARGUMENTS)
             return
-        call.tool, call.arguments, call.off = checked.tool, resolved, tools.is_off(written.name)
+        call.tool, call.arguments = checked.tool, resolved
+        call.off = tools.is_off(written.name) or outside_off(tool_context, written.name)
         try:
             call.risk = as_risk(checked.tool.risk(resolved, tool_context))
         except RoleUnbound as exc:

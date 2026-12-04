@@ -31,7 +31,10 @@ the order they came, on a thread of the session's own; each is answered as it en
 `MOST_CALLS` may wait behind the one running.
 
 `tools/list` is the engine's own call (`engine.tools`): every registered tool in MCP's shape, the same for every
-connection. `tools/call` is one run of kind `tool` (`tool_run.send_params`) with the `mcp` profile, followed by its
+connection, but for those the user switched off for outside clients (`mcp_server.tools`, read at each request, so a
+switch reaches the next list and call with no restart). A tool switched off is not listed, and a call to it is
+refused as one of a tool not registered is; the executor refuses it too, for a run of the `mcp` profile however it
+was started (`executor.outside_off`). `tools/call` is one run of kind `tool` (`tool_run.send_params`) with the `mcp` profile, followed by its
 events; its answer goes once the run has ended. The run's result becomes `content` (the text a model reads, the
 tool's own text parts, each stored image inline up to `INLINE_MOST` bytes and while the answer's line stays under
 `LINE_MOST`, a `resource_link` to it otherwise), `structuredContent` where the tool gave an object, and `isError`. As
@@ -68,6 +71,7 @@ from ..engine.artifacts import read_whole
 from ..engine.errors import (ArtifactNotFoundError, EngineError, InvalidParamsError, InvalidRequestError,
                              MethodNotFoundError, TaskNotCancelableError)
 from ..engine.names import MARKED
+from ..settings_registry import MCP_TOOLS
 from . import jsonrpc
 
 log = logging.getLogger(__name__)
@@ -350,7 +354,7 @@ class Connection:
         if self.agreed is None or self.own is None:
             raise InvalidRequestError('initialize comes first')
         if method == LIST:
-            return {'tools': self.engine.list_tools({})['tools']}
+            return {'tools': self._tools()}
         if method == RESOURCES:
             return {'resources': []}
         if method == TEMPLATES:
@@ -387,7 +391,7 @@ class Connection:
         if method == DISCOVER:
             result: Optional[dict] = {'supportedVersions': list(MODERN), 'capabilities': CAPABILITIES}
         elif method == LIST:
-            result = {'tools': self.engine.list_tools({})['tools']}
+            result = {'tools': self._tools()}
         elif method == RESOURCES:
             result = {'resources': []}
         elif method == TEMPLATES:
@@ -397,6 +401,15 @@ class Connection:
         else:
             result = self._call(message.id, params, self.sessions.lane(name), True)
         return None if result is None else self._complete(method, result)
+
+    def _switched_off(self) -> list:
+        """The tools the user switched off for outside clients, as stored now."""
+        return self.engine.get_settings({'keys': [MCP_TOOLS]})['values'][MCP_TOOLS]['value'] or []
+
+    def _tools(self) -> list:
+        """The tools offered: every registered tool but those switched off."""
+        off = self._switched_off()
+        return [tool for tool in self.engine.list_tools({})['tools'] if tool['name'] not in off]
 
     def _complete(self, method: str, result: dict) -> dict:
         """A second-form result: `resultType`, the server named in `_meta`, and the caching hints where they are
@@ -463,7 +476,7 @@ class Connection:
         if self.caller.marked:
             raise MarkedConnectionError(MARKED_WORDS, {'reason': MARKED})
         registry = self.engine.context.tools if self.engine.context is not None else None
-        if registry is None or name not in registry.names():
+        if registry is None or name not in registry.names() or name in self._switched_off():
             raise InvalidParamsError(f'Unknown tool: {name}')
         _arguments, misfit = registry.tool_set([name]).check_arguments(name, arguments)
         if misfit is not None:

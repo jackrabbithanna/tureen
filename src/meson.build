@@ -161,6 +161,7 @@ tureen_widget_sources = [
   'widgets/answering.py',
   'widgets/role_picker.py',
   'widgets/session_guards.py',
+  'widgets/mcp_clients.py',
   'widgets/recipe_dialogs.py',
   'widgets/recipe_form.py',
   'widgets/recipe_list.py',

@@ -1402,6 +1402,11 @@ msgstr "{key} 必须指定服务器和模型。"
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of names, none twice."
+msgstr "{key} 必须是名称列表，且不能重复。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "{key} 必须是数字。"
 
@@ -1556,6 +1561,14 @@ msgstr "智能体说明"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "在 Tureen 给出的规则之后，告诉智能体的关于其工作的内容。"
+
+#: src/settings_registry.py
+msgid "Tools switched off for MCP clients"
+msgstr "对 MCP 客户端关闭的工具"
+
+#: src/settings_registry.py
+msgid "The tools programs that reach Tureen over MCP may neither list nor call."
+msgstr "通过 MCP 连接 Tureen 的程序既不能列出也不能调用的工具。"
 
 #: src/settings_descriptors.py
 msgid "Command Line"
@@ -4260,6 +4273,42 @@ msgstr "已移除的主机"
 #: src/preferences.py
 msgid "No remembered rules"
 msgstr "没有记住的规则"
+
+#: src/preferences.py
+msgid "No rules for MCP clients"
+msgstr "没有针对 MCP 客户端的规则"
+
+#: src/preferences.py
+msgid "MCP Clients"
+msgstr "MCP 客户端"
+
+#: src/preferences.py
+msgid "The tools programs that reach Tureen over MCP may list and call. A client may keep the list it was given for up to a minute."
+msgstr "通过 MCP 连接 Tureen 的程序可以列出和调用的工具。客户端可将收到的列表保留最多一分钟。"
+
+#: src/preferences.py
+msgid "The models an outside client’s calls may use, whatever the client asks for."
+msgstr "外部客户端的调用可以使用的模型，无论客户端请求什么。"
+
+#: src/preferences.py
+msgid "For the calls of outside clients alone."
+msgstr "仅适用于外部客户端的调用。"
+
+#: src/preferences.py
+msgid "Counted for each outside client across its calls, which run one at a time."
+msgstr "按每个外部客户端的全部调用计算，这些调用逐个运行。"
+
+#: src/preferences.py
+msgid "Answers kept for outside clients alone. Remove one to be asked again."
+msgstr "仅为外部客户端记住的回答。移除一条后将再次询问。"
+
+#: src/preferences.py
+msgid "How many tools one outside client may call before its calls are refused."
+msgstr "外部客户端的调用被拒绝之前，它可以调用的工具次数。"
+
+#: src/preferences.py
+msgid "The most one outside client may spend on paid hosts. Empty means no budget."
+msgstr "一个外部客户端在付费服务器上最多可花费的金额。留空表示没有预算。"
 
 #: src/preferences.py
 msgid "Remove Rule"
@@ -7209,6 +7258,26 @@ msgstr "所有模型"
 #, python-brace-format
 msgid "Remove {0} on {1}"
 msgstr "移除 {1} 上的 {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Tools for MCP clients"
+msgstr "MCP 客户端的工具"
+
+#: src/widgets/mcp_clients.py
+msgid "Models for MCP clients"
+msgstr "MCP 客户端的模型"
+
+#: src/widgets/mcp_clients.py
+msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
+msgstr "尚未允许任何模型：在此添加模型之前，外部客户端不能使用任何模型。"
+
+#: src/widgets/mcp_clients.py
+msgid "A paid model is allowed: the user of an outside client may approve its use, which may cost money."
+msgstr "已允许付费模型：外部客户端的用户可以批准其使用，这可能会产生费用。"
+
+#: src/widgets/mcp_clients.py
+msgid "Every model of every host"
+msgstr "所有服务器的所有模型"
 
 #: src/agent/loop.py
 #, python-brace-format

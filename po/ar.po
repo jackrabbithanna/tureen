@@ -1462,6 +1462,11 @@ msgstr "يجب أن يحدد {key} خادمًا ونموذجًا."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of names, none twice."
+msgstr "يجب أن يكون {key} قائمة أسماء، بلا تكرار."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "يجب أن يكون {key} رقمًا."
 
@@ -1616,6 +1621,14 @@ msgstr "تعليمات الوكيل"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "ما يُقال للوكيل عن عمله، بعد القواعد التي يعطيه إياها Tureen."
+
+#: src/settings_registry.py
+msgid "Tools switched off for MCP clients"
+msgstr "الأدوات المعطّلة لعملاء MCP"
+
+#: src/settings_registry.py
+msgid "The tools programs that reach Tureen over MCP may neither list nor call."
+msgstr "الأدوات التي لا يمكن للبرامج التي تصل إلى Tureen عبر MCP سردها ولا استدعاؤها."
 
 #: src/settings_descriptors.py
 msgid "Command Line"
@@ -4369,6 +4382,42 @@ msgstr "مضيف أُزيل"
 #: src/preferences.py
 msgid "No remembered rules"
 msgstr "لا توجد قواعد محفوظة"
+
+#: src/preferences.py
+msgid "No rules for MCP clients"
+msgstr "لا قواعد لعملاء MCP"
+
+#: src/preferences.py
+msgid "MCP Clients"
+msgstr "عملاء MCP"
+
+#: src/preferences.py
+msgid "The tools programs that reach Tureen over MCP may list and call. A client may keep the list it was given for up to a minute."
+msgstr "الأدوات التي يمكن للبرامج التي تصل إلى Tureen عبر MCP سردها واستدعاؤها. قد يحتفظ العميل بالقائمة التي تلقاها لمدة تصل إلى دقيقة."
+
+#: src/preferences.py
+msgid "The models an outside client’s calls may use, whatever the client asks for."
+msgstr "النماذج التي يمكن لاستدعاءات عميل خارجي استخدامها، أيًّا كان ما يطلبه العميل."
+
+#: src/preferences.py
+msgid "For the calls of outside clients alone."
+msgstr "لاستدعاءات العملاء الخارجيين فقط."
+
+#: src/preferences.py
+msgid "Counted for each outside client across its calls, which run one at a time."
+msgstr "تُحسب لكل عميل خارجي عبر جميع استدعاءاته، التي تعمل واحدًا تلو الآخر."
+
+#: src/preferences.py
+msgid "Answers kept for outside clients alone. Remove one to be asked again."
+msgstr "إجابات محفوظة للعملاء الخارجيين فقط. أزل إحداها ليُسأل مرة أخرى."
+
+#: src/preferences.py
+msgid "How many tools one outside client may call before its calls are refused."
+msgstr "عدد الأدوات التي يمكن لعميل خارجي استدعاؤها قبل أن تُرفض استدعاءاته."
+
+#: src/preferences.py
+msgid "The most one outside client may spend on paid hosts. Empty means no budget."
+msgstr "أقصى ما يمكن لعميل خارجي إنفاقه على الخوادم المدفوعة. الفراغ يعني بلا ميزانية."
 
 #: src/preferences.py
 msgid "Remove Rule"
@@ -7341,6 +7390,26 @@ msgstr "كل النماذج"
 #, python-brace-format
 msgid "Remove {0} on {1}"
 msgstr "إزالة {0} على {1}"
+
+#: src/widgets/mcp_clients.py
+msgid "Tools for MCP clients"
+msgstr "أدوات لعملاء MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "Models for MCP clients"
+msgstr "نماذج لعملاء MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
+msgstr "لا شيء مسموح به بعد: لا يمكن لعميل خارجي استخدام أي نموذج حتى يُضاف واحد هنا."
+
+#: src/widgets/mcp_clients.py
+msgid "A paid model is allowed: the user of an outside client may approve its use, which may cost money."
+msgstr "نموذج مدفوع مسموح به: يمكن لمستخدم عميل خارجي الموافقة على استخدامه، وقد يكلّف ذلك مالًا."
+
+#: src/widgets/mcp_clients.py
+msgid "Every model of every host"
+msgstr "كل نماذج كل الخوادم"
 
 #: src/agent/loop.py
 #, python-brace-format

@@ -33,6 +33,10 @@ DEFAULT_MAX_OUTPUT = 4096
 NOTIFY_APPROVAL = 'notify.approval'
 NOTIFY_RUN_FINISHED = 'notify.run_finished'
 NOTIFY_REPLY_FINISHED = 'notify.reply_finished'
+# The tools outside MCP clients may not list or call (step 5, WP-135), by name; none to start with, so every tool is
+# offered. Read at each request by the MCP server (`mcp.server`), and by the executor for a run of the `mcp` profile.
+# One list for every client and every profile's own work is untouched: Preferences' MCP clients page edits it.
+MCP_TOOLS = 'mcp_server.tools'
 DESCRIPTORS = (
     DEFAULT_MODEL,
     Descriptor(NOTIFY_APPROVAL, 'switch', True,
@@ -65,6 +69,9 @@ DESCRIPTORS = (
                help=lambda: _('How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it '
                               'to the host.'),
                per_profile=True, session=True, group=LIMITS, shown=True),
+    Descriptor(MCP_TOOLS, 'names', [],
+               label=lambda: _('Tools switched off for MCP clients'),
+               help=lambda: _('The tools programs that reach Tureen over MCP may neither list nor call.')),
     Descriptor(AGENT_PROMPT, 'text', DEFAULT_AGENT_PROMPT,
                label=lambda: _('Agent instructions'),
                help=lambda: _('What an agent is told about its work, after the rules Tureen gives it.')),

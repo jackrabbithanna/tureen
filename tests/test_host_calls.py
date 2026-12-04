@@ -445,6 +445,22 @@ class SettingCallTests(HostCase):
         until(lambda: len(found) >= 2)
         self.assertEqual([n['params'] for n in found], [{'keys': [key]}] * 2)
 
+    def test_a_profile_s_own_value_is_read_where_the_call_names_the_profile(self):
+        key = 'limits.max_tool_calls'
+        self.assertEqual(self.call('get_settings', {'keys': [key], 'profile': 'mcp'})['values'][key],
+                         {'value': 50, 'layer': 'profile_default'})
+        self.assertEqual(self.call('set_setting', {'key': key, 'value': 30}), {'changed': True})
+        self.assertEqual(self.call('set_setting', {'key': key, 'value': 7, 'profile': 'mcp'}), {'changed': True})
+        self.assertEqual(self.call('get_settings', {'keys': [key], 'profile': 'mcp'})['values'][key],
+                         {'value': 7, 'layer': 'profile'})
+        # Without a profile, the value for every profile, as the rows for every profile show it.
+        self.assertEqual(self.call('get_settings', {'keys': [key]})['values'][key], {'value': 30, 'layer': 'global'})
+        self.assertEqual(self.call('get_settings', {'keys': [key], 'profile': 'tab'})['values'][key],
+                         {'value': 30, 'layer': 'global'})
+        self.assertEqual(self.call('clear_setting', {'key': key, 'profile': 'mcp'}), {'changed': True})
+        self.assertEqual(self.call('get_settings', {'keys': [key], 'profile': 'mcp'})['values'][key],
+                         {'value': 30, 'layer': 'global'})
+
 
 EXCLUDED: dict = {}
 engine_modes.over_socket(globals(), HostCase, EXCLUDED)

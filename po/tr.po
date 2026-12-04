@@ -1476,6 +1476,11 @@ msgstr "{key} bir sunucu ve bir model belirtmeli."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of names, none twice."
+msgstr "{key} bir ad listesi olmalı ve hiçbir ad iki kez geçmemeli."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "{key} bir sayı olmalı."
 
@@ -1630,6 +1635,14 @@ msgstr "Ajan yönergeleri"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Tureen’in verdiği kurallardan sonra bir ajana işi hakkında söylenenler."
+
+#: src/settings_registry.py
+msgid "Tools switched off for MCP clients"
+msgstr "MCP istemcileri için kapatılan araçlar"
+
+#: src/settings_registry.py
+msgid "The tools programs that reach Tureen over MCP may neither list nor call."
+msgstr "Tureen’e MCP üzerinden ulaşan programların ne listeleyebileceği ne de çağırabileceği araçlar."
 
 #: src/settings_descriptors.py
 msgid "Command Line"
@@ -4402,6 +4415,42 @@ msgstr "kaldırılmış bir sunucu"
 #: src/preferences.py
 msgid "No remembered rules"
 msgstr "Hatırlanan kural yok"
+
+#: src/preferences.py
+msgid "No rules for MCP clients"
+msgstr "MCP istemcileri için kural yok"
+
+#: src/preferences.py
+msgid "MCP Clients"
+msgstr "MCP İstemcileri"
+
+#: src/preferences.py
+msgid "The tools programs that reach Tureen over MCP may list and call. A client may keep the list it was given for up to a minute."
+msgstr "Tureen’e MCP üzerinden ulaşan programların listeleyip çağırabileceği araçlar. Bir istemci aldığı listeyi bir dakikaya kadar saklayabilir."
+
+#: src/preferences.py
+msgid "The models an outside client’s calls may use, whatever the client asks for."
+msgstr "Bir dış istemcinin çağrılarının kullanabileceği modeller; istemci ne isterse istesin."
+
+#: src/preferences.py
+msgid "For the calls of outside clients alone."
+msgstr "Yalnızca dış istemcilerin çağrıları için."
+
+#: src/preferences.py
+msgid "Counted for each outside client across its calls, which run one at a time."
+msgstr "Her dış istemci için tüm çağrıları boyunca sayılır; çağrılar birer birer çalışır."
+
+#: src/preferences.py
+msgid "Answers kept for outside clients alone. Remove one to be asked again."
+msgstr "Yalnızca dış istemciler için saklanan yanıtlar. Yeniden sorulması için birini kaldırın."
+
+#: src/preferences.py
+msgid "How many tools one outside client may call before its calls are refused."
+msgstr "Bir dış istemcinin, çağrıları reddedilmeden önce çağırabileceği araç sayısı."
+
+#: src/preferences.py
+msgid "The most one outside client may spend on paid hosts. Empty means no budget."
+msgstr "Bir dış istemcinin ücretli sunuculara harcayabileceği en fazla tutar. Boş, bütçe yok demektir."
 
 #: src/preferences.py
 msgid "Remove Rule"
@@ -7378,6 +7427,26 @@ msgstr "Tüm modeller"
 #, python-brace-format
 msgid "Remove {0} on {1}"
 msgstr "{1} üzerindeki {0} modelini kaldır"
+
+#: src/widgets/mcp_clients.py
+msgid "Tools for MCP clients"
+msgstr "MCP istemcileri için araçlar"
+
+#: src/widgets/mcp_clients.py
+msgid "Models for MCP clients"
+msgstr "MCP istemcileri için modeller"
+
+#: src/widgets/mcp_clients.py
+msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
+msgstr "Henüz hiçbir şeye izin verilmedi: buraya bir model eklenene kadar bir dış istemci hiçbir model kullanamaz."
+
+#: src/widgets/mcp_clients.py
+msgid "A paid model is allowed: the user of an outside client may approve its use, which may cost money."
+msgstr "Ücretli bir modele izin verildi: bir dış istemcinin kullanıcısı onun kullanımını onaylayabilir, bu da para tutabilir."
+
+#: src/widgets/mcp_clients.py
+msgid "Every model of every host"
+msgstr "Tüm sunucuların tüm modelleri"
 
 #: src/agent/loop.py
 #, python-brace-format

@@ -1,8 +1,8 @@
 """`tureen settings`: Tureen's settings, read from a terminal; they are changed in the window (SS6). `settings list`
 and `settings get KEY` make one Read call, `settings/get`, and print each setting as a row: its key, its value in
 words, where the value comes from (the layer the call names) and its title, as the descriptors give them
-(`settings_registry`). The values are those a profile gets from the built-in defaults and the value set for every
-profile, as Preferences shows them; `--profile` names the profile, the command line's (`cli`) without it. A key no
+(`settings_registry`). The values are those a profile gets from the built-in defaults, the value set for every
+profile and its own, as Preferences shows them; `--profile` names the profile, the command line's (`cli`) without it. A key no
 part declares is bad arguments, said in words.
 
 No setting holds a secret: a host's key is kept in the keyring, never among the settings. With `--json`, the call's

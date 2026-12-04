@@ -1407,6 +1407,11 @@ msgstr "{key} にはサーバーとモデルを指定する必要があります
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of names, none twice."
+msgstr "{key} は名前のリストで、重複があってはいけません。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "{key} は数値である必要があります。"
 
@@ -1561,6 +1566,14 @@ msgstr "エージェントへの指示"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Tureen が与える規則の後に、エージェントに伝える作業についての説明です。"
+
+#: src/settings_registry.py
+msgid "Tools switched off for MCP clients"
+msgstr "MCP クライアントに対してオフにしたツール"
+
+#: src/settings_registry.py
+msgid "The tools programs that reach Tureen over MCP may neither list nor call."
+msgstr "MCP で Tureen に接続するプログラムが一覧にも呼び出しもできないツール。"
 
 #: src/settings_descriptors.py
 msgid "Command Line"
@@ -4267,6 +4280,42 @@ msgstr "削除されたホスト"
 #: src/preferences.py
 msgid "No remembered rules"
 msgstr "記憶されたルールはありません"
+
+#: src/preferences.py
+msgid "No rules for MCP clients"
+msgstr "MCP クライアント用のルールはありません"
+
+#: src/preferences.py
+msgid "MCP Clients"
+msgstr "MCP クライアント"
+
+#: src/preferences.py
+msgid "The tools programs that reach Tureen over MCP may list and call. A client may keep the list it was given for up to a minute."
+msgstr "MCP で Tureen に接続するプログラムが一覧にして呼び出せるツール。クライアントは受け取った一覧を最大 1 分間保持できます。"
+
+#: src/preferences.py
+msgid "The models an outside client’s calls may use, whatever the client asks for."
+msgstr "外部クライアントの呼び出しが使えるモデル。クライアントが何を求めても変わりません。"
+
+#: src/preferences.py
+msgid "For the calls of outside clients alone."
+msgstr "外部クライアントの呼び出しのみが対象です。"
+
+#: src/preferences.py
+msgid "Counted for each outside client across its calls, which run one at a time."
+msgstr "外部クライアントごとに、その呼び出し全体で数えます。呼び出しは 1 つずつ実行されます。"
+
+#: src/preferences.py
+msgid "Answers kept for outside clients alone. Remove one to be asked again."
+msgstr "外部クライアント専用に記憶された回答です。削除すると再び確認されます。"
+
+#: src/preferences.py
+msgid "How many tools one outside client may call before its calls are refused."
+msgstr "外部クライアントの呼び出しが拒否されるまでに呼び出せるツールの数。"
+
+#: src/preferences.py
+msgid "The most one outside client may spend on paid hosts. Empty means no budget."
+msgstr "外部クライアントが有料サーバーに使える上限額。空欄は予算なしを意味します。"
 
 #: src/preferences.py
 msgid "Remove Rule"
@@ -7223,6 +7272,26 @@ msgstr "すべてのモデル"
 #, python-brace-format
 msgid "Remove {0} on {1}"
 msgstr "{1} の {0} を削除"
+
+#: src/widgets/mcp_clients.py
+msgid "Tools for MCP clients"
+msgstr "MCP クライアント用のツール"
+
+#: src/widgets/mcp_clients.py
+msgid "Models for MCP clients"
+msgstr "MCP クライアント用のモデル"
+
+#: src/widgets/mcp_clients.py
+msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
+msgstr "まだ何も許可されていません。ここでモデルを追加するまで、外部クライアントはどのモデルも使えません。"
+
+#: src/widgets/mcp_clients.py
+msgid "A paid model is allowed: the user of an outside client may approve its use, which may cost money."
+msgstr "有料モデルが許可されています。外部クライアントの利用者がその使用を承認でき、費用がかかる場合があります。"
+
+#: src/widgets/mcp_clients.py
+msgid "Every model of every host"
+msgstr "すべてのサーバーのすべてのモデル"
 
 #: src/agent/loop.py
 #, python-brace-format

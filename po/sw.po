@@ -1495,6 +1495,11 @@ msgstr "{key} lazima itaje seva na modeli."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of names, none twice."
+msgstr "{key} lazima iwe orodha ya majina, bila jina kurudiwa."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "{key} lazima iwe nambari."
 
@@ -1649,6 +1654,14 @@ msgstr "Maelekezo ya wakala"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Kile wakala anaambiwa kuhusu kazi yake, baada ya kanuni anazopewa na Tureen."
+
+#: src/settings_registry.py
+msgid "Tools switched off for MCP clients"
+msgstr "Zana zilizozimwa kwa wateja wa MCP"
+
+#: src/settings_registry.py
+msgid "The tools programs that reach Tureen over MCP may neither list nor call."
+msgstr "Zana ambazo programu zinazofikia Tureen kupitia MCP haziwezi kuorodhesha wala kuita."
 
 #: src/settings_descriptors.py
 msgid "Command Line"
@@ -4436,6 +4449,42 @@ msgstr "seva iliyoondolewa"
 #: src/preferences.py
 msgid "No remembered rules"
 msgstr "Hakuna kanuni zilizohifadhiwa"
+
+#: src/preferences.py
+msgid "No rules for MCP clients"
+msgstr "Hakuna kanuni kwa wateja wa MCP"
+
+#: src/preferences.py
+msgid "MCP Clients"
+msgstr "Wateja wa MCP"
+
+#: src/preferences.py
+msgid "The tools programs that reach Tureen over MCP may list and call. A client may keep the list it was given for up to a minute."
+msgstr "Zana ambazo programu zinazofikia Tureen kupitia MCP zinaweza kuorodhesha na kuita. Mteja anaweza kuhifadhi orodha aliyopewa kwa hadi dakika moja."
+
+#: src/preferences.py
+msgid "The models an outside client’s calls may use, whatever the client asks for."
+msgstr "Modeli ambazo miito ya mteja wa nje inaweza kutumia, chochote mteja anachoomba."
+
+#: src/preferences.py
+msgid "For the calls of outside clients alone."
+msgstr "Kwa miito ya wateja wa nje pekee."
+
+#: src/preferences.py
+msgid "Counted for each outside client across its calls, which run one at a time."
+msgstr "Huhesabiwa kwa kila mteja wa nje katika miito yake yote, inayoendeshwa moja baada ya nyingine."
+
+#: src/preferences.py
+msgid "Answers kept for outside clients alone. Remove one to be asked again."
+msgstr "Majibu yaliyohifadhiwa kwa wateja wa nje pekee. Ondoa moja ili uulizwe tena."
+
+#: src/preferences.py
+msgid "How many tools one outside client may call before its calls are refused."
+msgstr "Idadi ya zana ambazo mteja wa nje anaweza kuita kabla miito yake haijakataliwa."
+
+#: src/preferences.py
+msgid "The most one outside client may spend on paid hosts. Empty means no budget."
+msgstr "Kiasi cha juu ambacho mteja wa nje anaweza kutumia kwenye seva za kulipia. Tupu inamaanisha hakuna bajeti."
 
 #: src/preferences.py
 msgid "Remove Rule"
@@ -7417,6 +7466,26 @@ msgstr "Kila modeli"
 #, python-brace-format
 msgid "Remove {0} on {1}"
 msgstr "Ondoa {0} kwenye {1}"
+
+#: src/widgets/mcp_clients.py
+msgid "Tools for MCP clients"
+msgstr "Zana za wateja wa MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "Models for MCP clients"
+msgstr "Modeli za wateja wa MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
+msgstr "Bado hakuna kinachoruhusiwa: mteja wa nje hawezi kutumia modeli yoyote hadi moja iongezwe hapa."
+
+#: src/widgets/mcp_clients.py
+msgid "A paid model is allowed: the user of an outside client may approve its use, which may cost money."
+msgstr "Modeli ya kulipia imeruhusiwa: mtumiaji wa mteja wa nje anaweza kuidhinisha matumizi yake, jambo linaloweza kugharimu pesa."
+
+#: src/widgets/mcp_clients.py
+msgid "Every model of every host"
+msgstr "Kila modeli ya kila seva"
 
 #: src/agent/loop.py
 #, python-brace-format

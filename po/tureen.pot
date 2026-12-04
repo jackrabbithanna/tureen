@@ -1393,6 +1393,11 @@ msgstr ""
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of names, none twice."
+msgstr ""
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr ""
 
@@ -1546,6 +1551,14 @@ msgstr ""
 
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Tools switched off for MCP clients"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "The tools programs that reach Tureen over MCP may neither list nor call."
 msgstr ""
 
 #: src/settings_descriptors.py
@@ -4255,6 +4268,42 @@ msgstr ""
 
 #: src/preferences.py
 msgid "No remembered rules"
+msgstr ""
+
+#: src/preferences.py
+msgid "No rules for MCP clients"
+msgstr ""
+
+#: src/preferences.py
+msgid "MCP Clients"
+msgstr ""
+
+#: src/preferences.py
+msgid "The tools programs that reach Tureen over MCP may list and call. A client may keep the list it was given for up to a minute."
+msgstr ""
+
+#: src/preferences.py
+msgid "The models an outside client’s calls may use, whatever the client asks for."
+msgstr ""
+
+#: src/preferences.py
+msgid "For the calls of outside clients alone."
+msgstr ""
+
+#: src/preferences.py
+msgid "Counted for each outside client across its calls, which run one at a time."
+msgstr ""
+
+#: src/preferences.py
+msgid "Answers kept for outside clients alone. Remove one to be asked again."
+msgstr ""
+
+#: src/preferences.py
+msgid "How many tools one outside client may call before its calls are refused."
+msgstr ""
+
+#: src/preferences.py
+msgid "The most one outside client may spend on paid hosts. Empty means no budget."
 msgstr ""
 
 #: src/preferences.py
@@ -7205,6 +7254,26 @@ msgstr ""
 #: src/widgets/session_guards.py
 #, python-brace-format
 msgid "Remove {0} on {1}"
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "Tools for MCP clients"
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "Models for MCP clients"
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "A paid model is allowed: the user of an outside client may approve its use, which may cost money."
+msgstr ""
+
+#: src/widgets/mcp_clients.py
+msgid "Every model of every host"
 msgstr ""
 
 #: src/agent/loop.py

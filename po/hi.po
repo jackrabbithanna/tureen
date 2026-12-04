@@ -1464,6 +1464,11 @@ msgstr "{key} में एक सर्वर और एक मॉडल हो
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of names, none twice."
+msgstr "{key} नामों की सूची होनी चाहिए, कोई भी दो बार नहीं।"
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a number."
 msgstr "{key} एक संख्या होना चाहिए।"
 
@@ -1618,6 +1623,14 @@ msgstr "एजेंट के निर्देश"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "किसी एजेंट को उसके काम के बारे में क्या बताया जाता है, Tureen के दिए नियमों के बाद।"
+
+#: src/settings_registry.py
+msgid "Tools switched off for MCP clients"
+msgstr "MCP क्लाइंट के लिए बंद किए गए टूल"
+
+#: src/settings_registry.py
+msgid "The tools programs that reach Tureen over MCP may neither list nor call."
+msgstr "वे टूल जिन्हें MCP से Tureen तक पहुँचने वाले प्रोग्राम न सूचीबद्ध कर सकते हैं न कॉल कर सकते हैं।"
 
 #: src/settings_descriptors.py
 msgid "Command Line"
@@ -4383,6 +4396,42 @@ msgstr "हटाया गया होस्ट"
 #: src/preferences.py
 msgid "No remembered rules"
 msgstr "कोई याद रखा गया नियम नहीं"
+
+#: src/preferences.py
+msgid "No rules for MCP clients"
+msgstr "MCP क्लाइंट के लिए कोई नियम नहीं"
+
+#: src/preferences.py
+msgid "MCP Clients"
+msgstr "MCP क्लाइंट"
+
+#: src/preferences.py
+msgid "The tools programs that reach Tureen over MCP may list and call. A client may keep the list it was given for up to a minute."
+msgstr "वे टूल जिन्हें MCP से Tureen तक पहुँचने वाले प्रोग्राम सूचीबद्ध और कॉल कर सकते हैं। कोई क्लाइंट मिली हुई सूची को एक मिनट तक रख सकता है।"
+
+#: src/preferences.py
+msgid "The models an outside client’s calls may use, whatever the client asks for."
+msgstr "वे मॉडल जिनका उपयोग किसी बाहरी क्लाइंट की कॉल कर सकती हैं, क्लाइंट चाहे जो माँगे।"
+
+#: src/preferences.py
+msgid "For the calls of outside clients alone."
+msgstr "केवल बाहरी क्लाइंट की कॉल के लिए।"
+
+#: src/preferences.py
+msgid "Counted for each outside client across its calls, which run one at a time."
+msgstr "हर बाहरी क्लाइंट के लिए उसकी सभी कॉल में गिना जाता है, जो एक-एक करके चलती हैं।"
+
+#: src/preferences.py
+msgid "Answers kept for outside clients alone. Remove one to be asked again."
+msgstr "केवल बाहरी क्लाइंट के लिए रखे गए उत्तर। फिर से पूछे जाने के लिए किसी एक को हटाएँ।"
+
+#: src/preferences.py
+msgid "How many tools one outside client may call before its calls are refused."
+msgstr "कोई बाहरी क्लाइंट कितने टूल कॉल कर सकता है, इससे पहले कि उसकी कॉल अस्वीकार हों।"
+
+#: src/preferences.py
+msgid "The most one outside client may spend on paid hosts. Empty means no budget."
+msgstr "कोई बाहरी क्लाइंट सशुल्क सर्वरों पर अधिकतम कितना खर्च कर सकता है। खाली का अर्थ है कोई बजट नहीं।"
 
 #: src/preferences.py
 msgid "Remove Rule"
@@ -7359,6 +7408,26 @@ msgstr "सभी मॉडल"
 #, python-brace-format
 msgid "Remove {0} on {1}"
 msgstr "{1} पर {0} हटाएँ"
+
+#: src/widgets/mcp_clients.py
+msgid "Tools for MCP clients"
+msgstr "MCP क्लाइंट के लिए टूल"
+
+#: src/widgets/mcp_clients.py
+msgid "Models for MCP clients"
+msgstr "MCP क्लाइंट के लिए मॉडल"
+
+#: src/widgets/mcp_clients.py
+msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
+msgstr "अभी कुछ भी अनुमत नहीं है: जब तक यहाँ कोई मॉडल नहीं जोड़ा जाता, बाहरी क्लाइंट किसी मॉडल का उपयोग नहीं कर सकता।"
+
+#: src/widgets/mcp_clients.py
+msgid "A paid model is allowed: the user of an outside client may approve its use, which may cost money."
+msgstr "एक सशुल्क मॉडल अनुमत है: किसी बाहरी क्लाइंट का उपयोगकर्ता उसके उपयोग को स्वीकृत कर सकता है, जिसमें पैसे लग सकते हैं।"
+
+#: src/widgets/mcp_clients.py
+msgid "Every model of every host"
+msgstr "सभी सर्वरों के सभी मॉडल"
 
 #: src/agent/loop.py
 #, python-brace-format

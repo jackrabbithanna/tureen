@@ -34,6 +34,7 @@ from src.engine.calls import EngineService
 from src.engine.errors import EngineError, InvalidParamsError, SessionNotFoundError, UnsupportedOperationError
 from src.engine.server import Server
 from src.mcp import jsonrpc, server as mcp_server
+from src.settings_registry import MCP_TOOLS
 from src.tools import executor
 from test_tool_run import NETWORK_CALL, PRIVATE_CALL, PRODUCT, ToolCase
 from tool_kit import handle_tools
@@ -215,6 +216,24 @@ class ListTests(McpCase):
                                       kit[tool['name']].output_schema))
         self.assertEqual(tools, self.engine.list_tools()['tools'])
 
+    def test_a_tool_switched_off_is_not_listed_and_is_refused_as_unknown_until_switched_on_again(self):
+        client = self.client()
+        self.db.settings.set(MCP_TOOLS, ['kit_read', 'generate_text', 'gone_tool'])
+        names = [tool['name'] for tool in client.result('tools/list')['tools']]
+        self.assertEqual(names, [name for name in [*PRODUCT, *self.kit, *self.handles]
+                                 if name not in ('kit_read', 'generate_text')])
+        for name, arguments in (('kit_read', {'key': 'a'}), ('generate_text', {'prompt': 'Hi'})):
+            with self.subTest(tool=name):
+                self.assertEqual(client.tool(name, arguments)['error'],
+                                 {'code': -32602, 'message': f'Unknown tool: {name}'})
+        self.assertEqual((self.runs(), self.kit['kit_read'].calls), (0, []))
+        # The engine's own list, which other profiles read, is every tool still.
+        self.assertIn('kit_read', [tool['name'] for tool in self.engine.list_tools()['tools']])
+        # Switched on again: the next list and call of the same connection have it, with no restart.
+        self.db.settings.set(MCP_TOOLS, ['generate_text'])
+        self.assertIn('kit_read', [tool['name'] for tool in client.result('tools/list')['tools']])
+        self.assertFalse(client.tool('kit_read', {'key': 'a'})['result']['isError'])
+
 
 class CallTests(McpCase):
     def test_a_call_of_each_kit_tool_is_one_tool_run_of_the_mcp_profile(self):
@@ -264,6 +283,20 @@ class CallTests(McpCase):
             with self.subTest(params=params):
                 self.assertEqual(client.call('tools/call', params)['error']['code'], -32602)
         self.assertEqual((self.runs(), self.kit['kit_read'].calls), (0, []))
+
+    def test_with_no_model_allowed_generate_text_is_refused_in_words_that_say_where_to_allow_one(self):
+        self.assertEqual(self.db.settings.allowed_models('mcp'), [])
+        client = self.client()
+        for arguments in ({'prompt': 'Hi'}, {'prompt': 'Hi', 'model': {'host': 'a41d', 'name': 'one'}}):
+            with self.subTest(arguments=arguments):
+                result = client.tool('generate_text', arguments)['result']
+                self.assertTrue(result['isError'])
+                self.assertTrue(words({'result': result}).endswith(
+                    'The user allows the models outside clients may use in Tureen’s Preferences, on the MCP Clients '
+                    'page.'), result)
+        listed = client.tool('list_models', {})['result']
+        self.assertEqual(listed['structuredContent'], {'kind': 'chat', 'models': []})
+        self.assertIn('on the MCP Clients page', words({'result': listed}))
 
     def test_a_call_s_task_is_ignored_and_it_runs_as_any(self):
         # 2025-11-25, basic/utilities/tasks, "Task Support and Handling": a receiver that does not declare the

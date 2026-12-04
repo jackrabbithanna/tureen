@@ -25,6 +25,7 @@ from src.engine.errors import (ClientNotPermittedError, EngineError, InvalidPara
                                UnsupportedOperationError)
 from src.engine.server import Server
 from src.run_store import RunStoreError
+from src.settings_registry import MCP_TOOLS
 from src.tools import NETWORK, PAID, READ, Risk, Tool, ToolError, ToolResult
 from src.tools import executor as executor_module
 from src.tools.executor import APPROVERS, LIMIT_FINISH, LIMIT_RAISE, Executor
@@ -369,6 +370,29 @@ class RefusedTests(ExecutorCase):
         self.assertEqual(stored[0][1], 'The model m is not among the allowed models, so kit_choose may not use it. '
                                          'list_models lists the models this run may use.')
         self.assertEqual(len(self.kit['kit_choose'].calls), 1)
+
+    def test_an_outside_client_is_told_where_its_models_are_allowed(self):
+        record = {**TOOL, 'allowedModels': [{'hostId': 'b52e', 'model': 'other'}]}
+        (settled,), stored, _items = self.one([call('kit_choose', {'prompt': 'p', 'host': 'a41d'})], record, 'mcp')
+        self.assertEqual((settled.ending, settled.code), ('refused', 'model'))
+        self.assertEqual(stored[0][1], 'The model m is not among the allowed models, so kit_choose may not use it. '
+                                       'list_models lists the models this run may use. The user allows the models '
+                                       'outside clients may use in Tureen’s Preferences, on the MCP Clients page.')
+
+    def test_a_tool_switched_off_for_outside_clients_is_refused_to_them_alone(self):
+        self.db.settings.set(MCP_TOOLS, ['kit_read'])
+        (settled,), stored, _items = self.one([call('kit_read', {'key': 'a'})], profile='mcp')
+        self.assertEqual((settled.ending, settled.code), ('refused', 'switched_off'))
+        self.assertEqual(stored[0][1], 'The tool kit_read is switched off.')
+        self.assertEqual(self.kit['kit_read'].calls, [])
+        for profile in ('tab', 'cli', 'agent'):
+            with self.subTest(profile=profile):
+                (settled,), _stored, _items = self.one([call('kit_read', {'key': profile})], profile=profile)
+                self.assertEqual(settled.ending, 'ok')
+        # Read as each run starts: switched on again, the next run's call runs.
+        self.db.settings.set(MCP_TOOLS, [])
+        (settled,), _stored, _items = self.one([call('kit_read', {'key': 'b'})], profile='mcp')
+        self.assertEqual(settled.ending, 'ok')
 
     def test_with_nobody_to_ask_the_refusal_says_so(self):
         self.assertEqual(APPROVERS, {'tab': True, 'agent': True, 'cli': False, 'mcp': False})
