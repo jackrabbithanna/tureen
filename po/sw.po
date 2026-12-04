@@ -7891,3 +7891,249 @@ msgstr "Uendeshaji umefikia kikomo {0}, hakuna aliyeweza kukiongeza, na mapishi 
 #, python-brace-format
 msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
 msgstr "Hatua {0} ({1}) imefikia kikomo {2}, hakuna aliyeweza kukiongeza, na mapishi yanasema ishindwe hapo."
+
+#: src/widgets/recipe_dialogs.py
+msgid "Asking and limits"
+msgstr "Kuuliza na mipaka"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "Bound by the recipe: {0} on {1}"
+msgstr "Imefungwa na mapishi: {0} kwenye {1}"
+
+#: src/widgets/recipe_form.py
+msgid "Changes"
+msgstr "Hubadilisha"
+
+#: src/widgets/recipe_form.py
+msgid "Choose File…"
+msgstr "Chagua faili…"
+
+#: src/widgets/recipe_list.py
+msgid "Delete Recipe?"
+msgstr "Futa mapishi?"
+
+#: src/widgets/recipe_list.py
+msgid "Delete…"
+msgstr "Futa…"
+
+#: src/widgets/recipe_list.py
+msgid "Enter a new name for this recipe."
+msgstr "Weka jina jipya la mapishi haya."
+
+#: src/export.py
+msgid "Export Recipe"
+msgstr "Hamisha mapishi"
+
+#: src/widgets/recipe_form.py
+msgid "File"
+msgstr "Faili"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Form"
+msgstr "Muundo"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import"
+msgstr "Leta"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import Recipe"
+msgstr "Leta mapishi"
+
+#: src/widgets/recipe_list.py
+msgid "Import Recipe…"
+msgstr "Leta mapishi…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Label"
+msgstr "Lebo"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "Make {0} a variable"
+msgstr "Fanya {0} kuwa kigeu"
+
+#: src/widgets/recipe_form.py
+msgid "No file chosen"
+msgstr "Hakuna faili iliyochaguliwa"
+
+#: src/widgets/recipe_form.py
+msgid "Number"
+msgstr "Namba"
+
+#: src/widgets/agent_view.py
+msgid "Only a finished run with a call that succeeded can be saved as steps."
+msgstr "Ni uendeshaji uliokamilika wenye mwito uliofaulu pekee unaoweza kuhifadhiwa kama hatua."
+
+#: src/widgets/recipe_list.py
+#, python-brace-format
+msgid "Permanently delete the recipe “{0}”?"
+msgstr "Futa kabisa mapishi “{0}”?"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Recipe"
+msgstr "Mapishi"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe actions"
+msgstr "Vitendo vya mapishi"
+
+#: src/export.py
+msgid "Recipe exported"
+msgstr "Mapishi yamehamishwa"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe imported"
+msgstr "Mapishi yameletwa"
+
+#: src/widgets/agent_view.py
+msgid "Recipe saved"
+msgstr "Mapishi yamehifadhiwa"
+
+#: src/widgets/recipe_list.py
+msgid "Recipes"
+msgstr "Mapishi"
+
+#: src/widgets/recipe_list.py
+msgid "Rename Recipe"
+msgstr "Badilisha jina la mapishi"
+
+#: src/widgets/recipe_list.py
+msgid "Rename…"
+msgstr "Badilisha jina…"
+
+#: src/widgets/agent_view.py
+msgid "Save Run as Recipe…"
+msgstr "Hifadhi uendeshaji kama mapishi…"
+
+#: src/widgets/agent_view.py
+msgid "Save Task as Recipe…"
+msgstr "Hifadhi kazi kama mapishi…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Save as Recipe"
+msgstr "Hifadhi kama mapishi"
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, which no saved step made: the result of a call that is not kept, or of an earlier run. These steps cannot be saved as a recipe."
+msgstr "Hatua {0} ({1}) inatumia {2}, ambayo hakuna hatua iliyohifadhiwa iliyoitengeneza: tokeo la mwito usiohifadhiwa, au la uendeshaji wa awali. Hatua hizi haziwezi kuhifadhiwa kama mapishi."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Step {0}: {1}"
+msgstr "Hatua {0}: {1}"
+
+#: src/widgets/recipe_form.py
+msgid "Steps"
+msgstr "Hatua"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one here, or the run asks for one when it needs it."
+msgstr "Jukumu {0} halina modeli. Chagua moja hapa, au uendeshaji utaomba moja unapoihitaji."
+
+
+#: src/export.py
+msgid "This file is not JSON."
+msgstr "Faili hili si JSON."
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is not JSON: line {0}, column {1}."
+msgstr "Faili hili si JSON: mstari {0}, safu {1}."
+
+#: src/export.py
+msgid "This file is not text in UTF-8."
+msgstr "Faili hili si maandishi ya UTF-8."
+
+#: src/widgets/recipe_list.py
+msgid "This recipe no longer exists."
+msgstr "Mapishi haya hayapo tena."
+
+#: src/widgets/recipe_form.py
+msgid "Tightens"
+msgstr "Hubana"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Variable name"
+msgstr "Jina la kigeu"
+
+#: src/widgets/recipe_form.py
+msgid "Variables"
+msgstr "Vigeu"
+
+#: src/widgets/recipe_form.py
+msgid "What the checks found"
+msgstr "Kile ukaguzi ulichopata"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Write {{name}} where a value is to be given when the recipe runs: each one becomes a variable."
+msgstr "Andika {{name}} mahali ambapo thamani itatolewa mapishi yanapoendeshwa: kila moja inakuwa kigeu."
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0} on {1}"
+msgstr "{0} kwenye {1}"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "{0}, by default {1}"
+msgstr "{0}, chaguo-msingi {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0}, was {1}"
+msgstr "{0}, awali {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{field}: write a number."
+msgstr "{field}: andika namba."
+
+#: src/widgets/agent_view.py
+msgid "A recipe’s fixed steps ran here: their arguments were filled in, so this run cannot be saved as steps again."
+msgstr "Hatua thabiti za mapishi ziliendeshwa hapa: hoja zake zilijazwa, kwa hivyo uendeshaji huu hauwezi kuhifadhiwa tena kama hatua."
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, but step {3} ({4}) stored results whose handles are not known, so a recipe could not number it. These steps cannot be saved as a recipe."
+msgstr "Hatua {0} ({1}) inatumia {2}, lakini hatua {3} ({4}) ilihifadhi matokeo ambayo vitambulisho vyake havijulikani, kwa hivyo mapishi hayangeweza kuipa namba. Hatua hizi haziwezi kuhifadhiwa kama mapishi."
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}): the argument {2} holds {3} as it was written, which a recipe would read as a variable. Make the argument a variable, or these steps cannot be saved as a recipe."
+msgstr "Hatua {0} ({1}): hoja {2} ina {3} kama ilivyoandikwa, ambayo mapishi yangeisoma kama kigeu. Fanya hoja kuwa kigeu, la sivyo hatua hizi haziwezi kuhifadhiwa kama mapishi."
+
+#: src/widgets/recipe_form.py
+msgid "The role orchestrator has no model, and a prompt’s run asks it first: choose a model for it here to run this recipe."
+msgstr "Jukumu orchestrator halina modeli, na uendeshaji wa maagizo huliuliza kwanza: chagua modeli yake hapa ili kuendesha mapishi haya."
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a recipe."
+msgstr "Faili hili ni kubwa kuliko KiB {0}: haliwezi kuwa mapishi."
+
+#: src/export.py
+msgid "This file is not a recipe."
+msgstr "Faili hili si mapishi."
+
+#: src/widgets/agent_view.py
+msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
+msgstr "Mapishi haya yamebadilika tangu yalipoonyeshwa. Yanaonyeshwa tena kama yalivyo sasa: yakague kisha uyaendeshe tena."
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are switched off: {0}"
+msgstr "Mapishi haya yanahitaji zana ambazo zimezimwa: {0}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: the file {0} could not be read: {1}"
+msgstr "{field}: faili {0} halikuweza kusomwa: {1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{field}: {0} ni kubwa kuliko {1}, kiwango cha juu cha faili inayotumwa kwa Tureen."

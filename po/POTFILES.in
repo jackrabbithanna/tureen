@@ -6,6 +6,7 @@ src/activity_window.ui
 src/agent/loop.py
 src/agent/player.py
 src/agent/recipe.py
+src/agent/saving.py
 src/agent/stuck.py
 src/agent/summary.py
 src/ai_bubble.ui
@@ -53,6 +54,7 @@ src/engine/roles.py
 src/engine/sessions.py
 src/engine/tools.py
 src/export.py
+src/sent_files.py
 src/generate_run.py
 src/history.py
 src/host_edit_dialog.ui
@@ -143,6 +145,9 @@ src/widgets/answering.py
 src/widgets/approval_card.py
 src/widgets/role_picker.py
 src/widgets/session_guards.py
+src/widgets/recipe_dialogs.py
+src/widgets/recipe_form.py
+src/widgets/recipe_list.py
 src/widgets/history_sidebar.py
 src/widgets/workspace_section.py
 src/model_summary.py

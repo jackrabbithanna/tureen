@@ -128,6 +128,9 @@ class TureenWindow(Adw.ApplicationWindow):
             section.sidebar.connect('activated', self.on_history_activated)
             section.tab_view.connect('notify::selected-page', lambda *args, s=section: self.on_tab_switched(s))
             section.tab_view.connect('close-page', self._on_close_page)
+        # The recipes, under the Agents section's history.
+        from .widgets.recipe_list import RecipeList
+        self.recipes = RecipeList(self, self.sections['agents'])
         # Every section's rows, for the actions on a session wherever it is listed.
         self.chat_rows = ChainMap(*(section.history.chat_rows for section in self.sections.values()))
         self.draft_rows = ChainMap(*(section.history.draft_rows for section in self.sections.values()))
@@ -237,6 +240,7 @@ class TureenWindow(Adw.ApplicationWindow):
             section.history.invalidate()
             section.history.popover.popdown()
             section.set_sensitive(False)
+        self.recipes.close()
         self.knowledge_view.set_sensitive(False)
         self.knowledge_view.close_dialogs()
         keep_runs = self.context.runs_outlive and not stop_runs
@@ -695,7 +699,9 @@ class TureenWindow(Adw.ApplicationWindow):
         self._sidebar_menu.remove_all()
         if item is None or hasattr(item, 'category_toggle'):
             return
-        if hasattr(item, 'draft_id'):
+        if hasattr(item, 'recipe_id'):
+            self.recipes.menu(item.recipe_id, self._sidebar_menu)
+        elif hasattr(item, 'draft_id'):
             for label, action in [(_('Continue'), 'draft_open'), (_('Discard Draft'), 'draft_discard')]:
                 entry = Gio.MenuItem.new(label, None)
                 entry.set_action_and_target_value('win.' + action, GLib.Variant('s', item.draft_id))
@@ -759,6 +765,13 @@ class TureenWindow(Adw.ApplicationWindow):
 
     def _open_history_item(self, item):
         if item is None:
+            return
+        if hasattr(item, 'recipe_id'):
+            # A recipe's row runs it, in an Agents tab of its own.
+            agents = self.sections['agents']
+            if agents.split_view.get_collapsed():
+                agents.split_view.set_show_sidebar(False)
+            self.recipes.run(item.recipe_id)
             return
         section = self._listing(item)
         if hasattr(item, 'category_toggle'):

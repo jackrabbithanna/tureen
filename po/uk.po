@@ -7888,3 +7888,249 @@ msgstr "Запуск досяг обмеження {0}, ніхто не міг �
 #, python-brace-format
 msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
 msgstr "Крок {0} ({1}) досяг обмеження {2}, ніхто не міг його підняти, а рецепт каже тоді завершитися невдачею."
+
+#: src/widgets/recipe_dialogs.py
+msgid "Asking and limits"
+msgstr "Запити й обмеження"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "Bound by the recipe: {0} on {1}"
+msgstr "Прив’язано рецептом: {0} на {1}"
+
+#: src/widgets/recipe_form.py
+msgid "Changes"
+msgstr "Змінює"
+
+#: src/widgets/recipe_form.py
+msgid "Choose File…"
+msgstr "Вибрати файл…"
+
+#: src/widgets/recipe_list.py
+msgid "Delete Recipe?"
+msgstr "Видалити рецепт?"
+
+#: src/widgets/recipe_list.py
+msgid "Delete…"
+msgstr "Видалити…"
+
+#: src/widgets/recipe_list.py
+msgid "Enter a new name for this recipe."
+msgstr "Введіть нову назву цього рецепта."
+
+#: src/export.py
+msgid "Export Recipe"
+msgstr "Експортувати рецепт"
+
+#: src/widgets/recipe_form.py
+msgid "File"
+msgstr "Файл"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Form"
+msgstr "Форма"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import"
+msgstr "Імпортувати"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import Recipe"
+msgstr "Імпортувати рецепт"
+
+#: src/widgets/recipe_list.py
+msgid "Import Recipe…"
+msgstr "Імпортувати рецепт…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Label"
+msgstr "Мітка"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "Make {0} a variable"
+msgstr "Зробити {0} змінною"
+
+#: src/widgets/recipe_form.py
+msgid "No file chosen"
+msgstr "Файл не вибрано"
+
+#: src/widgets/recipe_form.py
+msgid "Number"
+msgstr "Число"
+
+#: src/widgets/agent_view.py
+msgid "Only a finished run with a call that succeeded can be saved as steps."
+msgstr "Лише завершений запуск з успішним викликом можна зберегти як кроки."
+
+#: src/widgets/recipe_list.py
+#, python-brace-format
+msgid "Permanently delete the recipe “{0}”?"
+msgstr "Остаточно видалити рецепт «{0}»?"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Recipe"
+msgstr "Рецепт"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe actions"
+msgstr "Дії з рецептом"
+
+#: src/export.py
+msgid "Recipe exported"
+msgstr "Рецепт експортовано"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe imported"
+msgstr "Рецепт імпортовано"
+
+#: src/widgets/agent_view.py
+msgid "Recipe saved"
+msgstr "Рецепт збережено"
+
+#: src/widgets/recipe_list.py
+msgid "Recipes"
+msgstr "Рецепти"
+
+#: src/widgets/recipe_list.py
+msgid "Rename Recipe"
+msgstr "Перейменувати рецепт"
+
+#: src/widgets/recipe_list.py
+msgid "Rename…"
+msgstr "Перейменувати…"
+
+#: src/widgets/agent_view.py
+msgid "Save Run as Recipe…"
+msgstr "Зберегти запуск як рецепт…"
+
+#: src/widgets/agent_view.py
+msgid "Save Task as Recipe…"
+msgstr "Зберегти завдання як рецепт…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Save as Recipe"
+msgstr "Зберегти як рецепт"
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, which no saved step made: the result of a call that is not kept, or of an earlier run. These steps cannot be saved as a recipe."
+msgstr "Крок {0} ({1}) використовує {2}, який не створив жоден збережений крок: результат виклику, що не зберігається, або попереднього запуску. Ці кроки не можна зберегти як рецепт."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Step {0}: {1}"
+msgstr "Крок {0}: {1}"
+
+#: src/widgets/recipe_form.py
+msgid "Steps"
+msgstr "Кроки"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one here, or the run asks for one when it needs it."
+msgstr "Роль {0} не має моделі. Виберіть її тут, або запуск попросить її, коли вона знадобиться."
+
+
+#: src/export.py
+msgid "This file is not JSON."
+msgstr "Цей файл не є JSON."
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is not JSON: line {0}, column {1}."
+msgstr "Цей файл не є JSON: рядок {0}, стовпець {1}."
+
+#: src/export.py
+msgid "This file is not text in UTF-8."
+msgstr "Цей файл не є текстом у UTF-8."
+
+#: src/widgets/recipe_list.py
+msgid "This recipe no longer exists."
+msgstr "Цього рецепта більше немає."
+
+#: src/widgets/recipe_form.py
+msgid "Tightens"
+msgstr "Посилює"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Variable name"
+msgstr "Назва змінної"
+
+#: src/widgets/recipe_form.py
+msgid "Variables"
+msgstr "Змінні"
+
+#: src/widgets/recipe_form.py
+msgid "What the checks found"
+msgstr "Що знайшли перевірки"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Write {{name}} where a value is to be given when the recipe runs: each one becomes a variable."
+msgstr "Пишіть {{name}} там, де під час запуску рецепта буде задано значення: кожне стає змінною."
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0} on {1}"
+msgstr "{0} на {1}"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "{0}, by default {1}"
+msgstr "{0}, типово {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0}, was {1}"
+msgstr "{0}, було {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{field}: write a number."
+msgstr "{field}: введіть число."
+
+#: src/widgets/agent_view.py
+msgid "A recipe’s fixed steps ran here: their arguments were filled in, so this run cannot be saved as steps again."
+msgstr "Тут виконувалися фіксовані кроки рецепта: їхні аргументи було підставлено, тож цей запуск не можна знову зберегти як кроки."
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, but step {3} ({4}) stored results whose handles are not known, so a recipe could not number it. These steps cannot be saved as a recipe."
+msgstr "Крок {0} ({1}) використовує {2}, але крок {3} ({4}) зберіг результати з невідомими дескрипторами, тож рецепт не зміг би його пронумерувати. Ці кроки не можна зберегти як рецепт."
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}): the argument {2} holds {3} as it was written, which a recipe would read as a variable. Make the argument a variable, or these steps cannot be saved as a recipe."
+msgstr "Крок {0} ({1}): аргумент {2} містить {3} у тому вигляді, як його написано, і рецепт прочитав би це як змінну. Зробіть аргумент змінною, інакше ці кроки не можна зберегти як рецепт."
+
+#: src/widgets/recipe_form.py
+msgid "The role orchestrator has no model, and a prompt’s run asks it first: choose a model for it here to run this recipe."
+msgstr "Роль orchestrator не має моделі, а запуск запиту звертається до неї першою: виберіть для неї модель тут, щоб запустити цей рецепт."
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a recipe."
+msgstr "Цей файл більший за {0} КіБ: він не може бути рецептом."
+
+#: src/export.py
+msgid "This file is not a recipe."
+msgstr "Цей файл не є рецептом."
+
+#: src/widgets/agent_view.py
+msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
+msgstr "Цей рецепт змінився відтоді, як його показано. Його показано знову таким, яким він є зараз: перевірте його й запустіть знову."
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are switched off: {0}"
+msgstr "Цьому рецепту потрібні вимкнені інструменти: {0}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: the file {0} could not be read: {1}"
+msgstr "{field}: не вдалося прочитати файл {0}: {1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{field}: {0} більший за {1} — найбільший розмір файлу, надісланого до Tureen."

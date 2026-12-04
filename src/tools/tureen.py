@@ -46,7 +46,7 @@ from ..lanes import model_key
 from ..providers import ProviderError, RequestCancelled, supports
 from ..providers.transport import ANSWER, CONNECTION, PROTOCOL, STATUS, TIMEOUT
 from . import target as targets
-from .types import PAID, READ, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult
+from .types import PAID, READ, ROLE, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult
 
 log = logging.getLogger(__name__)
 
@@ -61,8 +61,7 @@ REF = {'type': 'object', 'properties': {'ref': {'type': 'string', 'pattern': '^[
 NAMED = 20
 # How many images a call that asks a model takes; no tab of the app sets a lower bound of its own.
 IMAGES = 8
-# `role` and `model`, common to the tools that ask a model (conductor.md, its version 1).
-ROLE = {'type': 'string', 'description': 'Role whose bound model does this, such as writer or judge.'}
+# `role` (`types.ROLE`) and `model`, common to the tools that ask a model (conductor.md, its version 1).
 MODEL = {'type': 'object', 'description': 'A specific allowed model, from list_models; overrides role. Its host is '
                                           'the host\'s name, or its hostId.',
          'properties': {'host': {'type': 'string', 'minLength': 1}, 'name': {'type': 'string', 'minLength': 1}},

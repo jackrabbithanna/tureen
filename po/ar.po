@@ -7819,3 +7819,249 @@ msgstr "بلغ التشغيل الحد {0} ولم يستطع أحد رفعه، �
 #, python-brace-format
 msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
 msgstr "بلغت الخطوة {0} ({1}) الحد {2} ولم يستطع أحد رفعه، والوصفة تقول بالإخفاق حينها."
+
+#: src/widgets/recipe_dialogs.py
+msgid "Asking and limits"
+msgstr "السؤال والحدود"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "Bound by the recipe: {0} on {1}"
+msgstr "مربوط بالوصفة: {0} على {1}"
+
+#: src/widgets/recipe_form.py
+msgid "Changes"
+msgstr "يغيّر"
+
+#: src/widgets/recipe_form.py
+msgid "Choose File…"
+msgstr "اختر ملفًا…"
+
+#: src/widgets/recipe_list.py
+msgid "Delete Recipe?"
+msgstr "حذف الوصفة؟"
+
+#: src/widgets/recipe_list.py
+msgid "Delete…"
+msgstr "حذف…"
+
+#: src/widgets/recipe_list.py
+msgid "Enter a new name for this recipe."
+msgstr "أدخل اسمًا جديدًا لهذه الوصفة."
+
+#: src/export.py
+msgid "Export Recipe"
+msgstr "تصدير الوصفة"
+
+#: src/widgets/recipe_form.py
+msgid "File"
+msgstr "ملف"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Form"
+msgstr "الشكل"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import"
+msgstr "استيراد"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import Recipe"
+msgstr "استيراد وصفة"
+
+#: src/widgets/recipe_list.py
+msgid "Import Recipe…"
+msgstr "استيراد وصفة…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Label"
+msgstr "التسمية"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "Make {0} a variable"
+msgstr "اجعل {0} متغيرًا"
+
+#: src/widgets/recipe_form.py
+msgid "No file chosen"
+msgstr "لم يُختر ملف"
+
+#: src/widgets/recipe_form.py
+msgid "Number"
+msgstr "رقم"
+
+#: src/widgets/agent_view.py
+msgid "Only a finished run with a call that succeeded can be saved as steps."
+msgstr "لا يمكن حفظ سوى تشغيل منتهٍ فيه استدعاء نجح كخطوات."
+
+#: src/widgets/recipe_list.py
+#, python-brace-format
+msgid "Permanently delete the recipe “{0}”?"
+msgstr "هل تريد حذف الوصفة “{0}” نهائيًا؟"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Recipe"
+msgstr "وصفة"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe actions"
+msgstr "إجراءات الوصفة"
+
+#: src/export.py
+msgid "Recipe exported"
+msgstr "صُدّرت الوصفة"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe imported"
+msgstr "استُوردت الوصفة"
+
+#: src/widgets/agent_view.py
+msgid "Recipe saved"
+msgstr "حُفظت الوصفة"
+
+#: src/widgets/recipe_list.py
+msgid "Recipes"
+msgstr "الوصفات"
+
+#: src/widgets/recipe_list.py
+msgid "Rename Recipe"
+msgstr "إعادة تسمية الوصفة"
+
+#: src/widgets/recipe_list.py
+msgid "Rename…"
+msgstr "إعادة تسمية…"
+
+#: src/widgets/agent_view.py
+msgid "Save Run as Recipe…"
+msgstr "حفظ التشغيل كوصفة…"
+
+#: src/widgets/agent_view.py
+msgid "Save Task as Recipe…"
+msgstr "حفظ المهمة كوصفة…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Save as Recipe"
+msgstr "حفظ كوصفة"
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, which no saved step made: the result of a call that is not kept, or of an earlier run. These steps cannot be saved as a recipe."
+msgstr "تستخدم الخطوة {0} ({1}) ‏{2}، ولم تصنعه أي خطوة محفوظة: نتيجة استدعاء غير محتفظ به، أو نتيجة تشغيل سابق. لا يمكن حفظ هذه الخطوات كوصفة."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Step {0}: {1}"
+msgstr "الخطوة {0}: {1}"
+
+#: src/widgets/recipe_form.py
+msgid "Steps"
+msgstr "الخطوات"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one here, or the run asks for one when it needs it."
+msgstr "لا يوجد نموذج للدور {0}. اختر واحدًا هنا، أو سيطلب التشغيل واحدًا عندما يحتاج إليه."
+
+
+#: src/export.py
+msgid "This file is not JSON."
+msgstr "هذا الملف ليس JSON."
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is not JSON: line {0}, column {1}."
+msgstr "هذا الملف ليس JSON: السطر {0}، العمود {1}."
+
+#: src/export.py
+msgid "This file is not text in UTF-8."
+msgstr "هذا الملف ليس نصًا بترميز UTF-8."
+
+#: src/widgets/recipe_list.py
+msgid "This recipe no longer exists."
+msgstr "لم تعد هذه الوصفة موجودة."
+
+#: src/widgets/recipe_form.py
+msgid "Tightens"
+msgstr "يشدّد"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Variable name"
+msgstr "اسم المتغير"
+
+#: src/widgets/recipe_form.py
+msgid "Variables"
+msgstr "المتغيرات"
+
+#: src/widgets/recipe_form.py
+msgid "What the checks found"
+msgstr "ما وجدته الفحوص"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Write {{name}} where a value is to be given when the recipe runs: each one becomes a variable."
+msgstr "اكتب {{name}} حيث تُعطى قيمة عند تشغيل الوصفة: يصبح كل واحد منها متغيرًا."
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0} on {1}"
+msgstr "{0} على {1}"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "{0}, by default {1}"
+msgstr "{0}، افتراضيًا {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0}, was {1}"
+msgstr "{0}، كان {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{field}: write a number."
+msgstr "{field}: اكتب رقمًا."
+
+#: src/widgets/agent_view.py
+msgid "A recipe’s fixed steps ran here: their arguments were filled in, so this run cannot be saved as steps again."
+msgstr "نُفّذت هنا خطوات وصفة ثابتة: مُلئت وسائطها، لذا لا يمكن حفظ هذا التشغيل كخطوات مرة أخرى."
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, but step {3} ({4}) stored results whose handles are not known, so a recipe could not number it. These steps cannot be saved as a recipe."
+msgstr "تستخدم الخطوة {0} ({1}) ‏{2}، لكن الخطوة {3} ({4}) خزّنت نتائج مقابضها غير معروفة، فلا تستطيع الوصفة ترقيمه. لا يمكن حفظ هذه الخطوات كوصفة."
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}): the argument {2} holds {3} as it was written, which a recipe would read as a variable. Make the argument a variable, or these steps cannot be saved as a recipe."
+msgstr "الخطوة {0} ({1}): يحمل الوسيط {2} النص {3} كما كُتب، وستقرؤه الوصفة كمتغير. اجعل الوسيط متغيرًا، وإلا فلا يمكن حفظ هذه الخطوات كوصفة."
+
+#: src/widgets/recipe_form.py
+msgid "The role orchestrator has no model, and a prompt’s run asks it first: choose a model for it here to run this recipe."
+msgstr "لا يوجد نموذج للدور orchestrator، وتشغيل الموجّه يسأله أولًا: اختر له نموذجًا هنا لتشغيل هذه الوصفة."
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a recipe."
+msgstr "هذا الملف أكبر من {0} KiB: لا يمكن أن يكون وصفة."
+
+#: src/export.py
+msgid "This file is not a recipe."
+msgstr "هذا الملف ليس وصفة."
+
+#: src/widgets/agent_view.py
+msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
+msgstr "تغيّرت هذه الوصفة منذ عرضها. تُعرض الآن من جديد كما هي: راجعها ثم شغّلها مرة أخرى."
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are switched off: {0}"
+msgstr "تحتاج هذه الوصفة إلى أدوات مطفأة: {0}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: the file {0} could not be read: {1}"
+msgstr "{field}: تعذّرت قراءة الملف {0}: {1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{field}: ‏{0} أكبر من {1}، وهو أقصى حجم لملف يُرسل إلى Tureen."

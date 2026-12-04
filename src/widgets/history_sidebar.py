@@ -226,7 +226,8 @@ class HistorySidebar:
         item.match_uid = row.get('matchId')
         item.set_title((row['title'] or _('Draft')) if key == 'drafts' else display_chat_title(row['title']))
         item.set_subtitle(row.get('snippet') if query.strip() and item.match_uid else None)
-        item.set_tooltip(row.get('snippet') or item.get_title())
+        # A sidebar item's tooltip is markup; a title and a snippet are the user's or a model's words.
+        item.set_tooltip(GLib.markup_escape_text(row.get('snippet') or item.get_title()))
         item.set_icon_name(ICONS[key])
         section = self.sections[key]
         if item.get_section() != section or item.get_section_index() != position:

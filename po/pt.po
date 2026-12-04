@@ -7894,3 +7894,249 @@ msgstr "A execução atingiu o limite {0}, ninguém o podia aumentar e a receita
 #, python-brace-format
 msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
 msgstr "O passo {0} ({1}) atingiu o limite {2}, ninguém o podia aumentar e a receita diz para falhar nesse caso."
+
+#: src/widgets/recipe_dialogs.py
+msgid "Asking and limits"
+msgstr "Perguntas e limites"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "Bound by the recipe: {0} on {1}"
+msgstr "Associado pela receita: {0} em {1}"
+
+#: src/widgets/recipe_form.py
+msgid "Changes"
+msgstr "Altera"
+
+#: src/widgets/recipe_form.py
+msgid "Choose File…"
+msgstr "Escolher ficheiro…"
+
+#: src/widgets/recipe_list.py
+msgid "Delete Recipe?"
+msgstr "Eliminar a receita?"
+
+#: src/widgets/recipe_list.py
+msgid "Delete…"
+msgstr "Eliminar…"
+
+#: src/widgets/recipe_list.py
+msgid "Enter a new name for this recipe."
+msgstr "Introduza um novo nome para esta receita."
+
+#: src/export.py
+msgid "Export Recipe"
+msgstr "Exportar receita"
+
+#: src/widgets/recipe_form.py
+msgid "File"
+msgstr "Ficheiro"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Form"
+msgstr "Forma"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import"
+msgstr "Importar"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import Recipe"
+msgstr "Importar receita"
+
+#: src/widgets/recipe_list.py
+msgid "Import Recipe…"
+msgstr "Importar receita…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Label"
+msgstr "Rótulo"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "Make {0} a variable"
+msgstr "Tornar {0} uma variável"
+
+#: src/widgets/recipe_form.py
+msgid "No file chosen"
+msgstr "Nenhum ficheiro escolhido"
+
+#: src/widgets/recipe_form.py
+msgid "Number"
+msgstr "Número"
+
+#: src/widgets/agent_view.py
+msgid "Only a finished run with a call that succeeded can be saved as steps."
+msgstr "Só uma execução terminada com uma chamada bem-sucedida pode ser guardada como passos."
+
+#: src/widgets/recipe_list.py
+#, python-brace-format
+msgid "Permanently delete the recipe “{0}”?"
+msgstr "Eliminar definitivamente a receita “{0}”?"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Recipe"
+msgstr "Receita"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe actions"
+msgstr "Ações da receita"
+
+#: src/export.py
+msgid "Recipe exported"
+msgstr "Receita exportada"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe imported"
+msgstr "Receita importada"
+
+#: src/widgets/agent_view.py
+msgid "Recipe saved"
+msgstr "Receita guardada"
+
+#: src/widgets/recipe_list.py
+msgid "Recipes"
+msgstr "Receitas"
+
+#: src/widgets/recipe_list.py
+msgid "Rename Recipe"
+msgstr "Mudar o nome da receita"
+
+#: src/widgets/recipe_list.py
+msgid "Rename…"
+msgstr "Mudar o nome…"
+
+#: src/widgets/agent_view.py
+msgid "Save Run as Recipe…"
+msgstr "Guardar execução como receita…"
+
+#: src/widgets/agent_view.py
+msgid "Save Task as Recipe…"
+msgstr "Guardar tarefa como receita…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Save as Recipe"
+msgstr "Guardar como receita"
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, which no saved step made: the result of a call that is not kept, or of an earlier run. These steps cannot be saved as a recipe."
+msgstr "O passo {0} ({1}) usa {2}, que nenhum passo guardado produziu: o resultado de uma chamada não mantida ou de uma execução anterior. Estes passos não podem ser guardados como receita."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Step {0}: {1}"
+msgstr "Passo {0}: {1}"
+
+#: src/widgets/recipe_form.py
+msgid "Steps"
+msgstr "Passos"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one here, or the run asks for one when it needs it."
+msgstr "O papel {0} não tem modelo. Escolha um aqui, ou a execução pedirá um quando precisar."
+
+
+#: src/export.py
+msgid "This file is not JSON."
+msgstr "Este ficheiro não é JSON."
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is not JSON: line {0}, column {1}."
+msgstr "Este ficheiro não é JSON: linha {0}, coluna {1}."
+
+#: src/export.py
+msgid "This file is not text in UTF-8."
+msgstr "Este ficheiro não é texto em UTF-8."
+
+#: src/widgets/recipe_list.py
+msgid "This recipe no longer exists."
+msgstr "Esta receita já não existe."
+
+#: src/widgets/recipe_form.py
+msgid "Tightens"
+msgstr "Restringe"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Variable name"
+msgstr "Nome da variável"
+
+#: src/widgets/recipe_form.py
+msgid "Variables"
+msgstr "Variáveis"
+
+#: src/widgets/recipe_form.py
+msgid "What the checks found"
+msgstr "O que as verificações encontraram"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Write {{name}} where a value is to be given when the recipe runs: each one becomes a variable."
+msgstr "Escreva {{name}} onde deve ser dado um valor quando a receita é executada: cada um torna-se uma variável."
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0} on {1}"
+msgstr "{0} em {1}"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "{0}, by default {1}"
+msgstr "{0}, por omissão {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0}, was {1}"
+msgstr "{0}, antes {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{field}: write a number."
+msgstr "{field}: escreva um número."
+
+#: src/widgets/agent_view.py
+msgid "A recipe’s fixed steps ran here: their arguments were filled in, so this run cannot be saved as steps again."
+msgstr "Aqui foram executados os passos fixos de uma receita: os seus argumentos foram preenchidos, por isso esta execução não pode voltar a ser guardada como passos."
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, but step {3} ({4}) stored results whose handles are not known, so a recipe could not number it. These steps cannot be saved as a recipe."
+msgstr "O passo {0} ({1}) usa {2}, mas o passo {3} ({4}) guardou resultados cujos identificadores não são conhecidos, por isso uma receita não o poderia numerar. Estes passos não podem ser guardados como receita."
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}): the argument {2} holds {3} as it was written, which a recipe would read as a variable. Make the argument a variable, or these steps cannot be saved as a recipe."
+msgstr "Passo {0} ({1}): o argumento {2} contém {3} tal como foi escrito, que uma receita leria como variável. Torne o argumento uma variável, ou estes passos não podem ser guardados como receita."
+
+#: src/widgets/recipe_form.py
+msgid "The role orchestrator has no model, and a prompt’s run asks it first: choose a model for it here to run this recipe."
+msgstr "O papel orchestrator não tem modelo, e a execução de um prompt pergunta-lhe primeiro: escolha aqui um modelo para ele para executar esta receita."
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a recipe."
+msgstr "Este ficheiro tem mais de {0} KiB: não pode ser uma receita."
+
+#: src/export.py
+msgid "This file is not a recipe."
+msgstr "Este ficheiro não é uma receita."
+
+#: src/widgets/agent_view.py
+msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
+msgstr "Esta receita mudou desde que foi mostrada. É mostrada de novo tal como está agora: verifique-a e execute-a de novo."
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are switched off: {0}"
+msgstr "Esta receita precisa de ferramentas que estão desligadas: {0}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: the file {0} could not be read: {1}"
+msgstr "{field}: não foi possível ler o ficheiro {0}: {1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{field}: {0} tem mais de {1}, o máximo que um ficheiro enviado ao Tureen pode ter."

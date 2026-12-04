@@ -26,7 +26,7 @@ from types import SimpleNamespace
 from typing import Callable, Optional
 from gi.repository import GLib, GObject, Gio, Gtk, Pango
 from ..agent import presets
-from ..agent.request import send_params, steer_params
+from ..agent.request import RECIPE, recipe_params, send_params, steer_params
 from ..decision import Answer, parse_questions
 from ..decision_run import questions_from_decide
 from ..drafts import DraftController, read_draft, read_image
@@ -58,8 +58,9 @@ AGAIN, REASONED, EMPTY, CUT, WARNED = 'again', 'reasoned', 'empty', 'cut', 'warn
 CONTEXT, NEAR_FULL = 'context', 'nearFull'
 # The setting a run's spending is checked against (`settings_policy`).
 COST_BUDGET = 'limits.cost_budget'
-# A turn's step, and the step a summary of earlier work is made in (`agent.loop.TURN`, `agent.summary.STEP`).
-TURN, SUMMARY_STEP = 'turn', 'summary'
+# A turn's step, the step a summary of earlier work is made in, and a recipe's step (`agent.loop.TURN`,
+# `agent.summary.STEP`, `agent.player.STEP`).
+TURN, SUMMARY_STEP, RECIPE_STEP = 'turn', 'summary', 'step'
 # The profile an agent's run starts from, and the role whose model is the orchestrator's (`settings_store`).
 AGENT_PROFILE = 'agent'
 ORCHESTRATOR = 'orchestrator'
@@ -356,8 +357,12 @@ class AgentRows:
             steps = [reader.item(found) for found in _same_steps(reader, row.id, row.fields)]
             notes = [note for note in (turn_note(step) for step in steps if step is not None) if note]
             said = {'note': '\n'.join(notes) or None}
+            count, _colon, tool = number.partition(': ')
             if head == TURN and number.isdigit():
                 said['heading'] = _('Turn {0}').format(int(number))
+            elif head == RECIPE_STEP and count.isdigit() and tool:
+                # A recipe's step, `step 2: Generate Text`: its number and its tool's title.
+                said['heading'] = _('Step {0}: {1}').format(int(count), tl.plain(tool))
             elif name == SUMMARY_STEP:
                 said['heading'] = _('Summarising earlier work')
             return said
@@ -378,12 +383,24 @@ class AgentTab(Gtk.Box):
                     'request-changed': (GObject.SignalFlags.RUN_FIRST, None, ())}
     title = GObject.Property(type=str, default='')
 
-    def __init__(self, context, engine, saved=None, draft=None):
+    def __init__(self, context, engine, saved=None, draft=None, recipe=None, checked=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.context, self.engine, self.mode = context, engine, 'agent'
         self.preset = presets.CONDUCTOR
         self.strategy = SimpleNamespace(chat_id=saved['id'] if saved else None, deleted=False)
         self.title = saved['title'] if saved else _('New Conductor')
+        # In recipe mode (`recipe`, a stored recipe as `recipes/get` gives it, and `checked`, what `recipes/check`
+        # found of it): the editor is the recipe's form (`recipe_form.RecipeForm`), and Run runs it.
+        self.recipe, self.form = recipe, None
+        if recipe is not None:
+            self.title = recipe['name']
+        # The session's own system prompt, when its settings name one; the save dialog open, while it is.
+        self._system = None
+        self.save_dialog = None
+        # The newest ended run's calls a recipe's steps would be saved from, by its task id (`_steps_of`); the roles
+        # this tab's form bound in its session, which only it may clear.
+        self._saved_calls = (None, (None, []))
+        self._roles_set = set()
         self.closing = self._disposed = self._close_saving = False
         self._close_callback = None
         self._discard_on_close = False
@@ -508,9 +525,28 @@ class AgentTab(Gtk.Box):
         self.stop_button.connect('clicked', lambda *args: self.stop())
         self.discard_button = Gtk.Button(label=_('Discard Draft'), css_classes=['flat'])
         self.discard_button.connect('clicked', self.discard_draft)
-        for button in (self.run_button, self.stop_button, self.discard_button):
+        # A finished run's calls saved as a recipe's steps, and the task as a prompt recipe (`recipe_dialogs`).
+        self.save_run_button = Gtk.Button(label=_('Save Run as Recipe…'), css_classes=['flat'])
+        self.save_run_button.connect('clicked', self.save_run)
+        self.save_task_button = Gtk.Button(label=_('Save Task as Recipe…'), css_classes=['flat'])
+        self.save_task_button.connect('clicked', self.save_task)
+        for button in (self.run_button, self.stop_button, self.discard_button, self.save_run_button,
+                       self.save_task_button):
             buttons.append(button)
         self.editor.append(buttons)
+        if recipe is not None:
+            # Recipe mode: the recipe's form and Run and Stop, in place of the task, the orchestrator and the tools.
+            from .recipe_form import RecipeForm
+            self.form = RecipeForm(engine, context.directory, self._call, recipe, checked, changed=self._changed)
+            self.editor.remove(buttons)
+            for button in (self.discard_button, self.save_run_button, self.save_task_button):
+                button.set_visible(False)
+            self.editor = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_start=12, margin_end=12,
+                                  margin_bottom=12)
+            self.form_scroller = Gtk.ScrolledWindow(child=self.form, hscrollbar_policy=Gtk.PolicyType.NEVER,
+                                                    max_content_height=360, propagate_natural_height=True)
+            self.editor.append(self.form_scroller)
+            self.editor.append(buttons)
         self.append(self.editor)
 
         directory = context.directory
@@ -630,7 +666,8 @@ class AgentTab(Gtk.Box):
             try:
                 made = self.engine.get_session({'contextId': session})
                 given = presets.requested(made['settings'] if made else {})
-                tools = SimpleNamespace(names=given.get('tools'), thinking=given.get('thinking'))
+                tools = SimpleNamespace(names=given.get('tools'), thinking=given.get('thinking'),
+                                        system=given.get('system'))
             except Exception:
                 tools = None
             GLib.idle_add(read, found, tools)
@@ -642,6 +679,7 @@ class AgentTab(Gtk.Box):
             self._tools_failed = tools is None
             if tools is not None:
                 self._tools = tools.names
+                self._system = tools.system if isinstance(tools.system, str) and tools.system else None
                 if isinstance(tools.thinking, bool):
                     self._thinking = tools.thinking
             if found and not self.draft.dirty:
@@ -801,10 +839,15 @@ class AgentTab(Gtk.Box):
         return None
 
     def _ready(self):
+        if self.recipe is not None:
+            return self.form is not None and self.form.ready()
         return (bool(self.chat_input.entry.read_draft().strip()) and bool(self.picker.input.get_selected_model())
                 and self.picker.panel.get_selected_host() is not None and not self.picker.input.capabilities_loading)
 
     def start(self, *args):
+        if self.recipe is not None:
+            self._start_recipe()
+            return
         reader = self._newest()
         busy = reader is not None and self._status(reader) in ('running', 'waiting', 'paused')
         if (self.closing or self.loading or self.sending is not None or busy or self._unanswered is not None
@@ -959,6 +1002,8 @@ class AgentTab(Gtk.Box):
             self.error = _('It was not received. Send it again.')
             self._changed()
             return False
+        if self.recipe is not None:
+            return self._recipe_sent(SimpleNamespace(cancel=Gio.Cancellable()), SimpleNamespace(task=task, title=title))
         unchanged = self.chat_input.entry.read_draft() == lost.prompt
         return self._sent(SimpleNamespace(cancel=Gio.Cancellable()), SimpleNamespace(task=task, title=title),
                           lost.draft_id, self.draft.revision if unchanged else lost.revision)
@@ -1134,6 +1179,268 @@ class AgentTab(Gtk.Box):
             self.show_message(uid)
         self._changed()
 
+    # Recipes.
+
+    def _steers(self, reader):
+        """Whether a run takes a message while it works: an agent's, or a prompt recipe's; not fixed steps'."""
+        record = (reader.root.fields.get('request') or {}) if reader is not None else {}
+        if record.get('kind') != RECIPE and (self.recipe is None or record):
+            return True
+        document = record.get('document')
+        if not isinstance(document, dict):
+            document = (self.recipe or {}).get('document')
+        return isinstance(document, dict) and 'prompt' in document
+
+    def _run_calls(self, reader):
+        """The calls of a run a recipe's steps are saved from (`agent.saving.Call`): each that ended `ok`, in order;
+        a subagent's and the engine's own are not steps."""
+        from ..agent.saving import Call, made_by, takes_role
+        calls = []
+        for item in _walk(reader.root):
+            fields = item.fields
+            if (item.kind != rd.TOOL_CALL or fields.get('owner') or fields.get('origin') == ev.ENGINE
+                    or fields.get('ending') != ev.ENDED_OK or not fields.get('name')):
+                continue
+            ours = _ours(fields)
+            made, stored = made_by(ours)
+            tool = self.context.directory.tool(fields['name']) or {}
+            calls.append(Call(fields['name'], tool.get('title') or fields['name'], _arguments(fields), made, stored,
+                              takes_role(tool.get('inputSchema'))))
+        return calls
+
+    @staticmethod
+    def _filled(reader):
+        """Whether a run's calls were filled from a recipe's steps (its request a steps recipe's, or a call marked
+        filled): their arguments are what the steps put in, not what a model wrote, and are not saved as steps."""
+        record = reader.root.fields.get('request') or {}
+        document = record.get('document')
+        if record.get('kind') == RECIPE and not (isinstance(document, dict) and 'prompt' in document):
+            return True
+        return any(item.kind == rd.TOOL_CALL and _ours(item.fields).get('filled') for item in _walk(reader.root))
+
+    def _steps_of(self, reader, ended):
+        """(why the newest run cannot be saved as steps, or None; its calls), read once for each ended run."""
+        if reader is None or not ended:
+            return _('Only a finished run with a call that succeeded can be saved as steps.'), []
+        if self._saved_calls[0] != reader.task_id:
+            if self._filled(reader):
+                found = (_('A recipe’s fixed steps ran here: their arguments were filled in, so this run cannot be '
+                           'saved as steps again.'), [])
+            else:
+                calls = self._run_calls(reader)
+                found = (None if calls else _('Only a finished run with a call that succeeded can be saved as '
+                                              'steps.'), calls)
+            self._saved_calls = (reader.task_id, found)
+        return self._saved_calls[1]
+
+    def _savable(self, reader, status, sending):
+        """Save Run as Recipe for a finished run with a call that succeeded, not filled from a recipe's steps, else
+        insensitive and saying why; Save Task as Recipe for a task written."""
+        ended = status in ('complete', 'stopped', 'failed', 'interrupted') and not sending and not self.loading
+        why, _calls = self._steps_of(reader, ended)
+        self.save_run_button.set_sensitive(why is None)
+        self.save_run_button.set_tooltip_text(why)
+        self.save_task_button.set_sensitive(not self.loading and bool(self.chat_input.entry.read_draft().strip()))
+
+    def save_run(self, *args):
+        """The newest run's calls, saved as a recipe's steps once the person has named it."""
+        reader = self._newest()
+        ended = reader is not None and not self.loading and self._status(reader) in (
+            'complete', 'stopped', 'failed', 'interrupted')
+        why, calls = self._steps_of(reader, ended)
+        if why is not None:
+            return None
+        from .recipe_dialogs import SaveDialog
+        return self._present(SaveDialog(self.engine, self.context.directory, self._call, self._recipe_saved,
+                                        name=self.title if self.strategy.chat_id else '', steps=calls))
+
+    def save_task(self, *args):
+        """The task, saved as a prompt recipe with the tools switched on and the session's own settings and allowed
+        models; its roles saved unbound."""
+        prompt = self.chat_input.entry.read_draft()
+        if not prompt.strip() or self.loading:
+            return None
+        from .recipe_dialogs import SaveDialog
+        own = self.guards.values()
+        data = {'prompt': prompt, 'system': self._system, 'tools': list(self._offered()),
+                'settings': dict(own.get('overrides') or {}), 'allowed': own.get('allowedModels'),
+                'roles': list(own.get('roles') or ())}
+        return self._present(SaveDialog(self.engine, self.context.directory, self._call, self._recipe_saved,
+                                        name=self.title if self.strategy.chat_id else '', prompt=data))
+
+    def _present(self, dialog):
+        """A save dialog shown, and forgotten once it closes."""
+        self.save_dialog = dialog
+        dialog.connect('closed', lambda closed: setattr(self, 'save_dialog', None)
+                       if self.save_dialog is closed else None)
+        dialog.present(self.get_root())
+        return dialog
+
+    def _recipe_saved(self, recipe):
+        window = self.get_root()
+        if hasattr(window, 'say'):
+            window.say(_('Recipe saved'))
+
+    def _start_recipe(self):
+        """Run the recipe with the form's values, once it is read again and is still what the form shows: its files
+        sent with the run, a role's model chosen here written as the session's own. The session's tools are its
+        own (for a new session, those its switches name, else the preset's default): a recipe's only narrow them."""
+        reader = self._newest()
+        busy = reader is not None and self._status(reader) in ('running', 'waiting', 'paused')
+        if (self.closing or self.loading or self.sending is not None or busy or self._unanswered is not None
+                or not self._ready()):
+            return
+        from ..agent.recipe import RecipeError
+        try:
+            values, files = self.form.values()
+        except RecipeError:
+            return  # said on the form
+        bindings = self.form.bindings()
+        session, engine, recipe_id = self.strategy.chat_id, self.engine, self.recipe['id']
+        shown, document = self.recipe.get('updatedAt'), self.recipe.get('document')
+        context = session or str(uuid.uuid4())
+        carried = None
+        if session is None:
+            carried = {}
+            named = self.tool_names()
+            if named is not None:
+                carried['request'] = {'kind': 'agent', 'preset': self.preset, 'tools': named}
+            chosen = {name: binding for name, binding in bindings.items() if binding}
+            if chosen:
+                carried['roles'] = chosen
+        sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable())
+        self.error = ''
+        self.form.say('')
+        self._changed()
+        forms_own = set(self._roles_set)
+
+        def work():
+            sent = SimpleNamespace(task=None, error='', title=None, params=None, unanswered=None, changed=None,
+                                   set=set(), cleared=set())
+            try:
+                found = engine.get_recipe({'id': recipe_id})
+                if found is None or found.get('updatedAt') != shown or found.get('document') != document:
+                    # Changed since the form was drawn, or gone: shown again, never run unseen.
+                    sent.changed = (found, engine.check_recipe({'document': found['document']})
+                                    if found is not None else None)
+                    return
+                if session:
+                    if engine.get_session({'contextId': session}) is None:
+                        raise ValueError(_('Conversation no longer exists.'))
+                    for name, binding in bindings.items():
+                        if binding:
+                            engine.set_role({'name': name, **binding, 'contextId': session})
+                            sent.set.add(name)
+                        elif name in forms_own:
+                            engine.clear_role({'name': name, 'contextId': session})
+                            sent.cleared.add(name)
+                parts = [self._file_part(name, path) for name, path in files]
+                if sending.cancel.is_cancelled():
+                    return
+                sent.params = recipe_params(recipe_id, values=values, files=parts, context_id=context,
+                                            session_settings=carried or None)
+                sent.task = engine.send(sent.params)
+                if session is None:
+                    sent.set.update(name for name, binding in bindings.items() if binding)
+                made = engine.get_session({'contextId': sent.task['contextId']})
+                sent.title = made['title'] if made else None
+            except Exception as exc:
+                if sent.task is None and sent.params is not None and isinstance(exc, (ConnectionClosed, TimeoutError)):
+                    sent.unanswered = sent.params
+                sent.error = str(exc) or _('Error occurred.')
+            finally:
+                GLib.idle_add(self._recipe_sent, sending, sent)
+        if not self._submit(work):
+            self.sending = None
+            self._changed()
+
+    def _file_part(self, variable, path):
+        """A file a variable names, read and sent with the run: in the message when it is small, else stored first.
+        RecipeError naming the variable for one that cannot be read or is too large."""
+        from ..agent.recipe import RecipeError
+        from ..engine.artifacts import write_whole
+        from ..sent_files import MOST_BYTES, RAW_BYTES, media_of, size_words
+        name, field = GLib.path_get_basename(path), f'variables.{variable}'
+        try:
+            with open(path, 'rb') as stream:
+                data = stream.read(MOST_BYTES + 1)
+        except OSError as exc:
+            raise RecipeError(field, _('{field}: the file {0} could not be read: {1}').format(
+                name, exc.strerror or exc, field=field)) from None
+        if len(data) > MOST_BYTES:
+            raise RecipeError(field, _('{field}: {0} is larger than {1}, the most a file sent to Tureen may '
+                                       'hold.').format(name, size_words(MOST_BYTES), field=field))
+        media = media_of(path, data)
+        if len(data) <= RAW_BYTES:
+            return rec.raw_part(data, media, name)
+        return rec.url_part(write_whole(self.engine, data, media)['url'], media, name)
+
+    def _form_tools(self):
+        """The form told the session's tools once they are read: what a run would be offered."""
+        if self.form is not None and not self.form.closed and not self.tools_unread() and not self.loading:
+            self.form.set_session_tools(self._offered())
+
+    def _show_recipe(self, recipe, checked):
+        """The recipe drawn again on a new form, as it is stored now; the values written are not kept."""
+        from .recipe_form import RecipeForm
+        self.form.close()
+        self.recipe = recipe
+        self.title = recipe['name']
+        self.form = RecipeForm(self.engine, self.context.directory, self._call, recipe, checked,
+                               changed=self._changed)
+        self.form_scroller.set_child(self.form)
+        self._form_tools()
+
+    def _recipe_sent(self, sending, sent):
+        if self.sending is sending:
+            self.sending = None
+        task = sent.task
+        if task is not None and (self.closing or self._shutting_down or sending.cancel.is_cancelled()) and \
+                task['status']['state'] not in rec.TERMINAL:
+            self._cancel(task['id'])
+        if self._disposed:
+            return False
+        self._roles_set |= getattr(sent, 'set', set())
+        self._roles_set -= getattr(sent, 'cleared', set())
+        if getattr(sent, 'changed', None) is not None:
+            found, checked = sent.changed
+            if found is None:
+                self.form.say(_('This recipe no longer exists.'))
+            else:
+                self._show_recipe(found, checked)
+                self.form.say(_('This recipe changed since it was shown. It is shown again as it is now: check it '
+                                'and run it again.'))
+            self._changed()
+            return False
+        if task is None:
+            self._stopping = False
+            if sent.unanswered is not None:
+                self._unanswered = SimpleNamespace(params=sent.unanswered)
+                self.form.say(_('The connection was lost as this was sent. Once Tureen has reconnected, this tab '
+                                'shows whether it was received.'))
+                if not self.engine.stopped:
+                    self._find_unanswered()
+            elif not sending.cancel.is_cancelled():
+                self.form.refused(sent.error)
+            self._changed()
+            return False
+        session = task['contextId']
+        if self.strategy.chat_id is None:
+            self.strategy.chat_id = session
+            if not self.closing:
+                self.timeline.open(self.engine, session)
+        if task['status']['state'] == rec.REJECTED:
+            # Refused as it started: said at the form, the values kept, the variable it names marked.
+            said = task['status'].get('message') or {}
+            self.form.refused(''.join(part.get('text', '') for part in said.get('parts', [])) or _('Error occurred.'))
+        else:
+            self._stopping = sending.cancel.is_cancelled()
+        if not self.closing:
+            self.timeline.follow(task['id'])
+        self.emit('chat-updated', session, self.title)
+        self._changed()
+        return False
+
     # A step opened as a session of its own.
 
     def _opener(self, name, arguments, ours):
@@ -1190,6 +1497,7 @@ class AgentTab(Gtk.Box):
     def _changed(self):
         if self._disposed:
             return
+        self._form_tools()
         reader = None if self.loading else self._newest()
         status = self._status(reader) if reader is not None else None
         sending = self.sending is not None
@@ -1207,7 +1515,9 @@ class AgentTab(Gtk.Box):
         self.stop_button.set_visible(sending or running or waiting)
         self.stop_button.set_sensitive(not self._stopping)
         self.discard_button.set_sensitive(not sending)
-        self.steer_box.set_visible(running)
+        if self.recipe is None:
+            self._savable(reader, status, sending)
+        self.steer_box.set_visible(running and self._steers(reader))
         self.steer_box.set_sensitive(not self._stopping)
         self.controls.set_visible(running or status == 'paused')
         self.pause_button.set_visible(running)
@@ -1324,6 +1634,8 @@ class AgentTab(Gtk.Box):
             self._tools_heard = None
         self.guards.close()
         self.answers.close()
+        if self.form is not None:
+            self.form.close()
         self.prepare_shutdown()
         self._changed()
 

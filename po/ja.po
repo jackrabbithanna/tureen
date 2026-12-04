@@ -7696,3 +7696,249 @@ msgstr "実行が上限 {0} に達しましたが、誰も上限を上げられ�
 #, python-brace-format
 msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
 msgstr "ステップ {0}（{1}）が上限 {2} に達しましたが、誰も上限を上げられませんでした。レシピはその場合に失敗するよう指定しています。"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Asking and limits"
+msgstr "確認と上限"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "Bound by the recipe: {0} on {1}"
+msgstr "レシピで割り当て済み: {1} の {0}"
+
+#: src/widgets/recipe_form.py
+msgid "Changes"
+msgstr "変更するもの"
+
+#: src/widgets/recipe_form.py
+msgid "Choose File…"
+msgstr "ファイルを選択…"
+
+#: src/widgets/recipe_list.py
+msgid "Delete Recipe?"
+msgstr "レシピを削除しますか?"
+
+#: src/widgets/recipe_list.py
+msgid "Delete…"
+msgstr "削除…"
+
+#: src/widgets/recipe_list.py
+msgid "Enter a new name for this recipe."
+msgstr "このレシピの新しい名前を入力してください。"
+
+#: src/export.py
+msgid "Export Recipe"
+msgstr "レシピをエクスポート"
+
+#: src/widgets/recipe_form.py
+msgid "File"
+msgstr "ファイル"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Form"
+msgstr "形式"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import"
+msgstr "インポート"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import Recipe"
+msgstr "レシピをインポート"
+
+#: src/widgets/recipe_list.py
+msgid "Import Recipe…"
+msgstr "レシピをインポート…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Label"
+msgstr "ラベル"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "Make {0} a variable"
+msgstr "{0} を変数にする"
+
+#: src/widgets/recipe_form.py
+msgid "No file chosen"
+msgstr "ファイルが選択されていません"
+
+#: src/widgets/recipe_form.py
+msgid "Number"
+msgstr "数値"
+
+#: src/widgets/agent_view.py
+msgid "Only a finished run with a call that succeeded can be saved as steps."
+msgstr "成功した呼び出しを含む完了した実行だけをステップとして保存できます。"
+
+#: src/widgets/recipe_list.py
+#, python-brace-format
+msgid "Permanently delete the recipe “{0}”?"
+msgstr "レシピ「{0}」を完全に削除しますか?"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Recipe"
+msgstr "レシピ"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe actions"
+msgstr "レシピの操作"
+
+#: src/export.py
+msgid "Recipe exported"
+msgstr "レシピをエクスポートしました"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe imported"
+msgstr "レシピをインポートしました"
+
+#: src/widgets/agent_view.py
+msgid "Recipe saved"
+msgstr "レシピを保存しました"
+
+#: src/widgets/recipe_list.py
+msgid "Recipes"
+msgstr "レシピ"
+
+#: src/widgets/recipe_list.py
+msgid "Rename Recipe"
+msgstr "レシピの名前を変更"
+
+#: src/widgets/recipe_list.py
+msgid "Rename…"
+msgstr "名前を変更…"
+
+#: src/widgets/agent_view.py
+msgid "Save Run as Recipe…"
+msgstr "実行をレシピとして保存…"
+
+#: src/widgets/agent_view.py
+msgid "Save Task as Recipe…"
+msgstr "タスクをレシピとして保存…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Save as Recipe"
+msgstr "レシピとして保存"
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, which no saved step made: the result of a call that is not kept, or of an earlier run. These steps cannot be saved as a recipe."
+msgstr "ステップ {0} ({1}) は {2} を使いますが、保存するどのステップもそれを作っていません。残さない呼び出し、または以前の実行の結果です。これらのステップはレシピとして保存できません。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Step {0}: {1}"
+msgstr "ステップ {0}: {1}"
+
+#: src/widgets/recipe_form.py
+msgid "Steps"
+msgstr "ステップ"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one here, or the run asks for one when it needs it."
+msgstr "ロール {0} にはモデルがありません。ここで選ぶか、必要になったときに実行が尋ねます。"
+
+
+#: src/export.py
+msgid "This file is not JSON."
+msgstr "このファイルは JSON ではありません。"
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is not JSON: line {0}, column {1}."
+msgstr "このファイルは JSON ではありません: {0} 行 {1} 列。"
+
+#: src/export.py
+msgid "This file is not text in UTF-8."
+msgstr "このファイルは UTF-8 のテキストではありません。"
+
+#: src/widgets/recipe_list.py
+msgid "This recipe no longer exists."
+msgstr "このレシピはもう存在しません。"
+
+#: src/widgets/recipe_form.py
+msgid "Tightens"
+msgstr "厳しくするもの"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Variable name"
+msgstr "変数名"
+
+#: src/widgets/recipe_form.py
+msgid "Variables"
+msgstr "変数"
+
+#: src/widgets/recipe_form.py
+msgid "What the checks found"
+msgstr "チェックで見つかったこと"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Write {{name}} where a value is to be given when the recipe runs: each one becomes a variable."
+msgstr "レシピの実行時に値を与える場所に {{name}} と書きます。それぞれが変数になります。"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0} on {1}"
+msgstr "{1} の {0}"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "{0}, by default {1}"
+msgstr "{0}、既定値 {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0}, was {1}"
+msgstr "{0}(以前は {1})"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{field}: write a number."
+msgstr "{field}: 数値を入力してください。"
+
+#: src/widgets/agent_view.py
+msgid "A recipe’s fixed steps ran here: their arguments were filled in, so this run cannot be saved as steps again."
+msgstr "ここではレシピの固定ステップが実行されました。引数は埋め込まれたものなので、この実行を再びステップとして保存することはできません。"
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, but step {3} ({4}) stored results whose handles are not known, so a recipe could not number it. These steps cannot be saved as a recipe."
+msgstr "ステップ {0} ({1}) は {2} を使いますが、ステップ {3} ({4}) はハンドルの分からない結果を保存したため、レシピはそれに番号を付けられません。これらのステップはレシピとして保存できません。"
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}): the argument {2} holds {3} as it was written, which a recipe would read as a variable. Make the argument a variable, or these steps cannot be saved as a recipe."
+msgstr "ステップ {0} ({1}): 引数 {2} には書かれたとおりの {3} が含まれており、レシピはこれを変数として読みます。引数を変数にしてください。そうしないと、これらのステップはレシピとして保存できません。"
+
+#: src/widgets/recipe_form.py
+msgid "The role orchestrator has no model, and a prompt’s run asks it first: choose a model for it here to run this recipe."
+msgstr "ロール orchestrator にはモデルがなく、プロンプトの実行は最初にこれに問い合わせます。このレシピを実行するには、ここでモデルを選んでください。"
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a recipe."
+msgstr "このファイルは {0} KiB を超えています。レシピにはなりません。"
+
+#: src/export.py
+msgid "This file is not a recipe."
+msgstr "このファイルはレシピではありません。"
+
+#: src/widgets/agent_view.py
+msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
+msgstr "このレシピは表示された後に変更されました。現在の内容で表示し直しました。確認してからもう一度実行してください。"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are switched off: {0}"
+msgstr "このレシピにはオフになっているツールが必要です: {0}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: the file {0} could not be read: {1}"
+msgstr "{field}: ファイル {0} を読み込めませんでした: {1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{field}: {0} は {1} を超えています。これは Tureen に送るファイルの上限です。"

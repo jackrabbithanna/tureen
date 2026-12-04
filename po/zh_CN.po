@@ -7682,3 +7682,249 @@ msgstr "运行已达到上限 {0}，没有人能提高它，而配方要求此�
 #, python-brace-format
 msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
 msgstr "步骤 {0}（{1}）已达到上限 {2}，没有人能提高它，而配方要求此时失败。"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Asking and limits"
+msgstr "询问与限制"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "Bound by the recipe: {0} on {1}"
+msgstr "由配方绑定：{1} 上的 {0}"
+
+#: src/widgets/recipe_form.py
+msgid "Changes"
+msgstr "更改"
+
+#: src/widgets/recipe_form.py
+msgid "Choose File…"
+msgstr "选择文件…"
+
+#: src/widgets/recipe_list.py
+msgid "Delete Recipe?"
+msgstr "删除配方？"
+
+#: src/widgets/recipe_list.py
+msgid "Delete…"
+msgstr "删除…"
+
+#: src/widgets/recipe_list.py
+msgid "Enter a new name for this recipe."
+msgstr "输入此配方的新名称。"
+
+#: src/export.py
+msgid "Export Recipe"
+msgstr "导出配方"
+
+#: src/widgets/recipe_form.py
+msgid "File"
+msgstr "文件"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Form"
+msgstr "形式"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import"
+msgstr "导入"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import Recipe"
+msgstr "导入配方"
+
+#: src/widgets/recipe_list.py
+msgid "Import Recipe…"
+msgstr "导入配方…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Label"
+msgstr "标签"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "Make {0} a variable"
+msgstr "将 {0} 设为变量"
+
+#: src/widgets/recipe_form.py
+msgid "No file chosen"
+msgstr "未选择文件"
+
+#: src/widgets/recipe_form.py
+msgid "Number"
+msgstr "数字"
+
+#: src/widgets/agent_view.py
+msgid "Only a finished run with a call that succeeded can be saved as steps."
+msgstr "只有包含成功调用的已完成运行才能保存为步骤。"
+
+#: src/widgets/recipe_list.py
+#, python-brace-format
+msgid "Permanently delete the recipe “{0}”?"
+msgstr "永久删除配方“{0}”？"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Recipe"
+msgstr "配方"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe actions"
+msgstr "配方操作"
+
+#: src/export.py
+msgid "Recipe exported"
+msgstr "配方已导出"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe imported"
+msgstr "配方已导入"
+
+#: src/widgets/agent_view.py
+msgid "Recipe saved"
+msgstr "配方已保存"
+
+#: src/widgets/recipe_list.py
+msgid "Recipes"
+msgstr "配方"
+
+#: src/widgets/recipe_list.py
+msgid "Rename Recipe"
+msgstr "重命名配方"
+
+#: src/widgets/recipe_list.py
+msgid "Rename…"
+msgstr "重命名…"
+
+#: src/widgets/agent_view.py
+msgid "Save Run as Recipe…"
+msgstr "将运行保存为配方…"
+
+#: src/widgets/agent_view.py
+msgid "Save Task as Recipe…"
+msgstr "将任务保存为配方…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Save as Recipe"
+msgstr "保存为配方"
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, which no saved step made: the result of a call that is not kept, or of an earlier run. These steps cannot be saved as a recipe."
+msgstr "步骤 {0}（{1}）使用了 {2}，但没有任何保存的步骤生成它：它是未保留的调用或之前运行的结果。这些步骤无法保存为配方。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Step {0}: {1}"
+msgstr "步骤 {0}：{1}"
+
+#: src/widgets/recipe_form.py
+msgid "Steps"
+msgstr "步骤"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one here, or the run asks for one when it needs it."
+msgstr "角色 {0} 没有模型。请在此选择一个，否则运行需要时会询问。"
+
+
+#: src/export.py
+msgid "This file is not JSON."
+msgstr "此文件不是 JSON。"
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is not JSON: line {0}, column {1}."
+msgstr "此文件不是 JSON：第 {0} 行，第 {1} 列。"
+
+#: src/export.py
+msgid "This file is not text in UTF-8."
+msgstr "此文件不是 UTF-8 文本。"
+
+#: src/widgets/recipe_list.py
+msgid "This recipe no longer exists."
+msgstr "此配方已不存在。"
+
+#: src/widgets/recipe_form.py
+msgid "Tightens"
+msgstr "收紧"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Variable name"
+msgstr "变量名"
+
+#: src/widgets/recipe_form.py
+msgid "Variables"
+msgstr "变量"
+
+#: src/widgets/recipe_form.py
+msgid "What the checks found"
+msgstr "检查发现的问题"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Write {{name}} where a value is to be given when the recipe runs: each one becomes a variable."
+msgstr "在运行配方时需要给出值的地方写 {{name}}：每一个都会成为变量。"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0} on {1}"
+msgstr "{1} 上的 {0}"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "{0}, by default {1}"
+msgstr "{0}，默认 {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0}, was {1}"
+msgstr "{0}，原为 {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{field}: write a number."
+msgstr "{field}：请输入数字。"
+
+#: src/widgets/agent_view.py
+msgid "A recipe’s fixed steps ran here: their arguments were filled in, so this run cannot be saved as steps again."
+msgstr "这里运行的是配方的固定步骤：其参数是填入的，因此此运行不能再次保存为步骤。"
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, but step {3} ({4}) stored results whose handles are not known, so a recipe could not number it. These steps cannot be saved as a recipe."
+msgstr "步骤 {0}（{1}）使用了 {2}，但步骤 {3}（{4}）保存的结果其句柄未知，因此配方无法为它编号。这些步骤无法保存为配方。"
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}): the argument {2} holds {3} as it was written, which a recipe would read as a variable. Make the argument a variable, or these steps cannot be saved as a recipe."
+msgstr "步骤 {0}（{1}）：参数 {2} 按原样包含 {3}，配方会把它当作变量读取。请把该参数设为变量，否则这些步骤无法保存为配方。"
+
+#: src/widgets/recipe_form.py
+msgid "The role orchestrator has no model, and a prompt’s run asks it first: choose a model for it here to run this recipe."
+msgstr "角色 orchestrator 没有模型，而提示的运行首先询问它：请在此为它选择一个模型以运行此配方。"
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a recipe."
+msgstr "此文件大于 {0} KiB：不可能是配方。"
+
+#: src/export.py
+msgid "This file is not a recipe."
+msgstr "此文件不是配方。"
+
+#: src/widgets/agent_view.py
+msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
+msgstr "此配方在显示后已更改。现已按当前内容重新显示：请检查后再次运行。"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are switched off: {0}"
+msgstr "此配方需要已关闭的工具：{0}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: the file {0} could not be read: {1}"
+msgstr "{field}：无法读取文件 {0}：{1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{field}：{0} 大于 {1}，这是发送给 Tureen 的文件的上限。"

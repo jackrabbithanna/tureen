@@ -7928,3 +7928,249 @@ msgstr "Η εκτέλεση έφτασε το όριο {0}, κανείς δεν 
 #, python-brace-format
 msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
 msgstr "Το βήμα {0} ({1}) έφτασε το όριο {2}, κανείς δεν μπορούσε να το αυξήσει, και η συνταγή λέει τότε να αποτύχει."
+
+#: src/widgets/recipe_dialogs.py
+msgid "Asking and limits"
+msgstr "Ερωτήσεις και όρια"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "Bound by the recipe: {0} on {1}"
+msgstr "Δεσμευμένο από τη συνταγή: {0} στο {1}"
+
+#: src/widgets/recipe_form.py
+msgid "Changes"
+msgstr "Αλλάζει"
+
+#: src/widgets/recipe_form.py
+msgid "Choose File…"
+msgstr "Επιλογή αρχείου…"
+
+#: src/widgets/recipe_list.py
+msgid "Delete Recipe?"
+msgstr "Διαγραφή συνταγής;"
+
+#: src/widgets/recipe_list.py
+msgid "Delete…"
+msgstr "Διαγραφή…"
+
+#: src/widgets/recipe_list.py
+msgid "Enter a new name for this recipe."
+msgstr "Εισαγάγετε νέο όνομα για αυτή τη συνταγή."
+
+#: src/export.py
+msgid "Export Recipe"
+msgstr "Εξαγωγή συνταγής"
+
+#: src/widgets/recipe_form.py
+msgid "File"
+msgstr "Αρχείο"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Form"
+msgstr "Μορφή"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import"
+msgstr "Εισαγωγή"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import Recipe"
+msgstr "Εισαγωγή συνταγής"
+
+#: src/widgets/recipe_list.py
+msgid "Import Recipe…"
+msgstr "Εισαγωγή συνταγής…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Label"
+msgstr "Ετικέτα"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "Make {0} a variable"
+msgstr "Να γίνει το {0} μεταβλητή"
+
+#: src/widgets/recipe_form.py
+msgid "No file chosen"
+msgstr "Δεν επιλέχθηκε αρχείο"
+
+#: src/widgets/recipe_form.py
+msgid "Number"
+msgstr "Αριθμός"
+
+#: src/widgets/agent_view.py
+msgid "Only a finished run with a call that succeeded can be saved as steps."
+msgstr "Μόνο μια ολοκληρωμένη εκτέλεση με κλήση που πέτυχε μπορεί να αποθηκευτεί ως βήματα."
+
+#: src/widgets/recipe_list.py
+#, python-brace-format
+msgid "Permanently delete the recipe “{0}”?"
+msgstr "Οριστική διαγραφή της συνταγής «{0}»;"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Recipe"
+msgstr "Συνταγή"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe actions"
+msgstr "Ενέργειες συνταγής"
+
+#: src/export.py
+msgid "Recipe exported"
+msgstr "Η συνταγή εξήχθη"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe imported"
+msgstr "Η συνταγή εισήχθη"
+
+#: src/widgets/agent_view.py
+msgid "Recipe saved"
+msgstr "Η συνταγή αποθηκεύτηκε"
+
+#: src/widgets/recipe_list.py
+msgid "Recipes"
+msgstr "Συνταγές"
+
+#: src/widgets/recipe_list.py
+msgid "Rename Recipe"
+msgstr "Μετονομασία συνταγής"
+
+#: src/widgets/recipe_list.py
+msgid "Rename…"
+msgstr "Μετονομασία…"
+
+#: src/widgets/agent_view.py
+msgid "Save Run as Recipe…"
+msgstr "Αποθήκευση εκτέλεσης ως συνταγής…"
+
+#: src/widgets/agent_view.py
+msgid "Save Task as Recipe…"
+msgstr "Αποθήκευση εργασίας ως συνταγής…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Save as Recipe"
+msgstr "Αποθήκευση ως συνταγής"
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, which no saved step made: the result of a call that is not kept, or of an earlier run. These steps cannot be saved as a recipe."
+msgstr "Το βήμα {0} ({1}) χρησιμοποιεί το {2}, που δεν το έφτιαξε κανένα αποθηκευμένο βήμα: το αποτέλεσμα κλήσης που δεν κρατήθηκε ή προηγούμενης εκτέλεσης. Αυτά τα βήματα δεν μπορούν να αποθηκευτούν ως συνταγή."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Step {0}: {1}"
+msgstr "Βήμα {0}: {1}"
+
+#: src/widgets/recipe_form.py
+msgid "Steps"
+msgstr "Βήματα"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one here, or the run asks for one when it needs it."
+msgstr "Ο ρόλος {0} δεν έχει μοντέλο. Επιλέξτε ένα εδώ, αλλιώς η εκτέλεση θα ζητήσει ένα όταν το χρειαστεί."
+
+
+#: src/export.py
+msgid "This file is not JSON."
+msgstr "Αυτό το αρχείο δεν είναι JSON."
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is not JSON: line {0}, column {1}."
+msgstr "Αυτό το αρχείο δεν είναι JSON: γραμμή {0}, στήλη {1}."
+
+#: src/export.py
+msgid "This file is not text in UTF-8."
+msgstr "Αυτό το αρχείο δεν είναι κείμενο σε UTF-8."
+
+#: src/widgets/recipe_list.py
+msgid "This recipe no longer exists."
+msgstr "Αυτή η συνταγή δεν υπάρχει πια."
+
+#: src/widgets/recipe_form.py
+msgid "Tightens"
+msgstr "Αυστηροποιεί"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Variable name"
+msgstr "Όνομα μεταβλητής"
+
+#: src/widgets/recipe_form.py
+msgid "Variables"
+msgstr "Μεταβλητές"
+
+#: src/widgets/recipe_form.py
+msgid "What the checks found"
+msgstr "Τι βρήκαν οι έλεγχοι"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Write {{name}} where a value is to be given when the recipe runs: each one becomes a variable."
+msgstr "Γράψτε {{name}} όπου θα δίνεται τιμή όταν εκτελείται η συνταγή: το καθένα γίνεται μεταβλητή."
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0} on {1}"
+msgstr "{0} στο {1}"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "{0}, by default {1}"
+msgstr "{0}, προεπιλογή {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0}, was {1}"
+msgstr "{0}, ήταν {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{field}: write a number."
+msgstr "{field}: γράψτε έναν αριθμό."
+
+#: src/widgets/agent_view.py
+msgid "A recipe’s fixed steps ran here: their arguments were filled in, so this run cannot be saved as steps again."
+msgstr "Εδώ εκτελέστηκαν τα σταθερά βήματα μιας συνταγής: τα ορίσματά τους συμπληρώθηκαν, οπότε αυτή η εκτέλεση δεν μπορεί να αποθηκευτεί ξανά ως βήματα."
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, but step {3} ({4}) stored results whose handles are not known, so a recipe could not number it. These steps cannot be saved as a recipe."
+msgstr "Το βήμα {0} ({1}) χρησιμοποιεί το {2}, αλλά το βήμα {3} ({4}) αποθήκευσε αποτελέσματα με άγνωστα αναγνωριστικά, οπότε μια συνταγή δεν θα μπορούσε να το αριθμήσει. Αυτά τα βήματα δεν μπορούν να αποθηκευτούν ως συνταγή."
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}): the argument {2} holds {3} as it was written, which a recipe would read as a variable. Make the argument a variable, or these steps cannot be saved as a recipe."
+msgstr "Βήμα {0} ({1}): το όρισμα {2} περιέχει το {3} όπως γράφτηκε, το οποίο μια συνταγή θα διάβαζε ως μεταβλητή. Κάντε το όρισμα μεταβλητή, αλλιώς αυτά τα βήματα δεν μπορούν να αποθηκευτούν ως συνταγή."
+
+#: src/widgets/recipe_form.py
+msgid "The role orchestrator has no model, and a prompt’s run asks it first: choose a model for it here to run this recipe."
+msgstr "Ο ρόλος orchestrator δεν έχει μοντέλο, και η εκτέλεση μιας προτροπής τον ρωτά πρώτα: επιλέξτε εδώ ένα μοντέλο για αυτόν ώστε να εκτελέσετε αυτή τη συνταγή."
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a recipe."
+msgstr "Αυτό το αρχείο είναι μεγαλύτερο από {0} KiB: δεν μπορεί να είναι συνταγή."
+
+#: src/export.py
+msgid "This file is not a recipe."
+msgstr "Αυτό το αρχείο δεν είναι συνταγή."
+
+#: src/widgets/agent_view.py
+msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
+msgstr "Αυτή η συνταγή άλλαξε από τότε που εμφανίστηκε. Εμφανίζεται ξανά όπως είναι τώρα: ελέγξτε την και εκτελέστε την ξανά."
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are switched off: {0}"
+msgstr "Αυτή η συνταγή χρειάζεται εργαλεία που είναι απενεργοποιημένα: {0}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: the file {0} could not be read: {1}"
+msgstr "{field}: δεν ήταν δυνατή η ανάγνωση του αρχείου {0}: {1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{field}: το {0} είναι μεγαλύτερο από {1}, το μέγιστο για ένα αρχείο που αποστέλλεται στο Tureen."

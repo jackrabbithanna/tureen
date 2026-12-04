@@ -9,6 +9,9 @@ EXECUTE = 'execute'
 NETWORK = 'network'
 PAID = 'paid'
 RISKS = (READ, WRITE, EXECUTE, NETWORK, PAID)
+# The `role` argument of Tureen's own tools that ask a model (conductor.md, its version 1): a tool whose schema's
+# `role` is this one names a role by it (`agent.saving` keeps it as one of a recipe's roles).
+ROLE = {'type': 'string', 'description': 'Role whose bound model does this, such as writer or judge.'}
 
 
 @dataclass(frozen=True)

@@ -29,7 +29,6 @@ ends with 128 and the signal. Files written before it are whole and stay."""
 import base64
 import contextlib
 import hashlib
-import mimetypes
 import os
 import signal
 import stat
@@ -39,18 +38,13 @@ from gettext import gettext as _
 from typing import NamedTuple, Optional
 
 from . import statuses
+# The limits, the media type and the size in words are those the window's sends use too (`sent_files`).
+from ..sent_files import MAGIC, MOST_BYTES, RAW_BYTES, media_of, size_words  # noqa: F401
 
-# The most a file sent to the daemon may hold: the daemon's limit on an upload (`engine.own.MOST_UPLOAD_BYTES`).
-MOST_BYTES = 64 * 1024 * 1024
-# Up to this, a file rides in the request as a `raw` part; above it, it is uploaded first (the protocol's "large").
-RAW_BYTES = 256 * 1024
 # The size of a piece uploaded or read back (`engine.own.PIECE`; a read takes at most twice as much).
 PIECE = 4 * 1024 * 1024
 # How many numbered names are tried for one file before giving up.
 TRIES = 1000
-# A file's media type by its first bytes.
-MAGIC = ((b'\x89PNG\r\n\x1a\n', 'image/png'), (b'\xff\xd8\xff', 'image/jpeg'), (b'GIF87a', 'image/gif'),
-         (b'GIF89a', 'image/gif'), (b'%PDF-', 'application/pdf'))
 # The extension a file written from an artifact takes, by the artifact's media type; `bin` for any other.
 EXTENSIONS = {'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif',
               'image/bmp': 'bmp', 'image/tiff': 'tiff', 'application/pdf': 'pdf', 'application/json': 'json',
@@ -93,11 +87,6 @@ def interruptible():
             signal.signal(number, handler if handler is not None else signal.SIG_DFL)
 
 
-def size_words(size: int) -> str:
-    """A size in MiB, in words."""
-    return _('{0} MiB').format(f'{size / (1024 * 1024):g}')
-
-
 def add_output(parser, words: str):
     """`-o PATH` (`arguments.to`), with `words` for its help."""
     parser.add_argument('-o', '--output', dest='to', metavar=_('PATH'), help=words)
@@ -110,17 +99,6 @@ class File(NamedTuple):
     path: str
     data: bytes
     media_type: str
-
-
-def media_of(path: str, data: bytes) -> str:
-    """A file's media type: by its first bytes, else by its name's extension, else `application/octet-stream`."""
-    for magic, media in MAGIC:
-        if data.startswith(magic):
-            return media
-    if data[:4] == b'RIFF' and data[8:12] == b'WEBP':
-        return 'image/webp'
-    guessed, _encoding = mimetypes.guess_type(path, strict=False)
-    return guessed or 'application/octet-stream'
 
 
 def read(path: str, output, most: int = MOST_BYTES) -> Optional[File]:

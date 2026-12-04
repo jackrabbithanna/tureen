@@ -94,6 +94,9 @@ class WindowLink:
         if self.closed or self.window._shutting_down:
             return False
         self.window.load_history_sidebar()
+        recipes = getattr(self.window, 'recipes', None)
+        if recipes is not None:
+            recipes.reload()
         if self.window.activity is not None:
             self.window.activity.reload()
         shown = {getattr(tab.strategy, 'chat_id', None) for tab in self.window.tabs()}

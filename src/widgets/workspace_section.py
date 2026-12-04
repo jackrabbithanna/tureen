@@ -55,11 +55,12 @@ class WorkspaceSection:
         self.title, self.empty_title = title, empty
 
         self.sidebar = Adw.Sidebar(placeholder=Adw.StatusPage(title=empty, icon_name=kind.icon))
-        header = Adw.HeaderBar(show_start_title_buttons=False, show_end_title_buttons=False,
-                               title_widget=Adw.WindowTitle(title=sidebar_title))
-        header.pack_start(Gtk.Button(icon_name='list-add-symbolic', tooltip_text=new, action_name=kind.action))
+        # The sidebar's header: New, and what a section adds of its own (the Agents section's Import Recipe).
+        self.header = Adw.HeaderBar(show_start_title_buttons=False, show_end_title_buttons=False,
+                                    title_widget=Adw.WindowTitle(title=sidebar_title))
+        self.header.pack_start(Gtk.Button(icon_name='list-add-symbolic', tooltip_text=new, action_name=kind.action))
         sidebar_view = Adw.ToolbarView(content=self.sidebar)
-        sidebar_view.add_top_bar(header)
+        sidebar_view.add_top_bar(self.header)
 
         self.tab_view = Adw.TabView()
         self.toggle = Gtk.ToggleButton(icon_name='tureen-sidebar-symbolic', tooltip_text=_('Toggle Sidebar'))
