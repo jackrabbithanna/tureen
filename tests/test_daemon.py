@@ -21,6 +21,7 @@ import uuid
 from pathlib import Path
 from unittest.mock import patch
 
+import notify_service
 import socket_daemon
 from engine_kind import until
 from src.engine import attach as attaching
@@ -48,10 +49,10 @@ FOLDERS = ('XDG_RUNTIME_DIR', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOM
 BASES: list = []
 
 
-def started(script):
+def started(script, request=TOOL):
     message = rec.message(str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part('Go')],
                           context_id=f'{script}:{uuid.uuid4()}')
-    return rec.send_params(message, TOOL)
+    return rec.send_params(message, request)
 
 
 def settled(client, task) -> list:
@@ -152,11 +153,23 @@ class DaemonCase(unittest.TestCase):
     def command(self, grace=GRACE, *extra):
         return [sys.executable, str(CHILD), *extra, '--grace', str(grace)]
 
-    def attach(self, grace=GRACE, runtime=None, data=None, extra=(), deadline=START):
-        made = attaching.attach(hello('test', '0', 'command'), runtime or self.runtime, data or self.data,
-                                self.command(grace, *extra), deadline=deadline)
+    def attach(self, grace=GRACE, runtime=None, data=None, extra=(), deadline=START, kind='command'):
+        # A window says the daemon's own version, as one that would not take it over.
+        made = attaching.attach(hello('test', '0.0-test' if kind == 'window' else '0', kind), runtime or self.runtime,
+                                data or self.data, self.command(grace, *extra), deadline=deadline)
         self.addCleanup(made.close)
         self.state(made)  # its process is known, to be ended if the test fails
+        return made
+
+    def notified(self, **services):
+        """A bus of the test's own (`self.bus`), with fake notification services on it."""
+        if not notify_service.available():
+            self.skipTest('dbus-daemon is not installed')
+        if getattr(self, 'bus', None) is None:
+            self.bus = notify_service.PrivateBus().start()
+            self.addCleanup(self.bus.stop)
+        made = notify_service.FakeServices(self.bus.address, **services).start()
+        self.addCleanup(made.stop)
         return made
 
     def state(self, client):
@@ -209,6 +222,18 @@ class DaemonCase(unittest.TestCase):
 
     def ends(self, pid, within):
         until(lambda: gone(pid), within, f'The daemon {pid} did not exit')
+
+    def asked(self, client, wait, script='asks'):
+        client.call('test/setting', {'key': 'approval.wait_seconds', 'value': wait}, WAIT)
+        task = client.call('SendMessage', started(script), WAIT)['task']
+        return until(lambda: (found := client.call('GetTask', {'id': task['id']}, WAIT))['status']['state']
+                     == rec.INPUT_REQUIRED and found, WAIT, 'The run did not come to wait')
+
+    def said_by(self, task_id, ended=rec.COMPLETED):
+        again = self.attach()
+        found = again.call('GetTask', {'id': task_id}, WAIT)
+        self.assertEqual(found['status']['state'], ended)
+        return json.dumps(again.call('events/read', {'taskId': task_id}, WAIT), ensure_ascii=False)
 
     def assertLeftNothing(self):
         self.assertFalse(os.path.exists(self.path), 'The socket was left')
@@ -331,27 +356,16 @@ class StartAndLifeTests(DaemonCase):
         self.assertNotEqual(self.state(again)['pid'], pid)
         self.assertEqual(again.call('GetTask', {'id': task['id']}, WAIT)['status']['state'], rec.COMPLETED)
 
-    def asked(self, client, wait, script='asks'):
-        client.call('test/setting', {'key': 'approval.wait_seconds', 'value': wait}, WAIT)
-        task = client.call('SendMessage', started(script), WAIT)['task']
-        return until(lambda: (found := client.call('GetTask', {'id': task['id']}, WAIT))['status']['state']
-                     == rec.INPUT_REQUIRED and found, WAIT, 'The run did not come to wait')
-
-    def said_by(self, task_id, ended=rec.COMPLETED):
-        again = self.attach()
-        found = again.call('GetTask', {'id': task_id}, WAIT)
-        self.assertEqual(found['status']['state'], ended)
-        return json.dumps(again.call('events/read', {'taskId': task_id}, WAIT), ensure_ascii=False)
-
     def test_an_open_question_keeps_it_past_its_grace_and_at_its_expiry_it_finishes_the_run_and_exits(self):
-        # The notification half of the seam is the test double of `daemon_child --notifies`: a person was told.
+        # A person was told, by a notification on the test's own bus (NotificationTests has the rest).
         wait = 4
-        client = self.attach(extra=('--notifies',))
+        fake = self.notified(portal=True)
+        client = self.attach(extra=('--bus', self.bus.address), kind='window')
         pid = self.state(client)['pid']
         before = time.time()
         task = self.asked(client, wait)
-        self.assertEqual(set(Path(self.data, 'notified').read_text().split()), {task['id']})
         client.close()
+        fake.wait_for(lambda calls: calls, WAIT)
         time.sleep(GRACE + 1.5)  # past its grace, before the expiry
         self.assertAlive(pid)
         self.ends(pid, wait + WAIT)
@@ -360,6 +374,7 @@ class StartAndLifeTests(DaemonCase):
         said = self.said_by(task['id'])
         self.assertIn('unanswered', said)
         self.assertNotIn('unattended', said)
+        self.assertEqual([name for _service, name, _arguments in fake.calls], ['AddNotification', 'RemoveNotification'])
 
     def test_with_nobody_to_tell_the_question_is_closed_at_once_and_it_exits_after_its_grace(self):
         client = self.attach()
@@ -368,7 +383,6 @@ class StartAndLifeTests(DaemonCase):
         task = client.call('SendMessage', started('asks'), WAIT)['task']
         until(lambda: client.call('GetTask', {'id': task['id']}, WAIT)['status']['state'] == rec.COMPLETED, WAIT,
               'The question was not closed at once')
-        self.assertFalse(Path(self.data, 'notified').exists())
         client.close()
         self.ends(pid, GRACE + WAIT)
         self.assertIn('unanswered unattended', self.said_by(task['id']))
@@ -457,6 +471,135 @@ class StartAndLifeTests(DaemonCase):
         locked = [each['target'] for each in found['fds'] if each['target'].endswith('.lock')]
         self.assertEqual(sorted(locked), sorted([attaching.lock_path(self.runtime),
                                                  os.path.join(self.data, locks.DATA_LOCK)]))
+
+
+class NotificationTests(DaemonCase):
+    """The daemon's notifications (WP-109), sent only while no window is attached, to fake services on a bus of the
+    test's own: a question nobody sees, told once and withdrawn once closed; a run that finished alone; and none at
+    all, the question closed at once, with no service, no bus or the switch off."""
+
+    def asks(self, extra=(), wait=60):
+        """A window that started a run which waits on a question; the window's client, the run."""
+        client = self.attach(extra=extra, kind='window')
+        task = self.asked(client, wait)
+        return client, task
+
+    def question(self, client, task):
+        """The id the question's notice has: its run's and the event that asked it."""
+        row = client.call('runs/get', {'taskId': task['id']}, WAIT)
+        return f"question-{task['id']}-{row['last_sequence']}"
+
+    def answer(self, client, task):
+        asked = client.call('events/read', {'taskId': task['id']}, WAIT)[-1]['event']['outcome']['interrupts']
+        return client.call('SendMessage', rec.send_params(rec.resume_message(
+            str(uuid.uuid4()), task['id'], [ev.resume_entry(item['id'], payload={'answer': 'This'})
+                                             for item in asked])), WAIT)
+
+    def state_of(self, task):
+        """The run's state, read by a command that connects for it and leaves."""
+        other = self.attach()
+        found = other.call('GetTask', {'id': task['id']}, WAIT)['status']['state']
+        other.close()
+        return found
+
+    def closed_at_once(self, task, within):
+        """The question was closed unanswered, nobody to tell of it, within `within` seconds of now."""
+        start = time.monotonic()
+        again = self.attach()
+        until(lambda: again.call('GetTask', {'id': task['id']}, WAIT)['status']['state'] == rec.COMPLETED, within,
+              'The question was not closed at once')
+        self.assertLess(time.monotonic() - start, within)
+        self.assertIn('unanswered unattended', self.said_by(task['id']))
+
+    def test_a_question_is_told_once_whoever_leaves_and_withdrawn_once_answered(self):
+        fake = self.notified(portal=True)
+        bus = ('--bus', self.bus.address)
+        window, task = self.asks(bus)
+        command = self.attach(extra=bus)
+        # A window is attached: it tells of its questions itself.
+        time.sleep(0.5)
+        self.assertEqual(fake.calls, [])
+        identifier = self.question(window, task)
+        window.close()
+        fake.wait_for(lambda calls: calls, WAIT)
+        (named, given), = fake.named('portal', 'AddNotification')
+        self.assertEqual((named, given['title'], given['body'], given['default-action'],
+                          given['default-action-target']),
+                         (identifier, 'A Run Waits for an Answer', 'Which?', 'app.open-session', task['contextId']))
+        self.assertEqual([button['label'] for button in given['buttons']], ['Open'])
+        # Each connection that closes asks again whether anyone can be told: it was, and is not told twice.
+        command.close()
+        for _round in range(2):
+            other = self.attach(extra=bus)
+            other.close()
+        self.assertEqual(self.state_of(task), rec.INPUT_REQUIRED)
+        time.sleep(0.5)  # time for a second notice to have come; none must
+        self.assertEqual(len(fake.named('portal', 'AddNotification')), 1)
+        # Opened from the notice, a window answers: the notice goes.
+        again = self.attach(extra=bus, kind='window')
+        self.answer(again, task)
+        fake.wait_for(lambda calls: ('portal', 'RemoveNotification', (identifier,)) in calls, WAIT)
+        until(lambda: 'answered' in json.dumps(again.call('events/read', {'taskId': task['id']}, WAIT)), WAIT,
+              'The run did not take the answer')
+
+    def test_with_no_portal_the_classic_service_tells_and_its_open_opens_the_session(self):
+        fake = self.notified(classic=True, application=True)
+        window, task = self.asks(('--bus', self.bus.address))
+        window.close()
+        fake.wait_for(lambda calls: fake.named('classic', 'Notify'), WAIT)
+        (sent,) = fake.named('classic', 'Notify')
+        self.assertEqual(sent[3:6], ('A Run Waits for an Answer', 'Which?', ['default', 'Open', 'open', 'Open']))
+        fake.invoke(1, 'default')
+        fake.wait_for(lambda calls: fake.named('application', 'ActivateAction'), WAIT)
+        self.assertEqual(fake.named('application', 'ActivateAction'), [('open-session', [task['contextId']], {})])
+
+    def test_with_no_service_on_the_bus_the_question_is_closed_at_once(self):
+        self.notified()
+        window, task = self.asks(('--bus', self.bus.address))
+        window.close()
+        self.closed_at_once(task, WAIT)
+
+    def test_with_no_bus_at_all_the_question_is_closed_at_once(self):
+        window, task = self.asks()
+        window.close()
+        self.closed_at_once(task, WAIT)
+
+    def test_switched_off_a_question_is_closed_at_once_and_nothing_is_sent(self):
+        fake = self.notified(portal=True)
+        window, task = self.asks(('--bus', self.bus.address))
+        window.call('test/setting', {'key': 'notify.approval', 'value': False}, WAIT)
+        window.close()
+        self.closed_at_once(task, WAIT)
+        self.assertEqual(fake.calls, [])
+
+    def test_a_run_of_a_window_that_finishes_with_nobody_attached_is_told(self):
+        fake = self.notified(portal=True)
+        window = self.attach(extra=('--bus', self.bus.address), kind='window')
+        pid = self.state(window)['pid']
+        task = window.call('SendMessage', started('gated', {'kind': 'agent'}), WAIT)['task']
+        until(lambda: window.call('events/read', {'taskId': task['id']}, WAIT), WAIT)
+        window.close()
+        time.sleep(0.5)
+        self.assertEqual(fake.calls, [])
+        Path(self.data, 'open').touch()
+        fake.wait_for(lambda calls: calls, WAIT)
+        self.ends(pid, WAIT)
+        (named, given), = fake.named('portal', 'AddNotification')
+        self.assertEqual((named, given['title'], given['default-action-target']),
+                         (f"finished-{task['id']}", 'A Run Finished in the Background', task['contextId']))
+        self.assertNotIn('buttons', given)
+
+    def test_the_switch_keeps_a_run_that_finished_alone_untold(self):
+        fake = self.notified(portal=True)
+        window = self.attach(extra=('--bus', self.bus.address), kind='window')
+        pid = self.state(window)['pid']
+        window.call('test/setting', {'key': 'notify.run_finished', 'value': False}, WAIT)
+        task = window.call('SendMessage', started('gated', {'kind': 'agent'}), WAIT)['task']
+        until(lambda: window.call('events/read', {'taskId': task['id']}, WAIT), WAIT)
+        window.close()
+        Path(self.data, 'open').touch()
+        self.ends(pid, WAIT)
+        self.assertEqual(fake.calls, [])
 
 
 class LockTests(DaemonCase):

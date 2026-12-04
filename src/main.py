@@ -45,7 +45,8 @@ class TureenApplication(Adw.Application):
         self._pending: List[tuple] = []
         for name in NEW_TAB_ACTIONS:
             self._window_action(name, None, lambda window, param, name=name: window.lookup_action(name).activate(None))
-        self._window_action('open_session', GLib.VariantType.new('s'),
+        # Named with a hyphen: a notification's action may hold no underscore (WP-109).
+        self._window_action('open-session', GLib.VariantType.new('s'),
                             lambda window, param: window.open_session(param.get_string()))
         self.connect('window-removed', self._window_removed)
 

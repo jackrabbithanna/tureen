@@ -17,7 +17,7 @@ from .drafts import Lane
 from .engine import own
 from .engine.errors import EngineError
 from .rule_words import rule_words
-from .settings_descriptors import ACTIVITY, APPROVALS, GENERAL, LIMITS, RULES, TOOLS, Group
+from .settings_descriptors import ACTIVITY, APPROVALS, GENERAL, LIMITS, NOTIFICATIONS, RULES, TOOLS, Group
 from .settings_registry import default_registry
 from .widgets.role_picker import RolePicker, entries_of
 from .widgets.session_guards import kind_words
@@ -366,7 +366,7 @@ class RolesList:
 # The rows for values that are columns of other tables, by the group they are shown in.
 COLUMN_ROWS = ((HOSTS, DefaultHostRow), (ROLES, RolesList), (RULES, RulesList))
 # The groups in the order they stand; any other after them, in the order met.
-ORDER = (HOSTS.id, ACTIVITY.id, ROLES.id, APPROVALS.id, LIMITS.id, RULES.id)
+ORDER = (HOSTS.id, NOTIFICATIONS.id, ACTIVITY.id, ROLES.id, APPROVALS.id, LIMITS.id, RULES.id)
 
 
 class PreferencesDialog(Adw.PreferencesDialog):

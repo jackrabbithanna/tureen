@@ -2,7 +2,8 @@
 again, and the runs that carry on after the window.
 
 Notices followed: `notifications/sessions/list_changed` reloads the sidebars and gives an open tab the title its
-session now has; `notifications/tasks/list_changed` reloads the sidebars, which order sessions by their last run.
+session now has; `notifications/tasks/list_changed` reloads the sidebars, which order sessions by their last run, and
+is handed to the window's notifications (`window_notices`).
 Both are gathered for `NOTICE_MS`, since one change of the window's own brings several. A session deleted
 elsewhere leaves its open tab open, showing what it showed, and a run another client starts in a session open here
 is not followed into its tab: the tab shows it when opened again. Hosts, models, collections, jobs, settings and a
@@ -71,9 +72,14 @@ class WindowLink:
         engine = self.context.engine
         try:
             engine.listen_sessions(lambda item: GLib.idle_add(self._noticed, item.get('contextIds') or []))
-            engine.listen(lambda item: GLib.idle_add(self._noticed, []))
+            engine.listen(lambda item: GLib.idle_add(self._task_noticed, item))
         except Exception:
             log.warning('The window does not follow the sessions', exc_info=True)
+
+    def _task_noticed(self, item):
+        self._noticed([])
+        self.window.notices.noticed(item)
+        return False
 
     def _noticed(self, sessions):
         if self.closed or self.window._shutting_down:

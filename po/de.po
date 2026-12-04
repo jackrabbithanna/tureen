@@ -1666,6 +1666,70 @@ msgid "Command Line"
 msgstr "Befehlszeile"
 
 #: src/settings_descriptors.py
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+#: src/settings_registry.py
+msgid "A run waits for an answer"
+msgstr "Ein Lauf wartet auf eine Antwort"
+
+#: src/settings_registry.py
+msgid "Notify when a run asks a question and its tab is not in view or Tureen is closed. Switched off, a question nobody can see is closed unanswered."
+msgstr "Benachrichtigen, wenn ein Lauf eine Frage stellt und sein Tab nicht sichtbar oder Tureen geschlossen ist. Ausgeschaltet wird eine Frage, die niemand sehen kann, unbeantwortet geschlossen."
+
+#: src/settings_registry.py
+msgid "A run finished"
+msgstr "Ein Lauf ist beendet"
+
+#: src/settings_registry.py
+msgid "Notify when an agent’s run that took a while finishes while Tureen is in the background, and when a run finishes after Tureen was closed."
+msgstr "Benachrichtigen, wenn ein länger dauernder Lauf eines Agenten endet, während Tureen im Hintergrund ist, und wenn ein Lauf endet, nachdem Tureen geschlossen wurde."
+
+#: src/settings_registry.py
+msgid "A reply finished"
+msgstr "Eine Antwort ist fertig"
+
+#: src/settings_registry.py
+msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
+msgstr "Benachrichtigen, wenn eine länger dauernde Antwort eines Chats, einer Entscheidung oder eines Bildes fertig wird, während Tureen im Hintergrund ist."
+
+#: src/notifications.py
+msgid "A Run Waits for an Answer"
+msgstr "Ein Lauf wartet auf eine Antwort"
+
+#: src/notifications.py
+msgid "Open Tureen to answer it."
+msgstr "Öffnen Sie Tureen, um sie zu beantworten."
+
+#: src/notifications.py src/window_notices.py
+msgid "Open"
+msgstr "Öffnen"
+
+#: src/notifications.py
+msgid "A Run Failed in the Background"
+msgstr "Ein Lauf ist im Hintergrund fehlgeschlagen"
+
+#: src/notifications.py
+msgid "A Run Finished in the Background"
+msgstr "Ein Lauf wurde im Hintergrund beendet"
+
+#: src/notifications.py
+msgid "Agent Run Failed"
+msgstr "Agentenlauf fehlgeschlagen"
+
+#: src/notifications.py
+msgid "Agent Run Finished"
+msgstr "Agentenlauf beendet"
+
+#: src/notifications.py
+msgid "Reply Failed"
+msgstr "Antwort fehlgeschlagen"
+
+#: src/notifications.py
+msgid "Reply Finished"
+msgstr "Antwort fertig"
+
+#: src/settings_descriptors.py
 msgid "What commands run from a terminal do is kept apart from the history."
 msgstr "Was Befehle aus einem Terminal tun, wird getrennt vom Verlauf aufbewahrt."
 

@@ -1610,6 +1610,70 @@ msgid "Command Line"
 msgstr "سطر الأوامر"
 
 #: src/settings_descriptors.py
+msgid "Notifications"
+msgstr "إشعارات"
+
+#: src/settings_registry.py
+msgid "A run waits for an answer"
+msgstr "عملية تنتظر إجابة"
+
+#: src/settings_registry.py
+msgid "Notify when a run asks a question and its tab is not in view or Tureen is closed. Switched off, a question nobody can see is closed unanswered."
+msgstr "أرسل إشعارًا عندما تطرح عملية سؤالًا وتبويبها غير ظاهر أو Tureen مغلق. عند إيقافه، يُغلق السؤال الذي لا يراه أحد دون إجابة."
+
+#: src/settings_registry.py
+msgid "A run finished"
+msgstr "انتهت عملية"
+
+#: src/settings_registry.py
+msgid "Notify when an agent’s run that took a while finishes while Tureen is in the background, and when a run finishes after Tureen was closed."
+msgstr "أرسل إشعارًا عندما تنتهي عملية وكيل استغرقت وقتًا بينما Tureen في الخلفية، وعندما تنتهي عملية بعد إغلاق Tureen."
+
+#: src/settings_registry.py
+msgid "A reply finished"
+msgstr "انتهى رد"
+
+#: src/settings_registry.py
+msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
+msgstr "أرسل إشعارًا عندما ينتهي رد محادثة أو قرار أو صورة استغرق وقتًا بينما Tureen في الخلفية."
+
+#: src/notifications.py
+msgid "A Run Waits for an Answer"
+msgstr "عملية تنتظر إجابة"
+
+#: src/notifications.py
+msgid "Open Tureen to answer it."
+msgstr "افتح Tureen للإجابة عنه."
+
+#: src/notifications.py src/window_notices.py
+msgid "Open"
+msgstr "فتح"
+
+#: src/notifications.py
+msgid "A Run Failed in the Background"
+msgstr "فشلت عملية في الخلفية"
+
+#: src/notifications.py
+msgid "A Run Finished in the Background"
+msgstr "انتهت عملية في الخلفية"
+
+#: src/notifications.py
+msgid "Agent Run Failed"
+msgstr "فشلت عملية الوكيل"
+
+#: src/notifications.py
+msgid "Agent Run Finished"
+msgstr "انتهت عملية الوكيل"
+
+#: src/notifications.py
+msgid "Reply Failed"
+msgstr "فشل الرد"
+
+#: src/notifications.py
+msgid "Reply Finished"
+msgstr "اكتمل الرد"
+
+#: src/settings_descriptors.py
 msgid "What commands run from a terminal do is kept apart from the history."
 msgstr "ما تفعله الأوامر المُشغَّلة من طرفية يُحفظ منفصلًا عن السجل."
 

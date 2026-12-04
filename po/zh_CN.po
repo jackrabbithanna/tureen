@@ -1550,6 +1550,70 @@ msgid "Command Line"
 msgstr "命令行"
 
 #: src/settings_descriptors.py
+msgid "Notifications"
+msgstr "通知"
+
+#: src/settings_registry.py
+msgid "A run waits for an answer"
+msgstr "运行在等待回答"
+
+#: src/settings_registry.py
+msgid "Notify when a run asks a question and its tab is not in view or Tureen is closed. Switched off, a question nobody can see is closed unanswered."
+msgstr "当运行提出问题而其标签页不在视野中或 Tureen 已关闭时发出通知。关闭后，没人能看到的问题会在未回答的情况下关闭。"
+
+#: src/settings_registry.py
+msgid "A run finished"
+msgstr "运行已结束"
+
+#: src/settings_registry.py
+msgid "Notify when an agent’s run that took a while finishes while Tureen is in the background, and when a run finishes after Tureen was closed."
+msgstr "当耗时较长的智能体运行在 Tureen 处于后台时结束，以及在 Tureen 关闭后有运行结束时发出通知。"
+
+#: src/settings_registry.py
+msgid "A reply finished"
+msgstr "回复已完成"
+
+#: src/settings_registry.py
+msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
+msgstr "当耗时较长的聊天、决策或图像回复在 Tureen 处于后台时完成，发出通知。"
+
+#: src/notifications.py
+msgid "A Run Waits for an Answer"
+msgstr "有运行在等待回答"
+
+#: src/notifications.py
+msgid "Open Tureen to answer it."
+msgstr "打开 Tureen 来回答。"
+
+#: src/notifications.py src/window_notices.py
+msgid "Open"
+msgstr "打开"
+
+#: src/notifications.py
+msgid "A Run Failed in the Background"
+msgstr "有运行在后台失败"
+
+#: src/notifications.py
+msgid "A Run Finished in the Background"
+msgstr "有运行在后台结束"
+
+#: src/notifications.py
+msgid "Agent Run Failed"
+msgstr "智能体运行失败"
+
+#: src/notifications.py
+msgid "Agent Run Finished"
+msgstr "智能体运行已结束"
+
+#: src/notifications.py
+msgid "Reply Failed"
+msgstr "回复失败"
+
+#: src/notifications.py
+msgid "Reply Finished"
+msgstr "回复已完成"
+
+#: src/settings_descriptors.py
 msgid "What commands run from a terminal do is kept apart from the history."
 msgstr "从终端运行的命令所做的事情与历史记录分开保存。"
 

@@ -1624,6 +1624,70 @@ msgid "Command Line"
 msgstr "Komut Satırı"
 
 #: src/settings_descriptors.py
+msgid "Notifications"
+msgstr "Bildirimler"
+
+#: src/settings_registry.py
+msgid "A run waits for an answer"
+msgstr "Bir çalıştırma yanıt bekliyor"
+
+#: src/settings_registry.py
+msgid "Notify when a run asks a question and its tab is not in view or Tureen is closed. Switched off, a question nobody can see is closed unanswered."
+msgstr "Bir çalıştırma soru sorduğunda ve sekmesi görünmüyorsa ya da Tureen kapalıysa bildir. Kapalıyken, kimsenin göremediği bir soru yanıtsız kapatılır."
+
+#: src/settings_registry.py
+msgid "A run finished"
+msgstr "Bir çalıştırma bitti"
+
+#: src/settings_registry.py
+msgid "Notify when an agent’s run that took a while finishes while Tureen is in the background, and when a run finishes after Tureen was closed."
+msgstr "Biraz süren bir ajan çalıştırması Tureen arka plandayken bittiğinde ve bir çalıştırma Tureen kapatıldıktan sonra bittiğinde bildir."
+
+#: src/settings_registry.py
+msgid "A reply finished"
+msgstr "Bir yanıt bitti"
+
+#: src/settings_registry.py
+msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
+msgstr "Biraz süren bir sohbet, karar ya da görsel yanıtı Tureen arka plandayken bittiğinde bildir."
+
+#: src/notifications.py
+msgid "A Run Waits for an Answer"
+msgstr "Bir Çalıştırma Yanıt Bekliyor"
+
+#: src/notifications.py
+msgid "Open Tureen to answer it."
+msgstr "Yanıtlamak için Tureen’i açın."
+
+#: src/notifications.py src/window_notices.py
+msgid "Open"
+msgstr "Aç"
+
+#: src/notifications.py
+msgid "A Run Failed in the Background"
+msgstr "Bir Çalıştırma Arka Planda Başarısız Oldu"
+
+#: src/notifications.py
+msgid "A Run Finished in the Background"
+msgstr "Bir Çalıştırma Arka Planda Bitti"
+
+#: src/notifications.py
+msgid "Agent Run Failed"
+msgstr "Ajan Çalıştırması Başarısız"
+
+#: src/notifications.py
+msgid "Agent Run Finished"
+msgstr "Ajan Çalıştırması Bitti"
+
+#: src/notifications.py
+msgid "Reply Failed"
+msgstr "Yanıt Başarısız"
+
+#: src/notifications.py
+msgid "Reply Finished"
+msgstr "Yanıt Bitti"
+
+#: src/settings_descriptors.py
 msgid "What commands run from a terminal do is kept apart from the history."
 msgstr "Bir uçbirimden çalıştırılan komutların yaptıkları geçmişten ayrı tutulur."
 

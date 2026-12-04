@@ -22,7 +22,8 @@ expiry (`approval.wait_seconds`), at which the engine closes it unanswered and t
 then finishes it and exits; a question with no expiry (a pause) for `approval.wait_seconds` from when nobody was
 attached, after which it stays stored as it waits and the next daemon takes it up. A question nobody can be told of
 is closed at once (`Engine.reachable`): nobody attached who may answer it, and no notification sent
-(`notify_waiting`, WP-109's seam).
+(`notify_waiting`). The daemon sends its own notifications only while no window is attached (`notifications.Notices`):
+a question nobody can see, withdrawn once it is closed, and each run of a window that finished with nobody attached.
 SIGTERM and SIGINT stop it at once: working runs are closed as cancelled, the socket removed, exit 0.
 
 A window of a later version takes it over (PM7, C41) by `daemon/exit` (`attach.EXIT`), which this daemon refuses to
@@ -60,6 +61,7 @@ from collections import Counter
 from gettext import gettext as _
 from typing import TYPE_CHECKING, Callable, Optional
 
+from . import notifications
 from .attach_failure import no_runtime_folder
 from .engine import attach, reaper
 from .engine import lock as locks
@@ -87,6 +89,9 @@ WRITES_HELD_SECONDS = 600.0
 LOG_FILE = 'daemon.log'
 LOG_BYTES, LOG_KEPT = 2 * 1024 * 1024, 2
 SD_LISTEN_FDS_START = 3
+# The bus the daemon's notifications go to: None for the session's (`notifications.session_address`), '' for none.
+# Tests set it, so that no daemon of theirs reaches a desktop's bus.
+NOTIFY_BUS: Optional[str] = None
 PR_GET_DUMPABLE, PR_SET_DUMPABLE = 3, 4
 
 OK, FAILED, USAGE, NO_RUNTIME_FOLDER, RUNNING, DATA_IN_USE, SOCKET_IN_USE, TAKEN_OVER = 0, 1, 2, 3, 4, 5, 6, 7
@@ -427,6 +432,7 @@ class Daemon:
         self.server: Optional[Server] = None
         self.counted: Optional[Counted] = None
         self.life: Optional[Life] = None
+        self.notices: Optional[notifications.Notices] = None
         self.reaper: Optional[reaper.Reaper] = None
         self.passed = False
         self._stopping = threading.Lock()
@@ -497,6 +503,9 @@ class Daemon:
             self.adopts = peer.adopt_orphans()
             self.reaper = reaper.Reaper(self.reap_seconds).start()
             self.life = Life(self._idle, self.grace, waits=runtime.engine.held_by_questions)
+            life = self.life
+            self.notices = notifications.Notices(runtime.engine, notifications.Sender(NOTIFY_BUS),
+                                                 alone=lambda: life.attached == 0).start()
             runtime.engine.notifier = self.notify_waiting
             service = EngineService(runtime.engine, f'unix:{self.path}', self.version)
             folder = attach.folder_identity(self.data)
@@ -529,6 +538,8 @@ class Daemon:
                     runtime.stop()
                 except Exception:
                     log.exception('The engine did not stop cleanly')
+            if self.notices is not None:
+                self.notices.close()
             if self.reaper is not None:
                 self.reaper.stop()
 
@@ -576,16 +587,19 @@ class Daemon:
 
     def notify_waiting(self, task_id: str) -> bool:
         """Tell a person that run `task_id` waits for an answer when no client that may answer it is attached (PM7):
-        True when a notification reached a notification service. The engine asks it as the question is asked and
-        again each time a connection closes while it is open (`Engine.reachable`), and closes the question at once,
-        unanswered, when it says False. The notifications are WP-109's: until then none is sent, and so a question
-        with nobody attached who may answer it is closed at once."""
-        return False
+        True when a notification reached a notification service, now or for this question before. The engine asks it
+        as the question is asked and again each time a connection closes while it is open (`Engine.reachable`), and
+        closes the question at once, unanswered, when it says False: no service, notifications switched off
+        (`notify.approval`), or a command's run that no window answers. Waits on the notifications' own thread, a few
+        seconds at most (`notifications.TOLD_SECONDS`)."""
+        return self.notices is not None and self.notices.waiting(task_id)
 
     def finished_alone(self):
-        """The runs in progress when the last client left have finished. Each is to be notified (PM7): the
-        notifications are a later package's."""
+        """The runs in progress when the last client left have finished: each of a window's is told of (PM7), once,
+        if it was not as it finished."""
         log.info('The runs in progress finished with no client attached')
+        if self.notices is not None:
+            self.notices.finished_alone()
 
     def exit_asked(self, caller: Caller, params) -> dict:
         """`daemon/exit` (`attach.EXIT`): a later version takes this daemon over. Refused to an earlier or the same

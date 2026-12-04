@@ -18,9 +18,9 @@ A session whose id begins `gated:` works until a file `open` is made in the data
 `pauses:` says a word and waits for an answer; one whose id begins `asks:` asks a question that expires
 (`approval.wait_seconds`, which `test/setting` sets), and once moved on finishes saying how: `answered`, or
 `unanswered` with `unattended` when it was closed at once. `test/setting` sets a setting as the window's preferences do.
-With `--notifies`, the daemon's notification half of `Engine.reachable` (`Daemon.notify_waiting`, WP-109's) says a
-person was told, and writes each run it was asked about to `notified` in the data folder; without it, as built,
-nobody is told.
+Its notifications (`Daemon.notify_waiting`, `notifications`) go to the bus `--bus` names, a test's own with a fake
+notification service (`tests/notify_service.py`); without it, to no bus at all, so that no test's daemon ever reaches
+a desktop's.
 
 `--version` is the version the daemon says it is: a test's "old" daemon is this one with an earlier version, as
 there is no earlier release with a daemon. With `--ignore-exit` it answers `daemon/exit` as accepted and does
@@ -515,7 +515,7 @@ def main(argv):
     parser.add_argument('--ignore-exit', action='store_true')
     parser.add_argument('--run-user')
     parser.add_argument('--keyring', choices=('available', 'locked', 'absent'))
-    parser.add_argument('--notifies', action='store_true')
+    parser.add_argument('--bus', default='')
     options, rest = parser.parse_known_args(argv)
     if options.run_user:
         from src.engine import attach
@@ -524,12 +524,7 @@ def main(argv):
     if options.ignore_exit:
         daemon.Daemon.exit_asked = lambda self, caller, params: {'exiting': True, 'version': self.version,
                                                                  'working': 0}
-    if options.notifies:
-        def notify_waiting(self, task_id):
-            with open(os.path.join(self.data, 'notified'), 'a', encoding='utf-8') as file:
-                file.write(task_id + '\n')
-            return True
-        daemon.Daemon.notify_waiting = notify_waiting
+    daemon.NOTIFY_BUS = options.bus
     from src.runtime import Runtime
     if options.start_delay:
         Runtime.start = _delayed(Runtime.start, options.start_delay)

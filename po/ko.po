@@ -1554,6 +1554,70 @@ msgid "Command Line"
 msgstr "명령줄"
 
 #: src/settings_descriptors.py
+msgid "Notifications"
+msgstr "알림"
+
+#: src/settings_registry.py
+msgid "A run waits for an answer"
+msgstr "실행이 답을 기다림"
+
+#: src/settings_registry.py
+msgid "Notify when a run asks a question and its tab is not in view or Tureen is closed. Switched off, a question nobody can see is closed unanswered."
+msgstr "실행이 질문했는데 그 탭이 보이지 않거나 Tureen이 닫혀 있으면 알립니다. 끄면 아무도 볼 수 없는 질문은 답 없이 닫힙니다."
+
+#: src/settings_registry.py
+msgid "A run finished"
+msgstr "실행이 끝남"
+
+#: src/settings_registry.py
+msgid "Notify when an agent’s run that took a while finishes while Tureen is in the background, and when a run finishes after Tureen was closed."
+msgstr "시간이 걸린 에이전트 실행이 Tureen이 백그라운드에 있는 동안 끝나거나, Tureen을 닫은 뒤 실행이 끝나면 알립니다."
+
+#: src/settings_registry.py
+msgid "A reply finished"
+msgstr "응답이 끝남"
+
+#: src/settings_registry.py
+msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
+msgstr "시간이 걸린 채팅, 결정 또는 이미지 응답이 Tureen이 백그라운드에 있는 동안 끝나면 알립니다."
+
+#: src/notifications.py
+msgid "A Run Waits for an Answer"
+msgstr "실행이 답을 기다립니다"
+
+#: src/notifications.py
+msgid "Open Tureen to answer it."
+msgstr "답하려면 Tureen을 여세요."
+
+#: src/notifications.py src/window_notices.py
+msgid "Open"
+msgstr "열기"
+
+#: src/notifications.py
+msgid "A Run Failed in the Background"
+msgstr "백그라운드에서 실행이 실패했습니다"
+
+#: src/notifications.py
+msgid "A Run Finished in the Background"
+msgstr "백그라운드에서 실행이 끝났습니다"
+
+#: src/notifications.py
+msgid "Agent Run Failed"
+msgstr "에이전트 실행 실패"
+
+#: src/notifications.py
+msgid "Agent Run Finished"
+msgstr "에이전트 실행 완료"
+
+#: src/notifications.py
+msgid "Reply Failed"
+msgstr "응답 실패"
+
+#: src/notifications.py
+msgid "Reply Finished"
+msgstr "응답 완료"
+
+#: src/settings_descriptors.py
 msgid "What commands run from a terminal do is kept apart from the history."
 msgstr "터미널에서 실행한 명령이 한 일은 기록과 따로 보관됩니다."
 

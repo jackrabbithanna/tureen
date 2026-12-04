@@ -227,7 +227,7 @@ tureen: Allow Note to run?
 tureen: Waiting for an answer in Tureen’s window until 14:05:09.
 ```
 
-How long it waits is the setting `approval.wait_seconds` (five minutes unless changed). Answered in the window, the run goes on, and the command says so. Not answered in time, the call is refused as unanswered, as a call with no terminal is. With no window open, and no notification that can be sent, nobody could see the question: it is closed at once and the call refused the same way, and the command says:
+How long it waits is the setting `approval.wait_seconds` (five minutes unless changed). While the window is open but the question is not in view, the window shows a desktop notification, **A Run Waits for an Answer**; with no window open, the background service shows it. The notification only opens Tureen at the session: the question is answered in the window, never from the notification. It goes once the question is answered or closed. Answered in the window, the run goes on, and the command says so. Not answered in time, the call is refused as unanswered, as a call with no terminal is. With no window open, and no notification that can be sent (no notification service, or the setting `notify.approval` switched off), nobody could see the question: it is closed at once and the call refused the same way, and the command says:
 
 ```text
 tureen: Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was closed unanswered.
@@ -236,6 +236,14 @@ tureen: Nobody could be asked: no Tureen window is open, and no notification cou
 On a terminal, `--ask-window` changes nothing of the question on the terminal; a window may answer it first. A run whose command has gone, its connection closed, goes on: with `--ask-window` its next question is still asked, for the window; without it, a call that would ask is refused.
 
 **Who may answer.** A question of a run is answered only by Tureen's window or by the command that started the run. Another command, or another program on the socket, is refused, and the question stays open. After the background service restarts, only the window may answer.
+
+**Notifications.** Three switches under **Notifications** on the **General** page of Preferences say what Tureen tells the desktop of. Each notification only opens Tureen at its session; none answers a question or starts anything.
+
+- **A run waits for an answer** (`notify.approval`, on): a question whose tab is not in view, or whose window is not focused, or asked with no window open. Off, a question nobody can see is closed unanswered at once.
+- **A run finished** (`notify.run_finished`, on): an agent's run that worked ten seconds or more and finished while the window was not focused, and a run of the window's that finished after the window was closed.
+- **A reply finished** (`notify.reply_finished`, off): the same for a chat, decision or image reply.
+
+A command's own runs are never told of, except a question asked with `--ask-window`.
 
 ## Files in and out
 

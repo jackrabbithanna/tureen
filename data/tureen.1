@@ -423,8 +423,11 @@ five minutes unless changed); the command says that it waits and until when.
 Answered, the run goes on.
 Not answered in time, the call is refused as unanswered and the command ends as for a call refused with no
 terminal.
-With no window open, and no notification that can be sent, the question is closed at once, which the command says,
-and the call is refused the same way.
+A desktop notification tells of the question while it is not in view, sent by the background service when no window
+is open; it opens Tureen at the session, and nothing is answered from it.
+With no window open, and no notification that can be sent (no notification service, or
+.B notify.approval
+switched off), the question is closed at once, which the command says, and the call is refused the same way.
 On a terminal,
 .B \-\-ask\-window
 changes nothing of the question, which a window may answer first.

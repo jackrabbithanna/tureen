@@ -1657,6 +1657,70 @@ msgid "Command Line"
 msgstr "Γραμμή εντολών"
 
 #: src/settings_descriptors.py
+msgid "Notifications"
+msgstr "Ειδοποιήσεις"
+
+#: src/settings_registry.py
+msgid "A run waits for an answer"
+msgstr "Μια εκτέλεση περιμένει απάντηση"
+
+#: src/settings_registry.py
+msgid "Notify when a run asks a question and its tab is not in view or Tureen is closed. Switched off, a question nobody can see is closed unanswered."
+msgstr "Ειδοποίηση όταν μια εκτέλεση κάνει ερώτηση και η καρτέλα της δεν είναι ορατή ή το Tureen είναι κλειστό. Όταν είναι απενεργοποιημένο, μια ερώτηση που δεν μπορεί να δει κανείς κλείνει αναπάντητη."
+
+#: src/settings_registry.py
+msgid "A run finished"
+msgstr "Μια εκτέλεση ολοκληρώθηκε"
+
+#: src/settings_registry.py
+msgid "Notify when an agent’s run that took a while finishes while Tureen is in the background, and when a run finishes after Tureen was closed."
+msgstr "Ειδοποίηση όταν μια εκτέλεση πράκτορα που διήρκεσε αρκετά ολοκληρώνεται ενώ το Tureen είναι στο παρασκήνιο, και όταν μια εκτέλεση ολοκληρώνεται αφού έκλεισε το Tureen."
+
+#: src/settings_registry.py
+msgid "A reply finished"
+msgstr "Μια απάντηση ολοκληρώθηκε"
+
+#: src/settings_registry.py
+msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
+msgstr "Ειδοποίηση όταν μια απάντηση συνομιλίας, απόφασης ή εικόνας που διήρκεσε αρκετά ολοκληρώνεται ενώ το Tureen είναι στο παρασκήνιο."
+
+#: src/notifications.py
+msgid "A Run Waits for an Answer"
+msgstr "Μια εκτέλεση περιμένει απάντηση"
+
+#: src/notifications.py
+msgid "Open Tureen to answer it."
+msgstr "Ανοίξτε το Tureen για να την απαντήσετε."
+
+#: src/notifications.py src/window_notices.py
+msgid "Open"
+msgstr "Άνοιγμα"
+
+#: src/notifications.py
+msgid "A Run Failed in the Background"
+msgstr "Μια εκτέλεση απέτυχε στο παρασκήνιο"
+
+#: src/notifications.py
+msgid "A Run Finished in the Background"
+msgstr "Μια εκτέλεση ολοκληρώθηκε στο παρασκήνιο"
+
+#: src/notifications.py
+msgid "Agent Run Failed"
+msgstr "Η εκτέλεση του πράκτορα απέτυχε"
+
+#: src/notifications.py
+msgid "Agent Run Finished"
+msgstr "Η εκτέλεση του πράκτορα ολοκληρώθηκε"
+
+#: src/notifications.py
+msgid "Reply Failed"
+msgstr "Η απάντηση απέτυχε"
+
+#: src/notifications.py
+msgid "Reply Finished"
+msgstr "Η απάντηση ολοκληρώθηκε"
+
+#: src/settings_descriptors.py
 msgid "What commands run from a terminal do is kept apart from the history."
 msgstr "Ό,τι κάνουν οι εντολές που εκτελούνται από τερματικό φυλάσσεται χωριστά από το ιστορικό."
 

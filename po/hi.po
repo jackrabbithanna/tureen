@@ -1612,6 +1612,70 @@ msgid "Command Line"
 msgstr "कमांड लाइन"
 
 #: src/settings_descriptors.py
+msgid "Notifications"
+msgstr "सूचनाएँ"
+
+#: src/settings_registry.py
+msgid "A run waits for an answer"
+msgstr "कोई रन उत्तर की प्रतीक्षा में है"
+
+#: src/settings_registry.py
+msgid "Notify when a run asks a question and its tab is not in view or Tureen is closed. Switched off, a question nobody can see is closed unanswered."
+msgstr "जब कोई रन प्रश्न पूछे और उसका टैब दिखाई न दे रहा हो या Tureen बंद हो, तब सूचित करें। बंद होने पर, जो प्रश्न कोई नहीं देख सकता वह बिना उत्तर के बंद हो जाता है।"
+
+#: src/settings_registry.py
+msgid "A run finished"
+msgstr "कोई रन पूरा हुआ"
+
+#: src/settings_registry.py
+msgid "Notify when an agent’s run that took a while finishes while Tureen is in the background, and when a run finishes after Tureen was closed."
+msgstr "जब किसी एजेंट का कुछ समय लेने वाला रन Tureen के पृष्ठभूमि में रहते पूरा हो, और जब कोई रन Tureen बंद होने के बाद पूरा हो, तब सूचित करें।"
+
+#: src/settings_registry.py
+msgid "A reply finished"
+msgstr "कोई उत्तर पूरा हुआ"
+
+#: src/settings_registry.py
+msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
+msgstr "जब किसी चैट, निर्णय या छवि का कुछ समय लेने वाला उत्तर Tureen के पृष्ठभूमि में रहते पूरा हो, तब सूचित करें।"
+
+#: src/notifications.py
+msgid "A Run Waits for an Answer"
+msgstr "एक रन उत्तर की प्रतीक्षा में है"
+
+#: src/notifications.py
+msgid "Open Tureen to answer it."
+msgstr "उत्तर देने के लिए Tureen खोलें।"
+
+#: src/notifications.py src/window_notices.py
+msgid "Open"
+msgstr "खोलें"
+
+#: src/notifications.py
+msgid "A Run Failed in the Background"
+msgstr "पृष्ठभूमि में एक रन विफल हुआ"
+
+#: src/notifications.py
+msgid "A Run Finished in the Background"
+msgstr "पृष्ठभूमि में एक रन पूरा हुआ"
+
+#: src/notifications.py
+msgid "Agent Run Failed"
+msgstr "एजेंट रन विफल हुआ"
+
+#: src/notifications.py
+msgid "Agent Run Finished"
+msgstr "एजेंट रन पूरा हुआ"
+
+#: src/notifications.py
+msgid "Reply Failed"
+msgstr "उत्तर विफल हुआ"
+
+#: src/notifications.py
+msgid "Reply Finished"
+msgstr "उत्तर पूरा हुआ"
+
+#: src/settings_descriptors.py
 msgid "What commands run from a terminal do is kept apart from the history."
 msgstr "टर्मिनल से चलाए गए कमांड जो करते हैं, वह इतिहास से अलग रखा जाता है।"
 

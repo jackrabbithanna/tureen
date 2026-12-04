@@ -1643,6 +1643,70 @@ msgid "Command Line"
 msgstr "Mstari wa Amri"
 
 #: src/settings_descriptors.py
+msgid "Notifications"
+msgstr "Arifa"
+
+#: src/settings_registry.py
+msgid "A run waits for an answer"
+msgstr "Uendeshaji unasubiri jibu"
+
+#: src/settings_registry.py
+msgid "Notify when a run asks a question and its tab is not in view or Tureen is closed. Switched off, a question nobody can see is closed unanswered."
+msgstr "Arifu uendeshaji unapouliza swali na kichupo chake hakionekani au Tureen imefungwa. Ikizimwa, swali ambalo hakuna anayeweza kuliona hufungwa bila kujibiwa."
+
+#: src/settings_registry.py
+msgid "A run finished"
+msgstr "Uendeshaji umekamilika"
+
+#: src/settings_registry.py
+msgid "Notify when an agent’s run that took a while finishes while Tureen is in the background, and when a run finishes after Tureen was closed."
+msgstr "Arifu uendeshaji wa wakala uliochukua muda unapokamilika Tureen ikiwa chinichini, na uendeshaji unapokamilika baada ya Tureen kufungwa."
+
+#: src/settings_registry.py
+msgid "A reply finished"
+msgstr "Jibu limekamilika"
+
+#: src/settings_registry.py
+msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
+msgstr "Arifu jibu la gumzo, uamuzi au picha lililochukua muda linapokamilika Tureen ikiwa chinichini."
+
+#: src/notifications.py
+msgid "A Run Waits for an Answer"
+msgstr "Uendeshaji Unasubiri Jibu"
+
+#: src/notifications.py
+msgid "Open Tureen to answer it."
+msgstr "Fungua Tureen ili kulijibu."
+
+#: src/notifications.py src/window_notices.py
+msgid "Open"
+msgstr "Fungua"
+
+#: src/notifications.py
+msgid "A Run Failed in the Background"
+msgstr "Uendeshaji Umeshindwa Chinichini"
+
+#: src/notifications.py
+msgid "A Run Finished in the Background"
+msgstr "Uendeshaji Umekamilika Chinichini"
+
+#: src/notifications.py
+msgid "Agent Run Failed"
+msgstr "Uendeshaji wa Wakala Umeshindwa"
+
+#: src/notifications.py
+msgid "Agent Run Finished"
+msgstr "Uendeshaji wa Wakala Umekamilika"
+
+#: src/notifications.py
+msgid "Reply Failed"
+msgstr "Jibu Limeshindwa"
+
+#: src/notifications.py
+msgid "Reply Finished"
+msgstr "Jibu Limekamilika"
+
+#: src/settings_descriptors.py
 msgid "What commands run from a terminal do is kept apart from the history."
 msgstr "Kile ambacho amri zinazoendeshwa kutoka terminali hufanya huhifadhiwa kando na historia."
 

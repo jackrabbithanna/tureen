@@ -91,7 +91,7 @@ class AppActionTests(unittest.TestCase):
         return 'decided'
 
     def open_session(self, window, chat_id):
-        self.app.activate_action('open_session', GLib.Variant('s', chat_id))
+        self.app.activate_action('open-session', GLib.Variant('s', chat_id))
         pump_until(lambda: self.context.services.idle)
         # The read hands the session back on the main loop before the worker counts as idle.
         pump_until(lambda: True)
@@ -99,10 +99,10 @@ class AppActionTests(unittest.TestCase):
 
     def test_only_actions_that_open_things_are_on_the_application(self):
         # Adw.Application adds 'shortcuts', for the shortcuts dialog in the app's resources.
-        self.assertEqual(set(self.app.list_actions()), {'quit', 'about', 'shortcuts', 'open_session', *NEW_TABS})
+        self.assertEqual(set(self.app.list_actions()), {'quit', 'about', 'shortcuts', 'open-session', *NEW_TABS})
         for name in NEW_TABS:
             self.assertIsNone(self.app.lookup_action(name).get_parameter_type(), name)
-        self.assertEqual(self.app.lookup_action('open_session').get_parameter_type().dup_string(), 's')
+        self.assertEqual(self.app.lookup_action('open-session').get_parameter_type().dup_string(), 's')
 
     def test_each_new_tab_action_presents_the_window_and_opens_its_kind(self):
         window = self.make_window()
@@ -174,10 +174,10 @@ class AppActionTests(unittest.TestCase):
             starting, = self.app.get_windows()
             self.assertIsInstance(starting, startup.StartupWindow)
             self.app.activate_action('new_decision', None)
-            self.app.activate_action('open_session', GLib.Variant('s', chat_id))
+            self.app.activate_action('open-session', GLib.Variant('s', chat_id))
             # One start-up window, and nothing done until the main window exists.
             self.assertEqual(self.app.get_windows(), [starting])
-            self.assertEqual([name for name, param in self.app._pending], ['new_image', 'new_decision', 'open_session'])
+            self.assertEqual([name for name, param in self.app._pending], ['new_image', 'new_decision', 'open-session'])
             release.set()
             pump_until(lambda: self.app.main_window() is not None and starting not in self.app.get_windows())
         window = self.app.main_window()

@@ -115,6 +115,9 @@ class TureenWindow(Adw.ApplicationWindow):
         self.connect('close-request', self.on_close_request)
         self.load_css()
         from .window_link import WindowLink
+        from .window_notices import WindowNotices
+        # The desktop's notifications of runs that wait or end, told by the link of each run that moves.
+        self.notices = WindowNotices(self)
         # Another client's changes to the sessions, and a lost connection to the engine.
         self.link = WindowLink(self)
         self.load_history_sidebar()
@@ -287,6 +290,7 @@ class TureenWindow(Adw.ApplicationWindow):
         if self._stopped_runs and not self.context.idle:
             log.warning('Quitting before the runs asked to stop were stopped; these may still be working: %s',
                         ', '.join(self._stopped_runs))
+        self.notices.close()
         self.link.close()
         self.context.close()
         Gio.Settings.sync()

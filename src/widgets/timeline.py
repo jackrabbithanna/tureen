@@ -67,6 +67,7 @@ from ..engine import records as rec
 from ..engine.errors import EngineError
 from ..engine.reader import Added, Changed, Follower, SessionReader
 from ..markdown_view import MarkdownView
+from ..notifications import plain
 from .feedback import copy_text
 from .json_view import code_view
 
@@ -88,10 +89,6 @@ RESULT_LINES = 30
 ARGUMENT_CHARS = 200
 ARGUMENTS_LINES = 8
 ARGUMENTS_CHARS = 800
-# Characters a model's or a server's text may hold that would change how the rest reads: controls but the newline
-# and the tab, and the bidirectional embeddings, overrides and isolates. Each is shown as U+FFFD.
-_UNSAFE = {code: '\ufffd' for code in [*range(0x00, 0x09), 0x0b, 0x0c, *range(0x0e, 0x20), *range(0x7f, 0xa0),
-                                       *range(0x202a, 0x202f), *range(0x2066, 0x206a)]}
 
 # Row kinds.
 USER, ASSISTANT, REASONING, TOOL, STEP, SUBAGENT = 'user', 'assistant', 'reasoning', 'tool', 'step', 'subagent'
@@ -194,12 +191,6 @@ def _caption(text='', *classes) -> Gtk.Label:
     for name in classes:
         label.add_css_class(name)
     return label
-
-
-def plain(text: Any) -> str:
-    """Text written by a model or a server, safe to set in a label: every control character but the newline and
-    the tab, and every bidirectional override, shown as U+FFFD."""
-    return str(text or '').translate(_UNSAFE)
 
 
 def _cut(text: str, limit: int) -> str:

@@ -1541,6 +1541,70 @@ msgid "Command Line"
 msgstr ""
 
 #: src/settings_descriptors.py
+msgid "Notifications"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "A run waits for an answer"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Notify when a run asks a question and its tab is not in view or Tureen is closed. Switched off, a question nobody can see is closed unanswered."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "A run finished"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Notify when an agent’s run that took a while finishes while Tureen is in the background, and when a run finishes after Tureen was closed."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "A reply finished"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
+msgstr ""
+
+#: src/notifications.py
+msgid "A Run Waits for an Answer"
+msgstr ""
+
+#: src/notifications.py
+msgid "Open Tureen to answer it."
+msgstr ""
+
+#: src/notifications.py src/window_notices.py
+msgid "Open"
+msgstr ""
+
+#: src/notifications.py
+msgid "A Run Failed in the Background"
+msgstr ""
+
+#: src/notifications.py
+msgid "A Run Finished in the Background"
+msgstr ""
+
+#: src/notifications.py
+msgid "Agent Run Failed"
+msgstr ""
+
+#: src/notifications.py
+msgid "Agent Run Finished"
+msgstr ""
+
+#: src/notifications.py
+msgid "Reply Failed"
+msgstr ""
+
+#: src/notifications.py
+msgid "Reply Finished"
+msgstr ""
+
+#: src/settings_descriptors.py
 msgid "What commands run from a terminal do is kept apart from the history."
 msgstr ""
 

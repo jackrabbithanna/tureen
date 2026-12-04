@@ -3,7 +3,7 @@ Read by the store, which checks each value against it, and by Preferences, which
 from gettext import gettext as _
 
 from . import settings_policy
-from .settings_descriptors import ACTIVITY, LIMITS, Descriptor, Registry
+from .settings_descriptors import ACTIVITY, LIMITS, NOTIFICATIONS, Descriptor, Registry
 
 DEFAULT_MODEL = Descriptor('default_model', 'text', None, nullable=True,
                            label=lambda: _('Default model'),
@@ -27,8 +27,29 @@ DEFAULT_AGENT_PROMPT = (
 # tokens (`num_predict`); 0 or empty leaves it to the host. Read by its loop (`agent.loop`).
 MAX_OUTPUT = 'agent.max_output_tokens'
 DEFAULT_MAX_OUTPUT = 4096
+# The desktop's notifications (step 4, WP-109), read by the window and by the daemon (`notifications`): a run that
+# waits for an answer nobody sees; an agent's run that finished, or any run that finished with no window; a chat,
+# decision or image reply that finished.
+NOTIFY_APPROVAL = 'notify.approval'
+NOTIFY_RUN_FINISHED = 'notify.run_finished'
+NOTIFY_REPLY_FINISHED = 'notify.reply_finished'
 DESCRIPTORS = (
     DEFAULT_MODEL,
+    Descriptor(NOTIFY_APPROVAL, 'switch', True,
+               label=lambda: _('A run waits for an answer'),
+               help=lambda: _('Notify when a run asks a question and its tab is not in view or Tureen is closed. '
+                              'Switched off, a question nobody can see is closed unanswered.'),
+               group=NOTIFICATIONS, shown=True),
+    Descriptor(NOTIFY_RUN_FINISHED, 'switch', True,
+               label=lambda: _('A run finished'),
+               help=lambda: _('Notify when an agent’s run that took a while finishes while Tureen is in the '
+                              'background, and when a run finishes after Tureen was closed.'),
+               group=NOTIFICATIONS, shown=True),
+    Descriptor(NOTIFY_REPLY_FINISHED, 'switch', False,
+               label=lambda: _('A reply finished'),
+               help=lambda: _('Notify when a chat, decision or image reply that took a while finishes while Tureen '
+                              'is in the background.'),
+               group=NOTIFICATIONS, shown=True),
     Descriptor(RECORD_COMMANDS, 'switch', True,
                label=lambda: _('Record commands'),
                help=lambda: _('Keep what each command did in the activity, apart from the history. A command run '

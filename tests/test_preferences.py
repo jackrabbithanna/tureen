@@ -475,13 +475,14 @@ class PreferencesWindowTests(unittest.TestCase):
         # models and the policy.
         roles = next(row for row in dialog.column_rows if isinstance(row, RolesList))
         pump_until(lambda: roles.loaded)
-        self.assertEqual(titles(dialog), ['Default Host', 'Record commands', 'Keep activity for (days)',
+        self.assertEqual(titles(dialog), ['Default Host', 'A run waits for an answer', 'A run finished',
+                                          'A reply finished', 'Record commands', 'Keep activity for (days)',
                                           *[name for name, _kind in BUILTIN_ROLES], 'Paid hosts',
                                           'Reading', 'Writing files', 'Running commands',
                                           'Network access', 'Approval wait (seconds)', 'Maximum tool calls',
                                           'Maximum turns', 'Tool calls at once', 'Cost budget',
                                           'Rounds of tool calls in a chat', 'Maximum reply length (tokens)'])
-        self.assertEqual(groups(dialog), ['Hosts', 'Command Line', 'Roles', 'When to Ask', 'Limits', 'Rules'])
+        self.assertEqual(groups(dialog), ['Hosts', 'Notifications', 'Command Line', 'Roles', 'When to Ask', 'Limits', 'Rules'])
         page = dialog.get_visible_page()
         self.assertEqual((page.get_name(), page.get_title()), ('general', 'General'))
         dialog.close()
@@ -671,12 +672,14 @@ class ToolsPageTests(unittest.TestCase):
         self.assertEqual(sorted(set(classes) - set(shown)), [])
         # The policy's order within each group, the groups in the pages' order: the activity's on the General page.
         self.assertEqual(list(self.dialog.setting_rows),
-                         [settings_registry.RECORD_COMMANDS, settings_registry.KEEP_DAYS]
+                         [settings_registry.NOTIFY_APPROVAL, settings_registry.NOTIFY_RUN_FINISHED,
+                          settings_registry.NOTIFY_REPLY_FINISHED, settings_registry.RECORD_COMMANDS,
+                          settings_registry.KEEP_DAYS]
                          + [key for key in shown if key.startswith('approval.')]
                          + [key for key in shown if key.startswith('limits.')] + [settings_registry.MAX_OUTPUT])
         self.assertNotIn('default_model', self.dialog.setting_rows)
         self.assertNotIn('approval.remember', self.settings.registry)  # removed: an answer says how long it holds
-        self.assertEqual(groups(self.dialog), ['Hosts', 'Command Line', 'Roles', 'When to Ask', 'Limits', 'Rules'])
+        self.assertEqual(groups(self.dialog), ['Hosts', 'Notifications', 'Command Line', 'Roles', 'When to Ask', 'Limits', 'Rules'])
         # The agent's output cap is the registry's, on the limits' group after the policy's.
         shown.append(settings_registry.MAX_OUTPUT)
         limits = [key for key in shown if self.settings.registry.get(key).group.id == 'limits']
@@ -795,6 +798,22 @@ class ToolsPageTests(unittest.TestCase):
                     setting.flush()
                     self.settle()
                     self.assertEqual(self.stored(key), {'': kept})
+
+    def test_the_notifications_switches_are_on_the_general_page_and_write_what_is_read(self):
+        keys = (settings_registry.NOTIFY_APPROVAL, settings_registry.NOTIFY_RUN_FINISHED,
+                settings_registry.NOTIFY_REPLY_FINISHED)
+        for key, default in zip(keys, (True, True, False)):
+            with self.subTest(key=key):
+                descriptor = self.settings.registry.get(key)
+                self.assertEqual((descriptor.group.id, descriptor.group.page.id), ('notifications', 'general'))
+                row = self.row(key).row
+                self.assertIsInstance(row, Adw.SwitchRow)
+                self.assertEqual((row.get_title(), row.get_subtitle()), (descriptor.label(), descriptor.help()))
+                self.assertIs(row.get_active(), default)
+                row.set_active(not default)
+                self.settle()
+                self.assertEqual(self.stored(key), {'': not default})
+                self.assertIs(self.settings.resolve(key, 'tab').value, not default)
 
     def test_the_activity_s_rows_are_on_the_general_page_and_write_what_the_daemon_reads(self):
         for key in (settings_registry.RECORD_COMMANDS, settings_registry.KEEP_DAYS):

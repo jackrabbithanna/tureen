@@ -60,6 +60,7 @@ src/knowledge_service.py
 src/knowledge_store.py
 src/main.py
 src/markdown_view.py
+src/notifications.py
 src/model_details_view.ui
 src/model_manager.py
 src/model_manager.ui
@@ -125,6 +126,7 @@ src/widgets/url_import.py
 src/window.py
 src/window_context.py
 src/window_link.py
+src/window_notices.py
 src/window.ui
 src/model_conversation.py
 src/widgets/model_target.py
