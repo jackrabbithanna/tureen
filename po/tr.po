@@ -1644,6 +1644,22 @@ msgstr "MCP istemcileri için kapatılan araçlar"
 msgid "The tools programs that reach Tureen over MCP may neither list nor call."
 msgstr "Tureen’e MCP üzerinden ulaşan programların ne listeleyebileceği ne de çağırabileceği araçlar."
 
+#: src/settings_registry.py
+msgid "MCP over HTTP"
+msgstr "HTTP üzerinden MCP"
+
+#: src/settings_registry.py
+msgid "Let programs on this computer reach Tureen’s tools over HTTP, with a token, while Tureen is in use."
+msgstr "Tureen kullanımdayken bu bilgisayardaki programların bir belirteçle HTTP üzerinden Tureen’in araçlarına ulaşmasına izin ver."
+
+#: src/settings_registry.py
+msgid "Port for MCP over HTTP"
+msgstr "HTTP üzerinden MCP için bağlantı noktası"
+
+#: src/settings_registry.py
+msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
+msgstr "Programların HTTP üzerinden Tureen’e ulaştığı 127.0.0.1 üzerindeki bağlantı noktası."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "Komut Satırı"

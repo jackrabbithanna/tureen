@@ -1632,6 +1632,22 @@ msgstr "MCP क्लाइंट के लिए बंद किए गए �
 msgid "The tools programs that reach Tureen over MCP may neither list nor call."
 msgstr "वे टूल जिन्हें MCP से Tureen तक पहुँचने वाले प्रोग्राम न सूचीबद्ध कर सकते हैं न कॉल कर सकते हैं।"
 
+#: src/settings_registry.py
+msgid "MCP over HTTP"
+msgstr "HTTP पर MCP"
+
+#: src/settings_registry.py
+msgid "Let programs on this computer reach Tureen’s tools over HTTP, with a token, while Tureen is in use."
+msgstr "इस कंप्यूटर के प्रोग्रामों को, टोकन के साथ, Tureen के उपयोग में रहते हुए HTTP पर Tureen के टूल तक पहुँचने दें।"
+
+#: src/settings_registry.py
+msgid "Port for MCP over HTTP"
+msgstr "HTTP पर MCP के लिए पोर्ट"
+
+#: src/settings_registry.py
+msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
+msgstr "127.0.0.1 पर वह पोर्ट जिससे प्रोग्राम HTTP पर Tureen तक पहुँचते हैं।"
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "कमांड लाइन"

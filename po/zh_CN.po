@@ -1570,6 +1570,22 @@ msgstr "对 MCP 客户端关闭的工具"
 msgid "The tools programs that reach Tureen over MCP may neither list nor call."
 msgstr "通过 MCP 连接 Tureen 的程序既不能列出也不能调用的工具。"
 
+#: src/settings_registry.py
+msgid "MCP over HTTP"
+msgstr "通过 HTTP 的 MCP"
+
+#: src/settings_registry.py
+msgid "Let programs on this computer reach Tureen’s tools over HTTP, with a token, while Tureen is in use."
+msgstr "在 Tureen 使用期间，允许本机程序凭令牌通过 HTTP 访问 Tureen 的工具。"
+
+#: src/settings_registry.py
+msgid "Port for MCP over HTTP"
+msgstr "通过 HTTP 的 MCP 端口"
+
+#: src/settings_registry.py
+msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
+msgstr "程序通过 HTTP 访问 Tureen 时所用的 127.0.0.1 端口。"
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "命令行"

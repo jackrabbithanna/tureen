@@ -1574,6 +1574,22 @@ msgstr "MCP 클라이언트에 대해 끈 도구"
 msgid "The tools programs that reach Tureen over MCP may neither list nor call."
 msgstr "MCP로 Tureen에 연결하는 프로그램이 나열하거나 호출할 수 없는 도구입니다."
 
+#: src/settings_registry.py
+msgid "MCP over HTTP"
+msgstr "HTTP를 통한 MCP"
+
+#: src/settings_registry.py
+msgid "Let programs on this computer reach Tureen’s tools over HTTP, with a token, while Tureen is in use."
+msgstr "Tureen을 사용하는 동안 이 컴퓨터의 프로그램이 토큰으로 HTTP를 통해 Tureen의 도구에 접근하도록 허용합니다."
+
+#: src/settings_registry.py
+msgid "Port for MCP over HTTP"
+msgstr "HTTP를 통한 MCP 포트"
+
+#: src/settings_registry.py
+msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
+msgstr "프로그램이 HTTP로 Tureen에 접근하는 127.0.0.1의 포트입니다."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "명령줄"

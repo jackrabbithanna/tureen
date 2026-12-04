@@ -27,6 +27,11 @@ notification could be sent (`can_notify`); else it is refused at once. The daemo
 a question nobody can see, withdrawn once it is closed, and each run of a window that finished with nobody attached.
 SIGTERM and SIGINT stop it at once: working runs are closed as cancelled, the socket removed, exit 0.
 
+MCP over HTTP (`mcp.http`) is served only while a client is attached, `mcp_server.http` is on and there is a token
+(`HTTP_TOKEN`): the listener opens as the first client attaches, closes as the last leaves, and follows its settings as
+they change (`Life.changed`, the engine's notices). An HTTP request counts as no client. How it is, a port in use
+included, is the daemon's own call `daemon/http` (`attach.HTTP`).
+
 A window of a later version takes it over (PM7, C41) by `daemon/exit` (`attach.EXIT`), which this daemon refuses to
 an earlier or the same version. A command of a later version that is not marked may ask too, and is granted only
 while no other client counts, no run works or waits for an answer and no job works (decision 7 of step 3): the
@@ -70,7 +75,9 @@ from .engine import own, peer
 from .engine import records as rec
 from .engine.calls import EngineService
 from .engine.errors import ClientNotPermittedError, UnsupportedOperationError
-from .engine.server import WRITE, Caller, Method, Server, Service, check_path, own_folder
+from .engine.server import READ, WRITE, Caller, Method, Server, Service, check_path, own_folder
+from .mcp import http as mcp_http
+from .settings_registry import MCP_HTTP, MCP_HTTP_PORT
 
 if TYPE_CHECKING:
     from .runtime import Runtime
@@ -94,6 +101,17 @@ SD_LISTEN_FDS_START = 3
 # Tests set it, so that no daemon of theirs reaches a desktop's bus.
 NOTIFY_BUS: Optional[str] = None
 PR_GET_DUMPABLE, PR_SET_DUMPABLE = 3, 4
+
+
+def no_token() -> Optional[str]:
+    return None
+
+
+# The token MCP over HTTP is reached with (`mcp.http`), or None while there is none, when the listener is not opened.
+# WP-140 gives the keyring's; tests set their own. It is called for every request, so it gives a token held in memory
+# (never a keyring read each time); and whoever changes the token, or has one at last, calls `Daemon.token_changed`, so
+# that the listener opens or closes at once.
+HTTP_TOKEN: Callable[[], Optional[str]] = no_token
 
 OK, FAILED, USAGE, NO_RUNTIME_FOLDER, RUNNING, DATA_IN_USE, SOCKET_IN_USE, TAKEN_OVER = 0, 1, 2, 3, 4, 5, 6, 7
 assert (RUNNING, SOCKET_IN_USE) == attach.ANOTHER
@@ -204,6 +222,8 @@ class Life:
     def __init__(self, idle: Callable[[], bool], grace: float, look: float = LOOK_SECONDS,
                  waits: Callable[[float], bool] = lambda alone: False):
         self.idle, self.grace, self.look, self.waits = idle, grace, look, waits
+        # Called once a client has attached or left, outside the lock: the HTTP listener looks again (`mcp.http.Door`).
+        self.changed: Callable[[], None] = lambda: None
         self.attached = 0
         self.clients: Counter = Counter()
         self.ending = False
@@ -216,13 +236,15 @@ class Life:
             self.attached += 1
             self.clients[who] += 1
             self._cond.notify_all()
-            return True
+        self.changed()
+        return True
 
     def leave(self, who: tuple = ('', '')):
         with self._cond:
             self.attached -= 1
             self.clients[who] -= 1
             self._cond.notify_all()
+        self.changed()
 
     def end(self):
         """End now: no client is taken from here on."""
@@ -456,6 +478,7 @@ class Daemon:
         self.counted: Optional[Counted] = None
         self.life: Optional[Life] = None
         self.notices: Optional[notifications.Notices] = None
+        self.door: Optional[mcp_http.Door] = None
         self.reaper: Optional[reaper.Reaper] = None
         self.passed = False
         self._stopping = threading.Lock()
@@ -537,6 +560,7 @@ class Daemon:
             self.counted = Counted(service, self.life, folder, self.version)
             self.server = Server(self.path, self.counted, listening=listening)
             service.methods.add(Method(attach.EXIT, WRITE, self.exit_asked))
+            service.methods.add(Method(attach.HTTP, READ, self.http_state))
             for method in (methods(self) if methods is not None else ()):
                 service.methods.add(method)
             try:
@@ -545,6 +569,12 @@ class Daemon:
                 log.exception('The socket could not be bound')
                 return FAILED
             log.info('Serving %s%s', self.path, ' (handed by systemd)' if self.passed else '')
+            # MCP over HTTP, open while a client is attached and the settings and a token allow it.
+            # What pokes it is in place before it first looks, so that no attach nor change falls between.
+            self.door = mcp_http.Door(service, lambda: HTTP_TOKEN(), lambda: life.attached > 0)
+            life.changed = self.door.poke
+            runtime.engine.listen_changes(self._settings_changed)
+            self.door.start()
             runtime.engine.start_sweeping()  # the activity's sweep, on the engine's timer: now, then once a day
             threading.Thread(target=self._watch, name='TureenDaemonLife', daemon=True).start()
             try:
@@ -555,6 +585,8 @@ class Daemon:
             log.info('Stopped')
             return self.code
         finally:
+            if self.door is not None:
+                self.door.stop()
             if self.server is not None:
                 self.server.stop()
             if not runtime.stopped:
@@ -617,6 +649,27 @@ class Daemon:
         (`notify.approval`), or a command's run that no window answers. Waits on the notifications' own thread, a few
         seconds at most (`notifications.TOLD_SECONDS`)."""
         return self.notices is not None and self.notices.waiting(task_id)
+
+    def _settings_changed(self, item: dict):
+        """A change of the settings: MCP over HTTP looks again when it is one of its own."""
+        keys = (item.get('params') or {}).get('keys') or ()
+        if item.get('method') == own.SETTINGS_CHANGED and {MCP_HTTP, MCP_HTTP_PORT} & set(keys) \
+                and self.door is not None:
+            self.door.poke()
+
+    def token_changed(self):
+        """MCP over HTTP's token was made, changed or dropped (`HTTP_TOKEN`): the listener looks again, opening once
+        there is one and closing when there is none. For WP-140, which holds the token."""
+        if self.door is not None:
+            self.door.poke()
+
+    def http_state(self, _caller: Caller, params) -> dict:
+        """`daemon/http` (`attach.HTTP`): how MCP over HTTP is (`mcp.http.Door.state`): `state`, one of
+        `mcp.http.STATES` (off, unused: no client attached, noToken, open, portInUse, failed with its `message`), and
+        the `port` the settings name; for Preferences to say (WP-140)."""
+        own.params(attach.HTTP, params)
+        found = self.door.state() if self.door is not None else {'state': mcp_http.OFF, 'port': None}
+        return own.result(attach.HTTP, found)
 
     def can_notify(self) -> bool:
         """Whether a person could be told by a notification now that a run waits, before anything is asked
@@ -711,6 +764,8 @@ class Daemon:
         watchdog.start()
         if self.life is not None:
             self.life.end()
+        if self.door is not None:
+            self.door.stop()  # its calls stopped before the engine's runs are closed
         interrupted = None
         if later is not None:
             self.code = TAKEN_OVER

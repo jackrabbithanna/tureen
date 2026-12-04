@@ -1663,6 +1663,22 @@ msgstr "Zana zilizozimwa kwa wateja wa MCP"
 msgid "The tools programs that reach Tureen over MCP may neither list nor call."
 msgstr "Zana ambazo programu zinazofikia Tureen kupitia MCP haziwezi kuorodhesha wala kuita."
 
+#: src/settings_registry.py
+msgid "MCP over HTTP"
+msgstr "MCP kupitia HTTP"
+
+#: src/settings_registry.py
+msgid "Let programs on this computer reach Tureen’s tools over HTTP, with a token, while Tureen is in use."
+msgstr "Ruhusu programu za kompyuta hii kufikia zana za Tureen kupitia HTTP, kwa tokeni, wakati Tureen inatumika."
+
+#: src/settings_registry.py
+msgid "Port for MCP over HTTP"
+msgstr "Mlango wa MCP kupitia HTTP"
+
+#: src/settings_registry.py
+msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
+msgstr "Mlango kwenye 127.0.0.1 ambao programu hufikia Tureen kupitia HTTP."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "Mstari wa Amri"

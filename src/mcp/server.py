@@ -24,6 +24,10 @@ engine's service holds and gives every connection), whichever connection a call 
 back an artifact of any `mcp` session, and no other, which is invalid params. An error code of JSON-RPC's server range
 that this revision does not define, such as the engine's own, is sent as an internal error (`modern_error`).
 
+Over HTTP (`mcp.http`) the same `Connection` serves: in the first form one for each protocol session id, in the second
+one for each POST over the service's `Sessions`, closed with its answer. A message sent names the client's request it
+belongs to (`send`'s `about`), so HTTP can put it on that request's own stream; a line ignores it.
+
 In both, a session is the client's while it stays the activity's: once the user keeps it in the history or deletes
 it, the next call starts a new one, titled the same (`Lane.session`), so a session moved out of the activity is never
 written by an outside client again; a call running or waiting at that moment ends in the session it began in. The
@@ -170,6 +174,9 @@ INPUT_REQUIRED = 'input_required'
 STATE_WORDS = ('The requestState is not one this server gave this client for this call, or it was used or has '
                'expired')
 GONE_WORDS = 'The question is no longer open in Tureen.'
+# A request taken as its connection closed (over HTTP: a session ended, a listener stopped, between its lookup and its
+# taking): it starts nothing, since nothing could stop it or see its end.
+CLOSED_WORDS = 'The connection has closed'
 # A class of risk as the question says it, in English (`rule_words` has the window's and the terminal's, translated).
 CLASS_WORDS = {'read': 'reads, and changes nothing', 'write': 'changes files or data',
                'network': 'reaches the network', 'paid': 'uses a paid host, which may cost money',
@@ -313,7 +320,7 @@ def _approval_asked(event: dict) -> Optional[dict]:
     return asked[0] if len(asked) == 1 and asked[0].get('reason') == ev.APPROVAL else None
 
 
-def _is_modern(message) -> bool:
+def is_modern(message) -> bool:
     """Whether a request is in the second form: `server/discover`, or any but `initialize` whose `_meta` holds one
     of that form's fields."""
     if message.method == DISCOVER:
@@ -324,7 +331,7 @@ def _is_modern(message) -> bool:
             and any(key in meta for key in (jsonrpc.META_VERSION, jsonrpc.META_CAPABILITIES, jsonrpc.META_CLIENT)))
 
 
-def _client_of(params: dict) -> str:
+def client_of(params: dict) -> str:
     """The name a second-form request's client is known by (`UNNAMED` for none), once its `_meta` is found whole:
     InvalidParamsError for a field missing or of the wrong shape, `UnsupportedProtocolVersionError` for a revision
     not served. The revision is looked at before the rest, whose shape a later one may change."""
@@ -492,7 +499,10 @@ class Connection:
         """The first form's session, from the connection's first call."""
         return self.own.context_id if self.own is not None else None
 
-    def send(self, message: dict) -> bool:
+    def send(self, message: dict, about=None) -> bool:
+        """Send a message to the client. `about` is the client's request it belongs to (a call's progress, the
+        question put about it, that question withdrawn), for a transport that sends each on its request's own stream
+        (HTTP, `mcp.http`); one with a single stream, such as a line's, ignores it."""
         return self._send(message)
 
     def server_info(self) -> dict:
@@ -514,7 +524,7 @@ class Connection:
             elif message.method == jsonrpc.CANCELLED:
                 self.calls.cancel(message.params)
         else:
-            modern = _is_modern(message)
+            modern = is_modern(message)
             try:
                 result = self._modern(message) if modern else self._answer(message)
             except EngineError as error:
@@ -570,7 +580,7 @@ class Connection:
         call, answered when its run ends."""
         method = message.method
         params = jsonrpc.params_of(message)
-        name = _client_of(params)
+        name = client_of(params)
         if self.sessions.named(name):
             revision = params['_meta'][jsonrpc.META_VERSION]
             if name == UNNAMED:
@@ -688,6 +698,9 @@ class Connection:
                 return failed(lane.too_many.format(MOST_CALLS))
             if not self.calls.begin(request_id, lambda: self._stop(call)):
                 raise InvalidRequestError('The id is already in use on this connection')
+            if self._closed.is_set():  # after `begin`: a close before it is seen here, one after it cancels the call
+                self.calls.end(request_id)
+                raise InvalidRequestError(CLOSED_WORDS)
             lane.waiting.append(call)
             starting, lane.working = not lane.working, True
         if starting:
@@ -705,8 +718,8 @@ class Connection:
         """Start the call's run in its session and follow it to its end; the session is made by its first. Returns
         once the run has ended, whatever the call was answered."""
         with call.lock:
-            if call.cancelled:
-                return  # cancelled while it waited: never started
+            if call.cancelled or call.connection._closed.is_set():
+                return  # cancelled while it waited, or its connection closed: never started
         lane = call.lane
         try:
             context_id = lane.session(self.engine)
@@ -714,6 +727,8 @@ class Connection:
             self._finish(call, error=error)
             return
         params = tool_run.send_params(call.name, call.arguments, context_id=context_id, ask_client=call.asks)
+        if call.connection._closed.is_set():
+            return  # closed while its session was found: nothing would stop the run, nor see its end
         try:
             task = self.engine.send(params, self.caller.profile, self.holder, title=lane.title)
         except EngineError as error:
@@ -786,7 +801,7 @@ class Connection:
             if call.token is None or words is None or call.cancelled or call.over.is_set():
                 return
             call.count += 1
-            call.connection.send(jsonrpc.progress(call.token, call.count, words))
+            call.connection.send(jsonrpc.progress(call.token, call.count, words), call.request_id)
 
     def _still_waits(self, call: _Call):
         """Every `WAITING_SECONDS` of a call's wait: one that waits for an answer is told it still does."""
@@ -842,7 +857,7 @@ class Connection:
                 self.requests.cancel(request['id'])
                 return
             call.asking = request['id']
-            self.send(request)
+            self.send(request, call.request_id)
 
     def _elicitation(self, call: _Call, item: dict) -> dict:
         """The params of the question put to the client: a form with nothing to fill in, and the call in words."""
@@ -885,6 +900,9 @@ class Connection:
                 self._stop(found[0])
         if not self.calls.begin(request_id, stop):
             raise InvalidRequestError('The id is already in use on this connection')
+        if self._closed.is_set():  # after `begin`, as `_call`: the state is not taken
+            self.calls.end(request_id)
+            raise InvalidRequestError(CLOSED_WORDS)
         call = self.sessions.take(state, name, tool, arguments)
         if call is None:
             self.calls.end(request_id)
@@ -931,11 +949,11 @@ class Connection:
             asking, call.asking = call.asking, None
             state, call.state = call.state, None
             call.asked = None
-            told = not call.cancelled
+            told, about = not call.cancelled, call.request_id
         if state is not None:
             call.states.drop(state)
         if asking is not None and self.requests.cancel(asking) is not None and told and not self._closed.is_set():
-            self.send(jsonrpc.cancelled(asking, GONE_WORDS))
+            self.send(jsonrpc.cancelled(asking, GONE_WORDS), about)
 
     def _result(self, call: _Call, found: dict) -> dict:
         """The `tools/call` result of a run that completed, from its result (`tool_run.result_of`), answering

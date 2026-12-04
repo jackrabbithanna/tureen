@@ -1671,6 +1671,22 @@ msgstr "Strumenti disattivati per i client MCP"
 msgid "The tools programs that reach Tureen over MCP may neither list nor call."
 msgstr "Gli strumenti che i programmi che raggiungono Tureen tramite MCP non possono né elencare né chiamare."
 
+#: src/settings_registry.py
+msgid "MCP over HTTP"
+msgstr "MCP via HTTP"
+
+#: src/settings_registry.py
+msgid "Let programs on this computer reach Tureen’s tools over HTTP, with a token, while Tureen is in use."
+msgstr "Consenti ai programmi di questo computer di raggiungere gli strumenti di Tureen via HTTP, con un token, mentre Tureen è in uso."
+
+#: src/settings_registry.py
+msgid "Port for MCP over HTTP"
+msgstr "Porta per MCP via HTTP"
+
+#: src/settings_registry.py
+msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
+msgstr "La porta su 127.0.0.1 da cui i programmi raggiungono Tureen via HTTP."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "Riga di comando"

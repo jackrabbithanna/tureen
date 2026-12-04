@@ -1575,6 +1575,22 @@ msgstr "MCP クライアントに対してオフにしたツール"
 msgid "The tools programs that reach Tureen over MCP may neither list nor call."
 msgstr "MCP で Tureen に接続するプログラムが一覧にも呼び出しもできないツール。"
 
+#: src/settings_registry.py
+msgid "MCP over HTTP"
+msgstr "HTTP 経由の MCP"
+
+#: src/settings_registry.py
+msgid "Let programs on this computer reach Tureen’s tools over HTTP, with a token, while Tureen is in use."
+msgstr "Tureen の使用中、このコンピューター上のプログラムがトークンを使って HTTP 経由で Tureen のツールに接続できるようにします。"
+
+#: src/settings_registry.py
+msgid "Port for MCP over HTTP"
+msgstr "HTTP 経由の MCP のポート"
+
+#: src/settings_registry.py
+msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
+msgstr "プログラムが HTTP 経由で Tureen に接続する 127.0.0.1 上のポート。"
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "コマンドライン"

@@ -36,7 +36,7 @@ from src.engine.calls import EngineService
 from src.engine.client import EngineClient
 from src.engine.errors import (ClientNotPermittedError, EngineError, InvalidParamsError, SessionNotFoundError,
                                UnsupportedOperationError)
-from src.engine.server import Server
+from src.engine.server import Caller, Server
 from src.mcp import jsonrpc, server as mcp_server
 from src.settings_registry import MCP_TOOLS
 from test_tool_run import NETWORK_CALL, PRIVATE_CALL, PRODUCT, ToolCase
@@ -79,8 +79,8 @@ class McpCase(ToolCase):
         folder = tempfile.mkdtemp(prefix='tm')
         self.addCleanup(shutil.rmtree, folder, True)
         self.path = os.path.join(folder, 's')
-        server = Server(self.path, EngineService(self.engine, f'unix:{self.path}', '0.0-test'),
-                        marks=lambda _sock: self.marked).start()
+        self.service = EngineService(self.engine, f'unix:{self.path}', '0.0-test')
+        server = Server(self.path, self.service, marks=lambda _sock: self.marked).start()
         self.addCleanup(server.stop)
 
     def open(self):
@@ -1803,6 +1803,55 @@ class JsonRpcTests(unittest.TestCase):
         self.assertTrue(incoming.end('b'))
         self.assertFalse(incoming.cancel({'requestId': 'b'}))
         self.assertEqual(stopped, ['a'])
+
+
+class ClosedConnectionTests(McpCase):
+    """A request taken as its connection closes (over HTTP, a session ended or the listener stopped between the
+    request's lookup and its taking) starts no run: nothing could stop it, nor see its end."""
+
+    def connection(self) -> tuple:
+        sent: list = []
+        made = mcp_server.Connection(self.engine, Caller('mcp', 'mcp', False, 0, 'test', ''), sent.append, '0.0-test',
+                                     self.service.mcp_sessions)
+        self.addCleanup(made.close)
+        return made, sent
+
+    def take(self, connection, request_id, method, params):
+        connection.take(json.dumps({'jsonrpc': '2.0', 'id': request_id, 'method': method, 'params': params}).encode())
+
+    def modern(self, params) -> dict:
+        return {**params, '_meta': {jsonrpc.META_VERSION: SECOND, jsonrpc.META_CAPABILITIES: {},
+                                    jsonrpc.META_CLIENT: {'name': 'closing', 'version': '1'}}}
+
+    def test_a_call_or_a_retry_taken_once_closed_is_refused_and_starts_nothing(self):
+        first, sent = self.connection()
+        self.take(first, 1, 'initialize', {'protocolVersion': FIRST, 'capabilities': {},
+                                           'clientInfo': {'name': 'closing', 'version': '1'}})
+        first.close()
+        self.take(first, 2, 'tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}})
+        self.assertEqual(sent[-1]['error'], {'code': -32600, 'message': mcp_server.CLOSED_WORDS})
+        second, told = self.connection()
+        second.close()
+        self.take(second, 3, 'tools/call', self.modern({'name': 'kit_read', 'arguments': {'key': 'a'}}))
+        self.take(second, 4, 'tools/call', self.modern({'name': 'kit_read', 'arguments': {'key': 'a'},
+                                                         'requestState': 'some state'}))
+        self.assertEqual([answer['error']['message'] for answer in told], [mcp_server.CLOSED_WORDS] * 2)
+        self.assertEqual((self.runs(), self.kit['kit_read'].calls), (0, []))
+        self.assertEqual((len(first.calls), len(second.calls)), (0, 0))
+
+    def test_a_call_whose_connection_closes_before_its_run_is_sent_is_never_started(self):
+        connection, _sent = self.connection()
+        self.take(connection, 1, 'initialize', {'protocolVersion': FIRST, 'capabilities': {},
+                                                'clientInfo': {'name': 'closing', 'version': '1'}})
+        real = mcp_server.Lane.session
+
+        def closing(lane, engine):
+            connection.close()  # as its session is found, between the call's taking and its run's sending
+            return real(lane, engine)
+        with patch.object(mcp_server.Lane, 'session', closing):
+            self.take(connection, 2, 'tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}})
+            until(lambda: connection.own is not None and not connection.own.working, WAIT, 'the call was not served')
+        self.assertEqual((self.runs(), self.kit['kit_read'].calls), (0, []))
 
 
 class InputRequiredRaceTests(unittest.TestCase):

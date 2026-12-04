@@ -158,6 +158,8 @@ KEYS = {
     'activity.keep_days': (30, {}, False, False),
     'agent.max_output_tokens': (4096, {}, True, True),
     'mcp_server.tools': ([], {}, False, False),
+    'mcp_server.http': (False, {}, False, False),
+    'mcp_server.http_port': (7750, {}, False, False),
     'agent.system_prompt': (settings_registry.DEFAULT_AGENT_PROMPT, {}, False, False),
 }
 PAID = {'ollama': False, 'lmstudio': False, 'openai': False, 'inference_manager': False,

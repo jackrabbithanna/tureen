@@ -21,6 +21,8 @@ A session whose id begins `gated:` works until a file `open` is made in the data
 Its notifications (`Daemon.notify_waiting`, `notifications`) go to the bus `--bus` names, a test's own with a fake
 notification service (`tests/notify_service.py`); without it, to no bus at all, so that no test's daemon ever reaches
 a desktop's.
+With `--http-token` MCP over HTTP takes the token given (`daemon.HTTP_TOKEN`), a test's own; without it there is
+none, and the listener is never opened.
 
 `--version` is the version the daemon says it is: a test's "old" daemon is this one with an earlier version, as
 there is no earlier release with a daemon. With `--ignore-exit` it answers `daemon/exit` as accepted and does
@@ -516,6 +518,7 @@ def main(argv):
     parser.add_argument('--run-user')
     parser.add_argument('--keyring', choices=('available', 'locked', 'absent'))
     parser.add_argument('--bus', default='')
+    parser.add_argument('--http-token')
     options, rest = parser.parse_known_args(argv)
     if options.run_user:
         from src.engine import attach
@@ -525,6 +528,8 @@ def main(argv):
         daemon.Daemon.exit_asked = lambda self, caller, params: {'exiting': True, 'version': self.version,
                                                                  'working': 0}
     daemon.NOTIFY_BUS = options.bus
+    if options.http_token:
+        daemon.HTTP_TOKEN = lambda: options.http_token
     from src.runtime import Runtime
     if options.start_delay:
         Runtime.start = _delayed(Runtime.start, options.start_delay)

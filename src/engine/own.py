@@ -533,6 +533,14 @@ DEFS.update({
         'additionalProperties': True},
     'notifications/daemon/exiting': _object({'reason': {'enum': ['update']}, 'version': TEXT}),
 })
+# The daemon's own too (`daemon.Daemon.http_state`, `attach.HTTP`): how its MCP over HTTP is (`mcp.http.STATES`), on
+# which port, and why it could not be opened.
+DEFS.update({
+    'daemon/http#params': _object({}),
+    'daemon/http#result': _object({'state': {'enum': ['off', 'unused', 'noToken', 'open', 'portInUse', 'failed']},
+                                   'port': {'type': ['integer', 'null'], 'minimum': 1, 'maximum': 65535}},
+                                  {'message': TEXT}),
+})
 
 # Each call, its name on the engine and its class; the engine's own `sessions/get` is here since its record is.
 CALLS = {

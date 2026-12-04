@@ -1630,6 +1630,22 @@ msgstr "الأدوات المعطّلة لعملاء MCP"
 msgid "The tools programs that reach Tureen over MCP may neither list nor call."
 msgstr "الأدوات التي لا يمكن للبرامج التي تصل إلى Tureen عبر MCP سردها ولا استدعاؤها."
 
+#: src/settings_registry.py
+msgid "MCP over HTTP"
+msgstr "MCP عبر HTTP"
+
+#: src/settings_registry.py
+msgid "Let programs on this computer reach Tureen’s tools over HTTP, with a token, while Tureen is in use."
+msgstr "السماح للبرامج على هذا الحاسوب بالوصول إلى أدوات Tureen عبر HTTP، برمز مميز، ما دام Tureen قيد الاستخدام."
+
+#: src/settings_registry.py
+msgid "Port for MCP over HTTP"
+msgstr "منفذ MCP عبر HTTP"
+
+#: src/settings_registry.py
+msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
+msgstr "المنفذ على 127.0.0.1 الذي تصل منه البرامج إلى Tureen عبر HTTP."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "سطر الأوامر"

@@ -7,7 +7,8 @@ come with no id; `params` is an object, never an array (`params_of`). An error a
 written with no id (`error_response`), since MCP's ids are never null.
 
 The second form's own (revision 2026-07-28): the keys a request's `_meta` carries its revision, capabilities and
-client by, and a result's its server by (`META_*`), and the error a revision not served is answered with.
+client by, and a result's its server by (`META_*`); the error a revision not served is answered with, and over HTTP
+the one a header that does not fit its body is.
 
 Requests go both ways. `Incoming` keeps the requests of the other side being answered here, so that a duplicate id
 is refused and a `notifications/cancelled` stops one and keeps its answer from being sent; `Requests` gives this
@@ -55,6 +56,12 @@ class UnsupportedProtocolVersionError(EngineError):
 
     def __init__(self, requested: str, supported):
         super().__init__('Unsupported protocol version', {'supported': list(supported), 'requested': requested})
+
+
+class HeaderMismatchError(EngineError):
+    """MCP 2026-07-28 over HTTP: a request's headers do not say what its body does, or one it needs is missing or
+    malformed (basic/transports/streamable-http, "Server Validation"); answered with 400."""
+    code, name = -32020, 'HeaderMismatchError'
 
 
 def parse(line: bytes) -> wire.Message:
