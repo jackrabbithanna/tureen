@@ -6595,6 +6595,18 @@ msgstr "시작 전에 거부됨"
 msgid "stopped at a limit"
 msgstr "한도에서 멈춤"
 
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr "멈춤: 질문에 답하지 않았습니다"
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr "멈춤: 반복에 갇혔습니다"
+
+#: src/run_words.py
+msgid "stopped: its context was full"
+msgstr "멈춤: 컨텍스트가 가득 찼습니다"
+
 #: src/cli/history.py
 msgid "failed"
 msgstr "실패함"

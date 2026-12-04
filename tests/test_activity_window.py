@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
 
-from gi.repository import Adw, Gdk, Gio, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 
 import store_reads
 from src import activity_window, run_words
@@ -31,7 +31,8 @@ from src.main import TureenApplication
 from src.records import ModelTarget, RequestSettings
 from src.settings_registry import KEEP_DAYS
 from src.tool_run import send_params as tool_params
-from src.widgets import timeline as tl
+from src.widgets import agent_view, timeline as tl
+from src.widgets.approval_card import ApprovalCard
 from src.window import TureenWindow
 from test_agent_view import AgentCase, made
 from test_chat_view import ViewCase, answer, calls, script
@@ -155,6 +156,8 @@ class ActivityTests(AgentCase):
                 self.assertEqual(row.get_title(), sessions[session]['title'])
                 self.assertEqual(row.state.get_text(), _('completed'))
                 self.assertFalse(row.waits)
+                # How it ended on one line, cut at its end if it must be.
+                self.assertEqual((row.state.get_wrap(), row.state.get_ellipsize()), (False, Pango.EllipsizeMode.END))
         self.assertIsNone(activity.row(own.session_id))
 
     def test_the_list_comes_by_pages(self):
@@ -211,6 +214,14 @@ class ActivityTests(AgentCase):
         self.assertEqual(page.facts.get_text(), ' · '.join([_('Agent Run'), _('From a command'),
                                                             run_words.when(record['createdAt']), _('completed'),
                                                             _('cost not known')]))
+        # The facts are read, not selected: no caret in them.
+        self.assertFalse(page.facts.get_selectable())
+        # A row shown while the end of a session that fits is in view: nothing to jump to.
+        first = next(row for row in page.timeline.store if not page.rows.hidden(row))
+        page.timeline.show_row(first.id)
+        pump_until(lambda: page.timeline.row_widget(first.id) is not None
+                   and page.timeline.row_widget(first.id).get_mapped() and page.timeline.at_end(), timeout=WAIT)
+        self.assertFalse(page.timeline.jump_button.get_visible())
         # Nothing to write in and nothing that sends: its two actions, and the reply's copy.
         for kind in (Gtk.Entry, Gtk.TextView):
             found = [widget for widget in self.find(page, kind) if widget.get_editable()]
@@ -222,6 +233,22 @@ class ActivityTests(AgentCase):
         activity.navigation.pop()
         pump_until(lambda: activity.page is None and page.closed, timeout=WAIT)
         self.assertEqual(self.ids(activity), [session])
+
+    def test_a_session_opened_while_another_s_page_is_still_leaving_is_shown(self):
+        first, second = self.agent_session('Plan the trip.'), self.agent_session('Book the train.')
+        window, _tab = self.window()
+        activity = self.activity(window)
+        page = self.page(activity, first)
+        activity.navigation.pop()  # the back transition has only begun
+        activity.open_session(second)
+        pump_until(lambda: activity.page is not None and activity.page.session_id == second
+                   and activity.navigation.get_visible_page() is activity.page and page.closed, timeout=WAIT)
+        # And the one just left, opened again at once.
+        activity.navigation.pop()
+        activity.open_session(second)
+        pump_until(lambda: activity.page is not None and not activity.page.closed
+                   and activity.navigation.get_visible_page() is activity.page, timeout=WAIT)
+        self.assertEqual(activity.page.session_id, second)
 
     @staticmethod
     def find(widget, kind):
@@ -289,6 +316,93 @@ class ActivityTests(AgentCase):
         client = EngineClient(Connection.open(path, hello('test', '0', 'command')), profile='cli')
         self.addCleanup(client.close)
         return client
+
+    def waiting_command(self, client, prompt='Fetch it.'):
+        """A command's agent run that calls the kit's network tool, which asks, and waits for the window; its task.
+        After the answer the model says 'Fetched.'."""
+        self.chat.side_effect = script(*FETCH)
+        record = rec.request_record('agent', target=rec.target(self.host['id'], 'test'), tools=['kit_network'],
+                                    ask_window=True)
+        task = client.send(rec.send_params(request_message(prompt), record))
+        pump_until(lambda: self.runtime.engine.get_task({'id': task['id']})['status']['state'] in rec.WAITING,
+                   timeout=WAIT)
+        return task
+
+    def drawn(self, page, row):
+        page.timeline.show_row(row.id)
+        pump_until(lambda: page.timeline.row_widget(row.id) is not None, timeout=WAIT)
+        return page.timeline.row_widget(row.id)
+
+    def test_a_session_is_drawn_as_the_agents_tab_draws_it(self):
+        client = self.command_client()
+        task = self.waiting_command(client)
+        window, _tab = self.window()
+        activity = self.activity(window)
+        page = self.page(activity, task['contextId'])
+        self.assertEqual(page.timeline.row_widgets, agent_view.ROW_WIDGETS)
+        self.press(self.question(page).large, _('No'))
+        pump_until(lambda: client.get_task({'id': task['id']})['status']['state'] == rec.COMPLETED, timeout=WAIT)
+        pump_until(lambda: _('completed') in page.facts.get_text()
+                   and any(row.fields.get('text') == 'Fetched.' for row in page.timeline.store), timeout=WAIT)
+        shown = [row for row in page.timeline.store if not page.rows.hidden(row)]
+        # The turn the answer opened again has one heading, in the tab's words.
+        steps = [row for row in shown if row.kind == tl.STEP]
+        self.assertEqual([page.rows.labels(row).get('heading') for row in steps],
+                         [_('Turn {0}').format(1), _('Turn {0}').format(2)])
+        heading = self.drawn(page, steps[0])
+        self.assertIsInstance(heading, agent_view.AgentStepRow)
+        pump_until(lambda: heading.name.get_text() == _('Turn {0}').format(1), timeout=WAIT)
+        # No empty bubble for the reply that only called.
+        self.assertEqual([row.fields.get('text') for row in shown if row.kind == tl.ASSISTANT], ['Fetched.'])
+        # The call by its tool's title, and how it stands as the compact card says it.
+        card = self.drawn(page, next(row for row in shown if row.kind == tl.TOOL))
+        self.assertIsInstance(card, agent_view.AgentToolRow)
+        pump_until(lambda: (card.name.get_text(), card.state.get_text()) == ('Fetch', _('Refused')), timeout=WAIT)
+
+    def test_a_question_nobody_answered_says_so_in_the_list_and_on_the_page(self):
+        self.storage.db.settings.set('approval.wait_seconds', 1)
+        client = self.command_client()
+        task = self.waiting_command(client)
+        pump_until(lambda: client.get_task({'id': task['id']})['status']['state'] == rec.COMPLETED, timeout=WAIT)
+        window, _tab = self.window()
+        activity = self.activity(window)
+        words = _('stopped: a question was not answered')
+        self.assertEqual(self.row(activity, task['contextId']).state.get_text(), words)
+        page = self.page(activity, task['contextId'])
+        pump_until(lambda: words in page.facts.get_text(), timeout=WAIT)
+        call = next(row for row in page.timeline.store if row.kind == tl.TOOL)
+        card = self.drawn(page, call)
+        pump_until(lambda: card.state.get_text() == _('Not answered'), timeout=WAIT)
+
+    def test_the_card_may_be_answered_from_its_first_draw_and_an_early_answer_is_held(self):
+        client = self.command_client()
+        task = self.waiting_command(client)
+        window, _tab = self.window()
+        activity = self.activity(window)
+        drawn: list = []
+        draw = ApprovalCard.draw
+
+        def drawing(card, fields, call=None, said=None):
+            if fields.get('state') == rd.OPEN and activity.page is not None and not activity.page.answers.answering:
+                drawn.append(bool((said or {}).get('ready')))
+            return draw(card, fields, call, said)
+        with patch.object(ApprovalCard, 'draw', drawing):
+            activity.rows.emit('row-activated', self.row(activity, task['contextId']))
+            page = activity.page
+            call = page.answers.call
+
+            def slow(work, then=None):  # the run's generation comes back a while after it is asked for
+                call(work, None if then is None else lambda result, error: GLib.timeout_add(
+                    1000, lambda *_: then(result, error) and False))
+            page.answers.call = slow
+            card = self.question(page).large
+            pump_until(lambda: card.buttons and all(button.get_sensitive() for button in card.buttons), timeout=WAIT)
+            self.assertNotIn(task['id'], page.answers.generations)  # still being read
+            self.press(card, _('Allow Once'))
+            pump_until(lambda: client.get_task({'id': task['id']})['status']['state'] == rec.COMPLETED, timeout=WAIT)
+        self.assertTrue(drawn)
+        self.assertNotIn(False, drawn)
+        self.assertEqual(len(self.kit['kit_network'].calls), 1)
 
     def test_a_command_s_waiting_run_shows_its_card_and_is_answered_from_it(self):
         client = self.command_client()

@@ -28,6 +28,7 @@ from src.runtime import Runtime
 from src.tools import READ, ToolResult
 from src.widgets import timeline as tl
 from src.widgets.agent_view import AgentTab, decide_result
+from src.widgets.approval_card import ApprovalCard
 from src.widgets.decision_view import DecisionTab
 from src.widgets.chat_view import ChatTab
 from src.widgets.image_view import ImageTab
@@ -187,7 +188,7 @@ class AgentCase(ToolCase):
                    and store_reads.settled(self.storage) and self.context.services.idle, timeout=WAIT)
 
     def rows(self, tab, kind=None):
-        return [row for row in tab.timeline.store if (kind is None or row.kind == kind) and not tab._hidden(row)]
+        return [row for row in tab.timeline.store if (kind is None or row.kind == kind) and not tab.rows.hidden(row)]
 
     def widget(self, tab, row):
         tab.timeline.show_row(row.id)
@@ -205,7 +206,7 @@ class AgentCase(ToolCase):
         shown = []
         for row_id, kind in tab.timeline.rows():
             row = next(each for each in tab.timeline.store if each.id == row_id)
-            said = tab._labels(row) or {}
+            said = tab.rows.labels(row) or {}
             said = {key: (value[0] if key == 'open' else value) for key, value in said.items()
                     if key not in ('read', 'submit')}
             shown.append((kind, row_id, row.fields.get('text'), row.fields.get('state'), json.dumps(said,
@@ -986,6 +987,40 @@ class AgentViewTests(AgentCase):
         self.assertEqual(self.rules(), [])
         asked = self.answered(tab)
         pump_until(lambda: asked.answered.get_text() == _('Answered: {0}').format(_('No')), timeout=WAIT)
+        # The call says it was refused, as the chat's compact card does: not "Done".
+        card = self.card(tab, 'kit_network')
+        pump_until(lambda: (card.name.get_text(), card.state.get_text()) == ('Fetch', _('Refused')), timeout=WAIT)
+
+    def test_the_card_may_be_answered_from_its_first_draw_and_an_early_answer_is_held(self):
+        # The run's generation is read as it comes to wait; until that read is back the card is already answerable,
+        # and an answer given meanwhile is sent once it is.
+        window, _first = self.window()
+        tab = self.conductor(window)
+        drawn: list = []
+        draw = ApprovalCard.draw
+
+        def drawing(card, fields, call=None, said=None):
+            if fields.get('state') == rd.OPEN and not tab.answers.answering:
+                drawn.append(bool((said or {}).get('ready')))
+            return draw(card, fields, call, said)
+        call = tab.answers.call
+
+        def slow(work, then=None):
+            call(work, None if then is None else lambda result, error: GLib.timeout_add(
+                1000, lambda *_: then(result, error) and False))
+        tab.answers.call = slow
+        with patch.object(ApprovalCard, 'draw', drawing):
+            self.asks(tab, 'https://example.org/', after=(answer('Fetched.'),))
+            asked = self.question(tab).large
+            task_id = self.newest(tab)
+            pump_until(lambda: asked.buttons and all(button.get_sensitive() for button in asked.buttons), timeout=WAIT)
+            self.assertNotIn(task_id, tab.answers.generations)  # still being read
+            self.press(asked, _('Allow Once'))
+            self.reach(tab, rec.COMPLETED)
+            self.settled(tab)
+        self.assertTrue(drawn)
+        self.assertNotIn(False, drawn)
+        self.assertEqual(self.kit['kit_network'].calls, [{'url': 'https://example.org/'}])
 
     def test_an_always_ask_call_offers_once_or_no(self):
         window, _first = self.window()

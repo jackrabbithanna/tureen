@@ -21,16 +21,14 @@ from types import SimpleNamespace
 
 from gi.repository import Adw, GLib, Gtk, Pango
 
-from .drafts import read_image
 from .engine import reader as rd
 from .engine.reader import SessionReader
 from .history import ACTIVITY, HISTORY, LISTED, display_chat_title
 from .run_words import cost_words, read_runs, spending, state_words, when
 from .settings_registry import KEEP_DAYS
 from .widgets import timeline as tl
+from .widgets.agent_view import AgentRows
 from .widgets.answering import Answering, newest, waits
-from .widgets.approval_card import ApprovalRow
-from .widgets.tool_view import tool_renderers
 
 log = logging.getLogger(__name__)
 
@@ -100,7 +98,8 @@ class ActivityRow(Adw.ActionRow):
         self.set_subtitle(' · '.join(word for word in self.words if word))
         self.ending = state_words(found.fields) if found.fields is not None else ''
         self.waits = found.waits
-        self.state = Gtk.Label(label=self.ending, wrap=True, xalign=1, valign=Gtk.Align.CENTER,
+        # One line: the words of an ending are short, and cut at the end if they must be.
+        self.state = Gtk.Label(label=self.ending, xalign=1, valign=Gtk.Align.CENTER, ellipsize=Pango.EllipsizeMode.END,
                                css_classes=['accent' if self.waits else 'dim-label'])
         self.add_suffix(self.state)
         self.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
@@ -111,7 +110,7 @@ class SessionPage(Adw.NavigationPage):
     History and Delete."""
 
     def __init__(self, window, session_id):
-        super().__init__(title=_('Activity'), tag='session')
+        super().__init__(title=_('Activity'))  # no tag: one popped keeps its tag until its transition ends
         self.window, self.session_id = window, session_id
         self.engine, self.context = window.engine, window.context
         self.session = None
@@ -122,17 +121,16 @@ class SessionPage(Adw.NavigationPage):
         view = Adw.ToolbarView()
         view.add_top_bar(Adw.HeaderBar())
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        self.facts = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, selectable=True,
-                               margin_start=12, margin_end=12, margin_top=6, css_classes=['dim-label'])
-        renderers = tool_renderers(lambda artifact_id: read_image(self.engine, artifact_id), self._submit,
-                                   self._host_name)
-        self.timeline = tl.Timeline(renderers=renderers, labels=self._labels, vexpand=True,
-                                    row_widgets={tl.INTERRUPT: ApprovalRow})
+        self.facts = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, margin_start=12,
+                               margin_end=12, margin_top=6, css_classes=['dim-label'])
+        # Drawn as the Agents tab draws a session, whatever its kind; nothing is opened from it.
+        self.rows = AgentRows(self.engine, self.context.directory, self._submit)
+        self.timeline = self.rows.make_timeline(vexpand=True)
         # Closing the page leaves its run as it is: an answer in flight goes on, and nothing is stopped.
-        self.answers = Answering(self.engine, self.context.directory, self.timeline, window.call,
-                                 session=lambda: self.session_id, profile=PROFILE, closing=lambda: False,
-                                 blocked=lambda: self.closed, gone=lambda: self.closed, said=self._said,
-                                 refresh=self._refresh, cancel=self._cancel)
+        self.answers = self.rows.answers = Answering(
+            self.engine, self.context.directory, self.timeline, window.call, session=lambda: self.session_id,
+            profile=PROFILE, closing=lambda: False, blocked=lambda: self.closed, gone=lambda: self.closed,
+            said=self._said, refresh=self._refresh, cancel=self._cancel)
         self.timeline.connect('answer', lambda _timeline, task_id, interrupt_id, payload:
                               self.answers.answered(task_id, interrupt_id, payload))
         self.timeline.connect('stop', lambda *args: self.stop())
@@ -162,9 +160,6 @@ class SessionPage(Adw.NavigationPage):
         except RuntimeError:
             return False
 
-    def _host_name(self, host_id):
-        return (self.context.directory.host(host_id) or {}).get('name')
-
     def _read(self):
         """The session's record: its title, and whether it may be kept in the history."""
         def read(session, error):
@@ -179,13 +174,6 @@ class SessionPage(Adw.NavigationPage):
                                          and session.get('kind') in LISTED)
             self._refresh()
         self.window.call(lambda: self.engine.get_session({'contextId': self.session_id}), read)
-
-    def _labels(self, row):
-        if row.kind != tl.INTERRUPT:
-            return None
-        session = self.timeline.session
-        reader = session.runs.get(row.task_id) if session is not None else None
-        return self.answers.labels(row, reader) if reader is not None else None
 
     def _said(self, words):
         self.error = words
@@ -209,6 +197,7 @@ class SessionPage(Adw.NavigationPage):
     def _run_changed(self):
         if self.closed:
             return
+        self.rows.runs_changed()
         reader = newest(self.timeline)
         state = (reader.task_id, reader.root.fields.get('state'), len(reader.root.children)) if reader else None
         changed = state != self._shown_state
@@ -410,9 +399,9 @@ class ActivityWindow(Adw.Window):
         """Show a session's page, in place of one shown."""
         if self.closed:
             return
-        if self.page is not None and self.page.session_id == session_id and not self.page.closed:
-            self.navigation.pop_to_tag('session')
-            return
+        if (self.page is not None and self.page.session_id == session_id and not self.page.closed
+                and self.navigation.get_visible_page() is self.page):
+            return  # in view already; one being left (its back transition still running) is made again
         self._close_page()
         self.page = SessionPage(self, session_id)
         self.navigation.replace([self.navigation.find_page('list'), self.page])

@@ -1128,6 +1128,8 @@ class OwnerTests(unittest.TestCase):
         self.assertTrue(timeline.show_row('short-2/message:sa-2'))
         self.assertFalse(timeline.following)
         pump_until(lambda: y_of(timeline, 'short-2/message:sa-2') is not None, WAIT)
+        # Far from the end, which is out of view now: the view offers to jump back.
+        pump_until(lambda: timeline.jump_button.get_visible(), WAIT)
         self.assertFalse(timeline.show_row('short-2/message:nothing'))
         # Asked to, the row takes the focus as well: a search's hit is read out where it is.
         root = timeline.get_root()

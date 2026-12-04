@@ -167,11 +167,27 @@ def run(service, record: dict, parts: list, options, answer=None, context_id: Op
 class Window:
     """The approver of a command with `--ask-window` and no terminal: nothing is asked here. Each question is said,
     and until when an answer is waited for in Tureen's window; then the runner's loop is turned until the answer is
-    no longer wanted (`Asked.over`), and why is said when it is the question's own: answered there, or expired.
-    It answers nothing (None): what moved the run on is the window's answer, or the expiry."""
+    no longer wanted (`Asked.over`), and why is said when it is the question's own: answered there, or expired. It is
+    said as the event that moved the run on is taken (`moved`, from the runner's printer), before the lines of the
+    steps after it; else once the wait ends. It answers nothing (None): what moved the run on is the window's
+    answer, or the expiry."""
 
     def __init__(self, output):
         self.output = output
+        self._told: set = set()  # the questions (their `Asked.over`) whose end was said
+        self._lock = threading.Lock()
+
+    def moved(self, asked) -> Optional[str]:
+        """Why the run moved on from `asked`, in words, when it is the question's own and not yet said; else None.
+        Called on the follower's thread as the event is taken, and once the wait ends: said once."""
+        from . import runner
+        words = {runner.OVER_ANSWERED: _('The question was answered in Tureen’s window.'),
+                 runner.OVER_EXPIRED: _('The question expired.')}.get(asked.why())
+        with self._lock:
+            if words is None or asked.over in self._told:
+                return None
+            self._told.add(asked.over)
+        return words
 
     def answer(self, asked) -> Optional[list]:
         for interrupt in asked.interrupts:
@@ -183,9 +199,7 @@ class Window:
                         _('Waiting for an answer in Tureen’s window.'))
         while not asked.over.is_set() and not asked.poll(POLL_SECONDS):
             pass
-        from . import runner
-        said = {runner.OVER_ANSWERED: _('The question was answered in Tureen’s window.'),
-                runner.OVER_EXPIRED: _('The question expired.')}.get(asked.why())
+        said = self.moved(asked)
         if said:
             self.output.say(said)
         return None

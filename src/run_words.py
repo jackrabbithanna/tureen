@@ -24,10 +24,22 @@ def when(value) -> str:
 
 
 def state_words(fields: dict) -> str:
-    """How a run ended, or where it stands, in words: from the reader's fields of the run."""
+    """How a run ended, or where it stands, in words: from the reader's fields of the run. A run that completed says
+    what its closing's figures (`figures`, Tureen's metadata of its last closing) say ended it, as a command's exit
+    status reads them: a question nobody answered, a limit nobody raised, a loop stopped as stuck, a full context."""
     from .engine import names
     state, code = fields.get('state'), fields.get('code') or fields.get('statusCode')
     if state == 'finished':
+        given = fields.get('figures')
+        figures: dict = given if isinstance(given, dict) else {}
+        if figures.get('unanswered'):
+            return _('stopped: a question was not answered')
+        if figures.get('limit'):
+            return _('stopped at a limit')
+        if figures.get('stuck'):
+            return _('stopped: stuck in a loop')
+        if figures.get('contextFull'):
+            return _('stopped: its context was full')
         return _('completed')
     if state == 'cancelled':
         return _('cancelled')

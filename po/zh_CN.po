@@ -6580,6 +6580,18 @@ msgstr "开始前被拒绝"
 msgid "stopped at a limit"
 msgstr "在限制处停止"
 
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr "已停止：有问题未得到回答"
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr "已停止：陷入循环"
+
+#: src/run_words.py
+msgid "stopped: its context was full"
+msgstr "已停止：其上下文已满"
+
 #: src/cli/history.py
 msgid "failed"
 msgstr "失败"

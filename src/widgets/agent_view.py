@@ -10,7 +10,8 @@ nudged, a request that failed) draws no blank bubble: its step says, under its h
 the executor's (an approval, a limit) is the large approval card (`approval_card.ApprovalRow`), brought into view as it
 arrives while the view follows the newest rows; a pause is the timeline's plain question row. A summary of earlier
 work, made to fit the model's context, is a step of its own whose note says how much was summarised and opens to the
-summary; what it summarised is still drawn above it.
+summary; what it summarised is still drawn above it. How the runs are drawn is `AgentRows`', which the Activity
+window's page of a command's session draws with too.
 
 The tools switched on are the session's settings (`request.tools`); a tab with no session keeps them in its draft.
 Nothing switched, a run has its preset's default, which `tools/list` names for the preset and the switches show.
@@ -22,6 +23,7 @@ import json
 import logging
 import uuid
 from types import SimpleNamespace
+from typing import Callable, Optional
 from gi.repository import GLib, GObject, Gio, Gtk, Pango
 from ..agent import presets
 from ..agent.request import send_params, steer_params
@@ -40,7 +42,7 @@ from ..run_words import ours as _ours, spending, walk as _walk
 from ..sending import check_target
 from . import timeline as tl
 from .answering import Answering, newest, paused
-from .approval_card import ApprovalRow
+from .approval_card import ApprovalRow, tool_state
 from .chat_input import ChatInput
 from .chat_view import ChatReplyRow, ChatUserRow, find_sent
 from .decision_answers import CARDS, answer_card
@@ -184,6 +186,8 @@ class AgentToolRow(tl.ToolRow):
         title = tl.plain(said.get('title') or fields.get('name'))
         self.name.set_text(title)
         self.card.update_property([Gtk.AccessibleProperty.LABEL], [title])
+        # How it stands in the compact card's words: a refused or unanswered call says so, not "Done".
+        self.state.set_text(tool_state(fields, bool(said.get('working'))))
         self.line.set_text(tl.plain(said.get('line')))
         self.line.set_visible(bool(said.get('line')))
         found = said.get('open')
@@ -191,6 +195,182 @@ class AgentToolRow(tl.ToolRow):
         if found is not None:
             self.open_button.set_label(found[0])
         self.footnote(said.get('note'))
+
+
+# The rows an agent's session is drawn with, by the timeline's kinds (`AgentRows`).
+ROW_WIDGETS: dict = {tl.USER: ChatUserRow, tl.ASSISTANT: ChatReplyRow, tl.STEP: AgentStepRow,
+                     tl.TOOL: AgentToolRow, tl.INTERRUPT: ApprovalRow}
+
+
+def run_note(reader):
+    """How a run ended, where its closing says (`note`: a limit, a stuck loop, a question not answered): (the id of
+    the row it is shown under, its words), or None. It stands under the run's last reply, card or question shown;
+    not when it only says again the title of the limit's question right above it."""
+    said = [stretch.fields.get('figures') or {} for stretch in reader.root.children]
+    said = [figures for figures in said if isinstance(figures.get('note'), str) and figures['note']]
+    if not said:
+        return None
+    last = None
+    for item in _walk(reader.root):
+        if item.kind == rd.MESSAGE and item.fields.get('role') == 'assistant' and not _quiet(item.fields):
+            last = item
+        elif item.kind in (rd.TOOL_CALL, rd.INTERRUPT):
+            last = item
+    if last is None:
+        return None
+    if last.kind == rd.INTERRUPT and last.fields.get('reason') == ev.LIMIT:
+        said = [figures for figures in said if not figures.get('limit')]  # its question's title says it
+    notes = [figures['note'] for figures in said]
+    return (last.id, '\n'.join(notes)) if notes else None
+
+
+def unplaced_note(reader):
+    """How a run ended, where its closing says and nothing was drawn to stand under; else None."""
+    said = [(stretch.fields.get('figures') or {}).get('note') for stretch in reader.root.children]
+    said = [note for note in said if isinstance(note, str) and note]
+    drawn = any((item.kind == rd.MESSAGE and item.fields.get('role') == 'assistant' and not _quiet(item.fields))
+                or item.kind in (rd.TOOL_CALL, rd.INTERRUPT) for item in _walk(reader.root))
+    return '\n'.join(said) if said and not drawn else None
+
+
+def turn_note(step):
+    """What a turn that said nothing did, read from its replies' ends: asked again after reasoning alone, nudged
+    after an empty reply, a request that failed; and a stuck loop's warning sent with it."""
+    lines = []
+    for item in step.children:
+        if item.kind != rd.MESSAGE or item.fields.get('role') != 'assistant':
+            continue
+        ours = _ours(item.fields)
+        if ours.get('status') == 'failed':
+            lines.append(_('The request failed: {0}').format(ours.get('error') or _('Error occurred.')))
+        elif ours.get(AGAIN) == REASONED:
+            lines.append(_('The reply held only reasoning, so the model was asked again.'))
+        elif ours.get(AGAIN) == EMPTY:
+            lines.append(_('The reply was empty, so the model was asked to answer or call a tool.'))
+        elif ours.get(AGAIN) == CUT:
+            lines.append(_('The reply was cut off at its length limit while it wrote a tool call, so no call of it '
+                           'was run.'))
+        if ours.get(WARNED):
+            lines.append(_('The model was warned that it was repeating a call.'))
+        size = ours.get(CONTEXT)
+        if ours.get(NEAR_FULL) and isinstance(size, dict) and isinstance(size.get('limit'), int):
+            used = (size.get('tokens') or 0) + (size.get('output') or 0)
+            lines.append(_('This request fills about {percent} of the model’s context: about {used} of its '
+                           '{limit} tokens.').format(percent=f"{-(-100 * used // size['limit'])}%", used=used,
+                                                     limit=size['limit']))
+    return '\n'.join(lines) or None
+
+
+class AgentRows:
+    """How a session's runs are drawn on a timeline, one way in the Agents tab and on the Activity window's page of a
+    command's session (a chat's or a tool run's session there too): the rows (`ROW_WIDGETS`) and the tools'
+    renderers (`make_timeline`), the rows left out (`hidden`: a turn opened again after a question, a reply that
+    said nothing), and what each row is told (`labels`: a turn's heading and notes, a call's tool title, how it
+    stands and the role, host and model it used, a reply's model, how a run ended, and a question's card).
+
+    Made with the window's `engine` and `directory` and `submit(work)`; `opener(name, arguments, ours)` is the tab's
+    (a call opened as a session of its own), None where nothing is opened. `answers` (`answering.Answering`) is
+    given once the timeline is made; until then a question's card is told nothing. The owner calls `runs_changed()`
+    as the timeline's runs change."""
+
+    def __init__(self, engine, directory, submit: Callable, opener: Optional[Callable] = None) -> None:
+        self.engine, self.directory, self.submit, self.opener = engine, directory, submit, opener
+        self.timeline: Optional[tl.Timeline] = None
+        self.answers: Optional[Answering] = None
+        # The replies drawn as nothing (`_quiet`), by row id: one once quiet stays left out.
+        self.quiet: set = set()
+
+    def make_timeline(self, **kwargs) -> tl.Timeline:
+        """The timeline these rows are drawn on, with the tools' renderers (`decide` as the decision tab draws it)."""
+        renderers = dict(tool_renderers(lambda artifact_id: read_image(self.engine, artifact_id), self.submit,
+                                        self.host_name))
+        renderers['decide'] = lambda fields: decide_result(fields, self.host_name)
+        self.timeline = tl.Timeline(renderers=renderers, labels=self.labels, hide=self.hidden,
+                                    row_widgets=ROW_WIDGETS, **kwargs)
+        return self.timeline
+
+    def host_name(self, host_id):
+        return (self.directory.host(host_id) or {}).get('name')
+
+    def reader_of(self, row):
+        session = self.timeline.session if self.timeline is not None else None
+        return session.runs.get(row.task_id) if session is not None else None
+
+    def hidden(self, row) -> bool:
+        if row.kind == tl.STEP:
+            # A turn the engine opened again in a later stretch (after a question was answered) is the same turn:
+            # no second heading, its rows simply follow; after a summary it has its heading again.
+            reader = self.reader_of(row)
+            return reader is not None and _same_steps(reader, row.id, row.fields)[:1] != [row.id]
+        return row.kind == tl.ASSISTANT and (row.id in self.quiet or _quiet(row.fields))
+
+    def runs_changed(self) -> None:
+        """The timeline's runs changed: a reply that has come to say nothing is left out from now on."""
+        session = self.timeline.session if self.timeline is not None else None
+        quiet = set()
+        for reader in (session.runs.values() if session is not None else ()):
+            quiet |= {item.id for item in _walk(reader.root) if item.kind == rd.MESSAGE and _quiet(item.fields)}
+        if not quiet <= self.quiet:
+            self.quiet |= quiet
+            if self.timeline is not None:
+                self.timeline.refilter()
+
+    def note_of(self, row):
+        reader = self.reader_of(row)
+        found = run_note(reader) if reader is not None else None
+        return found[1] if found is not None and found[0] == row.id else None
+
+    def _tool_labels(self, row, reader):
+        fields = row.fields
+        name = fields.get('name') or ''
+        tool = self.directory.tool(name)
+        arguments = _arguments(fields)
+        ours = _ours(fields)
+        parts = []
+        if isinstance(arguments.get('role'), str) and arguments['role']:
+            parts.append(_('Role: {0}').format(arguments['role']))
+        model = arguments.get('model') if isinstance(arguments.get('model'), dict) else {}
+        host = (self.host_name(ours['host']) or ours['host']) if isinstance(ours.get('host'), str) else model.get('host')
+        used = ours.get('model') if isinstance(ours.get('model'), str) else model.get('name')
+        parts += [str(each) for each in (host, used) if each]
+        run = reader.root.fields
+        said = {'title': tool['title'] if tool else name, 'line': ' · '.join(parts), 'note': self.note_of(row),
+                'working': run.get('state') in (rd.NEW, rd.WORKING) and not run.get('truncated')}
+        # Only a call that ended well asked something that reads: one refused or failed is not opened.
+        opened = (self.opener(name, arguments, ours) if self.opener is not None and fields.get('ending') == ev.ENDED_OK
+                  else None)
+        if opened is not None:
+            said['open'] = opened
+        return said
+
+    def labels(self, row):
+        if row.kind == tl.USER:
+            return {'read': lambda artifact_id: read_image(self.engine, artifact_id), 'submit': self.submit}
+        reader = self.reader_of(row)
+        if reader is None:
+            return None
+        if row.kind == tl.STEP:
+            name = row.fields.get('name') or ''
+            head, _space, number = name.partition(' ')
+            # The notes of the turn, its steps in every stretch, under its one heading.
+            steps = [reader.item(found) for found in _same_steps(reader, row.id, row.fields)]
+            notes = [note for note in (turn_note(step) for step in steps if step is not None) if note]
+            said = {'note': '\n'.join(notes) or None}
+            if head == TURN and number.isdigit():
+                said['heading'] = _('Turn {0}').format(int(number))
+            elif name == SUMMARY_STEP:
+                said['heading'] = _('Summarising earlier work')
+            return said
+        if row.kind == tl.TOOL:
+            return self._tool_labels(row, reader)
+        if row.kind == tl.INTERRUPT:
+            return self.answers.labels(row, reader, self.note_of(row)) if self.answers is not None else None
+        if row.kind != tl.ASSISTANT:
+            return None
+        target = (reader.root.fields.get('request') or {}).get('target') or {}
+        host = target.get('hostName') or self.host_name(target.get('hostId'))
+        return {'model': target.get('model'), 'host': host, 'format': None, 'show_stats': True,
+                'error': reader.root.fields.get('error'), 'note': self.note_of(row)}
 
 
 class AgentTab(Gtk.Box):
@@ -216,8 +396,6 @@ class AgentTab(Gtk.Box):
         # A pause asked, and a stop asked.
         self._pausing = self._stopping = False
         self._found = None
-        # The replies drawn as nothing (`_quiet`), by row id.
-        self._quiet = set()
         self._shown_state = None
         # The tools switched on: a list of names, or None for the preset's default, which `tools/list` names for
         # the preset (`_default`, None until read). A session's choice is read from its settings; until both are
@@ -241,21 +419,17 @@ class AgentTab(Gtk.Box):
                                      chat_id=saved['id'] if saved else None)
         self.draft.restoring = True
 
-        renderers = dict(tool_renderers(lambda artifact_id: read_image(self.engine, artifact_id), self._submit,
-                                        self._host_name))
-        renderers['decide'] = lambda fields: decide_result(fields, self._host_name)
-        self.timeline = tl.Timeline(renderers=renderers, labels=self._labels, hide=self._hidden, vexpand=True,
-                                    row_widgets={tl.USER: ChatUserRow, tl.ASSISTANT: ChatReplyRow,
-                                                 tl.STEP: AgentStepRow, tl.TOOL: AgentToolRow,
-                                                 tl.INTERRUPT: ApprovalRow})
+        # The session's runs as an agent's are drawn (`AgentRows`), a call that asked a model opened as a tab.
+        self.rows = AgentRows(engine, context.directory, self._submit,
+                              lambda name, arguments, ours: self._opener(name, arguments, ours))
+        self.timeline = self.rows.make_timeline(vexpand=True)
         self.timeline.connect('run-changed', lambda *args: self._run_changed())
         self.timeline.connect('loaded', lambda *args: self._loaded())
         # What the run asks, answered from its cards (`answering`).
-        self.answers = Answering(engine, context.directory, self.timeline, self._call,
-                                 session=lambda: self.strategy.chat_id, profile=AGENT_PROFILE,
-                                 closing=lambda: self.closing, blocked=lambda: self.closing or self._shutting_down,
-                                 gone=lambda: self._disposed, said=self._said, refresh=self._refresh,
-                                 cancel=self._cancel)
+        self.answers = self.rows.answers = Answering(
+            engine, context.directory, self.timeline, self._call, session=lambda: self.strategy.chat_id,
+            profile=AGENT_PROFILE, closing=lambda: self.closing, blocked=lambda: self.closing or self._shutting_down,
+            gone=lambda: self._disposed, said=self._said, refresh=self._refresh, cancel=self._cancel)
         self.timeline.connect('answer', lambda _timeline, task_id, interrupt_id, payload:
                               self.answers.answered(task_id, interrupt_id, payload))
         self.timeline.connect('stop', lambda *args: self.stop())
@@ -920,24 +1094,10 @@ class AgentTab(Gtk.Box):
             return 'paused' if paused(reader) is not None else 'waiting'
         return {rd.FINISHED_STATE: 'complete', rd.CANCELLED: 'stopped'}.get(state, 'failed')
 
-    def _hidden(self, row):
-        if row.kind == tl.STEP:
-            # A turn the engine opened again in a later stretch (after a question was answered) is the same turn:
-            # no second heading, its rows simply follow; after a summary it has its heading again.
-            reader = self._reader_of(row)
-            return reader is not None and _same_steps(reader, row.id, row.fields)[:1] != [row.id]
-        return row.kind == tl.ASSISTANT and (row.id in self._quiet or _quiet(row.fields))
-
     def _run_changed(self):
         if self._disposed:
             return
-        session = self.timeline.session
-        quiet = set()
-        for reader in (session.runs.values() if session is not None else ()):
-            quiet |= {item.id for item in _walk(reader.root) if item.kind == rd.MESSAGE and _quiet(item.fields)}
-        if not quiet <= self._quiet:
-            self._quiet |= quiet
-            self.timeline.refilter()
+        self.rows.runs_changed()
         reader = self._newest()
         state = (reader.task_id, self._status(reader), len(reader.root.children)) if reader is not None else None
         changed = state != self._shown_state
@@ -973,124 +1133,6 @@ class AgentTab(Gtk.Box):
             uid, self._found = self._found, None
             self.show_message(uid)
         self._changed()
-
-    def _host_name(self, host_id):
-        return (self.context.directory.host(host_id) or {}).get('name')
-
-    def _reader_of(self, row):
-        session = self.timeline.session
-        return session.runs.get(row.task_id) if session is not None else None
-
-    def _run_note(self, reader):
-        """How a run ended, where its closing says (`note`: a limit, a stuck loop, a question not answered): (the
-        id of the row it is shown under, its words), or None. It stands under the run's last reply, card or
-        question shown; not when it only says again the title of the limit's question right above it."""
-        said = [stretch.fields.get('figures') or {} for stretch in reader.root.children]
-        said = [figures for figures in said if isinstance(figures.get('note'), str) and figures['note']]
-        if not said:
-            return None
-        last = None
-        for item in _walk(reader.root):
-            if item.kind == rd.MESSAGE and item.fields.get('role') == 'assistant' and not _quiet(item.fields):
-                last = item
-            elif item.kind in (rd.TOOL_CALL, rd.INTERRUPT):
-                last = item
-        if last is None:
-            return None
-        if last.kind == rd.INTERRUPT and last.fields.get('reason') == ev.LIMIT:
-            said = [figures for figures in said if not figures.get('limit')]  # its question's title says it
-        notes = [figures['note'] for figures in said]
-        return (last.id, '\n'.join(notes)) if notes else None
-
-    def _unplaced_note(self, reader):
-        """How a run ended, where its closing says and nothing was drawn to stand under; else None."""
-        said = [(stretch.fields.get('figures') or {}).get('note') for stretch in reader.root.children]
-        said = [note for note in said if isinstance(note, str) and note]
-        drawn = any((item.kind == rd.MESSAGE and item.fields.get('role') == 'assistant' and not _quiet(item.fields))
-                    or item.kind in (rd.TOOL_CALL, rd.INTERRUPT) for item in _walk(reader.root))
-        return '\n'.join(said) if said and not drawn else None
-
-    def _note_of(self, row):
-        reader = self._reader_of(row)
-        found = self._run_note(reader) if reader is not None else None
-        return found[1] if found is not None and found[0] == row.id else None
-
-    @staticmethod
-    def _turn_note(step):
-        """What a turn that said nothing did, read from its replies' ends: asked again after reasoning alone,
-        nudged after an empty reply, a request that failed; and a stuck loop's warning sent with it."""
-        lines = []
-        for item in step.children:
-            if item.kind != rd.MESSAGE or item.fields.get('role') != 'assistant':
-                continue
-            ours = _ours(item.fields)
-            if ours.get('status') == 'failed':
-                lines.append(_('The request failed: {0}').format(ours.get('error') or _('Error occurred.')))
-            elif ours.get(AGAIN) == REASONED:
-                lines.append(_('The reply held only reasoning, so the model was asked again.'))
-            elif ours.get(AGAIN) == EMPTY:
-                lines.append(_('The reply was empty, so the model was asked to answer or call a tool.'))
-            elif ours.get(AGAIN) == CUT:
-                lines.append(_('The reply was cut off at its length limit while it wrote a tool call, so no call of it '
-                               'was run.'))
-            if ours.get(WARNED):
-                lines.append(_('The model was warned that it was repeating a call.'))
-            size = ours.get(CONTEXT)
-            if ours.get(NEAR_FULL) and isinstance(size, dict) and isinstance(size.get('limit'), int):
-                used = (size.get('tokens') or 0) + (size.get('output') or 0)
-                lines.append(_('This request fills about {percent} of the model’s context: about {used} of its '
-                               '{limit} tokens.').format(percent=f"{-(-100 * used // size['limit'])}%", used=used,
-                                                         limit=size['limit']))
-        return '\n'.join(lines) or None
-
-    def _tool_labels(self, row):
-        fields = row.fields
-        name = fields.get('name') or ''
-        tool = self.context.directory.tool(name)
-        arguments = _arguments(fields)
-        ours = _ours(fields)
-        parts = []
-        if isinstance(arguments.get('role'), str) and arguments['role']:
-            parts.append(_('Role: {0}').format(arguments['role']))
-        model = arguments.get('model') if isinstance(arguments.get('model'), dict) else {}
-        host = (self._host_name(ours['host']) or ours['host']) if isinstance(ours.get('host'), str) else model.get('host')
-        used = ours.get('model') if isinstance(ours.get('model'), str) else model.get('name')
-        parts += [str(each) for each in (host, used) if each]
-        said = {'title': tool['title'] if tool else name, 'line': ' · '.join(parts), 'note': self._note_of(row)}
-        # Only a call that ended well asked something that reads: one refused or failed is not opened.
-        opened = self._opener(name, arguments, ours) if fields.get('ending') == ev.ENDED_OK else None
-        if opened is not None:
-            said['open'] = opened
-        return said
-
-    def _labels(self, row):
-        if row.kind == tl.USER:
-            return {'read': lambda artifact_id: read_image(self.engine, artifact_id), 'submit': self._submit}
-        reader = self._reader_of(row)
-        if reader is None:
-            return None
-        if row.kind == tl.STEP:
-            name = row.fields.get('name') or ''
-            head, _space, number = name.partition(' ')
-            # The notes of the turn, its steps in every stretch, under its one heading.
-            steps = [reader.item(found) for found in _same_steps(reader, row.id, row.fields)]
-            notes = [note for note in (self._turn_note(step) for step in steps if step is not None) if note]
-            said = {'note': '\n'.join(notes) or None}
-            if head == TURN and number.isdigit():
-                said['heading'] = _('Turn {0}').format(int(number))
-            elif name == SUMMARY_STEP:
-                said['heading'] = _('Summarising earlier work')
-            return said
-        if row.kind == tl.TOOL:
-            return self._tool_labels(row)
-        if row.kind == tl.INTERRUPT:
-            return self.answers.labels(row, reader, self._note_of(row))
-        if row.kind != tl.ASSISTANT:
-            return None
-        target = (reader.root.fields.get('request') or {}).get('target') or {}
-        host = target.get('hostName') or self._host_name(target.get('hostId'))
-        return {'model': target.get('model'), 'host': host, 'format': None, 'show_stats': True,
-                'error': reader.root.fields.get('error'), 'note': self._note_of(row)}
 
     # A step opened as a session of its own.
 
@@ -1183,7 +1225,7 @@ class AgentTab(Gtk.Box):
             text = _('Stopping…')
         elif reader is not None and not sending and not running:
             # A run that ended before anything was drawn to stand under (a first request too large to send).
-            unplaced = self._unplaced_note(reader)
+            unplaced = unplaced_note(reader)
             text = f'{text}\n{unplaced}' if text and unplaced else text or unplaced or ''
         self.progress.set_text(text)
         self.progress.set_visible(bool(text))

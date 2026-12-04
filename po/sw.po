@@ -6787,6 +6787,18 @@ msgstr "ilikataliwa kabla ya kuanza"
 msgid "stopped at a limit"
 msgstr "ilisimama kwenye kikomo"
 
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr "ilisimama: swali halikujibiwa"
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr "ilisimama: imekwama kwenye mzunguko"
+
+#: src/run_words.py
+msgid "stopped: its context was full"
+msgstr "ilisimama: muktadha wake ulijaa"
+
 #: src/cli/history.py
 msgid "failed"
 msgstr "imeshindwa"

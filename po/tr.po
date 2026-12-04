@@ -6748,6 +6748,18 @@ msgstr "başlamadan reddedildi"
 msgid "stopped at a limit"
 msgstr "bir sınırda durdu"
 
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr "durdu: bir soru yanıtlanmadı"
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr "durdu: bir döngüye takıldı"
+
+#: src/run_words.py
+msgid "stopped: its context was full"
+msgstr "durdu: bağlamı doldu"
+
 #: src/cli/history.py
 msgid "failed"
 msgstr "başarısız oldu"

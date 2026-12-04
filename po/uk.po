@@ -6782,6 +6782,18 @@ msgstr "відхилено до початку"
 msgid "stopped at a limit"
 msgstr "зупинено на межі"
 
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr "зупинено: на запитання не відповіли"
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr "зупинено: застрягло в циклі"
+
+#: src/run_words.py
+msgid "stopped: its context was full"
+msgstr "зупинено: його контекст заповнився"
+
 #: src/cli/history.py
 msgid "failed"
 msgstr "не вдалося"

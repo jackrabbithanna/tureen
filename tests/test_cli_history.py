@@ -6,6 +6,7 @@ and rules added as the window's answers add them (`test/rule`). No host, model o
 The commands run in this process (`cli.main`), against a daemon their own attach starts in the test's folders; a
 marked command runs as a child of the daemon (`test/command`). Every folder is the module's own, temporary; every
 process a test starts is ended by its exact process id at a deadline."""
+from gettext import gettext as _
 import io
 import json
 import os
@@ -18,6 +19,7 @@ import uuid
 from pathlib import Path
 from unittest.mock import patch
 
+from src import run_words
 from src.cli import history, statuses
 from src.cli.output import MARK
 from src.cli.service import marked_words
@@ -319,6 +321,37 @@ class AgentTests(HistoryCase):
         self.assertEqual((status, err), (statuses.OK, ''))
         conversation = json.loads(out)['conversation']
         self.assertEqual((conversation['kind'], conversation['tools']), ('agent', ['kit_read']))
+
+
+class EndingWordsTests(unittest.TestCase):
+    """The words of a run's ending and of a question's answer, which `history show` and the Activity window say."""
+
+    def test_a_completed_run_says_what_its_closing_s_figures_say_ended_it(self):
+        def words(**figures):
+            return run_words.state_words({'state': 'finished', 'figures': figures or None})
+        self.assertEqual(words(), _('completed'))
+        self.assertEqual(words(cost={'amount': 0.1}), _('completed'))
+        self.assertEqual(words(unanswered=True, note='Stopped.'), _('stopped: a question was not answered'))
+        self.assertEqual(words(limit={'key': 'limits.max_turns', 'value': 2}), _('stopped at a limit'))
+        self.assertEqual(words(stuck='repeated_error'), _('stopped: stuck in a loop'))
+        self.assertEqual(words(contextFull={'tokens': 9000}), _('stopped: its context was full'))
+        # Read in the order the command's exit status reads them: a question not answered first.
+        self.assertEqual(words(unanswered=True, limit={'value': 2}), _('stopped: a question was not answered'))
+        self.assertEqual(run_words.state_words({'state': 'waiting', 'figures': {'unanswered': True}}),
+                         _('waiting for an answer'))
+
+    def test_an_answer_is_said_by_its_option_s_name(self):
+        shown = history.Shown({'kind': 'agent'}, lambda artifact_id: artifact_id)
+        options = [{'optionId': 'allow_once', 'name': 'Allow Once', 'kind': 'allow_once'},
+                   {'optionId': 'reject_once', 'name': 'No', 'kind': 'reject_once'}]
+        asked = {'message': 'Allow Fetch to run?', 'state': 'resolved', 'options': options}
+        self.assertEqual(shown.question({**asked, 'payload': {'optionId': 'reject_once'}}, history.INDENT),
+                         ['  Asked: Allow Fetch to run?', '    Answer: No'])
+        # An option the question did not name, or one with no name: by its id.
+        self.assertEqual(shown.question({**asked, 'payload': {'optionId': 'allow_run'}}, history.INDENT)[1],
+                         '    Answer: allow_run')
+        self.assertEqual(shown.question({**asked, 'options': None, 'payload': {'optionId': 'allow_once'}},
+                                        history.INDENT)[1], '    Answer: allow_once')
 
 
 class SettingsTests(HistoryCase):

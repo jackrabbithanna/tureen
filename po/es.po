@@ -6801,6 +6801,18 @@ msgstr "rechazada antes de empezar"
 msgid "stopped at a limit"
 msgstr "detenida en un límite"
 
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr "detenida: no se respondió a una pregunta"
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr "detenida: atascada en un bucle"
+
+#: src/run_words.py
+msgid "stopped: its context was full"
+msgstr "detenida: su contexto estaba lleno"
+
 #: src/cli/history.py
 msgid "failed"
 msgstr "falló"

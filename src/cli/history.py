@@ -339,7 +339,10 @@ class Shown:
         given = fields.get('payload')
         payload: dict = given if isinstance(given, dict) else {}
         if payload.get('optionId'):
-            made.append(lead + INDENT + _('Answer: {0}').format(summary(payload['optionId'])))
+            # The option by its name, as the question offered it and its card says it; else by its id.
+            name = next((option.get('name') for option in fields.get('options') or () if isinstance(option, dict)
+                         and option.get('optionId') == payload['optionId'] and option.get('name')), None)
+            made.append(lead + INDENT + _('Answer: {0}').format(summary(name or payload['optionId'])))
         elif fields.get('state') == 'open':
             made.append(lead + INDENT + _('Not answered yet'))
         else:

@@ -418,6 +418,9 @@ class Printer:
         self.broken = False           # standard output closed
         self.fault: Optional[BaseException] = None  # what `take` raised: the run is no longer printed
         self.question: Optional[Question] = None
+        # The words an approver says as the run moves on from its question, asked on this thread as the event that
+        # moved it is taken, before anything that event or a later one prints (`Runner._ask`); None for none.
+        self.moved_words: Optional[Callable[[], Optional[str]]] = None
         self.refusal: Optional[Refusal] = None
         self.validation: Optional[dict] = None  # the agent's last reply's check against the schema it was to fit
         self._replies: set = set()    # the ids of the agent's messages, in every mode (`_track`)
@@ -458,6 +461,10 @@ class Printer:
             question = self.question
             if question is not None and not question.over.is_set():
                 question.moved.append(event)
+                told = self.moved_words
+                words = told() if told is not None else None
+                if words:
+                    self.say(words)  # answered or expired: said before the lines of what it moved on to
                 question.over.set()  # the run moved on from its question
         self._track(kind, event)
         if kind in (ev.RUN_FINISHED, ev.RUN_ERROR):
@@ -1138,7 +1145,12 @@ class Runner:
             if self.printer._reasoning not in ('', '\n'):
                 self.printer._reason('\n')  # and so is a line of reasoning on standard error
             self.printer.rub()  # and the line an agent's steps show in place
-            entries = self.approver.answer(asked)
+            told = getattr(self.approver, 'moved', None)
+            self.printer.moved_words = functools.partial(told, asked) if told is not None else None
+            try:
+                entries = self.approver.answer(asked)
+            finally:
+                self.printer.moved_words = None
             self._react()
             if question.over.is_set():
                 return  # answered elsewhere, expired, or stopped meanwhile

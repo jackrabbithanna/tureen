@@ -6795,6 +6795,18 @@ msgstr "rifiutata prima di iniziare"
 msgid "stopped at a limit"
 msgstr "fermata a un limite"
 
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr "fermata: una domanda non ha avuto risposta"
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr "fermata: bloccata in un ciclo"
+
+#: src/run_words.py
+msgid "stopped: its context was full"
+msgstr "fermata: il suo contesto era pieno"
+
 #: src/cli/history.py
 msgid "failed"
 msgstr "non riuscita"

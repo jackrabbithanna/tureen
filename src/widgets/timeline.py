@@ -1606,7 +1606,7 @@ class Timeline(Gtk.Overlay):
             if self.shown.get_item(position).id == row_id:
                 self._stop_going(None)
                 self.following = False
-                self.jump_button.set_visible(True)
+                self._show_jump()  # not while the end is in view: once the view moves away, it is
                 self.list_view.scroll_to(position, Gtk.ListScrollFlags.FOCUS if focus else Gtk.ListScrollFlags.NONE,
                                          None)
                 return True
@@ -1620,7 +1620,7 @@ class Timeline(Gtk.Overlay):
         if keyval in _UP_KEYS:  # the list view moves on its next layout: stop following now
             self._stop_going(None)
             self.following = False
-            self.jump_button.set_visible(True)
+            self._show_jump()
         elif keyval in _DOWN_KEYS:
             self._stop_going(None)
         return False
@@ -1656,3 +1656,12 @@ class Timeline(Gtk.Overlay):
     def _resized(self, _adjustment):
         if self.following and not self._end_tick and self.shown.get_n_items():
             self.go_to_end()
+        elif not self.following:
+            self._show_jump()  # rows came below the view, or went, with the view where the person left it
+
+    def _show_jump(self) -> None:
+        """Jump to latest, shown while the view does not follow the newest rows and its end is out of view: a move
+        that leaves the end in view (a row shown in a session that fits) does not show it."""
+        adjustment = self.scrolled.get_vadjustment()
+        in_view = adjustment.get_value() + adjustment.get_page_size() >= adjustment.get_upper() - SLACK
+        self.jump_button.set_visible(not self.following and not in_view)

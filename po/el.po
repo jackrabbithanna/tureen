@@ -6824,6 +6824,18 @@ msgstr "απορρίφθηκε πριν ξεκινήσει"
 msgid "stopped at a limit"
 msgstr "σταμάτησε σε όριο"
 
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr "σταμάτησε: μια ερώτηση δεν απαντήθηκε"
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr "σταμάτησε: κόλλησε σε βρόχο"
+
+#: src/run_words.py
+msgid "stopped: its context was full"
+msgstr "σταμάτησε: το πλαίσιό της γέμισε"
+
 #: src/cli/history.py
 msgid "failed"
 msgstr "απέτυχε"

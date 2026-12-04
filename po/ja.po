@@ -6594,6 +6594,18 @@ msgstr "開始前に拒否"
 msgid "stopped at a limit"
 msgstr "上限で停止"
 
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr "停止: 質問に回答がありませんでした"
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr "停止: ループから抜け出せなくなりました"
+
+#: src/run_words.py
+msgid "stopped: its context was full"
+msgstr "停止: コンテキストがいっぱいになりました"
+
 #: src/cli/history.py
 msgid "failed"
 msgstr "失敗"

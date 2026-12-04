@@ -6832,6 +6832,18 @@ msgstr "vor dem Start abgelehnt"
 msgid "stopped at a limit"
 msgstr "an einer Grenze gestoppt"
 
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr "gestoppt: Eine Frage wurde nicht beantwortet"
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr "gestoppt: in einer Schleife festgefahren"
+
+#: src/run_words.py
+msgid "stopped: its context was full"
+msgstr "gestoppt: Ihr Kontext war voll"
+
 #: src/cli/history.py
 msgid "failed"
 msgstr "fehlgeschlagen"

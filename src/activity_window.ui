@@ -3,7 +3,7 @@
   <requires lib="Adw" version="1.9"/>
   <template class="TureenActivityWindow" parent="AdwWindow">
     <property name="title" translatable="yes">Activity</property>
-    <property name="default-width">720</property>
+    <property name="default-width">860</property>
     <property name="default-height">640</property>
     <property name="width-request">360</property>
     <property name="height-request">400</property>
@@ -42,6 +42,8 @@
                                 <property name="vexpand">True</property>
                                 <property name="child">
                                   <object class="AdwClamp">
+                                    <property name="maximum-size">840</property>
+                                    <property name="tightening-threshold">600</property>
                                     <property name="child">
                                       <object class="GtkBox">
                                         <property name="orientation">vertical</property>

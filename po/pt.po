@@ -6790,6 +6790,18 @@ msgstr "recusada antes de começar"
 msgid "stopped at a limit"
 msgstr "parada num limite"
 
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr "parada: uma pergunta não foi respondida"
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr "parada: presa num ciclo"
+
+#: src/run_words.py
+msgid "stopped: its context was full"
+msgstr "parada: o seu contexto estava cheio"
+
 #: src/cli/history.py
 msgid "failed"
 msgstr "falhou"

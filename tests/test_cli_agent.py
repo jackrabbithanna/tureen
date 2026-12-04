@@ -388,6 +388,11 @@ class ApprovalTests(Case):
         self.assertNotIsInstance(answered[0], BaseException)
         self.assertIn('tureen: Waiting for an answer in Tureen’s window', err)
         self.assertIn('tureen: The question was answered in Tureen’s window.\n', err)
+        # Said as the answer moved the run on: before the lines of the steps after it.
+        lines = err.splitlines()
+        self.assertLess(lines.index('tureen: The question was answered in Tureen’s window.'),
+                        lines.index('tureen: Turn 1: Fetch: done'), err)
+        self.assertEqual(lines.count('tureen: The question was answered in Tureen’s window.'), 1, err)
         self.assertEqual(len(self.kit['kit_network'].calls), 1)
         self.assertEqual(self.request()['askWindow'], True)
 
@@ -401,6 +406,11 @@ class ApprovalTests(Case):
         closing = self.ours(self.closing(self.task_of()['id']))
         self.assertIs(closing['unanswered'], True)
         self.assertEqual(err.splitlines()[-1], f'tureen: {closing["note"]}')
+        # The expiry is said as it moved the run on: before the refused call's line.
+        lines = err.splitlines()
+        self.assertLess(lines.index('tureen: The question expired.'), lines.index('tureen: Turn 1: Fetch: refused'),
+                        err)
+        self.assertEqual(lines.count('tureen: The question expired.'), 1, err)
 
     def test_the_status_by_the_closing_s_figures(self):
         made = runner.Runner.__new__(runner.Runner)

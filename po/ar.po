@@ -6707,6 +6707,18 @@ msgstr "رُفضت قبل أن تبدأ"
 msgid "stopped at a limit"
 msgstr "توقفت عند حد"
 
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr "توقفت: لم تتم الإجابة عن سؤال"
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr "توقفت: علقت في حلقة"
+
+#: src/run_words.py
+msgid "stopped: its context was full"
+msgstr "توقفت: امتلأ سياقها"
+
 #: src/cli/history.py
 msgid "failed"
 msgstr "فشلت"

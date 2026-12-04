@@ -4,15 +4,17 @@ command's session. Each draws the executor's questions as the large card (`appro
 
 Only the session's newest run is answered, while it waits. The generation it had when the view read it waiting is
 read each time it starts to wait, and every answer is sent with it (`ifGenerationMatch`), so an answer to a run that
-has moved on since is refused and said. A pause is carried on at once; an approval, a limit or a role's model is
-kept until every question of the run's last stretch has its answer, then all are sent as one resume. One answer is
-in flight at a time. A role's question has its picker (`role_picker.Pickers`), kept while it waits.
+has moved on since is refused and said. The card may be answered at once, before that read has come back: an answer
+given meanwhile is held, and sent with the generation once it is read, or dropped and said when the run no longer
+waits. A pause is carried on at once; an approval, a limit or a role's model is kept until every question of the
+run's last stretch has its answer, then all are sent as one resume. One answer is in flight at a time. A role's
+question has its picker (`role_picker.Pickers`), kept while it waits.
 
 Who may answer is the engine's (WP-108): a window may answer any run, so the view only says when its buttons may be
 pressed (`may_answer`), and what the engine refuses is said in words."""
 from gettext import gettext as _
 import uuid
-from typing import Callable
+from typing import Callable, Optional
 
 from ..agent.request import pause_answer_params
 from ..engine import events as ev
@@ -73,6 +75,9 @@ class Answering:
         # The options chosen for a waiting run's questions, until every question of its stretch has one.
         self.choices: dict = {}
         self.answering = False
+        # An answer given before the run's generation was read: (task id, the params' maker, the stale words,
+        # the ids of the questions it answers).
+        self.held: Optional[tuple] = None
         # A role question's picker, kept while its question waits.
         self.pickers = Pickers(self._picker)
         timeline.pickers = self.pickers.get
@@ -84,11 +89,11 @@ class Answering:
         return newest(self.timeline)
 
     def may_answer(self, task_id) -> bool:
-        """Whether a waiting run's questions may be answered from here now: it is the session's newest, waiting,
-        its generation read, and no answer in flight."""
+        """Whether a waiting run's questions may be answered from here now: it is the session's newest and waiting,
+        and no answer is in flight. Its generation need not have been read yet (`answer` holds what is given)."""
         reader = self.newest()
-        return (reader is not None and reader.task_id == task_id and task_id in self.generations and waits(reader)
-                and not self.answering and not self.blocked())
+        return (reader is not None and reader.task_id == task_id and waits(reader) and not self.answering
+                and not self.blocked())
 
     def read_generation(self, task_id):
         """The generation a waiting run has as the view draws it, read each time it starts to wait; one that could
@@ -99,9 +104,19 @@ class Answering:
         def found(task, error):
             self.reading.discard(task_id)
             reader = self.newest()
-            if (error is None and not self.gone() and reader is not None and reader.task_id == task_id
-                    and waits(reader)):
+            read = (error is None and not self.gone() and reader is not None and reader.task_id == task_id
+                    and waits(reader))
+            if read:
                 self.generations[task_id] = int(task['generation'])
+            held = self.held if self.held is not None and self.held[0] == task_id else None
+            if held is not None:
+                self.held = None
+                if read and not self.closing() and self._asked_now() == held[3]:
+                    self._send(task_id, held[1], held[2], self.generations[task_id])
+                    return
+                self.answering = False  # it moved on, or could not be read: nothing is sent
+                if not self.gone() and not self.closing():
+                    self.said(str(error) if error is not None else held[2])
             if not self.gone():
                 self.refresh()
         self.call(lambda: self.engine.get_task({'id': task_id, 'historyLength': 0}), found)
@@ -170,13 +185,27 @@ class Answering:
 
     def answer(self, task_id, make, stale=''):
         """Answer a waiting run with `make(generation)`'s params, sent with the generation it had when the view
-        drew it, so an answer to a run that has moved on since is refused."""
-        generation = self.generations.get(task_id)
-        if self.answering or self.closing() or generation is None:
+        drew it, so an answer to a run that has moved on since is refused. Given before the generation was read, it
+        is held until it is (`read_generation`)."""
+        if self.answering or self.closing():
             return
         self.answering = True
+        generation = self.generations.get(task_id)
+        if generation is None:
+            self.held = (task_id, make, stale, self._asked_now())
+            if task_id not in self.reading:
+                self.read_generation(task_id)
+            self.refresh()
+            return
         self.refresh()
+        self._send(task_id, make, stale, generation)
 
+    def _asked_now(self) -> frozenset:
+        """The ids of the questions the newest run asks now: what a held answer answers."""
+        reader = self.newest()
+        return frozenset(item.fields.get('interruptId') for item in (open_questions(reader) if reader else ()))
+
+    def _send(self, task_id, make, stale, generation):
         def answered(_task, error):
             self.answering = False
             if error is None:

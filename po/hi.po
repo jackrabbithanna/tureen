@@ -6729,6 +6729,18 @@ msgstr "शुरू होने से पहले अस्वीकार �
 msgid "stopped at a limit"
 msgstr "एक सीमा पर रुका"
 
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr "रुका: एक प्रश्न का उत्तर नहीं दिया गया"
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr "रुका: एक लूप में फँस गया"
+
+#: src/run_words.py
+msgid "stopped: its context was full"
+msgstr "रुका: इसका संदर्भ भर गया था"
+
 #: src/cli/history.py
 msgid "failed"
 msgstr "विफल हुआ"

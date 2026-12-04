@@ -6576,6 +6576,18 @@ msgstr ""
 msgid "stopped at a limit"
 msgstr ""
 
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr ""
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr ""
+
+#: src/run_words.py
+msgid "stopped: its context was full"
+msgstr ""
+
 #: src/cli/history.py
 msgid "failed"
 msgstr ""
