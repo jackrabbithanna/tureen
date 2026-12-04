@@ -628,7 +628,7 @@ PARSER_MODULES = ['src', 'src.cli', 'src.cli.main', 'src.cli.names', 'src.cli.ou
 COMMAND_MODULES = sorted(PARSER_MODULES + [
     'src.attach_failure', 'src.cli.chat', 'src.cli.collections', 'src.cli.decide', 'src.cli.files', 'src.cli.history', 'src.cli.hosts',
     'src.cli.image', 'src.cli.model_options', 'src.cli.models', 'src.cli.options', 'src.cli.rules',
-    'src.cli.search', 'src.cli.service', 'src.cli.settings', 'src.cli.tools', 'src.engine', 'src.engine.attach',
+    'src.cli.run', 'src.cli.search', 'src.cli.service', 'src.cli.settings', 'src.cli.tools', 'src.engine', 'src.engine.attach',
     'src.engine.client', 'src.engine.connection', 'src.engine.errors', 'src.engine.events', 'src.engine.feed',
     'src.engine.lock', 'src.engine.names', 'src.engine.peer', 'src.engine.records', 'src.engine.schema',
     'src.engine.server', 'src.engine.wire', 'src.settings_descriptors',

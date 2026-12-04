@@ -6422,6 +6422,80 @@ msgstr "Bir istem verin: argüman olarak, standart girdide ya da ikisiyle."
 msgid "There is no tool named {0}. tureen tools list gives the tools."
 msgstr "{0} adlı bir araç yok. tureen tools list araçları verir."
 
+#: src/cli/run.py
+msgid "Give a model a task to work on with Tureen’s tools"
+msgstr "Bir modele Tureen’in araçlarıyla üzerinde çalışacağı bir görev ver"
+
+#: src/cli/run.py
+msgid "Give the orchestrator a task, and print its answer once it is done. It works in turns, calling Tureen’s tools; each turn and each call is shown on standard error as it comes. Each call is asked about on the terminal, or refused when there is none, unless --yes allows its class. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT."
+msgstr "Düzenleyiciye bir görev ver ve bitirdiğinde yanıtını yazdır. Tureen’in araçlarını çağırarak turlar hâlinde çalışır; her tur ve her çağrı geldikçe standart hatada gösterilir. Her çağrı terminalde sorulur ya da terminal yoksa --yes sınıfına izin vermedikçe reddedilir. Standart girdi terminal olmadığı her durumda okunur (açık bırakılmış bir boru olduğunda < /dev/null verin): içindeki önce gelir, sonra boş bir satır, sonra PROMPT."
+
+#: src/cli/run.py
+msgid "The task"
+msgstr "Görev"
+
+#: src/cli/run.py
+msgid "NAMES"
+msgstr "ADLAR"
+
+#: src/cli/run.py
+msgid "The tools the model may call, their names parted by commas, as tureen tools list gives them; all for every tool, none for none. Without it, all of Tureen’s tools"
+msgstr "Modelin çağırabileceği araçlar, adları tureen tools list’in verdiği gibi virgülle ayrılmış; her araç için all, hiçbiri için none. Verilmezse Tureen’in tüm araçları"
+
+#: src/cli/run.py
+msgid "What to tell the model besides the rules Tureen gives it, in place of the setting agent.system_prompt"
+msgstr "Tureen’in verdiği kuralların yanı sıra modele söylenecekler; agent.system_prompt ayarının yerine"
+
+#: src/cli/run.py
+msgid "The most turns the model may take before it is asked whether to go on: no more than the setting limits.max_turns"
+msgstr "Devam edip etmeyeceği sorulmadan önce modelin alabileceği en çok tur: limits.max_turns ayarından fazla değil"
+
+#: src/cli/run.py
+msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log, run ile verilemez: bir çalıştırma, ne yaptığına bakılabilsin diye her zaman saklanır. Etkinlikte ya da --save ile geçmişte saklanır."
+
+#: src/cli/run.py
+msgid "--tools takes tool names parted by commas, or all, or none."
+msgstr "--tools virgülle ayrılmış araç adları ya da all ya da none alır."
+
+#: src/cli/run.py
+msgid "--max-turns is a whole number, 1 or more."
+msgstr "--max-turns 1 ya da daha büyük bir tam sayıdır."
+
+#: src/cli/run.py
+msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
+msgstr "orchestrator rolüne bağlı bir model yok. --host ve --model ile bir model ya da --role ile bir rol belirtin veya rolü Tureen’in penceresinde bağlayın."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The task is larger than {0}, the most one request can carry."
+msgstr "Görev, bir isteğin taşıyabileceği en çok miktar olan {0} boyutundan büyük."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "{0} cannot call tools. Give --tools none to run it with none."
+msgstr "{0} araç çağıramaz. Araçsız çalıştırmak için --tools none verin."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
+msgstr "--max-turns yalnızca tur sınırını düşürebilir; bir komut için sınır {0}."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The run cannot be asked: {0}"
+msgstr "Çalıştırma istenemiyor: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "The run’s answer could not be read: {0}"
+msgstr "Çalıştırmanın yanıtı okunamadı: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "calling {0}"
+msgstr "{0} çağrılıyor"
+
 #: src/cli/chat.py
 msgid "{0} cannot call tools, so --tool cannot be given for it."
 msgstr "{0} araç çağıramaz, bu yüzden onun için --tool verilemez."

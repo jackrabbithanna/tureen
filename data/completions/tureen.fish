@@ -20,7 +20,7 @@ function __tureen_at
         end
         switch $word
             case '--*=*'
-            case --args --budget --continue --count --file --format --host --image --kind --limit --model -o --output --profile --question --role --schema --state --system --tool --yes
+            case --args --budget --continue --count --file --format --host --image --kind --limit --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --yes
                 set skip 1
             case '-*'
             case '*'
@@ -57,6 +57,15 @@ function __tureen_argument_files
     end
 end
 
+# --tools: all, none, or tool names parted by commas; the name after the last comma is the one completed.
+function __tureen_tool_set
+    set -l before (string replace -r '[^,]*$' '' -- (commandline -ct))
+    test -z "$before"; and printf '%s\n' all none
+    for name in (__tureen_names tools)
+        echo "$before$name"
+    end
+end
+
 complete -c tureen -f
 
 # tureen
@@ -70,12 +79,13 @@ complete -c tureen -n '__tureen_at ""' -a hosts -d 'List and test the hosts'
 complete -c tureen -n '__tureen_at ""' -a image -d 'Make images from a prompt'
 complete -c tureen -n '__tureen_at ""' -a models -d 'List the models a command may use'
 complete -c tureen -n '__tureen_at ""' -a rules -d 'List the remembered answers to approvals'
+complete -c tureen -n '__tureen_at ""' -a run -d 'Give a model a task to work on with Tureen’s tools'
 complete -c tureen -n '__tureen_at ""' -a search -d 'Search a collection for passages'
 complete -c tureen -n '__tureen_at ""' -a settings -d 'List and read the settings'
 complete -c tureen -n '__tureen_at ""' -a tools -d 'List and call tools'
 
 # What every command that starts a run takes.
-for command in chat decide image models search 'tools call'
+for command in chat decide image models run search 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -l json -d 'Print the events of the run as JSON'
     complete -c tureen -n "__tureen_at '$command'" -l trace -d 'Print the reasoning, the tool calls and their results'
     complete -c tureen -n "__tureen_at '$command'" -l no-stream -d 'Print the answer whole at the end'
@@ -85,7 +95,7 @@ for command in chat decide image models search 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -l no-log -d 'Keep nothing of this'
 end
 # What every command and every command of a group takes.
-for command in chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history export' hosts 'hosts list' 'hosts test' image models rules 'rules list' search settings 'settings list' 'settings get' tools 'tools list' 'tools call'
+for command in chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history export' hosts 'hosts list' 'hosts test' image models rules 'rules list' run search settings 'settings list' 'settings get' tools 'tools list' 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -s h -l help -d 'Show the help and exit'
 end
 
@@ -159,6 +169,14 @@ complete -c tureen -n '__tureen_at "models"' -l kind -x -a 'chat decision image 
 # tureen rules
 complete -c tureen -n '__tureen_at "rules"' -a list -d 'List the rules'
 complete -c tureen -n '__tureen_at "rules list"' -l json -d 'Print the result as JSON'
+
+# tureen run
+complete -c tureen -n '__tureen_at "run"' -l tools -x -a '(__tureen_tool_set)' -d 'The tools the model may call, parted by commas'
+complete -c tureen -n '__tureen_at "run"' -l system -x -d 'What to tell the model besides Tureen’s rules'
+complete -c tureen -n '__tureen_at "run"' -l max-turns -x -d 'The most turns, no more than the setting'
+complete -c tureen -n '__tureen_at "run"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
+complete -c tureen -n '__tureen_at "run"' -l model -x -d 'The model'
+complete -c tureen -n '__tureen_at "run"' -l role -x -a 'writer orchestrator (__tureen_names chat-roles)' -d 'A role whose model to use'
 
 # tureen search
 complete -c tureen -n '__tureen_at "search"' -l count -x -d 'The most passages, from 1 to 20'

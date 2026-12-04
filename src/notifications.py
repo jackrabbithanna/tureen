@@ -224,7 +224,7 @@ class Sender:
         from gi.repository import GLib
         future: Future = Future()
 
-        def job():
+        def job(*_: object) -> bool:  # PyGObject before 3.52 hands a source's callback its user data
             if future.set_running_or_notify_cancel():
                 try:
                     future.set_result(function(*args))

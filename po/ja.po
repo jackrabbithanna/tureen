@@ -6268,6 +6268,80 @@ msgstr "プロンプトを指定してください: 引数、標準入力、ま�
 msgid "There is no tool named {0}. tureen tools list gives the tools."
 msgstr "{0} という名前のツールはありません。ツールは tureen tools list で確認できます。"
 
+#: src/cli/run.py
+msgid "Give a model a task to work on with Tureen’s tools"
+msgstr "Tureen のツールを使って取り組むタスクをモデルに与えます"
+
+#: src/cli/run.py
+msgid "Give the orchestrator a task, and print its answer once it is done. It works in turns, calling Tureen’s tools; each turn and each call is shown on standard error as it comes. Each call is asked about on the terminal, or refused when there is none, unless --yes allows its class. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT."
+msgstr "オーケストレーターにタスクを与え、終わったらその回答を出力します。Tureen のツールを呼び出しながらターンごとに作業し、各ターンと各呼び出しは届くそばから標準エラーに表示されます。各呼び出しは端末で確認され、端末がない場合は --yes がそのクラスを許可しない限り拒否されます。標準入力は端末でない限り常に読み込まれます (開いたままのパイプの場合は < /dev/null を指定してください)。その内容が先に来て、次に空行、その後に PROMPT が続きます。"
+
+#: src/cli/run.py
+msgid "The task"
+msgstr "タスク"
+
+#: src/cli/run.py
+msgid "NAMES"
+msgstr "名前"
+
+#: src/cli/run.py
+msgid "The tools the model may call, their names parted by commas, as tureen tools list gives them; all for every tool, none for none. Without it, all of Tureen’s tools"
+msgstr "モデルが呼び出せるツール。tureen tools list が示す名前をカンマで区切って指定します。all ですべてのツール、none でなし。指定しない場合は Tureen のすべてのツール"
+
+#: src/cli/run.py
+msgid "What to tell the model besides the rules Tureen gives it, in place of the setting agent.system_prompt"
+msgstr "Tureen が与える規則に加えてモデルに伝える内容。設定 agent.system_prompt の代わりに使われます"
+
+#: src/cli/run.py
+msgid "The most turns the model may take before it is asked whether to go on: no more than the setting limits.max_turns"
+msgstr "続けるかどうか尋ねられる前にモデルが取れる最大ターン数。設定 limits.max_turns を超えることはできません"
+
+#: src/cli/run.py
+msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log は run と一緒に指定できません: 実行は、何をしたか後で見られるよう常に保存されます。アクティビティに、または --save を付けると履歴に保存されます。"
+
+#: src/cli/run.py
+msgid "--tools takes tool names parted by commas, or all, or none."
+msgstr "--tools にはカンマで区切ったツール名、all、または none を指定します。"
+
+#: src/cli/run.py
+msgid "--max-turns is a whole number, 1 or more."
+msgstr "--max-turns は 1 以上の整数です。"
+
+#: src/cli/run.py
+msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
+msgstr "ロール orchestrator にモデルが割り当てられていません。--host と --model でモデルを、または --role でロールを指定するか、Tureen のウィンドウでロールを割り当ててください。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The task is larger than {0}, the most one request can carry."
+msgstr "タスクが {0} を超えています。これは 1 つのリクエストで送れる上限です。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "{0} cannot call tools. Give --tools none to run it with none."
+msgstr "{0} はツールを呼び出せません。ツールなしで実行するには --tools none を指定してください。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
+msgstr "--max-turns はターン数の上限を下げることしかできません。コマンドの上限は {0} です。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The run cannot be asked: {0}"
+msgstr "実行を依頼できません: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "The run’s answer could not be read: {0}"
+msgstr "実行の回答を読み取れませんでした: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "calling {0}"
+msgstr "{0} を呼び出し中"
+
 #: src/cli/chat.py
 msgid "{0} cannot call tools, so --tool cannot be given for it."
 msgstr "{0} はツールを呼び出せないため、--tool は指定できません。"

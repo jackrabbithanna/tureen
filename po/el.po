@@ -6498,6 +6498,80 @@ msgstr "Δώστε μια προτροπή: ως όρισμα, στην τυπι
 msgid "There is no tool named {0}. tureen tools list gives the tools."
 msgstr "Δεν υπάρχει εργαλείο με όνομα {0}. Το tureen tools list δίνει τα εργαλεία."
 
+#: src/cli/run.py
+msgid "Give a model a task to work on with Tureen’s tools"
+msgstr "Αναθέστε σε ένα μοντέλο μια εργασία να δουλέψει με τα εργαλεία του Tureen"
+
+#: src/cli/run.py
+msgid "Give the orchestrator a task, and print its answer once it is done. It works in turns, calling Tureen’s tools; each turn and each call is shown on standard error as it comes. Each call is asked about on the terminal, or refused when there is none, unless --yes allows its class. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT."
+msgstr "Αναθέστε μια εργασία στον ενορχηστρωτή και τυπώστε την απάντησή του μόλις τελειώσει. Δουλεύει σε γύρους, καλώντας τα εργαλεία του Tureen· κάθε γύρος και κάθε κλήση εμφανίζονται στο τυπικό σφάλμα καθώς έρχονται. Για κάθε κλήση γίνεται ερώτηση στο τερματικό, ή απορρίπτεται όταν δεν υπάρχει, εκτός αν το --yes επιτρέπει την κλάση της. Η τυπική είσοδος διαβάζεται όποτε δεν είναι τερματικό (δώστε < /dev/null όπου είναι σωλήνας που έμεινε ανοιχτός): ό,τι περιέχει έρχεται πρώτο, μετά μια κενή γραμμή, μετά το PROMPT."
+
+#: src/cli/run.py
+msgid "The task"
+msgstr "Η εργασία"
+
+#: src/cli/run.py
+msgid "NAMES"
+msgstr "ΟΝΟΜΑΤΑ"
+
+#: src/cli/run.py
+msgid "The tools the model may call, their names parted by commas, as tureen tools list gives them; all for every tool, none for none. Without it, all of Tureen’s tools"
+msgstr "Τα εργαλεία που μπορεί να καλέσει το μοντέλο, τα ονόματά τους χωρισμένα με κόμματα, όπως τα δίνει το tureen tools list· all για κάθε εργαλείο, none για κανένα. Χωρίς αυτό, όλα τα εργαλεία του Tureen"
+
+#: src/cli/run.py
+msgid "What to tell the model besides the rules Tureen gives it, in place of the setting agent.system_prompt"
+msgstr "Τι να ειπωθεί στο μοντέλο πέρα από τους κανόνες που του δίνει το Tureen, στη θέση της ρύθμισης agent.system_prompt"
+
+#: src/cli/run.py
+msgid "The most turns the model may take before it is asked whether to go on: no more than the setting limits.max_turns"
+msgstr "Οι περισσότεροι γύροι που μπορεί να κάνει το μοντέλο πριν ερωτηθεί αν θα συνεχίσει: όχι περισσότεροι από τη ρύθμιση limits.max_turns"
+
+#: src/cli/run.py
+msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "Το --no-log δεν μπορεί να δοθεί με το run: μια εκτέλεση κρατιέται πάντα, ώστε να μπορεί κανείς να δει τι έκανε. Κρατιέται στη δραστηριότητα, ή στο ιστορικό με το --save."
+
+#: src/cli/run.py
+msgid "--tools takes tool names parted by commas, or all, or none."
+msgstr "Το --tools παίρνει ονόματα εργαλείων χωρισμένα με κόμματα, ή all, ή none."
+
+#: src/cli/run.py
+msgid "--max-turns is a whole number, 1 or more."
+msgstr "Το --max-turns είναι ακέραιος αριθμός, 1 ή περισσότερο."
+
+#: src/cli/run.py
+msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
+msgstr "Κανένα μοντέλο δεν είναι δεμένο στον ρόλο orchestrator. Ονομάστε ένα με --host και --model, ή έναν ρόλο με --role, ή δέστε τον ρόλο στο παράθυρο του Tureen."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The task is larger than {0}, the most one request can carry."
+msgstr "Η εργασία είναι μεγαλύτερη από {0}, το μέγιστο που μπορεί να μεταφέρει ένα αίτημα."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "{0} cannot call tools. Give --tools none to run it with none."
+msgstr "Το {0} δεν μπορεί να καλέσει εργαλεία. Δώστε --tools none για να το εκτελέσετε χωρίς."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
+msgstr "Το --max-turns μπορεί μόνο να χαμηλώσει το όριο γύρων, που είναι {0} για μια εντολή."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The run cannot be asked: {0}"
+msgstr "Η εκτέλεση δεν μπορεί να ζητηθεί: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "The run’s answer could not be read: {0}"
+msgstr "Η απάντηση της εκτέλεσης δεν μπόρεσε να διαβαστεί: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "calling {0}"
+msgstr "κλήση του {0}"
+
 #: src/cli/chat.py
 msgid "{0} cannot call tools, so --tool cannot be given for it."
 msgstr "Το {0} δεν μπορεί να καλέσει εργαλεία, οπότε το --tool δεν μπορεί να δοθεί για αυτό."

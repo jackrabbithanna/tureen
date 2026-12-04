@@ -6254,6 +6254,80 @@ msgstr "请提供提示词：作为参数、通过标准输入，或两者兼用
 msgid "There is no tool named {0}. tureen tools list gives the tools."
 msgstr "没有名为 {0} 的工具。tureen tools list 会列出工具。"
 
+#: src/cli/run.py
+msgid "Give a model a task to work on with Tureen’s tools"
+msgstr "给模型一个用 Tureen 的工具完成的任务"
+
+#: src/cli/run.py
+msgid "Give the orchestrator a task, and print its answer once it is done. It works in turns, calling Tureen’s tools; each turn and each call is shown on standard error as it comes. Each call is asked about on the terminal, or refused when there is none, unless --yes allows its class. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT."
+msgstr "给编排者一个任务，并在完成后打印其回答。它按轮次工作，调用 Tureen 的工具；每一轮和每次调用到来时都显示在标准错误上。每次调用都会在终端上询问，没有终端时则拒绝，除非 --yes 允许其类别。只要标准输入不是终端就会读取它（若是保持打开的管道，请给出 < /dev/null）：其内容在前，然后是一个空行，然后是 PROMPT。"
+
+#: src/cli/run.py
+msgid "The task"
+msgstr "任务"
+
+#: src/cli/run.py
+msgid "NAMES"
+msgstr "名称"
+
+#: src/cli/run.py
+msgid "The tools the model may call, their names parted by commas, as tureen tools list gives them; all for every tool, none for none. Without it, all of Tureen’s tools"
+msgstr "模型可调用的工具，名称按 tureen tools list 给出的写法以逗号分隔；all 表示所有工具，none 表示不用。不给则为 Tureen 的所有工具"
+
+#: src/cli/run.py
+msgid "What to tell the model besides the rules Tureen gives it, in place of the setting agent.system_prompt"
+msgstr "除 Tureen 给出的规则外要告诉模型的内容，代替设置 agent.system_prompt"
+
+#: src/cli/run.py
+msgid "The most turns the model may take before it is asked whether to go on: no more than the setting limits.max_turns"
+msgstr "在询问是否继续之前模型最多可进行的轮数：不超过设置 limits.max_turns"
+
+#: src/cli/run.py
+msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log 不能与 run 一起使用：运行总会被保留，以便查看它做了什么。它保留在活动中，或在使用 --save 时保留在历史中。"
+
+#: src/cli/run.py
+msgid "--tools takes tool names parted by commas, or all, or none."
+msgstr "--tools 接受以逗号分隔的工具名称，或 all，或 none。"
+
+#: src/cli/run.py
+msgid "--max-turns is a whole number, 1 or more."
+msgstr "--max-turns 是一个整数，1 或更大。"
+
+#: src/cli/run.py
+msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
+msgstr "没有模型绑定到角色 orchestrator。用 --host 和 --model 指定一个模型，或用 --role 指定一个角色，或在 Tureen 的窗口中绑定该角色。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The task is larger than {0}, the most one request can carry."
+msgstr "任务大于 {0}，即一个请求最多能携带的大小。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "{0} cannot call tools. Give --tools none to run it with none."
+msgstr "{0} 无法调用工具。给出 --tools none 以不带工具运行它。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
+msgstr "--max-turns 只能降低轮数上限，命令的上限为 {0}。"
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The run cannot be asked: {0}"
+msgstr "无法请求该运行：{0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "The run’s answer could not be read: {0}"
+msgstr "无法读取该运行的回答：{0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "calling {0}"
+msgstr "正在调用 {0}"
+
 #: src/cli/chat.py
 msgid "{0} cannot call tools, so --tool cannot be given for it."
 msgstr "{0} 无法调用工具，因此不能为其指定 --tool。"

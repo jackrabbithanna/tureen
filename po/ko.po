@@ -6269,6 +6269,80 @@ msgstr "프롬프트를 주세요: 인수로, 표준 입력으로, 또는 둘 �
 msgid "There is no tool named {0}. tureen tools list gives the tools."
 msgstr "{0}(이)라는 도구가 없습니다. tureen tools list에서 도구를 확인하세요."
 
+#: src/cli/run.py
+msgid "Give a model a task to work on with Tureen’s tools"
+msgstr "Tureen의 도구로 작업할 과제를 모델에 줍니다"
+
+#: src/cli/run.py
+msgid "Give the orchestrator a task, and print its answer once it is done. It works in turns, calling Tureen’s tools; each turn and each call is shown on standard error as it comes. Each call is asked about on the terminal, or refused when there is none, unless --yes allows its class. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT."
+msgstr "오케스트레이터에게 과제를 주고, 끝나면 그 답을 출력합니다. Tureen의 도구를 호출하며 턴 단위로 작업하고, 각 턴과 각 호출은 오는 대로 표준 오류에 표시됩니다. 각 호출은 터미널에서 묻고, 터미널이 없으면 --yes가 그 등급을 허용하지 않는 한 거부됩니다. 표준 입력은 터미널이 아니면 항상 읽습니다(열린 채로 남은 파이프라면 < /dev/null을 주십시오). 그 내용이 먼저 오고, 빈 줄, 그다음 PROMPT가 옵니다."
+
+#: src/cli/run.py
+msgid "The task"
+msgstr "과제"
+
+#: src/cli/run.py
+msgid "NAMES"
+msgstr "이름들"
+
+#: src/cli/run.py
+msgid "The tools the model may call, their names parted by commas, as tureen tools list gives them; all for every tool, none for none. Without it, all of Tureen’s tools"
+msgstr "모델이 호출할 수 있는 도구. tureen tools list가 주는 이름을 쉼표로 구분합니다. all은 모든 도구, none은 없음. 없으면 Tureen의 모든 도구"
+
+#: src/cli/run.py
+msgid "What to tell the model besides the rules Tureen gives it, in place of the setting agent.system_prompt"
+msgstr "Tureen이 주는 규칙 외에 모델에게 말할 내용. 설정 agent.system_prompt 대신 쓰입니다"
+
+#: src/cli/run.py
+msgid "The most turns the model may take before it is asked whether to go on: no more than the setting limits.max_turns"
+msgstr "계속할지 묻기 전에 모델이 할 수 있는 최대 턴 수. 설정 limits.max_turns보다 많을 수 없습니다"
+
+#: src/cli/run.py
+msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log는 run과 함께 줄 수 없습니다: 실행은 무엇을 했는지 볼 수 있도록 항상 보관됩니다. 활동에, 또는 --save를 주면 기록에 보관됩니다."
+
+#: src/cli/run.py
+msgid "--tools takes tool names parted by commas, or all, or none."
+msgstr "--tools에는 쉼표로 구분한 도구 이름, all 또는 none을 줍니다."
+
+#: src/cli/run.py
+msgid "--max-turns is a whole number, 1 or more."
+msgstr "--max-turns는 1 이상의 정수입니다."
+
+#: src/cli/run.py
+msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
+msgstr "역할 orchestrator에 연결된 모델이 없습니다. --host와 --model로 모델을, 또는 --role로 역할을 지정하거나, Tureen 창에서 역할을 연결하십시오."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The task is larger than {0}, the most one request can carry."
+msgstr "과제가 요청 하나가 담을 수 있는 최대치인 {0}보다 큽니다."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "{0} cannot call tools. Give --tools none to run it with none."
+msgstr "{0}은(는) 도구를 호출할 수 없습니다. 도구 없이 실행하려면 --tools none을 주십시오."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
+msgstr "--max-turns는 턴 한도를 낮출 수만 있으며, 명령의 한도는 {0}입니다."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The run cannot be asked: {0}"
+msgstr "실행을 요청할 수 없습니다: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "The run’s answer could not be read: {0}"
+msgstr "실행의 답을 읽을 수 없었습니다: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "calling {0}"
+msgstr "{0} 호출 중"
+
 #: src/cli/chat.py
 msgid "{0} cannot call tools, so --tool cannot be given for it."
 msgstr "{0}은(는) 도구를 호출할 수 없으므로 --tool을 지정할 수 없습니다."

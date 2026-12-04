@@ -1,0 +1,219 @@
+"""`tureen run [PROMPT]`: an agent's run (kind `agent`, preset Conductor), as the window's Agents section starts one:
+a model, the orchestrator, works on the task with Tureen's tools in turns until it answers, is stopped or reaches a
+limit. Started through `approver.run`, so that its calls are asked about on the terminal, or refused with none.
+
+**The prompt** is the task: the argument, standard input, or both, as `chat` takes them (`chat.piped`,
+`chat.prompt_of`), read only once the options have been found right.
+
+**The model:** `--host` and `--model`, or `--role` (`model_options`), found by the daemon as a chat's are
+(`models/resolve`) and sent as the request's `target`. With neither, the request names none and the run uses the
+role `orchestrator`, as the window does; whether it is bound is asked first, so that a role bound to nothing is said
+before anything is sent (bad arguments). Whether its model may be used is the run's to say.
+
+**The tools** (`--tools`): names parted by commas, as `tureen tools list` gives them, `all` for every tool listed,
+or `none` for no tool at all; each is checked before anything is sent, and an unknown one is bad arguments. Without
+it the request names none and the run has its preset's own (`tools/list` with the preset: all of Tureen's tools).
+The model is offered the tools named; a call to another is refused as switched off, in words the model reads. A
+model that cannot call tools (`models/get`) is refused before sending when the run would offer some.
+
+**`--system`** is the editable part of the system prompt, in place of the setting `agent.system_prompt`; the part
+Tureen writes is always sent. **`--max-turns N`** lowers the limit of turns for this run, sent as the request's own
+layer of settings (`overrides`), which may only tighten: a value above what the `cli` profile has
+(`limits.max_turns`) is bad arguments, said before anything is sent, as the daemon would refuse it.
+
+**Output** (`follow`): the answer on standard output, whole, once the run has completed: the last reply that said
+something (the run's result `text#1`). Each step and tool call on standard error as it comes, in place on a terminal
+(`runner.Steps`); with `--json`, the run's events instead, one a line. A run that completed because a limit was
+reached, it was stuck, or its context was full still prints its answer so far, its note on standard error, and ends
+with the status for a limit; one whose question nobody answered ends with the status for a refusal.
+
+**`--no-log` is refused** (decision 11 of step 4): a run can always be looked at. `--save` keeps it in the history,
+where the window's Agents section lists it; without it, it is in the activity."""
+from gettext import gettext as _
+from typing import Optional
+
+from . import chat, model_options, options, statuses
+
+# The request's kind and preset (`agent.request.KIND`, `agent.presets.CONDUCTOR`), named here so that a command loads
+# nothing of the agent; the role a run with no model uses (`settings_store.ORCHESTRATOR`).
+KIND, PRESET, ORCHESTRATOR = 'agent', 'conductor', 'orchestrator'
+# The result whose text is an agent's answer (`chat_run.HANDLE`, the first).
+ANSWER = 'text#1'
+# What `--tools` takes besides names.
+ALL, NONE = 'all', 'none'
+# The setting `--max-turns` lowers, and the profile a command's run starts from.
+MAX_TURNS = 'limits.max_turns'
+PROFILE = 'cli'
+
+
+def add(commands):
+    run = commands.add_parser('run', help=_('Give a model a task to work on with Tureen’s tools'),
+                              description=_('Give the orchestrator a task, and print its answer once it is done. It '
+                                            'works in turns, calling Tureen’s tools; each turn and each call is shown '
+                                            'on standard error as it comes. Each call is asked about on the terminal, '
+                                            'or refused when there is none, unless --yes allows its class. Standard '
+                                            'input is read whenever it is not a terminal (give < /dev/null where it '
+                                            'is a pipe left open): what it holds comes first, then a blank line, then '
+                                            'PROMPT.'))
+    run.add_argument('prompt', nargs='?', metavar=_('PROMPT'), help=_('The task'))
+    run.add_argument('--tools', metavar=_('NAMES'),
+                     help=_('The tools the model may call, their names parted by commas, as tureen tools list gives '
+                            'them; all for every tool, none for none. Without it, all of Tureen’s tools'))
+    run.add_argument('--system', metavar=_('TEXT'),
+                     help=_('What to tell the model besides the rules Tureen gives it, in place of the setting '
+                            'agent.system_prompt'))
+    run.add_argument('--max-turns', dest='max_turns', type=int, metavar=_('N'),
+                     help=_('The most turns the model may take before it is asked whether to go on: no more than the '
+                            'setting limits.max_turns'))
+    model_options.add(run)
+    options.add(run)
+    run.set_defaults(run=run_agent)
+
+
+def no_log_words() -> str:
+    """Why `--no-log` is refused for a run (decision 11 of step 4)."""
+    return _('--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is '
+             'kept in the activity, or in the history with --save.')
+
+
+def tools_of(given: Optional[str], listed: list, output) -> tuple:
+    """(`ok`, the tools `--tools` names): None for its preset's own when it is not given, every tool listed for
+    `ALL`, none for `NONE`, else the names parted by commas, each once; (False, None) once what is wrong has been said
+    (an empty name, a name no tool listed has)."""
+    if given is None:
+        return True, None
+    if not given.strip():
+        output.say(_('{0} cannot be empty.').format('--tools'))
+        return False, None
+    if given.strip() == ALL:
+        return True, list(listed)
+    if given.strip() == NONE:
+        return True, []
+    names = [name.strip() for name in given.split(',')]
+    if '' in names:
+        output.say(_('--tools takes tool names parted by commas, or all, or none.'))
+        return False, None
+    for name in names:
+        if name not in listed:
+            output.say(_('There is no tool named {0}. tureen tools list gives the tools.').format(name))
+            return False, None
+    return True, list(dict.fromkeys(names))
+
+
+def turns_allowed(service) -> Optional[int]:
+    """The limit of turns a command's run has (`limits.max_turns` for the `cli` profile); None when it says none."""
+    found = service.call(lambda engine: engine.get_settings({'keys': [MAX_TURNS], 'profile': PROFILE}))
+    value = ((found.get('values') or {}).get(MAX_TURNS) or {}).get('value')
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def orchestrator_bound(service) -> bool:
+    """Whether the role `orchestrator` is bound to a model (`models/resolve`)."""
+    from ..engine.connection import ConnectionClosed
+    from ..engine.errors import InvalidParamsError
+
+    def asked(engine):
+        try:
+            engine.resolve_model({'role': ORCHESTRATOR})
+        except ConnectionClosed:
+            raise
+        except InvalidParamsError:
+            return False
+        return True
+    return service.call(asked)
+
+
+def run_agent(arguments, service) -> int:
+    output = service.output
+    chosen = options.read(arguments, output)
+    if chosen is None:
+        return statuses.USAGE
+    if chosen.keep == options.NOT_KEPT:
+        output.say(no_log_words())
+        return statuses.USAGE
+    if arguments.max_turns is not None and arguments.max_turns < 1:
+        output.say(_('--max-turns is a whole number, 1 or more.'))
+        return statuses.USAGE
+    model = model_options.read(arguments, service, default=False)
+    if model is None:
+        return statuses.USAGE
+    read = chat.piped(output)
+    if read is None:
+        return statuses.USAGE
+    prompt = chat.prompt_of(arguments.prompt, read, [])
+    if not prompt:
+        output.say(_('Give a prompt: as an argument, on standard input, or both.'))
+        return statuses.USAGE
+    listed = service.call(lambda engine: engine.list_tools()).get('tools', [])
+    titles = {tool.get('name'): tool.get('title') or tool.get('name') for tool in listed if tool.get('name')}
+    ok, tools = tools_of(arguments.tools, list(titles), output)
+    if not ok:
+        return statuses.USAGE
+    if model.role is None and model.model is None:
+        if not orchestrator_bound(service):
+            output.say(_('No model is bound to the role orchestrator. Name one with --host and --model, or a role '
+                         'with --role, or bind the role in Tureen’s window.'))
+            return statuses.USAGE
+        target = None
+    else:
+        target = model.target(service)
+        if tools != [] and chat.can_call_tools(service, target) is False:
+            output.say(_('{0} cannot call tools. Give --tools none to run it with none.').format(target['model']))
+            return statuses.USAGE
+    layer = None
+    if arguments.max_turns is not None:
+        allowed = turns_allowed(service)
+        if allowed is not None and arguments.max_turns > allowed:
+            output.say(_('--max-turns can only lower the limit of turns, which is {0} for a command.').format(allowed))
+            return statuses.USAGE
+        layer = {MAX_TURNS: arguments.max_turns}
+    return start(service, chosen, prompt, target=target, system=arguments.system, tools=tools, overrides=layer,
+                 titles=titles)
+
+
+def start(service, chosen, prompt: str, target: Optional[dict] = None, system: Optional[str] = None,
+          tools: Optional[list] = None, overrides: Optional[dict] = None, titles: Optional[dict] = None) -> int:
+    """Run an agent on `prompt` and print it (`follow`); the exit status. `chosen` are the run options
+    (`options.read`); `target` the orchestrator (`{hostId, model}`), or None for the role's; `system` the editable
+    part of the system prompt, or None for the setting's; `tools` the names switched on, or None for the preset's;
+    `overrides` the request's own layer of settings, which may only tighten; `titles` the tools' titles by name."""
+    from ..engine import records as rec
+    try:
+        record = rec.request_record(KIND, target=rec.target(target['hostId'], target['model']) if target else None,
+                                    system=system, tools=tools, preset=PRESET, overrides=overrides,
+                                    yes=list(chosen.yes) or None)
+    except rec.InvalidRecord as error:
+        output = service.output
+        output.say(_('The run cannot be asked: {0}').format(error))
+        return statuses.USAGE
+    if not chat.fits(record, prompt, []):
+        from . import files
+        service.output.say(_('The task is larger than {0}, the most one request can carry.').format(
+            files.size_words(chat.send_limit())))
+        return statuses.USAGE
+    return follow(service, record, [rec.text_part(prompt)], chosen, titles)
+
+
+def follow(service, record: dict, parts: list, chosen, titles: Optional[dict] = None) -> int:
+    """Send a run of `record` with a message of `parts` and follow it as an agent's: its questions asked on the
+    terminal (`approver.run`), its steps and calls on standard error with `titles`, the tools' titles by name, its
+    answer (`ANSWER`) on standard output once it completed; the exit status, the closing's figures read (`ending`).
+    `tureen recipe run` follows its runs with it too."""
+    from . import approver
+    return approver.run(service, record, parts, chosen, after=ending, named=ANSWER, titles=titles or {})
+
+
+def ending(made, status: int) -> int:
+    """The exit status of an agent's run that completed, by its closing's figures (Tureen's metadata of the last
+    `RUN_FINISHED`): a question nobody answered, the status for a refusal; a limit nobody raised (`limit`), a stuck
+    loop (`stuck`) or a context that was full (`contextFull`), the status for a limit. Any other status as it was."""
+    from ..engine import events as ev
+    if status != statuses.OK:
+        return status
+    closing = made.printer.closing or {}
+    ours = (closing.get('metadata') or {}).get(ev.TUREEN) or {}
+    if ours.get('unanswered'):
+        return statuses.REFUSED
+    if any(ours.get(key) for key in ('limit', 'stuck', 'contextFull')):
+        return statuses.LIMIT
+    return status

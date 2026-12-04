@@ -20,6 +20,11 @@ _tureen_roles() {
   compadd -a names
 }
 
+# --tools: all, none, or tool names parted by commas.
+_tureen_tool_set() {
+  _alternative 'words:word:(all none)' 'tools:tool:_sequence _tureen_names tools'
+}
+
 # --args: JSON, - for standard input, or @FILE.
 _tureen_arguments() {
   if compset -P '@'; then
@@ -64,6 +69,7 @@ _tureen() {
         'image:make images from a prompt'
         'models:list the models a command may use'
         'rules:list the remembered answers to approvals'
+        'run:give a model a task to work on with Tureen'\''s tools'
         'search:search a collection for passages'
         'settings:list and read the settings'
         'tools:list and call tools'
@@ -245,6 +251,20 @@ _tureen__rules_list() {
     '(- : *)-h[show this help and exit]' \
     '(- : *)--help[show this help and exit]' \
     '--json[print the result as JSON]'
+}
+
+_tureen__run() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--tools=[the tools the model may call, parted by commas]:tools:_tureen_tool_set' \
+    '--system=[what to tell the model besides Tureen'\''s rules]:text: ' \
+    '--max-turns=[the most turns, no more than the setting]:number: ' \
+    '--host=[the model'\''s host]:host:_tureen_names hosts' \
+    '--model=[the model]:model: ' \
+    '--role=[a role whose model to use]:role:_tureen_roles chat "writer orchestrator"' \
+    $_tureen_run \
+    '1::task: '
 }
 
 _tureen__search() {

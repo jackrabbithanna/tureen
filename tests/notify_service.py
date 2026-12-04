@@ -199,7 +199,7 @@ class FakeServices:
 
     def invoke(self, number: int, key: str = 'default', token: str = ''):
         """The classic service says its notice `number` was clicked (`default`) or its button `key` pressed."""
-        def emit():
+        def emit(*_):  # an older PyGObject hands the callback its user data
             path, interface = '/org/freedesktop/Notifications', 'org.freedesktop.Notifications'
             if token:
                 self.connection.emit_signal(None, path, interface, 'ActivationToken',

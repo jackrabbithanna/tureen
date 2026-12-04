@@ -1,6 +1,6 @@
 # Command line
 
-`tureen` followed by a command does from a terminal or a script what the window does: ask a model, make a decision or an image, search a collection, and list hosts, models, tools, sessions, settings and rules. `tureen` with no arguments opens the window, as before.
+`tureen` followed by a command does from a terminal or a script what the window does: ask a model, make a decision or an image, give a model a task to work on with Tureen's tools, search a collection, and list hosts, models, tools, sessions, settings and rules. `tureen` with no arguments opens the window, as before.
 
 Every command is a client of Tureen's background service, the daemon the window uses too. A command opens no database and reads no keyring; it asks the daemon. When no daemon is running, the command starts one, and the daemon ends by itself once nothing has needed it for a while. The window and the commands share the daemon, the hosts, the settings and the history.
 
@@ -15,6 +15,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen chat [PROMPT]` | Asks a model one turn of a chat and prints the answer as it arrives |
 | `tureen decide` | Asks a decision model questions about a text and prints one answer a line |
 | `tureen image PROMPT` | Makes images and writes each to a file |
+| `tureen run [PROMPT]` | Gives a model a task to work on with Tureen's tools and prints its answer |
 | `tureen search COLLECTION QUERY` | Prints the passages of a collection nearest a query |
 | `tureen models` | Lists the models commands may use, by host |
 | `tureen hosts list`, `hosts test [NAME]` | Lists the hosts; asks whether they answer |
@@ -24,16 +25,16 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen settings list`, `settings get KEY` | Reads the settings |
 | `tureen rules list` | Lists the answers to approvals Tureen remembers |
 
-Hosts, settings and rules are changed in the window only. `chat`, `decide`, `image`, `search`, `models` and `tools call` start a *run* in the daemon and follow it to its end; the others, and `models --kind embedding`, make plain calls.
+Hosts, settings and rules are changed in the window only. `chat`, `decide`, `image`, `run`, `search`, `models` and `tools call` start a *run* in the daemon and follow it to its end; the others, and `models --kind embedding`, make plain calls.
 
 ### Choosing a model
 
-`chat`, `decide` and `image` take `--host NAME --model NAME`, or `--role NAME`:
+`chat`, `decide`, `image` and `run` take `--host NAME --model NAME`, or `--role NAME`:
 
 - `--host` takes a host's name or its short name, as `tureen hosts list` shows them, and needs `--model`.
 - `--model` alone is that model on the default host.
 - `--role` uses the model bound to a role, such as `writer`, `judge` or `illustrator`, in place of the other two.
-- With none of them, `chat` uses the setting `default_model` on the default host. When there is none, it says how to name a model and sends nothing. `decide` uses the role `judge`, and `image` the role `illustrator`.
+- With none of them, `chat` uses the setting `default_model` on the default host. When there is none, it says how to name a model and sends nothing. `decide` uses the role `judge`, `image` the role `illustrator`, and `run` the role `orchestrator`.
 
 `tureen models` lists the models a command may use: only those allowed for commands, grouped by host, with whether the host is paid, the roles bound to each and what each takes. `--kind` chooses `chat` (without it), `decision`, `image` or `embedding`.
 
@@ -92,6 +93,34 @@ tureen image "A lighthouse at dawn" -o pictures/
 ```
 
 Each image is written to a file and its path printed, one a line. `--count N` asks for 1 to 4 images. See [Files in and out](#files-in-and-out) for where they go.
+
+### run
+
+```sh
+tureen run --tools list_models,generate_text "Which of my models can see images? Ask one to describe itself."
+```
+
+`run` gives a model, the orchestrator, a task, as the window's **Agents** section does. It works in turns, calling Tureen's tools, until it answers, is stopped or reaches a limit, and the command prints its answer.
+
+- **The prompt** is taken as `chat` takes it: the argument, standard input, or both.
+- **The model** is named with `--host` and `--model`, or `--role` (see [Choosing a model](#choosing-a-model)). Without them it is the model bound to the role `orchestrator`; with none bound, the command says so and ends with status 2.
+- `--tools NAMES` names the tools the model may call, parted by commas, as `tureen tools list` gives them; `all` names every tool listed and `none` none at all. Without it the model has all of Tureen's tools. A name no tool has is bad arguments, said before anything is sent. A call to a tool not named is refused as switched off; the model reads the refusal.
+- `--system TEXT` is what to tell the model besides the rules Tureen always gives it, in place of the setting `agent.system_prompt`.
+- `--max-turns N` lowers the most turns the model may take before it is asked whether to go on. It can only lower the setting `limits.max_turns` (12 unless changed); a higher value is bad arguments.
+- It takes the run options, but not `--no-log`: a run is always kept, so that what it did can be looked at. It is kept in the activity, or with `--save` in the history, where the window's **Agents** section lists it. `tureen history show ID` and `export ID` show it as any session.
+
+**Output.** Only the answer goes to standard output: the run's last reply that said something, printed whole once the run has completed, never as it comes, since the replies before it are the model's working. Each turn, each tool call that ended and a summary of earlier work are said on standard error as they come; on a terminal they share one line, rewritten in place, and a call that ended stays above it:
+
+```text
+tureen: Turn 1: Look: done
+tureen: Turn 2: calling Fetch
+```
+
+In a pipe each is a line of its own (`tureen: Turn 1`, `tureen: Turn 1: Look: done`, `tureen: Summarising earlier work`). With `--json` the run's events are printed instead, and nothing more is said on standard error but the run's id.
+
+**Approval.** Each call the model makes is decided as in the window, and asked about on the terminal where it must be (see [Approval](#approval)); `--yes CLASS` lets a class run unasked. With no terminal and without `--ask-window`, a call that would be asked about is refused at once: the model reads the refusal and goes on, and the command says on standard error which `--yes` class would have allowed it. Which model a role with none should use is never asked from a command: a call that needs one ends with the tool's words, which the model reads.
+
+**Statuses.** 0 when the run completed. 4 when it reached a limit, was stuck repeating the same calls, or its model's context was full: its answer so far is printed all the same, and why it stopped is said on standard error. 3 when a question about a call was not answered. 130 when stopped with Ctrl+C.
 
 ### search
 
@@ -192,7 +221,7 @@ tureen chat --json "Say hello." | jq -c 'select(.type == "TEXT_MESSAGE_CONTENT")
 | 1 | The request failed: a host, a model or a tool failed, a reply did not fit its schema, a host did not answer (`hosts test`), a file was not added or a document is not ready (`collections`) |
 | 2 | Bad arguments, found by the command or by the daemon before a run started |
 | 3 | Refused: by the policy, by an answer, because nobody could be asked, because the model may not be used, or because Tureen's agent started the command |
-| 4 | A limit on the run was reached, such as the most tool rounds of a chat |
+| 4 | A limit on the run was reached, such as the most turns of `run`; or `run`'s model was stuck or its context full |
 | 5 | The background service could not be reached, started or taken over, or was lost during the run |
 | 130 | Stopped with Ctrl+C, or the run was stopped from elsewhere, such as the window's **Stop** |
 | 128 + N | Stopped by signal N: 143 for a terminate, 129 for a hangup |

@@ -31,6 +31,11 @@ indented, and each tool call and its result; then why the run did not complete, 
 error is a terminal or with `--trace`, the tokens and the cost. What came from outside is cleaned as `output` says: the
 answer for a terminal only, standard error always.
 
+**An agent's run** (`tureen run`) is a runner given `named`, the handle of the result whose text is the answer
+(`text#1`): its replies before the last are not the answer, so nothing is streamed, and once the run completed its
+answer is read from the task (`GetTask`) and printed whole; and `titles`, the tools' titles by name, with which its
+steps and tool calls are said on standard error as they come (`Steps`), but with `--json`.
+
 **The exit status** is `status_of(state, code)`: the task's state and its `RUN_ERROR.code`, as the command line's
 table has it. The state is the closing event's (the last `RUN_FINISHED`'s outcome, or `RUN_ERROR`), and the task's as
 `GetTask` gave it only when there is none (a run refused before it started) or when the task has ended since the
@@ -97,7 +102,7 @@ from ..engine.feed import STOPPED, UNCLOSED
 from ..engine.reader import Follower, RunReader
 from . import statuses
 from .options import Options
-from .output import INDENT, Output, clean, json_line
+from .output import INDENT, PROGRAM, Output, cell_text, clean, cut, json_line, width_of
 from .service import Failed, not_yours, not_yours_words
 
 # How long a stopped run is waited for: the engine's own bound on a kind keeping what it has, and a little more.
@@ -137,6 +142,12 @@ _PIECES = {piece: key for piece, key in ev.CONTENT.values()}
 _ENDS = {ev.TEXT_MESSAGE_END: ev.TEXT_MESSAGE_CONTENT, ev.REASONING_MESSAGE_END: ev.REASONING_MESSAGE_CONTENT,
          ev.TOOL_CALL_END: ev.TOOL_CALL_ARGS}
 _CLOSED_OUTPUT = (errno.EPIPE, errno.EIO, errno.EBADF)
+# An agent's steps by name (`agent.loop.TURN` with its number, `agent.summary.STEP`), named here so that a command
+# loads nothing of the agent; the most cells a tool's title or a step's name takes on a line; the narrowest a line in
+# place is cut to.
+TURN_STEP, SUMMARY_STEP = 'turn', 'summary'
+TITLE_CELLS = 60
+NARROWEST = 20
 
 
 def no_session_words(session_id: str) -> str:
@@ -290,6 +301,95 @@ def run(service, record: dict, parts: list, options: Options, approver: Optional
     return Runner(service, options, approver, answer, result).run(record, parts, context_id)
 
 
+def step_words(name) -> str:
+    """An agent's step in words: its turn, or the summary of earlier work; another step by its name, cleaned."""
+    text = str(name or '')
+    head, _space, number = text.partition(' ')
+    if head == TURN_STEP and number.isdigit():
+        return _('Turn {0}').format(int(number))
+    if text == SUMMARY_STEP:
+        return _('Summarising earlier work')
+    return cut(cell_text(text), TITLE_CELLS)
+
+
+class Steps:
+    """An agent's steps and tool calls, on standard error as they come (`Printer` with `titles`): each step as it
+    starts (`step_words`), and each tool call by its title (`titles`, by the tool's name; the name for a tool not
+    listed) as it ends, with how it ended. On a terminal (`in_place`) the step under way, and the call under way in
+    it, is one line rewritten in place, cut to the terminal's width, and a call that ended is a line of its own; it is
+    rubbed out (`rub`) before anything else is written to the terminal, and drawn again by the next event. Otherwise
+    a line a step (each name once in a row: a turn taken up again after a question is not said twice) and a line a
+    call that ended. Only the program's words and the tools' titles, cleaned; a subagent's steps are not shown."""
+
+    def __init__(self, output: Output, titles: dict, in_place: bool):
+        self.output, self.titles, self.in_place = output, titles, in_place
+        self.step: Optional[str] = None  # the words of the step under way
+        self.shown = 0                   # the cells of the line shown in place; 0 for none
+
+    def take(self, kind: str, event: dict, calls: dict):
+        if event.get('subagentRunId'):
+            return
+        if kind == ev.STEP_STARTED:
+            words = step_words(event.get('stepName'))
+            if self.in_place:
+                self.step = words
+                self._place(words)
+            elif words != self.step:
+                self.step = words
+                self._say(words)
+        elif kind == ev.TOOL_CALL_END and self.in_place:
+            self._place(self._lead(_('calling {0}').format(self._title(calls, event))))
+        elif kind == ev.TOOL_CALL_RESULT:
+            from .history import Shown
+            ending = ((event.get('metadata') or {}).get(ev.TUREEN) or {}).get('ending')
+            self._say(self._lead(_('{0}: {1}').format(self._title(calls, event), Shown.ending_words({'ending': ending}))))
+            if self.in_place and self.step is not None:
+                self._place(self.step)
+
+    def _title(self, calls: dict, event: dict) -> str:
+        name = calls.get(event.get('toolCallId'), [''])[0]
+        return cut(cell_text(self.titles.get(name) or name), TITLE_CELLS)
+
+    def _lead(self, text: str) -> str:
+        return _('{0}: {1}').format(self.step, text) if self.step else text
+
+    def _width(self) -> int:
+        try:
+            return os.get_terminal_size(self.output.err.fileno()).columns or self.output.width()
+        except (AttributeError, ValueError, OSError):
+            return self.output.width()
+
+    def _place(self, text: str):
+        """`text` as the line in place, cut to the terminal's width less one cell, so that it never wraps."""
+        line = cut(f'{PROGRAM}: {text}', max(NARROWEST, self._width() - 1))
+        size = width_of(line)
+        try:
+            with self.output.held():
+                self.output.tell('\r' + line + ' ' * max(0, self.shown - size))
+                self.shown = size
+        except OSError:
+            pass  # standard error went, or is held by a thread stuck writing: the line is left
+
+    def _say(self, text: str):
+        try:
+            with self.output.held():
+                self.rub()
+                self.output.say(text)
+        except OSError:
+            pass
+
+    def rub(self):
+        """The line in place rubbed out, so that what is written next starts a line of its own."""
+        if not self.shown:
+            return
+        try:
+            with self.output.held():
+                shown, self.shown = self.shown, 0
+                self.output.tell('\r' + ' ' * shown + '\r')
+        except OSError:
+            pass
+
+
 def _text_of(content) -> str:
     if isinstance(content, str):
         return content
@@ -304,9 +404,11 @@ class Printer:
     ended asking (`question`). `wake` is called when the runner should look: a question, an ending, a fault."""
 
     def __init__(self, output: Output, options: Options, streams_answer: bool,
-                 wake: Optional[Callable[[], Any]] = None):
+                 wake: Optional[Callable[[], Any]] = None, titles: Optional[dict] = None):
         self.output, self.options, self.streams_answer = output, options, streams_answer
         self.wake = wake or (lambda: None)
+        # An agent's steps and calls as they come (`Steps`), with `titles`; never with --json, whose events hold them.
+        self.steps = Steps(output, titles, output.person) if titles is not None and not options.json else None
         self.terminal = output.terminal  # standard output is a terminal: the answer is cleaned
         self.text: list = []          # the answer's text: the agent's messages
         self.closing: Optional[dict] = None  # the last RUN_FINISHED or RUN_ERROR
@@ -366,6 +468,14 @@ class Printer:
             self._write(json_line(event), terminal=False)
         else:
             self._show(kind, event)
+            if self.steps is not None:
+                self.steps.take(kind, event, self.calls)
+
+    def rub(self):
+        """The line an agent's steps show in place rubbed out (`Steps.rub`), when there is one."""
+        steps = getattr(self, 'steps', None)  # a test's printer made bare has none
+        if steps is not None:
+            steps.rub()
 
     def _piece(self, kind, event) -> Optional[dict]:
         key = (kind, event.get(_PIECES[kind]))
@@ -437,6 +547,7 @@ class Printer:
         """Reasoning on standard error: cleaned, each of its lines indented, so that none starts as the program's."""
         if not text:
             return
+        self.rub()
         body = clean(text).replace('\n', '\n' + INDENT)
         if body.endswith('\n' + INDENT):
             body = body[:-len(INDENT)]
@@ -470,6 +581,7 @@ class Printer:
             return
         try:
             with self.output.held():
+                self.rub()
                 self.output.put(text, terminal=self.terminal if terminal is None else terminal)
                 self._written = text[-1]
         except TimeoutError:
@@ -510,6 +622,7 @@ class Printer:
     def say(self, text: str):
         if self._reasoning not in ('', '\n'):
             self._reason('\n')
+        self.rub()
         try:
             self.output.say(text)
         except (OSError, ValueError):
@@ -565,10 +678,13 @@ class Runner:
 
     def __init__(self, service, options: Options, approver: Optional[Approver] = None,
                  answer: Optional[Callable[[Any], Optional[str]]] = None,
-                 result: Optional[Callable[[Any], Any]] = None):
+                 result: Optional[Callable[[Any], Any]] = None, named: Optional[str] = None,
+                 titles: Optional[dict] = None):
         self.service, self.output, self.options = service, service.output, options
         self.approver, self.answer, self.result = approver, answer, result
-        self.printer = Printer(self.output, options, answer is None, self._poke)
+        self.named = named
+        self.unread = False  # the answer `named` names could not be read
+        self.printer = Printer(self.output, options, answer is None and named is None, self._poke, titles)
         self.engine: Any = None
         self.task_id: Optional[str] = None
         self.signals: list = []  # the signals that came, in order: the handler's only work is to add to it
@@ -711,6 +827,8 @@ class Runner:
         output's lock comes within a moment (no line is half written) and a stream takes a write now."""
         if self.output.lock.acquire(timeout=0.5):
             try:
+                if _writable(self.output.err):
+                    self.printer.rub()
                 if _writable(self.output.out):
                     self.printer.end_line()
                     self.output.out.flush()
@@ -1019,6 +1137,7 @@ class Runner:
                 self.printer.end_line()  # a line of the answer cut by the question is ended: it starts its own
             if self.printer._reasoning not in ('', '\n'):
                 self.printer._reason('\n')  # and so is a line of reasoning on standard error
+            self.printer.rub()  # and the line an agent's steps show in place
             entries = self.approver.answer(asked)
             self._react()
             if question.over.is_set():
@@ -1107,6 +1226,7 @@ class Runner:
     def _end(self, follower) -> int:
         self._finishing()
         printer = self.printer
+        printer.rub()
         state = follower.state
         if printer.broken:
             self._quiet()
@@ -1130,7 +1250,8 @@ class Runner:
             if self.result is not None:
                 self.result(closing.get('result'))
             if not self.options.json:
-                printer.finish_answer(self.answer(closing.get('result')) if self.answer is not None else None)
+                printer.finish_answer(self.answer(closing.get('result')) if self.answer is not None else
+                                      self._named_answer() if self.named is not None else None)
         elif not self.options.json:
             printer.end_line()  # what had streamed; with --no-stream, nothing
         # Stopped here for a reason said already: "Stopped" would say it again.
@@ -1146,7 +1267,8 @@ class Runner:
             self._quiet()
             return statuses.FAILED
         if task_state == rec.COMPLETED:
-            return statuses.OK  # a signal that came as it ended interrupted nothing
+            # A signal that came as it ended interrupted nothing.
+            return statuses.FAILED if self.unread else statuses.OK
         if self._stopping is not None:
             return self._interrupted()
         if self.refused:
@@ -1154,6 +1276,20 @@ class Runner:
         if self.failed:
             return statuses.FAILED
         return status_of(task_state, code)
+
+    def _named_answer(self) -> Optional[str]:
+        """The text of the run's result named `named` (an agent's answer, `text#1`), as the task holds it (`GetTask`,
+        within `READ_SECONDS`); '' when it holds none. One that cannot be read is said, and the run is a failure."""
+        try:
+            task = self._io(lambda: self.engine.get_task({'id': self.task_id}, timeout=READ_SECONDS))
+        except Exception as error:
+            self.unread = True
+            self.printer.say(_('The run’s answer could not be read: {0}').format(error))
+            return None
+        for artifact in task.get('artifacts') or []:
+            if isinstance(artifact, dict) and artifact.get('name') == self.named:
+                return _text_of(artifact.get('parts'))
+        return ''
 
     @staticmethod
     def _fields(follower) -> dict:

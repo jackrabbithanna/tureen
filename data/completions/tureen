@@ -6,14 +6,14 @@
 # one: with none running, nothing is offered. Each name is inserted quoted as one word (printf %q).
 
 # The options that take a value, in every command that has them.
-_tureen_valued='--args --budget --continue --count --criteria --file --format --host --image --kind --limit --model -o --output --profile --question --role --schema --state --system --tool --yes'
+_tureen_valued='--args --budget --continue --count --criteria --file --format --host --image --kind --limit --max-turns --model -o --output --profile --question --role --schema --state --system --tool --tools --yes'
 # The commands that hold commands of their own.
 _tureen_groups='collections history hosts rules settings tools'
 
 _tureen_actions()
 {
     case $1 in
-        '') echo 'chat collections decide history hosts image models rules search settings tools' ;;
+        '') echo 'chat collections decide history hosts image models rules run search settings tools' ;;
         'collections') echo 'list create add build delete' ;;
         'history') echo 'list show export' ;;
         'hosts') echo 'list test' ;;
@@ -47,6 +47,7 @@ _tureen_options()
         'models') echo "-h --help --kind $run" ;;
         'rules') echo '-h --help' ;;
         'rules list') echo '-h --help --json' ;;
+        'run') echo "-h --help --tools --system --max-turns --host --model --role $run" ;;
         'search') echo "-h --help --count --budget $run" ;;
         'settings') echo '-h --help' ;;
         'settings list') echo '-h --help --profile --json' ;;
@@ -73,6 +74,16 @@ _tureen_files()
     COMPREPLY=("${found[@]/#/$1}")
 }
 
+# --tools: all, none, or tool names parted by commas; the name after the last comma is the one completed.
+_tureen_tool_set()
+{
+    local before=''
+    [[ $cur == *,* ]] && before=${cur%,*}, cur=${cur##*,}
+    [[ -z $before ]] && _tureen_words 'all none'
+    _tureen_names tools
+    COMPREPLY=("${COMPREPLY[@]/#/$before}")
+}
+
 # The names of $1 that begin with what is typed, each quoted as one word.
 _tureen_names()
 {
@@ -88,6 +99,7 @@ _tureen_value()
     case $2 in
         --host) _tureen_names hosts ;;
         --tool) _tureen_names tools ;;
+        --tools) _tureen_tool_set ;;
         --continue) _tureen_names sessions ;;
         --image|--file|--schema|-o|--output) _tureen_files '' ;;
         --args) [[ $cur == @* ]] && _tureen_files @ ;;
@@ -101,7 +113,7 @@ _tureen_value()
             esac ;;
         --role)
             case $1 in
-                'chat') _tureen_words 'writer orchestrator'; _tureen_names chat-roles ;;
+                'chat'|'run') _tureen_words 'writer orchestrator'; _tureen_names chat-roles ;;
                 'decide') _tureen_words 'judge'; _tureen_names decision-roles ;;
                 'image') _tureen_words 'illustrator'; _tureen_names image-roles ;;
             esac ;;

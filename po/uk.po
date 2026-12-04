@@ -6456,6 +6456,80 @@ msgstr "Дайте запит: як аргумент, у стандартний 
 msgid "There is no tool named {0}. tureen tools list gives the tools."
 msgstr "Немає інструмента з назвою {0}. tureen tools list показує інструменти."
 
+#: src/cli/run.py
+msgid "Give a model a task to work on with Tureen’s tools"
+msgstr "Дати моделі завдання для роботи з інструментами Tureen"
+
+#: src/cli/run.py
+msgid "Give the orchestrator a task, and print its answer once it is done. It works in turns, calling Tureen’s tools; each turn and each call is shown on standard error as it comes. Each call is asked about on the terminal, or refused when there is none, unless --yes allows its class. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT."
+msgstr "Дати оркестраторові завдання й вивести його відповідь, щойно він закінчить. Він працює ходами, викликаючи інструменти Tureen; кожен хід і кожен виклик показуються у стандартному виводі помилок, щойно надходять. Про кожен виклик питають у терміналі, а коли його немає — відхиляють, якщо --yes не дозволяє його клас. Стандартний ввід читається завжди, коли він не термінал (вкажіть < /dev/null, де це залишений відкритим канал): спершу йде його вміст, потім порожній рядок, потім PROMPT."
+
+#: src/cli/run.py
+msgid "The task"
+msgstr "Завдання"
+
+#: src/cli/run.py
+msgid "NAMES"
+msgstr "НАЗВИ"
+
+#: src/cli/run.py
+msgid "The tools the model may call, their names parted by commas, as tureen tools list gives them; all for every tool, none for none. Without it, all of Tureen’s tools"
+msgstr "Інструменти, які модель може викликати, їхні назви через кому, як їх дає tureen tools list; all — усі інструменти, none — жодного. Без нього — усі інструменти Tureen"
+
+#: src/cli/run.py
+msgid "What to tell the model besides the rules Tureen gives it, in place of the setting agent.system_prompt"
+msgstr "Що сказати моделі, крім правил, які дає їй Tureen, замість налаштування agent.system_prompt"
+
+#: src/cli/run.py
+msgid "The most turns the model may take before it is asked whether to go on: no more than the setting limits.max_turns"
+msgstr "Найбільша кількість ходів, яку модель може зробити, перш ніж її спитають, чи продовжувати: не більше за налаштування limits.max_turns"
+
+#: src/cli/run.py
+msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log не можна вказати з run: запуск завжди зберігається, щоб можна було подивитися, що він зробив. Він зберігається в активності або, з --save, в історії."
+
+#: src/cli/run.py
+msgid "--tools takes tool names parted by commas, or all, or none."
+msgstr "--tools приймає назви інструментів через кому, або all, або none."
+
+#: src/cli/run.py
+msgid "--max-turns is a whole number, 1 or more."
+msgstr "--max-turns — ціле число, 1 або більше."
+
+#: src/cli/run.py
+msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
+msgstr "До ролі orchestrator не прив’язано жодної моделі. Назвіть модель через --host і --model, або роль через --role, або прив’яжіть роль у вікні Tureen."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The task is larger than {0}, the most one request can carry."
+msgstr "Завдання більше за {0} — найбільше, що може нести один запит."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "{0} cannot call tools. Give --tools none to run it with none."
+msgstr "{0} не може викликати інструменти. Вкажіть --tools none, щоб запустити без них."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
+msgstr "--max-turns може лише знизити ліміт ходів, який для команди становить {0}."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The run cannot be asked: {0}"
+msgstr "Запуск не можна запросити: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "The run’s answer could not be read: {0}"
+msgstr "Не вдалося прочитати відповідь запуску: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "calling {0}"
+msgstr "виклик {0}"
+
 #: src/cli/chat.py
 msgid "{0} cannot call tools, so --tool cannot be given for it."
 msgstr "{0} не може викликати інструменти, тому --tool для неї вказати не можна."

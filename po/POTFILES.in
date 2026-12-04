@@ -22,6 +22,7 @@ src/cli/models.py
 src/cli/options.py
 src/cli/output.py
 src/cli/rules.py
+src/cli/run.py
 src/cli/runner.py
 src/cli/search.py
 src/cli/service.py

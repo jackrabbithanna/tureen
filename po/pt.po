@@ -6464,6 +6464,80 @@ msgstr "Dê um prompt: como argumento, na entrada padrão, ou ambos."
 msgid "There is no tool named {0}. tureen tools list gives the tools."
 msgstr "Não há nenhuma ferramenta chamada {0}. tureen tools list dá as ferramentas."
 
+#: src/cli/run.py
+msgid "Give a model a task to work on with Tureen’s tools"
+msgstr "Dar a um modelo uma tarefa para trabalhar com as ferramentas do Tureen"
+
+#: src/cli/run.py
+msgid "Give the orchestrator a task, and print its answer once it is done. It works in turns, calling Tureen’s tools; each turn and each call is shown on standard error as it comes. Each call is asked about on the terminal, or refused when there is none, unless --yes allows its class. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT."
+msgstr "Dar uma tarefa ao orquestrador e imprimir a sua resposta quando terminar. Trabalha por turnos, chamando as ferramentas do Tureen; cada turno e cada chamada são mostrados no erro padrão à medida que chegam. Cada chamada é perguntada no terminal, ou recusada quando não há nenhum, a menos que --yes permita a sua classe. A entrada padrão é lida sempre que não é um terminal (indique < /dev/null onde for um pipe deixado aberto): o que contém vem primeiro, depois uma linha em branco, depois PROMPT."
+
+#: src/cli/run.py
+msgid "The task"
+msgstr "A tarefa"
+
+#: src/cli/run.py
+msgid "NAMES"
+msgstr "NOMES"
+
+#: src/cli/run.py
+msgid "The tools the model may call, their names parted by commas, as tureen tools list gives them; all for every tool, none for none. Without it, all of Tureen’s tools"
+msgstr "As ferramentas que o modelo pode chamar, os seus nomes separados por vírgulas, como tureen tools list os dá; all para todas, none para nenhuma. Sem isto, todas as ferramentas do Tureen"
+
+#: src/cli/run.py
+msgid "What to tell the model besides the rules Tureen gives it, in place of the setting agent.system_prompt"
+msgstr "O que dizer ao modelo além das regras que o Tureen lhe dá, em vez da definição agent.system_prompt"
+
+#: src/cli/run.py
+msgid "The most turns the model may take before it is asked whether to go on: no more than the setting limits.max_turns"
+msgstr "O máximo de turnos que o modelo pode fazer antes de se perguntar se continua: não mais do que a definição limits.max_turns"
+
+#: src/cli/run.py
+msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log não pode ser dado com run: uma execução é sempre guardada, para que se possa ver o que fez. É guardada na atividade, ou no histórico com --save."
+
+#: src/cli/run.py
+msgid "--tools takes tool names parted by commas, or all, or none."
+msgstr "--tools aceita nomes de ferramentas separados por vírgulas, ou all, ou none."
+
+#: src/cli/run.py
+msgid "--max-turns is a whole number, 1 or more."
+msgstr "--max-turns é um número inteiro, 1 ou mais."
+
+#: src/cli/run.py
+msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
+msgstr "Nenhum modelo está associado ao papel orchestrator. Indique um com --host e --model, ou um papel com --role, ou associe o papel na janela do Tureen."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The task is larger than {0}, the most one request can carry."
+msgstr "A tarefa é maior do que {0}, o máximo que um pedido pode levar."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "{0} cannot call tools. Give --tools none to run it with none."
+msgstr "{0} não pode chamar ferramentas. Indique --tools none para o executar sem nenhuma."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
+msgstr "--max-turns só pode baixar o limite de turnos, que é {0} para um comando."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The run cannot be asked: {0}"
+msgstr "A execução não pode ser pedida: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "The run’s answer could not be read: {0}"
+msgstr "Não foi possível ler a resposta da execução: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "calling {0}"
+msgstr "a chamar {0}"
+
 #: src/cli/chat.py
 msgid "{0} cannot call tools, so --tool cannot be given for it."
 msgstr "{0} não pode chamar ferramentas, por isso --tool não pode ser dado para ele."
