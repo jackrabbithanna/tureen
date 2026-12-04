@@ -98,8 +98,9 @@ class SessionCalls(own.Part):
 
     def list_sessions(self, params: Any = None) -> dict:
         """`sessions/list`: the listed sessions, newest made first, a page at a time. A session keeps its place
-        however it changes, so pages read while others write see each session that stays exactly once. With `preset`,
-        only the agent sessions a run of which started from it (`agent.presets`)."""
+        however it changes, so pages read while others write see each session that stays exactly once. `origin` is
+        one origin or a list of them (the activity's two, `cli` and `mcp`, in one list). With `preset`, only the
+        agent sessions a run of which started from it (`agent.presets`)."""
         params = own.params('sessions/list', self._in(params or {}))
         limit = params.get('limit', own.PAGE)
         rows = history.session_page(self.connections, params.get('kinds'), params.get('pinned'),
@@ -319,8 +320,10 @@ class SessionCalls(own.Part):
         return len(deleted)
 
     def _keep_days(self) -> int:
-        """`activity.keep_days` as the sweep reads it: 0, which sweeps nothing, when a value stored for it does not
-        read as a whole number of days in range, rather than the default the settings would give in its place."""
+        """`activity.keep_days` as the sweep reads it, one value for a command's sessions and an outside client's
+        alike (the setting is not one of a profile's: the `cli` profile's is every profile's): 0, which sweeps
+        nothing, when a value stored for it does not read as a whole number of days in range, rather than the default
+        the settings would give in its place."""
         try:
             for row in self.settings_store.rows(KEEP_DAYS):
                 if row['profile'] in ('', 'cli'):

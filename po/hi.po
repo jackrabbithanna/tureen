@@ -6654,8 +6654,8 @@ msgid "List, show and export the sessions Tureen keeps"
 msgstr "Tureen द्वारा रखे गए सत्रों को सूचीबद्ध करें, दिखाएँ और निर्यात करें"
 
 #: src/cli/history.py
-msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
-msgstr "Tureen द्वारा रखे गए सत्र: इतिहास, जिसे विंडो दिखाती है, और गतिविधि, यानी कमांड ने क्या किया।"
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands and MCP clients did."
+msgstr "Tureen द्वारा रखे गए सत्र: इतिहास, जिसे विंडो दिखाती है, और गतिविधि, यानी कमांड और MCP क्लाइंट ने क्या किया।"
 
 #: src/cli/history.py
 msgid "List the sessions, newest first"
@@ -6666,8 +6666,8 @@ msgid "List the sessions of the history, newest first: the id that show, export 
 msgstr "इतिहास के सत्रों को सूचीबद्ध करें, सबसे नए पहले: वह id जो show, export और chat --continue लेते हैं, हर सत्र कब शुरू हुआ, उसका प्रकार और उसका शीर्षक।"
 
 #: src/cli/history.py
-msgid "List what commands did instead, their tool runs among them"
-msgstr "इसके बजाय सूचीबद्ध करें कि कमांड ने क्या किया, उनके टूल रन सहित"
+msgid "List what commands and MCP clients did instead, their tool runs among them"
+msgstr "इसके बजाय सूचीबद्ध करें कि कमांड और MCP क्लाइंट ने क्या किया, उनके टूल रन सहित"
 
 #: src/cli/history.py
 msgid "KIND"
@@ -6772,6 +6772,10 @@ msgstr "इतिहास में"
 #: src/cli/history.py
 msgid "In the activity: made by a command"
 msgstr "गतिविधि में: एक कमांड द्वारा बनाया गया"
+
+#: src/cli/history.py
+msgid "In the activity: made by an MCP client"
+msgstr "गतिविधि में: एक MCP क्लाइंट द्वारा बनाया गया"
 
 #: src/cli/history.py
 msgid "Started {0}, last active {1}"
@@ -7153,6 +7157,7 @@ msgstr "{0} जोड़ी गई।"
 msgid "{0} was not added: {1}"
 msgstr "{0} नहीं जोड़ी गई: {1}"
 
+#: src/activity_window.py
 #: src/cli/collections.py
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
@@ -7551,6 +7556,21 @@ msgstr "एक कमांड से"
 #: src/activity_window.py
 msgid "From an MCP client"
 msgstr "एक MCP क्लाइंट से"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "{0} call"
+msgid_plural "{0} calls"
+msgstr[0] "{0} कॉल"
+msgstr[1] "{0} कॉल"
+
+#: src/activity_window.py
+msgid "waiting for the client’s user"
+msgstr "क्लाइंट के उपयोगकर्ता की प्रतीक्षा में"
+
+#: src/widgets/answering.py
+msgid "The MCP client asks its own user; only the client can answer."
+msgstr "MCP क्लाइंट अपने ही उपयोगकर्ता से पूछता है; केवल क्लाइंट ही उत्तर दे सकता है।"
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

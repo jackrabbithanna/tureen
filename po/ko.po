@@ -6520,8 +6520,8 @@ msgid "List, show and export the sessions Tureen keeps"
 msgstr "Tureen이 보관한 세션 나열, 표시, 내보내기"
 
 #: src/cli/history.py
-msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
-msgstr "Tureen이 보관하는 세션: 창에 표시되는 기록과, 명령이 한 일인 활동입니다."
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands and MCP clients did."
+msgstr "Tureen이 보관하는 세션: 창에 표시되는 기록과, 명령과 MCP 클라이언트가 한 일인 활동입니다."
 
 #: src/cli/history.py
 msgid "List the sessions, newest first"
@@ -6532,8 +6532,8 @@ msgid "List the sessions of the history, newest first: the id that show, export 
 msgstr "기록의 세션을 최신순으로 나열합니다. show, export, chat --continue가 받는 ID, 각 세션의 시작 시각, 종류, 제목입니다."
 
 #: src/cli/history.py
-msgid "List what commands did instead, their tool runs among them"
-msgstr "대신 명령이 한 일을 나열합니다(도구 실행 포함)"
+msgid "List what commands and MCP clients did instead, their tool runs among them"
+msgstr "대신 명령과 MCP 클라이언트가 한 일을 나열합니다(도구 실행 포함)"
 
 #: src/cli/history.py
 msgid "KIND"
@@ -6638,6 +6638,10 @@ msgstr "기록에 있음"
 #: src/cli/history.py
 msgid "In the activity: made by a command"
 msgstr "활동에 있음: 명령이 만듦"
+
+#: src/cli/history.py
+msgid "In the activity: made by an MCP client"
+msgstr "활동에 있음: MCP 클라이언트가 만듦"
 
 #: src/cli/history.py
 msgid "Started {0}, last active {1}"
@@ -7019,6 +7023,7 @@ msgstr "{0}을(를) 추가했습니다."
 msgid "{0} was not added: {1}"
 msgstr "{0}을(를) 추가하지 못했습니다: {1}"
 
+#: src/activity_window.py
 #: src/cli/collections.py
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
@@ -7416,6 +7421,20 @@ msgstr "명령에서"
 #: src/activity_window.py
 msgid "From an MCP client"
 msgstr "MCP 클라이언트에서"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "{0} call"
+msgid_plural "{0} calls"
+msgstr[0] "호출 {0}개"
+
+#: src/activity_window.py
+msgid "waiting for the client’s user"
+msgstr "클라이언트 사용자 대기 중"
+
+#: src/widgets/answering.py
+msgid "The MCP client asks its own user; only the client can answer."
+msgstr "MCP 클라이언트가 자신의 사용자에게 묻습니다. 클라이언트만 답할 수 있습니다."
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

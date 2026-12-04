@@ -122,7 +122,10 @@ DEFS: dict = {
     'sessions/overview#result': _object({'sections': {'type': 'array', 'items': _ref('Section')},
                                          'suggestions': {'type': 'array', 'items': _ref('Suggestion')}}),
     'sessions/list#params': _object({}, {'kinds': LIST_KINDS, 'pinned': {'type': 'boolean'},
-                                         'origin': {'enum': ORIGINS}, 'preset': PRESET, 'cursor': ID, 'limit': LIMIT}),
+                                         'origin': {'oneOf': [{'enum': ORIGINS}, {
+                                             'type': 'array', 'items': {'enum': ORIGINS}, 'minItems': 1,
+                                             'uniqueItems': True}]},
+                                         'preset': PRESET, 'cursor': ID, 'limit': LIMIT}),
     'sessions/list#result': _list('sessions', 'Session'),
     'sessions/search#params': _object({'query': {'type': 'string'}}, {'contextId': ID, 'preset': PRESET, 'cursor': ID,
                                                                        'limit': LIMIT}),

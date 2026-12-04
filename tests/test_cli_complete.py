@@ -33,6 +33,7 @@ from src.settings_policy import SKIPPABLE
 from src.settings_store import BUILTIN_ROLES
 from test_cli_commands import BASES, WAIT, Case, setUpModule, tearDownModule  # noqa: F401
 from test_daemon import ours, signal_exactly
+from mcp_client import McpClient
 
 ROOT = Path(__file__).resolve().parents[1]
 CHILD = ROOT / 'tests' / 'daemon_child.py'
@@ -452,10 +453,20 @@ class HelperTests(Case):
         self.assertIn('Lab Box', self.complete('hosts'))
         self.assertEqual(self.complete('collections'), ['Notes'])
         self.assertEqual(self.complete('tools'), [tool['name'] for tool in client.list_tools()['tools']])
-        listed = [session['contextId'] for origin in ('window', 'cli')
+        # An outside client's session (WP-138), made by a call of a scripted MCP client through the door.
+        outside = McpClient(attaching.socket_path(self.runtime), name='Editor')
+        try:
+            outside.initialize(name='Editor')
+            outside.tool('list_models', {})
+        finally:
+            outside.close()
+        mcp = [session['contextId'] for session in client.list_sessions({'origin': 'mcp'})['sessions']]
+        self.assertEqual(len(mcp), 1)
+        listed = [session['contextId'] for origin in ('window', 'cli', 'mcp')
                   for session in client.list_sessions({'origin': origin, 'limit': 100})['sessions']]
-        self.assertTrue(listed)
+        self.assertTrue(set(listed) - set(mcp))
         self.assertEqual(self.complete('sessions'), listed)
+        self.assertIn(mcp[0], self.complete('sessions'))
         self.assertEqual(self.complete('settings'), list(client.get_settings({})['values']))
         self.assertIn('activity.keep_days', self.complete('settings'))
         # The roles the user added, of each kind; the built-in ones are the scripts' own.

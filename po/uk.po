@@ -6707,8 +6707,8 @@ msgid "List, show and export the sessions Tureen keeps"
 msgstr "Перелічити, показати й експортувати сеанси, які зберігає Tureen"
 
 #: src/cli/history.py
-msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
-msgstr "Сеанси, які зберігає Tureen: історія, яку показує вікно, і активність — те, що зробили команди."
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands and MCP clients did."
+msgstr "Сеанси, які зберігає Tureen: історія, яку показує вікно, і активність — те, що зробили команди та клієнти MCP."
 
 #: src/cli/history.py
 msgid "List the sessions, newest first"
@@ -6719,8 +6719,8 @@ msgid "List the sessions of the history, newest first: the id that show, export 
 msgstr "Перелічити сеанси історії, найновіші першими: ідентифікатор, який приймають show, export і chat --continue, коли кожен почався, його вид і назву."
 
 #: src/cli/history.py
-msgid "List what commands did instead, their tool runs among them"
-msgstr "Натомість перелічити, що зробили команди, разом із їхніми запусками інструментів"
+msgid "List what commands and MCP clients did instead, their tool runs among them"
+msgstr "Натомість перелічити, що зробили команди та клієнти MCP, разом із їхніми запусками інструментів"
 
 #: src/cli/history.py
 msgid "KIND"
@@ -6825,6 +6825,10 @@ msgstr "В історії"
 #: src/cli/history.py
 msgid "In the activity: made by a command"
 msgstr "В активності: створено командою"
+
+#: src/cli/history.py
+msgid "In the activity: made by an MCP client"
+msgstr "В активності: створено клієнтом MCP"
 
 #: src/cli/history.py
 msgid "Started {0}, last active {1}"
@@ -7206,6 +7210,7 @@ msgstr "Додано {0}."
 msgid "{0} was not added: {1}"
 msgstr "{0} не додано: {1}"
 
+#: src/activity_window.py
 #: src/cli/collections.py
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
@@ -7605,6 +7610,22 @@ msgstr "З команди"
 #: src/activity_window.py
 msgid "From an MCP client"
 msgstr "З клієнта MCP"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "{0} call"
+msgid_plural "{0} calls"
+msgstr[0] "{0} виклик"
+msgstr[1] "{0} виклики"
+msgstr[2] "{0} викликів"
+
+#: src/activity_window.py
+msgid "waiting for the client’s user"
+msgstr "чекає на користувача клієнта"
+
+#: src/widgets/answering.py
+msgid "The MCP client asks its own user; only the client can answer."
+msgstr "Клієнт MCP запитує власного користувача; відповісти може лише клієнт."
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

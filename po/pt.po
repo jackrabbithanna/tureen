@@ -6715,8 +6715,8 @@ msgid "List, show and export the sessions Tureen keeps"
 msgstr "Listar, mostrar e exportar as sessões que o Tureen guarda"
 
 #: src/cli/history.py
-msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
-msgstr "As sessões que o Tureen guarda: o histórico, que a janela mostra, e a atividade, o que os comandos fizeram."
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands and MCP clients did."
+msgstr "As sessões que o Tureen guarda: o histórico, que a janela mostra, e a atividade, o que os comandos e os clientes MCP fizeram."
 
 #: src/cli/history.py
 msgid "List the sessions, newest first"
@@ -6727,8 +6727,8 @@ msgid "List the sessions of the history, newest first: the id that show, export 
 msgstr "Listar as sessões do histórico, as mais recentes primeiro: o id que show, export e chat --continue aceitam, quando cada uma começou, o seu tipo e o seu título."
 
 #: src/cli/history.py
-msgid "List what commands did instead, their tool runs among them"
-msgstr "Listar antes o que os comandos fizeram, incluindo as suas execuções de ferramentas"
+msgid "List what commands and MCP clients did instead, their tool runs among them"
+msgstr "Listar antes o que os comandos e os clientes MCP fizeram, incluindo as suas execuções de ferramentas"
 
 #: src/cli/history.py
 msgid "KIND"
@@ -6833,6 +6833,10 @@ msgstr "No histórico"
 #: src/cli/history.py
 msgid "In the activity: made by a command"
 msgstr "Na atividade: criada por um comando"
+
+#: src/cli/history.py
+msgid "In the activity: made by an MCP client"
+msgstr "Na atividade: criada por um cliente MCP"
 
 #: src/cli/history.py
 msgid "Started {0}, last active {1}"
@@ -7214,6 +7218,7 @@ msgstr "{0} adicionado."
 msgid "{0} was not added: {1}"
 msgstr "{0} não foi adicionado: {1}"
 
+#: src/activity_window.py
 #: src/cli/collections.py
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
@@ -7612,6 +7617,21 @@ msgstr "De um comando"
 #: src/activity_window.py
 msgid "From an MCP client"
 msgstr "De um cliente MCP"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "{0} call"
+msgid_plural "{0} calls"
+msgstr[0] "{0} chamada"
+msgstr[1] "{0} chamadas"
+
+#: src/activity_window.py
+msgid "waiting for the client’s user"
+msgstr "à espera do utilizador do cliente"
+
+#: src/widgets/answering.py
+msgid "The MCP client asks its own user; only the client can answer."
+msgstr "O cliente MCP pergunta ao seu próprio utilizador; só o cliente pode responder."
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

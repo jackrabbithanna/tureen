@@ -6519,8 +6519,8 @@ msgid "List, show and export the sessions Tureen keeps"
 msgstr "Tureen が保存しているセッションを一覧、表示、エクスポート"
 
 #: src/cli/history.py
-msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
-msgstr "Tureen が保存しているセッション: ウィンドウに表示される履歴と、コマンドの内容であるアクティビティです。"
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands and MCP clients did."
+msgstr "Tureen が保存しているセッション: ウィンドウに表示される履歴と、コマンドと MCP クライアントの内容であるアクティビティです。"
 
 #: src/cli/history.py
 msgid "List the sessions, newest first"
@@ -6531,8 +6531,8 @@ msgid "List the sessions of the history, newest first: the id that show, export 
 msgstr "履歴のセッションを新しい順に一覧します。show、export、chat --continue が受け取る ID、それぞれの開始日時、種類、タイトルです。"
 
 #: src/cli/history.py
-msgid "List what commands did instead, their tool runs among them"
-msgstr "代わりにコマンドの内容を一覧します（ツールの実行を含む）"
+msgid "List what commands and MCP clients did instead, their tool runs among them"
+msgstr "代わりにコマンドと MCP クライアントの内容を一覧します（ツールの実行を含む）"
 
 #: src/cli/history.py
 msgid "KIND"
@@ -6637,6 +6637,10 @@ msgstr "履歴にあります"
 #: src/cli/history.py
 msgid "In the activity: made by a command"
 msgstr "アクティビティにあります: コマンドが作成"
+
+#: src/cli/history.py
+msgid "In the activity: made by an MCP client"
+msgstr "アクティビティにあります: MCP クライアントが作成"
 
 #: src/cli/history.py
 msgid "Started {0}, last active {1}"
@@ -7018,6 +7022,7 @@ msgstr "{0} を追加しました。"
 msgid "{0} was not added: {1}"
 msgstr "{0} は追加されませんでした: {1}"
 
+#: src/activity_window.py
 #: src/cli/collections.py
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
@@ -7415,6 +7420,20 @@ msgstr "コマンドから"
 #: src/activity_window.py
 msgid "From an MCP client"
 msgstr "MCP クライアントから"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "{0} call"
+msgid_plural "{0} calls"
+msgstr[0] "{0} 件の呼び出し"
+
+#: src/activity_window.py
+msgid "waiting for the client’s user"
+msgstr "クライアントのユーザーを待機中"
+
+#: src/widgets/answering.py
+msgid "The MCP client asks its own user; only the client can answer."
+msgstr "MCP クライアントが自身のユーザーに尋ねています。回答できるのはクライアントだけです。"
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

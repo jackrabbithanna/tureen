@@ -165,9 +165,10 @@ def chosen(choices: Optional[dict], interrupt_id, options) -> dict:
 class ApprovalCard(Gtk.Box):
     """The large form: see the module. `draw(fields, call, said)` with the question's fields, the call's
     (`{name, arguments}`, or None for a limit) and what the owner says of it: `title` (the tool's), `host` (the
-    host's name), `ready` (its buttons may be pressed), `choice` and `chosen` (an option kept until the run's other
-    questions have theirs, marked, the other buttons left to change it). A press makes every answer insensitive at
-    once, until the owner draws the card again saying it is ready."""
+    host's name), `ready` (its buttons may be pressed), `offer` (False: no answer is offered, the question being
+    another's to answer), `choice` and `chosen` (an option kept until the run's other questions have theirs, marked,
+    the other buttons left to change it). A press makes every answer insensitive at once, until the owner draws the
+    card again saying it is ready."""
 
     def __init__(self, answer: Callable[[str], None], stop: Optional[Callable[[], None]] = None,
                  choose: Optional[Callable[[dict], None]] = None, picker: Optional[Callable] = None) -> None:
@@ -299,16 +300,17 @@ class ApprovalCard(Gtk.Box):
         self.arguments.set_visible(bool(whole))
         self._show(self.expires, expires_words(fields.get('expiresAt')) if waiting else None)
         given = fields.get('options') or []
-        key = (waiting, limit, role, json.dumps(given))
+        offer = waiting and said.get('offer', True)
+        key = (waiting, offer, limit, role, json.dumps(given))
         if key != self._shown:
             self._shown = key
             self.actions.remove_all()
             self.buttons, self._ids, self.stop_button, self.use_button = [], [], None, None
-            if waiting and role:
+            if offer and role:
                 self.use_button = Gtk.Button(label=_('Use'), css_classes=['suggested-action'])
                 self.use_button.connect('clicked', lambda *args: self._used())
                 self.actions.append(self.use_button)
-            for option in options_of(given) if waiting else ():
+            for option in options_of(given) if offer else ():
                 button = option_button(option, large=True)
                 button.connect('clicked', lambda _button, option_id=option.id: self._pressed(option_id))
                 self.actions.append(button)

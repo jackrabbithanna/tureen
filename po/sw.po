@@ -6712,8 +6712,8 @@ msgid "List, show and export the sessions Tureen keeps"
 msgstr "Orodhesha, onyesha na hamisha vipindi ambavyo Tureen huhifadhi"
 
 #: src/cli/history.py
-msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
-msgstr "Vipindi ambavyo Tureen huhifadhi: historia, ambayo dirisha huonyesha, na shughuli, kile ambacho amri zilifanya."
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands and MCP clients did."
+msgstr "Vipindi ambavyo Tureen huhifadhi: historia, ambayo dirisha huonyesha, na shughuli, kile ambacho amri na wateja wa MCP walifanya."
 
 #: src/cli/history.py
 msgid "List the sessions, newest first"
@@ -6724,8 +6724,8 @@ msgid "List the sessions of the history, newest first: the id that show, export 
 msgstr "Orodhesha vipindi vya historia, vipya zaidi kwanza: kitambulisho ambacho show, export na chat --continue hupokea, kila kimoja kilipoanza, aina yake na kichwa chake."
 
 #: src/cli/history.py
-msgid "List what commands did instead, their tool runs among them"
-msgstr "Badala yake orodhesha kile ambacho amri zilifanya, pamoja na uendeshaji wa zana zao"
+msgid "List what commands and MCP clients did instead, their tool runs among them"
+msgstr "Badala yake orodhesha kile ambacho amri na wateja wa MCP walifanya, pamoja na uendeshaji wa zana zao"
 
 #: src/cli/history.py
 msgid "KIND"
@@ -6830,6 +6830,10 @@ msgstr "Katika historia"
 #: src/cli/history.py
 msgid "In the activity: made by a command"
 msgstr "Katika shughuli: imeundwa na amri"
+
+#: src/cli/history.py
+msgid "In the activity: made by an MCP client"
+msgstr "Katika shughuli: imeundwa na mteja wa MCP"
 
 #: src/cli/history.py
 msgid "Started {0}, last active {1}"
@@ -7211,6 +7215,7 @@ msgstr "{0} imeongezwa."
 msgid "{0} was not added: {1}"
 msgstr "{0} haikuongezwa: {1}"
 
+#: src/activity_window.py
 #: src/cli/collections.py
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
@@ -7609,6 +7614,21 @@ msgstr "Kutoka kwa amri"
 #: src/activity_window.py
 msgid "From an MCP client"
 msgstr "Kutoka kwa mteja wa MCP"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "{0} call"
+msgid_plural "{0} calls"
+msgstr[0] "mwito {0}"
+msgstr[1] "miito {0}"
+
+#: src/activity_window.py
+msgid "waiting for the client’s user"
+msgstr "inasubiri mtumiaji wa mteja"
+
+#: src/widgets/answering.py
+msgid "The MCP client asks its own user; only the client can answer."
+msgstr "Mteja wa MCP anamuuliza mtumiaji wake mwenyewe; ni mteja pekee anayeweza kujibu."
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

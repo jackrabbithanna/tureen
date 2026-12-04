@@ -6749,8 +6749,8 @@ msgid "List, show and export the sessions Tureen keeps"
 msgstr "Λίστα, εμφάνιση και εξαγωγή των συνεδριών που φυλάσσει το Tureen"
 
 #: src/cli/history.py
-msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
-msgstr "Οι συνεδρίες που φυλάσσει το Tureen: το ιστορικό, που δείχνει το παράθυρο, και η δραστηριότητα, όσα έκαναν οι εντολές."
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands and MCP clients did."
+msgstr "Οι συνεδρίες που φυλάσσει το Tureen: το ιστορικό, που δείχνει το παράθυρο, και η δραστηριότητα, όσα έκαναν οι εντολές και τα προγράμματα-πελάτες MCP."
 
 #: src/cli/history.py
 msgid "List the sessions, newest first"
@@ -6761,8 +6761,8 @@ msgid "List the sessions of the history, newest first: the id that show, export 
 msgstr "Λίστα των συνεδριών του ιστορικού, οι νεότερες πρώτες: το αναγνωριστικό που δέχονται τα show, export και chat --continue, πότε ξεκίνησε η καθεμία, το είδος και ο τίτλος της."
 
 #: src/cli/history.py
-msgid "List what commands did instead, their tool runs among them"
-msgstr "Λίστα όσων έκαναν οι εντολές αντί γι’ αυτό, μαζί με τις εκτελέσεις εργαλείων τους"
+msgid "List what commands and MCP clients did instead, their tool runs among them"
+msgstr "Λίστα όσων έκαναν οι εντολές και τα προγράμματα-πελάτες MCP αντί γι’ αυτό, μαζί με τις εκτελέσεις εργαλείων τους"
 
 #: src/cli/history.py
 msgid "KIND"
@@ -6867,6 +6867,10 @@ msgstr "Στο ιστορικό"
 #: src/cli/history.py
 msgid "In the activity: made by a command"
 msgstr "Στη δραστηριότητα: δημιουργήθηκε από εντολή"
+
+#: src/cli/history.py
+msgid "In the activity: made by an MCP client"
+msgstr "Στη δραστηριότητα: δημιουργήθηκε από πρόγραμμα-πελάτη MCP"
 
 #: src/cli/history.py
 msgid "Started {0}, last active {1}"
@@ -7248,6 +7252,7 @@ msgstr "Προστέθηκε το {0}."
 msgid "{0} was not added: {1}"
 msgstr "Το {0} δεν προστέθηκε: {1}"
 
+#: src/activity_window.py
 #: src/cli/collections.py
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
@@ -7646,6 +7651,21 @@ msgstr "Από εντολή"
 #: src/activity_window.py
 msgid "From an MCP client"
 msgstr "Από πρόγραμμα-πελάτη MCP"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "{0} call"
+msgid_plural "{0} calls"
+msgstr[0] "{0} κλήση"
+msgstr[1] "{0} κλήσεις"
+
+#: src/activity_window.py
+msgid "waiting for the client’s user"
+msgstr "περιμένει τον χρήστη του προγράμματος-πελάτη"
+
+#: src/widgets/answering.py
+msgid "The MCP client asks its own user; only the client can answer."
+msgstr "Το πρόγραμμα-πελάτης MCP ρωτά τον δικό του χρήστη· μόνο αυτό μπορεί να απαντήσει."
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

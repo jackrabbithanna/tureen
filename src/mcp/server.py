@@ -24,6 +24,12 @@ engine's service holds and gives every connection), whichever connection a call 
 back an artifact of any `mcp` session, and no other, which is invalid params. An error code of JSON-RPC's server range
 that this revision does not define, such as the engine's own, is sent as an internal error (`modern_error`).
 
+In both, a session is the client's while it stays the activity's: once the user keeps it in the history or deletes
+it, the next call starts a new one, titled the same (`Lane.session`), so a session moved out of the activity is never
+written by an outside client again; a call running or waiting at that moment ends in the session it began in. The
+daemon's log names each client once: the first form's at `initialize`, the second form's at the first request of its
+name (`Sessions.named`).
+
 In both, each call is a run in its session, so the `mcp` profile's limits of tool calls and cost count across the
 session's calls (`executor.SESSION_LIMITS`), and a handle a call's result names (`text#1`) can be given to a later
 call of the same session and of no other. A session holds one unfinished run, so its calls run one after another in
@@ -343,7 +349,8 @@ def _client_of(params: dict) -> str:
 class Lane:
     """One Tureen session and the calls waiting to run in it, one after another: a first-form connection's own, or
     a second-form client name's, which its connections share. `context_id` is picked at its first call, whose run
-    makes the session titled `title`; `too_many` says, a model reading, that `MOST_CALLS` wait already."""
+    makes the session titled `title`, and picked again when that session has left the activity (`session`);
+    `too_many` says, a model reading, that `MOST_CALLS` wait already."""
 
     def __init__(self, title: str, too_many: str):
         self.title, self.too_many = title, too_many
@@ -351,6 +358,19 @@ class Lane:
         self.lock = threading.Lock()
         self.waiting: collections.deque = collections.deque()  # the calls not yet started, in order
         self.working = False  # a thread is serving the calls
+
+    def session(self, engine) -> str:
+        """The session the next call runs in, as that call is about to start (on the session's thread, so no other
+        call of the lane is running): the one picked before while it is still the activity's (of origin `mcp`), else a
+        new id, whose run makes the session. A session the user kept in the history or deleted is so never written by
+        an outside client again."""
+        if self.context_id is not None:
+            found = engine.get_session({'contextId': self.context_id})
+            if found is None or found.get('origin') != ORIGIN:
+                self.context_id = None
+        if self.context_id is None:
+            self.context_id = str(uuid.uuid4())
+        return self.context_id
 
     def work(self):
         """On the session's thread for its calls: each call waiting, in order, each served by its own connection,
@@ -377,6 +397,15 @@ class Sessions:
         self._lock = threading.Lock()
         self._lanes: dict = {}  # a client's name -> its Lane
         self._states: dict = {}  # a requestState given -> the call whose run waits for the client's answer
+        self._named: set = set()  # the names the daemon's log has named
+
+    def named(self, name: str) -> bool:
+        """Whether a second-form request of the client `name` is the first of that name the daemon has seen: once
+        for each name while the daemon runs, as its log names it."""
+        with self._lock:
+            first = name not in self._named
+            self._named.add(name)
+            return first
 
     def lane(self, name: str) -> Lane:
         with self._lock:
@@ -542,6 +571,13 @@ class Connection:
         method = message.method
         params = jsonrpc.params_of(message)
         name = _client_of(params)
+        if self.sessions.named(name):
+            revision = params['_meta'][jsonrpc.META_VERSION]
+            if name == UNNAMED:
+                log.info('An unnamed MCP client, revision %s (second form)', revision)
+            else:
+                log.info('MCP client %s %s, revision %s (second form)', name,
+                         client_name(params['_meta'][jsonrpc.META_CLIENT]['version']), revision)
         if method not in MODERN_METHODS:
             raise MethodNotFoundError(f'No method {method}')
         if method == DISCOVER:
@@ -672,9 +708,12 @@ class Connection:
             if call.cancelled:
                 return  # cancelled while it waited: never started
         lane = call.lane
-        if lane.context_id is None:
-            lane.context_id = str(uuid.uuid4())
-        params = tool_run.send_params(call.name, call.arguments, context_id=lane.context_id, ask_client=call.asks)
+        try:
+            context_id = lane.session(self.engine)
+        except EngineError as error:
+            self._finish(call, error=error)
+            return
+        params = tool_run.send_params(call.name, call.arguments, context_id=context_id, ask_client=call.asks)
         try:
             task = self.engine.send(params, self.caller.profile, self.holder, title=lane.title)
         except EngineError as error:

@@ -6673,8 +6673,8 @@ msgid "List, show and export the sessions Tureen keeps"
 msgstr "Tureen’in tuttuğu oturumları listele, göster ve dışa aktar"
 
 #: src/cli/history.py
-msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
-msgstr "Tureen’in tuttuğu oturumlar: pencerenin gösterdiği geçmiş ve komutların yaptıkları olan etkinlik."
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands and MCP clients did."
+msgstr "Tureen’in tuttuğu oturumlar: pencerenin gösterdiği geçmiş ve komutların ve MCP istemcilerinin yaptıkları olan etkinlik."
 
 #: src/cli/history.py
 msgid "List the sessions, newest first"
@@ -6685,8 +6685,8 @@ msgid "List the sessions of the history, newest first: the id that show, export 
 msgstr "Geçmişteki oturumları en yeniden başlayarak listele: show, export ve chat --continue komutlarının aldığı kimlik, her birinin ne zaman başladığı, türü ve başlığı."
 
 #: src/cli/history.py
-msgid "List what commands did instead, their tool runs among them"
-msgstr "Bunun yerine komutların yaptıklarını, araç çalıştırmaları dahil listele"
+msgid "List what commands and MCP clients did instead, their tool runs among them"
+msgstr "Bunun yerine komutların ve MCP istemcilerinin yaptıklarını, araç çalıştırmaları dahil listele"
 
 #: src/cli/history.py
 msgid "KIND"
@@ -6791,6 +6791,10 @@ msgstr "Geçmişte"
 #: src/cli/history.py
 msgid "In the activity: made by a command"
 msgstr "Etkinlikte: bir komut oluşturdu"
+
+#: src/cli/history.py
+msgid "In the activity: made by an MCP client"
+msgstr "Etkinlikte: bir MCP istemcisi oluşturdu"
 
 #: src/cli/history.py
 msgid "Started {0}, last active {1}"
@@ -7172,6 +7176,7 @@ msgstr "{0} eklendi."
 msgid "{0} was not added: {1}"
 msgstr "{0} eklenmedi: {1}"
 
+#: src/activity_window.py
 #: src/cli/collections.py
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
@@ -7570,6 +7575,21 @@ msgstr "Bir komuttan"
 #: src/activity_window.py
 msgid "From an MCP client"
 msgstr "Bir MCP istemcisinden"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "{0} call"
+msgid_plural "{0} calls"
+msgstr[0] "{0} çağrı"
+msgstr[1] "{0} çağrı"
+
+#: src/activity_window.py
+msgid "waiting for the client’s user"
+msgstr "istemcinin kullanıcısını bekliyor"
+
+#: src/widgets/answering.py
+msgid "The MCP client asks its own user; only the client can answer."
+msgstr "MCP istemcisi kendi kullanıcısına soruyor; yalnızca istemci yanıtlayabilir."
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

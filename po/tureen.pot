@@ -6501,7 +6501,7 @@ msgid "List, show and export the sessions Tureen keeps"
 msgstr ""
 
 #: src/cli/history.py
-msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands and MCP clients did."
 msgstr ""
 
 #: src/cli/history.py
@@ -6513,7 +6513,7 @@ msgid "List the sessions of the history, newest first: the id that show, export 
 msgstr ""
 
 #: src/cli/history.py
-msgid "List what commands did instead, their tool runs among them"
+msgid "List what commands and MCP clients did instead, their tool runs among them"
 msgstr ""
 
 #: src/cli/history.py
@@ -6618,6 +6618,10 @@ msgstr ""
 
 #: src/cli/history.py
 msgid "In the activity: made by a command"
+msgstr ""
+
+#: src/cli/history.py
+msgid "In the activity: made by an MCP client"
 msgstr ""
 
 #: src/cli/history.py
@@ -7000,6 +7004,7 @@ msgstr ""
 msgid "{0} was not added: {1}"
 msgstr ""
 
+#: src/activity_window.py
 #: src/cli/collections.py
 msgid "{0}: {1}"
 msgstr ""
@@ -7397,6 +7402,21 @@ msgstr ""
 
 #: src/activity_window.py
 msgid "From an MCP client"
+msgstr ""
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "{0} call"
+msgid_plural "{0} calls"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/activity_window.py
+msgid "waiting for the client’s user"
+msgstr ""
+
+#: src/widgets/answering.py
+msgid "The MCP client asks its own user; only the client can answer."
 msgstr ""
 
 #: src/activity_window.py

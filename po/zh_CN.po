@@ -6505,8 +6505,8 @@ msgid "List, show and export the sessions Tureen keeps"
 msgstr "列出、显示和导出 Tureen 保存的会话"
 
 #: src/cli/history.py
-msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
-msgstr "Tureen 保存的会话：窗口显示的历史记录，以及活动，即命令所做的事情。"
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands and MCP clients did."
+msgstr "Tureen 保存的会话：窗口显示的历史记录，以及活动，即命令和 MCP 客户端所做的事情。"
 
 #: src/cli/history.py
 msgid "List the sessions, newest first"
@@ -6517,8 +6517,8 @@ msgid "List the sessions of the history, newest first: the id that show, export 
 msgstr "列出历史记录中的会话，最新的在前：show、export 和 chat --continue 接受的 ID、每个会话的开始时间、类型和标题。"
 
 #: src/cli/history.py
-msgid "List what commands did instead, their tool runs among them"
-msgstr "改为列出命令所做的事情，包括其工具运行"
+msgid "List what commands and MCP clients did instead, their tool runs among them"
+msgstr "改为列出命令和 MCP 客户端所做的事情，包括其工具运行"
 
 #: src/cli/history.py
 msgid "KIND"
@@ -6623,6 +6623,10 @@ msgstr "在历史记录中"
 #: src/cli/history.py
 msgid "In the activity: made by a command"
 msgstr "在活动中：由命令创建"
+
+#: src/cli/history.py
+msgid "In the activity: made by an MCP client"
+msgstr "在活动中：由 MCP 客户端创建"
 
 #: src/cli/history.py
 msgid "Started {0}, last active {1}"
@@ -7004,6 +7008,7 @@ msgstr "已添加 {0}。"
 msgid "{0} was not added: {1}"
 msgstr "{0} 未添加：{1}"
 
+#: src/activity_window.py
 #: src/cli/collections.py
 msgid "{0}: {1}"
 msgstr "{0}：{1}"
@@ -7401,6 +7406,20 @@ msgstr "来自命令"
 #: src/activity_window.py
 msgid "From an MCP client"
 msgstr "来自 MCP 客户端"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "{0} call"
+msgid_plural "{0} calls"
+msgstr[0] "{0} 次调用"
+
+#: src/activity_window.py
+msgid "waiting for the client’s user"
+msgstr "等待客户端的用户"
+
+#: src/widgets/answering.py
+msgid "The MCP client asks its own user; only the client can answer."
+msgstr "MCP 客户端会询问其自己的用户；只有该客户端可以回答。"
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."

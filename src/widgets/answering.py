@@ -11,7 +11,8 @@ run's last stretch has its answer, then all are sent as one resume. One answer i
 question has its picker (`role_picker.Pickers`), kept while it waits.
 
 Who may answer is the engine's (WP-108): a window may answer any run, so the view only says when its buttons may be
-pressed (`may_answer`), and what the engine refuses is said in words."""
+pressed (`may_answer`), and what the engine refuses is said in words. A run whose outside client asks its own user
+(WP-137, `asks_client`) is the client's alone to answer: its card offers no answer, and says so."""
 from gettext import gettext as _
 import uuid
 from typing import Callable, Optional
@@ -45,6 +46,11 @@ def open_questions(reader):
 def paused(reader):
     """The pause a waiting run's last stretch asks to be carried on from, or None."""
     return next((item for item in open_questions(reader) if item.fields.get('reason') == ev.PAUSED), None)
+
+
+def asks_client(reader) -> bool:
+    """Whether a run's outside client asks its own user what the run asks (WP-137): only that client answers it."""
+    return rec.asks_client(reader.root.fields.get('request'))
 
 
 def waits(reader) -> bool:
@@ -92,8 +98,8 @@ class Answering:
         """Whether a waiting run's questions may be answered from here now: it is the session's newest and waiting,
         and no answer is in flight. Its generation need not have been read yet (`answer` holds what is given)."""
         reader = self.newest()
-        return (reader is not None and reader.task_id == task_id and waits(reader) and not self.answering
-                and not self.blocked())
+        return (reader is not None and reader.task_id == task_id and waits(reader) and not asks_client(reader)
+                and not self.answering and not self.blocked())
 
     def read_generation(self, task_id):
         """The generation a waiting run has as the view draws it, read each time it starts to wait; one that could
@@ -267,6 +273,10 @@ class Answering:
         said = {'ready': self.may_answer(row.task_id), 'note': note, **self.chosen(row)}
         if executors(row.fields):
             said.update(self.asked(row, reader))
+        if asks_client(reader) and row.fields.get('state') == rd.OPEN and not row.fields.get('ended'):
+            # Not ours to answer: no answer is offered, and the card says who answers.
+            said.update(offer=False, note='\n'.join(text for text in (
+                _('The MCP client asks its own user; only the client can answer.'), note) if text))
         return said
 
     def close(self):

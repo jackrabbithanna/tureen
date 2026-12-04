@@ -1166,6 +1166,52 @@ class SessionTests(McpCase):
         self.assertEqual(len(self.handles['kit_take'].read), 1)
 
 
+    def moved_to_the_history(self, session_id):
+        """The session moved out of the activity, as a keep in the history would move it: written in the store, since
+        `sessions/update` moves a command's session alone."""
+        with self.db.runs._get_conn() as conn:
+            conn.execute("UPDATE sessions SET origin='window' WHERE id=?", (session_id,))
+            conn.commit()
+
+    def test_a_session_deleted_or_moved_out_of_the_activity_takes_no_more_calls(self):
+        client = self.client(name='Editor')
+        self.assertFalse(client.tool('kit_read', {'key': 'a'})['result']['isError'])
+        first = self.newest()['session_id']
+        self.engine.delete_session({'contextId': first})
+        self.assertFalse(client.tool('kit_read', {'key': 'b'})['result']['isError'])
+        second = self.newest()['session_id']
+        self.assertNotEqual(second, first)
+        self.assertEqual(self.session_of(self.newest()['id'])['title'], 'MCP: Editor')
+        self.assertIsNone(self.db.runs.get_session(first))
+        self.moved_to_the_history(second)
+        self.assertFalse(client.tool('kit_read', {'key': 'c'})['result']['isError'])
+        third = self.newest()['session_id']
+        self.assertNotIn(third, (first, second))
+        self.assertEqual(self.session_of(self.newest()['id'])['origin'], 'mcp')
+        self.assertEqual(self.session_of(self.newest()['id'])['title'], 'MCP: Editor')
+        # The kept session is left as it was: its one run, and no other.
+        self.assertEqual(self.db.runs.list_runs(session_id=second)[1], 1)
+        self.assertFalse(client.tool('kit_read', {'key': 'd'})['result']['isError'])
+        self.assertEqual(self.newest()['session_id'], third)
+
+    def test_a_call_running_as_its_session_leaves_the_activity_ends_in_it_and_the_next_starts_another(self):
+        client = self.client(name='Editor')
+        waiting = self.kit['kit_wait']
+        held = client.request('tools/call', {'name': 'kit_wait', 'arguments': {}})
+        self.assertTrue(waiting.reached.wait(WAIT))
+        later = client.request('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}})
+        client.barrier()
+        running = self.newest()
+        self.moved_to_the_history(running['session_id'])
+        waiting.release()
+        self.assertEqual(words(client.answer(held)), 'released')
+        self.assertFalse(client.answer(later)['result']['isError'])
+        self.assertEqual(self.db.runs.get_run(running['id'])['session_id'], running['session_id'])
+        self.assertEqual(self.db.runs.get_run(running['id'])['state'], rec.COMPLETED)
+        self.assertNotEqual(self.newest()['session_id'], running['session_id'])
+        self.assertEqual(self.db.runs.list_runs(session_id=running['session_id'])[1], 1)
+
+
 class LimitTests(McpCase):
     """The `mcp` profile's limits count across a session's calls, each of which is a run."""
 
@@ -1603,6 +1649,19 @@ class NamedSessionTests(SecondForm, McpCase):
         self.assertFalse(self.client(name='Other').tool('kit_read', {'key': 'd'})['result']['isError'])
         self.assertNotEqual(self.session()['id'], first['id'])
         self.assertEqual(self.session()['title'], 'MCP: Other')
+
+    def test_the_daemon_s_log_names_each_client_once_at_its_first_request(self):
+        with self.assertLogs('src.mcp.server', 'INFO') as logged:
+            one, two = self.client(name='Edi\x1btor'), self.client(name='Edi\x1btor')
+            one.result('tools/list')
+            self.assertFalse(two.tool('kit_read', {'key': 'a'})['result']['isError'])
+            one.barrier()
+            unnamed = self.client(name=None)
+            unnamed.barrier()
+            unnamed.result('tools/list')
+        self.assertEqual([line for line in logged.output if 'MCP client' in line],
+                         ['INFO:src.mcp.server:MCP client Edi\ufffdtor 1.0, revision 2026-07-28 (second form)',
+                          'INFO:src.mcp.server:An unnamed MCP client, revision 2026-07-28 (second form)'])
 
     def test_a_handle_from_one_connection_resolves_on_another_of_the_same_name(self):
         one, two = self.client(name='Editor'), self.client(name='Editor')

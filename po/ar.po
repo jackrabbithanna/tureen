@@ -6632,8 +6632,8 @@ msgid "List, show and export the sessions Tureen keeps"
 msgstr "اعرض جلسات Tureen المحفوظة واعرض تفاصيلها وصدّرها"
 
 #: src/cli/history.py
-msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands did."
-msgstr "الجلسات التي يحفظها Tureen: السجل الذي تعرضه النافذة، والنشاط، أي ما فعلته الأوامر."
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands and MCP clients did."
+msgstr "الجلسات التي يحفظها Tureen: السجل الذي تعرضه النافذة، والنشاط، أي ما فعلته الأوامر وعملاء MCP."
 
 #: src/cli/history.py
 msgid "List the sessions, newest first"
@@ -6644,8 +6644,8 @@ msgid "List the sessions of the history, newest first: the id that show, export 
 msgstr "اعرض جلسات السجل، الأحدث أولًا: المعرّف الذي تأخذه show وexport وchat --continue، ومتى بدأت كل جلسة، ونوعها، وعنوانها."
 
 #: src/cli/history.py
-msgid "List what commands did instead, their tool runs among them"
-msgstr "اعرض بدلًا من ذلك ما فعلته الأوامر، ومنها تشغيلات الأدوات"
+msgid "List what commands and MCP clients did instead, their tool runs among them"
+msgstr "اعرض بدلًا من ذلك ما فعلته الأوامر وعملاء MCP، ومنها تشغيلات الأدوات"
 
 #: src/cli/history.py
 msgid "KIND"
@@ -6750,6 +6750,10 @@ msgstr "في السجل"
 #: src/cli/history.py
 msgid "In the activity: made by a command"
 msgstr "في النشاط: أنشأه أمر"
+
+#: src/cli/history.py
+msgid "In the activity: made by an MCP client"
+msgstr "في النشاط: أنشأه عميل MCP"
 
 #: src/cli/history.py
 msgid "Started {0}, last active {1}"
@@ -7131,6 +7135,7 @@ msgstr "أُضيف {0}."
 msgid "{0} was not added: {1}"
 msgstr "لم يُضف {0}: {1}"
 
+#: src/activity_window.py
 #: src/cli/collections.py
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
@@ -7533,6 +7538,25 @@ msgstr "من أمر"
 #: src/activity_window.py
 msgid "From an MCP client"
 msgstr "من عميل MCP"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "{0} call"
+msgid_plural "{0} calls"
+msgstr[0] "{0} استدعاء"
+msgstr[1] "استدعاء واحد ({0})"
+msgstr[2] "استدعاءان ({0})"
+msgstr[3] "{0} استدعاءات"
+msgstr[4] "{0} استدعاءً"
+msgstr[5] "{0} استدعاء"
+
+#: src/activity_window.py
+msgid "waiting for the client’s user"
+msgstr "بانتظار مستخدم العميل"
+
+#: src/widgets/answering.py
+msgid "The MCP client asks its own user; only the client can answer."
+msgstr "يسأل عميل MCP مستخدمه بنفسه؛ لا يجيب إلا العميل."
 
 #: src/activity_window.py
 msgid "Kept for ever: nothing here is removed by its age."
