@@ -32,7 +32,9 @@ jobs:
       - name: Install GNOME SDK
         run: |
           flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user --noninteractive flathub org.gnome.Sdk//51 org.gnome.Platform//51
+          # Without static deltas: Flathub's CDN served their superblocks as HTTP 503 for hours on 2026-12-04.
+          flatpak install --user --noninteractive --no-static-deltas flathub org.gnome.Sdk//51 org.gnome.Platform//51 ||
+            (sleep 60 && flatpak install --user --noninteractive --no-static-deltas flathub org.gnome.Sdk//51 org.gnome.Platform//51)
       - name: Build and test
         run: |
           flatpak-builder --user --force-clean --disable-rofiles-fuse _flatpak io.github.jackrabbithanna.Tureen.json
