@@ -254,6 +254,7 @@ class _Connection:
         self.closed = threading.Event()
         self.reason = ''
         self.detach: Optional[Callable[[], None]] = None
+        self.answered = threading.Event()  # `initialize` is answered: its notices may go
         self.reader = threading.Thread(target=self._read, name=f'TureenSocketReader{number}', daemon=True)
         self.writer = threading.Thread(target=self._write, name=f'TureenSocketWriter{number}', daemon=True)
 
@@ -393,13 +394,20 @@ class _Connection:
         self.caller = caller
         log.info('Connection %s is %s %s (%s)%s', self.number, caller.name, caller.version, caller.kind,
                  ', marked' if caller.marked else '')
-        self.send(wire.response(message.id, result))
+        # Attached before it is answered, so that a client is told of every change made once it has its answer;
+        # what it is told waits for the answer, which comes first.
         try:
             self.detach = self.server.service.attached(caller, self._notice, self.close)
         except Exception:
             log.exception('A connection could not be attached')
+        finally:
+            try:
+                self.send(wire.response(message.id, result))
+            finally:
+                self.answered.set()
 
     def _notice(self, method: str, params: Any) -> bool:
+        self.answered.wait()
         return self.send(wire.notification(method, params))
 
     def _refusal(self, message) -> Optional[EngineError]:

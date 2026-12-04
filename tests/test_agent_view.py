@@ -1475,17 +1475,18 @@ class GuardTests(AgentCase):
         row = guards.removers[(host, odd)].get_ancestor(Adw.ActionRow)
         self.assertEqual((row.get_title(), row.get_subtitle(), row.get_use_markup()), (odd, self.host['name'], False))
         # A host's every model, checked and checked off.
-        pump_until(lambda: host in guards.whole and guards.whole[host].get_sensitive(), timeout=WAIT)
-        self.check(guards.whole[host])
+        self.check(lambda: guards.whole.get(host))
         pump_until(lambda: {'hostId': host, 'model': None} in (self.session_settings(tab).get('allowedModels') or ()),
                    timeout=WAIT)
         pump_until(lambda: guards.whole[host].get_active() and not guards._busy and not guards._jobs, timeout=WAIT)
-        self.check(guards.whole[host])
+        self.check(lambda: guards.whole.get(host))
         pump_until(lambda: {'hostId': host, 'model': None} not in (self.session_settings(tab).get('allowedModels')
                                                                    or ()), timeout=WAIT)
         # Removed, and added again.
-        pump_until(lambda: (host, odd) in guards.removers and not guards._busy and not guards._jobs, timeout=WAIT)
-        self.click(guards.removers[(host, odd)])
+        pump_until(lambda: (host, odd) in guards.removers and not guards._busy and not guards._jobs
+                   and guards.removers[(host, odd)].get_mapped() and guards.removers[(host, odd)].get_sensitive(),
+                   timeout=WAIT)
+        guards.removers[(host, odd)].emit('clicked')  # the one on screen now: the rows are drawn after each read
         allowed()
         pick(guards.adding, self.host['name'], odd)
         self.click(guards.add_button)
@@ -1556,9 +1557,7 @@ class GuardTests(AgentCase):
         self.assertEqual(self.runtime.engine.list_allowed_models(
             {'profile': 'agent', 'contextId': tab.strategy.chat_id})['applies'], [])
         # A whole host checked again lets it.
-        pump_until(lambda: self.host['id'] in tab.guards.whole and tab.guards.whole[self.host['id']].get_sensitive(),
-                   timeout=WAIT)
-        self.check(tab.guards.whole[self.host['id']])
+        self.check(lambda: tab.guards.whole.get(self.host['id']))
         pump_until(lambda: self.session_settings(tab).get('allowedModels') == [
             {'hostId': self.host['id'], 'model': None}], timeout=WAIT)
         pump_until(lambda: tab.guards.whole[self.host['id']].get_active(), timeout=WAIT)
@@ -1653,9 +1652,11 @@ class GuardTests(AgentCase):
         self.assertEqual(task['status']['state'], rec.COMPLETED)
 
     def check(self, button):
-        """A check button as the person meets it: on screen and sensitive, then activated."""
-        pump_until(lambda: button.get_mapped() and button.get_sensitive(), timeout=WAIT)
-        button.activate()
+        """A check button as the person meets it: on screen and sensitive, then activated. `button` may be a function
+        giving it: the guards' rows are drawn again after each read, so the one on screen is looked up as it is met."""
+        found = button if callable(button) else lambda: button
+        pump_until(lambda: found() is not None and found().get_mapped() and found().get_sensitive(), timeout=WAIT)
+        found().activate()
 
     def click_expander(self, expander):
         expander.set_expanded(True)

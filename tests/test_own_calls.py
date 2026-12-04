@@ -526,8 +526,7 @@ class RuleCallTests(OwnCase):
                     self.engine.list_rules(params)
 
     def test_a_rule_deleted_is_told_and_gone_and_an_unknown_one_is_no_error(self):
-        notices = []
-        self.engine.listen_changes(notices.append)
+        notices = engine_modes.heard(self.engine, WAIT)  # setUp's adds told before
         self.assertEqual(self.call('delete_rule', {'id': str(self.site)}), {'deleted': True})
         until(lambda: notices, WAIT)
         self.assertEqual(notices, [{'method': own.SETTINGS_CHANGED, 'params': {'rules': [str(self.site)]}}])

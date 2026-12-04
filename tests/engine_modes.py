@@ -13,9 +13,12 @@ its test no longer holds its mark, as when a listed test is rewritten so that it
 import os
 import shutil
 import tempfile
+import threading
 import unittest
+import uuid
 
 from src.engine import client as client_module
+from src.engine import own
 from src.engine.calls import EngineService
 from src.engine.client import EngineClient
 from src.engine.connection import Connection, hello
@@ -73,6 +76,26 @@ class OverSocket:
         self.addCleanup(made.close)
         self.engine = SocketEngine(engine, made)
         return runtime
+
+
+def heard(engine, wait: float) -> list:
+    """The engine's change notices from now on, in the list returned. A write made before (a setUp's) may still be
+    on its way over the socket, so a fence is told after it, and only what comes after the fence is kept: the
+    notices of a connection come in the order they were told."""
+    fence = {'method': own.SETTINGS_CHANGED, 'params': {'keys': [f'test.fence.{uuid.uuid4()}']}}
+    found: list = []
+    passed = threading.Event()
+
+    def deliver(notice):
+        if passed.is_set():
+            found.append(notice)
+        elif notice == fence:
+            passed.set()
+    engine.listen_changes(deliver)
+    engine._changed(fence['method'], fence['params'])
+    if not passed.wait(wait):
+        raise AssertionError('The fence was not told')
+    return found
 
 
 def cases(namespace, base):

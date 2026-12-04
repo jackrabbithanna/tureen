@@ -579,6 +579,25 @@ class StreamTests(ServerCase):
             return type(error)
         return None
 
+    def test_a_connection_is_told_every_change_made_once_it_is_answered_and_its_answer_comes_first(self):
+        attach = EngineService.attached
+
+        def slow(service, *args):  # the reader's thread, put aside as it attaches; a change is told meanwhile
+            time.sleep(0.3)
+            made = attach(service, *args)
+            self.engine._changed(own.HOSTS_CHANGED, {'hostIds': ['during']})
+            return made
+        told: list = []
+        with mock.patch.object(EngineService, 'attached', slow):
+            client = self.client()
+            raw = self.raw()
+            self.assertIn('result', raw.initialize())
+        client.on(own.HOSTS_CHANGED, told.append)
+        self.engine._changed(own.HOSTS_CHANGED, {'hostIds': ['after']})
+        until(lambda: {'hostIds': ['after']} in told)
+        self.assertEqual(raw.answer(), wire.notification(own.HOSTS_CHANGED, {'hostIds': ['during']}))
+        self.checker.assertClean(self)
+
     def test_every_connection_is_told_when_a_run_is_added_or_changes(self):
         told: list = [[], []]
         clients = [self.client(), self.client('command')]

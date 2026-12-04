@@ -701,7 +701,9 @@ class EarlyStopTests(CollectionCase):
 
         def shown(progress, ready, total):
             show(progress, ready, total)  # written, and failed
-            fire(signal.SIGHUP)
+            # Once the build has begun both its embedding jobs: a stop while it prepares rightly begins no more.
+            if len([state for state in self.job_states() if state not in collections.ENDED]) == 2:
+                fire(signal.SIGHUP)
         with patch.object(collections.Progress, 'show', shown):
             status, out, _err = self.tureen('collections', 'build', 'Notes', err=Gone())
         self.assertEqual((status, out), (128 + signal.SIGHUP, ''))
