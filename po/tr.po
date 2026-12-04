@@ -1079,10 +1079,6 @@ msgstr "Bu oturum mevcut değil"
 msgid "This session cannot be opened"
 msgstr "Bu oturum açılamıyor"
 
-#: src/window.py
-msgid "This session was made by a command. Read it with tureen history show {0}"
-msgstr "Bu oturumu bir komut oluşturdu. tureen history show {0} ile okuyun"
-
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -7440,3 +7436,63 @@ msgstr "Önceki çalışma modelin bağlamına sığacak şekilde özetlenemedi:
 #: src/widgets/timeline.py
 msgid "The summary was cut off at its length limit."
 msgstr "Özet, uzunluk sınırında kesildi."
+
+#: src/activity_window.py
+#: src/activity_window.ui
+#: src/window.ui
+msgid "Activity"
+msgstr "Etkinlik"
+
+#: src/activity_window.py
+msgid "Tool Run"
+msgstr "Araç Çalıştırması"
+
+#: src/activity_window.py
+msgid "Agent Run"
+msgstr "Ajan Çalıştırması"
+
+#: src/activity_window.py
+msgid "From a command"
+msgstr "Bir komuttan"
+
+#: src/activity_window.py
+msgid "Kept for ever: nothing here is removed by its age."
+msgstr "Sonsuza dek tutulur: buradaki hiçbir şey eskiliği yüzünden kaldırılmaz."
+
+#: src/activity_window.py
+msgid "Keep in History"
+msgstr "Geçmişte Tut"
+
+#: src/activity_window.py
+msgid "Kept in the history"
+msgstr "Geçmişte tutuldu"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "The activity could not be read: {0}"
+msgstr "Etkinlik okunamadı: {0}"
+
+#: src/run_words.py
+msgid "cost not known"
+msgstr "maliyet bilinmiyor"
+
+#: src/run_words.py
+msgid "no cost"
+msgstr "maliyet yok"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}, and some cost not known"
+msgstr "${0}, ve bazı maliyetler bilinmiyor"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}"
+msgstr "${0}"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "Kept for {0} day after it was last active, then removed."
+msgid_plural "Kept for {0} days after it was last active, then removed."
+msgstr[0] "Son etkinliğinden sonra {0} gün tutulur, sonra kaldırılır."
+msgstr[1] "Son etkinliğinden sonra {0} gün tutulur, sonra kaldırılır."

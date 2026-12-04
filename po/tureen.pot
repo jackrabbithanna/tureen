@@ -1017,10 +1017,6 @@ msgstr ""
 msgid "This session cannot be opened"
 msgstr ""
 
-#: src/window.py
-msgid "This session was made by a command. Read it with tureen history show {0}"
-msgstr ""
-
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -7268,3 +7264,63 @@ msgstr ""
 #: src/widgets/timeline.py
 msgid "The summary was cut off at its length limit."
 msgstr ""
+
+#: src/activity_window.py
+#: src/activity_window.ui
+#: src/window.ui
+msgid "Activity"
+msgstr ""
+
+#: src/activity_window.py
+msgid "Tool Run"
+msgstr ""
+
+#: src/activity_window.py
+msgid "Agent Run"
+msgstr ""
+
+#: src/activity_window.py
+msgid "From a command"
+msgstr ""
+
+#: src/activity_window.py
+msgid "Kept for ever: nothing here is removed by its age."
+msgstr ""
+
+#: src/activity_window.py
+msgid "Keep in History"
+msgstr ""
+
+#: src/activity_window.py
+msgid "Kept in the history"
+msgstr ""
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "The activity could not be read: {0}"
+msgstr ""
+
+#: src/run_words.py
+msgid "cost not known"
+msgstr ""
+
+#: src/run_words.py
+msgid "no cost"
+msgstr ""
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}, and some cost not known"
+msgstr ""
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}"
+msgstr ""
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "Kept for {0} day after it was last active, then removed."
+msgid_plural "Kept for {0} days after it was last active, then removed."
+msgstr[0] ""
+msgstr[1] ""

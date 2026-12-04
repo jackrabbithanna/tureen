@@ -43,6 +43,20 @@ def tab_session(session, match_uid=None):
                 is_pinned=session['isPinned'], settings=session['settings'], match_uid=match_uid)
 
 
+def delete_question(title, confirmed):
+    """The question a session's delete asks first, the history's and the Activity window's: `confirmed()` once
+    Delete is chosen. Its title, or the word for one, names it."""
+    dialog = Adw.AlertDialog(heading=_('Delete Conversation?'),
+                             body=_('Permanently delete “{0}” and its messages?').format(title or _('Conversation')))
+    dialog.add_response('cancel', _('Cancel'))
+    dialog.add_response('delete', _('Delete'))
+    dialog.set_response_appearance('delete', Adw.ResponseAppearance.DESTRUCTIVE)
+    dialog.set_default_response('cancel')
+    dialog.set_close_response('cancel')
+    dialog.connect('response', lambda d, choice: confirmed() if choice == 'delete' else None)
+    return dialog
+
+
 @Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/window.ui')
 class TureenWindow(Adw.ApplicationWindow):
     __gtype_name__ = 'TureenWindow'
@@ -103,6 +117,8 @@ class TureenWindow(Adw.ApplicationWindow):
         self._failed_calls = []
         self.model_managers = []
         self.preferences = None
+        # The Activity window, while it is open: one at a time.
+        self.activity = None
         from .widgets.history_sidebar import HistorySidebar
         self._sidebar_menu = Gio.Menu()
         for section in self.sections.values():
@@ -239,6 +255,8 @@ class TureenWindow(Adw.ApplicationWindow):
                 dialog.force_close()
         if self.preferences is not None:
             self.preferences.force_close()
+        if self.activity is not None:
+            self.activity.close()
         GLib.timeout_add(50, self._poll_shutdown)
 
     def _calls_made(self):
@@ -465,6 +483,7 @@ class TureenWindow(Adw.ApplicationWindow):
                    ('manage_hosts', self.on_manage_hosts),
                    ('manage_models', self.on_manage_models),
                    ('preferences', self.show_preferences),
+                   ('activity', lambda *args: self.show_activity()),
                    ('close_tab', self.close_selected_tab),
                    ('next_tab', lambda *args: self._in_section(lambda s: s.tab_view.select_next_page())),
                    ('previous_tab', lambda *args: self._in_section(lambda s: s.tab_view.select_previous_page())),
@@ -540,6 +559,17 @@ class TureenWindow(Adw.ApplicationWindow):
             self.preferences.connect('closed', self._forget_preferences)
             self.preferences.present(self)
         return self.preferences
+
+    def show_activity(self, session_id=None):
+        """Open the Activity window, or present the one open; with `session_id`, on that session's page. Returns
+        it."""
+        if self.activity is None:
+            from .activity_window import ActivityWindow
+            self.activity = ActivityWindow(self)
+        self.activity.present()
+        if session_id is not None:
+            self.activity.open_session(session_id)
+        return self.activity
 
     def _forget_preferences(self, dialog):
         if self.preferences is dialog:
@@ -791,7 +821,7 @@ class TureenWindow(Adw.ApplicationWindow):
     def open_session(self, chat_id):
         """Open a stored session of any kind by its id, or select its tab if it is open: the one way a link, a
         notification's Open and the `open-session` action show a session, and all they can do. A session there is
-        none of is said in a toast, and one a command made is said where it can be seen (`_activity_session`)."""
+        none of is said in a toast, and one a command made is shown in the Activity window (`_activity_session`)."""
         def read():
             GLib.idle_add(deliver, self.context.engine.get_session({'contextId': chat_id}))
         def deliver(session):
@@ -809,10 +839,8 @@ class TureenWindow(Adw.ApplicationWindow):
         self.context.services.control.submit(read)
 
     def _activity_session(self, session):
-        """A session of the activity record's, a command's: until the Activity window (WP-112) opens it, the toast
-        says where it can be read."""
-        self.say(_('This session was made by a command. Read it with tureen history show {0}').format(
-            session['contextId']))
+        """A session of the activity record's, a command's: the Activity window opens on it."""
+        self.show_activity(session['contextId'])
 
     def say(self, words):
         """A toast of plain words."""
@@ -874,15 +902,8 @@ class TureenWindow(Adw.ApplicationWindow):
 
     def delete_chat(self, chat_id):
         item = self.chat_rows.get(chat_id)
-        dialog = Adw.AlertDialog(heading=_('Delete Conversation?'),
-            body=_('Permanently delete “{0}” and its messages?').format(item.get_title() if item else _('Conversation')))
-        dialog.add_response('cancel', _('Cancel'))
-        dialog.add_response('delete', _('Delete'))
-        dialog.set_response_appearance('delete', Adw.ResponseAppearance.DESTRUCTIVE)
-        dialog.set_default_response('cancel')
-        dialog.set_close_response('cancel')
-        dialog.connect('response', lambda d, choice: self._delete_chat_confirmed(chat_id)
-                       if choice == 'delete' and not self._shutting_down else None)
+        dialog = delete_question(item.get_title() if item else None,
+                                 lambda: self._delete_chat_confirmed(chat_id) if not self._shutting_down else None)
         dialog.present(self)
         return dialog
 

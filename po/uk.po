@@ -1093,10 +1093,6 @@ msgstr "Цього сеансу не існує"
 msgid "This session cannot be opened"
 msgstr "Цей сеанс не можна відкрити"
 
-#: src/window.py
-msgid "This session was made by a command. Read it with tureen history show {0}"
-msgstr "Цей сеанс створила команда. Прочитайте його за допомогою tureen history show {0}"
-
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -7475,3 +7471,64 @@ msgstr "Не вдалося підсумувати попередню робот
 #: src/widgets/timeline.py
 msgid "The summary was cut off at its length limit."
 msgstr "Підсумок обірвався на межі довжини."
+
+#: src/activity_window.py
+#: src/activity_window.ui
+#: src/window.ui
+msgid "Activity"
+msgstr "Активність"
+
+#: src/activity_window.py
+msgid "Tool Run"
+msgstr "Запуск інструмента"
+
+#: src/activity_window.py
+msgid "Agent Run"
+msgstr "Запуск агента"
+
+#: src/activity_window.py
+msgid "From a command"
+msgstr "З команди"
+
+#: src/activity_window.py
+msgid "Kept for ever: nothing here is removed by its age."
+msgstr "Зберігається назавжди: ніщо тут не видаляється через свій вік."
+
+#: src/activity_window.py
+msgid "Keep in History"
+msgstr "Зберегти в історії"
+
+#: src/activity_window.py
+msgid "Kept in the history"
+msgstr "Збережено в історії"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "The activity could not be read: {0}"
+msgstr "Не вдалося прочитати активність: {0}"
+
+#: src/run_words.py
+msgid "cost not known"
+msgstr "вартість невідома"
+
+#: src/run_words.py
+msgid "no cost"
+msgstr "без витрат"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}, and some cost not known"
+msgstr "${0}, і частина вартості невідома"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}"
+msgstr "${0}"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "Kept for {0} day after it was last active, then removed."
+msgid_plural "Kept for {0} days after it was last active, then removed."
+msgstr[0] "Зберігається {0} день після останньої активності, потім видаляється."
+msgstr[1] "Зберігається {0} дні після останньої активності, потім видаляється."
+msgstr[2] "Зберігається {0} днів після останньої активності, потім видаляється."

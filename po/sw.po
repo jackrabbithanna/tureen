@@ -1096,10 +1096,6 @@ msgstr "Kipindi hiki hakipo"
 msgid "This session cannot be opened"
 msgstr "Kipindi hiki hakiwezi kufunguliwa"
 
-#: src/window.py
-msgid "This session was made by a command. Read it with tureen history show {0}"
-msgstr "Kipindi hiki kiliundwa na amri. Kisome kwa tureen history show {0}"
-
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -7479,3 +7475,63 @@ msgstr "Kazi ya awali haikuweza kufupishwa ili itoshee muktadha wa modeli: hata 
 #: src/widgets/timeline.py
 msgid "The summary was cut off at its length limit."
 msgstr "Muhtasari ulikatika kwenye kikomo chake cha urefu."
+
+#: src/activity_window.py
+#: src/activity_window.ui
+#: src/window.ui
+msgid "Activity"
+msgstr "Shughuli"
+
+#: src/activity_window.py
+msgid "Tool Run"
+msgstr "Uendeshaji wa Zana"
+
+#: src/activity_window.py
+msgid "Agent Run"
+msgstr "Uendeshaji wa Wakala"
+
+#: src/activity_window.py
+msgid "From a command"
+msgstr "Kutoka kwa amri"
+
+#: src/activity_window.py
+msgid "Kept for ever: nothing here is removed by its age."
+msgstr "Huhifadhiwa milele: hakuna kitu hapa kinachoondolewa kwa sababu ya umri wake."
+
+#: src/activity_window.py
+msgid "Keep in History"
+msgstr "Hifadhi katika Historia"
+
+#: src/activity_window.py
+msgid "Kept in the history"
+msgstr "Imehifadhiwa katika historia"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "The activity could not be read: {0}"
+msgstr "Shughuli haikuweza kusomwa: {0}"
+
+#: src/run_words.py
+msgid "cost not known"
+msgstr "gharama haijulikani"
+
+#: src/run_words.py
+msgid "no cost"
+msgstr "hakuna gharama"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}, and some cost not known"
+msgstr "${0}, na baadhi ya gharama haijulikani"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}"
+msgstr "${0}"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "Kept for {0} day after it was last active, then removed."
+msgid_plural "Kept for {0} days after it was last active, then removed."
+msgstr[0] "Huhifadhiwa kwa siku {0} baada ya shughuli yake ya mwisho, kisha huondolewa."
+msgstr[1] "Huhifadhiwa kwa siku {0} baada ya shughuli yake ya mwisho, kisha huondolewa."

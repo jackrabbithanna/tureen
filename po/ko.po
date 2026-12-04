@@ -1019,10 +1019,6 @@ msgstr "이 세션은 존재하지 않습니다"
 msgid "This session cannot be opened"
 msgstr "이 세션을 열 수 없습니다"
 
-#: src/window.py
-msgid "This session was made by a command. Read it with tureen history show {0}"
-msgstr "이 세션은 명령이 만들었습니다. tureen history show {0}(으)로 읽으세요"
-
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -7286,3 +7282,62 @@ msgstr "이전 작업을 모델의 컨텍스트에 맞게 요약하지 못했습
 #: src/widgets/timeline.py
 msgid "The summary was cut off at its length limit."
 msgstr "요약이 길이 제한에서 잘렸습니다."
+
+#: src/activity_window.py
+#: src/activity_window.ui
+#: src/window.ui
+msgid "Activity"
+msgstr "활동"
+
+#: src/activity_window.py
+msgid "Tool Run"
+msgstr "도구 실행"
+
+#: src/activity_window.py
+msgid "Agent Run"
+msgstr "에이전트 실행"
+
+#: src/activity_window.py
+msgid "From a command"
+msgstr "명령에서"
+
+#: src/activity_window.py
+msgid "Kept for ever: nothing here is removed by its age."
+msgstr "영구 보관: 여기 있는 것은 오래되었다고 제거되지 않습니다."
+
+#: src/activity_window.py
+msgid "Keep in History"
+msgstr "기록에 보관"
+
+#: src/activity_window.py
+msgid "Kept in the history"
+msgstr "기록에 보관됨"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "The activity could not be read: {0}"
+msgstr "활동을 읽을 수 없습니다: {0}"
+
+#: src/run_words.py
+msgid "cost not known"
+msgstr "비용 알 수 없음"
+
+#: src/run_words.py
+msgid "no cost"
+msgstr "비용 없음"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}, and some cost not known"
+msgstr "${0}, 일부 비용은 알 수 없음"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}"
+msgstr "${0}"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "Kept for {0} day after it was last active, then removed."
+msgid_plural "Kept for {0} days after it was last active, then removed."
+msgstr[0] "마지막 활동 후 {0}일 동안 보관된 뒤 제거됩니다."

@@ -1356,7 +1356,7 @@ class GuardTests(AgentCase):
         self.settled(tab)
         self.assertEqual(self.shapes['kit_roled'].models, [(self.host['id'], 'test')])
         # The question ended: its picker is let go, and no longer follows the hosts.
-        pump_until(lambda: tab.role_pickers.made == {}, timeout=WAIT)
+        pump_until(lambda: tab.answers.pickers.made == {}, timeout=WAIT)
         self.assertNotIn(picker._fill_hosts, listeners)
 
     def test_a_stale_role_answer_is_refused_and_the_question_left_to_answer(self):
@@ -1411,7 +1411,7 @@ class GuardTests(AgentCase):
                    and shown.use_button is None and not shown.expires.get_visible(), timeout=WAIT)
         self.assertEqual(self.answers(tab), [{self.rows(tab, tl.INTERRUPT)[-1].fields['interruptId']: None}])
         self.assertEqual(self.shapes['kit_roled'].models, [])
-        pump_until(lambda: tab.role_pickers.made == {}, timeout=WAIT)
+        pump_until(lambda: tab.answers.pickers.made == {}, timeout=WAIT)
 
     def test_the_models_chosen_here_limit_the_session_and_its_next_run_refuses_one_outside_them(self):
         odd = 'z&<b>'  # a name that is no markup

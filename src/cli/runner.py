@@ -340,9 +340,9 @@ class Steps:
         elif kind == ev.TOOL_CALL_END and self.in_place:
             self._place(self._lead(_('calling {0}').format(self._title(calls, event))))
         elif kind == ev.TOOL_CALL_RESULT:
-            from .history import Shown
+            from ..run_words import ending_words
             ending = ((event.get('metadata') or {}).get(ev.TUREEN) or {}).get('ending')
-            self._say(self._lead(_('{0}: {1}').format(self._title(calls, event), Shown.ending_words({'ending': ending}))))
+            self._say(self._lead(_('{0}: {1}').format(self._title(calls, event), ending_words({'ending': ending}))))
             if self.in_place and self.step is not None:
                 self._place(self.step)
 

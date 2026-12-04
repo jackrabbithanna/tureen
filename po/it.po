@@ -1102,10 +1102,6 @@ msgstr "Questa sessione non esiste"
 msgid "This session cannot be opened"
 msgstr "Impossibile aprire questa sessione"
 
-#: src/window.py
-msgid "This session was made by a command. Read it with tureen history show {0}"
-msgstr "Questa sessione è stata creata da un comando. Leggila con tureen history show {0}"
-
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -7487,3 +7483,63 @@ msgstr "Non è stato possibile riassumere il lavoro precedente per farlo stare n
 #: src/widgets/timeline.py
 msgid "The summary was cut off at its length limit."
 msgstr "Il riassunto è stato troncato al suo limite di lunghezza."
+
+#: src/activity_window.py
+#: src/activity_window.ui
+#: src/window.ui
+msgid "Activity"
+msgstr "Attività"
+
+#: src/activity_window.py
+msgid "Tool Run"
+msgstr "Esecuzione di strumento"
+
+#: src/activity_window.py
+msgid "Agent Run"
+msgstr "Esecuzione dell’agente"
+
+#: src/activity_window.py
+msgid "From a command"
+msgstr "Da un comando"
+
+#: src/activity_window.py
+msgid "Kept for ever: nothing here is removed by its age."
+msgstr "Conservata per sempre: nulla qui viene rimosso per la sua età."
+
+#: src/activity_window.py
+msgid "Keep in History"
+msgstr "Conserva nella cronologia"
+
+#: src/activity_window.py
+msgid "Kept in the history"
+msgstr "Conservata nella cronologia"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "The activity could not be read: {0}"
+msgstr "Non è stato possibile leggere l’attività: {0}"
+
+#: src/run_words.py
+msgid "cost not known"
+msgstr "costo non noto"
+
+#: src/run_words.py
+msgid "no cost"
+msgstr "nessun costo"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}, and some cost not known"
+msgstr "${0}, e parte del costo non nota"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}"
+msgstr "${0}"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "Kept for {0} day after it was last active, then removed."
+msgid_plural "Kept for {0} days after it was last active, then removed."
+msgstr[0] "Conservata per {0} giorno dopo l’ultima attività, poi rimossa."
+msgstr[1] "Conservata per {0} giorni dopo l’ultima attività, poi rimossa."

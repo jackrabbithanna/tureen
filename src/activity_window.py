@@ -1,0 +1,456 @@
+"""The Activity window: what commands did (step 4, decisions 8 and 11; UI5), apart from the history.
+
+A window of the application, one at a time, opened from the main menu, and by a link or a notice's Open on a
+command's session (`TureenWindow.open_session`). It lists the activity record's sessions (`sessions/list` by origin,
+`history.ACTIVITY`'s `cli`, a command's tool runs among them), newest made first, a page at a time with Show more:
+each by its title, what ran (its kind, a tool run by its tool's title), from where (its origin, read from the
+session), when it was started, how its newest run ended or where it stands, and what its runs cost, in the words
+`tureen history` uses (`run_words`). A run that waits says so. The list is read again whenever the engine says a
+session was made, changed or removed, or a run moved (the notices the sidebars follow, `WindowLink`).
+
+A row opens its session on a page of its own, read-only, in the shared `Timeline`: nothing is sent from it but an
+answer. A command's run that waits for the window (`--ask-window`, WP-108) shows its question as the large card the
+Agents tab draws, answered the same way (`answering`), the window being a window client; a run that works is
+followed as it goes. Keep in History moves the session to the history (`sessions/update`, origin `cli` to
+`window`), where its section's sidebar lists it; Delete removes it, after the question the history asks.
+
+The foot says how long the activity is kept (`activity.keep_days`, as the sweep reads it for the `cli` profile)."""
+from gettext import gettext as _, ngettext
+import logging
+from types import SimpleNamespace
+
+from gi.repository import Adw, GLib, Gtk, Pango
+
+from .drafts import read_image
+from .engine import reader as rd
+from .engine.reader import SessionReader
+from .history import ACTIVITY, HISTORY, LISTED, display_chat_title
+from .run_words import cost_words, read_runs, spending, state_words, when
+from .settings_registry import KEEP_DAYS
+from .widgets import timeline as tl
+from .widgets.answering import Answering, newest, waits
+from .widgets.approval_card import ApprovalRow
+from .widgets.tool_view import tool_renderers
+
+log = logging.getLogger(__name__)
+
+# How many sessions a page of the list holds, and the most one read may ask for (`own.PAGE_MOST`).
+PAGE = 20
+MOST = 100
+# The activity's origin the list is read by: a command's. An outside client's (`mcp`) is step 5's.
+ORIGIN = ACTIVITY[0]
+# The profile a command's runs resolve their settings for, the activity's keeping among them.
+PROFILE = 'cli'
+# A run's states, as its log reads, in which it may still be stopped.
+LIVE = (rd.NEW, rd.WORKING, rd.WAITING, rd.PENDING)
+
+
+def kind_words(kind, tool_title=None):
+    """What ran, in words: the session's kind, a tool run by its tool's title."""
+    if kind == 'tool':
+        return tool_title or _('Tool Run')
+    return {'chat': _('Chat'), 'decision': _('Decision'), 'image': _('Image'), 'agent': _('Agent Run')}.get(
+        kind, tl.plain(kind))
+
+
+def origin_words(origin):
+    """Where a session came from, in words."""
+    return {ORIGIN: _('From a command')}.get(origin, tl.plain(origin))
+
+
+def kept_words(days):
+    """How long the activity is kept, in words; None when the setting does not read as a number of days."""
+    if isinstance(days, bool) or not isinstance(days, int) or days < 0:
+        return None
+    if days == 0:
+        return _('Kept for ever: nothing here is removed by its age.')
+    return ngettext('Kept for {0} day after it was last active, then removed.',
+                    'Kept for {0} days after it was last active, then removed.', days).format(days)
+
+
+def summary(engine, session):
+    """What the list says of a session, read off the main loop: its record, its runs folded, the newest run's
+    fields and tool, whether it waits, and what its runs cost."""
+    runs = read_runs(engine.read_session, session['contextId'])
+    readers = SessionReader.fold(runs)
+    last = readers[-1] if readers else None
+    known, unknown = None, False
+    for reader in readers:
+        spent, missing = spending(reader)
+        if spent is not None:
+            known = (known or 0) + spent
+        unknown = unknown or missing
+    request = (last.root.fields.get('request') or {}) if last is not None else {}
+    return SimpleNamespace(session=session, fields=last.root.fields if last is not None else None,
+                           tool=request.get('name') if isinstance(request.get('name'), str) else None,
+                           waits=last is not None and waits(last), known=known, unknown=unknown)
+
+
+class ActivityRow(Adw.ActionRow):
+    """A session of the list: its title, what ran, from where, when and its cost under it, and how it ended."""
+
+    def __init__(self, found, tool_title):
+        session = found.session
+        super().__init__(activatable=True, use_markup=False)
+        self.session_id = session['contextId']
+        self.kind = kind_words(session['kind'], tool_title)
+        self.set_title(tl.plain(display_chat_title(session.get('title') or '')) or self.kind)
+        self.words = [self.kind, origin_words(session.get('origin')), when(session.get('createdAt')),
+                      cost_words(found.known, found.unknown)]
+        self.set_subtitle(' · '.join(word for word in self.words if word))
+        self.ending = state_words(found.fields) if found.fields is not None else ''
+        self.waits = found.waits
+        self.state = Gtk.Label(label=self.ending, wrap=True, xalign=1, valign=Gtk.Align.CENTER,
+                               css_classes=['accent' if self.waits else 'dim-label'])
+        self.add_suffix(self.state)
+        self.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+
+
+class SessionPage(Adw.NavigationPage):
+    """A session of the activity, read-only: its timeline, what it is in words, its waiting run's card, and Keep in
+    History and Delete."""
+
+    def __init__(self, window, session_id):
+        super().__init__(title=_('Activity'), tag='session')
+        self.window, self.session_id = window, session_id
+        self.engine, self.context = window.engine, window.context
+        self.session = None
+        self.closed = False
+        self.error = ''
+        self._stopping = False
+        self._shown_state = None
+        view = Adw.ToolbarView()
+        view.add_top_bar(Adw.HeaderBar())
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.facts = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, selectable=True,
+                               margin_start=12, margin_end=12, margin_top=6, css_classes=['dim-label'])
+        renderers = tool_renderers(lambda artifact_id: read_image(self.engine, artifact_id), self._submit,
+                                   self._host_name)
+        self.timeline = tl.Timeline(renderers=renderers, labels=self._labels, vexpand=True,
+                                    row_widgets={tl.INTERRUPT: ApprovalRow})
+        # Closing the page leaves its run as it is: an answer in flight goes on, and nothing is stopped.
+        self.answers = Answering(self.engine, self.context.directory, self.timeline, window.call,
+                                 session=lambda: self.session_id, profile=PROFILE, closing=lambda: False,
+                                 blocked=lambda: self.closed, gone=lambda: self.closed, said=self._said,
+                                 refresh=self._refresh, cancel=self._cancel)
+        self.timeline.connect('answer', lambda _timeline, task_id, interrupt_id, payload:
+                              self.answers.answered(task_id, interrupt_id, payload))
+        self.timeline.connect('stop', lambda *args: self.stop())
+        self.timeline.connect('run-changed', lambda *args: self._run_changed())
+        self.timeline.connect('loaded', lambda *args: self._run_changed())
+        self.notice = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, selectable=True,
+                                margin_start=12, margin_end=12, visible=False, css_classes=['error'])
+        for child in (self.facts, self.timeline, self.notice):
+            box.append(child)
+        view.set_content(box)
+        actions = Gtk.Box(spacing=6, margin_start=12, margin_end=12, margin_top=6, margin_bottom=6)
+        self.keep_button = Gtk.Button(label=_('Keep in History'), visible=False)
+        self.keep_button.connect('clicked', lambda *args: self.keep())
+        self.delete_button = Gtk.Button(label=_('Delete'), css_classes=['destructive-action'])
+        self.delete_button.connect('clicked', lambda *args: self.delete())
+        actions.append(self.keep_button)
+        actions.append(self.delete_button)
+        view.add_bottom_bar(actions)
+        self.set_child(view)
+        self.timeline.open(self.engine, session_id)
+        self._read()
+
+    def _submit(self, work):
+        try:
+            self.context.services.control.submit(work)
+            return True
+        except RuntimeError:
+            return False
+
+    def _host_name(self, host_id):
+        return (self.context.directory.host(host_id) or {}).get('name')
+
+    def _read(self):
+        """The session's record: its title, and whether it may be kept in the history."""
+        def read(session, error):
+            if self.closed:
+                return
+            if error is not None:
+                self._said(str(error))
+            self.session = session
+            if session is not None:
+                self.set_title(tl.plain(display_chat_title(session.get('title') or '')) or _('Activity'))
+            self.keep_button.set_visible(session is not None and session.get('origin') == ORIGIN
+                                         and session.get('kind') in LISTED)
+            self._refresh()
+        self.window.call(lambda: self.engine.get_session({'contextId': self.session_id}), read)
+
+    def _labels(self, row):
+        if row.kind != tl.INTERRUPT:
+            return None
+        session = self.timeline.session
+        reader = session.runs.get(row.task_id) if session is not None else None
+        return self.answers.labels(row, reader) if reader is not None else None
+
+    def _said(self, words):
+        self.error = words
+
+    def _cancel(self, task_id):
+        def stopped(_result, error):
+            if error is not None and not self.closed:
+                self._stopping = False
+                self._refresh()
+        self.window.call(lambda: self.engine.cancel_task({'id': task_id}), stopped)
+
+    def stop(self):
+        """Stop Run on the card: the newest run stopped, as the tab's Stop does."""
+        reader = newest(self.timeline)
+        if reader is None or self._stopping or self.closed or reader.root.fields.get('state') not in LIVE:
+            return
+        self._stopping = True
+        self._cancel(reader.task_id)
+        self._refresh()
+
+    def _run_changed(self):
+        if self.closed:
+            return
+        reader = newest(self.timeline)
+        state = (reader.task_id, reader.root.fields.get('state'), len(reader.root.children)) if reader else None
+        changed = state != self._shown_state
+        self._shown_state = state
+        if changed and reader is not None and waits(reader) and self.timeline.following:
+            self.timeline.go_to_end()  # a question has come: its card is the stretch's last row
+        if reader is None or reader.root.fields.get('state') not in LIVE:
+            self._stopping = False
+        self.answers.moved(reader, changed)
+        self._refresh()
+
+    def facts_words(self):
+        """What the session is, in the list's words: what ran, from where, when, how its newest run ended or where
+        it stands, and what its runs cost."""
+        session = self.session or {}
+        found = self.timeline.session
+        readers = list(found.runs.values()) if found is not None else []
+        reader = newest(self.timeline)
+        known, unknown = None, False
+        for each in readers:
+            spent, missing = spending(each)
+            if spent is not None:
+                known = (known or 0) + spent
+            unknown = unknown or missing
+        request = (reader.root.fields.get('request') or {}) if reader is not None else {}
+        tool = self.context.directory.tool(request.get('name')) if isinstance(request.get('name'), str) else None
+        words = [kind_words(session.get('kind'), tool['title'] if tool else None) if session else '',
+                 origin_words(session.get('origin')) if session else '', when(session.get('createdAt')),
+                 state_words(reader.root.fields) if reader is not None else '', cost_words(known, unknown)]
+        return ' · '.join(word for word in words if word)
+
+    def _refresh(self):
+        if self.closed:
+            return
+        self.timeline.relabel()
+        self.facts.set_text(self.facts_words())
+        self.notice.set_text(self.error)
+        self.notice.set_visible(bool(self.error))
+
+    def keep(self):
+        """Keep in History: the session moved to the history, where its section's sidebar lists it."""
+        def kept(_result, error):
+            if error is not None:
+                if not self.closed:
+                    self._said(str(error))
+                    self._refresh()
+                return
+            self.window.moved_away(self.session_id, _('Kept in the history'))
+            self.window.main.load_history_sidebar()
+        self.window.call(lambda: self.engine.update_session({'contextId': self.session_id, 'origin': HISTORY}),
+                         kept)
+
+    def delete(self):
+        """Delete, once confirmed as the history confirms a delete; the question, for tests."""
+        from .window import delete_question
+        title = self.session.get('title') if self.session else None
+        dialog = delete_question(display_chat_title(title) if title else None, self._delete_confirmed)
+        dialog.present(self.window)
+        return dialog
+
+    def _delete_confirmed(self):
+        if self.closed:
+            return
+
+        def deleted(_result, error):
+            if error is not None:
+                log.warning('A session of the activity could not be deleted: %s', error)
+            self.window.moved_away(self.session_id, None)
+        self.timeline.close()
+        self.window.call(lambda: self.engine.delete_session({'contextId': self.session_id}), deleted)
+
+    def rejoin(self):
+        if not self.closed:
+            self.timeline.rejoin()
+
+    def close(self):
+        if self.closed:
+            return
+        self.closed = True
+        self.timeline.close()
+        self.answers.close()
+
+
+@Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/activity_window.ui')
+class ActivityWindow(Adw.Window):
+    """See the module. Made by the main window (`TureenWindow.show_activity`), with its context and engine."""
+    __gtype_name__ = 'TureenActivityWindow'
+
+    toasts = Gtk.Template.Child()
+    navigation = Gtk.Template.Child()
+    stack = Gtk.Template.Child()
+    rows = Gtk.Template.Child()
+    more = Gtk.Template.Child()
+    failure = Gtk.Template.Child()
+    retention = Gtk.Template.Child()
+
+    def __init__(self, main, **kwargs):
+        super().__init__(application=main.get_application(), **kwargs)
+        self.main, self.context, self.engine = main, main.context, main.context.engine
+        self.closed = False
+        # The rows shown, in order, and where the next page starts (None: there is none).
+        self.shown = []
+        self._cursor = None
+        # One read of the list at a time: a reload asked during one is made after it.
+        self._reading = False
+        self._again = False
+        self.page = None
+        self.rows.connect('row-activated', lambda _box, row: self.open_session(row.session_id))
+        self.more.connect('clicked', lambda *args: self.show_more())
+        self.navigation.connect('popped', self._popped)
+        self.connect('close-request', self._closing)
+        self.reload()
+
+    def call(self, call, then=None):
+        """An engine call on a worker; `then` on the main loop with what it returned and what it raised."""
+        def work():
+            result = error = None
+            try:
+                result = call()
+            except Exception as exc:
+                error = exc
+            if then is not None:
+                GLib.idle_add(lambda: then(result, error) and False)
+        try:
+            self.context.services.control.submit(work)
+        except RuntimeError as exc:  # the workers were shut down as the application quit
+            refused = exc
+            if then is not None:
+                GLib.idle_add(lambda: then(None, refused) and False)
+
+    # The list.
+
+    def reload(self):
+        """Read the list again from its newest, as many sessions as are shown (a page at least)."""
+        if self.closed:
+            return
+        if self._reading:
+            self._again = True
+            return
+        self._read(None, min(MOST, max(PAGE, len(self.shown))), replace=True)
+
+    def show_more(self):
+        if self.closed or self._reading or self._cursor is None:
+            return
+        self._read(self._cursor, PAGE, replace=False)
+
+    def _read(self, cursor, limit, replace):
+        self._reading = True
+        engine = self.engine
+
+        def read():
+            params = {'origin': ORIGIN, 'limit': limit, **({'cursor': cursor} if cursor else {})}
+            listed = engine.list_sessions(params)
+            found = [summary(engine, session) for session in listed.get('sessions') or []]
+            days = None
+            try:
+                value = engine.get_settings({'keys': [KEEP_DAYS], 'profile': PROFILE})['values'][KEEP_DAYS]['value']
+                days = value if isinstance(value, int) else None
+            except Exception:
+                log.debug('How long the activity is kept could not be read', exc_info=True)
+            return found, listed.get('nextCursor'), days
+        self.call(read, lambda result, error: self._listed(result, error, replace))
+
+    def _listed(self, result, error, replace):
+        self._reading = False
+        if self.closed:
+            return
+        if error is not None:
+            log.warning('The activity could not be read: %s', error)
+            self.failure.set_text(_('The activity could not be read: {0}').format(error))
+            self.failure.set_visible(True)
+        else:
+            found, self._cursor, days = result
+            self.failure.set_visible(False)
+            if replace:
+                self.shown.clear()
+                self.rows.remove_all()
+            for each in found:
+                tool = self.context.directory.tool(each.tool) if each.session['kind'] == 'tool' and each.tool else None
+                row = ActivityRow(each, tool['title'] if tool else None)
+                self.shown.append(row)
+                self.rows.append(row)
+            kept = kept_words(days)
+            self.retention.set_text(kept or '')
+            self.retention.set_visible(bool(kept))
+        self.more.set_visible(self._cursor is not None)
+        self.stack.set_visible_child_name('list' if self.shown or error is not None else 'empty')
+        if self._again:
+            self._again = False
+            self.reload()
+
+    def row(self, session_id):
+        """The row of a session, or None."""
+        return next((row for row in self.shown if row.session_id == session_id), None)
+
+    # A session's page.
+
+    def open_session(self, session_id):
+        """Show a session's page, in place of one shown."""
+        if self.closed:
+            return
+        if self.page is not None and self.page.session_id == session_id and not self.page.closed:
+            self.navigation.pop_to_tag('session')
+            return
+        self._close_page()
+        self.page = SessionPage(self, session_id)
+        self.navigation.replace([self.navigation.find_page('list'), self.page])
+
+    def shows(self, session_id) -> bool:
+        """Whether a person sees the session's page now: this window focused, the page in view."""
+        return (self.is_active() and self.page is not None and self.page.session_id == session_id
+                and self.navigation.get_visible_page() is self.page)
+
+    def moved_away(self, session_id, words):
+        """A session kept in the history or deleted: its page closed and the list read again; `words` said."""
+        if self.closed:
+            return
+        if self.page is not None and self.page.session_id == session_id:
+            self.navigation.pop_to_tag('list')
+            self._close_page()
+        if words:
+            self.toasts.add_toast(Adw.Toast(title=words))
+        self.reload()
+
+    def _popped(self, _navigation, page):
+        if page is self.page:
+            self._close_page()
+
+    def _close_page(self):
+        page, self.page = self.page, None
+        if page is not None:
+            page.close()
+
+    def rejoin(self):
+        """Attached again after a lost connection: the list read again, and a page's runs followed again."""
+        if self.page is not None:
+            self.page.rejoin()
+        self.reload()
+
+    def _closing(self, *args):
+        self.closed = True
+        self._close_page()
+        if getattr(self.main, 'activity', None) is self:
+            self.main.activity = None
+        return False

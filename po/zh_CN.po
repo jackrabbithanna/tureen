@@ -1018,10 +1018,6 @@ msgstr "此会话不存在"
 msgid "This session cannot be opened"
 msgstr "无法打开此会话"
 
-#: src/window.py
-msgid "This session was made by a command. Read it with tureen history show {0}"
-msgstr "此会话由命令创建。请用 tureen history show {0} 阅读"
-
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -7271,3 +7267,62 @@ msgstr "无法将之前的工作总结到模型的上下文能容纳的大小：
 #: src/widgets/timeline.py
 msgid "The summary was cut off at its length limit."
 msgstr "总结在长度上限处被截断。"
+
+#: src/activity_window.py
+#: src/activity_window.ui
+#: src/window.ui
+msgid "Activity"
+msgstr "活动"
+
+#: src/activity_window.py
+msgid "Tool Run"
+msgstr "工具运行"
+
+#: src/activity_window.py
+msgid "Agent Run"
+msgstr "智能体运行"
+
+#: src/activity_window.py
+msgid "From a command"
+msgstr "来自命令"
+
+#: src/activity_window.py
+msgid "Kept for ever: nothing here is removed by its age."
+msgstr "永久保留：这里的内容不会因时间久而被删除。"
+
+#: src/activity_window.py
+msgid "Keep in History"
+msgstr "保留在历史记录中"
+
+#: src/activity_window.py
+msgid "Kept in the history"
+msgstr "已保留在历史记录中"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "The activity could not be read: {0}"
+msgstr "无法读取活动：{0}"
+
+#: src/run_words.py
+msgid "cost not known"
+msgstr "费用未知"
+
+#: src/run_words.py
+msgid "no cost"
+msgstr "无费用"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}, and some cost not known"
+msgstr "${0}，部分费用未知"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}"
+msgstr "${0}"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "Kept for {0} day after it was last active, then removed."
+msgid_plural "Kept for {0} days after it was last active, then removed."
+msgstr[0] "最后一次活动后保留 {0} 天，然后删除。"

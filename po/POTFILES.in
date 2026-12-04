@@ -1,6 +1,8 @@
 # List of source files containing translatable strings. Keep sorted.
 data/io.github.jackrabbithanna.Tureen.desktop.in
 data/io.github.jackrabbithanna.Tureen.metainfo.xml.in
+src/activity_window.py
+src/activity_window.ui
 src/agent/loop.py
 src/agent/stuck.py
 src/agent/summary.py
@@ -79,6 +81,7 @@ src/providers/systemone.py
 src/providers/transport.py
 src/preferences.py
 src/rule_words.py
+src/run_words.py
 src/pull_model_dialog.ui
 src/run_store.py
 src/sending.py
@@ -133,6 +136,7 @@ src/model_conversation.py
 src/widgets/model_target.py
 src/widgets/model_conversation_view.py
 src/widgets/agent_view.py
+src/widgets/answering.py
 src/widgets/approval_card.py
 src/widgets/role_picker.py
 src/widgets/session_guards.py

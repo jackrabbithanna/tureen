@@ -1102,10 +1102,6 @@ msgstr "Esta sessão não existe"
 msgid "This session cannot be opened"
 msgstr "Não é possível abrir esta sessão"
 
-#: src/window.py
-msgid "This session was made by a command. Read it with tureen history show {0}"
-msgstr "Esta sessão foi criada por um comando. Leia-a com tureen history show {0}"
-
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -7482,3 +7478,63 @@ msgstr "Não foi possível resumir o trabalho anterior para caber no contexto do
 #: src/widgets/timeline.py
 msgid "The summary was cut off at its length limit."
 msgstr "O resumo foi cortado no limite de tamanho."
+
+#: src/activity_window.py
+#: src/activity_window.ui
+#: src/window.ui
+msgid "Activity"
+msgstr "Atividade"
+
+#: src/activity_window.py
+msgid "Tool Run"
+msgstr "Execução de ferramenta"
+
+#: src/activity_window.py
+msgid "Agent Run"
+msgstr "Execução de agente"
+
+#: src/activity_window.py
+msgid "From a command"
+msgstr "De um comando"
+
+#: src/activity_window.py
+msgid "Kept for ever: nothing here is removed by its age."
+msgstr "Guardada para sempre: nada aqui é removido pela sua idade."
+
+#: src/activity_window.py
+msgid "Keep in History"
+msgstr "Manter no histórico"
+
+#: src/activity_window.py
+msgid "Kept in the history"
+msgstr "Mantida no histórico"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "The activity could not be read: {0}"
+msgstr "Não foi possível ler a atividade: {0}"
+
+#: src/run_words.py
+msgid "cost not known"
+msgstr "custo desconhecido"
+
+#: src/run_words.py
+msgid "no cost"
+msgstr "sem custo"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}, and some cost not known"
+msgstr "${0}, e parte do custo desconhecida"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}"
+msgstr "${0}"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "Kept for {0} day after it was last active, then removed."
+msgid_plural "Kept for {0} days after it was last active, then removed."
+msgstr[0] "Guardada durante {0} dia após a última atividade e depois removida."
+msgstr[1] "Guardada durante {0} dias após a última atividade e depois removida."

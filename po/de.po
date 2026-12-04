@@ -1112,10 +1112,6 @@ msgstr "Diese Sitzung existiert nicht"
 msgid "This session cannot be opened"
 msgstr "Diese Sitzung kann nicht geöffnet werden"
 
-#: src/window.py
-msgid "This session was made by a command. Read it with tureen history show {0}"
-msgstr "Diese Sitzung wurde von einem Befehl erstellt. Lesen Sie sie mit tureen history show {0}"
-
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -7524,3 +7520,63 @@ msgstr "Die bisherige Arbeit konnte nicht passend für den Kontext des Modells z
 #: src/widgets/timeline.py
 msgid "The summary was cut off at its length limit."
 msgstr "Die Zusammenfassung wurde an ihrer Längengrenze abgeschnitten."
+
+#: src/activity_window.py
+#: src/activity_window.ui
+#: src/window.ui
+msgid "Activity"
+msgstr "Aktivität"
+
+#: src/activity_window.py
+msgid "Tool Run"
+msgstr "Werkzeuglauf"
+
+#: src/activity_window.py
+msgid "Agent Run"
+msgstr "Agentenlauf"
+
+#: src/activity_window.py
+msgid "From a command"
+msgstr "Von einem Befehl"
+
+#: src/activity_window.py
+msgid "Kept for ever: nothing here is removed by its age."
+msgstr "Für immer aufbewahrt: Nichts hier wird wegen seines Alters entfernt."
+
+#: src/activity_window.py
+msgid "Keep in History"
+msgstr "Im Verlauf behalten"
+
+#: src/activity_window.py
+msgid "Kept in the history"
+msgstr "Im Verlauf behalten"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "The activity could not be read: {0}"
+msgstr "Die Aktivität konnte nicht gelesen werden: {0}"
+
+#: src/run_words.py
+msgid "cost not known"
+msgstr "Kosten unbekannt"
+
+#: src/run_words.py
+msgid "no cost"
+msgstr "keine Kosten"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}, and some cost not known"
+msgstr "${0}, und manche Kosten unbekannt"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}"
+msgstr "${0}"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "Kept for {0} day after it was last active, then removed."
+msgid_plural "Kept for {0} days after it was last active, then removed."
+msgstr[0] "Wird {0} Tag nach der letzten Aktivität aufbewahrt und dann entfernt."
+msgstr[1] "Wird {0} Tage nach der letzten Aktivität aufbewahrt und dann entfernt."

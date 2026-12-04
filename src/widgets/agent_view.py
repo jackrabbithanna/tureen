@@ -24,7 +24,7 @@ import uuid
 from types import SimpleNamespace
 from gi.repository import GLib, GObject, Gio, Gtk, Pango
 from ..agent import presets
-from ..agent.request import pause_answer_params, send_params, steer_params
+from ..agent.request import send_params, steer_params
 from ..decision import Answer, parse_questions
 from ..decision_run import questions_from_decide
 from ..drafts import DraftController, read_draft, read_image
@@ -32,19 +32,19 @@ from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.connection import ConnectionClosed
-from ..engine.errors import TaskGenerationMismatchError
 from ..image_generation import OPTIONS as IMAGE_OPTIONS
 from ..model_summary import amount
 from ..providers import thinking_values
 from ..records import WireOptions
+from ..run_words import ours as _ours, spending, walk as _walk
 from ..sending import check_target
 from . import timeline as tl
-from .approval_card import ApprovalRow, answer_payload, chosen, executors, role_chosen, role_question
+from .answering import Answering, newest, paused
+from .approval_card import ApprovalRow
 from .chat_input import ChatInput
 from .chat_view import ChatReplyRow, ChatUserRow, find_sent
 from .decision_answers import CARDS, answer_card
 from .model_target import TargetPicker
-from .role_picker import Pickers, session_picker
 from .session_guards import GuardPanel
 from .tool_switches import ToolSwitches
 from .tool_view import figures, text_result, tool_renderers
@@ -63,17 +63,6 @@ AGENT_PROFILE = 'agent'
 ORCHESTRATOR = 'orchestrator'
 
 log = logging.getLogger(__name__)
-
-
-def _ours(fields):
-    return (fields.get('metadata') or {}).get(ev.TUREEN) or {}
-
-
-def _walk(node):
-    """Every item under `node`, in order, a step's own items after it."""
-    for child in node.children:
-        yield child
-        yield from _walk(child)
 
 
 def _same_steps(reader, step_id, fields):
@@ -104,36 +93,6 @@ def _quiet(fields):
     """Whether a reply is drawn as nothing: it ended having said nothing (reasoning alone, calls alone, an empty
     reply or a failed request), which its step's note or its calls' cards say instead."""
     return fields.get('role') == 'assistant' and not fields.get('text') and not fields.get('open')
-
-
-def _cost(ours):
-    cost = ours.get('cost')
-    found = cost.get('amount') if isinstance(cost, dict) else None
-    return found if isinstance(found, (int, float)) and not isinstance(found, bool) else None
-
-
-def spending(reader):
-    """What a run has spent as its log says: (the cost known, in US dollars, or None; whether some is not known).
-    A reply's cost is on its end, a tool's on its result, a summary's of earlier work on its record; a reply a host
-    answered, a call that asked a model, or a summary, with no cost is spending not known."""
-    known, unknown = None, False
-    for item in _walk(reader.root):
-        ours = _ours(item.fields)
-        if item.kind == rd.MESSAGE and item.fields.get('role') == 'assistant':
-            asked = bool(ours.get('metrics'))
-        elif item.kind == rd.TOOL_CALL:
-            asked = isinstance(ours.get('host'), str)
-        elif item.kind == rd.CUSTOM and item.fields.get('name') == ev.SUMMARY and isinstance(item.fields.get('value'),
-                                                                                             dict):
-            ours, asked = item.fields['value'], True
-        else:
-            continue
-        cost = _cost(ours)
-        if cost is not None:
-            known = (known or 0) + cost
-        elif asked:
-            unknown = True
-    return known, unknown
 
 
 def spending_words(reader):
@@ -254,13 +213,9 @@ class AgentTab(Gtk.Box):
         # The run being sent, from Run until the engine has it.
         self.sending = None
         self.error = ''
-        # A pause asked, a stop asked, and an answer in flight.
-        self._pausing = self._stopping = self._answering = False
+        # A pause asked, and a stop asked.
+        self._pausing = self._stopping = False
         self._found = None
-        # The generation each waiting run had when the view read it waiting: what an answer is sent with.
-        self._generations = {}
-        # The options chosen for a waiting run's questions, until every question of its stretch has one.
-        self._choices = {}
         # The replies drawn as nothing (`_quiet`), by row id.
         self._quiet = set()
         self._shown_state = None
@@ -273,8 +228,6 @@ class AgentTab(Gtk.Box):
         self._tools_reading = self._default_reading = self._tools_failed = False
         # A send whose answer was lost with the connection, until the session says whether it was received.
         self._unanswered = None
-        # The waiting runs whose generation is being read.
-        self._generation_reading = set()
         self._writing = self._write_again = False
         # The host and model the draft knows of. A list that arrives selects a model, which is no edit.
         self._target = None
@@ -297,12 +250,15 @@ class AgentTab(Gtk.Box):
                                                  tl.INTERRUPT: ApprovalRow})
         self.timeline.connect('run-changed', lambda *args: self._run_changed())
         self.timeline.connect('loaded', lambda *args: self._loaded())
+        # What the run asks, answered from its cards (`answering`).
+        self.answers = Answering(engine, context.directory, self.timeline, self._call,
+                                 session=lambda: self.strategy.chat_id, profile=AGENT_PROFILE,
+                                 closing=lambda: self.closing, blocked=lambda: self.closing or self._shutting_down,
+                                 gone=lambda: self._disposed, said=self._said, refresh=self._refresh,
+                                 cancel=self._cancel)
         self.timeline.connect('answer', lambda _timeline, task_id, interrupt_id, payload:
-                              self._answered(task_id, interrupt_id, payload))
+                              self.answers.answered(task_id, interrupt_id, payload))
         self.timeline.connect('stop', lambda *args: self.stop())
-        # A role question's picker, kept while its question waits.
-        self.role_pickers = Pickers(self._role_picker)
-        self.timeline.pickers = self.role_pickers.get
         self.append(self.timeline)
 
         self.notice = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, selectable=True,
@@ -476,10 +432,6 @@ class AgentTab(Gtk.Box):
             self._role_target = value
             self._changed()
         self._call(lambda: self.engine.list_roles(params), read)
-
-    def _role_picker(self, kind, role):
-        return session_picker(self.context.directory, self.engine, self._call, kind, role, self.strategy.chat_id,
-                              AGENT_PROFILE)
 
     def _target_changed(self, *args):
         if not hasattr(self, 'run_button'):
@@ -898,10 +850,7 @@ class AgentTab(Gtk.Box):
 
     def carry_on(self):
         """Continue a paused run: its pause answered `resolved`, so it goes on from its log."""
-        reader = self._newest()
-        asked = self._paused(reader) if reader is not None else None
-        if asked is not None:
-            self._answered(reader.task_id, asked.fields['interruptId'], None)
+        self.answers.carry_on()
 
     def stop(self):
         if self.sending is not None:
@@ -933,128 +882,32 @@ class AgentTab(Gtk.Box):
             self._done(error)
         self._call(lambda: self.engine.send(steer_params(task_id, session, text)), sent)
 
-    # Answering what a run asks.
+    # Answering what a run asks (`answering`).
 
-    def _open_questions(self, reader):
-        """The questions a waiting run asks now, in order: those of its last stretch still open, which one answer
-        must cover."""
-        stretch = reader.root.children[-1] if reader.root.children else None
-        return [item for item in (stretch.children if stretch is not None else ())
-                if item.kind == rd.INTERRUPT and item.fields.get('state') == rd.OPEN and not item.fields.get('ended')]
+    @property
+    def _answering(self):
+        return self.answers.answering
 
-    def _paused(self, reader):
-        return next((item for item in self._open_questions(reader) if item.fields.get('reason') == ev.PAUSED), None)
+    @property
+    def _generations(self):
+        return self.answers.generations
 
     def _may_answer(self, task_id):
-        """Whether a waiting run's questions may be answered from here now: it is the session's newest, waiting,
-        its generation read, and no answer in flight."""
-        reader = self._newest()
-        return (reader is not None and reader.task_id == task_id and task_id in self._generations
-                and self._status(reader) in ('waiting', 'paused') and not self._answering and not self.closing
-                and not self._shutting_down)
+        return self.answers.may_answer(task_id)
 
-    def _read_generation(self, task_id):
-        """The generation a waiting run has as the view draws it, read each time it starts to wait; one that could
-        not be read is read again on the run's next change, or as a button is pressed."""
-        self._generations.pop(task_id, None)
-        self._generation_reading.add(task_id)
+    def _said(self, words):
+        self.error = words
 
-        def found(task, error):
-            self._generation_reading.discard(task_id)
-            reader = self._newest()
-            if (error is None and not self._disposed and reader is not None and reader.task_id == task_id
-                    and self._status(reader) in ('waiting', 'paused')):
-                self._generations[task_id] = int(task['generation'])
-            if not self._disposed:
-                self.timeline.relabel()
-                self._changed()
-        self._call(lambda: self.engine.get_task({'id': task_id, 'historyLength': 0}), found)
-
-    def _unread_generation(self, reader):
-        """Whether a waiting run's generation is to be read: not known, and not being read."""
-        return (reader is not None and self._status(reader) in ('waiting', 'paused')
-                and reader.task_id not in self._generations and reader.task_id not in self._generation_reading
-                and not self._answering and not self.closing and not self._shutting_down)
-
-    def _answered(self, task_id, interrupt_id, payload):
-        """A question row's button: a pause carried on at once; an approval or a limit kept until every question
-        of the stretch has its answer, then all sent as one."""
-        session = self.timeline.session
-        reader = session.runs.get(task_id) if session is not None else None
-        if reader is None or not self._may_answer(task_id):
-            if reader is not None and reader is self._newest() and self._unread_generation(reader):
-                self._read_generation(task_id)  # it could not be read: read again, and pressed again once it is
-            self.timeline.relabel()
-            return
-        asked = self._open_questions(reader)
-        item = next((each for each in asked if each.fields.get('interruptId') == interrupt_id), None)
-        if item is None:
-            self.timeline.relabel()
-            return
-        if item.fields.get('reason') == ev.PAUSED:
-            self._answer(task_id, lambda generation: pause_answer_params(task_id, interrupt_id, generation),
-                         stale=_('This run has already been continued.'))
-            return
-        if role_question(item.fields):
-            # A role's model: the payload as the card made it, the host and model chosen and how long.
-            if not (isinstance(payload, dict) and payload.get('hostId') and payload.get('model')):
-                return
-            option = dict(payload)
-        else:
-            option = payload.get('optionId') if isinstance(payload, dict) else None
-            if not isinstance(option, str):
-                return
-        choices = self._choices.setdefault(task_id, {})
-        choices[interrupt_id] = option
-        if any(each.fields.get('interruptId') not in choices for each in asked):
-            self.timeline.relabel()
-            return
-        entries = [ev.resume_entry(each.fields['interruptId'], payload=answer_payload(choices[each.fields['interruptId']]))
-                   for each in asked]
-        self._choices.pop(task_id, None)
-        self._answer(task_id, lambda generation: rec.send_params(
-            rec.resume_message(str(uuid.uuid4()), task_id, entries), if_generation_match=int(generation)),
-            stale=_('This question has already been answered.'))
-        self.timeline.relabel()
-
-    def _answer(self, task_id, make, stale=''):
-        """Answer a waiting run with `make(generation)`'s params, sent with the generation it had when the view
-        drew it, so an answer to a run that has moved on since is refused."""
-        generation = self._generations.get(task_id)
-        if self._answering or self.closing or generation is None:
-            return
-        self._answering = True
-        self._changed()
-
-        def answered(_task, error):
-            self._answering = False
-            if error is None:
-                if self._generations.get(task_id) == generation:
-                    self._generations.pop(task_id, None)  # spent; one read since is the run's new wait's
-                if self.closing:
-                    # Closed while it was answered: the run it set working is stopped, as a closed tab's is.
-                    self._cancel(task_id)
-            if self._disposed:
-                return
-            if isinstance(error, TaskGenerationMismatchError):
-                self.error = stale or str(error)
-                self._read_generation(task_id)
-            else:
-                self.error = str(error) if error is not None else ''
-                if self._unread_generation(self._newest()):
-                    self._read_generation(task_id)  # waiting again at once: its new question is answered as well
+    def _refresh(self):
+        if not self._disposed:
             self.timeline.relabel()
             self._changed()
-        self._call(lambda: self.engine.send(make(generation)), answered)
 
     # What the timeline shows.
 
     def _newest(self):
         """The session's newest run's reader, or None."""
-        session = self.timeline.session
-        if session is None or not session.root.children:
-            return None
-        return session.runs.get(session.root.children[-1].fields.get('taskId'))
+        return newest(self.timeline)
 
     def _status(self, reader):
         fields = reader.root.fields
@@ -1064,7 +917,7 @@ class AgentTab(Gtk.Box):
         if state in (rd.NEW, rd.WORKING):
             return 'running'
         if state in (rd.WAITING, rd.PENDING):
-            return 'paused' if self._paused(reader) is not None else 'waiting'
+            return 'paused' if paused(reader) is not None else 'waiting'
         return {rd.FINISHED_STATE: 'complete', rd.CANCELLED: 'stopped'}.get(state, 'failed')
 
     def _hidden(self, row):
@@ -1079,9 +932,6 @@ class AgentTab(Gtk.Box):
         if self._disposed:
             return
         session = self.timeline.session
-        self.role_pickers.keep({item.fields.get('interruptId') for reader in (session.runs.values() if session else ())
-                                for item in _walk(reader.root) if item.kind == rd.INTERRUPT
-                                and item.fields.get('state') == rd.OPEN and not item.fields.get('ended')})
         quiet = set()
         for reader in (session.runs.values() if session is not None else ()):
             quiet |= {item.id for item in _walk(reader.root) if item.kind == rd.MESSAGE and _quiet(item.fields)}
@@ -1090,27 +940,22 @@ class AgentTab(Gtk.Box):
             self.timeline.refilter()
         reader = self._newest()
         state = (reader.task_id, self._status(reader), len(reader.root.children)) if reader is not None else None
-        if state != self._shown_state:
+        changed = state != self._shown_state
+        if changed:
             before, self._shown_state = self._shown_state, state
             if self.strategy.chat_id is not None and before is not None:
                 self.guards.load()  # a role's model chosen for the session is written by the run, as it is answered
             self._pausing = self._pausing and state is not None and state[1] == 'running'
             if state is None or state[1] not in ('running', 'waiting', 'paused'):
                 self._stopping = False  # a stop asked holds until the run has ended
-            if state is not None and state[1] in ('waiting', 'paused') and not self._answering and (
-                    before is None or before != state):
-                self._read_generation(reader.task_id)
             if state is not None and state[1] == 'waiting' and self.timeline.following:
                 # A question has come: its card is the stretch's last row, brought into view as going to the end
                 # does, which gives way to the person's own moves; a view they moved away from stays.
                 self.timeline.go_to_end()
-            if state is not None and state[1] not in ('waiting', 'paused'):
-                self._choices.pop(reader.task_id, None)
             if state is not None and state[1] in ('complete', 'stopped', 'failed', 'interrupted') and (
                     before is not None and before[1] == 'running'):
                 self.emit('chat-updated', self.strategy.chat_id or '', self.title)
-        if self._unread_generation(reader):
-            self._read_generation(reader.task_id)  # one that could not be read, or was spent by an answer
+        self.answers.moved(reader, changed)
         self.timeline.relabel()
         self._changed()
 
@@ -1218,29 +1063,6 @@ class AgentTab(Gtk.Box):
             said['open'] = opened
         return said
 
-    def _chosen(self, row):
-        """What a question's card says of the answer chosen and not yet sent: an option, or a role's model."""
-        choices = self._choices.get(row.task_id) or {}
-        choice = choices.get(row.fields.get('interruptId'))
-        if isinstance(choice, dict):
-            return role_chosen(choice, {host['id']: host.get('name') for host in self.context.directory.hosts})
-        return chosen(choices, row.fields.get('interruptId'), row.fields.get('options'))
-
-    def _asked_labels(self, row, reader):
-        """What the approval card shows of the call a question asks about: its tool's title, its host's name, and
-        the call as the model wrote it (`{name, arguments}`)."""
-        ours = row.fields.get('metadata') or {}
-        name = ours.get('tool') if isinstance(ours.get('tool'), str) else None
-        tool = self.context.directory.tool(name) if name else None
-        host = ours.get('hostId') if isinstance(ours.get('hostId'), str) else None
-        call_id = row.fields.get('toolCallId')
-        item = reader.item(f'{row.task_id}/{rd.TOOL_CALL}:{call_id}') if call_id else None
-        call = None if item is None else {'name': item.fields.get('name'),
-                                           'arguments': item.fields.get('arguments')}
-        hosts = {each['id']: each.get('name') or each['id'] for each in self.context.directory.hosts}
-        return {'title': tool['title'] if tool else name, 'host': self._host_name(host) if host else None,
-                'call': call, 'hosts': hosts}
-
     def _labels(self, row):
         if row.kind == tl.USER:
             return {'read': lambda artifact_id: read_image(self.engine, artifact_id), 'submit': self._submit}
@@ -1262,11 +1084,7 @@ class AgentTab(Gtk.Box):
         if row.kind == tl.TOOL:
             return self._tool_labels(row)
         if row.kind == tl.INTERRUPT:
-            said = {'ready': self._may_answer(row.task_id), 'note': self._note_of(row),
-                    **self._chosen(row)}
-            if executors(row.fields):
-                said.update(self._asked_labels(row, reader))
-            return said
+            return self.answers.labels(row, reader, self._note_of(row))
         if row.kind != tl.ASSISTANT:
             return None
         target = (reader.root.fields.get('request') or {}).get('target') or {}
@@ -1463,7 +1281,7 @@ class AgentTab(Gtk.Box):
             self._tools_heard()
             self._tools_heard = None
         self.guards.close()
-        self.role_pickers.close()
+        self.answers.close()
         self.prepare_shutdown()
         self._changed()
 

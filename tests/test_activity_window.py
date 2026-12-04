@@ -1,0 +1,379 @@
+"""The Activity window (WP-112): what commands did, listed apart from the history, from a real window over a real
+engine, the host's chat scripted and the kit's tools registered as in test_agent_view.py. The sessions are a
+command's, made through the engine with the `cli` profile, as a command makes them; a command's run that waits for
+the window is started by a test client of kind `command` over a socket of the same engine, with `askWindow`.
+Every wait has its own condition and deadline. Needs a display."""
+from gettext import gettext as _, ngettext
+import json
+import os
+import shutil
+import tempfile
+import unittest
+import uuid
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from unittest.mock import patch
+
+from gi.repository import Adw, Gdk, Gio, Gtk
+
+import store_reads
+from src import activity_window, run_words
+from src.activity_window import ActivityWindow
+from src.agent.request import request_message, send_params as agent_params
+from src.chat_run import send_params as chat_params
+from src.engine import reader as rd
+from src.engine import records as rec
+from src.engine.calls import EngineService
+from src.engine.client import EngineClient
+from src.engine.connection import Connection, hello
+from src.engine.server import Server
+from src.main import TureenApplication
+from src.records import ModelTarget, RequestSettings
+from src.settings_registry import KEEP_DAYS
+from src.tool_run import send_params as tool_params
+from src.widgets import timeline as tl
+from src.window import TureenWindow
+from test_agent_view import AgentCase, made
+from test_chat_view import ViewCase, answer, calls, script
+from test_ui import pump_until
+
+ROOT = Path(__file__).resolve().parents[1]
+WAIT = 15
+FETCH = (calls(made('kit_network', url='https://example.org/')), answer('Fetched.'))
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class ActivityTests(AgentCase):
+    def setUp(self):
+        super().setUp()
+        self.host = self.storage.get_all_hosts()[0]
+        self.opened_windows: list = []
+        self.addCleanup(self.close_activity)
+
+    def close_activity(self):
+        for window in self.opened_windows:
+            if window.page is not None:
+                window.page.close()
+            window.close()
+        pump_until(lambda: self.context.services.idle, timeout=WAIT)
+
+    # Sessions a command makes, each stored through the engine as the command sends it.
+
+    def command(self, params):
+        task = self.runtime.engine.send(params, 'cli')
+        pump_until(lambda: self.runtime.engine.get_task({'id': task['id']})['status']['state'] in rec.TERMINAL,
+                   timeout=WAIT)
+        return task['contextId']
+
+    def chat_session(self, prompt='A command’s question'):
+        self.chat.side_effect = answer('A command’s answer')
+        return self.command(chat_params(RequestSettings(ModelTarget(self.host['id'], None, 'test')), prompt))
+
+    def tool_session(self):
+        return self.command(tool_params('kit_priced', {'cost': 0.25}))
+
+    def agent_session(self, prompt='A command’s task'):
+        self.chat.side_effect = answer('Done with it.')
+        return self.command(agent_params(prompt, rec.target(self.host['id'], 'test'), tools=()))
+
+    def origin(self, session):
+        found = self.runtime.engine.get_session({'contextId': session})
+        return found['origin'] if found else None
+
+    # The window.
+
+    def activity(self, window):
+        made = window.show_activity()
+        if made not in self.opened_windows:
+            self.opened_windows.append(made)
+        self.listed(made)
+        return made
+
+    def listed(self, activity):
+        """The list read and drawn, with nothing more to read."""
+        pump_until(lambda: not activity._reading and not activity._again and self.context.services.idle,
+                   timeout=WAIT)
+
+    def ids(self, activity):
+        return [row.session_id for row in activity.shown]
+
+    def row(self, activity, session):
+        pump_until(lambda: activity.row(session) is not None, timeout=WAIT)
+        return activity.row(session)
+
+    def page(self, activity, session):
+        activity.rows.emit('row-activated', self.row(activity, session))
+        pump_until(lambda: activity.page is not None and activity.page.session_id == session
+                   and activity.navigation.get_visible_page() is activity.page and activity.page.timeline.complete
+                   and activity.page.session is not None, timeout=WAIT)
+        return activity.page
+
+    @staticmethod
+    def texts(widget):
+        def walk(node):
+            yield node
+            child = node.get_first_child()
+            while child:
+                yield from walk(child)
+                child = child.get_next_sibling()
+        for node in walk(widget):
+            if isinstance(node, Gtk.Label):
+                yield node.get_text()
+
+    def question(self, page):
+        def open_row():
+            return next((row for row in page.timeline.store if row.kind == tl.INTERRUPT
+                         and row.fields.get('state') == rd.OPEN), None)
+        pump_until(lambda: open_row() is not None, timeout=WAIT)
+        row = open_row()
+        page.timeline.show_row(row.id)
+        pump_until(lambda: page.timeline.row_widget(row.id) is not None, timeout=WAIT)
+        return page.timeline.row_widget(row.id)
+
+    # The list.
+
+    def test_the_list_shows_each_command_session_with_its_words_newest_first(self):
+        chat, tool, agent = self.chat_session(), self.tool_session(), self.agent_session()
+        window, _tab = self.window()
+        own = window.tabs()[0]
+        self.chat.side_effect = answer('The window’s own.')
+        self.send(own, 'A question of the window’s')
+        pump_until(lambda: own.session_id is not None and self.origin(own.session_id) == 'window', timeout=WAIT)
+        ViewCase.settled(self, own)
+        activity = self.activity(window)
+        self.assertEqual(self.ids(activity), [agent, tool, chat])
+        self.assertEqual(activity.stack.get_visible_child_name(), 'list')
+        sessions = {session: self.runtime.engine.get_session({'contextId': session}) for session in (chat, tool, agent)}
+        expected = {chat: (_('Chat'), _('cost not known')), tool: ('Priced', _('${0}').format('0.25')),
+                    agent: (_('Agent Run'), _('cost not known'))}
+        for session, (kind, cost) in expected.items():
+            with self.subTest(kind=sessions[session]['kind']):
+                row = activity.row(session)
+                self.assertEqual(row.words, [kind, _('From a command'), run_words.when(sessions[session]['createdAt']),
+                                             cost])
+                self.assertEqual(row.get_subtitle(), ' · '.join(row.words))
+                self.assertEqual(row.get_title(), sessions[session]['title'])
+                self.assertEqual(row.state.get_text(), _('completed'))
+                self.assertFalse(row.waits)
+        self.assertIsNone(activity.row(own.session_id))
+
+    def test_the_list_comes_by_pages(self):
+        made = [self.chat_session(f'Question {number}') for number in range(3)]
+        window, _tab = self.window()
+        with patch.object(activity_window, 'PAGE', 2):
+            activity = self.activity(window)
+            self.assertEqual(self.ids(activity), made[:0:-1])
+            pump_until(lambda: activity.more.get_visible(), timeout=WAIT)
+            self.click(activity.more)
+            pump_until(lambda: len(activity.shown) == 3, timeout=WAIT)
+            self.listed(activity)
+            self.assertEqual(self.ids(activity), made[::-1])
+            self.assertFalse(activity.more.get_visible())
+            # Read again on the engine's notice, the list keeps as many as it showed.
+            self.runtime.engine.update_session({'contextId': made[0], 'title': 'Renamed'})
+            pump_until(lambda: activity.row(made[0]) is not None and activity.row(made[0]).get_title() == 'Renamed',
+                       timeout=WAIT)
+            self.assertEqual(self.ids(activity), made[::-1])
+
+    def test_an_empty_list_says_so_and_the_foot_says_how_long_it_is_kept(self):
+        window, _tab = self.window()
+        activity = self.activity(window)
+        self.assertEqual(activity.shown, [])
+        self.assertEqual(activity.stack.get_visible_child_name(), 'empty')
+        self.assertIn(_('Nothing is in the activity.'), list(self.texts(activity.stack.get_visible_child())))
+        pump_until(lambda: activity.retention.get_visible(), timeout=WAIT)
+        self.assertEqual(activity.retention.get_text(), ngettext(
+            'Kept for {0} day after it was last active, then removed.',
+            'Kept for {0} days after it was last active, then removed.', 30).format(30))
+        for days, words in [(0, _('Kept for ever: nothing here is removed by its age.')),
+                            (1, ngettext('Kept for {0} day after it was last active, then removed.',
+                                         'Kept for {0} days after it was last active, then removed.', 1).format(1))]:
+            with self.subTest(days=days):
+                self.storage.db.settings.set(KEEP_DAYS, days)
+                activity.reload()
+                pump_until(lambda: activity.retention.get_text() == words, timeout=WAIT)
+        # A session made, the list is read again on the engine's notice.
+        session = self.chat_session()
+        pump_until(lambda: activity.row(session) is not None and activity.stack.get_visible_child_name() == 'list',
+                   timeout=WAIT)
+
+    # A session's page.
+
+    def test_a_row_opens_its_session_read_only_with_its_timeline(self):
+        session = self.agent_session('Plan the trip.')
+        window, _tab = self.window()
+        activity = self.activity(window)
+        page = self.page(activity, session)
+        pump_until(lambda: any('Plan the trip.' in text for text in self.texts(page.timeline))
+                   and any('Done with it.' in text for text in self.texts(page.timeline)), timeout=WAIT)
+        record = self.runtime.engine.get_session({'contextId': session})
+        self.assertEqual(page.get_title(), record['title'])
+        self.assertEqual(page.facts.get_text(), ' · '.join([_('Agent Run'), _('From a command'),
+                                                            run_words.when(record['createdAt']), _('completed'),
+                                                            _('cost not known')]))
+        # Nothing to write in and nothing that sends: its two actions, and the reply's copy.
+        for kind in (Gtk.Entry, Gtk.TextView):
+            found = [widget for widget in self.find(page, kind) if widget.get_editable()]
+            self.assertEqual(found, [])
+        self.assertEqual(sorted(button.get_label() for button in self.find(page, Gtk.Button)
+                                if button.get_label() and button.is_drawable()),
+                         sorted([_('Copy Answer'), _('Delete'), _('Keep in History')]))
+        # Back to the list, the page let go.
+        activity.navigation.pop()
+        pump_until(lambda: activity.page is None and page.closed, timeout=WAIT)
+        self.assertEqual(self.ids(activity), [session])
+
+    @staticmethod
+    def find(widget, kind):
+        found = []
+
+        def walk(node):
+            if isinstance(node, kind):
+                found.append(node)
+            child = node.get_first_child()
+            while child:
+                walk(child)
+                child = child.get_next_sibling()
+        walk(widget)
+        return found
+
+    def test_keep_in_history_moves_it_to_its_section_s_sidebar_and_off_the_list(self):
+        chat, tool = self.chat_session(), self.tool_session()
+        window, _tab = self.window()
+        activity = self.activity(window)
+        # A tool run has no section to go to: it is not offered.
+        page = self.page(activity, tool)
+        self.assertFalse(page.keep_button.get_visible())
+        page = self.page(activity, chat)
+        self.assertNotIn(chat, window.sections['chats'].history.chat_rows)
+        pump_until(lambda: page.keep_button.get_visible(), timeout=WAIT)
+        self.click(page.keep_button)
+        pump_until(lambda: self.origin(chat) == 'window' and activity.row(chat) is None and activity.page is None,
+                   timeout=WAIT)
+        self.listed(activity)
+        self.assertEqual(self.ids(activity), [tool])
+        pump_until(lambda: chat in window.sections['chats'].history.chat_rows, timeout=WAIT)
+
+    def test_delete_asks_first_and_cancelled_leaves_it(self):
+        session, other = self.chat_session(), self.agent_session()
+        window, _tab = self.window()
+        activity = self.activity(window)
+        page = self.page(activity, session)
+        dialog = page.delete()
+        self.assertIsInstance(dialog, Adw.AlertDialog)
+        self.assertEqual(dialog.get_heading(), _('Delete Conversation?'))
+        self.assertEqual(dialog.get_body(), _('Permanently delete “{0}” and its messages?').format(
+            self.runtime.engine.get_session({'contextId': session})['title']))
+        dialog.emit('response', 'cancel')
+        pump_until(lambda: self.context.services.idle, timeout=WAIT)
+        self.assertIsNotNone(self.runtime.engine.get_session({'contextId': session}))
+        self.assertIs(activity.page, page)
+        self.assertEqual(self.ids(activity), [other, session])
+        page.delete().emit('response', 'delete')
+        pump_until(lambda: self.runtime.engine.get_session({'contextId': session}) is None
+                   and activity.row(session) is None and activity.page is None, timeout=WAIT)
+        self.listed(activity)
+        self.assertEqual(self.ids(activity), [other])
+        self.assertIsNotNone(self.runtime.engine.get_session({'contextId': other}))
+
+    # A command's run that waits for the window.
+
+    def command_client(self):
+        """A client of kind `command` over a socket of this engine: what `tureen run --ask-window` connects as."""
+        folder = tempfile.mkdtemp(prefix='ta')
+        self.addCleanup(shutil.rmtree, folder, True)
+        path = os.path.join(folder, 's')
+        engine = getattr(self.runtime.engine, 'inner', self.runtime.engine)
+        server = Server(path, EngineService(engine, f'unix:{path}', '0.0-test'), marks=lambda _sock: False).start()
+        self.addCleanup(server.stop)
+        client = EngineClient(Connection.open(path, hello('test', '0', 'command')), profile='cli')
+        self.addCleanup(client.close)
+        return client
+
+    def test_a_command_s_waiting_run_shows_its_card_and_is_answered_from_it(self):
+        client = self.command_client()
+        self.chat.side_effect = script(*FETCH)
+        record = rec.request_record('agent', target=rec.target(self.host['id'], 'test'), tools=['kit_network'],
+                                    ask_window=True)
+        task = client.send(rec.send_params(request_message('Fetch it.'), record))
+        session = task['contextId']
+        pump_until(lambda: self.runtime.engine.get_task({'id': task['id']})['status']['state'] in rec.WAITING,
+                   timeout=WAIT)
+        window, _tab = self.window()
+        activity = self.activity(window)
+        row = self.row(activity, session)
+        self.assertTrue(row.waits)
+        self.assertEqual(row.state.get_text(), _('waiting for an answer'))
+        self.assertTrue(row.state.has_css_class('accent'))
+        page = self.page(activity, session)
+        card = self.question(page).large
+        self.assertTrue(card.get_visible())
+        self.assertEqual(card.title.get_text(), 'Fetch')
+        self.assertIn(_('waiting for an answer'), page.facts.get_text())
+        # The page in view in a focused Activity window is the card in view: no notice is given of it.
+        with patch.object(activity, 'is_active', lambda: True):
+            self.assertTrue(window.notices.in_view(session))
+        self.assertFalse(window.notices.in_view(str(uuid.uuid4())))
+        self.press(card, _('Allow Once'))
+        pump_until(lambda: client.get_task({'id': task['id']})['status']['state'] == rec.COMPLETED, timeout=WAIT)
+        # The command that started the run reads its answer.
+        self.assertIn('Fetched.', json.dumps(client.get_task({'id': task['id']})))
+        self.assertEqual(len(self.kit['kit_network'].calls), 1)
+        pump_until(lambda: activity.row(session) is not None and activity.row(session).state.get_text()
+                   == _('completed') and not activity.row(session).waits, timeout=WAIT)
+        pump_until(lambda: any('Fetched.' in text for text in self.texts(page.timeline)), timeout=WAIT)
+        pump_until(lambda: _('completed') in page.facts.get_text(), timeout=WAIT)
+        self.assertTrue(store_reads.settled(self.storage))
+
+    # How the window reaches it.
+
+    def test_open_session_of_a_command_s_session_opens_the_activity_window_on_it(self):
+        session = self.chat_session()
+        window, _tab = self.window()
+        tabs = window.tabs()
+        window.open_session(session)
+        pump_until(lambda: window.activity is not None, timeout=WAIT)
+        activity = window.activity
+        self.opened_windows.append(activity)
+        pump_until(lambda: activity.page is not None and activity.page.session_id == session
+                   and activity.navigation.get_visible_page() is activity.page, timeout=WAIT)
+        self.listed(activity)
+        self.assertEqual(window.tabs(), tabs)
+        # Again, the same window and the same page.
+        page = activity.page
+        window.open_session(session)
+        pump_until(lambda: self.context.services.idle, timeout=WAIT)
+        pump_until(lambda: True)
+        self.assertIs(window.activity, activity)
+        self.assertIs(activity.page, page)
+
+    def test_the_menu_item_opens_the_window_and_again_presents_the_same_one(self):
+        tree = ET.parse(ROOT / 'src/window.ui')
+        actions = [item.find("attribute[@name='action']").text for item in tree.iter('item')]
+        self.assertIn('win.activity', actions)
+        app = TureenApplication('0.0.0')
+        app.set_application_id('io.github.jackrabbithanna.Tureen.Test' + uuid.uuid4().hex)
+        app.set_flags(Gio.ApplicationFlags.NON_UNIQUE)
+        app.register(None)
+        window = TureenWindow(application=app, context=self.runtime.window_context())
+        self.windows.append(window)
+        window.present()
+        self.tabs.append(window.tabs()[0])
+        window.activate_action('win.activity', None)
+        pump_until(lambda: window.activity is not None, timeout=WAIT)
+        activity = window.activity
+        self.opened_windows.append(activity)
+        self.assertIsInstance(activity, ActivityWindow)
+        self.assertIs(activity.get_application(), app)
+        self.assertIn(activity, app.get_windows())
+        with patch.object(activity, 'present', wraps=activity.present) as present:
+            window.activate_action('win.activity', None)
+            present.assert_called_once()
+        self.assertIs(window.activity, activity)
+        self.assertEqual([each for each in app.get_windows() if isinstance(each, ActivityWindow)], [activity])
+        # Closed, it is let go, and the next opens a new one.
+        activity.close()
+        pump_until(lambda: window.activity is None, timeout=WAIT)
+        window.activate_action('win.activity', None)
+        pump_until(lambda: window.activity is not None and window.activity is not activity, timeout=WAIT)
+        self.opened_windows.append(window.activity)

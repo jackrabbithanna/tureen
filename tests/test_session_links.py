@@ -359,14 +359,29 @@ class LinkTests(unittest.TestCase):
         self.assertEqual(self.engine.get_session({'contextId': session})['origin'], 'cli')
         return session
 
-    def test_a_link_to_a_command_s_session_says_where_to_read_it(self):
+    def activity_on(self, window, session):
+        """The Activity window open on a command's `session`, its page shown; it is closed as the test ends."""
+        pump_until(lambda: window.activity is not None, timeout=WAIT)
+        activity = window.activity
+        self.addCleanup(activity.close)
+        pump_until(lambda: activity.page is not None and activity.page.session_id == session
+                   and activity.navigation.get_visible_page() is activity.page, timeout=WAIT)
+        return activity
+
+    def test_a_link_to_a_command_s_session_opens_it_in_the_activity_window(self):
         session = self.commands_session()
         window = self.make_window()
         tabs = window.tabs()
         self.open_links(session_links.link(session))
-        pump_until(lambda: self.said == [
-            _('This session was made by a command. Read it with tureen history show {0}').format(session)],
-            timeout=WAIT)
+        activity = self.activity_on(window, session)
+        self.assertEqual(window.tabs(), tabs)
+        self.assertEqual(self.said, [])
+        # The action open-session, as a notice's open sends it, opens it the same way: the same window and page.
+        page = activity.page
+        self.app.activate_action('open-session', GLib.Variant('s', session))
+        pump_until(lambda: activity.get_visible() and self.context.services.idle, timeout=WAIT)
+        self.assertIs(window.activity, activity)
+        self.assertIs(activity.page, page)
         self.assertEqual(window.tabs(), tabs)
 
     # From a cold start: no window yet.
@@ -399,16 +414,15 @@ class LinkTests(unittest.TestCase):
         self.assertEqual(self.app._pending, [])
         self.assertEqual(self.runs(), runs)
 
-    def test_from_a_cold_start_a_link_to_a_command_s_session_shows_the_window_and_says_so(self):
+    def test_from_a_cold_start_a_link_to_a_command_s_session_opens_the_activity_window(self):
         session = self.commands_session()
         opening, started = self.opening()
         with opening:
             self.open_links(session_links.link(session))
             pump_until(lambda: self.app.main_window() is not None, timeout=WAIT)
         window = self.app.main_window()
-        pump_until(lambda: len(self.said) == 1, timeout=WAIT)
-        self.assertEqual(self.said, [_('This session was made by a command. Read it with tureen history show {0}')
-                                     .format(session)])
+        self.activity_on(window, session)
+        self.assertEqual(self.said, [])
         self.assertEqual([tab.mode for tab in window.tabs()], ['chat'])
         self.assertIsNone(self.tab_of(window, session))
 

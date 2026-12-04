@@ -1106,10 +1106,6 @@ msgstr "Αυτή η συνεδρία δεν υπάρχει"
 msgid "This session cannot be opened"
 msgstr "Αυτή η συνεδρία δεν μπορεί να ανοίξει"
 
-#: src/window.py
-msgid "This session was made by a command. Read it with tureen history show {0}"
-msgstr "Αυτή η συνεδρία δημιουργήθηκε από μια εντολή. Διαβάστε την με το tureen history show {0}"
-
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -7516,3 +7512,63 @@ msgstr "Η προηγούμενη εργασία δεν μπόρεσε να συ
 #: src/widgets/timeline.py
 msgid "The summary was cut off at its length limit."
 msgstr "Η σύνοψη κόπηκε στο όριο μήκους της."
+
+#: src/activity_window.py
+#: src/activity_window.ui
+#: src/window.ui
+msgid "Activity"
+msgstr "Δραστηριότητα"
+
+#: src/activity_window.py
+msgid "Tool Run"
+msgstr "Εκτέλεση εργαλείου"
+
+#: src/activity_window.py
+msgid "Agent Run"
+msgstr "Εκτέλεση πράκτορα"
+
+#: src/activity_window.py
+msgid "From a command"
+msgstr "Από εντολή"
+
+#: src/activity_window.py
+msgid "Kept for ever: nothing here is removed by its age."
+msgstr "Φυλάσσεται για πάντα: τίποτα εδώ δεν αφαιρείται λόγω παλαιότητας."
+
+#: src/activity_window.py
+msgid "Keep in History"
+msgstr "Διατήρηση στο ιστορικό"
+
+#: src/activity_window.py
+msgid "Kept in the history"
+msgstr "Διατηρήθηκε στο ιστορικό"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "The activity could not be read: {0}"
+msgstr "Δεν ήταν δυνατή η ανάγνωση της δραστηριότητας: {0}"
+
+#: src/run_words.py
+msgid "cost not known"
+msgstr "άγνωστο κόστος"
+
+#: src/run_words.py
+msgid "no cost"
+msgstr "χωρίς κόστος"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}, and some cost not known"
+msgstr "${0}, και κάποιο κόστος άγνωστο"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}"
+msgstr "${0}"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "Kept for {0} day after it was last active, then removed."
+msgid_plural "Kept for {0} days after it was last active, then removed."
+msgstr[0] "Φυλάσσεται για {0} ημέρα μετά την τελευταία δραστηριότητα και μετά αφαιρείται."
+msgstr[1] "Φυλάσσεται για {0} ημέρες μετά την τελευταία δραστηριότητα και μετά αφαιρείται."

@@ -5,8 +5,8 @@ Each run that moves (`notifications/tasks/list_changed`, heard by `WindowLink`) 
 
 - **A question** with an expiry (an approval, a limit, a role's model; not a pause), of a window's run or of a
   command's that waits for the window, is told unless it is in view: the window focused and the session's tab the one
-  shown. Withdrawn when it is answered, expires or its run ends, and as the window closes, when the daemon tells of
-  it in its turn if nobody else can answer it.
+  shown, or the Activity window focused on the session's page. Withdrawn when it is answered, expires or its run
+  ends, and as the window closes, when the daemon tells of it in its turn if nobody else can answer it.
 - **A run that ended**, of a window's, which worked `FINISHED_SECONDS` or more since its last stretch began, while
   the window is not focused: an agent's run (`notify.run_finished`), any other reply (`notify.reply_finished`). Not
   withdrawn.
@@ -127,7 +127,11 @@ class WindowNotices:
                 self.show(finished)
 
     def in_view(self, session_id: str) -> bool:
-        """Whether a person sees the session now: the window focused, and its tab the one shown."""
+        """Whether a person sees the session now: the window focused, and its tab the one shown; or the Activity
+        window focused on its page."""
+        activity = getattr(self.window, 'activity', None)
+        if activity is not None and activity.shows(session_id):
+            return True
         if not self.window.is_active():
             return False
         section = self.window.visible_section()

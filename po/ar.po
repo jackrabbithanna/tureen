@@ -1069,10 +1069,6 @@ msgstr "هذه الجلسة غير موجودة"
 msgid "This session cannot be opened"
 msgstr "لا يمكن فتح هذه الجلسة"
 
-#: src/window.py
-msgid "This session was made by a command. Read it with tureen history show {0}"
-msgstr "أنشأ أمرٌ هذه الجلسة. اقرأها باستخدام tureen history show {0}"
-
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -7403,3 +7399,67 @@ msgstr "تعذّر تلخيص العمل السابق ليتسع في سياق �
 #: src/widgets/timeline.py
 msgid "The summary was cut off at its length limit."
 msgstr "انقطع الملخص عند حد طوله."
+
+#: src/activity_window.py
+#: src/activity_window.ui
+#: src/window.ui
+msgid "Activity"
+msgstr "النشاط"
+
+#: src/activity_window.py
+msgid "Tool Run"
+msgstr "تشغيل أداة"
+
+#: src/activity_window.py
+msgid "Agent Run"
+msgstr "تشغيل وكيل"
+
+#: src/activity_window.py
+msgid "From a command"
+msgstr "من أمر"
+
+#: src/activity_window.py
+msgid "Kept for ever: nothing here is removed by its age."
+msgstr "محفوظ إلى الأبد: لا يُزال شيء هنا بسبب قِدَمه."
+
+#: src/activity_window.py
+msgid "Keep in History"
+msgstr "الاحتفاظ في السجل"
+
+#: src/activity_window.py
+msgid "Kept in the history"
+msgstr "محفوظ في السجل"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "The activity could not be read: {0}"
+msgstr "تعذّرت قراءة النشاط: {0}"
+
+#: src/run_words.py
+msgid "cost not known"
+msgstr "التكلفة غير معروفة"
+
+#: src/run_words.py
+msgid "no cost"
+msgstr "بلا تكلفة"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}, and some cost not known"
+msgstr "${0}، وبعض التكلفة غير معروفة"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}"
+msgstr "${0}"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "Kept for {0} day after it was last active, then removed."
+msgid_plural "Kept for {0} days after it was last active, then removed."
+msgstr[0] "يُحفظ لمدة {0} يوم بعد آخر نشاط له، ثم يُزال."
+msgstr[1] "يُحفظ لمدة يوم واحد ({0}) بعد آخر نشاط له، ثم يُزال."
+msgstr[2] "يُحفظ لمدة يومين ({0}) بعد آخر نشاط له، ثم يُزال."
+msgstr[3] "يُحفظ لمدة {0} أيام بعد آخر نشاط له، ثم يُزال."
+msgstr[4] "يُحفظ لمدة {0} يومًا بعد آخر نشاط له، ثم يُزال."
+msgstr[5] "يُحفظ لمدة {0} يوم بعد آخر نشاط له، ثم يُزال."

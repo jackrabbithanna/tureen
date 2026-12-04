@@ -79,6 +79,10 @@
         <attribute name="action">win.manage_models</attribute>
       </item>
       <item>
+        <attribute name="label" translatable="yes">Activity</attribute>
+        <attribute name="action">win.activity</attribute>
+      </item>
+      <item>
         <attribute name="label" translatable="yes">Clear chat history</attribute>
         <attribute name="action">win.clear_history</attribute>
       </item>
