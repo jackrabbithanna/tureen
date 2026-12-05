@@ -462,12 +462,16 @@ class SecondFormHeaderTests(HttpCase):
         # A name in base64 between the marks is read as its value.
         status, _headers, answered = self.modern('tools/call', call, Mcp_Name='=?base64?a2l0X3JlYWQ=?=')
         self.assertEqual(status, 200, answered)
-        # A first-form body under the second form's header.
+        # `initialize` under the second form's header is a method that revision removed: 404, -32601, no session.
         opening = {'jsonrpc': '2.0', 'id': 9, 'method': 'initialize', 'params': {
             'protocolVersion': FIRST, 'capabilities': {}, 'clientInfo': {'name': 'x', 'version': '1'},
             '_meta': {jsonrpc.META_VERSION: SECOND, jsonrpc.META_CAPABILITIES: {}}}}
-        self.assertMismatch(self.exchange(body=json.dumps(opening).encode(), headers=self.headers(
-            MCP_Protocol_Version=SECOND, Mcp_Method='initialize')), 'initialize')
+        status, headers, answered = self.exchange(body=json.dumps(opening).encode(), headers=self.headers(
+            MCP_Protocol_Version=SECOND, Mcp_Method='initialize'))
+        self.assertEqual(status, 404, answered)
+        self.assertNotIn('Mcp-Session-Id', headers)
+        self.assertEqual(self.error_of(answered, SECOND), {'jsonrpc': '2.0', 'id': 9, 'error': {
+            'code': -32601, 'message': 'No method initialize'}})
         # A second-form body under a first form's header, or none.
         for version in (FIRST, None):
             with self.subTest(version=version):
@@ -874,7 +878,7 @@ class DaemonHttpTests(test_daemon.DaemonCase):
         self.assertEqual(over.result('ping'), {})
         modern = HttpMcpClient(port, TOKEN, SECOND)
         self.addCleanup(modern.close)
-        self.assertEqual(modern.result('server/discover')['supportedVersions'], [SECOND])
+        self.assertEqual(modern.result('server/discover')['supportedVersions'], [SECOND, *mcp_server.SERVED])
         # A port changed moves it there.
         moved = free_port()
         client.call('test/setting', {'key': MCP_HTTP_PORT, 'value': moved}, WAIT)
@@ -883,14 +887,14 @@ class DaemonHttpTests(test_daemon.DaemonCase):
         port = moved
         there = HttpMcpClient(port, TOKEN, SECOND)
         self.addCleanup(there.close)
-        self.assertEqual(there.result('server/discover')['supportedVersions'], [SECOND])
+        self.assertEqual(there.result('server/discover')['supportedVersions'], [SECOND, *mcp_server.SERVED])
         client.close()  # the last client: the listener closes, and the daemon stays for its grace
         until(lambda: refused_at_connect(port), WAIT, 'the listener did not close')
         self.assertAlive(pid)
         again = self.attach(grace=8.0, extra=('--http-token', TOKEN))
         self.assertEqual(self.state(again)['pid'], pid)
         self.state_of(again, mcp_http.OPEN)
-        self.assertEqual(there.result('server/discover')['supportedVersions'], [SECOND])
+        self.assertEqual(there.result('server/discover')['supportedVersions'], [SECOND, *mcp_server.SERVED])
         again.call('test/setting', {'key': MCP_HTTP, 'value': False}, WAIT)
         self.state_of(again, mcp_http.OFF)
         self.assertTrue(refused_at_connect(port))
@@ -952,7 +956,7 @@ class DaemonHttpTests(test_daemon.DaemonCase):
         self.assertEqual((token['keyring'], len(token['token'])), ('available', 43))
         over = HttpMcpClient(port, token['token'], SECOND)
         self.addCleanup(over.close)
-        self.assertEqual(over.result('server/discover')['supportedVersions'], [SECOND])
+        self.assertEqual(over.result('server/discover')['supportedVersions'], [SECOND, *mcp_server.SERVED])
 
     def test_the_token_is_made_as_http_is_switched_on_and_is_the_window_s_alone_to_see_and_renew(self):
         window = self.attach(grace=0.5, kind='window')

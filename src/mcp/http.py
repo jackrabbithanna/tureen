@@ -27,7 +27,7 @@ served on a `server.Connection` of its own, which ends with its answer, its call
 name (`server.Sessions`, the daemon's, shared with every `tureen mcp` connection). Its headers must say what the body
 does (`Mcp-Method`, `Mcp-Name` for a call or a read, the revision of `_meta`), else 400 with `HeaderMismatchError`; a
 request whose `_meta` lacks a field the revision requires is 400 too, and a method the server does not have 404, as that
-revision says. Closing a request's stream cancels it, as that revision has it (basic/patterns/cancellation); a client
+revision says, `initialize` among them (a method it removed). Closing a request's stream cancels it, as that revision has it (basic/patterns/cancellation); a client
 sends no `notifications/cancelled` and no response there. A revision of the first form (`server.SERVED`), or none (the
 revision `initialize` agreed): `initialize` opens a protocol session, one `server.Connection` and one Tureen session,
 whose id (`Mcp-Session-Id`, unguessable) the response carries and every later request must give back (none: 400; one
@@ -37,7 +37,7 @@ cancel, as revision 2025-11-25 says: `notifications/cancelled` cancels, and ends
 the stream cannot be resumed, so what the call says once its stream is closed is lost. At most `MOST_SESSIONS` are
 kept: one more ends the one used least recently of those with nothing in progress (no stream open, no call waiting or
 running), and is 503 when every one is busy. A later request's header, when it gives one, must be the revision
-`initialize` agreed (else 400). Any other revision in the header is 400, naming those served.
+`initialize` agreed (else 400). Any other revision in the header is 400, naming those served (`server.SUPPORTED`).
 
 **Its life** is the daemon's to decide (`Door`): the listener is open while a client is attached to the daemon, HTTP is
 switched on (`mcp_server.http`) and the daemon holds a token (`http_token`: none while the keyring is locked or absent),
@@ -693,7 +693,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         elif version is None or version in server.SERVED:
             self._first(message, body, version, request_id)
         else:
-            raise _Refusal(400, jsonrpc.UnsupportedProtocolVersionError(version, server.MODERN + server.SERVED),
+            raise _Refusal(400, jsonrpc.UnsupportedProtocolVersionError(version, server.SUPPORTED),
                            request_id)
 
     def _takes(self, media_type: str) -> bool:
@@ -826,8 +826,6 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             given = self.headers.get(NAME)
             if given is None or header_value(given.strip()) != params[named]:
                 raise mismatch(f'{NAME} does not give the body\'s {named}')
-        if message.method == server.INITIALIZE:
-            raise mismatch(f'initialize opens the first form; the {VERSION} header says {version}')
         meta = params.get('_meta')
         found = meta.get(jsonrpc.META_VERSION) if isinstance(meta, dict) else None
         if isinstance(found, str) and found != version:

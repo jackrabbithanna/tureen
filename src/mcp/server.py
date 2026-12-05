@@ -4,8 +4,9 @@
 Each request is served in the form its own shape says, so both may come on one connection, as the specification
 lets a server that speaks both (2026-07-28, basic/versioning, "Backward Compatibility"). A request whose `_meta`
 carries the second form's fields (`jsonrpc.META_VERSION`, `META_CAPABILITIES`, `META_CLIENT`), and `server/discover`
-always, is in the second form (revision 2026-07-28, `MODERN`); `initialize`, and any other request, is in the first
-(revisions 2024-11-05 to 2025-11-25, `SERVED`).
+always, is in the second form (revision 2026-07-28, `MODERN`), `initialize` among them, a method that revision removed
+(-32601); any other request is in the first (revisions 2024-11-05 to 2025-11-25, `SERVED`). Both forms' revisions are
+those the server supports (`SUPPORTED`), as `server/discover` and an unsupported revision's error list them.
 
 **The first form** opens with `initialize`, which agrees a revision: the client's when it is served, else the latest.
 It keeps the client's name and capabilities and offers tools, and resources to read back. `ping` is answered at any
@@ -114,6 +115,10 @@ SERVED = ('2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05')
 LATEST = SERVED[0]
 # The revisions of the second form, served request by request.
 MODERN = ('2026-07-28',)
+# Every revision served, as `server/discover`'s `supportedVersions` and an unsupported revision's error (-32022) list
+# them: 2026-07-28 has both say "protocol versions the server supports", a dual-era server's among them
+# (basic/versioning's example lists 2026-07-28 and 2025-11-25).
+SUPPORTED = MODERN + SERVED
 NAME, TITLE = 'tureen', 'Tureen'
 INITIALIZE, PING, LIST, CALL = 'initialize', 'ping', 'tools/list', 'tools/call'
 READ, RESOURCES, TEMPLATES = 'resources/read', 'resources/list', 'resources/templates/list'
@@ -321,13 +326,13 @@ def _approval_asked(event: dict) -> Optional[dict]:
 
 
 def is_modern(message) -> bool:
-    """Whether a request is in the second form: `server/discover`, or any but `initialize` whose `_meta` holds one
-    of that form's fields."""
+    """Whether a request is in the second form: `server/discover`, or any whose `_meta` holds one of that form's
+    fields, `initialize` too (a method that form removed, so not found there)."""
     if message.method == DISCOVER:
         return True
     params = message.params
     meta = params.get('_meta') if isinstance(params, dict) else None
-    return (message.method != INITIALIZE and isinstance(meta, dict)
+    return (isinstance(meta, dict)
             and any(key in meta for key in (jsonrpc.META_VERSION, jsonrpc.META_CAPABILITIES, jsonrpc.META_CLIENT)))
 
 
@@ -342,7 +347,7 @@ def client_of(params: dict) -> str:
     if not isinstance(version, str) or not version:
         raise InvalidParamsError(f'_meta["{jsonrpc.META_VERSION}"] is a string')
     if version not in MODERN:
-        raise jsonrpc.UnsupportedProtocolVersionError(version, MODERN)
+        raise jsonrpc.UnsupportedProtocolVersionError(version, SUPPORTED)
     if not isinstance(meta.get(jsonrpc.META_CAPABILITIES), dict):
         raise InvalidParamsError(f'_meta["{jsonrpc.META_CAPABILITIES}"] is an object')
     info = meta.get(jsonrpc.META_CLIENT)
@@ -591,7 +596,7 @@ class Connection:
         if method not in MODERN_METHODS:
             raise MethodNotFoundError(f'No method {method}')
         if method == DISCOVER:
-            result: Optional[dict] = {'supportedVersions': list(MODERN), 'capabilities': CAPABILITIES}
+            result: Optional[dict] = {'supportedVersions': list(SUPPORTED), 'capabilities': CAPABILITIES}
         elif method == LIST:
             result = {'tools': self._tools()}
         elif method == RESOURCES:

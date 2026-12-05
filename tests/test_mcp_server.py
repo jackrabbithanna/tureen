@@ -1490,6 +1490,8 @@ class SecondFormResourceTests(SecondForm, ResourceTests):
 
 
 SERVER_INFO = {'name': 'tureen', 'title': 'Tureen', 'version': '0.0-test'}
+# Every revision the server supports, as `server/discover` and an unsupported revision's error list them.
+EVERY_REVISION = ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 
 
 class ModernTests(SecondForm, McpCase):
@@ -1505,7 +1507,7 @@ class ModernTests(SecondForm, McpCase):
     def test_discover_is_answered_at_once_from_what_the_server_knows(self):
         client = self.client()
         asked = client.request('server/discover')
-        self.assertEqual(client.answer(asked)['result'], {'supportedVersions': ['2026-07-28'],
+        self.assertEqual(client.answer(asked)['result'], {'supportedVersions': EVERY_REVISION,
                                                           'capabilities': {'tools': {'listChanged': False},
                                                                            'resources': {}}})
         self.assertEqual(client.envelopes[asked], self.envelope(3_600_000, 'public'))
@@ -1515,7 +1517,7 @@ class ModernTests(SecondForm, McpCase):
                                        sent.append, '0.0-test')
         line = {'jsonrpc': '2.0', 'id': 1, 'method': 'server/discover', 'params': {'_meta': client.meta()}}
         server.take(json.dumps(line).encode())
-        self.assertEqual(sent[0]['result']['supportedVersions'], ['2026-07-28'])
+        self.assertEqual(sent[0]['result']['supportedVersions'], EVERY_REVISION)
         self.assertEqual(engine.mock_calls, [mock_call.holder('mcp')])
         self.assertEqual(self.runs(), 0)
 
@@ -1566,14 +1568,17 @@ class ModernTests(SecondForm, McpCase):
                 refused = client.call('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'},
                                                      '_meta': {jsonrpc.META_VERSION: asked}})['error']
                 self.assertEqual(refused, {'code': -32022, 'message': 'Unsupported protocol version',
-                                           'data': {'supported': ['2026-07-28'], 'requested': asked}})
+                                           'data': {'supported': EVERY_REVISION, 'requested': asked}})
         self.assertEqual((self.runs(), self.kit['kit_read'].calls), (0, []))
 
     def test_methods_this_revision_does_not_have_are_unknown(self):
         client = self.client()
-        for method in ('ping', 'prompts/list', 'resources/subscribe', 'logging/setLevel', 'SendMessage'):
+        for method in ('ping', 'initialize', 'prompts/list', 'resources/subscribe', 'logging/setLevel', 'SendMessage'):
             with self.subTest(method=method):
                 self.assertEqual(client.call(method, {})['error'], {'code': -32601, 'message': f'No method {method}'})
+        # `initialize` with the second form's `_meta` opened nothing: the first form still waits for its own.
+        refused = client.call('tools/list', {}, form=FIRST)['error']
+        self.assertEqual(refused, {'code': -32600, 'message': 'initialize comes first'})
 
     def test_the_engine_s_own_codes_are_sent_as_an_internal_error(self):
         for error in (UnsupportedOperationError('Stopping', {'reason': 'test'}), SessionNotFoundError('Gone'),
