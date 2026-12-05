@@ -54,7 +54,7 @@ MCP_MAX_TOOLS = 'mcp_client.max_tools'
 # Patterns of file names an OS tool's `read` always asks about, beside the shipped list (step 7, WP-173, C9:
 # `tools.os.SECRET_PATTERNS`), and whose content `grep` skips: added to it, never in its place. Global only, read at
 # each call (`tools.os`); Preferences shows it with the folders (WP-183).
-SECRET_PATTERNS = 'agent.secret_patterns'
+SECRET_PATTERNS = 'agent.guarded_files'
 DESCRIPTORS = (
     DEFAULT_MODEL,
     Descriptor(NOTIFY_APPROVAL, 'switch', True,

@@ -29,7 +29,7 @@ the rest is not read.
 with a NUL byte in its first `SNIFF` bytes, is described by its size and kind and not given; anything else is text.
 
 **Secret patterns** (C9): a file whose name matches `SECRET_PATTERNS`, or a pattern the user added
-(`agent.secret_patterns`), is a secret file: a `read` of one is always asked about (`Risk.ask_every`), the question
+(`agent.guarded_files`), is a secret file: a `read` of one is always asked about (`Risk.ask_every`), the question
 naming the model it would go to and its host (`executor`); `grep` skips its content and names it; `find` lists it as
 any. A pattern is a glob matched against the end of the path, part for part, without regard to case; one ending in
 `/*` covers everything under that folder at any depth.
@@ -149,7 +149,7 @@ def secret(path: str, extra: Any = ()) -> bool:
 
 
 def _added(ctx: ToolContext) -> list:
-    """The patterns the user added (`agent.secret_patterns`), as the run's settings have them."""
+    """The patterns the user added (`agent.guarded_files`), as the run's settings have them."""
     found = (ctx.settings or {}).get(SECRET_SETTING)
     return [pattern for pattern in found if isinstance(pattern, str)] if isinstance(found, list) else []
 

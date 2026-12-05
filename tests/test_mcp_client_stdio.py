@@ -403,8 +403,9 @@ class ExchangeTests(StdioCase):
         finally:
             sampling.set()
             sampler.join(WAIT)
-        # The connection's three threads, the answers it runs at once, and a margin.
-        self.assertLessEqual(most[0], 3 + client.INCOMING_MOST + 2)
+        # The connection's three threads and the answers it runs at once, each of which may be seen once more as it
+        # ends beside the one that took its place: far below the flood, whatever the machine's load.
+        self.assertLessEqual(most[0], 3 + 2 * client.INCOMING_MOST)
         self.assertGreater(most[0], 0)
         self.assertTrue(made.alive)
 

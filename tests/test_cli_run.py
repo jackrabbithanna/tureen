@@ -640,7 +640,9 @@ class StopTests(Daemon):
         time.sleep(0.005)
         child.signal(signal.SIGINT)
         status, out, _err = child.wait()
-        self.assertEqual(status, statuses.INTERRUPTED)
+        # 130 when both came while the run was being stopped; ended by the second itself (-2, which a shell also
+        # reports as 130) when the first had already stopped the run and the command was on its way out.
+        self.assertIn(status, (statuses.INTERRUPTED, -signal.SIGINT))
         for line in out.splitlines():
             json.loads(line)  # never half a line
         until(lambda: self.state(task_id) == rec.CANCELED, WAIT, 'The run was left going')
