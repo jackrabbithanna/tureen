@@ -256,11 +256,13 @@ class EndingTests(Daemon):
 
 
 class YesTests(Daemon):
-    def test_yes_lets_a_typed_write_run_and_is_refused_for_execute_and_any_other_word(self):
+    def test_a_typed_write_runs_unasked_and_yes_is_kept_and_refused_for_execute_and_any_other_word(self):
+        # Typing is the approval, whatever the call's class (step 7, decision 6): `--yes` adds nothing to a typed call
+        # and is still read, checked and kept in the request.
         write = json.dumps({'key': 'k', 'lines': ['x']})
         status, out, err = self.call('kit_write', '--args', write)
-        self.assertEqual((status, out), (statuses.REFUSED, ''))
-        self.assertIn('kit_write', err)
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertTrue(out.startswith('kit_write ran\n'), out)
         status, out, err = self.call('kit_write', '--args', write, '--yes', 'write', '--yes', 'write')
         self.assertEqual((status, err), (statuses.OK, ''))
         self.assertTrue(out.startswith('kit_write ran\n'), out)
