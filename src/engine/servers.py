@@ -8,16 +8,44 @@ refusal hold only `{"secret": true}` in its place (`own.SECRET`), and nothing he
 the calling thread, as the host calls ask it, and only for a server that has a secret.
 
 Changing a server's command, arguments or address removes its rules and what it had earned (S21, `mcp_servers`):
-`servers/update` says so in `reset`. A server switched off or removed, or changed in how it is reached (a secret value included), has its
-connection ended, the calls waiting on it failing in words; any change registers its tools again (`tools.mcp`). Each change is told to every listener of `listen_changes` as
-`notifications/servers/list_changed` with the server's id; a rule removed with it, as a change of the rules."""
-import logging
-import uuid
-from gettext import gettext as _
-from typing import Any, Optional
+`servers/update` says so in `reset`. A server switched off or removed, or changed in how it is reached (a secret value
+included), has its connection ended, the calls waiting on it failing in words; any change registers its tools again
+(`tools.mcp`). Each change is told to every listener of `listen_changes` as `notifications/servers/list_changed`
+with the server's id; a rule removed with it, as a change of the rules.
 
+**How a server is** (`state` in each record): `off` by its row, else as the daemon's holder of connections has it in
+memory (`mcp.client.Servers.state`): `notStarted`, `starting`, `connected`, or `failed` with the words of its error
+(`message`). Each change is told as a change of the server, a connection that drops by itself included, as is a tool
+list the daemon read and kept (`keep_server_tools`), so that a window shows a new or changed tool as it comes.
+
+**In the Flatpak** (CF4, `flatpak.in_flatpak`) no server is started over stdio: a server over stdio is not added
+or changed so as to be on, nor tested, and one that is on all the same is `failed`, saying why.
+
+**Test** (`servers/test`, the window's): a job (`jobs`, cancelled by `jobs/cancel`) that starts the server as the
+call gives it, without keeping it, reads its tools, and ends it; its result is the tools found, its failure the
+server's error in words. Its log is its own, removed as it ends. A secret value is given as to `servers/add`, or
+`{"secret": true}` for one the server of `id` keeps, sent only while the test is of that server's own command and
+arguments, or address. Nothing is kept of the test but its list, in memory, for `servers/accept` to take:
+**accepting** (`servers/accept`) a test's list keeps it as the server's own and accepts every tool of it, only for the
+server tested (`id`) and while it is still what was tested (`_tried`: how it is reached, with what, and with which
+values, a secret one by its name alone); accepting tools by name accepts them as last read. Accepting leaves each
+tool's switch as it is; turning a tool on (`servers/setTool`) accepts it. **The log** (`servers/log`, the window's)
+gives the end of a server's standard-error log as text, never its path (no call takes or returns a file path)."""
+import hashlib
+import logging
+import os
+import threading
+import uuid
+from collections import OrderedDict
+from gettext import gettext as _
+from typing import Any, Callable, Optional
+
+from ..cli.output import clean
 from ..credentials import SERVER_PARTS, CredentialError
-from ..mcp_servers import SECRET, ServerNotFound, ServerRefused, secret_names
+from ..mcp import client as mcp_client
+from ..flatpak import in_flatpak, stdio_refused
+from ..mcp_servers import (NAME, NAME_LENGTH, PROGRAM, RESERVED, SECRET, ServerNotFound, ServerRefused, check,
+                           secret_names)
 from . import own
 from . import records as rec
 from .errors import CredentialRefusedError, ServerNotFoundError, invalid
@@ -32,32 +60,108 @@ FIELDS = {'name': 'name', 'transport': 'transport', 'command': 'command', 'argum
 CALLED = {column: name for name, column in FIELDS.items()}
 # What a running connection was made with: a change of any ends it, and the next call starts it as the row then is.
 REACHED = ('transport', 'command', 'arguments', 'working_folder', 'environment', 'url', 'headers')
+# What makes a server the program a test tried, with what it is given (`_tried`), and the part of it that a
+# secret kept for a server is sent to in a test (S21's fields, and how it is reached).
+TRIED = ('transport', 'command', 'arguments', 'working_folder', 'url')
+REACHED_AS = ('transport', *PROGRAM)
+# The job a test is, the tests' lists kept for `servers/accept` at most, and the most of a log `servers/log` gives.
+TEST_JOB = 'serverTest'
+TESTS_KEPT = 16
+LOG_BYTES = 64 * 1024
+# A name for a server tried before it has one.
+UNNAMED = 'server'
 
 
-def server(row: dict) -> dict:
-    """A server's record from its row: a secret value is only `{"secret": true}`, as the row has it."""
+def server(row: dict, state: tuple = (mcp_client.NOT_STARTED, None), counts: tuple = (0, 0)) -> dict:
+    """A server's record from its row, how it is (`state`, as `Servers.state` gives it, unless the row is off), and
+    how many of its tools are accepted and how many new or changed (`counts`, `McpServerDatabase.tool_counts`): a
+    secret value is only `{"secret": true}`, as the row has it."""
     made = {name: row[column] for name, column in FIELDS.items()}
+    made['toolCounts'] = {'accepted': counts[0], 'marked': counts[1]}
+    found, message = ('off', None) if not row['is_enabled'] else state
+    made['state'] = {'state': found, **({'message': message} if message else {})}
+    probed = row['protocol_probed_at']
     made.update({'id': row['id'], 'protocolForm': row['protocol_form'],
-                 'protocolProbedAt': None if row['protocol_probed_at'] is None else rec.timestamp(row['protocol_probed_at']),
+                 'protocolProbedAt': None if probed is None else rec.timestamp(probed),
                  'addedBy': row['added_by'], 'addedRef': row['added_ref'], 'addedAt': rec.timestamp(row['added_at']),
                  'updatedAt': rec.timestamp(row['updated_at'])})
     return made
 
 
+def _said(value) -> str:
+    return clean(value) if isinstance(value, str) else ''
+
+
+def described(definition: Any) -> dict:
+    """What a window shows of a tool's definition: its title and description, cleaned as outside text, and whether
+    the server marks it read-only."""
+    definition = definition if isinstance(definition, dict) else {}
+    found = definition.get('annotations')
+    annotations: dict = found if isinstance(found, dict) else {}
+    return {'title': _said(definition.get('title')) or _said(annotations.get('title')) or _said(definition.get('name')),
+            'description': _said(definition.get('description')), 'readOnly': annotations.get('readOnlyHint') is True}
+
+
+def _changes(kept: dict) -> list:
+    """What of a changed tool's definition differs from the one accepted (`client.FINGERPRINTED`, by name)."""
+    now, then = kept['definition'], kept.get('accepted_definition')
+    if kept['mark'] != 'changed' or not isinstance(now, dict) or not isinstance(then, dict):
+        return []
+    return [field for field in mcp_client.FINGERPRINTED if now.get(field) != then.get(field)]
+
+
 def tools(listed: list, switches: list) -> list:
     """A server's tools as last read, and any the user set apart that the list no longer has, by name: each with its
-    mark (`new`, `changed` or null), why the registry left it out (a code of `tools.mcp.LEFT_OUT`, or null), and the
-    user's switch and trust level for it (null where the server's apply)."""
+    mark (`new`, `changed` or null), why the registry left it out (a code of `tools.mcp.LEFT_OUT`, or null), the
+    user's switch and trust level for it (null where the server's apply), what it says (`described`), and for a
+    changed one what changed (`changes`) and the description accepted (`acceptedDescription`)."""
     own_settings = {row['tool']: row for row in switches}
     found = {row['tool']: row for row in listed}
     made = []
     for name in sorted(set(found) | set(own_settings)):
         kept, setting = found.get(name), own_settings.get(name)
-        made.append({'name': name, 'mark': kept['mark'] if kept else None,
-                     'leftOut': kept['left_out'] if kept else None,
-                     'isEnabled': setting['is_enabled'] if setting else None,
-                     'trust': setting['trust'] if setting else None})
+        one = {'name': name, 'mark': kept['mark'] if kept else None,
+               'leftOut': kept['left_out'] if kept else None,
+               'isEnabled': setting['is_enabled'] if setting else None,
+               'trust': setting['trust'] if setting else None}
+        one.update(described(kept['definition'] if kept else {'name': name}))
+        changes = _changes(kept) if kept is not None else []
+        if kept is not None and changes:
+            one['changes'] = changes
+            one['acceptedDescription'] = described(kept['accepted_definition'])['description']
+        made.append(one)
     return made
+
+
+def _tried(row: dict) -> dict:
+    """What a test tried, as `servers/accept` compares it with the server (D2): how the server is reached and with
+    what, each environment value and header by its name, and by whether it is secret or else its value's SHA-256; a
+    secret value is never in it."""
+    made = {field: row.get(field) for field in TRIED}
+    for part in SERVER_PARTS:
+        made[part] = {name: 'secret' if value == SECRET
+                      else hashlib.sha256(str(value).encode('utf-8', 'surrogatepass')).hexdigest()
+                      for name, value in (row.get(part) or {}).items()}
+    return made
+
+
+def _barred(row: dict) -> bool:
+    """Whether the server is one over stdio in the Flatpak, which is not started there (CF4)."""
+    return row.get('transport') != 'http' and in_flatpak()
+
+
+class _Secrets:
+    """The secret values a test reads: those the call gave, else those the server of `kept_id` keeps."""
+
+    def __init__(self, credentials, kept_id: Optional[str], given: dict):
+        self.credentials, self.kept_id, self.given = credentials, kept_id, given
+
+    def server_secret(self, _server_id: str, part: str, name: str) -> Optional[str]:
+        if (part, name) in self.given:
+            return self.given[(part, name)]
+        if self.kept_id is None or self.credentials is None:
+            return None
+        return self.credentials.server_secret(self.kept_id, part, name)
 
 
 def _refused(exc: ServerRefused):
@@ -65,7 +169,44 @@ def _refused(exc: ServerRefused):
 
 
 class ServerCalls(own.Part):
-    """The engine's calls on outside MCP servers (`Engine` is made of this)."""
+    """The engine's calls on outside MCP servers (`Engine` is made of this). Its state: the lists the last tests
+    found, by job."""
+    start_job: Callable[..., str]
+
+    def _init_servers(self):
+        self._tested: OrderedDict = OrderedDict()  # a test's job -> (what it tried, the list it found)
+
+    def _holder(self) -> Optional[mcp_client.Servers]:
+        """The daemon's holder of connections; None in an engine that has none."""
+        outside = getattr(self.context, 'outside_tools', None) if self.context is not None else None
+        return getattr(outside, 'servers', None)
+
+    def _state(self, row: dict) -> tuple:
+        if row['is_enabled'] and _barred(row):
+            return mcp_client.FAILED, stdio_refused()
+        holder = self._holder()
+        return holder.state(row['id']) if holder is not None else (mcp_client.NOT_STARTED, None)
+
+    def _record(self, row: dict, counts: Optional[dict] = None) -> dict:
+        counts = self.server_store.tool_counts() if counts is None else counts
+        return server(row, self._state(row), counts.get(row['id'], (0, 0)))
+
+    # Told by the daemon.
+
+    def server_moved(self, server_id: str) -> None:
+        """How a server is changed (started, failed, ended): told to the listeners."""
+        self._changed(own.SERVERS_CHANGED, {'serverIds': [server_id]})
+
+    def keep_server_tools(self, server_id: str, tools: dict) -> None:
+        """Keep a server's tool list as the daemon read it, on the writer, register its tools again and tell the
+        change; a server removed meanwhile has none to keep."""
+        store = self.server_store
+        try:
+            self.write(lambda: store.keep_tool_list(server_id, tools))
+        except ServerNotFound:
+            log.info('The MCP server %s was removed before its tool list was kept', server_id)
+            return
+        self._server_told(server_id)
 
     def _server_told(self, server_id: str, end: bool = False) -> None:
         """Tell the change, and register the server's tools again (`tools.mcp`); with `end`, its connection is ended
@@ -134,7 +275,8 @@ class ServerCalls(own.Part):
     def list_servers(self, params: Any = None) -> dict:
         """`servers/list`: every outside MCP server, by name, case aside."""
         own.params('servers/list', self._in(params or {}))
-        return self._out({'servers': [server(row) for row in self.server_store.servers()]})
+        counts = self.server_store.tool_counts()
+        return self._out({'servers': [self._record(row, counts) for row in self.server_store.servers()]})
 
     def get_server(self, params: Any) -> Optional[dict]:
         """`servers/get`: the server of `id`, or of `name` (case aside), with its `tools`; null where there is none."""
@@ -143,7 +285,8 @@ class ServerCalls(own.Part):
         row = store.get(params['id']) if 'id' in params else store.named(params['name'])
         if row is None:
             return self._out(None)
-        return self._out(dict(server(row), tools=tools(store.tool_list(row['id']), store.tool_switches(row['id']))))
+        return self._out(dict(self._record(row),
+                              tools=tools(store.tool_list(row['id']), store.tool_switches(row['id']))))
 
     # Writing: the keyring on the calling thread, as it may ask to be unlocked; the row on the writer.
 
@@ -152,9 +295,11 @@ class ServerCalls(own.Part):
         params = own.params('servers/add', self._in(params))
         fields, given = self._secrets_given(params, None)
         try:
-            self.server_store.check(fields)
+            made = self.server_store.check(fields)
         except ServerRefused as exc:
             raise _refused(exc) from None
+        if made['is_enabled'] and _barred(made):
+            raise invalid(stdio_refused(), ('transport',))
         server_id = str(uuid.uuid4())
         self._keep_secrets(server_id, given)
         try:
@@ -166,7 +311,7 @@ class ServerCalls(own.Part):
             self._drop_secrets(server_id, given)
             raise
         self._server_told(server_id)
-        return self._out(server(row))
+        return self._out(self._record(row))
 
     def update_server(self, params: Any) -> dict:
         """`servers/update`: change what is given of a server; `{server, reset}`, `reset` true when its command,
@@ -178,9 +323,11 @@ class ServerCalls(own.Part):
         fields, given = self._secrets_given(params, old)
         store = self.server_store
         try:
-            store.check(dict({column: old[column] for column in FIELDS.values()}, **fields), server_id)
+            made = store.check(dict({column: old[column] for column in FIELDS.values()}, **fields), server_id)
         except ServerRefused as exc:
             raise _refused(exc) from None
+        if made['is_enabled'] and _barred(made):
+            raise invalid(stdio_refused(), ('isEnabled' if 'is_enabled' in fields else 'transport',))
         self._keep_secrets(server_id, given)
         # Refused, the values kept for names that had none are removed again; one that replaced a value kept stays.
         new = [(part, name) for part, name in given if name not in secret_names(old, part)]
@@ -199,7 +346,7 @@ class ServerCalls(own.Part):
                                        for name in secret_names(old, part) - secret_names(row, part)])
         self._server_told(server_id, not row['is_enabled'] or bool(given)
                           or any(row[column] != old[column] for column in REACHED))
-        return self._out({'server': server(row), 'reset': reset})
+        return self._out({'server': self._record(row), 'reset': reset})
 
     def remove_server(self, params: Any) -> dict:
         """`servers/remove`: forget a server, with its secret values, its rules and its tools; whether there was one.
@@ -219,3 +366,169 @@ class ServerCalls(own.Part):
         if removed:
             self._server_told(server_id, True)
         return self._out({'removed': removed})
+
+    # A test, accepting, a tool's own settings, and the log.
+
+    def test_server(self, params: Any) -> dict:
+        """`servers/test`: try the server as given, as a job; its id at once. With `id`, a secret given as
+        `{"secret": true}` is the one that server keeps, refused for a test of another command, arguments or
+        address than the server's own."""
+        params = own.params('servers/test', self._in(params))
+        kept_id = params.get('id')
+        old = self._server_row(kept_id) if kept_id is not None else None
+        given_fields = {name: value for name, value in params.items() if name != 'id'}
+        name = given_fields.get('name')
+        if not isinstance(name, str) or len(name) > NAME_LENGTH or not NAME.fullmatch(name) or name.lower() == RESERVED:
+            given_fields['name'] = old['name'] if old is not None else UNNAMED  # a test needs no name of its own
+        fields, given = self._secrets_given(given_fields, old)
+        try:
+            made = check(dict(fields, is_enabled=True))
+        except ServerRefused as exc:
+            raise _refused(exc) from None
+        if _barred(made):
+            raise invalid(stdio_refused(), ('transport',))
+        same = old is not None and all(old[field] == made[field] for field in REACHED_AS)
+        if old is not None and not same:
+            for part in SERVER_PARTS:
+                for name, value in made[part].items():
+                    if value == SECRET and (part, name) not in given:
+                        raise invalid(_('The secret {name} is kept for the server as it was saved, not for another '
+                                        'command or address; enter its value to test this one.').format(name=name),
+                                      (part, name))
+        holder = self._holder()
+        trial_id = f'{kept_id or uuid.uuid4()}.test'  # its own log, never the held connection's
+        row = dict(made, id=trial_id, protocol_form=None, protocol_probed_at=None)
+        secrets = _Secrets(self.storage.credentials, kept_id if same else None, given)
+        tried = _tried(made)
+        tests = self._tested
+
+        def work(job):
+            if holder is None:
+                raise mcp_client.ClientError(_('Only Tureen’s daemon starts MCP servers; this one was not started.'))
+            connection = holder.trial(row, secrets)
+            stopping = threading.Event()
+
+            def stop(*_args):
+                if not stopping.is_set():
+                    stopping.set()
+                    threading.Thread(target=connection.close, name='TureenMcpTestEnding', daemon=True).start()
+            handler = job.cancel.connect(stop)
+            try:
+                job.progress(status='starting')
+                connection.start()
+                job.progress(status='listing')
+                found = {name: (definition, mcp_client.fingerprint(definition))
+                         for name, definition in connection.tools().items()}
+                revision = connection.revision if connection.probed else None
+            finally:
+                if handler:
+                    job.cancel.disconnect(handler)
+                connection.close()
+                holder.let_go(connection)
+                _forget_log(holder.folder, trial_id)
+            if job.cancel.is_cancelled():
+                return None
+            with self._lock:
+                tests[job.id] = (kept_id, tried, found, revision)
+                while len(tests) > TESTS_KEPT:
+                    tests.popitem(last=False)
+            return {'tools': [dict(described(definition), name=name)
+                              for name, (definition, _fingerprint) in sorted(found.items())]}
+        title = _('Testing the server {name}').format(name=made['name'])
+        return self._out({'jobId': self.start_job(TEST_JOB, title, work)})
+
+    def accept_server_tools(self, params: Any) -> dict:
+        """`servers/accept`: accept the tools named as last read, or every tool a test (`jobId`) found, its list
+        kept as the server's own with the protocol form the test found; how many. Each tool's switch is left as it
+        is."""
+        params = own.params('servers/accept', self._in(params))
+        server_id = params['id']
+        row = self._server_row(server_id)
+        store = self.server_store
+        if 'jobId' in params:
+            with self._lock:
+                tested = self._tested.get(params['jobId'])
+            if tested is None:
+                raise invalid(_('That test is no longer known; test the server again.'), ('jobId',))
+            tested_id, tried, found, revision = tested
+            if (tested_id is not None and tested_id != server_id) or _tried(row) != tried:
+                raise invalid(_('The server was tested as another program; test it again to accept its tools.'),
+                              ('jobId',))
+            listed: Optional[dict] = dict(found)
+            names = list(found)
+        else:
+            listed, names, revision = None, params['tools'], None
+
+        def accept() -> int:
+            count = store.accept(server_id, names, listed=listed)
+            if revision is not None:
+                store.remember_form(server_id, revision)
+            return count
+        try:
+            count = self.write(accept)
+        except ServerNotFound:
+            raise ServerNotFoundError(_('This server was removed.'), {'id': server_id}) from None
+        self._server_told(server_id)
+        return self._out({'accepted': count})
+
+    def set_server_tool(self, params: Any) -> dict:
+        """`servers/setTool`: a tool's own switch and trust level (null: its server's); both as its server's
+        forgets the tool's own. Turned on, a tool is accepted as last read (decision 3)."""
+        params = own.params('servers/setTool', self._in(params))
+        server_id, tool = params['id'], params['tool']
+        self._server_row(server_id)
+        store = self.server_store
+        on, trust = params['isEnabled'], params.get('trust')
+
+        def change():
+            if on:
+                store.accept(server_id, [tool])
+            if on and trust is None:
+                store.clear_tool(server_id, tool)
+            else:
+                store.set_tool(server_id, tool, on, trust)
+        try:
+            self.write(change)
+        except ServerNotFound:
+            raise ServerNotFoundError(_('This server was removed.'), {'id': server_id}) from None
+        self._server_told(server_id)
+        return self._out({})
+
+    def server_log(self, params: Any) -> dict:
+        """`servers/log`: the end of the server's standard-error log, as text (at most `LOG_BYTES`), and whether
+        more came before it (`cut`): from its first whole line, or, where there is no line's end, from its first
+        whole character; empty where there is none."""
+        params = own.params('servers/log', self._in(params))
+        self._server_row(params['id'])
+        holder = self._holder()
+        text, cut = '', False
+        if holder is not None:
+            try:
+                with open(mcp_client.log_path(holder.folder, params['id']), 'rb') as file:
+                    file.seek(0, os.SEEK_END)
+                    size = file.tell()
+                    cut = size > LOG_BYTES
+                    file.seek(max(0, size - LOG_BYTES))
+                    data = file.read(LOG_BYTES)
+                if cut:  # from the first whole character
+                    skip = 0
+                    while skip < min(3, len(data)) and 0x80 <= data[skip] < 0xC0:
+                        skip += 1
+                    data = data[skip:]
+                text = data.decode('utf-8', 'replace')
+                if cut and '\n' in text[:-1]:  # from the first whole line, where one ends before the last
+                    text = text.partition('\n')[2]
+            except FileNotFoundError:
+                pass
+            except OSError as exc:
+                log.warning('The log of the MCP server %s could not be read: %s', params['id'], exc)
+        return self._out({'text': text, 'cut': cut})
+
+
+def _forget_log(folder: str, server_id: str) -> None:
+    """Remove the log a test wrote."""
+    for path in (mcp_client.log_path(folder, server_id), mcp_client.log_path(folder, server_id) + '.1'):
+        try:
+            os.remove(path)
+        except OSError:
+            pass

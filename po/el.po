@@ -4484,6 +4484,16 @@ msgstr "Να επιτρέπεται πάντα το {tool} ενός εξωτερ
 msgid "Never allow {tool} of an outside server"
 msgstr "Να μην επιτρέπεται ποτέ το {tool} ενός εξωτερικού διακομιστή"
 
+#: src/rule_words.py
+#, python-brace-format
+msgid "Always allow {tool} of the server {server}"
+msgstr "Πάντα να επιτρέπεται το {tool} του διακομιστή {server}"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Never allow {tool} of the server {server}"
+msgstr "Ποτέ να μην επιτρέπεται το {tool} του διακομιστή {server}"
+
 #: src/preferences.py
 #, python-brace-format
 msgid "Always allow commands starting with {prefix}"
@@ -4569,6 +4579,22 @@ msgstr "Μετριέται για κάθε εξωτερικό πελάτη σε 
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "Απαντήσεις που κρατήθηκαν μόνο για εξωτερικούς πελάτες. Αφαιρέστε μία για να ερωτηθείτε ξανά."
+
+#: src/preferences.py src/widgets/mcp_servers.py
+msgid "MCP Servers"
+msgstr "Διακομιστές MCP"
+
+#: src/preferences.py
+msgid "Outside MCP servers whose tools Tureen’s runs may use. Their tools and what they return come from outside Tureen."
+msgstr "Εξωτερικοί διακομιστές MCP των οποίων τα εργαλεία μπορούν να χρησιμοποιούν οι εκτελέσεις του Tureen. Τα εργαλεία τους και ό,τι επιστρέφουν προέρχονται από έξω από το Tureen."
+
+#: src/preferences.py
+msgid "Time Limits"
+msgstr "Χρονικά όρια"
+
+#: src/preferences.py
+msgid "For every server that has no time of its own."
+msgstr "Για κάθε διακομιστή που δεν έχει δικό του χρόνο."
 
 #: src/preferences.py
 msgid "HTTP"
@@ -7678,6 +7704,255 @@ msgstr "Ρύθμιση πελάτη"
 msgid "Copy Configuration"
 msgstr "Αντιγραφή ρύθμισης"
 
+#: src/widgets/mcp_servers.py
+msgid "Ask for Writes"
+msgstr "Ερώτηση για εγγραφές"
+
+#: src/widgets/mcp_servers.py
+msgid "A Program on This Computer (stdio)"
+msgstr "Ένα πρόγραμμα σε αυτόν τον υπολογιστή (stdio)"
+
+#: src/widgets/mcp_servers.py
+msgid "An Address (HTTP)"
+msgstr "Μια διεύθυνση (HTTP)"
+
+#: src/flatpak.py
+msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
+msgstr "Στο Flatpak, το Tureen φτάνει σε διακομιστές MCP μόνο μέσω HTTP: ένας διακομιστής που ξεκινά μέσω stdio θα εκτελούνταν έξω από το sandbox."
+
+#: src/widgets/mcp_servers.py
+msgid "Connected"
+msgstr "Συνδεδεμένος"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Failed: {0}"
+msgstr "Απέτυχε: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Not started"
+msgstr "Δεν ξεκίνησε"
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: Tureen cannot read its definition."
+msgstr "Παραλείφθηκε: το Tureen δεν μπορεί να διαβάσει τον ορισμό του."
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its input schema is not one Tureen can use."
+msgstr "Παραλείφθηκε: το σχήμα εισόδου του δεν είναι κάποιο που μπορεί να χρησιμοποιήσει το Tureen."
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its name is another tool’s."
+msgstr "Παραλείφθηκε: το όνομά του ανήκει σε άλλο εργαλείο."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools to look at: {0}"
+msgstr "Εργαλεία προς έλεγχο: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: test the server, then save it, to accept its tools."
+msgstr "Δεν έχει γίνει ακόμη αποδεκτό κανένα εργαλείο: δοκιμάστε τον διακομιστή και μετά αποθηκεύστε τον για να αποδεχτείτε τα εργαλεία του."
+
+#: src/widgets/mcp_servers.py
+msgid "The server offers no tools."
+msgstr "Ο διακομιστής δεν προσφέρει εργαλεία."
+
+#: src/widgets/mcp_servers.py
+msgid "Add Server"
+msgstr "Προσθήκη διακομιστή"
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the Flatpak does not start servers over stdio."
+msgstr "Ανενεργό: το Flatpak δεν ξεκινά διακομιστές μέσω stdio."
+
+#: src/widgets/mcp_servers.py
+msgid "Show Log"
+msgstr "Εμφάνιση αρχείου καταγραφής"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Use {0}"
+msgstr "Χρήση {0}"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Log of {0}"
+msgstr "Αρχείο καταγραφής του {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "The server has written nothing on its standard error yet."
+msgstr "Ο διακομιστής δεν έχει γράψει ακόμη τίποτα στην τυπική έξοδο σφαλμάτων."
+
+#: src/widgets/mcp_servers.py
+msgid "Only the end of the log is shown."
+msgstr "Εμφανίζεται μόνο το τέλος του αρχείου καταγραφής."
+
+#: src/widgets/mcp_servers.py
+msgid "Kept in the keyring"
+msgstr "Φυλάσσεται στη κλειδοθήκη"
+
+#: src/widgets/mcp_servers.py
+msgid "Secret"
+msgstr "Μυστικό"
+
+#: src/widgets/mcp_servers.py
+msgid "Started As"
+msgstr "Εκκίνηση ως"
+
+#: src/widgets/mcp_servers.py
+msgid "Command"
+msgstr "Εντολή"
+
+#: src/widgets/mcp_servers.py
+msgid "Arguments, separated by spaces"
+msgstr "Ορίσματα, χωρισμένα με κενά"
+
+#: src/widgets/mcp_servers.py
+msgid "Working Folder"
+msgstr "Φάκελος εργασίας"
+
+#: src/widgets/mcp_servers.py
+msgid "Add Environment Value"
+msgstr "Προσθήκη τιμής περιβάλλοντος"
+
+#: src/widgets/mcp_servers.py
+msgid "Environment"
+msgstr "Περιβάλλον"
+
+#: src/widgets/mcp_servers.py
+msgid "Only these values and a few of Tureen’s own, such as PATH and HOME, reach the server."
+msgstr "Μόνο αυτές οι τιμές και λίγες του ίδιου του Tureen, όπως PATH και HOME, φτάνουν στον διακομιστή."
+
+#: src/widgets/mcp_servers.py
+msgid "Add Header"
+msgstr "Προσθήκη κεφαλίδας"
+
+#: src/widgets/mcp_servers.py
+msgid "Headers"
+msgstr "Κεφαλίδες"
+
+#: src/widgets/mcp_servers.py
+msgid "For each call of this server’s tools, unless a tool has a level of its own."
+msgstr "Για κάθε κλήση των εργαλείων αυτού του διακομιστή, εκτός αν ένα εργαλείο έχει δικό του επίπεδο."
+
+#: src/widgets/mcp_servers.py
+msgid "Required"
+msgstr "Απαιτείται"
+
+#: src/widgets/mcp_servers.py
+msgid "A run that uses this server fails when it does not start."
+msgstr "Μια εκτέλεση που χρησιμοποιεί αυτόν τον διακομιστή αποτυγχάνει όταν αυτός δεν ξεκινά."
+
+#: src/widgets/mcp_servers.py
+msgid "Let an Agent’s Model Answer Its Questions"
+msgstr "Το μοντέλο ενός πράκτορα να απαντά στις ερωτήσεις του"
+
+#: src/widgets/mcp_servers.py
+msgid "In an agent run with nobody there, the run’s model may answer what this server asks. Off, the question waits for you."
+msgstr "Σε μια εκτέλεση πράκτορα χωρίς κανέναν παρόντα, το μοντέλο της εκτέλεσης μπορεί να απαντά σε ό,τι ρωτά αυτός ο διακομιστής. Όταν είναι ανενεργό, η ερώτηση σας περιμένει."
+
+#: src/widgets/mcp_servers.py
+msgid "Time to Start (seconds; empty for the default)"
+msgstr "Χρόνος εκκίνησης (δευτερόλεπτα· κενό για την προεπιλογή)"
+
+#: src/widgets/mcp_servers.py
+msgid "Time for a Call (seconds; empty for the default)"
+msgstr "Χρόνος για μια κλήση (δευτερόλεπτα· κενό για την προεπιλογή)"
+
+#: src/widgets/mcp_servers.py
+msgid "Test"
+msgstr "Δοκιμή"
+
+#: src/widgets/mcp_servers.py
+msgid "Starts the server as the form has it, without saving it, lists its tools, and ends it."
+msgstr "Ξεκινά τον διακομιστή όπως τον ορίζει η φόρμα, χωρίς να τον αποθηκεύσει, απαριθμεί τα εργαλεία του και τον τερματίζει."
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Server"
+msgstr "Αφαίρεση διακομιστή"
+
+#: src/widgets/mcp_servers.py
+msgid "Its rules, its tools and its secret values are removed with it."
+msgstr "Οι κανόνες, τα εργαλεία και οι μυστικές τιμές του αφαιρούνται μαζί του."
+
+#: src/widgets/mcp_servers.py
+msgid "The arguments could not be read: a quotation mark is not closed."
+msgstr "Δεν ήταν δυνατή η ανάγνωση των ορισμάτων: ένα εισαγωγικό δεν έχει κλείσει."
+
+#: src/widgets/mcp_servers.py
+msgid "Starting the server…"
+msgstr "Εκκίνηση του διακομιστή…"
+
+#: src/widgets/mcp_servers.py
+msgid "Reading its tools…"
+msgstr "Ανάγνωση των εργαλείων του…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools found: {0}. Saving the server accepts them."
+msgstr "Εργαλεία που βρέθηκαν: {0}. Η αποθήκευση του διακομιστή τα αποδέχεται."
+
+#: src/widgets/mcp_servers.py
+msgid "The server started and offers no tools."
+msgstr "Ο διακομιστής ξεκίνησε και δεν προσφέρει εργαλεία."
+
+#: src/widgets/mcp_servers.py
+msgid "The test was cancelled, and the server ended."
+msgstr "Η δοκιμή ακυρώθηκε και ο διακομιστής τερματίστηκε."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server could not be reached: {0}"
+msgstr "Δεν ήταν δυνατή η πρόσβαση στον διακομιστή: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Its Rules and Tools?"
+msgstr "Αφαίρεση των κανόνων και των εργαλείων του;"
+
+#: src/widgets/mcp_servers.py
+msgid "The command, arguments or address changed, so this is another program: the rules made for this server and the tools accepted of it are removed when it is saved."
+msgstr "Η εντολή, τα ορίσματα ή η διεύθυνση άλλαξαν, άρα πρόκειται για άλλο πρόγραμμα: οι κανόνες που δημιουργήθηκαν για αυτόν τον διακομιστή και τα αποδεκτά εργαλεία του αφαιρούνται κατά την αποθήκευση."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Remove {0}?"
+msgstr "Αφαίρεση του {0};"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Accept All ({0})"
+msgstr "Αποδοχή όλων ({0})"
+
+#: src/widgets/mcp_servers.py
+msgid "New and changed tools stay off until you turn them on, which accepts them."
+msgstr "Τα νέα και τα αλλαγμένα εργαλεία μένουν ανενεργά μέχρι να τα ενεργοποιήσετε, κάτι που τα αποδέχεται."
+
+#: src/widgets/mcp_servers.py
+msgid "New: not yet accepted."
+msgstr "Νέο: δεν έχει γίνει ακόμη αποδεκτό."
+
+#: src/widgets/mcp_servers.py
+msgid "Changed since it was accepted."
+msgstr "Άλλαξε από τότε που έγινε αποδεκτό."
+
+#: src/widgets/mcp_servers.py
+msgid "The Server’s Level"
+msgstr "Το επίπεδο του διακομιστή"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "When to ask for {0}"
+msgstr "Πότε να γίνεται ερώτηση για το {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Accepted"
+msgstr "Αποδεκτό"
+
+#: src/widgets/mcp_servers.py
+msgid "Now"
+msgstr "Τώρα"
+
 #: src/widgets/mcp_clients.py
 msgid "No token yet: one is made when HTTP is switched on."
 msgstr "Δεν υπάρχει ακόμη διακριτικό: δημιουργείται όταν ενεργοποιείται το HTTP."
@@ -8091,9 +8366,31 @@ msgid "This server was removed."
 msgstr "Αυτός ο διακομιστής αφαιρέθηκε."
 
 #: src/engine/servers.py
+msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
+msgstr "Μόνο η υπηρεσία παρασκηνίου του Tureen ξεκινά διακομιστές MCP· αυτός δεν ξεκίνησε."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "Testing the server {name}"
+msgstr "Δοκιμή του διακομιστή {name}"
+
+#: src/engine/servers.py
+msgid "That test is no longer known; test the server again."
+msgstr "Αυτή η δοκιμή δεν είναι πλέον γνωστή· δοκιμάστε ξανά τον διακομιστή."
+
+#: src/engine/servers.py
+msgid "The server was tested as another program; test it again to accept its tools."
+msgstr "Ο διακομιστής δοκιμάστηκε ως άλλο πρόγραμμα· δοκιμάστε τον ξανά για να αποδεχτείτε τα εργαλεία του."
+
+#: src/engine/servers.py
 #, python-brace-format
 msgid "No secret is kept for {name}; enter its value."
 msgstr "Δεν φυλάσσεται μυστικό για το {name}· εισαγάγετε την τιμή του."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
+msgstr "Το μυστικό {name} φυλάσσεται για τον διακομιστή όπως αποθηκεύτηκε, όχι για άλλη εντολή ή διεύθυνση· εισαγάγετε την τιμή του για να δοκιμάσετε αυτόν."
 
 #: src/engine/servers.py
 msgid "Could not keep the server’s secret values in the keyring. Unlock the keyring and retry."

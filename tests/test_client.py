@@ -451,8 +451,9 @@ class DeadlineTests(ClientCase):
                        'documents/delete', 'indexes/delete', 'documents/extract'):
             self.assertEqual(found.pop(method), models.WRITE_SECONDS + CALL_SECONDS)
         self.assertEqual(set(found.values()), {CALL_SECONDS})
-        self.assertEqual(len(found), 71)  # with hosts/address, the library's 20 others, the store's 3, the rules' 2,
-        # tools/list, models/resolve, the roles' 3, the allowed models' 2, the recipes' 6 and the servers' 2 reads
+        self.assertEqual(len(found), 75)  # with hosts/address, the library's 20 others, the store's 3, the rules' 2,
+        # tools/list, models/resolve, the roles' 3, the allowed models' 2, the recipes' 6, the servers' 2 reads, and
+        # their test (a job: the call returns at once), accept, setTool and log
 
 
 class LostTests(ClientCase):

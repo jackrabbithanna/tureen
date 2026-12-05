@@ -498,8 +498,12 @@ class PreferencesWindowTests(unittest.TestCase):
                                           *[host['name'] for host in self.context.directory.hosts],
                                           *asking, 'Maximum tool calls', 'Cost budget', 'MCP over HTTP',
                                           'Port for MCP over HTTP', 'Status', 'Token', 'Make a New Token',
-                                          'Client Configuration'])
-        self.assertEqual(groups(dialog), [*TOOLS_GROUPS, *MCP_GROUPS])
+                                          'Client Configuration',
+                                          # The MCP servers page: no server kept, its add row and time limits.
+                                          'Add Server', 'Time for an MCP server to start (seconds)',
+                                          'Time for an outside tool call (seconds)',
+                                          'Close an idle MCP server after (seconds)'])
+        self.assertEqual(groups(dialog), [*TOOLS_GROUPS, *MCP_GROUPS, *SERVERS_GROUPS])
         page = dialog.get_visible_page()
         self.assertEqual((page.get_name(), page.get_title()), ('general', 'General'))
         dialog.close()
@@ -618,6 +622,8 @@ WHEN = r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}'
 # The groups of the General and Tools pages, then the MCP clients page's.
 TOOLS_GROUPS = ['Hosts', 'Notifications', 'Command Line', 'Roles', 'When to Ask', 'Limits', 'Rules']
 MCP_GROUPS = ['Tools', 'Models', 'When to Ask', 'Limits', 'Rules', 'HTTP']
+# The MCP servers page's (WP-156; its own tests are `test_mcp_servers_page`).
+SERVERS_GROUPS = ['Servers', 'Time Limits']
 ASKING_WORDS = ['Allow Without Asking', 'Ask Once per Run', 'Ask Every Time']
 
 
@@ -701,10 +707,12 @@ class ToolsPageTests(PageCase):
                           settings_registry.KEEP_DAYS]
                          + [key for key in shown if key.startswith('approval.')]
                          + [key for key in shown if key.startswith('limits.')] + [settings_registry.MAX_OUTPUT]
-                         + [settings_registry.MCP_HTTP, settings_registry.MCP_HTTP_PORT])
+                         + [settings_registry.MCP_HTTP, settings_registry.MCP_HTTP_PORT]
+                         + [settings_registry.MCP_START_SECONDS, settings_registry.MCP_CALL_SECONDS,
+                            settings_registry.MCP_IDLE_SECONDS])
         self.assertNotIn('default_model', self.dialog.setting_rows)
         self.assertNotIn('approval.remember', self.settings.registry)  # removed: an answer says how long it holds
-        self.assertEqual(groups(self.dialog), [*TOOLS_GROUPS, *MCP_GROUPS])
+        self.assertEqual(groups(self.dialog), [*TOOLS_GROUPS, *MCP_GROUPS, *SERVERS_GROUPS])
         # The agent's output cap is the registry's, on the limits' group after the policy's.
         shown.append(settings_registry.MAX_OUTPUT)
         limits = [key for key in shown if self.settings.registry.get(key).group.id == 'limits']
@@ -926,6 +934,13 @@ class ToolsPageTests(PageCase):
             if hasattr(Gtk, 'test_accessible_has_property'):
                 self.assertTrue(Gtk.test_accessible_has_property(button, Gtk.AccessibleProperty.LABEL))
 
+    def test_a_rule_for_an_outside_tool_names_its_server_and_follows_a_rename(self):
+        server = self.context.engine.add_server({'name': 'files', 'transport': 'stdio', 'command': 'not-run'})
+        self.add('mcp_tool', 'allow', tool='look.up', server_id=server['id'])
+        pump_until(lambda: self.words() == ['Always allow look.up of the server files'])
+        self.context.engine.update_server({'id': server['id'], 'name': 'documents'})
+        pump_until(lambda: self.words() == ['Always allow look.up of the server documents'])
+
     def test_text_from_outside_is_plain_and_a_host_removed_is_named_so(self):
         self.add('site', 'allow', tool='kit_network', site='evil\u202eexample.org<b>x</b>')
         self.add('tool', 'deny', tool='kit_paid', host_id=self.host['id'], model='m\x1b[31m<i>x</i>\u2066')
@@ -999,7 +1014,7 @@ class McpClientsPageTests(PageCase):
         return found
 
     def test_the_page_has_its_groups_and_the_mcp_profile_s_own_rows(self):
-        self.assertEqual(groups(self.dialog), [*TOOLS_GROUPS, *MCP_GROUPS])
+        self.assertEqual(groups(self.dialog), [*TOOLS_GROUPS, *MCP_GROUPS, *SERVERS_GROUPS])
         self.assertEqual(list(self.dialog.profile_rows), [*ASKING, 'limits.max_tool_calls', 'limits.cost_budget'])
         page = next(page for page in self.dialog._pages.values() if page.get_name() == 'mcp')
         self.assertEqual(page.get_title(), 'MCP Clients')
@@ -1201,7 +1216,7 @@ class McpHttpPageTests(PageCase):
 
     def test_the_switch_and_the_port_are_written_for_every_profile_and_the_state_is_said(self):
         page = self.page()
-        self.assertEqual(groups(self.dialog)[-1], 'HTTP')
+        self.assertEqual(groups(self.dialog)[-1 - len(SERVERS_GROUPS)], 'HTTP')
         switch, port = self.row(settings_registry.MCP_HTTP), self.row(settings_registry.MCP_HTTP_PORT)
         self.assertEqual((switch.row.get_title(), port.row.get_title()), ('MCP over HTTP', 'Port for MCP over HTTP'))
         http = self.dialog._groups['mcp_http']

@@ -55,7 +55,8 @@ CALLS = {'send': 'SendMessage', 'get_task': 'GetTask', 'list_tasks': 'ListTasks'
 NOT_CALLS = {'register', 'kind', 'start', 'stop', 'idle', 'stopped', 'write', 'submit', 'published', 'ended',
              'later', 'arm', 'deleted', 'on_host', 'start_job', 'find_job', 'delete_unkept', 'kept', 'holder',
              'let_go', 'unkept_ended', 'start_sweeping', 'sweep_activity', 'starter_here', 'may_answer',
-             'reachable', 'held_by_questions', 'artifact_held', 'window_reachable', 'answer_as_client'}
+             'reachable', 'held_by_questions', 'artifact_held', 'window_reachable', 'answer_as_client',
+             'server_moved', 'keep_server_tools'}
 WRITES = {'SendMessage', 'CancelTask', 'runs/pause', 'runs/stopSubagent', 'sessions/delete', 'SendStreamingMessage',
           'CreateTaskPushNotificationConfig', 'DeleteTaskPushNotificationConfig', 'sessions/update',
           'sessions/deleteAll', 'drafts/save', 'drafts/delete', 'artifacts/write', 'sessions/export',
@@ -65,7 +66,8 @@ WRITES = {'SendMessage', 'CancelTask', 'runs/pause', 'runs/stopSubagent', 'sessi
           'documents/extract', 'documents/fetch', 'documents/discard', 'documents/import', 'documents/saveWeb',
           'indexes/create', 'indexes/build', 'indexes/delete', 'notices/get', 'notices/settle', 'storage/retry',
           'roles/set', 'roles/clear', 'allowedModels/set', 'recipes/put', 'recipes/delete', 'recipes/import',
-          'servers/add', 'servers/update', 'servers/remove'}
+          'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
+          'servers/log'}
 REFUSED = {'SendMessage', 'SendMessage#steer', 'SendMessage#answer', 'CancelTask', 'runs/pause',
            'runs/stopSubagent', 'sessions/delete'}
 

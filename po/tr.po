@@ -4423,6 +4423,16 @@ msgstr "Harici bir sunucunun {tool} aracına her zaman izin ver"
 msgid "Never allow {tool} of an outside server"
 msgstr "Harici bir sunucunun {tool} aracına asla izin verme"
 
+#: src/rule_words.py
+#, python-brace-format
+msgid "Always allow {tool} of the server {server}"
+msgstr "{server} sunucusunun {tool} aracına her zaman izin ver"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Never allow {tool} of the server {server}"
+msgstr "{server} sunucusunun {tool} aracına asla izin verme"
+
 #: src/preferences.py
 #, python-brace-format
 msgid "Always allow commands starting with {prefix}"
@@ -4508,6 +4518,22 @@ msgstr "Her dış istemci için tüm çağrıları boyunca sayılır; çağrıla
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "Yalnızca dış istemciler için saklanan yanıtlar. Yeniden sorulması için birini kaldırın."
+
+#: src/preferences.py src/widgets/mcp_servers.py
+msgid "MCP Servers"
+msgstr "MCP Sunucuları"
+
+#: src/preferences.py
+msgid "Outside MCP servers whose tools Tureen’s runs may use. Their tools and what they return come from outside Tureen."
+msgstr "Araçlarını Tureen çalıştırmalarının kullanabileceği harici MCP sunucuları. Araçları ve döndürdükleri Tureen dışından gelir."
+
+#: src/preferences.py
+msgid "Time Limits"
+msgstr "Süre Sınırları"
+
+#: src/preferences.py
+msgid "For every server that has no time of its own."
+msgstr "Kendi süresi olmayan her sunucu için."
 
 #: src/preferences.py
 msgid "HTTP"
@@ -7602,6 +7628,255 @@ msgstr "İstemci Yapılandırması"
 msgid "Copy Configuration"
 msgstr "Yapılandırmayı Kopyala"
 
+#: src/widgets/mcp_servers.py
+msgid "Ask for Writes"
+msgstr "Yazmalarda sor"
+
+#: src/widgets/mcp_servers.py
+msgid "A Program on This Computer (stdio)"
+msgstr "Bu bilgisayardaki bir program (stdio)"
+
+#: src/widgets/mcp_servers.py
+msgid "An Address (HTTP)"
+msgstr "Bir adres (HTTP)"
+
+#: src/flatpak.py
+msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
+msgstr "Flatpak içinde Tureen MCP sunucularına yalnızca HTTP üzerinden ulaşır: stdio ile başlatılan bir sunucu korumalı alanın dışında çalışırdı."
+
+#: src/widgets/mcp_servers.py
+msgid "Connected"
+msgstr "Bağlandı"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Failed: {0}"
+msgstr "Başarısız: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Not started"
+msgstr "Başlatılmadı"
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: Tureen cannot read its definition."
+msgstr "Dışarıda bırakıldı: Tureen tanımını okuyamıyor."
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its input schema is not one Tureen can use."
+msgstr "Dışarıda bırakıldı: girdi şeması Tureen’in kullanabileceği bir şema değil."
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its name is another tool’s."
+msgstr "Dışarıda bırakıldı: adı başka bir aracın."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools to look at: {0}"
+msgstr "Bakılacak araçlar: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: test the server, then save it, to accept its tools."
+msgstr "Henüz kabul edilmiş araç yok: araçlarını kabul etmek için sunucuyu test edin, sonra kaydedin."
+
+#: src/widgets/mcp_servers.py
+msgid "The server offers no tools."
+msgstr "Sunucu hiç araç sunmuyor."
+
+#: src/widgets/mcp_servers.py
+msgid "Add Server"
+msgstr "Sunucu Ekle"
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the Flatpak does not start servers over stdio."
+msgstr "Kapalı: Flatpak sunucuları stdio ile başlatmaz."
+
+#: src/widgets/mcp_servers.py
+msgid "Show Log"
+msgstr "Günlüğü Göster"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Use {0}"
+msgstr "{0} kullan"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Log of {0}"
+msgstr "{0} günlüğü"
+
+#: src/widgets/mcp_servers.py
+msgid "The server has written nothing on its standard error yet."
+msgstr "Sunucu standart hata çıkışına henüz bir şey yazmadı."
+
+#: src/widgets/mcp_servers.py
+msgid "Only the end of the log is shown."
+msgstr "Günlüğün yalnızca sonu gösteriliyor."
+
+#: src/widgets/mcp_servers.py
+msgid "Kept in the keyring"
+msgstr "Anahtarlıkta saklanıyor"
+
+#: src/widgets/mcp_servers.py
+msgid "Secret"
+msgstr "Gizli"
+
+#: src/widgets/mcp_servers.py
+msgid "Started As"
+msgstr "Başlatma Biçimi"
+
+#: src/widgets/mcp_servers.py
+msgid "Command"
+msgstr "Komut"
+
+#: src/widgets/mcp_servers.py
+msgid "Arguments, separated by spaces"
+msgstr "Argümanlar, boşlukla ayrılmış"
+
+#: src/widgets/mcp_servers.py
+msgid "Working Folder"
+msgstr "Çalışma Klasörü"
+
+#: src/widgets/mcp_servers.py
+msgid "Add Environment Value"
+msgstr "Ortam Değeri Ekle"
+
+#: src/widgets/mcp_servers.py
+msgid "Environment"
+msgstr "Ortam"
+
+#: src/widgets/mcp_servers.py
+msgid "Only these values and a few of Tureen’s own, such as PATH and HOME, reach the server."
+msgstr "Sunucuya yalnızca bu değerler ve PATH, HOME gibi Tureen’in kendi birkaç değeri ulaşır."
+
+#: src/widgets/mcp_servers.py
+msgid "Add Header"
+msgstr "Başlık Ekle"
+
+#: src/widgets/mcp_servers.py
+msgid "Headers"
+msgstr "Başlıklar"
+
+#: src/widgets/mcp_servers.py
+msgid "For each call of this server’s tools, unless a tool has a level of its own."
+msgstr "Bu sunucunun araçlarının her çağrısı için; bir aracın kendi düzeyi yoksa."
+
+#: src/widgets/mcp_servers.py
+msgid "Required"
+msgstr "Gerekli"
+
+#: src/widgets/mcp_servers.py
+msgid "A run that uses this server fails when it does not start."
+msgstr "Bu sunucuyu kullanan bir çalıştırma, sunucu başlamadığında başarısız olur."
+
+#: src/widgets/mcp_servers.py
+msgid "Let an Agent’s Model Answer Its Questions"
+msgstr "Bir Ajanın Modelinin Sorularını Yanıtlamasına İzin Ver"
+
+#: src/widgets/mcp_servers.py
+msgid "In an agent run with nobody there, the run’s model may answer what this server asks. Off, the question waits for you."
+msgstr "Kimsenin olmadığı bir ajan çalıştırmasında, çalıştırmanın modeli bu sunucunun sorduklarını yanıtlayabilir. Kapalıyken soru sizi bekler."
+
+#: src/widgets/mcp_servers.py
+msgid "Time to Start (seconds; empty for the default)"
+msgstr "Başlama Süresi (saniye; varsayılan için boş)"
+
+#: src/widgets/mcp_servers.py
+msgid "Time for a Call (seconds; empty for the default)"
+msgstr "Çağrı Süresi (saniye; varsayılan için boş)"
+
+#: src/widgets/mcp_servers.py
+msgid "Test"
+msgstr "Test Et"
+
+#: src/widgets/mcp_servers.py
+msgid "Starts the server as the form has it, without saving it, lists its tools, and ends it."
+msgstr "Sunucuyu formdaki haliyle, kaydetmeden başlatır, araçlarını listeler ve sonlandırır."
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Server"
+msgstr "Sunucuyu Kaldır"
+
+#: src/widgets/mcp_servers.py
+msgid "Its rules, its tools and its secret values are removed with it."
+msgstr "Kuralları, araçları ve gizli değerleri onunla birlikte kaldırılır."
+
+#: src/widgets/mcp_servers.py
+msgid "The arguments could not be read: a quotation mark is not closed."
+msgstr "Argümanlar okunamadı: bir tırnak işareti kapatılmamış."
+
+#: src/widgets/mcp_servers.py
+msgid "Starting the server…"
+msgstr "Sunucu başlatılıyor…"
+
+#: src/widgets/mcp_servers.py
+msgid "Reading its tools…"
+msgstr "Araçları okunuyor…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools found: {0}. Saving the server accepts them."
+msgstr "Bulunan araçlar: {0}. Sunucuyu kaydetmek onları kabul eder."
+
+#: src/widgets/mcp_servers.py
+msgid "The server started and offers no tools."
+msgstr "Sunucu başladı ve hiç araç sunmuyor."
+
+#: src/widgets/mcp_servers.py
+msgid "The test was cancelled, and the server ended."
+msgstr "Test iptal edildi ve sunucu sonlandırıldı."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server could not be reached: {0}"
+msgstr "Sunucuya ulaşılamadı: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Its Rules and Tools?"
+msgstr "Kuralları ve Araçları Kaldırılsın mı?"
+
+#: src/widgets/mcp_servers.py
+msgid "The command, arguments or address changed, so this is another program: the rules made for this server and the tools accepted of it are removed when it is saved."
+msgstr "Komut, argümanlar veya adres değişti, yani bu başka bir program: bu sunucu için oluşturulan kurallar ve ondan kabul edilen araçlar kaydedildiğinde kaldırılır."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Remove {0}?"
+msgstr "{0} kaldırılsın mı?"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Accept All ({0})"
+msgstr "Tümünü Kabul Et ({0})"
+
+#: src/widgets/mcp_servers.py
+msgid "New and changed tools stay off until you turn them on, which accepts them."
+msgstr "Yeni ve değişmiş araçlar siz açana kadar kapalı kalır; açmak onları kabul eder."
+
+#: src/widgets/mcp_servers.py
+msgid "New: not yet accepted."
+msgstr "Yeni: henüz kabul edilmedi."
+
+#: src/widgets/mcp_servers.py
+msgid "Changed since it was accepted."
+msgstr "Kabul edildiğinden beri değişti."
+
+#: src/widgets/mcp_servers.py
+msgid "The Server’s Level"
+msgstr "Sunucunun Düzeyi"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "When to ask for {0}"
+msgstr "{0} için ne zaman sorulacağı"
+
+#: src/widgets/mcp_servers.py
+msgid "Accepted"
+msgstr "Kabul edilen"
+
+#: src/widgets/mcp_servers.py
+msgid "Now"
+msgstr "Şimdi"
+
 #: src/widgets/mcp_clients.py
 msgid "No token yet: one is made when HTTP is switched on."
 msgstr "Henüz belirteç yok: HTTP açıldığında oluşturulur."
@@ -8015,9 +8290,31 @@ msgid "This server was removed."
 msgstr "Bu sunucu kaldırıldı."
 
 #: src/engine/servers.py
+msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
+msgstr "MCP sunucularını yalnızca Tureen’in arka plan hizmeti başlatır; bu sunucu başlatılmadı."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "Testing the server {name}"
+msgstr "{name} sunucusu test ediliyor"
+
+#: src/engine/servers.py
+msgid "That test is no longer known; test the server again."
+msgstr "Bu test artık bilinmiyor; sunucuyu yeniden test edin."
+
+#: src/engine/servers.py
+msgid "The server was tested as another program; test it again to accept its tools."
+msgstr "Sunucu başka bir program olarak test edildi; araçlarını kabul etmek için yeniden test edin."
+
+#: src/engine/servers.py
 #, python-brace-format
 msgid "No secret is kept for {name}; enter its value."
 msgstr "{name} için saklanan bir gizli değer yok; değerini girin."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
+msgstr "{name} gizli değeri sunucunun kaydedilmiş hali için saklanıyor, başka bir komut veya adres için değil; bunu test etmek için değerini girin."
 
 #: src/engine/servers.py
 msgid "Could not keep the server’s secret values in the keyring. Unlock the keyring and retry."

@@ -208,6 +208,16 @@ class CheckTests(unittest.TestCase):
             with self.subTest(effect=effect):
                 rule = {'kind': 'mcp_tool', 'effect': effect, 'tool': 'look.up', 'serverId': SERVER['id']}
                 self.assertEqual(rule_words(rule, lambda name: titles.get(name, name), str), words)
+        # Given the servers' names (Preferences and `tureen rules`, WP-156), the server is named; one not known is not.
+        names = {SERVER['id']: 'files'}
+        for effect, words in (('allow', 'Always allow look.up of the server files'),
+                              ('deny', 'Never allow look.up of the server files')):
+            with self.subTest(effect=effect, named=True):
+                rule = {'kind': 'mcp_tool', 'effect': effect, 'tool': 'look.up', 'serverId': SERVER['id']}
+                self.assertEqual(rule_words(rule, lambda name: titles.get(name, name), str, str, names.get), words)
+        rule = {'kind': 'mcp_tool', 'effect': 'allow', 'tool': 'look.up', 'serverId': 'gone'}
+        self.assertEqual(rule_words(rule, lambda name: name, str, str, names.get),
+                         'Always allow look.up of an outside server')
 
     def test_a_chat_s_refusal_says_the_tool_works_in_an_agent_run(self):
         verdict = check(outside_call('never_ask', False, 'a chat'))

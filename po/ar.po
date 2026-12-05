@@ -4390,6 +4390,16 @@ msgstr "السماح دائمًا بـ{tool} من خادم خارجي"
 msgid "Never allow {tool} of an outside server"
 msgstr "عدم السماح أبدًا بـ{tool} من خادم خارجي"
 
+#: src/rule_words.py
+#, python-brace-format
+msgid "Always allow {tool} of the server {server}"
+msgstr "السماح دائمًا بـ {tool} من الخادم {server}"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Never allow {tool} of the server {server}"
+msgstr "عدم السماح أبدًا بـ {tool} من الخادم {server}"
+
 #: src/preferences.py
 #, python-brace-format
 msgid "Always allow commands starting with {prefix}"
@@ -4475,6 +4485,22 @@ msgstr "تُحسب لكل عميل خارجي عبر جميع استدعاءات
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "إجابات محفوظة للعملاء الخارجيين فقط. أزل إحداها ليُسأل مرة أخرى."
+
+#: src/preferences.py src/widgets/mcp_servers.py
+msgid "MCP Servers"
+msgstr "خوادم MCP"
+
+#: src/preferences.py
+msgid "Outside MCP servers whose tools Tureen’s runs may use. Their tools and what they return come from outside Tureen."
+msgstr "خوادم MCP خارجية يمكن لعمليات تشغيل Tureen استخدام أدواتها. أدواتها وما تعيده تأتي من خارج Tureen."
+
+#: src/preferences.py
+msgid "Time Limits"
+msgstr "حدود الوقت"
+
+#: src/preferences.py
+msgid "For every server that has no time of its own."
+msgstr "لكل خادم ليس له وقت خاص به."
 
 #: src/preferences.py
 msgid "HTTP"
@@ -7565,6 +7591,255 @@ msgstr "إعداد العميل"
 msgid "Copy Configuration"
 msgstr "نسخ الإعداد"
 
+#: src/widgets/mcp_servers.py
+msgid "Ask for Writes"
+msgstr "السؤال عند الكتابة"
+
+#: src/widgets/mcp_servers.py
+msgid "A Program on This Computer (stdio)"
+msgstr "برنامج على هذا الحاسوب (stdio)"
+
+#: src/widgets/mcp_servers.py
+msgid "An Address (HTTP)"
+msgstr "عنوان (HTTP)"
+
+#: src/flatpak.py
+msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
+msgstr "في Flatpak يصل Tureen إلى خوادم MCP عبر HTTP فقط: فالخادم الذي يبدأ عبر stdio سيعمل خارج صندوق العزل."
+
+#: src/widgets/mcp_servers.py
+msgid "Connected"
+msgstr "متصل"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Failed: {0}"
+msgstr "فشل: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Not started"
+msgstr "لم يبدأ"
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: Tureen cannot read its definition."
+msgstr "مستبعدة: لا يستطيع Tureen قراءة تعريفها."
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its input schema is not one Tureen can use."
+msgstr "مستبعدة: مخطط مدخلاتها ليس مما يستطيع Tureen استخدامه."
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its name is another tool’s."
+msgstr "مستبعدة: اسمها لأداة أخرى."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools to look at: {0}"
+msgstr "أدوات للمراجعة: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: test the server, then save it, to accept its tools."
+msgstr "لم تُقبل أي أداة بعد: اختبر الخادم ثم احفظه لقبول أدواته."
+
+#: src/widgets/mcp_servers.py
+msgid "The server offers no tools."
+msgstr "لا يقدم الخادم أي أدوات."
+
+#: src/widgets/mcp_servers.py
+msgid "Add Server"
+msgstr "إضافة خادم"
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the Flatpak does not start servers over stdio."
+msgstr "معطل: لا يبدأ Flatpak الخوادم عبر stdio."
+
+#: src/widgets/mcp_servers.py
+msgid "Show Log"
+msgstr "عرض السجل"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Use {0}"
+msgstr "استخدام {0}"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Log of {0}"
+msgstr "سجل {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "The server has written nothing on its standard error yet."
+msgstr "لم يكتب الخادم شيئًا في مخرج الأخطاء القياسي بعد."
+
+#: src/widgets/mcp_servers.py
+msgid "Only the end of the log is shown."
+msgstr "لا تُعرض إلا نهاية السجل."
+
+#: src/widgets/mcp_servers.py
+msgid "Kept in the keyring"
+msgstr "محفوظ في حلقة المفاتيح"
+
+#: src/widgets/mcp_servers.py
+msgid "Secret"
+msgstr "سري"
+
+#: src/widgets/mcp_servers.py
+msgid "Started As"
+msgstr "يبدأ بوصفه"
+
+#: src/widgets/mcp_servers.py
+msgid "Command"
+msgstr "الأمر"
+
+#: src/widgets/mcp_servers.py
+msgid "Arguments, separated by spaces"
+msgstr "الوسائط، مفصولة بمسافات"
+
+#: src/widgets/mcp_servers.py
+msgid "Working Folder"
+msgstr "مجلد العمل"
+
+#: src/widgets/mcp_servers.py
+msgid "Add Environment Value"
+msgstr "إضافة قيمة بيئة"
+
+#: src/widgets/mcp_servers.py
+msgid "Environment"
+msgstr "البيئة"
+
+#: src/widgets/mcp_servers.py
+msgid "Only these values and a few of Tureen’s own, such as PATH and HOME, reach the server."
+msgstr "لا يصل إلى الخادم إلا هذه القيم وقليل من قيم Tureen نفسه، مثل PATH وHOME."
+
+#: src/widgets/mcp_servers.py
+msgid "Add Header"
+msgstr "إضافة ترويسة"
+
+#: src/widgets/mcp_servers.py
+msgid "Headers"
+msgstr "الترويسات"
+
+#: src/widgets/mcp_servers.py
+msgid "For each call of this server’s tools, unless a tool has a level of its own."
+msgstr "لكل استدعاء لأدوات هذا الخادم، ما لم يكن للأداة مستوى خاص بها."
+
+#: src/widgets/mcp_servers.py
+msgid "Required"
+msgstr "مطلوب"
+
+#: src/widgets/mcp_servers.py
+msgid "A run that uses this server fails when it does not start."
+msgstr "يفشل التشغيل الذي يستخدم هذا الخادم عندما لا يبدأ."
+
+#: src/widgets/mcp_servers.py
+msgid "Let an Agent’s Model Answer Its Questions"
+msgstr "السماح لنموذج الوكيل بالإجابة عن أسئلته"
+
+#: src/widgets/mcp_servers.py
+msgid "In an agent run with nobody there, the run’s model may answer what this server asks. Off, the question waits for you."
+msgstr "في تشغيل وكيل لا يحضره أحد، يمكن لنموذج التشغيل أن يجيب عما يسأله هذا الخادم. عند التعطيل ينتظرك السؤال."
+
+#: src/widgets/mcp_servers.py
+msgid "Time to Start (seconds; empty for the default)"
+msgstr "وقت البدء (بالثواني؛ فارغ للافتراضي)"
+
+#: src/widgets/mcp_servers.py
+msgid "Time for a Call (seconds; empty for the default)"
+msgstr "وقت الاستدعاء (بالثواني؛ فارغ للافتراضي)"
+
+#: src/widgets/mcp_servers.py
+msgid "Test"
+msgstr "اختبار"
+
+#: src/widgets/mcp_servers.py
+msgid "Starts the server as the form has it, without saving it, lists its tools, and ends it."
+msgstr "يبدأ الخادم كما يحدده النموذج دون حفظه، ويسرد أدواته، ثم ينهيه."
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Server"
+msgstr "إزالة الخادم"
+
+#: src/widgets/mcp_servers.py
+msgid "Its rules, its tools and its secret values are removed with it."
+msgstr "تُزال قواعده وأدواته وقيمه السرية معه."
+
+#: src/widgets/mcp_servers.py
+msgid "The arguments could not be read: a quotation mark is not closed."
+msgstr "تعذرت قراءة الوسائط: علامة اقتباس غير مغلقة."
+
+#: src/widgets/mcp_servers.py
+msgid "Starting the server…"
+msgstr "جارٍ بدء الخادم…"
+
+#: src/widgets/mcp_servers.py
+msgid "Reading its tools…"
+msgstr "جارٍ قراءة أدواته…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools found: {0}. Saving the server accepts them."
+msgstr "الأدوات التي وُجدت: {0}. حفظ الخادم يقبلها."
+
+#: src/widgets/mcp_servers.py
+msgid "The server started and offers no tools."
+msgstr "بدأ الخادم ولا يقدم أي أدوات."
+
+#: src/widgets/mcp_servers.py
+msgid "The test was cancelled, and the server ended."
+msgstr "أُلغي الاختبار وأُنهي الخادم."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server could not be reached: {0}"
+msgstr "تعذر الوصول إلى الخادم: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Its Rules and Tools?"
+msgstr "إزالة قواعده وأدواته؟"
+
+#: src/widgets/mcp_servers.py
+msgid "The command, arguments or address changed, so this is another program: the rules made for this server and the tools accepted of it are removed when it is saved."
+msgstr "تغيّر الأمر أو الوسائط أو العنوان، لذا هذا برنامج آخر: تُزال عند الحفظ القواعد التي أُنشئت لهذا الخادم والأدوات المقبولة منه."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Remove {0}?"
+msgstr "إزالة {0}؟"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Accept All ({0})"
+msgstr "قبول الكل ({0})"
+
+#: src/widgets/mcp_servers.py
+msgid "New and changed tools stay off until you turn them on, which accepts them."
+msgstr "تبقى الأدوات الجديدة والمتغيرة معطلة حتى تفعّلها، وتفعيلها يقبلها."
+
+#: src/widgets/mcp_servers.py
+msgid "New: not yet accepted."
+msgstr "جديدة: لم تُقبل بعد."
+
+#: src/widgets/mcp_servers.py
+msgid "Changed since it was accepted."
+msgstr "تغيرت منذ قبولها."
+
+#: src/widgets/mcp_servers.py
+msgid "The Server’s Level"
+msgstr "مستوى الخادم"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "When to ask for {0}"
+msgstr "متى يُسأل عن {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Accepted"
+msgstr "المقبول"
+
+#: src/widgets/mcp_servers.py
+msgid "Now"
+msgstr "الآن"
+
 #: src/widgets/mcp_clients.py
 msgid "No token yet: one is made when HTTP is switched on."
 msgstr "لا يوجد رمز مميز بعد: يُنشأ واحد عند تشغيل HTTP."
@@ -7986,9 +8261,31 @@ msgid "This server was removed."
 msgstr "أُزيل هذا الخادم."
 
 #: src/engine/servers.py
+msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
+msgstr "لا يبدأ خوادم MCP إلا خدمة Tureen الخلفية؛ لم يُبدأ هذا الخادم."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "Testing the server {name}"
+msgstr "جارٍ اختبار الخادم {name}"
+
+#: src/engine/servers.py
+msgid "That test is no longer known; test the server again."
+msgstr "لم يعد ذلك الاختبار معروفًا؛ اختبر الخادم مرة أخرى."
+
+#: src/engine/servers.py
+msgid "The server was tested as another program; test it again to accept its tools."
+msgstr "اختُبر الخادم بوصفه برنامجًا آخر؛ اختبره مرة أخرى لقبول أدواته."
+
+#: src/engine/servers.py
 #, python-brace-format
 msgid "No secret is kept for {name}; enter its value."
 msgstr "لا يوجد سر محفوظ لـ {name}؛ أدخل قيمته."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
+msgstr "السر {name} محفوظ للخادم كما حُفظ، لا لأمر أو عنوان آخر؛ أدخل قيمته لاختبار هذا."
 
 #: src/engine/servers.py
 msgid "Could not keep the server’s secret values in the keyring. Unlock the keyring and retry."

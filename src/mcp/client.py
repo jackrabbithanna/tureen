@@ -57,6 +57,7 @@ import time
 from gettext import gettext as _
 from typing import Any, Callable, Optional
 
+from .. import flatpak
 from ..engine import reaper, wire
 from ..engine.errors import EngineError, InvalidRequestError, MethodNotFoundError
 from ..keys import CredentialError
@@ -106,6 +107,8 @@ PAGES_MOST = 100
 LIST_BYTES = 4 * 1024 * 1024
 # What a tool's fingerprint covers (decision 3): its name, its description, its input schema and its hints.
 FINGERPRINTED = ('name', 'description', 'inputSchema', 'annotations')
+# How a server is (`Servers.state`), besides off, which is its row's to say.
+NOT_STARTED, STARTING, CONNECTED, FAILED = 'notStarted', 'starting', 'connected', 'failed'
 # What only a stdio connection takes, of what the daemon gives each connection.
 STDIO_OPTIONS = ('environ', 'ending', 'kill_seconds')
 COMPLETE = 'complete'
@@ -318,6 +321,15 @@ class BaseConnection:
         self._threads: list = []
         self._refusals: queue.Queue = queue.Queue(REFUSALS_MOST)
         self.dropped = 0  # the server's requests dropped unanswered
+        self.on_end: Optional[Callable[[], None]] = None  # told once the connection has ended, however it ended
+
+    def _ended_now(self):
+        """Tell `on_end` that the connection ended."""
+        if self.on_end is not None:
+            try:
+                self.on_end()
+            except Exception:
+                log.exception('The ending of the connection to the server %s could not be told', self.name)
 
     @property
     def alive(self) -> bool:
@@ -964,6 +976,7 @@ class Connection(BaseConnection):
                               'Tureen reaps it when it ends')
             self.log.close()
         log.info('The server %s (process %s) ended at %s: %s', self.name, self.child.pid, self.ended.stage, error)
+        self._ended_now()
         return self.ended
 
 
@@ -975,17 +988,66 @@ class Servers:
     started; `tools(row)` gives a server's tool list, read again and kept when it is no longer fresh. `options` go
     to each connection, `keep` and `remember` among them (those of stdio's alone, `STDIO_OPTIONS`, not to one over
     HTTP): the daemon's, which write on its writer thread. Calls from runs, and ending a connection once idle, are
-    `tools.mcp.OutsideTools`'s."""
+    `tools.mcp.OutsideTools`'s.
+
+    `state(id)` says how a server is, from what is held in memory alone: not started, starting, connected, or failed
+    with the words of its error; `moved(id)`, when given, is told each time that changes by a start, an ending, or a
+    connection that drops by itself (its server crashed, its stream ended). `trial(row, secrets)` makes a connection
+    that is not held, for a test of a server not yet kept as it is (the window's Test): it keeps no list and
+    remembers no form, and `end_all` ends it as it ends the rest.
+
+    In the Flatpak (CF4) no server is started over stdio, by any of these: `stdio` False refuses one in words, True
+    allows one, and None, the default, asks `flatpak.in_flatpak` at each start."""
 
     def __init__(self, folder: str, secrets=None, version: str = '',
-                 start_seconds: Callable[[], float] = lambda: START_SECONDS, **options):
+                 start_seconds: Callable[[], float] = lambda: START_SECONDS,
+                 moved: Optional[Callable[[str], None]] = None, stdio: Optional[bool] = None, **options):
         self.folder, self.secrets, self.version = folder, secrets, version
+        self.stdio = stdio
         self.start_seconds = start_seconds
+        self.moved = moved
         self.options = options
         self._lock = threading.Lock()
         self._live: dict = {}  # id -> Connection, a starting one included
         self._starting: dict = {}  # id -> [the lock held while it starts, how many hold or wait for it]
+        self._ready: set = set()  # the ids whose held connection finished its start
+        self._failed: dict = {}  # id -> the words of its last start's failure, until it starts or is ended
+        self._trials: set = set()  # the connections `trial` made, not yet ended
         self._ended = False
+
+    def _told(self, server_id: str):
+        if self.moved is not None:
+            try:
+                self.moved(server_id)
+            except Exception:
+                log.exception('The state of the MCP server %s could not be told', server_id)
+
+    def state(self, server_id: str) -> tuple:
+        """(`NOT_STARTED`, `STARTING`, `CONNECTED` or `FAILED`, the words of the failure or None), from memory."""
+        with self._lock:
+            found = self._live.get(server_id)
+            ready = server_id in self._ready
+            failed = self._failed.get(server_id)
+        if found is None:
+            return (FAILED, failed) if failed is not None else (NOT_STARTED, None)
+        if not ready:
+            return STARTING, None
+        if found.alive:
+            return CONNECTED, None
+        return FAILED, str(found.error) if found.error is not None else self._closed(found.server).args[0]
+
+    def _refuse_stdio(self, server: dict):
+        """StartFailed, in words, for a server over stdio where none is started (see the class)."""
+        allowed = not flatpak.in_flatpak() if self.stdio is None else self.stdio
+        if server.get('transport') != 'http' and not allowed:
+            raise StartFailed(flatpak.stdio_refused())
+
+    def _dropped(self, server_id: str, connection: 'BaseConnection'):
+        """A held connection ended: told when it ended by itself, while it was the server's and had started."""
+        with self._lock:
+            held = self._live.get(server_id) is connection and server_id in self._ready
+        if held:
+            self._told(server_id)
 
     def _closed(self, server: dict) -> ConnectionLost:
         return ConnectionLost(_('The connection to the server {name} was closed.').format(name=server['name']))
@@ -1004,18 +1066,37 @@ class Servers:
                     if found is not None and found.alive:
                         return found
                 seconds = server.get('start_seconds') or self.start_seconds()  # not under the lock: it reads settings
-                made = self._made(server, seconds)
+                try:
+                    made = self._made(server, seconds)
+                except ClientError as error:
+                    with self._lock:
+                        self._live.pop(key, None)
+                        self._ready.discard(key)
+                        self._failed[key] = str(error)
+                    self._told(key)
+                    raise
+                made.on_end = lambda key=key, made=made: self._dropped(key, made)
                 with self._lock:
                     if self._ended:
                         raise self._closed(server)
                     self._live[key] = made
+                    self._ready.discard(key)
+                self._told(key)
                 try:
-                    return made.start()
-                except BaseException:
+                    made.start()
+                except BaseException as error:
                     with self._lock:
                         if self._live.get(key) is made:
                             del self._live[key]
+                            self._failed[key] = str(error) or self._closed(server).args[0]
+                    self._told(key)
                     raise
+                with self._lock:
+                    if self._live.get(key) is made:
+                        self._ready.add(key)
+                        self._failed.pop(key, None)
+                self._told(key)
+                return made
         finally:
             with self._lock:
                 starting[1] -= 1
@@ -1023,21 +1104,53 @@ class Servers:
                     del self._starting[key]
 
     def _made(self, server: dict, seconds: float) -> BaseConnection:
+        self._refuse_stdio(server)
         if server.get('transport') == 'http':
             from .client_http import HttpConnection  # it builds on this module
             options = {key: value for key, value in self.options.items() if key not in STDIO_OPTIONS}
             return HttpConnection(server, self.folder, self.secrets, self.version, start_seconds=seconds, **options)
         return Connection(server, self.folder, self.secrets, self.version, start_seconds=seconds, **self.options)
 
+    def trial(self, server: dict, secrets=None) -> BaseConnection:
+        """A connection to `server` that is not held, not yet started: it keeps no list and remembers no form, and
+        reads a secret from `secrets` (the holder's when None). `let_go` once it is closed. StartFailed for one over
+        stdio where none is started."""
+        self._refuse_stdio(server)
+        options = {key: value for key, value in self.options.items() if key not in ('keep', 'remember')}
+        seconds = server.get('start_seconds') or self.start_seconds()
+        secrets = self.secrets if secrets is None else secrets
+        if server.get('transport') == 'http':
+            from .client_http import HttpConnection
+            options = {key: value for key, value in options.items() if key not in STDIO_OPTIONS}
+            made: BaseConnection = HttpConnection(server, self.folder, secrets, self.version, start_seconds=seconds,
+                                                  **options)
+        else:
+            made = Connection(server, self.folder, secrets, self.version, start_seconds=seconds, **options)
+        with self._lock:
+            if self._ended:
+                raise self._closed(server)
+            self._trials.add(made)
+        return made
+
+    def let_go(self, connection: BaseConnection):
+        """A trial's connection, closed: no longer the holder's to end."""
+        with self._lock:
+            self._trials.discard(connection)
+
     def tools(self, server: dict, seconds: float = LIST_SECONDS) -> dict:
         """The server's tools by name (`Connection.tools`), from its running connection, started if need be."""
         return self.connection(server).tools(seconds)
 
-    def end(self, server_id: str, wait: bool = True) -> Optional[reaper.Ended]:
+    def end(self, server_id: str, wait: bool = True, tell: bool = True) -> Optional[reaper.Ended]:
         """End a server's connection: taken away now, so the next `connection` starts another, and closed now, its
-        ending given, or without `wait` on a thread of its own (None)."""
+        ending given, or without `wait` on a thread of its own (None). Without `tell`, `moved` is not told: the
+        caller tells the change itself."""
         with self._lock:
             found = self._live.pop(server_id, None)
+            self._ready.discard(server_id)
+            failed = self._failed.pop(server_id, None)
+        if tell and (found is not None or failed is not None):
+            self._told(server_id)
         if found is None:
             return None
         if wait:
@@ -1050,12 +1163,16 @@ class Servers:
         with self._lock:
             self._ended = True
             live, self._live = self._live, {}
+            trials, self._trials = self._trials, set()
+            self._ready.clear()
         endings: dict = {}
 
         def ending(server_id, connection):
             endings[server_id] = connection.close()
         threads = [threading.Thread(target=ending, args=item, name='TureenMcpEnding', daemon=True)
                    for item in live.items()]
+        threads += [threading.Thread(target=connection.close, name='TureenMcpEnding', daemon=True)
+                    for connection in trials]
         for thread in threads:
             thread.start()
         for thread in threads:

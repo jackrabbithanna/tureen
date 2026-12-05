@@ -14,7 +14,7 @@ from .host_store import HostDatabase
 from .knowledge_store import KnowledgeDatabase, MIGRATION as KNOWLEDGE_MIGRATION, MEDIA_MIGRATION
 from .legacy_tables import (DECISION_MIGRATION, IMAGE_MIGRATION, NoticeDatabase, drop_legacy, migrate_model_conversations,
                             migrate_workspace)
-from .mcp_servers import McpServerDatabase, migrate_mcp_servers, migrate_tool_names
+from .mcp_servers import McpServerDatabase, migrate_accepted_definitions, migrate_mcp_servers, migrate_tool_names
 from .recipe_store import RecipeDatabase, migrate_recipes
 from .rule_store import RuleDatabase, migrate_rules
 from .run_store import RunDatabase, migrate_runs
@@ -81,6 +81,8 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     migrate_mcp_servers,
     # Version 24: the name each outside tool is registered under, kept with it.
     migrate_tool_names,
+    # Version 25: the definition the user accepted of each outside tool, beside its fingerprint.
+    migrate_accepted_definitions,
 ]
 
 

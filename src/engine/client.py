@@ -94,7 +94,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On recipes.
             'list_recipes', 'get_recipe', 'check_recipe', 'put_recipe', 'delete_recipe', 'import_recipe',
             # On outside MCP servers.
-            'list_servers', 'get_server', 'add_server', 'update_server', 'remove_server',
+            'list_servers', 'get_server', 'add_server', 'update_server', 'remove_server', 'test_server',
+            'accept_server_tools', 'set_server_tool', 'server_log',
             # On Tureen's tools.
             'list_tools',
             # On the knowledge library.
@@ -149,6 +150,8 @@ NOT_MIRRORED = {
     'artifact_held': "The daemon's MCP server's, in process: whose an artifact is, for `resources/read`; no call.",
     'answer_as_client': "The daemon's MCP server's, in process: an outside client's own user answers the run that "
                         "client started; no call, and a client answers with `send`.",
+    'server_moved': "The daemon's, as an outside MCP server starts, fails or ends; a client hears the change.",
+    'keep_server_tools': "The daemon's, as it reads an outside MCP server's tools; a client hears the change.",
 }
 # Parameters of a mirrored call the client does not take, with why.
 NOT_TAKEN = {
@@ -420,6 +423,18 @@ class EngineClient:
 
     def remove_server(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('servers/remove', params, timeout)
+
+    def test_server(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/test', params, timeout)
+
+    def accept_server_tools(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/accept', params, timeout)
+
+    def set_server_tool(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/setTool', params, timeout)
+
+    def server_log(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/log', params, timeout)
 
     # On Tureen's tools (`engine.tools`).
 

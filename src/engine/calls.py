@@ -178,7 +178,9 @@ OWN_ACCESS = {
     'recipes/import': WRITE,
     # Outside MCP servers: anyone may read the list; only the window may change it, as it does hosts.
     'servers/list': READ, 'servers/get': READ, 'servers/add': WINDOW, 'servers/update': WINDOW,
-    'servers/remove': WINDOW,
+    'servers/remove': WINDOW, 'servers/accept': WINDOW, 'servers/setTool': WINDOW,
+    # A test starts the program it is given; a server's log may hold what it was given: the window's alone too.
+    'servers/test': WINDOW, 'servers/log': WINDOW,
     'collections/list': READ, 'collections/get': READ, 'collections/create': WRITE, 'collections/update': WRITE,
     'collections/build': WRITE, 'collections/remove': WRITE, 'collections/delete': WRITE,
     'collections/search': READ, 'collections/check': READ, 'collections/cancelSearch': READ,

@@ -74,8 +74,11 @@ class ToolCase(test_engine.EngineCase):
         self.kit = {tool.name: tool for tool in [*kit_tools(), Tags(), Failing()]}
         super().setUp()
 
+    credentials = None  # a case that keeps secret values gives a store of its own (`host_kit.MemoryKeys`)
+
     def open(self):
-        runtime = Runtime(self.folder, kinds=[*self.kinds.values(), *APP_KINDS]).start()
+        runtime = Runtime(self.folder, credentials=self.credentials,
+                          kinds=[*self.kinds.values(), *APP_KINDS]).start()
         self.addCleanup(runtime.stop)
         self.engine = runtime.engine
         self.db = runtime.context.storage.db

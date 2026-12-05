@@ -4288,6 +4288,16 @@ msgstr "外部サーバーの {tool} を常に許可"
 msgid "Never allow {tool} of an outside server"
 msgstr "外部サーバーの {tool} を許可しない"
 
+#: src/rule_words.py
+#, python-brace-format
+msgid "Always allow {tool} of the server {server}"
+msgstr "サーバー {server} の {tool} を常に許可"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Never allow {tool} of the server {server}"
+msgstr "サーバー {server} の {tool} を許可しない"
+
 #: src/preferences.py
 #, python-brace-format
 msgid "Always allow commands starting with {prefix}"
@@ -4373,6 +4383,22 @@ msgstr "外部クライアントごとに、その呼び出し全体で数えま
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "外部クライアント専用に記憶された回答です。削除すると再び確認されます。"
+
+#: src/preferences.py src/widgets/mcp_servers.py
+msgid "MCP Servers"
+msgstr "MCP サーバー"
+
+#: src/preferences.py
+msgid "Outside MCP servers whose tools Tureen’s runs may use. Their tools and what they return come from outside Tureen."
+msgstr "Tureen の実行がツールを使える外部 MCP サーバーです。そのツールと返される内容は Tureen の外部から来ます。"
+
+#: src/preferences.py
+msgid "Time Limits"
+msgstr "時間制限"
+
+#: src/preferences.py
+msgid "For every server that has no time of its own."
+msgstr "独自の時間を持たないすべてのサーバーに適用されます。"
 
 #: src/preferences.py
 msgid "HTTP"
@@ -7447,6 +7473,255 @@ msgstr "クライアントの設定"
 msgid "Copy Configuration"
 msgstr "設定をコピー"
 
+#: src/widgets/mcp_servers.py
+msgid "Ask for Writes"
+msgstr "書き込みのときに確認"
+
+#: src/widgets/mcp_servers.py
+msgid "A Program on This Computer (stdio)"
+msgstr "このコンピューター上のプログラム (stdio)"
+
+#: src/widgets/mcp_servers.py
+msgid "An Address (HTTP)"
+msgstr "アドレス (HTTP)"
+
+#: src/flatpak.py
+msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
+msgstr "Flatpak では、Tureen は HTTP 経由でのみ MCP サーバーに接続します。stdio で起動したサーバーはサンドボックスの外で動作してしまうためです。"
+
+#: src/widgets/mcp_servers.py
+msgid "Connected"
+msgstr "接続済み"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Failed: {0}"
+msgstr "失敗: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Not started"
+msgstr "未起動"
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: Tureen cannot read its definition."
+msgstr "除外: Tureen はその定義を読み取れません。"
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its input schema is not one Tureen can use."
+msgstr "除外: その入力スキーマは Tureen が使えるものではありません。"
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its name is another tool’s."
+msgstr "除外: その名前は別のツールのものです。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools to look at: {0}"
+msgstr "確認が必要なツール: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: test the server, then save it, to accept its tools."
+msgstr "まだ承認されたツールはありません。ツールを承認するには、サーバーをテストしてから保存してください。"
+
+#: src/widgets/mcp_servers.py
+msgid "The server offers no tools."
+msgstr "サーバーはツールを提供していません。"
+
+#: src/widgets/mcp_servers.py
+msgid "Add Server"
+msgstr "サーバーを追加"
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the Flatpak does not start servers over stdio."
+msgstr "オフ: Flatpak は stdio でサーバーを起動しません。"
+
+#: src/widgets/mcp_servers.py
+msgid "Show Log"
+msgstr "ログを表示"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Use {0}"
+msgstr "{0} を使用"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Log of {0}"
+msgstr "{0} のログ"
+
+#: src/widgets/mcp_servers.py
+msgid "The server has written nothing on its standard error yet."
+msgstr "サーバーはまだ標準エラーに何も書き込んでいません。"
+
+#: src/widgets/mcp_servers.py
+msgid "Only the end of the log is shown."
+msgstr "ログの末尾のみを表示しています。"
+
+#: src/widgets/mcp_servers.py
+msgid "Kept in the keyring"
+msgstr "キーリングに保存済み"
+
+#: src/widgets/mcp_servers.py
+msgid "Secret"
+msgstr "秘密"
+
+#: src/widgets/mcp_servers.py
+msgid "Started As"
+msgstr "起動方法"
+
+#: src/widgets/mcp_servers.py
+msgid "Command"
+msgstr "コマンド"
+
+#: src/widgets/mcp_servers.py
+msgid "Arguments, separated by spaces"
+msgstr "引数 (スペース区切り)"
+
+#: src/widgets/mcp_servers.py
+msgid "Working Folder"
+msgstr "作業フォルダー"
+
+#: src/widgets/mcp_servers.py
+msgid "Add Environment Value"
+msgstr "環境変数を追加"
+
+#: src/widgets/mcp_servers.py
+msgid "Environment"
+msgstr "環境"
+
+#: src/widgets/mcp_servers.py
+msgid "Only these values and a few of Tureen’s own, such as PATH and HOME, reach the server."
+msgstr "これらの値と、PATH や HOME など Tureen 自身のいくつかの値だけがサーバーに渡されます。"
+
+#: src/widgets/mcp_servers.py
+msgid "Add Header"
+msgstr "ヘッダーを追加"
+
+#: src/widgets/mcp_servers.py
+msgid "Headers"
+msgstr "ヘッダー"
+
+#: src/widgets/mcp_servers.py
+msgid "For each call of this server’s tools, unless a tool has a level of its own."
+msgstr "このサーバーのツールの各呼び出しについて。ツールに独自のレベルがある場合を除きます。"
+
+#: src/widgets/mcp_servers.py
+msgid "Required"
+msgstr "必須"
+
+#: src/widgets/mcp_servers.py
+msgid "A run that uses this server fails when it does not start."
+msgstr "このサーバーを使う実行は、サーバーが起動しないと失敗します。"
+
+#: src/widgets/mcp_servers.py
+msgid "Let an Agent’s Model Answer Its Questions"
+msgstr "エージェントのモデルに質問への回答を任せる"
+
+#: src/widgets/mcp_servers.py
+msgid "In an agent run with nobody there, the run’s model may answer what this server asks. Off, the question waits for you."
+msgstr "誰もいないエージェントの実行では、実行のモデルがこのサーバーの質問に答えることができます。オフの場合、質問はあなたを待ちます。"
+
+#: src/widgets/mcp_servers.py
+msgid "Time to Start (seconds; empty for the default)"
+msgstr "起動までの時間 (秒、空欄で既定値)"
+
+#: src/widgets/mcp_servers.py
+msgid "Time for a Call (seconds; empty for the default)"
+msgstr "呼び出しの時間 (秒、空欄で既定値)"
+
+#: src/widgets/mcp_servers.py
+msgid "Test"
+msgstr "テスト"
+
+#: src/widgets/mcp_servers.py
+msgid "Starts the server as the form has it, without saving it, lists its tools, and ends it."
+msgstr "フォームの内容でサーバーを保存せずに起動し、ツールを一覧表示して終了します。"
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Server"
+msgstr "サーバーを削除"
+
+#: src/widgets/mcp_servers.py
+msgid "Its rules, its tools and its secret values are removed with it."
+msgstr "そのルール、ツール、秘密の値も一緒に削除されます。"
+
+#: src/widgets/mcp_servers.py
+msgid "The arguments could not be read: a quotation mark is not closed."
+msgstr "引数を読み取れませんでした: 引用符が閉じられていません。"
+
+#: src/widgets/mcp_servers.py
+msgid "Starting the server…"
+msgstr "サーバーを起動しています…"
+
+#: src/widgets/mcp_servers.py
+msgid "Reading its tools…"
+msgstr "ツールを読み取っています…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools found: {0}. Saving the server accepts them."
+msgstr "見つかったツール: {0}。サーバーを保存すると承認されます。"
+
+#: src/widgets/mcp_servers.py
+msgid "The server started and offers no tools."
+msgstr "サーバーは起動しましたが、ツールを提供していません。"
+
+#: src/widgets/mcp_servers.py
+msgid "The test was cancelled, and the server ended."
+msgstr "テストはキャンセルされ、サーバーは終了しました。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server could not be reached: {0}"
+msgstr "サーバーに接続できませんでした: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Its Rules and Tools?"
+msgstr "ルールとツールを削除しますか？"
+
+#: src/widgets/mcp_servers.py
+msgid "The command, arguments or address changed, so this is another program: the rules made for this server and the tools accepted of it are removed when it is saved."
+msgstr "コマンド、引数、またはアドレスが変わったため、これは別のプログラムです。保存すると、このサーバー用に作成されたルールと承認されたツールが削除されます。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Remove {0}?"
+msgstr "{0} を削除しますか？"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Accept All ({0})"
+msgstr "すべて承認 ({0})"
+
+#: src/widgets/mcp_servers.py
+msgid "New and changed tools stay off until you turn them on, which accepts them."
+msgstr "新しいツールや変更されたツールは、オンにするまでオフのままです。オンにすると承認されます。"
+
+#: src/widgets/mcp_servers.py
+msgid "New: not yet accepted."
+msgstr "新規: まだ承認されていません。"
+
+#: src/widgets/mcp_servers.py
+msgid "Changed since it was accepted."
+msgstr "承認後に変更されました。"
+
+#: src/widgets/mcp_servers.py
+msgid "The Server’s Level"
+msgstr "サーバーのレベル"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "When to ask for {0}"
+msgstr "{0} について確認するタイミング"
+
+#: src/widgets/mcp_servers.py
+msgid "Accepted"
+msgstr "承認済み"
+
+#: src/widgets/mcp_servers.py
+msgid "Now"
+msgstr "現在"
+
 #: src/widgets/mcp_clients.py
 msgid "No token yet: one is made when HTTP is switched on."
 msgstr "トークンはまだありません。HTTP をオンにすると作成されます。"
@@ -7858,9 +8133,31 @@ msgid "This server was removed."
 msgstr "このサーバーは削除されました。"
 
 #: src/engine/servers.py
+msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
+msgstr "MCP サーバーを起動するのは Tureen のバックグラウンドサービスだけです。このサーバーは起動されませんでした。"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "Testing the server {name}"
+msgstr "サーバー {name} をテストしています"
+
+#: src/engine/servers.py
+msgid "That test is no longer known; test the server again."
+msgstr "そのテストはもう不明です。サーバーをもう一度テストしてください。"
+
+#: src/engine/servers.py
+msgid "The server was tested as another program; test it again to accept its tools."
+msgstr "サーバーは別のプログラムとしてテストされました。ツールを承認するにはもう一度テストしてください。"
+
+#: src/engine/servers.py
 #, python-brace-format
 msgid "No secret is kept for {name}; enter its value."
 msgstr "{name} の秘密の値は保存されていません。値を入力してください。"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
+msgstr "秘密の値 {name} は保存されたときのサーバー用で、別のコマンドやアドレス用ではありません。これをテストするには値を入力してください。"
 
 #: src/engine/servers.py
 msgid "Could not keep the server’s secret values in the keyring. Unlock the keyring and retry."

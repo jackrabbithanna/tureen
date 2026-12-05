@@ -297,13 +297,14 @@ class MigrationTests(StoreCase):
             return conn.execute('PRAGMA user_version').fetchone()[0]
 
     def test_a_new_database_has_the_columns_and_the_tool_list(self):
-        self.assertEqual(self.version(self.path), 24)
+        self.assertEqual(self.version(self.path), 25)
         with self.db._get_conn() as conn:
             table, = conn.execute("SELECT sql FROM sqlite_master WHERE name='mcp_server_tool_list'").fetchone()
             columns = {row['name']: (row['type'], row['notnull'], row['dflt_value'])
                        for row in conn.execute('PRAGMA table_info(mcp_servers)')}
-        # Version 24's column where SQLite's ALTER TABLE puts it, and its index.
-        self.assertEqual(table, mcp_servers.TOOL_LIST.replace('accepted_at REAL,', 'accepted_at REAL, registered TEXT,'))
+        # Versions 24's and 25's columns where SQLite's ALTER TABLE puts them, and 24's index.
+        self.assertEqual(table, mcp_servers.TOOL_LIST.replace(
+            'accepted_at REAL,', 'accepted_at REAL, registered TEXT, accepted_definition TEXT,'))
         with self.db._get_conn() as conn:
             self.assertIsNotNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='mcp_server_tool_list_registered'")
                                  .fetchone())
@@ -323,9 +324,31 @@ class MigrationTests(StoreCase):
             conn.commit()
         old.close()
         upgraded = self.open()
-        self.assertEqual((self.version(self.path), upgraded.upgraded_from), (24, 23))
+        self.assertEqual((self.version(self.path), upgraded.upgraded_from), (25, 23))
         self.assertEqual({row['tool']: (row['registered'], row['mark']) for row in upgraded.servers.tool_list(server['id'])},
                          {'read.file': ('read_file_2', None), 'read_file': ('read_file', None), 'write': ('write', None)})
+        upgraded.close()
+
+    def test_a_store_at_version_24_keeps_each_accepted_definition_where_it_is_still_what_was_accepted(self):
+        self.db.close()
+        for path in self.folder.glob('tureen.db*'):
+            path.unlink()
+        old = database_at(self.path, 24)
+        server = old.servers.add(dict(STDIO, name='fs'))
+        with old._get_conn() as conn:
+            for tool, fingerprint, accepted in (('same', 'a', 'a'), ('changed', 'b2', 'b'), ('new', 'c', None)):
+                conn.execute("INSERT INTO mcp_server_tool_list(server_id, tool, definition, fingerprint, accepted, "
+                             "read_at, registered) VALUES (?, ?, ?, ?, ?, 1, ?)",
+                             (server['id'], tool, json.dumps({'name': tool, 'description': 'Said.'}), fingerprint,
+                              accepted, tool))
+            conn.commit()
+        old.close()
+        upgraded = self.open()
+        self.assertEqual((self.version(self.path), upgraded.upgraded_from), (25, 24))
+        self.assertEqual({row['tool']: (row['mark'], row['accepted_definition'])
+                          for row in upgraded.servers.tool_list(server['id'])},
+                         {'same': (None, {'name': 'same', 'description': 'Said.'}), 'changed': ('changed', None),
+                          'new': ('new', None)})
         upgraded.close()
 
     def test_a_store_at_version_22_upgrades_and_keeps_its_rows(self):
@@ -345,9 +368,9 @@ class MigrationTests(StoreCase):
         old.close()
         self.assertEqual(self.version(self.path), 22)
         upgraded = self.open()
-        self.assertIn('.pre-v24-', upgraded.backup_path)
+        self.assertIn('.pre-v25-', upgraded.backup_path)
         self.assertEqual((self.version(self.path), self.version(upgraded.backup_path), upgraded.upgraded_from),
-                         (24, 22, 22))
+                         (25, 22, 22))
         kept = upgraded.servers.get('s1')
         self.assertEqual((kept['name'], kept['command'], kept['environment'], kept['is_required'],
                           kept['model_answers'], kept['added_at']), ('kept', 'kept-server', {'A': 'b'}, False, False, 1.0))
@@ -533,9 +556,11 @@ class ServerCallTests(ServerCase):
         store.remember_form(made['id'], '2026-07-28', at=100.0)
         got = self.call('get_server', {'id': made['id']})
         self.assertEqual((got['protocolForm'], got['protocolProbedAt']), ('2026-07-28', '1970-01-01T00:01:40.000Z'))
-        self.assertEqual(got['tools'], [{'name': 'new', 'mark': 'new', 'leftOut': None, 'isEnabled': None, 'trust': None},
+        self.assertEqual(got['tools'], [{'name': 'new', 'mark': 'new', 'leftOut': None, 'isEnabled': None, 'trust': None,
+                                         'title': 'new', 'description': '', 'readOnly': False},
                                         {'name': 'search', 'mark': None, 'leftOut': None, 'isEnabled': True,
-                                         'trust': 'never_ask'}])
+                                         'trust': 'never_ask', 'title': 'search', 'description': '',
+                                         'readOnly': False}])
         self.assertFalse(self.call('update_server', {'id': made['id'], 'trust': 'never_ask'})['reset'])
         self.assertEqual(len(self.call('list_rules', {'kind': 'mcp_tool'})['rules']), 1)
         self.assertTrue(self.call('update_server', {'id': made['id'], 'url': 'https://b.example/mcp'})['reset'])

@@ -4289,6 +4289,16 @@ msgstr "외부 서버의 {tool} 항상 허용"
 msgid "Never allow {tool} of an outside server"
 msgstr "외부 서버의 {tool} 항상 허용 안 함"
 
+#: src/rule_words.py
+#, python-brace-format
+msgid "Always allow {tool} of the server {server}"
+msgstr "서버 {server}의 {tool} 항상 허용"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Never allow {tool} of the server {server}"
+msgstr "서버 {server}의 {tool} 허용 안 함"
+
 #: src/preferences.py
 #, python-brace-format
 msgid "Always allow commands starting with {prefix}"
@@ -4374,6 +4384,22 @@ msgstr "외부 클라이언트마다 모든 호출에 걸쳐 셉니다. 호출�
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "외부 클라이언트 전용으로 기억된 답입니다. 하나를 제거하면 다시 묻습니다."
+
+#: src/preferences.py src/widgets/mcp_servers.py
+msgid "MCP Servers"
+msgstr "MCP 서버"
+
+#: src/preferences.py
+msgid "Outside MCP servers whose tools Tureen’s runs may use. Their tools and what they return come from outside Tureen."
+msgstr "Tureen의 실행이 도구를 사용할 수 있는 외부 MCP 서버입니다. 그 도구와 반환하는 내용은 Tureen 외부에서 옵니다."
+
+#: src/preferences.py
+msgid "Time Limits"
+msgstr "시간 제한"
+
+#: src/preferences.py
+msgid "For every server that has no time of its own."
+msgstr "자체 시간이 없는 모든 서버에 적용됩니다."
 
 #: src/preferences.py
 msgid "HTTP"
@@ -7448,6 +7474,255 @@ msgstr "클라이언트 구성"
 msgid "Copy Configuration"
 msgstr "구성 복사"
 
+#: src/widgets/mcp_servers.py
+msgid "Ask for Writes"
+msgstr "쓰기 시 묻기"
+
+#: src/widgets/mcp_servers.py
+msgid "A Program on This Computer (stdio)"
+msgstr "이 컴퓨터의 프로그램 (stdio)"
+
+#: src/widgets/mcp_servers.py
+msgid "An Address (HTTP)"
+msgstr "주소 (HTTP)"
+
+#: src/flatpak.py
+msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
+msgstr "Flatpak에서 Tureen은 HTTP로만 MCP 서버에 연결합니다. stdio로 시작한 서버는 샌드박스 밖에서 실행되기 때문입니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Connected"
+msgstr "연결됨"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Failed: {0}"
+msgstr "실패: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Not started"
+msgstr "시작되지 않음"
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: Tureen cannot read its definition."
+msgstr "제외됨: Tureen이 정의를 읽을 수 없습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its input schema is not one Tureen can use."
+msgstr "제외됨: 입력 스키마가 Tureen이 사용할 수 있는 형식이 아닙니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its name is another tool’s."
+msgstr "제외됨: 이름이 다른 도구의 이름입니다."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools to look at: {0}"
+msgstr "확인할 도구: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: test the server, then save it, to accept its tools."
+msgstr "아직 승인된 도구가 없습니다. 도구를 승인하려면 서버를 테스트한 다음 저장하세요."
+
+#: src/widgets/mcp_servers.py
+msgid "The server offers no tools."
+msgstr "서버가 도구를 제공하지 않습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Add Server"
+msgstr "서버 추가"
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the Flatpak does not start servers over stdio."
+msgstr "끄기: Flatpak은 stdio로 서버를 시작하지 않습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Show Log"
+msgstr "로그 보기"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Use {0}"
+msgstr "{0} 사용"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Log of {0}"
+msgstr "{0}의 로그"
+
+#: src/widgets/mcp_servers.py
+msgid "The server has written nothing on its standard error yet."
+msgstr "서버가 아직 표준 오류에 아무것도 쓰지 않았습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Only the end of the log is shown."
+msgstr "로그의 끝부분만 표시됩니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Kept in the keyring"
+msgstr "키링에 보관됨"
+
+#: src/widgets/mcp_servers.py
+msgid "Secret"
+msgstr "비밀"
+
+#: src/widgets/mcp_servers.py
+msgid "Started As"
+msgstr "시작 방식"
+
+#: src/widgets/mcp_servers.py
+msgid "Command"
+msgstr "명령"
+
+#: src/widgets/mcp_servers.py
+msgid "Arguments, separated by spaces"
+msgstr "인수 (공백으로 구분)"
+
+#: src/widgets/mcp_servers.py
+msgid "Working Folder"
+msgstr "작업 폴더"
+
+#: src/widgets/mcp_servers.py
+msgid "Add Environment Value"
+msgstr "환경 값 추가"
+
+#: src/widgets/mcp_servers.py
+msgid "Environment"
+msgstr "환경"
+
+#: src/widgets/mcp_servers.py
+msgid "Only these values and a few of Tureen’s own, such as PATH and HOME, reach the server."
+msgstr "이 값들과 PATH, HOME 같은 Tureen 자체의 일부 값만 서버에 전달됩니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Add Header"
+msgstr "헤더 추가"
+
+#: src/widgets/mcp_servers.py
+msgid "Headers"
+msgstr "헤더"
+
+#: src/widgets/mcp_servers.py
+msgid "For each call of this server’s tools, unless a tool has a level of its own."
+msgstr "이 서버 도구의 각 호출에 적용됩니다. 도구에 자체 수준이 있는 경우는 제외합니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Required"
+msgstr "필수"
+
+#: src/widgets/mcp_servers.py
+msgid "A run that uses this server fails when it does not start."
+msgstr "이 서버를 사용하는 실행은 서버가 시작되지 않으면 실패합니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Let an Agent’s Model Answer Its Questions"
+msgstr "에이전트의 모델이 질문에 답하도록 허용"
+
+#: src/widgets/mcp_servers.py
+msgid "In an agent run with nobody there, the run’s model may answer what this server asks. Off, the question waits for you."
+msgstr "아무도 없는 에이전트 실행에서 실행의 모델이 이 서버의 질문에 답할 수 있습니다. 끄면 질문이 사용자를 기다립니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Time to Start (seconds; empty for the default)"
+msgstr "시작 시간 (초, 비워 두면 기본값)"
+
+#: src/widgets/mcp_servers.py
+msgid "Time for a Call (seconds; empty for the default)"
+msgstr "호출 시간 (초, 비워 두면 기본값)"
+
+#: src/widgets/mcp_servers.py
+msgid "Test"
+msgstr "테스트"
+
+#: src/widgets/mcp_servers.py
+msgid "Starts the server as the form has it, without saving it, lists its tools, and ends it."
+msgstr "양식의 내용대로 서버를 저장하지 않고 시작하여 도구를 나열한 뒤 종료합니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Server"
+msgstr "서버 제거"
+
+#: src/widgets/mcp_servers.py
+msgid "Its rules, its tools and its secret values are removed with it."
+msgstr "규칙, 도구, 비밀 값도 함께 제거됩니다."
+
+#: src/widgets/mcp_servers.py
+msgid "The arguments could not be read: a quotation mark is not closed."
+msgstr "인수를 읽을 수 없습니다: 따옴표가 닫히지 않았습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Starting the server…"
+msgstr "서버를 시작하는 중…"
+
+#: src/widgets/mcp_servers.py
+msgid "Reading its tools…"
+msgstr "도구를 읽는 중…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools found: {0}. Saving the server accepts them."
+msgstr "찾은 도구: {0}. 서버를 저장하면 승인됩니다."
+
+#: src/widgets/mcp_servers.py
+msgid "The server started and offers no tools."
+msgstr "서버가 시작되었지만 도구를 제공하지 않습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "The test was cancelled, and the server ended."
+msgstr "테스트가 취소되었고 서버가 종료되었습니다."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server could not be reached: {0}"
+msgstr "서버에 연결할 수 없습니다: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Its Rules and Tools?"
+msgstr "규칙과 도구를 제거할까요?"
+
+#: src/widgets/mcp_servers.py
+msgid "The command, arguments or address changed, so this is another program: the rules made for this server and the tools accepted of it are removed when it is saved."
+msgstr "명령, 인수 또는 주소가 바뀌어 이것은 다른 프로그램입니다. 저장하면 이 서버용으로 만든 규칙과 승인된 도구가 제거됩니다."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Remove {0}?"
+msgstr "{0}을(를) 제거할까요?"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Accept All ({0})"
+msgstr "모두 승인 ({0})"
+
+#: src/widgets/mcp_servers.py
+msgid "New and changed tools stay off until you turn them on, which accepts them."
+msgstr "새 도구와 변경된 도구는 켤 때까지 꺼져 있으며, 켜면 승인됩니다."
+
+#: src/widgets/mcp_servers.py
+msgid "New: not yet accepted."
+msgstr "새 도구: 아직 승인되지 않음."
+
+#: src/widgets/mcp_servers.py
+msgid "Changed since it was accepted."
+msgstr "승인 후 변경됨."
+
+#: src/widgets/mcp_servers.py
+msgid "The Server’s Level"
+msgstr "서버의 수준"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "When to ask for {0}"
+msgstr "{0}에 대해 물을 때"
+
+#: src/widgets/mcp_servers.py
+msgid "Accepted"
+msgstr "승인됨"
+
+#: src/widgets/mcp_servers.py
+msgid "Now"
+msgstr "현재"
+
 #: src/widgets/mcp_clients.py
 msgid "No token yet: one is made when HTTP is switched on."
 msgstr "아직 토큰이 없습니다. HTTP를 켜면 만들어집니다."
@@ -7859,9 +8134,31 @@ msgid "This server was removed."
 msgstr "이 서버는 제거되었습니다."
 
 #: src/engine/servers.py
+msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
+msgstr "MCP 서버는 Tureen의 백그라운드 서비스만 시작합니다. 이 서버는 시작되지 않았습니다."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "Testing the server {name}"
+msgstr "서버 {name} 테스트 중"
+
+#: src/engine/servers.py
+msgid "That test is no longer known; test the server again."
+msgstr "해당 테스트를 더 이상 알 수 없습니다. 서버를 다시 테스트하세요."
+
+#: src/engine/servers.py
+msgid "The server was tested as another program; test it again to accept its tools."
+msgstr "서버가 다른 프로그램으로 테스트되었습니다. 도구를 승인하려면 다시 테스트하세요."
+
+#: src/engine/servers.py
 #, python-brace-format
 msgid "No secret is kept for {name}; enter its value."
 msgstr "{name}에 대해 보관된 비밀 값이 없습니다. 값을 입력하세요."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
+msgstr "비밀 값 {name}은(는) 저장된 서버용이며 다른 명령이나 주소용이 아닙니다. 이것을 테스트하려면 값을 입력하세요."
 
 #: src/engine/servers.py
 msgid "Could not keep the server’s secret values in the keyring. Unlock the keyring and retry."

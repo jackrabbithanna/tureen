@@ -447,6 +447,15 @@ class RulesTests(HistoryCase):
         status, out, _err = self.tureen('rules', 'list', '--json')
         self.assertEqual(json.loads(out), self.client().list_rules())
 
+    def test_a_rule_for_an_outside_tool_names_its_server(self):
+        server = self.client().add_server({'name': 'files', 'transport': 'stdio', 'command': 'not-run'})
+        self.client().connection.call('test/rule', {'args': ['mcp_tool', 'allow'],
+                                                    'named': {'tool': 'look.up', 'server_id': server['id']}}, WAIT)
+        status, out, err = self.tureen('rules', 'list')
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertEqual(out.splitlines(),
+                         ['Never used\tTabs, commands and agent runs\tAlways allow look.up of the server files'])
+
 
 class MarkedTests(HistoryCase):
     """Every command of step 3, run by a process the daemon started (a command Tureen's agent started): those that

@@ -5,7 +5,9 @@ for each tool (`mcp_server_tool_list`).
 Version 23 adds to the server's row whether it is required (a run fails when it does not start) and whether the
 agent's model may answer its questions (off), and makes the tool list's table. Nothing wrote the server tables before
 it, so a row there before is taken as it is, with both off. Version 24 gives each tool in the list the part of the name
-it is registered under (`registered`, see below).
+it is registered under (`registered`, see below). Version 25 keeps the definition the user accepted beside its
+fingerprint (`accepted_definition`), so that what changed since can be shown; a tool accepted before has the one kept
+as its own when it is still what was accepted.
 
 **Registered names.** A tool is registered as `server__part` (`tools.mcp`). Its part is given when the tool is first
 kept in the list and stays with it while its row lives, so a tool listed later never takes an earlier one's name:
@@ -24,8 +26,11 @@ Changing a server's command, arguments or address makes it another program (S21)
 tool list with the accepted fingerprints are removed, and its protocol form is forgotten, in the same transaction.
 
 A tool in the list is new while the user has accepted none of it, and changed while what was read differs from what
-was accepted. Callers write on the writer thread. A rule removed with a server is told through the settings store, as
-`rule_store` tells its own.
+was accepted. Accepting a tool leaves its switch as the user set it: a tool switched off stays off, and one with no
+switch of its own is on once accepted. Turning a tool on accepts it (decision 3), which is the engine's to do.
+
+**In the Flatpak** (CF4) no server is started over stdio (`flatpak`). Callers write on the writer thread. A rule
+removed with a server is told through the settings store, as `rule_store` tells its own.
 """
 import copy
 import json
@@ -117,6 +122,17 @@ def migrate_tool_names(conn, progress=None):
         conn.execute(statement)
     for server_id, name in conn.execute('SELECT id, name FROM mcp_servers').fetchall():
         _fit_names(conn, server_id, name)
+
+
+# Version 25: the definition the user accepted, beside its fingerprint.
+ACCEPTED_DEFINITION = ('ALTER TABLE mcp_server_tool_list ADD COLUMN accepted_definition TEXT',
+                       'UPDATE mcp_server_tool_list SET accepted_definition=definition WHERE accepted=fingerprint')
+
+
+def migrate_accepted_definitions(conn, progress=None):
+    """Version 25: the definition each tool was accepted as, where what is kept is still it."""
+    for statement in ACCEPTED_DEFINITION:
+        conn.execute(statement)
 
 
 def outside_part(tool: str) -> str:
@@ -263,6 +279,8 @@ def _row(row) -> dict:
 def _tool(row) -> dict:
     found = dict(row)
     found['definition'] = json.loads(found['definition'])
+    accepted = found.get('accepted_definition')
+    found['accepted_definition'] = json.loads(accepted) if accepted is not None else None
     found['mark'] = ('new' if found['accepted'] is None else
                      'changed' if found['accepted'] != found['fingerprint'] else None)
     return found
@@ -407,6 +425,15 @@ class McpServerDatabase(Repository):
         return ServerRefused(_('A server started over stdio has a command, arguments, a working folder and '
                                'environment values; one reached over HTTP has an address and headers.'), 'transport')
 
+    def tool_counts(self) -> dict:
+        """Each server's id with tools kept to (how many are accepted as they are now, how many are new or
+        changed)."""
+        with self._get_conn() as conn:
+            rows = conn.execute('''SELECT server_id, SUM(accepted IS NOT NULL AND accepted = fingerprint),
+                                   SUM(accepted IS NULL OR accepted != fingerprint) FROM mcp_server_tool_list
+                                   GROUP BY server_id''').fetchall()
+        return {row[0]: (row[1] or 0, row[2] or 0) for row in rows}
+
     # Each tool's switch and trust level: a row only for a tool the user changed.
 
     def tool_switches(self, server_id: str) -> list:
@@ -457,29 +484,40 @@ class McpServerDatabase(Repository):
         at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            server = conn.execute('SELECT name FROM mcp_servers WHERE id=?', (server_id,)).fetchone()
-            if not server:
-                raise ServerNotFound(server_id)
-            listed = list(tools)
-            conn.execute(f'''DELETE FROM mcp_server_tool_list WHERE server_id=?
-                             AND tool NOT IN ({', '.join('?' * len(listed))})''', (server_id, *listed))
-            for tool, (definition, fingerprint) in tools.items():
-                conn.execute('''INSERT INTO mcp_server_tool_list(server_id, tool, definition, fingerprint, read_at)
-                                VALUES (?, ?, ?, ?, ?) ON CONFLICT(server_id, tool) DO UPDATE SET
-                                definition=excluded.definition, fingerprint=excluded.fingerprint, left_out=NULL,
-                                read_at=excluded.read_at''',
-                             (server_id, tool, _text(definition), fingerprint, at))
-            _fit_names(conn, server_id, server[0])
+            self._keep(conn, server_id, tools, at)
             conn.commit()
 
-    def accept(self, server_id: str, tools: Iterable[str], at: Optional[float] = None) -> int:
-        """Accept these tools as they were last read; how many there were."""
+    @staticmethod
+    def _keep(conn, server_id: str, tools: dict, at: float) -> None:
+        server = conn.execute('SELECT name FROM mcp_servers WHERE id=?', (server_id,)).fetchone()
+        if not server:
+            raise ServerNotFound(server_id)
+        listed = list(tools)
+        conn.execute(f'''DELETE FROM mcp_server_tool_list WHERE server_id=?
+                         AND tool NOT IN ({', '.join('?' * len(listed))})''', (server_id, *listed))
+        for tool, (definition, fingerprint) in tools.items():
+            conn.execute('''INSERT INTO mcp_server_tool_list(server_id, tool, definition, fingerprint, read_at)
+                            VALUES (?, ?, ?, ?, ?) ON CONFLICT(server_id, tool) DO UPDATE SET
+                            definition=excluded.definition, fingerprint=excluded.fingerprint, left_out=NULL,
+                            read_at=excluded.read_at''',
+                         (server_id, tool, _text(definition), fingerprint, at))
+        _fit_names(conn, server_id, server[0])
+
+    def accept(self, server_id: str, tools: Iterable[str], at: Optional[float] = None,
+               listed: Optional[dict] = None) -> int:
+        """Accept these tools as they were last read, each one's switch left as the user set it (see the module);
+        how many there were. With `listed` (as `keep_tool_list` takes it), that list is kept first, in the same
+        transaction."""
         at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            count = sum(conn.execute('''UPDATE mcp_server_tool_list SET accepted=fingerprint, accepted_at=?
-                                        WHERE server_id=? AND tool=?''', (at, server_id, tool)).rowcount
-                        for tool in tools)
+            if listed is not None:
+                self._keep(conn, server_id, listed, at)
+            count = 0
+            for tool in tools:
+                count += conn.execute('''UPDATE mcp_server_tool_list SET accepted=fingerprint,
+                                         accepted_definition=definition, accepted_at=?
+                                         WHERE server_id=? AND tool=?''', (at, server_id, tool)).rowcount
             conn.commit()
         return count
 

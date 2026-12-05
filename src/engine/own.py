@@ -505,18 +505,29 @@ SERVER_FIELDS = {'command': NULL_TEXT, 'arguments': {'type': 'array', 'items': T
 SERVER_VALUES_IN = {'type': 'object', 'additionalProperties': {'oneOf': [
     TEXT, SECRET_KEPT, _object({'secret': {'type': 'string', 'minLength': 1}})]}}
 SERVER_VALUES = {'type': 'object', 'additionalProperties': {'oneOf': [TEXT, SECRET_KEPT]}}
+# How a server is: off by its row, else as the daemon holds it; `message` the words of a failure.
+SERVER_STATES = ('off', 'notStarted', 'starting', 'connected', 'failed')
 SERVER = {'id': ID, 'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}, **SERVER_FIELDS,
           'environment': SERVER_VALUES, 'headers': SERVER_VALUES, 'protocolForm': NULL_TEXT,
           'protocolProbedAt': {'oneOf': [{'type': 'null'}, TIME]}, 'addedBy': {'enum': list(ADDED_BY)},
-          'addedRef': NULL_TEXT, 'addedAt': TIME, 'updatedAt': TIME}
+          'addedRef': NULL_TEXT, 'addedAt': TIME, 'updatedAt': TIME,
+          'state': _object({'state': {'enum': list(SERVER_STATES)}}, {'message': TEXT}),
+          'toolCounts': _object({'accepted': COUNT, 'marked': COUNT})}
+# What a window shows of a tool: its title and description, cleaned, and whether the server marks it read-only.
+SERVER_TOOL_WORDS = {'title': TEXT, 'description': TEXT, 'readOnly': FLAG}
 SERVER_GIVEN = {'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}, **SERVER_FIELDS,
                 'environment': SERVER_VALUES_IN, 'headers': SERVER_VALUES_IN}
 DEFS.update({
     'Server': _object(SERVER),
     # `leftOut`: why the registry left the tool out, as `tools.mcp.LEFT_OUT` codes it, for the window to word.
+    # `changes`: what of a changed tool differs from what was accepted, and `acceptedDescription` the description then.
     'ServerTool': _object({'name': NAME, 'mark': {'enum': ['new', 'changed', None]},
                            'leftOut': {'enum': ['definition', 'unfit', 'taken', None]},
-                           'isEnabled': {'type': ['boolean', 'null']}, 'trust': {'enum': [*SERVER_TRUST, None]}}),
+                           'isEnabled': {'type': ['boolean', 'null']}, 'trust': {'enum': [*SERVER_TRUST, None]},
+                           **SERVER_TOOL_WORDS},
+                          {'changes': {'type': 'array', 'items': {'enum': ['name', 'description', 'inputSchema',
+                                                                            'annotations']}},
+                           'acceptedDescription': TEXT}),
     'servers/list#params': _object({}),
     'servers/list#result': _object({'servers': {'type': 'array', 'items': _ref('Server')}}),
     'servers/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
@@ -529,6 +540,21 @@ DEFS.update({
     'servers/update#result': _object({'server': _ref('Server'), 'reset': FLAG}),
     'servers/remove#params': _object({'id': ID}),
     'servers/remove#result': _object({'removed': FLAG}),
+    # A test: the server as given (with `id`, a secret kept is that server's), as a job whose result is `tools`.
+    'servers/test#params': _object({'transport': {'enum': list(SERVER_TRANSPORTS)}},
+                                   {'id': ID, **{name: value for name, value in SERVER_GIVEN.items()
+                                                 if name != 'transport'}}),
+    'servers/test#result': _object({'jobId': ID}),
+    'ServerTestResult': _object({'tools': {'type': 'array', 'items': _object({'name': NAME, **SERVER_TOOL_WORDS})}}),
+    'servers/accept#params': {'oneOf': [
+        _object({'id': ID, 'tools': {'type': 'array', 'items': NAME, 'minItems': 1, 'uniqueItems': True}}),
+        _object({'id': ID, 'jobId': ID})]},
+    'servers/accept#result': _object({'accepted': COUNT}),
+    'servers/setTool#params': _object({'id': ID, 'tool': NAME, 'isEnabled': FLAG},
+                                      {'trust': {'enum': [*SERVER_TRUST, None]}}),
+    'servers/setTool#result': _object({}),
+    'servers/log#params': _object({'id': ID}),
+    'servers/log#result': _object({'text': TEXT, 'cut': FLAG}),
     SERVERS_CHANGED: _object({'serverIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
 
@@ -625,10 +651,11 @@ CALLS = {
     'recipes/list': 'list_recipes', 'recipes/get': 'get_recipe', 'recipes/check': 'check_recipe',
     'recipes/put': 'put_recipe', 'recipes/delete': 'delete_recipe', 'recipes/import': 'import_recipe',
     'servers/list': 'list_servers', 'servers/get': 'get_server', 'servers/add': 'add_server',
-    'servers/update': 'update_server', 'servers/remove': 'remove_server',
+    'servers/update': 'update_server', 'servers/remove': 'remove_server', 'servers/test': 'test_server',
+    'servers/accept': 'accept_server_tools', 'servers/setTool': 'set_server_tool', 'servers/log': 'server_log',
     'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'storage/retry': 'retry_storage'}
 # The calls that carry a key or a secret value inwards: a refusal of their params never quotes what was sent.
-SECRET = {'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update'}
+SECRET = {'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test'}
 
 
 @lru_cache(maxsize=None)

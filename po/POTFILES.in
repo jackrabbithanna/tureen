@@ -60,6 +60,7 @@ src/export.py
 src/mcp/client.py
 src/mcp/client_http.py
 src/mcp/server.py
+src/flatpak.py
 src/mcp_servers.py
 src/sent_files.py
 src/generate_run.py
@@ -153,6 +154,7 @@ src/widgets/approval_card.py
 src/widgets/role_picker.py
 src/widgets/session_guards.py
 src/widgets/mcp_clients.py
+src/widgets/mcp_servers.py
 src/widgets/recipe_dialogs.py
 src/widgets/recipe_form.py
 src/widgets/recipe_list.py

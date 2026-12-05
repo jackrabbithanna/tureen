@@ -4475,6 +4475,16 @@ msgstr "Permitir siempre {tool} de un servidor externo"
 msgid "Never allow {tool} of an outside server"
 msgstr "No permitir nunca {tool} de un servidor externo"
 
+#: src/rule_words.py
+#, python-brace-format
+msgid "Always allow {tool} of the server {server}"
+msgstr "Permitir siempre {tool} del servidor {server}"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Never allow {tool} of the server {server}"
+msgstr "No permitir nunca {tool} del servidor {server}"
+
 #: src/preferences.py
 #, python-brace-format
 msgid "Always allow commands starting with {prefix}"
@@ -4560,6 +4570,22 @@ msgstr "Se cuenta para cada cliente externo en todas sus llamadas, que se ejecut
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "Respuestas guardadas solo para clientes externos. Quite una para que se vuelva a preguntar."
+
+#: src/preferences.py src/widgets/mcp_servers.py
+msgid "MCP Servers"
+msgstr "Servidores MCP"
+
+#: src/preferences.py
+msgid "Outside MCP servers whose tools Tureen’s runs may use. Their tools and what they return come from outside Tureen."
+msgstr "Servidores MCP externos cuyas herramientas pueden usar las ejecuciones de Tureen. Sus herramientas y lo que devuelven vienen de fuera de Tureen."
+
+#: src/preferences.py
+msgid "Time Limits"
+msgstr "Límites de tiempo"
+
+#: src/preferences.py
+msgid "For every server that has no time of its own."
+msgstr "Para cada servidor que no tenga un tiempo propio."
 
 #: src/preferences.py
 msgid "HTTP"
@@ -7655,6 +7681,255 @@ msgstr "Configuración del cliente"
 msgid "Copy Configuration"
 msgstr "Copiar la configuración"
 
+#: src/widgets/mcp_servers.py
+msgid "Ask for Writes"
+msgstr "Preguntar para escrituras"
+
+#: src/widgets/mcp_servers.py
+msgid "A Program on This Computer (stdio)"
+msgstr "Un programa en este equipo (stdio)"
+
+#: src/widgets/mcp_servers.py
+msgid "An Address (HTTP)"
+msgstr "Una dirección (HTTP)"
+
+#: src/flatpak.py
+msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
+msgstr "En el Flatpak, Tureen solo llega a servidores MCP por HTTP: un servidor iniciado por stdio se ejecutaría fuera del entorno aislado."
+
+#: src/widgets/mcp_servers.py
+msgid "Connected"
+msgstr "Conectado"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Failed: {0}"
+msgstr "Falló: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Not started"
+msgstr "No iniciado"
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: Tureen cannot read its definition."
+msgstr "Excluida: Tureen no puede leer su definición."
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its input schema is not one Tureen can use."
+msgstr "Excluida: su esquema de entrada no es uno que Tureen pueda usar."
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its name is another tool’s."
+msgstr "Excluida: su nombre es el de otra herramienta."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools to look at: {0}"
+msgstr "Herramientas por revisar: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: test the server, then save it, to accept its tools."
+msgstr "Aún no se ha aceptado ninguna herramienta: pruebe el servidor y luego guárdelo para aceptar sus herramientas."
+
+#: src/widgets/mcp_servers.py
+msgid "The server offers no tools."
+msgstr "El servidor no ofrece herramientas."
+
+#: src/widgets/mcp_servers.py
+msgid "Add Server"
+msgstr "Añadir servidor"
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the Flatpak does not start servers over stdio."
+msgstr "Desactivado: el Flatpak no inicia servidores por stdio."
+
+#: src/widgets/mcp_servers.py
+msgid "Show Log"
+msgstr "Mostrar registro"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Use {0}"
+msgstr "Usar {0}"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Log of {0}"
+msgstr "Registro de {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "The server has written nothing on its standard error yet."
+msgstr "El servidor aún no ha escrito nada en su salida de error estándar."
+
+#: src/widgets/mcp_servers.py
+msgid "Only the end of the log is shown."
+msgstr "Solo se muestra el final del registro."
+
+#: src/widgets/mcp_servers.py
+msgid "Kept in the keyring"
+msgstr "Guardado en el llavero"
+
+#: src/widgets/mcp_servers.py
+msgid "Secret"
+msgstr "Secreto"
+
+#: src/widgets/mcp_servers.py
+msgid "Started As"
+msgstr "Iniciado como"
+
+#: src/widgets/mcp_servers.py
+msgid "Command"
+msgstr "Orden"
+
+#: src/widgets/mcp_servers.py
+msgid "Arguments, separated by spaces"
+msgstr "Argumentos, separados por espacios"
+
+#: src/widgets/mcp_servers.py
+msgid "Working Folder"
+msgstr "Carpeta de trabajo"
+
+#: src/widgets/mcp_servers.py
+msgid "Add Environment Value"
+msgstr "Añadir valor de entorno"
+
+#: src/widgets/mcp_servers.py
+msgid "Environment"
+msgstr "Entorno"
+
+#: src/widgets/mcp_servers.py
+msgid "Only these values and a few of Tureen’s own, such as PATH and HOME, reach the server."
+msgstr "Solo estos valores y algunos propios de Tureen, como PATH y HOME, llegan al servidor."
+
+#: src/widgets/mcp_servers.py
+msgid "Add Header"
+msgstr "Añadir cabecera"
+
+#: src/widgets/mcp_servers.py
+msgid "Headers"
+msgstr "Cabeceras"
+
+#: src/widgets/mcp_servers.py
+msgid "For each call of this server’s tools, unless a tool has a level of its own."
+msgstr "Para cada llamada a las herramientas de este servidor, salvo que una herramienta tenga su propio nivel."
+
+#: src/widgets/mcp_servers.py
+msgid "Required"
+msgstr "Obligatorio"
+
+#: src/widgets/mcp_servers.py
+msgid "A run that uses this server fails when it does not start."
+msgstr "Una ejecución que usa este servidor falla cuando este no se inicia."
+
+#: src/widgets/mcp_servers.py
+msgid "Let an Agent’s Model Answer Its Questions"
+msgstr "Dejar que el modelo de un agente responda a sus preguntas"
+
+#: src/widgets/mcp_servers.py
+msgid "In an agent run with nobody there, the run’s model may answer what this server asks. Off, the question waits for you."
+msgstr "En una ejecución de agente sin nadie presente, el modelo de la ejecución puede responder lo que este servidor pregunte. Desactivado, la pregunta le espera a usted."
+
+#: src/widgets/mcp_servers.py
+msgid "Time to Start (seconds; empty for the default)"
+msgstr "Tiempo para iniciar (segundos; vacío para el predeterminado)"
+
+#: src/widgets/mcp_servers.py
+msgid "Time for a Call (seconds; empty for the default)"
+msgstr "Tiempo para una llamada (segundos; vacío para el predeterminado)"
+
+#: src/widgets/mcp_servers.py
+msgid "Test"
+msgstr "Probar"
+
+#: src/widgets/mcp_servers.py
+msgid "Starts the server as the form has it, without saving it, lists its tools, and ends it."
+msgstr "Inicia el servidor como lo indica el formulario, sin guardarlo, enumera sus herramientas y lo detiene."
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Server"
+msgstr "Quitar servidor"
+
+#: src/widgets/mcp_servers.py
+msgid "Its rules, its tools and its secret values are removed with it."
+msgstr "Sus reglas, sus herramientas y sus valores secretos se quitan con él."
+
+#: src/widgets/mcp_servers.py
+msgid "The arguments could not be read: a quotation mark is not closed."
+msgstr "No se pudieron leer los argumentos: unas comillas no están cerradas."
+
+#: src/widgets/mcp_servers.py
+msgid "Starting the server…"
+msgstr "Iniciando el servidor…"
+
+#: src/widgets/mcp_servers.py
+msgid "Reading its tools…"
+msgstr "Leyendo sus herramientas…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools found: {0}. Saving the server accepts them."
+msgstr "Herramientas encontradas: {0}. Guardar el servidor las acepta."
+
+#: src/widgets/mcp_servers.py
+msgid "The server started and offers no tools."
+msgstr "El servidor se inició y no ofrece herramientas."
+
+#: src/widgets/mcp_servers.py
+msgid "The test was cancelled, and the server ended."
+msgstr "La prueba se canceló y el servidor se detuvo."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server could not be reached: {0}"
+msgstr "No se pudo llegar al servidor: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Its Rules and Tools?"
+msgstr "¿Quitar sus reglas y herramientas?"
+
+#: src/widgets/mcp_servers.py
+msgid "The command, arguments or address changed, so this is another program: the rules made for this server and the tools accepted of it are removed when it is saved."
+msgstr "La orden, los argumentos o la dirección cambiaron, así que este es otro programa: las reglas creadas para este servidor y las herramientas aceptadas de él se quitan al guardarlo."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Remove {0}?"
+msgstr "¿Quitar {0}?"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Accept All ({0})"
+msgstr "Aceptar todas ({0})"
+
+#: src/widgets/mcp_servers.py
+msgid "New and changed tools stay off until you turn them on, which accepts them."
+msgstr "Las herramientas nuevas o cambiadas siguen desactivadas hasta que las active, lo que las acepta."
+
+#: src/widgets/mcp_servers.py
+msgid "New: not yet accepted."
+msgstr "Nueva: aún no aceptada."
+
+#: src/widgets/mcp_servers.py
+msgid "Changed since it was accepted."
+msgstr "Cambiada desde que se aceptó."
+
+#: src/widgets/mcp_servers.py
+msgid "The Server’s Level"
+msgstr "El nivel del servidor"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "When to ask for {0}"
+msgstr "Cuándo preguntar para {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Accepted"
+msgstr "Aceptada"
+
+#: src/widgets/mcp_servers.py
+msgid "Now"
+msgstr "Ahora"
+
 #: src/widgets/mcp_clients.py
 msgid "No token yet: one is made when HTTP is switched on."
 msgstr "Todavía no hay token: se crea al activar HTTP."
@@ -8068,9 +8343,31 @@ msgid "This server was removed."
 msgstr "Este servidor se ha eliminado."
 
 #: src/engine/servers.py
+msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
+msgstr "Solo el servicio en segundo plano de Tureen inicia servidores MCP; este no se inició."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "Testing the server {name}"
+msgstr "Probando el servidor {name}"
+
+#: src/engine/servers.py
+msgid "That test is no longer known; test the server again."
+msgstr "Esa prueba ya no se conoce; pruebe el servidor de nuevo."
+
+#: src/engine/servers.py
+msgid "The server was tested as another program; test it again to accept its tools."
+msgstr "El servidor se probó como otro programa; pruébelo de nuevo para aceptar sus herramientas."
+
+#: src/engine/servers.py
 #, python-brace-format
 msgid "No secret is kept for {name}; enter its value."
 msgstr "No se guarda ningún secreto para {name}; introduzca su valor."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
+msgstr "El secreto {name} se guarda para el servidor tal como se guardó, no para otra orden u otra dirección; introduzca su valor para probar esta."
 
 #: src/engine/servers.py
 msgid "Could not keep the server’s secret values in the keyring. Unlock the keyring and retry."

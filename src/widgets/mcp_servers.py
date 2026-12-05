@@ -1,0 +1,932 @@
+"""Preferences' MCP servers page (step 6, WP-156): the outside MCP servers Tureen may use, how each is, and each one's
+settings and tools. Everything is read and written through the engine's calls (`servers/...`) on a worker, and a
+change made anywhere, a server's start, failure or ending among them, comes back as the servers' notice.
+
+- **The list** (`McpServers`): a row for each server with how it is in words (off, not started, starting, connected,
+  failed and why), what of its tools waits to be looked at, a switch, and its log (`servers/log`: the end of what the
+  server wrote on its standard error, shown as text; no call gives a file's path). A row opens the server's editor,
+  as "Add Server" opens an empty one.
+- **The editor** (`ServerEditor`, a subpage of the dialog): its name, how it is reached (a command, its arguments,
+  working folder and environment; or an address and headers), the trust level, whether it is required, its time
+  limits and whether an agent's model may answer its questions (decision 8, off). A value marked secret is sent once
+  and kept in the keyring: once saved it is never shown again, only said to be kept. **Test** starts the server as the
+  form has it without saving it, as the engine's job (`servers/test`), shown as a task that can be cancelled, as a
+  model's download is, and lists the tools it found or says why it failed. **Saving after a test accepts the tools
+  it found** (`servers/accept` with the test's job, decision 3); a server saved untested has no tool accepted, and
+  the list and the editor say so. Changing the command, arguments or address asks first, since its rules and accepted
+  tools are then removed (S21).
+- **Its tools** (a saved server's): a switch for each (`ToolSwitches`) and a trust level of its own; a new or changed
+  tool is marked and off, a changed description shown beside the one accepted; turning one on accepts it, and
+  "Accept All" accepts every one marked, each switch left as it is (one switched off stays off); a tool the registry
+  left out says why. A server that offers no tools says so.
+- **In the Flatpak** (CF4, `flatpak.in_flatpak`) stdio cannot be chosen and the page says why; a stdio server
+  that is there all the same is listed as it is (off, or failed for that reason, since the engine starts none), and
+  its switch can be turned off but not on.
+"""
+import shlex
+from gettext import gettext as _
+from typing import Any, Callable, Optional
+
+from gi.repository import Adw, Gtk
+
+from ..directory import REATTACHED
+from ..flatpak import in_flatpak, stdio_refused
+from ..mcp_servers import NAME_LENGTH
+from ..notifications import plain
+from .tool_switches import ToolSwitches
+
+STDIO, HTTP = 'stdio', 'http'
+TRANSPORTS = (STDIO, HTTP)
+TRUST = ('ask', 'ask_writes', 'never_ask')
+
+
+def trust_words() -> list:
+    return [_('Ask Every Time'), _('Ask for Writes'), _('Allow Without Asking')]
+
+
+def transport_words() -> list:
+    return [_('A Program on This Computer (stdio)'), _('An Address (HTTP)')]
+
+
+def flatpak_words() -> str:
+    return stdio_refused()
+
+
+def state_words(server: dict) -> str:
+    """How a server is (`servers/list`'s `state`), in words."""
+    state = server.get('state') or {}
+    found = state.get('state')
+    if found == 'off':
+        return _('Off')
+    if found == 'starting':
+        return _('Starting…')
+    if found == 'connected':
+        return _('Connected')
+    if found == 'failed':
+        return _('Failed: {0}').format(plain(state.get('message') or _('Error occurred.')))
+    return _('Not started')
+
+
+def left_out_words(code: Optional[str]) -> Optional[str]:
+    """Why the registry left a tool out (`tools.mcp.LEFT_OUT`), in words; None for a tool not left out."""
+    if code == 'definition':
+        return _('Left out: Tureen cannot read its definition.')
+    if code == 'unfit':
+        return _('Left out: its input schema is not one Tureen can use.')
+    if code == 'taken':
+        return _('Left out: its name is another tool’s.')
+    return None
+
+
+def tools_words(server: dict) -> Optional[str]:
+    """What of a server's tools waits for the person, in words; None when nothing does."""
+    counts = server.get('toolCounts') or {}
+    if counts.get('marked'):
+        return _('Tools to look at: {0}').format(counts['marked'])
+    if not counts.get('accepted'):
+        return no_tools_words(server)
+    return None
+
+
+def no_tools_words(server: dict) -> str:
+    """A saved server with no tool kept: one reached (its protocol form kept) offers none; else none is accepted."""
+    if server.get('protocolForm'):
+        return _('The server offers no tools.')
+    return _('No tool is accepted yet: test the server, then save it, to accept its tools.')
+
+
+def _boxed(name: str) -> Gtk.ListBox:
+    made = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
+    made.update_property([Gtk.AccessibleProperty.LABEL], [name])
+    return made
+
+
+def _label(*classes: str) -> Gtk.Label:
+    return Gtk.Label(wrap=True, xalign=0, visible=False, css_classes=list(classes))
+
+
+def _clear(listbox: Gtk.ListBox) -> None:
+    child = listbox.get_first_child()
+    while child is not None:
+        following = child.get_next_sibling()
+        listbox.remove(child)
+        child = following
+
+
+class FormError(ValueError):
+    """What in the form cannot be sent, in words."""
+
+
+class McpServers:
+    """See the module: the list, a row of the dialog's group."""
+
+    def __init__(self, context) -> None:
+        self.context, self.engine, self.directory = context, context.engine, context.directory
+        self.flatpak = in_flatpak()
+        self.servers: Optional[list] = None  # as `servers/list` gave them; None until read
+        self.rows: dict = {}  # id -> Adw.ActionRow
+        self.switches: dict = {}  # id -> Gtk.Switch
+        self.logs: dict = {}  # id -> its log button
+        self.editor: Optional['ServerEditor'] = None
+        self.log_view: Optional['LogView'] = None
+        self.closed = False
+        self._reading = self._again = False
+        self.list = _boxed(_('MCP Servers'))
+        self.add_row = Adw.ActionRow(title=_('Add Server'), activatable=True, use_markup=False)
+        self.add_row.add_prefix(Gtk.Image(icon_name='list-add-symbolic'))
+        self.add_row.connect('activated', lambda _row: self.open_editor(None))
+        self.flatpak_note = _label('dim-label')
+        self.flatpak_note.set_text(flatpak_words())
+        self.flatpak_note.set_visible(self.flatpak)
+        self.notice = _label('error')
+        self.row = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        for widget in (self.flatpak_note, self.list, self.notice):
+            self.row.append(widget)
+        self.list.append(self.add_row)
+        self._disconnect = [self.directory.connect('servers', lambda _ids: self.refresh())]
+        self.refresh()
+
+    @property
+    def loaded(self) -> bool:
+        return self.servers is not None
+
+    def refresh(self) -> None:
+        """Read the list again on a worker; one read at a time, another following one asked during it."""
+        if self.closed:
+            return
+        if self._reading:
+            self._again = True
+            return
+        self._reading, self._again = True, False
+        self.directory.call(self.engine.list_servers, self._read)
+
+    def _read(self, found, error) -> None:
+        self._reading = False
+        if self.closed:
+            return
+        if self._again:
+            self.refresh()
+        if found is None:
+            self._say(str(error) or _('Error occurred.'))
+            return
+        self.servers = found['servers']
+        self._show()
+        if self.editor is not None:
+            self.editor.server_listed(self.servers)
+
+    def _say(self, words: Optional[str]) -> None:
+        self.notice.set_text(plain(words or ''))
+        self.notice.set_visible(bool(words))
+
+    def stdio_barred(self, server: dict) -> bool:
+        """Whether this server cannot be turned on here: a stdio one, in the Flatpak."""
+        return self.flatpak and server['transport'] == STDIO
+
+    def subtitle(self, server: dict) -> str:
+        """How the server is, and what of its tools waits: a stdio one in the Flatpak that is off says why it stays
+        so; one that is on all the same says how it is (failed, as the engine starts none there)."""
+        barred = self.stdio_barred(server) and not server['isEnabled']
+        lines = [_('Off: the Flatpak does not start servers over stdio.') if barred else state_words(server)]
+        waiting = tools_words(server)
+        if waiting:
+            lines.append(waiting)
+        return '\n'.join(lines)
+
+    def _show(self) -> None:
+        _clear(self.list)
+        self.rows, self.switches, self.logs = {}, {}, {}
+        for server in self.servers or ():
+            row = Adw.ActionRow(title=plain(server['name']), subtitle=self.subtitle(server), use_markup=False,
+                                activatable=True, subtitle_lines=4)
+            row.connect('activated', lambda _row, server_id=server['id']: self.open_editor(server_id))
+            log = Gtk.Button(icon_name='text-x-generic-symbolic', tooltip_text=_('Show Log'), valign=Gtk.Align.CENTER,
+                             css_classes=['flat'])
+            log.connect('clicked', lambda _button, server=server: self.show_log(server))
+            switch = Gtk.Switch(active=server['isEnabled'], valign=Gtk.Align.CENTER,
+                                sensitive=server['isEnabled'] or not self.stdio_barred(server))
+            switch.update_property([Gtk.AccessibleProperty.LABEL],
+                                   [_('Use {0}').format(plain(server['name']))])
+            switch.connect('notify::active', lambda button, _spec, server=server: self._switched(server, button))
+            row.add_suffix(log)
+            row.add_suffix(switch)
+            row.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+            self.rows[server['id']], self.switches[server['id']], self.logs[server['id']] = row, switch, log
+            self.list.append(row)
+        self.list.append(self.add_row)
+
+    def _switched(self, server: dict, button: Gtk.Switch) -> None:
+        on = button.get_active()
+        if on == server['isEnabled']:
+            return
+        if on and self.stdio_barred(server):
+            button.set_active(False)
+            return
+        self._say('')
+        self.directory.call(self.engine.update_server, self._written, {'id': server['id'], 'isEnabled': on})
+
+    def _written(self, _found, error) -> None:
+        if self.closed:
+            return
+        self._say(str(error) if error is not None else '')
+        self.refresh()
+
+    def server(self, server_id: Optional[str]) -> Optional[dict]:
+        return next((server for server in self.servers or () if server['id'] == server_id), None)
+
+    def open_editor(self, server_id: Optional[str]) -> Optional['ServerEditor']:
+        """Open the editor of the server, or of a new one, as a subpage of the dialog."""
+        dialog = self.row.get_ancestor(Adw.PreferencesDialog)
+        if dialog is None or self.closed:
+            return None
+        editor = ServerEditor(self, self.server(server_id) if server_id else None)
+        self.editor = editor
+        dialog.push_subpage(editor.page)
+        return editor
+
+    def editor_closed(self, editor: 'ServerEditor') -> None:
+        if self.editor is editor:
+            self.editor = None
+
+    def show_log(self, server: dict) -> 'LogView':
+        view = LogView(self, server)
+        self.log_view = view
+        view.dialog.present(self.row)
+        return view
+
+    def close(self) -> None:
+        self.closed = True
+        for disconnect in self._disconnect:
+            disconnect()
+        if self.editor is not None:
+            self.editor.close()
+        if self.log_view is not None:
+            self.log_view.dialog.force_close()
+
+
+class LogView:
+    """A server's log, read once as it opens (`servers/log`)."""
+
+    def __init__(self, owner: McpServers, server: dict) -> None:
+        self.owner = owner
+        self.text: Optional[str] = None  # as read; None until then
+        self.view = Gtk.TextView(editable=False, cursor_visible=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR,
+                                 top_margin=6, bottom_margin=6, left_margin=6, right_margin=6)
+        self.note = _label('dim-label')
+        scrolled = Gtk.ScrolledWindow(child=self.view, vexpand=True, hexpand=True)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=6, margin_bottom=12,
+                      margin_start=12, margin_end=12)
+        box.append(self.note)
+        box.append(scrolled)
+        toolbar = Adw.ToolbarView(content=box)
+        toolbar.add_top_bar(Adw.HeaderBar())
+        self.dialog = Adw.Dialog(title=_('Log of {0}').format(plain(server['name'])), child=toolbar,
+                                 content_width=640, content_height=480)
+        self.dialog.connect('closed', lambda *_args: self._closed())
+        owner.directory.call(owner.engine.server_log, self._read, {'id': server['id']})
+
+    def _read(self, found, error) -> None:
+        if found is None:
+            self.text = ''
+            self.note.set_text(str(error) or _('Error occurred.'))
+        else:
+            self.text = plain(found['text'])
+            words = (_('The server has written nothing on its standard error yet.') if not self.text else
+                     _('Only the end of the log is shown.') if found['cut'] else '')
+            self.note.set_text(words)
+        self.note.set_visible(bool(self.note.get_text()))
+        self.view.get_buffer().set_text(self.text)
+
+    def _closed(self) -> None:
+        if self.owner.log_view is self:
+            self.owner.log_view = None
+
+
+class ValuesEditor:
+    """A server's environment values or headers: a name, a value, and whether it is secret, for each. A secret kept
+    is never shown: its value field is empty and says it is kept, and left empty keeps it."""
+
+    def __init__(self, add_label: str, name: str) -> None:
+        self.list = _boxed(name)
+        self.entries: list = []  # (row, name entry, value entry, secret check, whether a value is kept)
+        self.add_row = Adw.ActionRow(title=add_label, activatable=True, use_markup=False)
+        self.add_row.add_prefix(Gtk.Image(icon_name='list-add-symbolic'))
+        self.add_row.connect('activated', lambda _row: self.add('', '', False, False))
+        self.list.append(self.add_row)
+
+    def set(self, values: dict) -> None:
+        for row, *_rest in self.entries:
+            self.list.remove(row)
+        self.entries = []
+        for name, value in values.items():
+            kept = value == {'secret': True}
+            self.add(name, '' if kept else str(value), kept, kept)
+
+    def add(self, name: str, value: str, secret: bool, kept: bool) -> None:
+        name_entry = Gtk.Entry(text=name, placeholder_text=_('Name'), hexpand=True)
+        value_entry = Gtk.Entry(text=value, visibility=not secret, hexpand=True,
+                                placeholder_text=_('Kept in the keyring') if kept else _('Value'))
+        value_entry.update_property([Gtk.AccessibleProperty.LABEL], [_('Value')])
+        check = Gtk.CheckButton(label=_('Secret'), active=secret)
+        check.connect('toggled', lambda button: value_entry.set_visibility(not button.get_active()))
+        remove = Gtk.Button(icon_name='list-remove-symbolic', tooltip_text=_('Remove'), css_classes=['flat'],
+                            valign=Gtk.Align.CENTER)
+        box = Gtk.Box(spacing=6, margin_top=6, margin_bottom=6, margin_start=12, margin_end=12)
+        for widget in (name_entry, value_entry, check, remove):
+            box.append(widget)
+        row = Gtk.ListBoxRow(child=box, activatable=False)
+        entry = (row, name_entry, value_entry, check, kept)
+        remove.connect('clicked', lambda _button: self._remove(entry))
+        self.entries.append(entry)
+        self.list.insert(row, len(self.entries) - 1)
+
+    def _remove(self, entry) -> None:
+        if entry in self.entries:
+            self.entries.remove(entry)
+            self.list.remove(entry[0])
+
+    def values(self) -> dict:
+        """The values as a call gives them: a secret typed as `{"secret": "<value>"}`, one left empty as kept."""
+        made: dict = {}
+        for _row, name_entry, value_entry, check, _kept in self.entries:
+            name = name_entry.get_text().strip()
+            if not name:
+                continue
+            value = value_entry.get_text()
+            if check.get_active():
+                made[name] = {'secret': value} if value else {'secret': True}
+            else:
+                made[name] = value
+        return made
+
+
+class ServerEditor:
+    """See the module: one server's settings and tools, or a new server's, as a subpage of the dialog (`page`)."""
+
+    def __init__(self, owner: McpServers, server: Optional[dict]) -> None:
+        self.owner, self.engine, self.directory = owner, owner.engine, owner.directory
+        self.server = server  # as listed; None until a new one is saved
+        self.closed = False
+        self.tools: Optional[list] = None  # the saved server's, as `servers/get` gave them; None until read
+        self.test_job: Optional[str] = None  # the test under way, or the last one
+        self.tested: Optional[str] = None  # the job of the last test that found tools, for saving to accept them
+        self.found: Optional[list] = None  # the tools it found
+        self.test_state: Optional[str] = None  # working, cancelling, completed, failed or canceled
+        self.question: Optional[Adw.AlertDialog] = None
+        self._following: Optional[Callable] = None
+        self._waiting: Optional[Callable] = None
+        self._on: set = set()  # the tools switched on, as last shown
+        self.saving = False
+        content = Adw.PreferencesPage()
+        self._build(content)
+        self.save_button = Gtk.Button(label=_('Save'), css_classes=['suggested-action'])
+        self.save_button.connect('clicked', lambda _button: self.save())
+        header = Adw.HeaderBar()
+        header.pack_end(self.save_button)
+        toolbar = Adw.ToolbarView(content=content)
+        toolbar.add_top_bar(header)
+        self.page = Adw.NavigationPage(title=_('Add Server') if server is None else plain(server['name']),
+                                       child=toolbar)
+        self.page.connect('hidden', lambda *_args: self.close())
+        self._fill()
+        self._transported()
+        if server is not None:
+            self.read_tools()
+        self._disconnect = [self.directory.connect('servers', self._servers),
+                            self.directory.connect('jobs', self._job_notice)]
+
+    # The form.
+
+    def _build(self, content: Adw.PreferencesPage) -> None:
+        server = Adw.PreferencesGroup(title=_('Server'))
+        self.name = Adw.EntryRow(title=_('Name'))
+        self.transport = Adw.ComboRow(title=_('Started As'), model=Gtk.StringList.new(transport_words()))
+        self.transport.connect('notify::selected', lambda *_args: self._transported())
+        self.flatpak_note = _label('dim-label')
+        self.flatpak_note.set_text(flatpak_words())
+        self.command = Adw.EntryRow(title=_('Command'))
+        self.arguments = Adw.EntryRow(title=_('Arguments, separated by spaces'))
+        self.folder = Adw.EntryRow(title=_('Working Folder'))
+        self.url = Adw.EntryRow(title=_('Address'))
+        for widget in (self.name, self.transport, self.command, self.arguments, self.folder, self.url):
+            server.add(widget)
+        server.add(self.flatpak_note)
+        content.add(server)
+        self.environment = ValuesEditor(_('Add Environment Value'), _('Environment'))
+        self.environment_group = Adw.PreferencesGroup(title=_('Environment'),
+                                                      description=_('Only these values and a few of Tureen’s own, '
+                                                                    'such as PATH and HOME, reach the server.'))
+        self.environment_group.add(self.environment.list)
+        content.add(self.environment_group)
+        self.headers = ValuesEditor(_('Add Header'), _('Headers'))
+        self.headers_group = Adw.PreferencesGroup(title=_('Headers'))
+        self.headers_group.add(self.headers.list)
+        content.add(self.headers_group)
+        use = Adw.PreferencesGroup(title=_('Use'))
+        self.trust = Adw.ComboRow(title=_('When to Ask'), subtitle=_('For each call of this server’s tools, unless '
+                                                                      'a tool has a level of its own.'),
+                                  model=Gtk.StringList.new(trust_words()))
+        self.required = Adw.SwitchRow(title=_('Required'), subtitle=_('A run that uses this server fails when it '
+                                                                      'does not start.'))
+        self.model_answers = Adw.SwitchRow(title=_('Let an Agent’s Model Answer Its Questions'),
+                                           subtitle=_('In an agent run with nobody there, the run’s model may answer '
+                                                      'what this server asks. Off, the question waits for you.'))
+        self.start_seconds = Adw.EntryRow(title=_('Time to Start (seconds; empty for the default)'))
+        self.call_seconds = Adw.EntryRow(title=_('Time for a Call (seconds; empty for the default)'))
+        for widget in (self.trust, self.required, self.model_answers, self.start_seconds, self.call_seconds):
+            use.add(widget)
+        content.add(use)
+        # Test: the long task, as a model's download shows it.
+        test = Adw.PreferencesGroup(title=_('Test'), description=_('Starts the server as the form has it, without '
+                                                                   'saving it, lists its tools, and ends it.'))
+        self.test_row = Adw.ActionRow(title=_('Test'), use_markup=False, subtitle_lines=6)
+        self.spinner = Adw.Spinner(visible=False, valign=Gtk.Align.CENTER)
+        self.test_button = Gtk.Button(label=_('Test'), valign=Gtk.Align.CENTER)
+        self.test_button.connect('clicked', lambda _button: self.test())
+        self.cancel_button = Gtk.Button(label=_('Cancel'), valign=Gtk.Align.CENTER, visible=False)
+        self.cancel_button.connect('clicked', lambda _button: self.cancel_test())
+        for widget in (self.spinner, self.test_button, self.cancel_button):
+            self.test_row.add_suffix(widget)
+        test.add(self.test_row)
+        self.found_list = _boxed(_('Tools'))
+        self.found_list.set_visible(False)
+        test.add(self.found_list)
+        content.add(test)
+        # A saved server's tools.
+        self.tools_group = Adw.PreferencesGroup(title=_('Tools'), visible=self.server is not None)
+        self.accept_all = Gtk.Button(visible=False, valign=Gtk.Align.CENTER)
+        self.accept_all.connect('clicked', lambda _button: self._accept(self._marked()))
+        self.tools_group.set_header_suffix(self.accept_all)
+        self.tools_note = _label('dim-label')
+        self.tools_list = _boxed(_('Tools'))
+        self.switches = ToolSwitches(self.tools_list, self._tool_switched)
+        self.tools_group.add(self.tools_note)
+        self.tools_group.add(self.tools_list)
+        content.add(self.tools_group)
+        self.remove_group = Adw.PreferencesGroup(visible=self.server is not None)
+        remove = Adw.ActionRow(title=_('Remove Server'), use_markup=False,
+                               subtitle=_('Its rules, its tools and its secret values are removed with it.'))
+        self.remove_button = Gtk.Button(label=_('Remove'), valign=Gtk.Align.CENTER, css_classes=['destructive-action'])
+        self.remove_button.connect('clicked', lambda _button: self._ask_remove())
+        remove.add_suffix(self.remove_button)
+        self.remove_group.add(remove)
+        content.add(self.remove_group)
+        self.notice = _label('error')
+        notice = Adw.PreferencesGroup()
+        notice.add(self.notice)
+        content.add(notice)
+
+    def _fill(self) -> None:
+        server = self.server
+        barred = self.owner.flatpak
+        if server is None:
+            self.transport.set_selected(TRANSPORTS.index(HTTP if barred else STDIO))
+            self.transport.set_sensitive(not barred)
+            self.flatpak_note.set_visible(barred)
+            return
+        self.name.set_text(server['name'])
+        self.transport.set_selected(TRANSPORTS.index(server['transport']))
+        self.transport.set_sensitive(not barred)
+        self.flatpak_note.set_visible(barred)
+        self.command.set_text(server.get('command') or '')
+        self.arguments.set_text(shlex.join(server.get('arguments') or []))
+        self.folder.set_text(server.get('workingFolder') or '')
+        self.url.set_text(server.get('url') or '')
+        self.environment.set(server.get('environment') or {})
+        self.headers.set(server.get('headers') or {})
+        self.trust.set_selected(TRUST.index(server['trust']))
+        self.required.set_active(server['isRequired'])
+        self.model_answers.set_active(server['modelAnswers'])
+        for row, seconds in ((self.start_seconds, server.get('startSeconds')),
+                             (self.call_seconds, server.get('callSeconds'))):
+            row.set_text('' if seconds is None else f'{seconds:g}')
+
+    def chosen_transport(self) -> str:
+        return TRANSPORTS[min(self.transport.get_selected(), len(TRANSPORTS) - 1)]
+
+    def _transported(self) -> None:
+        stdio = self.chosen_transport() == STDIO
+        for widget in (self.command, self.arguments, self.folder, self.environment_group):
+            widget.set_visible(stdio)
+        for widget in (self.url, self.headers_group):
+            widget.set_visible(not stdio)
+        barred = stdio and self.owner.flatpak
+        self.test_button.set_sensitive(not barred and self.test_state not in ('working', 'cancelling'))
+
+    @staticmethod
+    def _seconds(row: Adw.EntryRow) -> Optional[float]:
+        text = row.get_text().strip()
+        if not text:
+            return None
+        try:
+            seconds = float(text)
+        except ValueError:
+            seconds = 0.0
+        if not 0 < seconds < float('inf'):
+            raise FormError(_('A time limit is a number of seconds above 0.'))
+        return seconds
+
+    def fields(self) -> dict:
+        """The form as `servers/add` takes it, the other transport's fields empty; FormError, in words."""
+        transport = self.chosen_transport()
+        made: dict = {'transport': transport, 'trust': TRUST[min(self.trust.get_selected(), len(TRUST) - 1)],
+                      'isRequired': self.required.get_active(), 'modelAnswers': self.model_answers.get_active(),
+                      'startSeconds': self._seconds(self.start_seconds), 'callSeconds': self._seconds(self.call_seconds),
+                      'command': None, 'arguments': [], 'workingFolder': None, 'environment': {}, 'url': None,
+                      'headers': {}}
+        name = self.name.get_text().strip()
+        if name:
+            made['name'] = name
+        if transport == STDIO:
+            try:
+                arguments = shlex.split(self.arguments.get_text())
+            except ValueError:
+                raise FormError(_('The arguments could not be read: a quotation mark is not closed.')) from None
+            made.update(command=self.command.get_text().strip() or None, arguments=arguments,
+                        workingFolder=self.folder.get_text().strip() or None, environment=self.environment.values())
+        else:
+            made.update(url=self.url.get_text().strip() or None, headers=self.headers.values())
+        return made
+
+    def program_changed(self, fields: dict) -> bool:
+        """Whether saving makes the saved server another program (S21)."""
+        server = self.server
+        if server is None:
+            return False
+        return any(fields.get(name) != server.get(name) for name in ('transport', 'command', 'arguments', 'url'))
+
+    def _say(self, words: Optional[str]) -> None:
+        self.notice.set_text(plain(words or ''))
+        self.notice.set_visible(bool(words))
+
+    # Test.
+
+    def test(self) -> None:
+        """Test the server as the form has it, as the engine's job."""
+        if self.test_state in ('working', 'cancelling') or self.closed:
+            return
+        try:
+            params = self.fields()
+        except FormError as exc:
+            self._say(str(exc))
+            return
+        if self.server is not None:
+            params['id'] = self.server['id']
+        if params['transport'] == STDIO and self.owner.flatpak:
+            return
+        self._say('')
+        # A later test replaces the last: saving never accepts an earlier test's list, nor a failed test's.
+        self.test_job, self.found, self.tested, self.test_state = None, None, None, 'working'
+        self._test_shown(_('Starting the server…'))
+        self.directory.call(self.engine.test_server, self._test_started, params)
+
+    def _test_started(self, found, error) -> None:
+        if self.closed:
+            if found is not None:
+                self.directory.call(self.engine.cancel_job, lambda *_args: None, {'id': found['jobId']})
+            return
+        if found is None:
+            self._test_ended('failed', str(error) or _('Error occurred.'))
+            return
+        self.test_job = found['jobId']
+        self._waiting = self.directory.wait_job(self.test_job, self._test_done)
+        if self.test_state == 'cancelling':  # cancelled before the job was known
+            self.directory.call(self.engine.cancel_job, lambda *_args: None, {'id': self.test_job})
+
+    def _job_notice(self, notice: dict) -> None:
+        """The job's progress: what the test is doing, in words."""
+        if notice.get(REATTACHED) or notice.get('id') != self.test_job or self.test_state != 'working':
+            return
+        status = notice.get('status')
+        if status == 'listing':
+            self._test_shown(_('Reading its tools…'))
+        elif status == 'starting':
+            self._test_shown(_('Starting the server…'))
+
+    def _test_done(self, job, error) -> None:
+        self._waiting = None
+        if self.closed:
+            return
+        if job is None:
+            self._test_ended('failed', str(error) if error is not None else _('Error occurred.'))
+        elif job['state'] == 'completed' and isinstance(job.get('result'), dict):
+            self.found = job['result']['tools']
+            self.tested = job['id']
+            self._test_ended('completed', None)
+        elif job['state'] == 'canceled':
+            self._test_ended('canceled', None)
+        else:
+            self._test_ended('failed', job.get('error') or _('Error occurred.'))
+
+    def cancel_test(self) -> None:
+        if self.test_state != 'working':
+            return
+        self.test_state = 'cancelling'
+        self._test_shown(self.test_row.get_subtitle() or '')
+        if self.test_job is not None:
+            self.directory.call(self.engine.cancel_job, lambda *_args: None, {'id': self.test_job})
+
+    def _test_shown(self, status: str) -> None:
+        running = self.test_state in ('working', 'cancelling')
+        self.test_row.set_subtitle(status)
+        self.spinner.set_visible(running)
+        self.test_button.set_visible(not running)
+        self.cancel_button.set_visible(running)
+        self.cancel_button.set_sensitive(self.test_state == 'working')
+        self.found_list.set_visible(False)
+
+    def _test_ended(self, state: str, error: Optional[str]) -> None:
+        self.test_state = state
+        if state == 'completed':
+            found = self.found or []
+            words = (_('Tools found: {0}. Saving the server accepts them.').format(len(found)) if found
+                     else _('The server started and offers no tools.'))
+        elif state == 'canceled':
+            words = _('The test was cancelled, and the server ended.')
+        else:
+            words = _('The server could not be reached: {0}').format(plain(error))
+        self._test_shown(words)
+        self._transported()
+        _clear(self.found_list)
+        for tool in self.found or () if state == 'completed' else ():
+            row = Adw.ActionRow(title=plain(tool['title'] or tool['name']), subtitle=plain(tool['description']),
+                                use_markup=False, subtitle_lines=3)
+            self.found_list.append(row)
+        self.found_list.set_visible(state == 'completed' and bool(self.found))
+
+    # Saving.
+
+    def save(self) -> None:
+        if self.saving or self.closed:
+            return
+        try:
+            params = self.fields()
+        except FormError as exc:
+            self._say(str(exc))
+            return
+        if 'name' not in params:
+            self._say(_('A server’s name may hold letters and digits, with single hyphens or underscores between '
+                        'them, up to {count} characters.').format(count=NAME_LENGTH))
+            return
+        if self.program_changed(params):
+            self._ask_reset(params)
+            return
+        self._save(params)
+
+    def _ask_reset(self, params: dict) -> None:
+        dialog = Adw.AlertDialog(heading=_('Remove Its Rules and Tools?'),
+                                 body=_('The command, arguments or address changed, so this is another program: '
+                                        'the rules made for this server and the tools accepted of it are removed '
+                                        'when it is saved.'))
+        dialog.add_response('cancel', _('Cancel'))
+        dialog.add_response('save', _('Save'))
+        dialog.set_response_appearance('save', Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_default_response('cancel')
+        dialog.set_close_response('cancel')
+        dialog.connect('response', lambda _dialog, response: self._reset_answered(response, params))
+        self.question = dialog
+        dialog.present(self.save_button)
+
+    def _reset_answered(self, response: str, params: dict) -> None:
+        self.question = None
+        if response == 'save' and not self.closed:
+            self._save(params)
+
+    def _save(self, params: dict) -> None:
+        engine, server, tested = self.engine, self.server, self.tested
+        self.saving = True
+        self.save_button.set_sensitive(False)
+        self._say('')
+
+        def save() -> tuple:
+            saved = (engine.add_server(params) if server is None
+                     else engine.update_server(dict(params, id=server['id']))['server'])
+            try:
+                if tested is not None:
+                    engine.accept_server_tools({'id': saved['id'], 'jobId': tested})
+            except Exception as exc:
+                return saved, exc
+            return saved, None
+        self.directory.call(save, self._saved)
+
+    def _saved(self, found, error) -> None:
+        self.saving = False
+        if self.closed:
+            return
+        self.save_button.set_sensitive(True)
+        if found is not None:
+            saved, error = found
+            self.server = saved
+        if error is not None:
+            self._say(str(error) or _('Error occurred.'))
+            return
+        dialog = self.page.get_ancestor(Adw.PreferencesDialog)
+        if dialog is not None:
+            dialog.pop_subpage()
+
+    # Removing.
+
+    def _ask_remove(self) -> None:
+        if self.server is None:
+            return
+        dialog = Adw.AlertDialog(heading=_('Remove {0}?').format(plain(self.server['name'])),
+                                 body=_('Its rules, its tools and its secret values are removed with it.'))
+        dialog.add_response('cancel', _('Cancel'))
+        dialog.add_response('remove', _('Remove'))
+        dialog.set_response_appearance('remove', Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_default_response('cancel')
+        dialog.set_close_response('cancel')
+        dialog.connect('response', lambda _dialog, response: self._remove_answered(response))
+        self.question = dialog
+        dialog.present(self.remove_button)
+
+    def _remove_answered(self, response: str) -> None:
+        self.question = None
+        if response != 'remove' or self.closed or self.server is None:
+            return
+        self.directory.call(self.engine.remove_server, self._removed, {'id': self.server['id']})
+
+    def _removed(self, found, error) -> None:
+        """The server removed, or why not: the list read again and the editor left."""
+        if self.closed:
+            return
+        if found is None:
+            self._say(str(error) or _('Error occurred.'))
+            return
+        self.owner.refresh()
+        dialog = self.page.get_ancestor(Adw.PreferencesDialog)
+        if dialog is not None:
+            dialog.pop_subpage()
+
+    # A saved server's tools.
+
+    def server_listed(self, servers: list) -> None:
+        """The list was read again: this server as it is now saved, for its title and for what saving compares the
+        form with (S21); the form keeps what the person typed."""
+        if self.server is None or self.closed:
+            return
+        found = next((server for server in servers if server['id'] == self.server['id']), None)
+        if found is not None:
+            self.server = dict(found)
+            self.page.set_title(plain(found['name']))
+
+    def _servers(self, ids) -> None:
+        if self.server is not None and self.server['id'] in (ids or ()):
+            self.read_tools()
+
+    def read_tools(self) -> None:
+        if self.server is None or self.closed:
+            return
+        self.directory.call(self.engine.get_server, self._tools_read, {'id': self.server['id']})
+
+    def _tools_read(self, found, error) -> None:
+        if self.closed:
+            return
+        if found is None:
+            if error is not None:
+                self._say(str(error))
+            return
+        self.server = {key: value for key, value in found.items() if key != 'tools'}  # as it is now saved
+        self.tools = found['tools']
+        self._show_tools()
+
+    @staticmethod
+    def is_on(tool: dict) -> bool:
+        return tool['mark'] is None and tool['isEnabled'] is not False
+
+    def _marked(self) -> list:
+        return [tool['name'] for tool in self.tools or () if tool['mark'] is not None]
+
+    def _show_tools(self) -> None:
+        tools = self.tools or []
+        self.tools_group.set_visible(True)
+        self.remove_group.set_visible(True)
+        marked = self._marked()
+        self.accept_all.set_label(_('Accept All ({0})').format(len(marked)))
+        self.accept_all.set_visible(bool(marked))
+        if not tools:
+            self.tools_note.set_text(no_tools_words(self.server or {}))
+        elif marked:
+            self.tools_note.set_text(_('New and changed tools stay off until you turn them on, which accepts them.'))
+        else:
+            self.tools_note.set_text('')
+        self.tools_note.set_visible(bool(self.tools_note.get_text()))
+        self.switches.set_tool_list([{'name': tool['name'], 'title': plain(tool['title'] or tool['name']),
+                                      'description': plain(tool['description'])} for tool in tools])
+        self._on = {tool['name'] for tool in tools if self.is_on(tool)}
+        self.switches.set_names(sorted(self._on))
+        for index, tool in enumerate(tools):
+            row = self.switches.switches[tool['name']]
+            lines = []
+            if tool['mark'] == 'new':
+                lines.append(_('New: not yet accepted.'))
+            elif tool['mark'] == 'changed':
+                lines.append(_('Changed since it was accepted.'))
+            left = left_out_words(tool['leftOut'])
+            if left:
+                lines.append(left)
+            if tool['description']:
+                lines.append(plain(tool['description']))
+            row.set_subtitle('\n'.join(lines))
+            row.set_subtitle_lines(4)
+            row.add_suffix(self._trust_picker(tool))
+        position = 0
+        for tool in tools:
+            position += 1
+            if 'description' in (tool.get('changes') or ()):
+                self.tools_list.insert(self._compared(tool), position)
+                position += 1
+
+    def _trust_picker(self, tool: dict) -> Gtk.DropDown:
+        picker = Gtk.DropDown.new_from_strings([_('The Server’s Level'), *trust_words()])
+        picker.set_valign(Gtk.Align.CENTER)
+        picker.set_selected(0 if tool['trust'] is None else 1 + TRUST.index(tool['trust']))
+        picker.update_property([Gtk.AccessibleProperty.LABEL],
+                               [_('When to ask for {0}').format(plain(tool['title'] or tool['name']))])
+        picker.connect('notify::selected', lambda chosen, _spec: self._trusted(tool, chosen.get_selected()))
+        return picker
+
+    def _compared(self, tool: dict) -> Gtk.ListBoxRow:
+        """A changed description beside the one accepted."""
+        box = Gtk.Box(spacing=12, homogeneous=True, margin_top=6, margin_bottom=6, margin_start=12, margin_end=12)
+        for heading, text in ((_('Accepted'), tool.get('acceptedDescription')), (_('Now'), tool['description'])):
+            column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+            title = Gtk.Label(label=heading, xalign=0, css_classes=['heading'])
+            said = Gtk.Label(label=plain(text or ''), xalign=0, wrap=True, selectable=True)
+            column.append(title)
+            column.append(said)
+            box.append(column)
+        return Gtk.ListBoxRow(child=box, activatable=False)
+
+    def compared(self, name: str) -> Optional[tuple]:
+        """(accepted, now) as the row beside a changed tool shows them; None where there is no such row."""
+        row = self.switches.switches.get(name)
+        if row is None:
+            return None
+        following = row.get_next_sibling()
+        if not isinstance(following, Gtk.ListBoxRow) or isinstance(following, Adw.PreferencesRow):
+            return None
+        box = following.get_child()
+        if not isinstance(box, Gtk.Box):
+            return None
+        columns = []
+        column = box.get_first_child()
+        while column is not None:
+            columns.append(column.get_last_child().get_label())
+            column = column.get_next_sibling()
+        return tuple(columns)
+
+    def _tool_switched(self) -> None:
+        now = set(self.switches.on())
+        tools = {tool['name']: tool for tool in self.tools or ()}
+        for name in now - self._on:
+            tool = tools.get(name)
+            if tool is None:
+                continue
+            self._write_tool(tool, True, tool['trust'])  # turning a tool on accepts it (decision 3)
+        for name in self._on - now:
+            tool = tools.get(name)
+            if tool is not None:
+                self._write_tool(tool, False, tool['trust'])
+        self._on = now
+
+    def _trusted(self, tool: dict, index: int) -> None:
+        trust = None if index == 0 else TRUST[index - 1]
+        if trust != tool['trust']:
+            self._write_tool(tool, tool['isEnabled'] is not False, trust)
+
+    def _write_tool(self, tool: dict, on: bool, trust: Optional[str]) -> None:
+        if self.server is None:
+            return
+        self._say('')
+        params: dict[str, Any] = {'id': self.server['id'], 'tool': tool['name'], 'isEnabled': on, 'trust': trust}
+        self.directory.call(self.engine.set_server_tool, self._tool_written, params)
+
+    def _accept(self, names: list) -> None:
+        if self.server is None or not names:
+            return
+        self._say('')
+        self.directory.call(self.engine.accept_server_tools, self._tool_written,
+                            {'id': self.server['id'], 'tools': names})
+
+    def _tool_written(self, _found, error) -> None:
+        if self.closed:
+            return
+        if error is not None:
+            self._say(str(error))
+        self.read_tools()
+
+    def close(self) -> None:
+        """The subpage left: a test under way is cancelled."""
+        if self.closed:
+            return
+        if self.test_state in ('working', 'cancelling') and self.test_job is not None:
+            self.directory.call(self.engine.cancel_job, lambda *_args: None, {'id': self.test_job})
+        self.closed = True
+        for disconnect in self._disconnect:
+            disconnect()
+        if self._waiting is not None:
+            self._waiting()
+        if self.question is not None:
+            self.question.force_close()
+        self.owner.editor_closed(self)
+

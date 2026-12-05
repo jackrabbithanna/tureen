@@ -822,6 +822,7 @@ class HttpConnection(client.BaseConnection):
             self.log.note(f'the connection to {self.address} ended; {waiting} calls were waiting: {error}')
             self.log.close()
         log.info('The connection to the server %s ended: %s', self.name, error)
+        self._ended_now()
         return None
 
     def _delete(self, session: str):

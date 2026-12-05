@@ -1110,6 +1110,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self._init_notices()
         self._init_settings()
         self._init_imports()
+        self._init_servers()
         self._init_upkeep()
         if context is not None:
             storage.hosts_changed = self._hosts_changed

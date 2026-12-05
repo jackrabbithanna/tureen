@@ -235,18 +235,18 @@ class OutsideTools:
         its connection is ended on a thread of its own, the calls waiting on it failing, and the next call starts
         another; its tools are registered again either way."""
         if end:
-            self.end(server_id, wait=False)
+            self.end(server_id, wait=False, tell=False)  # the caller tells the change
         self.refresh(server_id)
 
-    def end(self, server_id: str, wait: bool = True):
+    def end(self, server_id: str, wait: bool = True, tell: bool = True):
         """End the server's connection: taken from the holder now, and closed now or, without `wait`, on a thread of
-        its own."""
+        its own; without `tell`, the holder does not tell how the server now is."""
         with self._lock:
             self._uses.pop(server_id, None)
         servers = self.servers
         if servers is not None:
             try:
-                servers.end(server_id, wait=wait)
+                servers.end(server_id, wait=wait, tell=tell)
             except Exception:
                 log.exception('The connection to the MCP server %s could not be ended', server_id)
 

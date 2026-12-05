@@ -57,7 +57,8 @@ product's as it starts, and `test/rule` adds a rule to its store as the window's
 arguments, as `{args, named}`). With `--models` every host also makes decisions and images (`models_patched`):
 `decide` answers with `decided.json` in the data folder when there is one, else the fixture's answer, and writes
 what it was sent to `decide-call.json` there; `generate_image` answers with two images when the prompt holds `two`,
-else one, and writes what it was sent to `image-call.json`.
+else one, and writes what it was sent to `image-call.json`. It is not in the Flatpak (CF4), though the tests run in its
+build folder, unless `--flatpak` says it is: then no server is started over stdio.
 """
 import argparse
 import ctypes
@@ -582,7 +583,12 @@ def main(argv):
     parser.add_argument('--keyring', choices=('available', 'locked', 'absent'))
     parser.add_argument('--bus', default='')
     parser.add_argument('--http-token')
+    parser.add_argument('--flatpak', action='store_true')
     options, rest = parser.parse_known_args(argv)
+    # Not in the Flatpak (CF4) though the tests run in its build folder, unless `--flatpak` says it is.
+    from src import flatpak
+    here = os.path.abspath(__file__)
+    flatpak.FLATPAK_INFO = here if options.flatpak else os.path.join(os.path.dirname(here), 'no-flatpak-info')
     if options.run_user:
         from src.engine import attach
         attach.RUN_USER = options.run_user

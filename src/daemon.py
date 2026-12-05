@@ -58,8 +58,9 @@ It logs to standard error when that is the journal, and otherwise to `daemon.log
 The outside MCP servers it starts over stdio (step 6, `mcp.client.Servers`) are its own: a running one does not keep
 it up (PM7), and every stop ends them all, side by side, within its deadline (`SERVERS_SECONDS`). Each one's log is in
 `mcp-logs` in the data folder. The protocol form each one answered in and its tool list as read are kept in the
-store, on the engine's writer thread (`_remember_form`, `_keep_tools`), and a list kept registers the server's
-accepted tools again (`tools.mcp`), whose calls go over these connections.
+store, on the engine's writer thread (`_remember_form`, the engine's `keep_server_tools`), and a list kept registers
+the server's accepted tools again (`tools.mcp`), whose calls go over these connections; it and each start, failure and
+ending of a server are told to the windows (`server_moved`).
 """
 import argparse
 import ctypes
@@ -90,7 +91,6 @@ from .engine.server import READ, WRITE, Caller, Method, Server, Service, check_p
 from .mcp import client as mcp_client
 from .mcp import http as mcp_http
 from .mcp.http_token import HttpToken
-from .mcp_servers import ServerNotFound
 from .settings_registry import MCP_HTTP, MCP_HTTP_PORT, MCP_START_SECONDS
 
 if TYPE_CHECKING:
@@ -563,8 +563,8 @@ class Daemon:
             self.adopts = peer.adopt_orphans()
             self.reaper = reaper.Reaper(self.reap_seconds).start()
             self.servers = mcp_client.Servers(self.data, runtime.context.credentials, self.version,
-                                              start_seconds=self._start_seconds, keep=self._keep_tools,
-                                              remember=self._remember_form)
+                                              start_seconds=self._start_seconds, moved=runtime.engine.server_moved,
+                                              keep=runtime.engine.keep_server_tools, remember=self._remember_form)
             runtime.context.outside_tools.attach(self.servers)
             self.life = Life(self._idle, self.grace, waits=runtime.engine.held_by_questions)
             life = self.life
@@ -660,21 +660,6 @@ class Daemon:
             log.exception('The setting %s could not be read; %s s it is', MCP_START_SECONDS,
                           mcp_client.START_SECONDS)
             return mcp_client.START_SECONDS
-
-    def _keep_tools(self, server_id: str, tools: dict):
-        """Keep a server's tool list as read, on the writer, and register its tools as it now says; a server removed
-        meanwhile has none to keep."""
-        assert self.runtime is not None
-        store = self.runtime.engine.server_store
-        try:
-            self.runtime.engine.write(lambda: store.keep_tool_list(server_id, tools))
-        except ServerNotFound:
-            log.info('The MCP server %s was removed before its tool list was kept', server_id)
-            return
-        try:
-            self.runtime.context.outside_tools.refresh(server_id)
-        except Exception:  # the list was kept and read all the same
-            log.exception('The tools of the MCP server %s could not be registered again', server_id)
 
     def _remember_form(self, server_id: str, revision: str):
         """Remember the protocol revision a server answered in (C57), on the writer."""

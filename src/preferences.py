@@ -6,7 +6,8 @@ apply-at-once behaviour, as the remembered answers to approvals have (`RulesList
 `ORDER`; the built-in roles' models are a list of pickers (`RolesList`). Every row writes the value for every
 profile, but on the MCP clients page, whose rows are the `mcp` profile's own (`MCP_ROWS`, with the tools offered to
 outside clients, the models they may use and the rules made for them), except HTTP's, which are global (`HTTP_KEYS`),
-with how the listener is and its token (`McpHttp`). Everything is read and
+with how the listener is and its token (`McpHttp`). The MCP servers page lists the outside servers Tureen may use
+(`McpServers`, step 6) and the time limits for every server (`SERVER_KEYS`). Everything is read and
 written through the engine's calls (`settings/...`, `hosts/update`, `rules/...`) on a worker, and a change made
 anywhere comes back as its notice.
 """
@@ -23,8 +24,10 @@ from .engine import own
 from .engine.errors import EngineError
 from .rule_words import rule_words
 from .settings_descriptors import ACTIVITY, APPROVALS, GENERAL, LIMITS, NOTIFICATIONS, RULES, TOOLS, Group, Page
-from .settings_registry import MCP_HTTP as HTTP_ON, MCP_HTTP_PORT, default_registry
+from .settings_registry import (MCP_CALL_SECONDS, MCP_HTTP as HTTP_ON, MCP_HTTP_PORT, MCP_IDLE_SECONDS,
+                                MCP_START_SECONDS, default_registry)
 from .widgets.mcp_clients import McpHttp, McpModels, McpTools
+from .widgets.mcp_servers import McpServers
 from .widgets.role_picker import RolePicker, entries_of
 from .widgets.session_guards import ASKING, kind_words
 from .widgets.setting_rows import SettingRow
@@ -117,7 +120,8 @@ class RulesList:
     with a button that removes it (`rules/delete`). The list is read as it is made, and again for each rules notice,
     when the hosts change (a host removed takes its rules with no rules notice) and after a removal: a row goes when
     the list says so. A removal that fails leaves its row, which says so. A rule names a tool by its title
-    (`Directory.tools`) and a host by its name, or as removed."""
+    (`Directory.tools`), a host by its name, or as removed, and an outside MCP server by its name (`servers/list`,
+    read with the rules where one names a server, and again when a server one names changes)."""
     profile: Optional[str] = None
 
     def __init__(self, context) -> None:
@@ -135,8 +139,10 @@ class RulesList:
         self.placeholder = Gtk.Label(wrap=True, margin_top=12, margin_bottom=12, margin_start=12, margin_end=12)
         self.placeholder.add_css_class('dim-label')
         self.row.set_placeholder(self.placeholder)
+        self.servers: dict = {}  # an outside MCP server's id -> its name, for its tools' rules
         self._disconnect = [self.directory.connect('rules', lambda ids: self.refresh()),
-                            self.directory.connect('tools', lambda: self._show())]
+                            self.directory.connect('tools', lambda: self._show()),
+                            self.directory.connect('servers', self._servers_moved)]
         if self.directory.tools is None:
             self.directory.reload_tools()
         self.refresh()
@@ -159,11 +165,20 @@ class RulesList:
             listing = error = None
             try:
                 listing = engine.list_rules({'profile': profile}) if profile else engine.list_rules()
+                if any(rule['kind'] == 'mcp_tool' for rule in listing['rules']):
+                    listing = dict(listing, servers={server['id']: server['name']
+                                                     for server in engine.list_servers()['servers']})
             except Exception as exc:
                 log.exception('The rules could not be read')
                 error = str(exc) or _('Error occurred.')
             GLib.idle_add(self._read, listing, error)
         self.context.services.control.submit(work)
+
+    def _servers_moved(self, ids):
+        """A server changed: its rules' words read again only where a rule shown is of one of them, a server's
+        start, failure or ending among the changes told."""
+        if any(rule['kind'] == 'mcp_tool' and rule.get('serverId') in (ids or ()) for rule in self.rules or ()):
+            self.refresh()
 
     def _read(self, listing, error):
         self._reading = False
@@ -173,6 +188,7 @@ class RulesList:
             self.refresh()
         if listing is not None:
             self.rules = listing['rules']
+            self.servers = listing.get('servers', self.servers)
             ids = {rule['id'] for rule in self.rules}
             self.failures = {key: value for key, value in self.failures.items() if key in ids}
             self._show()
@@ -203,7 +219,7 @@ class RulesList:
             self.row.append(self.rows[rule['id']])
 
     def _make(self, rule):
-        words = rule_words(rule, self._title, self._host, plain)
+        words = rule_words(rule, self._title, self._host, plain, self.servers.get)
         failure = self.failures.get(rule['id'])
         row = Adw.ActionRow(title=words, use_markup=False,
                             subtitle=failure or rule_details(rule))
@@ -408,13 +424,23 @@ MCP_ROWS = (*((key, MCP_APPROVALS, None) for key in ASKING),
             ('limits.cost_budget', MCP_LIMITS,
              lambda: _('The most one outside client may spend on paid hosts. Empty means no budget.')))
 
+# The MCP servers page (step 6, WP-156): the outside MCP servers Tureen may use, and the time limits for every server
+# that has none of its own (`SERVER_KEYS`, for every profile).
+SERVERS = Page('servers', lambda: _('MCP Servers'), 'network-workgroup-symbolic')
+SERVERS_LIST = Group('mcp_servers', SERVERS, lambda: _('Servers'),
+                     lambda: _('Outside MCP servers whose tools Tureen’s runs may use. Their tools and what they '
+                               'return come from outside Tureen.'))
+SERVERS_LIMITS = Group('mcp_servers_limits', SERVERS, lambda: _('Time Limits'),
+                       lambda: _('For every server that has no time of its own.'))
+SERVER_KEYS = (MCP_START_SECONDS, MCP_CALL_SECONDS, MCP_IDLE_SECONDS)
+
 # The rows for values that are columns of other tables, by the group they are shown in. A row that reads a setting
 # (`setting`) is placed only where the registry declares it.
 COLUMN_ROWS = ((HOSTS, DefaultHostRow), (ROLES, RolesList), (RULES, RulesList), (MCP_TOOLS, McpTools),
-               (MCP_MODELS, McpModels), (MCP_RULES, McpRulesList), (MCP_HTTP, McpHttp))
+               (MCP_MODELS, McpModels), (MCP_RULES, McpRulesList), (MCP_HTTP, McpHttp), (SERVERS_LIST, McpServers))
 # The groups in the order they stand; any other after them, in the order met.
 ORDER = (HOSTS.id, NOTIFICATIONS.id, ACTIVITY.id, ROLES.id, APPROVALS.id, LIMITS.id, RULES.id, MCP_TOOLS.id,
-         MCP_MODELS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id)
+         MCP_MODELS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id, SERVERS_LIST.id, SERVERS_LIMITS.id)
 
 
 class PreferencesDialog(Adw.PreferencesDialog):
@@ -435,6 +461,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
         registry = registry or default_registry()
         # HTTP's settings first: the group's other rows follow them.
         placed = [(MCP_HTTP, registry.get(key)) for key in HTTP_KEYS if key in registry]
+        placed += [(SERVERS_LIMITS, registry.get(key)) for key in SERVER_KEYS if key in registry]
         placed += [(group, kind) for group, kind in COLUMN_ROWS
                    if getattr(kind, 'setting', None) is None or kind.setting in registry]
         placed += [(descriptor.group, descriptor) for descriptor in registry if descriptor.shown]

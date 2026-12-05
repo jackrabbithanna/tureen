@@ -4281,6 +4281,16 @@ msgstr "始终允许外部服务器的 {tool}"
 msgid "Never allow {tool} of an outside server"
 msgstr "永不允许外部服务器的 {tool}"
 
+#: src/rule_words.py
+#, python-brace-format
+msgid "Always allow {tool} of the server {server}"
+msgstr "始终允许服务器 {server} 的 {tool}"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Never allow {tool} of the server {server}"
+msgstr "从不允许服务器 {server} 的 {tool}"
+
 #: src/preferences.py
 #, python-brace-format
 msgid "Always allow commands starting with {prefix}"
@@ -4366,6 +4376,22 @@ msgstr "按每个外部客户端的全部调用计算，这些调用逐个运行
 #: src/preferences.py
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "仅为外部客户端记住的回答。移除一条后将再次询问。"
+
+#: src/preferences.py src/widgets/mcp_servers.py
+msgid "MCP Servers"
+msgstr "MCP 服务器"
+
+#: src/preferences.py
+msgid "Outside MCP servers whose tools Tureen’s runs may use. Their tools and what they return come from outside Tureen."
+msgstr "Tureen 的运行可以使用其工具的外部 MCP 服务器。它们的工具及返回的内容都来自 Tureen 之外。"
+
+#: src/preferences.py
+msgid "Time Limits"
+msgstr "时间限制"
+
+#: src/preferences.py
+msgid "For every server that has no time of its own."
+msgstr "适用于没有自己时间设置的每个服务器。"
 
 #: src/preferences.py
 msgid "HTTP"
@@ -7433,6 +7459,255 @@ msgstr "客户端配置"
 msgid "Copy Configuration"
 msgstr "复制配置"
 
+#: src/widgets/mcp_servers.py
+msgid "Ask for Writes"
+msgstr "写入时询问"
+
+#: src/widgets/mcp_servers.py
+msgid "A Program on This Computer (stdio)"
+msgstr "本机上的程序 (stdio)"
+
+#: src/widgets/mcp_servers.py
+msgid "An Address (HTTP)"
+msgstr "地址 (HTTP)"
+
+#: src/flatpak.py
+msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
+msgstr "在 Flatpak 中，Tureen 只通过 HTTP 访问 MCP 服务器：通过 stdio 启动的服务器会在沙盒之外运行。"
+
+#: src/widgets/mcp_servers.py
+msgid "Connected"
+msgstr "已连接"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Failed: {0}"
+msgstr "失败：{0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Not started"
+msgstr "未启动"
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: Tureen cannot read its definition."
+msgstr "已排除：Tureen 无法读取其定义。"
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its input schema is not one Tureen can use."
+msgstr "已排除：其输入模式不是 Tureen 能使用的。"
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its name is another tool’s."
+msgstr "已排除：其名称属于另一个工具。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools to look at: {0}"
+msgstr "待查看的工具：{0}"
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: test the server, then save it, to accept its tools."
+msgstr "尚未接受任何工具：先测试服务器，然后保存，以接受其工具。"
+
+#: src/widgets/mcp_servers.py
+msgid "The server offers no tools."
+msgstr "服务器不提供任何工具。"
+
+#: src/widgets/mcp_servers.py
+msgid "Add Server"
+msgstr "添加服务器"
+
+#: src/widgets/mcp_servers.py
+msgid "Off: the Flatpak does not start servers over stdio."
+msgstr "关闭：Flatpak 不通过 stdio 启动服务器。"
+
+#: src/widgets/mcp_servers.py
+msgid "Show Log"
+msgstr "显示日志"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Use {0}"
+msgstr "使用 {0}"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Log of {0}"
+msgstr "{0} 的日志"
+
+#: src/widgets/mcp_servers.py
+msgid "The server has written nothing on its standard error yet."
+msgstr "服务器尚未在其标准错误中写入任何内容。"
+
+#: src/widgets/mcp_servers.py
+msgid "Only the end of the log is shown."
+msgstr "仅显示日志的末尾。"
+
+#: src/widgets/mcp_servers.py
+msgid "Kept in the keyring"
+msgstr "已保存在密钥环中"
+
+#: src/widgets/mcp_servers.py
+msgid "Secret"
+msgstr "机密"
+
+#: src/widgets/mcp_servers.py
+msgid "Started As"
+msgstr "启动方式"
+
+#: src/widgets/mcp_servers.py
+msgid "Command"
+msgstr "命令"
+
+#: src/widgets/mcp_servers.py
+msgid "Arguments, separated by spaces"
+msgstr "参数，以空格分隔"
+
+#: src/widgets/mcp_servers.py
+msgid "Working Folder"
+msgstr "工作文件夹"
+
+#: src/widgets/mcp_servers.py
+msgid "Add Environment Value"
+msgstr "添加环境变量"
+
+#: src/widgets/mcp_servers.py
+msgid "Environment"
+msgstr "环境"
+
+#: src/widgets/mcp_servers.py
+msgid "Only these values and a few of Tureen’s own, such as PATH and HOME, reach the server."
+msgstr "只有这些值以及 Tureen 自身的少数值（如 PATH 和 HOME）会传给服务器。"
+
+#: src/widgets/mcp_servers.py
+msgid "Add Header"
+msgstr "添加标头"
+
+#: src/widgets/mcp_servers.py
+msgid "Headers"
+msgstr "标头"
+
+#: src/widgets/mcp_servers.py
+msgid "For each call of this server’s tools, unless a tool has a level of its own."
+msgstr "适用于此服务器工具的每次调用，除非某个工具有自己的级别。"
+
+#: src/widgets/mcp_servers.py
+msgid "Required"
+msgstr "必需"
+
+#: src/widgets/mcp_servers.py
+msgid "A run that uses this server fails when it does not start."
+msgstr "使用此服务器的运行会在服务器无法启动时失败。"
+
+#: src/widgets/mcp_servers.py
+msgid "Let an Agent’s Model Answer Its Questions"
+msgstr "让智能体的模型回答其问题"
+
+#: src/widgets/mcp_servers.py
+msgid "In an agent run with nobody there, the run’s model may answer what this server asks. Off, the question waits for you."
+msgstr "在无人值守的智能体运行中，运行的模型可以回答此服务器的提问。关闭时，问题将等待你回答。"
+
+#: src/widgets/mcp_servers.py
+msgid "Time to Start (seconds; empty for the default)"
+msgstr "启动时间（秒；留空使用默认值）"
+
+#: src/widgets/mcp_servers.py
+msgid "Time for a Call (seconds; empty for the default)"
+msgstr "调用时间（秒；留空使用默认值）"
+
+#: src/widgets/mcp_servers.py
+msgid "Test"
+msgstr "测试"
+
+#: src/widgets/mcp_servers.py
+msgid "Starts the server as the form has it, without saving it, lists its tools, and ends it."
+msgstr "按表单内容启动服务器而不保存，列出其工具，然后结束它。"
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Server"
+msgstr "移除服务器"
+
+#: src/widgets/mcp_servers.py
+msgid "Its rules, its tools and its secret values are removed with it."
+msgstr "其规则、工具和机密值将一并移除。"
+
+#: src/widgets/mcp_servers.py
+msgid "The arguments could not be read: a quotation mark is not closed."
+msgstr "无法读取参数：引号未闭合。"
+
+#: src/widgets/mcp_servers.py
+msgid "Starting the server…"
+msgstr "正在启动服务器…"
+
+#: src/widgets/mcp_servers.py
+msgid "Reading its tools…"
+msgstr "正在读取其工具…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools found: {0}. Saving the server accepts them."
+msgstr "找到的工具：{0}。保存服务器即接受这些工具。"
+
+#: src/widgets/mcp_servers.py
+msgid "The server started and offers no tools."
+msgstr "服务器已启动，但未提供任何工具。"
+
+#: src/widgets/mcp_servers.py
+msgid "The test was cancelled, and the server ended."
+msgstr "测试已取消，服务器已结束。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server could not be reached: {0}"
+msgstr "无法访问服务器：{0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Its Rules and Tools?"
+msgstr "移除其规则和工具？"
+
+#: src/widgets/mcp_servers.py
+msgid "The command, arguments or address changed, so this is another program: the rules made for this server and the tools accepted of it are removed when it is saved."
+msgstr "命令、参数或地址已更改，因此这是另一个程序：保存时将移除为此服务器创建的规则和已接受的工具。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Remove {0}?"
+msgstr "移除 {0}？"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Accept All ({0})"
+msgstr "全部接受（{0}）"
+
+#: src/widgets/mcp_servers.py
+msgid "New and changed tools stay off until you turn them on, which accepts them."
+msgstr "新的和已更改的工具在你打开之前保持关闭，打开即接受。"
+
+#: src/widgets/mcp_servers.py
+msgid "New: not yet accepted."
+msgstr "新工具：尚未接受。"
+
+#: src/widgets/mcp_servers.py
+msgid "Changed since it was accepted."
+msgstr "自接受以来已更改。"
+
+#: src/widgets/mcp_servers.py
+msgid "The Server’s Level"
+msgstr "服务器的级别"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "When to ask for {0}"
+msgstr "何时为 {0} 询问"
+
+#: src/widgets/mcp_servers.py
+msgid "Accepted"
+msgstr "已接受"
+
+#: src/widgets/mcp_servers.py
+msgid "Now"
+msgstr "现在"
+
 #: src/widgets/mcp_clients.py
 msgid "No token yet: one is made when HTTP is switched on."
 msgstr "尚无令牌：开启 HTTP 时会生成一个。"
@@ -7844,9 +8119,31 @@ msgid "This server was removed."
 msgstr "此服务器已被移除。"
 
 #: src/engine/servers.py
+msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
+msgstr "只有 Tureen 的后台服务会启动 MCP 服务器；此服务器未启动。"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "Testing the server {name}"
+msgstr "正在测试服务器 {name}"
+
+#: src/engine/servers.py
+msgid "That test is no longer known; test the server again."
+msgstr "该测试已不存在；请再次测试服务器。"
+
+#: src/engine/servers.py
+msgid "The server was tested as another program; test it again to accept its tools."
+msgstr "服务器是作为另一个程序测试的；请再次测试以接受其工具。"
+
+#: src/engine/servers.py
 #, python-brace-format
 msgid "No secret is kept for {name}; enter its value."
 msgstr "{name} 没有保存的机密值；请输入它的值。"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
+msgstr "机密值 {name} 是为已保存的服务器保存的，而不是为其他命令或地址；请输入它的值以测试此项。"
 
 #: src/engine/servers.py
 msgid "Could not keep the server’s secret values in the keyring. Unlock the keyring and retry."

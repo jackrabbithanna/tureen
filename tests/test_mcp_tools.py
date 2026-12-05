@@ -18,14 +18,17 @@ import os
 import sys
 import time
 import unittest
+from unittest.mock import patch
 
 import test_daemon
 from engine_kind import until
 from mcp_client import McpClient
-from src import tool_run
+from src import flatpak, tool_run
 from src.database import DatabaseManager
 from src.engine import events as ev
 from src.engine import records as rec
+from src.engine import servers as server_calls
+from src.engine.errors import ClientNotPermittedError, EngineError
 from src.mcp import client
 from src.tools import ToolRegistry, ToolResult
 from src.tools import mcp as outside
@@ -38,6 +41,7 @@ from test_cli import run as run_main
 from test_mcp_client_stdio import ENDING, LIFE, SCRIPT, STARTED, gone
 from test_tool_run import ToolCase, ours
 from tool_kit import KitTool
+from host_kit import MemoryKeys
 
 WAIT = 30.0
 PNG = b'\x89PNG\r\n\x1a\n' + bytes(24)
@@ -90,6 +94,11 @@ class Holder(client.Servers):
 
     def _made(self, server, seconds):
         made = super()._made(server, seconds)
+        self.made.append(made)
+        return made
+
+    def trial(self, server, secrets=None):
+        made = super().trial(server, secrets)
         self.made.append(made)
         return made
 
@@ -276,13 +285,14 @@ class OutsideCase(ToolCase):
 
     def setUp(self):
         self.records = 0
+        self.credentials = MemoryKeys()  # never the desktop's keyring
         super().setUp()
 
     def open(self):
         runtime = super().open()
         self.outside = runtime.context.outside_tools
-        holder = Holder(self.folder, None, '0.0-test', start_seconds=lambda: WAIT, ending=ENDING, kill_seconds=5.0,
-                        keep=self._keep, remember=self._remember)
+        holder = Holder(self.folder, self.credentials, '0.0-test', start_seconds=lambda: WAIT, ending=ENDING,
+                        kill_seconds=5.0, keep=self._keep, remember=self._remember)
         self.holder = holder
         self.outside.attach(holder)
         self.addCleanup(self._ended, holder)
@@ -602,6 +612,267 @@ class OutsideClientTests(OutsideCase):
         self.assertEqual(self.called(record), [])
 
 
+# The window's calls on a server: its state, a test, accepting, a tool's own settings and its log (WP-156).
+
+class ServerCallsTests(OutsideCase):
+    """`servers/test` as a job over the scripted server, `servers/accept` of a test's list or of tools by name,
+    `servers/setTool`, `servers/log`, and each server's `state` and `toolCounts` in the list."""
+
+    def open(self):
+        runtime = super().open()
+        self.told: list = []
+        self.holder.moved = self.told.append
+        return runtime
+
+    def fields(self, record=None, **more) -> dict:
+        return {'name': 'scripted', 'transport': 'stdio', 'command': sys.executable,
+                'arguments': [str(SCRIPT), json.dumps(script_of(record or self.record(), **more))]}
+
+    def job(self, params) -> dict:
+        """The job of a test, once it has ended."""
+        job_id = self.engine.test_server(params)['jobId']
+        return until(lambda: (lambda job: job if job['state'] not in ('queued', 'working') else None)(
+            self.engine.get_job({'id': job_id})), WAIT, 'The test did not end')
+
+    def logs(self) -> list:
+        folder = os.path.join(self.folder, client.LOG_FOLDER)
+        return sorted(os.listdir(folder)) if os.path.isdir(folder) else []
+
+    def test_a_test_lists_the_tools_keeps_nothing_and_saving_accepts_them_while_the_program_is_the_one_tried(self):
+        record = self.record()
+        fields = self.fields(record, stderr=['tried'])
+        job = self.job(fields)
+        self.assertEqual((job['state'], job['kind']), ('completed', 'serverTest'))
+        found = {item['name']: item for item in job['result']['tools']}
+        self.assertEqual(sorted(found), sorted(item['name'] for item in TOOLS))
+        self.assertEqual(found['echo'], {'name': 'echo', 'title': 'echo', 'description': 'Says it back.',
+                                         'readOnly': True})
+        self.assertFalse(found['change']['readOnly'])
+        self.assertEqual(self.db.servers.servers(), [])  # nothing kept, and no log of a server not kept
+        self.assertEqual(self.logs(), [])
+        for made in self.holder.made:
+            until(lambda: gone(made.pid), WAIT, 'The tested server was left running')
+        server = self.engine.add_server(fields)
+        self.assertEqual(server['toolCounts'], {'accepted': 0, 'marked': 0})
+        self.assertEqual(self.engine.accept_server_tools({'id': server['id'], 'jobId': job['id']}),
+                         {'accepted': len(TOOLS)})
+        self.assertIn('scripted__echo', self.names())
+        listed = self.engine.list_servers()['servers']
+        self.assertEqual(listed[0]['toolCounts'], {'accepted': len(TOOLS), 'marked': 0})
+        self.assertEqual(listed[0]['state'], {'state': 'notStarted'})
+        self.assertIsNotNone(listed[0]['protocolForm'])  # the form the test found, kept with its list
+        # A test is of what it tried (D2): not of a server given another working folder, environment value or id.
+        refused = []
+        for change in ({'workingFolder': self.folder}, {'environment': {'MODE': 'other'}}):
+            other = self.engine.add_server(dict(fields, name=f'other{len(refused)}', **change))
+            with self.assertRaises(EngineError) as raised:
+                self.engine.accept_server_tools({'id': other['id'], 'jobId': job['id']})
+            refused.append(str(raised.exception))
+        tried = self.job(dict(fields, id=server['id']))
+        twin = self.engine.add_server(dict(fields, name='twin'))
+        with self.assertRaises(EngineError) as raised:
+            self.engine.accept_server_tools({'id': twin['id'], 'jobId': tried['id']})
+        refused.append(str(raised.exception))
+        # Nor of another program.
+        self.engine.update_server({'id': server['id'], 'command': '/bin/true'})
+        with self.assertRaises(EngineError) as raised:
+            self.engine.accept_server_tools({'id': server['id'], 'jobId': job['id']})
+        refused.append(str(raised.exception))
+        self.assertEqual(refused, ['The server was tested as another program; test it again to accept its tools.'] * 4)
+        with self.assertRaises(EngineError):
+            self.engine.accept_server_tools({'id': server['id'], 'jobId': 'not-a-test'})
+
+    def test_a_test_that_fails_says_why_and_one_cancelled_ends_its_server(self):
+        job = self.job(dict(self.fields(), command='/nonexistent/server'))
+        self.assertEqual(job['state'], 'failed')
+        self.assertIn('could not be started', job['error'])
+        job = self.job(self.fields(exit=3))
+        self.assertEqual(job['state'], 'failed')
+        self.assertIn('ended before it finished starting', job['error'])
+        job_id = self.engine.test_server(self.fields(hang=True))['jobId']
+        until(lambda: self.holder.made and self.holder.made[-1].pid, WAIT, 'The test did not start the server')
+        self.engine.cancel_job({'id': job_id})
+        until(lambda: self.engine.get_job({'id': job_id})['state'] == 'canceled', WAIT, 'The test was not cancelled')
+        made = self.holder.made[-1]
+        until(lambda: gone(made.pid), WAIT, 'The cancelled test left its server running')
+
+    def test_a_test_of_a_kept_server_reads_its_kept_secret_and_writes_its_log(self):
+        record, environ = self.record(), os.path.join(self.folder, 'environ')
+        fields = dict(self.fields(record, environ=environ, stderr=['said on standard error']),
+                      environment={'TOKEN': {'secret': 'hush'}})
+        server = self.engine.add_server(fields)
+        self.assertEqual(server['environment'], {'TOKEN': {'secret': True}})
+        job = self.job(dict(fields, id=server['id'], environment={'TOKEN': {'secret': True}}))
+        self.assertEqual(job['state'], 'completed', job.get('error'))
+        with open(environ, encoding='utf-8') as file:
+            self.assertEqual(json.load(file)['TOKEN'], 'hush')
+        # The test's log was its own, and is gone: the server's is the held connection's alone.
+        self.assertEqual(self.logs(), [])
+        self.assertEqual(self.engine.server_log({'id': server['id']}), {'text': '', 'cut': False})
+        self.outside.tools(self.db.servers.get(server['id']), WAIT)
+        log = self.engine.server_log({'id': server['id']})
+        self.assertIn('said on standard error', log['text'])
+        self.assertFalse(log['cut'])
+        self.outside.end(server['id'])
+        # A kept secret is not sent to another command or address (D3): it is asked for again, in words.
+        with self.assertRaises(EngineError) as raised:
+            self.engine.test_server(dict(fields, id=server['id'], command='/bin/true',
+                                         environment={'TOKEN': {'secret': True}}))
+        self.assertIn('The secret TOKEN is kept for the server as it was saved', str(raised.exception))
+        # A secret the call says is kept, for a server that keeps none, is refused in words.
+        with self.assertRaises(EngineError) as raised:
+            self.engine.test_server(dict(self.fields(), environment={'OTHER': {'secret': True}}))
+        self.assertIn('No secret is kept for OTHER', str(raised.exception))
+
+    def test_the_state_follows_a_start_a_failure_and_an_ending_and_each_is_told(self):
+        server_id, _record = self.add(accept=['echo'])  # started to read its list
+        state = lambda: self.engine.get_server({'id': server_id})['state']  # noqa: E731
+        self.assertEqual(state(), {'state': 'connected'})
+        self.assertIn(server_id, self.told)
+        self.outside.end(server_id)
+        self.assertEqual(state(), {'state': 'notStarted'})
+        store = self.db.servers
+        self.engine.update_server({'id': server_id, 'arguments': [str(SCRIPT), json.dumps(script_of(self.record(),
+                                                                                                    exit=3))]})
+        with self.assertRaises(client.ClientError):
+            self.outside.tools(store.get(server_id), WAIT)
+        found = state()
+        self.assertEqual(found['state'], 'failed')
+        self.assertIn('ended before it finished starting', found['message'])
+        self.engine.update_server({'id': server_id, 'isEnabled': False})
+        self.assertEqual(state(), {'state': 'off'})
+
+    def test_a_tool_s_own_switch_and_trust_level_and_a_changed_one_shown_with_what_changed(self):
+        server_id, _record = self.add(accept=['echo', 'picture'])
+        self.engine.set_server_tool({'id': server_id, 'tool': 'echo', 'isEnabled': False, 'trust': 'never_ask'})
+        self.assertNotIn('scripted__echo', self.names())
+        self.engine.set_server_tool({'id': server_id, 'tool': 'picture', 'isEnabled': True, 'trust': 'never_ask'})
+        self.assertEqual(self.runtime.context.tools.get('scripted__picture').trust(), 'never_ask')
+        tools = {item['name']: item for item in self.engine.get_server({'id': server_id})['tools']}
+        self.assertEqual((tools['echo']['isEnabled'], tools['echo']['trust']), (False, 'never_ask'))
+        self.assertEqual((tools['change']['mark'], tools['change']['description']), ('new', 'Changes something.'))
+        # Accepting leaves a tool switched off as it is (F1); turning a new tool on accepts it, and on with the
+        # server's level, a tool's own row goes.
+        self.assertEqual(self.engine.accept_server_tools({'id': server_id, 'tools': ['echo', 'change']}),
+                         {'accepted': 2})
+        self.assertNotIn('scripted__echo', self.names())
+        self.assertIn('scripted__change', self.names())  # no switch of its own: on once accepted
+        self.engine.set_server_tool({'id': server_id, 'tool': 'picture', 'isEnabled': True, 'trust': None})
+        self.assertEqual([row['tool'] for row in self.db.servers.tool_switches(server_id)], ['echo'])
+        # A description changed since: both are given, and what changed.
+        store = self.db.servers
+        listed = {row['tool']: (row['definition'], row['fingerprint']) for row in store.tool_list(server_id)}
+        changed = dict(listed['echo'][0], description='Says something else.')
+        listed['echo'] = (changed, client.fingerprint(changed))
+        self.engine.keep_server_tools(server_id, listed)
+        echo = next(item for item in self.engine.get_server({'id': server_id})['tools'] if item['name'] == 'echo')
+        self.assertEqual((echo['mark'], echo['changes'], echo['acceptedDescription'], echo['description']),
+                         ('changed', ['description'], 'Says it back.', 'Says something else.'))
+        self.assertNotIn('scripted__echo', self.names())
+        # Its switch turned on accepts it as it now is (decision 3).
+        self.engine.set_server_tool({'id': server_id, 'tool': 'echo', 'isEnabled': True, 'trust': 'never_ask'})
+        echo = next(item for item in self.engine.get_server({'id': server_id})['tools'] if item['name'] == 'echo')
+        self.assertEqual((echo['mark'], echo['isEnabled'], echo['description']), (None, True, 'Says something else.'))
+        self.assertIn('scripted__echo', self.names())
+
+    def test_a_command_is_refused_each_of_them(self):
+        server_id, _record = self.add(accept=())
+        command = self.client_of('command')
+        for call, params in ((command.test_server, self.fields()),
+                             (command.accept_server_tools, {'id': server_id, 'tools': ['echo']}),
+                             (command.set_server_tool, {'id': server_id, 'tool': 'echo', 'isEnabled': False}),
+                             (command.server_log, {'id': server_id})):
+            with self.subTest(call=call.__name__):
+                with self.assertRaises(ClientNotPermittedError):
+                    call(params)
+        self.assertEqual([made for made in self.holder.made if made.server['id'] != server_id], [])
+
+    def test_a_marked_window_is_refused_each_of_them(self):
+        server_id, _record = self.add(accept=())
+        window = self.client_of('window', marked=True)
+        for call, params in ((window.test_server, self.fields()),
+                             (window.accept_server_tools, {'id': server_id, 'tools': ['echo']}),
+                             (window.set_server_tool, {'id': server_id, 'tool': 'echo', 'isEnabled': True}),
+                             (window.server_log, {'id': server_id})):
+            with self.subTest(call=call.__name__):
+                with self.assertRaises(ClientNotPermittedError):
+                    call(params)
+        self.assertEqual(self.db.servers.tool_switches(server_id), [])
+        self.assertEqual([made for made in self.holder.made if made.server['id'] != server_id], [])
+
+    def test_a_connection_that_drops_by_itself_is_told_and_failed(self):
+        server_id, _record = self.add(accept=['echo'], life=5)
+        state = lambda: self.engine.get_server({'id': server_id})['state']  # noqa: E731
+        self.assertEqual(state(), {'state': 'connected'})
+        told = len(self.told)
+        until(lambda: state()['state'] == 'failed' and server_id in self.told[told:], WAIT,
+              'The ending of the server was not told')
+        self.assertIn('ended unexpectedly', state()['message'])
+        # Ended by Tureen, it is told once, by whoever ended it.
+        self.outside.end(server_id)
+        self.assertEqual(state(), {'state': 'notStarted'})
+        told = len(self.told)
+        self.outside.tools(self.db.servers.get(server_id), WAIT)
+        self.engine.update_server({'id': server_id, 'isEnabled': False})
+        until(lambda: not self.holder.made[-1].alive, WAIT, 'The server switched off was not ended')
+        # Starting, then connected; switched off, the engine tells the change itself, and the holder adds none.
+        self.assertEqual(self.told[told:].count(server_id), 2)
+
+    def test_the_log_s_end_from_a_whole_character_when_no_line_ends_in_it(self):
+        server_id, _record = self.add(accept=())
+        self.outside.end(server_id)
+        path = client.log_path(self.folder, server_id)
+        with open(path, 'wb') as file:
+            file.write('é'.encode() * (server_calls.LOG_BYTES // 2 + 1) + b'x')  # one byte past: the window starts mid-é
+        log = self.engine.server_log({'id': server_id})
+        self.assertTrue(log['cut'])
+        self.assertEqual(log['text'], 'é' * (server_calls.LOG_BYTES // 2 - 1) + 'x')
+        with open(path, 'ab') as file:
+            file.write(b'\nthe last line\n')
+        log = self.engine.server_log({'id': server_id})
+        self.assertEqual((log['text'], log['cut']), ('the last line\n', True))
+
+    def in_the_flatpak(self):
+        info = os.path.join(self.folder, 'flatpak-info')
+        with open(info, 'w', encoding='utf-8') as file:
+            file.write('[Application]\n')
+        sandbox = patch.object(flatpak, 'FLATPAK_INFO', info)
+        sandbox.start()
+        self.addCleanup(sandbox.stop)
+
+    def test_in_the_flatpak_no_server_over_stdio_is_kept_on_tested_or_started(self):
+        words = flatpak.stdio_refused()
+        server_id, _record = self.add(accept=['echo'])  # kept on before, as a native install's data would be
+        self.outside.end(server_id)
+        made = len(self.holder.made)
+        self.in_the_flatpak()
+        store = self.db.servers
+        self.assertEqual(self.engine.get_server({'id': server_id})['state'], {'state': 'failed', 'message': words})
+        # Every start is refused in words: a run's, and a test's.
+        with self.assertRaises(client.StartFailed) as raised:
+            self.outside.tools(store.get(server_id), WAIT)
+        self.assertEqual(str(raised.exception), words)
+        with self.assertRaises(client.StartFailed):
+            self.holder.trial(dict(store.get(server_id), id='trial'))
+        # The engine refuses a test of one, and to keep one on, added or changed.
+        for call, params in ((self.engine.test_server, self.fields()),
+                             (self.engine.add_server, dict(self.fields(), name='another')),
+                             (self.engine.update_server, {'id': server_id, 'name': 'renamed'})):
+            with self.subTest(call=call.__name__):
+                with self.assertRaises(EngineError) as raised:
+                    call(params)
+                self.assertEqual(str(raised.exception), words)
+        # Off, one is kept and changed, and may not be turned on.
+        self.engine.update_server({'id': server_id, 'isEnabled': False})
+        added = self.engine.add_server(dict(self.fields(), name='another', isEnabled=False))
+        with self.assertRaises(EngineError):
+            self.engine.update_server({'id': added['id'], 'isEnabled': True})
+        self.assertEqual(self.engine.get_server({'id': added['id']})['state'], {'state': 'off'})
+        # One over HTTP is not refused.
+        self.engine.add_server({'name': 'remote', 'transport': 'http', 'url': 'http://127.0.0.1:9/mcp'})
+        self.assertEqual(len(self.holder.made), made)  # nothing was started
+
+
 # In a daemon of the tests' own, through the command line.
 
 class DaemonTests(test_daemon.DaemonCase):
@@ -673,6 +944,16 @@ class DaemonTests(test_daemon.DaemonCase):
                           (json.loads(line) for line in open(os.path.join(self.base, 'first-record'),
                                                              encoding='utf-8') if line.strip())
                           if line.get('method') == 'tools/call'], ['echo', 'change'])
+
+    def test_in_the_flatpak_the_daemon_starts_no_server_over_stdio_and_one_over_http_is_called(self):
+        self.attach(extra=('--app', '--flatpak'))
+        status, out, err = self.tureen('tools', 'call', 'first__echo', '--args', '{"q": "hi"}')
+        self.assertNotEqual(status, 0)
+        self.assertIn('a server started over stdio would run outside the sandbox', out + err)
+        self.assertFalse(os.path.exists(os.path.join(self.base, 'first-record')))  # never started
+        status, out, err = self.tureen('tools', 'call', 'web__echo', '--args', '{"q": "hi"}')
+        self.assertEqual(status, 0, err)
+        self.assertIn('echoed', out)
 
 
 if __name__ == '__main__':
