@@ -292,8 +292,9 @@ class EnvironmentTests(RunnerCase):
     environ = {'PATH': os.environ.get('PATH', os.defpath), 'HOME': '/home/someone', 'USER': 'someone',
                'LOGNAME': 'someone', 'SHELL': '/bin/zsh', 'LANG': 'fr_FR.UTF-8', 'MADE_UP_EXTRA': 'leaked',
                'LD_PRELOAD': '/nowhere.so'}
-    # What a shell adds of its own, whatever it is given.
-    SHELL_MADE = {'PWD', 'OLDPWD', 'SHLVL', '_'}
+    # What a shell adds of its own, whatever it is given; and what Python adds to its own environment where the
+    # locale it is given is not installed (it falls back to C and coerces `LC_CTYPE`, PEP 538).
+    SHELL_MADE = {'PWD', 'OLDPWD', 'SHLVL', '_', 'LC_CTYPE'}
 
     def given(self, variables: dict, hidden=()) -> dict:
         ran = self.run_line(self.line('environ'), variables=variables, hidden=hidden)
