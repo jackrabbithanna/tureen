@@ -500,7 +500,7 @@ class PreferencesWindowTests(unittest.TestCase):
                                           'Port for MCP over HTTP', 'Status', 'Token', 'Make a New Token',
                                           'Client Configuration',
                                           # The MCP servers page: no server kept, its add row and time limits.
-                                          'Add Server', 'Time for an MCP server to start (seconds)',
+                                          'Add Server', 'Import Servers', 'Export Servers', 'Time for an MCP server to start (seconds)',
                                           'Time for an outside tool call (seconds)',
                                           'Close an idle MCP server after (seconds)'])
         self.assertEqual(groups(dialog), [*TOOLS_GROUPS, *MCP_GROUPS, *SERVERS_GROUPS])
