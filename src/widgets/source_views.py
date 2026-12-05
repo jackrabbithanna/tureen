@@ -1,10 +1,12 @@
-"""Adaptive Knowledge Library, source selection, and retrieval inspection."""
+"""Adaptive Knowledge Library, source selection, and retrieval inspection. The collections offered are the
+directory's copy; searches, chunks and vectors are the engine's calls, made on workers."""
 import copy
 import json
 import time
 from gettext import gettext as _
-from gi.repository import Gdk, Gio, GLib, Gtk
+from gi.repository import Gdk, GLib, Gtk
 
+from ..directory import view_media
 from ..knowledge import (DEFAULT_RAG, validate_rag)
 from ..vectors import SEARCH_METRICS
 from .json_view import TextEditor
@@ -25,7 +27,7 @@ def hit_picture(context, hit):
 
     def read():
         try:
-            media = context.storage.library.knowledge_media(hit['media']['document_id'])
+            media = view_media(context.engine.document_media({'documentId': hit['media']['document_id']}))
         except Exception:
             media = None
 
@@ -152,9 +154,11 @@ class CollectionSearch(Gtk.Box):
             self.search()
 
     def stop(self):
+        """Stop the search at work: the engine lets go of the host and the model."""
         self.generation += 1
         if self.cancel:
-            self.cancel.cancel()
+            self.cancel()
+            self.cancel = None
         self.search_button.set_sensitive(True)
 
     def search(self, *args):
@@ -165,44 +169,37 @@ class CollectionSearch(Gtk.Box):
             self.error.set_visible(True)
             return
         self.stop()
-        generation, cancel = self.generation, Gio.Cancellable()
-        self.cancel = cancel
+        generation = self.generation
         options = self.options()
         self.search_button.set_sensitive(False)
 
-        def task():
-            snapshot = error = None
-            try:
-                snapshot = self.context.knowledge.retrieve(options, query, cancel)
-            except Exception as exc:
-                error = exc
-
-            def deliver():
-                if generation != self.generation:
-                    return False
-                self.search_button.set_sensitive(True)
-                clear(self.results)
-                if error:
-                    self.error.set_text(str(error))
-                    self.error.set_visible(True)
-                else:
-                    view = SourcesView(snapshot, self.context)
-                    view.set_expanded(True)
-                    self.results.append(view)
-                return False
-            GLib.idle_add(deliver)
-        self.context.services.control.submit(task)
+        def deliver(found, error):
+            if generation != self.generation:
+                return
+            self.cancel = None
+            self.search_button.set_sensitive(True)
+            clear(self.results)
+            if error:
+                self.error.set_text(str(error))
+                self.error.set_visible(True)
+            else:
+                view = SourcesView(found['snapshot'], self.context)
+                view.set_expanded(True)
+                self.results.append(view)
+        self.cancel = self.context.directory.search(options.get('host', ''), options.get('host_kind'),
+                                                    self.context.engine.search_collections,
+                                                    {'options': options, 'query': query}, deliver)
 
 
 class SourcePicker(WorkDialog):
     def __init__(self, context, options, on_apply=None, title=None, fixed_collections=False):
         super().__init__(title or (_('Knowledge Sources') if on_apply else _('Test Search')))
         self.context, self.on_apply = context, on_apply
-        self.storage = context.storage
+        self.directory = context.directory
         self.options = dict(copy.deepcopy(DEFAULT_RAG), **copy.deepcopy(options))
         self.collection_ids = set(self.options['collection_ids'])
-        self.collections = context.storage.library.knowledge_collections()
-        self.configs = [c for c in context.storage.library.embedding_configs() if any(group['config_id'] == c['id'] for group in self.collections)]
+        self._searching = None  # what stops the test search at work
+        self._read_sources()
         self._refreshing = False
         self.collection_search = Gtk.SearchEntry(placeholder_text=_('Search collections'))
         self.collection_search.connect('search-changed', lambda *args: self._render_sources())
@@ -266,20 +263,25 @@ class SourcePicker(WorkDialog):
             self.collection_search.set_visible(False)
             self.collection_box.set_sensitive(False)
             self.settings_expander.set_expanded(True)
-        self.context.knowledge.listeners.append(self._refresh_sources)
-        self.connect('closed', self._disconnect_sources)
+        self._disconnect_sources = self.directory.connect('knowledge', self._refresh_sources)
+        self.connect('closed', lambda *args: self._disconnect_sources())
 
-    def _disconnect_sources(self, *args):
-        if self._refresh_sources in self.context.knowledge.listeners:
-            self.context.knowledge.listeners.remove(self._refresh_sources)
+    def _closed(self, *args):
+        super()._closed(*args)
+        self._stop_search()
+
+    def _read_sources(self):
+        """The collections and the configurations they use, as the directory has them."""
+        self.collections = list(self.directory.collections)
+        self.configs = [c for c in self.directory.configs.values()
+                        if any(group['config_id'] == c['id'] for group in self.collections)]
 
     def _refresh_sources(self):
         if self.closed:
             return
         config = self.config()
         id = config['id'] if config else None
-        self.collections = self.storage.library.knowledge_collections()
-        self.configs = [c for c in self.storage.library.embedding_configs() if any(group['config_id'] == c['id'] for group in self.collections)]
+        self._read_sources()
         self._refreshing = True
         self.config_dropdown.set_model(Gtk.StringList.new([config_label(c) for c in self.configs]))
         self.config_dropdown.set_selected(next((i for i, c in enumerate(self.configs) if c['id'] == id),
@@ -417,28 +419,42 @@ class SourcePicker(WorkDialog):
             return
         self.search_button.set_sensitive(False)
         self.error.set_visible(False)
-        def completed(snapshot, error):
+        self._stop_search()
+
+        def completed(found, error):
+            self._searching = None
+            if self.closed:
+                return
             self.search_button.set_sensitive(True)
             clear(self.results)
             if error:
                 self.show_error(error)
             else:
-                view = SourcesView(snapshot, self.context)
+                view = SourcesView(found['snapshot'], self.context)
                 view.set_expanded(True)
                 self.results.append(view)
-        self.run(lambda cancel: self.context.knowledge.retrieve(options, query, cancel), completed)
+        self._searching = self.directory.search(options.get('host', ''), options.get('host_kind'),
+                                                self.context.engine.search_collections,
+                                                {'options': options, 'query': query}, completed)
+
+    def _stop_search(self):
+        """Stop the test search at work, as a new one, a change of its options or closing does."""
+        if self._searching is not None:
+            self._searching()
+            self._searching = None
 
 
 class ChunkPicker(WorkDialog):
     def __init__(self, context, index, selected=None, on_apply=None):
         super().__init__(_('Document Chunks'))
         self.context, self.index = context, index
-        self.storage = context.storage
+        self.engine = context.engine
+        self._reading_vector = False  # a vector is being read: another Inspect waits for it
         self.selected = None if selected is None else set(selected)
         self.on_apply = on_apply
         self.all_ids = None
         self.checks = []
-        self.offset = 0
+        self.cursor = None
         self.box.append(label(index['title']))
         if on_apply:
             self.box.append(actions(button(_('Select all'), lambda *args: self._all(True)),
@@ -457,13 +473,13 @@ class ChunkPicker(WorkDialog):
                     self.all_ids = ids
                     for check in self.checks:
                         check.set_sensitive(True)
-            self.run(lambda cancel: self.storage.library.knowledge_chunk_ids(self.index['id']), loaded)
+            self.run(lambda cancel: set(self.engine.chunk_ids({'indexId': self.index['id']})['ids']), loaded)
 
     def _all(self, all):
         self.selected = None if all else set()
         clear(self.rows)
         self.checks = []
-        self.offset = 0
+        self.cursor = None
         self._load()
 
     def _apply(self, *args):
@@ -480,16 +496,19 @@ class ChunkPicker(WorkDialog):
 
     def _load(self, *args):
         self._load_generation = getattr(self, '_load_generation', 0) + 1
-        generation, offset = self._load_generation, self.offset
+        generation = self._load_generation
+        params = {'indexId': self.index['id']}
+        if self.cursor:
+            params['cursor'] = self.cursor
         self.more.set_sensitive(False)
-        def loaded(chunks, error):
+        def loaded(page, error):
             if generation != self._load_generation:
                 return
             self.more.set_sensitive(True)
             if error:
                 self.show_error(error)
                 return
-            for chunk in chunks:
+            for chunk in page['chunks']:
                 group = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
                 if self.on_apply:
                     check = Gtk.CheckButton(label=_('Chunk {0}').format(chunk['ordinal'] + 1))
@@ -503,34 +522,37 @@ class ChunkPicker(WorkDialog):
                 group.append(expander)
                 group.append(button(_('Inspect vector'), lambda *args, chunk=chunk: self._vector(chunk)))
                 self.rows.append(group)
-            self.offset += len(chunks)
-            self.more.set_visible(len(chunks) == 100)
+            self.cursor = page.get('nextCursor')
+            self.more.set_visible(self.cursor is not None)
 
-        self.run(lambda cancel: self.storage.library.knowledge_chunk_page(self.index['id'], offset), loaded)
+        self.run(lambda cancel: self.engine.list_chunks(params), loaded)
 
     def _vector(self, chunk):
-        from ..vectors import vector_values
-        try:
-            raw = self.storage.library.knowledge_vector(chunk['id'])
-            values = vector_values(raw) if raw is not None else None
-        except Exception as exc:
-            self.show_error(exc)
+        if self._reading_vector:
             return
-        if raw is None:
-            self.show_error(_('This vector was deleted.'))
-            return
-        dialog = TextEditor(json.dumps(values, indent=2), lambda text: None,
-                            title=_('Embedding Vector'), hint=_('Stored normalized vector. Changes are not saved.'), apply_label=_('Close'))
-        dialog.editor.set_editable(False)
-        self.connect('closed', lambda *args: dialog.close())
-        dialog.present(self)
+        self._reading_vector = True
+
+        def read(found, error):
+            self._reading_vector = False
+            if error:
+                self.show_error(error)
+                return
+            if found is None:
+                self.show_error(_('This vector was deleted.'))
+                return
+            dialog = TextEditor(json.dumps(found['values'], indent=2), lambda text: None,
+                                title=_('Embedding Vector'), hint=_('Stored normalized vector. Changes are not saved.'), apply_label=_('Close'))
+            dialog.editor.set_editable(False)
+            self.connect('closed', lambda *args: dialog.close())
+            dialog.present(self)
+        self.run(lambda cancel: self.engine.read_vector({'chunkId': chunk['id']}), read)
 
 
 class KnowledgeControl(Gtk.Box):
     def __init__(self, context, on_change):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin_start=12, margin_end=12)
         self.context, self.on_change = context, on_change
-        self.storage = context.storage
+        self.directory = context.directory
         self.options = copy.deepcopy(DEFAULT_RAG)
         self.dialog = None
         self.restoring = False
@@ -544,7 +566,7 @@ class KnowledgeControl(Gtk.Box):
         self.query_options = Gtk.Expander(label=_('Search Query Override'), child=self.query, visible=False)
         self.append(self.query_options)
         self.toggle.connect('toggled', self._changed)
-        self.context.knowledge.listeners.append(self._notice)
+        self._disconnect = self.directory.connect('knowledge', self._notice)
         self.load({})
 
     def load(self, options):
@@ -562,7 +584,7 @@ class KnowledgeControl(Gtk.Box):
             return
         count = len(self.options['selection'])
         ids = set(self.options['collection_ids'])
-        groups = [c for c in self.storage.library.knowledge_collections() if c['id'] in ids] if ids else []
+        groups = [c for c in self.directory.collections if c['id'] in ids] if ids else []
         text = _('Choose collections to search.') if not ids else ''
         if count:
             text += '\n' + _('Older individual sources: {0}. Choose collections to replace them.').format(count)
@@ -594,8 +616,8 @@ class KnowledgeControl(Gtk.Box):
         self.dialog.present(self.get_root())
 
     def close_dialog(self, dispose=False):
-        if dispose and self._notice in self.context.knowledge.listeners:
-            self.context.knowledge.listeners.remove(self._notice)
+        if dispose:
+            self._disconnect()
         if self.dialog:
             self.dialog.close()
 

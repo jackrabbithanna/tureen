@@ -1,33 +1,34 @@
 """Typed request settings: what is sent, what is only kept, and what is stored."""
-import copy
 import json
-import tempfile
-import time
 import unittest
 from dataclasses import replace
 
-from gi.repository import Gdk
 
-from legacy_schema import downgrade_to_version_three
-from provider_fixture import provider_patch
-from src.app_context import AppContext
-from src.chat_controller import ComposerInput
-from src.database import DatabaseManager
 from src.knowledge import DEFAULT_RAG
 from src.providers.registry import PROVIDERS
 from src.records import ModelTarget, RequestSettings, ViewState, WireOptions
-from src.session import ChatStrategy, GenerationStrategy, RequestState
-import test_chat_controller
-from test_chat_controller import answer
+from src.sending import ComposerInput
+from src import chat_run, generate_run
 
 SCHEMA = {'type': 'object'}
 TOOLS = [{'type': 'function', 'function': {'name': 'lookup', 'parameters': {'type': 'object'}}}]
 
-# A chat's options exactly as ChatStrategy.save wrote them before the settings were typed.
+# A chat's options exactly as the old chat saved them before the settings were typed, as a chat's export gives them.
 CHAT_OPTIONS = dict(
     temperature=0.2, num_ctx=4096, stop=['END'], thinking_val='high', logprobs=True, top_logprobs=3,
     show_stats=False, output_mode='schema', schema_text='{"type": "object"}', keep_alive=300,
     tools_enabled=True, tools_text='tools source', knowledge=dict(DEFAULT_RAG, enabled=False))
+# The settings those options are of.
+CHAT_SETTINGS = RequestSettings(None, WireOptions(options={'temperature': 0.2, 'num_ctx': 4096, 'stop': ['END']},
+                                                  thinking='high', logprobs=True, top_logprobs=3, keep_alive=300),
+                                ViewState(show_stats=False, output_mode='schema', schema_text='{"type": "object"}',
+                                          tools_enabled=True, tools_text='tools source',
+                                          knowledge=dict(DEFAULT_RAG, enabled=False)))
+
+
+def chat_settings(unsent=None, extra=None):
+    """`CHAT_SETTINGS` holding values not sent, or keys this version does not know."""
+    return replace(CHAT_SETTINGS, view=replace(CHAT_SETTINGS.view, unsent=unsent or {}, extra=extra or {}))
 
 # A comparison target's settings as prepare_run stored them.
 COMPARISON_TARGET = dict(
@@ -90,29 +91,18 @@ class StoredSettingsTests(unittest.TestCase):
         self.assertEqual(settings.target, ModelTarget('host-id', 'http://localhost:11434', 'one', 'Study box'))
         self.assertEqual(settings.to_stored(), named)
         self.assertEqual(settings.view.extra, {})
-        settings = RequestSettings.from_chat_options(CHAT_OPTIONS)
-        self.assertEqual(settings.to_chat_options(), CHAT_OPTIONS)
-        self.assertEqual(settings.wire.options, {'temperature': 0.2, 'num_ctx': 4096, 'stop': ['END']})
-        self.assertEqual(settings.wire.thinking, 'high')
-        self.assertFalse(settings.view.show_stats)
+        self.assertEqual(CHAT_SETTINGS.to_chat_options(), CHAT_OPTIONS)
         # Records from before unsent values were kept have none, and gain no key for them.
-        self.assertEqual(settings.view.unsent, {})
         for stored in (COMPARISON_TARGET, PARTICIPANT):
             self.assertEqual(RequestSettings.from_stored(stored).view.unsent, {})
 
     def test_values_held_for_a_lacking_host_are_stored_apart_and_never_sent(self):
-        settings = RequestSettings.from_chat_options(dict(CHAT_OPTIONS, unsent=UNSENT, **FUTURE))
-        self.assertEqual(settings.view.unsent, UNSENT)
-        self.assertEqual(settings.view.extra, FUTURE)
+        settings = chat_settings(UNSENT, FUTURE)
         # What is sent is as it was without them.
-        self.assertEqual(settings.wire, RequestSettings.from_chat_options(CHAT_OPTIONS).wire)
         self.assertEqual(settings.to_chat_options(), dict(CHAT_OPTIONS, unsent=UNSENT, **FUTURE))
-        self.assertEqual(RequestSettings.from_chat_options(settings.to_chat_options()), settings)
-        self.assertEqual(settings.api_details(), RequestSettings.from_chat_options(CHAT_OPTIONS).api_details())
-        # A stored null or empty table is none, and is not written back.
-        for empty in (None, {}):
-            self.assertEqual(RequestSettings.from_chat_options(dict(CHAT_OPTIONS, unsent=empty)).to_chat_options(),
-                             CHAT_OPTIONS)
+        self.assertEqual(settings.api_details(), CHAT_SETTINGS.api_details())
+        # None is not written.
+        self.assertNotIn('unsent', chat_settings({}).to_chat_options())
         for stored, sparse in ((COMPARISON_TARGET, False), (PARTICIPANT, True)):
             flat = RequestSettings.from_stored(dict(stored, unsent=UNSENT))
             self.assertEqual(flat.view.unsent, UNSENT)
@@ -123,10 +113,9 @@ class StoredSettingsTests(unittest.TestCase):
         self.assertEqual(composed.settings('http://localhost:11434').wire.options, {'seed': 1})
 
     def test_unknown_stored_keys_survive_and_are_never_sent(self):
-        chat = RequestSettings.from_chat_options(dict(CHAT_OPTIONS, **FUTURE))
-        self.assertEqual(chat.view.extra, FUTURE)
+        chat = chat_settings(extra=FUTURE)
         self.assertEqual(chat.to_chat_options(), dict(CHAT_OPTIONS, **FUTURE))
-        self.assertNotIn('future_option', chat.wire.options)
+        self.assertNotIn('future_option', json.dumps(chat.api_details()))
         flat = RequestSettings.from_stored(dict(COMPARISON_TARGET, **FUTURE))
         self.assertEqual(flat.to_stored(), dict(COMPARISON_TARGET, **FUTURE))
         self.assertNotIn('future_option', json.dumps(flat.api_details()))
@@ -137,7 +126,6 @@ class StoredSettingsTests(unittest.TestCase):
         self.assertEqual(settings.wire, WireOptions())
         self.assertEqual(settings.view, ViewState())
         self.assertEqual(settings.target, ModelTarget(None, 'http://localhost:11434', 'test'))
-        self.assertEqual(RequestSettings.from_chat_options(None), RequestSettings())
 
     def test_details_are_the_destination_and_wire_options_only(self):
         details = RequestSettings.from_stored(COMPARISON_TARGET).api_details()
@@ -189,11 +177,11 @@ class StoredSettingsTests(unittest.TestCase):
                          extra={'VIEW-key': 'VIEW-extra'})
         wire = WireOptions(options={'temperature': 0.5, 'num_predict': 64}, system='Be brief.', thinking=True,
                            format=SCHEMA, keep_alive=60, tools=TOOLS, logprobs=True, top_logprobs=2)
-        ollama = dict(strategies=(ChatStrategy(None), GenerationStrategy()), wire=wire, names=ENVELOPE | WIRE_NAMES,
+        ollama = dict(kinds=('chat', 'generate'), wire=wire, names=ENVELOPE | WIRE_NAMES,
                       sent=dict(options=wire.options, think=True, logprobs=True, top_logprobs=2))
         # Each provider is sent what its capabilities take, under its own API's names.
         openai = dict(
-            strategies=(ChatStrategy(None),), wire=replace(wire, thinking='high', keep_alive=None),
+            kinds=('chat',), wire=replace(wire, thinking='high', keep_alive=None),
             names=OPENAI_ENVELOPE | OPENAI_WIRE_NAMES,
             sent=dict(temperature=0.5, max_tokens=64, reasoning_effort='high', tools=TOOLS, logprobs=True,
                       top_logprobs=2, response_format={'type': 'json_schema', 'json_schema': {
@@ -214,7 +202,7 @@ class StoredSettingsTests(unittest.TestCase):
                                 response_format=openai['sent']['response_format']))
         # OpenAI's own API is the Responses API: input items, nothing stored, and its own names throughout.
         official = dict(
-            strategies=(ChatStrategy(None),), wire=replace(wire, thinking='high', keep_alive=None),
+            kinds=('chat',), wire=replace(wire, thinking='high', keep_alive=None),
             names={'model', 'input', 'stream', 'store', 'temperature', 'max_output_tokens', 'reasoning', 'text',
                    'tools', 'include', 'top_logprobs'},
             sent=dict(store=False, temperature=0.5, max_output_tokens=64, reasoning={'summary': 'auto', 'effort': 'high'},
@@ -232,15 +220,22 @@ class StoredSettingsTests(unittest.TestCase):
         for kind, cls in PROVIDERS.items():
             case = cases[kind]
             self.assertEqual(cls.capabilities.unsupported(replace(case['wire'], format=None, keep_alive=None)), [])
-            for strategy in case['strategies']:
-                with self.subTest(provider=kind, strategy=type(strategy).__name__):
+            for kind_name in case['kinds']:
+                with self.subTest(provider=kind, kind=kind_name):
                     transport = RecordingTransport()
                     provider = cls(cls.fixed_url or 'http://localhost:11434', 'host', transport=transport)
                     settings = RequestSettings(ModelTarget('VIEW-host-id', provider.url, 'test'), case['wire'], view,
                                                history_images_omitted=True)
-                    state = RequestState(settings, 'hello', connection=provider,
-                                         messages=[{'role': 'user', 'content': 'hello'}])
-                    chunks = list(strategy.process(state))
+                    # What the kind is given is its request record; it sends the wire options read back from it.
+                    module = chat_run if kind_name == 'chat' else generate_run
+                    sent = module.settings_from_record(module.request_record(settings))
+                    wire = sent.wire
+                    if kind_name == 'chat':
+                        chunks = list(provider.chat(model='test', messages=[{'role': 'user', 'content': 'hello'}],
+                                                    tools=wire.tools, **wire.provider_args()))
+                    else:
+                        chunks = list(provider.generate(model='test', prompt='hello', system=wire.system,
+                                                        **wire.provider_args()))
                     self.assertTrue(chunks[-1]['done'])
                     body, = transport.bodies
                     self.assertLessEqual(set(body), case['names'])
@@ -250,79 +245,26 @@ class StoredSettingsTests(unittest.TestCase):
 
 
 class StoredChatTests(unittest.TestCase):
-    # The controller fixture, without running its tests a second time.
-    fixture = test_chat_controller.ChatControllerTests
-    setUp, tearDown = fixture.setUp, fixture.tearDown
-    controller, input, settle = fixture.controller, fixture.input, fixture.settle
-    del fixture
-
-    def test_chat_written_by_this_release_round_trips_through_a_request(self):
+    def test_chat_settings_round_trip_through_a_request(self):
+        # A chat's settings become a chat run's request record, which sends the same wire options and keeps
+        # what the panel showed, with nothing unknown sent or kept in the record.
         written = dict(CHAT_OPTIONS, **FUTURE)
-        chat_id = self.storage.create_chat('test')['id']
-        self.storage.save_chat(chat_id, [], model='test', options=written, system='Be brief.', host=self.host['id'])
-        self.storage.writer.flush().result(2)
-        stored = RequestSettings.from_chat_options(self.storage.get_chat(chat_id)['options'])
-        controller, view = self.controller(chat_id=chat_id)
-        controller.extra = stored.view.extra
-        view.options = dict(tools_enabled=stored.view.tools_enabled, tools_text=stored.view.tools_text,
-                            knowledge=copy.deepcopy(stored.view.knowledge))
-        composed = self.input(
-            options=stored.wire.options, thinking=stored.wire.thinking, logprobs=stored.wire.logprobs,
-            top_logprobs=stored.wire.top_logprobs, show_stats=stored.view.show_stats, system='Be brief.',
-            knowledge=stored.view.knowledge, request=dict(
-                format=SCHEMA, tools=TOOLS, keep_alive=stored.wire.keep_alive, output_mode=stored.view.output_mode,
-                schema_text=stored.view.schema_text, tools_enabled=stored.view.tools_enabled,
-                tools_text=stored.view.tools_text))
-        with provider_patch('chat', side_effect=answer('{}')) as chat:
-            self.assertTrue(controller.send(composed))
-            self.settle(controller)
-        sent = chat.call_args.kwargs
-        self.assertNotIn('future_option', json.dumps({k: v for k, v in sent.items() if k not in ('host', 'cancellable')}))
-        saved = self.storage.get_chat(chat_id)
-        self.assertEqual(saved['options'], written)
-        self.assertEqual(saved['messages'][-1]['api_details'], controller.history[-1]['api_details'])
-        self.assertNotIn('schema_text', saved['messages'][-1]['api_details'])
-
-    def test_legacy_database_options_survive_load_save_reload(self):
-        legacy = dict(temperature=0.7, seed=42, thinking_val=True, logprobs=False, top_logprobs=None,
-                      show_stats=True, repeat_penalty=1.1)
-        path = self.temp.name + '/v3.db'
-        db = DatabaseManager(path)
-        db.chats.create_chat('chat', 'old chat', 1, 1, 'model')
-        db.chats.update_chat('chat', 'model', legacy, 'system', None, time.time())
-        with db._get_conn() as conn:
-            downgrade_to_version_three(conn)
-        db = DatabaseManager(path)
-        loaded = RequestSettings.from_chat_options(db.chats.get_chat('chat')['options'])
-        self.assertEqual(loaded.wire.options, {'temperature': 0.7, 'seed': 42})
-        self.assertEqual(loaded.view.extra, {'repeat_penalty': 1.1})
-        db.chats.update_chat('chat', 'model', loaded.to_chat_options(), 'system', None, time.time())
-        saved = db.chats.get_chat('chat')['options']
-        self.assertEqual({key: saved[key] for key in legacy}, legacy)
-        self.assertEqual(RequestSettings.from_chat_options(saved), loaded)
-
-
-@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
-class StoredChatViewTests(unittest.TestCase):
-    def test_tab_keeps_unknown_options_for_the_next_save(self):
-        from src.tab import GenerationTab
-        temp = tempfile.TemporaryDirectory()
-        context = AppContext(temp.name)
-        self.addCleanup(temp.cleanup)
-        self.addCleanup(context.shutdown)
-        chat_id = context.storage.create_chat('test')['id']
-        context.storage.save_chat(chat_id, [], model='test', options=dict(CHAT_OPTIONS, **FUTURE))
-        context.storage.writer.flush().result(2)
-        with provider_patch('list_models', return_value=['test']), provider_patch('show_model', return_value={}):
-            tab = GenerationTab(mode='chat', chat_id=chat_id, context=context)
-            self.addCleanup(tab.chat_input.cancel_fetches)
-            self.addCleanup(tab.draft.close, discard=True)
-            self.assertEqual(tab.controller.extra, FUTURE)
-            panel = tab.options_panel
-            self.assertEqual(panel.temperature_entry.get_text(), '0.2')
-            self.assertEqual(panel.schema_text, CHAT_OPTIONS['schema_text'])
-            self.assertFalse(panel.stats_check.get_active())
-            self.assertTrue(panel.logprobs_check.get_active())
+        stored = chat_settings(extra=FUTURE)
+        settings = RequestSettings(ModelTarget('host-id', None, 'test'),
+                                   replace(stored.wire, system='Be brief.', format=SCHEMA, tools=TOOLS), stored.view)
+        record = chat_run.request_record(settings)
+        # What is not known is kept with the panel's state, never with what is sent.
+        self.assertNotIn('future_option', json.dumps({key: value for key, value in record.items() if key != 'editor'}))
+        again = chat_run.settings_from_record(record)
+        self.assertEqual(again.view.extra, FUTURE)
+        self.assertEqual(again.wire, settings.wire)
+        for name in ('show_stats', 'output_mode', 'tools_enabled'):
+            self.assertEqual(getattr(again.view, name), getattr(settings.view, name), name)
+        # The options written come back whole: sources chosen though switched off, and the schema's and the
+        # tools' text as they were written, among them.
+        self.assertFalse(settings.view.knowledge.get('enabled'))
+        self.assertEqual(again.to_chat_options(), written)
+        self.assertEqual(again.target, ModelTarget('host-id', None, 'test'))
 
 
 if __name__ == '__main__':

@@ -1,95 +1,29 @@
-import gzip
 import io
+import os
 import sqlite3
 import tempfile
 import threading
 import unittest
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
 from gi.repository import Gdk, Gio
+import window_modes
 from src.app_context import AppContext
 from src import database
 from src.providers import ProviderError, RequestCancelled
+from host_kit import with_engine
 from provider_fixture import provider_patch
+from engine_kind import result_of, stored_result
 from src.database import DatabaseManager, DatabaseUpgradeError
 from src.knowledge import augmented_messages, make_document
 from src.web_import import extract_download, extract_html, fetch_url, normalize_url, parse_urls
 from src.widgets.url_import import URLImportDialog
 from test_knowledge import indexed, TAG
+from web_fixture import GUIDE, WebServer
 import test_ui
 from test_ui import pump_until
 from src.widgets.json_view import buffer_text
-
-GUIDE = '''<html><head><title>Vector guide</title></head><body><nav>Global navigation</nav>
-<div class="layout"><main><h1>Search your documents</h1><nav>Table of contents</nav>
-<p>Store each document as vectors. Use the same embedding model for the query and the indexed documents.
-The search returns the most relevant passages, which are supplied to the model alongside your question.</p>
-<pre><code>def search(query):
-    return query + " result"
-</code></pre><table><tr><th>Model</th><th>Dimensions</th></tr><tr><td>Qwen</td><td>1024</td></tr></table>
-<div class="notes"><p>Keep this nested note.</p><div><p>Keep this detail too.</p></div></div>
-<a href="../reference">Reference</a><div hidden>Hidden text</div><script>run_dangerous_code()</script>
-<aside>Sidebar links</aside><section id="comments">User comments</section></main></div><footer>Footer links</footer></body></html>'''
-
-
-class WebServer:
-    def __init__(self):
-        self.pages = {}
-        self.started = threading.Event()
-        self.release = threading.Event()
-        owner = self
-        class Handler(BaseHTTPRequestHandler):
-            def log_message(self, *args):
-                pass
-
-            def do_GET(self):
-                if self.path == '/redirect':
-                    self.send_response(302)
-                    self.send_header('Location', '/guide')
-                    self.end_headers()
-                    return
-                if self.path in ('/loop', '/unsafe'):
-                    self.send_response(302)
-                    self.send_header('Location', '/loop' if self.path == '/loop' else 'file:///etc/passwd')
-                    self.end_headers()
-                    return
-                if self.path == '/stall':
-                    owner.started.set()
-                    owner.release.wait(4)
-                if self.path == '/error':
-                    self.send_error(403)
-                    return
-                body = b'Plain text from a URL.' if self.path == '/text' else GUIDE.encode()
-                mime = 'text/plain; charset=utf-8' if self.path == '/text' else 'text/html; charset=utf-8'
-                if self.path == '/image':
-                    body, mime = b'\x89PNG\x00', 'image/png'
-                body, mime = owner.pages.get(self.path, (body, mime))
-                if self.path == '/gzip':
-                    body = gzip.compress(b'A' * 10000)
-                self.send_response(200)
-                self.send_header('Content-Type', mime)
-                self.send_header('Content-Length', str(len(body)))
-                if self.path == '/gzip':
-                    self.send_header('Content-Encoding', 'gzip')
-                self.end_headers()
-                try:
-                    self.wfile.write(body)
-                except (BrokenPipeError, ConnectionResetError):
-                    pass
-        self.server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
-        self.server.daemon_threads = True
-        self.host = 'http://127.0.0.1:' + str(self.server.server_port)
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
-        self.thread.start()
-
-    def close(self):
-        self.release.set()
-        self.server.shutdown()
-        self.server.server_close()
-        self.thread.join()
-
 
 class ExtractionTests(unittest.TestCase):
     def test_normalization_preserves_query_identity_and_validates_schemes(self):
@@ -212,6 +146,7 @@ class WebKnowledgeTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.context = AppContext(self.temp.name)
+        with_engine(self.context)  # the library's jobs are the engine's
         self.storage = self.context.storage
         self.doc, self.config, self.index, self.options = indexed(self.storage)
         for id in ('a', 'b'):
@@ -238,8 +173,7 @@ class WebKnowledgeTests(unittest.TestCase):
         self.assertEqual(hits[0]['web_source']['source_url'], self.source['source_url'])
         snapshot = {'hits': hits}
         self.assertIn('URL: https://example.com/article', augmented_messages([{'role':'user','content':'question'}], snapshot)[-1]['content'])
-        db.chats.create_chat('saved', 'Saved', 0, 0, 'chat')
-        db.chats.save_messages('saved', [{'role':'assistant', 'content':'Earlier answer', 'response_metadata':{'retrieval':snapshot}}])
+        answered = stored_result(self.temp.name, snapshot)
         candidate = make_document('Updated', 'Different article text.')
         result = db.knowledge.save_web_document(candidate, self.source, 'a', self.doc['id'], self.doc['content_hash'])
         self.assertEqual(set(result['collections']), {'a', 'b'})
@@ -249,7 +183,7 @@ class WebKnowledgeTests(unittest.TestCase):
         self.assertEqual(db.knowledge.knowledge_chunk_ids(self.index['id']), set())
         with self.assertRaises(ValueError):
             db.knowledge.search_knowledge(self.config['id'], {}, [1, 0], collection_ids=['b'])
-        self.assertEqual(db.chats.get_chat('saved')['messages'][0]['response_metadata']['retrieval'], snapshot)
+        self.assertEqual(result_of(db, answered), snapshot)
 
     def test_unchanged_source_reuses_vectors_and_stale_preview_cannot_replace(self):
         db = self.storage.db
@@ -268,15 +202,14 @@ class WebKnowledgeTests(unittest.TestCase):
         self.assertNotEqual(other['id'], old['id'])
 
     def test_service_rebuilds_and_rejects_busy_documents(self):
-        done = []
         with provider_patch('list_models', return_value=[TAG]), \
              provider_patch('embed', side_effect=lambda host, model, texts, **kw: {'embeddings': [[1, 0] for _ in texts]}):
-            self.context.knowledge.save_web_document(make_document('Updated', 'New article information.'),
-                self.source, 'a', self.storage.db.knowledge.web_document(self.source['source_url']), lambda r, e: done.append((r,e)))
+            job = self.context.knowledge.save_web_document(make_document('Updated', 'New article information.'),
+                self.source, 'a', self.storage.db.knowledge.web_document(self.source['source_url']))
             with self.assertRaisesRegex(ValueError, 'Wait for'):
                 self.context.knowledge.save_web_document(self.doc, self.source, 'b', self.doc)
-            pump_until(lambda: bool(done) and self.context.knowledge.idle and self.storage.writer.idle)
-            self.assertIsNone(done[0][1])
+            pump_until(lambda: job['done'] and self.context.knowledge.idle and self.storage.writer.idle)
+            self.assertIsNone(job['error'])
             self.assertTrue(all(c['ready'] == 1 for c in self.storage.db.knowledge.knowledge_collections()))
             self.assertFalse(self.context.knowledge._document_updates)
             self.assertEqual(len(self.storage.db.knowledge.knowledge_indexes()), 1)
@@ -299,7 +232,7 @@ class WebKnowledgeTests(unittest.TestCase):
             new = DatabaseManager(path)
             self.assertEqual(new.knowledge.knowledge_document(self.doc['id'])['text'], self.doc['text'])
             self.assertIsNone(new.knowledge.knowledge_document(self.doc['id'])['web_source'])
-            self.assertIn('.pre-v16-', new.backup_path)
+            self.assertIn('.pre-v25-', new.backup_path)
 
     def test_failed_replacement_rolls_back_text_vectors_and_provenance(self):
         db = self.storage.db
@@ -380,6 +313,7 @@ class URLDialogTests(unittest.TestCase):
         document, config, index, options = indexed(self.storage)
         self.storage.db.knowledge.create_knowledge_collection(dict(id='web', name='Web', config_id=config['id'],
             host=index['host'], model=index['model'], chunk_size=1600, overlap=200, created_at=0, updated_at=0))
+        self.context.directory.load()  # written straight to the store: no notice told the window
         window, tab = self.make_window()
         window.present()
         dialog = URLImportDialog(self.context, 'web')
@@ -415,19 +349,46 @@ class URLDialogTests(unittest.TestCase):
         self.assertTrue(saved['web_source']['edited'])
         self.assertEqual(saved['web_source']['selector'], '.notes')
         dialog.close()
-        pump_until(lambda: dialog.closed)
-        self.assertFalse(Path(dialog.cache.name).exists())
+        pump_until(lambda: dialog.closed and not self.context.engine._previews)
+        self.assertEqual(self.downloads_left(), [])
+
+    def downloads_left(self):
+        """The files of the engine's folder of downloads: none once its previews are let go."""
+        folder = self.context.engine._downloads
+        return sorted(os.listdir(folder)) if folder and os.path.isdir(folder) else []
 
     def make_import(self, urls):
         from test_collections import collection
         document, config, index, options = indexed(self.storage)
         collection(self.storage.db, 'Web', config)
+        self.context.directory.load()  # written straight to the store: no notice told the window
         dialog = URLImportDialog(self.context, 'Web', urls)
         window, tab = self.make_window()
         window.present()
         dialog.present(window)
         dialog.start()
         return dialog
+
+    def test_a_page_saved_or_skipped_gives_way_to_the_next_and_the_last_closes_the_dialog(self):
+        fixture = WebServer()
+        self.addCleanup(fixture.close)
+        dialog = self.make_import(fixture.host + '/guide\n' + fixture.host + '/guide?again=1')
+        pump_until(lambda: dialog.active == 0 and all(i['status'] == 'ready' for i in dialog.items), timeout=10)
+        self.assertIs(dialog.current, dialog.items[0])
+        with provider_patch('list_models', return_value=[TAG]), \
+                provider_patch('embed', side_effect=lambda h, m, t, **kw: {'embeddings': [[1, 0] for _ in t]}):
+            dialog.save()
+            pump_until(lambda: dialog.items[0]['status'] == 'saved' and self.context.knowledge.idle
+                       and self.storage.writer.idle)
+            # The page saved has nothing left to do: the one still to review takes its place.
+            pump_until(lambda: dialog.current is dialog.items[1])
+            self.assertFalse(dialog.closed)
+            self.assertTrue(dialog.save_button.get_sensitive())
+            dialog.skip()
+            # Nothing is left to review, and the saved page had nothing to say: the dialog closes.
+            pump_until(lambda: dialog.closed)
+        pump_until(lambda: not self.context.engine._previews)
+        self.assertEqual(self.downloads_left(), [])
 
     def test_cache_pauses_and_skip_resumes_without_losing_another_preview(self):
         fixture = WebServer()
@@ -450,7 +411,7 @@ class URLDialogTests(unittest.TestCase):
             pump_until(lambda: dialog.active == 0)
             self.assertEqual(dialog.items[2]['status'], 'ready')
             self.assertEqual(dialog.items[3]['status'], 'queued')
-            self.assertLessEqual(sum(i['download'].size for i in dialog.items if i['download']), 2*size)
+            self.assertLessEqual(sum(i['size'] for i in dialog.items if i['preview']), 2*size)
             dialog.close()
             pump_until(lambda: dialog.closed)
 
@@ -460,9 +421,33 @@ class URLDialogTests(unittest.TestCase):
         dialog = self.make_import(fixture.host+'/stall')
         pump_until(fixture.started.is_set)
         dialog.close()
-        pump_until(lambda: dialog.closed and dialog.active == 0)
-        self.assertFalse(Path(dialog.cache.name).exists())
+        pump_until(lambda: dialog.closed and dialog.active == 0 and not self.context.engine._previews)
+        self.assertEqual(self.downloads_left(), [])
         self.assertEqual(len(self.storage.db.knowledge.knowledge_documents()), 1)
+
+    def test_closed_while_its_fetch_is_asked_for_cancels_the_fetch(self):
+        fixture = WebServer()
+        self.addCleanup(fixture.close)
+        engine = self.context.engine
+        real, asked, go = engine.fetch_document, threading.Event(), threading.Event()
+        jobs = []
+
+        def fetch(params):
+            made = real(params)
+            jobs.append(made['jobId'])
+            asked.set()
+            go.wait(5)  # its answer arrives once the dialog has closed
+            return made
+        with patch.object(engine, 'fetch_document', side_effect=fetch):
+            dialog = self.make_import(fixture.host+'/stall')
+            pump_until(asked.is_set)
+            dialog.close()
+            pump_until(lambda: dialog.closed)
+            go.set()
+            pump_until(lambda: engine.get_job({'id': jobs[0]})['state'] not in ('queued', 'working'))
+        fixture.release.set()
+        self.assertEqual(engine.get_job({'id': jobs[0]})['state'], 'canceled')
+        pump_until(lambda: not engine._previews)
 
     def test_replacement_requires_confirmation_and_cancel_preserves_document(self):
         fixture = WebServer()
@@ -470,7 +455,8 @@ class URLDialogTests(unittest.TestCase):
         dialog = self.make_import(fixture.host+'/guide')
         pump_until(lambda: dialog.active == 0)
         item = dialog.items[0]
-        saved = self.storage.db.knowledge.save_web_document(item['document'], item['source'], 'Web')
+        held = self.context.engine._previews[item['preview']]  # the page as the engine holds it for review
+        saved = self.storage.db.knowledge.save_web_document(held.document, held.source, 'Web')
         old = self.storage.db.knowledge.web_document(item['url'])
         dialog.retry()
         pump_until(lambda: dialog.active == 0)
@@ -478,6 +464,8 @@ class URLDialogTests(unittest.TestCase):
         prompts = []
         with patch('src.widgets.url_import.Adw.AlertDialog.present', lambda d, parent: prompts.append(d)):
             dialog.save()
+            dialog.save()  # pressed again while what it replaces is read: asked once
+            pump_until(lambda: prompts and self.context.services.idle)  # asked once what it replaces has been read
         self.assertEqual(len(prompts), 1)
         self.assertIn('Web', prompts[0].get_body())
         prompts[0].emit('response', 'cancel')
@@ -486,9 +474,17 @@ class URLDialogTests(unittest.TestCase):
              provider_patch('list_models', return_value=[TAG]), \
              provider_patch('embed', side_effect=lambda h,m,t,**kw: {'embeddings':[[1,0] for _ in t]}):
             dialog.save()
+            pump_until(lambda: len(prompts) == 2)
             prompts[-1].emit('response', 'replace')
             pump_until(lambda: item['status'] == 'saved' and self.context.knowledge.idle and self.storage.writer.idle)
         self.assertEqual(self.storage.db.knowledge.web_document(item['url'])['id'], old['id'])
         self.assertEqual(self.storage.db.knowledge.knowledge_document(old['id'])['text'], 'A replacement page reviewed by the user.')
         dialog.close()
         pump_until(lambda: dialog.closed)
+
+
+# With no database connection (`window_modes`): the library's views reach it through the engine's calls alone.
+NO_DATABASE = {'URLDialogTests': ('test_batch_preview_selector_edit_save_and_mixed_failure',
+                                  'test_replacement_requires_confirmation_and_cancel_preserves_document')}
+NO_DATABASE_EXCLUDED: dict = {}
+window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

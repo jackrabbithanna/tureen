@@ -1,0 +1,276 @@
+"""Tureen's own calls on hosts, as the engine makes them in process: the hosts and the types a host may be, one
+host with what its type can be sent, a connection test, and adding, changing and removing a host with its key.
+
+A key crosses once, inwards, in `hosts/add` or `hosts/update` (or `hosts/test`, for a host not yet saved, which
+keeps nothing). No call returns one, no refusal quotes one (`own.SECRET`), and nothing here logs one: a host says
+only whether it has a key (`hasKey`) and whether that key is kept for this session only, in the daemon's memory
+(`keyForSessionOnly`). `keyring` is what the keyring was found to be when it was last asked.
+
+A call that asks a host runs in that host's lane of the engine's `services.discovery` and is given
+`HOST_SECONDS` from when it starts, after waiting at most as long for the lane: a host that does not answer holds
+up only its own lane, and the call answers at that time. Hosts not saved, being tested, share one lane.
+
+An address may hold a user and password (`http://user:pass@host`). The engine keeps it whole for its requests; a
+host record a call returns has them removed from `url` (`public_url`), says so (`urlHasCredentials`), and only the
+window reads the whole address, with `hosts/address`, to show it in the host editor."""
+import concurrent.futures
+import threading
+import time
+from concurrent.futures import TimeoutError as FutureTimeout
+from gettext import gettext as _
+from typing import Any, Optional
+
+from gi.repository import Gio
+
+from ..keys import CredentialError, check_key
+from ..providers import PROVIDERS, ProviderError, RequestCancelled, provider_class, public_url, validate_url
+from ..settings_descriptors import SettingRefused
+from ..lanes import host_key
+from ..settings_store import SHORT_NAME, SHORT_NAME_LENGTH
+from . import own
+from .errors import (CredentialRefusedError, HostError, HostNotFoundError, HostTimedOutError,
+                     UnsupportedOperationError, invalid)
+
+# How long a call that asks a host waits for it in the engine: a host that has not answered by then is reported
+# as not answering. A client waits longer (`client.HOST_CALL_SECONDS`), so this is what it hears.
+HOST_SECONDS = 20.0
+# How often a call that may be cancelled looks whether it was.
+CANCEL_POLL = 0.1
+# The lane every host being tested before it is saved shares: one per address would make threads without bound.
+UNSAVED = ('unsaved',)
+# Where `hosts/update` changes a host's record (and its key), and not only its short name or whether it is paid.
+RECORD = ('name', 'url', 'provider', 'apiKey', 'sessionOnly', 'clearKey', 'isDefault')
+
+
+def host_type(kind) -> dict:
+    """A provider type as the host editor reads it; its texts are untranslated, for the window to translate."""
+    return {'provider': kind.kind, 'label': kind.label, 'defaultUrl': kind.default_url,
+            'defaultName': kind.default_name, 'keyUrl': kind.key_url, 'nameExample': kind.name_example,
+            'urlExample': kind.url_example, 'optionalSuffix': kind.optional_suffix,
+            'emptyNotice': kind.empty_notice, 'openNotice': kind.open_notice, 'fixedUrl': kind.fixed_url,
+            'requiresKey': bool(kind.requires_key), 'keyOptional': bool(kind.key_optional),
+            'paid': bool(kind.is_paid), 'capabilities': own.capabilities(kind.capabilities)}
+
+
+class _OneKey:
+    """The credentials of a host being tested before it is saved: the key it was given, kept nowhere else."""
+
+    def __init__(self, key):
+        self._key = key
+
+    def lookup(self, host_id, reference, cancellable=None):
+        if not self._key:
+            raise CredentialError(_('An API key is required. Edit this host to enter one.'))
+        return self._key
+
+    def __repr__(self):
+        return '_OneKey()'
+
+
+def wait_for(future, seconds: float, cancel=None):
+    """A host's answer within `seconds`, or the error that says why there is none; the request is cancelled at the
+    time. A host's own error is `HostError`, a refused key `CredentialRefusedError`, an operation its type lacks
+    `UnsupportedOperationError`: each with the provider's message, which holds no key."""
+    try:
+        return future.result(seconds)
+    except FutureTimeout:
+        if cancel is not None:
+            cancel.cancel()
+        raise HostTimedOutError(_('The host did not answer within {0} seconds.').format(round(seconds)),
+                                {'seconds': seconds}) from None
+    except CredentialError as exc:
+        raise CredentialRefusedError(str(exc)) from None
+    except (ProviderError, RequestCancelled) as exc:
+        raise HostError(str(exc) or _('Error occurred.')) from None
+    except NotImplementedError:
+        raise UnsupportedOperationError(_('This server does not offer this operation.')) from None
+
+
+class HostCalls(own.Part):
+    """The engine's calls on hosts (`Engine` is made of this)."""
+
+    def _needs_context(self):
+        if self.context is None:
+            raise UnsupportedOperationError('This engine was made without the application\'s services')
+        return self.context
+
+    def _host_row(self, host_id: str) -> dict:
+        row = self.storage.get_host(host_id)
+        if row is None:
+            raise HostNotFoundError(_('This host was removed.'), {'id': host_id})
+        return row
+
+    def _host_record(self, row: dict, with_capabilities=False) -> dict:
+        settings, credentials = self.settings_store, self.storage.credentials
+        try:
+            short_name, paid = settings.short_name(row['id']), settings.is_paid(row['id'])
+        except KeyError:  # removed while it was read
+            short_name, paid = None, True
+        session = credentials.has_session(row['id'])
+        url = public_url(row['hostname'])
+        made = {'id': row['id'], 'name': row['name'], 'shortName': short_name, 'provider': row['provider'] or 'ollama',
+                'url': url, 'urlHasCredentials': url != row['hostname'], 'isDefault': bool(row['default']),
+                'paid': paid, 'hasKey': bool(row['credential_id']) or session, 'keyForSessionOnly': session}
+        if with_capabilities:
+            try:
+                made['capabilities'] = own.capabilities(provider_class(row['provider']).capabilities)
+            except ValueError:
+                pass  # a type this version does not know: it can be sent nothing
+        return made
+
+    def on_host(self, connection, work, seconds: Optional[float] = None, lane=None, cancel=None):
+        """`work(cancel)` in the lane of `connection`'s server (or `lane`), its answer within `seconds`
+        (`HOST_SECONDS`) of starting, after waiting at most `HOST_SECONDS` for the lane: see `wait_for`. For the
+        calls that ask a host. A `cancel` given (a `Gio.Cancellable`) is the work's, and when it is cancelled the
+        call ends at once with `RequestCancelled`, waiting neither for the lane nor for the work, which sees it."""
+        outside = cancel is not None
+        cancel, started = cancel if outside else Gio.Cancellable(), threading.Event()
+
+        def begun(cancel):
+            started.set()
+            return work(cancel)
+        lanes = self._needs_context().services.discovery
+        future = lanes.submit(lane or host_key(connection), begun, cancel)
+        if not outside:
+            if not started.wait(HOST_SECONDS) and future.cancel():
+                raise HostTimedOutError(_('The host did not answer within {0} seconds.').format(round(HOST_SECONDS)),
+                                        {'seconds': HOST_SECONDS})
+            return wait_for(future, HOST_SECONDS if seconds is None else seconds, cancel)
+        waited = time.monotonic() + HOST_SECONDS
+        while not started.wait(CANCEL_POLL):
+            if cancel.is_cancelled() and future.cancel():
+                raise RequestCancelled(_('Operation stopped'))
+            if time.monotonic() >= waited and future.cancel():
+                raise HostTimedOutError(_('The host did not answer within {0} seconds.').format(round(HOST_SECONDS)),
+                                        {'seconds': HOST_SECONDS})
+        end = time.monotonic() + (HOST_SECONDS if seconds is None else seconds)
+        while not future.done():
+            if cancel.is_cancelled():
+                raise RequestCancelled(_('Operation stopped'))
+            if time.monotonic() >= end:
+                break
+            concurrent.futures.wait([future], CANCEL_POLL)
+        if cancel.is_cancelled():  # the work saw it first and ended
+            raise RequestCancelled(_('Operation stopped'))
+        return wait_for(future, max(0.0, end - time.monotonic()), cancel)
+
+    # Reading.
+
+    def list_hosts(self, params: Any = None) -> dict:
+        """`hosts/list`: every host (`id`, `name`, `shortName`, `provider`, `url`, `isDefault`, `paid`, `hasKey`,
+        `keyForSessionOnly`), the keyring's state, and every type a host may be, in the order the editor offers."""
+        own.params('hosts/list', self._in(params or {}))
+        hosts = [self._host_record(row) for row in self.storage.get_all_hosts()]
+        return self._out({'hosts': hosts, 'keyring': self.storage.credentials.keyring,
+                          'types': [host_type(kind) for kind in PROVIDERS.values()]})
+
+    def get_host(self, params: Any) -> Optional[dict]:
+        """`hosts/get`: the host with the `capabilities` of its type, or None."""
+        params = own.params('hosts/get', self._in(params))
+        row = self.storage.get_host(params['id'])
+        return self._out(None if row is None else self._host_record(row, True))
+
+    def host_address(self, params: Any) -> dict:
+        """`hosts/address`: the host's address as it was saved, with any user and password in it: for the host
+        editor, which shows what was saved. The window's alone."""
+        params = own.params('hosts/address', self._in(params))
+        return self._out({'url': self._host_row(params['id'])['hostname']})
+
+    def test_host(self, params: Any) -> dict:
+        """`hosts/test`: whether a saved host (`id`), or one not saved (`provider`, `url`, `apiKey`), answers, with
+        what it said (`message`) or why not (`error`). Within `HOST_SECONDS`; it stores nothing."""
+        params = own.params('hosts/test', self._in(params))
+        context = self._needs_context()
+        try:
+            if 'id' in params:
+                connection = context.connection(self._host_row(params['id']))
+            else:
+                kind = provider_class(params['provider'])
+                url = validate_url(params['url'])
+                kind.check_url(url)
+                given = check_key(params['apiKey']) if params.get('apiKey') else ''
+                connection = kind(url, None, 'unsaved' if given else None, credentials=_OneKey(given),
+                                  transport=context.transport)
+            message = self.on_host(connection, lambda cancel: connection.probe(cancellable=cancel),
+                                   lane=None if 'id' in params else UNSAVED)
+        except (HostError, HostTimedOutError, CredentialRefusedError, UnsupportedOperationError) as exc:
+            return self._out({'ok': False, 'error': exc.message})
+        except (ValueError, ProviderError, CredentialError) as exc:
+            return self._out({'ok': False, 'error': str(exc)})
+        return self._out({'ok': True, 'message': str(message)})
+
+    # Writing: on the calling thread, as the host manager's worker did, since the keyring may ask to be unlocked.
+
+    def add_host(self, params: Any) -> dict:
+        """`hosts/add`: save a host, its key in the keyring (or for this session only); the host."""
+        params = own.params('hosts/add', self._in(params))
+        self._check_short_name(params.get('shortName'), None)
+        row = self._save(None, params['name'], params['url'], params['provider'], params)
+        return self._out(self._host_record(self._extras(row['id'], params), True))
+
+    def update_host(self, params: Any) -> dict:
+        """`hosts/update`: change what is given of a host; a blank or absent `apiKey` keeps its key where its type
+        allows, `clearKey` removes it. The host."""
+        params = own.params('hosts/update', self._in(params))
+        row = self._host_row(params['id'])
+        self._check_short_name(params.get('shortName'), row['id'])
+        changing = [name for name in RECORD if name in params]
+        if changing == ['isDefault'] and params['isDefault']:
+            self.write(lambda: self.storage.set_default_host(row['id']))
+        elif changing:
+            row = self._save(row['id'], params.get('name', row['name']), params.get('url', row['hostname']),
+                             params.get('provider', row['provider'] or 'ollama'),
+                             dict(params, isDefault=params.get('isDefault', bool(row['default']))))
+        return self._out(self._host_record(self._extras(row['id'], params), True))
+
+    def delete_host(self, params: Any) -> dict:
+        """`hosts/delete`: remove a host and its key. A key the keyring will not remove keeps the host."""
+        params = own.params('hosts/delete', self._in(params))
+        if self.storage.get_host(params['id']) is None:
+            return self._out({'deleted': False})
+        try:
+            self.storage.delete_host(params['id'])
+        except CredentialError as exc:
+            raise CredentialRefusedError(str(exc)) from None
+        return self._out({'deleted': True})
+
+    def _save(self, host_id, name, url, provider, params) -> dict:
+        try:
+            return self.storage.save_host(name, url, params.get('isDefault', False), host_id=host_id,
+                                          provider=provider, api_key=params.get('apiKey', ''),
+                                          session_only=params.get('sessionOnly', False),
+                                          clear_key=params.get('clearKey', False))
+        except CredentialError as exc:
+            raise CredentialRefusedError(str(exc)) from None
+        except (ValueError, ProviderError) as exc:
+            if host_id is not None and self.storage.get_host(host_id) is None:
+                raise HostNotFoundError(str(exc), {'id': host_id}) from None
+            raise invalid(str(exc)) from None
+
+    def _check_short_name(self, name, host_id):
+        if name is None:
+            return
+        if len(name) > SHORT_NAME_LENGTH or not SHORT_NAME.fullmatch(name):
+            raise invalid(_('A short name may hold only lowercase letters, digits and hyphens.'), ('shortName',))
+        holder = self.settings_store.host_by_short_name(name)
+        if holder is not None and holder != host_id:
+            raise invalid(_('Another host already has the short name {name}.').format(name=name), ('shortName',))
+
+    def _extras(self, host_id, params) -> dict:
+        """Set the host's short name and whether it is paid, on the writer; its row."""
+        settings = self.settings_store
+        try:
+            if 'shortName' in params:
+                self.write(lambda: settings.set_short_name(host_id, params['shortName']))
+            if 'paid' in params:
+                self.write(lambda: settings.set_paid(host_id, params['paid']))
+        except SettingRefused as exc:
+            raise invalid(str(exc), ('shortName',)) from None
+        except KeyError:
+            raise HostNotFoundError(_('This host was removed.'), {'id': host_id}) from None
+        return self._host_row(host_id)
+
+    def _hosts_changed(self, host_id=None):
+        """The store's hook: a host record changed, here or by a write made straight to the store."""
+        self._needs_context().services.catalog.invalidate()
+        self._changed(own.HOSTS_CHANGED, {'hostIds': [host_id] if host_id else []})

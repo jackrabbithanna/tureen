@@ -1,6 +1,7 @@
-"""Shared clipboard and nonblocking feedback actions."""
+"""Shared clipboard and nonblocking feedback actions, and a window's or dialog's jobs ended with it."""
 from gettext import gettext as _
-from gi.repository import Adw
+import weakref
+from gi.repository import Adw, Gio, GLib
 
 
 def toast(widget, message):
@@ -13,3 +14,32 @@ def toast(widget, message):
 def copy_text(widget, text):
     widget.get_clipboard().set(text)
     toast(widget, _('Copied'))
+
+
+class ViewRequests:
+    """Cancel a window's or dialog's jobs and suppress deliveries after it closes."""
+    def __init__(self, window):
+        self.closed = False
+        self._cancellables = weakref.WeakSet()
+        window.connect('closed' if isinstance(window, Adw.Dialog) else 'close-request', self.close)
+        window.connect('destroy', self.close)
+
+    def new_cancel(self):
+        cancel = Gio.Cancellable()
+        self._cancellables.add(cancel)
+        if self.closed:
+            cancel.cancel()
+        return cancel
+
+    def close(self, *args):
+        self.closed = True
+        for cancel in list(self._cancellables):
+            cancel.cancel()
+        return False
+
+    def deliver(self, fn, *args, cancellable=None):
+        def dispatch():
+            if not self.closed and (cancellable is None or not cancellable.is_cancelled()):
+                fn(*args)
+            return False
+        GLib.idle_add(dispatch)

@@ -1,10 +1,11 @@
-"""The images of a decision: read once and kept small, shown at a bounded size, and made PNG for a host that asks."""
+"""The images of a decision: read once and kept small, and shown at a bounded size."""
 import base64
 import hashlib
 from collections import OrderedDict
 from dataclasses import dataclass
 from gi.repository import Gdk, GLib, GObject, Gtk
-from ..providers.systemone import bare, image_kind
+from ..image_files import reduced
+from ..providers.systemone import bare
 
 # The longest side kept of an image that is shown, in pixels; twice what the largest view of one asks for.
 KEPT_SIDE = 960
@@ -48,43 +49,17 @@ class Bounded(GObject.Object, Gdk.Paintable):
         self.texture.snapshot(snapshot, width, height)
 
 
-def texture_of(image):
-    """The texture of an image given as base64; raises ValueError or GLib.Error for one that cannot be read."""
-    return Gdk.Texture.new_from_bytes(GLib.Bytes.new(base64.b64decode(bare(image))))
+def load(image, done, submit=None, read=None):
+    """Hand `done` the Seen of an image, or None for one that cannot be read.
 
-
-def reduced(texture, side=KEPT_SIDE):
-    """The texture, or a copy no longer than `side` on its longer side."""
-    width, height = texture.get_width(), texture.get_height()
-    scale = side / max(width, height)
-    if scale >= 1:
-        return texture
-    try:
-        import cairo
-    except ImportError:
-        return texture
-    downloader = Gdk.TextureDownloader.new(texture)
-    downloader.set_format(Gdk.MemoryFormat.B8G8R8A8_PREMULTIPLIED)
-    data, stride = downloader.download_bytes()
-    source = cairo.ImageSurface.create_for_data(bytearray(data.get_data()), cairo.FORMAT_ARGB32, width, height, stride)
-    small = cairo.ImageSurface(cairo.FORMAT_ARGB32, max(1, round(width * scale)), max(1, round(height * scale)))
-    context = cairo.Context(small)
-    context.scale(small.get_width() / width, small.get_height() / height)
-    context.set_source_surface(source)
-    context.get_source().set_filter(cairo.FILTER_GOOD)
-    context.paint()
-    small.flush()
-    return Gdk.MemoryTexture.new(small.get_width(), small.get_height(), Gdk.MemoryFormat.B8G8R8A8_PREMULTIPLIED,
-                                 GLib.Bytes.new(bytes(small.get_data())), small.get_stride())
-
-
-def load(image, done, submit=None):
-    """Hand `done` the Seen of a base64 image, or None for one that cannot be read.
+    `image` is the image as base64; or, with `read`, a name for it (an artifact's id), and `read()` returns its
+    bytes, raising for bytes that cannot be had. Only the reduced texture is kept, never the bytes; a read that
+    raised is not kept either, so the next load of the name reads again.
 
     Call on the main context. With `submit` the image is read on a worker and
     `done` is called later; an image read lately is handed over at once.
     """
-    key = hashlib.blake2b(image.encode(), digest_size=16).digest()
+    key = hashlib.blake2b((image if read is None else 'read:' + image).encode(), digest_size=16).digest()
     if key in _seen:
         _seen.move_to_end(key)
         done(_seen[key])
@@ -94,28 +69,37 @@ def load(image, done, submit=None):
         return
     _waiting[key] = [done]
 
-    def read():
+    def made():
+        """(seen, whether it may be kept)."""
         try:
-            texture = texture_of(image)
-            return Seen(reduced(texture), texture.get_width(), texture.get_height())
+            data = base64.b64decode(bare(image)) if read is None else read()
+        except Exception:
+            # Base64 that is not is so for good; bytes that could not be had now may be had later.
+            return None, read is None
+        try:
+            texture = Gdk.Texture.new_from_bytes(GLib.Bytes.new(data))
         except (ValueError, GLib.Error):
-            return None
+            return None, True
+        return Seen(reduced(texture, KEPT_SIDE), texture.get_width(), texture.get_height()), True
 
-    def ready(seen):
-        _seen[key] = seen
-        while len(_seen) > RECENT:
-            _seen.popitem(last=False)
+    def ready(outcome):
+        seen, kept = outcome
+        if kept:
+            _seen[key] = seen
+            while len(_seen) > RECENT:
+                _seen.popitem(last=False)
         for waiting in _waiting.pop(key):
             waiting(seen)
         return False
     if submit:
-        submit(lambda: GLib.idle_add(ready, read()))
+        submit(lambda: GLib.idle_add(ready, made()))
     else:
-        ready(read())
+        ready(made())
 
 
-def thumbnail(image, label, submit=None):
-    """A small picture of a base64 image, empty until it is read and for good if it cannot be."""
+def thumbnail(image, label, submit=None, read=None):
+    """A small picture of an image (base64, or a name and its `read`, as `load` takes them), empty until it is
+    read and for good if it cannot be."""
     picture = Gtk.Picture(can_shrink=False, halign=Gtk.Align.START, valign=Gtk.Align.START, alternative_text=label,
                           visible=False)
 
@@ -123,18 +107,5 @@ def thumbnail(image, label, submit=None):
         if seen:
             picture.set_paintable(Bounded(seen.texture, THUMBNAIL))
             picture.set_visible(True)
-    load(image, show, submit)
+    load(image, show, submit, read)
     return picture
-
-
-def to_png(image):
-    """A base64 image as PNG; one that cannot be read is returned as it is, for the server to refuse."""
-    try:
-        return base64.b64encode(texture_of(image).save_to_png_bytes().get_data()).decode('ascii')
-    except (ValueError, GLib.Error):
-        return image
-
-
-def in_formats(images, formats):
-    """The images, each made PNG unless it is already in one of the named `formats`. Safe on a worker."""
-    return [image if image_kind(image) in formats else to_png(image) for image in images]

@@ -55,19 +55,24 @@ def legacy_database(path, dimensions=2, raw=None):
         db.knowledge.finish_knowledge_index(id, status)
     options = {'knowledge': {'config_id': config['id'], 'selection': {'complete': ['complete-chunk']}},
                'tools_text': '[]', 'temperature': .2}
-    db.chats.create_chat('old', 'Keep chat', 1, 2, 'chat-model')
-    db.chats.update_chat('old', 'chat-model', options, None, None, 2)
     messages = [dict(role='assistant', content='Saved answer [S1]', response_metadata={'retrieval': {'hits': [{'text': doc['text']}]}}),
                 dict(role='assistant', content='', tool_calls=[{'function': {'name': 'read_file', 'arguments': {'path': 'test'}}}]),
                 dict(role='tool', content='saved result', tool_name='read_file')]
     with db._get_conn() as conn:
+        conn.execute("INSERT INTO chats(id,title,created_at,updated_at,model,options) VALUES ('old','Keep chat',1,2,'chat-model',?)",
+                     (json.dumps(options),))
         for i, m in enumerate(messages):
             conn.execute('INSERT INTO messages(chat_id,order_index,role,content,response_metadata,tool_calls,tool_name) VALUES (?,?,?,?,?,?,?)',
                 ('old', i, m['role'], m['content'], json.dumps(m['response_metadata']) if 'response_metadata' in m else None,
                  json.dumps(m['tool_calls']) if 'tool_calls' in m else None, m.get('tool_name')))
         conn.commit()
-    return db, config, dict(id='old', title='Keep chat', created_at=1, updated_at=2, model='chat-model',
-        options=options, system=None, host=None, is_pinned=False, kind='chat', messages=messages)
+    return db, config, [('Keep chat', json.dumps(options)), [(m['role'], m['content']) for m in messages]]
+
+
+def old_chat(conn):
+    """The title and options of the chat `legacy_database` saved, and its messages' roles and words."""
+    return [conn.execute("SELECT title, options FROM chats WHERE id='old'").fetchone(),
+            conn.execute("SELECT role, content FROM messages WHERE chat_id='old' ORDER BY order_index").fetchall()]
 
 
 class VectorStorageTests(unittest.TestCase):
@@ -86,19 +91,21 @@ class VectorStorageTests(unittest.TestCase):
         wal.commit()
         progress = []
         upgraded = DatabaseManager(str(self.path), progress=progress.append)
-        self.assertEqual(upgraded.chats.get_chat('old'), chat)
         self.assertEqual(upgraded.knowledge.knowledge_vector('complete-chunk'), vector_blob([1, 0]))
         self.assertEqual(upgraded.knowledge.knowledge_vector('partial-chunk'), vector_blob([1, 0]))
         self.assertEqual({i['status'] for i in upgraded.knowledge.knowledge_indexes()}, {'complete', 'interrupted'})
         self.assertEqual(upgraded.knowledge.embedding_config(config['id']), config)
         with upgraded._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 16)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 25)
+            # The old chat is in the backup only (test_upgrade).
+            self.assertIsNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='chats'").fetchone())
             self.assertNotIn('vector', [r['name'] for r in conn.execute('PRAGMA table_info(knowledge_chunks)')])
             self.assertEqual(conn.execute(f'SELECT count(*) FROM {vector_table(config["id"])}').fetchone()[0], 2)
         with sqlite3.connect(upgraded.backup_path) as backup:
             self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 6)
             self.assertEqual(backup.execute("SELECT name FROM hosts WHERE id='wal-host'").fetchone()[0], 'Saved in WAL')
             self.assertEqual(backup.execute('SELECT vector FROM knowledge_chunks LIMIT 1').fetchone()[0], vector_blob([1, 0]))
+            self.assertEqual(old_chat(backup), chat)
         self.assertTrue(progress)
         self.assertIsNone(DatabaseManager(str(self.path)).backup_path)
         hits = upgraded.knowledge.search_knowledge(config['id'], {'complete': None}, [1, 0])
@@ -117,7 +124,8 @@ class VectorStorageTests(unittest.TestCase):
             self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 6)
             self.assertEqual(conn.execute('SELECT vector FROM knowledge_chunks LIMIT 1').fetchone()[0], vector_blob([1, 0]))
             self.assertEqual(conn.execute("SELECT name FROM sqlite_master WHERE name LIKE 'knowledge_vec_%'").fetchall(), [])
-        self.assertEqual(DatabaseManager(str(self.path)).chats.get_chat('old'), chat)
+            self.assertEqual(old_chat(conn), chat)
+        self.assertEqual(DatabaseManager(str(self.path)).knowledge.knowledge_vector('complete-chunk'), vector_blob([1, 0]))
 
     def test_backup_failure_and_future_version_do_not_change_the_database(self):
         old, config, chat = legacy_database(self.path)

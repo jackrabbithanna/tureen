@@ -3,21 +3,21 @@ from gettext import gettext as _
 from collections import deque
 import time
 from gi.repository import Gtk, Adw, Gio, GLib, Gdk, Pango
-from ..history import CATEGORIES, category
-from ..session import display_chat_title
+from ..history import CATEGORIES
+from ..history import display_chat_title
 
 
 ICONS = dict(drafts='tureen-draft-symbolic', pinned='pin-active-symbolic',
              chat='tureen-chats-symbolic', comparison='tureen-comparison-symbolic',
-             model_conversation='tureen-model-conversation-symbolic', decision='tureen-decision-symbolic',
-             image='tureen-image-symbolic')
+             conversation='tureen-model-conversation-symbolic', decision='tureen-decision-symbolic',
+             image='tureen-image-symbolic', agent='tureen-conductor-symbolic')
 
 
 class HistorySidebar:
     """The sidebar of one window section, listing that section's drafts and sessions."""
 
     def __init__(self, window, section):
-        self.window, self.storage, self.sidebar = window, window.storage, section.sidebar
+        self.window, self.sidebar = window, section.sidebar
         self.section_widgets = section
         self.kinds, self.modes = section.kind.kinds, section.kind.modes
         self.categories = ('drafts', 'pinned', *self.kinds)
@@ -61,9 +61,10 @@ class HistorySidebar:
             child=Gtk.ScrolledWindow(child=self.suggestion_list, hscrollbar_policy=Gtk.PolicyType.NEVER,
                 max_content_height=280, propagate_natural_height=True))
         titles = dict(zip(CATEGORIES, (_('Drafts'), _('Pinned'), _('Recent chats'), _('Recent comparisons'),
-                  _('Recent model conversations'), _('Recent decisions'), _('Recent images'))))
+                  _('Recent model conversations'), _('Recent decisions'), _('Recent images'), _('Recent agent runs'))))
         attrs = dict(zip(CATEGORIES[2:], ('recent_chats_section', 'recent_comparisons_section',
-                 'recent_model_conversations_section', 'recent_decisions_section', 'recent_images_section')))
+                 'recent_model_conversations_section', 'recent_decisions_section', 'recent_images_section',
+                 'recent_agent_runs_section')))
         if section.name == 'chats':
             # Each section has its own drafts and pinned groups; the window names the chats one.
             attrs.update(drafts='drafts_section', pinned='pinned_section')
@@ -132,9 +133,11 @@ class HistorySidebar:
             return False
         self._needs_reload = False
         self._inflight += 1
+        engine = self.window.context.engine
+        asked = {'query': query, 'expanded': sorted(expanded), 'kinds': list(self.kinds), 'modes': list(self.modes)}
         def read():
             try:
-                result, error = self.storage.sidebar_snapshot(query, expanded, self.kinds, self.modes), None
+                result, error = engine.sessions_overview(asked), None
             except Exception as exc:
                 result, error = None, str(exc)
             GLib.idle_add(deliver, result, error)
@@ -157,8 +160,9 @@ class HistorySidebar:
     def _apply(self, result, query, expanded, generation):
         self.placeholder.set_title(_('No matching conversations') if query.strip() else self.empty_title)
         self._set_suggestions(result['suggestions'], query)
-        groups = {key: rows if key in expanded else rows[:5] for key, rows in result['groups'].items()}
-        wanted_chats = {row['id'] for key, rows in groups.items() if key != 'drafts' for row in rows}
+        sections = {section['name']: section for section in result['sections']}
+        groups = {key: section['items'] for key, section in sections.items()}
+        wanted_chats = {row['contextId'] for key, rows in groups.items() if key != 'drafts' for row in rows}
         wanted_drafts = {row['id'] for row in groups['drafts']}
         jobs = deque()
         for id in list(self.chat_rows):
@@ -171,7 +175,7 @@ class HistorySidebar:
             for position, row in enumerate(groups[key]):
                 jobs.append(lambda key=key, row=row, position=position: self._upsert(key, row, position, query))
             jobs.append(lambda key=key: self._place_footer(key, bool(groups[key]) and
-                (key in expanded or len(result['groups'][key]) > 5)))
+                (key in expanded or sections[key]['more'])))
         # AdwSidebar virtualizes rows. Batch item/menu construction as well so
         # expanding a large archive does not block streaming or keyboard input.
         def drain():
@@ -199,43 +203,37 @@ class HistorySidebar:
 
     def _upsert(self, key, row, position, query):
         rows = self.draft_rows if key == 'drafts' else self.chat_rows
-        item = rows.get(row['id'])
+        id = row['id'] if key == 'drafts' else row['contextId']
+        item = rows.get(id)
         if item is None:
             item = Adw.SidebarItem(icon_name=ICONS[key])
-            rows[row['id']] = item
+            rows[id] = item
             if key == 'drafts':
-                item.draft_id = row['id']
-                item.chat_id = row['chat_id']
+                item.draft_id = id
+                item.chat_id = row.get('contextId')
                 item.is_pinned = False
             else:
-                item.chat_id = row['id']
+                item.chat_id = id
                 item.actions_menu = Gio.Menu()
                 item.actions_button = Gtk.MenuButton(icon_name='view-more-symbolic',
                     menu_model=item.actions_menu, tooltip_text=_('Chat actions'), css_classes=['flat'])
                 item.set_suffix(item.actions_button)
         if key != 'drafts':
-            pinned = bool(row.get('is_pinned'))
+            pinned = row['isPinned']
             if not hasattr(item, 'is_pinned') or pinned != item.is_pinned:
                 item.is_pinned = pinned
                 self.window._fill_history_menu(item.actions_menu, item)
-        item.match_uid = row.get('match_uid')
+        item.match_uid = row.get('matchId')
         item.set_title((row['title'] or _('Draft')) if key == 'drafts' else display_chat_title(row['title']))
         item.set_subtitle(row.get('snippet') if query.strip() and item.match_uid else None)
-        item.set_tooltip(row.get('snippet') or item.get_title())
+        # A sidebar item's tooltip is markup; a title and a snippet are the user's or a model's words.
+        item.set_tooltip(GLib.markup_escape_text(row.get('snippet') or item.get_title()))
         item.set_icon_name(ICONS[key])
         section = self.sections[key]
         if item.get_section() != section or item.get_section_index() != position:
             if item.get_section():
                 item.get_section().remove(item)
             section.insert(item, position)
-
-    def add_chat(self, chat):
-        # New tabs enter the same limited, sorted query as all other records.
-        self.invalidate()
-        self.storage.after_pending_writes(self.reload)
-
-    def section(self, chat):
-        return self.sections[category(chat)]
 
     @staticmethod
     def _remove(rows, id):
@@ -253,7 +251,8 @@ class HistorySidebar:
             row = Gtk.ListBoxRow(focusable=False)
             row.title = suggestion['title']
             content = Gtk.Box(spacing=8, margin_start=8, margin_end=8, margin_top=8, margin_bottom=8)
-            content.append(Gtk.Image(icon_name=ICONS[category(suggestion)]))
+            kind = suggestion['kind']
+            content.append(Gtk.Image(icon_name=ICONS['pinned' if suggestion['isPinned'] and kind != 'drafts' else kind]))
             content.append(Gtk.Label(label=row.title, xalign=0, ellipsize=Pango.EllipsizeMode.END, max_width_chars=24, hexpand=True))
             row.set_child(content)
             row.set_tooltip_text(row.title)

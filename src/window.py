@@ -18,12 +18,43 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 from gettext import gettext as _
+import logging
+import time
+from datetime import datetime, timezone
 from gi.repository import Adw, Gtk, Gio, GLib, Gdk, GObject
-from .tab import GenerationTab
 from collections import ChainMap
-from .session import ChatStrategy, display_chat_title
+from .drafts import read_draft, writing
+from .engine.errors import InvalidParamsError, SessionNotFoundError
+from .history import display_chat_title, is_activity, is_listed
 from .host_manager import HostManagerDialog
 from .model_manager import ModelManagerDialog
+from .preferences import PreferencesDialog
+
+log = logging.getLogger(__name__)
+# How long a quit waits for the calls asked of the engine (a read of a server is not waited for), and for the runs
+# Stop and Quit stops.
+QUIT_SECONDS = 10.0
+STOP_SECONDS = 15.0
+
+
+def tab_session(session, match_uid=None):
+    """A listed session's record (`sessions/get`) as its tab opens it, with the message a search found."""
+    return dict(id=session['contextId'], kind=session['kind'], title=session['title'],
+                is_pinned=session['isPinned'], settings=session['settings'], match_uid=match_uid)
+
+
+def delete_question(title, confirmed):
+    """The question a session's delete asks first, the history's and the Activity window's: `confirmed()` once
+    Delete is chosen. Its title, or the word for one, names it."""
+    dialog = Adw.AlertDialog(heading=_('Delete Conversation?'),
+                             body=_('Permanently delete “{0}” and its messages?').format(title or _('Conversation')))
+    dialog.add_response('cancel', _('Cancel'))
+    dialog.add_response('delete', _('Delete'))
+    dialog.set_response_appearance('delete', Adw.ResponseAppearance.DESTRUCTIVE)
+    dialog.set_default_response('cancel')
+    dialog.set_close_response('cancel')
+    dialog.connect('response', lambda d, choice: confirmed() if choice == 'delete' else None)
+    return dialog
 
 
 @Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/window.ui')
@@ -41,10 +72,10 @@ class TureenWindow(Adw.ApplicationWindow):
         self.set_content(self.toast_overlay)
         icon_theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
         icon_theme.add_resource_path('/io/github/jackrabbithanna/Tureen/icons')
+        # The window's engine and what it holds of it (`window_context`): a client of the daemon, which closing
+        # the window lets go of.
         self.context = context
-        self.storage = context.storage
-        self.storage.on_error = self._on_save_error
-        # Chats, decisions, and images each have a section: its own sidebar and tabs.
+        # Chats, decisions, images and agents each have a section: its own sidebar and tabs.
         from .widgets.workspace_section import KINDS, WorkspaceSection
         self.sections = {}
         for kind in KINDS:
@@ -55,15 +86,39 @@ class TureenWindow(Adw.ApplicationWindow):
         chats = self.sections['chats']
         # The chats section, by the names the window had before there were several.
         self.tab_view, self.history_sidebar, self.split_view = chats.tab_view, chats.sidebar, chats.split_view
+        self._restore_state()
         from .widgets.knowledge_view import KnowledgeView
         self.knowledge_view = KnowledgeView(self.context)
         self.section_stack.add_titled_with_icon(self.knowledge_view, 'knowledge', _('Knowledge'), 'folder-documents-symbolic')
-        self.context.knowledge.listeners.append(self._knowledge_changed)
+        self.context.directory.connect('knowledge', self._knowledge_changed)
+        self.context.directory.connect('hosts', self.on_hosts_changed)
+        self.context.directory.connect('storage', self._storage_noticed)
         self._shutting_down = False
+        self._stop_runs = False
+        self._runs_question = None
+        # The quit: since when it waits for the calls asked, whether it is certain (nothing more to save), the runs
+        # it asked to stop, and the user's Quit Anyway when what is unsaved cannot be saved.
+        self._waited_since = 0.0
+        self._certain = False
+        self._stopped_runs = []
+        self._quit_anyway = False
+        # A write the engine's store could not make, told by its notice or read as the window attached: every later
+        # one waits for Retry, which asks the engine to make them and waits for its answer.
+        self._store_error = None
+        self._store_retrying = False
+        self._store_retries = 0  # how many times Retry has asked the engine: a notice read across one is stale
+        # Whether a quit has asked the engine if a write is held: None not yet, False asking, True none is.
+        self._store_asked = None
         self._allow_close = False
-        self._cleanup_future = None
+        self._drafts_flushed = False
         self._save_error_dialog = None
+        # Writes that failed, made again on Retry: drafts (open tabs' and closed ones'), and the history's calls.
+        self._failed_drafts = set()
+        self._failed_calls = []
         self.model_managers = []
+        self.preferences = None
+        # The Activity window, while it is open: one at a time.
+        self.activity = None
         from .widgets.history_sidebar import HistorySidebar
         self._sidebar_menu = Gio.Menu()
         for section in self.sections.values():
@@ -73,6 +128,9 @@ class TureenWindow(Adw.ApplicationWindow):
             section.sidebar.connect('activated', self.on_history_activated)
             section.tab_view.connect('notify::selected-page', lambda *args, s=section: self.on_tab_switched(s))
             section.tab_view.connect('close-page', self._on_close_page)
+        # The recipes, under the Agents section's history.
+        from .widgets.recipe_list import RecipeList
+        self.recipes = RecipeList(self, self.sections['agents'])
         # Every section's rows, for the actions on a session wherever it is listed.
         self.chat_rows = ChainMap(*(section.history.chat_rows for section in self.sections.values()))
         self.draft_rows = ChainMap(*(section.history.draft_rows for section in self.sections.values()))
@@ -81,8 +139,45 @@ class TureenWindow(Adw.ApplicationWindow):
         self._setup_actions()
         self.connect('close-request', self.on_close_request)
         self.load_css()
+        from .window_link import WindowLink
+        from .window_notices import WindowNotices
+        # The desktop's notifications of runs that wait or end, told by the link of each run that moves.
+        self.notices = WindowNotices(self)
+        # Another client's changes to the sessions, and a lost connection to the engine.
+        self.link = WindowLink(self)
         self.load_history_sidebar()
         self.new_chat_tab()
+
+    def _restore_state(self):
+        """Open at the saved size and keep it saved. The sections' sidebars are one to the user: shown or
+        hidden together, and only while the window is wide; a narrow window hiding them is not the user's choice."""
+        from .window_state import WINDOW_KEYS, window_settings
+        self.settings = window_settings()
+        if self.settings is not None:
+            # GTK keeps the default size as the size the window has when it is not maximized.
+            for key, name in WINDOW_KEYS:
+                self.settings.bind(key, self, name, Gio.SettingsBindFlags.DEFAULT)
+        self._sidebar_shown = self.settings.get_boolean('sidebar-shown') if self.settings is not None else True
+        for section in self.sections.values():
+            # Pinned, so that the split view never shows or hides its sidebar on its own when it collapses.
+            section.split_view.set_pin_sidebar(True)
+            section.split_view.connect('notify::show-sidebar', self._sidebar_toggled)
+            section.split_view.connect('notify::collapsed', lambda *args: self._place_sidebars())
+        self._place_sidebars()
+
+    def _place_sidebars(self):
+        for section in self.sections.values():
+            section.split_view.set_show_sidebar(self._sidebar_shown and not section.split_view.get_collapsed())
+
+    def _sidebar_toggled(self, split_view, pspec):
+        # Over a collapsed window the sidebar is an overlay, opened and closed for the moment.
+        shown = split_view.get_show_sidebar()
+        if split_view.get_collapsed() or shown == self._sidebar_shown:
+            return
+        self._sidebar_shown = shown
+        if self.settings is not None:
+            self.settings.set_boolean('sidebar-shown', shown)
+        self._place_sidebars()
 
     def tabs(self):
         """The tabs of every section."""
@@ -107,18 +202,50 @@ class TureenWindow(Adw.ApplicationWindow):
         return True
 
     def request_shutdown(self):
+        """Quit. Runs working carry on in the daemon after the window closes (PM7): asked first, with an offer to
+        stop them instead; runs waiting for an answer keep waiting, which the question says. Where the engine is
+        in process its runs end with it, as they always did. Asked once: a second Ctrl+Q leaves the question open."""
+        if self._shutting_down or self._runs_question is not None:
+            return
+        working, waiting = self.working_runs(), self.waiting_runs()
+        if (working or waiting) and self.context.runs_outlive and self.link.lost is None:
+            from .window_link import ask_about_runs
+            self._runs_question = ask_about_runs(self, self._shut_down, bool(working), bool(waiting))
+            self._runs_question.connect('closed', lambda *args: setattr(self, '_runs_question', None))
+            return
+        self._shut_down(False)
+
+    def working_runs(self):
+        """The runs this window's tabs show working, by their ids. A tab of single responses has none that stays:
+        its session goes as it quits."""
+        return [task_id for tab in self.tabs() if getattr(tab, 'mode', 'chat') != 'generate'
+                for task_id in tab.working_runs()]
+
+    def waiting_runs(self):
+        """The runs this window's tabs show waiting for an answer, which wait on, stored, after the window."""
+        return [task_id for tab in self.tabs() if getattr(tab, 'mode', 'chat') != 'generate'
+                for task_id in getattr(tab, 'waiting_runs', list)()]
+
+    def _shut_down(self, stop_runs):
         if self._shutting_down:
             return
         self._shutting_down = True
+        self._stop_runs = stop_runs
+        self._store_asked = None
+        self._waited_since = time.monotonic()
+        if stop_runs:
+            self._stopped_runs = self.working_runs()
+            self.link.stop_runs(self._stopped_runs)
         for section in self.sections.values():
             section.history.invalidate()
             section.history.popover.popdown()
             section.set_sensitive(False)
+        self.recipes.close()
         self.knowledge_view.set_sensitive(False)
         self.knowledge_view.close_dialogs()
-        self.context.cancel_requests()
+        keep_runs = self.context.runs_outlive and not stop_runs
         for tab in self.tabs():
-            tab.prepare_shutdown()
+            tab.prepare_shutdown(keep_runs=keep_runs)
         for window in list(Gtk.Window.list_toplevels()):
             parent = window.get_transient_for()
             while parent is not None and parent is not self:
@@ -130,50 +257,220 @@ class TureenWindow(Adw.ApplicationWindow):
         for dialog in [dialogs.get_item(i) for i in range(dialogs.get_n_items())]:
             if hasattr(dialog, 'requests'):
                 dialog.force_close()
+        if self.preferences is not None:
+            self.preferences.force_close()
+        if self.activity is not None:
+            self.activity.close()
         GLib.timeout_add(50, self._poll_shutdown)
+
+    def _calls_made(self):
+        """Whether the calls asked of the engine are made, or the quit has waited for them as long as it waits:
+        `STOP_SECONDS` while runs are being stopped, `QUIT_SECONDS` otherwise. Reads of a server are not waited for."""
+        if self.context.idle:
+            return True
+        return time.monotonic() - self._waited_since >= (STOP_SECONDS if self._stop_runs else QUIT_SECONDS)
 
     def _poll_shutdown(self):
         if not self._shutting_down:
             return False
-        if (not self.context.idle or any(tab.request or tab.chat_input.pending_imports for tab in self.tabs())):
+        if any(self._holds_quit(tab) for tab in self.tabs()):
             return True
-        if self.storage.writer.error is not None:
-            self._on_save_error(self.storage.writer.error)
+        if self._save_error_dialog is not None or self.link.retrying or self._store_retrying:
             return True
-        if self._cleanup_future is None:
+        if not self._certain and not self._calls_made():
+            return True
+        if self._store_error is not None and not self._quit_anyway:
+            self._on_save_error(self._store_error)
+            return True
+        if self._store_asked is not True and not self._quit_anyway and self.link.lost is None:
+            # A write that failed a moment ago may not have been told yet (its notice comes in its own time): the
+            # engine is asked before anything of the quit is done, so the failure is said whichever came first.
+            if self._store_asked is None:
+                self._ask_store()
+            return True
+        if not self._drafts_flushed:
             for tab in self.tabs():
                 tab.draft.flush()
-            self._cleanup_future = self.storage.cleanup_empty_chats()
-        if not self.storage.writer.idle:
+            self._drafts_flushed = True
+        # Each draft's writes are calls, answered once stored: the drafts are saved when their lanes are idle.
+        drafts = {tab.draft for tab in self.tabs()} | self._failed_drafts
+        # The settings' lane too: what Preferences wrote as it closed is stored before the engine stops.
+        if not all(draft.idle for draft in drafts) or writing():
             return True
-        self.context.shutdown()
+        # A write that failed holds the quit as a writer's error does, until Retry makes it; a draft written with no
+        # connection is one (it failed as it was asked).
+        self._failed_drafts = {draft for draft in drafts if draft.failing}
+        if (self._failed_drafts or self._failed_calls) and not self._quit_anyway:
+            failed = [draft.error for draft in self._failed_drafts if draft.error is not None]
+            self._on_save_error(failed[0] if failed else self._failed_calls[0][2])
+            return True
+        if not self._certain:
+            # The quit is certain: a tab of single responses asks for its session to go, on a worker, and the quit
+            # waits for that as for any call.
+            self._certain = True
+            self._waited_since = time.monotonic()
+            for tab in self.tabs():
+                if hasattr(tab, 'quit_for_certain'):
+                    tab.quit_for_certain()
+            return True
+        if not self._calls_made():
+            return True
+        if self._stopped_runs and not self.context.idle:
+            log.warning('Quitting before the runs asked to stop were stopped; these may still be working: %s',
+                        ', '.join(self._stopped_runs))
+        self.notices.close()
+        self.link.close()
+        self.context.close()
+        Gio.Settings.sync()
         self._allow_close = True
         self.close()
         return False
 
+    def _holds_quit(self, tab):
+        """Whether the quit waits for this tab: for files it reads, and for its run, unless the run is the
+        engine's already and carries on after the window."""
+        if tab.chat_input.pending_imports:
+            return True
+        request = tab.request
+        if request is None:
+            return False
+        return not (self.context.runs_outlive and not self._stop_runs and getattr(request, 'task_id', None))
+
+    def _storage_failed(self, message):
+        self._store_error = message
+        self._on_save_error(message)
+
+    def _storage_noticed(self, _message=None):
+        """The engine's notice that its store could not write, or a connection made again that may have missed one.
+
+        A notice and a Retry's answer come by threads of their own, so a notice may be read after the Retry that
+        made its write: shown as it came, it would hold the window and the quit for a failure that is over. So the
+        engine is asked what stands now, and the answer is dropped if a Retry was on its way or has been asked
+        since, whose own answer says what stands."""
+        if self._store_retrying or self._allow_close:
+            return
+        retries, engine = self._store_retries, self.context.engine
+
+        def work():
+            try:
+                found = engine.get_notices()
+            except Exception:
+                return  # no connection: a connection made again asks
+            GLib.idle_add(lambda: done(found) and False)
+
+        def done(found):
+            failed = found.get('storageFailed')
+            if failed and retries == self._store_retries and not self._store_retrying:
+                self._storage_failed(failed['message'])
+        self.context.services.control.submit(work)
+
+    def _ask_store(self):
+        self._store_asked = False
+        retries, engine = self._store_retries, self.context.engine
+
+        def work():
+            try:
+                found = engine.get_notices()
+            except Exception:
+                found = {}  # no answer: the quit goes on as it would have, and a lost connection is said by its own
+            GLib.idle_add(lambda: done(found) and False)
+
+        def done(found):
+            failed = found.get('storageFailed')
+            if retries != self._store_retries or self._store_retrying:
+                self._store_asked = None  # a Retry since: asked again once it is answered
+            elif failed:
+                self._store_asked = None  # asked again after the Retry this leads to
+                self._storage_failed(failed['message'])
+            else:
+                self._store_asked = True
+        try:
+            self.context.services.control.submit(work)
+        except RuntimeError:
+            self._store_asked = True  # the workers are shut down: nothing can be asked
+
+    def _retry_storage(self):
+        """Ask the engine to make again what its store could not write (whether or not this window was told it
+        failed), and wait for its answer: written, failed again (said), or still writing (asked again)."""
+        self._store_error = None
+        self._store_retrying = True
+        self._store_retries += 1
+        self._store_asked = None
+        engine = self.context.engine
+
+        def work():
+            try:
+                found = engine.retry_storage()
+            except Exception as exc:
+                found = {'written': False, 'message': str(exc) or type(exc).__name__}
+            GLib.idle_add(lambda: done(found) and False)
+
+        def done(found):
+            self._store_retrying = False
+            if found.get('message'):
+                self._storage_failed(found['message'])
+            elif not found.get('written') and self._shutting_down:
+                self._retry_storage()  # still writing: the quit waits on
+        self.context.services.control.submit(work)
+
+    def _retry_writes(self):
+        self._retry_storage()
+        calls, self._failed_calls = self._failed_calls, []
+        for call, then, _error in calls:
+            self._in_worker(call, then)
+        for draft in list(self._failed_drafts):
+            draft.retry()
+
+    def _unsaved(self):
+        """What quitting now would lose, said plainly."""
+        drafts = {draft for draft in self._failed_drafts if draft.failing}
+        drafts |= {tab.draft for tab in self.tabs() if tab.draft.dirty or tab.draft.failing}
+        lines = [_('Drafts not saved: {0}').format(len(drafts)),
+                 _('Changes not stored: {0}').format(len(self._failed_calls) + (self._store_error is not None))]
+        return '\n'.join(lines)
+
     def _on_save_error(self, error):
         if self._save_error_dialog is not None or self._allow_close:
             return
-        dialog = Adw.AlertDialog(heading=_('Changes could not be saved'),
-                                 body=_('Your unsaved changes are kept in memory. Retry saving before quitting.') + '\n\n' + str(error))
+        lost = self.link.lost is not None
+        body = _('Your unsaved changes are kept in memory. Retry saving before quitting.') + '\n\n' + str(error)
+        if lost:
+            body += '\n\n' + _('There is no connection to Tureen’s background service, so it is not known whether '
+                                'runs are still working. Retry reconnects first.')
+        offer_quit = lost and self._shutting_down and self.link.failed_once
+        if offer_quit:
+            body += '\n\n' + _('Quitting anyway loses them:') + '\n' + self._unsaved()
+        dialog = Adw.AlertDialog(heading=_('Changes could not be saved'), body=body)
         self._save_error_dialog = dialog
         dialog.add_response('keep', _('Keep Open'))
+        if offer_quit:
+            dialog.add_response('quit', _('Quit Anyway'))
+            dialog.set_response_appearance('quit', Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.add_response('retry', _('Retry'))
         dialog.set_default_response('retry')
         dialog.set_close_response('keep')
+
         def response(dialog, choice):
             self._save_error_dialog = None
             if choice == 'retry':
-                self.storage.writer.retry()
+                if self.link.lost is not None:
+                    # Attached again once, at most `window_link.RETRY_SECONDS`; the writes are made after it.
+                    self.link.attach_once(lambda attached: self._retry_writes() if attached else None)
+                else:
+                    self._retry_writes()
+            elif choice == 'quit':
+                self._quit_anyway = True
             elif self._shutting_down:
-                self._shutting_down = False
-                self._cleanup_future = None
+                self._shutting_down = self._stop_runs = self._certain = False
+                self._drafts_flushed = False
+                self._stopped_runs = []
                 for section in self.sections.values():
                     section.set_sensitive(True)
                 self.knowledge_view.set_sensitive(True)
-                self.context.resume_requests()
                 for tab in self.tabs():
                     if not tab.closing:
+                        if hasattr(tab, 'cancel_shutdown'):
+                            tab.cancel_shutdown()
                         tab.on_host_changed()
         dialog.connect('response', response)
         dialog.present(self)
@@ -184,10 +481,13 @@ class TureenWindow(Adw.ApplicationWindow):
                    ('new_model_conversation', lambda *args: self.new_model_conversation_tab()),
                    ('new_decision', lambda *args: self.new_decision_tab()),
                    ('new_image', lambda *args: self.new_image_tab()),
+                   ('new_conductor', lambda *args: self.new_conductor_tab()),
                    ('new_chat_tab', lambda *args: self.new_chat_tab()),
                    ('clear_history', self.on_clear_history),
                    ('manage_hosts', self.on_manage_hosts),
                    ('manage_models', self.on_manage_models),
+                   ('preferences', self.show_preferences),
+                   ('activity', lambda *args: self.show_activity()),
                    ('close_tab', self.close_selected_tab),
                    ('next_tab', lambda *args: self._in_section(lambda s: s.tab_view.select_next_page())),
                    ('previous_tab', lambda *args: self._in_section(lambda s: s.tab_view.select_previous_page())),
@@ -233,23 +533,54 @@ class TureenWindow(Adw.ApplicationWindow):
     def clear_history(self):
         """Delete every saved conversation and close the tabs that show one."""
         for tab in self.tabs():
-            # Every chat tab, and any other kind once it has a session: comparisons, model
-            # conversations, decisions, and images keep theirs in the chats that are deleted.
-            if isinstance(tab.strategy, ChatStrategy) or tab.strategy.chat_id is not None:
+            # Every tab with a session: chats, comparisons, model conversations, decisions, images and agent runs.
+            if tab.strategy.chat_id is not None:
                 self.close_tab(tab, delete=True)
-        self.storage.clear_all_chats()
+        engine = self.context.engine
+        # The sessions made by now, and none made after, such as the new chat below. Each is deleted by the engine,
+        # which stops its runs first.
+        until = datetime.fromtimestamp(time.time(), timezone.utc).isoformat(timespec='microseconds')
+        def clear():
+            try:
+                engine.delete_all_sessions({'until': until.replace('+00:00', 'Z')})
+            except Exception:
+                log.exception('The history could not be cleared')
+            GLib.idle_add(self._history_changed)
+        self.context.services.control.submit(clear)
         shown = self.section_stack.get_visible_child_name()
         self.new_chat_tab()
         # The new chat waits in Chats; the section the user was in stays shown.
         self.section_stack.set_visible_child_name(shown)
-        self.storage.after_pending_writes(self.load_history_sidebar)
 
     def on_manage_hosts(self, *args):
-        dialog = HostManagerDialog(self.context, on_hosts_changed_cb=self.on_hosts_changed)
+        dialog = HostManagerDialog(self.context)
         dialog.present(self)
 
+    def show_preferences(self, *args):
+        """Open Preferences, or return the one already open."""
+        if self.preferences is None:
+            self.preferences = PreferencesDialog(self.context)
+            self.preferences.connect('closed', self._forget_preferences)
+            self.preferences.present(self)
+        return self.preferences
+
+    def show_activity(self, session_id=None):
+        """Open the Activity window, or present the one open; with `session_id`, on that session's page. Returns
+        it."""
+        if self.activity is None:
+            from .activity_window import ActivityWindow
+            self.activity = ActivityWindow(self)
+        self.activity.present()
+        if session_id is not None:
+            self.activity.open_session(session_id)
+        return self.activity
+
+    def _forget_preferences(self, dialog):
+        if self.preferences is dialog:
+            self.preferences = None
+
     def on_manage_models(self, *args):
-        dialog = ModelManagerDialog(self.context, is_model_busy=self.is_model_busy)
+        dialog = ModelManagerDialog(self.context)
         self.model_managers.append(dialog)
         dialog.connect('closed', lambda *args: self._forget_manager(dialog))
         dialog.present(self)
@@ -260,28 +591,19 @@ class TureenWindow(Adw.ApplicationWindow):
             self.model_managers.remove(dialog)
         return False
 
-    def is_model_busy(self, host, model):
-        from .services import model_key
-        key = model_key(host, model)
-        if self.context.services.models.busy(host, model) or self.context.knowledge.busy(host, model):
-            return True
-        for tab in self.tabs():
-            if not tab.request:
-                continue
-            states = tab.request.states.values() if hasattr(tab.request, 'states') else [tab.request]
-            if any(model_key(state.connection, state.settings.target.model) == key for state in states):
-                return True
-        return False
-
     def _knowledge_changed(self):
         for manager in self.model_managers:
             manager.update_unload_buttons()
 
     def on_hosts_changed(self):
+        """The directory's hosts changed: by this window's host manager or Preferences, or by another client. The
+        host managers follow the directory themselves."""
         for tab in self.tabs():
             tab.update_hosts()
         for manager in self.model_managers:
             manager.update_hosts()
+        if self.preferences is not None:
+            self.preferences.hosts_changed()
         self.knowledge_view.refresh()
 
     def _add_tab(self, tab):
@@ -291,40 +613,45 @@ class TureenWindow(Adw.ApplicationWindow):
         page = section.tab_view.append(tab)
         tab.bind_property('title', page, 'title', GObject.BindingFlags.SYNC_CREATE)
         icons = dict(chat='network-server-symbolic', decision='tureen-decision-symbolic',
-                     image='tureen-image-symbolic')
+                     image='tureen-image-symbolic', agent='tureen-conductor-symbolic')
         page.set_icon(Gio.ThemedIcon.new(icons.get(tab.mode, 'edit-find-symbolic')))
         def request_changed(*args):
             page.set_loading(tab.request is not None)
             for manager in self.model_managers:
                 manager.update_unload_buttons()
         tab.connect('request-changed', request_changed)
+        tab.draft.failed = self._draft_failed
         tab.connect('chat-updated', self.on_chat_updated)
         section.tab_view.set_selected_page(page)
         return tab
 
     def new_comparison_tab(self):
         from .widgets.comparison_view import ComparisonTab
-        return self._add_tab(ComparisonTab(self.context))
+        return self._add_tab(ComparisonTab(self.context, self.context.engine))
 
     def new_model_conversation_tab(self):
         from .widgets.model_conversation_view import ModelConversationTab
-        return self._add_tab(ModelConversationTab(self.context))
+        return self._add_tab(ModelConversationTab(self.context, self.context.engine))
 
     def new_decision_tab(self):
         from .widgets.decision_view import DecisionTab
-        return self._add_tab(DecisionTab(self.context))
+        return self._add_tab(DecisionTab(self.context, self.context.engine))
 
     def new_image_tab(self):
         from .widgets.image_view import ImageTab
-        return self._add_tab(ImageTab(self.context))
+        return self._add_tab(ImageTab(self.context, self.context.engine))
+
+    def new_conductor_tab(self):
+        from .widgets.agent_view import AgentTab
+        return self._add_tab(AgentTab(self.context, self.context.engine))
 
     def new_tab(self):
-        return self._add_tab(GenerationTab(mode='generate', context=self.context))
+        from .widgets.chat_view import GenerateTab
+        return self._add_tab(GenerateTab(self.context, self.context.engine))
 
     def new_chat_tab(self):
-        chat = self.storage.create_chat()
-        self.add_history_row(chat, prepend=True)
-        return self._add_tab(GenerationTab(mode='chat', chat_id=chat['id'], context=self.context))
+        from .widgets.chat_view import ChatTab
+        return self._add_tab(ChatTab(self.context, self.context.engine))
 
     def open_chat_tab(self, chat_data):
         for tab in self.tabs():
@@ -333,18 +660,25 @@ class TureenWindow(Adw.ApplicationWindow):
                 return tab
         if chat_data.get('kind') == 'comparison':
             from .widgets.comparison_view import ComparisonTab
-            return self._add_tab(ComparisonTab(self.context, saved=chat_data))
-        if chat_data.get('kind') == 'model_conversation':
+            return self._add_tab(ComparisonTab(self.context, self.context.engine, saved=chat_data))
+        if chat_data.get('kind') == 'conversation':
             from .widgets.model_conversation_view import ModelConversationTab
-            return self._add_tab(ModelConversationTab(self.context, saved=chat_data))
+            return self._add_tab(ModelConversationTab(self.context, self.context.engine, saved=chat_data))
         if chat_data.get('kind') == 'decision':
             from .widgets.decision_view import DecisionTab
-            return self._add_tab(DecisionTab(self.context, saved=chat_data))
+            return self._add_tab(DecisionTab(self.context, self.context.engine, saved=chat_data))
         if chat_data.get('kind') == 'image':
             from .widgets.image_view import ImageTab
-            return self._add_tab(ImageTab(self.context, saved=chat_data))
-        return self._add_tab(GenerationTab(mode='chat', chat_id=chat_data['id'],
-                                           initial_history=chat_data.get('messages', []), context=self.context, chat_data=chat_data))
+            return self._add_tab(ImageTab(self.context, self.context.engine, saved=chat_data))
+        if chat_data.get('kind') == 'agent':
+            from .widgets.agent_view import AgentTab
+            return self._add_tab(AgentTab(self.context, self.context.engine, saved=chat_data))
+        from .widgets.chat_view import ChatTab
+        return self._add_tab(ChatTab(self.context, self.context.engine, saved=chat_data))
+
+    def _history_changed(self):
+        self.load_history_sidebar()
+        return False
 
     def load_history_sidebar(self):
         """Reload every section's sidebar."""
@@ -365,7 +699,9 @@ class TureenWindow(Adw.ApplicationWindow):
         self._sidebar_menu.remove_all()
         if item is None or hasattr(item, 'category_toggle'):
             return
-        if hasattr(item, 'draft_id'):
+        if hasattr(item, 'recipe_id'):
+            self.recipes.menu(item.recipe_id, self._sidebar_menu)
+        elif hasattr(item, 'draft_id'):
             for label, action in [(_('Continue'), 'draft_open'), (_('Discard Draft'), 'draft_discard')]:
                 entry = Gio.MenuItem.new(label, None)
                 entry.set_action_and_target_value('win.' + action, GLib.Variant('s', item.draft_id))
@@ -377,16 +713,42 @@ class TureenWindow(Adw.ApplicationWindow):
         self._open_history_item(self.draft_rows.get(draft_id))
 
     def discard_draft(self, draft_id):
-        for tab in self.tabs():
-            if tab.draft.id == draft_id:
-                tab.discard_draft()
-        self.storage.delete_draft(draft_id, on_done=self.load_history_sidebar)
+        opened = [tab for tab in self.tabs() if tab.draft.id == draft_id]
+        for tab in opened:
+            tab.discard_draft()
+            # On the tab's own lane: after what its discard saves (a round's typed results), as on the writer before.
+            tab.draft.delete(draft_id, then=self.load_history_sidebar)
+        if not opened:
+            engine = self.context.engine
+            self._in_worker(lambda: engine.delete_draft({'id': draft_id}), self.load_history_sidebar)
 
-    def _history_section(self, chat):
-        return self.history.section(chat)
+    def _draft_failed(self, draft, error):
+        """A draft's write failed: kept, and said, as a writer's error is; made again without asking when the
+        connection was lost, once the window has attached again."""
+        self._failed_drafts.add(draft)
+        if not self.link.connection_lost(error):
+            self._on_save_error(error)
 
-    def add_history_row(self, chat, prepend=False):
-        self.history.add_chat(chat)
+    def _in_worker(self, call, then=None):
+        """Make a call on a worker, and `then()` on the main loop once it is made. A refusal (the session is gone)
+        is logged; any other failure is said as a writer's error is, and the call made again on Retry."""
+        def work():
+            try:
+                call()
+            except (SessionNotFoundError, InvalidParamsError):
+                log.warning('A call of the history was refused', exc_info=True)
+                return
+            except Exception as exc:
+                GLib.idle_add(lambda exc=exc: failed(exc) and False)
+                return
+            if then is not None:
+                GLib.idle_add(lambda: then() and False)
+
+        def failed(error):
+            self._failed_calls.append((call, then, error))
+            if not self.link.connection_lost(error):
+                self._on_save_error(error)
+        self.context.services.control.submit(work)
 
     def _remove_history_item(self, chat_id):
         for section in self.sections.values():
@@ -404,6 +766,13 @@ class TureenWindow(Adw.ApplicationWindow):
     def _open_history_item(self, item):
         if item is None:
             return
+        if hasattr(item, 'recipe_id'):
+            # A recipe's row runs it, in an Agents tab of its own.
+            agents = self.sections['agents']
+            if agents.split_view.get_collapsed():
+                agents.split_view.set_show_sidebar(False)
+            self.recipes.run(item.recipe_id)
+            return
         section = self._listing(item)
         if hasattr(item, 'category_toggle'):
             section.history.toggle(item.category_toggle)
@@ -417,10 +786,8 @@ class TureenWindow(Adw.ApplicationWindow):
                     self.select_tab(tab)
                     return
         def read():
-            draft = self.storage.get_draft(item.draft_id) if hasattr(item, 'draft_id') else None
-            chat = self.storage.conversation_page(item.chat_id, getattr(item, 'match_uid', None)) if item.chat_id else None
-            if chat and chat.get('kind') == 'comparison':
-                chat = self.storage.export_snapshot(chat['id'])
+            draft = read_draft(self.context.engine, item.draft_id) if hasattr(item, 'draft_id') else None
+            chat = self._read_session(item.chat_id, getattr(item, 'match_uid', None)) if item.chat_id else None
             GLib.idle_add(deliver, chat, draft)
         def deliver(chat, draft):
             if self._shutting_down:
@@ -438,20 +805,59 @@ class TureenWindow(Adw.ApplicationWindow):
                         return False
                 if draft['mode'] == 'comparison':
                     from .widgets.comparison_view import ComparisonTab
-                    self._add_tab(ComparisonTab(self.context, draft=draft))
-                elif draft['mode'] == 'model_conversation':
+                    self._add_tab(ComparisonTab(self.context, self.context.engine, draft=draft))
+                elif draft['mode'] == 'conversation':
                     from .widgets.model_conversation_view import ModelConversationTab
-                    self._add_tab(ModelConversationTab(self.context, draft=draft))
+                    self._add_tab(ModelConversationTab(self.context, self.context.engine, draft=draft))
                 elif draft['mode'] == 'decision':
                     from .widgets.decision_view import DecisionTab
-                    self._add_tab(DecisionTab(self.context, draft=draft))
+                    self._add_tab(DecisionTab(self.context, self.context.engine, draft=draft))
                 elif draft['mode'] == 'image':
                     from .widgets.image_view import ImageTab
-                    self._add_tab(ImageTab(self.context, draft=draft))
+                    self._add_tab(ImageTab(self.context, self.context.engine, draft=draft))
+                elif draft['mode'] == 'agent':
+                    from .widgets.agent_view import AgentTab
+                    self._add_tab(AgentTab(self.context, self.context.engine, draft=draft))
                 else:
-                    self._add_tab(GenerationTab(mode=draft['mode'], context=self.context, draft=draft))
+                    from .widgets.chat_view import ChatTab
+                    self._add_tab(ChatTab(self.context, self.context.engine, draft=draft,
+                                          mode='generate' if draft['mode'] == 'generate' else 'chat'))
             return False
         self.context.services.control.submit(read)
+
+    def _read_session(self, chat_id, match_uid=None):
+        """A listed session as its tab opens it, with the message a search found, or None if there is none. Runs off
+        the main thread."""
+        session = self.context.engine.get_session({'contextId': chat_id})
+        return tab_session(session, match_uid) if is_listed(session) else None
+
+    def open_session(self, chat_id):
+        """Open a stored session of any kind by its id, or select its tab if it is open: the one way a link, a
+        notification's Open and the `open-session` action show a session, and all they can do. A session there is
+        none of is said in a toast, and one a command made is shown in the Activity window (`_activity_session`)."""
+        def read():
+            GLib.idle_add(deliver, self.context.engine.get_session({'contextId': chat_id}))
+        def deliver(session):
+            if self._shutting_down:
+                return False
+            if session is None:
+                self.say(_('This session does not exist'))
+            elif is_activity(session):
+                self._activity_session(session)
+            elif is_listed(session):
+                self.open_chat_tab(tab_session(session))
+            else:
+                self.say(_('This session cannot be opened'))
+            return False
+        self.context.services.control.submit(read)
+
+    def _activity_session(self, session):
+        """A session of the activity record's, a command's: the Activity window opens on it."""
+        self.show_activity(session['contextId'])
+
+    def say(self, words):
+        """A toast of plain words."""
+        self.toast_overlay.add_toast(Adw.Toast(title=words, use_markup=False))
 
     def on_tab_switched(self, section=None):
         """Select, in a section's sidebar, the session its selected tab shows."""
@@ -476,12 +882,14 @@ class TureenWindow(Adw.ApplicationWindow):
 
     def export_chat(self, chat_id, format):
         from .export import choose_export
-        choose_export(self, self.context, chat_id, format)
+        choose_export(self, self.context.engine, self.context.services.control.submit, chat_id, format)
 
     def pin_chat(self, chat_id):
         item = self.chat_rows.get(chat_id)
         if item:
-            self.storage.update_chat_pinned(chat_id, not item.is_pinned, on_done=self.load_history_sidebar)
+            engine, pinned = self.context.engine, not item.is_pinned
+            self._in_worker(lambda: engine.update_session({'contextId': chat_id, 'isPinned': pinned}),
+                            self.load_history_sidebar)
 
     def rename_chat(self, chat_id):
         item = self.chat_rows.get(chat_id)
@@ -500,21 +908,15 @@ class TureenWindow(Adw.ApplicationWindow):
                 def saved():
                     self.update_tab_title(chat_id, title)
                     self.load_history_sidebar()
-                self.storage.update_title(chat_id, title, on_done=saved)
+                engine = self.context.engine
+                self._in_worker(lambda: engine.update_session({'contextId': chat_id, 'title': title}), saved)
         dialog.connect('response', response)
         dialog.present(self)
 
     def delete_chat(self, chat_id):
         item = self.chat_rows.get(chat_id)
-        dialog = Adw.AlertDialog(heading=_('Delete Conversation?'),
-            body=_('Permanently delete “{0}” and its messages?').format(item.get_title() if item else _('Conversation')))
-        dialog.add_response('cancel', _('Cancel'))
-        dialog.add_response('delete', _('Delete'))
-        dialog.set_response_appearance('delete', Adw.ResponseAppearance.DESTRUCTIVE)
-        dialog.set_default_response('cancel')
-        dialog.set_close_response('cancel')
-        dialog.connect('response', lambda d, choice: self._delete_chat_confirmed(chat_id)
-                       if choice == 'delete' and not self._shutting_down else None)
+        dialog = delete_question(item.get_title() if item else None,
+                                 lambda: self._delete_chat_confirmed(chat_id) if not self._shutting_down else None)
         dialog.present(self)
         return dialog
 
@@ -524,8 +926,16 @@ class TureenWindow(Adw.ApplicationWindow):
         for tab in self.tabs():
             if getattr(tab.strategy, 'chat_id', None) == chat_id:
                 self.close_tab(tab, delete=True)
-        self.storage.delete_chat(chat_id, on_done=self.load_history_sidebar)
         self._remove_history_item(chat_id)
+        engine = self.context.engine
+        def delete():
+            # The engine stops the session's runs first; a tab on it closes once its follower ends.
+            try:
+                engine.delete_session({'contextId': chat_id})
+            except Exception:
+                log.exception('The session could not be deleted')
+            GLib.idle_add(self._history_changed)
+        self.context.services.control.submit(delete)
 
     def close_selected_tab(self, *args):
         section = self.visible_section()
@@ -548,12 +958,7 @@ class TureenWindow(Adw.ApplicationWindow):
         if tab.closing:
             return True
         def remove():
-            def finish():
-                view.close_page_finish(page, True)
-                self.load_history_sidebar()
-            if isinstance(tab.strategy, ChatStrategy) and not tab.strategy.deleted:
-                self.storage.cleanup_empty_chat(tab.strategy.chat_id, on_done=finish)
-            else:
-                finish()
+            view.close_page_finish(page, True)
+            self.load_history_sidebar()
         tab.close_session(remove, delete=getattr(tab.strategy, 'deleted', False))
         return True

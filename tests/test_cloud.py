@@ -3,13 +3,14 @@ import json
 import tempfile
 import unittest
 from dataclasses import replace
+from pathlib import Path
 from unittest.mock import patch
 
 from gi.repository import Adw, Gdk, Gio, Gtk
-from src import session
 from src.providers import (Capabilities, CLOUD_URL, LMStudioProvider, OllamaCloudProvider, OllamaProvider,
                            OpenAICompatibleProvider, OpenRouterProvider, PROVIDERS, ProviderError,
                            RequestCancelled, transport)
+from legacy_schema import database_at, old_host
 from provider_fixture import KEYED, OPTIONAL_KEY, OptionalKeyProvider, RequiredKeyProvider, provider_patch
 from src.providers.base import same_address
 from src.credentials import CredentialStore, CredentialError
@@ -21,6 +22,8 @@ from src.widgets.options_panel import OptionsPanel
 from src.widgets.knowledge_common import HostModels
 from test_transport import Server
 from test_ui import pump_until
+from host_kit import host_types, shown, with_engine
+import window_modes
 
 
 class FakeCredentials(CredentialStore):
@@ -139,19 +142,21 @@ class CloudStorageTests(CloudStorageFixture, unittest.TestCase):
         self.assertEqual(self.keys.saved, {})
         self.assertEqual(self.context.connection(local).url, 'http://localhost:11434')
 
-    def test_upgrade_from_v9_preserves_hosts_and_history(self):
-        host = self.storage.get_all_hosts()[0]
-        with self.storage.db._get_conn() as conn:
-            conn.execute('ALTER TABLE hosts DROP COLUMN provider')
-            conn.execute('ALTER TABLE hosts DROP COLUMN credential_id')
-            from legacy_schema import remove_workspace
-            remove_workspace(conn)
-            conn.execute('PRAGMA user_version=9')
+    def test_upgrade_from_v9_preserves_hosts(self):
+        folder = Path(self.temp.name) / 'v9'
+        folder.mkdir()
+        old = database_at(folder / 'tureen.db', 9)
+        with old._get_conn() as conn:
+            old_host(conn, 'old-host', 'Desk', is_default=True)
             conn.commit()
-        upgraded = self.open_context(FakeCredentials()).storage
-        self.assertEqual(upgraded.get_host(host['id']), host)
+        old.close()
+        context = AppContext(str(folder), credentials=FakeCredentials())
+        self.contexts.append(context)
+        upgraded = context.storage
+        self.assertEqual(upgraded.get_all_hosts(), [dict(id='old-host', name='Desk', hostname='http://localhost:11434',
+                                                         provider='ollama', credential_id=None, default=True)])
         with upgraded.db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 16)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 25)
         self.assertIsNotNone(upgraded.db.backup_path)
 
 
@@ -509,9 +514,11 @@ class CloudTransportTests(unittest.TestCase):
         self.assertEqual(self.server.server.received, [])
 
     def test_connection_is_not_serialized_into_chat_details(self):
-        from test_session import settings
-        state = session.RequestState(settings(), 'hi', connection=self.cloud)
-        rendered = json.dumps(state.api_details())
+        from src import chat_run
+        from src.records import ModelTarget, RequestSettings
+        settings = RequestSettings(ModelTarget(self.cloud.host_id, self.cloud.url, 'test'))
+        # What a turn stores of its request, and what its export says of it.
+        rendered = json.dumps([chat_run.request_record(settings), settings.api_details()])
         self.assertNotIn('test-secret', rendered)
         self.assertNotIn('key-reference', rendered)
         self.assertNotIn('credentials', rendered)
@@ -521,6 +528,7 @@ class CloudTransportTests(unittest.TestCase):
 class CloudUITests(CloudStorageFixture, unittest.TestCase):
     def setUp(self):
         super().setUp()
+        with_engine(self.context)
         self.window = Adw.Window()
         self.window.set_content(Gtk.Box())
         self.window.present()
@@ -638,7 +646,12 @@ class CloudUITests(CloudStorageFixture, unittest.TestCase):
             manager.force_close()
 
     def test_chat_and_response_tabs_use_independent_cloud_connections(self):
-        from src.tab import GenerationTab
+        from src.chat_run import ChatKind
+        from src.generate_run import GenerateKind
+        from src.widgets.chat_view import ChatTab, GenerateTab
+        engine = self.context.engine
+        for kind in (ChatKind(self.context), GenerateKind(self.context)):
+            engine.register(kind)
         first = self.cloud(is_default=True)
         second = self.storage.save_host('Second', CLOUD_URL, provider='ollama_cloud',
                                         api_key='second-secret', session_only=True)
@@ -650,26 +663,26 @@ class CloudUITests(CloudStorageFixture, unittest.TestCase):
              provider_patch('show_model', return_value={'capabilities': ['completion']}), \
              provider_patch('chat', side_effect=generate), \
              provider_patch('generate', side_effect=generate):
-            saved = self.storage.create_chat()
-            chat = GenerationTab(mode='chat', context=self.context, chat_id=saved['id'])
-            response = GenerationTab(mode='generate', context=self.context)
+            chat = ChatTab(self.context, engine)
+            response = GenerateTab(self.context, engine)
             for i, host in enumerate(response.options_panel.host_list):
                 if host['id'] == second['id']:
                     response.options_panel.host_dropdown.set_selected(i)
             pump_until(lambda: self.context.services.idle)
             for tab in (chat, response):
                 tab.chat_input.entry.set_text('hello')
-                tab.on_send_clicked()
-            pump_until(lambda: chat.request is None and response.request is None and self.context.services.idle)
-            pump_until(lambda: self.storage.writer.idle)
+                tab.chat_input.entry.emit('activate')  # Enter
+            pump_until(lambda: all(tab.sending is None and tab.request is None for tab in (chat, response))
+                       and engine.idle and self.context.services.idle and self.storage.writer.idle)
             self.assertCountEqual(received, [(first['id'], 'test-secret'), (second['id'], 'second-secret')])
-            history = json.dumps(self.storage.get_chat(saved['id']))
+            history = json.dumps([engine.read_session({'contextId': tab.session_id}) for tab in (chat, response)])
             self.assertNotIn('test-secret', history)
             self.assertNotIn('second-secret', history)
             self.assertIn('answer', history)
             for tab in (chat, response):
-                tab.chat_input.cancel_fetches()
-                tab.knowledge_control.close_dialog(dispose=True)
+                closed = []
+                tab.close_session(lambda: closed.append(True))
+                pump_until(lambda: bool(closed))
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
@@ -678,6 +691,7 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
 
     def setUp(self):
         super().setUp()
+        with_engine(self.context)
         self.window = Adw.Window()
         self.window.set_content(Gtk.Box())
         self.window.present()
@@ -696,13 +710,14 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
                     editable=dialog.hostname_entry.get_editable(), save=dialog.get_response_enabled('save'))
 
     def edit(self, manager, host=None):
-        manager.show_edit_dialog(host)
+        self.context.directory.load()  # what the store was given straight, as its notice would bring it
+        manager.show_edit_dialog(self.context.directory.host(host['id']) if host else None)
         dialog = self.window.get_visible_dialog()
         self.assertIsInstance(dialog, HostEditDialog)
         return dialog
 
     def test_fields_follow_the_selected_type(self):
-        dialog = HostEditDialog()
+        dialog = HostEditDialog(host_types())
         model = dialog.provider_dropdown.get_model()
         labels = [model.get_string(i) for i in range(model.get_n_items())]
         self.assertEqual(labels, [kind.label for kind in PROVIDERS.values()])  # In registration order.
@@ -743,13 +758,13 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
         self.assertEqual(dialog.hostname_entry.get_text(), 'http://gpu.lan:8000')
         self.assertTrue(dialog.hostname_entry.get_editable())
 
-        named = HostEditDialog()
+        named = HostEditDialog(host_types())
         self.select(named, 'ollama_cloud')
         self.assertEqual(named.name_entry.get_text(), 'Ollama Cloud')
 
     def test_existing_ollama_hosts_edit_as_before(self):
         local = self.storage.get_all_hosts()[0]
-        dialog = HostEditDialog(host=local)
+        dialog = HostEditDialog(host_types(), host=shown(local))
         self.assertEqual((dialog.provider, dialog.name_entry.get_text(), dialog.hostname_entry.get_text()),
                          ('ollama', local['name'], local['hostname']))
         self.assertEqual(self.shown(dialog), dict(key=False, link=False, remove=False, editable=True, save=True,
@@ -760,7 +775,7 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
         self.assertEqual(dialog.hostname_entry.get_text(), local['hostname'])
 
         cloud = self.cloud()
-        dialog = HostEditDialog(host=cloud)
+        dialog = HostEditDialog(host_types(), host=shown(cloud))
         self.assertEqual((dialog.provider, dialog.name_entry.get_text(), dialog.hostname_entry.get_text()),
                          ('ollama_cloud', 'Cloud', CLOUD_URL))
         self.assertEqual(self.shown(dialog), dict(key=True, link=True, remove=False, editable=False, save=True,
@@ -773,14 +788,28 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
         self.select(dialog, 'ollama_cloud')
         self.assertEqual(self.shown(dialog)['hint'], 'Leave blank to keep the existing key.')
         self.assertTrue(dialog.get_response_enabled('save'))
-        session = HostEditDialog(host=dict(cloud, credential_id=None), has_session=True)
+        session = HostEditDialog(host_types(), host=shown(dict(cloud, credential_id=None), session=True))
         self.assertTrue(session.get_response_enabled('save'))
-        self.assertFalse(HostEditDialog(host=dict(cloud, credential_id=None)).get_response_enabled('save'))
+        self.assertFalse(HostEditDialog(host_types(), host=shown(dict(cloud, credential_id=None))).get_response_enabled('save'))
+
+    def test_an_address_with_a_user_and_password_is_edited_as_it_was_saved(self):
+        host = self.storage.add_host('Guarded', 'http://planted:s3cret@127.0.0.1:9', False)
+        manager = HostManagerDialog(self.context)
+        manager.present(self.window)
+        self.context.directory.load()
+        seen = self.context.directory.host(host['id'])
+        # What the window keeps of it holds neither.
+        self.assertEqual((seen['hostname'], seen['url_has_credentials']), ('http://127.0.0.1:9', True))
+        self.assertNotIn('s3cret', json.dumps(self.context.directory.hosts))
+        manager.show_edit_dialog(seen)
+        pump_until(lambda: isinstance(self.window.get_visible_dialog(), HostEditDialog))
+        dialog = self.window.get_visible_dialog()
+        self.assertEqual(dialog.hostname_entry.get_text(), 'http://planted:s3cret@127.0.0.1:9')
 
     def test_kept_key_follows_the_type_and_the_address(self):
         keep = 'Leave blank to keep the existing key.'
         host = self.optional('test-secret')
-        dialog = HostEditDialog(host=host)
+        dialog = HostEditDialog(host_types(), host=shown(host))
         self.assertEqual(self.shown(dialog), dict(key=True, link=False, remove=True, editable=True, save=True, hint=keep))
         # Another keyed type at the same address keeps the key and demands none.
         self.select(dialog, 'required_key')
@@ -814,7 +843,7 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
 
         # Removal is offered for an optional type the key would follow the host to.
         host = self.required(host['id'])
-        dialog = HostEditDialog(host=host)
+        dialog = HostEditDialog(host_types(), host=shown(host))
         self.assertEqual(self.shown(dialog), dict(key=True, link=False, remove=False, editable=True, save=True, hint=keep))
         self.select(dialog, 'optional_key')
         self.assertEqual(self.shown(dialog), dict(key=True, link=False, remove=True, editable=True, save=True, hint=keep))
@@ -831,13 +860,13 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
         self.assertFalse(dialog.remove_key_check.get_active())
 
         # A session key counts as a stored one does; a host without a key has none to keep.
-        session = HostEditDialog(host=dict(host, provider='optional_key', credential_id=None), has_session=True)
+        session = HostEditDialog(host_types(), host=shown(dict(host, provider='optional_key', credential_id=None), session=True))
         self.select(session, 'required_key')
         self.assertEqual(self.shown(session)['hint'], keep)
         self.assertTrue(session.get_response_enabled('save'))
         session.hostname_entry.set_text(self.OTHER)
         self.assertFalse(session.get_response_enabled('save'))
-        bare = HostEditDialog(host=dict(host, provider='optional_key', credential_id=None))
+        bare = HostEditDialog(host_types(), host=shown(dict(host, provider='optional_key', credential_id=None)))
         self.select(bare, 'required_key')
         self.assertEqual(self.shown(bare), dict(key=True, link=False, remove=False, editable=True, save=False,
                                                 hint='Stored securely in your desktop keyring.'))
@@ -870,7 +899,7 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
         manager.force_close()
 
     def test_placeholders_follow_the_selected_type(self):
-        dialog = HostEditDialog()
+        dialog = HostEditDialog(host_types())
         expected = dict(ollama=('For example: Local Ollama', 'http://localhost:11434'),
                         ollama_cloud=('Ollama Cloud', ''),
                         openai=('For example: Local Server', 'http://localhost:8080'),
@@ -887,7 +916,7 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
                                   dialog.hostname_entry.get_placeholder_text() or ''), expected[kind])
                 self.assertEqual((PROVIDERS[kind].name_example, PROVIDERS[kind].url_example), expected[kind])
         # An existing host shows its own type's examples.
-        cloud = HostEditDialog(host=self.cloud())
+        cloud = HostEditDialog(host_types(), host=shown(self.cloud()))
         self.assertEqual(cloud.name_entry.get_placeholder_text(), 'Ollama Cloud')
         self.assertFalse(cloud.hostname_entry.get_placeholder_text())
 
@@ -961,3 +990,10 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
         pump_until(lambda: not self.keys.has_session(host['id']))
         pump_until(lambda: not dialog.busy)
         manager.force_close()
+
+
+# The host manager's tests with no database connection (`window_modes`).
+NO_DATABASE = {'HostEditorTests': window_modes.ALL,
+               'CloudUITests': ('test_editor_preserves_fields_on_keyring_failure_and_session_save',)}
+NO_DATABASE_EXCLUDED: dict = {}
+window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

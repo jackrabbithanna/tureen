@@ -1,0 +1,514 @@
+# Command line
+
+`tureen` followed by a command does from a terminal or a script what the window does: ask a model, make a decision or an image, give a model a task to work on with Tureen's tools, run a recipe, search a collection, and list hosts, models, tools, sessions, settings and rules. `tureen` with no arguments opens the window, as before.
+
+Every command is a client of Tureen's background service, the daemon the window uses too. A command opens no database and reads no keyring; it asks the daemon. When no daemon is running, the command starts one, and the daemon ends by itself once nothing has needed it for a while. The window and the commands share the daemon, the hosts, the settings and the history.
+
+`tureen --help` lists the commands, `tureen COMMAND --help` says what a command takes, and `man tureen` has the whole reference in a native install.
+
+The examples below use a host named **Lab Box** with the short name `lab`, a chat model `small-model`, and a collection named `handbook`. Your names will differ.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `tureen chat [PROMPT]` | Asks a model one turn of a chat and prints the answer as it arrives |
+| `tureen decide` | Asks a decision model questions about a text and prints one answer a line |
+| `tureen image PROMPT` | Makes images and writes each to a file |
+| `tureen run [PROMPT]` | Gives a model a task to work on with Tureen's tools and prints its answer |
+| `tureen recipe list`, `show NAME`, `run NAME\|FILE`, `import FILE`, `export NAME` | Lists, shows, runs, imports and exports recipes |
+| `tureen search COLLECTION QUERY` | Prints the passages of a collection nearest a query |
+| `tureen models` | Lists the models commands may use, by host |
+| `tureen hosts list`, `hosts test [NAME]` | Lists the hosts; asks whether they answer |
+| `tureen tools list`, `tools call NAME` | Lists Tureen's tools, and the outside MCP servers' tools you accepted; calls one |
+| `tureen history list`, `show ID`, `export ID` | Lists, shows and exports sessions |
+| `tureen collections list`, `create`, `add`, `build`, `delete` | Manages the knowledge library's collections |
+| `tureen settings list`, `settings get KEY` | Reads the settings |
+| `tureen rules list` | Lists the answers to approvals Tureen remembers |
+| `tureen mcp` | Serves Tureen's tools to an MCP client over standard input and output: see [MCP server](mcp-server.md) |
+
+Hosts, settings and rules are changed in the window only, and recipes are made and changed there. `chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` and `tools call` start a *run* in the daemon and follow it to its end; the others, and `models --kind embedding`, make plain calls.
+
+### Choosing a model
+
+`chat`, `decide`, `image` and `run` take `--host NAME --model NAME`, or `--role NAME`:
+
+- `--host` takes a host's name or its short name, as `tureen hosts list` shows them, and needs `--model`.
+- `--model` alone is that model on the default host.
+- `--role` uses the model bound to a role, such as `writer`, `judge` or `illustrator`, in place of the other two.
+- With none of them, `chat` uses the setting `default_model` on the default host. When there is none, it says how to name a model and sends nothing. `decide` uses the role `judge`, `image` the role `illustrator`, and `run` the role `orchestrator`.
+
+`tureen models` lists the models a command may use: only those allowed for commands, grouped by host, with whether the host is paid, the roles bound to each and what each takes. `--kind` chooses `chat` (without it), `decision`, `image` or `embedding`.
+
+```sh
+tureen models --kind image
+```
+
+`--kind embedding` lists the embedding models a collection can use (see [collections](#collections)). It starts no run: it asks each host whose type can embed for its list, as `hosts test` asks a host, and prints every model each gives, with its host and whether the host is paid. A host that did not answer is named on standard error. With `--json` it prints one JSON object, `{"hosts": [{"id", "name", "paid", "models": [...]}], "unavailable": [...]}`. `--trace`, `--no-stream`, `--yes`, `--ask-window`, `--save` and `--no-log` mean nothing here and are refused as bad arguments.
+
+### chat
+
+```sh
+tureen chat "Name three uses for a paper clip."
+```
+
+The answer is printed on standard output as it arrives; `--no-stream` prints it whole at the end.
+
+- **Standard input** is read whenever it is not a terminal. What it holds comes first, then a blank line, then the prompt:
+
+  ```sh
+  git diff | tureen chat "Write a commit message for this change."
+  ```
+
+  A script that leaves a pipe open without writing to it should give `< /dev/null`, or the command waits for its end.
+- `--system TEXT` sets the system prompt.
+- `--image FILE` sends a PNG, JPEG, GIF or WebP image, told by its bytes and not by its name. `--file FILE` puts a UTF-8 text file in the prompt after a line naming it. Both may be given more than once.
+- `--schema FILE` asks for a reply as JSON that fits a JSON Schema. The daemon checks the schema before any host is asked. The reply is printed as it came; when it does not fit, or the chat ended with no reply to check, the command says so on standard error and ends with status 1.
+
+  ```sh
+  tureen chat --host lab --model small-model --schema shape.json "List the planets." > planets.json
+  ```
+- `--tool NAME` lets the model call one of Tureen's tools, as `tureen tools list` names it. It may be given more than once. Each call the model makes is asked about on the terminal (see [Approval](#approval)). A model that cannot call tools, and an unknown tool, are refused before anything is sent.
+- `--continue ID` sends a new turn in a chat session, one a command made or one the window made: `tureen history list` gives the id. The last turn's model and system prompt are used unless given; nothing else of it is carried over. A session with a run still going is refused with status 1, and one that is not there, or not a chat, with status 2.
+
+There is no interactive chat: the window is the place for conversations, and `--continue` gives a follow-up.
+
+### decide
+
+```sh
+tureen decide --state "The parcel arrived torn and wet." \
+    --question damaged=noul --criteria "damaged=Is the parcel damaged?" \
+    --question tone=choice:calm,annoyed,angry
+```
+
+```text
+damaged: 0.97
+tone: annoyed
+```
+
+A question is `NAME=TYPE`. `noul` is yes or no, answered with the probability of yes; `box` is a region of an image; `choice` and `score` take their choices after a colon, parted by commas. `--criteria NAME=TEXT` says what is asked of the question `NAME`, of any type, once a question; the text is all after the first `=`. Some hosts refuse a `noul` question without it. `--image FILE` adds an image the questions are also about, up to eight.
+
+### image
+
+```sh
+tureen image "A lighthouse at dawn" -o pictures/
+```
+
+Each image is written to a file and its path printed, one a line. `--count N` asks for 1 to 4 images. See [Files in and out](#files-in-and-out) for where they go.
+
+### run
+
+```sh
+tureen run --tools list_models,generate_text "Which of my models can see images? Ask one to describe itself."
+```
+
+`run` gives a model, the orchestrator, a task, as the window's **Agents** section does (see [Agent runs](agents.md)). It works in turns, calling Tureen's tools, until it answers, is stopped or reaches a limit, and the command prints its answer.
+
+- **The prompt** is taken as `chat` takes it: the argument, standard input, or both.
+- **The model** is named with `--host` and `--model`, or `--role` (see [Choosing a model](#choosing-a-model)). Without them it is the model bound to the role `orchestrator`; with none bound, the command says so and ends with status 2.
+- `--tools NAMES` names the tools the model may call, parted by commas, as `tureen tools list` gives them; `all` names every tool listed and `none` none at all. Without it the model has all of Tureen's tools. A name no tool has is bad arguments, said before anything is sent. A call to a tool not named is refused as switched off; the model reads the refusal.
+- `--system TEXT` is what to tell the model besides the rules Tureen always gives it, in place of the setting `agent.system_prompt`.
+- `--max-turns N` lowers the most turns the model may take before it is asked whether to go on. It can only lower the setting `limits.max_turns` (12 unless changed); a higher value is bad arguments.
+- It takes the run options, but not `--no-log`: a run is always kept, so that what it did can be looked at. It is kept in the activity, or with `--save` in the history, where the window's **Agents** section lists it. `tureen history show ID` and `export ID` show it as any session.
+
+**Output.** Only the answer goes to standard output: the run's last reply that said something, printed whole once the run has completed, never as it comes, since the replies before it are the model's working. Each turn, each tool call that ended and a summary of earlier work are said on standard error as they come; on a terminal they share one line, rewritten in place, and a call that ended stays above it:
+
+```text
+tureen: Turn 1: Look: done
+tureen: Turn 2: calling Fetch
+```
+
+In a pipe each is a line of its own (`tureen: Turn 1`, `tureen: Turn 1: Look: done`, `tureen: Summarising earlier work`). With `--json` the run's events are printed instead, and nothing more is said on standard error but the run's id.
+
+**Approval.** Each call the model makes is decided as in the window, and asked about on the terminal where it must be (see [Approval](#approval)); `--yes CLASS` lets a class run unasked. With no terminal and without `--ask-window`, a call that would be asked about is refused at once: the model reads the refusal and goes on, and the command says on standard error which `--yes` class would have allowed it. Which model a role with none should use is never asked from a command: a call that needs one ends with the tool's words, which the model reads.
+
+**Statuses.** 0 when the run completed. 4 when it reached a limit, was stuck repeating the same calls, or its model's context was full: its answer so far is printed all the same, and why it stopped is said on standard error. 3 when a question about a call was not answered. 130 when stopped with Ctrl+C.
+
+### recipe
+
+A recipe is a run saved to be run again with other values: fixed steps, replayed with no model, or a prompt that a model works on with Tureen's tools. Each has typed variables. Recipes are made in the window (**Save Run as Recipe…** on a finished run, or **Save Task as Recipe…**), kept by Tureen, and moved between computers as JSON files. [Recipes](recipes.md) describes them, their variables, what they may tighten and the file's format.
+
+```sh
+tureen recipe list
+tureen recipe show "Weekly report"
+tureen recipe run "weekly report" --var topic=sales --var notes=@notes.txt
+tureen recipe run ~/recipes/report.json --var topic=sales --explain
+tureen recipe import report.json --dry-run
+tureen recipe export "Weekly report" -o ~/recipes/
+```
+
+- `recipe list` prints each recipe's name, its form (**Steps** or **Prompt**), how many variables it has, and its description. `--json` prints the call's result.
+- `recipe show NAME` prints a recipe in words: its form and description; each variable with its type, its default and its choices; the roles it uses and whether each is bound; its tools; what it does with nobody to ask; whether its answer must fit a JSON Schema; what it would tighten for a command, or what its checks find for one; and its steps, each with its tool and arguments, or its prompt and system prompt. `--json` prints the recipe as Tureen keeps it, its document whole.
+- `recipe import FILE` checks a recipe's file and keeps it as a new recipe, then says what it would tighten for a command. What the checks find is said, each naming the field, and nothing is kept (status 2). A name another recipe has, whatever its case, is said the same way, as is a file that is not JSON, not a JSON object, or larger than a recipe may be. `--dry-run` only checks it and says what it would tighten, keeping nothing. `--json` prints the call's result.
+- `recipe export NAME` writes a recipe's document as JSON, the same bytes the window exports: to standard output, or with `-o` to a new file, or to a folder under the recipe's name (`Weekly report.json`). A file already there is never replaced: the next free number is added. Exporting a recipe and importing the file gives the same document.
+
+A recipe's name is the same whatever its case: `weekly report` runs **Weekly report**.
+
+**Running a recipe.** `recipe run` takes a kept recipe's name or a recipe's file. An argument that is an existing file, ends in `.json` or holds a `/` is a file; anything else is a name. `--file` or `--name` says which when it is not plain. A file's recipe is checked before anything is sent and is carried with the run; it is not kept.
+
+Each variable is given with `--var NAME=VALUE`, once:
+
+| Type | `--var` |
+| --- | --- |
+| Text | `topic=quarterly sales`: the text as given, an empty one too |
+| Number | `count=3` or `ratio=2.5`, as the window reads a number |
+| Yes/No | `draft=yes`, `no`, `true` or `false` |
+| Choice | `tone=formal`: one of its choices, as `recipe show` lists them |
+| File | `notes=@notes.txt`: the file is read and sent with the run, at most 64 MiB, as the window sends one |
+
+A variable with a default may be left out. A name the recipe does not have, a value that does not fit its type, a variable given twice, and a variable with no default left out are bad arguments (status 2), naming the variable, and nothing is sent:
+
+```text
+tureen: variables.count: “three” is not a number.
+tureen: variables.topic: this variable needs a value.
+```
+
+Before anything is sent, the recipe is checked for a command: settings a recipe may only make stricter are compared with what commands have, and what the checks find is said (status 2). A tool the recipe needs that a new **Agents** session does not have on is said the same way. A prompt is run by the model bound to the role `orchestrator`, from the recipe or from Tureen's window: with none, the command says so (status 2). `recipe run` takes no `--host` or `--model`.
+
+**`--explain`** prints what the run would do, and runs nothing: it starts no run and asks no question.
+
+```text
+Recipe: Weekly report
+Form: Steps
+
+Steps, with the variables filled
+  Step 1: Look (kit_read)
+    {"key": "sales"}
+  Step 2: Keep (kit_store)
+    {"kind": "text", "text": "{{text#1}}"}
+
+Tools: Look, Keep
+
+Limits and approval, for a command
+  Maximum tool calls (limits.max_tool_calls): 5, set by the recipe; was 20
+  Maximum turns (limits.max_turns): 12
+  …
+  Network access (approval.network): Ask Every Time, but not asked for this run: --yes network
+  …
+
+It can run.
+```
+
+It shows the steps with the variables filled, a handle to an earlier step's result left as written, or the prompt and the system prompt filled; the tools; the limits and approval settings a command has, with each one the recipe changes and what it was; the roles the recipe uses and which are not bound; and whether it could run, and if not why. Its status is 0 when the recipe could run and 2 when it could not. With `--json` it prints all of this as one JSON object.
+
+**Output.** As `run`: each step on standard error as it starts and each call as it ends, the answer on standard output:
+
+```text
+tureen: Step 1: Look
+tureen: Step 1: Look: done
+tureen: Step 2: Keep
+tureen: Step 2: Keep: done
+```
+
+A steps recipe's answer is the text its last step gave; a prompt's is the model's last reply that said something. With `--json` the run's events are printed instead. `recipe run` takes the run options, but not `--no-log`: the run is kept, in the activity, or with `--save` in the history, where the window's **Agents** section lists it.
+
+**Approval.** Each step's call is asked about as a model's call is, not as a call you typed: the recipe's author chose it. A recipe may make the approval settings stricter; `--yes CLASS` is yours, and lets that class run unasked whatever the recipe says. With no terminal and without `--ask-window`, a call that would be asked about cannot be: what happens then is the recipe's `whenUnattended`. With `refuse` (the default) the call is refused: a steps recipe ends failed at that step, and a prompt's model reads the refusal and goes on. With `fail` the run fails at once. See [With nobody to ask](recipes.md#with-nobody-to-ask-whenunattended).
+
+**Statuses.**
+
+| Status | When |
+| --- | --- |
+| 0 | The run completed |
+| 1 | A step failed: its tool failed, or it could not be filled (`tureen: Step 2 (Look) failed: …`). Or the answer did not fit the recipe's result: the answer is printed all the same, and why it does not fit is said on standard error |
+| 2 | Bad arguments: a variable, a recipe not found, what the checks found, a tool switched off, an unbound `orchestrator`, `--no-log` |
+| 3 | A step was refused, or nobody could be asked about it |
+| 4 | It reached a limit, was stuck, or its model's context was full. When the recipe has a result, the command says that it was not checked |
+| 130 | Stopped with Ctrl+C |
+
+### search
+
+```sh
+tureen search handbook "When is the maintenance window?"
+```
+
+```text
+[1] Operations guide · page 4
+  The maintenance window is Sunday from 02:00 to 04:00 UTC.
+```
+
+Each passage is printed under a line naming its source: its number, its document's title, its pages, and the address of a web page it came from. A collection is named by its name or its id. `--count` gives the most passages, from 1 to 20 (6 without it), and `--budget` the most tokens they hold together, from 256 to 64000 (8000 without it).
+
+### hosts
+
+`tureen hosts list` prints each host's name, its short name, its type, and whether it is the default, is paid and has a key, then its address:
+
+```text
+Name     Short name  Type    Default  Paid  Key  Address
+Lab Box  lab         Ollama  Yes      No    No   http://192.168.1.20:11434
+```
+
+`tureen hosts test` asks each host whether it answers, or only the one named. Its status is 0 when every host tested answered, 1 when one did not, and 2 for a name that is no host's. When the keyring is locked or cannot be reached, both say so on standard error, and that hosts that need no key still work.
+
+### tools
+
+`tureen tools list` prints each tool's name, title and what it does. `tureen tools call NAME` calls one and prints its result:
+
+```sh
+tureen tools call list_models --args '{"kind": "image"}'
+```
+
+`--args` takes a JSON object, `@FILE` for a file's, or `-` for standard input's. Without it the tool is given no arguments. A tool that stores a file prints its handle; with `-o`, each file it stored is written too.
+
+The tools of [outside MCP servers](mcp-client.md) you accepted and left on are listed and called by their `server__tool` names, such as `tureen tools call example__echo`.
+
+### history
+
+```sh
+tureen history list
+tureen history list --activity --kind chat --limit 5
+tureen history show 3f0c9a2e-…
+tureen history export 3f0c9a2e-… --format markdown -o notes/
+```
+
+- `history list` prints the window's sessions, newest first: the id that `show`, `export` and `chat --continue` take, when each was started, its kind and its title. `--activity` lists what commands did instead (see [The activity](#the-activity)). `--kind` takes `chat`, `comparison`, `conversation`, `decision`, `image`, `agent` or `tool`; `--limit` 1 to 100, 20 without it. When there are older sessions, it says so on standard error.
+- `history show` prints a session turn by turn: the prompt, the reasoning, each tool call and how it ended, the reply, a decision's answers, an image's files, and a tool run's call and result. A recipe's run names its recipe, and each of its steps over its call.
+- `history export` writes a session as Markdown (without `--format`) or JSON, as the window exports it: to standard output, or with `-o` to a new file. A tool run's session cannot be exported; `history show --json` gives it whole.
+
+### settings and rules
+
+`tureen settings list` prints each setting's key, its value, where the value comes from, and what it is; `tureen settings get KEY` prints one. Both read the values commands get (the `cli` profile) unless `--profile` names `tab`, `mcp` or `agent`.
+
+`tureen rules list` prints the answers to approvals made with **Always Allow** or **Never Allow** in the window: what each allows or refuses, whom it applies to, and when it was last used. They are removed in the window, in Preferences.
+
+### collections
+
+```sh
+tureen models --kind embedding
+tureen collections create handbook --host lab --model embedding-model
+tureen collections add handbook guide.pdf faq.md
+tureen collections build handbook
+tureen collections list
+tureen collections delete handbook
+```
+
+- `create` makes an empty collection whose documents the named host's embedding model prepares, and prints its id. A name another collection has is refused. `tureen models --kind embedding` lists the embedding models, each by the name `--model` takes.
+- `add` adds PDF, UTF-8 text and image files, up to 50 MiB each, and prints each new document's id. A file that fails does not stop the next; the status is then 1. The daemon decides what a file is by its bytes.
+- `build` prepares every document that is not ready and waits until each is, showing how many are ready on standard error. Its status is 0 when every document is ready, else 1 with each one's reason.
+- `delete` removes a collection; its documents stay in the library. On a terminal it asks for the collection's name or id again, and anything else deletes nothing (status 1). Without a terminal it needs `--yes-delete` (status 2 without it).
+- Ctrl+C during `create`, `add` or `build` cancels the work the command is waiting on, then says what was in fact made, added or ready.
+
+A web page cannot be added from the command line.
+
+## Output
+
+The answer goes to standard output, and everything else to standard error, after `tureen:`. A pipe gets only the answer:
+
+- A table on a terminal is in columns fitted to its width, under headings; in a pipe it is a row a line, cells parted by tabs, with no headings.
+- `--trace` prints the reasoning, the tool calls and their results on standard error. Tokens and cost are printed there when it is a terminal, or with `--trace`.
+- Text from a model, a host or a tool is cleaned of control characters on a terminal and always on standard error. A pipe gets the answer as it was written.
+
+### JSON
+
+`--json` is the one stable format; plain output is for people and may change.
+
+- **A command that starts a run** prints the run's events, one JSON object a line, as they came, ending with `RUN_FINISHED` or `RUN_ERROR`. The run's id is said on standard error as `tureen: run ID`. A run refused before it started prints no events.
+- **A command that makes plain calls** (`hosts`, `tools list`, `history`, `settings`, `rules`, `collections list` and `create`, `models --kind embedding`) prints the call's result as one JSON object. `hosts test --json` prints `{"results": [...]}`, each host's id and name with whether it answered.
+
+```sh
+tureen chat --json "Say hello." | jq -c 'select(.type == "TEXT_MESSAGE_CONTENT") | .delta'
+```
+
+## Exit status
+
+| Status | Meaning |
+| --- | --- |
+| 0 | Done |
+| 1 | The request failed: a host, a model or a tool failed, a reply did not fit its schema, a recipe's step failed or its answer did not fit its result, a host did not answer (`hosts test`), a file was not added or a document is not ready (`collections`) |
+| 2 | Bad arguments, found by the command or by the daemon before a run started |
+| 3 | Refused: by the policy, by an answer, because nobody could be asked, because the model may not be used, or because Tureen's agent started the command |
+| 4 | A limit on the run was reached, such as the most turns of `run`; or the model of `run` or `recipe run` was stuck or its context full |
+| 5 | The background service could not be reached, started or taken over, or was lost during the run |
+| 130 | Stopped with Ctrl+C, or the run was stopped from elsewhere, such as the window's **Stop** |
+| 128 + N | Stopped by signal N: 143 for a terminate, 129 for a hangup |
+
+The first Ctrl+C stops the run and waits for it to end; a second ends the command at once.
+
+## Approval
+
+Who chose a call decides whether it is asked about.
+
+- **The call you typed** (`tools call`, `search`, `models`, `decide`, `image`) is not asked about when it reads, reaches the network or uses a paid host. A typed `tools call` of an outside MCP server's tool is not asked about whatever it does or the server's trust level (see [A call you type](mcp-client.md#a-call-you-type)).
+- **Any other call**, a call a model chooses (`chat --tool`) or a typed call of Tureen's own tools that changes something or runs a program, is decided as in the window, by the approval settings and the **Always Allow** rules, and asked about where they do not allow it; an outside MCP server's tool, by its server's trust level.
+- **A call to an address on this computer or your local network** is asked about every time.
+- Refusals, **Never Allow** rules, the models allowed for commands and the limits on a run always hold.
+
+On a terminal, the question is written to the terminal and the answer read from it, not from standard input, so a prompt piped in does not answer it. It shows the tool, its class, the address, the model and host, and the call's arguments. Answer **y** (yes, once), **a** (yes, for the rest of this run) or **n** (no), then Enter; Enter alone is no. A call asked about every time offers only **y** and **n**. The limit on a run offers **c** (carry on) and **f** (finish here). Keys typed before the question appeared are dropped, an answer from a terminal makes no rule, and Ctrl+C at the question stops the run.
+
+`--yes CLASS` skips the question for calls of that class for this run: `paid`, `read`, `write` or `network`. It may be given more than once. `--yes execute` is refused: a call that runs a program is always asked about.
+
+**With no terminal**, as in a script or a cron job, or when the command runs in the background, nothing can be asked. The call is refused at once, the run says so, and the command adds what would have allowed it, then ends with status 3:
+
+```text
+tureen: fetch_url at 192.168.1.20:8080 needs to be asked about, and there is no terminal here to ask on. A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on.
+```
+
+For other calls, the line names the `--yes` class that would allow the call, or says that an **Always Allow** rule made in the window would. A chat whose tool call was refused may still complete with status 0.
+
+**`--ask-window`** lets a command with no terminal wait for the window instead. The question is asked all the same, and the command says on standard error what it asks and until when it waits:
+
+```text
+tureen: Allow Note to run?
+tureen: Waiting for an answer in Tureen’s window until 14:05:09.
+```
+
+How long it waits is the setting `approval.wait_seconds` (five minutes unless changed). While the window is open but the question is not in view, the window shows a desktop notification, **A Run Waits for an Answer**; with no window open, the background service shows it. The notification only opens Tureen at the session: the question is answered in the window, never from the notification. It goes once the question is answered or closed. Answered in the window, the run goes on, and the command says so. Not answered in time, the call is refused as unanswered, as a call with no terminal is. With no window open, and no notification that can be sent (no notification service, or the setting `notify.approval` switched off), nobody could see the question: it is closed at once and the call refused the same way, and the command says:
+
+```text
+tureen: Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was closed unanswered.
+```
+
+On a terminal, `--ask-window` changes nothing of the question on the terminal; a window may answer it first. A run whose command has gone, its connection closed, goes on: with `--ask-window` its next question is still asked, for the window; without it, a call that would ask is refused.
+
+**Who may answer.** A question of a run is answered only by Tureen's window or by the command that started the run. Another command, or another program on the socket, is refused, and the question stays open. After the background service restarts, only the window may answer.
+
+**Notifications.** Three switches under **Notifications** on the **General** page of Preferences say what Tureen tells the desktop of. Each notification only opens Tureen at its session; none answers a question or starts anything.
+
+- **A run waits for an answer** (`notify.approval`, on): a question whose tab is not in view, or whose window is not focused, or asked with no window open. Off, a question nobody can see is closed unanswered at once.
+- **A run finished** (`notify.run_finished`, on): an agent's run that worked ten seconds or more and finished while the window was not focused, and a run of the window's that finished after the window was closed.
+- **A reply finished** (`notify.reply_finished`, off): the same for a chat, decision or image reply.
+
+A command's own runs are never told of, except a question asked with `--ask-window`.
+
+## Files in and out
+
+A command reads and writes files itself: no file name is sent to the daemon.
+
+- **In.** `--image`, `--file`, `--schema`, `--args @FILE` and `collections add` read a regular file, at most 64 MiB (50 MiB for `collections add`, the library's limit). A file too large is refused in words before anything is sent.
+- **Out.** `-o` names a file, or a folder (one that exists, or a path ending in `/`). Without `-o`, `image` writes to the current folder when standard output is a terminal, and otherwise asks for `-o` before anything is sent; `tools call` writes nothing and prints the file's handle; `history export` prints to standard output. A file's name is `-o`'s or the command's own, such as `tureen-image-20261202-101500.png`, never one a model or a tool gave.
+- **Never overwritten.** A file or a link already at a name is never written through: the next free number is added (`name-2.png`). A file being written when the command is stopped is removed; files finished before stay.
+
+## The activity
+
+What commands do is kept apart from the history the window shows. The sidebar and the window's search show the window's sessions only.
+
+- `tureen history list --activity` lists what commands did, tool runs among them, newest first.
+- `--save` keeps a command's session in the history, as the window's own are kept. With `--continue`, it moves a command's session there.
+- `--no-log` keeps nothing: the daemon deletes the session once the run has ended and the command has gone, however it ended. It cannot be given with `--continue` or `--save`.
+
+Two settings, under **Command Line** on the **General** page of Preferences, change this:
+
+- **Record commands** (`activity.record_commands`, on): when off, a command keeps nothing unless given `--save`.
+- **Keep activity for (days)** (`activity.keep_days`, 30): the daemon removes the activity's sessions, and tool runs, not used for longer than this, shortly after it starts and once a day. 0 keeps them for ever. A session in the history, or with a run working or waiting, is never removed.
+
+## A command started by Tureen's agent
+
+A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `history list` and `show`, `settings`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain` work; `hosts test` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `recipe import` and the other `collections` commands) ends with status 3 and says:
+
+```text
+tureen: This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything.
+```
+
+## Without a session
+
+A command needs a runtime folder for the daemon's socket: `XDG_RUNTIME_DIR`, or when that is not set, `/run/user/<uid>` if it is a folder of yours alone (mode 700), as a login makes it. From cron or another place with neither, the command starts nothing and ends with status 5:
+
+```text
+tureen: There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set, and /run/user/1000 is not a folder of yours alone. Log in to this computer, or let your services run without a login (loginctl enable-linger), or set XDG_RUNTIME_DIR to a folder only you can enter.
+```
+
+The daemon reads hosts' keys from the keyring. When the keyring is locked or cannot be reached, the hosts that need a key cannot be used, and `tureen hosts list` and `hosts test` say so; hosts that need no key still work.
+
+## Running on a schedule
+
+Tureen has no scheduler of its own. A cron line or a systemd user timer can run `tureen recipe run`, or `tureen run`, at the times you choose. A [recipe](recipes.md) made in the window is the usual thing to schedule. The examples below are for you to adapt: Tureen installs and enables none of them.
+
+**Cron.** A line for `crontab -e`, at half past seven on weekdays:
+
+```text
+30 7 * * 1-5  /usr/bin/tureen recipe run "Weekly report" --var topic=sales --yes network >> "$HOME/weekly-report.txt" 2>> "$HOME/weekly-report.log"
+```
+
+**A systemd user timer.** Two units, in `~/.config/systemd/user/`. The service, `tureen-weekly-report.service`:
+
+```ini
+[Unit]
+Description=Run Tureen's recipe Weekly report
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/tureen recipe run "Weekly report" --var topic=sales --yes network
+StandardOutput=append:%h/weekly-report.txt
+```
+
+The timer, `tureen-weekly-report.timer`:
+
+```ini
+[Unit]
+Description=Run Tureen's recipe Weekly report on weekday mornings
+
+[Timer]
+OnCalendar=Mon..Fri 07:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+Then `systemctl --user daemon-reload` and `systemctl --user enable --now tureen-weekly-report.timer`. `journalctl --user -u tureen-weekly-report` shows what the command said on standard error, and `systemctl --user status tureen-weekly-report` its exit status. Use the path `command -v tureen` gives; for the Flatpak, `flatpak run io.github.jackrabbithanna.Tureen recipe run …`.
+
+**With nobody to ask.** A scheduled run has no terminal, so a call that would be asked about cannot be asked there:
+
+- Without `--ask-window` it is refused at once, and the recipe's `whenUnattended` says what follows: with `refuse` (the default) the call is refused, so a steps recipe ends failed at that step (status 3) and a prompt's model reads the refusal and goes on; with `fail` the run fails at once (status 3). A limit nobody can raise ends the run at the limit (status 4), or with `fail` fails it.
+- `--yes CLASS` lets the calls of a class run unasked. It is yours: it applies over approval settings the recipe made stricter. Give only the classes the recipe needs: `--explain` shows them.
+- With `--ask-window` the run waits for an answer in Tureen's window, for `approval.wait_seconds` (five minutes unless changed), and a desktop notification tells of it. With no window open and no notification that can be sent, the question is closed at once and the call refused as above.
+- `--explain` run by hand first shows what would run, the settings a command has, and whether it could.
+
+**What is known and what is not.** A command needs a runtime folder for the background service's socket: `XDG_RUNTIME_DIR`, or `/run/user/<uid>` when it is yours alone, which a login makes; with neither it starts nothing and ends with status 5 (see [Without a session](#without-a-session)). A systemd user service is normally given `XDG_RUNTIME_DIR` by your user's systemd. Lingering (`loginctl enable-linger`) and a cron job's environment are unmeasured (D6 and D11 in Tureen's plans): a cron job is expected to have no session bus, so no notification and no window to ask, and whether the runtime folder and the keyring are there for it, with or without lingering, has not been tried. Neither has a user timer while you are logged out. A host whose key is in a keyring that cannot be read cannot be used; a host that needs no key, such as Ollama or LM Studio on your network, can.
+
+## Another version running
+
+After an update, a daemon of the earlier version may still be running. A command asks it to make way only when nothing is using it: no window or other client, no run working or waiting for an answer, no import or other job. Otherwise the command says what is in the way and ends with status 5: close the window or wait, then try again. A daemon of a later version than the command is never asked.
+
+## Session links and desktop actions
+
+A link of the form `tureen://session/ID`, with a session's id as `tureen history list` gives it, opens that session in Tureen's window, starting Tureen if it is not running:
+
+```sh
+xdg-open tureen://session/3f0c9a2e-…
+tureen tureen://session/3f0c9a2e-…
+```
+
+- The session opens in its section (Chats, Decisions, Images or Agents), in its tab, or in the tab already showing it.
+- A link only shows a session. It never sends a message, starts or answers a run, or changes a setting, even when the session has an unsent draft.
+- A link that is not exactly `tureen://session/` followed by an id, and a link to a session that does not exist, open nothing: the window says so.
+- A session a command made is not in the window's history: the window says to read it with `tureen history show ID`.
+- A notification's **Open** shows its session the same way.
+
+The desktop file declares the `tureen` scheme, so the desktop sends such links to Tureen once it is installed. Right-clicking Tureen's icon in the dock or the app grid offers **New Chat**, **New Decision**, **New Image** and **New Conductor**, each opening that kind of tab. They are the application's actions `new-chat`, `new-decision`, `new-image` and `new-conductor`, which a keyboard shortcut set in Settings can also run:
+
+```sh
+gapplication action io.github.jackrabbithanna.Tureen new-chat
+```
+
+## Flatpak
+
+The Flatpak's command is `flatpak run io.github.jackrabbithanna.Tureen`, followed by a command. An alias makes it `tureen`:
+
+```sh
+alias tureen='flatpak run io.github.jackrabbithanna.Tureen'
+```
+
+- Standard input and standard output work as in a native install, so `--args -`, piped prompts and `history export` to standard output work.
+- The Flatpak is given no access to your files, so a path given to `--image`, `--file`, `--schema`, `--args @FILE`, `collections add` or `-o` is looked for inside the Flatpak's sandbox, not in your home folder. Pipe the file in, or give the Flatpak access to a folder with `flatpak override --user --filesystem=…`, which is your choice.
+- The Flatpak keeps its data under `~/.var/app/io.github.jackrabbithanna.Tureen/`, apart from a native install: the two do not share hosts or sessions.
+- The man page and the shell completion are not installed by the Flatpak.
+
+## Shell completion
+
+A native install puts completion for bash, zsh and fish where each shell looks for it:
+
+| Shell | File |
+| --- | --- |
+| bash | `share/bash-completion/completions/tureen` (needs the `bash-completion` package) |
+| zsh | `share/zsh/site-functions/_tureen` |
+| fish | `share/fish/vendor_completions.d/tureen.fish` |
+
+The paths are under the install's prefix, such as `/usr` or `/usr/local`. With a prefix the shell does not look in, load the file yourself: `source` it in bash, add its folder to `fpath` before `compinit` in zsh, or copy it to `~/.config/fish/completions/` for fish.
+
+Commands, options and fixed values complete from the script itself. The names of hosts, collections, tools, sessions, settings and recipes come from a Tureen that is already running, and so do a recipe's variables after `recipe run NAME --var`: completion never starts the background service, so with none running those names are not offered. Model names are not completed, since listing them can make the daemon ask the host.
+
+## Environment
+
+- `XDG_RUNTIME_DIR`: where the daemon's socket is.
+- `XDG_DATA_HOME`: where the data folder is, `~/.local/share/tureen` without it. See [Data and upgrades](data-and-upgrades.md).
+- `TUREEN_DEBUG`: when set, an unexpected failure is printed with its traceback, and the warnings of the modules a command runs are printed on standard error.

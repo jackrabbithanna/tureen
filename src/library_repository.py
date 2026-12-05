@@ -22,23 +22,8 @@ class LibraryRepository:
     def collection_documents(self, *args, **kwargs):
         return self._database.knowledge.collection_documents(*args, **kwargs)
 
-    def create_comparison(self, *args, **kwargs):
-        return self._database.workspace.create_comparison(*args, **kwargs)
-
-    def create_decision_run(self, *args, **kwargs):
-        return self._database.decisions.create_decision_run(*args, **kwargs)
-
-    def create_image_run(self, *args, **kwargs):
-        return self._database.images.create_image_run(*args, **kwargs)
-
     def create_knowledge_collection(self, *args, **kwargs):
         return self._database.knowledge.create_knowledge_collection(*args, **kwargs)
-
-    def create_model_conversation(self, *args, **kwargs):
-        return self._database.model_conversations.create_model_conversation(*args, **kwargs)
-
-    def decision_runs(self, *args, **kwargs):
-        return self._database.decisions.decision_runs(*args, **kwargs)
 
     def delete_knowledge_collection(self, *args, **kwargs):
         return self._database.knowledge.delete_knowledge_collection(*args, **kwargs)
@@ -52,9 +37,6 @@ class LibraryRepository:
     def delete_model_embeddings(self, *args, **kwargs):
         return self._database.knowledge.delete_model_embeddings(*args, **kwargs)
 
-    def discard_pending_model_conversation_attempt(self, *args, **kwargs):
-        return self._database.model_conversations.discard_pending_model_conversation_attempt(*args, **kwargs)
-
     def document_page(self, *args, **kwargs):
         return self._database.knowledge.document_page(*args, **kwargs)
 
@@ -64,23 +46,8 @@ class LibraryRepository:
     def embedding_configs(self, *args, **kwargs):
         return self._database.knowledge.embedding_configs(*args, **kwargs)
 
-    def finish_comparison_target(self, *args, **kwargs):
-        return self._database.workspace.finish_comparison_target(*args, **kwargs)
-
-    def finish_decision_run(self, *args, **kwargs):
-        return self._database.decisions.finish_decision_run(*args, **kwargs)
-
-    def finish_image_run(self, *args, **kwargs):
-        return self._database.images.finish_image_run(*args, **kwargs)
-
     def finish_knowledge_index(self, *args, **kwargs):
         return self._database.knowledge.finish_knowledge_index(*args, **kwargs)
-
-    def finish_model_conversation_attempt(self, *args, **kwargs):
-        return self._database.model_conversations.finish_model_conversation_attempt(*args, **kwargs)
-
-    def image_runs(self, *args, **kwargs):
-        return self._database.images.image_runs(*args, **kwargs)
 
     def import_collection_document(self, *args, **kwargs):
         return self._database.knowledge.import_collection_document(*args, **kwargs)
@@ -139,17 +106,8 @@ class LibraryRepository:
     def set_document_caption(self, *args, **kwargs):
         return self._database.knowledge.set_document_caption(*args, **kwargs)
 
-    def set_model_conversation_status(self, *args, **kwargs):
-        return self._database.model_conversations.set_model_conversation_status(*args, **kwargs)
-
     def source_collections(self, *args, **kwargs):
         return self._database.knowledge.source_collections(*args, **kwargs)
-
-    def start_comparison_target(self, *args, **kwargs):
-        return self._database.workspace.start_comparison_target(*args, **kwargs)
-
-    def start_model_conversation_attempt(self, *args, **kwargs):
-        return self._database.model_conversations.start_model_conversation_attempt(*args, **kwargs)
 
     def ungrouped_document_ids(self, *args, **kwargs):
         return self._database.knowledge.ungrouped_document_ids(*args, **kwargs)

@@ -1,0 +1,692 @@
+"""The tools of outside MCP servers in the registry (step 6): one `Tool` for each tool a server offers that the user
+has accepted, under the source of its server (`source`), and the calls of them over the daemon's connections.
+
+**Which tools register** (`OutsideTools.refresh`): those of a server that is on, from its tool list as last kept
+(`McpServerDatabase.tool_list`), whose fingerprint is the one the user accepted (decision 3: a tool new or changed is
+off until looked at) and that the user has not switched off (`tool_switches`). The list is kept on disk, so the tools
+register as the engine opens (`register_all`, before the runs that wait are re-armed) with no server started; a
+waiting run finds its tool, and its server is started only when the call is answered and runs. The source is
+replaced whenever the list, a switch or an acceptance changes, and taken away with its server; a tool whose
+definition and name are as they were stays the same object. A tool the registry does not take is left out by itself,
+and marked so in the kept list with a code (`leave_out`, `LEFT_OUT`); the rest of its server's tools register.
+
+**Names.** `server__part`: the row's name (at most 32 characters, `mcp_servers.NAME`), then the part the kept list
+gave the tool when it was first kept, and keeps while its row lives (`mcp_servers`: its own name, each character
+outside `[A-Za-z0-9_-]` written `_`, cut to fit 64 in all, unique within the server), so a tool listed later never
+takes an earlier one's name. The tool keeps the server's own name for the call (`OutsideTool.real_name`). A model's
+`server.tool` is read as the set's tool of that server whose own name is `tool` (`ToolSet.repaired`).
+
+**A tool's words** are the server's, cleaned as outside text (`cli.output.clean`, a lone surrogate written as its
+mark): its title (the definition's, its annotations', else its name) and its description. **Its risk** is read from
+its kept definition, which is the one the user accepted (a tool whose definition changed since is not registered),
+and never reaches the server: `network` where its annotations say `readOnlyHint`, `write` otherwise (decision 2).
+**Its trust level** (`OutsideTool.trust`), the tool's own where the user set one, else its server's, is read from the
+store at each call; the policy puts it where `approval.*` stands for Tureen's own tools (L5, `policy`).
+
+**A call** (`OutsideTools.call`) is MCP's `tools/call` by the tool's real name over the server's connection in the
+daemon (`mcp.client.Servers`, `attach`): started at the first call that needs it, under its start's time limit (its
+row's, else `mcp_client.start_seconds`), kept between calls, and ended once no call nor list read (`tools`) has used
+it for `mcp_client.idle_seconds`; an ending and a start of the same server never overlap (`_Use.gate`). Before each
+call the server's list is taken (`Connection.tools`: as read while it is fresh, read again after the server said it
+changed or its time to live ran out, and kept, which registers the server's tools again), and the call is refused, in
+words, unless the registry still holds the very tool the run was given (decision 3 while calls run: a tool changed,
+dropped or switched off since is not called). The run's stop is the protocol's cancel; the server's progress reaches
+the run (`ToolContext.progress`); the call has its row's `call_seconds`, else `mcp_client.call_seconds`. A server
+switched off, removed or reached otherwise is ended (`changed`, on a thread of its own), and the calls waiting on it
+fail saying so.
+
+**A server's question** (WP-159). The call runs on a thread of its own (`_Pending`), so that a question its server
+asks while it runs (`client`'s `asked`) can be put to somebody: the tool's run then gives the executor a
+`questions.Question` in place of a result, held while the run waits, and the call goes on once it is answered
+(`Question.follow`: the result, or the next question). The server's switch for a model's answer is read from its row
+as it asks. A question waits for as long as its run does (`questions.SAFETY_SECONDS` at most, against a leak); every
+question the call no longer waits on (stopped, ended, its run let go of: `Question.halt`) is answered `cancel`, two
+asked at once included.
+
+**Its result** (`result_of`): the text parts, joined, are a `text` artifact and what the model reads, cut to leave
+room for the rest within the executor's bound (`executor.CONTENT_BYTES`) with the handle to the whole; each image an
+`image` artifact, named to the model by its handle; an embedded text resource a `text` artifact, named by its handle;
+`structuredContent` the result's `structured`, and stored as an artifact of its own, the result's handle, when it is
+too large to give whole, so that the handle and a path into it reach it; `isError` the tool's error, in the server's
+words. Audio, resource links and binary resources are not fetched nor stored: each is described to the model in a
+line (the first `LINES`, then how many more), and kept in the call's metadata without its bytes where that is small
+enough (`executor._small_parts`). What a model reads is English and not translated; words of the server's are said as
+the server's.
+
+Tureen's MCP server never offers these tools to its own clients, nor runs a call of one (`mcp.server`,
+`executor`).
+"""
+import base64
+import binascii
+import contextlib
+from gettext import gettext as _
+import json
+import logging
+import queue
+import re
+import threading
+import time
+from typing import Any, Callable, Iterator, Optional
+
+from ..cli.output import MARK, clean
+from ..mcp import client
+from ..settings_registry import MCP_CALL_SECONDS, MCP_IDLE_SECONDS
+from . import questions
+from .executor import CONTENT_BYTES
+from .registry import OUTSIDE_JOIN, TAKEN, UNFIT, ToolRegistry
+from .types import NETWORK, WRITE, Tool, ToolContext, ToolResult
+
+log = logging.getLogger(__name__)
+
+# The registry's source of a server's tools: this, then the server's id.
+SOURCE = 'mcp:'
+CALL = 'tools/call'
+# How often idle connections are looked for, at most: a quarter of the idle time, within these.
+LOOK_SECONDS = (0.05, 30.0)
+IDLE_SECONDS = 600.0
+# How long a question waits for its answer when the run's settings do not say (`approval.wait_seconds`).
+WAIT_SECONDS = 300.0
+WAIT = 'approval.wait_seconds'
+# The most of a server's words an error gives, in characters; and a line describing a part of a result.
+SAID = 2000
+LINE_SAID = 300
+# The parts of a result described in a line each, at most; the rest are counted.
+LINES = 20
+# Why a kept tool was left out of the registry (`mcp_servers.tool_list`'s `left_out`), as a code the window words:
+# its kept definition is not one Tureen can read (`DEFINITION`); the registry found it unfit, most often its input
+# schema (`registry.UNFIT`); or its name is another tool's (`registry.TAKEN`).
+DEFINITION = 'definition'
+LEFT_OUT = (DEFINITION, UNFIT, TAKEN)
+_SURROGATE = re.compile('[\ud800-\udfff]')
+
+
+def source(server_id: str) -> str:
+    """The registry's source of a server's tools."""
+    return SOURCE + server_id
+
+
+def scrubbed(value: Any) -> Any:
+    """`value` as JSON holds it, each lone surrogate in a string written as `cli.output.MARK`: text a server gave
+    can hold one, which UTF-8 cannot."""
+    if isinstance(value, str):
+        return _SURROGATE.sub(MARK, value)
+    if isinstance(value, dict):
+        return {scrubbed(key): scrubbed(inner) for key, inner in value.items()}
+    if isinstance(value, list):
+        return [scrubbed(inner) for inner in value]
+    return value
+
+
+def _text(value: Any) -> str:
+    return clean(scrubbed(value)) if isinstance(value, str) else ''
+
+
+class OutsideTool(Tool):
+    """One tool of an outside MCP server, as the user accepted it (see the module)."""
+    kind = 'text'
+
+    def __init__(self, owner: 'OutsideTools', server: dict, name: str, definition: dict):
+        self.owner = owner
+        self.server_id: str = server['id']
+        self.server_name = server['name']
+        self.definition = definition
+        self.real_name = definition['name']
+        self.name = name
+        found = definition.get('annotations')
+        annotations: dict = found if isinstance(found, dict) else {}
+        self.title = (_text(definition.get('title')) or _text(annotations.get('title')) or _text(self.real_name))
+        self.description = _text(definition.get('description'))
+        self.input_schema = definition.get('inputSchema') or {}  # the registry checks it
+        self.read_only_hint = annotations.get('readOnlyHint') is True
+
+    def same(self, server: dict, name: str, definition: dict) -> bool:
+        """Whether this tool is the one `server`'s kept `definition`, registered as `name`, would make."""
+        return (self.server_id, self.server_name, self.name, self.definition) == (server['id'], server['name'], name,
+                                                                                  definition)
+
+    def risk(self, args, ctx):
+        return NETWORK if self.read_only_hint else WRITE
+
+    def trust(self) -> Optional[str]:
+        """The tool's own trust level where the user gave it one, else its server's: read from the store at each
+        call, so a change takes effect at the next (rules and lists are read live). None when neither can be read,
+        which the policy asks about."""
+        store = self.owner.store
+        own = next((switch['trust'] for switch in store.tool_switches(self.server_id)
+                    if switch['tool'] == self.real_name), None)
+        if own is not None:
+            return own
+        row = store.get(self.server_id)
+        return row['trust'] if row is not None else None
+
+    def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
+        return self.owner.call(self, args, ctx, cancel)
+
+
+class _Use:
+    """A server's use: how many calls and list reads are under way, when the last ended, whether a connection was
+    opened since the last idle ending, and the gate a start and an idle ending take, one at a time."""
+
+    def __init__(self):
+        self.gate = threading.Lock()
+        self.busy = 0
+        self.last = time.monotonic()
+        self.open = False
+
+
+class OutsideTools:
+    """The outside servers' tools in `registry`, from the server list (`store`, an `McpServerDatabase`), and their
+    calls over the daemon's connections (`attach`). `write(job)` runs a store's write on the storage writer;
+    `setting(key)` reads a setting's value now (None when it cannot)."""
+
+    def __init__(self, registry: ToolRegistry, store, write: Callable[[Callable], Any],
+                 setting: Callable[[str], Any] = lambda key: None):
+        self.registry, self.store, self.write, self.setting = registry, store, write, setting
+        self.servers: Optional[client.Servers] = None
+        self._lock = threading.Lock()
+        self._refreshing = threading.Lock()
+        self._uses: dict = {}  # server id -> _Use
+        self._closed = threading.Event()
+        self._watching: Optional[threading.Thread] = None
+        registry.explainers.append(self.absent)
+
+    # The registry.
+
+    def register_all(self):
+        """Register every server's accepted tools from the kept lists: as the engine opens."""
+        for row in self.store.servers():
+            try:
+                self.refresh(row['id'])
+            except Exception:
+                log.exception('The tools of the MCP server %s could not be registered', row['name'])
+
+    def refresh(self, server_id: str) -> list:
+        """Register a server's tools as its row and its kept list now say, in place of those it had; none, and its
+        source taken away, for a server off or gone. The names registered."""
+        with self._refreshing:
+            return self._refresh(server_id)
+
+    def _refresh(self, server_id: str) -> list:
+        row = self.store.get(server_id)
+        if row is None or not row['is_enabled']:
+            self.registry.remove(source(server_id))
+            return []
+        listed = self.store.tool_list(server_id)
+        off = {switch['tool'] for switch in self.store.tool_switches(server_id) if not switch['is_enabled']}
+        tools: list = []
+        why: dict = {}
+        for kept in listed:
+            if kept['mark'] is not None or kept['tool'] in off:
+                continue
+            definition, part = kept['definition'], kept.get('registered')
+            if not isinstance(definition, dict) or definition.get('name') != kept['tool'] or not part:
+                why[kept['tool']] = (DEFINITION, 'its kept definition or name cannot be read')
+                continue
+            name = row['name'] + OUTSIDE_JOIN + part
+            old = self.registry.get(name)
+            if isinstance(old, OutsideTool) and old.owner is self and old.same(row, name, definition):
+                tools.append(old)
+            else:
+                tools.append(OutsideTool(self, row, name, definition))
+        real = {tool.name: tool.real_name for tool in tools}
+        for name, reason in self.registry.replace(source(server_id), tools).items():
+            why[real.get(name, name)] = reason
+        for kept in listed:
+            code, words = why.get(kept['tool'], (None, None))
+            if code != kept['left_out']:
+                if code is not None:
+                    log.warning('The tool %r of the MCP server %s was left out: %s', kept['tool'], row['name'], words)
+                self._mark(server_id, kept['tool'], code)
+        return self.registry.names(source(server_id))
+
+    def shown(self, server_id: str) -> list:
+        """What a window lists of a server's registered tools, to tell whether a refresh changed it: each tool's name,
+        title, description and whether its server marks it read-only."""
+        try:
+            names = self.registry.names(source(server_id))
+        except ValueError:
+            return []
+        found = [self.registry.get(name) for name in names]
+        return [(tool.name, tool.title, tool.description, tool.read_only_hint) for tool in found
+                if isinstance(tool, OutsideTool)]
+
+    def absent(self, name: str) -> Optional[str]:
+        """Why `name`, an outside tool's registered name (`server__part`), is not registered, in words: its server is
+        switched off, the tool is switched off, it is new or changed and not accepted, or no server lists it; None
+        for a name that is no outside tool's, or one that is registered."""
+        if not isinstance(name, str) or OUTSIDE_JOIN not in name or self.registry.get(name) is not None:
+            return None
+        server, _join, part = name.partition(OUTSIDE_JOIN)
+        row = self.store.named(server) if server else None
+        if row is None:
+            return _('The outside tool {0} is gone: no outside server is named {1}.').format(name, server)
+        kept = next((kept for kept in self.store.tool_list(row['id']) if kept.get('registered') == part), None)
+        if kept is None:
+            return _('The outside tool {0} is gone: its server {1} no longer lists it.').format(name, server)
+        if not row['is_enabled']:
+            return _('The outside tool {0} is off: its server {1} is switched off.').format(name, server)
+        if kept['mark'] is not None:
+            return _('The outside tool {0} is not accepted: it is new or changed, and waits to be looked at in '
+                     'Preferences.').format(name)
+        if any(switch['tool'] == kept['tool'] and not switch['is_enabled']
+               for switch in self.store.tool_switches(row['id'])):
+            return _('The outside tool {0} is switched off in Preferences.').format(name)
+        return None
+
+    def _mark(self, server_id: str, tool: str, code: Optional[str]):
+        try:
+            self.write(lambda: self.store.leave_out(server_id, tool, code))
+        except Exception:
+            log.exception('Why the tool %r of the MCP server %s was left out could not be kept', tool, server_id)
+
+    def changed(self, server_id: str, end: bool = False):
+        """A server's row changed, or it was removed: with `end` (switched off, removed, or reached otherwise now),
+        its connection is ended on a thread of its own, the calls waiting on it failing, and the next call starts
+        another; its tools are registered again either way."""
+        if end:
+            self.end(server_id, wait=False, tell=False)  # the caller tells the change
+        self.refresh(server_id)
+
+    def end(self, server_id: str, wait: bool = True, tell: bool = True):
+        """End the server's connection: taken from the holder now, and closed now or, without `wait`, on a thread of
+        its own; without `tell`, the holder does not tell how the server now is."""
+        with self._lock:
+            self._uses.pop(server_id, None)
+        servers = self.servers
+        if servers is not None:
+            try:
+                servers.end(server_id, wait=wait, tell=tell)
+            except Exception:
+                log.exception('The connection to the MCP server %s could not be ended', server_id)
+
+    def abandon(self, server_id: str, started: bool = True) -> bool:
+        """A run's start of the server was cancelled: its connection is ended where nothing else uses it or waits on
+        it, the start itself aside where it is `started` (counted in use, as `start`'s `entered` says); otherwise it
+        is left to whoever uses it, and ended when idle (the connection is shared, C18). Whether it was ended."""
+        with self._lock:
+            use = self._uses.get(server_id)
+            alone = use is None or use.busy <= (1 if started else 0)
+        if alone:
+            self.end(server_id, wait=False, tell=True)
+        return alone
+
+    # The connections.
+
+    def attach(self, servers: client.Servers):
+        """The daemon's connections, which calls are made over (none before: a call then fails, saying why)."""
+        self.servers = servers
+
+    def close(self):
+        """Stop looking for idle connections: as the engine stops, before the daemon ends its servers."""
+        self._closed.set()
+
+    def idle_seconds(self) -> float:
+        value = self.setting(MCP_IDLE_SECONDS)
+        return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0 \
+            else IDLE_SECONDS
+
+    def _watch(self):
+        with self._lock:
+            if self._watching is not None or self._closed.is_set():
+                return
+            self._watching = threading.Thread(target=self._watching_idle, name='TureenMcpIdle', daemon=True)
+            self._watching.start()
+
+    def _watching_idle(self):
+        while True:
+            seconds = self.idle_seconds()
+            if self._closed.wait(min(max(seconds / 4, LOOK_SECONDS[0]), LOOK_SECONDS[1])):
+                return
+            try:
+                self._end_idle(seconds)
+            except Exception:
+                log.exception('The idle MCP servers could not be looked for')
+
+    def _end_idle(self, seconds: float):
+        """End each connection no call nor list read has used for `seconds`: under its server's gate, so a call
+        starting meanwhile waits for the ending and then starts the server again."""
+        with self._lock:
+            uses = [(server_id, use) for server_id, use in self._uses.items() if use.open]
+        for server_id, use in uses:
+            if not use.gate.acquire(blocking=False):
+                continue  # a call is starting it
+            try:
+                with self._lock:
+                    idle = (use.busy == 0 and time.monotonic() - use.last >= seconds
+                            and self._uses.get(server_id) is use)
+                if idle:
+                    log.info('Ending the MCP server %s, idle for %g seconds', server_id, seconds)
+                    servers = self.servers
+                    if servers is not None:
+                        servers.end(server_id)
+                    use.open = False
+            finally:
+                use.gate.release()
+
+    @contextlib.contextmanager
+    def _using(self, server_id: str) -> Iterator[_Use]:
+        """The server is in use while this lasts: no idle ending while it does."""
+        with self._lock:
+            use = self._uses.setdefault(server_id, _Use())
+            use.busy += 1
+        self._watch()
+        try:
+            yield use
+        finally:
+            with self._lock:
+                use.busy -= 1
+                use.last = time.monotonic()
+
+    def _connection(self, servers: client.Servers, row: dict, use: _Use):
+        with use.gate:
+            connection = servers.connection(row)
+            use.open = True
+        return connection
+
+    def tools(self, row: dict, seconds: float = client.LIST_SECONDS) -> dict:
+        """The server's tools by name, as `Servers.tools` gives them: its connection started if need be, and ended
+        when idle as a call's is. ClientError when there is no holder of connections, or as `Servers.tools`."""
+        servers = self.servers
+        if servers is None:
+            raise client.ClientError(f'The MCP server {row["name"]} is reached only by Tureen\'s daemon.')
+        with self._using(row['id']) as use:
+            return self._connection(servers, row, use).tools(seconds)
+
+    def start(self, row: dict, seconds: Optional[float] = None, entered: Optional[Callable[[], None]] = None) -> None:
+        """Start the server's connection now, where it is not running, under its start's time limit, or `seconds`
+        for this start alone (a run's start tried again with longer, `tools.starting`); ended when idle as a call's
+        is. `entered` is called once the start is counted as a use of the server. ClientError as
+        `Servers.connection` raises it, `client.StartTimedOut` for a start out of time."""
+        servers = self.servers
+        if servers is None:
+            raise client.ClientError(f'The MCP server {row["name"]} is reached only by Tureen\'s daemon.')
+        given = dict(row, start_seconds=seconds) if seconds else row
+        with self._using(row['id']) as use:
+            if entered is not None:
+                entered()
+            self._connection(servers, given, use)
+
+    # A call.
+
+    def call(self, tool: OutsideTool, args: dict, ctx: ToolContext, cancel) -> Any:
+        """The call (see the module): its result, or the first question its server asks while it runs."""
+        servers = self.servers
+        if servers is None:
+            return ToolResult(error=f'The tool {tool.name} is from the outside MCP server {tool.server_name}, which '
+                                    'only Tureen\'s daemon reaches; it was not called.')
+        row = self.store.get(tool.server_id)
+        gone = self._gone(tool, row)
+        if gone is not None:
+            return ToolResult(error=gone)
+        assert row is not None
+        return _Pending(self, servers, tool, row, args, ctx).begin(cancel)
+
+    def _called(self, servers: client.Servers, tool: OutsideTool, row: dict, args: dict, ctx: ToolContext,
+                stop: threading.Event, asked) -> ToolResult:
+        try:
+            with self._using(tool.server_id) as use:
+                connection = self._connection(servers, row, use)
+                connection.tools()  # fresh, or read again and kept: the registry then says what was accepted
+                if self.registry.get(tool.name) is not tool:
+                    return ToolResult(error=self._gone(tool, self.store.get(tool.server_id)) or self._changed(tool))
+                result = connection.call(CALL, {'name': tool.real_name, 'arguments': args}, self._call_seconds(row),
+                                         progress=ctx.progress or (lambda _params: None), stop=stop, asked=asked)
+        except client.RequestCancelled:
+            return ToolResult(error=f'The call of {tool.name} was cancelled, and the server was told so.')
+        except client.RemoteError as error:
+            return ToolResult(error=f'The server {tool.server_name} refused the call of {tool.real_name}: '
+                                    f'{_said(str(error))}')
+        except client.ClientError as error:
+            return ToolResult(error=self._gone(tool, self.store.get(tool.server_id)) or _said(str(error)))
+        return result_of(result if isinstance(result, dict) else {}, tool, ctx)
+
+    def _call_seconds(self, row: dict) -> float:
+        for value in (row.get('call_seconds'), self.setting(MCP_CALL_SECONDS)):
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+                return float(value)
+        return client.CALL_SECONDS
+
+    @staticmethod
+    def _gone(tool: OutsideTool, row: Optional[dict]) -> Optional[str]:
+        """Why a call of `tool` cannot be made now: its server removed, switched off, or changed into another."""
+        if row is None:
+            return f'The MCP server {tool.server_name} was removed, so {tool.name} cannot be called.'
+        if not row['is_enabled']:
+            return f'The MCP server {tool.server_name} is switched off, so {tool.name} cannot be called.'
+        return None
+
+    @staticmethod
+    def _changed(tool: OutsideTool) -> str:
+        return (f'The tool {tool.name} of the MCP server {tool.server_name} is no longer the one the user accepted: '
+                'the server changed or dropped it, or the user switched it off. It was not called; it can be called '
+                'again once the user accepts it as it now is.')
+
+
+class _Pending:
+    """One call of an outside tool under way on a thread of its own (see the module): what it gives, its result or
+    a question of its server's, is taken in turn by `next`, on whichever thread follows the call now (the tool's run,
+    then each `Question.follow`), whose cancel stops it."""
+
+    def __init__(self, owner: 'OutsideTools', servers: client.Servers, tool: OutsideTool, row: dict, args: dict,
+                 ctx: ToolContext):
+        self.owner, self.servers, self.tool, self.row, self.args, self.ctx = owner, servers, tool, row, args, ctx
+        self.stop = threading.Event()
+        self.came: queue.Queue = queue.Queue()
+        self.open: set = set()  # the questions asked and not yet answered
+        self._open_lock = threading.Lock()
+        wait = (ctx.settings or {}).get(WAIT)
+        self.wait = float(wait) if isinstance(wait, (int, float)) and not isinstance(wait, bool) and wait > 0 \
+            else WAIT_SECONDS
+
+    def begin(self, cancel) -> Any:
+        threading.Thread(target=self._work, name=f'TureenMcpCall {self.tool.name}', daemon=True).start()
+        return self.next(cancel)
+
+    def _work(self):
+        try:
+            outcome: Any = self.owner._called(self.servers, self.tool, self.row, self.args, self.ctx, self.stop,
+                                              self._asked)
+        except Exception as error:  # noqa: BLE001 -- given as the call's failure, never lost on this thread
+            log.exception('The call of %s failed', self.tool.name)
+            outcome = ToolResult(error=f'The call of {self.tool.name} failed: {error}')
+        finally:
+            self._stopped()  # the call no longer waits on any question
+        self.came.put(outcome)
+
+    def _asked(self, params: Any) -> dict:
+        """A question of the server's while the call runs, on the thread it came on: given to whoever follows the
+        call, and its answer waited for."""
+        row = self.owner.store.get(self.tool.server_id)
+        question = questions.Question(self.tool.server_id, self.tool.server_name, self.tool.real_name, params,
+                                      bool(row and row.get('model_answers')))
+        question.follow, question.halt = self.next, self.halt
+        with self._open_lock:
+            self.open.add(question)
+        if self.stop.is_set():
+            question.answer(questions.CANCEL)
+        else:
+            self.came.put(question)
+        try:
+            return question.wait(questions.bound(self.wait))
+        finally:
+            with self._open_lock:
+                self.open.discard(question)
+
+    def _stopped(self):
+        with self._open_lock:
+            left = list(self.open)
+        for question in left:
+            question.answer(questions.CANCEL)
+
+    def halt(self):
+        """Stop the call (its run let go of it): every open question answered `cancel`, the server told."""
+        self._stopped()  # each answer first, then the call's cancel
+        self.stop.set()
+
+    def next(self, cancel) -> Any:
+        """What the call gives next: its result, or a question; `cancel` stops the call meanwhile."""
+        unhook = _linked(cancel, self.stop, self._stopped)
+        try:
+            return self.came.get()
+        finally:
+            unhook()
+
+
+def _linked(cancel, stop: threading.Event, also: Optional[Callable[[], None]] = None) -> Callable[[], None]:
+    """Set `stop`, and call `also`, once `cancel` (a `Gio.Cancellable`, or anything with `is_cancelled()`) is
+    cancelled; what undoes the link."""
+    def stopped(*_args):
+        stop.set()
+        if also is not None:
+            also()
+    connect = getattr(cancel, 'connect', None)
+    if callable(connect) and hasattr(cancel, 'disconnect'):
+        handler = connect(stopped)
+        return lambda: cancel.disconnect(handler) if handler else None
+    done = threading.Event()
+
+    def watching():
+        while not done.wait(0.05):
+            if cancel is not None and cancel.is_cancelled():
+                stopped()
+                return
+    threading.Thread(target=watching, name='TureenMcpCancel', daemon=True).start()
+    return done.set
+
+
+def _said(text: str, most: int = SAID) -> str:
+    text = scrubbed(text)
+    return text if len(text) <= most else text[:most - 1].rstrip() + '…'
+
+
+def _bytes(text: str) -> int:
+    return len(text.encode('utf-8'))
+
+
+def _cut(text: str, most: int) -> str:
+    """`text` cut to at most `most` bytes as UTF-8, on a character's edge."""
+    data = text.encode('utf-8')
+    return text if len(data) <= most else data[:max(0, most)].decode('utf-8', 'ignore')
+
+
+def _size(part: dict, key: str) -> Optional[int]:
+    value = part.get(key)
+    if not isinstance(value, str):
+        return None
+    try:
+        return len(base64.b64decode(value, validate=True))
+    except (binascii.Error, ValueError):
+        return None
+
+
+def _without_bytes(part: dict, key: str) -> dict:
+    kept = {name: value for name, value in part.items() if name != key}
+    size = _size(part, key)
+    if size is not None:
+        kept['size'] = size
+    return kept
+
+
+def _stored(store, *args, **kwargs) -> Optional[str]:
+    """What `store` gives for an artifact: its handle, or None when there is no store or it refused."""
+    if store is None:
+        return None
+    try:
+        return store(*args, **kwargs)
+    except ValueError:
+        log.warning('A part of an MCP tool\'s result could not be stored', exc_info=True)
+        return None
+
+
+def _typed(value: Any) -> str:
+    return f' ({_said(value, LINE_SAID)})' if isinstance(value, str) else ''
+
+
+def result_of(result: dict, tool: OutsideTool, ctx: ToolContext) -> ToolResult:
+    """A `tools/call` result as Tureen's (see the module)."""
+    result = scrubbed(result)
+    found = result.get('content')
+    parts: list = found if isinstance(found, list) else []
+    texts: list = []
+    lines: list = []
+    content: list = []
+    images: list = []
+    resources: list = []
+    for part in parts:
+        if not isinstance(part, dict):
+            continue
+        kind = part.get('type')
+        if kind == 'text' and isinstance(part.get('text'), str):
+            texts.append(part['text'])
+            content.append(part)
+        elif kind == 'image':
+            images.append(part)
+        elif kind == 'audio':
+            kept = _without_bytes(part, 'data')
+            content.append(kept)
+            media = _said(part['mimeType'], LINE_SAID) if isinstance(part.get('mimeType'), str) else 'of no stated type'
+            size = f', {kept["size"]} bytes' if 'size' in kept else ''
+            lines.append(f'The server gave audio ({media}{size}), which is not given here nor stored.')
+        elif kind == 'resource_link':
+            content.append(part)
+            lines.append(f'The server linked a resource, not fetched: {_said(str(part.get("uri", "")), LINE_SAID)}'
+                         + _typed(part.get('name')))
+        elif kind == 'resource' and isinstance(part.get('resource'), dict):
+            resources.append(part)
+        else:
+            lines.append(f'The server gave a part of a kind Tureen does not read ({_said(str(kind), LINE_SAID)}).')
+    found = result.get('structuredContent')
+    structured: Optional[dict] = found if isinstance(found, dict) else None
+    text = '\n'.join(texts)
+    if result.get('isError') is True:
+        words = _said(text) if text else 'it gave no reason'
+        return ToolResult(error=f'The tool {tool.real_name} of the server {tool.server_name} failed: {words}',
+                          content=content, structured=structured)
+    store = ctx.store_artifact
+    handle = _stored(store, 'text', text=text) if texts else None
+    first = handle
+    for part in resources:
+        resource = part['resource']
+        uri = _said(str(resource.get('uri', '')), LINE_SAID)
+        if isinstance(resource.get('text'), str):
+            stored = _stored(store, 'text', text=resource['text'])
+            content.append(dict(part, resource={key: value for key, value in resource.items() if key != 'text'}))
+            lines.append(f'The server gave a resource, {uri}{_typed(resource.get("mimeType"))}: '
+                         + (f'its text is {stored}.' if stored else 'its text could not be stored.'))
+            first = first or stored
+        else:
+            content.append(dict(part, resource=_without_bytes(resource, 'blob')))
+            blob = _size(resource, 'blob')
+            lines.append('The server gave a resource, not given here nor stored: '
+                         f'{uri}{_typed(resource.get("mimeType"))}' + (f', {blob} bytes.' if blob is not None else '.'))
+    for image in images:
+        data, media = image.get('data'), image.get('mimeType')
+        try:
+            body = base64.b64decode(data, validate=True) if isinstance(data, str) else None
+        except (binascii.Error, ValueError):
+            body = None
+        stored = None
+        if body is not None and isinstance(media, str) and media.lower().startswith('image/'):
+            stored = _stored(store, 'image', data=body, media_type=media)
+        if stored is None or body is None:
+            lines.append('The server gave an image Tureen could not keep.')
+            continue
+        content.append({'type': 'image', 'mimeType': media, 'data': data})
+        lines.append(f'Image {stored} ({_said(media, LINE_SAID)}, {len(body)} bytes).')
+        first = first or stored
+    if structured is not None:
+        if _bytes(json.dumps(structured, ensure_ascii=False, separators=(',', ':'))) > CONTENT_BYTES:
+            # Too large to give: the executor names the result's handle, which is then this value's.
+            first = _stored(store, 'text', structured=structured)
+    if len(lines) > LINES:
+        lines = lines[:LINES] + [f'… and {len(lines) - LINES} more parts, not described here.']
+    told = '\n'.join(lines)
+    room = CONTENT_BYTES - _bytes(told) - 100  # the line break, and the note on the text
+    shown = _cut(text, room - 100) if _bytes(text) > room else text
+    if shown != text:
+        whole = f'the whole text is {handle}' if handle else 'the rest is not stored'
+        shown += f'\n… (cut at {len(shown)} of {len(text)} characters; {whole})'
+    elif handle is not None and shown:
+        shown += f'\n(stored as {handle})'
+    summary = _cut('\n'.join(piece for piece in (shown, told) if piece), CONTENT_BYTES)
+    return ToolResult(artifact=first, content=content, structured=structured, summary=summary)

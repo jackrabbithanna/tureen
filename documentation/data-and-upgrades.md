@@ -13,11 +13,13 @@ Tureen does not read data from Gnollama, its former name. Gnollama's database an
 
 ## Database upgrades
 
-The current release uses database schema version 16, and preserves existing documents, embeddings, collection memberships, chat settings, and historical citations.
+The current release uses database schema version 19.
+
+**Upgrading from 0.21.0 or earlier.** This version keeps sessions in a new way, and sessions from earlier versions are not carried over: chats, comparisons, model conversations, decisions, images, and unsent drafts. Hosts, the knowledge library (documents, embeddings, and collections), and API keys are kept. On the first start after the upgrade, Tureen says so once and names the backup file, which still holds the earlier sessions. Tureen keeps that file until you remove it. Older versions of Tureen cannot open the upgraded database.
 
 Upgrades run automatically on startup, with progress and a recoverable error screen. If you close Tureen during an upgrade, it waits for the database operation to finish.
 
-- **Backups.** Before upgrading an existing database, Tureen saves a consistent, timestamped backup beside it, named like `tureen.db.pre-v16-<timestamp>.bak`, and reports its location. Keep that file until you have verified the upgrade; then it can be archived or removed.
+- **Backups.** Before upgrading an existing database, Tureen saves a consistent, timestamped backup beside it, named like `tureen.db.pre-v19-<timestamp>.bak`, and reports its location. Keep that file until you have verified the upgrade; then it can be archived or removed.
 - **Safety.** Failed migrations roll back, and incompatible or damaged vectors are never silently discarded.
 - **Versions.** Databases from newer app versions are refused. Don't open an upgraded database with an older app version.
 - **Size.** SQLite reuses pages freed by a migration, so the database file may not shrink right away.
@@ -34,5 +36,8 @@ Upgrades run automatically on startup, with progress and a recoverable error scr
 | 14 | Adds saved decision runs without changing existing conversations |
 | 15 | Adds saved image runs |
 | 16 | Adds image documents to the knowledge library |
+| 17 | Adds the new session tables beside the old ones |
+| 18 | Adds the settings tables |
+| 19 | Removes the sessions of earlier versions and their tables, keeping hosts, the knowledge library, and settings; the backup keeps the old sessions |
 
 Versions 15 and 16 don't change existing chats or documents. In a benchmark with 50,000 vectors, the one-time version 7 migration and backup took about 68 seconds.

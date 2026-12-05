@@ -7,25 +7,46 @@ import gi
 gi.require_version('Secret', '1')
 from gi.repository import GLib, Secret
 
+from .keys import CredentialError, check_key
 
-class CredentialError(Exception):
-    """A recoverable credential or keyring error; never includes secret values."""
+__all__ = ['AVAILABLE', 'ABSENT', 'CredentialError', 'CredentialStore', 'LOCKED']
+
+# What the keyring was found to be the last time it was asked (`CredentialStore.keyring`): it answered; it is
+# there and locked (or the person dismissed its unlock prompt); or no keyring service could be reached.
+AVAILABLE, LOCKED, ABSENT = 'available', 'locked', 'absent'
+# MCP over HTTP's one token (step 5, WP-140), kept under a schema of its own: no host's key is ever taken for it.
+TOKEN_SCHEMA = 'io.github.jackrabbithanna.Tureen.HttpToken'
+TOKEN_ATTRIBUTES = {'listener': 'mcp-http'}
+# An outside MCP server's secret values (step 6, WP-150): each environment value or header marked secret, under a
+# schema of its own, named by the server's id, the part of its row (`environment` or `headers`) and the value's name.
+SERVER_SCHEMA = 'io.github.jackrabbithanna.Tureen.McpServerSecret'
+SERVER_PARTS = ('environment', 'headers')
+
+
+def _state(error):
+    """The keyring's state as a GLib.Error from it shows it."""
+    if error.domain == 'secret-error' and error.code == Secret.Error.IS_LOCKED:
+        return LOCKED
+    return ABSENT if error.domain in ('g-dbus-error-quark', 'g-io-error-quark') else LOCKED
 
 
 class CredentialStore:
     def __init__(self):
         self._session = {}
         self._lock = RLock()
+        # Learnt from the keyring's answers, never by asking it for nothing: until it is first asked, available.
+        self.keyring = AVAILABLE
         self.schema = Secret.Schema.new(
             'io.github.jackrabbithanna.Tureen.ApiKey', Secret.SchemaFlags.NONE,
             {'credential': Secret.SchemaAttributeType.STRING})
+        self.token_schema = Secret.Schema.new(TOKEN_SCHEMA, Secret.SchemaFlags.NONE,
+                                              {'listener': Secret.SchemaAttributeType.STRING})
+        self.server_schema = Secret.Schema.new(SERVER_SCHEMA, Secret.SchemaFlags.NONE,
+                                               {'server': Secret.SchemaAttributeType.STRING,
+                                                'part': Secret.SchemaAttributeType.STRING,
+                                                'name': Secret.SchemaAttributeType.STRING})
 
-    @staticmethod
-    def validate(key):
-        key = key.strip()
-        if not key or any(ord(char) < 33 or ord(char) > 126 for char in key):
-            raise CredentialError(_('Enter a valid API key.'))
-        return key
+    validate = staticmethod(check_key)
 
     def has_session(self, host_id):
         with self._lock:
@@ -47,7 +68,9 @@ class CredentialStore:
         if reference:
             try:
                 key = Secret.password_lookup_sync(self.schema, {'credential': reference}, cancellable)
-            except GLib.Error:
+                self.keyring = AVAILABLE
+            except GLib.Error as error:
+                self.keyring = _state(error)
                 raise CredentialError(_('Could not access the keyring. Edit this host to retry or enter a session-only key.')) from None
         if not key:
             raise CredentialError(_('An API key is required. Edit this host to enter one.'))
@@ -59,10 +82,11 @@ class CredentialStore:
             saved = Secret.password_store_sync(self.schema, {'credential': reference},
                                                Secret.COLLECTION_DEFAULT, 'Tureen API key',
                                                key, cancellable)
+            self.keyring = AVAILABLE if saved else LOCKED
             if saved:
                 return
-        except GLib.Error:
-            pass
+        except GLib.Error as error:
+            self.keyring = _state(error)
         raise CredentialError(_('Could not save the API key in the keyring. Retry or use it for this session.'))
 
     def clear(self, reference, cancellable=None):
@@ -74,7 +98,87 @@ class CredentialStore:
                 # secrets so a locked item cannot be orphaned by deleting its host.
                 remaining = Secret.password_search_sync(self.schema, attributes,
                                                         Secret.SearchFlags.ALL, cancellable)
+                self.keyring = LOCKED if remaining else AVAILABLE
                 if remaining:
                     raise CredentialError(_('Could not remove the saved API key. Unlock the keyring and retry.'))
-            except GLib.Error:
+            except GLib.Error as error:
+                self.keyring = _state(error)
                 raise CredentialError(_('Could not remove the saved API key. Unlock the keyring and retry.')) from None
+
+    def http_token(self, cancellable=None):
+        """MCP over HTTP's token as the keyring keeps it, or None when it keeps none. CredentialError when the keyring
+        could not be read, `keyring` then saying whether it is locked or absent. The token is in no message."""
+        try:
+            found = Secret.password_lookup_sync(self.token_schema, dict(TOKEN_ATTRIBUTES), cancellable)
+        except GLib.Error as error:
+            self.keyring = _state(error)
+            raise CredentialError('The keyring could not be read') from None
+        self.keyring = AVAILABLE
+        return found or None
+
+    def save_http_token(self, token, cancellable=None):
+        """Keep `token` as MCP over HTTP's, in place of any kept before; CredentialError when the keyring could not
+        keep it, `keyring` saying why."""
+        try:
+            saved = Secret.password_store_sync(self.token_schema, dict(TOKEN_ATTRIBUTES), Secret.COLLECTION_DEFAULT,
+                                               'Tureen MCP over HTTP token', token, cancellable)
+            self.keyring = AVAILABLE if saved else LOCKED
+            if saved:
+                return
+        except GLib.Error as error:
+            self.keyring = _state(error)
+        raise CredentialError('The keyring could not keep the token')
+
+    @staticmethod
+    def _server_attributes(server_id, part=None, name=None) -> dict:
+        if part is not None and part not in SERVER_PARTS:
+            raise ValueError(f'No part {part!r} of a server keeps secrets')
+        attributes = {'server': server_id}
+        if part is not None:
+            attributes['part'] = part
+        if name is not None:
+            attributes['name'] = name
+        return attributes
+
+    def server_secret(self, server_id, part, name, cancellable=None):
+        """The value an outside MCP server's row marks secret, in `part` (`environment` or `headers`) under `name`,
+        or None when the keyring keeps none. CredentialError when the keyring could not be read, `keyring` then saying
+        whether it is locked or absent. No value is in a message."""
+        try:
+            found = Secret.password_lookup_sync(self.server_schema, self._server_attributes(server_id, part, name),
+                                                cancellable)
+        except GLib.Error as error:
+            self.keyring = _state(error)
+            raise CredentialError('The keyring could not be read') from None
+        self.keyring = AVAILABLE
+        return found or None
+
+    def save_server_secret(self, server_id, part, name, value, cancellable=None):
+        """Keep a server's secret value, in place of any kept under the same names; CredentialError when the keyring
+        could not keep it, `keyring` saying why."""
+        try:
+            saved = Secret.password_store_sync(self.server_schema, self._server_attributes(server_id, part, name),
+                                               Secret.COLLECTION_DEFAULT, f'Tureen MCP server {part}: {name}', value,
+                                               cancellable)
+            self.keyring = AVAILABLE if saved else LOCKED
+            if saved:
+                return
+        except GLib.Error as error:
+            self.keyring = _state(error)
+        raise CredentialError('The keyring could not keep the value')
+
+    def clear_server_secrets(self, server_id, part=None, name=None, cancellable=None):
+        """Remove a server's secret values: every one, those of `part`, or the one under `name` in `part`.
+        CredentialError when the keyring could not remove them all (a locked item stays), `keyring` saying why."""
+        attributes = self._server_attributes(server_id, part, name)
+        try:
+            Secret.password_clear_sync(self.server_schema, attributes, cancellable)
+            # As for a host's key: clear() only removes unlocked items, so look for what is left without reading it.
+            remaining = Secret.password_search_sync(self.server_schema, attributes, Secret.SearchFlags.ALL,
+                                                    cancellable)
+        except GLib.Error as error:
+            self.keyring = _state(error)
+            raise CredentialError('The keyring could not remove the values') from None
+        self.keyring = LOCKED if remaining else AVAILABLE
+        if remaining:
+            raise CredentialError('The keyring could not remove the values')

@@ -16,6 +16,11 @@ User documentation for Tureen, one page per area of the app.
 - [Knowledge and RAG](knowledge.md): document collections, embeddings, and sources for chat answers
 - [Structured output](structured-output.md): JSON and JSON Schema responses
 - [Tool calling playground](tool-calling.md): testing tool use with mock results
+- [Agent runs](agents.md): the Agents section: a model working on a task with Tureen's tools, approvals, limits, cost and context, notifications, and the Activity window
+- [Recipes](recipes.md): saving a run or a task to run again with other values, variables, import and export, what a recipe may tighten, and the file's format
+- [Command line](command-line.md): `tureen` commands from a terminal or a script, approval, JSON output, exit statuses, the activity, session links and desktop actions, the Flatpak alias, and shell completion
+- [MCP server](mcp-server.md): letting editors, assistants and other agents use Tureen's tools over the Model Context Protocol: `tureen mcp` and HTTP, what outside clients may use, approval, sessions, and who is trusted
+- [Outside MCP servers](mcp-client.md): using the tools of other MCP servers in Tureen's runs: adding a server over stdio or HTTP, testing it and accepting its tools, import and export, trust levels, choosing tools in a session, a call you type, a server's questions, the log, secrets, and the Flatpak's limit
 
 ## Reference
 

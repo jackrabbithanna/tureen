@@ -6,18 +6,37 @@ import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 
-from gi.repository import Gtk, Gio, Adw
+from gi.repository import Gtk, Gio, GLib, Adw, Pango
 from .window import TureenWindow
 from .startup import StartupWindow
+from .window_context import attached
+from .notifications import ACTION as OPEN_SESSION
+from . import session_links
+
+# The window's actions that open a new tab, offered to the desktop as application actions.
+NEW_TAB_ACTIONS = ('new_tab', 'new_chat_tab', 'new_comparison', 'new_model_conversation', 'new_decision', 'new_image',
+                   'new_conductor')
+# The desktop file's actions (its `Actions=`), each the name of the application action it activates over D-Bus, and
+# the window's action that opens the tab. GLib takes no underscore in an action's name (`Gio.action_name_is_valid`),
+# so these are names of their own beside the older ones above, which shortcuts and menus keep.
+DESKTOP_ACTIONS = {'new-chat': 'new_chat_tab', 'new-decision': 'new_decision', 'new-image': 'new_image',
+                   'new-conductor': 'new_conductor'}
+# The actions that ask for a new chat, which a window that starts for them already shows.
+NEW_CHAT = ('new_chat_tab', 'new-chat')
 
 class TureenApplication(Adw.Application):
     """The main application singleton class."""
 
-    def __init__(self, version="0.21.0") -> None:
+    def __init__(self, version="0.21.0", open_context: Optional[Callable] = None, **attach: Any) -> None:
         super().__init__(application_id='io.github.jackrabbithanna.Tureen',
-                         flags=Gio.ApplicationFlags.DEFAULT_FLAGS,
+                         flags=Gio.ApplicationFlags.HANDLES_OPEN,
                          resource_base_path='/io/github/jackrabbithanna/Tureen')
         self.version = version
+        # How the window's context is made, off the main loop: a client of the daemon for the data folder, which
+        # `attach` finds and starts (its options, `data`, `runtime` and `command`, by default the user's and the
+        # launcher's). Tests name folders and a daemon of their own, or hand over an engine in process.
+        self.data = attach.get('data')
+        self.open_context = open_context or (lambda: attached(self.version, progress=self._progress, **attach))
         self.connect('startup', self._set_text_direction)
         self.create_action('quit', self.request_quit, ['<control>q'])
         self.create_action('about', self.on_about_action)
@@ -25,10 +44,20 @@ class TureenApplication(Adw.Application):
         self.set_accels_for_action('win.new_comparison', ['<control><shift>n'])
         self.set_accels_for_action('win.new_decision', ['<control><shift>e'])
         self.set_accels_for_action('win.new_image', ['<control><shift>g'])
+        self.set_accels_for_action('win.new_conductor', ['<control><shift>c'])
         self.set_accels_for_action('win.close_tab', ['<control>w'])
         self.set_accels_for_action('win.next_tab', ['<control>Page_Down'])
         self.set_accels_for_action('win.previous_tab', ['<control>Page_Up'])
         self.set_accels_for_action('win.toggle_sidebar', ['F9'])
+        self.set_accels_for_action('win.preferences', ['<control>comma'])
+        # Desktop actions, notifications, links and D-Bus calls open things in the window; they never start runs.
+        self._pending: List[tuple] = []
+        for name, opens in [(name, name) for name in NEW_TAB_ACTIONS] + list(DESKTOP_ACTIONS.items()):
+            self._window_action(name, None, lambda window, param, opens=opens: window.lookup_action(opens).activate(None))
+        # Named with a hyphen: a notification's action may hold no underscore (WP-109).
+        self._window_action(OPEN_SESSION, GLib.VariantType.new('s'),
+                            lambda window, param: window.open_session(param.get_string()))
+        self.connect('window-removed', self._window_removed)
 
     def _set_text_direction(self, application):
         # Translators: Translate "ltr" as "rtl" for right-to-left languages.
@@ -54,17 +83,103 @@ class TureenApplication(Adw.Application):
         """
         win = self.props.active_window
         if not win:
-            win = StartupWindow(application=self, on_ready=self._context_ready)
+            win = StartupWindow(application=self, open_context=lambda: self.open_context(), on_ready=self._context_ready,
+                                on_failed=lambda: self._pending.clear(), data=self.data)
         win.present()
+
+    def _progress(self, message: str) -> None:
+        """What the daemon opening says it does, shown by the start-up window; from the attaching thread."""
+        def show():
+            for window in self.get_windows():
+                if isinstance(window, StartupWindow):
+                    window.show_progress(message)
+            return False
+        GLib.idle_add(show)
+
+    def main_window(self) -> Optional[TureenWindow]:
+        return next((window for window in self.get_windows() if isinstance(window, TureenWindow)), None)
+
+    def _window_action(self, name: str, parameter_type: Optional[GLib.VariantType], forward: Callable) -> None:
+        action = Gio.SimpleAction.new(name, parameter_type)
+        action.connect('activate', lambda action, param: self._in_window(name, param, forward))
+        self.add_action(action)
+
+    def do_open(self, files, n_files, hint) -> None:
+        """The links the desktop or the launcher hands over (`tureen://session/ID`), each opened in turn."""
+        for file in files:
+            self.open_link(file.get_uri())
+
+    def open_link(self, text: str) -> None:
+        """Show the session a link names, through `open-session` as a notification's Open does; a link that names
+        none presents the window and says so. A link reaches nothing else: it never sends, answers or changes
+        anything."""
+        session_id = session_links.session_of(text)
+        if session_id is None:
+            self._in_window('link', _('This link does not name a session'), lambda window, words: window.say(words))
+        else:
+            self.activate_action(OPEN_SESSION, GLib.Variant('s', session_id))
+
+    def _in_window(self, name, param, forward):
+        """Present the main window and act in it; with none yet, start it and act once it is ready."""
+        window = self.main_window()
+        if window is None:
+            self._pending.append((name, param, forward))
+            self.activate()
+        elif not window._shutting_down:
+            window.present()
+            forward(window, param)
+
+    def _window_removed(self, application, window):
+        # A start-up window closed without opening the main window: what it was opened for is dropped.
+        if isinstance(window, StartupWindow) and self.main_window() is None:
+            self._pending.clear()
 
     def _context_ready(self, context):
         win = TureenWindow(application=self, context=context)
         win.present()
-        storage = context.storage
-        if storage.backup_path:
+        pending = list(self._pending)
+        self._pending.clear()
+        # A new window starts with an empty chat, which is the one the first waiting request for a chat asked for.
+        chat = next((entry for entry in pending if entry[0] in NEW_CHAT), None)
+        if chat is not None:
+            pending.remove(chat)
+        for name, param, forward in pending:
+            self._in_window(name, param, forward)
+        # An earlier daemon taken over as this window opened: the runs it had in progress were interrupted (PM7),
+        # each saying so in its own session.
+        working = (context.took_over or {}).get('working') or 0
+        if working:
+            win.toast_overlay.add_toast(Adw.Toast(title=_('Runs interrupted by the update: {0}').format(working)))
+        engine = context.engine
+
+        def ask():
+            try:
+                notices = engine.get_notices()
+            except Exception:
+                return  # the window says so if the connection went
+            GLib.idle_add(lambda: self._show_notices(win, engine, notices) and False)
+        context.services.control.submit(ask)
+
+    @staticmethod
+    def _show_notices(win, engine, notices):
+        """What the database's upgrade owes the user, as the engine gives it (`notices/get`). The warning about the
+        sessions version 19 removed is shown in place of the notice of any upgrade, until read; the notice of an
+        upgrade until shown. Each is settled once the user has read it, so one the window closed on comes again.
+        A write the store holds is said as its notice would have said it."""
+        if win._shutting_down:
+            return
+        if 'storageFailed' in notices:
+            win._storage_failed(notices['storageFailed']['message'])
+        if 'removedSessions' in notices:
+            def read():
+                win.context.services.control.submit(lambda: engine.settle_notices())
+            removed_sessions_dialog(notices['removedSessions']['backupPath'], read).present(win)
+        elif 'upgraded' in notices:
             dialog = Adw.AlertDialog(heading=_('Database Upgraded'),
-                                    body=_('Your data is ready. A backup of the previous database was saved at:\n{0}').format(storage.backup_path))
+                                    body=_('Your data is ready. A backup of the previous database was saved at:\n{0}').format(notices['upgraded']['backupPath']))
             dialog.add_response('close', _('Close'))
+            dialog.connect('response', lambda *args: win.context.services.control.submit(
+                lambda: engine.settle_notices({'notice': 'upgraded'})))
             dialog.present(win)
 
     def on_about_action(self, *args: Any) -> None:
@@ -93,6 +208,24 @@ class TureenApplication(Adw.Application):
         self.add_action(action)
         if shortcuts:
             self.set_accels_for_action(f"app.{name}", shortcuts)
+
+def removed_sessions_dialog(backup_path: Optional[str], read: Callable[[], Any]) -> Adw.AlertDialog:
+    """The warning that sessions of earlier versions were not carried over, naming the backup that holds them.
+    `read` is called when the user closes it."""
+    dialog = Adw.AlertDialog(heading=_('Earlier History Was Not Carried Over'),
+                             body=_('This version of Tureen keeps your history in a new way. Chats, comparisons, '
+                                    'model conversations, decisions, images and unsent drafts from earlier versions '
+                                    'were not carried over. Your hosts, knowledge collections and API keys were kept.'
+                                    '\n\nA backup of the previous database, which still holds your earlier history, '
+                                    'was saved to the file below. It is kept until you remove it. Older versions of '
+                                    'Tureen cannot open the upgraded database.'))
+    if backup_path:
+        path = Gtk.Label(label=backup_path, selectable=True, wrap=True, wrap_mode=Pango.WrapMode.CHAR, xalign=0)
+        path.add_css_class('monospace')
+        dialog.set_extra_child(path)
+    dialog.add_response('close', _('Close'))
+    dialog.connect('response', lambda dialog, response: read())
+    return dialog
 
 def main(version: str) -> int:
     """The application's entry point."""

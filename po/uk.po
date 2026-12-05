@@ -254,11 +254,11 @@ msgstr ""
 "Переглядайте змінені вебдокументи перед заміною їхнього тексту та перебудовою всіх "
 "пов’язаних векторних індексів."
 
-#: src/ai_bubble.ui:35 src/bubbles.ui:74
+#: src/ai_bubble.ui:37
 msgid "API Call Details"
 msgstr "Подробиці виклику API"
 
-#: src/ai_bubble.ui:41 src/bubbles.ui:80
+#: src/ai_bubble.ui:43 src/widgets/timeline.py:459
 msgid "Thinking..."
 msgstr "Міркування..."
 
@@ -278,7 +278,7 @@ msgstr "Попередні зображення не включено до су�
 msgid "Stopped"
 msgstr "Зупинено"
 
-#: src/bubbles.py:141 src/knowledge.py:296
+#: src/bubbles.py:141 src/knowledge.py:296 src/widgets/approval_card.py
 msgid "Failed"
 msgstr "Помилка"
 
@@ -385,6 +385,10 @@ msgstr "Виберіть від двох до чотирьох цілей."
 #: src/comparison.py:30
 msgid "Each target must use a different host and model pair."
 msgstr "Кожна ціль має використовувати іншу пару сервера та моделі."
+
+#: src/comparison.py:325
+msgid "Every model failed."
+msgstr "Усі моделі зазнали невдачі."
 
 #: src/comparison.py:37 src/tab.py:362
 msgid "Select an available model before sending."
@@ -651,7 +655,7 @@ msgstr "Зберегти"
 msgid "Host type"
 msgstr "Тип сервера"
 
-#: src/host_edit_dialog.ui:47 src/model_manager.py:638
+#: src/host_edit_dialog.ui:47 src/model_manager.py:638 src/cli/tools.py
 msgid "Name"
 msgstr "Назва"
 
@@ -1073,6 +1077,22 @@ msgstr "ltr"
 msgid "Database Upgraded"
 msgstr "Базу даних оновлено"
 
+#: src/main.py
+msgid "Runs interrupted by the update: {0}"
+msgstr "Запусків, перерваних оновленням: {0}"
+
+#: src/main.py
+msgid "This link does not name a session"
+msgstr "Це посилання не вказує на жоден сеанс"
+
+#: src/window.py
+msgid "This session does not exist"
+msgstr "Цього сеансу не існує"
+
+#: src/window.py
+msgid "This session cannot be opened"
+msgstr "Цей сеанс не можна відкрити"
+
 #: src/main.py:63
 #, python-brace-format
 msgid ""
@@ -1081,6 +1101,29 @@ msgid ""
 msgstr ""
 "Ваші дані готові. Резервну копію попередньої бази даних збережено тут:\n"
 "{0}"
+
+#: src/main.py:144
+msgid "Earlier History Was Not Carried Over"
+msgstr "Попередню історію не перенесено"
+
+#: src/main.py:145
+msgid ""
+"This version of Tureen keeps your history in a new way. Chats, comparisons, "
+"model conversations, decisions, images and unsent drafts from earlier "
+"versions were not carried over. Your hosts, knowledge collections and API "
+"keys were kept.\n"
+"\n"
+"A backup of the previous database, which still holds your earlier history, "
+"was saved to the file below. It is kept until you remove it. Older versions "
+"of Tureen cannot open the upgraded database."
+msgstr ""
+"Ця версія Tureen зберігає вашу історію по-новому. Чати, порівняння, "
+"розмови моделей, рішення, зображення та ненадіслані чернетки з попередніх "
+"версій не перенесено. Ваші сервери, колекції знань і ключі API збережено.\n"
+"\n"
+"Резервну копію попередньої бази даних, яка досі містить вашу попередню "
+"історію, збережено у файлі нижче. Вона зберігається, доки ви її не "
+"видалите. Старіші версії Tureen не можуть відкрити оновлену базу даних."
 
 #: src/main.py:76
 msgid "translator-credits"
@@ -1321,7 +1364,7 @@ msgstr "Оновити список моделей"
 msgid "Download Model…"
 msgstr "Завантажити модель…"
 
-#: src/model_manager.ui:102
+#: src/model_manager.ui:102 src/widgets/approval_card.py
 msgid "Running"
 msgstr "Активні"
 
@@ -1417,21 +1460,736 @@ msgstr "Дозволити завантаження через незахище�
 msgid "Download Details"
 msgstr "Подробиці завантаження"
 
-#: src/request_runner.py:58
+#: src/chat_run.py:855 src/comparison.py:365 src/generate_run.py:142
+#: src/model_conversation.py:455
 msgid "Response ended before completion."
 msgstr "Відповідь обірвалася до завершення."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} needs a value."
+msgstr "{key} потребує значення."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be on or off."
+msgstr "{key} має бути увімкнено або вимкнено."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be text."
+msgstr "{key} має бути текстом."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be one of: {choices}."
+msgstr "{key} має бути одним із: {choices}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must name a host and a model."
+msgstr "{key} має вказувати сервер і модель."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a list of names, none twice."
+msgstr "{key} має бути списком назв, без повторів."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a number."
+msgstr "{key} має бути числом."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a whole number."
+msgstr "{key} має бути цілим числом."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at least {minimum}."
+msgstr "{key} має бути щонайменше {minimum}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at most {maximum}."
+msgstr "{key} має бути не більше {maximum}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "There is no setting named {key}."
+msgstr "Немає налаштування з назвою {key}."
+
+#: src/settings_policy.py
+msgid "Maximum tool calls"
+msgstr "Найбільше викликів інструментів"
+
+#: src/settings_policy.py
+msgid "How many tools a run may call before it stops and asks."
+msgstr "Скільки інструментів може викликати запуск, перш ніж зупинитися й запитати."
+
+#: src/settings_policy.py
+msgid "Maximum turns"
+msgstr "Найбільше ходів"
+
+#: src/settings_policy.py
+msgid "How many turns the orchestrator may take before it stops and asks."
+msgstr "Скільки ходів може зробити оркестратор, перш ніж зупинитися й запитати."
+
+#: src/settings_policy.py
+msgid "Tool calls at once"
+msgstr "Одночасні виклики інструментів"
+
+#: src/settings_policy.py
+msgid "How many approved tool calls may run at the same time."
+msgstr "Скільки схвалених викликів інструментів може виконуватися одночасно."
+
+#: src/settings_policy.py
+msgid "Cost budget"
+msgstr "Бюджет витрат"
+
+#: src/settings_policy.py
+msgid "The most a run may spend on paid hosts. Empty means no budget."
+msgstr "Найбільша сума, яку запуск може витратити на платні сервери. Порожнє поле означає без бюджету."
+
+#: src/settings_policy.py
+msgid "Rounds of tool calls in a chat"
+msgstr "Раунди викликів інструментів у чаті"
+
+#: src/settings_policy.py
+msgid "How many times a chat’s model may call tools in one turn before the turn ends."
+msgstr "Скільки разів модель чату може викликати інструменти за один хід, перш ніж хід завершиться."
+
+#: src/settings_policy.py
+msgid "Paid hosts"
+msgstr "Платні сервери"
+
+#: src/settings_policy.py
+msgid "When to ask before a run uses a paid host."
+msgstr "Коли питати, перш ніж запуск використає платний сервер."
+
+#: src/settings_policy.py
+msgid "Reading"
+msgstr "Читання"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reads something, such as a collection, the models or an image."
+msgstr "Коли питати, перш ніж інструмент прочитає щось, наприклад збірку, моделі чи зображення."
+
+#: src/settings_policy.py
+msgid "Writing files"
+msgstr "Запис файлів"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files."
+msgstr "Коли питати, перш ніж інструмент запише файли."
+
+#: src/settings_policy.py
+msgid "Running commands"
+msgstr "Виконання команд"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool runs a command."
+msgstr "Коли питати, перш ніж інструмент виконає команду."
+
+#: src/settings_policy.py
+msgid "Network access"
+msgstr "Доступ до мережі"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool reaches the network."
+msgstr "Коли питати, перш ніж інструмент звернеться до мережі."
+
+#: src/settings_policy.py
+msgid "Approval wait (seconds)"
+msgstr "Очікування схвалення (секунди)"
+
+#: src/settings_policy.py
+msgid "How long a question waits for an answer before the run is interrupted."
+msgstr "Як довго питання чекає на відповідь, перш ніж запуск буде перервано."
+
+#: src/settings_policy.py
+msgid "Allow Without Asking"
+msgstr "Дозволяти без запитання"
+
+#: src/settings_policy.py
+msgid "Ask Once per Run"
+msgstr "Питати раз за запуск"
+
+#: src/settings_policy.py
+msgid "Ask Every Time"
+msgstr "Питати щоразу"
+
+#: src/settings_store.py
+msgid "Default model"
+msgstr "Типова модель"
+
+#: src/settings_store.py
+msgid "The model commands and quick ask use on the default host."
+msgstr "Модель, яку команди та швидке питання використовують на типовому сервері."
+
+#: src/settings_registry.py
+msgid "Record commands"
+msgstr "Записувати команди"
+
+#: src/settings_registry.py
+msgid "Keep what each command did in the activity, apart from the history. A command run with --save is kept in the history all the same."
+msgstr "Зберігати в активності те, що зробила кожна команда, окремо від історії. Команда, запущена з --save, однаково зберігається в історії."
+
+#: src/settings_registry.py
+msgid "Keep activity for (days)"
+msgstr "Зберігати активність (днів)"
+
+#: src/settings_registry.py
+msgid "How long commands and tool runs are kept before they are removed. 0 keeps them for ever."
+msgstr "Скільки зберігаються команди та запуски інструментів, перш ніж їх буде видалено. 0 зберігає їх назавжди."
+
+#: src/settings_registry.py
+msgid "Agent instructions"
+msgstr "Інструкції агента"
+
+#: src/settings_registry.py
+msgid "What an agent is told about its work, after the rules Tureen gives it."
+msgstr "Що агентові кажуть про його роботу, після правил, які дає йому Tureen."
+
+#: src/settings_registry.py
+msgid "Tools switched off for MCP clients"
+msgstr "Інструменти, вимкнені для клієнтів MCP"
+
+#: src/settings_registry.py
+msgid "The tools programs that reach Tureen over MCP may neither list nor call."
+msgstr "Інструменти, яких програми, що звертаються до Tureen через MCP, не можуть ні перелічувати, ні викликати."
+
+#: src/settings_registry.py
+msgid "MCP over HTTP"
+msgstr "MCP через HTTP"
+
+#: src/settings_registry.py
+msgid "Let programs on this computer reach Tureen’s tools over HTTP, with a token, while Tureen is in use."
+msgstr "Дозволити програмам на цьому комп’ютері звертатися до інструментів Tureen через HTTP з токеном, поки Tureen використовується."
+
+#: src/settings_registry.py
+msgid "Port for MCP over HTTP"
+msgstr "Порт для MCP через HTTP"
+
+#: src/settings_registry.py
+msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
+msgstr "Порт на 127.0.0.1, через який програми звертаються до Tureen по HTTP."
+
+#: src/settings_registry.py
+msgid "Time for an MCP server to start (seconds)"
+msgstr "Час на запуск сервера MCP (секунди)"
+
+#: src/settings_registry.py
+msgid "How long an outside MCP server may take to start and answer, unless it has a time of its own."
+msgstr "Скільки часу зовнішній сервер MCP може запускатися й відповідати, якщо він не має власного часу."
+
+#: src/settings_registry.py
+msgid "Time for an outside tool call (seconds)"
+msgstr "Час на виклик зовнішнього інструмента (секунди)"
+
+#: src/settings_registry.py
+msgid "How long one call of an outside MCP server’s tool may take, unless the server has a time of its own."
+msgstr "Скільки може тривати один виклик інструмента зовнішнього сервера MCP, якщо сервер не має власного часу."
+
+#: src/settings_registry.py
+msgid "Close an idle MCP server after (seconds)"
+msgstr "Закривати неактивний сервер MCP через (секунди)"
+
+#: src/settings_registry.py
+msgid "How long a connection to an outside MCP server stays open with no call."
+msgstr "Скільки з’єднання із зовнішнім сервером MCP лишається відкритим без жодного виклику."
+
+#: src/settings_registry.py
+msgid "Most outside tools in a run"
+msgstr "Найбільше зовнішніх інструментів в одному запуску"
+
+#: src/settings_registry.py
+msgid "How many tools of outside MCP servers one run may offer its model."
+msgstr "Скільки інструментів зовнішніх серверів MCP один запуск може запропонувати своїй моделі."
+
+#: src/settings_descriptors.py
+msgid "Command Line"
+msgstr "Командний рядок"
+
+#: src/settings_descriptors.py
+msgid "Notifications"
+msgstr "Сповіщення"
+
+#: src/settings_registry.py
+msgid "A run waits for an answer"
+msgstr "Запуск чекає відповіді"
+
+#: src/settings_registry.py
+msgid "Notify when a run asks a question and its tab is not in view or Tureen is closed. Switched off, a question nobody can see is closed unanswered."
+msgstr "Сповіщати, коли запуск ставить запитання, а його вкладки не видно або Tureen закрито. Якщо вимкнено, запитання, якого ніхто не бачить, закривається без відповіді."
+
+#: src/settings_registry.py
+msgid "A run finished"
+msgstr "Запуск завершився"
+
+#: src/settings_registry.py
+msgid "Notify when an agent’s run that took a while finishes while Tureen is in the background, and when a run finishes after Tureen was closed."
+msgstr "Сповіщати, коли тривалий запуск агента завершується, поки Tureen у фоні, і коли запуск завершується після закриття Tureen."
+
+#: src/settings_registry.py
+msgid "A reply finished"
+msgstr "Відповідь завершилася"
+
+#: src/settings_registry.py
+msgid "Notify when a chat, decision or image reply that took a while finishes while Tureen is in the background."
+msgstr "Сповіщати, коли тривала відповідь чату, рішення чи зображення завершується, поки Tureen у фоні."
+
+#: src/notifications.py
+msgid "A Run Waits for an Answer"
+msgstr "Запуск чекає відповіді"
+
+#: src/notifications.py
+msgid "Open Tureen to answer it."
+msgstr "Відкрийте Tureen, щоб відповісти."
+
+#: src/notifications.py src/window_notices.py
+msgid "Open"
+msgstr "Відкрити"
+
+#: src/notifications.py
+msgid "A Run Failed in the Background"
+msgstr "Запуск у фоні завершився помилкою"
+
+#: src/notifications.py
+msgid "A Run Finished in the Background"
+msgstr "Запуск у фоні завершився"
+
+#: src/notifications.py
+msgid "Agent Run Failed"
+msgstr "Запуск агента завершився помилкою"
+
+#: src/notifications.py
+msgid "Agent Run Finished"
+msgstr "Запуск агента завершено"
+
+#: src/notifications.py
+msgid "Reply Failed"
+msgstr "Відповідь завершилася помилкою"
+
+#: src/notifications.py
+msgid "Reply Finished"
+msgstr "Відповідь завершено"
+
+#: src/settings_descriptors.py
+msgid "What commands run from a terminal do is kept apart from the history."
+msgstr "Те, що роблять команди, запущені з термінала, зберігається окремо від історії."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "The {part} part of these settings is malformed."
+msgstr "Частина {part} цих налаштувань має неправильну форму."
+
+#: src/settings_store.py
+msgid "These settings are malformed."
+msgstr "Ці налаштування мають неправильну форму."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Settings have no part named {part}."
+msgstr "Налаштування не мають частини з назвою {part}."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be set in Preferences."
+msgstr "{key} можна задати лише в Параметрах."
+
+#: src/engine/engine.py
+msgid "This model is not allowed."
+msgstr "Ця модель не дозволена."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is the same for every profile."
+msgstr "{key} однаковий для всіх профілів."
+
+#: src/settings_store.py
+msgid "--yes does not apply to outside MCP clients."
+msgstr "--yes не діє для зовнішніх клієнтів MCP."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "--yes cannot stop the asking for {name}."
+msgstr "--yes не може скасувати запитання для {name}."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} can only be made stricter here."
+msgstr "Тут {key} можна лише зробити суворішим."
+
+#: src/settings_store.py
+msgid "Enter a name for the role."
+msgstr "Введіть назву ролі."
+
+#: src/settings_store.py
+msgid "A built-in role cannot be removed or renamed."
+msgstr "Вбудовану роль не можна вилучити чи перейменувати."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "There is already a role named {name}."
+msgstr "Роль з назвою {name} вже існує."
+
+#: src/settings_store.py
+msgid "A short name may hold only lowercase letters, digits and hyphens."
+msgstr "Коротка назва може містити лише малі літери, цифри й дефіси."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "Another host already has the short name {name}."
+msgstr "Інший сервер уже має коротку назву {name}."
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Attachment {0}"
+msgstr "Вкладення {0}"
+
+#: src/widgets/timeline.py src/cli/main.py src/widgets/approval_card.py
+msgid "Arguments"
+msgstr "Аргументи"
+
+#: src/widgets/timeline.py src/widgets/approval_card.py
+msgid "Result"
+msgstr "Результат"
+
+#: src/widgets/timeline.py src/widgets/approval_card.py
+msgid "Waiting for approval"
+msgstr "Очікує на схвалення"
+
+#: src/widgets/timeline.py src/widgets/approval_card.py
+msgid "Approval needed"
+msgstr "Потрібне схвалення"
+
+#: src/widgets/approval_card.py
+msgid "Stop Run"
+msgstr "Зупинити запуск"
+
+#: src/widgets/approval_card.py
+msgid "Answer by {0}"
+msgstr "Відповісти до {0}"
+
+#: src/widgets/timeline.py
+msgid "Question"
+msgstr "Запитання"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "It may take up to {0} seconds."
+msgstr "Це може тривати до {0} секунд."
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Starting the MCP server {0}"
+msgstr "Запуск сервера MCP {0}"
+
+#: src/chat_run.py src/widgets/timeline.py src/widgets/approval_card.py
+msgid "Limit reached"
+msgstr "Досягнуто межі"
+
+#: src/tab.py src/widgets/options_panel.ui
+msgid "Manual Tools"
+msgstr "Ручні інструменти"
+
+#: src/widgets/options_panel.ui
+msgid "Use Manual Tools"
+msgstr "Використовувати ручні інструменти"
+
+#: src/tab.py
+#, python-brace-format
+msgid "{0} Tool"
+msgid_plural "{0} Tools"
+msgstr[0] "{0} інструмент"
+msgstr[1] "{0} інструменти"
+msgstr[2] "{0} інструментів"
+
+#: src/widgets/timeline.py src/widgets/approval_card.py
+msgid "Not run"
+msgstr "Не виконано"
+
+#: src/widgets/timeline.py src/widgets/approval_card.py
+msgid "Refused"
+msgstr "Відхилено"
+
+#: src/widgets/timeline.py src/widgets/approval_card.py
+msgid "Waiting"
+msgstr "Очікує"
+
+#: src/widgets/tool_view.py
+#, python-brace-format
+msgid "The whole text is {0}."
+msgstr "Повний текст — {0}."
+
+#: src/widgets/chat_view.py
+msgid "This question has already been answered."
+msgstr "На це питання вже відповіли."
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "Chosen: {0}. Sent once every question here is answered."
+msgstr "Вибрано: {0}. Буде надіслано, щойно на кожне питання тут буде відповідь."
+
+#: src/widgets/chat_view.py
+msgid "Tureen's tools could not be read. Try again."
+msgstr "Не вдалося прочитати інструменти Tureen. Спробуйте ще раз."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to run?"
+msgstr "Дозволити запуск {0}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
+msgstr "Дозволити запуск {0} зовнішнього сервера {1}? Цей інструмент походить ззовні Tureen."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to use {1} on {2}?"
+msgstr "Дозволити {0} використати {1} на {2}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}?"
+msgstr "Дозволити {0} звернутися до {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to reach {1}? This address is on this computer or your local network."
+msgstr "Дозволити {0} звернутися до {1}? Ця адреса на цьому комп’ютері або у вашій локальній мережі."
+
+#: src/tools/executor.py
+msgid "Allow Once"
+msgstr "Дозволити один раз"
+
+#: src/tools/executor.py
+msgid "Allow for This Run"
+msgstr "Дозволити для цього запуску"
+
+#: src/tools/executor.py
+msgid "Allow for This Session"
+msgstr "Дозволити для цього сеансу"
+
+#: src/tools/executor.py
+msgid "Always Allow"
+msgstr "Завжди дозволяти"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site"
+msgstr "Завжди дозволяти цей сайт"
+
+#: src/tools/executor.py
+msgid "Never Allow"
+msgstr "Ніколи не дозволяти"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of tool calls: {0}. Allow {1} more?"
+msgstr "Цей запуск досяг межі викликів інструментів: {0}. Дозволити ще {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
+msgstr "Цей запуск досяг межі ходів: {0}. Дозволити ще {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "This run has spent its budget of ${0}. Allow ${1} more?"
+msgstr "Цей запуск витратив свій бюджет у ${0}. Дозволити ще ${1}?"
+
+#: src/tools/executor.py
+msgid "Allow More"
+msgstr "Дозволити більше"
+
+#: src/tools/executor.py
+msgid "Finish Here"
+msgstr "Завершити тут"
+
+#: src/chat_run.py src/tool_run.py
+#, python-brace-format
+msgid "There is no tool named {0}."
+msgstr "Немає інструмента з назвою {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
+msgstr "Інструмент {0} походить із зовнішнього сервера MCP {1}, який не позначає його як лише для читання, тож він може щось змінити, чого чат не робить. Такі інструменти працюють у запуску агента, у розділі Агенти, а не в чаті."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is switched off in Preferences."
+msgstr "Зовнішній інструмент {0} вимкнено в Параметрах."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is not accepted: it is new or changed, and waits to be looked at in Preferences."
+msgstr "Зовнішній інструмент {0} не прийнято: він новий або змінений і чекає перегляду в Параметрах."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is off: its server {1} is switched off."
+msgstr "Зовнішній інструмент {0} вимкнено: його сервер {1} вимкнено."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: its server {1} no longer lists it."
+msgstr "Зовнішнього інструмента {0} більше немає: його сервер {1} більше його не перелічує."
+
+#: src/tools/mcp.py
+#, python-brace-format
+msgid "The outside tool {0} is gone: no outside server is named {1}."
+msgstr "Зовнішнього інструмента {0} більше немає: жоден зовнішній сервер не називається {1}."
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run: its server does not mark it read-only."
+msgstr "Лише в запуску агента: його сервер не позначає його як лише для читання."
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "{on} of {total} chosen"
+msgstr "Вибрано {on} з {total}"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Every tool of {0}"
+msgstr "Усі інструменти {0}"
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "A manual tool has the name of one of Tureen’s tools: {0}."
+msgstr "Ручний інструмент має назву одного з інструментів Tureen: {0}."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "Stopped after {0} round of tool calls."
+msgid_plural "Stopped after {0} rounds of tool calls."
+msgstr[0] "Зупинено після {0} раунду викликів інструментів."
+msgstr[1] "Зупинено після {0} раундів викликів інструментів."
+msgstr[2] "Зупинено після {0} раундів викликів інструментів."
+
+#: src/chat_run.py
+msgid "The model gave only its reasoning, and no answer when asked again."
+msgstr "Модель надала лише свої міркування і не дала відповіді, коли її запитали знову."
+
+#: src/agent/loop.py
+msgid "No model is bound to the role orchestrator. Bind one, or name a host and a model."
+msgstr "До ролі orchestrator не прив’язано жодної моделі. Прив’яжіть одну або вкажіть хост і модель."
+
+#: src/agent/loop.py
+msgid "The model bound to the role orchestrator is not allowed here. Bind an allowed one, or name a host and a model."
+msgstr "Модель, прив’язана до ролі orchestrator, тут не дозволена. Прив’яжіть дозволену або вкажіть хост і модель."
+
+#: src/agent/loop.py
+msgid "The model gave no answer and called no tool, even when told to."
+msgstr "Модель не дала відповіді й не викликала жодного інструмента, навіть коли їй сказали."
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call gave the same result four times running."
+msgstr "Зупинено: той самий виклик інструмента чотири рази поспіль дав той самий результат."
+
+#: src/agent/stuck.py
+msgid "Stopped: the same tool call failed the same way four times running."
+msgstr "Зупинено: той самий виклик інструмента чотири рази поспіль завершився тією самою помилкою."
+
+#: src/agent/stuck.py
+msgid "Stopped: three replies in a row called no tool and gave no answer."
+msgstr "Зупинено: три відповіді поспіль не викликали жодного інструмента й не дали відповіді."
+
+#: src/agent/stuck.py
+msgid "Stopped: two tool calls took turns six times, with the same results."
+msgstr "Зупинено: два виклики інструментів чергувалися шість разів з тими самими результатами."
+
+#: src/chat_run.py
+#, python-brace-format
+msgid "{0} sent an empty reply, though it counted {1} output tokens."
+msgstr "{0} надіслав порожню відповідь, хоча нарахував {1} вихідних токенів."
+
+#: src/chat_run.py
+msgid "Stopped: a question about a tool call was not answered."
+msgstr "Зупинено: на запитання про виклик інструмента не відповіли."
+
+#: src/tool_run.py
+#, python-brace-format
+msgid "The arguments do not fit {0}: {1}"
+msgstr "Аргументи не підходять для {0}: {1}"
+
+#. Translators: the title of the session an outside MCP client's calls are kept in; {0} is the client's name.
+#: src/mcp/server.py
+#, python-brace-format
+msgid "MCP: {0}"
+msgstr "MCP: {0}"
+
+#. Translators: the title of the session kept for the calls of outside MCP clients that give no name.
+#: src/mcp/server.py
+msgid "MCP: an unnamed client"
+msgstr "MCP: клієнт без назви"
+
+#: src/tools/tureen.py
+msgid "Search Collection"
+msgstr "Шукати в колекції"
+
+#: src/tools/tureen.py
+msgid "List Models"
+msgstr "Список моделей"
+
+#: src/tools/tureen.py
+msgid "View Image"
+msgstr "Переглянути зображення"
+
+#: src/tools/tureen.py
+msgid "Generate Text"
+msgstr "Створити текст"
+
+#: src/tools/tureen.py
+msgid "Decide"
+msgstr "Ухвалити рішення"
+
+#: src/tools/tureen.py
+msgid "Generate Image"
+msgstr "Створити зображення"
+
+#: src/tools/web.py
+msgid "Fetch Web Page"
+msgstr "Отримати вебсторінку"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered: {0}"
+msgstr "Відповідь: {0}"
+
+#: src/widgets/timeline.py src/widgets/approval_card.py
+msgid "Not answered"
+msgstr "Без відповіді"
+
+#: src/widgets/timeline.py
+msgid "This run could not be read."
+msgstr "Не вдалося прочитати цей запуск."
+
+#: src/widgets/timeline.py
+msgid "The engine stopped before this run ended."
+msgstr "Рушій зупинився до завершення цього запуску."
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "State: {0}"
+msgstr "Стан: {0}"
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Code: {0}"
+msgstr "Код: {0}"
 
 #: src/services.py:74
 msgid "Wait for the model operation to finish."
 msgstr "Дочекайтеся завершення операції з моделлю."
 
-#: src/session.py:17 src/tab.py:39 src/window.ui:61 src/window.ui:88
+#: src/history.py:26 src/widgets/chat_view.py:318
 msgid "New Chat"
 msgstr "Новий чат"
-
-#: src/session.py:148
-msgid "There are no pending tool calls."
-msgstr "Немає викликів інструментів, що очікують на виконання."
 
 #: src/shortcuts-dialog.ui:5
 msgid "Shortcuts"
@@ -1481,22 +2239,46 @@ msgstr "Відкриття Tureen"
 msgid "Retry"
 msgstr "Повторити"
 
-#: src/startup.py:43
-msgid "Finishing the database operation before closing…"
-msgstr "Завершення операції з базою даних перед закриттям…"
-
 #: src/startup.py:55
 msgid "Checking the database…"
 msgstr "Перевірка бази даних…"
 
-#: src/startup.py:91
+#: src/attach_failure.py
 msgid "Could Not Open the Database"
 msgstr "Не вдалося відкрити базу даних"
 
-#: src/startup.py:95
+#: src/attach_failure.py
 #, python-brace-format
 msgid "Database backup: {0}"
 msgstr "Резервна копія бази даних: {0}"
+
+#: src/engine/lock.py
+#, python-brace-format
+msgid "Another Tureen engine is using the data folder {0}."
+msgstr "Інший рушій Tureen використовує теку даних {0}."
+
+#: src/daemon.py
+#, python-brace-format
+msgid "A Tureen daemon is already running for {0}."
+msgstr "Демон Tureen для {0} уже запущено."
+
+#: src/daemon.py
+#, python-brace-format
+msgid "Something else is listening on {0}."
+msgstr "На {0} вже слухає щось інше."
+
+#: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by the update to Tureen {0}"
+msgstr "Перервано оновленням до Tureen {0}"
+
+#: src/daemon.py
+msgid "No keyring could be reached, so a new token could not be kept."
+msgstr "Не вдалося дістатися жодної в’язки ключів, тож новий токен не вдалося зберегти."
+
+#: src/daemon.py
+msgid "The keyring is locked, so a new token could not be kept. Unlock it and try again."
+msgstr "В’язку ключів заблоковано, тож новий токен не вдалося зберегти. Розблокуйте її і спробуйте ще раз."
 
 #: src/storage.py:127
 msgid "This host was removed."
@@ -1554,15 +2336,11 @@ msgstr "Некоректний JSON схеми: {0}"
 msgid "New Response"
 msgstr "Нова відповідь"
 
-#: src/tab.py:102
-msgid "Load Older Messages"
-msgstr "Завантажити старіші повідомлення"
-
 #: src/tab.py:110
 msgid "Discard Draft"
 msgstr "Відкинути чернетку"
 
-#: src/tab.py:131 src/tab.py:142
+#: src/tab.py:131 src/tab.py:142 src/cli/main.py
 msgid "Options"
 msgstr "Параметри"
 
@@ -1570,13 +2348,9 @@ msgstr "Параметри"
 msgid "Tool Calling"
 msgstr "Виклики інструментів"
 
-#: src/tab.py:141 src/widgets/chat_input.ui:46
+#: src/tab.py:141 src/widgets/chat_input.ui:46 src/widgets/agent_view.py
 msgid "Thinking"
 msgstr "Міркування"
-
-#: src/tab.py:280
-msgid "Chat"
-msgstr "Чат"
 
 #: src/tab.py:366
 msgid "Wait for this model to finish unloading before sending."
@@ -2038,10 +2812,6 @@ msgstr "Запустити знову"
 msgid "Stop All"
 msgstr "Зупинити всі"
 
-#: src/widgets/decision_view.py
-msgid "Load later runs"
-msgstr "Завантажити наступні запуски"
-
 #: src/widgets/feedback.py:15
 msgid "Copied"
 msgstr "Скопійовано"
@@ -2050,9 +2820,17 @@ msgstr "Скопійовано"
 msgid "Recent images"
 msgstr "Нещодавні зображення"
 
+#: src/widgets/history_sidebar.py
+msgid "Recent agent runs"
+msgstr "Нещодавні запуски агентів"
+
 #: src/widgets/image_results.py
 msgid "This image cannot be shown here. Use Save Image… to open it in another app."
 msgstr "Це зображення неможливо показати тут. Скористайтеся «Зберегти зображення…», щоб відкрити його в іншій програмі."
+
+#: src/widgets/image_results.py
+msgid "This image could not be read."
+msgstr "Не вдалося прочитати це зображення."
 
 #: src/widgets/image_results.py
 msgid "Save Image…"
@@ -2077,6 +2855,10 @@ msgstr "Залиште порожнім для випадкового почат
 #: src/widgets/image_view.py
 msgid "New Image"
 msgstr "Нове зображення"
+
+#: src/shortcuts-dialog.ui src/widgets/agent_view.py src/widgets/workspace_section.py src/window.ui
+msgid "New Conductor"
+msgstr "Новий диригент"
 
 #: src/widgets/image_view.py
 msgid "Prompt"
@@ -2673,18 +3455,6 @@ msgstr ""
 msgid "Saved source text. Import revised content as a new document."
 msgstr "Збережений вихідний текст. Імпортуйте змінений вміст як новий документ."
 
-#: src/widgets/knowledge_view.py:513
-msgid "This Text Is Already Saved"
-msgstr "Цей текст уже збережено"
-
-#: src/widgets/knowledge_view.py:515
-msgid "Open Existing"
-msgstr "Відкрити наявний"
-
-#: src/widgets/knowledge_view.py:517
-msgid "Add Existing to Collection"
-msgstr "Додати наявний до колекції"
-
 #: src/widgets/knowledge_view.py:555
 msgid "Rename Document"
 msgstr "Перейменувати документ"
@@ -2742,11 +3512,11 @@ msgstr "Перевірка…"
 msgid "The original model is available on this host."
 msgstr "Початкова модель доступна на цьому сервері."
 
-#: src/widgets/message_list.py:21
+#: src/widgets/chat_view.py:368
 msgid "Start a Conversation"
 msgstr "Почніть розмову"
 
-#: src/widgets/message_list.py:22
+#: src/widgets/chat_view.py:369
 msgid ""
 "Choose a model and enter a message. Select knowledge collections to ask questions "
 "about your documents."
@@ -2754,7 +3524,7 @@ msgstr ""
 "Оберіть модель і введіть повідомлення. Оберіть колекції знань, щоб ставити запитання "
 "про свої документи."
 
-#: src/widgets/message_list.py:27
+#: src/widgets/timeline.py:906
 msgid "Jump to latest"
 msgstr "До найновішого повідомлення"
 
@@ -2932,7 +3702,7 @@ msgstr "Кількість імовірностей альтернативних
 msgid "Chat Settings"
 msgstr "Налаштування чату"
 
-#: src/widgets/options_panel.py:189
+#: src/widgets/options_panel.py:189 src/widgets/approval_card.py
 msgid "Done"
 msgstr "Готово"
 
@@ -3340,6 +4110,11 @@ msgstr "Продовжити"
 msgid "Cancel Tool Round"
 msgstr "Скасувати раунд інструментів"
 
+#: src/widgets/tool_view.py:79
+#, python-brace-format
+msgid "Continue sends the results to {0}."
+msgstr "Продовжити надсилає результати до {0}."
+
 #: src/widgets/tool_view.py:83
 msgid "Awaiting manual tool results"
 msgstr "Очікування результатів інструментів, введених вручну"
@@ -3549,6 +4324,22 @@ msgid "Search images"
 msgstr "Пошук зображень"
 
 #: src/widgets/workspace_section.py
+msgid "Agents"
+msgstr "Агенти"
+
+#: src/widgets/workspace_section.py
+msgid "Saved Agent Runs"
+msgstr "Збережені запуски агентів"
+
+#: src/widgets/workspace_section.py
+msgid "No Saved Agent Runs"
+msgstr "Немає збережених запусків агентів"
+
+#: src/widgets/workspace_section.py
+msgid "Search agent runs"
+msgstr "Шукати запуски агентів"
+
+#: src/widgets/workspace_section.py
 msgid "Nothing Open"
 msgstr "Нічого не відкрито"
 
@@ -3661,6 +4452,222 @@ msgstr "Керування _серверами"
 msgid "_Manage models"
 msgstr "Керування _моделями"
 
+#: src/settings_descriptors.py:73
+msgid "General"
+msgstr "Загальне"
+
+#: src/settings_descriptors.py
+msgid "When to Ask"
+msgstr "Коли питати"
+
+#: src/settings_descriptors.py
+msgid "Limits"
+msgstr "Обмеження"
+
+#: src/settings_descriptors.py
+msgid "Rules"
+msgstr "Правила"
+
+#: src/settings_descriptors.py
+msgid "Answers kept with Always Allow or Never Allow. Remove one to be asked again."
+msgstr "Відповіді, збережені як «Завжди дозволяти» або «Ніколи не дозволяти». Вилучіть одну, щоб вас знову запитали."
+
+#: src/preferences.py:14
+msgid "Hosts"
+msgstr "Сервери"
+
+#: src/preferences.py:25
+msgid "Default Host"
+msgstr "Типовий сервер"
+
+#: src/preferences.py:25
+msgid "New tabs start with this host."
+msgstr "Нові вкладки відкриваються з цим сервером."
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to reach {site}"
+msgstr "Завжди дозволяти {tool} звертатися до {site}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to reach {site}"
+msgstr "Ніколи не дозволяти {tool} звертатися до {site}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} to use {model} on {host}"
+msgstr "Завжди дозволяти {tool} використовувати {model} на {host}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} to use {model} on {host}"
+msgstr "Ніколи не дозволяти {tool} використовувати {model} на {host}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool} of an outside server"
+msgstr "Завжди дозволяти {tool} зовнішнього сервера"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool} of an outside server"
+msgstr "Ніколи не дозволяти {tool} зовнішнього сервера"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Always allow {tool} of the server {server}"
+msgstr "Завжди дозволяти {tool} сервера {server}"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Never allow {tool} of the server {server}"
+msgstr "Ніколи не дозволяти {tool} сервера {server}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow commands starting with {prefix}"
+msgstr "Завжди дозволяти команди, що починаються з {prefix}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow commands starting with {prefix}"
+msgstr "Ніколи не дозволяти команди, що починаються з {prefix}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Always allow {tool}"
+msgstr "Завжди дозволяти {tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Never allow {tool}"
+msgstr "Ніколи не дозволяти {tool}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Added {date}"
+msgstr "Додано {date}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Last used {date}"
+msgstr "Востаннє використано {date}"
+
+#: src/preferences.py
+msgid "Never used"
+msgstr "Ще не використовувалося"
+
+#: src/preferences.py
+msgid "Added from the command line"
+msgstr "Додано з командного рядка"
+
+#: src/preferences.py
+msgid "Added from an MCP client"
+msgstr "Додано з клієнта MCP"
+
+#: src/preferences.py
+msgid "Added from an agent run"
+msgstr "Додано із запуску агента"
+
+#: src/preferences.py
+msgid "For MCP clients only"
+msgstr "Лише для клієнтів MCP"
+
+#: src/preferences.py
+msgid "a host that was removed"
+msgstr "вилученому сервері"
+
+#: src/preferences.py
+msgid "No remembered rules"
+msgstr "Немає збережених правил"
+
+#: src/preferences.py
+msgid "No rules for MCP clients"
+msgstr "Немає правил для клієнтів MCP"
+
+#: src/preferences.py
+msgid "MCP Clients"
+msgstr "Клієнти MCP"
+
+#: src/preferences.py
+msgid "The tools programs that reach Tureen over MCP may list and call. A client may keep the list it was given for up to a minute."
+msgstr "Інструменти, які програми, що звертаються до Tureen через MCP, можуть перелічувати й викликати. Клієнт може зберігати отриманий список до однієї хвилини."
+
+#: src/preferences.py
+msgid "The models an outside client’s calls may use, whatever the client asks for."
+msgstr "Моделі, які можуть використовувати виклики зовнішнього клієнта, хоч би що клієнт просив."
+
+#: src/preferences.py
+msgid "For the calls of outside clients alone."
+msgstr "Лише для викликів зовнішніх клієнтів."
+
+#: src/preferences.py
+msgid "Counted for each outside client across its calls, which run one at a time."
+msgstr "Рахується для кожного зовнішнього клієнта за всіма його викликами, які виконуються по одному."
+
+#: src/preferences.py
+msgid "Answers kept for outside clients alone. Remove one to be asked again."
+msgstr "Відповіді, збережені лише для зовнішніх клієнтів. Вилучіть одну, щоб вас знову запитали."
+
+#: src/preferences.py src/widgets/mcp_servers.py
+msgid "MCP Servers"
+msgstr "MCP-сервери"
+
+#: src/preferences.py
+msgid "Outside MCP servers whose tools Tureen’s runs may use. Their tools and what they return come from outside Tureen."
+msgstr "Зовнішні MCP-сервери, інструменти яких можуть використовувати запуски Tureen. Їхні інструменти й те, що вони повертають, походять ззовні Tureen."
+
+#: src/preferences.py
+msgid "Time Limits"
+msgstr "Обмеження часу"
+
+#: src/preferences.py
+msgid "For every server that has no time of its own."
+msgstr "Для кожного сервера, що не має власного часу."
+
+#: src/preferences.py
+msgid "HTTP"
+msgstr "HTTP"
+
+#: src/preferences.py
+msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is in use, each request with the token. A client that starts “tureen mcp” needs none of this."
+msgstr "Програми на цьому комп’ютері також можуть звертатися до Tureen через HTTP, поки Tureen використовується, кожен запит — з токеном. Клієнтові, який запускає «tureen mcp», нічого з цього не потрібно."
+
+#: src/preferences.py
+msgid "How many tools one outside client may call before its calls are refused."
+msgstr "Скільки інструментів може викликати зовнішній клієнт, перш ніж його виклики відхилятимуться."
+
+#: src/preferences.py
+msgid "The most one outside client may spend on paid hosts. Empty means no budget."
+msgstr "Найбільша сума, яку зовнішній клієнт може витратити на платні сервери. Порожнє поле означає без бюджету."
+
+#: src/preferences.py
+msgid "Remove Rule"
+msgstr "Вилучити правило"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "Remove the rule: {rule}"
+msgstr "Вилучити правило: {rule}"
+
+#: src/preferences.py
+#, python-brace-format
+msgid "The rule could not be removed: {error}"
+msgstr "Не вдалося вилучити правило: {error}"
+
+#: src/preferences.py:66 src/shortcuts-dialog.ui:14
+msgid "Preferences"
+msgstr "Параметри"
+
+#: src/widgets/setting_rows.py:33
+msgid "Reset to Default"
+msgstr "Скинути до типового"
+
+#: src/window.ui:82
+msgid "_Preferences"
+msgstr "П_араметри"
+
 #: src/window.ui:146
 msgid "_Keyboard Shortcuts"
 msgstr "_Клавіатурні скорочення"
@@ -3684,10 +4691,6 @@ msgstr "Нещодавні розмови моделей"
 #: src/window.ui:132 src/widgets/model_conversation_view.py:25
 msgid "New Model to Model Conversation"
 msgstr "Нова розмова між моделями"
-
-#: src/model_conversation.py:25
-msgid "The saved conversation has an incomplete turn history."
-msgstr "Історія ходів збереженої розмови неповна."
 
 #: src/model_conversation.py:35
 msgid "Choose two participants."
@@ -3741,10 +4744,6 @@ msgstr "Дайте моделі A тему або завдання для поч
 #: src/widgets/model_conversation_view.py:65
 msgid "Conversation settings"
 msgstr "Налаштування розмови"
-
-#: src/widgets/model_conversation_view.py:71
-msgid "Load earlier messages"
-msgstr "Завантажити попередні повідомлення"
 
 #: src/widgets/model_conversation_view.py:74
 msgid "Pause"
@@ -3807,6 +4806,79 @@ msgstr "Раунд {0} з {1} · {2} відповідає"
 msgid "Pausing after this response…"
 msgstr "Пауза після цієї відповіді…"
 
+#: src/widgets/agent_view.py
+msgid "Tell the orchestrator something"
+msgstr "Сказати щось оркестратору"
+
+#: src/widgets/agent_view.py
+msgid "Describe the task for the orchestrator."
+msgstr "Опишіть завдання для оркестратора."
+
+#: src/widgets/agent_view.py
+msgid "Task"
+msgstr "Завдання"
+
+#: src/widgets/agent_view.py
+msgid "Orchestrator"
+msgstr "Оркестратор"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Tools: {on}/{total}"
+msgstr "Інструменти: {on}/{total}"
+
+#: src/widgets/agent_view.py
+msgid "This run has already been continued."
+msgstr "Цей запуск уже продовжено."
+
+#: src/widgets/agent_view.py
+msgid "The request failed: {0}"
+msgstr "Запит не вдався: {0}"
+
+#: src/widgets/agent_view.py
+msgid "The reply held only reasoning, so the model was asked again."
+msgstr "Відповідь містила лише міркування, тож модель запитали ще раз."
+
+#: src/widgets/agent_view.py
+msgid "The reply was empty, so the model was asked to answer or call a tool."
+msgstr "Відповідь була порожньою, тож модель попросили відповісти або викликати інструмент."
+
+#: src/widgets/agent_view.py
+msgid "The model was warned that it was repeating a call."
+msgstr "Модель попередили, що вона повторює виклик."
+
+#: src/widgets/agent_view.py
+msgid "Role: {0}"
+msgstr "Роль: {0}"
+
+#: src/widgets/agent_view.py
+msgid "Open as Chat"
+msgstr "Відкрити як чат"
+
+#: src/widgets/agent_view.py
+msgid "Open as Decision"
+msgstr "Відкрити як рішення"
+
+#: src/widgets/agent_view.py
+msgid "Open as Image"
+msgstr "Відкрити як зображення"
+
+#: src/widgets/agent_view.py
+msgid "Waiting for an answer"
+msgstr "Очікування відповіді"
+
+#: src/widgets/agent_view.py
+msgid "Starting…"
+msgstr "Запуск…"
+
+#: src/widgets/agent_view.py
+msgid "Working…"
+msgstr "Виконується…"
+
+#: src/widgets/agent_view.py
+msgid "Pausing after this turn…"
+msgstr "Пауза після цього ходу…"
+
 #: src/widgets/model_conversation_view.py:236
 msgid "Stopping…"
 msgstr "Зупинення…"
@@ -3852,7 +4924,7 @@ msgstr "Упорядковуйте документи в колекції зна
 msgid "Not available on this server."
 msgstr "Недоступно на цьому сервері."
 
-#: src/chat_controller.py
+#: src/sending.py:16
 msgid "This server does not offer single responses. Open a chat to use it."
 msgstr "Цей сервер не надає окремих відповідей. Відкрийте чат, щоб користуватися ним."
 
@@ -4197,6 +5269,7 @@ msgstr "Впевненість: {0}"
 msgid "Yes"
 msgstr "Так"
 
+#: src/tools/executor.py
 #: src/widgets/decision_answers.py
 msgid "No"
 msgstr "Ні"
@@ -4244,7 +5317,7 @@ msgstr "Токени на виході: {0}"
 msgid "Cost: ${0}"
 msgstr "Вартість: ${0}"
 
-#: src/widgets/decision_answers.py
+#: src/widgets/decision_answers.py src/widgets/approval_card.py
 msgid "Cancelled"
 msgstr "Скасовано"
 
@@ -4451,3 +5524,4112 @@ msgstr "Шукати"
 
 msgid "More Options…"
 msgstr "Інші параметри…"
+
+#: src/widgets/model_conversation_view.py:420
+msgid "Round {0} of {1}"
+msgstr "Раунд {0} з {1}"
+
+#: src/widgets/model_conversation_view.py:99
+msgid "Say something to both models"
+msgstr "Скажіть щось обом моделям"
+
+#: src/engine/hosts.py
+#, python-brace-format
+msgid "The host did not answer within {0} seconds."
+msgstr "Сервер не відповів протягом {0} с."
+
+#: src/engine/hosts.py
+#, python-brace-format
+msgid "This server does not offer this operation."
+msgstr "Цей сервер не підтримує цю операцію."
+
+#: src/engine/models.py
+msgid "More than one host is named {0}. Name one by its id: {1}."
+msgstr "Кілька хостів мають назву {0}. Укажіть один за його ID: {1}."
+
+#: src/engine/models.py
+msgid "There is no host named {0}."
+msgstr "Немає хоста з назвою {0}."
+
+#: src/engine/models.py
+msgid "There is no role named {0}."
+msgstr "Немає ролі з назвою {0}."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for chatting."
+msgstr "Роль {0} не є роллю для чату."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for deciding."
+msgstr "Роль {0} не є роллю для рішень."
+
+#: src/engine/models.py
+msgid "The role {0} is not a role for making images."
+msgstr "Роль {0} не є роллю для створення зображень."
+
+#: src/engine/models.py
+msgid "The role {0} is not bound to a model."
+msgstr "Роль {0} не прив’язана до жодної моделі."
+
+#: src/chat_run.py
+msgid "The schema nests too deep."
+msgstr "Схема вкладена надто глибоко."
+
+#: src/engine/jobs.py
+#, python-brace-format
+msgid "There is no such job."
+msgstr "Такого завдання немає."
+
+#: src/engine/imports.py
+msgid "Too many documents are waiting for review. Add or skip some, then try again."
+msgstr "Забагато документів очікують на перегляд. Додайте або пропустіть деякі з них і спробуйте ще раз."
+
+#: src/engine/imports.py
+msgid "This preview was discarded. Fetch or choose the document again."
+msgstr "Цей попередній перегляд відкинуто. Отримайте або виберіть документ знову."
+
+#: src/engine/imports.py
+msgid "This document is still being extracted."
+msgstr "Цей документ ще видобувається."
+
+#: src/engine/imports.py
+msgid "This file cannot be read. Choose it again."
+msgstr "Не вдається прочитати цей файл. Виберіть його ще раз."
+
+#: src/engine/imports.py
+msgid "This document could not be read: {0}"
+msgstr "Не вдалося прочитати цей документ: {0}"
+
+#: src/attach_failure.py
+msgid "Could Not Start Tureen"
+msgstr "Не вдалося запустити Tureen"
+
+#: src/attach_failure.py src/daemon.py
+msgid "There is no folder for the socket of Tureen’s background service: XDG_RUNTIME_DIR is not set, and {0} is not a folder of yours alone. Log in to this computer, or let your services run without a login (loginctl enable-linger), or set XDG_RUNTIME_DIR to a folder only you can enter."
+msgstr "Немає теки для сокета фонової служби Tureen: XDG_RUNTIME_DIR не встановлено, а {0} не є текою лише для вас. Увійдіть у систему на цьому комп’ютері, дозвольте вашим службам працювати без входу (loginctl enable-linger) або встановіть XDG_RUNTIME_DIR на теку, до якої можете входити лише ви."
+
+#: src/attach_failure.py
+msgid "The Tureen background service of this session uses another data folder. Close what uses it, then try again."
+msgstr "Фонова служба Tureen цього сеансу використовує іншу теку даних. Закрийте те, що її використовує, і спробуйте ще раз."
+
+#: src/attach_failure.py
+msgid "Tureen {0} is still running in the background. Wait until its work ends: about half a minute after that, it exits and Tureen can open."
+msgstr "Tureen {0} ще працює у фоновому режимі. Зачекайте, доки його робота завершиться: приблизно за пів хвилини після цього він закриється, і Tureen зможе відкритися."
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running in the background, and which version is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr "Tureen {0} працює у фоновому режимі, і неможливо визначити, яка версія новіша. Закрийте всі вікна Tureen, зачекайте, доки він закриється, і спробуйте ще раз."
+
+#: src/attach_failure.py
+msgid "Tureen {0} is still running in the background and did not exit to make way for this version within {1} seconds. Try again in a moment; if it still runs, log out and back in to end it."
+msgstr "Tureen {0} ще працює у фоновому режимі й не закрився протягом {1} секунд, щоб поступитися цій версії. Спробуйте ще раз за мить; якщо він і далі працює, вийдіть із сеансу та увійдіть знову, щоб завершити його."
+
+#: src/attach_failure.py
+msgid "Another version of Tureen is running in the background. Try again once it has finished its work and exited."
+msgstr "У фоні працює інша версія Tureen. Спробуйте ще раз, коли вона завершить роботу й закриється."
+
+#: src/attach_failure.py src/cli/service.py
+msgid "Tureen’s background service did not answer in time. Try again."
+msgstr "Фонова служба Tureen не відповіла вчасно. Спробуйте ще раз."
+
+#: src/attach_failure.py
+msgid "Tureen’s background service stopped as it started. Its log is {0}."
+msgstr "Фонова служба Tureen зупинилася під час запуску. Її журнал: {0}."
+
+#: src/attach_failure.py
+msgid "a window is open"
+msgstr "відкрито вікно"
+
+#: src/attach_failure.py
+msgid "another command is using it"
+msgstr "його використовує інша команда"
+
+#: src/attach_failure.py
+msgid "another program is connected to it"
+msgstr "до нього під’єднано іншу програму"
+
+#: src/attach_failure.py
+msgid "a run is working"
+msgstr "запуск виконується"
+
+#: src/attach_failure.py
+msgid "a run is waiting for an answer"
+msgstr "запуск чекає на відповідь"
+
+#: src/attach_failure.py
+msgid "an import or another job is running"
+msgstr "виконується імпорт або інше завдання"
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, which is newer than this command, of Tureen {1}. This command is the older one, perhaps from an earlier installation or a terminal opened before an update: use the newer tureen."
+msgstr "Працює Tureen {0}, новіший за цю команду з Tureen {1}. Ця команда старіша, можливо, з попереднього встановлення або з термінала, відкритого до оновлення: скористайтеся новішим tureen."
+
+#: src/attach_failure.py
+msgid "Tureen {0} is running, and which of it and this command, of Tureen {1}, is the later cannot be told. Close every Tureen window, wait until it exits, and try again."
+msgstr "Працює Tureen {0}, і неможливо визначити, що новіше: він чи ця команда з Tureen {1}. Закрийте всі вікна Tureen, зачекайте, доки він закриється, і спробуйте ще раз."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is still running. Wait until it exits, and try again."
+msgstr "Попередня версія Tureen, {0}, ще працює. Зачекайте, доки вона закриється, і спробуйте ще раз."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running, and a command Tureen itself started may not ask it to exit. Wait until it exits, and try again."
+msgstr "Працює попередня версія Tureen, {0}, і команда, яку запустив сам Tureen, не може попросити її закритися. Зачекайте, доки вона закриється, і спробуйте ще раз."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close it or wait, then try again."
+msgstr "Працює попередня версія Tureen, {0}, і вона використовується ({1}). Закрийте її або зачекайте, а потім спробуйте ще раз."
+
+#: src/attach_failure.py
+msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
+msgstr "Працює попередня версія Tureen, {0}, і вона не поступилася цій команді. Закрийте її або зачекайте, а потім спробуйте ще раз."
+
+#: src/startup.py
+msgid "Still opening the database…"
+msgstr "База даних ще відкривається…"
+
+#: src/window_link.py
+msgid "The connection to Tureen’s background service was lost. Reconnecting…"
+msgstr "З’єднання з фоновою службою Tureen втрачено. Повторне з’єднання…"
+
+#: src/window_link.py
+msgid "Could not reconnect to Tureen’s background service: {0}"
+msgstr "Не вдалося повторно з’єднатися з фоновою службою Tureen: {0}"
+
+#: src/window_link.py
+msgid "Quit While Runs Are Working?"
+msgstr "Вийти, поки виконуються запуски?"
+
+#: src/window_link.py
+msgid "Runs that are working carry on after Tureen closes, and what they finish is kept for when you open it again. Stop them instead to keep only what they have done so far."
+msgstr "Запуски, що виконуються, продовжаться після закриття Tureen, а те, що вони завершать, буде збережено до наступного відкриття. Натомість зупиніть їх, щоб зберегти лише зроблене досі."
+
+#: src/window_link.py
+msgid "Stop and Quit"
+msgstr "Зупинити й вийти"
+
+#: src/window_link.py
+msgid "Quit"
+msgstr "Вийти"
+
+#: src/window.py
+msgid "Drafts not saved: {0}"
+msgstr "Незбережені чернетки: {0}"
+
+#: src/window.py
+msgid "Changes not stored: {0}"
+msgstr "Незбережені зміни: {0}"
+
+#: src/window.py
+msgid "There is no connection to Tureen’s background service, so it is not known whether runs are still working. Retry reconnects first."
+msgstr "Немає з’єднання з фоновою службою Tureen, тому невідомо, чи ще виконуються запуски. Повторна спроба спершу відновлює з’єднання."
+
+#: src/window.py
+msgid "Quitting anyway loses them:"
+msgstr "Якщо все одно вийти, їх буде втрачено:"
+
+#: src/window.py
+msgid "Quit Anyway"
+msgstr "Все одно вийти"
+
+#: src/window_link.py
+msgid "Quit While Runs Wait for an Answer?"
+msgstr "Вийти, поки запуски чекають на відповідь?"
+
+#: src/window_link.py
+msgid "Runs waiting for an answer keep waiting: answer them when you open Tureen again."
+msgstr "Запуски, що чекають на відповідь, і далі чекатимуть: дайте відповідь, коли знову відкриєте Tureen."
+
+#: src/attach_failure.py
+msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
+msgstr "Tureen оновлено до версії {0}, поки це вікно було відкрите. Закрийте Tureen і запустіть його знову."
+
+#: src/window_context.py
+msgid "Tureen was updated: closing the background service of version {0}…"
+msgstr "Tureen оновлено: закривається фонова служба версії {0}…"
+
+#: src/directory.py
+msgid "Tureen’s background service stopped while this was in progress. Try again."
+msgstr "Фонова служба Tureen зупинилася, поки це виконувалося. Спробуйте ще раз."
+
+#: src/engine/attach.py
+msgid "Tureen’s background service cannot be started: this process was not started by the tureen launcher."
+msgstr "Не вдається запустити фонову службу Tureen: цей процес запущено не засобом запуску tureen."
+
+#: src/cli/main.py
+msgid "Usage: "
+msgstr "Використання: "
+
+#: src/cli/main.py
+msgid "Show this help and exit"
+msgstr "Показати цю довідку й вийти"
+
+#: src/cli/main.py
+msgid "Tureen from a terminal or a script. With no arguments, tureen opens its window."
+msgstr "Tureen із термінала або скрипту. Без аргументів tureen відкриває своє вікно."
+
+#: src/cli/main.py
+msgid "Run tureen COMMAND --help for what a command takes."
+msgstr "Запустіть tureen КОМАНДА --help, щоб побачити, що приймає команда."
+
+#: src/cli/main.py
+msgid "Show the version and exit"
+msgstr "Показати версію й вийти"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "Commands"
+msgstr "Команди"
+
+#: src/cli/main.py src/cli/tools.py
+msgid "COMMAND"
+msgstr "КОМАНДА"
+
+#: src/cli/main.py
+msgid "There is no command “{0}”. Run tureen --help for the commands there are."
+msgstr "Команди «{0}» немає. Запустіть tureen --help, щоб побачити наявні команди."
+
+#: src/cli/main.py
+msgid "A question needs a command first: tureen chat followed by the question."
+msgstr "Питанню спершу потрібна команда: tureen chat, а далі питання."
+
+#: src/cli/bridge.py
+msgid "The connection to Tureen’s background service was lost."
+msgstr "З’єднання з фоновою службою Tureen втрачено."
+
+#: src/cli/bridge.py
+msgid "tureen mcp takes no arguments."
+msgstr "tureen mcp не приймає аргументів."
+
+#: src/cli/bridge.py
+msgid "Tureen’s background service did not take this connection for an MCP client. If Tureen was updated, close every Tureen window, wait until the service exits, and try again."
+msgstr "Фонова служба Tureen не прийняла це з’єднання як клієнт MCP. Якщо Tureen оновлено, закрийте всі вікна Tureen, зачекайте, доки служба закриється, і спробуйте ще раз."
+
+#: src/cli/service.py
+msgid "The connection to Tureen’s background service was lost before it answered."
+msgstr "З’єднання з фоновою службою Tureen втрачено до того, як вона відповіла."
+
+#: src/cli/tools.py
+msgid "List and call Tureen’s tools"
+msgstr "Показати й викликати інструменти Tureen"
+
+#: src/cli/tools.py
+msgid "Tureen’s tools."
+msgstr "Інструменти Tureen."
+
+#: src/cli/tools.py
+msgid "List the tools, with what each does"
+msgstr "Показати інструменти й те, що робить кожен"
+
+#: src/cli/tools.py
+msgid "List Tureen’s own tools and the tools of outside MCP servers that are accepted and on: the name to call each by, its title and what it does."
+msgstr "Показати власні інструменти Tureen та прийняті й увімкнені інструменти зовнішніх серверів MCP: назву, за якою викликати кожен, його заголовок і що він робить."
+
+#: src/cli/tools.py
+msgid "Print the call’s result as JSON"
+msgstr "Вивести результат виклику як JSON"
+
+#: src/cli/options.py
+msgid "Print the run’s events as JSON, one a line, in place of the answer"
+msgstr "Виводити події запуску як JSON, по одній у рядку, замість відповіді"
+
+#: src/cli/options.py
+msgid "Print the reasoning, the tool calls and their results on standard error"
+msgstr "Виводити міркування, виклики інструментів і їхні результати у стандартний потік помилок"
+
+#: src/cli/options.py
+msgid "Print the answer whole at the end, not as it arrives"
+msgstr "Виводити відповідь повністю наприкінці, а не в міру надходження"
+
+#: src/cli/options.py
+msgid "CLASS"
+msgstr "КЛАС"
+
+#: src/cli/options.py
+msgid "Do not ask about calls of this class for this run: paid, read, write or network. May be given more than once"
+msgstr "Не питати про виклики цього класу в цьому запуску: paid, read, write або network. Можна вказати кілька разів"
+
+#: src/cli/options.py
+msgid "With no terminal to ask on, wait for a question to be answered in Tureen’s window, in place of refusing the call"
+msgstr "Якщо немає термінала, де можна запитати, чекати відповіді на запитання у вікні Tureen замість відмови у виклику"
+
+#: src/cli/options.py
+msgid "--yes execute is not allowed: a call that runs a program is always asked about."
+msgstr "--yes execute не дозволено: про виклик, що запускає програму, завжди питають."
+
+#: src/cli/options.py
+msgid "--yes takes paid, read, write or network, not “{0}”."
+msgstr "--yes приймає paid, read, write або network, а не «{0}»."
+
+#: src/cli/options.py
+msgid "Keep this in the history, as the window’s own are kept, and not in the activity"
+msgstr "Зберегти це в історії, як зберігається те, що робить вікно, а не в активності"
+
+#: src/cli/options.py
+msgid "Keep nothing of this once the command ends"
+msgstr "Не зберігати нічого з цього, коли команда завершиться"
+
+#: src/cli/options.py
+msgid "--save and --no-log cannot be given together."
+msgstr "--save і --no-log не можна вказувати разом."
+
+#: src/cli/runner.py
+msgid "Calls {0} with {1}"
+msgstr "Викликає {0} з {1}"
+
+#: src/cli/runner.py
+msgid "{0} answered: {1}"
+msgstr "{0} відповів: {1}"
+
+#: src/cli/runner.py
+msgid "The run stopped to ask a question, and nobody here can answer it, so it was stopped."
+msgstr "Запуск зупинився, щоб поставити запитання, а тут ніхто не може на нього відповісти, тож його зупинено."
+
+#: src/cli/runner.py
+msgid "The run’s events could not be read: {0}"
+msgstr "Не вдалося прочитати події запуску: {0}"
+
+#: src/cli/runner.py
+msgid "Tokens: {0} in, {1} out"
+msgstr "Токени: {0} на вході, {1} на виході"
+
+#: src/cli/runner.py
+msgid "Cost: {0} {1}"
+msgstr "Вартість: {0} {1}"
+
+#: src/cli/runner.py
+msgid "Tureen {0} took over Tureen’s background service before the run ended. The run may have stopped with it."
+msgstr "Tureen {0} перебрав фонову службу Tureen до завершення запуску. Можливо, запуск зупинився разом із нею."
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost before the run ended. The run may have stopped with it."
+msgstr "З’єднання з фоновою службою Tureen втрачено до завершення запуску. Можливо, запуск зупинився разом із нею."
+
+#: src/cli/tools.py
+msgid "Call a tool by its name"
+msgstr "Викликати інструмент за назвою"
+
+#: src/cli/tools.py
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Викликати інструмент за назвою, яку показує tureen tools list, і вивести його результат. Виклик, що читає, звертається до мережі або використовує платний хост, виконується без запитання, як і будь-який виклик інструмента зовнішнього сервера MCP; виклик, що щось змінює, запускає програму або звертається до цього комп’ютера чи локальної мережі, запитують у терміналі, а без термінала відхиляють, якщо --yes не дозволяє його клас."
+
+#: src/cli/tools.py
+msgid "NAME"
+msgstr "НАЗВА"
+
+#: src/cli/tools.py
+msgid "The tool’s name"
+msgstr "Назва інструмента"
+
+#: src/cli/tools.py
+msgid "The arguments, a JSON object; @FILE reads them from a file, and - from standard input. Without it, the tool is given none"
+msgstr "Аргументи, об’єкт JSON; @ФАЙЛ читає їх із файлу, а - зі стандартного вводу. Без цього параметра інструмент не отримує жодних"
+
+#: src/cli/tools.py
+msgid "standard input"
+msgstr "стандартного вводу"
+
+#: src/cli/tools.py
+msgid "The arguments could not be read from {0}: {1}"
+msgstr "Не вдалося прочитати аргументи з {0}: {1}"
+
+#: src/cli/tools.py
+msgid "The arguments are not JSON: {0}"
+msgstr "Аргументи не є JSON: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments are not a JSON object."
+msgstr "Аргументи не є об’єктом JSON."
+
+#: src/cli/runner.py
+msgid "Stopped before Tureen’s background service answered: the run may have started all the same, from the message {0}."
+msgstr "Зупинено до того, як відповіла фонова служба Tureen: можливо, запуск усе одно розпочався з повідомлення {0}."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service did not answer in time, and the run may have started all the same, from the message {0}."
+msgstr "Фонова служба Tureen не відповіла вчасно, і, можливо, запуск усе одно розпочався з повідомлення {0}."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be stopped, and may still be under way: {1}"
+msgstr "Не вдалося зупинити запуск {0}, і він, можливо, ще триває: {1}"
+
+#: src/cli/runner.py
+msgid "The run {0} had not stopped {1} seconds after it was asked to, and may still be under way."
+msgstr "Запуск {0} не зупинився через {1} с після того, як його про це попросили, і, можливо, ще триває."
+
+#: src/cli/runner.py
+msgid "The run {0} was stopped."
+msgstr "Запуск {0} зупинено."
+
+#: src/cli/runner.py
+msgid "The run’s question could not be read: {0}"
+msgstr "Не вдалося прочитати запитання запуску: {0}"
+
+#: src/cli/runner.py
+msgid "it was not stored waiting in time"
+msgstr "його не було вчасно збережено як такий, що чекає"
+
+#: src/cli/runner.py
+msgid "The run’s session was deleted before the run ended."
+msgstr "Сеанс запуску видалено до завершення запуску."
+
+#: src/cli/runner.py
+msgid "Standard output could not be written: {0}"
+msgstr "Не вдалося записати до стандартного виводу: {0}"
+
+#: src/cli/runner.py
+msgid "The connection to Tureen’s background service was lost, so whether the run {0} stopped is not known."
+msgstr "З’єднання з фоновою службою Tureen втрачено, тож невідомо, чи зупинився запуск {0}."
+
+#: src/cli/runner.py
+msgid "The run {0} had already ended."
+msgstr "Запуск {0} уже завершився."
+
+#: src/cli/runner.py
+msgid "The run’s question changed under each of {0} answers, so the run was stopped."
+msgstr "Запитання запуску змінювалося з кожною з {0} відповідей, тому запуск зупинено."
+
+#: src/cli/approver.py
+msgid "{0} at {1}"
+msgstr "{0} до {1}"
+
+#: src/cli/approver.py
+msgid "{0} needs to be asked about, and there is no terminal here to ask on."
+msgstr "Про {0} треба запитати, а тут немає термінала, де можна запитати."
+
+#: src/cli/approver.py
+msgid "A call to an address on this computer or your local network is asked about every time, so it needs a terminal to be asked on."
+msgstr "Про виклик адреси на цьому комп’ютері або у вашій локальній мережі питають щоразу, тож потрібен термінал, де можна запитати."
+
+#: src/cli/approver.py
+msgid "--yes {0} would allow it for this command, and so would a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes {0} дозволив би це для цієї команди, як і правило, створене у вікні Tureen (Завжди дозволяти)."
+
+#: src/cli/approver.py
+msgid "--yes does not allow a call of this class: it needs a terminal to be asked on, or a rule made in Tureen’s window (Always Allow)."
+msgstr "--yes не дозволяє виклик цього класу: потрібен термінал, де можна запитати, або правило, створене у вікні Tureen (Завжди дозволяти)."
+
+#: src/cli/approver.py
+msgid "--no-log cannot be given with --continue: it deletes only a session the command makes, and that session is there already."
+msgstr "--no-log не можна вказувати з --continue: він видаляє лише сеанс, який створює команда, а цей сеанс уже існує."
+
+#: src/rule_words.py
+msgid "reads, and changes nothing"
+msgstr "читає й нічого не змінює"
+
+#: src/rule_words.py
+msgid "changes files or data"
+msgstr "змінює файли або дані"
+
+#: src/rule_words.py
+msgid "reaches the network"
+msgstr "звертається до мережі"
+
+#: src/rule_words.py
+msgid "uses a paid host, which may cost money"
+msgstr "використовує платний сервер, що може коштувати грошей"
+
+#: src/rule_words.py
+msgid "runs a program"
+msgstr "запускає програму"
+
+#: src/cli/approver.py
+msgid "yes, once"
+msgstr "так, один раз"
+
+#: src/cli/approver.py
+msgid "yes, for the rest of this run"
+msgstr "так, до кінця цього запуску"
+
+#: src/cli/approver.py
+msgid "no"
+msgstr "ні"
+
+#: src/cli/approver.py
+msgid "finish here"
+msgstr "завершити тут"
+
+#: src/cli/approver.py
+msgid "carry on, the budget raised by ${0}"
+msgstr "продовжити, збільшивши бюджет на ${0}"
+
+#: src/cli/approver.py
+msgid "carry on, the limit of tool calls raised by {0}"
+msgstr "продовжити, збільшивши обмеження викликів інструментів на {0}"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, the limit of turns raised by {0}"
+msgstr "продовжити, збільшивши обмеження ходів на {0}"
+
+#: src/cli/approver.py
+msgid "carry on"
+msgstr "продовжити"
+
+#: src/cli/approver.py
+msgid "Question {0} of {1}: {2}"
+msgstr "Запитання {0} з {1}: {2}"
+
+#: src/cli/approver.py
+msgid "Tool: {0}"
+msgstr "Інструмент: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+msgid "Class: {0}"
+msgstr "Клас: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+msgid "Address: {0}"
+msgstr "Адреса: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py src/cli/history.py src/widgets/agent_view.py
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "From outside Tureen: the server {0}, its tool {1}"
+msgstr "Ззовні Tureen: сервер {0}, його інструмент {1}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+msgid "Model: {0}"
+msgstr "Модель: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+msgid "Host: {0}"
+msgstr "Сервер: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+msgid "Asked about every time: it can be allowed for this call only."
+msgstr "Питають щоразу: можна дозволити лише для цього виклику."
+
+#: src/cli/approver.py
+msgid "Arguments: {0}"
+msgstr "Аргументи: {0}"
+
+#: src/cli/approver.py
+msgid "(Shortened: --trace shows the whole call.)"
+msgstr "(Скорочено: --trace показує весь виклик.)"
+
+#: src/cli/approver.py
+msgid "Your answer [{0}, Enter = {1}]: "
+msgstr "Ваша відповідь [{0}, Enter = {1}]: "
+
+#: src/widgets/server_question.py
+msgid "Leave empty"
+msgstr "Залишити порожнім"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked Tureen to have a model write something for it during the call (sampling), which Tureen does not do, so the call was ended."
+msgstr "Сервер {name} попросив Tureen, щоб модель написала щось для нього під час виклику (sampling), чого Tureen не робить, тож виклик завершено."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked which folders Tureen shares with it during the call (roots), which Tureen does not say, so the call was ended."
+msgstr "Сервер {name} запитав під час виклику, якими теками Tureen ділиться з ним (roots), чого Tureen не каже, тож виклик завершено."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked for {method} during the call; Tureen answers only questions with a form there, so the call was ended."
+msgstr "Сервер {name} запитав {method} під час виклику; там Tureen відповідає лише на запитання з формою, тож виклик завершено."
+
+#: src/mcp/client.py
+msgid "something unnamed"
+msgstr "щось без назви"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the call's headers after its question was answered; the call was not sent again, so as not to ask the question again."
+msgstr "Сервер {name} відхилив заголовки виклику після відповіді на його запитання; виклик не надіслано знову, щоб не ставити запитання вдруге."
+
+#: src/cli/approver.py src/cli/history.py
+#, python-brace-format
+msgid "The server’s words: {0}"
+msgstr "Слова сервера: {0}"
+
+#: src/cli/approver.py
+msgid "fill in the form and send it"
+msgstr "заповнити форму й надіслати її"
+
+#: src/cli/approver.py
+msgid "sent, the form filled in"
+msgstr "надіслано, форму заповнено"
+
+#: src/cli/approver.py
+msgid "cancel"
+msgstr "скасувати"
+
+#: src/cli/approver.py
+msgid "decline"
+msgstr "відхилити"
+
+#: src/cli/approver.py src/widgets/timeline.py
+msgid "declined"
+msgstr "відхилено"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (required): {1}"
+msgstr "{0} (обовʼязково): {1}"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Enter alone gives {0}."
+msgstr "Лише Enter дає {0}."
+
+#: src/cli/approver.py
+msgid "Enter alone leaves it out."
+msgstr "Лише Enter пропускає його."
+
+#: src/cli/approver.py
+msgid "yes"
+msgstr "так"
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the question is declined."
+msgstr "Жодної відповіді не зрозуміло, тож запитання відхилено."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The form as filled in does not fit what the server asked for, so the question is declined: {0}"
+msgstr "Заповнена форма не відповідає тому, що запитав сервер, тож запитання відхилено: {0}"
+
+#: src/cli/form.py
+msgid "any of the choices, by number, separated by commas"
+msgstr "будь-які з варіантів, за номером, через кому"
+
+#: src/cli/form.py
+msgid "one of the choices, by number"
+msgstr "один із варіантів, за номером"
+
+#: src/cli/form.py
+msgid "a whole number"
+msgstr "ціле число"
+
+#: src/cli/form.py
+msgid "a number"
+msgstr "число"
+
+#: src/cli/form.py
+msgid "yes or no"
+msgstr "так чи ні"
+
+#: src/cli/form.py
+#, python-brace-format
+msgid "text ({0})"
+msgstr "текст ({0})"
+
+#: src/cli/form.py
+msgid "text"
+msgstr "текст"
+
+#: src/cli/form.py
+msgid "This field is required."
+msgstr "Це поле обовʼязкове."
+
+#: src/cli/form.py
+msgid "Choose by the numbers shown."
+msgstr "Виберіть за показаними номерами."
+
+#: src/cli/form.py
+msgid "Answer yes or no."
+msgstr "Відповідайте так чи ні."
+
+#: src/cli/form.py
+msgid "That is not a whole number."
+msgstr "Це не ціле число."
+
+#: src/cli/form.py
+msgid "That is not a number."
+msgstr "Це не число."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Question from the MCP server {0}, during its tool {1}"
+msgstr "Запитання від сервера MCP {0} під час його інструмента {1}"
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered by the model: {0}"
+msgstr "Відповіла модель: {0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent: {0}"
+msgstr "Надіслано: {0}"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The MCP server {0} asks a question during the call of its tool {1}."
+msgstr "Сервер MCP {0} ставить запитання під час виклику свого інструмента {1}."
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+msgid "Declined"
+msgstr "Відхилено"
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+#, python-brace-format
+msgid "Question from the MCP server {0}"
+msgstr "Запитання від сервера MCP {0}"
+
+#: src/widgets/server_question.py
+msgid "Sent"
+msgstr "Надіслано"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "{0} (required)"
+msgstr "{0} (обовʼязково)"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "This does not fit what the server asked for: {0}"
+msgstr "Це не відповідає тому, що запитав сервер: {0}"
+
+#: src/widgets/server_question.py
+msgid "Send"
+msgstr "Надіслати"
+
+#: src/widgets/server_question.py
+msgid "Decline"
+msgstr "Відхилити"
+
+#: src/widgets/server_question.py
+msgid "The server’s words"
+msgstr "Слова сервера"
+
+#: src/cli/approver.py
+msgid "This question cannot be answered on a terminal, so it is answered no."
+msgstr "На це запитання не можна відповісти в терміналі, тому відповідь — ні."
+
+#: src/cli/approver.py
+msgid "Answer with one of {0}."
+msgstr "Відповідайте одним із: {0}."
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the answer is no."
+msgstr "Жодної відповіді не зрозуміло, тому відповідь — ні."
+
+#: src/cli/approver.py
+msgid "Answered: {0}."
+msgstr "Відповідь: {0}."
+
+#: src/cli/approver.py
+msgid "The question was answered elsewhere."
+msgstr "На запитання відповіли деінде."
+
+#: src/cli/approver.py
+msgid "The question expired."
+msgstr "Час на запитання минув."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Waiting for an answer in Tureen’s window until {0}."
+msgstr "Очікування відповіді у вікні Tureen до {0}."
+
+#: src/cli/approver.py
+msgid "Waiting for an answer in Tureen’s window."
+msgstr "Очікування відповіді у вікні Tureen."
+
+#: src/cli/approver.py
+msgid "The question was answered in Tureen’s window."
+msgstr "На запитання відповіли у вікні Tureen."
+
+#: src/cli/runner.py
+msgid "Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was closed unanswered."
+msgstr "Нікого не вдалося запитати: жодне вікно Tureen не відкрите, і не вдалося надіслати сповіщення. Запитання закрито без відповіді."
+
+#: src/cli/approver.py
+msgid "The terminal cannot be set to read a line, so nothing is asked and the answer is no."
+msgstr "Термінал не вдається налаштувати на читання рядка, тож нічого не питають, і відповідь — ні."
+
+#: src/cli/runner.py
+msgid "The run {0} could not be closed as it ended. Tureen’s background service closes it when it next starts."
+msgstr "Не вдалося закрити запуск {0}, коли він завершився. Фонова служба Tureen закриє його під час наступного запуску."
+
+#: src/cli/runner.py
+msgid "Tureen’s background service stopped before the run ended. The run may have stopped with it."
+msgstr "Фонова служба Tureen зупинилася до завершення запуску. Можливо, запуск зупинився разом із нею."
+
+#: src/cli/output.py
+msgid "Something went wrong that Tureen did not expect: {0}"
+msgstr "Сталася помилка, якої Tureen не очікував: {0}"
+
+#: src/cli/service.py
+msgid "The request could not be sent: {0}"
+msgstr "Не вдалося надіслати запит: {0}"
+
+#: src/cli/tools.py
+msgid "{0} may be given only once."
+msgstr "{0} можна вказати лише один раз."
+
+#: src/cli/tools.py
+msgid "{0} is not a number JSON can hold"
+msgstr "{0} не є числом, яке може містити JSON"
+
+#: src/cli/tools.py
+msgid "The arguments in {0} are more than {1} bytes, the most a call can carry."
+msgstr "Аргументи в {0} перевищують {1} байтів — найбільше, що може нести виклик."
+
+#: src/cli/tools.py
+msgid "The arguments are not UTF-8 text: {0}"
+msgstr "Аргументи не є текстом UTF-8: {0}"
+
+#: src/cli/tools.py
+msgid "The arguments nest more than {0} deep."
+msgstr "Аргументи вкладено глибше ніж на {0} рівнів."
+
+#: src/cli/tools.py
+msgid "The call cannot be made: {0}"
+msgstr "Не вдається здійснити виклик: {0}"
+
+#: src/cli/tools.py
+msgid "Title"
+msgstr "Заголовок"
+
+#: src/cli/tools.py
+msgid "Description"
+msgstr "Опис"
+
+#: src/cli/hosts.py
+msgid "List and test the hosts"
+msgstr "Показати й перевірити хости"
+
+#: src/cli/hosts.py
+msgid "Tureen’s hosts. They are added and changed in Tureen’s window."
+msgstr "Хости Tureen. Їх додають і змінюють у вікні Tureen."
+
+#: src/cli/hosts.py
+msgid "List the hosts"
+msgstr "Показати хости"
+
+#: src/cli/hosts.py
+msgid ""
+"List Tureen’s hosts: the name and the short name that --host takes, the "
+"type, whether each is the default, is paid and has a key, and the address."
+msgstr ""
+"Показати хости Tureen: назву й коротку назву, які приймає --host, тип, чи "
+"кожен є типовим, чи платний і чи має ключ, і адресу."
+
+#: src/cli/hosts.py
+msgid "Test whether the hosts answer"
+msgstr "Перевірити, чи відповідають хости"
+
+#: src/cli/hosts.py
+msgid ""
+"Ask a host whether it answers, or each host when none is named. The status "
+"is 0 when every host tested answered, and 1 when one did not."
+msgstr ""
+"Запитати хост, чи він відповідає, або кожен хост, якщо жодного не названо. "
+"Стан 0, коли відповів кожен перевірений хост, і 1, коли якийсь не відповів."
+
+#: src/cli/hosts.py
+msgid "The host’s name, short name or id"
+msgstr "Назва, коротка назва або ідентифікатор хоста"
+
+#: src/cli/hosts.py
+msgid ""
+"The keyring is locked, so the keys saved in it cannot be read. Hosts that "
+"need no key still work."
+msgstr ""
+"Сховище ключів заблоковане, тож ключі, збережені в ньому, не можна "
+"прочитати. Хости, яким не потрібен ключ, і далі працюють."
+
+#: src/cli/hosts.py
+msgid ""
+"No keyring could be reached, so the keys saved in it cannot be read. Hosts "
+"that need no key still work."
+msgstr ""
+"Не вдалося зв’язатися з жодним сховищем ключів, тож ключі, збережені в "
+"ньому, не можна прочитати. Хости, яким не потрібен ключ, і далі працюють."
+
+#: src/cli/hosts.py
+msgid "Short name"
+msgstr "Коротка назва"
+
+#: src/cli/hosts.py
+msgid "Type"
+msgstr "Тип"
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Paid"
+msgstr "Платний"
+
+#: src/cli/hosts.py
+msgid "Key"
+msgstr "Ключ"
+
+#: src/cli/hosts.py
+msgid "Address"
+msgstr "Адреса"
+
+#: src/cli/hosts.py
+msgid "No host is set up. Add one in Tureen’s window."
+msgstr "Жодного хоста не налаштовано. Додайте його у вікні Tureen."
+
+#: src/cli/hosts.py
+msgid "For this session"
+msgstr "Для цього сеансу"
+
+#: src/cli/hosts.py
+msgid ""
+"More than one host is named “{0}”. Name one by its short name or its id: {1}"
+msgstr ""
+"Більше ніж один хост має назву «{0}». Назвіть один його короткою назвою або "
+"ідентифікатором: {1}"
+
+#: src/cli/hosts.py
+msgid "There is no host “{0}”. Run tureen hosts list for the hosts there are."
+msgstr ""
+"Немає хоста «{0}». Запустіть tureen hosts list, щоб побачити наявні хости."
+
+#: src/cli/hosts.py src/cli/models.py
+msgid "Host"
+msgstr "Хост"
+
+#: src/cli/hosts.py
+msgid "Answered"
+msgstr "Відповів"
+
+#: src/cli/hosts.py
+msgid "What it said"
+msgstr "Що він сказав"
+
+#: src/cli/model_options.py
+msgid ""
+"The model’s host, by its name or its short name, as tureen hosts list gives "
+"them"
+msgstr ""
+"Хост моделі, за назвою або короткою назвою, як їх показує tureen hosts list"
+
+#: src/cli/model_options.py
+msgid ""
+"The model, as tureen models lists it; without --host, on the default host"
+msgstr "Модель, як її показує tureen models; без --host — на типовому хості"
+
+#: src/cli/model_options.py
+msgid ""
+"A role whose bound model to use, such as writer or judge, in place of "
+"--host and --model"
+msgstr ""
+"Роль, чию прив’язану модель використати, як-от writer або judge, замість "
+"--host і --model"
+
+#: src/cli/model_options.py
+msgid "--role cannot be given with --host or --model."
+msgstr "--role не можна вказувати разом із --host або --model."
+
+#: src/cli/model_options.py
+msgid "--host needs --model: the model to use on that host."
+msgstr "--host потребує --model: моделі, яку використати на цьому хості."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default host for --model alone. Name its host with --host, or "
+"make a host the default in Tureen’s window."
+msgstr ""
+"Для самого --model немає типового хоста. Назвіть його хост через --host або "
+"зробіть хост типовим у вікні Tureen."
+
+#: src/cli/model_options.py
+msgid ""
+"There is no default model. Name one with --host and --model, or a role with "
+"--role; tureen models lists the models."
+msgstr ""
+"Типової моделі немає. Назвіть модель через --host і --model або роль через "
+"--role; tureen models показує моделі."
+
+#: src/cli/models.py
+msgid "List the models a command may use, by host"
+msgstr "Показати моделі, які може використовувати команда, за хостами"
+
+#: src/cli/models.py
+msgid "List the models of one kind that Tureen’s commands may use, grouped by host. Only the models allowed for commands are listed. Embedding models, which a collection uses, are listed from each host that can embed, with no run: --json then prints one JSON object."
+msgstr "Показати моделі одного виду, які можуть використовувати команди Tureen, згруповані за хостами. Показано лише моделі, дозволені для команд. Моделі вбудовування, які використовує колекція, показано з кожного хоста, що вміє вбудовувати, без запуску: тоді --json виводить один об’єкт JSON."
+
+#: src/cli/models.py
+msgid "The kind of model: chat (without it), decision, image or embedding"
+msgstr "Вид моделі: chat (без параметра), decision, image або embedding"
+
+#: src/cli/models.py
+#, python-brace-format
+msgid "{0} does not apply to --kind embedding, which starts no run."
+msgstr "{0} не стосується --kind embedding, який не починає запуску."
+
+#: src/cli/models.py
+msgid "No host that can embed documents listed an embedding model."
+msgstr "Жоден хост, що вміє вбудовувати документи, не показав модель вбудовування."
+
+#: src/cli/models.py
+msgid "images"
+msgstr "зображення"
+
+#: src/cli/models.py
+msgid "tools"
+msgstr "інструменти"
+
+#: src/cli/models.py
+msgid "These hosts did not answer: {0}"
+msgstr "Ці хости не відповіли: {0}"
+
+#: src/cli/models.py
+msgid "No model of this kind may be used, or no host listed one."
+msgstr ""
+"Жодну модель цього виду не можна використовувати, або жоден хост не показав "
+"моделі."
+
+#: src/cli/models.py
+msgid "Roles"
+msgstr "Ролі"
+
+#: src/cli/models.py
+msgid "Takes"
+msgstr "Приймає"
+
+#: src/cli/search.py
+msgid "Search a collection for passages"
+msgstr "Шукати уривки в колекції"
+
+#: src/cli/search.py
+msgid ""
+"Search a collection of Tureen’s library for the passages nearest a query, "
+"and print each with its source."
+msgstr ""
+"Шукати в колекції бібліотеки Tureen уривки, найближчі до запиту, і виводити "
+"кожен з його джерелом."
+
+#: src/cli/search.py
+msgid "COLLECTION"
+msgstr "КОЛЕКЦІЯ"
+
+#: src/cli/search.py
+msgid "The collection’s name or id"
+msgstr "Назва або ідентифікатор колекції"
+
+#: src/cli/search.py
+msgid "QUERY"
+msgstr "ЗАПИТ"
+
+#: src/cli/search.py
+msgid "What to search for"
+msgstr "Що шукати"
+
+#: src/cli/search.py
+msgid "N"
+msgstr "N"
+
+#: src/cli/search.py
+msgid "The most passages to give, from 1 to 20; 6 without it"
+msgstr "Найбільша кількість уривків, від 1 до 20; без параметра 6"
+
+#: src/cli/search.py
+msgid ""
+"The most tokens the passages may hold together, from 256 to 64000; 8000 "
+"without it"
+msgstr ""
+"Найбільша кількість токенів у всіх уривках разом, від 256 до 64000; без "
+"параметра 8000"
+
+#: src/cli/search.py
+msgid "page {0}"
+msgstr "сторінка {0}"
+
+#: src/cli/search.py
+msgid "pages {0}"
+msgstr "сторінки {0}"
+
+#: src/cli/search.py
+msgid "an image’s caption"
+msgstr "підпис до зображення"
+
+#: src/cli/search.py
+msgid "No passage of the collection was near enough to the query."
+msgstr "Жоден уривок колекції не був досить близьким до запиту."
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text"
+msgstr "Поставити моделі рішень питання про текст"
+
+#: src/cli/decide.py
+msgid "Ask a decision model questions about a text, and images if given, and print each answer on a line of its own."
+msgstr "Поставити моделі рішень питання про текст, а також про зображення, якщо їх надано, і вивести кожну відповідь в окремому рядку."
+
+#: src/cli/decide.py
+msgid "TEXT"
+msgstr "ТЕКСТ"
+
+#: src/cli/decide.py
+msgid "What the questions are asked about"
+msgstr "Те, про що ставляться питання"
+
+#: src/cli/decide.py
+msgid "NAME=TYPE[:CHOICES]"
+msgstr "НАЗВА=ТИП[:ВАРІАНТИ]"
+
+#: src/cli/decide.py
+msgid "A question: its name and its type, noul, choice, score or box; a choice or a score takes its choices after a colon, parted by commas. May be given more than once"
+msgstr "Питання: його назва й тип, noul, choice, score або box; choice і score приймають варіанти після двокрапки, через кому. Можна вказати кілька разів"
+
+#: src/cli/decide.py
+msgid "NAME=TEXT"
+msgstr "НАЗВА=ТЕКСТ"
+
+#: src/cli/decide.py
+msgid "What is asked of the question named NAME, of any type; some hosts refuse a noul question without it. May be given more than once"
+msgstr "Що запитує питання з назвою НАЗВА, будь-якого типу; деякі хости відхиляють питання noul без цього. Можна вказати кілька разів"
+
+#: src/cli/decide.py
+msgid "FILE"
+msgstr "ФАЙЛ"
+
+#: src/cli/decide.py
+msgid "An image the questions are also about. May be given more than once"
+msgstr "Зображення, якого також стосуються питання. Можна вказати кілька разів"
+
+#: src/cli/decide.py
+msgid "A question is NAME=TYPE, such as fits=noul or tone=choice:calm,angry, not “{0}”."
+msgstr "Питання має вигляд НАЗВА=ТИП, наприклад fits=noul або tone=choice:calm,angry, а не «{0}»."
+
+#: src/cli/decide.py
+msgid "A question’s type is noul, choice, score or box, not “{0}”."
+msgstr "Тип питання — noul, choice, score або box, а не «{0}»."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes no choices: “{1}”."
+msgstr "Питання типу {0} не приймає варіантів: «{1}»."
+
+#: src/cli/decide.py
+msgid "A question of type {0} takes its choices after a colon, parted by commas, such as {1}={0}:low,high."
+msgstr "Питання типу {0} приймає варіанти після двокрапки, через кому, наприклад {1}={0}:low,high."
+
+#: src/cli/decide.py
+msgid "A score takes at most {0} levels."
+msgstr "Score має щонайбільше {0} рівнів."
+
+#: src/cli/decide.py
+msgid "The question {0} is given twice."
+msgstr "Питання {0} вказано двічі."
+
+#: src/cli/decide.py
+msgid "Criteria are NAME=TEXT, the name of a question and what is asked of it, not “{0}”."
+msgstr "Критерії мають вигляд НАЗВА=ТЕКСТ, назва питання й те, що воно запитує, а не «{0}»."
+
+#: src/cli/decide.py
+msgid "No --question gives the question {0} that --criteria names."
+msgstr "Жоден --question не дає питання {0}, яке називає --criteria."
+
+#: src/cli/decide.py
+msgid "The criteria of the question {0} are given twice."
+msgstr "Критерії питання {0} вказано двічі."
+
+#: src/cli/decide.py
+msgid "At most {0} images may be given."
+msgstr "Можна вказати щонайбільше {0} зображень."
+
+#: src/cli/decide.py
+msgid "refused"
+msgstr "відмовлено"
+
+#: src/cli/decide.py
+msgid "not answered"
+msgstr "без відповіді"
+
+#: src/cli/decide.py
+msgid "not a valid answer"
+msgstr "недійсна відповідь"
+
+#: src/cli/image.py
+msgid "Make images from a prompt and write them to files"
+msgstr "Створити зображення за запитом і записати їх у файли"
+
+#: src/cli/image.py
+msgid "Ask an image model for images from a prompt, write each to a file and print its path. A file that is there already is never replaced: a name that is taken gets a number."
+msgstr "Попросити модель зображень створити зображення за запитом, записати кожне у файл і вивести його шлях. Наявний файл ніколи не замінюється: зайнята назва отримує номер."
+
+#: src/cli/image.py
+msgid "PROMPT"
+msgstr "ЗАПИТ"
+
+#: src/cli/image.py
+msgid "What the image shows"
+msgstr "Що показує зображення"
+
+#: src/cli/files.py
+msgid "PATH"
+msgstr "ШЛЯХ"
+
+#: src/cli/image.py
+msgid "A file or a folder to write to. Without it, the current folder, when standard output is a terminal"
+msgstr "Файл або тека, куди записати. Без цього — поточна тека, коли стандартний вивід є терміналом"
+
+#: src/cli/image.py
+msgid "How many images to ask for, from 1 to 4"
+msgstr "Скільки зображень попросити, від 1 до 4"
+
+#: src/cli/chat.py
+msgid "Ask a model, as a chat does, and print its answer as it comes"
+msgstr "Запитати модель, як це робить чат, і виводити її відповідь у міру надходження"
+
+#: src/cli/chat.py
+msgid "Ask a model one turn of a chat, and print its answer as it comes. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT. The model may call the tools --tool names: each call is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Запитати модель один хід чату й виводити її відповідь у міру надходження. Стандартний ввід читається щоразу, коли він не є терміналом (вкажіть < /dev/null там, де це канал, залишений відкритим): його вміст іде першим, потім порожній рядок, потім PROMPT. Модель може викликати інструменти, які називає --tool: про кожен виклик запитують у терміналі, або його відхиляють, коли терміналу немає, якщо --yes не дозволяє його клас."
+
+#: src/cli/chat.py
+msgid "What to ask"
+msgstr "Що запитати"
+
+#: src/cli/chat.py
+msgid "An image to send with the prompt. May be given more than once"
+msgstr "Зображення, яке надсилається разом із запитом. Можна вказати кілька разів"
+
+#: src/cli/chat.py
+msgid "A text file to send after the prompt. May be given more than once"
+msgstr "Текстовий файл, який надсилається після запиту. Можна вказати кілька разів"
+
+#: src/cli/chat.py
+msgid "A JSON Schema the reply must fit: the reply is asked for as JSON, and a reply that does not fit ends with status 1"
+msgstr "JSON Schema, якій має відповідати відповідь: відповідь запитують як JSON, а відповідь, що не відповідає, завершується зі статусом 1"
+
+#: src/cli/chat.py
+msgid "One of Tureen’s tools the model may call, as tureen tools list names it. May be given more than once"
+msgstr "Один з інструментів Tureen, який модель може викликати, як його називає tureen tools list. Можна вказати кілька разів"
+
+#: src/cli/chat.py
+msgid "ID"
+msgstr "ID"
+
+#: src/cli/chat.py
+msgid "A new turn in this chat session, a command’s or the window’s. Its last turn’s model and system prompt are used unless given; nothing else of it is"
+msgstr "Новий хід у цьому сеансі чату, створеному командою чи вікном. Модель і системна підказка його останнього ходу використовуються, якщо їх не вказано; більше нічого з нього"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not UTF-8 text: {1}"
+msgstr "Схема у {0} не є текстом UTF-8: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} nests too deep."
+msgstr "Схема у {0} вкладена надто глибоко."
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not JSON: {1}"
+msgstr "Схема у {0} не є JSON: {1}"
+
+#: src/cli/chat.py
+msgid "The schema in {0} is not a JSON object."
+msgstr "Схема у {0} не є об’єктом JSON."
+
+#: src/cli/chat.py
+msgid "{0} is not UTF-8 text. --file takes text files; an image goes with --image."
+msgstr "{0} не є текстом UTF-8. --file приймає текстові файли; зображення передається через --image."
+
+#: src/cli/chat.py
+msgid "{0} is not a PNG, JPEG, GIF or WebP image. --image takes those; a text file goes with --file."
+msgstr "{0} не є зображенням PNG, JPEG, GIF чи WebP. --image приймає саме їх; текстовий файл передається через --file."
+
+#: src/cli/chat.py src/cli/model_options.py
+msgid "{0} cannot be empty."
+msgstr "{0} не може бути порожнім."
+
+#: src/cli/chat.py
+msgid "The message is larger than {0}, the most one request can carry. Send less text, or fewer or smaller images."
+msgstr "Повідомлення більше за {0}, найбільше, що може нести один запит. Надішліть менше тексту або менше чи менші зображення."
+
+#: src/cli/chat.py
+msgid "The chat ended with no reply to check against the schema."
+msgstr "Чат завершився без відповіді, яку можна перевірити за схемою."
+
+#: src/cli/chat.py
+msgid "Standard input could not be read: {0}"
+msgstr "Не вдалося прочитати стандартний ввід: {0}"
+
+#: src/cli/chat.py
+msgid "Standard input holds more than {0} bytes, the most a request can carry."
+msgstr "Стандартний ввід містить понад {0} байтів, найбільше, що може нести запит."
+
+#: src/cli/chat.py
+msgid "Standard input is not UTF-8 text: {0}"
+msgstr "Стандартний ввід не є текстом UTF-8: {0}"
+
+#: src/cli/runner.py
+msgid "There is no session {0}."
+msgstr "Немає сеансу {0}."
+
+#: src/cli/chat.py
+msgid "The session {0} is not a chat, so a chat turn cannot be added to it."
+msgstr "Сеанс {0} не є чатом, тому до нього не можна додати хід чату."
+
+#: src/cli/runner.py
+msgid "The session {0} has a run that has not ended. Wait for it to end, or stop it, then try again."
+msgstr "Сеанс {0} має виконання, яке ще не завершилося. Зачекайте, доки воно завершиться, або зупиніть його, і спробуйте знову."
+
+#: src/cli/chat.py
+msgid "Give a prompt: as an argument, on standard input, or both."
+msgstr "Дайте запит: як аргумент, у стандартний ввід або обидва."
+
+#: src/cli/chat.py
+msgid "There is no tool named {0}. tureen tools list gives the tools."
+msgstr "Немає інструмента з назвою {0}. tureen tools list показує інструменти."
+
+#: src/cli/run.py
+msgid "Give a model a task to work on with Tureen’s tools"
+msgstr "Дати моделі завдання для роботи з інструментами Tureen"
+
+#: src/cli/run.py
+msgid "Give the orchestrator a task, and print its answer once it is done. It works in turns, calling Tureen’s tools; each turn and each call is shown on standard error as it comes. Each call is asked about on the terminal, or refused when there is none, unless --yes allows its class. Standard input is read whenever it is not a terminal (give < /dev/null where it is a pipe left open): what it holds comes first, then a blank line, then PROMPT."
+msgstr "Дати оркестраторові завдання й вивести його відповідь, щойно він закінчить. Він працює ходами, викликаючи інструменти Tureen; кожен хід і кожен виклик показуються у стандартному виводі помилок, щойно надходять. Про кожен виклик питають у терміналі, а коли його немає — відхиляють, якщо --yes не дозволяє його клас. Стандартний ввід читається завжди, коли він не термінал (вкажіть < /dev/null, де це залишений відкритим канал): спершу йде його вміст, потім порожній рядок, потім PROMPT."
+
+#: src/cli/run.py
+msgid "The task"
+msgstr "Завдання"
+
+#: src/cli/run.py
+msgid "NAMES"
+msgstr "НАЗВИ"
+
+#: src/cli/run.py
+msgid "The tools the model may call, their names parted by commas, as tureen tools list gives them; all for every tool, none for none. Without it, all of Tureen’s tools"
+msgstr "Інструменти, які модель може викликати, їхні назви через кому, як їх дає tureen tools list; all — усі інструменти, none — жодного. Без нього — усі інструменти Tureen"
+
+#: src/cli/run.py
+msgid "What to tell the model besides the rules Tureen gives it, in place of the setting agent.system_prompt"
+msgstr "Що сказати моделі, крім правил, які дає їй Tureen, замість налаштування agent.system_prompt"
+
+#: src/cli/run.py
+msgid "The most turns the model may take before it is asked whether to go on: no more than the setting limits.max_turns"
+msgstr "Найбільша кількість ходів, яку модель може зробити, перш ніж її спитають, чи продовжувати: не більше за налаштування limits.max_turns"
+
+#: src/cli/run.py
+msgid "--no-log cannot be given with run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log не можна вказати з run: запуск завжди зберігається, щоб можна було подивитися, що він зробив. Він зберігається в активності або, з --save, в історії."
+
+#: src/cli/run.py
+msgid "--tools takes tool names parted by commas, or all, or none."
+msgstr "--tools приймає назви інструментів через кому, або all, або none."
+
+#: src/cli/run.py
+msgid "--max-turns is a whole number, 1 or more."
+msgstr "--max-turns — ціле число, 1 або більше."
+
+#: src/cli/run.py
+msgid "No model is bound to the role orchestrator. Name one with --host and --model, or a role with --role, or bind the role in Tureen’s window."
+msgstr "До ролі orchestrator не прив’язано жодної моделі. Назвіть модель через --host і --model, або роль через --role, або прив’яжіть роль у вікні Tureen."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The task is larger than {0}, the most one request can carry."
+msgstr "Завдання більше за {0} — найбільше, що може нести один запит."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "{0} cannot call tools. Give --tools none to run it with none."
+msgstr "{0} не може викликати інструменти. Вкажіть --tools none, щоб запустити без них."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "--max-turns can only lower the limit of turns, which is {0} for a command."
+msgstr "--max-turns може лише знизити ліміт ходів, який для команди становить {0}."
+
+#: src/cli/run.py
+#, python-brace-format
+msgid "The run cannot be asked: {0}"
+msgstr "Запуск не можна запросити: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "The run’s answer could not be read: {0}"
+msgstr "Не вдалося прочитати відповідь запуску: {0}"
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "calling {0}"
+msgstr "виклик {0}"
+
+#: src/cli/chat.py
+msgid "{0} cannot call tools, so --tool cannot be given for it."
+msgstr "{0} не може викликати інструменти, тому --tool для неї вказати не можна."
+
+#: src/cli/chat.py
+msgid "The chat cannot be asked: {0}"
+msgstr "Не вдалося запитати чат: {0}"
+
+#: src/cli/chat.py
+msgid "The reply is not JSON: {0}"
+msgstr "Відповідь не є JSON: {0}"
+
+#: src/cli/chat.py
+msgid "The reply does not fit the schema at {0}: {1}"
+msgstr "Відповідь не відповідає схемі в {0}: {1}"
+
+#: src/cli/chat.py
+msgid "The reply could not be checked against the schema: {0}"
+msgstr "Не вдалося перевірити відповідь за схемою: {0}"
+
+#: src/cli/tools.py
+msgid "A file or a folder to write each file the tool stored to. Without it, nothing is written"
+msgstr "Файл або тека, куди записати кожен файл, збережений інструментом. Без цього нічого не записується"
+
+#: src/cli/files.py
+msgid "{0} MiB"
+msgstr "{0} МіБ"
+
+#: src/cli/files.py
+msgid "{0} could not be read: {1}"
+msgstr "Не вдалося прочитати {0}: {1}"
+
+#: src/cli/files.py
+msgid "{0} is not a file."
+msgstr "{0} не є файлом."
+
+#: src/cli/files.py
+msgid "{0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{0} більший за {1}, найбільший розмір файлу, який можна надіслати в Tureen."
+
+#: src/cli/files.py
+msgid "Say where to write the files with -o, a file or a folder: standard output is not a terminal, so they are not written to the current folder."
+msgstr "Вкажіть за допомогою -o, куди записати файли, — файл або теку: стандартний вивід не є терміналом, тож вони не записуються в поточну теку."
+
+#: src/cli/files.py
+msgid "-o needs a file or a folder."
+msgstr "-o потребує файлу або теки."
+
+#: src/cli/files.py
+msgid "The folder {0} does not exist."
+msgstr "Теки {0} не існує."
+
+#: src/cli/files.py
+msgid "Files cannot be written in the folder {0}."
+msgstr "У теку {0} не можна записувати файли."
+
+#: src/cli/files.py
+msgid "what Tureen’s background service sent is not the whole file"
+msgstr "те, що надіслала фонова служба Tureen, не є цілим файлом"
+
+#: src/cli/files.py
+msgid "every name it could take is taken"
+msgstr "усі назви, які він міг би отримати, зайняті"
+
+#: src/cli/files.py
+msgid "The result holds no file, so nothing was written."
+msgstr "Результат не містить файлу, тож нічого не записано."
+
+#: src/cli/files.py
+msgid "A file could not be written: {0}"
+msgstr "Не вдалося записати файл: {0}"
+
+#: src/cli/files.py
+msgid "Written: {0}"
+msgstr "Записано: {0}"
+
+#: src/cli/files.py
+msgid "Stopped before every file was written."
+msgstr "Зупинено до того, як усі файли було записано."
+
+#: src/widgets/chat_view.py
+msgid "The connection was lost as this was sent. Once Tureen has reconnected, this tab shows whether it was received."
+msgstr "Під час надсилання з’єднання було втрачено. Щойно Tureen відновить з’єднання, ця вкладка покаже, чи повідомлення отримано."
+
+#: src/widgets/chat_view.py
+msgid "It was not received. Send it again."
+msgstr "Його не отримано. Надішліть ще раз."
+
+#: src/cli/service.py
+msgid "This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything."
+msgstr "Цю команду запустив агент Tureen, а така команда може лише читати: вона не може почати запуск чи будь-що змінити."
+
+#: src/cli/service.py
+msgid "Only Tureen’s window, or the command that started the run, may answer its question."
+msgstr "Відповісти на запитання запуску може лише вікно Tureen або команда, яка розпочала запуск."
+
+#: src/cli/service.py
+msgid "Only Tureen’s window may change the settings of a session a command did not make."
+msgstr "Змінювати налаштування сеансу, який створила не команда, може лише вікно Tureen."
+
+#: src/cli/history.py
+msgid "List, show and export the sessions Tureen keeps"
+msgstr "Перелічити, показати й експортувати сеанси, які зберігає Tureen"
+
+#: src/cli/history.py
+msgid "The sessions Tureen keeps: the history, which the window shows, and the activity, what commands and MCP clients did."
+msgstr "Сеанси, які зберігає Tureen: історія, яку показує вікно, і активність — те, що зробили команди та клієнти MCP."
+
+#: src/cli/history.py
+msgid "List the sessions, newest first"
+msgstr "Перелічити сеанси, найновіші першими"
+
+#: src/cli/history.py
+msgid "List the sessions of the history, newest first: the id that show, export and chat --continue take, when each was started, its kind and its title."
+msgstr "Перелічити сеанси історії, найновіші першими: ідентифікатор, який приймають show, export і chat --continue, коли кожен почався, його вид і назву."
+
+#: src/cli/history.py
+msgid "List what commands and MCP clients did instead, their tool runs among them"
+msgstr "Натомість перелічити, що зробили команди та клієнти MCP, разом із їхніми запусками інструментів"
+
+#: src/cli/history.py
+msgid "KIND"
+msgstr "ВИД"
+
+#: src/cli/history.py
+msgid "Only sessions of this kind: {0}"
+msgstr "Лише сеанси цього виду: {0}"
+
+#: src/cli/history.py
+msgid "The most sessions to list, from 1 to {0}; {1} without it"
+msgstr "Найбільша кількість сеансів для переліку, від 1 до {0}; без цього {1}"
+
+#: src/cli/history.py
+msgid "Show a session"
+msgstr "Показати сеанс"
+
+#: src/cli/history.py
+msgid "Show a session: each turn’s prompt and reply, and what each run did."
+msgstr "Показати сеанс: запит і відповідь кожного ходу та що зробив кожен запуск."
+
+#: src/cli/history.py
+msgid "The session’s id, as tureen history list gives it"
+msgstr "Ідентифікатор сеансу, як його дає tureen history list"
+
+#: src/cli/history.py
+msgid "Print the session and its runs as JSON"
+msgstr "Вивести сеанс і його запуски як JSON"
+
+#: src/cli/history.py
+msgid "Write a session out as Markdown or JSON"
+msgstr "Записати сеанс як Markdown або JSON"
+
+#: src/cli/history.py
+msgid "Write a session of the history out, as the window exports it: to standard output, or to a new file with -o."
+msgstr "Записати сеанс історії так, як його експортує вікно: у стандартний вивід або з -o у новий файл."
+
+#: src/cli/history.py
+msgid "FORMAT"
+msgstr "ФОРМАТ"
+
+#: src/cli/history.py
+msgid "markdown or json; markdown without it"
+msgstr "markdown або json; без цього markdown"
+
+#: src/cli/history.py
+msgid "A new file, or a folder, to write the session to. Without it, standard output"
+msgstr "Новий файл або тека, куди записати сеанс. Без цього — стандартний вивід"
+
+#: src/cli/history.py
+msgid "--limit is a number from 1 to {0}."
+msgstr "--limit — це число від 1 до {0}."
+
+#: src/cli/history.py
+msgid "Started"
+msgstr "Почато"
+
+#: src/cli/history.py
+msgid "Kind"
+msgstr "Вид"
+
+#: src/cli/history.py
+msgid "Nothing is in the activity."
+msgstr "В активності нічого немає."
+
+#: src/cli/history.py
+msgid "No session is in the history."
+msgstr "В історії немає сеансів."
+
+#: src/cli/history.py
+msgid "Only the newest {0} are listed; there are older ones."
+msgstr "Перелічено лише {0} найновіших; є старіші."
+
+#: src/cli/history.py
+msgid "{0} bytes"
+msgstr "{0} байтів"
+
+#: src/cli/history.py
+msgid "{0} KiB"
+msgstr "{0} КіБ"
+
+#: src/cli/history.py
+msgid "{0} (its file is gone)"
+msgstr "{0} (його файлу вже немає)"
+
+#: src/cli/history.py
+msgid "Session {0}"
+msgstr "Сеанс {0}"
+
+#: src/cli/history.py
+msgid "Title: {0}"
+msgstr "Назва: {0}"
+
+#: src/cli/history.py
+msgid "Kind: {0}"
+msgstr "Вид: {0}"
+
+#: src/cli/history.py
+msgid "In the history"
+msgstr "В історії"
+
+#: src/cli/history.py
+msgid "In the activity: made by a command"
+msgstr "В активності: створено командою"
+
+#: src/cli/history.py
+msgid "In the activity: made by an MCP client"
+msgstr "В активності: створено клієнтом MCP"
+
+#: src/cli/history.py
+msgid "Started {0}, last active {1}"
+msgstr "Почато {0}, остання активність {1}"
+
+#: src/cli/history.py
+msgid "No run is kept in this session."
+msgstr "У цьому сеансі не збережено жодного запуску."
+
+#: src/cli/history.py
+msgid "Turn {0}"
+msgstr "Хід {0}"
+
+#: src/cli/history.py
+msgid "Model: {0} on {1}"
+msgstr "Модель: {0} на {1}"
+
+#: src/cli/history.py
+msgid "Why: {0}"
+msgstr "Причина: {0}"
+
+#: src/cli/history.py
+msgid "completed"
+msgstr "завершено"
+
+#: src/cli/history.py
+msgid "cancelled"
+msgstr "скасовано"
+
+#: src/cli/history.py
+msgid "refused before it started"
+msgstr "відхилено до початку"
+
+#: src/cli/history.py
+msgid "stopped at a limit"
+msgstr "зупинено на межі"
+
+#: src/run_words.py
+msgid "stopped: a question was not answered"
+msgstr "зупинено: на запитання не відповіли"
+
+#: src/run_words.py
+msgid "stopped: stuck in a loop"
+msgstr "зупинено: застрягло в циклі"
+
+#: src/run_words.py
+msgid "stopped: its context was full"
+msgstr "зупинено: його контекст заповнився"
+
+#: src/cli/history.py
+msgid "failed"
+msgstr "не вдалося"
+
+#: src/cli/history.py
+msgid "waiting for an answer"
+msgstr "чекає на відповідь"
+
+#: src/cli/history.py
+msgid "waiting for the results of its tool calls"
+msgstr "чекає на результати своїх викликів інструментів"
+
+#: src/cli/history.py
+msgid "under way"
+msgstr "триває"
+
+#: src/cli/history.py
+msgid "Reasoning: {0}"
+msgstr "Міркування: {0}"
+
+#: src/cli/history.py
+msgid "Subagent {0}"
+msgstr "Субагент {0}"
+
+#: src/cli/history.py
+msgid "State:"
+msgstr "Стан:"
+
+#: src/cli/history.py
+msgid "Prompt:"
+msgstr "Запит:"
+
+#: src/cli/history.py
+msgid "Reply from {0}:"
+msgstr "Відповідь від {0}:"
+
+#: src/cli/history.py
+msgid "Reply:"
+msgstr "Відповідь:"
+
+#: src/cli/history.py
+msgid "Attached: {0}"
+msgstr "Вкладення: {0}"
+
+#: src/cli/history.py
+msgid "Tool call {0} ({1}): {2}"
+msgstr "Виклик інструмента {0} ({1}): {2}"
+
+#: src/cli/history.py
+msgid "Result: {0}"
+msgstr "Результат: {0}"
+
+#: src/cli/history.py
+msgid "File: {0}"
+msgstr "Файл: {0}"
+
+#: src/cli/history.py
+msgid "done"
+msgstr "виконано"
+
+#: src/cli/history.py
+msgid "no longer fits the tool"
+msgstr "більше не відповідає інструменту"
+
+#: src/cli/history.py
+msgid "waiting for its result"
+msgstr "чекає на свій результат"
+
+#: src/cli/history.py
+msgid "no result"
+msgstr "немає результату"
+
+#: src/cli/history.py
+msgid "Answers:"
+msgstr "Відповіді:"
+
+#: src/cli/history.py
+msgid "Image: {0}"
+msgstr "Зображення: {0}"
+
+#: src/cli/history.py
+msgid "How the call ended: {0}"
+msgstr "Як завершився виклик: {0}"
+
+#: src/cli/history.py
+msgid "Asked: {0}"
+msgstr "Запитано: {0}"
+
+#: src/cli/history.py
+msgid "Answer: {0}"
+msgstr "Відповідь: {0}"
+
+#: src/cli/history.py
+msgid "Not answered yet"
+msgstr "Ще без відповіді"
+
+#: src/cli/history.py
+msgid "Ending: {0}"
+msgstr "Завершення: {0}"
+
+#: src/cli/history.py
+msgid "Result:"
+msgstr "Результат:"
+
+#: src/cli/history.py
+msgid "A session of the kind {0} cannot be exported. tureen history show {1} --json gives it whole."
+msgstr "Сеанс виду {0} не можна експортувати. tureen history show {1} --json дає його повністю."
+
+#: src/cli/history.py
+msgid "The session could not be written out: {0}"
+msgstr "Не вдалося записати сеанс: {0}"
+
+#: src/cli/history.py
+msgid "Stopped before the session was written out."
+msgstr "Зупинено до того, як сеанс було записано."
+
+#: src/cli/settings.py
+msgid "List and read the settings"
+msgstr "Перелічити й прочитати налаштування"
+
+#: src/cli/settings.py
+msgid "Tureen’s settings. They are changed in Tureen’s window."
+msgstr "Налаштування Tureen. Їх змінюють у вікні Tureen."
+
+#: src/cli/settings.py
+msgid "List the settings with their values"
+msgstr "Перелічити налаштування з їхніми значеннями"
+
+#: src/cli/settings.py
+msgid "List Tureen’s settings: each one’s key, its value, where the value comes from, and what it is."
+msgstr "Перелічити налаштування Tureen: ключ кожного, його значення, звідки походить значення і що це."
+
+#: src/cli/settings.py
+msgid "Read one setting"
+msgstr "Прочитати одне налаштування"
+
+#: src/cli/settings.py
+msgid "Read one of Tureen’s settings: its value, where the value comes from, and what it is."
+msgstr "Прочитати одне з налаштувань Tureen: його значення, звідки походить значення і що це."
+
+#: src/cli/settings.py
+msgid "KEY"
+msgstr "КЛЮЧ"
+
+#: src/cli/settings.py
+msgid "The setting’s key, as tureen settings list gives it"
+msgstr "Ключ налаштування, як його дає tureen settings list"
+
+#: src/cli/settings.py
+msgid "PROFILE"
+msgstr "ПРОФІЛЬ"
+
+#: src/cli/settings.py
+msgid "The values a profile gets: {0}; cli, the command line’s, without it"
+msgstr "Значення, які отримує профіль: {0}; без цього cli, профіль командного рядка"
+
+#: src/cli/settings.py
+msgid "Built in"
+msgstr "Вбудоване"
+
+#: src/cli/settings.py
+msgid "Built in for this profile"
+msgstr "Вбудоване для цього профілю"
+
+#: src/cli/settings.py
+msgid "Set for every profile"
+msgstr "Задано для кожного профілю"
+
+#: src/cli/settings.py
+msgid "Set for this profile"
+msgstr "Задано для цього профілю"
+
+#: src/cli/settings.py
+msgid "Not set"
+msgstr "Не задано"
+
+#: src/cli/settings.py
+msgid "There is no setting “{0}”. Run tureen settings list for the settings there are."
+msgstr "Немає налаштування «{0}». Запустіть tureen settings list, щоб побачити наявні налаштування."
+
+#: src/cli/settings.py
+msgid "Setting"
+msgstr "Налаштування"
+
+#: src/cli/settings.py
+msgid "Value"
+msgstr "Значення"
+
+#: src/cli/settings.py
+msgid "From"
+msgstr "Джерело"
+
+#: src/cli/settings.py
+msgid "What it is"
+msgstr "Що це"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals"
+msgstr "Перелічити запам’ятовані відповіді на схвалення"
+
+#: src/cli/rules.py
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
+msgstr "Відповіді на схвалення, які зберігає Tureen, дані через «Завжди дозволяти» або «Ніколи не дозволяти». Їх вилучають у вікні Tureen."
+
+#: src/cli/rules.py
+msgid "List the rules"
+msgstr "Перелічити правила"
+
+#: src/cli/rules.py
+msgid "List the remembered answers to approvals: what each allows or refuses, whom it applies to, and when it was last used."
+msgstr "Перелічити запам’ятовані відповіді на схвалення: що кожна дозволяє чи відхиляє, до кого застосовується і коли використовувалася востаннє."
+
+#: src/cli/rules.py
+msgid "Tabs, commands and agent runs"
+msgstr "Вкладки, команди та запуски агентів"
+
+#: src/cli/rules.py
+msgid "No answer to an approval is remembered."
+msgstr "Жодної відповіді на схвалення не запам’ятовано."
+
+#: src/cli/rules.py
+msgid "Rule"
+msgstr "Правило"
+
+#: src/cli/rules.py
+msgid "Applies to"
+msgstr "Застосовується до"
+
+#: src/cli/rules.py
+msgid "Last used"
+msgstr "Востаннє використано"
+
+#: src/cli/collections.py
+msgid "List, create, fill, build and delete collections"
+msgstr "Перелічити, створити, наповнити, зібрати й видалити колекції"
+
+#: src/cli/collections.py
+msgid "The collections of Tureen’s knowledge library, which tureen search searches."
+msgstr "Колекції бібліотеки знань Tureen, у яких шукає tureen search."
+
+#: src/cli/collections.py
+msgid "List the collections"
+msgstr "Перелічити колекції"
+
+#: src/cli/collections.py
+msgid "List the collections: the name, how many documents each holds and how many are ready to search, the embedding model and the id."
+msgstr "Перелічити колекції: назву, скільки документів у кожній і скільки з них готові до пошуку, модель векторних подань та ідентифікатор."
+
+#: src/cli/collections.py
+msgid "Create a collection"
+msgstr "Створити колекцію"
+
+#: src/cli/collections.py
+msgid "Create an empty collection whose documents an embedding model of a host prepares. tureen models --kind embedding lists them."
+msgstr "Створити порожню колекцію, документи якої готує модель векторних подань хоста. tureen models --kind embedding перелічує їх."
+
+#: src/cli/collections.py
+msgid "The new collection’s name"
+msgstr "Назва нової колекції"
+
+#: src/cli/collections.py
+msgid "The host’s embedding model"
+msgstr "Модель векторних подань хоста"
+
+#: src/cli/collections.py
+msgid "Add files to a collection"
+msgstr "Додати файли до колекції"
+
+#: src/cli/collections.py
+msgid "Add PDF, UTF-8 text or image files to a collection as documents, and print the id of each document added."
+msgstr "Додати файли PDF, тексту UTF-8 або зображень до колекції як документи й вивести ідентифікатор кожного доданого документа."
+
+#: src/cli/collections.py
+msgid "A file to add"
+msgstr "Файл, який треба додати"
+
+#: src/cli/collections.py
+msgid "Prepare a collection’s documents for search"
+msgstr "Підготувати документи колекції до пошуку"
+
+#: src/cli/collections.py
+msgid "Prepare every document of a collection that is not ready, and wait until each is. Ctrl+C stops it."
+msgstr "Підготувати кожен неготовий документ колекції й чекати, доки кожен буде готовий. Ctrl+C зупиняє це."
+
+#: src/cli/collections.py
+msgid "Delete a collection"
+msgstr "Видалити колекцію"
+
+#: src/cli/collections.py
+msgid "Delete a collection; its documents stay in the library. On a terminal its name is asked for again."
+msgstr "Видалити колекцію; її документи лишаються в бібліотеці. У терміналі її назву запитують ще раз."
+
+#: src/cli/collections.py
+msgid "Delete without asking: needed where there is no terminal to ask on"
+msgstr "Видалити без запитання: потрібно там, де немає термінала, щоб запитати"
+
+#: src/cli/collections.py
+msgid "More than one collection is named “{0}”. Name one by its id: {1}"
+msgstr "Більше ніж одна колекція має назву «{0}». Назвіть одну її ідентифікатором: {1}"
+
+#: src/cli/collections.py
+msgid "There is no collection “{0}”. Run tureen collections list for the collections there are."
+msgstr "Немає колекції «{0}». Запустіть tureen collections list, щоб побачити наявні колекції."
+
+#: src/cli/collections.py
+msgid "Documents"
+msgstr "Документи"
+
+#: src/cli/collections.py
+msgid "The library has no collection. Make one with tureen collections create."
+msgstr "У бібліотеці немає колекцій. Створіть одну командою tureen collections create."
+
+#: src/cli/collections.py
+msgid "A collection named “{0}” is there already. Choose another name."
+msgstr "Колекція з назвою «{0}» уже є. Виберіть іншу назву."
+
+#: src/cli/collections.py
+msgid "{0} cannot embed documents: choose a host whose type can."
+msgstr "{0} не може створювати векторні подання документів: виберіть хост, тип якого це вміє."
+
+#: src/cli/collections.py
+msgid "{0} has no embedding model “{1}”. tureen models --kind embedding lists them."
+msgstr "{0} не має моделі векторних подань «{1}». tureen models --kind embedding перелічує їх."
+
+#: src/cli/collections.py
+msgid "Added {0}."
+msgstr "Додано {0}."
+
+#: src/cli/collections.py
+msgid "{0} was not added: {1}"
+msgstr "{0} не додано: {1}"
+
+#: src/activity_window.py
+#: src/cli/collections.py
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#: src/cli/collections.py
+msgid "{0} was added, and needs attention: {1}"
+msgstr "{0} додано, і він потребує уваги: {1}"
+
+#: src/cli/collections.py
+msgid "Documents ready: {0} of {1}"
+msgstr "Готових документів: {0} із {1}"
+
+#: src/cli/collections.py
+msgid "{0} is not ready: {1}"
+msgstr "{0} не готовий: {1}"
+
+#: src/cli/collections.py
+msgid "Deleting a collection is asked about on a terminal, and there is none here: give --yes-delete to delete it without asking."
+msgstr "Про видалення колекції запитують у терміналі, а тут його немає: укажіть --yes-delete, щоб видалити її без запитання."
+
+#: src/cli/collections.py
+msgid "Delete the collection “{0}”? This cannot be undone."
+msgstr "Видалити колекцію «{0}»? Це не можна скасувати."
+
+#: src/cli/collections.py
+msgid "ID: {0}"
+msgstr "Ідентифікатор: {0}"
+
+#: src/cli/collections.py
+msgid "Documents: {0}. They stay in the library."
+msgstr "Документів: {0}. Вони лишаються в бібліотеці."
+
+#: src/cli/collections.py
+msgid "Nothing was deleted."
+msgstr "Нічого не видалено."
+
+#: src/cli/collections.py
+msgid "Deleted the collection “{0}”."
+msgstr "Колекцію «{0}» видалено."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service no longer knows the job."
+msgstr "Фонова служба Tureen більше не знає про це завдання."
+
+#: src/cli/collections.py
+msgid "The connection to Tureen’s background service was lost, so whether the job stopped is not known."
+msgstr "З’єднання з фоновою службою Tureen втрачено, тож невідомо, чи зупинилося завдання."
+
+#: src/cli/collections.py
+msgid "The job could not be stopped, and may still be under way: {0}"
+msgstr "Не вдалося зупинити завдання, і, можливо, воно ще триває: {0}"
+
+#: src/cli/collections.py
+msgid "The job had not stopped {0} seconds after it was asked to, and may still be under way."
+msgstr "Завдання не зупинилося через {0} с після того, як його про це попросили, і, можливо, ще триває."
+
+#: src/cli/collections.py
+msgid "The job had already ended."
+msgstr "Завдання вже завершилося."
+
+#: src/cli/collections.py
+msgid "The job was stopped."
+msgstr "Завдання зупинено."
+
+#: src/cli/collections.py
+msgid "Whether the collection was made is not known: tureen collections list shows the collections."
+msgstr "Невідомо, чи створено збірку: tureen collections list показує збірки."
+
+#: src/cli/collections.py
+msgid "The collection was not made."
+msgstr "Збірку не створено."
+
+#: src/cli/collections.py
+msgid "The collection was made all the same."
+msgstr "Збірку все ж створено."
+
+#: src/cli/collections.py
+#, python-brace-format
+msgid "{0} file of {1} was not added."
+msgid_plural "{0} files of {1} were not added."
+msgstr[0] "{0} файл із {1} не додано."
+msgstr[1] "{0} файли з {1} не додано."
+msgstr[2] "{0} файлів з {1} не додано."
+
+#: src/cli/collections.py
+msgid "Whether {0} was added is not known: tureen collections list shows how many documents the collection holds."
+msgstr "Невідомо, чи додано {0}: tureen collections list показує, скільки документів у збірці."
+
+#: src/cli/collections.py
+msgid "{0} was not added."
+msgstr "{0} не додано."
+
+#: src/cli/collections.py
+msgid "The files after it were not added."
+msgstr "Файли після нього не додано."
+
+#: src/cli/collections.py
+msgid "Reading {0}…"
+msgstr "Читання {0}…"
+
+#: src/cli/collections.py
+msgid "Type its name, in capitals or not, or its ID to delete it, Enter to keep it: "
+msgstr "Введіть її назву, великими літерами чи ні, або її ID, щоб видалити її, Enter, щоб залишити: "
+
+#: src/cli/collections.py
+msgid "The collection was already gone."
+msgstr "Збірки вже не було."
+
+#: src/cli/collections.py
+msgid "The job was stopped from elsewhere: in Tureen’s window, or by another command."
+msgstr "Завдання зупинено деінде: у вікні Tureen або іншою командою."
+
+#: src/cli/collections.py
+msgid "Tureen’s background service did not answer when asked to stop the job, so whether it stopped is not known."
+msgstr "Фонова служба Tureen не відповіла на прохання зупинити завдання, тож невідомо, чи воно зупинилося."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} on {1} is not among the allowed models."
+msgstr "{0} на {1} не входить до дозволених моделей."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a chat model of {1}."
+msgstr "{0} не є моделлю чату на {1}."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not a decision model of {1}."
+msgstr "{0} не є моделлю рішень на {1}."
+
+#: src/engine/roles.py
+#, python-brace-format
+msgid "{0} is not an image model of {1}."
+msgstr "{0} не є моделлю зображень на {1}."
+
+#: src/engine/roles.py
+msgid "A profile’s list of allowed models cannot be cleared; an empty list allows nothing."
+msgstr "Список дозволених моделей профілю не можна очистити; порожній список нічого не дозволяє."
+
+#: src/preferences.py
+msgid "The model each role uses, in every session that does not choose its own."
+msgstr "Модель, яку використовує кожна роль, у кожному сеансі, що не вибирає власну."
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Chat"
+msgstr "Чат"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Decision"
+msgstr "Рішення"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Image"
+msgstr "Зображення"
+
+#: src/preferences.py src/widgets/session_guards.py
+msgid "Embedding"
+msgstr "Вбудовування"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one for {1}."
+msgstr "Роль {0} не має моделі. Виберіть модель для {1}."
+
+#: src/widgets/chat_view.py src/widgets/agent_view.py
+#, python-brace-format
+msgid "Chosen: {0} on {1}. Sent once every question here is answered."
+msgstr "Вибрано: {0} на {1}. Буде надіслано, щойно на кожне питання тут буде відповідь."
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this session"
+msgstr "Відповідь: {0} на {1}, для цього сеансу"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Answered: {0} on {1}, for this run"
+msgstr "Відповідь: {0} на {1}, для цього запуску"
+
+#: src/widgets/approval_card.py
+msgid "For this run"
+msgstr "Для цього запуску"
+
+#: src/widgets/approval_card.py
+msgid "Model needed"
+msgstr "Потрібна модель"
+
+#: src/widgets/approval_card.py
+msgid "Waiting for a model"
+msgstr "Очікування моделі"
+
+#: src/widgets/approval_card.py
+msgid "Use"
+msgstr "Використати"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Host for {0}"
+msgstr "Хост для {0}"
+
+#: src/widgets/role_picker.py
+#, python-brace-format
+msgid "Model for {0}"
+msgstr "Модель для {0}"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Host"
+msgstr "Виберіть хост"
+
+#: src/widgets/role_picker.py
+msgid "Choose a Model"
+msgstr "Виберіть модель"
+
+#: src/widgets/session_guards.py
+msgid "Models"
+msgstr "Моделі"
+
+#: src/widgets/session_guards.py
+msgid "Asking"
+msgstr "Запити"
+
+#: src/widgets/session_guards.py
+msgid "Only These Models"
+msgstr "Лише ці моделі"
+
+#: src/widgets/session_guards.py
+msgid "This session may use only the models chosen here."
+msgstr "Цей сеанс може використовувати лише вибрані тут моделі."
+
+#: src/widgets/session_guards.py
+msgid "the model to add"
+msgstr "модель для додавання"
+
+#: src/widgets/session_guards.py
+msgid "Add Model"
+msgstr "Додати модель"
+
+#: src/widgets/session_guards.py
+msgid "Default: none"
+msgstr "Типово: немає"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Default: {0} on {1}"
+msgstr "Типово: {0} на {1}"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Every model of {0}"
+msgstr "Усі моделі {0}"
+
+#: src/widgets/session_guards.py
+msgid "Every model"
+msgstr "Усі моделі"
+
+#: src/widgets/session_guards.py
+#, python-brace-format
+msgid "Remove {0} on {1}"
+msgstr "Вилучити {0} на {1}"
+
+#: src/widgets/mcp_clients.py
+msgid "Tools for MCP clients"
+msgstr "Інструменти для клієнтів MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "Models for MCP clients"
+msgstr "Моделі для клієнтів MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
+msgstr "Поки нічого не дозволено: зовнішній клієнт не може використовувати жодної моделі, доки її не додано тут."
+
+#: src/widgets/mcp_clients.py
+msgid "A paid model is allowed: the user of an outside client may approve its use, which may cost money."
+msgstr "Дозволено платну модель: користувач зовнішнього клієнта може схвалити її використання, що може коштувати грошей."
+
+#: src/widgets/mcp_clients.py
+msgid "Every model of every host"
+msgstr "Усі моделі всіх серверів"
+
+#: src/widgets/mcp_clients.py
+msgid "Off: the keyring is locked, so the token cannot be read. Unlock it to use HTTP."
+msgstr "Вимкнено: в’язку ключів заблоковано, тож токен неможливо прочитати. Розблокуйте її, щоб користуватися HTTP."
+
+#: src/widgets/mcp_clients.py
+msgid "Off: no keyring could be reached to keep the token. HTTP needs one."
+msgstr "Вимкнено: не вдалося дістатися жодної в’язки ключів, щоб зберегти токен. HTTP потребує її."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Open at {0}"
+msgstr "Відкрито за адресою {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: it opens while Tureen is in use"
+msgstr "Закрито: відкривається, поки Tureen використовується"
+
+#: src/widgets/mcp_clients.py
+msgid "Closed: there is no token yet"
+msgstr "Закрито: токена ще немає"
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: port {0} is in use by another program. Choose another port."
+msgstr "Вимкнено: порт {0} використовує інша програма. Виберіть інший порт."
+
+#: src/widgets/mcp_clients.py
+#, python-brace-format
+msgid "Off: the port could not be opened: {0}"
+msgstr "Вимкнено: не вдалося відкрити порт: {0}"
+
+#: src/widgets/mcp_clients.py
+msgid "Status"
+msgstr "Стан"
+
+#: src/widgets/mcp_clients.py
+msgid "Token"
+msgstr "Токен"
+
+#: src/widgets/mcp_clients.py
+msgid "Show Token"
+msgstr "Показати токен"
+
+#: src/widgets/mcp_clients.py
+msgid "Hide Token"
+msgstr "Сховати токен"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Token"
+msgstr "Копіювати токен"
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token"
+msgstr "Створити новий токен"
+
+#: src/widgets/mcp_clients.py
+msgid "The current token stops working at once: clients using it must be given the new one."
+msgstr "Поточний токен одразу перестає діяти: клієнтам, які ним користуються, треба дати новий."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New One"
+msgstr "Створити новий"
+
+#: src/widgets/mcp_clients.py
+msgid "Client Configuration"
+msgstr "Налаштування клієнта"
+
+#: src/widgets/mcp_clients.py
+msgid "Copy Configuration"
+msgstr "Копіювати налаштування"
+
+#: src/widgets/mcp_servers.py
+msgid "Ask for Writes"
+msgstr "Питати для записів"
+
+#: src/widgets/mcp_servers.py
+msgid "A Program on This Computer (stdio)"
+msgstr "Програма на цьому комп’ютері (stdio)"
+
+#: src/widgets/mcp_servers.py
+msgid "An Address (HTTP)"
+msgstr "Адреса (HTTP)"
+
+#: src/flatpak.py
+msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
+msgstr "У Flatpak Tureen досягає MCP-серверів лише через HTTP: сервер, запущений через stdio, працював би поза пісочницею."
+
+#: src/widgets/mcp_servers.py
+msgid "Connected"
+msgstr "Під’єднано"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Failed: {0}"
+msgstr "Збій: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Not started"
+msgstr "Не запущено"
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: Tureen cannot read its definition."
+msgstr "Пропущено: Tureen не може прочитати його визначення."
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its input schema is not one Tureen can use."
+msgstr "Пропущено: його схема вхідних даних не та, яку може використати Tureen."
+
+#: src/widgets/mcp_servers.py
+msgid "Left out: its name is another tool’s."
+msgstr "Пропущено: його назва належить іншому інструменту."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools to look at: {0}"
+msgstr "Інструменти для перегляду: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "No tool is accepted yet: test the server, then save it, to accept its tools."
+msgstr "Ще жоден інструмент не прийнято: перевірте сервер, а тоді збережіть його, щоб прийняти його інструменти."
+
+#: src/widgets/mcp_servers.py
+msgid "The server offers no tools."
+msgstr "Сервер не пропонує інструментів."
+
+#: src/widgets/mcp_servers.py
+msgid "Add Server"
+msgstr "Додати сервер"
+
+#: src/widgets/mcp_servers.py src/mcp_import.py
+msgid "Off: the Flatpak does not start servers over stdio."
+msgstr "Вимкнено: Flatpak не запускає сервери через stdio."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a list of servers."
+msgstr "Цей файл більший за {0} КіБ: він не може бути списком серверів."
+
+#: src/mcp_import.py
+msgid "This file lists no MCP servers: Tureen reads mcpServers (Claude Desktop, Claude Code), servers (VS Code) and extensions (goose)."
+msgstr "Цей файл не містить серверів MCP: Tureen читає mcpServers (Claude Desktop, Claude Code), servers (VS Code) і extensions (goose)."
+
+#: src/mcp_import.py
+msgid "This entry is not a server’s settings."
+msgstr "Цей запис не є налаштуваннями сервера."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Imported as {0}: its own name is taken, or is not one Tureen can use."
+msgstr "Імпортовано як {0}: його власна назва зайнята або не підходить для Tureen."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "This file is neither JSON nor YAML as goose writes it: line {0}."
+msgstr "Цей файл не є ні JSON, ні YAML у тому вигляді, як його пише goose: рядок {0}."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Its {0} could not be read."
+msgstr "Не вдалося прочитати його поле {0}."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "{0} names a variable of the program that wrote this file, which Tureen does not fill: edit it before turning the server on."
+msgstr "{0} називає змінну програми, що записала цей файл, яку Tureen не заповнює: змініть це, перш ніж увімкнути сервер."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "The secret value of {0} was not in the file: enter it in the server’s editor."
+msgstr "Секретного значення {0} не було у файлі: введіть його в редакторі сервера."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "VS Code asks for the value of {0} as the server starts; Tureen cannot, so it was left out: enter it in the server’s editor."
+msgstr "VS Code запитує значення {0} під час запуску сервера; Tureen так не може, тому його пропущено: введіть його в редакторі сервера."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "The value of {0} names a variable of the program that wrote this file, which Tureen does not fill, so it was left out: enter it in the server’s editor."
+msgstr "Значення {0} називає змінну програми, що записала цей файл, яку Tureen не заповнює, тому його пропущено: введіть його в редакторі сервера."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Not read, as Tureen has no such setting: {0}."
+msgstr "Не прочитано, бо Tureen не має такого параметра: {0}."
+
+#: src/mcp_import.py
+msgid "It uses HTTP with server-sent events, an older transport Tureen does not speak; it is kept as an HTTP server: test it before turning it on."
+msgstr "Він використовує HTTP з подіями, надісланими сервером, — старіший транспорт, яким Tureen не володіє; його збережено як сервер HTTP: перевірте його, перш ніж увімкнути."
+
+#: src/mcp_import.py
+msgid "It has neither a command nor an address."
+msgstr "Він не має ні команди, ні адреси."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "Its type {0} is not one Tureen can use."
+msgstr "Його тип {0} не підходить для Tureen."
+
+#: src/mcp_import.py
+msgid "This is one of goose’s own extensions, which only goose runs."
+msgstr "Це одне з власних розширень goose, яке запускає лише goose."
+
+#: src/mcp_import.py
+#, python-brace-format
+msgid "goose keeps {0} in its own keyring, so the file does not hold it: enter it in the server’s editor."
+msgstr "goose зберігає {0} у власному сховищі ключів, тому у файлі цього немає: введіть це в редакторі сервера."
+
+#: src/widgets/mcp_servers.py
+msgid "Import Servers"
+msgstr "Імпортувати сервери"
+
+#: src/widgets/mcp_servers.py
+msgid "Export Servers"
+msgstr "Експортувати сервери"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Servers imported: {0}"
+msgstr "Імпортовано серверів: {0}"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{0} was not imported: {1}"
+msgstr "{0} не імпортовано: {1}"
+
+#: src/widgets/mcp_servers.py
+msgid "Servers exported, their secret values left out."
+msgstr "Сервери експортовано без їхніх секретних значень."
+
+#: src/widgets/mcp_servers.py
+msgid "Each server arrives off, with no tool accepted: test it, then save it, to accept its tools."
+msgstr "Кожен сервер надходить вимкненим, без прийнятих інструментів: перевірте його, потім збережіть, щоб прийняти його інструменти."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Import {0}"
+msgstr "Імпортувати {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Looks like a secret: kept in the keyring and never shown again. Off, it is kept as plain text."
+msgstr "Схоже на секрет: зберігається у сховищі ключів і більше не показується. Якщо вимкнено, зберігається як звичайний текст."
+
+#: src/widgets/mcp_servers.py
+msgid "Cannot Be Imported"
+msgstr "Не вдається імпортувати"
+
+#: src/widgets/mcp_servers.py
+msgid "Show Log"
+msgstr "Показати журнал"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Use {0}"
+msgstr "Використовувати {0}"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Log of {0}"
+msgstr "Журнал {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "The server has written nothing on its standard error yet."
+msgstr "Сервер ще нічого не записав у свій стандартний потік помилок."
+
+#: src/widgets/mcp_servers.py
+msgid "Only the end of the log is shown."
+msgstr "Показано лише кінець журналу."
+
+#: src/widgets/mcp_servers.py
+msgid "Kept in the keyring"
+msgstr "Зберігається у сховищі ключів"
+
+#: src/widgets/mcp_servers.py
+msgid "Secret"
+msgstr "Секрет"
+
+#: src/widgets/mcp_servers.py
+msgid "Started As"
+msgstr "Запускається як"
+
+#: src/widgets/mcp_servers.py
+msgid "Command"
+msgstr "Команда"
+
+#: src/widgets/mcp_servers.py
+msgid "Arguments, separated by spaces"
+msgstr "Аргументи, розділені пробілами"
+
+#: src/widgets/mcp_servers.py
+msgid "Working Folder"
+msgstr "Робоча тека"
+
+#: src/widgets/mcp_servers.py
+msgid "Add Environment Value"
+msgstr "Додати значення середовища"
+
+#: src/widgets/mcp_servers.py
+msgid "Environment"
+msgstr "Середовище"
+
+#: src/widgets/mcp_servers.py
+msgid "Only these values and a few of Tureen’s own, such as PATH and HOME, reach the server."
+msgstr "До сервера потрапляють лише ці значення та кілька власних значень Tureen, як-от PATH і HOME."
+
+#: src/widgets/mcp_servers.py
+msgid "Add Header"
+msgstr "Додати заголовок"
+
+#: src/widgets/mcp_servers.py
+msgid "Headers"
+msgstr "Заголовки"
+
+#: src/widgets/mcp_servers.py
+msgid "For each call of this server’s tools, unless a tool has a level of its own."
+msgstr "Для кожного виклику інструментів цього сервера, якщо інструмент не має власного рівня."
+
+#: src/widgets/mcp_servers.py
+msgid "Required"
+msgstr "Обов’язковий"
+
+#: src/widgets/mcp_servers.py
+msgid "A run that uses this server fails when it does not start."
+msgstr "Запуск, що використовує цей сервер, зазнає невдачі, коли сервер не запускається."
+
+#: src/widgets/mcp_servers.py
+msgid "Let an Agent’s Model Answer Its Questions"
+msgstr "Дозволити моделі агента відповідати на його запитання"
+
+#: src/widgets/mcp_servers.py
+msgid "In an agent run with nobody there, the run’s model may answer what this server asks. Off, the question waits for you."
+msgstr "У запуску агента, коли нікого немає, модель запуску може відповідати на те, що питає цей сервер. Якщо вимкнено, запитання чекає на вас."
+
+#: src/widgets/mcp_servers.py
+msgid "Time to Start (seconds; empty for the default)"
+msgstr "Час на запуск (секунди; порожньо — типове значення)"
+
+#: src/widgets/mcp_servers.py
+msgid "Time for a Call (seconds; empty for the default)"
+msgstr "Час на виклик (секунди; порожньо — типове значення)"
+
+#: src/widgets/mcp_servers.py
+msgid "Test"
+msgstr "Перевірити"
+
+#: src/widgets/mcp_servers.py
+msgid "Starts the server as the form has it, without saving it, lists its tools, and ends it."
+msgstr "Запускає сервер так, як вказано у формі, не зберігаючи його, показує його інструменти й завершує його."
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Server"
+msgstr "Вилучити сервер"
+
+#: src/widgets/mcp_servers.py
+msgid "Its rules, its tools and its secret values are removed with it."
+msgstr "Його правила, інструменти та секретні значення вилучаються разом із ним."
+
+#: src/widgets/mcp_servers.py
+msgid "The arguments could not be read: a quotation mark is not closed."
+msgstr "Не вдалося прочитати аргументи: лапки не закрито."
+
+#: src/widgets/mcp_servers.py
+msgid "Starting the server…"
+msgstr "Запуск сервера…"
+
+#: src/widgets/mcp_servers.py
+msgid "Reading its tools…"
+msgstr "Читання його інструментів…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tools found: {0}. Saving the server accepts them."
+msgstr "Знайдено інструментів: {0}. Збереження сервера приймає їх."
+
+#: src/widgets/mcp_servers.py
+msgid "The server started and offers no tools."
+msgstr "Сервер запустився і не пропонує інструментів."
+
+#: src/widgets/mcp_servers.py
+msgid "The test was cancelled, and the server ended."
+msgstr "Перевірку скасовано, а сервер завершено."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "The server could not be reached: {0}"
+msgstr "Не вдалося досягти сервера: {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Remove Its Rules and Tools?"
+msgstr "Вилучити його правила й інструменти?"
+
+#: src/widgets/mcp_servers.py
+msgid "The command, arguments or address changed, so this is another program: the rules made for this server and the tools accepted of it are removed when it is saved."
+msgstr "Команда, аргументи або адреса змінилися, тож це інша програма: правила, створені для цього сервера, і прийняті з нього інструменти буде вилучено під час збереження."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Remove {0}?"
+msgstr "Вилучити {0}?"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Accept All ({0})"
+msgstr "Прийняти всі ({0})"
+
+#: src/widgets/mcp_servers.py
+msgid "New and changed tools stay off until you turn them on, which accepts them."
+msgstr "Нові та змінені інструменти лишаються вимкненими, доки ви їх не ввімкнете, що їх приймає."
+
+#: src/widgets/mcp_servers.py
+msgid "New: not yet accepted."
+msgstr "Новий: ще не прийнято."
+
+#: src/widgets/mcp_servers.py
+msgid "Changed since it was accepted."
+msgstr "Змінено відтоді, як прийнято."
+
+#: src/widgets/mcp_servers.py
+msgid "The Server’s Level"
+msgstr "Рівень сервера"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "When to ask for {0}"
+msgstr "Коли питати для {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Accepted"
+msgstr "Прийнято"
+
+#: src/widgets/mcp_servers.py
+msgid "Now"
+msgstr "Зараз"
+
+#: src/widgets/mcp_clients.py
+msgid "No token yet: one is made when HTTP is switched on."
+msgstr "Токена ще немає: його буде створено, коли HTTP увімкнуть."
+
+#: src/widgets/mcp_clients.py
+msgid "Make a New Token?"
+msgstr "Створити новий токен?"
+
+#: src/widgets/mcp_clients.py
+msgid "Clients using the current token stop working until they are given the new one."
+msgstr "Клієнти, які користуються поточним токеном, перестануть працювати, доки не отримають новий."
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: with {0} tokens kept for the reply it would need about {1} tokens, and the model’s context holds {2}."
+msgstr "Наступний запит не надіслано: з {0} токенами для відповіді він потребував би близько {1} токенів, а контекст моделі вміщує {2}."
+
+#: src/agent/loop.py
+#, python-brace-format
+msgid "The next request was not sent: it would need about {0} tokens, and the model’s context holds {1}."
+msgstr "Наступний запит не надіслано: він потребував би близько {0} токенів, а контекст моделі вміщує {1}."
+
+#: src/agent/loop.py
+msgid "The model’s reply was cut off at its length limit while it wrote a tool call, even when told so."
+msgstr "Відповідь моделі обірвалася на межі довжини, коли вона писала виклик інструмента, навіть після попередження."
+
+#: src/settings_registry.py
+msgid "Maximum reply length (tokens)"
+msgstr "Максимальна довжина відповіді (токени)"
+
+#: src/settings_registry.py
+msgid "How many tokens each reply of an agent’s orchestrator may hold. 0 or empty leaves it to the host."
+msgstr "Скільки токенів може містити кожна відповідь оркестратора агента. 0 або порожнє поле залишає це хосту."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0} of a ${1} budget"
+msgstr "Витрачено досі: ${0} з бюджету ${1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Spent so far: ${0}"
+msgstr "Витрачено досі: ${0}"
+
+#: src/widgets/agent_view.py
+msgid "Some of what the run used has no known cost: its host did not say, and it lists no prices."
+msgstr "Частина того, що використав запуск, не має відомої вартості: його хост її не повідомив і не наводить цін."
+
+#: src/widgets/agent_view.py
+msgid "The reply was cut off at its length limit while it wrote a tool call, so no call of it was run."
+msgstr "Відповідь обірвалася на межі довжини під час написання виклику інструмента, тож жоден її виклик не виконано."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
+msgstr "Цей запит заповнює близько {percent} контексту моделі: близько {used} з його {limit} токенів."
+
+#: src/agent/summary.py
+msgid "Earlier work was summarised, and the next request still does not fit."
+msgstr "Попередню роботу підсумовано, але наступний запит усе одно не вміщується."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
+msgstr "Хост відхилив запит як задовгий для контексту моделі, навіть після того як попередню роботу підсумовано: {0}"
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
+msgstr "Хост відхилив запит як задовгий для контексту моделі, а попередньої роботи для підсумку не було: {0}"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
+msgstr "Не вдалося підсумувати попередню роботу так, щоб вона вмістилася в контекст моделі: модель не дала підсумку."
+
+#: src/agent/summary.py
+#, python-brace-format
+msgid "Earlier work could not be summarised to fit the model’s context: {0}"
+msgstr "Не вдалося підсумувати попередню роботу так, щоб вона вмістилася в контекст моделі: {0}"
+
+#: src/widgets/timeline.py
+msgid "Earlier work was summarised to fit the model’s context."
+msgstr "Попередню роботу підсумовано, щоб вона вмістилася в контекст моделі."
+
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
+msgstr "Попередню роботу підсумовано, щоб вона вмістилася в контекст моделі: близько {0} токенів стали близько {1}."
+
+#: src/widgets/timeline.py
+msgid "Show the summary"
+msgstr "Показати підсумок"
+
+#: src/widgets/timeline.py
+msgid "Summary of earlier work"
+msgstr "Підсумок попередньої роботи"
+
+#: src/widgets/agent_view.py
+msgid "Summarising earlier work"
+msgstr "Підсумовування попередньої роботи"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
+msgstr "Не вдалося підсумувати попередню роботу так, щоб вона вмістилася в контекст моделі: навіть скорочена, вона завелика для надсилання."
+
+#: src/widgets/timeline.py
+msgid "The summary was cut off at its length limit."
+msgstr "Підсумок обірвався на межі довжини."
+
+#: src/activity_window.py
+#: src/activity_window.ui
+#: src/window.ui
+msgid "Activity"
+msgstr "Активність"
+
+#: src/activity_window.py
+msgid "Tool Run"
+msgstr "Запуск інструмента"
+
+#: src/activity_window.py
+msgid "Agent Run"
+msgstr "Запуск агента"
+
+#: src/activity_window.py
+msgid "From a command"
+msgstr "З команди"
+
+#: src/activity_window.py
+msgid "From an MCP client"
+msgstr "З клієнта MCP"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "{0} call"
+msgid_plural "{0} calls"
+msgstr[0] "{0} виклик"
+msgstr[1] "{0} виклики"
+msgstr[2] "{0} викликів"
+
+#: src/activity_window.py
+msgid "waiting for the client’s user"
+msgstr "чекає на користувача клієнта"
+
+#: src/widgets/answering.py
+msgid "The MCP client asks its own user; only the client can answer."
+msgstr "Клієнт MCP запитує власного користувача; відповісти може лише клієнт."
+
+#: src/activity_window.py
+msgid "Kept for ever: nothing here is removed by its age."
+msgstr "Зберігається назавжди: ніщо тут не видаляється через свій вік."
+
+#: src/activity_window.py
+msgid "Keep in History"
+msgstr "Зберегти в історії"
+
+#: src/activity_window.py
+msgid "Kept in the history"
+msgstr "Збережено в історії"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "The activity could not be read: {0}"
+msgstr "Не вдалося прочитати активність: {0}"
+
+#: src/run_words.py
+msgid "cost not known"
+msgstr "вартість невідома"
+
+#: src/run_words.py
+msgid "no cost"
+msgstr "без витрат"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}, and some cost not known"
+msgstr "${0}, і частина вартості невідома"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "${0}"
+msgstr "${0}"
+
+#: src/activity_window.py
+#, python-brace-format
+msgid "Kept for {0} day after it was last active, then removed."
+msgid_plural "Kept for {0} days after it was last active, then removed."
+msgstr[0] "Зберігається {0} день після останньої активності, потім видаляється."
+msgstr[1] "Зберігається {0} дні після останньої активності, потім видаляється."
+msgstr[2] "Зберігається {0} днів після останньої активності, потім видаляється."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this variable needs a value."
+msgstr "{field}: ця змінна потребує значення."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a JSON object."
+msgstr "{field}: має бути об’єктом JSON."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be refuse or fail."
+msgstr "{field}: має бути refuse або fail."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this field is needed."
+msgstr "{field}: це поле обов’язкове."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a whole number: 1 for this version of Tureen."
+msgstr "{field}: має бути цілим числом: 1 для цієї версії Tureen."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be text."
+msgstr "{field}: має бути текстом."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must not be empty."
+msgstr "{field}: не має бути порожнім."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be one line."
+msgstr "{field}: має бути одним рядком."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a list."
+msgstr "{field}: має бути списком."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be an object."
+msgstr "{field}: має бути об’єктом."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be an object of hostId and model."
+msgstr "{field}: має бути об’єктом із hostId і model."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: names a model on no host."
+msgstr "{field}: називає модель без хоста."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe has steps or a prompt, not both."
+msgstr "{field}: рецепт має кроки або запит, але не обидва."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe needs steps or a prompt."
+msgstr "{field}: рецепт потребує кроків або запиту."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a system prompt goes with a prompt, not with steps."
+msgstr "{field}: системний запит іде із запитом, а не з кроками."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a recipe has no such field."
+msgstr "{field}: рецепт не має такого поля."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no such field here."
+msgstr "{field}: тут немає такого поля."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a variable’s name begins with a letter or _ and holds only letters, digits and _, at most 64 of them."
+msgstr "{field}: ім’я змінної починається з літери або _ і містить лише літери, цифри та _, не більше 64."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this is named twice."
+msgstr "{field}: це названо двічі."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the type is one of text, number, yes_no, choice and file."
+msgstr "{field}: тип — один із text, number, yes_no, choice і file."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this variable is declared and never used."
+msgstr "{field}: ця змінна оголошена й ніколи не використовується."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: allows what the allowed models do not, and a recipe may only narrow them."
+msgstr "{field}: дозволяє те, чого не дозволяють дозволені моделі, а рецепт може лише звужувати їх."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be null or an object of hostId and model."
+msgstr "{field}: має бути null або об’єктом із hostId і model."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: binds the role to a model this recipe may not use."
+msgstr "{field}: прив’язує роль до моделі, яку цей рецепт не може використовувати."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the recipe has no variable of this name."
+msgstr "{field}: рецепт не має змінної з такою назвою."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: only a choice variable has choices."
+msgstr "{field}: лише змінна choice має варіанти."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a file variable has no default, so that a recipe never reads a file its author chose."
+msgstr "{field}: змінна file не має типового значення, щоб рецепт ніколи не читав файл, вибраний його автором."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this is not one of the choices."
+msgstr "{field}: це не один із варіантів."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this does not fit the type {type}."
+msgstr "{field}: це не відповідає типу {type}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and a recipe may hold at most {most} KiB."
+msgstr "{field}: має {size} КіБ, а рецепт може містити щонайбільше {most} КіБ."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: this recipe was made by a newer version of Tureen (format {format}). Update Tureen to use it."
+msgstr "{field}: цей рецепт створено новішою версією Tureen (формат {format}). Оновіть Tureen, щоб ним скористатися."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must hold at most {most} characters."
+msgstr "{field}: має містити щонайбільше {most} символів."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: may hold at most {most} items."
+msgstr "{field}: може містити щонайбільше {most} елементів."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a choice variable needs a list of choices: 1 to {most}, each one different text."
+msgstr "{field}: змінна choice потребує списку варіантів: від 1 до {most}, кожен — інший текст."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {tool} is not among the recipe’s tools."
+msgstr "{field}: {tool} немає серед інструментів рецепта."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no tool named {tool}."
+msgstr "{field}: немає інструмента з назвою {tool}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: these do not fit {tool}: {reason}"
+msgstr "{field}: це не підходить для {tool}: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is no role named {name}."
+msgstr "{field}: немає ролі з назвою {name}."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {handle} names no result of a step before this one."
+msgstr "{field}: {handle} не називає результату жодного кроку перед цим."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is not a JSON Schema an answer can be checked against: {reason}"
+msgstr "{field}: не є JSON Schema, за якою можна перевірити відповідь: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds a hidden character, U+{code}. Remove it."
+msgstr "{field}: містить прихований символ, U+{code}. Видаліть його."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: {reason}"
+msgstr "{field}: {reason}"
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: the variable {name} is used here and not declared."
+msgstr "{field}: змінна {name} використовується тут і не оголошена."
+
+#: src/engine/recipes.py
+#, python-brace-format
+msgid "{field}: another recipe is named {name}."
+msgstr "{field}: інший рецепт має назву {name}."
+
+#: src/engine/servers.py
+msgid "This server was removed."
+msgstr "Цей сервер вилучено."
+
+#: src/engine/servers.py
+msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
+msgstr "MCP-сервери запускає лише фонова служба Tureen; цей сервер не запущено."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "Testing the server {name}"
+msgstr "Перевірка сервера {name}"
+
+#: src/engine/servers.py
+msgid "That test is no longer known; test the server again."
+msgstr "Ця перевірка більше не відома; перевірте сервер знову."
+
+#: src/engine/servers.py
+msgid "The server was tested as another program; test it again to accept its tools."
+msgstr "Сервер перевірено як іншу програму; перевірте його знову, щоб прийняти його інструменти."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "No secret is kept for {name}; enter its value."
+msgstr "Для {name} не збережено секрету; введіть його значення."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
+msgstr "Секрет {name} збережено для сервера в тому вигляді, в якому його збережено, а не для іншої команди чи адреси; введіть його значення, щоб перевірити цей варіант."
+
+#: src/engine/servers.py
+msgid "Could not keep the server’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "Не вдалося зберегти секретні значення сервера у в’язці ключів. Розблокуйте в’язку ключів і повторіть спробу."
+
+#: src/engine/servers.py
+msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "Не вдалося видалити секретні значення сервера з в’язки ключів. Розблокуйте в’язку ключів і повторіть спробу."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "A server’s name may hold letters and digits, with single hyphens or underscores between them, up to {count} characters."
+msgstr "Назва сервера може містити літери й цифри з поодинокими дефісами або підкресленнями між ними, до {count} символів."
+
+#: src/mcp_servers.py
+msgid "The name tureen is Tureen’s own; choose another name for this server."
+msgstr "Назва tureen належить самому Tureen; виберіть іншу назву для цього сервера."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for an environment value."
+msgstr "{name} — неприпустима назва для значення середовища."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for a header."
+msgstr "{name} — неприпустима назва для заголовка."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of {name} is text, or marked secret."
+msgstr "Значення {name} — це текст або позначене як секретне."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of the header {name} is on one line."
+msgstr "Значення заголовка {name} займає один рядок."
+
+#: src/mcp_servers.py
+msgid "A server is started over stdio or reached over HTTP."
+msgstr "Сервер запускають через stdio або досягають через HTTP."
+
+#: src/mcp_servers.py
+msgid "A server started over stdio has a command, arguments, a working folder and environment values; one reached over HTTP has an address and headers."
+msgstr "Сервер, запущений через stdio, має команду, аргументи, робочу теку і значення середовища; сервер, досяжний через HTTP, має адресу і заголовки."
+
+#: src/mcp_servers.py
+msgid "A server started over stdio needs a command."
+msgstr "Серверу, запущеному через stdio, потрібна команда."
+
+#: src/mcp_servers.py
+msgid "A server reached over HTTP needs an address that begins with http:// or https://."
+msgstr "Серверу, досяжному через HTTP, потрібна адреса, що починається з http:// або https://."
+
+#: src/mcp_servers.py
+msgid "An address holds no control characters, and a port it names is a number from 1 to 65535."
+msgstr "Адреса не містить керівних символів, а порт, який вона вказує, є числом від 1 до 65535."
+
+#: src/mcp_servers.py
+msgid "Each argument is text."
+msgstr "Кожен аргумент — це текст."
+
+#: src/mcp_servers.py
+msgid "The working folder is a full path, beginning with /."
+msgstr "Робоча тека — це повний шлях, що починається з /."
+
+#: src/mcp_servers.py
+msgid "The trust level is one of ask, ask_writes and never_ask."
+msgstr "Рівень довіри — ask, ask_writes або never_ask."
+
+#: src/mcp_servers.py
+msgid "A time limit is a number of seconds above 0."
+msgstr "Обмеження часу — це кількість секунд, більша за 0."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "Another server is already named {name}."
+msgstr "Інший сервер уже має назву {name}."
+
+#: src/mcp_servers.py
+msgid "Another server already has this name."
+msgstr "Інший сервер уже має цю назву."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} changes which program a server runs, so a server may not be given it."
+msgstr "{name} змінює програму, яку запускає сервер, тому серверу не можна його передавати."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "signal {number}"
+msgstr "сигнал {number}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "exit status {code}"
+msgstr "код виходу {code}"
+
+#: src/mcp/client.py
+msgid "did not end"
+msgstr "не завершився"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret value {value} of the server {name} could not be read; the server was not started."
+msgstr "Сховище ключів заблоковане або недоступне, тому секретне значення {value} сервера {name} не вдалося прочитати; сервер не запущено."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The secret value {value} of the server {name} is not in the keyring; the server was not started."
+msgstr "Секретного значення {value} сервера {name} немає у сховищі ключів; сервер не запущено."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The command {command} was not found. The PATH searched was {path}."
+msgstr "Команду {command} не знайдено. Переглянутий PATH: {path}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} could not be started: {reason}"
+msgstr "Не вдалося запустити сервер {name}: {reason}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
+msgstr "Сервер {name} писав лише рядки, які не є повідомленнями JSON-RPC, і не завершив запуск за {seconds} с."
+
+#: src/tools/finding.py
+msgid "Find Tools"
+msgstr "Знайти інструменти"
+
+#: src/widgets/tool_switches.py
+#, python-brace-format
+msgid "Tools of outside servers chosen: {0}. With more than {1}, the model is not sent them all: it searches among them for the ones it needs."
+msgstr "Вибрано інструментів зовнішніх серверів: {0}. Якщо їх більше ніж {1}, моделі надсилаються не всі: вона шукає серед них потрібні."
+
+#: src/tools/starting.py
+msgid "Go On Without Its Tools"
+msgstr "Продовжити без його інструментів"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "Try Again With {0} Seconds"
+msgstr "Спробувати знову з {0} секундами"
+
+#: src/tools/starting.py
+msgid "It was not tried again."
+msgstr "Повторної спроби не було."
+
+#: src/tools/starting.py
+msgid "The start was cancelled."
+msgstr "Запуск скасовано."
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} did not start, so its tools are left out of this run: {1}"
+msgstr "Сервер MCP {0} не запустився, тож його інструменти залишено поза цим запуском: {1}"
+
+#: src/tools/starting.py
+#, python-brace-format
+msgid "The MCP server {0} is required, and it did not start: {1}"
+msgstr "Сервер MCP {0} обов’язковий, і він не запустився: {1}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not finish starting within {seconds} seconds."
+msgstr "Сервер {name} не завершив запуск за {seconds} с."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not answer {method} within {seconds} seconds."
+msgstr "Сервер {name} не відповів на {method} за {seconds} с."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The connection to the server {name} was closed."
+msgstr "З’єднання із сервером {name} закрито."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} closed its output and stopped answering."
+msgstr "Сервер {name} закрив свій вивід і перестав відповідати."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended before it finished starting ({status})."
+msgstr "Сервер {name} завершився до завершення запуску ({status})."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
+msgstr "Сервер {name} несподівано завершився ({status}); його виклики, що очікували, не вдалися."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} refused to start the connection: {message}"
+msgstr "Сервер {name} відмовився відкрити з’єднання: {message}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} speaks only protocol revisions Tureen does not: {revisions}."
+msgstr "Сервер {name} говорить лише ревізіями протоколу, яких Tureen не підтримує: {revisions}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered with the protocol revision {revision}, which Tureen does not speak."
+msgstr "Сервер {name} відповів ревізією протоколу {revision}, якої Tureen не підтримує."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered {method} with a result Tureen does not take."
+msgstr "Сервер {name} відповів на {method} результатом, якого Tureen не приймає."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} is larger than {size} KiB; it was not taken."
+msgstr "Список інструментів сервера {name} більший за {size} КіБ; його не прийнято."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} has more than {count} pages; it was not taken."
+msgstr "Список інструментів сервера {name} має понад {count} сторінок; його не прийнято."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The request {method} to the server {name} was cancelled."
+msgstr "Запит {method} до сервера {name} скасовано."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The value of the header {header} of the server {name} cannot be sent in a header; the server was not connected."
+msgstr "Значення заголовка {header} сервера {name} не можна надіслати в заголовку; сервер не під’єднано."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret header {header} of the server {name} could not be read; the server was not connected."
+msgstr "Сховище ключів заблоковане або недоступне, тому секретний заголовок {header} сервера {name} не вдалося прочитати; сервер не під’єднано."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The secret header {header} of the server {name} is not in the keyring; the server was not connected."
+msgstr "Секретного заголовка {header} сервера {name} немає у сховищі ключів; сервер не під’єднано."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session, and a new one could not be started."
+msgstr "Сервер {name} забув свій сеанс, а новий почати не вдалося."
+
+#: src/mcp/client_http.py
+msgid "no answer in time"
+msgstr "немає відповіді вчасно"
+
+#: src/mcp/client_http.py
+msgid "a header could not be sent"
+msgstr "не вдалося надіслати заголовок"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} did not answer at {address}: {reason}."
+msgstr "Сервер {name} не відповів за адресою {address}: {reason}."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
+msgstr "Сервер {name} просить увійти (OAuth), чого Tureen поки не вміє."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the connection (HTTP 401): its token is missing or wrong."
+msgstr "Сервер {name} відхилив з’єднання (HTTP 401): його токен відсутній або хибний."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused access (HTTP 403): its token is wrong or does not allow this."
+msgstr "Сервер {name} відмовив у доступі (HTTP 403): його токен хибний або цього не дозволяє."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "Nothing was found at the address {address} of the server {name} (HTTP 404)."
+msgstr "За адресою {address} сервера {name} нічого не знайдено (HTTP 404)."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The answer of the server {name} to {method} dropped before it was complete."
+msgstr "Відповідь сервера {name} на {method} обірвалася, перш ніж була повною."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} sent an answer larger than {size} MiB; it was not taken."
+msgstr "Сервер {name} надіслав відповідь понад {size} МіБ; її не прийнято."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The address of the server {name} cannot be used: it holds a control character, or a port that is not a number from 1 to 65535."
+msgstr "Адресу сервера {name} не можна використати: вона містить керівний символ або порт, що не є числом від 1 до 65535."
+
+#: src/mcp/client_http.py
+msgid "the address holds a character an address cannot"
+msgstr "адреса містить символ, якого адреса не може містити"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} forgot its session again."
+msgstr "Сервер {name} знову забув свій сеанс."
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} redirected to {address} (HTTP {status}), and Tureen does not follow redirects."
+msgstr "Сервер {name} переспрямував на {address} (HTTP {status}), а Tureen не йде за переспрямуваннями."
+
+#: src/engine/recipes.py
+msgid "There is no such recipe."
+msgstr "Такого рецепта немає."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is nested more than {most} levels deep."
+msgstr "{field}: вкладено глибше ніж на {most} рівнів."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds a value JSON cannot hold, such as NaN or Infinity."
+msgstr "{field}: містить значення, яке JSON не може містити, як-от NaN або Infinity."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: holds text that is not valid Unicode."
+msgstr "{field}: містить текст, що не є коректним Unicode."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: names a host that does not exist."
+msgstr "{field}: називає хост, якого не існує."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must not begin or end with a space."
+msgstr "{field}: не має починатися чи закінчуватися пробілом."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: is not in Unicode’s composed form (NFC). Save it again as NFC."
+msgstr "{field}: не в складеній формі Unicode (NFC). Збережіть його знову як NFC."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a host’s id, or null for any host."
+msgstr "{field}: має бути ідентифікатором хоста або null для будь-якого хоста."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: must be a model’s name, or null for any model on the host."
+msgstr "{field}: має бути назвою моделі або null для будь-якої моделі на хості."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: braces are opened inside braces: a placeholder may not stand inside a handle, nor a handle inside a placeholder."
+msgstr "{field}: дужки відкрито всередині дужок: заповнювач не може стояти всередині посилання, а посилання — всередині заповнювача."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: hostId and model must each be text."
+msgstr "{field}: hostId і model мають бути текстом."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a handle’s reference is written as it is, and may not hold a placeholder."
+msgstr "{field}: посилання записують як є, і воно не може містити заповнювач."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: there is more to fix than these {most} findings."
+msgstr "{field}: виправити треба більше, ніж ці {most} зауважень."
+
+#: src/agent/recipe.py
+#, python-brace-format
+msgid "{field}: a key is never filled, so it may not hold a placeholder."
+msgstr "{field}: ключ ніколи не заповнюється, тому не може містити заповнювач."
+
+#: src/engine/engine.py
+#, python-brace-format
+msgid "This recipe cannot run here: {0}"
+msgstr "Цей рецепт не може виконатися тут: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The answer does not fit the recipe’s result: {0}"
+msgstr "Відповідь не відповідає результату рецепта: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "A call to {0} needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "Виклик {0} потребував відповіді, і ніхто не міг її дати, а рецепт каже тоді завершитися невдачею."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "There is no recipe {0}."
+msgstr "Рецепта {0} немає."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "This recipe cannot run: {0}"
+msgstr "Цей рецепт не може виконатися: {0}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "{field}: name one of the files sent with the run, as attachment#1 for the first."
+msgstr "{field}: назвіть один із файлів, надісланих із запуском, наприклад attachment#1 для першого."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) cannot run: its tool is not among the tools this run may use."
+msgstr "Крок {0} ({1}) не може виконатися: його інструмента немає серед інструментів, які може використовувати цей запуск."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) failed: {2}"
+msgstr "Крок {0} ({1}) не вдався: {2}"
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) needed an answer and nobody could give one, and the recipe says to fail then."
+msgstr "Крок {0} ({1}) потребував відповіді, і ніхто не міг її дати, а рецепт каже тоді завершитися невдачею."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "The run reached the limit {0}, nobody could raise it, and the recipe says to fail then."
+msgstr "Запуск досяг обмеження {0}, ніхто не міг його підняти, а рецепт каже тоді завершитися невдачею."
+
+#: src/agent/player.py
+#, python-brace-format
+msgid "Step {0} ({1}) reached the limit {2}, nobody could raise it, and the recipe says to fail then."
+msgstr "Крок {0} ({1}) досяг обмеження {2}, ніхто не міг його підняти, а рецепт каже тоді завершитися невдачею."
+
+#: src/widgets/recipe_dialogs.py
+msgid "Asking and limits"
+msgstr "Запити й обмеження"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "Bound by the recipe: {0} on {1}"
+msgstr "Прив’язано рецептом: {0} на {1}"
+
+#: src/widgets/recipe_form.py
+msgid "Changes"
+msgstr "Змінює"
+
+#: src/widgets/recipe_form.py
+msgid "Choose File…"
+msgstr "Вибрати файл…"
+
+#: src/widgets/recipe_list.py
+msgid "Delete Recipe?"
+msgstr "Видалити рецепт?"
+
+#: src/widgets/recipe_list.py
+msgid "Delete…"
+msgstr "Видалити…"
+
+#: src/widgets/recipe_list.py
+msgid "Enter a new name for this recipe."
+msgstr "Введіть нову назву цього рецепта."
+
+#: src/export.py
+msgid "Export Recipe"
+msgstr "Експортувати рецепт"
+
+#: src/widgets/recipe_form.py
+msgid "File"
+msgstr "Файл"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Form"
+msgstr "Форма"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import"
+msgstr "Імпортувати"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Import Recipe"
+msgstr "Імпортувати рецепт"
+
+#: src/widgets/recipe_list.py
+msgid "Import Recipe…"
+msgstr "Імпортувати рецепт…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Label"
+msgstr "Мітка"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "Make {0} a variable"
+msgstr "Зробити {0} змінною"
+
+#: src/widgets/recipe_form.py
+msgid "No file chosen"
+msgstr "Файл не вибрано"
+
+#: src/widgets/recipe_form.py
+msgid "Number"
+msgstr "Число"
+
+#: src/widgets/agent_view.py
+msgid "Only a finished run with a call that succeeded can be saved as steps."
+msgstr "Лише завершений запуск з успішним викликом можна зберегти як кроки."
+
+#: src/widgets/recipe_list.py
+#, python-brace-format
+msgid "Permanently delete the recipe “{0}”?"
+msgstr "Остаточно видалити рецепт «{0}»?"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Recipe"
+msgstr "Рецепт"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe actions"
+msgstr "Дії з рецептом"
+
+#: src/export.py
+msgid "Recipe exported"
+msgstr "Рецепт експортовано"
+
+#: src/widgets/recipe_list.py
+msgid "Recipe imported"
+msgstr "Рецепт імпортовано"
+
+#: src/widgets/agent_view.py
+msgid "Recipe saved"
+msgstr "Рецепт збережено"
+
+#: src/widgets/recipe_list.py
+msgid "Recipes"
+msgstr "Рецепти"
+
+#: src/widgets/recipe_list.py
+msgid "Rename Recipe"
+msgstr "Перейменувати рецепт"
+
+#: src/widgets/recipe_list.py
+msgid "Rename…"
+msgstr "Перейменувати…"
+
+#: src/widgets/agent_view.py
+msgid "Save Run as Recipe…"
+msgstr "Зберегти запуск як рецепт…"
+
+#: src/widgets/agent_view.py
+msgid "Save Task as Recipe…"
+msgstr "Зберегти завдання як рецепт…"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Save as Recipe"
+msgstr "Зберегти як рецепт"
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, which no saved step made: the result of a call that is not kept, or of an earlier run. These steps cannot be saved as a recipe."
+msgstr "Крок {0} ({1}) використовує {2}, який не створив жоден збережений крок: результат виклику, що не зберігається, або попереднього запуску. Ці кроки не можна зберегти як рецепт."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "Step {0}: {1}"
+msgstr "Крок {0}: {1}"
+
+#: src/widgets/recipe_form.py
+msgid "Steps"
+msgstr "Кроки"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "The role {0} has no model. Choose one here, or the run asks for one when it needs it."
+msgstr "Роль {0} не має моделі. Виберіть її тут, або запуск попросить її, коли вона знадобиться."
+
+
+#: src/export.py src/mcp_import.py
+msgid "This file is not JSON."
+msgstr "Цей файл не є JSON."
+
+#: src/export.py src/mcp_import.py
+#, python-brace-format
+msgid "This file is not JSON: line {0}, column {1}."
+msgstr "Цей файл не є JSON: рядок {0}, стовпець {1}."
+
+#: src/export.py src/mcp_import.py
+msgid "This file is not text in UTF-8."
+msgstr "Цей файл не є текстом у UTF-8."
+
+#: src/widgets/recipe_list.py
+msgid "This recipe no longer exists."
+msgstr "Цього рецепта більше немає."
+
+#: src/widgets/recipe_form.py
+msgid "Tightens"
+msgstr "Посилює"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Variable name"
+msgstr "Назва змінної"
+
+#: src/widgets/recipe_form.py
+msgid "Variables"
+msgstr "Змінні"
+
+#: src/widgets/recipe_form.py
+msgid "What the checks found"
+msgstr "Що знайшли перевірки"
+
+#: src/widgets/recipe_dialogs.py
+msgid "Write {{name}} where a value is to be given when the recipe runs: each one becomes a variable."
+msgstr "Пишіть {{name}} там, де під час запуску рецепта буде задано значення: кожне стає змінною."
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0} on {1}"
+msgstr "{0} на {1}"
+
+#: src/widgets/recipe_dialogs.py
+#, python-brace-format
+msgid "{0}, by default {1}"
+msgstr "{0}, типово {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{0}, was {1}"
+msgstr "{0}, було {1}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "{field}: write a number."
+msgstr "{field}: введіть число."
+
+#: src/widgets/agent_view.py
+msgid "A recipe’s fixed steps ran here: their arguments were filled in, so this run cannot be saved as steps again."
+msgstr "Тут виконувалися фіксовані кроки рецепта: їхні аргументи було підставлено, тож цей запуск не можна знову зберегти як кроки."
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}) uses {2}, but step {3} ({4}) stored results whose handles are not known, so a recipe could not number it. These steps cannot be saved as a recipe."
+msgstr "Крок {0} ({1}) використовує {2}, але крок {3} ({4}) зберіг результати з невідомими дескрипторами, тож рецепт не зміг би його пронумерувати. Ці кроки не можна зберегти як рецепт."
+
+#: src/agent/saving.py
+#, python-brace-format
+msgid "Step {0} ({1}): the argument {2} holds {3} as it was written, which a recipe would read as a variable. Make the argument a variable, or these steps cannot be saved as a recipe."
+msgstr "Крок {0} ({1}): аргумент {2} містить {3} у тому вигляді, як його написано, і рецепт прочитав би це як змінну. Зробіть аргумент змінною, інакше ці кроки не можна зберегти як рецепт."
+
+#: src/widgets/recipe_form.py
+msgid "The role orchestrator has no model, and a prompt’s run asks it first: choose a model for it here to run this recipe."
+msgstr "Роль orchestrator не має моделі, а запуск запиту звертається до неї першою: виберіть для неї модель тут, щоб запустити цей рецепт."
+
+#: src/export.py
+#, python-brace-format
+msgid "This file is larger than {0} KiB: it cannot be a recipe."
+msgstr "Цей файл більший за {0} КіБ: він не може бути рецептом."
+
+#: src/export.py
+msgid "This file is not a recipe."
+msgstr "Цей файл не є рецептом."
+
+#: src/widgets/agent_view.py
+msgid "This recipe changed since it was shown. It is shown again as it is now: check it and run it again."
+msgstr "Цей рецепт змінився відтоді, як його показано. Його показано знову таким, яким він є зараз: перевірте його й запустіть знову."
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are switched off: {0}"
+msgstr "Цьому рецепту потрібні вимкнені інструменти: {0}"
+
+#: src/widgets/recipe_form.py
+#, python-brace-format
+msgid "This recipe needs tools that are not available: {0}"
+msgstr "Цей рецепт потребує недоступних інструментів: {0}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: the file {0} could not be read: {1}"
+msgstr "{field}: не вдалося прочитати файл {0}: {1}"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "{field}: {0} is larger than {1}, the most a file sent to Tureen may hold."
+msgstr "{field}: {0} більший за {1} — найбільший розмір файлу, надісланого до Tureen."
+
+#: src/cli/recipe.py
+msgid "List, show, run, import and export recipes"
+msgstr "Перелічити, показати, запустити, імпортувати й експортувати рецепти"
+
+#: src/cli/recipe.py
+msgid "Tureen’s recipes: fixed steps replayed with no model, or a prompt a model works on with Tureen’s tools, each with variables. They are made and changed in Tureen’s window, and moved as JSON files."
+msgstr "Рецепти Tureen: фіксовані кроки, що відтворюються без моделі, або запит, над яким модель працює з інструментами Tureen, кожен зі змінними. Їх створюють і змінюють у вікні Tureen, а переносять як файли JSON."
+
+#: src/cli/recipe.py
+msgid "List the recipes"
+msgstr "Перелічити рецепти"
+
+#: src/cli/recipe.py
+msgid "List the recipes kept: each one’s name, form, how many variables it has, and its description."
+msgstr "Перелічити збережені рецепти: назву кожного, форму, кількість змінних та опис."
+
+#: src/cli/recipe.py
+msgid "Show a recipe"
+msgstr "Показати рецепт"
+
+#: src/cli/recipe.py
+msgid "Show a recipe in words: its variables, roles, tools and settings, what it would tighten for a command, and its steps or its prompt."
+msgstr "Показати рецепт словами: його змінні, ролі, інструменти й налаштування, що він посилив би для команди, і його кроки або запит."
+
+#: src/cli/recipe.py
+msgid "The recipe’s name, as tureen recipe list gives it"
+msgstr "Назва рецепта, як її дає tureen recipe list"
+
+#: src/cli/recipe.py
+msgid "Run a recipe"
+msgstr "Запустити рецепт"
+
+#: src/cli/recipe.py
+msgid "Run a kept recipe, or one from a file, with its variables’ values, and print its answer once it is done. Its steps are shown on standard error as they come, and each call is asked about as tureen run asks. An argument that is a file, ends in .json or holds a slash is a file; else it is a recipe’s name. --file and --name say which."
+msgstr "Запустити збережений рецепт або рецепт із файлу зі значеннями його змінних і вивести його відповідь, коли він завершиться. Його кроки показуються в стандартному потоці помилок у міру надходження, а про кожен виклик питають так, як питає tureen run. Аргумент, що є файлом, закінчується на .json або містить скісну риску, — це файл; інакше це назва рецепта. --file і --name вказують, що саме."
+
+#: src/cli/recipe.py
+msgid "NAME|FILE"
+msgstr "НАЗВА|ФАЙЛ"
+
+#: src/cli/recipe.py
+msgid "A kept recipe’s name, or a recipe’s file"
+msgstr "Назва збереженого рецепта або файл рецепта"
+
+#: src/cli/recipe.py
+msgid "The argument is a file"
+msgstr "Аргумент — це файл"
+
+#: src/cli/recipe.py
+msgid "The argument is a recipe’s name"
+msgstr "Аргумент — це назва рецепта"
+
+#: src/cli/recipe.py
+msgid "NAME=VALUE"
+msgstr "НАЗВА=ЗНАЧЕННЯ"
+
+#: src/cli/recipe.py
+msgid "A variable’s value: text, a number, yes or no, one of its choices, or @PATH for a file. Once for each variable"
+msgstr "Значення змінної: текст, число, yes або no, один із її варіантів або @PATH для файлу. Один раз для кожної змінної"
+
+#: src/cli/recipe.py
+msgid "Print what would run, with the variables filled, and run nothing"
+msgstr "Вивести, що буде запущено, із заповненими змінними, і нічого не запускати"
+
+#: src/cli/recipe.py
+msgid "Import a recipe from a file"
+msgstr "Імпортувати рецепт із файлу"
+
+#: src/cli/recipe.py
+msgid "Check a recipe’s JSON file and keep it as a new recipe. What the checks find is said, and nothing is kept."
+msgstr "Перевірити JSON-файл рецепта і зберегти його як новий рецепт. Що знайдуть перевірки, буде сказано, і нічого не збережеться."
+
+#: src/cli/recipe.py
+msgid "The recipe’s file"
+msgstr "Файл рецепта"
+
+#: src/cli/recipe.py
+msgid "Only check it, and say what it would tighten: keep nothing"
+msgstr "Лише перевірити й сказати, що він посилив би: нічого не зберігати"
+
+#: src/cli/recipe.py
+msgid "Write a recipe out as a JSON file"
+msgstr "Записати рецепт як файл JSON"
+
+#: src/cli/recipe.py
+msgid "Write a recipe’s document out as JSON, as the window exports it: to standard output, or to a file with -o."
+msgstr "Записати документ рецепта як JSON, так, як його експортує вікно: у стандартний вивід або, з -o, у файл."
+
+#: src/cli/recipe.py
+msgid "A new file, or a folder to write it to under the recipe’s name"
+msgstr "Новий файл або тека, куди записати його під назвою рецепта"
+
+#: src/cli/recipe.py
+msgid "--no-log cannot be given with recipe run: a run is always kept, so that what it did can be looked at. It is kept in the activity, or in the history with --save."
+msgstr "--no-log не можна вказати з recipe run: запуск завжди зберігається, щоб можна було подивитися, що він зробив. Він зберігається в активності або, з --save, в історії."
+
+#: src/cli/recipe.py
+msgid "This recipe is a prompt, and no model is bound to the role orchestrator, which runs it. Bind the role in Tureen’s window."
+msgstr "Цей рецепт — запит, і до ролі orchestrator, яка його запускає, не прив’язано жодної моделі. Прив’яжіть роль у вікні Tureen."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "There is no recipe named {0}. tureen recipe list gives the recipes."
+msgstr "Немає рецепта з назвою {0}. tureen recipe list дає рецепти."
+
+#: src/cli/recipe.py
+msgid "Not bound"
+msgstr "Не прив’язано"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe"
+msgstr "{0}, задано рецептом"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} ({1})"
+msgstr "{0} ({1})"
+
+#: src/cli/recipe.py
+msgid "No recipe is kept. tureen recipe import FILE adds one."
+msgstr "Жодного рецепта не збережено. tureen recipe import FILE додає рецепт."
+
+#: src/cli/recipe.py
+msgid "All of Tureen’s tools"
+msgstr "Усі інструменти Tureen"
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer fails the run."
+msgstr "Коли нема кого спитати, виклик, що потребує відповіді, завершує запуск невдачею."
+
+#: src/cli/recipe.py
+msgid "With nobody to ask, a call that needs an answer is refused."
+msgstr "Коли нема кого спитати, виклик, що потребує відповіді, відхиляється."
+
+#: src/cli/recipe.py
+msgid "Its answer must fit a JSON Schema."
+msgstr "Його відповідь має відповідати JSON Schema."
+
+#: src/cli/recipe.py
+msgid "For a command"
+msgstr "Для команди"
+
+#: src/cli/recipe.py
+msgid "Nothing was imported."
+msgstr "Нічого не імпортовано."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0} can be imported. Nothing was kept."
+msgstr "{0} можна імпортувати. Нічого не збережено."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "Imported {0}."
+msgstr "{0} імпортовано."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe could not be written out: {0}"
+msgstr "Не вдалося записати рецепт: {0}"
+
+#: src/cli/recipe.py
+msgid "Stopped before the recipe was written out."
+msgstr "Зупинено до того, як рецепт було записано."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var takes NAME=VALUE, not “{0}”."
+msgstr "--var приймає НАЗВА=ЗНАЧЕННЯ, а не «{0}»."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "--var {0} is given more than once."
+msgstr "--var {0} вказано більше одного разу."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not a number."
+msgstr "{field}: «{value}» — не число."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: give yes or no, not “{value}”."
+msgstr "{field}: вкажіть yes або no, а не «{value}»."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: “{value}” is not one of its choices: {choices}."
+msgstr "{field}: «{value}» — не один з її варіантів: {choices}."
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{field}: a file is given as --var {name}=@PATH."
+msgstr "{field}: файл вказують як --var {name}=@PATH."
+
+#: src/cli/recipe.py
+msgid "It cannot run:"
+msgstr "Його не можна запустити:"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "The recipe and its values are larger than {0}, the most one request can carry."
+msgstr "Рецепт і його значення більші за {0} — найбільше, що може нести один запит."
+
+#: src/cli/recipe.py
+msgid "Steps, with the variables filled"
+msgstr "Кроки із заповненими змінними"
+
+#: src/cli/recipe.py
+msgid "Prompt, with the variables filled"
+msgstr "Запит із заповненими змінними"
+
+#: src/cli/recipe.py
+msgid "System prompt, with the variables filled"
+msgstr "Системний запит із заповненими змінними"
+
+#: src/cli/recipe.py
+msgid "Limits and approval, for a command"
+msgstr "Обмеження й схвалення для команди"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, set by the recipe; was {1}"
+msgstr "{0}, задано рецептом; було {1}"
+
+#: src/cli/recipe.py
+#, python-brace-format
+msgid "{0}, but not asked for this run: --yes {1}"
+msgstr "{0}, але не питати під час цього запуску: --yes {1}"
+
+#: src/cli/recipe.py
+msgid "It can run."
+msgstr "Його можна запустити."
+
+#: src/cli/run.py
+msgid "Its result was not checked: the run did not end with a final answer."
+msgstr "Його результат не перевірено: запуск не завершився остаточною відповіддю."
+
+#: src/cli/runner.py
+#, python-brace-format
+msgid "Step {0}"
+msgstr "Крок {0}"

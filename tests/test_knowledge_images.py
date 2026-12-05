@@ -1,9 +1,7 @@
 """Image documents in Knowledge: provider wire formats, storage, indexing, search, and chat use."""
 import base64
-import copy
 import tempfile
 import unittest
-from types import SimpleNamespace
 
 from gi.repository import Gdk, GLib
 
@@ -16,8 +14,8 @@ from src.providers.openrouter import OpenRouterProvider, describe_embedding
 from src.app_context import AppContext
 from src.knowledge import (IMAGE_SIDE, augmented_messages, extract_document, image_mime,
                            make_document, new_config)
-from src.session import retrieved_images
 
+from host_kit import with_engine
 from provider_fixture import provider_patch
 from test_transport import Server as OllamaServer
 from test_openai import Server as OpenAIServer, vectors
@@ -96,6 +94,7 @@ class ImageKnowledgeTests(unittest.TestCase):
         self.storage = self.context.storage
         self.storage.add_host('Embedding host', HOST)
         self.knowledge = self.storage.db.knowledge
+        with_engine(self.context)  # the library's jobs are the engine's
 
     def tearDown(self):
         self.context.knowledge.cancel_all()
@@ -188,17 +187,6 @@ class ChatUseTests(unittest.TestCase):
         self.assertEqual(plain[-1]['images'], ['mine'])
         self.assertNotIn('Images attached', plain[0]['content'])
         self.assertEqual(messages[0]['images'], ['mine'])
-
-    def test_retrieved_images_go_only_to_a_model_that_sees_them(self):
-        def load(snapshot):
-            return ['found']
-
-        for support, expected in ((True, ['found']), (False, None), (None, None)):
-            state = SimpleNamespace(retrieval=copy.deepcopy(self.SNAPSHOT), image_support=support,
-                                    reference_images=load)
-            self.assertEqual(retrieved_images(state), expected)
-        state = SimpleNamespace(retrieval=None, image_support=True, reference_images=load)
-        self.assertIsNone(retrieved_images(state))
 
 
 if __name__ == '__main__':

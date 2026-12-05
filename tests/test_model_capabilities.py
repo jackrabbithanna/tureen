@@ -2,20 +2,20 @@
 import json
 import unittest
 from dataclasses import fields, replace
-from unittest.mock import patch
 
 from gi.repository import Gdk
 
 from provider_fixture import provider_patch
-from src.chat_controller import ChatController, ComposerInput, ModelLimits
-from src.drafts import DraftController
+from src import chat_run
+from src.engine import records as rec
 from src.providers import PROVIDERS, Capabilities, OpenAICompatibleProvider, OpenRouterProvider
 from src.records import WireOptions
-from src.tab import GenerationTab
-from test_chat_controller import RecordingView
+from src.sending import ComposerInput, ModelLimits, check_send
+from src.widgets.chat_view import ChatTab
 from test_lmstudio import HostFixture, recorded
 from test_openrouter import AUDIO, EFFORTS, SWITCH, TEXT, VISION, Catalog
 from test_ui import pump_until, wait_for_model
+import store_reads
 
 TOOLS = [{'type': 'function', 'function': {'name': 'lookup', 'parameters': {'type': 'object'}}}]
 SERVER, MODEL, TARGETS = ('Not available on this server.', 'Not available for this model.',
@@ -161,18 +161,20 @@ class OtherHostTests(unittest.TestCase):
     def test_ollama_tab_ignores_what_a_model_lists(self):
         import tempfile
         from src.app_context import AppContext
+        from host_kit import with_engine
         temp = tempfile.TemporaryDirectory()
         context = AppContext(temp.name)
         self.addCleanup(temp.cleanup)
+        with_engine(context)
         self.addCleanup(context.shutdown)
         with provider_patch('list_models', return_value=['test']), \
                 provider_patch('show_model', return_value=self.DETAILS):
-            tab = GenerationTab(mode='chat', chat_id=context.storage.create_chat('test')['id'], context=context)
+            tab = ChatTab(context, None)  # a new chat: nothing is sent
             self.addCleanup(tab.chat_input.cancel_fetches)
             self.addCleanup(tab.draft.close, discard=True)
             wait_for_model(tab)
             self.assertEqual(disabled(tab.options_panel), {})
-            self.assertIs(tab.options_panel.capabilities, PROVIDERS['ollama'].capabilities)
+            self.assertEqual(tab.options_panel.capabilities, PROVIDERS['ollama'].capabilities)
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
@@ -224,10 +226,9 @@ class RouterTests(Catalog, HostFixture, unittest.TestCase):
 
     def test_held_values_are_stored_not_sent_and_apply_again(self):
         tab = self.make_tab(TEXT)
-        chat_id = tab.controller.chat_id
         self.select(tab, EFFORTS)
         self.fill(tab.options_panel)
-        self.assertEqual(tab.advanced.get_label(), 'Options: JSON, Tool Calling')
+        self.assertEqual(tab.advanced.get_label(), 'Options: JSON, Manual Tools')
         self.select(tab, VISION)
         self.assertEqual(tab.advanced.get_label(), 'Options')
         held = dict(top_k='40', min_p='0.05', seed='7', num_ctx='8192', logprobs=True, top_logprobs='3',
@@ -237,19 +238,21 @@ class RouterTests(Catalog, HostFixture, unittest.TestCase):
         self.assertEqual({name: body[name] for name in body if name not in ('model', 'messages', 'stream')},
                          dict(temperature=0.5, stream_options={'include_usage': True},
                               provider={'require_parameters': True}))
-        saved = self.storage.get_chat(chat_id)
-        self.assertEqual(saved['options']['unsent'], held)
-        self.assertEqual((saved['options']['temperature'], saved['options']['tools_enabled'],
-                          saved['options']['output_mode'], saved['options']['logprobs']), (0.5, False, 'text', False))
-        self.assertFalse(set(saved['options']) & {'top_k', 'min_p', 'seed', 'num_ctx'})
-        details = saved['messages'][-1]['api_details']
+        session = tab.session_id
+        saved = self.last_request(session)
+        self.assertEqual(saved.view.unsent, held)
+        self.assertEqual((saved.wire.options['temperature'], saved.view.tools_enabled, saved.view.output_mode,
+                          saved.wire.logprobs), (0.5, False, 'text', False))
+        self.assertFalse(set(saved.wire.options) & {'top_k', 'min_p', 'seed', 'num_ctx'})
+        details = store_reads.export_snapshot(self.storage, session)['messages'][-1]['api_details']
         self.assertEqual((details['options'], details['logprobs'], details['top_logprobs'], details['tools'],
                           details['format'], details['keep_alive']), ({'temperature': 0.5}, False, None, None, None, None))
         self.assertNotIn('unsent', details)
         tab.draft.close(discard=True)
 
-        reopened = GenerationTab(mode='chat', chat_id=chat_id, context=self.context)
+        reopened = ChatTab(self.context, self.runtime.engine, saved=store_reads.conversation_page(self.storage, session))
         self.tabs.append(reopened)
+        pump_until(lambda: not reopened.loading)
         wait_for_model(reopened, VISION)
         panel = reopened.options_panel
         self.assertEqual({name: getattr(panel, name + '_entry').get_text() for name in
@@ -266,25 +269,26 @@ class RouterTests(Catalog, HostFixture, unittest.TestCase):
                                                          'top_logprobs', 'tools', 'response_format')},
                          dict(top_k=40, min_p=0.05, seed=7, temperature=0.5, logprobs=True, top_logprobs=3,
                               tools=TOOLS, response_format={'type': 'json_object'}))
-        options = self.storage.get_chat(chat_id)['options']
+        saved = self.last_request(session)
         # Only what no model of this host takes is still held.
-        self.assertEqual(options['unsent'], dict(num_ctx='8192', keep_alive=300))
-        self.assertEqual((options['top_k'], options['seed'], options['tools_enabled'], options['output_mode']),
-                         (40, 7, True, 'json'))
+        self.assertEqual(saved.view.unsent, dict(num_ctx='8192', keep_alive=300))
+        self.assertEqual((saved.wire.options['top_k'], saved.wire.options['seed'], saved.view.tools_enabled,
+                          saved.view.output_mode), (40, 7, True, 'json'))
 
-    def controller(self):
-        chat_id = self.storage.create_chat('test')['id']
-        controller = ChatController(self.context, RecordingView(), 'chat', chat_id=chat_id)
-        controller.draft = DraftController(self.storage, 'chat', lambda: dict(text='', images=[], settings={}),
-                                           chat_id=chat_id)
-        self.addCleanup(controller.stop)
-        return controller
+    def last_request(self, session):
+        """What the session's last turn sent and kept, read back from its request record."""
+        runs = self.runtime.engine.read_session({'contextId': session})['runs']
+        return chat_run.settings_from_record(runs[-1]['request'])
+
+    def remember(self, model):
+        """What `models/get` says of the model, kept in the window's directory as the picker keeps it."""
+        found = self.runtime.engine.get_model({'hostId': self.host['id'], 'model': model})
+        self.context.directory.remember_model(self.host['id'], model, found)
 
     def test_a_request_built_without_the_view_cannot_carry_what_the_model_lacks(self):
-        connection = self.context.connection(self.host)
         for model in (TEXT, VISION):
-            self.context.services.catalog.details(connection, model)
-        controller = self.controller()
+            self.remember(model)
+        limits = ModelLimits(self.context)
         cases = [(TEXT, dict(request=dict(tools=TOOLS)), 'Tool Calling'),
                  (TEXT, dict(logprobs=True, top_logprobs=2), 'Return token probabilities'),
                  (VISION, dict(options={'top_k': 5}), 'Top K'),
@@ -293,25 +297,35 @@ class RouterTests(Catalog, HostFixture, unittest.TestCase):
         for model, case, name in cases:
             with self.subTest(case=case), self.assertRaisesRegex(
                     ValueError, r'^Router \({0}\) does not support: {1}'.format(model, name)):
-                controller.send(ComposerInput(prompt='hi', host=self.host, model=model, **case))
-        self.assertEqual((controller.request, controller.view.events, self.chats()), (None, [], []))
-        self.assertTrue(controller.send(ComposerInput(prompt='hi', host=self.host, model=TEXT,
-                                                      options={'top_k': 5, 'min_p': 0.1, 'seed': 1})))
-        pump_until(lambda: controller.request is None and self.storage.writer.idle and self.context.idle)
+                check_send(self.context, limits, ComposerInput(prompt='hi', host=self.host, model=model, **case))
+        # The run checks again what it is given, however the record was made.
+        engine = self.runtime.engine
+        task = engine.send(chat_run.send_params(
+            ComposerInput(prompt='hi', host=self.host, model=TEXT, request=dict(tools=TOOLS)).settings(), 'hi'))
+        pump_until(lambda: engine.get_task({'id': task['id']})['status']['state'] in rec.TERMINAL)
+        status = engine.get_task({'id': task['id']})['status']
+        self.assertEqual(status['state'], rec.FAILED)
+        self.assertIn('does not support: Tool Calling', json.dumps(status['message']))
+        self.assertEqual(self.chats(), [])
+        settings = check_send(self.context, limits, ComposerInput(prompt='hi', host=self.host, model=TEXT,
+                                                                  options={'top_k': 5, 'min_p': 0.1, 'seed': 1}))
+        task = engine.send(chat_run.send_params(settings, 'hi'))
+        pump_until(lambda: engine.get_task({'id': task['id']})['status']['state'] in rec.TERMINAL
+                   and self.context.services.models.active == {})
         self.assertEqual((self.chats()[-1]['top_k'], self.chats()[-1]['seed']), (5, 1))
 
     def test_limits_outlast_the_catalogs_memory_of_a_model(self):
         limits = ModelLimits(self.context)
         own = OpenRouterProvider.capabilities
-        # Unknown details: the provider's record, as while they load.
-        self.assertIs(limits.of(self.host, TEXT), own)
-        self.assertIs(limits.of(self.host, None), own)
-        self.assertIs(limits.of(None, None), PROVIDERS['ollama'].capabilities)
-        self.context.services.catalog.details(self.context.connection(self.host), TEXT)
+        # Unknown details: the provider's record, as while they load (as `hosts/list` gives it).
+        self.assertEqual(limits.of(self.host, TEXT), own)
+        self.assertEqual(limits.of(self.host, None), own)
+        self.assertEqual(limits.of(None, None), PROVIDERS['ollama'].capabilities)
+        self.remember(TEXT)
         self.assertFalse(limits.of(self.host, TEXT).tools)
-        with patch.object(self.context.services.catalog, 'cached_details', return_value=None):
-            self.assertFalse(limits.of(self.host, TEXT).tools)
-            self.assertIs(limits.of(self.host, EFFORTS), own)
+        self.context.directory.forget_models(self.host['id'])  # as the host's models change
+        self.assertFalse(limits.of(self.host, TEXT).tools)
+        self.assertEqual(limits.of(self.host, EFFORTS), own)
 
     def test_both_target_validators_refuse_what_a_model_lacks(self):
         for check in (self.prepare, self.validate):
@@ -335,7 +349,8 @@ class RouterTests(Catalog, HostFixture, unittest.TestCase):
 
     def test_comparison_panel_offers_what_every_target_takes(self):
         from src.widgets.comparison_view import ComparisonTab
-        tab = ComparisonTab(self.context)
+        engine = self.runtime.engine
+        tab = ComparisonTab(self.context, engine)
         self.tabs.append(tab)
         self.addCleanup(tab.prepare_shutdown)
         panel = tab.options_panel
@@ -350,16 +365,16 @@ class RouterTests(Catalog, HostFixture, unittest.TestCase):
         panel.temperature_entry.set_text('0.5')
         tab.chat_input.entry.restore_draft('compare')
         tab.send_or_stop()
-        pump_until(lambda: tab.request is None and len(tab.results) == 2 and self.storage.writer.idle)
+        pump_until(lambda: tab.request is None and len(tab.results) == 2 and store_reads.settled(self.storage))
         self.assertFalse(tab.notice.get_visible(), tab.notice.get_text())
         bodies = self.chats()
         self.assertEqual(sorted(body['model'] for body in bodies), sorted([EFFORTS, VISION]))
         for body in bodies:
             self.assertEqual((body['temperature'], 'top_k' in body, 'logprobs' in body), (0.5, False, False))
-        saved = self.storage.export_snapshot(tab.strategy.chat_id)
-        for target in saved['targets']:
-            self.assertEqual(target['settings']['unsent'], dict(top_k='40', logprobs=True))
-            self.assertEqual(target['settings']['options'], {'temperature': 0.5})
+        record = engine.read_session({'contextId': tab.strategy.chat_id})['runs'][0]['request']
+        self.assertEqual((record['options'], record['editor']['unsent']), ({'temperature': 0.5}, dict(top_k='40', logprobs=True)))
+        self.assertNotIn('logprobs', record)
+        pump_until(lambda: self.context.services.models.active == {})
 
     def test_each_participant_panel_follows_its_own_model(self):
         from src.widgets.model_target import TargetPicker

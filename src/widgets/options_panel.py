@@ -1,10 +1,11 @@
 from gettext import gettext as _
-from ..providers import capabilities
+from ..providers import LOCAL_SERVER
 import math
 from typing import Dict, Any, Callable, List, Optional
 from gi.repository import Adw, Gtk, GObject, GLib, Pango
 from ..structured import request_format
 from .json_view import SchemaEditor
+from .tool_switches import ToolSwitches
 from .tool_view import ToolsEditor
 from ..tool_calling import parse_tools, InvalidTools
 from .search import searchable
@@ -29,16 +30,19 @@ class OptionsPanel(Gtk.Box):
     tools_check = Gtk.Template.Child()
     tools_button = Gtk.Template.Child()
     tools_notice = Gtk.Template.Child()
+    tureen_tools_heading = Gtk.Template.Child()
+    tureen_tools_list = Gtk.Template.Child()
     settings_button = Gtk.Template.Child()
 
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
-        self.capabilities = capabilities(None)
+        self.capabilities = LOCAL_SERVER
         self._provider = self._reason = None
         self._settings_dialog = None
         self._build_settings()
         self.settings_button.connect('clicked', self.open_settings)
-        self.storage = None
+        # The window's directory of hosts, which the host list is read from.
+        self.directory = None
         self.host_list: List[Dict[str, Any]] = []
         self.schema_text = ''
         self._schema_dialog = None
@@ -48,6 +52,10 @@ class OptionsPanel(Gtk.Box):
         self.tools_available = False
         self.tool_support = None
         self.tools_loading = False
+        # Tureen's own tools: those `tools/list` gives (None until it is read), a switch for each, and the names
+        # switched on, in the order chosen. A name the list does not have is dropped once the list is read.
+        # A chat's: an outside tool its server does not mark read-only is listed and cannot be turned on.
+        self.tool_switches = ToolSwitches(self.tureen_tools_list, self._tool_switched, chat=True)
         self.output_modes = ['text', 'json', 'schema']
         self.keep_alive_values = [None, 0, 300, 1800, -1, 'custom']
         self.output_dropdown.set_model(Gtk.StringList.new([_('Text'), _('JSON'), _('JSON Schema')]))
@@ -85,6 +93,8 @@ class OptionsPanel(Gtk.Box):
         self._logprobs_changed()
         for widget in (self.tools_check, self.tools_button):
             widget.set_sensitive(capabilities.tools)
+        self.tureen_tools_list.set_sensitive(capabilities.tools)
+        self.tureen_tools_list.set_tooltip_text(None if capabilities.tools else self._why('tools'))
         self.update_tools_notice()
         self.provider_notice.set_text(_(capabilities.options_notice) if capabilities.options_notice else '')
         self.provider_notice.set_visible(bool(capabilities.options_notice))
@@ -131,6 +141,8 @@ class OptionsPanel(Gtk.Box):
             held['keep_alive'] = self.keep_alive_entry.get_text().strip() if value == 'custom' else value
         if self.tools_available and not limits.tools and self.tools_check.get_active():
             held['tools_enabled'] = True
+        if self.tools_available and not limits.tools and self._tool_names:
+            held['tool_names'] = list(self._tool_names)
         # Zero is a retention time; the rest are the defaults of an untouched panel.
         return {key: value for key, value in held.items() if value not in ('', None, 'text')}
 
@@ -138,7 +150,8 @@ class OptionsPanel(Gtk.Box):
         return dict(fields={name: getattr(self, name).get_text() for name in self.field_errors},
             output=self.output_dropdown.get_selected(), retention=self.keep_alive_dropdown.get_selected(),
             stats=self.stats_check.get_active(), logprobs=self.logprobs_check.get_active(),
-            tools=self.tools_check.get_active(), tools_text=self.tools_text, schema_text=self.schema_text)
+            tools=self.tools_check.get_active(), tools_text=self.tools_text, schema_text=self.schema_text,
+            tool_names=list(self._tool_names))
 
     def restore_draft(self, settings):
         self._restoring_options = True
@@ -152,6 +165,7 @@ class OptionsPanel(Gtk.Box):
                 widget.set_selected(settings.get(key, 0))
             for key, widget in [('stats', self.stats_check), ('logprobs', self.logprobs_check), ('tools', self.tools_check)]:
                 widget.set_active(settings.get(key, key == 'stats'))
+            self.set_tool_names(settings.get('tool_names') or [])
         finally:
             self._restoring_options = False
 
@@ -345,6 +359,59 @@ class OptionsPanel(Gtk.Box):
         self.tools_notice.set_text(notice)
         self.tools_notice.set_visible(enabled)
 
+    # Tureen's own tools.
+
+    # The list is the shared one (`tool_switches.ToolSwitches`); these name its parts as the panel always did.
+
+    @property
+    def tool_list(self):
+        return self.tool_switches.tools
+
+    @property
+    def _tool_switches(self):
+        return self.tool_switches.switches
+
+    @property
+    def _tool_names(self):
+        return self.tool_switches.names
+
+    def set_tool_list(self, tools, limit=None):
+        """Show a switch for each tool (`tools/list`, as the directory keeps it; None while it is not read), outside
+        servers' grouped by server; `limit` the most outside tools a run may have. The names switched on that the list
+        does not have are dropped, silently."""
+        self.tool_switches.set_tool_list(tools, limit)
+        shown = bool(self.tool_list)
+        self.tureen_tools_heading.set_visible(shown)
+        self.tureen_tools_list.set_visible(shown)
+
+    def set_tool_names(self, names):
+        """Switch on Tureen's tools `names` and no other: a draft's, or a turn's as it was sent. Before the list is
+        read they are kept as given."""
+        self.tool_switches.set_names(names)
+
+    def _tool_switched(self):
+        if not self._restoring_options:
+            self.emit('tools-options-changed')
+
+    def tool_names(self):
+        """The names of Tureen's tools a turn is sent with: those switched on, in the list's order; none where the
+        host or model cannot call tools."""
+        if not self.tools_available or not self.capabilities.tools:
+            return []
+        return self.tool_switches.on()
+
+    def tools_unread(self):
+        """Whether Tureen's tools are switched on (by a draft, or a turn reopened) while their list is not read:
+        a turn sent now would go without them."""
+        return self.tool_switches.unread() and self.tools_available and self.capabilities.tools
+
+    def tool_definitions(self):
+        """The tools a turn is sent with, as a model is offered them: for the context estimate."""
+        found = {tool['name']: tool for tool in self.tool_list or ()}
+        return [{'type': 'function', 'function': {'name': name, 'description': found[name]['description'],
+                                                  'parameters': found[name]['inputSchema']}}
+                for name in self.tool_names()]
+
     def edit_tools(self, *args, error=None):
         if not self.tools_available or not isinstance(self.get_root(), Gtk.Window):
             return
@@ -401,12 +468,12 @@ class OptionsPanel(Gtk.Box):
                     keep_alive=keep_alive, tools=tools, **tools_options)
 
     def update_hosts(self) -> None:
-        """Reloads the host list from storage and updates the dropdown."""
-        if not self.storage:
+        """Reloads the host list from the window's directory and updates the dropdown."""
+        if not self.directory:
             return
         selected = self.get_selected_host()
         selected_id = selected['id'] if selected else None
-        hosts = self.storage.get_all_hosts()
+        hosts = list(self.directory.hosts)
         self.host_list = hosts
         
         host_names = [h['name'] for h in hosts]

@@ -150,6 +150,7 @@ class VercelProvider(OpenAICompatibleProvider):
     key_url = 'https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys'
     fixed_url = URL
     requires_key = True
+    is_paid = True
     key_optional = False
     # No model lists the sampling extras or logprobs; the gateway takes them and returns nothing.
     capabilities = Capabilities(embeddings=True, thinking_levels=True, structured_output=True, tools=True,

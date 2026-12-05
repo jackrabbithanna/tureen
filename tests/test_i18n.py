@@ -118,7 +118,7 @@ class TranslationTests(unittest.TestCase):
             with self.subTest(language='uk', count=count):
                 self.assertEqual(self.catalogs['uk'].plural(count), category)
         menu = ('_New Chat', '_New Response', '_Manage hosts', '_Manage models',
-                '_Keyboard Shortcuts', '_About Tureen')
+                '_Preferences', '_Keyboard Shortcuts', '_About Tureen')
         for language, catalog in self.catalogs.items():
             with self.subTest(language=language):
                 mnemonics = []

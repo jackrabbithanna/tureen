@@ -1,0 +1,266 @@
+"""Outside MCP servers' tools in the windows (step 6, WP-158): the tool panel's group for each server, with its switch
+and its count, sorted by name; the panel read again when the tools change; a tool its server does not mark
+read-only listed in a chat and not to be turned on; over the limit, the panel saying the model searches among them
+and Run staying on (WP-160); and a
+server's start for a run shown as a step with its time and a Cancel that stops that start alone; a chat's answer to a
+start out of time; and an outside call's step saying where it comes from.
+
+No server's program is started: a server is kept in the store with its tool list as if read, and accepted; the start
+step's connection is a stand-in that waits until it is ended. Needs a display."""
+import threading
+import unittest
+
+from gi.repository import Adw
+
+from src.engine import records as rec
+from src.settings_registry import MCP_MAX_TOOLS
+from src.mcp import client
+from src.widgets import timeline as tl
+from test_agent_view import AgentCase, WAIT, made
+from test_chat_view import ViewCase, answer, calls, texts
+from test_ui import pump_until
+
+SCHEMA = {'type': 'object', 'properties': {'q': {'type': 'string'}}}
+
+
+def tool(name, read_only=True):
+    return {'name': name, 'description': f'The tool {name}.', 'inputSchema': SCHEMA,
+            'annotations': {'readOnlyHint': read_only}}
+
+
+class Connected:
+    """A connection the stand-in holder gives: its list read, and a call answered with what it was given."""
+
+    def tools(self, seconds=None):
+        return {}
+
+    def call(self, method, params, seconds, progress=None, stop=None):
+        return {'content': [{'type': 'text', 'text': f'found {params["arguments"].get("q")}'}]}
+
+
+class Waiting:
+    """Stands in for the daemon's connections. A start waits, at most `WAIT` seconds, until its server is ended, then
+    fails as an ended start does; with `late`, the next so many starts run out of time at once, and after them a
+    start connects; with `running`, the server is connected already and a call is answered."""
+
+    def __init__(self, late=0, running=False):
+        self.ended = threading.Event()
+        self.starting = threading.Event()
+        self.late = late
+        self.running = running
+        self.starts: list = []  # each start's seconds
+
+    def state(self, server_id):
+        return (client.CONNECTED if self.running else client.NOT_STARTED, None)
+
+    def start_seconds(self):
+        return 30.0
+
+    def connection(self, row):
+        if self.running:
+            return Connected()
+        self.starts.append(row.get('start_seconds'))
+        if self.late:
+            self.late -= 1
+            raise client.StartTimedOut(f'The server {row["name"]} did not finish starting within '
+                                       f'{row.get("start_seconds"):g} seconds.')
+        if len(self.starts) > 1:
+            self.running = True
+            return Connected()
+        self.starting.set()
+        if not self.ended.wait(WAIT):
+            raise client.StartFailed('The stand-in was never ended.')
+        raise client.StartFailed(f'The connection to {row["name"]} was ended.')
+
+    def end(self, server_id, wait=True, tell=True):
+        self.ended.set()
+
+
+class OutsideViewCase(AgentCase):
+    def serve(self, name, *tools):
+        """A server named `name` kept with `tools` as read and accepted (none started): its id. The windows hear of
+        it as the engine tells them."""
+        engine, store = self.runtime.engine, self.storage.db.servers
+        server_id = engine.write(lambda: store.add({'name': name, 'transport': 'stdio', 'command': 'absent-program',
+                                                    'trust': 'never_ask'}))['id']
+        listed = {each['name']: (each, f'{name}-{each["name"]}') for each in tools}
+        engine.write(lambda: store.keep_tool_list(server_id, listed))
+        engine.accept_server_tools({'id': server_id, 'tools': list(listed)})
+        return server_id
+
+    def held(self, **options):
+        """The stand-in holder, attached to the runtime's outside tools for the test."""
+        servers = Waiting(**options)
+        outside = self.runtime.context.outside_tools
+        outside.attach(servers)
+        self.addCleanup(outside.attach, None)
+        self.addCleanup(servers.ended.set)
+        return servers
+
+    def group(self, switches, server_id):
+        pump_until(lambda: server_id in switches.groups, timeout=WAIT)
+        return switches.groups[server_id]
+
+    def titles(self, switches):
+        """The headings of the panel's rows in order: a tool's title, or a server's name."""
+        found, child = [], switches.list.get_first_child()
+        while child is not None:
+            if isinstance(child, (Adw.ExpanderRow, Adw.SwitchRow)):
+                found.append(child.get_title())
+            child = child.get_next_sibling()
+        return found
+
+
+class PanelTests(OutsideViewCase):
+    def test_each_server_is_a_group_with_its_switch_and_count_sorted_by_name_and_none_on(self):
+        beta = self.serve('beta', tool('look'))
+        alpha = self.serve('alpha', tool('find'), tool('read'))
+        window, _first = self.window()
+        tab = self.conductor(window)
+        switches = tab.switches
+        self.group(switches, alpha)
+        self.group(switches, beta)
+        titles = self.titles(switches)
+        self.assertEqual(titles[-2:], ['alpha', 'beta'])
+        self.assertEqual(titles.index('alpha'), len(titles) - 2)  # after Tureen's own tools
+        group = switches.groups[alpha]
+        self.assertEqual(group.get_subtitle(), '0 of 2 chosen')
+        self.assertEqual(switches.outside_on(), [])  # none chosen to begin with
+        # The server's switch chooses all its tools; one switched off leaves the server's switch off.
+        switches.server_switches[alpha].set_active(True)
+        pump_until(lambda: switches.outside_on() == ['alpha__find', 'alpha__read'], timeout=WAIT)
+        self.assertEqual(group.get_subtitle(), '2 of 2 chosen')
+        switches.switches['alpha__read'].set_active(False)
+        pump_until(lambda: group.get_subtitle() == '1 of 2 chosen', timeout=WAIT)
+        self.assertFalse(switches.server_switches[alpha].get_active())
+        self.assertEqual(switches.names[-1:], ['alpha__find'])
+
+    def test_over_the_limit_the_panel_says_the_model_searches_and_run_stays_on(self):
+        alpha = self.serve('alpha', tool('find'), tool('read'))
+        self.runtime.engine.set_setting({'key': MCP_MAX_TOOLS, 'value': 1})
+        window, _first = self.window()
+        tab = self.conductor(window)
+        switches = tab.switches
+        pump_until(lambda: switches.limit == 1 and alpha in switches.groups, timeout=WAIT)
+        self.type(tab, 'Look into it.')
+        pump_until(lambda: tab.run_button.get_sensitive(), timeout=WAIT)
+        switches.server_switches[alpha].set_active(True)
+        said = ('Tools of outside servers chosen: 2. With more than 1, the model is not sent them all: it searches '
+                'among them for the ones it needs.')
+        pump_until(lambda: switches.over_row.get_visible() and switches.over_row.get_title() == said
+                   and switches.outside_on() == ['alpha__find', 'alpha__read'] and tab.run_button.get_sensitive(),
+                   timeout=WAIT)
+        self.assertTrue(tab.run_button.get_sensitive())
+        switches.switches['alpha__read'].set_active(False)
+        pump_until(lambda: not switches.over_row.get_visible() and switches.outside_on() == ['alpha__find']
+                   and tab.run_button.get_sensitive(), timeout=WAIT)
+        self.assertTrue(tab.run_button.get_sensitive())
+
+    def test_the_panels_are_read_again_when_the_tools_change(self):
+        window, chat = self.window()
+        tab = self.conductor(window)
+        self.assertEqual(tab.switches.groups, {})
+        alpha = self.serve('alpha', tool('find'))
+        self.group(tab.switches, alpha)
+        self.group(chat.options_panel.tool_switches, alpha)
+        # A tool chosen stays chosen as the list is read again, and a group opened stays open; a server switched
+        # off goes from the panel.
+        tab.switches.switches['alpha__find'].set_active(True)
+        tab.switches.groups[alpha].set_expanded(True)
+        self.runtime.engine.write(lambda: self.storage.db.servers.keep_tool_list(alpha, {
+            'find': (tool('find'), 'alpha-find'), 'more': (tool('more'), 'alpha-more')}))
+        self.runtime.engine.accept_server_tools({'id': alpha, 'tools': ['more']})
+        pump_until(lambda: 'alpha__more' in tab.switches.switches, timeout=WAIT)
+        self.assertEqual(tab.switches.outside_on(), ['alpha__find'])
+        self.assertTrue(tab.switches.groups[alpha].get_expanded())  # open as it was
+        self.assertFalse(chat.options_panel.tool_switches.groups[alpha].get_expanded())
+        self.runtime.engine.update_server({'id': alpha, 'isEnabled': False})
+        pump_until(lambda: alpha not in tab.switches.groups and alpha not in chat.options_panel.tool_switches.groups,
+                   timeout=WAIT)
+        self.assertEqual(tab.switches.outside_on(), [])
+
+    def test_in_a_chat_a_tool_not_marked_read_only_is_listed_and_cannot_be_turned_on(self):
+        alpha = self.serve('alpha', tool('find'), tool('change', read_only=False))
+        window, chat = self.window()
+        switches = chat.options_panel.tool_switches
+        self.group(switches, alpha)
+        change = switches.switches['alpha__change']
+        self.assertFalse(change.get_sensitive())
+        self.assertEqual(change.get_subtitle(), 'Only in an agent run: its server does not mark it read-only.')
+        switches.server_switches[alpha].set_active(True)
+        pump_until(lambda: switches.outside_on() == ['alpha__find'], timeout=WAIT)
+        self.assertTrue(switches.server_switches[alpha].get_active())  # all it may have
+        self.assertEqual(switches.groups[alpha].get_subtitle(), '1 of 2 chosen')
+        # A name given from elsewhere (a draft, a run) is not switched on either.
+        switches.set_names(['alpha__change', 'alpha__find'])
+        self.assertEqual(switches.outside_on(), ['alpha__find'])
+        # The agent's panel offers it.
+        tab = self.conductor(window)
+        self.group(tab.switches, alpha)
+        self.assertTrue(tab.switches.switches['alpha__change'].get_sensitive())
+
+
+class StartTests(OutsideViewCase):
+    def test_the_start_is_a_step_with_its_time_and_its_cancel_stops_it_alone(self):
+        alpha = self.serve('alpha', tool('find'))
+        servers = self.held()
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.group(tab.switches, alpha)
+        self.begin(tab, 'Look into it.', answer('Done without it.'), tools=('alpha__find',))
+        pump_until(servers.starting.is_set, timeout=WAIT)
+        pump_until(lambda: self.rows(tab, tl.SUBAGENT), timeout=WAIT)
+        row, = self.rows(tab, tl.SUBAGENT)
+        drawn = self.widget(tab, row)
+        pump_until(lambda: drawn.cancel.get_visible(), timeout=WAIT)
+        self.assertEqual(drawn.name.get_text(), 'Starting the MCP server alpha')
+        self.assertEqual(drawn.time.get_text(), 'It may take up to 30 seconds.')
+        self.click(drawn.cancel)
+        self.assertEqual(self.reach(tab, rec.COMPLETED)['status']['state'], rec.COMPLETED)
+        self.settled(tab)
+        drawn = self.widget(tab, self.rows(tab, tl.SUBAGENT)[0])
+        pump_until(lambda: not drawn.cancel.get_visible() and drawn.error.get_visible(), timeout=WAIT)
+        self.assertEqual(drawn.error.get_text(), 'The MCP server alpha did not start, so its tools are left out of '
+                                                 'this run: The start was cancelled.')
+        self.assertFalse(drawn.time.get_visible())
+        self.assertNotIn('alpha__find', self.offered())  # the run went on without it
+
+
+    def test_a_chat_answers_a_start_out_of_time_and_its_turn_goes_on(self):
+        alpha = self.serve('alpha', tool('find'))
+        self.runtime.engine.update_server({'id': alpha, 'startSeconds': 1})
+        servers = self.held(late=1)
+        _window, chat = self.window()
+        self.group(chat.options_panel.tool_switches, alpha)
+        self.turn(chat, 'Look into it.', answer('Found it.'), names=('alpha__find',))
+        pump_until(lambda: chat.task_id is not None and self.task(chat)['status']['state'] == rec.INPUT_REQUIRED
+                   and chat._ready(chat.task_id), timeout=WAIT)
+        pump_until(lambda: self.shown(chat, tl.INTERRUPT), timeout=WAIT)
+        card, = self.drawn(chat, tl.INTERRUPT)
+        pump_until(lambda: [button.get_label() for button in card.buttons] ==
+                   ['Try Again With 2 Seconds', 'Go On Without Its Tools'], timeout=WAIT)
+        self.assertEqual(card.message.get_text(), 'The server alpha did not finish starting within 1 seconds.')
+        self.click(card.buttons[0])
+        pump_until(lambda: self.task(chat)['status']['state'] == rec.COMPLETED, timeout=WAIT)
+        ViewCase.settled(self, chat)  # a chat tab's, not an agent's
+        self.assertEqual(servers.starts, [1, 2])
+        self.assertIn('alpha__find', [tool['function']['name'] for tool in self.chat.call_args.kwargs['tools']])
+        self.assertIn('Found it.', texts(chat.timeline))
+
+    def test_an_outside_call_s_step_says_where_it_comes_from(self):
+        alpha = self.serve('alpha', tool('find'))
+        self.held(running=True)
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.group(tab.switches, alpha)
+        self.begin(tab, 'Look into it.', calls(made('alpha__find', q='lanterns')), answer('Found.'),
+                   tools=('alpha__find',))
+        self.assertEqual(self.reach(tab, rec.COMPLETED)['status']['state'], rec.COMPLETED)
+        self.settled(tab)
+        card = self.card(tab, 'alpha__find')
+        line = 'From outside Tureen: the server alpha, its tool find'
+        pump_until(lambda: any(line in text for text in texts(card)), timeout=WAIT)
+
+
+if __name__ == '__main__':
+    unittest.main()

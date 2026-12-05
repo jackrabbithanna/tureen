@@ -1,5 +1,6 @@
 """An embedding host is its type and address: collections, indexes, and chats keep both."""
 import copy
+import json
 import sqlite3
 import tempfile
 import threading
@@ -12,10 +13,12 @@ from gi.repository import Gdk, Gio, Gtk
 
 from legacy_schema import begin_index
 from provider_fixture import LIMITED, provider_patch
+import window_modes
 from src import database
 from src.app_context import AppContext
 from src.database import DatabaseManager, DatabaseUpgradeError
-from src.knowledge import DEFAULT_RAG, make_document, new_config, vector_blob
+from src.knowledge import DEFAULT_RAG, make_document, new_config
+from src.vectors import vector_blob
 from src.providers import Capabilities, OllamaProvider, RequestCancelled
 from src.providers.registry import PROVIDERS
 from src.widgets.knowledge_common import HostModels, IndexDialog, verification_notice
@@ -24,6 +27,7 @@ from src.widgets.source_views import SourcePicker
 from test_knowledge import TAG
 import test_ui
 from test_ui import pump_until
+from host_kit import with_engine
 
 URL = 'http://embed:11434'
 PRINT = {'name': 'embed-model', 'digest': 'fingerprint-one'}
@@ -89,6 +93,7 @@ class KnowledgeHostTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.context = AppContext(self.temp.name)
+        with_engine(self.context)
         self.storage, self.knowledge = self.context.storage, self.context.knowledge
         types = patch.dict(PROVIDERS, TYPES)
         types.start()
@@ -135,14 +140,13 @@ class KnowledgeHostTests(unittest.TestCase):
 
     def test_collection_is_built_and_searched_on_a_fingerprint_host(self):
         document, config = self.document(), new_config(PRINT['name'], PRINT['digest'])
-        done = []
         with provider_patch('list_models', side_effect=tags), provider_patch('embed', side_effect=vectors) as embed, \
                 provider_patch('embedding_context', return_value=None):
-            self.knowledge.create_collection('Guides', URL, PRINT['name'], config, document_ids=[document['id']],
-                                             callback=lambda id, error: done.append((id, error)), kind='fingerprint')
-            pump_until(lambda: done and self.knowledge.idle and self.storage.writer.idle, timeout=8)
+            job = self.knowledge.create_collection('Guides', URL, PRINT['name'], config, document_ids=[document['id']],
+                                                   kind='fingerprint')
+            pump_until(lambda: job['done'] and self.knowledge.idle and self.storage.writer.idle, timeout=8)
             collection = self.storage.db.knowledge.knowledge_collections()[0]
-            self.assertEqual(done, [(collection['id'], None)])
+            self.assertEqual((job['result'], job['error']), (collection['id'], None))
             self.assertEqual((collection['host'], collection['host_kind'], collection['ready']), (URL, 'fingerprint', 1))
             index = self.storage.db.knowledge.knowledge_indexes()[0]
             self.assertEqual((index['host'], index['host_kind'], index['status']), (URL, 'fingerprint', 'complete'))
@@ -225,7 +229,10 @@ class KnowledgeHostTests(unittest.TestCase):
             for host, busy in ((self.prints, True), (dict(self.prints, hostname=URL + '/'), True),
                                (self.context.connection(self.prints), True), (self.ollama, False), (self.limited, False)):
                 self.assertEqual(self.knowledge.busy(host, PRINT['name'] + ':latest'), busy)
-            reserve = lambda host: self.knowledge.reserve_model(host, PRINT['name'], lambda h, m: False)  # noqa: E731
+            reserve = lambda host: self.context.services.models.reserve(host, PRINT['name'])  # noqa: E731
+            # The registry's answer includes the job, under the job's own keys.
+            self.assertTrue(self.context.services.models.busy(self.prints, PRINT['name'] + ':latest'))
+            self.assertFalse(self.context.services.models.busy(self.ollama, PRINT['name']))
             self.assertFalse(reserve(self.prints))
             self.assertTrue(reserve(self.ollama))
             self.context.services.models.release(self.ollama, PRINT['name'])
@@ -233,6 +240,7 @@ class KnowledgeHostTests(unittest.TestCase):
             release.set()
             pump_until(lambda: waiting['done'] and self.storage.writer.idle)
         self.assertFalse(self.knowledge.busy(self.prints, PRINT['name']))
+        self.assertFalse(self.context.services.models.busy(self.prints, PRINT['name']))
 
     def test_changing_a_collections_model_stores_the_new_type(self):
         config = new_config(TAG['name'], TAG['digest'])
@@ -274,9 +282,9 @@ class HostKindMigrationTests(unittest.TestCase):
                 (id, name, config_id, host, model, chunk_size, overlap, created_at, updated_at)
                 VALUES ('old', 'Old', ?, ?, ?, 1600, 200, 0, 0)''', (config['id'], URL, TAG['name']))
             conn.execute("INSERT INTO knowledge_collection_documents VALUES ('old', ?, 'index')", (document['id'],))
+            conn.execute("INSERT INTO chats(id,title,created_at,updated_at,model,options) VALUES ('chat','Saved chat',0,0,'model',?)",
+                         (json.dumps({'knowledge': chosen}),))
             conn.commit()
-        old.chats.create_chat('chat', 'Saved chat', 0, 0, 'model')
-        old.chats.save_tool_state('chat', options={'knowledge': chosen})
         old.close()
         return document, chosen
 
@@ -290,19 +298,20 @@ class HostKindMigrationTests(unittest.TestCase):
             context = AppContext(temp)
             try:
                 db = context.storage.db
-                self.assertIn('.pre-v16-', db.backup_path)
+                self.assertIn('.pre-v25-', db.backup_path)
                 with sqlite3.connect(db.backup_path) as backup:
                     self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 12)
                     self.assertNotIn('host_kind', self.columns(backup, 'knowledge_collections'))
                     self.assertEqual(backup.execute('SELECT host FROM knowledge_indexes').fetchone()[0], URL)
+                    # The chat is in the backup only, its options as it saved them.
+                    saved = json.loads(backup.execute("SELECT options FROM chats WHERE id='chat'").fetchone()[0])['knowledge']
                 with db._get_conn() as conn:
-                    self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 16)
+                    self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 25)
                 collection, index = db.knowledge.knowledge_collections()[0], db.knowledge.knowledge_indexes()[0]
                 self.assertEqual((collection['host'], collection['host_kind'], collection['ready']), (URL, 'ollama', 1))
                 self.assertEqual((index['host'], index['host_kind'], index['status']), (URL, 'ollama', 'complete'))
                 self.assertEqual(db.knowledge.knowledge_vector('chunk'), vector_blob([1, 0]))
-                # The chat's options are not rewritten; a missing type reads as Ollama.
-                saved = db.chats.get_chat('chat')['options']['knowledge']
+                # The chat's options were not rewritten; a missing type reads as Ollama.
                 self.assertEqual(saved, chosen)
                 self.assertNotIn('host_kind', saved)
                 self.assertEqual(dict(copy.deepcopy(DEFAULT_RAG), **saved)['host_kind'], 'ollama')
@@ -384,6 +393,7 @@ class KnowledgeHostUITests(unittest.TestCase):
             dict(id=id + '-chunk', ordinal=0, start=0, end=5, vector=vector_blob([1, 0]))])
         knowledge.finish_knowledge_index(index['id'], 'complete')
         knowledge.prepare_collection_indexes(id)
+        self.context.directory.load()  # written straight to the store: no notice told the window
         return document, config
 
     def test_picker_lists_through_the_provider_and_selects_by_type_and_address(self):
@@ -395,7 +405,7 @@ class KnowledgeHostUITests(unittest.TestCase):
             # Every type that embeds is offered, by name; one that does not is left out.
             self.assertEqual([h['name'] for h in picker.hosts][-2:], ['Embedding host', 'Prints'])
             self.assertNotIn(self.limited['id'], [h['id'] for h in picker.hosts])
-            self.assertEqual((picker.host(), picker.kind(), picker.connection().host_id), (URL, 'fingerprint', self.prints['id']))
+            self.assertEqual((picker.host(), picker.kind(), picker.selected()['id']), (URL, 'fingerprint', self.prints['id']))
             self.assertEqual([m['name'] for m in picker.models], ['Alpha', 'zeta'])
             self.assertEqual(picker.model(), dict(name='zeta', digest='z'))
             self.assertEqual(models.call_count, 1)
@@ -404,7 +414,7 @@ class KnowledgeHostUITests(unittest.TestCase):
             self.assertEqual(picker.notice.get_text(), '')
             # A stored host without a type is the Ollama one at the address.
             for stored in (self.picker(URL, 'zeta'), self.picker(URL, 'zeta', kind='ollama')):
-                self.assertEqual((stored.kind(), stored.connection().host_id), ('ollama', self.ollama['id']))
+                self.assertEqual((stored.kind(), stored.selected()['id']), ('ollama', self.ollama['id']))
                 self.assertFalse(stored.verification.get_visible())
                 self.assertIn('Download one in Manage Models', stored.notice.get_text())
             # A type no host has selects nothing new, and the first host stays chosen.
@@ -423,10 +433,11 @@ class KnowledgeHostUITests(unittest.TestCase):
         with provider_patch('list_embedding_models', return_value=[]):
             self.assertIn('Load one there', self.picker(URL, kind='fingerprint').notice.get_text())
             self.assertIn('Download one in Manage Models', self.picker(URL).notice.get_text())
-        notice = HostModels._empty_notice
+            notice = self.picker(URL)._empty_notice
+        hosted, prints = {'provider': HostedProvider.kind}, {'provider': FingerprintProvider.kind}
         self.assertIn('Download one in Manage Models', notice(None))
-        self.assertIn('Try refreshing later', notice(HostedProvider(HostedProvider.fixed_url)))
-        self.assertEqual(len({notice(None), notice(HostedProvider(HostedProvider.fixed_url)), notice(FingerprintProvider(URL))}), 3)
+        self.assertIn('Try refreshing later', notice(hosted))
+        self.assertEqual(len({notice(None), notice(hosted), notice(prints)}), 3)
 
     def test_source_picker_follows_a_collections_type_and_keeps_it_in_the_chat_options(self):
         document, config = self.collection('prints', 'fingerprint')
@@ -445,7 +456,7 @@ class KnowledgeHostUITests(unittest.TestCase):
                 self.settle(picker.host_models)
                 current = picker.current_options()
                 self.assertEqual((current['host'], current['host_kind'], current['collection_ids']), (URL, kind, [id]))
-                self.assertEqual(picker.host_models.connection().host_id, host['id'])
+                self.assertEqual(picker.host_models.selected()['id'], host['id'])
                 snapshot = self.context.knowledge.retrieve(current, 'Alpha', Gio.Cancellable())
                 self.assertEqual(snapshot['collections'][0]['id'], id)
                 self.assertEqual(embed.call_args.args[0].host_id, host['id'])
@@ -487,9 +498,12 @@ class KnowledgeHostUITests(unittest.TestCase):
             self.settle(creator.host_models)
             self.assertEqual(creator.host_models.kind(), 'fingerprint')
             self.assertIn(UNVERIFIED, texts(creator.box))
-            with patch.object(self.context.knowledge, 'create_index') as create, patch.object(creator, 'close'):
+            with patch.object(self.context.engine, 'create_index', return_value={'jobId': 'j'}) as create, \
+                    patch.object(creator, 'close') as closed:
                 creator._start(lambda: None)
-            self.assertEqual((create.call_args.args[1], create.call_args.kwargs['kind']), (URL, 'fingerprint'))
+                pump_until(lambda: closed.called)
+            self.assertEqual((create.call_args.args[0]['host'], create.call_args.args[0]['hostKind']),
+                             (URL, 'fingerprint'))
             creator._closed()
             # Changing a collection's model stores the type of the host chosen.
             with patch.object(view, 'present_dialog') as present:
@@ -508,6 +522,14 @@ class KnowledgeHostUITests(unittest.TestCase):
             dialog._closed()
         saved = self.storage.db.knowledge.knowledge_collection('plain')
         self.assertEqual((saved['host'], saved['host_kind']), (URL, 'fingerprint'))
+
+
+# With no database connection (`window_modes`): the library's views reach it through the engine's calls alone.
+NO_DATABASE = {'KnowledgeHostUITests': (
+    'test_picker_lists_through_the_provider_and_selects_by_type_and_address',
+    'test_source_picker_follows_a_collections_type_and_keeps_it_in_the_chat_options')}
+NO_DATABASE_EXCLUDED: dict = {}
+window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)
 
 
 if __name__ == '__main__':

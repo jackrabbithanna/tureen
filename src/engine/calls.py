@@ -1,0 +1,346 @@
+"""The engine's calls as the socket serves them: `initialize`, with the versions and the Agent Card, and the table
+of every call the in-process engine has, each saying whether it writes.
+
+Each call is the engine's own public call, with its records unchanged, but for `SendMessage`, whose result is
+A2A's `SendMessageResponse` (the task under `task`) where the engine gives the bare task. A stream's items
+are the engine's items as notifications; its response, `{reason}`, says why it ended. A2A's calls the engine
+does not have answer with the error the specification gives them.
+"""
+import functools
+import logging
+import re
+import threading
+from typing import Any, Callable, Optional
+
+from . import events as ev
+from . import own
+from . import records as rec
+from .errors import (ExtendedAgentCardNotConfiguredError, ExtensionSupportRequiredError, InvalidParamsError,
+                     PushNotificationNotSupportedError, UnsupportedOperationError, VersionNotSupportedError)
+from .names import (A2A_VERSION, BRIDGE, BRIDGE_FORM, BRIDGE_FORMS, BRIDGE_MCP, CLIENT_KINDS, LIST_CHANGED, MCP,
+                    PROTOCOL_VERSION, SESSIONS_CHANGED)
+from ..mcp import server as mcp_server
+from .server import READ, WINDOW, WRITE, Caller, McpSide, Method, Methods, Service
+
+log = logging.getLogger(__name__)
+
+BINDING = 'https://github.com/jackrabbithanna/tureen/protocol/binding/unix-jsonrpc/v1'
+
+EVENT_NOTICE = ev.EVENT_NOTICE
+TASK_NOTICE = 'notifications/task/update'
+# The reason the engine closes a reader that fell behind (`feed.SLOW`; feed is not imported, for it needs GLib).
+SLOW = 'slow'
+# The reason it closes a reader whose function raised (`feed.ERROR`).
+ERROR = 'error'
+
+SKILLS = {
+    'chat': 'A chat turn with one model, with thinking, tools and knowledge sources',
+    'generate': 'A single response from one model, with no history',
+    'comparison': 'One prompt to two to four models side by side',
+    'conversation': 'Two models talking to each other in turns',
+    'decision': 'Questions answered about a text or an image, as structured data',
+    'image': 'An image generated from a prompt',
+    'agent': 'An agent working on a task with tools',
+    'recipe': 'A recipe run with its variables',
+    'tool': 'One tool called with its arguments',
+}
+MODES_IN = ['text/plain', 'image/png', 'image/jpeg', 'image/webp']
+MODES_OUT = ['text/plain', 'application/json', 'image/png']
+VERSION = re.compile(r'(\d+)\.(\d+)')
+
+
+def agent_card(kinds, address: str, version: str) -> dict:
+    """The smallest card A2A allows: one skill for each kind of run `kinds` names."""
+    card = {
+        'name': 'Tureen',
+        'description': "Tureen's engine: runs of local and remote models, followed as AG-UI events",
+        'supportedInterfaces': [{'url': address, 'protocolBinding': BINDING, 'protocolVersion': A2A_VERSION}],
+        'version': version,
+        'capabilities': {'streaming': True, 'pushNotifications': False, 'extendedAgentCard': False,
+                         'extensions': [{'uri': rec.EXT, 'description': "Tureen's request records and calls",
+                                         'required': True}]},
+        'defaultInputModes': MODES_IN,
+        'defaultOutputModes': MODES_OUT,
+        'skills': [{'id': kind, 'name': kind, 'description': SKILLS.get(kind, kind), 'tags': [kind]}
+                   for kind in kinds],
+    }
+    return rec.check('AgentCard', card)
+
+
+def _version(text) -> Optional[tuple]:
+    if not isinstance(text, str):
+        return None
+    found = VERSION.fullmatch(text)
+    return (int(found.group(1)), int(found.group(2))) if found else None
+
+
+def _major(text: str) -> int:
+    return int(text.split('.')[0])
+
+
+def _refused_version(name: str, given, served: str, data: dict):
+    return VersionNotSupportedError(f'{name} {given!r} is not served; this daemon speaks {served}', data)
+
+
+def check_versions(params: dict) -> None:
+    """Refuse another major version of A2A or AG-UI, or another version of this binding; serve a newer minor.
+
+    Checked before anything else in `initialize`, so that a client of another version always learns this
+    daemon's, in the error's data, whatever else it sends. A version that cannot be read as Major.Minor is
+    refused as another version: nothing shows the client speaks one that is served.
+    """
+    if params.get('protocolVersion') != PROTOCOL_VERSION:
+        raise _refused_version('Version of the binding', params.get('protocolVersion'), PROTOCOL_VERSION,
+                               {'protocolVersion': PROTOCOL_VERSION})
+    service = params.get('serviceParameters', {})
+    if not isinstance(service, dict) or not all(isinstance(value, str) for value in service.values()):
+        raise InvalidParamsError('serviceParameters holds strings', {'path': ['serviceParameters']})
+    # A2A: a client that names no version speaks 0.3.
+    given = service.get('A2A-Version', '0.3')
+    a2a = _version(given)
+    if a2a is None or a2a[0] != _major(A2A_VERSION):
+        raise _refused_version('A2A', given, A2A_VERSION, {'A2A-Version': A2A_VERSION})
+    ag_ui = params.get('agUiProtocolVersion')
+    if ag_ui is not None:
+        found = _version(ag_ui)
+        if found is None or found[0] != _major(ev.PROTOCOL_VERSION):
+            raise _refused_version('AG-UI', ag_ui, ev.PROTOCOL_VERSION, {'agUiProtocolVersion': ev.PROTOCOL_VERSION})
+
+
+def check_extensions(params: dict) -> None:
+    """A2A: a client that does not declare an extension the card marks required is refused."""
+    service = params.get('serviceParameters', {})
+    extensions = [uri.strip() for uri in service.get('A2A-Extensions', '').split(',')]
+    if rec.EXT not in extensions:
+        raise ExtensionSupportRequiredError(f'The extension {rec.EXT} is required', {'uri': rec.EXT})
+
+
+def _client(params: dict) -> dict:
+    info = params.get('clientInfo')
+    if not isinstance(info, dict) or set(info) - {'name', 'version', 'kind'}:
+        raise InvalidParamsError('clientInfo has name, version and kind', {'path': ['clientInfo']})
+    for key in ('name', 'version'):
+        if not isinstance(info.get(key), str) or not info[key]:
+            raise InvalidParamsError(f'clientInfo.{key} is a string', {'path': ['clientInfo', key]})
+    if info.get('kind') == MCP:
+        raise InvalidParamsError('clientInfo.kind: an MCP client does not use the engine\'s handshake; it connects '
+                                 'through tureen mcp, and the daemon gives that connection the mcp profile itself',
+                                 {'path': ['clientInfo', 'kind']})
+    if info.get('kind') not in CLIENT_KINDS:
+        raise InvalidParamsError(f'clientInfo.kind is one of {", ".join(CLIENT_KINDS)}',
+                                 {'path': ['clientInfo', 'kind']})
+    return info
+
+
+def _unsupported(error) -> Callable:
+    def call(_caller, _params):
+        raise error
+    return call
+
+
+def _stream(engine, subscribe, notice) -> Callable:
+    def call(_caller, params, stream):
+        def closed(record):
+            if record['reason'] == SLOW:
+                stream.drop(SLOW)
+            else:
+                stream.end({'reason': record['reason']})
+        def replayed(count):
+            stream.opened['replayed'] = count  # sent in the opened notice: a client counts only what follows
+        subscription = subscribe(params, lambda item: stream.notify(notice, item), closed,
+                                 request_id=stream.request_id, replayed=replayed)
+        return lambda: engine.unsubscribe(subscription)
+    return call
+
+
+# Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, outside
+# MCP servers and knowledge, by class
+# (engine-protocol.md, "The calls, written out").
+OWN_ACCESS = {
+    'sessions/get': READ, 'sessions/overview': READ, 'sessions/list': READ, 'sessions/search': READ,
+    # A session's own settings are a window's to change for any session, a command's for a command's session alone
+    # (`sessions.settings_refusal`): the call is told who asks, as the session's role and allowed-model calls are.
+    'sessions/context': READ, 'sessions/export': WRITE, 'sessions/update': WRITE, 'sessions/deleteAll': WINDOW,
+    'drafts/list': READ, 'drafts/get': READ, 'drafts/save': WRITE, 'drafts/delete': WRITE,
+    'artifacts/read': READ, 'artifacts/write': WRITE,
+    'hosts/list': READ, 'hosts/get': READ, 'hosts/address': WINDOW, 'hosts/test': READ, 'hosts/add': WINDOW,
+    'hosts/update': WINDOW, 'hosts/delete': WINDOW,
+    'models/list': READ, 'models/get': READ, 'models/resolve': READ, 'models/running': READ, 'models/unload': WRITE,
+    'models/pull': WRITE, 'models/delete': WINDOW,
+    'jobs/list': READ, 'jobs/get': READ, 'jobs/cancel': WRITE,
+    'settings/get': READ, 'settings/set': WINDOW, 'settings/clear': WINDOW, 'rules/list': READ, 'rules/delete': WINDOW,
+    'tools/list': READ,
+    # A value for every session is the window's alone; a session's own is any writer's (`engine.roles`).
+    'roles/list': READ, 'roles/set': WRITE, 'roles/clear': WRITE, 'allowedModels/list': READ,
+    'allowedModels/set': WRITE,
+    # A command the agent started may read and check recipes, as it may read sessions; storing one writes.
+    'recipes/list': READ, 'recipes/get': READ, 'recipes/check': READ, 'recipes/put': WRITE, 'recipes/delete': WRITE,
+    'recipes/import': WRITE,
+    # Outside MCP servers: anyone may read the list; only the window may change it, as it does hosts.
+    'servers/list': READ, 'servers/get': READ, 'servers/add': WINDOW, 'servers/update': WINDOW,
+    'servers/remove': WINDOW, 'servers/accept': WINDOW, 'servers/setTool': WINDOW,
+    # A test starts the program it is given; a server's log may hold what it was given: the window's alone too.
+    'servers/test': WINDOW, 'servers/log': WINDOW,
+    'collections/list': READ, 'collections/get': READ, 'collections/create': WRITE, 'collections/update': WRITE,
+    'collections/build': WRITE, 'collections/remove': WRITE, 'collections/delete': WRITE,
+    'collections/search': READ, 'collections/check': READ, 'collections/cancelSearch': READ,
+    'documents/list': READ, 'documents/get': READ, 'documents/update': WRITE, 'documents/delete': WRITE,
+    'documents/media': READ, 'documents/extract': WRITE, 'documents/fetch': WINDOW, 'documents/preview': READ,
+    'documents/import': WRITE, 'documents/saveWeb': WRITE, 'documents/discard': WRITE,
+    'indexes/list': READ, 'indexes/create': WRITE, 'indexes/build': WRITE, 'indexes/delete': WRITE,
+    'indexes/chunks': READ, 'indexes/chunkIds': READ, 'indexes/vector': READ, 'indexes/check': READ,
+    'notices/get': WINDOW, 'notices/settle': WINDOW, 'storage/retry': WINDOW}
+
+
+def _own(engine, name) -> Callable:
+    call = getattr(engine, name)
+    return lambda _caller, params: call(params)
+
+
+def own_methods(engine) -> list:
+    """Tureen's own calls: each is the engine's call of `own.CALLS`."""
+    owned = {'artifacts/write': engine._write_artifact, 'documents/extract': engine._extract,
+             'documents/fetch': engine._fetch, 'documents/preview': engine._read_preview,
+             'documents/media': engine._document_media, 'documents/discard': engine._discard_preview,
+             'documents/import': engine._import, 'documents/saveWeb': engine._save_web,
+             'collections/search': engine._search, 'indexes/check': engine._check,
+             'collections/cancelSearch': engine._cancel_search, 'sessions/update': engine.update_session,
+             'roles/set': engine.set_role,
+             'roles/clear': engine.clear_role, 'allowedModels/set': engine.set_allowed_models,
+             'recipes/check': engine.check_recipe, 'recipes/put': engine.put_recipe,
+             'recipes/import': engine.import_recipe}
+    made = [Method(method, OWN_ACCESS[method], _own(engine, name)) for method, name in own.CALLS.items()
+            if method not in owned]
+    # An upload, a preview and a named search are their connection's: only it may use them, and they are dropped
+    # when it closes (`EngineService.attached`). A role's binding and the allowed models for every session are the
+    # window's to set, a session's own (and its settings) a window's or, for a command's session, a command's: the
+    # call is told who asks. A recipe is checked for the profile
+    # its run would have from the caller.
+    return made + [Method(method, OWN_ACCESS[method], lambda caller, params, call=call: call(params, caller))
+                   for method, call in owned.items()]
+
+
+def engine_methods(engine, holder_of: Callable = lambda caller: None) -> list:
+    """Every call the in-process engine has, and A2A's others answered as the specification says. `holder_of(caller)`
+    is the connection's holder (`Engine.holder`): the starter of its runs, and of the sessions it asks not to keep;
+    None for a marked one."""
+    no_push = PushNotificationNotSupportedError('Push notifications are not supported')
+    return [
+        Method('SendMessage', WRITE,
+               lambda caller, params: {'task': engine.send(params, caller.profile, holder_of(caller))}),
+        Method('GetTask', READ, lambda _caller, params: engine.get_task(params)),
+        Method('ListTasks', READ, lambda _caller, params: engine.list_tasks(params)),
+        Method('CancelTask', WRITE, lambda _caller, params: engine.cancel_task(params)),
+        Method('SubscribeToTask', READ, _stream(engine, engine.subscribe_task, TASK_NOTICE), stream=True),
+        Method('events/subscribe', READ, _stream(engine, engine.subscribe_events, EVENT_NOTICE), stream=True),
+        Method('runs/pause', WRITE, lambda _caller, params: engine.pause(params)),
+        Method('runs/stopSubagent', WRITE, lambda _caller, params: engine.stop_subagent(params)),
+        Method('runs/get', READ, lambda _caller, params: engine.get_run(params)),
+        Method('events/read', READ, lambda _caller, params: engine.read_events(params)),
+        Method('sessions/read', READ, lambda _caller, params: engine.read_session(params)),
+        Method('sessions/delete', WRITE, lambda _caller, params: engine.delete_session(params)),
+        Method('SendStreamingMessage', WRITE,
+               _unsupported(UnsupportedOperationError('Send the message, then subscribe to the task'))),
+        Method('CreateTaskPushNotificationConfig', WRITE, _unsupported(no_push)),
+        Method('GetTaskPushNotificationConfig', READ, _unsupported(no_push)),
+        Method('ListTaskPushNotificationConfigs', READ, _unsupported(no_push)),
+        Method('DeleteTaskPushNotificationConfig', WRITE, _unsupported(no_push)),
+        Method('GetExtendedAgentCard', READ, _unsupported(
+            ExtendedAgentCardNotConfiguredError('There is no extended card: the card comes with initialize'))),
+    ]
+
+
+def _change(caller: Caller, notify, item: dict):
+    """A change told to a connection: a write the store could not make only to one that may write."""
+    if item['method'] != own.STORAGE_FAILED or not caller.marked:
+        notify(item['method'], item['params'])
+
+
+class EngineService(Service):
+    """The engine behind a socket: its calls, Tureen's own, and `notifications/tasks/list_changed` and
+    `notifications/sessions/list_changed` to every connection. A connection that may write has a holder
+    (`Engine.holder`): it starts runs, answers the ones it started, counts as attached while open, and, for a
+    command, holds the sessions its runs make that are not kept, each deleted once its run has ended and the
+    connection has closed."""
+
+    def __init__(self, engine, address: str, version: str):
+        self.engine = engine
+        self._holders: dict = {}  # id(caller) -> (caller, Holder), while the command's connection is open
+        self._holders_lock = threading.Lock()
+        self.methods = Methods(engine_methods(engine, self._holder_of) + own_methods(engine))
+        self.card = agent_card([name for name in rec.KINDS if engine.kind(name) is not None], address, version)
+        self.version = version
+        # The MCP server's second-form sessions, one for each client name, shared by every bridged connection.
+        self.mcp_sessions = mcp_server.Sessions()
+
+    def initialize(self, params: Any, marked: bool, pid: int) -> tuple:
+        if not isinstance(params, dict):
+            raise InvalidParamsError('The params are a JSON object')
+        check_versions(params)
+        unknown = set(params) - {'protocolVersion', 'clientInfo', 'serviceParameters', 'agUiProtocolVersion'}
+        if unknown:
+            raise InvalidParamsError(f'No field {sorted(unknown)[0]!r}', {'path': [sorted(unknown)[0]]})
+        check_extensions(params)
+        info = _client(params)
+        caller = Caller(info['kind'], CLIENT_KINDS[info['kind']], marked, pid, info['name'], info['version'])
+        result = {'protocolVersion': PROTOCOL_VERSION,
+                  'serverInfo': {'name': 'tureen', 'version': self.version},
+                  'serviceParameters': {'A2A-Version': A2A_VERSION, 'A2A-Extensions': rec.EXT},
+                  'agUiProtocolVersion': ev.PROTOCOL_VERSION,
+                  'agentCard': self.card}
+        return caller, result
+
+    def bridge(self, opening: dict, marked: bool, pid: int) -> tuple:
+        """`tureen mcp`'s opening (`names.BRIDGE`): a caller of kind and profile `mcp`, which the daemon gives here
+        and no client can claim (`_client`). No engine call is served to it and no notice is sent; its lines go to the
+        service's MCP side (`Service.mcp`). Nothing to end."""
+        if opening.get(BRIDGE) != BRIDGE_MCP or opening.get(BRIDGE_FORM) not in BRIDGE_FORMS:
+            raise InvalidParamsError(f'No bridge {opening.get(BRIDGE)!r} of form {opening.get(BRIDGE_FORM)!r} is served')
+        version = opening.get('version')
+        if not isinstance(version, str) or not version:
+            raise InvalidParamsError('The bridge names its version')
+        caller = Caller(MCP, MCP, marked, pid, 'tureen mcp', version)
+        return caller, {BRIDGE_FORM: opening[BRIDGE_FORM], 'version': self.version}, None
+
+    def mcp(self, caller: Caller, send) -> McpSide:
+        """The MCP server for a bridged connection (`mcp.server`), given this engine and the second form's sessions
+        by client name, which every connection shares."""
+        return mcp_server.Connection(self.engine, caller, send, self.version, self.mcp_sessions)
+
+    def _holder_of(self, caller: Caller):
+        with self._holders_lock:
+            found = self._holders.get(id(caller))
+        return found[1] if found is not None and found[0] is caller else None
+
+    def attached(self, caller: Caller, notify, close) -> Optional[Callable[[], None]]:
+        def closed(record):
+            # A connection that missed notices cannot know what changed: it is closed, and opens again.
+            if record['reason'] in (SLOW, ERROR):
+                close(record['reason'])
+        try:
+            listener = self.engine.listen(lambda item: notify(LIST_CHANGED, item), closed)
+            sessions = self.engine.listen_sessions(lambda item: notify(SESSIONS_CHANGED, item), closed)
+            changes = self.engine.listen_changes(functools.partial(_change, caller, notify), closed)
+        except UnsupportedOperationError:
+            return None  # the engine has stopped: there is nothing to be told of
+        # A connection that may write is known to the engine as a holder: who starts a run and may answer it beside
+        # a window, who is attached to be asked, and a command's sessions not kept. A marked one may only read.
+        holder = None if caller.marked else self.engine.holder(caller.kind)
+        if holder is not None:
+            with self._holders_lock:
+                self._holders[id(caller)] = (caller, holder)
+
+        def detach():
+            if holder is not None:
+                with self._holders_lock:
+                    self._holders.pop(id(caller), None)
+                # The runs it started and the sessions it asked not to keep, whose runs have ended; and the questions
+                # nobody can now be told of.
+                self.engine.let_go(holder)
+            self.engine.unsubscribe(listener)
+            self.engine.unsubscribe(sessions)
+            self.engine.unsubscribe(changes)
+            self.engine._sweep_uploads(owner=caller)  # what this connection was uploading
+            self.engine._sweep_previews(owner=caller)  # and holding for review
+            self.engine._cancel_searches(owner=caller)  # and searching
+        return detach

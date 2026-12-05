@@ -12,6 +12,7 @@ from src.providers.openai import fingerprint
 from src.providers.vercel import URL, VercelProvider, thinking_levels
 from test_lmstudio import SCHEMA, HostFixture, KeyChecks, Loopback
 from test_openai import USER, Handler, vectors
+from host_kit import host_types
 
 QWEN, LIGHTNING, BEAM = 'alibaba/qwen3.7-flash', 'nvidia/nemotron-3.5-lightning-free', 'reflection/beam-free'
 GLYPH, LING, NEMO = 'stealth/glyph-cluster', 'inclusionai/ling-3.0-flash', 'mistral/mistral-nemo'
@@ -260,7 +261,7 @@ class DeclarationTests(unittest.TestCase):
 
     @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
     def test_host_editor_fixes_the_address_and_demands_a_key(self):
-        dialog = HostEditDialog()
+        dialog = HostEditDialog(host_types())
         model = dialog.provider_dropdown.get_model()
         index = list(PROVIDERS).index('vercel')
         self.assertEqual(model.get_string(index), 'Vercel AI Gateway')
