@@ -8638,6 +8638,10 @@ msgstr "{field}: توجد وصفة أخرى باسم {name}."
 msgid "This server was removed."
 msgstr "أُزيل هذا الخادم."
 
+#: src/engine/folders.py
+msgid "This folder is no longer granted."
+msgstr "لم يعد هذا المجلد ممنوحًا."
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "لا يبدأ خوادم MCP إلا خدمة Tureen الخلفية؛ لم يُبدأ هذا الخادم."
@@ -8729,6 +8733,38 @@ msgstr "كل وسيط نص."
 #: src/mcp_servers.py
 msgid "The working folder is a full path, beginning with /."
 msgstr "مجلد العمل مسار كامل يبدأ بـ /."
+
+#: src/agent_folders.py
+msgid "A folder is a full path, beginning with /."
+msgstr "المجلد مسار كامل يبدأ بـ /."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "There is no folder at {path}."
+msgstr "لا يوجد مجلد في {path}."
+
+#: src/agent_folders.py
+msgid "The whole file system cannot be granted; choose a folder inside it."
+msgstr "لا يمكن منح نظام الملفات كله؛ اختر مجلدًا داخله."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
+msgstr "يحتوي {path} على بيانات Tureen أو إعداداته الخاصة، ولا يجوز لوكيل الوصول إليها."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds your whole home folder, so an agent could reach every file of yours. Confirm it to grant it all the same."
+msgstr "يحتوي {path} على مجلد المنزل كاملًا، فيمكن لوكيل الوصول إلى كل ملف من ملفاتك. أكّد ذلك لمنحه رغم ذلك."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} is already granted."
+msgstr "{path} ممنوح بالفعل."
+
+#: src/agent_folders.py
+msgid "The trust level is one of read_only, ask and trusted."
+msgstr "مستوى الثقة واحد من read_only و ask و trusted."
 
 #: src/mcp_servers.py
 msgid "The trust level is one of ask, ask_writes and never_ask."

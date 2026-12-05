@@ -440,10 +440,10 @@ class AgentKind(RunKind):
             raise rec.InvalidRequest('tools: a tool is named more than once', ('tools',))
 
     def fill(self, record, session):
-        """The run's preset, tools, system prompt and thinking, fixed as it starts: the request's; else, in an
-        agent's session of the same preset, the session's settings' (`presets.requested`); else the preset's, its
+        """The run's preset, tools, system prompt, thinking and folders, fixed as it starts: the request's; else, in
+        an agent's session of the same preset, the session's settings' (`presets.requested`); else the preset's, its
         default tools (the system prompt is then left out, and the preset's setting is read from the run's settings),
-        and thinking off."""
+        thinking off, and no folder. The folders are taken together: a request that names one names the run's."""
         given = presets.requested(session['settings']) if session is not None and session['kind'] == KIND else {}
         name = record.get('preset') or given.get('preset') or presets.CONDUCTOR
         if given.get('preset', presets.CONDUCTOR) != name:
@@ -456,6 +456,8 @@ class AgentKind(RunKind):
             filled['system'] = given['system']
         if 'thinking' not in filled:
             filled['thinking'] = given.get('thinking', False)  # off unless the request or the session says
+        if 'folder' not in filled and 'allowedFolders' not in filled:  # the folders go together
+            filled.update({field: given[field] for field in ('folder', 'allowedFolders') if field in given})
         return filled
 
     def refuse(self, record, settings):

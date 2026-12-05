@@ -8510,6 +8510,10 @@ msgstr "{field}: 別のレシピの名前が {name} です。"
 msgid "This server was removed."
 msgstr "このサーバーは削除されました。"
 
+#: src/engine/folders.py
+msgid "This folder is no longer granted."
+msgstr "このフォルダーはもう許可されていません。"
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "MCP サーバーを起動するのは Tureen のバックグラウンドサービスだけです。このサーバーは起動されませんでした。"
@@ -8601,6 +8605,38 @@ msgstr "各引数はテキストです。"
 #: src/mcp_servers.py
 msgid "The working folder is a full path, beginning with /."
 msgstr "作業フォルダーは / で始まる完全なパスです。"
+
+#: src/agent_folders.py
+msgid "A folder is a full path, beginning with /."
+msgstr "フォルダーは / で始まる完全なパスです。"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "There is no folder at {path}."
+msgstr "{path} にフォルダーはありません。"
+
+#: src/agent_folders.py
+msgid "The whole file system cannot be granted; choose a folder inside it."
+msgstr "ファイルシステム全体は許可できません。その中のフォルダーを選んでください。"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
+msgstr "{path} には Tureen 自身のデータまたは設定があり、エージェントはそこに届いてはいけません。"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds your whole home folder, so an agent could reach every file of yours. Confirm it to grant it all the same."
+msgstr "{path} にはホームフォルダー全体が含まれるため、エージェントがあなたのすべてのファイルに届く可能性があります。それでも許可するには確認してください。"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} is already granted."
+msgstr "{path} はすでに許可されています。"
+
+#: src/agent_folders.py
+msgid "The trust level is one of read_only, ask and trusted."
+msgstr "信頼レベルは read_only、ask、trusted のいずれかです。"
 
 #: src/mcp_servers.py
 msgid "The trust level is one of ask, ask_writes and never_ask."

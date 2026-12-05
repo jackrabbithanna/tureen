@@ -8743,6 +8743,10 @@ msgstr "{field}: μια άλλη συνταγή ονομάζεται {name}."
 msgid "This server was removed."
 msgstr "Αυτός ο διακομιστής αφαιρέθηκε."
 
+#: src/engine/folders.py
+msgid "This folder is no longer granted."
+msgstr "Αυτός ο φάκελος δεν είναι πλέον παραχωρημένος."
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "Μόνο η υπηρεσία παρασκηνίου του Tureen ξεκινά διακομιστές MCP· αυτός δεν ξεκίνησε."
@@ -8834,6 +8838,38 @@ msgstr "Κάθε όρισμα είναι κείμενο."
 #: src/mcp_servers.py
 msgid "The working folder is a full path, beginning with /."
 msgstr "Ο φάκελος εργασίας είναι πλήρης διαδρομή, που αρχίζει με /."
+
+#: src/agent_folders.py
+msgid "A folder is a full path, beginning with /."
+msgstr "Ένας φάκελος είναι πλήρης διαδρομή, που αρχίζει με /."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "There is no folder at {path}."
+msgstr "Δεν υπάρχει φάκελος στο {path}."
+
+#: src/agent_folders.py
+msgid "The whole file system cannot be granted; choose a folder inside it."
+msgstr "Δεν μπορεί να παραχωρηθεί ολόκληρο το σύστημα αρχείων· επιλέξτε έναν φάκελο μέσα του."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
+msgstr "Το {path} περιέχει τα δεδομένα ή τις ρυθμίσεις του ίδιου του Tureen, στα οποία ένας πράκτορας δεν επιτρέπεται να φτάσει."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds your whole home folder, so an agent could reach every file of yours. Confirm it to grant it all the same."
+msgstr "Το {path} περιέχει ολόκληρο τον προσωπικό σας φάκελο, οπότε ένας πράκτορας θα μπορούσε να φτάσει σε κάθε αρχείο σας. Επιβεβαιώστε το για να τον παραχωρήσετε παρ’ όλα αυτά."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} is already granted."
+msgstr "Το {path} έχει ήδη παραχωρηθεί."
+
+#: src/agent_folders.py
+msgid "The trust level is one of read_only, ask and trusted."
+msgstr "Το επίπεδο εμπιστοσύνης είναι read_only, ask ή trusted."
 
 #: src/mcp_servers.py
 msgid "The trust level is one of ask, ask_writes and never_ask."

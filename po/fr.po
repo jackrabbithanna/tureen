@@ -8751,6 +8751,10 @@ msgstr "{field} : une autre recette s’appelle {name}."
 msgid "This server was removed."
 msgstr "Ce serveur a été supprimé."
 
+#: src/engine/folders.py
+msgid "This folder is no longer granted."
+msgstr "Ce dossier n’est plus accordé."
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "Seul le service d’arrière-plan de Tureen démarre des serveurs MCP ; celui-ci n’a pas été démarré."
@@ -8842,6 +8846,38 @@ msgstr "Chaque argument est du texte."
 #: src/mcp_servers.py
 msgid "The working folder is a full path, beginning with /."
 msgstr "Le dossier de travail est un chemin complet, qui commence par /."
+
+#: src/agent_folders.py
+msgid "A folder is a full path, beginning with /."
+msgstr "Un dossier est un chemin complet, qui commence par /."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "There is no folder at {path}."
+msgstr "Il n’y a aucun dossier à {path}."
+
+#: src/agent_folders.py
+msgid "The whole file system cannot be granted; choose a folder inside it."
+msgstr "Le système de fichiers entier ne peut pas être accordé ; choisissez un dossier à l’intérieur."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
+msgstr "{path} contient les données ou les paramètres propres à Tureen, qu’un agent ne doit pas atteindre."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds your whole home folder, so an agent could reach every file of yours. Confirm it to grant it all the same."
+msgstr "{path} contient tout votre dossier personnel : un agent pourrait atteindre chacun de vos fichiers. Confirmez-le pour l’accorder malgré tout."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} is already granted."
+msgstr "{path} est déjà accordé."
+
+#: src/agent_folders.py
+msgid "The trust level is one of read_only, ask and trusted."
+msgstr "Le niveau de confiance est read_only, ask ou trusted."
 
 #: src/mcp_servers.py
 msgid "The trust level is one of ask, ask_writes and never_ask."

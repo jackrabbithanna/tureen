@@ -8667,6 +8667,10 @@ msgstr "{field}: başka bir tarifin adı {name}."
 msgid "This server was removed."
 msgstr "Bu sunucu kaldırıldı."
 
+#: src/engine/folders.py
+msgid "This folder is no longer granted."
+msgstr "Bu klasöre artık izin verilmiyor."
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "MCP sunucularını yalnızca Tureen’in arka plan hizmeti başlatır; bu sunucu başlatılmadı."
@@ -8758,6 +8762,38 @@ msgstr "Her argüman metindir."
 #: src/mcp_servers.py
 msgid "The working folder is a full path, beginning with /."
 msgstr "Çalışma klasörü / ile başlayan tam bir yoldur."
+
+#: src/agent_folders.py
+msgid "A folder is a full path, beginning with /."
+msgstr "Klasör / ile başlayan tam bir yoldur."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "There is no folder at {path}."
+msgstr "{path} konumunda klasör yok."
+
+#: src/agent_folders.py
+msgid "The whole file system cannot be granted; choose a folder inside it."
+msgstr "Dosya sisteminin tamamına izin verilemez; içinde bir klasör seçin."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
+msgstr "{path}, Tureen’in kendi verilerini ya da ayarlarını içerir; bir ajan bunlara ulaşamaz."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds your whole home folder, so an agent could reach every file of yours. Confirm it to grant it all the same."
+msgstr "{path}, ev klasörünüzün tamamını içerir; bu yüzden bir ajan dosyalarınızın her birine ulaşabilir. Yine de izin vermek için onaylayın."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} is already granted."
+msgstr "{path} için zaten izin verilmiş."
+
+#: src/agent_folders.py
+msgid "The trust level is one of read_only, ask and trusted."
+msgstr "Güven düzeyi read_only, ask ya da trusted değerlerinden biridir."
 
 #: src/mcp_servers.py
 msgid "The trust level is one of ask, ask_writes and never_ask."

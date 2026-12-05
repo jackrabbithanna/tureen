@@ -2,6 +2,8 @@
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional, Union
 
+from .paths import Folders
+
 # The risk classes: what a call may do. A tool gives one for each call, and the policy asks by class.
 READ = 'read'
 WRITE = 'write'
@@ -128,7 +130,11 @@ class ToolContext:
 
     `progress(params)`, given to `run` alone, tells the run how far the call has come: `progress`, a number, with
     `total` and `message` where they are known (MCP's progress notice, as an outside server sends it). It may be
-    called from any thread, and as often as the tool likes: what reaches the run's log is thinned."""
+    called from any thread, and as often as the tool likes: what reaches the run's log is thinned.
+
+    `folders` are the run's folders (`paths.Folders`): its working folder, the granted folders it may reach with their
+    trust levels, and Tureen's own folders; `folders.where(path)` says where a path lies. The executor fills it from
+    the run's request (`folder`, `allowedFolders`) and the granted folders (`agent_folders`)."""
     profile: Optional[str] = None
     session_id: Optional[str] = None
     run_id: Optional[str] = None
@@ -142,6 +148,7 @@ class ToolContext:
     risk: Optional[Risk] = None  # the risk the policy checked for this call, handed to `run`
     shared: Optional[dict] = None  # what the confirms of one reply's calls share
     progress: Optional[Callable[[dict], None]] = None  # how far the call has come, handed to `run`
+    folders: Optional[Folders] = None  # the run's working folder and the folders it may reach
 
 
 class Tool:

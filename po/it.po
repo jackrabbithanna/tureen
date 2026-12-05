@@ -8714,6 +8714,10 @@ msgstr "{field}: un’altra ricetta si chiama {name}."
 msgid "This server was removed."
 msgstr "Questo server è stato rimosso."
 
+#: src/engine/folders.py
+msgid "This folder is no longer granted."
+msgstr "Questa cartella non è più concessa."
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "Solo il servizio in background di Tureen avvia server MCP; questo non è stato avviato."
@@ -8805,6 +8809,38 @@ msgstr "Ogni argomento è testo."
 #: src/mcp_servers.py
 msgid "The working folder is a full path, beginning with /."
 msgstr "La cartella di lavoro è un percorso completo, che inizia con /."
+
+#: src/agent_folders.py
+msgid "A folder is a full path, beginning with /."
+msgstr "Una cartella è un percorso completo, che inizia con /."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "There is no folder at {path}."
+msgstr "Non c’è nessuna cartella in {path}."
+
+#: src/agent_folders.py
+msgid "The whole file system cannot be granted; choose a folder inside it."
+msgstr "Non si può concedere l’intero file system; scegli una cartella al suo interno."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
+msgstr "{path} contiene i dati o le impostazioni di Tureen stesso, che un agente non può raggiungere."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds your whole home folder, so an agent could reach every file of yours. Confirm it to grant it all the same."
+msgstr "{path} contiene tutta la tua cartella home, quindi un agente potrebbe raggiungere ogni tuo file. Confermalo per concederla comunque."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} is already granted."
+msgstr "{path} è già concessa."
+
+#: src/agent_folders.py
+msgid "The trust level is one of read_only, ask and trusted."
+msgstr "Il livello di fiducia è read_only, ask o trusted."
 
 #: src/mcp_servers.py
 msgid "The trust level is one of ask, ask_writes and never_ask."

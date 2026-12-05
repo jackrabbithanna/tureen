@@ -8648,6 +8648,10 @@ msgstr "{field}: एक अन्य रेसिपी का नाम {name} 
 msgid "This server was removed."
 msgstr "यह सर्वर हटा दिया गया।"
 
+#: src/engine/folders.py
+msgid "This folder is no longer granted."
+msgstr "यह फ़ोल्डर अब दिया हुआ नहीं है।"
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "केवल Tureen की पृष्ठभूमि सेवा MCP सर्वर शुरू करती है; यह सर्वर शुरू नहीं किया गया।"
@@ -8739,6 +8743,38 @@ msgstr "हर आर्ग्युमेंट पाठ है।"
 #: src/mcp_servers.py
 msgid "The working folder is a full path, beginning with /."
 msgstr "कार्य फ़ोल्डर / से शुरू होने वाला पूरा पथ है।"
+
+#: src/agent_folders.py
+msgid "A folder is a full path, beginning with /."
+msgstr "फ़ोल्डर / से शुरू होने वाला पूरा पथ है।"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "There is no folder at {path}."
+msgstr "{path} पर कोई फ़ोल्डर नहीं है।"
+
+#: src/agent_folders.py
+msgid "The whole file system cannot be granted; choose a folder inside it."
+msgstr "पूरा फ़ाइल सिस्टम नहीं दिया जा सकता; उसके भीतर का कोई फ़ोल्डर चुनें।"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
+msgstr "{path} में Tureen का अपना डेटा या सेटिंग्स हैं, जिन तक कोई एजेंट नहीं पहुँच सकता।"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds your whole home folder, so an agent could reach every file of yours. Confirm it to grant it all the same."
+msgstr "{path} में आपका पूरा होम फ़ोल्डर है, इसलिए कोई एजेंट आपकी हर फ़ाइल तक पहुँच सकता है। फिर भी देने के लिए इसकी पुष्टि करें।"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} is already granted."
+msgstr "{path} पहले से दिया जा चुका है।"
+
+#: src/agent_folders.py
+msgid "The trust level is one of read_only, ask and trusted."
+msgstr "भरोसे का स्तर read_only, ask या trusted में से एक है।"
 
 #: src/mcp_servers.py
 msgid "The trust level is one of ask, ask_writes and never_ask."

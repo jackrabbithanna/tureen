@@ -8720,6 +8720,10 @@ msgstr "{field}: otra receta se llama {name}."
 msgid "This server was removed."
 msgstr "Este servidor se ha eliminado."
 
+#: src/engine/folders.py
+msgid "This folder is no longer granted."
+msgstr "Esta carpeta ya no está concedida."
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "Solo el servicio en segundo plano de Tureen inicia servidores MCP; este no se inició."
@@ -8811,6 +8815,38 @@ msgstr "Cada argumento es texto."
 #: src/mcp_servers.py
 msgid "The working folder is a full path, beginning with /."
 msgstr "La carpeta de trabajo es una ruta completa, que empieza por /."
+
+#: src/agent_folders.py
+msgid "A folder is a full path, beginning with /."
+msgstr "Una carpeta es una ruta completa, que empieza por /."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "There is no folder at {path}."
+msgstr "No hay ninguna carpeta en {path}."
+
+#: src/agent_folders.py
+msgid "The whole file system cannot be granted; choose a folder inside it."
+msgstr "No se puede conceder todo el sistema de archivos; elija una carpeta dentro de él."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
+msgstr "{path} contiene los datos o la configuración propios de Tureen, a los que un agente no puede llegar."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds your whole home folder, so an agent could reach every file of yours. Confirm it to grant it all the same."
+msgstr "{path} contiene toda su carpeta personal, así que un agente podría llegar a cualquiera de sus archivos. Confírmelo para concederla de todos modos."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} is already granted."
+msgstr "{path} ya está concedida."
+
+#: src/agent_folders.py
+msgid "The trust level is one of read_only, ask and trusted."
+msgstr "El nivel de confianza es read_only, ask o trusted."
 
 #: src/mcp_servers.py
 msgid "The trust level is one of ask, ask_writes and never_ask."

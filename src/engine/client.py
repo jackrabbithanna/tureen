@@ -96,6 +96,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On outside MCP servers.
             'list_servers', 'get_server', 'add_server', 'update_server', 'remove_server', 'test_server',
             'accept_server_tools', 'set_server_tool', 'server_log',
+            # On the folders granted to the agent.
+            'list_folders', 'add_folder', 'update_folder', 'remove_folder',
             # On Tureen's tools.
             'list_tools',
             # On the knowledge library.
@@ -125,6 +127,7 @@ NOT_MIRRORED = {
     'rule_store': 'A view never opens the store.',
     'recipe_store': 'A view never opens the store.',
     'server_store': 'A view never opens the store.',
+    'folder_store': 'A view never opens the store.',
     'max_running': "The daemon's pool of workers.",
     'round_trip': 'A test mode of the in-process engine; over the socket every message is JSON.',
     'context': "The application's services the daemon made its engine with.",
@@ -435,6 +438,20 @@ class EngineClient:
 
     def server_log(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('servers/log', params, timeout)
+
+    # On the folders granted to the agent (`engine.folders`).
+
+    def list_folders(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('folders/list', params or {}, timeout)
+
+    def add_folder(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('folders/add', params, timeout)
+
+    def update_folder(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('folders/update', params, timeout)
+
+    def remove_folder(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('folders/remove', params, timeout)
 
     # On Tureen's tools (`engine.tools`).
 

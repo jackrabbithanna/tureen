@@ -187,6 +187,17 @@ class ServerNotFoundError(EngineError):
     code, name = -32069, 'ServerNotFoundError'
 
 
+class FolderRefusedError(EngineError):
+    """Tureen: a folder that may not be granted (`/`, Tureen's own, the home folder unconfirmed, none there, one
+    granted already); `data.reason` says which (`agent_folders.REASONS`), the message says it in words."""
+    code, name = -32070, 'FolderRefusedError'
+
+
+class FolderNotFoundError(EngineError):
+    """Tureen: no granted folder of that id; `data` names it."""
+    code, name = -32071, 'FolderNotFoundError'
+
+
 ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidRequestError, MethodNotFoundError,
                                           InvalidParamsError, TaskNotFoundError, TaskNotCancelableError,
                                           PushNotificationNotSupportedError, UnsupportedOperationError,
@@ -199,7 +210,8 @@ ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidReques
                                           HostError, HostTimedOutError, CredentialRefusedError, ModelBusyError,
                                           JobNotFoundError, SettingRefusedError, KnowledgeNotFoundError,
                                           KnowledgeBusyError, KnowledgeRefusedError, RecipeNotFoundError,
-                                          RecipeRefusedError, ServerNotFoundError)}
+                                          RecipeRefusedError, ServerNotFoundError, FolderRefusedError,
+                                          FolderNotFoundError)}
 
 
 def from_error(error: dict) -> EngineError:

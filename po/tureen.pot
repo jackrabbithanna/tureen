@@ -8495,6 +8495,10 @@ msgstr ""
 msgid "This server was removed."
 msgstr ""
 
+#: src/engine/folders.py
+msgid "This folder is no longer granted."
+msgstr ""
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr ""
@@ -8585,6 +8589,38 @@ msgstr ""
 
 #: src/mcp_servers.py
 msgid "The working folder is a full path, beginning with /."
+msgstr ""
+
+#: src/agent_folders.py
+msgid "A folder is a full path, beginning with /."
+msgstr ""
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "There is no folder at {path}."
+msgstr ""
+
+#: src/agent_folders.py
+msgid "The whole file system cannot be granted; choose a folder inside it."
+msgstr ""
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
+msgstr ""
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds your whole home folder, so an agent could reach every file of yours. Confirm it to grant it all the same."
+msgstr ""
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} is already granted."
+msgstr ""
+
+#: src/agent_folders.py
+msgid "The trust level is one of read_only, ask and trusted."
 msgstr ""
 
 #: src/mcp_servers.py

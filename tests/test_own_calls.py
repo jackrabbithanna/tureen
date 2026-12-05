@@ -66,6 +66,8 @@ SOME = {
     'servers/update': {'id': 'x', 'trust': 'ask'}, 'servers/remove': {'id': 'x'},
     'servers/test': {'transport': 'stdio'}, 'servers/accept': {'id': 'x', 'tools': ['t']},
     'servers/setTool': {'id': 'x', 'tool': 't', 'isEnabled': True}, 'servers/log': {'id': 'x'},
+    'folders/list': {}, 'folders/add': {'path': '/'}, 'folders/update': {'id': 'x', 'trust': 'ask'},
+    'folders/remove': {'id': 'x'},
     # The library's: each refused before any host or page is asked (`test_library_calls` makes them work).
     'collections/list': {}, 'collections/get': {'id': 'x'},
     'collections/create': {'name': 'n', 'host': 'not a url', 'model': 'm', 'digest': 'd'},
@@ -94,7 +96,7 @@ WRITES = {'sessions/update', 'sessions/export', 'drafts/save', 'drafts/delete', 
 WINDOW_CALLS = {'sessions/deleteAll', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
-                'servers/log'}
+                'servers/log', 'folders/add', 'folders/update', 'folders/remove'}
 # These write, and for every session (no `contextId`) only the window may make them; a session's own, any writer.
 WINDOW_UNLESS_OWN = {'roles/set', 'roles/clear', 'allowedModels/set'}
 
@@ -651,6 +653,14 @@ class AccessTests(test_engine.EngineCase):
         client.get_server({'name': 'notes'})
         client.update_server({'id': server['id'], 'trust': 'ask_writes'})
         client.remove_server({'id': server['id']})
+        # A folder granted, beside a home folder of the test's own.
+        granted = tempfile.mkdtemp(prefix='tureen-folder-')
+        self.addCleanup(shutil.rmtree, granted, True)
+        self.db.folders.environ = {'HOME': os.path.join(self.folder, 'home')}
+        folder = client.add_folder({'path': granted, 'trust': 'trusted'})
+        client.list_folders()
+        client.update_folder({'id': folder['id'], 'network': True})
+        client.remove_folder({'id': folder['id']})
         client.delete_all_sessions({})
         until(lambda: len(notices) >= 2, WAIT)
         self.assertEqual(self.answers(client)['sessions/get'], 'ok')

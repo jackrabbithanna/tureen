@@ -189,7 +189,7 @@ from ..cli.output import MARK, clean
 from ..engine import events as ev
 from ..model_summary import amount as _amount
 from ..settings_registry import MCP_TOOLS
-from . import handles, policy, questions
+from . import handles, paths, policy, questions
 from .registry import ToolSet
 from .types import ARTIFACT_KINDS, READ, RISKS, Caller, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk
 
@@ -834,12 +834,13 @@ def spent_by(settled: Iterable[Settled]) -> tuple:
 class Executor:
     """Made once from the application's parts: `settings` (a `SettingsDatabase`), `rules` (a `RuleDatabase`),
     `runs` (the `RunDatabase`, for the session's settings and the run's log as stored), the app's `services`,
-    handed to each tool, `hosts` (a `HostDatabase`, for a host's name on a question) and `connection` (a host
-    record's connection, for the host's lists of models as the catalog holds them). Holds no run's state."""
+    handed to each tool, `hosts` (a `HostDatabase`, for a host's name on a question), `connection` (a host
+    record's connection, for the host's lists of models as the catalog holds them) and `folders` (an
+    `AgentFolderDatabase`, for the folders a run may reach). Holds no run's state."""
 
-    def __init__(self, settings, rules, runs, services=None, hosts=None, connection=None):
+    def __init__(self, settings, rules, runs, services=None, hosts=None, connection=None, folders=None):
         self.settings, self.rules, self.runs, self.services, self.hosts = settings, rules, runs, services, hosts
-        self.connection = connection
+        self.connection, self.folders = connection, folders
 
     def run_calls(self, context, tools: ToolSet, calls: Iterable[Any], parent: Optional[str] = None,
                   caller: Optional[Caller] = None, answerer: Optional[Callable] = None) -> Round:
@@ -1014,7 +1015,8 @@ class Executor:
                                    settings=dict(context.settings), services=self.services,
                                    store_artifact=_storer(context), read_artifact=context.read_artifact,
                                    is_allowed=lambda host_id, model: self._allowed(context, session, host_id, model),
-                                   caller=caller, resolve_role=lambda name: self._role(context, session, name, found))
+                                   caller=caller, resolve_role=lambda name: self._role(context, session, name, found),
+                                   folders=self._folders(context))
         found_handle = lookup(context)
         somebody = can_ask(context)
         # A call already asked about was answered by whoever could (a window, after its command went): the answer
@@ -1932,6 +1934,13 @@ class Executor:
     def _session(self, context) -> Optional[dict]:
         row = self.runs.get_session(context.context_id)
         return row['settings'] if row else None
+
+    def _folders(self, context) -> paths.Folders:
+        """The run's folders: its request's working folder and further folders, with the granted folders' trust
+        levels (`paths.run_folders`); with no store of folders, none granted."""
+        store = self.folders
+        return paths.run_folders(context.request.get('folder'), context.request.get('allowedFolders') or (),
+                                 store.grants() if store is not None else (), store.own() if store is not None else ())
 
 
 __all__ = ['ANSWERED_BY_CLIENT', 'ANSWERED_BY_REQUEST', 'ANSWERED_BY_WINDOW', 'APPROVERS', 'CLIENT_OPTIONS', 'Executor',

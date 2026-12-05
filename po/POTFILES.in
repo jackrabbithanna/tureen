@@ -9,6 +9,7 @@ src/agent/recipe.py
 src/agent/saving.py
 src/agent/stuck.py
 src/agent/summary.py
+src/agent_folders.py
 src/ai_bubble.ui
 src/attach_failure.py
 src/bubbles.py
@@ -45,6 +46,7 @@ src/database.py
 src/decision.py
 src/decision_run.py
 src/engine/drafts.py
+src/engine/folders.py
 src/engine/engine.py
 src/engine/hosts.py
 src/engine/imports.py

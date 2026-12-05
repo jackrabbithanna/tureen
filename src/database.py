@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Callable, List, Optional, Union
 
 from . import legacy_tables
+from .agent_folders import AgentFolderDatabase
 from .artifact_store import ArtifactDatabase
 from .collections_store import MIGRATION as COLLECTIONS_MIGRATION
 from .connections import ConnectionProvider
@@ -115,6 +116,7 @@ class DatabaseManager:
         self.runs = RunDatabase(self.connections, self.artifacts, self.settings)
         self.recipes = RecipeDatabase(self.connections)
         self.servers = McpServerDatabase(self.connections, self.settings)
+        self.folders = AgentFolderDatabase(self.connections, os.path.dirname(os.path.abspath(db_path)))
         try:
             self._prepare_upgrade()
             self._init_db()
