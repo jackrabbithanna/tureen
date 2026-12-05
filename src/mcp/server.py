@@ -48,7 +48,10 @@ refused as one of a tool not registered is; the executor refuses it too, for a r
 was started (`executor.outside_off`). `tools/call` is one run of kind `tool` (`tool_run.send_params`) with the `mcp` profile, followed by its
 events; its answer goes once the run has ended. The run's result becomes `content` (the text a model reads, the
 tool's own text parts, each stored image inline up to `INLINE_MOST` bytes and while the answer's line stays under
-`LINE_MOST`, a `resource_link` to it otherwise), `structuredContent` where the tool gave an object, and `isError`. As
+`LINE_MOST`, a `resource_link` to it otherwise), `structuredContent` where the tool gave an object, and `isError`.
+Since a client may give its model the structured object alone, what the text adds to the object's JSON (the summary
+that names a handle stored, or words such as where the user allows models) goes into it too, under `_tureen`, for a
+tool that declares no output schema (which the object must fit as it is). As
 the specification has it, only a call that cannot be made is a protocol error: one malformed, of a tool not
 registered, or from a marked connection (a process Tureen started may list the tools and call none:
 `MarkedConnectionError`). A tool's failure, a refusal, a limit, arguments that do not fit the tool's schema, and a run
@@ -141,6 +144,9 @@ MOST_CALLS = 32
 INLINE_MOST = 1024 * 1024
 # The longest answer's line a result is made to fit: an image that would take it past is linked, not inlined.
 LINE_MOST = wire.ANSWER_LIMIT
+# The member of a result's `structuredContent` that carries what its text parts add to the tool's object
+# (`_structured`).
+CARRIED = '_tureen'
 # What an image linked is said to be, for the client's model.
 LINKED = 'An image the tool stored; read it with resources/read.'
 # The media types a resource is read back as text, when its bytes are UTF-8.
@@ -278,6 +284,26 @@ def answer_entry(interrupt_id: str, answered) -> dict:
 
 def _text(words: str) -> dict:
     return {'type': 'text', 'text': words}
+
+
+def _structured(found: dict, texts: list) -> dict:
+    """The `structuredContent` of a result: the tool's object, and, where its text parts (`texts`) say more than the
+    object's JSON, what they add under `CARRIED` (`note`, those words, and `handle`, what the tool stored), since a
+    client may give its model the object alone. Not for a tool that declares an output schema (`_schema_of`)."""
+    structured = found['structured']
+    shown = json.dumps(structured, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
+    said = []
+    for words in texts:
+        if words == shown:
+            continue
+        said.append(words[:-len(shown) - 1] if words.endswith('\n' + shown) else words)
+    note = '\n'.join(words for words in said if words.strip())
+    if not note:
+        return structured
+    added: dict = {'note': note}
+    if isinstance(found.get('artifact'), str) and found['artifact']:
+        added['handle'] = found['artifact']
+    return {**structured, CARRIED: added}
 
 
 def failed(words: str) -> dict:
@@ -620,6 +646,10 @@ class Connection:
         """The tools offered: every registered tool but those switched off."""
         off = self._switched_off()
         return [tool for tool in self.engine.list_tools({})['tools'] if tool['name'] not in off]
+
+    def _schema_of(self, name) -> bool:
+        """Whether the tool `name` declares an output schema, which its structured result must fit as it is."""
+        return any(tool['name'] == name and 'outputSchema' in tool for tool in self.engine.list_tools({})['tools'])
 
     def _complete(self, method: str, result: dict, kind: str = COMPLETE) -> dict:
         """A second-form result: `resultType` (`kind`), the server named in `_meta`, and the caching hints where they
@@ -968,7 +998,8 @@ class Connection:
                     if isinstance(part, dict) and part.get('type') == 'text' and isinstance(part.get('text'), str)]
         made: dict = {'content': content, 'isError': False}
         if isinstance(found.get('structured'), dict):
-            made['structuredContent'] = found['structured']
+            made['structuredContent'] = found['structured'] if self._schema_of(found.get('tool')) else \
+                _structured(found, [part['text'] for part in content])
         answered = self._complete(CALL, made) if call.modern else made
         self._images(found, made, len(_line(jsonrpc.response(call.request_id, answered))))
         return made

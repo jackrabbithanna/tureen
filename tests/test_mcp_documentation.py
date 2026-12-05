@@ -183,7 +183,7 @@ class PageTests(Launcher):
         self.assertEqual(sorted(table), sorted(names))
 
     def test_the_lines_to_try_by_hand_are_the_protocol_s(self):
-        trying = [text for text in blocks('sh') if 'tureen mcp' in text]
+        trying = [text for text in blocks('sh') if '| tureen mcp' in text]  # piped into it, not added to a client
         self.assertEqual(len(trying), 1)
         lines = [json.loads(each) for each in re.findall(r"'(\{.*?\})'", trying[0])]
         self.assertEqual([line['method'] for line in lines], ['initialize', 'notifications/initialized', 'tools/list'])
@@ -192,6 +192,15 @@ class PageTests(Launcher):
 
 class ConfigurationTests(unittest.TestCase):
     """The Flatpak's configuration and HTTP's, against what is built."""
+
+    def test_claude_code_is_given_the_same_commands(self):
+        manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))
+        added = [text.strip() for text in blocks('sh') if text.startswith('claude mcp add')]
+        self.assertIn('claude mcp add --scope user tureen -- tureen mcp', added)
+        self.assertIn(f"claude mcp add --scope user tureen -- flatpak run {manifest['id']} mcp", added)
+        http_line = [text for text in added if '--transport http' in text]
+        self.assertEqual(len(http_line), 1)
+        self.assertIn(f'http://{http.ADDRESS}:{DEFAULT_HTTP_PORT}{http.PATH}', http_line[0])
 
     def test_the_flatpak_s_runs_its_command_with_mcp(self):
         manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))

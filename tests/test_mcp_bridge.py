@@ -268,7 +268,8 @@ class DaemonTests(Launcher):
         self.assertEqual(parse['error']['code'], -32700)
         self.assertIn('kit_read', [tool['name'] for tool in second['result']['tools']])
         self.assertEqual((third['id'], third['result']['isError'], third['result']['structuredContent']),
-                         (3, False, {'tool': 'kit_read', 'arguments': {'key': 'Grüße 🍲'}}))
+                         (3, False, {'tool': 'kit_read', 'arguments': {'key': 'Grüße 🍲'},
+                                     '_tureen': {'note': "kit_read ran\nkit_read [('key', 'Grüße 🍲')]"}}))
         until(lambda: probe.call('test/state', {}, WAIT)['attached'] == 2, WAIT, 'the bridge was not counted')
         # Told nothing of the engine's: a change every other connection hears of does not reach it.
         probe.call('settings/set', {'key': 'approval.wait_seconds', 'value': 60}, WAIT)

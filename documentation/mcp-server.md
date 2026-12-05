@@ -109,6 +109,34 @@ Some clients also want a type, such as `"type": "http"`; see your client's docum
 
 Over HTTP, each request of the older form belongs to the protocol session that `initialize` began (its `Mcp-Session-Id`); a request of the newer form belongs to its client's name, as over standard input and output (see [Sessions](#sessions)).
 
+### Claude Code
+
+Claude Code adds a server with `claude mcp add`. `--scope user` makes Tureen available in every folder; leave it out to add it to the current project only.
+
+In a native install:
+
+```sh
+claude mcp add --scope user tureen -- tureen mcp
+```
+
+From the Flatpak:
+
+```sh
+claude mcp add --scope user tureen -- flatpak run io.github.jackrabbithanna.Tureen mcp
+```
+
+Over HTTP, with the token from **Client Configuration** in place of `YOUR-TOKEN`:
+
+```sh
+claude mcp add --scope user --transport http tureen http://127.0.0.1:7750/mcp --header "Authorization: Bearer YOUR-TOKEN"
+```
+
+This puts the token on a command line, so it is in your shell's history and in Claude Code's own configuration file. Standard input and output needs no token, and is the simpler choice for Claude Code.
+
+In a new Claude Code session, `/mcp` shows whether `tureen` is connected and lists its seven tools, named `mcp__tureen__fetch_url` and so on. Claude Code asks you, as it does for any tool, whether its model may call one. Tureen's own question comes after that: Claude Code can ask its user, so Tureen's question appears in Claude Code too, and not on Tureen's card (see [A client that can ask its own user](#a-client-that-can-ask-its-own-user)). `claude mcp remove --scope user tureen` takes Tureen out again.
+
+Tried with Claude Code 2.1.337 over standard input and output, natively: it uses the newer form of the protocol (revision 2026-07-28).
+
 ## What outside clients may use
 
 The **MCP Clients** page of Preferences holds what every outside client gets. All clients get the same. These settings are changed in Tureen's window only: no command and no client can change them.
@@ -193,12 +221,12 @@ A client that opens with `initialize` sends these lines, one JSON message a line
 {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_models","arguments":{}}}
 ```
 
-Tureen answers each request, and not the notification. The version is your Tureen's. The list of tools is shortened here: each tool also has its description and the schema of its arguments. With no model allowed yet, `list_models` says so, and says where to allow one:
+Tureen answers each request, and not the notification. The version is your Tureen's. The list of tools is shortened here: each tool also has its description and the schema of its arguments. With no model allowed yet, `list_models` says so, and says where to allow one. A result's words are also in its structured part, under `_tureen`, for a client that gives its model only that part:
 
 ```json server
 {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{"listChanged":false},"resources":{}},"serverInfo":{"name":"tureen","title":"Tureen","version":"0.21.0"}}}
 {"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"search_collection","title":"Search Collection","annotations":{"readOnlyHint":true}},{"name":"list_models","title":"List Models","annotations":{"readOnlyHint":true}},{"name":"view_image","title":"View Image","annotations":{"readOnlyHint":true}},{"name":"generate_text","title":"Generate Text"},{"name":"decide","title":"Decide"},{"name":"generate_image","title":"Generate Image"},{"name":"fetch_url","title":"Fetch Web Page"}]}}
-{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"No models are allowed for this run. The user allows the models outside clients may use in Tureen’s Preferences, on the MCP Clients page.\n{\"kind\":\"chat\",\"models\":[]}"}],"isError":false,"structuredContent":{"kind":"chat","models":[]}}}
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"No models are allowed for this run. The user allows the models outside clients may use in Tureen’s Preferences, on the MCP Clients page.\n{\"kind\":\"chat\",\"models\":[]}"}],"isError":false,"structuredContent":{"kind":"chat","models":[],"_tureen":{"note":"No models are allowed for this run. The user allows the models outside clients may use in Tureen’s Preferences, on the MCP Clients page."}}}}
 ```
 
 ## Not built yet

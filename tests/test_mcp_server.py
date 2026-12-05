@@ -39,8 +39,9 @@ from src.engine.errors import (ClientNotPermittedError, EngineError, InvalidPara
 from src.engine.server import Caller, Server
 from src.mcp import jsonrpc, server as mcp_server
 from src.settings_registry import MCP_TOOLS
+from src.tools import ToolResult
 from test_tool_run import NETWORK_CALL, PRIVATE_CALL, PRODUCT, ToolCase
-from tool_kit import handle_tools
+from tool_kit import KitTool, handle_tools
 
 ROOT = Path(__file__).resolve().parents[1]
 PNG = base64.b64decode(json.loads((ROOT / 'tests' / 'fixtures' / 'images_openrouter.json').read_text())
@@ -63,6 +64,17 @@ def padded(size: int) -> bytes:
     return PNG + bytes(size - len(PNG))
 
 
+class Bare(KitTool):
+    """Answers with its arguments as a structured value alone: no summary, no text of its own."""
+    name, title = 'kit_bare', 'Bare'
+    description = 'Answer with a structured value alone.'
+    input_schema = {'type': 'object', 'properties': {'key': {'type': 'string'}}}
+
+    def run(self, args, ctx, cancel):
+        self.calls.append(args)
+        return ToolResult(structured={'tool': self.name, 'arguments': args})
+
+
 def words(answered: dict) -> str:
     return ''.join(part['text'] for part in answered['result']['content'] if part['type'] == 'text')
 
@@ -74,7 +86,7 @@ class McpCase(ToolCase):
 
     def setUp(self):
         self.marked = False
-        self.handles = {tool.name: tool for tool in handle_tools()}
+        self.handles = {tool.name: tool for tool in [*handle_tools(), Bare()]}
         super().setUp()
         folder = tempfile.mkdtemp(prefix='tm')
         self.addCleanup(shutil.rmtree, folder, True)
@@ -258,13 +270,30 @@ class CallTests(McpCase):
         self.assertEqual(result, {
             'content': [{'type': 'text', 'text': 'kit_read ran\n{"tool":"kit_read","arguments":{"key":"a"}}'},
                         {'type': 'text', 'text': "kit_read [('key', 'a')]"}],
-            'structuredContent': {'tool': 'kit_read', 'arguments': {'key': 'a'}}, 'isError': False})
+            'structuredContent': {'tool': 'kit_read', 'arguments': {'key': 'a'},
+                                  '_tureen': {'note': "kit_read ran\nkit_read [('key', 'a')]"}}, 'isError': False})
+
+    def test_a_handle_stored_and_the_words_reach_a_client_that_reads_the_structured_value_alone(self):
+        # As fetch_url: the tool's object, and a handle the next call needs named in the summary alone.
+        result = self.client().tool('kit_store', {'kind': 'decision', 'structured': {'a': 1}})['result']
+        self.assertEqual(result, {
+            'content': [{'type': 'text', 'text': 'stored decision#1\n{"a":1}'}],
+            'structuredContent': {'a': 1, '_tureen': {'note': 'stored decision#1', 'handle': 'decision#1'}},
+            'isError': False})
+
+    def test_a_result_whose_text_is_its_json_alone_is_unchanged(self):
+        result = self.client().tool('kit_bare', {'key': 'a'})['result']
+        self.assertEqual(result, {
+            'content': [{'type': 'text', 'text': '{"tool":"kit_bare","arguments":{"key":"a"}}'}],
+            'structuredContent': {'tool': 'kit_bare', 'arguments': {'key': 'a'}}, 'isError': False})
 
     def test_a_structured_value_fits_the_tool_s_output_schema(self):
         self.db.rules.add('tool', 'allow', profile='mcp', tool='kit_paid')
         result = self.client().tool('kit_paid', {'prompt': 'Hi'})['result']
         self.assertFalse(result['isError'])
         jsonschema.validate(result['structuredContent'], self.kit['kit_paid'].output_schema)
+        # Its text says more than the JSON, but a declared schema is fitted as it is: nothing is carried.
+        self.assertNotIn('_tureen', result['structuredContent'])
 
     def test_an_image_the_tool_stored_comes_inline(self):
         data = base64.b64encode(PNG).decode('ascii')
@@ -298,7 +327,9 @@ class CallTests(McpCase):
                     'The user allows the models outside clients may use in Tureen’s Preferences, on the MCP Clients '
                     'page.'), result)
         listed = client.tool('list_models', {})['result']
-        self.assertEqual(listed['structuredContent'], {'kind': 'chat', 'models': []})
+        self.assertEqual(listed['structuredContent'], {'kind': 'chat', 'models': [], '_tureen': {
+            'note': 'No models are allowed for this run. The user allows the models outside clients may use in '
+                    'Tureen’s Preferences, on the MCP Clients page.'}})
         self.assertIn('on the MCP Clients page', words({'result': listed}))
 
     def test_a_call_s_task_is_ignored_and_it_runs_as_any(self):
