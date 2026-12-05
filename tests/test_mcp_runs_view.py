@@ -1,6 +1,7 @@
 """Outside MCP servers' tools in the windows (step 6, WP-158): the tool panel's group for each server, with its switch
 and its count, sorted by name; the panel read again when the tools change; a tool its server does not mark
-read-only listed in a chat and not to be turned on; the limit said in the panel and the run not started; and a
+read-only listed in a chat and not to be turned on; over the limit, the panel saying the model searches among them
+and Run staying on (WP-160); and a
 server's start for a run shown as a step with its time and a Cancel that stops that start alone; a chat's answer to a
 start out of time; and an outside call's step saying where it comes from.
 
@@ -134,7 +135,7 @@ class PanelTests(OutsideViewCase):
         self.assertFalse(switches.server_switches[alpha].get_active())
         self.assertEqual(switches.names[-1:], ['alpha__find'])
 
-    def test_over_the_limit_the_panel_says_so_and_the_run_is_not_started(self):
+    def test_over_the_limit_the_panel_says_the_model_searches_and_run_stays_on(self):
         alpha = self.serve('alpha', tool('find'), tool('read'))
         self.runtime.engine.set_setting({'key': MCP_MAX_TOOLS, 'value': 1})
         window, _first = self.window()
@@ -144,10 +145,16 @@ class PanelTests(OutsideViewCase):
         self.type(tab, 'Look into it.')
         pump_until(lambda: tab.run_button.get_sensitive(), timeout=WAIT)
         switches.server_switches[alpha].set_active(True)
-        pump_until(lambda: switches.over_row.get_visible() and not tab.run_button.get_sensitive(), timeout=WAIT)
-        self.assertEqual(switches.over_row.get_title(), 'Tools of outside servers chosen: 2. A run may have at most 1.')
+        said = ('Tools of outside servers chosen: 2. With more than 1, the model is not sent them all: it searches '
+                'among them for the ones it needs.')
+        pump_until(lambda: switches.over_row.get_visible() and switches.over_row.get_title() == said
+                   and switches.outside_on() == ['alpha__find', 'alpha__read'] and tab.run_button.get_sensitive(),
+                   timeout=WAIT)
+        self.assertTrue(tab.run_button.get_sensitive())
         switches.switches['alpha__read'].set_active(False)
-        pump_until(lambda: not switches.over_row.get_visible() and tab.run_button.get_sensitive(), timeout=WAIT)
+        pump_until(lambda: not switches.over_row.get_visible() and switches.outside_on() == ['alpha__find']
+                   and tab.run_button.get_sensitive(), timeout=WAIT)
+        self.assertTrue(tab.run_button.get_sensitive())
 
     def test_the_panels_are_read_again_when_the_tools_change(self):
         window, chat = self.window()

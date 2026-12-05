@@ -8834,10 +8834,14 @@ msgstr "Seva {name} haikuweza kuanzishwa: {reason}"
 msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
 msgstr "Seva {name} iliandika mistari ambayo si ujumbe wa JSON-RPC pekee, na haikumaliza kuanza ndani ya sekunde {seconds}."
 
-#: src/tools/starting.py src/widgets/tool_switches.py
+#: src/tools/finding.py
+msgid "Find Tools"
+msgstr "Tafuta zana"
+
+#: src/widgets/tool_switches.py
 #, python-brace-format
-msgid "Tools of outside servers chosen: {0}. A run may have at most {1}."
-msgstr "Zana za seva za nje zilizochaguliwa: {0}. Uendeshaji mmoja unaweza kuwa na zisizozidi {1}."
+msgid "Tools of outside servers chosen: {0}. With more than {1}, the model is not sent them all: it searches among them for the ones it needs."
+msgstr "Zana za seva za nje zilizochaguliwa: {0}. Zikizidi {1}, modeli haitumiwi zote: inatafuta kati yake zile inazohitaji."
 
 #: src/tools/starting.py
 msgid "Go On Without Its Tools"

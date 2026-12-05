@@ -119,12 +119,16 @@ class CheckedCall:
 class ToolSet:
     """The tools one consumer may call, in the order asked for; and those it has switched off (`off`), which it is
     never offered but which a call may name: such a call is known and checked as any, and the policy refuses it
-    (`is_off`), where a name outside the set is an unknown tool."""
+    (`is_off`), where a name outside the set is an unknown tool.
 
-    def __init__(self, tools: list, validators: dict, off: Iterable[str] = ()):
+    A tool switched on may also be held back (`held`, WP-160): callable as any tool on, but its definition is not
+    offered (`wire_tools`, `mcp_tools`) until the set is told it was found (`offering`)."""
+
+    def __init__(self, tools: list, validators: dict, off: Iterable[str] = (), held: Iterable[str] = ()):
         self._tools = {tool.name: tool for tool in tools}
         self._validators = validators
         self._off = frozenset(off)
+        self._held = frozenset(held) - self._off
 
     def __len__(self):
         return len(self.names())
@@ -133,8 +137,28 @@ class ToolSet:
         return name in self._tools
 
     def names(self) -> list:
-        """The tools offered: those switched on."""
+        """The tools switched on, held back or not."""
         return [name for name in self._tools if name not in self._off]
+
+    def offered(self) -> list:
+        """The tools whose definitions are offered: those switched on and not held back."""
+        return [name for name in self.names() if name not in self._held]
+
+    def is_held(self, name: str) -> bool:
+        """Whether `name` is a tool of the set switched on whose definition is held back."""
+        return name in self._held
+
+    def searching(self, tool: Tool, validator: Any, held: Iterable[str]) -> 'ToolSet':
+        """This set with `tool` added, on, and the tools `held` held back."""
+        tools = [found for name, found in self._tools.items() if name != tool.name] + [tool]
+        return ToolSet(tools, {**self._validators, tool.name: validator}, self._off, held)
+
+    def offering(self, names: Iterable[str]) -> 'ToolSet':
+        """This set with the tools `names` no longer held back."""
+        found = set(names)
+        if not found & self._held:
+            return self
+        return ToolSet(list(self._tools.values()), self._validators, self._off, self._held - found)
 
     def every(self) -> list:
         """Every tool of the set, on or off."""
@@ -151,7 +175,8 @@ class ToolSet:
         """This set with the tools `names` left out, on or off: a call of one is then an unknown tool's."""
         gone = set(names)
         kept = [tool for name, tool in self._tools.items() if name not in gone]
-        return ToolSet(kept, {tool.name: self._validators[tool.name] for tool in kept}, self._off - gone)
+        return ToolSet(kept, {tool.name: self._validators[tool.name] for tool in kept}, self._off - gone,
+                       self._held - gone)
 
     def repaired(self, name: Any) -> Any:
         """The name a model meant (C19, after goose): an outside tool's `server.tool`, where the set holds no tool
@@ -167,10 +192,10 @@ class ToolSet:
         return name
 
     def wire_tools(self) -> list:
-        return [_wire(self._tools[name]) for name in self.names()]
+        return [_wire(self._tools[name]) for name in self.offered()]
 
     def mcp_tools(self) -> list:
-        return [_mcp(self._tools[name]) for name in self.names()]
+        return [_mcp(self._tools[name]) for name in self.offered()]
 
     def check_arguments(self, name: str, arguments: Any) -> tuple[Optional[dict], Optional[str]]:
         """As `check_arguments` for the tool `name`; a name outside the set is an error."""
@@ -192,7 +217,7 @@ class ToolSet:
         return CheckedCall(name, self._tools.get(name), arguments, error)
 
     def _unknown(self, name):
-        offered = ', '.join(self.names()) or 'none'
+        offered = ', '.join(self.offered()) or 'none'
         return f'Unknown tool: {name}. The tools available are: {offered}.'
 
 

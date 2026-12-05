@@ -8639,10 +8639,14 @@ msgstr "서버 {name}을(를) 시작할 수 없습니다: {reason}"
 msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
 msgstr "서버 {name}이(가) JSON-RPC 메시지가 아닌 줄만 썼고 {seconds}초 안에 시작을 마치지 못했습니다."
 
-#: src/tools/starting.py src/widgets/tool_switches.py
+#: src/tools/finding.py
+msgid "Find Tools"
+msgstr "도구 찾기"
+
+#: src/widgets/tool_switches.py
 #, python-brace-format
-msgid "Tools of outside servers chosen: {0}. A run may have at most {1}."
-msgstr "선택한 외부 서버 도구: {0}개. 한 실행에는 최대 {1}개까지 가능합니다."
+msgid "Tools of outside servers chosen: {0}. With more than {1}, the model is not sent them all: it searches among them for the ones it needs."
+msgstr "선택한 외부 서버 도구: {0}개. {1}개를 넘으면 모델에 모두 보내지 않고, 모델이 그중에서 필요한 도구를 검색합니다."
 
 #: src/tools/starting.py
 msgid "Go On Without Its Tools"

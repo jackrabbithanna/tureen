@@ -8624,10 +8624,14 @@ msgstr "无法启动服务器 {name}：{reason}"
 msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
 msgstr "服务器 {name} 只写出了不是 JSON-RPC 消息的行，并且未在 {seconds} 秒内完成启动。"
 
-#: src/tools/starting.py src/widgets/tool_switches.py
+#: src/tools/finding.py
+msgid "Find Tools"
+msgstr "查找工具"
+
+#: src/widgets/tool_switches.py
 #, python-brace-format
-msgid "Tools of outside servers chosen: {0}. A run may have at most {1}."
-msgstr "已选择的外部服务器工具：{0} 个。一次运行最多可有 {1} 个。"
+msgid "Tools of outside servers chosen: {0}. With more than {1}, the model is not sent them all: it searches among them for the ones it needs."
+msgstr "已选择的外部服务器工具：{0} 个。超过 {1} 个时，不会全部发送给模型：模型会在其中搜索所需的工具。"
 
 #: src/tools/starting.py
 msgid "Go On Without Its Tools"

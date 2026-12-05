@@ -8879,10 +8879,14 @@ msgstr "Le serveur {name} n’a pas pu être démarré : {reason}"
 msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
 msgstr "Le serveur {name} n’a écrit que des lignes qui ne sont pas des messages JSON-RPC et n’a pas fini de démarrer en {seconds} secondes."
 
-#: src/tools/starting.py src/widgets/tool_switches.py
+#: src/tools/finding.py
+msgid "Find Tools"
+msgstr "Trouver des outils"
+
+#: src/widgets/tool_switches.py
 #, python-brace-format
-msgid "Tools of outside servers chosen: {0}. A run may have at most {1}."
-msgstr "Outils de serveurs externes choisis : {0}. Une exécution peut en avoir au plus {1}."
+msgid "Tools of outside servers chosen: {0}. With more than {1}, the model is not sent them all: it searches among them for the ones it needs."
+msgstr "Outils de serveurs externes choisis : {0}. Au-delà de {1}, ils ne sont pas tous envoyés au modèle : il cherche parmi eux ceux dont il a besoin."
 
 #: src/tools/starting.py
 msgid "Go On Without Its Tools"

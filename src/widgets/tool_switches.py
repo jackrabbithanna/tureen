@@ -11,7 +11,8 @@ in a row that opens (`groups`), the servers sorted by name: its heading has the 
 are chosen, and a switch for all of them (`server_switches`); each tool has its row inside. None is on to begin with.
 In a chat (`chat`), a tool its server does not mark read-only is listed and cannot be turned on, with the reason
 (decision 2 of step 6). Over `limit` outside tools chosen (`mcp_client.max_tools`), a row at the top says how many
-are chosen and how many may be (`over`); a run is not started so (WP-158).
+are chosen and that the model will search among them (`over`): a run then starts with `find_tools` in their place
+(WP-160).
 """
 from gettext import gettext as _
 from typing import Any, Callable, Dict, List, Optional
@@ -56,8 +57,7 @@ class ToolSwitches:
         self.switches, self.groups, self.server_switches = {}, {}, {}
         self.over_row = None
         if limit is not None:
-            self.over_row = Adw.ActionRow(use_markup=False, title_lines=0, activatable=False, visible=False,
-                                          css_classes=['error'])
+            self.over_row = Adw.ActionRow(use_markup=False, title_lines=0, activatable=False, visible=False)
             self.list.append(self.over_row)
         servers: Dict[str, list] = {}
         for tool in self.tools or ():
@@ -167,15 +167,15 @@ class ToolSwitches:
         if self.over_row is not None:
             self.over_row.set_visible(over is not None)
             if over is not None:
-                self.over_row.set_title(_('Tools of outside servers chosen: {0}. A run may have at most {1}.').format(
-                    *over))
+                self.over_row.set_title(_('Tools of outside servers chosen: {0}. With more than {1}, the model is not '
+                                          'sent them all: it searches among them for the ones it needs.').format(*over))
 
     def outside_on(self) -> list:
         """The outside tools switched on."""
         return [name for name in self.on() if outside(self.tool(name) or {}) is not None]
 
     def over(self) -> Optional[tuple]:
-        """(how many outside tools are chosen, how many a run may have) when they are more; else None."""
+        """(how many outside tools are chosen, how many a run sends the model) when they are more; else None."""
         chosen = len(self.outside_on())
         return (chosen, self.limit) if self.limit is not None and chosen > self.limit else None
 

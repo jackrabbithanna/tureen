@@ -8795,10 +8795,14 @@ msgstr "{name} sunucusu başlatılamadı: {reason}"
 msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
 msgstr "{name} sunucusu yalnızca JSON-RPC iletisi olmayan satırlar yazdı ve {seconds} saniye içinde başlamayı bitirmedi."
 
-#: src/tools/starting.py src/widgets/tool_switches.py
+#: src/tools/finding.py
+msgid "Find Tools"
+msgstr "Araç bul"
+
+#: src/widgets/tool_switches.py
 #, python-brace-format
-msgid "Tools of outside servers chosen: {0}. A run may have at most {1}."
-msgstr "Seçilen harici sunucu araçları: {0}. Bir çalıştırmada en fazla {1} olabilir."
+msgid "Tools of outside servers chosen: {0}. With more than {1}, the model is not sent them all: it searches among them for the ones it needs."
+msgstr "Seçilen harici sunucu araçları: {0}. {1} sayısını aşınca modele hepsi gönderilmez: model ihtiyaç duyduklarını bunlar arasında arar."
 
 #: src/tools/starting.py
 msgid "Go On Without Its Tools"

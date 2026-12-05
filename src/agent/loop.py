@@ -12,6 +12,8 @@ The run's tools, its preset and the editable part of its system prompt are fixed
 (`AgentKind.fill`): the request's, else the session's settings', else the preset's (`presets`). The model is offered
 the tools switched on; every other registered tool is in the executor's set switched off, so a call to one is refused
 in words the model reads (`policy.SWITCHED_OFF`), whatever it was offered, and a name no tool has is unknown.
+Over `mcp_client.max_tools` outside tools, their definitions are held back and the model is offered `find_tools`;
+each tool it finds is offered from the next request on, in every later stretch too (`tools.finding`).
 
 A turn is one request of the model, with the round of calls its reply made, and a step of the run (`turn N`). Every
 request is one: asking again after a failed request, after a reply of reasoning alone, and the nudge after an empty
@@ -73,7 +75,7 @@ from ..providers import ProviderError, RequestCancelled, thinking_values, too_lo
 from ..records import WireOptions
 from ..settings_registry import DEFAULT_AGENT_PROMPT, DEFAULT_MAX_OUTPUT, MAX_OUTPUT
 from ..settings_store import ORCHESTRATOR
-from ..tools import starting
+from ..tools import finding, starting
 from ..tools import target as targets
 from ..tools.executor import released, spent_by
 from ..tools.types import Caller
@@ -461,11 +463,13 @@ class AgentKind(RunKind):
         for name in record.get('tools') or []:
             if name not in registered:
                 return _('There is no tool named {0}.').format(name)
-        return starting.over_limit(record.get('tools') or [], self.app.tools, settings)
+        return None
 
     def tools(self, record):
-        """The tools the run offers the model: those its record switches on."""
-        return agui_tools(self.tool_set(record).wire_tools()) or None
+        """The tools the run offers the model as it starts: those its record switches on; over the most outside
+        tools a run may send, `find_tools` in their place (`tools.finding`)."""
+        tools = self.tool_set(record)
+        return agui_tools(finding.searching(tools, finding.over(tools, record.get('settings'))).wire_tools()) or None
 
     def left_out(self, record, events):
         """The names of the tools of the outside servers this run left out (`tools.starting`): no longer offered."""
@@ -567,6 +571,9 @@ class AgentKind(RunKind):
     def _run(self, context, target):
         app = self.app
         tools = self.tool_set(context.request)
+        # Over the most outside tools a run may send, they are held back and the model finds among them, the run's
+        # tools as it started deciding (`tools.finding`).
+        search = finding.over(tools, context.settings)
         # The outside servers the run's tools need are started before the host is asked, once its target is checked:
         # on its first stretch, and on one that answers a start's question, which has not asked the host either
         # (`tools.starting`).
@@ -576,6 +583,8 @@ class AgentKind(RunKind):
             context.spent(None, ev.tureen_metadata(asked=False))  # a stop before the host is asked says so
         if not fresh:
             tools = starting.without(tools, starting.left_out(context))
+        plain = tools
+        tools = finding.offering(finding.searching(plain, search), context.history())
         wire = self._wire(context, tools)
         turn = turns(context)
         spent = Spent()
@@ -605,9 +614,10 @@ class AgentKind(RunKind):
         if fresh:
             # The run's other checks passed: the servers its tools need are started, and those left out go from
             # what the host is offered.
-            tools, started = starting.start(app, context, tools, question, not_asked)
+            plain, started = starting.start(app, context, plain, question, not_asked)
             if started is not None:
                 return started
+            tools = finding.offering(finding.searching(plain, search), context.history())
             wire = replace(wire, tools=tools.wire_tools() or None)
         stretch = _Stretch(context, target, connection, host.get('name') or target['hostId'], sees, tools, wire, spent,
                            details)
@@ -633,6 +643,10 @@ class AgentKind(RunKind):
                 if limited.ask is not None:
                     return limited.ask
                 return self._limited(context, limited.limit, stretch.spent)
+            if search:
+                # What the model found so far is offered from here on, and counted in the request's size.
+                stretch.tools = finding.offering(stretch.tools, history)
+                stretch.wire = replace(stretch.wire, tools=stretch.tools.wire_tools() or None)
             warn = stuck_loops.warning_due(history)
             request = self._request(context, stretch, warn, cancel)
             if not isinstance(request, _Request):

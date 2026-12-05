@@ -8842,10 +8842,14 @@ msgstr "Impossibile avviare il server {name}: {reason}"
 msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
 msgstr "Il server {name} ha scritto solo righe che non sono messaggi JSON-RPC e non ha finito di avviarsi entro {seconds} secondi."
 
-#: src/tools/starting.py src/widgets/tool_switches.py
+#: src/tools/finding.py
+msgid "Find Tools"
+msgstr "Trova strumenti"
+
+#: src/widgets/tool_switches.py
 #, python-brace-format
-msgid "Tools of outside servers chosen: {0}. A run may have at most {1}."
-msgstr "Strumenti di server esterni scelti: {0}. Un’esecuzione può averne al massimo {1}."
+msgid "Tools of outside servers chosen: {0}. With more than {1}, the model is not sent them all: it searches among them for the ones it needs."
+msgstr "Strumenti di server esterni scelti: {0}. Oltre {1}, non vengono inviati tutti al modello: cerca tra essi quelli che gli servono."
 
 #: src/tools/starting.py
 msgid "Go On Without Its Tools"

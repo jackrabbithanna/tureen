@@ -8871,10 +8871,14 @@ msgstr "Ο διακομιστής {name} δεν ήταν δυνατό να ξε�
 msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
 msgstr "Ο διακομιστής {name} έγραψε μόνο γραμμές που δεν είναι μηνύματα JSON-RPC και δεν ολοκλήρωσε την εκκίνηση μέσα σε {seconds} δευτερόλεπτα."
 
-#: src/tools/starting.py src/widgets/tool_switches.py
+#: src/tools/finding.py
+msgid "Find Tools"
+msgstr "Εύρεση εργαλείων"
+
+#: src/widgets/tool_switches.py
 #, python-brace-format
-msgid "Tools of outside servers chosen: {0}. A run may have at most {1}."
-msgstr "Επιλεγμένα εργαλεία εξωτερικών διακομιστών: {0}. Μια εκτέλεση μπορεί να έχει το πολύ {1}."
+msgid "Tools of outside servers chosen: {0}. With more than {1}, the model is not sent them all: it searches among them for the ones it needs."
+msgstr "Επιλεγμένα εργαλεία εξωτερικών διακομιστών: {0}. Με περισσότερα από {1}, δεν στέλνονται όλα στο μοντέλο: αναζητά ανάμεσά τους όσα χρειάζεται."
 
 #: src/tools/starting.py
 msgid "Go On Without Its Tools"

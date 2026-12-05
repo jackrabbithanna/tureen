@@ -281,6 +281,7 @@ install_data(tureen_cli_sources, install_dir: moduledir / 'cli')
 tureen_tools_sources = [
   'tools/__init__.py',
   'tools/executor.py',
+  'tools/finding.py',
   'tools/handles.py',
   'tools/mcp.py',
   'tools/policy.py',

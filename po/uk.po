@@ -8832,10 +8832,14 @@ msgstr "Не вдалося запустити сервер {name}: {reason}"
 msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
 msgstr "Сервер {name} писав лише рядки, які не є повідомленнями JSON-RPC, і не завершив запуск за {seconds} с."
 
-#: src/tools/starting.py src/widgets/tool_switches.py
+#: src/tools/finding.py
+msgid "Find Tools"
+msgstr "Знайти інструменти"
+
+#: src/widgets/tool_switches.py
 #, python-brace-format
-msgid "Tools of outside servers chosen: {0}. A run may have at most {1}."
-msgstr "Вибрано інструментів зовнішніх серверів: {0}. Запуск може мати щонайбільше {1}."
+msgid "Tools of outside servers chosen: {0}. With more than {1}, the model is not sent them all: it searches among them for the ones it needs."
+msgstr "Вибрано інструментів зовнішніх серверів: {0}. Якщо їх більше ніж {1}, моделі надсилаються не всі: вона шукає серед них потрібні."
 
 #: src/tools/starting.py
 msgid "Go On Without Its Tools"

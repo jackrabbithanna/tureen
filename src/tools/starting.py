@@ -24,8 +24,8 @@ What a run left out is read from its log (the subagents' endings), so a later st
 same (`left_out`, `ToolSet.without`): the model is never offered those tools, nor are they said to be offered
 (`left_out_names`), and a call of one is an unknown tool's.
 
-**The limit:** at most `mcp_client.max_tools` outside tools in one run; a run that names more is refused before it
-starts (`over_limit`), in words that say how many are chosen and how many may be."""
+Over `mcp_client.max_tools` outside tools, a run still starts every chosen tool's server: the model finds among them
+(`tools.finding`)."""
 from gettext import gettext as _
 import logging
 import threading
@@ -33,7 +33,6 @@ from typing import Any, Optional
 
 from ..engine import events as ev
 from ..mcp import client
-from ..settings_registry import MCP_MAX_TOOLS
 from .executor import asks_roles, can_ask
 from .registry import ToolSet
 
@@ -41,8 +40,7 @@ from .registry import ToolSet
 START = 'serverStart'
 # The question's options: try again with longer, or go on without the server's tools.
 RETRY, WITHOUT = 'retry_longer', 'without_server'
-# The default most outside tools in a run (`mcp_client.max_tools`), and the most seconds a start tried again may have.
-MOST_TOOLS = 40
+# The most seconds a start tried again may have.
 MOST_SECONDS = 3600.0
 # How long past its own time a start is waited for before it is taken as out of time.
 WAIT_MARGIN = 30.0
@@ -50,29 +48,6 @@ WAIT_MARGIN = 30.0
 REQUIRED, LEFT, TIMEOUT = 'required', 'leftOut', 'timeout'
 
 log = logging.getLogger(__name__)
-
-
-def outside_names(names, registry) -> list:
-    """Those of `names` that are outside servers' tools registered now."""
-    return [name for name in names if getattr(registry.get(name), 'server_id', None) is not None]
-
-
-def most_tools(settings: Any) -> int:
-    """`mcp_client.max_tools` among resolved settings (key → `{value}`), or a plain value."""
-    found = settings.get(MCP_MAX_TOOLS) if isinstance(settings, dict) else None
-    value = found.get('value') if isinstance(found, dict) else found
-    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else MOST_TOOLS
-
-
-def limit_words(chosen: int, most: int) -> str:
-    return _('Tools of outside servers chosen: {0}. A run may have at most {1}.').format(chosen, most)
-
-
-def over_limit(names, registry, settings: Any) -> Optional[str]:
-    """Why a run of the tools `names` is not started: more outside tools than `mcp_client.max_tools`; else None."""
-    chosen = len(outside_names(dict.fromkeys(names or ()), registry))
-    most = most_tools(settings)
-    return limit_words(chosen, most) if chosen > most else None
 
 
 def _ours(item: dict) -> dict:

@@ -114,6 +114,7 @@ src/tab.ui
 src/tool_calling.py
 src/tool_run.py
 src/tools/executor.py
+src/tools/finding.py
 src/tools/mcp.py
 src/tools/starting.py
 src/tools/tureen.py

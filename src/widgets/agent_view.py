@@ -1517,8 +1517,7 @@ class AgentTab(Gtk.Box):
         self.tools_list.set_sensitive(not sending and not self.tools_unread())
         self._label_tools()
         self.run_button.set_sensitive(editing and not sending and not running and not waiting and not reading
-                                      and self._unanswered is None and self._ready()
-                                      and (self.recipe is not None or self.switches.over() is None))
+                                      and self._unanswered is None and self._ready())
         self.stop_button.set_visible(sending or running or waiting)
         self.stop_button.set_sensitive(not self._stopping)
         self.discard_button.set_sensitive(not sending)

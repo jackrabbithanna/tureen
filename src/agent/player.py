@@ -295,10 +295,6 @@ class RecipeKind(RunKind):
         parts = [rec.text_part(text), *(part for part in message['parts'] if 'text' not in part)]
         return Begun(made, {**message, 'parts': parts}, layer or None)
 
-    def refuse(self, record, settings):
-        # The most outside tools a run may have (`mcp_client.max_tools`), among the tools it has once narrowed.
-        return starting.over_limit(record.get('tools') or [], self.app.tools, settings)
-
     @staticmethod
     def _file_name(value: str, files: list) -> str:
         """A file variable as a prompt reads it: its file's name, else its handle."""

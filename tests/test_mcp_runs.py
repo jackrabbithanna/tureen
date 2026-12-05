@@ -1,7 +1,7 @@
 """Outside MCP servers' tools in runs (step 6, WP-158), against the scripted server (`mcp_server_script.py`) and the
 chat's scripted host, with no model: an agent run and a chat each use an outside tool, the server started first as a
 step of the run; a session with none chosen offers none, and a call of one is refused; over `mcp_client.max_tools` a
-run is not started; a required server that does not start fails the run before its first request, and one that is
+run and a chat still start (the search tool, WP-160: `test_find_tools.py`); a required server that does not start fails the run before its first request, and one that is
 not required has its tools left out; a start out of time asks to try again with twice the time, or to go on without;
 a start cancelled alone; a tool that asks a model inside the run sends that model no tools; the record names the
 server of an outside call; a recipe naming an outside tool switched off, not accepted or gone says which; and the
@@ -228,20 +228,19 @@ class UseTests(RunsCase):
 
 
 class LimitTests(RunsCase):
-    def test_over_the_limit_a_run_and_a_chat_are_not_started(self):
+    def test_over_the_limit_a_run_and_a_chat_start_with_the_search_tool(self):
         self.add()
         self.engine.set_setting({'key': MCP_MAX_TOOLS, 'value': 1})
-        said = 'Tools of outside servers chosen: 2. A run may have at most 1.'
-        task = self.go(tools=[ECHO, 'scripted__picture', 'kit_read'])
-        self.assertEqual(task['status']['state'], rec.REJECTED)
-        self.assertEqual(task['status']['message']['parts'], [rec.text_part(said)])
-        task = self.turn(names=(ECHO, 'scripted__picture'))
-        self.assertEqual(task['status']['state'], rec.REJECTED)
-        self.assertEqual(task['status']['message']['parts'], [rec.text_part(said)])
-        self.assertEqual(self.calls, [])
-        # At the limit, it starts.
+        task = self.go([piece('Done.'), done()], tools=[ECHO, 'scripted__picture', 'kit_read'])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.offered(), ['kit_read', 'find_tools'])
+        task = self.turn([piece('Done.'), done()], names=(ECHO, 'scripted__picture'))
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual([tool['function']['name'] for tool in self.calls[-1]['tools']], ['find_tools'])
+        # At the limit, every definition is sent.
         task = self.go([piece('Done.'), done()], tools=[ECHO, 'kit_read'])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.offered(-1), [ECHO, 'kit_read'])
 
 
 class DownTests(RunsCase):

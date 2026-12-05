@@ -8766,10 +8766,14 @@ msgstr "تعذّر تشغيل الخادم {name}: {reason}"
 msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
 msgstr "كتب الخادم {name} أسطرًا ليست رسائل JSON-RPC فقط، ولم يُكمل بدء التشغيل خلال {seconds} ثانية."
 
-#: src/tools/starting.py src/widgets/tool_switches.py
+#: src/tools/finding.py
+msgid "Find Tools"
+msgstr "البحث عن الأدوات"
+
+#: src/widgets/tool_switches.py
 #, python-brace-format
-msgid "Tools of outside servers chosen: {0}. A run may have at most {1}."
-msgstr "أدوات الخوادم الخارجية المختارة: {0}. يمكن أن يكون للتشغيل {1} على الأكثر."
+msgid "Tools of outside servers chosen: {0}. With more than {1}, the model is not sent them all: it searches among them for the ones it needs."
+msgstr "أدوات الخوادم الخارجية المختارة: {0}. مع أكثر من {1} لا تُرسل كلها إلى النموذج: بل يبحث بينها عن الأدوات التي يحتاجها."
 
 #: src/tools/starting.py
 msgid "Go On Without Its Tools"

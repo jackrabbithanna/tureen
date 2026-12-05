@@ -8776,10 +8776,14 @@ msgstr "सर्वर {name} शुरू नहीं किया जा स
 msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
 msgstr "सर्वर {name} ने केवल ऐसी पंक्तियाँ लिखीं जो JSON-RPC संदेश नहीं हैं, और {seconds} सेकंड में शुरू होना पूरा नहीं किया।"
 
-#: src/tools/starting.py src/widgets/tool_switches.py
+#: src/tools/finding.py
+msgid "Find Tools"
+msgstr "टूल खोजें"
+
+#: src/widgets/tool_switches.py
 #, python-brace-format
-msgid "Tools of outside servers chosen: {0}. A run may have at most {1}."
-msgstr "चुने गए बाहरी सर्वरों के टूल: {0}। एक रन में अधिकतम {1} हो सकते हैं।"
+msgid "Tools of outside servers chosen: {0}. With more than {1}, the model is not sent them all: it searches among them for the ones it needs."
+msgstr "चुने गए बाहरी सर्वरों के टूल: {0}। {1} से अधिक होने पर मॉडल को सभी नहीं भेजे जाते: वह उनमें से अपनी ज़रूरत के टूल खोजता है।"
 
 #: src/tools/starting.py
 msgid "Go On Without Its Tools"
