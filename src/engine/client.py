@@ -72,7 +72,8 @@ TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_S
             'collections/update': LIBRARY_WRITE_SECONDS, 'collections/remove': LIBRARY_WRITE_SECONDS,
             'collections/delete': LIBRARY_WRITE_SECONDS, 'documents/update': LIBRARY_WRITE_SECONDS,
             'documents/delete': LIBRARY_WRITE_SECONDS, 'indexes/delete': LIBRARY_WRITE_SECONDS,
-            'documents/extract': LIBRARY_WRITE_SECONDS, HTTP_TOKEN: KEYRING_SECONDS, NEW_HTTP_TOKEN: KEYRING_SECONDS}
+            'documents/extract': LIBRARY_WRITE_SECONDS, HTTP_TOKEN: KEYRING_SECONDS, NEW_HTTP_TOKEN: KEYRING_SECONDS,
+            'servers/add': KEYRING_SECONDS, 'servers/update': KEYRING_SECONDS, 'servers/remove': KEYRING_SECONDS}
 
 # The engine's public members a client has, and those it has not, with why. A test holds these to `Engine`.
 MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', 'subscribe_events', 'unsubscribe',
@@ -92,6 +93,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'list_roles', 'set_role', 'clear_role', 'list_allowed_models', 'set_allowed_models',
             # On recipes.
             'list_recipes', 'get_recipe', 'check_recipe', 'put_recipe', 'delete_recipe', 'import_recipe',
+            # On outside MCP servers.
+            'list_servers', 'get_server', 'add_server', 'update_server', 'remove_server',
             # On Tureen's tools.
             'list_tools',
             # On the knowledge library.
@@ -120,6 +123,7 @@ NOT_MIRRORED = {
     'host_store': 'A view never opens the store.',
     'rule_store': 'A view never opens the store.',
     'recipe_store': 'A view never opens the store.',
+    'server_store': 'A view never opens the store.',
     'max_running': "The daemon's pool of workers.",
     'round_trip': 'A test mode of the in-process engine; over the socket every message is JSON.',
     'context': "The application's services the daemon made its engine with.",
@@ -399,6 +403,23 @@ class EngineClient:
 
     def import_recipe(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('recipes/import', params, timeout)
+
+    # On outside MCP servers (`engine.servers`).
+
+    def list_servers(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/list', params or {}, timeout)
+
+    def get_server(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('servers/get', params, timeout)
+
+    def add_server(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/add', params, timeout)
+
+    def update_server(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/update', params, timeout)
+
+    def remove_server(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/remove', params, timeout)
 
     # On Tureen's tools (`engine.tools`).
 

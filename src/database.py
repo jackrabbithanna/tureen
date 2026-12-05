@@ -14,6 +14,7 @@ from .host_store import HostDatabase
 from .knowledge_store import KnowledgeDatabase, MIGRATION as KNOWLEDGE_MIGRATION, MEDIA_MIGRATION
 from .legacy_tables import (DECISION_MIGRATION, IMAGE_MIGRATION, NoticeDatabase, drop_legacy, migrate_model_conversations,
                             migrate_workspace)
+from .mcp_servers import McpServerDatabase, migrate_mcp_servers
 from .recipe_store import RecipeDatabase, migrate_recipes
 from .rule_store import RuleDatabase, migrate_rules
 from .run_store import RunDatabase, migrate_runs
@@ -76,6 +77,8 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     migrate_roles,
     # Version 22: the recipes.
     migrate_recipes,
+    # Version 23: outside MCP servers, required and answered by the model, and each one's tool list.
+    migrate_mcp_servers,
 ]
 
 
@@ -107,6 +110,7 @@ class DatabaseManager:
         self.rules = RuleDatabase(self.connections, self.settings)
         self.runs = RunDatabase(self.connections, self.artifacts, self.settings)
         self.recipes = RecipeDatabase(self.connections)
+        self.servers = McpServerDatabase(self.connections, self.settings)
         try:
             self._prepare_upgrade()
             self._init_db()

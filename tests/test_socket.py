@@ -64,7 +64,8 @@ WRITES = {'SendMessage', 'CancelTask', 'runs/pause', 'runs/stopSubagent', 'sessi
           'collections/build', 'collections/remove', 'collections/delete', 'documents/update', 'documents/delete',
           'documents/extract', 'documents/fetch', 'documents/discard', 'documents/import', 'documents/saveWeb',
           'indexes/create', 'indexes/build', 'indexes/delete', 'notices/get', 'notices/settle', 'storage/retry',
-          'roles/set', 'roles/clear', 'allowedModels/set', 'recipes/put', 'recipes/delete', 'recipes/import'}
+          'roles/set', 'roles/clear', 'allowedModels/set', 'recipes/put', 'recipes/delete', 'recipes/import',
+          'servers/add', 'servers/update', 'servers/remove'}
 REFUSED = {'SendMessage', 'SendMessage#steer', 'SendMessage#answer', 'CancelTask', 'runs/pause',
            'runs/stopSubagent', 'sessions/delete'}
 

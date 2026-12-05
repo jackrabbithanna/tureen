@@ -1687,6 +1687,38 @@ msgstr "Porta per MCP via HTTP"
 msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
 msgstr "La porta su 127.0.0.1 da cui i programmi raggiungono Tureen via HTTP."
 
+#: src/settings_registry.py
+msgid "Time for an MCP server to start (seconds)"
+msgstr "Tempo per avviare un server MCP (secondi)"
+
+#: src/settings_registry.py
+msgid "How long an outside MCP server may take to start and answer, unless it has a time of its own."
+msgstr "Quanto può impiegare un server MCP esterno per avviarsi e rispondere, a meno che non abbia un tempo proprio."
+
+#: src/settings_registry.py
+msgid "Time for an outside tool call (seconds)"
+msgstr "Tempo per una chiamata a uno strumento esterno (secondi)"
+
+#: src/settings_registry.py
+msgid "How long one call of an outside MCP server’s tool may take, unless the server has a time of its own."
+msgstr "Quanto può durare una chiamata a uno strumento di un server MCP esterno, a meno che il server non abbia un tempo proprio."
+
+#: src/settings_registry.py
+msgid "Close an idle MCP server after (seconds)"
+msgstr "Chiudi un server MCP inattivo dopo (secondi)"
+
+#: src/settings_registry.py
+msgid "How long a connection to an outside MCP server stays open with no call."
+msgstr "Quanto resta aperta una connessione a un server MCP esterno senza chiamate."
+
+#: src/settings_registry.py
+msgid "Most outside tools in a run"
+msgstr "Massimo di strumenti esterni in un’esecuzione"
+
+#: src/settings_registry.py
+msgid "How many tools of outside MCP servers one run may offer its model."
+msgstr "Quanti strumenti di server MCP esterni un’esecuzione può offrire al suo modello."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "Riga di comando"
@@ -8014,6 +8046,93 @@ msgstr "{field}: la variabile {name} è usata qui e non è dichiarata."
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: un’altra ricetta si chiama {name}."
+
+#: src/engine/servers.py
+msgid "This server was removed."
+msgstr "Questo server è stato rimosso."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "No secret is kept for {name}; enter its value."
+msgstr "Nessun segreto è conservato per {name}; inserisci il suo valore."
+
+#: src/engine/servers.py
+msgid "Could not keep the server’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "Impossibile conservare i valori segreti del server nel portachiavi. Sblocca il portachiavi e riprova."
+
+#: src/engine/servers.py
+msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "Impossibile rimuovere i valori segreti del server dal portachiavi. Sblocca il portachiavi e riprova."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "A server’s name may hold letters and digits, with single hyphens or underscores between them, up to {count} characters."
+msgstr "Il nome di un server può contenere lettere e cifre, separate da singoli trattini o trattini bassi, fino a {count} caratteri."
+
+#: src/mcp_servers.py
+msgid "The name tureen is Tureen’s own; choose another name for this server."
+msgstr "Il nome tureen è di Tureen; scegli un altro nome per questo server."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for an environment value."
+msgstr "{name} non è un nome valido per un valore d’ambiente."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for a header."
+msgstr "{name} non è un nome valido per un’intestazione."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of {name} is text, or marked secret."
+msgstr "Il valore di {name} è testo, oppure è contrassegnato come segreto."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of the header {name} is on one line."
+msgstr "Il valore dell’intestazione {name} sta su una sola riga."
+
+#: src/mcp_servers.py
+msgid "A server is started over stdio or reached over HTTP."
+msgstr "Un server si avvia tramite stdio o si raggiunge tramite HTTP."
+
+#: src/mcp_servers.py
+msgid "A server started over stdio has a command, arguments, a working folder and environment values; one reached over HTTP has an address and headers."
+msgstr "Un server avviato tramite stdio ha un comando, argomenti, una cartella di lavoro e valori d’ambiente; uno raggiunto tramite HTTP ha un indirizzo e intestazioni."
+
+#: src/mcp_servers.py
+msgid "A server started over stdio needs a command."
+msgstr "Un server avviato tramite stdio ha bisogno di un comando."
+
+#: src/mcp_servers.py
+msgid "A server reached over HTTP needs an address that begins with http:// or https://."
+msgstr "Un server raggiunto tramite HTTP ha bisogno di un indirizzo che inizi con http:// o https://."
+
+#: src/mcp_servers.py
+msgid "Each argument is text."
+msgstr "Ogni argomento è testo."
+
+#: src/mcp_servers.py
+msgid "The working folder is a full path, beginning with /."
+msgstr "La cartella di lavoro è un percorso completo, che inizia con /."
+
+#: src/mcp_servers.py
+msgid "The trust level is one of ask, ask_writes and never_ask."
+msgstr "Il livello di fiducia è ask, ask_writes o never_ask."
+
+#: src/mcp_servers.py
+msgid "A time limit is a number of seconds above 0."
+msgstr "Un limite di tempo è un numero di secondi maggiore di 0."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "Another server is already named {name}."
+msgstr "Un altro server si chiama già {name}."
+
+#: src/mcp_servers.py
+msgid "Another server already has this name."
+msgstr "Un altro server ha già questo nome."
 
 #: src/engine/recipes.py
 msgid "There is no such recipe."

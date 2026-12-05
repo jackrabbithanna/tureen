@@ -182,6 +182,11 @@ class RecipeRefusedError(EngineError):
     code, name = -32068, 'RecipeRefusedError'
 
 
+class ServerNotFoundError(EngineError):
+    """Tureen: no outside MCP server of that id; `data` names it."""
+    code, name = -32069, 'ServerNotFoundError'
+
+
 ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidRequestError, MethodNotFoundError,
                                           InvalidParamsError, TaskNotFoundError, TaskNotCancelableError,
                                           PushNotificationNotSupportedError, UnsupportedOperationError,
@@ -194,7 +199,7 @@ ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidReques
                                           HostError, HostTimedOutError, CredentialRefusedError, ModelBusyError,
                                           JobNotFoundError, SettingRefusedError, KnowledgeNotFoundError,
                                           KnowledgeBusyError, KnowledgeRefusedError, RecipeNotFoundError,
-                                          RecipeRefusedError)}
+                                          RecipeRefusedError, ServerNotFoundError)}
 
 
 def from_error(error: dict) -> EngineError:

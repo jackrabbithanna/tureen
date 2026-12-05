@@ -1693,6 +1693,38 @@ msgstr "Θύρα για MCP μέσω HTTP"
 msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
 msgstr "Η θύρα στο 127.0.0.1 από την οποία τα προγράμματα φτάνουν στο Tureen μέσω HTTP."
 
+#: src/settings_registry.py
+msgid "Time for an MCP server to start (seconds)"
+msgstr "Χρόνος εκκίνησης διακομιστή MCP (δευτερόλεπτα)"
+
+#: src/settings_registry.py
+msgid "How long an outside MCP server may take to start and answer, unless it has a time of its own."
+msgstr "Πόσο μπορεί να χρειαστεί ένας εξωτερικός διακομιστής MCP για να ξεκινήσει και να απαντήσει, εκτός αν έχει δικό του χρόνο."
+
+#: src/settings_registry.py
+msgid "Time for an outside tool call (seconds)"
+msgstr "Χρόνος για κλήση εξωτερικού εργαλείου (δευτερόλεπτα)"
+
+#: src/settings_registry.py
+msgid "How long one call of an outside MCP server’s tool may take, unless the server has a time of its own."
+msgstr "Πόσο μπορεί να διαρκέσει μία κλήση εργαλείου ενός εξωτερικού διακομιστή MCP, εκτός αν ο διακομιστής έχει δικό του χρόνο."
+
+#: src/settings_registry.py
+msgid "Close an idle MCP server after (seconds)"
+msgstr "Κλείσιμο αδρανούς διακομιστή MCP μετά από (δευτερόλεπτα)"
+
+#: src/settings_registry.py
+msgid "How long a connection to an outside MCP server stays open with no call."
+msgstr "Πόσο μένει ανοιχτή μια σύνδεση με εξωτερικό διακομιστή MCP χωρίς καμία κλήση."
+
+#: src/settings_registry.py
+msgid "Most outside tools in a run"
+msgstr "Μέγιστος αριθμός εξωτερικών εργαλείων σε μια εκτέλεση"
+
+#: src/settings_registry.py
+msgid "How many tools of outside MCP servers one run may offer its model."
+msgstr "Πόσα εργαλεία εξωτερικών διακομιστών MCP μπορεί να προσφέρει μια εκτέλεση στο μοντέλο της."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "Γραμμή εντολών"
@@ -8043,6 +8075,93 @@ msgstr "{field}: η μεταβλητή {name} χρησιμοποιείται ε�
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: μια άλλη συνταγή ονομάζεται {name}."
+
+#: src/engine/servers.py
+msgid "This server was removed."
+msgstr "Αυτός ο διακομιστής αφαιρέθηκε."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "No secret is kept for {name}; enter its value."
+msgstr "Δεν φυλάσσεται μυστικό για το {name}· εισαγάγετε την τιμή του."
+
+#: src/engine/servers.py
+msgid "Could not keep the server’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "Δεν ήταν δυνατή η φύλαξη των μυστικών τιμών του διακομιστή στην κλειδοθήκη. Ξεκλειδώστε την κλειδοθήκη και δοκιμάστε ξανά."
+
+#: src/engine/servers.py
+msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "Δεν ήταν δυνατή η αφαίρεση των μυστικών τιμών του διακομιστή από την κλειδοθήκη. Ξεκλειδώστε την κλειδοθήκη και δοκιμάστε ξανά."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "A server’s name may hold letters and digits, with single hyphens or underscores between them, up to {count} characters."
+msgstr "Το όνομα ενός διακομιστή μπορεί να έχει γράμματα και ψηφία, με μεμονωμένες παύλες ή κάτω παύλες ανάμεσά τους, έως {count} χαρακτήρες."
+
+#: src/mcp_servers.py
+msgid "The name tureen is Tureen’s own; choose another name for this server."
+msgstr "Το όνομα tureen ανήκει στο ίδιο το Tureen· επιλέξτε άλλο όνομα για αυτόν τον διακομιστή."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for an environment value."
+msgstr "Το {name} δεν είναι έγκυρο όνομα για τιμή περιβάλλοντος."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for a header."
+msgstr "Το {name} δεν είναι έγκυρο όνομα για κεφαλίδα."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of {name} is text, or marked secret."
+msgstr "Η τιμή του {name} είναι κείμενο ή σημειωμένη ως μυστική."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of the header {name} is on one line."
+msgstr "Η τιμή της κεφαλίδας {name} είναι σε μία γραμμή."
+
+#: src/mcp_servers.py
+msgid "A server is started over stdio or reached over HTTP."
+msgstr "Ένας διακομιστής ξεκινά μέσω stdio ή προσεγγίζεται μέσω HTTP."
+
+#: src/mcp_servers.py
+msgid "A server started over stdio has a command, arguments, a working folder and environment values; one reached over HTTP has an address and headers."
+msgstr "Ένας διακομιστής που ξεκινά μέσω stdio έχει εντολή, ορίσματα, φάκελο εργασίας και τιμές περιβάλλοντος· ένας που προσεγγίζεται μέσω HTTP έχει διεύθυνση και κεφαλίδες."
+
+#: src/mcp_servers.py
+msgid "A server started over stdio needs a command."
+msgstr "Ένας διακομιστής που ξεκινά μέσω stdio χρειάζεται εντολή."
+
+#: src/mcp_servers.py
+msgid "A server reached over HTTP needs an address that begins with http:// or https://."
+msgstr "Ένας διακομιστής που προσεγγίζεται μέσω HTTP χρειάζεται διεύθυνση που αρχίζει με http:// ή https://."
+
+#: src/mcp_servers.py
+msgid "Each argument is text."
+msgstr "Κάθε όρισμα είναι κείμενο."
+
+#: src/mcp_servers.py
+msgid "The working folder is a full path, beginning with /."
+msgstr "Ο φάκελος εργασίας είναι πλήρης διαδρομή, που αρχίζει με /."
+
+#: src/mcp_servers.py
+msgid "The trust level is one of ask, ask_writes and never_ask."
+msgstr "Το επίπεδο εμπιστοσύνης είναι ask, ask_writes ή never_ask."
+
+#: src/mcp_servers.py
+msgid "A time limit is a number of seconds above 0."
+msgstr "Ένα χρονικό όριο είναι αριθμός δευτερολέπτων πάνω από 0."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "Another server is already named {name}."
+msgstr "Άλλος διακομιστής ονομάζεται ήδη {name}."
+
+#: src/mcp_servers.py
+msgid "Another server already has this name."
+msgstr "Άλλος διακομιστής έχει ήδη αυτό το όνομα."
 
 #: src/engine/recipes.py
 msgid "There is no such recipe."

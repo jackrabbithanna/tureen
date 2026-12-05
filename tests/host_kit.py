@@ -3,7 +3,7 @@ runtime (the views reach hosts, models and settings through its calls), the host
 gives them, and a store of keys in memory that never asks the desktop's keyring."""
 from typing import Optional
 
-from src.credentials import AVAILABLE, CredentialError, CredentialStore
+from src.credentials import AVAILABLE, LOCKED, CredentialError, CredentialStore
 from src.directory import HostType
 from src.engine.engine import Engine
 from src.engine.hosts import host_type
@@ -13,7 +13,8 @@ from src.providers import PROVIDERS
 class MemoryKeys(CredentialStore):
     """Keys kept in a dictionary; `unavailable` makes it refuse as a locked keyring does. MCP over HTTP's token is
     kept in `token`; `refusing` (`credentials.LOCKED` or `ABSENT`) makes its reads and writes fail as a keyring found so
-    does, saying so in `keyring`."""
+    does, saying so in `keyring`. An outside MCP server's secret values are kept in `server_secrets`, by (server id,
+    part, name), and refused alike with `unavailable` or `refusing`."""
 
     def __init__(self, saved=None):
         super().__init__()
@@ -22,6 +23,7 @@ class MemoryKeys(CredentialStore):
         self.token: Optional[str] = None
         self.refusing: Optional[str] = None
         self.token_reads = 0
+        self.server_secrets: dict = {}
 
     def http_token(self, cancellable=None):
         self.token_reads += 1
@@ -37,6 +39,29 @@ class MemoryKeys(CredentialStore):
             raise CredentialError('The keyring could not keep the token')
         self.keyring = AVAILABLE
         self.token = token
+
+    def _server_refused(self, message):
+        if self.unavailable or self.refusing:
+            self.keyring = self.refusing or LOCKED
+            raise CredentialError(message)
+        self.keyring = AVAILABLE
+
+    def server_secret(self, server_id, part, name, cancellable=None):
+        self._server_attributes(server_id, part, name)
+        self._server_refused('The keyring could not be read')
+        return self.server_secrets.get((server_id, part, name))
+
+    def save_server_secret(self, server_id, part, name, value, cancellable=None):
+        self._server_attributes(server_id, part, name)
+        self._server_refused('The keyring could not keep the value')
+        self.server_secrets[(server_id, part, name)] = value
+
+    def clear_server_secrets(self, server_id, part=None, name=None, cancellable=None):
+        self._server_attributes(server_id, part, name)
+        self._server_refused('The keyring could not remove the values')
+        for key in [key for key in self.server_secrets
+                    if key[0] == server_id and part in (None, key[1]) and name in (None, key[2])]:
+            del self.server_secrets[key]
 
     def save(self, reference, key, cancellable=None):
         if self.unavailable:

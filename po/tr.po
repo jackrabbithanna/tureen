@@ -1660,6 +1660,38 @@ msgstr "HTTP üzerinden MCP için bağlantı noktası"
 msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
 msgstr "Programların HTTP üzerinden Tureen’e ulaştığı 127.0.0.1 üzerindeki bağlantı noktası."
 
+#: src/settings_registry.py
+msgid "Time for an MCP server to start (seconds)"
+msgstr "Bir MCP sunucusunun başlama süresi (saniye)"
+
+#: src/settings_registry.py
+msgid "How long an outside MCP server may take to start and answer, unless it has a time of its own."
+msgstr "Kendi süresi yoksa, dış bir MCP sunucusunun başlayıp yanıt vermesinin ne kadar sürebileceği."
+
+#: src/settings_registry.py
+msgid "Time for an outside tool call (seconds)"
+msgstr "Dış araç çağrısı süresi (saniye)"
+
+#: src/settings_registry.py
+msgid "How long one call of an outside MCP server’s tool may take, unless the server has a time of its own."
+msgstr "Sunucunun kendi süresi yoksa, dış bir MCP sunucusunun bir aracına yapılan tek bir çağrının ne kadar sürebileceği."
+
+#: src/settings_registry.py
+msgid "Close an idle MCP server after (seconds)"
+msgstr "Boşta kalan MCP sunucusunu kapatma süresi (saniye)"
+
+#: src/settings_registry.py
+msgid "How long a connection to an outside MCP server stays open with no call."
+msgstr "Dış bir MCP sunucusuyla bağlantının hiç çağrı olmadan ne kadar açık kalacağı."
+
+#: src/settings_registry.py
+msgid "Most outside tools in a run"
+msgstr "Bir çalıştırmadaki en fazla dış araç"
+
+#: src/settings_registry.py
+msgid "How many tools of outside MCP servers one run may offer its model."
+msgstr "Bir çalıştırmanın modeline en fazla kaç dış MCP sunucusu aracı sunabileceği."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "Komut Satırı"
@@ -7967,6 +7999,93 @@ msgstr "{field}: {name} değişkeni burada kullanılıyor ve bildirilmemiş."
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: başka bir tarifin adı {name}."
+
+#: src/engine/servers.py
+msgid "This server was removed."
+msgstr "Bu sunucu kaldırıldı."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "No secret is kept for {name}; enter its value."
+msgstr "{name} için saklanan bir gizli değer yok; değerini girin."
+
+#: src/engine/servers.py
+msgid "Could not keep the server’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "Sunucunun gizli değerleri anahtarlıkta saklanamadı. Anahtarlığın kilidini açıp yeniden deneyin."
+
+#: src/engine/servers.py
+msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "Sunucunun gizli değerleri anahtarlıktan kaldırılamadı. Anahtarlığın kilidini açıp yeniden deneyin."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "A server’s name may hold letters and digits, with single hyphens or underscores between them, up to {count} characters."
+msgstr "Bir sunucunun adı, aralarında tek tire ya da alt çizgi bulunan harf ve rakamlardan oluşabilir, en fazla {count} karakter."
+
+#: src/mcp_servers.py
+msgid "The name tureen is Tureen’s own; choose another name for this server."
+msgstr "tureen adı Tureen’in kendisine aittir; bu sunucu için başka bir ad seçin."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for an environment value."
+msgstr "{name}, bir ortam değeri için geçerli bir ad değil."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for a header."
+msgstr "{name}, bir başlık için geçerli bir ad değil."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of {name} is text, or marked secret."
+msgstr "{name} değeri metindir ya da gizli olarak işaretlidir."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of the header {name} is on one line."
+msgstr "{name} başlığının değeri tek satırdır."
+
+#: src/mcp_servers.py
+msgid "A server is started over stdio or reached over HTTP."
+msgstr "Bir sunucu stdio üzerinden başlatılır ya da HTTP üzerinden erişilir."
+
+#: src/mcp_servers.py
+msgid "A server started over stdio has a command, arguments, a working folder and environment values; one reached over HTTP has an address and headers."
+msgstr "stdio üzerinden başlatılan bir sunucunun bir komutu, argümanları, bir çalışma klasörü ve ortam değerleri vardır; HTTP üzerinden erişilen bir sunucunun bir adresi ve başlıkları vardır."
+
+#: src/mcp_servers.py
+msgid "A server started over stdio needs a command."
+msgstr "stdio üzerinden başlatılan bir sunucunun bir komuta ihtiyacı var."
+
+#: src/mcp_servers.py
+msgid "A server reached over HTTP needs an address that begins with http:// or https://."
+msgstr "HTTP üzerinden erişilen bir sunucunun http:// ya da https:// ile başlayan bir adrese ihtiyacı var."
+
+#: src/mcp_servers.py
+msgid "Each argument is text."
+msgstr "Her argüman metindir."
+
+#: src/mcp_servers.py
+msgid "The working folder is a full path, beginning with /."
+msgstr "Çalışma klasörü / ile başlayan tam bir yoldur."
+
+#: src/mcp_servers.py
+msgid "The trust level is one of ask, ask_writes and never_ask."
+msgstr "Güven düzeyi ask, ask_writes ya da never_ask değerlerinden biridir."
+
+#: src/mcp_servers.py
+msgid "A time limit is a number of seconds above 0."
+msgstr "Bir zaman sınırı 0’dan büyük bir saniye sayısıdır."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "Another server is already named {name}."
+msgstr "Başka bir sunucunun adı zaten {name}."
+
+#: src/mcp_servers.py
+msgid "Another server already has this name."
+msgstr "Başka bir sunucu zaten bu ada sahip."
 
 #: src/engine/recipes.py
 msgid "There is no such recipe."

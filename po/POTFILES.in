@@ -53,10 +53,12 @@ src/engine/lock.py
 src/engine/models.py
 src/engine/recipes.py
 src/engine/roles.py
+src/engine/servers.py
 src/engine/sessions.py
 src/engine/tools.py
 src/export.py
 src/mcp/server.py
+src/mcp_servers.py
 src/sent_files.py
 src/generate_run.py
 src/history.py

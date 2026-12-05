@@ -1591,6 +1591,38 @@ msgstr "HTTP 経由の MCP のポート"
 msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
 msgstr "プログラムが HTTP 経由で Tureen に接続する 127.0.0.1 上のポート。"
 
+#: src/settings_registry.py
+msgid "Time for an MCP server to start (seconds)"
+msgstr "MCP サーバーの起動時間（秒）"
+
+#: src/settings_registry.py
+msgid "How long an outside MCP server may take to start and answer, unless it has a time of its own."
+msgstr "外部 MCP サーバーが独自の時間を持たない場合に、起動して応答するまでにかけてよい時間。"
+
+#: src/settings_registry.py
+msgid "Time for an outside tool call (seconds)"
+msgstr "外部ツール呼び出しの時間（秒）"
+
+#: src/settings_registry.py
+msgid "How long one call of an outside MCP server’s tool may take, unless the server has a time of its own."
+msgstr "サーバーが独自の時間を持たない場合に、外部 MCP サーバーのツールの 1 回の呼び出しにかけてよい時間。"
+
+#: src/settings_registry.py
+msgid "Close an idle MCP server after (seconds)"
+msgstr "アイドル状態の MCP サーバーを閉じるまで（秒）"
+
+#: src/settings_registry.py
+msgid "How long a connection to an outside MCP server stays open with no call."
+msgstr "外部 MCP サーバーへの接続を呼び出しのないまま開いておく時間。"
+
+#: src/settings_registry.py
+msgid "Most outside tools in a run"
+msgstr "1 回の実行での外部ツールの上限"
+
+#: src/settings_registry.py
+msgid "How many tools of outside MCP servers one run may offer its model."
+msgstr "1 回の実行がモデルに提示できる外部 MCP サーバーのツールの数。"
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "コマンドライン"
@@ -7810,6 +7842,93 @@ msgstr "{field}: 変数 {name} がここで使われていますが、宣言さ�
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: 別のレシピの名前が {name} です。"
+
+#: src/engine/servers.py
+msgid "This server was removed."
+msgstr "このサーバーは削除されました。"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "No secret is kept for {name}; enter its value."
+msgstr "{name} の秘密の値は保存されていません。値を入力してください。"
+
+#: src/engine/servers.py
+msgid "Could not keep the server’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "サーバーの秘密の値をキーリングに保存できませんでした。キーリングのロックを解除して再試行してください。"
+
+#: src/engine/servers.py
+msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "サーバーの秘密の値をキーリングから削除できませんでした。キーリングのロックを解除して再試行してください。"
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "A server’s name may hold letters and digits, with single hyphens or underscores between them, up to {count} characters."
+msgstr "サーバー名には英字と数字を使え、間に単独のハイフンまたはアンダースコアを挟めます。最大 {count} 文字です。"
+
+#: src/mcp_servers.py
+msgid "The name tureen is Tureen’s own; choose another name for this server."
+msgstr "tureen という名前は Tureen 自身のものです。このサーバーには別の名前を選んでください。"
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for an environment value."
+msgstr "{name} は環境変数の名前として有効ではありません。"
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for a header."
+msgstr "{name} はヘッダーの名前として有効ではありません。"
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of {name} is text, or marked secret."
+msgstr "{name} の値はテキスト、または秘密としてマークされたものです。"
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of the header {name} is on one line."
+msgstr "ヘッダー {name} の値は 1 行です。"
+
+#: src/mcp_servers.py
+msgid "A server is started over stdio or reached over HTTP."
+msgstr "サーバーは stdio で起動するか、HTTP で接続します。"
+
+#: src/mcp_servers.py
+msgid "A server started over stdio has a command, arguments, a working folder and environment values; one reached over HTTP has an address and headers."
+msgstr "stdio で起動するサーバーにはコマンド、引数、作業フォルダー、環境変数があり、HTTP で接続するサーバーにはアドレスとヘッダーがあります。"
+
+#: src/mcp_servers.py
+msgid "A server started over stdio needs a command."
+msgstr "stdio で起動するサーバーにはコマンドが必要です。"
+
+#: src/mcp_servers.py
+msgid "A server reached over HTTP needs an address that begins with http:// or https://."
+msgstr "HTTP で接続するサーバーには http:// または https:// で始まるアドレスが必要です。"
+
+#: src/mcp_servers.py
+msgid "Each argument is text."
+msgstr "各引数はテキストです。"
+
+#: src/mcp_servers.py
+msgid "The working folder is a full path, beginning with /."
+msgstr "作業フォルダーは / で始まる完全なパスです。"
+
+#: src/mcp_servers.py
+msgid "The trust level is one of ask, ask_writes and never_ask."
+msgstr "信頼レベルは ask、ask_writes、never_ask のいずれかです。"
+
+#: src/mcp_servers.py
+msgid "A time limit is a number of seconds above 0."
+msgstr "制限時間は 0 より大きい秒数です。"
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "Another server is already named {name}."
+msgstr "別のサーバーがすでに {name} という名前です。"
+
+#: src/mcp_servers.py
+msgid "Another server already has this name."
+msgstr "別のサーバーがすでにこの名前を使っています。"
 
 #: src/engine/recipes.py
 msgid "There is no such recipe."

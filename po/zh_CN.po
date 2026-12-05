@@ -1586,6 +1586,38 @@ msgstr "通过 HTTP 的 MCP 端口"
 msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
 msgstr "程序通过 HTTP 访问 Tureen 时所用的 127.0.0.1 端口。"
 
+#: src/settings_registry.py
+msgid "Time for an MCP server to start (seconds)"
+msgstr "MCP 服务器启动时间（秒）"
+
+#: src/settings_registry.py
+msgid "How long an outside MCP server may take to start and answer, unless it has a time of its own."
+msgstr "外部 MCP 服务器在没有自己的时间时，启动并应答最多可用的时间。"
+
+#: src/settings_registry.py
+msgid "Time for an outside tool call (seconds)"
+msgstr "外部工具调用时间（秒）"
+
+#: src/settings_registry.py
+msgid "How long one call of an outside MCP server’s tool may take, unless the server has a time of its own."
+msgstr "服务器没有自己的时间时，外部 MCP 服务器的工具单次调用最多可用的时间。"
+
+#: src/settings_registry.py
+msgid "Close an idle MCP server after (seconds)"
+msgstr "空闲 MCP 服务器关闭时间（秒）"
+
+#: src/settings_registry.py
+msgid "How long a connection to an outside MCP server stays open with no call."
+msgstr "与外部 MCP 服务器的连接在没有调用时保持打开的时间。"
+
+#: src/settings_registry.py
+msgid "Most outside tools in a run"
+msgstr "一次运行中外部工具的上限"
+
+#: src/settings_registry.py
+msgid "How many tools of outside MCP servers one run may offer its model."
+msgstr "一次运行最多可向其模型提供的外部 MCP 服务器工具数量。"
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "命令行"
@@ -7796,6 +7828,93 @@ msgstr "{field}：此处使用了变量 {name}，但未声明。"
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}：另一个配方名为 {name}。"
+
+#: src/engine/servers.py
+msgid "This server was removed."
+msgstr "此服务器已被移除。"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "No secret is kept for {name}; enter its value."
+msgstr "{name} 没有保存的机密值；请输入它的值。"
+
+#: src/engine/servers.py
+msgid "Could not keep the server’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "无法将服务器的机密值保存到密钥环。请解锁密钥环后重试。"
+
+#: src/engine/servers.py
+msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "无法从密钥环移除服务器的机密值。请解锁密钥环后重试。"
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "A server’s name may hold letters and digits, with single hyphens or underscores between them, up to {count} characters."
+msgstr "服务器名称可包含字母和数字，中间可用单个连字符或下划线分隔，最多 {count} 个字符。"
+
+#: src/mcp_servers.py
+msgid "The name tureen is Tureen’s own; choose another name for this server."
+msgstr "名称 tureen 属于 Tureen 自身；请为此服务器另选名称。"
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for an environment value."
+msgstr "{name} 不是有效的环境变量名称。"
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for a header."
+msgstr "{name} 不是有效的标头名称。"
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of {name} is text, or marked secret."
+msgstr "{name} 的值是文本，或标记为机密。"
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of the header {name} is on one line."
+msgstr "标头 {name} 的值只能占一行。"
+
+#: src/mcp_servers.py
+msgid "A server is started over stdio or reached over HTTP."
+msgstr "服务器通过 stdio 启动，或通过 HTTP 访问。"
+
+#: src/mcp_servers.py
+msgid "A server started over stdio has a command, arguments, a working folder and environment values; one reached over HTTP has an address and headers."
+msgstr "通过 stdio 启动的服务器有命令、参数、工作文件夹和环境变量；通过 HTTP 访问的服务器有地址和标头。"
+
+#: src/mcp_servers.py
+msgid "A server started over stdio needs a command."
+msgstr "通过 stdio 启动的服务器需要一个命令。"
+
+#: src/mcp_servers.py
+msgid "A server reached over HTTP needs an address that begins with http:// or https://."
+msgstr "通过 HTTP 访问的服务器需要以 http:// 或 https:// 开头的地址。"
+
+#: src/mcp_servers.py
+msgid "Each argument is text."
+msgstr "每个参数都是文本。"
+
+#: src/mcp_servers.py
+msgid "The working folder is a full path, beginning with /."
+msgstr "工作文件夹是以 / 开头的完整路径。"
+
+#: src/mcp_servers.py
+msgid "The trust level is one of ask, ask_writes and never_ask."
+msgstr "信任级别为 ask、ask_writes 或 never_ask 之一。"
+
+#: src/mcp_servers.py
+msgid "A time limit is a number of seconds above 0."
+msgstr "时间限制是大于 0 的秒数。"
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "Another server is already named {name}."
+msgstr "已有另一个服务器名为 {name}。"
+
+#: src/mcp_servers.py
+msgid "Another server already has this name."
+msgstr "已有另一个服务器使用此名称。"
 
 #: src/engine/recipes.py
 msgid "There is no such recipe."

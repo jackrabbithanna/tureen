@@ -1648,6 +1648,38 @@ msgstr "HTTP पर MCP के लिए पोर्ट"
 msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
 msgstr "127.0.0.1 पर वह पोर्ट जिससे प्रोग्राम HTTP पर Tureen तक पहुँचते हैं।"
 
+#: src/settings_registry.py
+msgid "Time for an MCP server to start (seconds)"
+msgstr "MCP सर्वर शुरू होने का समय (सेकंड)"
+
+#: src/settings_registry.py
+msgid "How long an outside MCP server may take to start and answer, unless it has a time of its own."
+msgstr "कोई बाहरी MCP सर्वर शुरू होने और उत्तर देने में कितना समय ले सकता है, जब तक उसका अपना समय न हो।"
+
+#: src/settings_registry.py
+msgid "Time for an outside tool call (seconds)"
+msgstr "बाहरी टूल कॉल का समय (सेकंड)"
+
+#: src/settings_registry.py
+msgid "How long one call of an outside MCP server’s tool may take, unless the server has a time of its own."
+msgstr "किसी बाहरी MCP सर्वर के टूल की एक कॉल कितना समय ले सकती है, जब तक सर्वर का अपना समय न हो।"
+
+#: src/settings_registry.py
+msgid "Close an idle MCP server after (seconds)"
+msgstr "निष्क्रिय MCP सर्वर को इतने समय बाद बंद करें (सेकंड)"
+
+#: src/settings_registry.py
+msgid "How long a connection to an outside MCP server stays open with no call."
+msgstr "बिना किसी कॉल के किसी बाहरी MCP सर्वर से कनेक्शन कितनी देर खुला रहता है।"
+
+#: src/settings_registry.py
+msgid "Most outside tools in a run"
+msgstr "एक रन में अधिकतम बाहरी टूल"
+
+#: src/settings_registry.py
+msgid "How many tools of outside MCP servers one run may offer its model."
+msgstr "एक रन अपने मॉडल को बाहरी MCP सर्वरों के कितने टूल दे सकता है।"
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "कमांड लाइन"
@@ -7948,6 +7980,93 @@ msgstr "{field}: वेरिएबल {name} यहाँ उपयोग ह�
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: एक अन्य रेसिपी का नाम {name} है।"
+
+#: src/engine/servers.py
+msgid "This server was removed."
+msgstr "यह सर्वर हटा दिया गया।"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "No secret is kept for {name}; enter its value."
+msgstr "{name} के लिए कोई गुप्त मान सहेजा नहीं गया है; उसका मान दर्ज करें।"
+
+#: src/engine/servers.py
+msgid "Could not keep the server’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "सर्वर के गुप्त मान कीरिंग में सहेजे नहीं जा सके। कीरिंग अनलॉक करें और फिर से प्रयास करें।"
+
+#: src/engine/servers.py
+msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "सर्वर के गुप्त मान कीरिंग से हटाए नहीं जा सके। कीरिंग अनलॉक करें और फिर से प्रयास करें।"
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "A server’s name may hold letters and digits, with single hyphens or underscores between them, up to {count} characters."
+msgstr "सर्वर के नाम में अक्षर और अंक हो सकते हैं, उनके बीच एक-एक हाइफ़न या अंडरस्कोर के साथ, अधिकतम {count} वर्ण।"
+
+#: src/mcp_servers.py
+msgid "The name tureen is Tureen’s own; choose another name for this server."
+msgstr "tureen नाम Tureen का अपना है; इस सर्वर के लिए कोई और नाम चुनें।"
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for an environment value."
+msgstr "{name} किसी परिवेश मान के लिए मान्य नाम नहीं है।"
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for a header."
+msgstr "{name} किसी हेडर के लिए मान्य नाम नहीं है।"
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of {name} is text, or marked secret."
+msgstr "{name} का मान पाठ है, या गुप्त चिह्नित है।"
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of the header {name} is on one line."
+msgstr "हेडर {name} का मान एक ही पंक्ति में होता है।"
+
+#: src/mcp_servers.py
+msgid "A server is started over stdio or reached over HTTP."
+msgstr "सर्वर stdio से शुरू किया जाता है या HTTP से पहुँचा जाता है।"
+
+#: src/mcp_servers.py
+msgid "A server started over stdio has a command, arguments, a working folder and environment values; one reached over HTTP has an address and headers."
+msgstr "stdio से शुरू किए गए सर्वर में एक कमांड, आर्ग्युमेंट, एक कार्य फ़ोल्डर और परिवेश मान होते हैं; HTTP से पहुँचे जाने वाले सर्वर में एक पता और हेडर होते हैं।"
+
+#: src/mcp_servers.py
+msgid "A server started over stdio needs a command."
+msgstr "stdio से शुरू किए गए सर्वर को एक कमांड चाहिए।"
+
+#: src/mcp_servers.py
+msgid "A server reached over HTTP needs an address that begins with http:// or https://."
+msgstr "HTTP से पहुँचे जाने वाले सर्वर को http:// या https:// से शुरू होने वाला पता चाहिए।"
+
+#: src/mcp_servers.py
+msgid "Each argument is text."
+msgstr "हर आर्ग्युमेंट पाठ है।"
+
+#: src/mcp_servers.py
+msgid "The working folder is a full path, beginning with /."
+msgstr "कार्य फ़ोल्डर / से शुरू होने वाला पूरा पथ है।"
+
+#: src/mcp_servers.py
+msgid "The trust level is one of ask, ask_writes and never_ask."
+msgstr "भरोसे का स्तर ask, ask_writes या never_ask में से एक है।"
+
+#: src/mcp_servers.py
+msgid "A time limit is a number of seconds above 0."
+msgstr "समय सीमा 0 से अधिक सेकंड की संख्या है।"
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "Another server is already named {name}."
+msgstr "किसी दूसरे सर्वर का नाम पहले से {name} है।"
+
+#: src/mcp_servers.py
+msgid "Another server already has this name."
+msgstr "किसी दूसरे सर्वर का यह नाम पहले से है।"
 
 #: src/engine/recipes.py
 msgid "There is no such recipe."

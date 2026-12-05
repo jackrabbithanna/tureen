@@ -43,6 +43,14 @@ MCP_TOOLS = 'mcp_server.tools'
 MCP_HTTP = 'mcp_server.http'
 MCP_HTTP_PORT = 'mcp_server.http_port'
 DEFAULT_HTTP_PORT = 7750
+# Outside MCP servers (step 6, WP-150), for every server that has no value of its own: how long one may take from its
+# start to the end of its handshake (S23) and for one call of its tools; how long its connection stays open with no
+# call; and the most of their tools' definitions one run may offer its model (decision 5). The daemon reads them as
+# it connects and calls; the servers page (WP-156) shows them.
+MCP_START_SECONDS = 'mcp_client.start_seconds'
+MCP_CALL_SECONDS = 'mcp_client.call_seconds'
+MCP_IDLE_SECONDS = 'mcp_client.idle_seconds'
+MCP_MAX_TOOLS = 'mcp_client.max_tools'
 DESCRIPTORS = (
     DEFAULT_MODEL,
     Descriptor(NOTIFY_APPROVAL, 'switch', True,
@@ -85,6 +93,20 @@ DESCRIPTORS = (
     Descriptor(MCP_HTTP_PORT, 'number', DEFAULT_HTTP_PORT, integer=True, minimum=1024, maximum=65535,
                label=lambda: _('Port for MCP over HTTP'),
                help=lambda: _('The port on 127.0.0.1 where programs reach Tureen over HTTP.')),
+    Descriptor(MCP_START_SECONDS, 'number', 60, integer=True, minimum=1, maximum=3600,
+               label=lambda: _('Time for an MCP server to start (seconds)'),
+               help=lambda: _('How long an outside MCP server may take to start and answer, unless it has a time of '
+                              'its own.')),
+    Descriptor(MCP_CALL_SECONDS, 'number', 300, integer=True, minimum=1, maximum=86400,
+               label=lambda: _('Time for an outside tool call (seconds)'),
+               help=lambda: _('How long one call of an outside MCP server’s tool may take, unless the server has a '
+                              'time of its own.')),
+    Descriptor(MCP_IDLE_SECONDS, 'number', 600, integer=True, minimum=10, maximum=86400,
+               label=lambda: _('Close an idle MCP server after (seconds)'),
+               help=lambda: _('How long a connection to an outside MCP server stays open with no call.')),
+    Descriptor(MCP_MAX_TOOLS, 'number', 40, integer=True, minimum=1, maximum=500,
+               label=lambda: _('Most outside tools in a run'),
+               help=lambda: _('How many tools of outside MCP servers one run may offer its model.')),
     Descriptor(AGENT_PROMPT, 'text', DEFAULT_AGENT_PROMPT,
                label=lambda: _('Agent instructions'),
                help=lambda: _('What an agent is told about its work, after the rules Tureen gives it.')),

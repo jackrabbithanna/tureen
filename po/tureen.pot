@@ -1577,6 +1577,38 @@ msgstr ""
 msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
 msgstr ""
 
+#: src/settings_registry.py
+msgid "Time for an MCP server to start (seconds)"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "How long an outside MCP server may take to start and answer, unless it has a time of its own."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Time for an outside tool call (seconds)"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "How long one call of an outside MCP server’s tool may take, unless the server has a time of its own."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Close an idle MCP server after (seconds)"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "How long a connection to an outside MCP server stays open with no call."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Most outside tools in a run"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "How many tools of outside MCP servers one run may offer its model."
+msgstr ""
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr ""
@@ -7794,6 +7826,93 @@ msgstr ""
 #: src/engine/recipes.py
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
+msgstr ""
+
+#: src/engine/servers.py
+msgid "This server was removed."
+msgstr ""
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "No secret is kept for {name}; enter its value."
+msgstr ""
+
+#: src/engine/servers.py
+msgid "Could not keep the server’s secret values in the keyring. Unlock the keyring and retry."
+msgstr ""
+
+#: src/engine/servers.py
+msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
+msgstr ""
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "A server’s name may hold letters and digits, with single hyphens or underscores between them, up to {count} characters."
+msgstr ""
+
+#: src/mcp_servers.py
+msgid "The name tureen is Tureen’s own; choose another name for this server."
+msgstr ""
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for an environment value."
+msgstr ""
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for a header."
+msgstr ""
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of {name} is text, or marked secret."
+msgstr ""
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of the header {name} is on one line."
+msgstr ""
+
+#: src/mcp_servers.py
+msgid "A server is started over stdio or reached over HTTP."
+msgstr ""
+
+#: src/mcp_servers.py
+msgid "A server started over stdio has a command, arguments, a working folder and environment values; one reached over HTTP has an address and headers."
+msgstr ""
+
+#: src/mcp_servers.py
+msgid "A server started over stdio needs a command."
+msgstr ""
+
+#: src/mcp_servers.py
+msgid "A server reached over HTTP needs an address that begins with http:// or https://."
+msgstr ""
+
+#: src/mcp_servers.py
+msgid "Each argument is text."
+msgstr ""
+
+#: src/mcp_servers.py
+msgid "The working folder is a full path, beginning with /."
+msgstr ""
+
+#: src/mcp_servers.py
+msgid "The trust level is one of ask, ask_writes and never_ask."
+msgstr ""
+
+#: src/mcp_servers.py
+msgid "A time limit is a number of seconds above 0."
+msgstr ""
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "Another server is already named {name}."
+msgstr ""
+
+#: src/mcp_servers.py
+msgid "Another server already has this name."
 msgstr ""
 
 #: src/engine/recipes.py

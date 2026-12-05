@@ -17,6 +17,10 @@ AVAILABLE, LOCKED, ABSENT = 'available', 'locked', 'absent'
 # MCP over HTTP's one token (step 5, WP-140), kept under a schema of its own: no host's key is ever taken for it.
 TOKEN_SCHEMA = 'io.github.jackrabbithanna.Tureen.HttpToken'
 TOKEN_ATTRIBUTES = {'listener': 'mcp-http'}
+# An outside MCP server's secret values (step 6, WP-150): each environment value or header marked secret, under a
+# schema of its own, named by the server's id, the part of its row (`environment` or `headers`) and the value's name.
+SERVER_SCHEMA = 'io.github.jackrabbithanna.Tureen.McpServerSecret'
+SERVER_PARTS = ('environment', 'headers')
 
 
 def _state(error):
@@ -37,6 +41,10 @@ class CredentialStore:
             {'credential': Secret.SchemaAttributeType.STRING})
         self.token_schema = Secret.Schema.new(TOKEN_SCHEMA, Secret.SchemaFlags.NONE,
                                               {'listener': Secret.SchemaAttributeType.STRING})
+        self.server_schema = Secret.Schema.new(SERVER_SCHEMA, Secret.SchemaFlags.NONE,
+                                               {'server': Secret.SchemaAttributeType.STRING,
+                                                'part': Secret.SchemaAttributeType.STRING,
+                                                'name': Secret.SchemaAttributeType.STRING})
 
     validate = staticmethod(check_key)
 
@@ -120,3 +128,57 @@ class CredentialStore:
         except GLib.Error as error:
             self.keyring = _state(error)
         raise CredentialError('The keyring could not keep the token')
+
+    @staticmethod
+    def _server_attributes(server_id, part=None, name=None) -> dict:
+        if part is not None and part not in SERVER_PARTS:
+            raise ValueError(f'No part {part!r} of a server keeps secrets')
+        attributes = {'server': server_id}
+        if part is not None:
+            attributes['part'] = part
+        if name is not None:
+            attributes['name'] = name
+        return attributes
+
+    def server_secret(self, server_id, part, name, cancellable=None):
+        """The value an outside MCP server's row marks secret, in `part` (`environment` or `headers`) under `name`,
+        or None when the keyring keeps none. CredentialError when the keyring could not be read, `keyring` then saying
+        whether it is locked or absent. No value is in a message."""
+        try:
+            found = Secret.password_lookup_sync(self.server_schema, self._server_attributes(server_id, part, name),
+                                                cancellable)
+        except GLib.Error as error:
+            self.keyring = _state(error)
+            raise CredentialError('The keyring could not be read') from None
+        self.keyring = AVAILABLE
+        return found or None
+
+    def save_server_secret(self, server_id, part, name, value, cancellable=None):
+        """Keep a server's secret value, in place of any kept under the same names; CredentialError when the keyring
+        could not keep it, `keyring` saying why."""
+        try:
+            saved = Secret.password_store_sync(self.server_schema, self._server_attributes(server_id, part, name),
+                                               Secret.COLLECTION_DEFAULT, f'Tureen MCP server {part}: {name}', value,
+                                               cancellable)
+            self.keyring = AVAILABLE if saved else LOCKED
+            if saved:
+                return
+        except GLib.Error as error:
+            self.keyring = _state(error)
+        raise CredentialError('The keyring could not keep the value')
+
+    def clear_server_secrets(self, server_id, part=None, name=None, cancellable=None):
+        """Remove a server's secret values: every one, those of `part`, or the one under `name` in `part`.
+        CredentialError when the keyring could not remove them all (a locked item stays), `keyring` saying why."""
+        attributes = self._server_attributes(server_id, part, name)
+        try:
+            Secret.password_clear_sync(self.server_schema, attributes, cancellable)
+            # As for a host's key: clear() only removes unlocked items, so look for what is left without reading it.
+            remaining = Secret.password_search_sync(self.server_schema, attributes, Secret.SearchFlags.ALL,
+                                                    cancellable)
+        except GLib.Error as error:
+            self.keyring = _state(error)
+            raise CredentialError('The keyring could not remove the values') from None
+        self.keyring = LOCKED if remaining else AVAILABLE
+        if remaining:
+            raise CredentialError('The keyring could not remove the values')

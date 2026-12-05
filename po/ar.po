@@ -1646,6 +1646,38 @@ msgstr "منفذ MCP عبر HTTP"
 msgid "The port on 127.0.0.1 where programs reach Tureen over HTTP."
 msgstr "المنفذ على 127.0.0.1 الذي تصل منه البرامج إلى Tureen عبر HTTP."
 
+#: src/settings_registry.py
+msgid "Time for an MCP server to start (seconds)"
+msgstr "وقت بدء خادم MCP (بالثواني)"
+
+#: src/settings_registry.py
+msgid "How long an outside MCP server may take to start and answer, unless it has a time of its own."
+msgstr "المدة التي قد يستغرقها خادم MCP خارجي ليبدأ ويجيب، ما لم يكن له وقت خاص به."
+
+#: src/settings_registry.py
+msgid "Time for an outside tool call (seconds)"
+msgstr "وقت استدعاء أداة خارجية (بالثواني)"
+
+#: src/settings_registry.py
+msgid "How long one call of an outside MCP server’s tool may take, unless the server has a time of its own."
+msgstr "المدة التي قد يستغرقها استدعاء واحد لأداة من خادم MCP خارجي، ما لم يكن للخادم وقت خاص به."
+
+#: src/settings_registry.py
+msgid "Close an idle MCP server after (seconds)"
+msgstr "إغلاق خادم MCP الخامل بعد (بالثواني)"
+
+#: src/settings_registry.py
+msgid "How long a connection to an outside MCP server stays open with no call."
+msgstr "المدة التي يبقى فيها الاتصال بخادم MCP خارجي مفتوحًا دون أي استدعاء."
+
+#: src/settings_registry.py
+msgid "Most outside tools in a run"
+msgstr "أقصى عدد من الأدوات الخارجية في التشغيل"
+
+#: src/settings_registry.py
+msgid "How many tools of outside MCP servers one run may offer its model."
+msgstr "عدد أدوات خوادم MCP الخارجية التي قد يعرضها تشغيل واحد على نموذجه."
+
 #: src/settings_descriptors.py
 msgid "Command Line"
 msgstr "سطر الأوامر"
@@ -7938,6 +7970,93 @@ msgstr "{field}: يُستخدم المتغير {name} هنا ولم يُعلن �
 #, python-brace-format
 msgid "{field}: another recipe is named {name}."
 msgstr "{field}: توجد وصفة أخرى باسم {name}."
+
+#: src/engine/servers.py
+msgid "This server was removed."
+msgstr "أُزيل هذا الخادم."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "No secret is kept for {name}; enter its value."
+msgstr "لا يوجد سر محفوظ لـ {name}؛ أدخل قيمته."
+
+#: src/engine/servers.py
+msgid "Could not keep the server’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "تعذّر حفظ القيم السرية للخادم في حلقة المفاتيح. افتح قفل حلقة المفاتيح وأعد المحاولة."
+
+#: src/engine/servers.py
+msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "تعذّرت إزالة القيم السرية للخادم من حلقة المفاتيح. افتح قفل حلقة المفاتيح وأعد المحاولة."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "A server’s name may hold letters and digits, with single hyphens or underscores between them, up to {count} characters."
+msgstr "يمكن أن يحتوي اسم الخادم على حروف وأرقام، بينها شرطات مفردة أو شرطات سفلية مفردة، حتى {count} حرفًا."
+
+#: src/mcp_servers.py
+msgid "The name tureen is Tureen’s own; choose another name for this server."
+msgstr "الاسم tureen خاص بـ Tureen نفسه؛ اختر اسمًا آخر لهذا الخادم."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for an environment value."
+msgstr "{name} ليس اسمًا صالحًا لقيمة بيئة."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} is not a valid name for a header."
+msgstr "{name} ليس اسمًا صالحًا لترويسة."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of {name} is text, or marked secret."
+msgstr "قيمة {name} نص، أو معلَّمة على أنها سرية."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "The value of the header {name} is on one line."
+msgstr "قيمة الترويسة {name} في سطر واحد."
+
+#: src/mcp_servers.py
+msgid "A server is started over stdio or reached over HTTP."
+msgstr "يُشغَّل الخادم عبر stdio أو يُوصَل إليه عبر HTTP."
+
+#: src/mcp_servers.py
+msgid "A server started over stdio has a command, arguments, a working folder and environment values; one reached over HTTP has an address and headers."
+msgstr "للخادم المشغَّل عبر stdio أمر ووسائط ومجلد عمل وقيم بيئة؛ وللخادم الذي يُوصَل إليه عبر HTTP عنوان وترويسات."
+
+#: src/mcp_servers.py
+msgid "A server started over stdio needs a command."
+msgstr "يحتاج الخادم المشغَّل عبر stdio إلى أمر."
+
+#: src/mcp_servers.py
+msgid "A server reached over HTTP needs an address that begins with http:// or https://."
+msgstr "يحتاج الخادم الذي يُوصَل إليه عبر HTTP إلى عنوان يبدأ بـ http:// أو https://."
+
+#: src/mcp_servers.py
+msgid "Each argument is text."
+msgstr "كل وسيط نص."
+
+#: src/mcp_servers.py
+msgid "The working folder is a full path, beginning with /."
+msgstr "مجلد العمل مسار كامل يبدأ بـ /."
+
+#: src/mcp_servers.py
+msgid "The trust level is one of ask, ask_writes and never_ask."
+msgstr "مستوى الثقة واحد من ask و ask_writes و never_ask."
+
+#: src/mcp_servers.py
+msgid "A time limit is a number of seconds above 0."
+msgstr "حد الوقت عدد من الثواني أكبر من 0."
+
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "Another server is already named {name}."
+msgstr "يوجد خادم آخر اسمه {name} بالفعل."
+
+#: src/mcp_servers.py
+msgid "Another server already has this name."
+msgstr "لخادم آخر هذا الاسم بالفعل."
 
 #: src/engine/recipes.py
 msgid "There is no such recipe."
