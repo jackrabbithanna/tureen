@@ -47,6 +47,13 @@ the foreground again or the answer is no longer wanted; it is looked at before e
 from the background the terminal's modes and its input are left alone (setting or flushing them there would stop the
 process). A terminal that went (hung up, closed: `foreground` says `GONE`) is walked away from: the answer is no.
 
+**A server's question** (`tureen:elicitation`, WP-159) is asked as the server's, never as Tureen's: the daemon's
+words, the server's words shown as outside text, then **a** fill in the form, **d** decline, **c** cancel (Enter
+alone, or the end of input, declines). With **a**, each field is asked for in turn, its title, description, kind and
+choices said (`form`), and the line read as the field's kind says; what does not fit is asked for again, `TRIES`
+times at most, and the form as filled in is checked against the server's schema before it is sent. A field not
+required is left out with Enter alone. The answer is `{action, content}`.
+
 **Several questions in one stretch** (two calls of one reply) are asked in turn and answered in one message, as the
 window answers. An answer of **a** on the first does not answer the second: the daemon's "for this run" covers later
 calls, and a question already open is asked too.
@@ -73,7 +80,8 @@ from typing import Optional
 from ..engine import events as ev
 from ..engine import names
 from ..rule_words import risk_words
-from . import statuses
+from ..tools import questions
+from . import form, statuses
 from .output import INDENT, MARK, PROGRAM, clean, width_of, wrap
 
 # The process's own controlling terminal. A test names a pseudo-terminal of its own.
@@ -84,6 +92,8 @@ LIMIT_RAISE, LIMIT_FINISH = 'limit_raise', 'limit_finish'
 KEYS = {ALLOW_ONCE: 'y', ALLOW_RUN: 'a', REJECT_ONCE: 'n', LIMIT_RAISE: 'c', LIMIT_FINISH: 'f'}
 # The options that say no: the answer to Enter alone, to the end of input and to what is never understood.
 SAYS_NO = (REJECT_ONCE, LIMIT_FINISH)
+# A server's question's keys (`tureen:elicitation`), by action, in the order shown.
+FORM_KEYS = {questions.ACCEPT: 'a', questions.DECLINE: 'd', questions.CANCEL: 'c'}
 # How many times an answer not understood is asked for again.
 TRIES = 3
 # The longest a string of the arguments is shown, and the whole of them, in characters: a longer one is shown as its
@@ -389,6 +399,51 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
     return [line for lead_text, text in items for line in fitted(lead_text, text, width)]
 
 
+def form_lines(interrupt, number: int = 1, total: int = 1, width: int = WIDTH) -> list:
+    """The lines that put a server's question to a person: the daemon's words, the server's as outside text, and the
+    keys; fitted to `width` cells."""
+    asked = _facts(interrupt).get(questions.KEY) or {}
+    message = one_line(interrupt.get('message') or '', MESSAGE_WIDTH)
+    lead = _('Question {0} of {1}: {2}').format(number, total, message) if total > 1 else message
+    items = [(f'{PROGRAM}: ', lead)]
+    if asked.get('words'):
+        items.append((INDENT, _('The server’s words: {0}').format(one_line(asked['words'], questions.WORDS_MOST))))
+    items += [(INDENT, f'{key} = {form_answer_words(action, True)}') for action, key in FORM_KEYS.items()]
+    return [line for lead_text, text in items for line in fitted(lead_text, text, width)]
+
+
+def form_answer_words(action: str, offered: bool = False) -> str:
+    """A server's question's answer in words: as a key offers it, or as it was answered."""
+    if action == questions.ACCEPT:
+        return _('fill in the form and send it') if offered else _('sent, the form filled in')
+    if action == questions.CANCEL:
+        return _('cancel') if offered else _('cancelled')
+    return _('decline') if offered else _('declined')
+
+
+def field_items(name: str, field: dict, required: bool) -> list:
+    """What is said of one field of a server's form before it is asked for: (lead, text) items, from outside cleaned
+    and on one line."""
+    title = one_line(field.get('title') or name, VALUE_WIDTH)
+    items = [(INDENT, (_('{0} (required): {1}') if required else _('{0}: {1}')).format(title, form.kind_words(field)))]
+    if field.get('description'):
+        items.append((MORE, one_line(field['description'], MESSAGE_WIDTH)))
+    for number, (_value, words) in enumerate(form.choices(field), 1):
+        items.append((MORE, f'{number} = {one_line(words, VALUE_WIDTH)}'))
+    if 'default' in field:
+        given = ', '.join(field['default']) if isinstance(field['default'], list) else field['default']
+        items.append((MORE, _('Enter alone gives {0}.').format(one_line(default_words(given), VALUE_WIDTH))))
+    elif not required:
+        items.append((MORE, _('Enter alone leaves it out.')))
+    return items
+
+
+def default_words(value) -> str:
+    if isinstance(value, bool):
+        return _('yes') if value else _('no')
+    return str(value)
+
+
 def prompt_line(offered: list) -> str:
     """The prompt's last line, the program's own: the keys, and what Enter alone answers."""
     keys = '/'.join(key for key, _option, _words in offered)
@@ -563,6 +618,8 @@ class Terminal:
     def _ask(self, asked, interrupt, number: int, total: int) -> Optional[dict]:
         """One question asked and answered: its resume entry, or None once the answer is no longer wanted or the
         terminal went."""
+        if interrupt.get('reason') == ev.ELICITATION:
+            return self._ask_form(asked, interrupt, number, total)
         offered = choices(interrupt)
         say_no = next((option for _key, option, _words in offered if option in SAYS_NO), None)
         if self._in_front(asked) is not FRONT:
@@ -606,6 +663,85 @@ class Terminal:
         if chosen is None:
             return ev.resume_entry(interrupt['id'], ev.CANCELLED)
         return ev.resume_entry(interrupt['id'], payload={'optionId': chosen})
+
+    def _line(self, asked, prompt: str):
+        """The prompt, after the input is flushed, and a line read (`_read_line`); `_OVER` or `_GONE` once the
+        answer is no longer wanted (said, `_over`) or the terminal went."""
+        line = self._in_front(asked)
+        if line is FRONT:
+            self._flush_input()
+            self._write(prompt)
+            line = self._read_line(asked)
+        if line is _OVER or line is _GONE:
+            self._over(asked, line)
+        elif line is None:
+            self._write('\n')  # the end of input leaves the cursor on the prompt's line
+        return line
+
+    def _ask_form(self, asked, interrupt, number: int, total: int) -> Optional[dict]:
+        """A server's question (see the module): its resume entry, or None once the answer is no longer wanted."""
+        if self._in_front(asked) is not FRONT:
+            return None
+        self._write('\n'.join(form_lines(interrupt, number, total, self.width())) + '\n')
+        keys = {key: action for action, key in FORM_KEYS.items()}
+        prompt = _('Your answer [{0}, Enter = {1}]: ').format('/'.join(keys), FORM_KEYS[questions.DECLINE])
+        action = questions.DECLINE
+        for _try in range(TRIES):
+            line = self._line(asked, prompt)
+            if line is _OVER or line is _GONE:
+                return None
+            if line is None or isinstance(line, str) and not line.strip():
+                break
+            if isinstance(line, str) and line.strip().lower() in keys:
+                action = keys[line.strip().lower()]
+                break
+            self._say(_('Answer with one of {0}.').format(', '.join(keys)))
+        content: Optional[dict] = None
+        if action == questions.ACCEPT:
+            schema = (_facts(interrupt).get(questions.KEY) or {}).get('requestedSchema') or {}
+            content = self._fill(asked, schema)
+            if content is _OVER:
+                return None
+            if content is None:
+                action = questions.DECLINE
+        self._say(_('Answered: {0}.').format(form_answer_words(action)))
+        payload: dict = {'action': action}
+        if content is not None:
+            payload['content'] = content
+        return ev.resume_entry(interrupt['id'], payload=payload)
+
+    def _fill(self, asked, schema: dict):
+        """The form filled in, field by field, and checked against `schema`; None when it was not (said), `_OVER`
+        once the answer is no longer wanted."""
+        required = schema.get('required') or ()
+        content: dict = {}
+        for name, field in (schema.get('properties') or {}).items():
+            width = self.width()
+            self._write('\n'.join(line for lead, text in field_items(name, field, name in required)
+                                  for line in fitted(lead, text, width)) + '\n')
+            for _try in range(TRIES):
+                line = self._line(asked, f'{one_line(field.get("title") or name, VALUE_WIDTH)}: ')
+                if line is _OVER or line is _GONE:
+                    return _OVER
+                if line is None:
+                    return None
+                if not isinstance(line, str):
+                    continue
+                value, why = form.value_of(line, field, name in required)
+                if why is None:
+                    if value is not form.SKIP:
+                        content[name] = value
+                    break
+                self._say(why)
+            else:
+                self._say(_('No answer was understood, so the question is declined.'))
+                return None
+        wrong = questions.misfit(content, schema)
+        if wrong is not None:
+            self._say(_('The form as filled in does not fit what the server asked for, so the question is declined: '
+                        '{0}').format(one_line(wrong, MESSAGE_WIDTH)))
+            return None
+        return content
 
     def _over(self, asked, why):
         """The answer is no longer wanted (`why` is `_OVER`), or the terminal went (`_GONE`): the prompt's line

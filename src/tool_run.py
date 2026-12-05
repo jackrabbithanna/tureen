@@ -24,7 +24,7 @@ from .engine import records as rec
 # The seven codes a call that did not end `ok` fails its run with (`RUN_ERROR.code`).
 from .engine.names import ERROR, INVALID, LIMIT, NOBODY, REFUSED, REJECTED, UNANSWERED
 from .engine.run import RunKind
-from .tools.executor import spent_by
+from .tools.executor import released, spent_by
 
 # The executor's own codes of a refusal that are not the policy's plain refusal (`executor`, `policy`).
 _REFUSALS = {'nobody': NOBODY, 'rejected': REJECTED, 'unanswered': UNANSWERED, 'limit': LIMIT}
@@ -89,6 +89,9 @@ class ToolKind(RunKind):
     name = 'tool'
     steerable = False  # one call: there is nothing a message could change
     pausable = False  # a call is not cut in two: a pause is refused
+
+    def released(self, task_id: str) -> None:
+        released(task_id)  # a server's question it held (WP-159)
 
     def __init__(self, context):
         self.app = context

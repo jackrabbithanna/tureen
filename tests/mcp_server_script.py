@@ -29,7 +29,15 @@ it starts ends by itself at its own deadline too. What the script may hold, each
 - `calls`: a tool's name → how a `tools/call` of it is answered, as `answers` says (`{"result": …}`, `{"hang":
   true}`, with `progress`…), in the second form with `resultType` and the server in `_meta`; `answers["tools/call"]`,
   where given, answers every call. With `"shift": true`, once the call is answered the list moves on to its next
-  version, and in the first form the server says so (`notifications/tools/list_changed`).
+  version, and in the first form the server says so (`notifications/tools/list_changed`). With `"elicit"`, a list of
+  `elicitation/create` params, the call asks each in turn before it is answered (WP-159): in the first form as a
+  request of its own (id `elicit-<call id>-<n>`) sent while the call is open, the next once the client responds; in
+  the second form as an `input_required` result (`inputRequests` `q<n>`, the answers so far in `requestState`), the
+  next once the call comes again with `inputResponses` (an entry `{"request": {...}}` sent as that input request
+  instead). With `"together": true` (the first form) every question is
+  sent at once, and the call answered once all are. The call's result then says every answer it got, in the order
+  they came (an error response as `{"error": …}`): its text `answers: <JSON>` and `structuredContent`
+  `{"answers": [...]}`.
 - `ask`: requests (`{"method", "params"}`) this server sends once `notifications/initialized` has come.
 - `exit`: exit at once with this code, reading nothing.
 - `stderr`, `stdout`: lines written at the start on standard error, and on standard output as they are (lines that
@@ -89,6 +97,7 @@ class Script:
         self.reads = 0  # reads of the tool list from its first page
         self.shifts = 0  # versions the list moved on by a call (`shift`)
         self.read_from = None  # the list `tools_from` gave at the latest read from the first page
+        self.eliciting: dict = {}  # the first form's question id -> (the call's id, its spec, the answers so far)
 
     def take(self, message: dict) -> dict:
         """`{"send": [messages], "raw": [lines], "delay": seconds, "then": None | ("exit", code) | ("hang", None) |
@@ -96,7 +105,7 @@ class Script:
         made: dict = {'send': [], 'raw': [], 'delay': 0.0, 'then': None}
         method = message.get('method')
         if method is None:
-            return made  # a response to this server's own request
+            return self._responded(message, made)  # a response to this server's own request
         if 'id' not in message:
             if method == 'notifications/initialized':
                 made['send'] = [{'jsonrpc': '2.0', 'id': f'asked-{number}', 'method': asked['method'],
@@ -108,6 +117,8 @@ class Script:
         shift = False
         if spec is None and method == 'tools/call' and params.get('name') in self.script.get('calls', {}):
             spec = json.loads(json.dumps(self.script['calls'][params['name']]))
+            if spec.get('elicit'):
+                return self._elicit(message, params, spec, made)
             shift = bool(spec.get('shift'))
             if META_VERSION in (params.get('_meta') or {}):
                 spec = self._complete(method, spec)
@@ -142,6 +153,69 @@ class Script:
         else:
             made['send'].append({'jsonrpc': '2.0', 'id': message['id'], 'result': spec.get('result', {})})
         return made
+
+    def _elicit(self, message: dict, params: dict, spec: dict, made: dict) -> dict:
+        """A call that asks its questions first (`calls[…].elicit`)."""
+        asking = spec['elicit']
+        if META_VERSION not in (params.get('_meta') or {}):
+            self._ask_first(message['id'], spec, [], made)
+            return made
+        state = json.loads(params['requestState']) if isinstance(params.get('requestState'), str) else {'answers': []}
+        answers = state['answers']
+        given = params.get('inputResponses')
+        if isinstance(given, dict):
+            answers.append(given.get(f'q{len(answers)}'))
+        if len(answers) < len(asking):
+            result = {'resultType': 'input_required', 'requestState': json.dumps({'answers': answers}),
+                      'inputRequests': {f'q{len(answers)}': self._input_request(asking[len(answers)])},
+                      '_meta': {'io.modelcontextprotocol/serverInfo': SERVER_INFO}}
+        else:
+            result = self._complete('tools/call', {'result': self._told(spec, answers)})['result']
+        made['send'].append({'jsonrpc': '2.0', 'id': message['id'], 'result': result})
+        return made
+
+    @staticmethod
+    def _input_request(asked: dict) -> dict:
+        """The second form's input request for one of `elicit`: an entry `{"request": {...}}` is sent as it is (a
+        request other than a question), any other as the params of `elicitation/create`."""
+        return asked['request'] if 'request' in asked else {'method': 'elicitation/create', 'params': asked}
+
+    def _ask_first(self, call_id, spec: dict, answers: list, made: dict):
+        """The first form: the next question as a request, or the call's answer once all are answered. `made['to']`
+        names the call whose stream the messages belong to."""
+        made['to'] = call_id
+        if spec.get('together'):
+            if not answers:
+                for number, asked in enumerate(spec['elicit']):
+                    self.eliciting[f'elicit-{call_id}-{number}'] = (call_id, spec, answers)
+                    made['send'].append({'jsonrpc': '2.0', 'id': f'elicit-{call_id}-{number}',
+                                         'method': 'elicitation/create', 'params': asked})
+            elif len(answers) == len(spec['elicit']):
+                made['send'].append({'jsonrpc': '2.0', 'id': call_id, 'result': self._told(spec, answers)})
+            return
+        if len(answers) < len(spec['elicit']):
+            asked = f'elicit-{call_id}-{len(answers)}'
+            self.eliciting[asked] = (call_id, spec, answers)
+            made['send'].append({'jsonrpc': '2.0', 'id': asked, 'method': 'elicitation/create',
+                                 'params': spec['elicit'][len(answers)]})
+        else:
+            made['send'].append({'jsonrpc': '2.0', 'id': call_id, 'result': self._told(spec, answers)})
+
+    def _responded(self, message: dict, made: dict) -> dict:
+        found = self.eliciting.pop(message.get('id'), None) if isinstance(message.get('id'), str) else None
+        if found is not None:
+            call_id, spec, answers = found
+            answers.append(message['result'] if 'result' in message else {'error': message.get('error')})
+            self._ask_first(call_id, spec, answers, made)
+        return made
+
+    @staticmethod
+    def _told(spec: dict, answers: list) -> dict:
+        result = dict(spec.get('result') or {})
+        result['content'] = list(result.get('content') or []) + [{'type': 'text',
+                                                                   'text': 'answers: ' + json.dumps(answers)}]
+        result['structuredContent'] = {'answers': answers}
+        return result
 
     def _default(self, method: str, params: dict) -> dict:
         meta = params.get('_meta') if isinstance(params.get('_meta'), dict) else {}

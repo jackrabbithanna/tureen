@@ -11,8 +11,8 @@ SOURCES = sorted((ROOT / 'src').rglob('*.py'))
 # Modules that may use the database object directly.
 PERSISTENCE = {'storage.py', 'database.py', 'library_repository.py', 'history.py'}
 # Modules that run without widgets, and import without the application entry point.
-HEADLESS = ['agent/__init__.py', 'agent/context.py', 'agent/loop.py', 'agent/player.py', 'agent/presets.py', 'agent/recipe.py', 'agent/request.py', 'agent/saving.py', 'sent_files.py', 'agent/stuck.py', 'agent/summary.py', 'app_context.py', 'artifact_ids.py', 'artifact_store.py', 'attach_failure.py',
-            'cli/__init__.py', 'cli/approver.py', 'cli/bridge.py', 'cli/chat.py', 'cli/collections.py', 'cli/complete.py', 'cli/decide.py', 'cli/files.py', 'cli/history.py', 'cli/hosts.py', 'cli/image.py',
+HEADLESS = ['agent/__init__.py', 'agent/context.py', 'agent/loop.py', 'agent/player.py', 'agent/presets.py', 'agent/questions.py', 'agent/recipe.py', 'agent/request.py', 'agent/saving.py', 'sent_files.py', 'agent/stuck.py', 'agent/summary.py', 'app_context.py', 'artifact_ids.py', 'artifact_store.py', 'attach_failure.py',
+            'cli/__init__.py', 'cli/approver.py', 'cli/bridge.py', 'cli/chat.py', 'cli/collections.py', 'cli/complete.py', 'cli/decide.py', 'cli/files.py', 'cli/form.py', 'cli/history.py', 'cli/hosts.py', 'cli/image.py',
             'cli/main.py', 'cli/model_options.py', 'cli/models.py',
             'cli/names.py', 'cli/options.py', 'cli/output.py', 'cli/recipe.py', 'cli/rules.py', 'cli/runner.py', 'cli/search.py',
             'cli/service.py', 'cli/settings.py', 'cli/statuses.py',
@@ -27,7 +27,7 @@ HEADLESS = ['agent/__init__.py', 'agent/context.py', 'agent/loop.py', 'agent/pla
             'directory.py', 'keys.py', 'image_files.py',
             'engine/reaper.py', 'engine/reader.py',
             'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',
-            'tool_run.py', 'tools/__init__.py', 'tools/executor.py', 'tools/handles.py', 'tools/mcp.py', 'tools/policy.py', 'tools/registry.py', 'tools/starting.py', 'tools/target.py', 'tools/tureen.py', 'tools/types.py', 'tools/web.py',
+            'tool_run.py', 'tools/__init__.py', 'tools/executor.py', 'tools/handles.py', 'tools/mcp.py', 'tools/policy.py', 'tools/questions.py', 'tools/registry.py', 'tools/starting.py', 'tools/target.py', 'tools/tureen.py', 'tools/types.py', 'tools/web.py',
             'drafts.py', 'export.py', 'history.py', 'run_words.py', 'image_convert.py', 'knowledge.py', 'notifications.py', 'session_links.py', 'knowledge_store.py', 'library_repository.py',
             'model_conversation.py', 'model_summary.py', 'records.py', 'recipe_store.py', 'mcp_servers.py', 'mcp_import.py', 'flatpak.py', 'rule_store.py', 'run_derived.py', 'runtime.py', 'run_store.py',
             'sending.py', 'services.py', 'settings_descriptors.py', 'settings_policy.py', 'settings_store.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',

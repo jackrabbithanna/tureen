@@ -5940,6 +5940,190 @@ msgstr "(줄임: --trace로 호출 전체를 볼 수 있습니다.)"
 msgid "Your answer [{0}, Enter = {1}]: "
 msgstr "답변 [{0}, Enter = {1}]: "
 
+#: src/widgets/server_question.py
+msgid "Leave empty"
+msgstr "비워 두기"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked Tureen to have a model write something for it during the call (sampling), which Tureen does not do, so the call was ended."
+msgstr "서버 {name}이(가) 호출 중에 모델이 무언가를 써 주도록 Tureen에 요청했습니다(sampling). Tureen은 이를 하지 않으므로 호출을 끝냈습니다."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked which folders Tureen shares with it during the call (roots), which Tureen does not say, so the call was ended."
+msgstr "서버 {name}이(가) 호출 중에 Tureen이 공유하는 폴더를 물었습니다(roots). Tureen은 이를 알려 주지 않으므로 호출을 끝냈습니다."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked for {method} during the call; Tureen answers only questions with a form there, so the call was ended."
+msgstr "서버 {name}이(가) 호출 중에 {method}을(를) 요청했습니다. Tureen은 그곳에서 양식이 있는 질문에만 답하므로 호출을 끝냈습니다."
+
+#: src/mcp/client.py
+msgid "something unnamed"
+msgstr "이름 없는 것"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the call's headers after its question was answered; the call was not sent again, so as not to ask the question again."
+msgstr "서버 {name}이(가) 질문에 답한 뒤 호출의 헤더를 거부했습니다. 질문을 다시 하지 않도록 호출을 다시 보내지 않았습니다."
+
+#: src/cli/approver.py src/cli/history.py
+#, python-brace-format
+msgid "The server’s words: {0}"
+msgstr "서버의 말: {0}"
+
+#: src/cli/approver.py
+msgid "fill in the form and send it"
+msgstr "양식을 채워 보내기"
+
+#: src/cli/approver.py
+msgid "sent, the form filled in"
+msgstr "보냄, 양식을 채움"
+
+#: src/cli/approver.py
+msgid "cancel"
+msgstr "취소"
+
+#: src/cli/approver.py
+msgid "decline"
+msgstr "거절"
+
+#: src/cli/approver.py src/widgets/timeline.py
+msgid "declined"
+msgstr "거절함"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (required): {1}"
+msgstr "{0} (필수): {1}"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Enter alone gives {0}."
+msgstr "Enter만 누르면 {0}입니다."
+
+#: src/cli/approver.py
+msgid "Enter alone leaves it out."
+msgstr "Enter만 누르면 비워 둡니다."
+
+#: src/cli/approver.py
+msgid "yes"
+msgstr "예"
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the question is declined."
+msgstr "이해한 답이 없어 질문을 거절합니다."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The form as filled in does not fit what the server asked for, so the question is declined: {0}"
+msgstr "채운 양식이 서버가 요청한 것과 맞지 않아 질문을 거절합니다: {0}"
+
+#: src/cli/form.py
+msgid "any of the choices, by number, separated by commas"
+msgstr "선택지 중 아무것이나, 번호로, 쉼표로 구분"
+
+#: src/cli/form.py
+msgid "one of the choices, by number"
+msgstr "선택지 중 하나, 번호로"
+
+#: src/cli/form.py
+msgid "a whole number"
+msgstr "정수"
+
+#: src/cli/form.py
+msgid "a number"
+msgstr "숫자"
+
+#: src/cli/form.py
+msgid "yes or no"
+msgstr "예 또는 아니요"
+
+#: src/cli/form.py
+#, python-brace-format
+msgid "text ({0})"
+msgstr "텍스트 ({0})"
+
+#: src/cli/form.py
+msgid "text"
+msgstr "텍스트"
+
+#: src/cli/form.py
+msgid "This field is required."
+msgstr "이 항목은 필수입니다."
+
+#: src/cli/form.py
+msgid "Choose by the numbers shown."
+msgstr "표시된 번호로 고르세요."
+
+#: src/cli/form.py
+msgid "Answer yes or no."
+msgstr "예 또는 아니요로 답하세요."
+
+#: src/cli/form.py
+msgid "That is not a whole number."
+msgstr "정수가 아닙니다."
+
+#: src/cli/form.py
+msgid "That is not a number."
+msgstr "숫자가 아닙니다."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Question from the MCP server {0}, during its tool {1}"
+msgstr "MCP 서버 {0}의 질문, 도구 {1} 실행 중"
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered by the model: {0}"
+msgstr "모델이 답함: {0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent: {0}"
+msgstr "보냄: {0}"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The MCP server {0} asks a question during the call of its tool {1}."
+msgstr "MCP 서버 {0}이(가) 도구 {1} 호출 중에 질문합니다."
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+msgid "Declined"
+msgstr "거절함"
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+#, python-brace-format
+msgid "Question from the MCP server {0}"
+msgstr "MCP 서버 {0}의 질문"
+
+#: src/widgets/server_question.py
+msgid "Sent"
+msgstr "보냄"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "{0} (required)"
+msgstr "{0} (필수)"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "This does not fit what the server asked for: {0}"
+msgstr "서버가 요청한 것과 맞지 않습니다: {0}"
+
+#: src/widgets/server_question.py
+msgid "Send"
+msgstr "보내기"
+
+#: src/widgets/server_question.py
+msgid "Decline"
+msgstr "거절"
+
+#: src/widgets/server_question.py
+msgid "The server’s words"
+msgstr "서버의 말"
+
 #: src/cli/approver.py
 msgid "This question cannot be answered on a terminal, so it is answered no."
 msgstr "이 질문은 터미널에서 답할 수 없으므로 아니요로 답했습니다."

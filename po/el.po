@@ -6135,6 +6135,190 @@ msgstr "(Συντομευμένα: το --trace δείχνει ολόκληρη 
 msgid "Your answer [{0}, Enter = {1}]: "
 msgstr "Η απάντησή σας [{0}, Enter = {1}]: "
 
+#: src/widgets/server_question.py
+msgid "Leave empty"
+msgstr "Άφησέ το κενό"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked Tureen to have a model write something for it during the call (sampling), which Tureen does not do, so the call was ended."
+msgstr "Ο διακομιστής {name} ζήτησε από το Tureen να βάλει ένα μοντέλο να γράψει κάτι γι’ αυτόν κατά την κλήση (sampling), κάτι που το Tureen δεν κάνει, οπότε η κλήση τερματίστηκε."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked which folders Tureen shares with it during the call (roots), which Tureen does not say, so the call was ended."
+msgstr "Ο διακομιστής {name} ρώτησε κατά την κλήση ποιους φακέλους μοιράζεται το Tureen μαζί του (roots), κάτι που το Tureen δεν λέει, οπότε η κλήση τερματίστηκε."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked for {method} during the call; Tureen answers only questions with a form there, so the call was ended."
+msgstr "Ο διακομιστής {name} ζήτησε {method} κατά την κλήση· εκεί το Tureen απαντά μόνο σε ερωτήσεις με φόρμα, οπότε η κλήση τερματίστηκε."
+
+#: src/mcp/client.py
+msgid "something unnamed"
+msgstr "κάτι χωρίς όνομα"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the call's headers after its question was answered; the call was not sent again, so as not to ask the question again."
+msgstr "Ο διακομιστής {name} απέρριψε τις κεφαλίδες της κλήσης αφού απαντήθηκε η ερώτησή του· η κλήση δεν στάλθηκε ξανά, για να μη γίνει ξανά η ερώτηση."
+
+#: src/cli/approver.py src/cli/history.py
+#, python-brace-format
+msgid "The server’s words: {0}"
+msgstr "Τα λόγια του διακομιστή: {0}"
+
+#: src/cli/approver.py
+msgid "fill in the form and send it"
+msgstr "συμπλήρωση της φόρμας και αποστολή"
+
+#: src/cli/approver.py
+msgid "sent, the form filled in"
+msgstr "στάλθηκε, η φόρμα συμπληρωμένη"
+
+#: src/cli/approver.py
+msgid "cancel"
+msgstr "ακύρωση"
+
+#: src/cli/approver.py
+msgid "decline"
+msgstr "απόρριψη"
+
+#: src/cli/approver.py src/widgets/timeline.py
+msgid "declined"
+msgstr "απορρίφθηκε"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (required): {1}"
+msgstr "{0} (υποχρεωτικό): {1}"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Enter alone gives {0}."
+msgstr "Μόνο Enter δίνει {0}."
+
+#: src/cli/approver.py
+msgid "Enter alone leaves it out."
+msgstr "Μόνο Enter το παραλείπει."
+
+#: src/cli/approver.py
+msgid "yes"
+msgstr "ναι"
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the question is declined."
+msgstr "Καμία απάντηση δεν έγινε κατανοητή, οπότε η ερώτηση απορρίπτεται."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The form as filled in does not fit what the server asked for, so the question is declined: {0}"
+msgstr "Η συμπληρωμένη φόρμα δεν ταιριάζει με αυτό που ζήτησε ο διακομιστής, οπότε η ερώτηση απορρίπτεται: {0}"
+
+#: src/cli/form.py
+msgid "any of the choices, by number, separated by commas"
+msgstr "οποιαδήποτε από τις επιλογές, με αριθμό, χωρισμένες με κόμματα"
+
+#: src/cli/form.py
+msgid "one of the choices, by number"
+msgstr "μία από τις επιλογές, με αριθμό"
+
+#: src/cli/form.py
+msgid "a whole number"
+msgstr "ένας ακέραιος αριθμός"
+
+#: src/cli/form.py
+msgid "a number"
+msgstr "ένας αριθμός"
+
+#: src/cli/form.py
+msgid "yes or no"
+msgstr "ναι ή όχι"
+
+#: src/cli/form.py
+#, python-brace-format
+msgid "text ({0})"
+msgstr "κείμενο ({0})"
+
+#: src/cli/form.py
+msgid "text"
+msgstr "κείμενο"
+
+#: src/cli/form.py
+msgid "This field is required."
+msgstr "Αυτό το πεδίο είναι υποχρεωτικό."
+
+#: src/cli/form.py
+msgid "Choose by the numbers shown."
+msgstr "Επιλέξτε με τους αριθμούς που φαίνονται."
+
+#: src/cli/form.py
+msgid "Answer yes or no."
+msgstr "Απαντήστε ναι ή όχι."
+
+#: src/cli/form.py
+msgid "That is not a whole number."
+msgstr "Αυτό δεν είναι ακέραιος αριθμός."
+
+#: src/cli/form.py
+msgid "That is not a number."
+msgstr "Αυτό δεν είναι αριθμός."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Question from the MCP server {0}, during its tool {1}"
+msgstr "Ερώτηση από τον διακομιστή MCP {0}, κατά το εργαλείο του {1}"
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered by the model: {0}"
+msgstr "Απαντήθηκε από το μοντέλο: {0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent: {0}"
+msgstr "Στάλθηκε: {0}"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The MCP server {0} asks a question during the call of its tool {1}."
+msgstr "Ο διακομιστής MCP {0} κάνει μια ερώτηση κατά την κλήση του εργαλείου του {1}."
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+msgid "Declined"
+msgstr "Απορρίφθηκε"
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+#, python-brace-format
+msgid "Question from the MCP server {0}"
+msgstr "Ερώτηση από τον διακομιστή MCP {0}"
+
+#: src/widgets/server_question.py
+msgid "Sent"
+msgstr "Στάλθηκε"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "{0} (required)"
+msgstr "{0} (υποχρεωτικό)"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "This does not fit what the server asked for: {0}"
+msgstr "Αυτό δεν ταιριάζει με αυτό που ζήτησε ο διακομιστής: {0}"
+
+#: src/widgets/server_question.py
+msgid "Send"
+msgstr "Αποστολή"
+
+#: src/widgets/server_question.py
+msgid "Decline"
+msgstr "Απόρριψη"
+
+#: src/widgets/server_question.py
+msgid "The server’s words"
+msgstr "Τα λόγια του διακομιστή"
+
 #: src/cli/approver.py
 msgid "This question cannot be answered on a terminal, so it is answered no."
 msgstr "Αυτή η ερώτηση δεν μπορεί να απαντηθεί σε τερματικό, οπότε απαντάται αρνητικά."

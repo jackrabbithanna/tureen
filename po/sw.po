@@ -6108,6 +6108,190 @@ msgstr "(Imefupishwa: --trace huonyesha mwito wote.)"
 msgid "Your answer [{0}, Enter = {1}]: "
 msgstr "Jibu lako [{0}, Enter = {1}]: "
 
+#: src/widgets/server_question.py
+msgid "Leave empty"
+msgstr "Acha tupu"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked Tureen to have a model write something for it during the call (sampling), which Tureen does not do, so the call was ended."
+msgstr "Seva {name} iliiomba Tureen iruhusu modeli imwandikie kitu wakati wa wito (sampling), jambo ambalo Tureen haifanyi, kwa hivyo wito ulikomeshwa."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked which folders Tureen shares with it during the call (roots), which Tureen does not say, so the call was ended."
+msgstr "Seva {name} iliuliza wakati wa wito ni folda zipi Tureen inashiriki nayo (roots), jambo ambalo Tureen haisemi, kwa hivyo wito ulikomeshwa."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked for {method} during the call; Tureen answers only questions with a form there, so the call was ended."
+msgstr "Seva {name} iliomba {method} wakati wa wito; hapo Tureen hujibu maswali yenye fomu pekee, kwa hivyo wito ulikomeshwa."
+
+#: src/mcp/client.py
+msgid "something unnamed"
+msgstr "kitu kisicho na jina"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the call's headers after its question was answered; the call was not sent again, so as not to ask the question again."
+msgstr "Seva {name} ilikataa vichwa vya wito baada ya swali lake kujibiwa; wito haukutumwa tena, ili swali lisiulizwe tena."
+
+#: src/cli/approver.py src/cli/history.py
+#, python-brace-format
+msgid "The server’s words: {0}"
+msgstr "Maneno ya seva: {0}"
+
+#: src/cli/approver.py
+msgid "fill in the form and send it"
+msgstr "jaza fomu na uitume"
+
+#: src/cli/approver.py
+msgid "sent, the form filled in"
+msgstr "imetumwa, fomu imejazwa"
+
+#: src/cli/approver.py
+msgid "cancel"
+msgstr "ghairi"
+
+#: src/cli/approver.py
+msgid "decline"
+msgstr "kataa"
+
+#: src/cli/approver.py src/widgets/timeline.py
+msgid "declined"
+msgstr "imekataliwa"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (required): {1}"
+msgstr "{0} (inahitajika): {1}"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Enter alone gives {0}."
+msgstr "Enter peke yake inatoa {0}."
+
+#: src/cli/approver.py
+msgid "Enter alone leaves it out."
+msgstr "Enter peke yake inaiacha."
+
+#: src/cli/approver.py
+msgid "yes"
+msgstr "ndiyo"
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the question is declined."
+msgstr "Hakuna jibu lililoeleweka, kwa hivyo swali limekataliwa."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The form as filled in does not fit what the server asked for, so the question is declined: {0}"
+msgstr "Fomu iliyojazwa hailingani na kile seva iliuliza, kwa hivyo swali limekataliwa: {0}"
+
+#: src/cli/form.py
+msgid "any of the choices, by number, separated by commas"
+msgstr "yoyote kati ya chaguo, kwa nambari, zikitenganishwa kwa koma"
+
+#: src/cli/form.py
+msgid "one of the choices, by number"
+msgstr "moja ya chaguo, kwa nambari"
+
+#: src/cli/form.py
+msgid "a whole number"
+msgstr "nambari kamili"
+
+#: src/cli/form.py
+msgid "a number"
+msgstr "nambari"
+
+#: src/cli/form.py
+msgid "yes or no"
+msgstr "ndiyo au hapana"
+
+#: src/cli/form.py
+#, python-brace-format
+msgid "text ({0})"
+msgstr "maandishi ({0})"
+
+#: src/cli/form.py
+msgid "text"
+msgstr "maandishi"
+
+#: src/cli/form.py
+msgid "This field is required."
+msgstr "Sehemu hii inahitajika."
+
+#: src/cli/form.py
+msgid "Choose by the numbers shown."
+msgstr "Chagua kwa nambari zilizoonyeshwa."
+
+#: src/cli/form.py
+msgid "Answer yes or no."
+msgstr "Jibu ndiyo au hapana."
+
+#: src/cli/form.py
+msgid "That is not a whole number."
+msgstr "Hiyo si nambari kamili."
+
+#: src/cli/form.py
+msgid "That is not a number."
+msgstr "Hiyo si nambari."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Question from the MCP server {0}, during its tool {1}"
+msgstr "Swali kutoka seva ya MCP {0}, wakati wa zana yake {1}"
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered by the model: {0}"
+msgstr "Imejibiwa na modeli: {0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent: {0}"
+msgstr "Imetumwa: {0}"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The MCP server {0} asks a question during the call of its tool {1}."
+msgstr "Seva ya MCP {0} inauliza swali wakati wa wito wa zana yake {1}."
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+msgid "Declined"
+msgstr "Imekataliwa"
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+#, python-brace-format
+msgid "Question from the MCP server {0}"
+msgstr "Swali kutoka seva ya MCP {0}"
+
+#: src/widgets/server_question.py
+msgid "Sent"
+msgstr "Imetumwa"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "{0} (required)"
+msgstr "{0} (inahitajika)"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "This does not fit what the server asked for: {0}"
+msgstr "Hii hailingani na kile seva iliuliza: {0}"
+
+#: src/widgets/server_question.py
+msgid "Send"
+msgstr "Tuma"
+
+#: src/widgets/server_question.py
+msgid "Decline"
+msgstr "Kataa"
+
+#: src/widgets/server_question.py
+msgid "The server’s words"
+msgstr "Maneno ya seva"
+
 #: src/cli/approver.py
 msgid "This question cannot be answered on a terminal, so it is answered no."
 msgstr "Swali hili haliwezi kujibiwa kwenye terminali, kwa hiyo limejibiwa hapana."

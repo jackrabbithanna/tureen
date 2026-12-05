@@ -289,6 +289,8 @@ class Shown:
                 made += self.items(item['children'], record, lead + INDENT)
             elif kind == 'step':  # an agent's turn: what it holds, in its place
                 made += self.items(item['children'], record, lead)
+            elif kind == 'subagent' and isinstance(elicited(fields), dict):
+                made += self.elicited(fields, lead)
             elif kind == 'subagent' and isinstance(started(fields), dict):
                 # An outside server's start for the run: by its server, and why it did not start where it did not.
                 made.append(lead + _('Starting the MCP server {0}').format(summary(started(fields).get('server')
@@ -359,11 +361,41 @@ class Shown:
             return []
         return [lead + _('How the call ended: {0}').format(ending_words(fields))]
 
+    def elicited(self, fields: dict, lead: str) -> list:
+        """A server's question that was put to nobody (WP-159): who asked, its words, and how it was answered: by
+        the model, or declined, saying why."""
+        from .approver import form_answer_words
+        asked = elicited(fields) or {}
+        made = [lead + _('Question from the MCP server {0}, during its tool {1}').format(
+            summary(asked.get('server') or ''), summary(asked.get('tool') or ''))]
+        if asked.get('words'):
+            made.append(lead + INDENT + _('The server’s words: {0}').format(summary(asked['words'])))
+        given = fields.get('result')
+        result: dict = given if isinstance(given, dict) else {}
+        if fields.get('error'):
+            made.append(lead + INDENT + _('Answer: {0}').format(form_answer_words('decline')))
+            made.append(lead + INDENT + _('Why: {0}').format(summary(fields['error'])))
+        elif result.get('action'):
+            made.append(lead + INDENT + _('Answered by the model: {0}').format(form_answer_words(result['action'])))
+            if isinstance(result.get('content'), dict):
+                made.append(lead + INDENT + _('Sent: {0}').format(summary(json.dumps(result['content'],
+                                                                                   ensure_ascii=False))))
+        return made
+
     def question(self, fields: dict, lead: str) -> list:
         made = [lead + _('Asked: {0}').format(summary(fields.get('message') or fields.get('reason')))]
         given = fields.get('payload')
         payload: dict = given if isinstance(given, dict) else {}
-        if payload.get('optionId'):
+        server = (fields.get('metadata') or {}).get('elicitation')
+        if isinstance(server, dict) and server.get('words'):
+            made.append(lead + INDENT + _('The server’s words: {0}').format(summary(server['words'])))
+        if isinstance(server, dict) and payload.get('action'):
+            from .approver import form_answer_words
+            made.append(lead + INDENT + _('Answer: {0}').format(form_answer_words(str(payload['action']))))
+            if isinstance(payload.get('content'), dict):
+                made.append(lead + INDENT + _('Sent: {0}').format(summary(json.dumps(payload['content'],
+                                                                                   ensure_ascii=False))))
+        elif payload.get('optionId'):
             # The option by its name, as the question offered it and its card says it; else by its id.
             name = next((option.get('name') for option in fields.get('options') or () if isinstance(option, dict)
                          and option.get('optionId') == payload['optionId'] and option.get('name')), None)
@@ -400,6 +432,11 @@ class Shown:
 def _tureens(fields: dict) -> dict:
     found = run_words.ours(fields)
     return found if isinstance(found, dict) else {}
+
+
+def elicited(fields: dict):
+    """What a server's question put to nobody keeps on its subagent (`tools.questions.KEY`), or None."""
+    return _tureens(fields).get('elicitation')
 
 
 def started(fields: dict):

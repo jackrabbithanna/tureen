@@ -15,6 +15,7 @@ import http.server
 import json
 import logging
 import os
+import queue
 import select
 import shutil
 import socket
@@ -73,7 +74,10 @@ class Harness:
     `resume` (such a stream taken up again by a GET with `Last-Event-ID`; with `poll` one event to each, with
     `empty_resume` none).
     `posts` is every request read, `(verb, headers, body)`; `closed` the requests whose stream the client closed;
-    `mismatches` the second-form requests whose headers did not say what their body did."""
+    `mismatches` the second-form requests whose headers did not say what their body did. A call that asks questions
+    in the first form (`calls[…].elicit`) keeps its stream open: each question is an event on it, and what the
+    client's response to one brings (the next question, the call's answer) is sent on it too; with `drop_asking` the
+    stream ends after its first question (its event id `q0`), and a GET with that `Last-Event-ID` takes it up again."""
 
     def __init__(self, script: dict, life: float = LIFE):
         self.options = dict({'life': life}, **script)
@@ -84,6 +88,8 @@ class Harness:
         self.closed: list = []
         self.mismatches: list = []
         self.pending: dict = {}  # last event id -> the messages a resumed stream sends
+        self.streams: dict = {}  # a call's id -> the queue of what its open stream sends next (a server's question)
+        self.dropped_asking: dict = {}  # the last event id of a call's stream that dropped while it asked -> its id
         self.raw: list = []  # each POST's headers as they came, a name given twice kept twice
         self.param_refusals = 0
         self.polled = 0
@@ -188,6 +194,42 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             time.sleep(0.02)
         self.close_connection = True
 
+    def asking(self, call_id, messages: list):
+        """A call's stream held open while it asks: each message as an event, until the call's own answer."""
+        waiting: queue.Queue = queue.Queue()
+        with self.owner.lock:
+            self.owner.streams[call_id] = waiting
+        for message in messages:
+            waiting.put(message)
+        self.stream_head()
+        if self.owner.options.get('drop_asking'):
+            first = waiting.get()
+            self.wfile.write(f'id: q0\nevent: message\ndata: {json.dumps(first)}\n\n'.encode())
+            self.wfile.flush()
+            with self.owner.lock:
+                self.owner.dropped_asking['q0'] = call_id
+            return  # the stream ends with no response: the rest waits for the GET that takes it up
+        self.pump(call_id, waiting)
+
+    def pump(self, call_id, waiting: queue.Queue):
+        """Send what a call's stream is given, until the call's own answer."""
+        try:
+            while time.monotonic() < self.owner.deadline:
+                try:
+                    message = waiting.get(timeout=0.05)
+                except queue.Empty:
+                    if self.gone():
+                        with self.owner.lock:
+                            self.owner.closed.append(call_id)
+                        return
+                    continue
+                self.events([message], False)
+                if message.get('id') == call_id and 'method' not in message:
+                    return
+        finally:
+            with self.owner.lock:
+                self.owner.streams.pop(call_id, None)
+
     def events(self, messages: list, ids: bool, start: int = 0):
         for number, message in enumerate(messages, start):
             head = f'id: e{number}\n' if ids else ''
@@ -217,7 +259,13 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         with self.owner.lock:
             self.owner.posts.append(('GET', dict(self.headers), None))
             pending = self.owner.pending.pop(self.headers.get('Last-Event-ID'), None)
+            asking = self.owner.dropped_asking.pop(self.headers.get('Last-Event-ID'), None)
+            waiting = self.owner.streams.get(asking) if asking is not None else None
         if not self.checked():
+            return
+        if waiting is not None:
+            self.stream_head()
+            self.pump(asking, waiting)
             return
         options = self.owner.options
         if options.get('empty_resume'):
@@ -277,7 +325,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         session_kept = form != 'second' and options.get('sessions', True) and version != SECOND
         if session_kept and method != 'initialize':
             given = self.headers.get('Mcp-Session-Id')
-            if method == options.get('forget_on'):
+            if method is not None and method == options.get('forget_on'):
                 with self.owner.lock:
                     self.owner.sessions.discard(given)
             if made['then'] == ('hang', None):
@@ -291,7 +339,16 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                                                                          'message': 'Session not found'}})
                 return
         if not is_request:
+            if made.get('to') is not None and made['send']:
+                with self.owner.lock:
+                    waiting = self.owner.streams.get(made['to'])
+                if waiting is not None:
+                    for message in made['send']:
+                        waiting.put(message)
             self.reply(202)
+            return
+        if made.get('to') is not None:
+            self.asking(body['id'], made['send'])
             return
         time.sleep(made['delay'])
         if made['then'] == ('hang', None):

@@ -412,26 +412,39 @@ class HttpConnection(client.BaseConnection):
 
     def call(self, method: str, params: Any = None, seconds: float = client.CALL_SECONDS,
              progress: Optional[Callable[[dict], None]] = None, cancel: bool = True,
-             stop: Optional[threading.Event] = None) -> dict:
+             stop: Optional[threading.Event] = None, asked: Optional[Callable[[Any], dict]] = None) -> dict:
         """As the protocol's, and in the second form a `tools/call` carries the `Mcp-Param-` headers its tool's
         definition marks: the list is read first when this connection has not read it, and read again once, and the
-        call sent again once, when the server answers that its headers do not match (the specification's SHOULD)."""
+        call sent again once, when the server answers that its headers do not match (the specification's SHOULD). A
+        call whose server has asked a question by then is not sent again, which would put the question again: it fails
+        in words."""
         if method != CALL or not self.modern:
-            return super().call(method, params, seconds, progress, cancel, stop)
+            return super().call(method, params, seconds, progress, cancel, stop, asked)
         deadline = time.monotonic() + seconds
         if self._tools is None:
             self._read_for_headers(deadline)
+        put = [False]
+
+        def counted(given: Any) -> dict:
+            put[0] = True
+            assert asked is not None
+            return asked(given)
         try:
-            return super().call(method, params, max(0.0, deadline - time.monotonic()), progress, cancel, stop)
+            return super().call(method, params, max(0.0, deadline - time.monotonic()), progress, cancel, stop,
+                                counted if asked is not None else None)
         except RemoteError as error:
             if error.code != jsonrpc.HeaderMismatchError.code:
                 raise
+            if put[0]:
+                raise ClientError(_('The server {name} refused the call\'s headers after its question was answered; '
+                                    'the call was not sent again, so as not to ask the question again.')
+                                  .format(name=self.name)) from None
             self._note(f'the headers of a call of {str((params or {}).get("name"))[:EXCERPT]!r} did not match; '
                        'reading the tool list again')
             with self._tools_lock:
                 self._fresh_until = 0.0
             self._read_for_headers(deadline)
-            return super().call(method, params, max(0.0, deadline - time.monotonic()), progress, cancel, stop)
+            return super().call(method, params, max(0.0, deadline - time.monotonic()), progress, cancel, stop, asked)
 
     def _read_for_headers(self, deadline: float):
         try:
@@ -708,14 +721,15 @@ class HttpConnection(client.BaseConnection):
                 if self.modern or last_id is None or idle >= RESUMES_MOST:
                     self.requests.fail(request_id, self._dropped(method))
                     return
-                wait = min((events.retry or 0) / 1000, RETRY_MOST_SECONDS, max(0.0, deadline - time.monotonic()))
-                if self._stop.wait(wait) or time.monotonic() >= deadline:
+                until = self._until(request_id, deadline)
+                wait = min((events.retry or 0) / 1000, RETRY_MOST_SECONDS, max(0.0, until - time.monotonic()))
+                if self._stop.wait(wait) or time.monotonic() >= self._until(request_id, deadline):
                     return
                 held.close()
                 self._let_go(request_id, held)
                 self._note(f'the stream of {method} dropped; taking it up again after the event {last_id[:EXCERPT]!r}')
                 try:
-                    held = self._resume(request_id, last_id, deadline)
+                    held = self._resume(request_id, last_id, self._until(request_id, deadline))
                 except ClientError:
                     if self.requests.waits(request_id):
                         self.requests.fail(request_id, self._dropped(method))
@@ -728,14 +742,41 @@ class HttpConnection(client.BaseConnection):
             held.close()
             self._let_go(request_id, held)
 
+    def _until(self, request_id, deadline: float) -> float:
+        """A request's deadline, moved on by the time its server's questions have waited (`client._Asking`)."""
+        with self._ask_lock:
+            asking = self._askers.get(request_id)
+        return deadline + (asking.waited() if asking is not None else 0.0)
+
     def _resume(self, request_id, last_id: str, deadline: float) -> '_Held':
+        """Take a dropped stream up again by `deadline` (moved on already by the questions' time); while a question
+        of the request waits, the new stream's time is held as the old one's was."""
         headers = dict(self._headers)
         headers.update({'Accept': EVENTS, LAST_EVENT: last_id})
         if self.revision in jsonrpc.FIRST_FORM:
             headers[VERSION] = self.revision
         if self.session is not None:
             headers[SESSION] = self.session
-        return self._open_one('GET', None, headers, deadline, request_id)
+        held = self._open_one('GET', None, headers, deadline, request_id)
+        with self._ask_lock:
+            asking = self._askers.get(request_id)
+        if asking is not None and asking.active:
+            held.pause()
+            if not asking.active:
+                held.go_on()  # answered meanwhile: its `_go_on` may have come before the pause
+        return held
+
+    def _pause(self, request_id):
+        with self._open_lock:
+            held = self._open.get(request_id)
+        if held is not None:
+            held.pause()
+
+    def _go_on(self, request_id):
+        with self._open_lock:
+            held = self._open.get(request_id)
+        if held is not None:
+            held.go_on()
 
     def _deliver(self, request_id, data: bytes):
         """A message read in a request's answer: an error with no id fails that request; any other goes to the
@@ -751,7 +792,7 @@ class HttpConnection(client.BaseConnection):
             self.good_lines += 1
             self.requests.fail(request_id, RemoteError(message.error))
             return
-        self._handle(message, data)
+        self._handle(message, data, request_id)
 
     # Refusals.
 
@@ -860,9 +901,44 @@ class _Held:
         self.shut = False
         self._sock: Optional[socket.socket] = None
         self._lock = threading.Lock()
-        self._timer = threading.Timer(max(0.0, deadline - time.monotonic()), self.shut_now)
-        self._timer.daemon = True
-        self._timer.start()
+        self._deadline = deadline
+        self._paused: Optional[float] = None  # the seconds that were left as its time stopped (a question waits)
+        self._timer = self._timed(deadline - time.monotonic())
+
+    def _timed(self, seconds: float) -> threading.Timer:
+        timer = threading.Timer(max(0.0, seconds), self.shut_now)
+        timer.daemon = True
+        timer.start()
+        return timer
+
+    def pause(self):
+        """Its time stops while a question of the server's waits for an answer: no timer, and no socket timeout."""
+        with self._lock:
+            if self.shut or self._paused is not None:
+                return
+            self._timer.cancel()
+            self._paused = max(0.0, self._deadline - time.monotonic())
+            sock = self._sock
+        if sock is not None:
+            try:
+                sock.settimeout(None)
+            except OSError:
+                pass
+
+    def go_on(self):
+        """Its time counts again, from what was left as it stopped."""
+        with self._lock:
+            if self.shut or self._paused is None:
+                return
+            left, self._paused = self._paused, None
+            self._deadline = time.monotonic() + left
+            self._timer = self._timed(left)
+            sock = self._sock
+        if sock is not None:
+            try:
+                sock.settimeout(max(0.05, left))
+            except OSError:
+                pass
 
     def take(self, sock: socket.socket) -> bool:
         with self._lock:

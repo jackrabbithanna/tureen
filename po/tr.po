@@ -6074,6 +6074,190 @@ msgstr "(Kısaltıldı: --trace çağrının tamamını gösterir.)"
 msgid "Your answer [{0}, Enter = {1}]: "
 msgstr "Yanıtınız [{0}, Enter = {1}]: "
 
+#: src/widgets/server_question.py
+msgid "Leave empty"
+msgstr "Boş bırak"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked Tureen to have a model write something for it during the call (sampling), which Tureen does not do, so the call was ended."
+msgstr "{name} sunucusu çağrı sırasında Tureen’den kendisi için bir modele bir şey yazdırmasını istedi (sampling); Tureen bunu yapmaz, bu yüzden çağrı sonlandırıldı."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked which folders Tureen shares with it during the call (roots), which Tureen does not say, so the call was ended."
+msgstr "{name} sunucusu çağrı sırasında Tureen’in kendisiyle hangi klasörleri paylaştığını sordu (roots); Tureen bunu söylemez, bu yüzden çağrı sonlandırıldı."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked for {method} during the call; Tureen answers only questions with a form there, so the call was ended."
+msgstr "{name} sunucusu çağrı sırasında {method} istedi; Tureen orada yalnızca formlu soruları yanıtlar, bu yüzden çağrı sonlandırıldı."
+
+#: src/mcp/client.py
+msgid "something unnamed"
+msgstr "adsız bir şey"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the call's headers after its question was answered; the call was not sent again, so as not to ask the question again."
+msgstr "{name} sunucusu, sorusu yanıtlandıktan sonra çağrının başlıklarını reddetti; soru yeniden sorulmasın diye çağrı yeniden gönderilmedi."
+
+#: src/cli/approver.py src/cli/history.py
+#, python-brace-format
+msgid "The server’s words: {0}"
+msgstr "Sunucunun sözleri: {0}"
+
+#: src/cli/approver.py
+msgid "fill in the form and send it"
+msgstr "formu doldur ve gönder"
+
+#: src/cli/approver.py
+msgid "sent, the form filled in"
+msgstr "gönderildi, form dolduruldu"
+
+#: src/cli/approver.py
+msgid "cancel"
+msgstr "iptal"
+
+#: src/cli/approver.py
+msgid "decline"
+msgstr "reddet"
+
+#: src/cli/approver.py src/widgets/timeline.py
+msgid "declined"
+msgstr "reddedildi"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (required): {1}"
+msgstr "{0} (gerekli): {1}"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Enter alone gives {0}."
+msgstr "Yalnızca Enter {0} verir."
+
+#: src/cli/approver.py
+msgid "Enter alone leaves it out."
+msgstr "Yalnızca Enter onu boş bırakır."
+
+#: src/cli/approver.py
+msgid "yes"
+msgstr "evet"
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the question is declined."
+msgstr "Hiçbir yanıt anlaşılmadı, bu yüzden soru reddedildi."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The form as filled in does not fit what the server asked for, so the question is declined: {0}"
+msgstr "Doldurulan form sunucunun istediğine uymuyor, bu yüzden soru reddedildi: {0}"
+
+#: src/cli/form.py
+msgid "any of the choices, by number, separated by commas"
+msgstr "seçeneklerden herhangileri, numarayla, virgülle ayrılmış"
+
+#: src/cli/form.py
+msgid "one of the choices, by number"
+msgstr "seçeneklerden biri, numarayla"
+
+#: src/cli/form.py
+msgid "a whole number"
+msgstr "bir tam sayı"
+
+#: src/cli/form.py
+msgid "a number"
+msgstr "bir sayı"
+
+#: src/cli/form.py
+msgid "yes or no"
+msgstr "evet ya da hayır"
+
+#: src/cli/form.py
+#, python-brace-format
+msgid "text ({0})"
+msgstr "metin ({0})"
+
+#: src/cli/form.py
+msgid "text"
+msgstr "metin"
+
+#: src/cli/form.py
+msgid "This field is required."
+msgstr "Bu alan gerekli."
+
+#: src/cli/form.py
+msgid "Choose by the numbers shown."
+msgstr "Gösterilen numaralarla seçin."
+
+#: src/cli/form.py
+msgid "Answer yes or no."
+msgstr "Evet ya da hayır diye yanıtlayın."
+
+#: src/cli/form.py
+msgid "That is not a whole number."
+msgstr "Bu bir tam sayı değil."
+
+#: src/cli/form.py
+msgid "That is not a number."
+msgstr "Bu bir sayı değil."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Question from the MCP server {0}, during its tool {1}"
+msgstr "MCP sunucusu {0} sorusu, {1} aracı sırasında"
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered by the model: {0}"
+msgstr "Model tarafından yanıtlandı: {0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent: {0}"
+msgstr "Gönderildi: {0}"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The MCP server {0} asks a question during the call of its tool {1}."
+msgstr "MCP sunucusu {0}, {1} aracının çağrısı sırasında bir soru soruyor."
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+msgid "Declined"
+msgstr "Reddedildi"
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+#, python-brace-format
+msgid "Question from the MCP server {0}"
+msgstr "MCP sunucusu {0} sorusu"
+
+#: src/widgets/server_question.py
+msgid "Sent"
+msgstr "Gönderildi"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "{0} (required)"
+msgstr "{0} (gerekli)"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "This does not fit what the server asked for: {0}"
+msgstr "Bu, sunucunun istediğine uymuyor: {0}"
+
+#: src/widgets/server_question.py
+msgid "Send"
+msgstr "Gönder"
+
+#: src/widgets/server_question.py
+msgid "Decline"
+msgstr "Reddet"
+
+#: src/widgets/server_question.py
+msgid "The server’s words"
+msgstr "Sunucunun sözleri"
+
 #: src/cli/approver.py
 msgid "This question cannot be answered on a terminal, so it is answered no."
 msgstr "Bu soru bir uçbirimde yanıtlanamaz, bu yüzden hayır olarak yanıtlandı."

@@ -17,9 +17,18 @@ Its standard error goes to its log (`ServerLog`), one file for each server in th
 own log, bounded; never parsed, never shown to a model. A reader thread takes its standard output: a line over the
 limit or one that is not JSON-RPC is counted (`bad_lines`) and noted in the log, and a server that sends only such
 lines fails its start. From launch to the end of the handshake it has `start_seconds` (S23). Each request has a
-time limit of its own. The server's own requests go to `requested` (`ping` alone answered, by default: Tureen declares
-no capability, so any other is refused as a method not found) and its notifications to `noticed`; progress reaches the
-request that asked for it.
+time limit of its own. The server's own requests go to `requested` (`ping` alone answered, by default; sampling and
+roots, which Tureen does not declare, refused as a method not found) and its notifications to `noticed`; progress
+reaches the request that asked for it.
+
+**A server's question** (WP-159). The client declares form elicitation alone (`CAPABILITIES`), never URL, in both
+forms. A question belongs to the request that is running: a request made with `asked` (a `tools/call` of a run) has
+its server's questions handed to that function, which waits for the answer and gives the `ElicitResult`. In the first
+form a server's `elicitation/create` is given to the request whose stream carried it (HTTP), else to the one request
+of the connection that takes questions (stdio); with none, or more than one, it is declined, and noted in the log. A
+question that would open a web address is refused (invalid params). In the second form the call's `input_required`
+result is answered by `asked` and the call sent again with `inputResponses` and the `requestState` it gave, at most
+`ASKED_MOST` times. While a question waits its time is not counted against the request's own limit.
 
 **The handshake, in both forms** (2026-07-28, basic/transports/stdio, "Backward Compatibility"). The probe,
 `server/discover` in the second form, has `PROBE_SECONDS` of the start's time: a `DiscoverResult`, or an error that
@@ -59,7 +68,7 @@ from typing import Any, Callable, Optional
 
 from .. import flatpak
 from ..engine import reaper, wire
-from ..engine.errors import EngineError, InvalidRequestError, MethodNotFoundError
+from ..engine.errors import EngineError, InvalidParamsError, InvalidRequestError, MethodNotFoundError
 from ..keys import CredentialError
 from . import jsonrpc
 
@@ -95,6 +104,13 @@ NOTES_MOST = 100
 EXCERPT = 200
 CLIENT_NAME = 'tureen'
 DISCOVER, INITIALIZE, LIST = 'server/discover', 'initialize', 'tools/list'
+# What the client declares it answers: form questions alone (WP-159).
+ELICIT = 'elicitation/create'
+SAMPLING, ROOTS = 'sampling/createMessage', 'roots/list'
+CAPABILITIES: dict = {'elicitation': {'form': {}}}
+INPUT_REQUIRED = 'input_required'
+# The most times one call is answered and sent again in the second form.
+ASKED_MOST = 16
 INITIALIZED, LIST_CHANGED = 'notifications/initialized', 'notifications/tools/list_changed'
 # How long the probe waits, within the start's own limit: an old server may say nothing to it at all.
 PROBE_SECONDS = 5.0
@@ -237,6 +253,59 @@ def is_modern(revision: Optional[str]) -> bool:
     return revision in jsonrpc.MODERN
 
 
+class _Asking:
+    """A request's questions (`asked`): each answered by the function given, on the thread it came on; the time spent
+    with at least one question waiting is kept, so that the request's own limit does not count it. Questions may wait
+    at once: the transport holds the request's time from the first (`_pause`) until the last is answered (`_go_on`).
+    `asked_any`: whether any question was put."""
+
+    def __init__(self, asked: Callable[[Any], dict]):
+        self.asked = asked
+        self.held = 0.0
+        self.asked_any = False
+        self._since: Optional[float] = None
+        self._active = 0
+        self._lock = threading.Lock()
+        # The request open while a question waits, whose transport holds its time meanwhile (`_pause`, `_go_on`).
+        self.connection: Optional['BaseConnection'] = None
+        self.request_id: Any = None
+
+    def ask(self, params: Any) -> dict:
+        with self._lock:
+            self.asked_any = True
+            self._active += 1
+            if self._active == 1:
+                self._since = time.monotonic()
+                self._told('_pause')
+        try:
+            return self.asked(params)
+        finally:
+            with self._lock:
+                self._active -= 1
+                if self._active == 0:
+                    if self._since is not None:
+                        self.held += time.monotonic() - self._since
+                    self._since = None
+                    self._told('_go_on')
+
+    def _told(self, what: str):
+        """Tell the transport, with the lock held, so that a pause and the going on after it come in order."""
+        connection, request_id = self.connection, self.request_id
+        if connection is not None and request_id is not None:
+            getattr(connection, what)(request_id)
+
+    @property
+    def active(self) -> bool:
+        """Whether a question waits now."""
+        with self._lock:
+            return self._active > 0
+
+    def waited(self) -> float:
+        """The seconds spent waiting for answers so far, one under way included."""
+        with self._lock:
+            return self.held + (time.monotonic() - self._since if self._since is not None else 0.0)
+
+
 class _Answer:
     """One request's answer, or the error it failed with, waited for."""
 
@@ -326,6 +395,8 @@ class BaseConnection:
         self._refusals: queue.Queue = queue.Queue(REFUSALS_MOST)
         self.dropped = 0  # the server's requests dropped unanswered
         self.on_end: Optional[Callable[[], None]] = None  # told once the connection has ended, however it ended
+        self._askers: dict = {}  # request id -> the _Asking its server's questions go to
+        self._ask_lock = threading.Lock()
 
     def _ended_now(self):
         """Tell `on_end` that the connection ended."""
@@ -348,6 +419,13 @@ class BaseConnection:
 
     def _abandon(self, request_id):
         """A request is no longer waited for (its time ran out, or it was cancelled): over stdio, nothing to do."""
+
+    def _pause(self, request_id):
+        """A question of a request's waits for its answer: the transport stops counting the request's time (over
+        HTTP, its stream's); over stdio, nothing to do."""
+
+    def _go_on(self, request_id):
+        """The question was answered: the request's time counts again, from where it was."""
 
     def _finish(self, error: ClientError) -> Optional[reaper.Ended]:
         raise NotImplementedError
@@ -427,7 +505,7 @@ class BaseConnection:
 
     def _initialize(self, deadline: float):
         """The first form's opening: `initialize`, then `notifications/initialized`."""
-        params = {'protocolVersion': jsonrpc.LATEST, 'capabilities': {}, 'clientInfo': self._client()}
+        params = {'protocolVersion': jsonrpc.LATEST, 'capabilities': CAPABILITIES, 'clientInfo': self._client()}
         result = self.request(INITIALIZE, params, max(0.0, deadline - time.monotonic()), cancel=False)
         revision = result.get('protocolVersion') if isinstance(result, dict) else None
         if revision not in jsonrpc.FIRST_FORM:
@@ -449,10 +527,10 @@ class BaseConnection:
         return {'name': CLIENT_NAME, 'version': self.version or '0'}
 
     def _meta(self, params: Any, revision: str) -> dict:
-        """A second-form request's params: its own, and in `_meta` its revision, no capability, and the client."""
+        """A second-form request's params: its own, and in `_meta` its revision, what it answers, and the client."""
         made = dict(params or {})
         made['_meta'] = dict(made.get('_meta') or {}, **{jsonrpc.META_VERSION: revision,
-                                                        jsonrpc.META_CAPABILITIES: {},
+                                                        jsonrpc.META_CAPABILITIES: CAPABILITIES,
                                                         jsonrpc.META_CLIENT: self._client()})
         return made
 
@@ -468,26 +546,73 @@ class BaseConnection:
 
     def call(self, method: str, params: Any = None, seconds: float = CALL_SECONDS,
              progress: Optional[Callable[[dict], None]] = None, cancel: bool = True,
-             stop: Optional[threading.Event] = None) -> dict:
+             stop: Optional[threading.Event] = None, asked: Optional[Callable[[Any], dict]] = None) -> dict:
         """A request in the connection's form (`request`): in the second, with its `_meta`, and its result one that
         is complete. A form remembered and not yet answered in that fails here is probed again, once; a request
-        refused by an older server is then sent again in the first form."""
+        refused by an older server is then sent again in the first form. With `asked`, the server's questions while
+        it runs are answered by it (see the module)."""
+        asking = _Asking(asked) if asked is not None else None
         if not self.modern:
-            result = self.request(method, params, seconds, progress, cancel, stop)
+            result = self.request(method, params, seconds, progress, cancel, stop, asking)
             if not isinstance(result, dict):
                 raise ClientError(self._not_taken(method))
             return result
         assert self.revision is not None
+        began = time.monotonic()
         try:
             result = self.request(method, self._meta(params, self.revision), seconds, progress, cancel, stop)
         except (RemoteError, RequestTimedOut):
             if self._proven or not self._probe_again():
                 raise
-            return self.call(method, params, seconds, progress, cancel, stop)
+            return self.call(method, params, seconds, progress, cancel, stop, asked)
         self._proven = True
+        for _round in range(ASKED_MOST):
+            if not (asking is not None and isinstance(result, dict) and result.get('resultType') == INPUT_REQUIRED):
+                break
+            again = self._answered(method, params, result, asking)
+            left = seconds - (time.monotonic() - began - asking.waited())
+            result = self.request(method, self._meta(again, self.revision), max(0.0, left), progress, cancel, stop)
         if not isinstance(result, dict) or result.get('resultType', COMPLETE) != COMPLETE:
             raise ClientError(self._not_taken(method))
         return result
+
+    def _answered(self, method: str, params: Any, result: dict, asking: _Asking) -> dict:
+        """The second form's `input_required` result answered (2026-07-28, basic/patterns/mrtr): each input request
+        put to `asking`, and the request's params again with `inputResponses` and the `requestState` it gave.
+        ClientError for anything but form questions, or a result that is not one."""
+        requests, state = result.get('inputRequests'), result.get('requestState')
+        if requests is None and state is None or requests is not None and not isinstance(requests, dict) \
+                or state is not None and not isinstance(state, str):
+            raise ClientError(self._not_taken(method))
+        responses = {}
+        for key, item in (requests or {}).items():
+            if not isinstance(item, dict) or item.get('method') != ELICIT:
+                raise ClientError(self._unanswered(item.get('method') if isinstance(item, dict) else None))
+            given = item.get('params')
+            if isinstance(given, dict) and given.get('mode', 'form') != 'form':
+                self._note('a question that would open a web address was declined')
+                responses[key] = {'action': 'decline'}
+                continue
+            responses[key] = asking.ask(given)
+        again = {key: value for key, value in dict(params or {}).items() if key not in ('inputResponses',
+                                                                                         'requestState')}
+        if responses:
+            again['inputResponses'] = responses
+        if state is not None:
+            again['requestState'] = state
+        return again
+
+    def _unanswered(self, method: Any) -> str:
+        """Why a call ended whose server asked, in the second form, for something other than a form question."""
+        if method == SAMPLING:
+            return _('The server {name} asked Tureen to have a model write something for it during the call '
+                     '(sampling), which Tureen does not do, so the call was ended.').format(name=self.name)
+        if method == ROOTS:
+            return _('The server {name} asked which folders Tureen shares with it during the call (roots), which '
+                     'Tureen does not say, so the call was ended.').format(name=self.name)
+        return _('The server {name} asked for {method} during the call; Tureen answers only questions with a form '
+                 'there, so the call was ended.').format(
+                     name=self.name, method=str(method)[:EXCERPT] if isinstance(method, str) else _('something unnamed'))
 
     def _probe_again(self) -> bool:
         """The remembered second form failed: probe once, and remember what is found. Whether it is now the first."""
@@ -584,20 +709,34 @@ class BaseConnection:
 
     def request(self, method: str, params: Any = None, seconds: float = CALL_SECONDS,
                 progress: Optional[Callable[[dict], None]] = None, cancel: bool = True,
-                stop: Optional[threading.Event] = None) -> Any:
+                stop: Optional[threading.Event] = None, asking: Optional[_Asking] = None) -> Any:
         """Send a request and wait `seconds` for its answer: its result, or RemoteError, RequestTimedOut,
         RequestCancelled once `stop` is set, or the error the connection ended with. A request given up is let go by
         the transport (`_abandon`: over HTTP its stream is closed) and, with `cancel`, the server is told so where the
-        form has a notice for it. The time limit holds from the call, a write of another's that is stuck included."""
+        form has a notice for it. The time limit holds from the call, a write of another's that is stuck included;
+        the time its questions waited (`asking`) is not counted."""
         answer = _Answer()
         message = self.requests.make(method, params, answer.take, answer.fail, progress)
         deadline = time.monotonic() + seconds
+        if asking is not None:
+            asking.connection, asking.request_id = self, message['id']
+            with self._ask_lock:
+                self._askers[message['id']] = asking
+        try:
+            return self._requested(method, message, answer, deadline, seconds, cancel, stop, asking)
+        finally:
+            if asking is not None:
+                with self._ask_lock:
+                    self._askers.pop(message['id'], None)
+
+    def _requested(self, method: str, message: dict, answer: '_Answer', deadline: float, seconds: float,
+                   cancel: bool, stop: Optional[threading.Event], asking: Optional[_Asking]) -> Any:
         try:
             self._send(message, deadline, seconds)
         except ClientError:
             self.requests.cancel(message['id'])
             raise
-        if not self._wait(answer, deadline, stop):
+        if not self._wait(answer, deadline, stop, asking):
             stopped = stop is not None and stop.is_set()
             told = self.requests.cancel(message['id'], 'cancelled' if stopped else 'timed out')
             self._abandon(message['id'])
@@ -616,15 +755,17 @@ class BaseConnection:
         return answer.result()
 
     @staticmethod
-    def _wait(answer: _Answer, deadline: float, stop: Optional[threading.Event]) -> bool:
-        """Whether the answer came by `deadline`, and before `stop` was set."""
+    def _wait(answer: _Answer, deadline: float, stop: Optional[threading.Event],
+              asking: Optional[_Asking] = None) -> bool:
+        """Whether the answer came by `deadline` (moved on by the time its questions waited), and before `stop` was
+        set."""
         while True:
-            left = deadline - time.monotonic()
-            if stop is None:
+            left = deadline + (asking.waited() if asking is not None else 0.0) - time.monotonic()
+            if stop is None and asking is None:
                 return answer.done.wait(max(0.0, left))
             if answer.done.wait(max(0.0, min(left, STOP_LOOK_SECONDS))):
                 return True
-            if stop.is_set() or left <= 0:
+            if stop is not None and stop.is_set() or left <= 0:
                 return False
 
     def notify(self, method: str, params: Any = None, seconds: float = CALL_SECONDS):
@@ -644,14 +785,15 @@ class BaseConnection:
             return
         self._handle(message, line)
 
-    def _handle(self, message: wire.Message, line: bytes):
-        """One message the server sent, as read (`line`, for a note)."""
+    def _handle(self, message: wire.Message, line: bytes, related=None):
+        """One message the server sent, as read (`line`, for a note); `related`, the request whose stream carried
+        it, where the transport knows it."""
         self.good_lines += 1
         if message.kind == jsonrpc.RESPONSE:
             if message.id is None or not self.requests.answered(message):
                 self._note(f'a response to no request waiting: {line[:EXCERPT]!r}')
         elif message.kind == jsonrpc.REQUEST:
-            self._incoming(message)
+            self._incoming(message, related)
         elif message.method == jsonrpc.PROGRESS:
             self.requests.progressed(message.params)
         elif message.method == jsonrpc.CANCELLED:
@@ -683,7 +825,7 @@ class BaseConnection:
         self._noted += 1
         self.log.note(text if self._noted <= NOTES_MOST else 'further such lines are not noted')
 
-    def _incoming(self, message: wire.Message):
+    def _incoming(self, message: wire.Message, related=None):
         """A request of the server's: answered on a thread of its own, at most INCOMING_MOST at once. One past
         them, or with an id in use, is refused through the one thread that sends refusals (`_refuse`); past
         REFUSALS_MOST refusals waiting to be sent, a request is dropped unanswered, and that is noted."""
@@ -698,7 +840,7 @@ class BaseConnection:
                                 self.name)
                 self._note(f'a request of the server, {message.method}, was dropped unanswered')
             return
-        threading.Thread(target=self._answer, args=(message,), name=f'TureenMcp-{self.name}-asked',
+        threading.Thread(target=self._answer, args=(message, related), name=f'TureenMcp-{self.name}-asked',
                          daemon=True).start()
 
     def _refuse(self):
@@ -709,9 +851,13 @@ class BaseConnection:
                 continue
             self._reply(reply)
 
-    def _answer(self, message: wire.Message):
+    def _answer(self, message: wire.Message, related=None):
         try:
-            reply = jsonrpc.response(message.id, self.requested(message.method or '', jsonrpc.params_of(message)))
+            params = jsonrpc.params_of(message)
+            if message.method == ELICIT:
+                reply = jsonrpc.response(message.id, self._elicited(params, related))
+            else:
+                reply = jsonrpc.response(message.id, self.requested(message.method or '', params))
         except EngineError as error:
             reply = jsonrpc.error_response(message.id, error)
         except Exception:
@@ -719,6 +865,22 @@ class BaseConnection:
             reply = jsonrpc.error_response(message.id, EngineError('Internal error'))
         if self.incoming.end(message.id):
             self._reply(reply)
+
+    def _elicited(self, params: Any, related) -> dict:
+        """A first-form question (see the module): its answer, given by the request it belongs to."""
+        if isinstance(params, dict) and params.get('mode', 'form') != 'form':
+            self._note('a question that would open a web address was refused')
+            raise InvalidParamsError('Tureen does not take questions that open a web address')
+        with self._ask_lock:
+            asking = self._askers.get(related) if related is not None else None
+            if asking is None and related is None and len(self._askers) == 1:
+                asking = next(iter(self._askers.values()))
+            many = related is None and len(self._askers) > 1
+        if asking is None:
+            self._note('a question that belongs to none of Tureen\'s calls was declined' if not many else
+                       'a question was declined: several calls were running, and it did not say whose it is')
+            return {'action': 'decline'}
+        return asking.ask(params)
 
     def _reply(self, reply: dict):
         try:

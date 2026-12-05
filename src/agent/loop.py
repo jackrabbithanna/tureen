@@ -75,10 +75,11 @@ from ..settings_registry import DEFAULT_AGENT_PROMPT, DEFAULT_MAX_OUTPUT, MAX_OU
 from ..settings_store import ORCHESTRATOR
 from ..tools import starting
 from ..tools import target as targets
-from ..tools.executor import spent_by
+from ..tools.executor import released, spent_by
 from ..tools.types import Caller
 from . import context as contexts
 from . import presets
+from . import questions
 from . import stuck as stuck_loops
 from . import summary as summaries
 from .request import KIND, request_message, request_record, send_params
@@ -421,6 +422,9 @@ class AgentKind(RunKind):
     steerable = True
     pausable = True
 
+    def released(self, task_id: str) -> None:
+        released(task_id)  # a server's question it held (WP-159)
+
     def __init__(self, context):
         self.app = context
         db = context.storage.db
@@ -580,9 +584,9 @@ class AgentKind(RunKind):
             # in the step of the turn whose round it is, the turn limit's question in none.
             if _waits_on_calls(context):
                 with context.step(f'{TURN} {max(turn, 1)}'):
-                    outcome = self._resumed(context, tools, target, spent)
+                    outcome = self._resumed(context, tools, target, spent, wire)
             else:
-                outcome = self._resumed(context, tools, target, spent)
+                outcome = self._resumed(context, tools, target, spent, wire)
             if outcome is not None:
                 return outcome
         cancel = Gio.Cancellable()
@@ -657,8 +661,11 @@ class AgentKind(RunKind):
             if outcome is not None:
                 return outcome
 
-    def _resumed(self, context, tools, target, spent):
-        waited = self.app.executor.resume(context, tools, caller=Caller(target['hostId'], target['model'], None))
+    def _resumed(self, context, tools, target, spent, wire):
+        cancel = Gio.Cancellable()
+        context.on_cancel(cancel)
+        waited = self.app.executor.resume(context, tools, caller=Caller(target['hostId'], target['model'], None),
+                                          answerer=questions.answerer(self.app, target, wire, cancel))
         return None if waited is None else self._after(context, waited, spent, _said_last)
 
     def _request(self, context, stretch, warn, cancel):
@@ -861,7 +868,9 @@ class AgentKind(RunKind):
         if not reply.calls:
             return _Answer(reply.text)
         made = app.executor.run_calls(context, stretch.tools, reply.calls, parent=reply.message.id,
-                                      caller=stretch.caller)
+                                      caller=stretch.caller,
+                                      answerer=questions.answerer(app, stretch.target, stretch.wire, cancel,
+                                                                  (stretch.connection, stretch.details)))
         return self._after(context, made, stretch.spent, lambda _context: reply.text)
 
     def _after(self, context, made, spent, said):

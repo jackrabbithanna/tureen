@@ -1392,6 +1392,17 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                 del self._feeds[run.task_id]
             self._asking.pop(run.task_id, None)
             self._starters.pop(run.task_id, None)
+        self.released(run)
+
+    @staticmethod
+    def released(run: _Run):
+        """Tell the run's kind that the run has ended (`RunKind.released`)."""
+        if run.kind is None:
+            return
+        try:
+            run.kind.released(run.task_id)
+        except Exception:
+            log.exception('The kind %s could not let go of what it kept for run %s', run.kind_name, run.task_id)
 
     def _enqueue(self, run: _Run) -> bool:
         """Queue a stretch for a worker; refused once the engine is stopping. A queued run counts as busy."""
@@ -2039,6 +2050,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             except Exception:
                 log.exception('A run could not be stopped before its session was deleted')
                 run.terminal = True
+            self.released(run)  # a run that ended in time was let go already; once more is nothing
         found = self.write(lambda: self.run_store.delete_session(context_id))
         with self._lock:
             feeds = [feed for feed in self._feeds.values() if feed.context_id == context_id]

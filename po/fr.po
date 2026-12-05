@@ -6154,6 +6154,190 @@ msgstr "(Abrégé : --trace affiche l’appel entier.)"
 msgid "Your answer [{0}, Enter = {1}]: "
 msgstr "Votre réponse [{0}, Entrée = {1}] : "
 
+#: src/widgets/server_question.py
+msgid "Leave empty"
+msgstr "Laisser vide"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked Tureen to have a model write something for it during the call (sampling), which Tureen does not do, so the call was ended."
+msgstr "Le serveur {name} a demandé à Tureen de faire écrire quelque chose par un modèle pour lui pendant l’appel (sampling), ce que Tureen ne fait pas : l’appel a donc été arrêté."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked which folders Tureen shares with it during the call (roots), which Tureen does not say, so the call was ended."
+msgstr "Le serveur {name} a demandé pendant l’appel quels dossiers Tureen partage avec lui (roots), ce que Tureen ne dit pas : l’appel a donc été arrêté."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked for {method} during the call; Tureen answers only questions with a form there, so the call was ended."
+msgstr "Le serveur {name} a demandé {method} pendant l’appel ; Tureen n’y répond qu’aux questions avec un formulaire, l’appel a donc été arrêté."
+
+#: src/mcp/client.py
+msgid "something unnamed"
+msgstr "quelque chose sans nom"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the call's headers after its question was answered; the call was not sent again, so as not to ask the question again."
+msgstr "Le serveur {name} a refusé les en-têtes de l’appel après la réponse à sa question ; l’appel n’a pas été renvoyé, pour ne pas poser la question une seconde fois."
+
+#: src/cli/approver.py src/cli/history.py
+#, python-brace-format
+msgid "The server’s words: {0}"
+msgstr "Les mots du serveur : {0}"
+
+#: src/cli/approver.py
+msgid "fill in the form and send it"
+msgstr "remplir le formulaire et l’envoyer"
+
+#: src/cli/approver.py
+msgid "sent, the form filled in"
+msgstr "envoyé, le formulaire rempli"
+
+#: src/cli/approver.py
+msgid "cancel"
+msgstr "annuler"
+
+#: src/cli/approver.py
+msgid "decline"
+msgstr "refuser"
+
+#: src/cli/approver.py src/widgets/timeline.py
+msgid "declined"
+msgstr "refusé"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (required): {1}"
+msgstr "{0} (obligatoire) : {1}"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Enter alone gives {0}."
+msgstr "Entrée seule donne {0}."
+
+#: src/cli/approver.py
+msgid "Enter alone leaves it out."
+msgstr "Entrée seule le laisse de côté."
+
+#: src/cli/approver.py
+msgid "yes"
+msgstr "oui"
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the question is declined."
+msgstr "Aucune réponse n’a été comprise, la question est donc refusée."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The form as filled in does not fit what the server asked for, so the question is declined: {0}"
+msgstr "Le formulaire rempli ne correspond pas à ce que le serveur a demandé, la question est donc refusée : {0}"
+
+#: src/cli/form.py
+msgid "any of the choices, by number, separated by commas"
+msgstr "n’importe lesquels des choix, par numéro, séparés par des virgules"
+
+#: src/cli/form.py
+msgid "one of the choices, by number"
+msgstr "un des choix, par numéro"
+
+#: src/cli/form.py
+msgid "a whole number"
+msgstr "un nombre entier"
+
+#: src/cli/form.py
+msgid "a number"
+msgstr "un nombre"
+
+#: src/cli/form.py
+msgid "yes or no"
+msgstr "oui ou non"
+
+#: src/cli/form.py
+#, python-brace-format
+msgid "text ({0})"
+msgstr "texte ({0})"
+
+#: src/cli/form.py
+msgid "text"
+msgstr "texte"
+
+#: src/cli/form.py
+msgid "This field is required."
+msgstr "Ce champ est obligatoire."
+
+#: src/cli/form.py
+msgid "Choose by the numbers shown."
+msgstr "Choisissez par les numéros affichés."
+
+#: src/cli/form.py
+msgid "Answer yes or no."
+msgstr "Répondez oui ou non."
+
+#: src/cli/form.py
+msgid "That is not a whole number."
+msgstr "Ce n’est pas un nombre entier."
+
+#: src/cli/form.py
+msgid "That is not a number."
+msgstr "Ce n’est pas un nombre."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Question from the MCP server {0}, during its tool {1}"
+msgstr "Question du serveur MCP {0}, pendant son outil {1}"
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered by the model: {0}"
+msgstr "Répondu par le modèle : {0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent: {0}"
+msgstr "Envoyé : {0}"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The MCP server {0} asks a question during the call of its tool {1}."
+msgstr "Le serveur MCP {0} pose une question pendant l’appel de son outil {1}."
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+msgid "Declined"
+msgstr "Refusé"
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+#, python-brace-format
+msgid "Question from the MCP server {0}"
+msgstr "Question du serveur MCP {0}"
+
+#: src/widgets/server_question.py
+msgid "Sent"
+msgstr "Envoyé"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "{0} (required)"
+msgstr "{0} (obligatoire)"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "This does not fit what the server asked for: {0}"
+msgstr "Cela ne correspond pas à ce que le serveur a demandé : {0}"
+
+#: src/widgets/server_question.py
+msgid "Send"
+msgstr "Envoyer"
+
+#: src/widgets/server_question.py
+msgid "Decline"
+msgstr "Refuser"
+
+#: src/widgets/server_question.py
+msgid "The server’s words"
+msgstr "Les mots du serveur"
+
 #: src/cli/approver.py
 msgid "This question cannot be answered on a terminal, so it is answered no."
 msgstr "Il n’est pas possible de répondre à cette question dans un terminal, la réponse est donc non."

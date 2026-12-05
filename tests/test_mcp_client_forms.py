@@ -11,7 +11,9 @@ The waits are generous where a slow machine must start Python in time, and short
 out. Every server ends by itself at its script's `life`; the tests end their connections and look at the end that no
 process of theirs is left.
 """
+import copy
 import json
+import math
 import os
 import shutil
 import sys
@@ -45,10 +47,34 @@ def tearDownModule():
     assert not left, f'Processes left running: {left}'
 
 
+def _as_specified(line: dict) -> dict:
+    """A message with each fraction in an answer to a server's question (an `ElicitResult`'s content, the first
+    form's response or the second form's `inputResponses`) put as an integer, once it is checked to be finite: the
+    specification's schema.ts types such a value as TypeScript's `number`, and its schema.json says `integer` only
+    because it is generated with `--defaultNumberType integer` (scripts/generate-schemas.ts), while the same file lets
+    a form's field be a `number` with a fractional default. A whole number is sent as an integer already
+    (`tools.questions.sent`)."""
+    def fixed(result):
+        content = result.get('content') if isinstance(result, dict) else None
+        if not isinstance(content, dict):
+            return result
+        for value in content.values():
+            assert not isinstance(value, float) or (math.isfinite(value) and not value.is_integer()), value
+        return dict(result, content={key: 0 if isinstance(value, float) else value for key, value in content.items()})
+    made = copy.deepcopy(line)
+    if str(made.get('id')).startswith('elicit-') and 'result' in made:
+        made['result'] = fixed(made['result'])
+    given = (made.get('params') or {}).get('inputResponses') if isinstance(made.get('params'), dict) else None
+    if isinstance(given, dict):
+        made['params']['inputResponses'] = {key: fixed(value) for key, value in given.items()}
+    return made
+
+
 def check_written(lines: list):
     """Every message Tureen wrote, valid by the schema of the revision its shape says: a request of the second form
-    carries its revision in `_meta` (`server/discover` always does); every other is the first form's."""
-    for line in lines:
+    carries its revision in `_meta` (`server/discover` always does); every other is the first form's. An answer to a
+    server's question may hold a fraction (`_as_specified`)."""
+    for line in map(_as_specified, lines):
         params = line.get('params') if isinstance(line.get('params'), dict) else {}
         revision = SECOND if jsonrpc.META_VERSION in (params.get('_meta') or {}) else FIRST
         mcp_schema.check(line, 'JSONRPCMessage', revision)
@@ -56,12 +82,14 @@ def check_written(lines: list):
             mcp_schema.check(line, 'ClientRequest', revision)
         elif 'method' in line:
             mcp_schema.check(line, 'ClientNotification', revision)
+        if 'result' in line and str(line.get('id')).startswith('elicit-'):
+            mcp_schema.check(line['result'], 'ElicitResult', revision)  # an answer to the server's question
         if revision == SECOND:
             meta = params['_meta']
-            assert meta[jsonrpc.META_CAPABILITIES] == {}, meta
+            assert meta[jsonrpc.META_CAPABILITIES] == client.CAPABILITIES, meta
             assert meta[jsonrpc.META_CLIENT] == {'name': 'tureen', 'version': '0.0-test'}, meta
         elif line.get('method') == 'initialize':
-            assert line['params']['capabilities'] == {}, line
+            assert line['params']['capabilities'] == client.CAPABILITIES, line
 
 
 class FormCase(unittest.TestCase):

@@ -35,6 +35,14 @@ the run (`ToolContext.progress`); the call has its row's `call_seconds`, else `m
 switched off, removed or reached otherwise is ended (`changed`, on a thread of its own), and the calls waiting on it
 fail saying so.
 
+**A server's question** (WP-159). The call runs on a thread of its own (`_Pending`), so that a question its server
+asks while it runs (`client`'s `asked`) can be put to somebody: the tool's run then gives the executor a
+`questions.Question` in place of a result, held while the run waits, and the call goes on once it is answered
+(`Question.follow`: the result, or the next question). The server's switch for a model's answer is read from its row
+as it asks. A question waits for as long as its run does (`questions.SAFETY_SECONDS` at most, against a leak); every
+question the call no longer waits on (stopped, ended, its run let go of: `Question.halt`) is answered `cancel`, two
+asked at once included.
+
 **Its result** (`result_of`): the text parts, joined, are a `text` artifact and what the model reads, cut to leave
 room for the rest within the executor's bound (`executor.CONTENT_BYTES`) with the handle to the whole; each image an
 `image` artifact, named to the model by its handle; an embedded text resource a `text` artifact, named by its handle;
@@ -54,6 +62,7 @@ import contextlib
 from gettext import gettext as _
 import json
 import logging
+import queue
 import re
 import threading
 import time
@@ -62,6 +71,7 @@ from typing import Any, Callable, Iterator, Optional
 from ..cli.output import MARK, clean
 from ..mcp import client
 from ..settings_registry import MCP_CALL_SECONDS, MCP_IDLE_SECONDS
+from . import questions
 from .executor import CONTENT_BYTES
 from .registry import OUTSIDE_JOIN, TAKEN, UNFIT, ToolRegistry
 from .types import NETWORK, WRITE, Tool, ToolContext, ToolResult
@@ -74,6 +84,9 @@ CALL = 'tools/call'
 # How often idle connections are looked for, at most: a quarter of the idle time, within these.
 LOOK_SECONDS = (0.05, 30.0)
 IDLE_SECONDS = 600.0
+# How long a question waits for its answer when the run's settings do not say (`approval.wait_seconds`).
+WAIT_SECONDS = 300.0
+WAIT = 'approval.wait_seconds'
 # The most of a server's words an error gives, in characters; and a line describing a part of a result.
 SAID = 2000
 LINE_SAID = 300
@@ -395,7 +408,8 @@ class OutsideTools:
 
     # A call.
 
-    def call(self, tool: OutsideTool, args: dict, ctx: ToolContext, cancel) -> ToolResult:
+    def call(self, tool: OutsideTool, args: dict, ctx: ToolContext, cancel) -> Any:
+        """The call (see the module): its result, or the first question its server asks while it runs."""
         servers = self.servers
         if servers is None:
             return ToolResult(error=f'The tool {tool.name} is from the outside MCP server {tool.server_name}, which '
@@ -405,8 +419,10 @@ class OutsideTools:
         if gone is not None:
             return ToolResult(error=gone)
         assert row is not None
-        stop = threading.Event()
-        unhook = _linked(cancel, stop)
+        return _Pending(self, servers, tool, row, args, ctx).begin(cancel)
+
+    def _called(self, servers: client.Servers, tool: OutsideTool, row: dict, args: dict, ctx: ToolContext,
+                stop: threading.Event, asked) -> ToolResult:
         try:
             with self._using(tool.server_id) as use:
                 connection = self._connection(servers, row, use)
@@ -414,7 +430,7 @@ class OutsideTools:
                 if self.registry.get(tool.name) is not tool:
                     return ToolResult(error=self._gone(tool, self.store.get(tool.server_id)) or self._changed(tool))
                 result = connection.call(CALL, {'name': tool.real_name, 'arguments': args}, self._call_seconds(row),
-                                         progress=ctx.progress or (lambda _params: None), stop=stop)
+                                         progress=ctx.progress or (lambda _params: None), stop=stop, asked=asked)
         except client.RequestCancelled:
             return ToolResult(error=f'The call of {tool.name} was cancelled, and the server was told so.')
         except client.RemoteError as error:
@@ -422,8 +438,6 @@ class OutsideTools:
                                     f'{_said(str(error))}')
         except client.ClientError as error:
             return ToolResult(error=self._gone(tool, self.store.get(tool.server_id)) or _said(str(error)))
-        finally:
-            unhook()
         return result_of(result if isinstance(result, dict) else {}, tool, ctx)
 
     def _call_seconds(self, row: dict) -> float:
@@ -448,19 +462,93 @@ class OutsideTools:
                 'again once the user accepts it as it now is.')
 
 
-def _linked(cancel, stop: threading.Event) -> Callable[[], None]:
-    """Set `stop` once `cancel` (a `Gio.Cancellable`, or anything with `is_cancelled()`) is cancelled; what undoes
-    the link."""
+class _Pending:
+    """One call of an outside tool under way on a thread of its own (see the module): what it gives, its result or
+    a question of its server's, is taken in turn by `next`, on whichever thread follows the call now (the tool's run,
+    then each `Question.follow`), whose cancel stops it."""
+
+    def __init__(self, owner: 'OutsideTools', servers: client.Servers, tool: OutsideTool, row: dict, args: dict,
+                 ctx: ToolContext):
+        self.owner, self.servers, self.tool, self.row, self.args, self.ctx = owner, servers, tool, row, args, ctx
+        self.stop = threading.Event()
+        self.came: queue.Queue = queue.Queue()
+        self.open: set = set()  # the questions asked and not yet answered
+        self._open_lock = threading.Lock()
+        wait = (ctx.settings or {}).get(WAIT)
+        self.wait = float(wait) if isinstance(wait, (int, float)) and not isinstance(wait, bool) and wait > 0 \
+            else WAIT_SECONDS
+
+    def begin(self, cancel) -> Any:
+        threading.Thread(target=self._work, name=f'TureenMcpCall {self.tool.name}', daemon=True).start()
+        return self.next(cancel)
+
+    def _work(self):
+        try:
+            outcome: Any = self.owner._called(self.servers, self.tool, self.row, self.args, self.ctx, self.stop,
+                                              self._asked)
+        except Exception as error:  # noqa: BLE001 -- given as the call's failure, never lost on this thread
+            log.exception('The call of %s failed', self.tool.name)
+            outcome = ToolResult(error=f'The call of {self.tool.name} failed: {error}')
+        finally:
+            self._stopped()  # the call no longer waits on any question
+        self.came.put(outcome)
+
+    def _asked(self, params: Any) -> dict:
+        """A question of the server's while the call runs, on the thread it came on: given to whoever follows the
+        call, and its answer waited for."""
+        row = self.owner.store.get(self.tool.server_id)
+        question = questions.Question(self.tool.server_id, self.tool.server_name, self.tool.real_name, params,
+                                      bool(row and row.get('model_answers')))
+        question.follow, question.halt = self.next, self.halt
+        with self._open_lock:
+            self.open.add(question)
+        if self.stop.is_set():
+            question.answer(questions.CANCEL)
+        else:
+            self.came.put(question)
+        try:
+            return question.wait(questions.bound(self.wait))
+        finally:
+            with self._open_lock:
+                self.open.discard(question)
+
+    def _stopped(self):
+        with self._open_lock:
+            left = list(self.open)
+        for question in left:
+            question.answer(questions.CANCEL)
+
+    def halt(self):
+        """Stop the call (its run let go of it): every open question answered `cancel`, the server told."""
+        self._stopped()  # each answer first, then the call's cancel
+        self.stop.set()
+
+    def next(self, cancel) -> Any:
+        """What the call gives next: its result, or a question; `cancel` stops the call meanwhile."""
+        unhook = _linked(cancel, self.stop, self._stopped)
+        try:
+            return self.came.get()
+        finally:
+            unhook()
+
+
+def _linked(cancel, stop: threading.Event, also: Optional[Callable[[], None]] = None) -> Callable[[], None]:
+    """Set `stop`, and call `also`, once `cancel` (a `Gio.Cancellable`, or anything with `is_cancelled()`) is
+    cancelled; what undoes the link."""
+    def stopped(*_args):
+        stop.set()
+        if also is not None:
+            also()
     connect = getattr(cancel, 'connect', None)
     if callable(connect) and hasattr(cancel, 'disconnect'):
-        handler = connect(lambda *_args: stop.set())
+        handler = connect(stopped)
         return lambda: cancel.disconnect(handler) if handler else None
     done = threading.Event()
 
     def watching():
         while not done.wait(0.05):
             if cancel is not None and cancel.is_cancelled():
-                stop.set()
+                stopped()
                 return
     threading.Thread(target=watching, name='TureenMcpCancel', daemon=True).start()
     return done.set

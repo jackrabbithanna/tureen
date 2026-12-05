@@ -50,6 +50,7 @@ from .model_summary import prices
 from .settings_policy import CHAT_TOOL_ROUNDS, DESCRIPTORS
 from .structured import schema_validator, validate_response
 from .tool_calling import InvalidTools, inspect_calls, parse_tools, valid_call
+from .tools.executor import released
 from .tools.tureen import GENERATE_TEXT, search
 from .tools.types import Caller
 
@@ -1211,6 +1212,9 @@ class ChatKind(RunKind):
     name = 'chat'
     steerable = False
     pausable = False  # it never reaches a safe point: a pause is refused
+
+    def released(self, task_id: str) -> None:
+        released(task_id)  # a server's question it held (WP-159)
 
     def __init__(self, context):
         self.app = context

@@ -19,6 +19,7 @@ src/cli/chat.py
 src/cli/collections.py
 src/cli/decide.py
 src/cli/files.py
+src/cli/form.py
 src/cli/history.py
 src/cli/hosts.py
 src/cli/image.py
@@ -156,6 +157,7 @@ src/widgets/agent_view.py
 src/widgets/answering.py
 src/widgets/approval_card.py
 src/widgets/role_picker.py
+src/widgets/server_question.py
 src/widgets/session_guards.py
 src/widgets/mcp_clients.py
 src/widgets/mcp_servers.py

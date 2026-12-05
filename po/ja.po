@@ -5939,6 +5939,190 @@ msgstr "(省略しました: --trace で呼び出し全体を表示します。)
 msgid "Your answer [{0}, Enter = {1}]: "
 msgstr "回答 [{0}、Enter = {1}]: "
 
+#: src/widgets/server_question.py
+msgid "Leave empty"
+msgstr "空のままにする"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked Tureen to have a model write something for it during the call (sampling), which Tureen does not do, so the call was ended."
+msgstr "サーバー {name} が呼び出し中に、モデルに何かを書かせるよう Tureen に求めました (sampling)。Tureen はそれを行わないため、呼び出しを終了しました。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked which folders Tureen shares with it during the call (roots), which Tureen does not say, so the call was ended."
+msgstr "サーバー {name} が呼び出し中に、Tureen が共有しているフォルダーを尋ねました (roots)。Tureen はそれを答えないため、呼び出しを終了しました。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked for {method} during the call; Tureen answers only questions with a form there, so the call was ended."
+msgstr "サーバー {name} が呼び出し中に {method} を求めました。Tureen がそこで答えるのはフォームのある質問だけのため、呼び出しを終了しました。"
+
+#: src/mcp/client.py
+msgid "something unnamed"
+msgstr "名前のないもの"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the call's headers after its question was answered; the call was not sent again, so as not to ask the question again."
+msgstr "サーバー {name} が、質問への回答後に呼び出しのヘッダーを拒否しました。質問を繰り返さないよう、呼び出しは再送しませんでした。"
+
+#: src/cli/approver.py src/cli/history.py
+#, python-brace-format
+msgid "The server’s words: {0}"
+msgstr "サーバーの言葉: {0}"
+
+#: src/cli/approver.py
+msgid "fill in the form and send it"
+msgstr "フォームに記入して送信"
+
+#: src/cli/approver.py
+msgid "sent, the form filled in"
+msgstr "送信済み、フォームに記入済み"
+
+#: src/cli/approver.py
+msgid "cancel"
+msgstr "キャンセル"
+
+#: src/cli/approver.py
+msgid "decline"
+msgstr "断る"
+
+#: src/cli/approver.py src/widgets/timeline.py
+msgid "declined"
+msgstr "断りました"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (required): {1}"
+msgstr "{0} (必須): {1}"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Enter alone gives {0}."
+msgstr "Enter だけで {0} になります。"
+
+#: src/cli/approver.py
+msgid "Enter alone leaves it out."
+msgstr "Enter だけで省略します。"
+
+#: src/cli/approver.py
+msgid "yes"
+msgstr "はい"
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the question is declined."
+msgstr "回答を理解できなかったため、質問を断りました。"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The form as filled in does not fit what the server asked for, so the question is declined: {0}"
+msgstr "記入したフォームがサーバーの求めたものに合わないため、質問を断りました: {0}"
+
+#: src/cli/form.py
+msgid "any of the choices, by number, separated by commas"
+msgstr "選択肢のいずれか (番号で、カンマ区切り)"
+
+#: src/cli/form.py
+msgid "one of the choices, by number"
+msgstr "選択肢のひとつ (番号で)"
+
+#: src/cli/form.py
+msgid "a whole number"
+msgstr "整数"
+
+#: src/cli/form.py
+msgid "a number"
+msgstr "数値"
+
+#: src/cli/form.py
+msgid "yes or no"
+msgstr "はいまたはいいえ"
+
+#: src/cli/form.py
+#, python-brace-format
+msgid "text ({0})"
+msgstr "テキスト ({0})"
+
+#: src/cli/form.py
+msgid "text"
+msgstr "テキスト"
+
+#: src/cli/form.py
+msgid "This field is required."
+msgstr "この項目は必須です。"
+
+#: src/cli/form.py
+msgid "Choose by the numbers shown."
+msgstr "表示された番号で選んでください。"
+
+#: src/cli/form.py
+msgid "Answer yes or no."
+msgstr "はいまたはいいえで答えてください。"
+
+#: src/cli/form.py
+msgid "That is not a whole number."
+msgstr "整数ではありません。"
+
+#: src/cli/form.py
+msgid "That is not a number."
+msgstr "数値ではありません。"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Question from the MCP server {0}, during its tool {1}"
+msgstr "MCP サーバー {0} からの質問 (ツール {1} の実行中)"
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered by the model: {0}"
+msgstr "モデルが回答: {0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent: {0}"
+msgstr "送信済み: {0}"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The MCP server {0} asks a question during the call of its tool {1}."
+msgstr "MCP サーバー {0} がツール {1} の呼び出し中に質問しています。"
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+msgid "Declined"
+msgstr "断りました"
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+#, python-brace-format
+msgid "Question from the MCP server {0}"
+msgstr "MCP サーバー {0} からの質問"
+
+#: src/widgets/server_question.py
+msgid "Sent"
+msgstr "送信済み"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "{0} (required)"
+msgstr "{0} (必須)"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "This does not fit what the server asked for: {0}"
+msgstr "サーバーの求めたものに合いません: {0}"
+
+#: src/widgets/server_question.py
+msgid "Send"
+msgstr "送信"
+
+#: src/widgets/server_question.py
+msgid "Decline"
+msgstr "断る"
+
+#: src/widgets/server_question.py
+msgid "The server’s words"
+msgstr "サーバーの言葉"
+
 #: src/cli/approver.py
 msgid "This question cannot be answered on a terminal, so it is answered no."
 msgstr "この質問には端末で回答できないため、いいえと回答しました。"

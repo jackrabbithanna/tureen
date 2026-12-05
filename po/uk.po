@@ -6111,6 +6111,190 @@ msgstr "(Скорочено: --trace показує весь виклик.)"
 msgid "Your answer [{0}, Enter = {1}]: "
 msgstr "Ваша відповідь [{0}, Enter = {1}]: "
 
+#: src/widgets/server_question.py
+msgid "Leave empty"
+msgstr "Залишити порожнім"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked Tureen to have a model write something for it during the call (sampling), which Tureen does not do, so the call was ended."
+msgstr "Сервер {name} попросив Tureen, щоб модель написала щось для нього під час виклику (sampling), чого Tureen не робить, тож виклик завершено."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked which folders Tureen shares with it during the call (roots), which Tureen does not say, so the call was ended."
+msgstr "Сервер {name} запитав під час виклику, якими теками Tureen ділиться з ним (roots), чого Tureen не каже, тож виклик завершено."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} asked for {method} during the call; Tureen answers only questions with a form there, so the call was ended."
+msgstr "Сервер {name} запитав {method} під час виклику; там Tureen відповідає лише на запитання з формою, тож виклик завершено."
+
+#: src/mcp/client.py
+msgid "something unnamed"
+msgstr "щось без назви"
+
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} refused the call's headers after its question was answered; the call was not sent again, so as not to ask the question again."
+msgstr "Сервер {name} відхилив заголовки виклику після відповіді на його запитання; виклик не надіслано знову, щоб не ставити запитання вдруге."
+
+#: src/cli/approver.py src/cli/history.py
+#, python-brace-format
+msgid "The server’s words: {0}"
+msgstr "Слова сервера: {0}"
+
+#: src/cli/approver.py
+msgid "fill in the form and send it"
+msgstr "заповнити форму й надіслати її"
+
+#: src/cli/approver.py
+msgid "sent, the form filled in"
+msgstr "надіслано, форму заповнено"
+
+#: src/cli/approver.py
+msgid "cancel"
+msgstr "скасувати"
+
+#: src/cli/approver.py
+msgid "decline"
+msgstr "відхилити"
+
+#: src/cli/approver.py src/widgets/timeline.py
+msgid "declined"
+msgstr "відхилено"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "{0} (required): {1}"
+msgstr "{0} (обовʼязково): {1}"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Enter alone gives {0}."
+msgstr "Лише Enter дає {0}."
+
+#: src/cli/approver.py
+msgid "Enter alone leaves it out."
+msgstr "Лише Enter пропускає його."
+
+#: src/cli/approver.py
+msgid "yes"
+msgstr "так"
+
+#: src/cli/approver.py
+msgid "No answer was understood, so the question is declined."
+msgstr "Жодної відповіді не зрозуміло, тож запитання відхилено."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The form as filled in does not fit what the server asked for, so the question is declined: {0}"
+msgstr "Заповнена форма не відповідає тому, що запитав сервер, тож запитання відхилено: {0}"
+
+#: src/cli/form.py
+msgid "any of the choices, by number, separated by commas"
+msgstr "будь-які з варіантів, за номером, через кому"
+
+#: src/cli/form.py
+msgid "one of the choices, by number"
+msgstr "один із варіантів, за номером"
+
+#: src/cli/form.py
+msgid "a whole number"
+msgstr "ціле число"
+
+#: src/cli/form.py
+msgid "a number"
+msgstr "число"
+
+#: src/cli/form.py
+msgid "yes or no"
+msgstr "так чи ні"
+
+#: src/cli/form.py
+#, python-brace-format
+msgid "text ({0})"
+msgstr "текст ({0})"
+
+#: src/cli/form.py
+msgid "text"
+msgstr "текст"
+
+#: src/cli/form.py
+msgid "This field is required."
+msgstr "Це поле обовʼязкове."
+
+#: src/cli/form.py
+msgid "Choose by the numbers shown."
+msgstr "Виберіть за показаними номерами."
+
+#: src/cli/form.py
+msgid "Answer yes or no."
+msgstr "Відповідайте так чи ні."
+
+#: src/cli/form.py
+msgid "That is not a whole number."
+msgstr "Це не ціле число."
+
+#: src/cli/form.py
+msgid "That is not a number."
+msgstr "Це не число."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Question from the MCP server {0}, during its tool {1}"
+msgstr "Запитання від сервера MCP {0} під час його інструмента {1}"
+
+#: src/cli/history.py src/widgets/timeline.py
+#, python-brace-format
+msgid "Answered by the model: {0}"
+msgstr "Відповіла модель: {0}"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Sent: {0}"
+msgstr "Надіслано: {0}"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The MCP server {0} asks a question during the call of its tool {1}."
+msgstr "Сервер MCP {0} ставить запитання під час виклику свого інструмента {1}."
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+msgid "Declined"
+msgstr "Відхилено"
+
+#: src/widgets/timeline.py src/widgets/server_question.py
+#, python-brace-format
+msgid "Question from the MCP server {0}"
+msgstr "Запитання від сервера MCP {0}"
+
+#: src/widgets/server_question.py
+msgid "Sent"
+msgstr "Надіслано"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "{0} (required)"
+msgstr "{0} (обовʼязково)"
+
+#: src/widgets/server_question.py
+#, python-brace-format
+msgid "This does not fit what the server asked for: {0}"
+msgstr "Це не відповідає тому, що запитав сервер: {0}"
+
+#: src/widgets/server_question.py
+msgid "Send"
+msgstr "Надіслати"
+
+#: src/widgets/server_question.py
+msgid "Decline"
+msgstr "Відхилити"
+
+#: src/widgets/server_question.py
+msgid "The server’s words"
+msgstr "Слова сервера"
+
 #: src/cli/approver.py
 msgid "This question cannot be answered on a terminal, so it is answered no."
 msgstr "На це запитання не можна відповісти в терміналі, тому відповідь — ні."

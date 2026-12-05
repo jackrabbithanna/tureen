@@ -135,6 +135,11 @@ class RunKind:
         """Run one stretch and return its outcome; None is `Finish()`."""
         raise NotImplementedError
 
+    def released(self, task_id: str) -> None:
+        """The run has ended, however it ended (cancelled, deleted, failed, finished): let go of what the kind keeps
+        for it outside the log, in this process (an outside server's question held: WP-159). Called once it is
+        terminal, with the run's lock held: it must not block. By default nothing."""
+
 
 class Streamed:
     """Something being written in pieces: a message, or reasoning. `write` sends a piece; `end` closes it.

@@ -63,7 +63,7 @@ from ..engine.run import Begun, Finish, RunKind
 from ..structured import validate_response
 from ..tool_run import code_of
 from ..tools import handles, starting
-from ..tools.executor import ATTACHMENT, can_ask, lookup, spent_by
+from ..tools.executor import ATTACHMENT, can_ask, lookup, released, spent_by
 from . import presets
 from . import recipe as recipes
 from .loop import AgentKind, abandoned
@@ -213,6 +213,9 @@ class RecipeKind(RunKind):
     session_kind = AGENT
     steerable = True  # the prompt form's loop takes a message; a steps recipe's run refuses one (`steers`)
     pausable = True
+
+    def released(self, task_id: str) -> None:
+        released(task_id)  # a server's question it held (WP-159)
 
     def __init__(self, context):
         self.app = context

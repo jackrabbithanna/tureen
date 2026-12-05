@@ -7,7 +7,8 @@ read each time it starts to wait, and every answer is sent with it (`ifGeneratio
 has moved on since is refused and said. The card may be answered at once, before that read has come back: an answer
 given meanwhile is held, and sent with the generation once it is read, or dropped and said when the run no longer
 waits. A pause is carried on at once; an approval, a limit or a role's model is kept until every question of the
-run's last stretch has its answer, then all are sent as one resume. One answer is in flight at a time. A role's
+run's last stretch has its answer, then all are sent as one resume; so is an outside server's question
+(`server_question`), its form as filled in. One answer is in flight at a time. A role's
 question has its picker (`role_picker.Pickers`), kept while it waits.
 
 Who may answer is the engine's (WP-108): a window may answer any run, so the view only says when its buttons may be
@@ -25,6 +26,7 @@ from ..engine.errors import TaskGenerationMismatchError
 from ..run_words import walk
 from .approval_card import answer_payload, chosen, executors, role_chosen, role_question
 from .role_picker import Pickers, session_picker
+from .server_question import is_answer, server_chosen, server_question
 
 
 def newest(timeline):
@@ -167,7 +169,12 @@ class Answering:
             self.answer(task_id, lambda generation: pause_answer_params(task_id, interrupt_id, generation),
                         stale=_('This run has already been continued.'))
             return
-        if role_question(item.fields):
+        if server_question(item.fields):
+            # A server's question: the action, and the form as filled in.
+            if not is_answer(payload):
+                return
+            option = dict(payload)
+        elif role_question(item.fields):
             # A role's model: the payload as the card made it, the host and model chosen and how long.
             if not (isinstance(payload, dict) and payload.get('hostId') and payload.get('model')):
                 return
@@ -245,6 +252,8 @@ class Answering:
         """What a question's card says of the answer chosen and not yet sent: an option, or a role's model."""
         choices = self.choices.get(row.task_id) or {}
         choice = choices.get(row.fields.get('interruptId'))
+        if isinstance(choice, dict) and server_question(row.fields):
+            return server_chosen(choice)
         if isinstance(choice, dict):
             return role_chosen(choice, {host['id']: host.get('name') for host in self.directory.hosts})
         return chosen(choices, row.fields.get('interruptId'), row.fields.get('options'))
