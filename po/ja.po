@@ -5649,8 +5649,8 @@ msgid "List the tools, with what each does"
 msgstr "ツールとそれぞれの働きを一覧表示"
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools: the name to call each by, its title and what it does."
-msgstr "Tureen のツールを一覧表示します: 呼び出しに使う名前、タイトル、その働き。"
+msgid "List Tureen’s own tools and the tools of outside MCP servers that are accepted and on: the name to call each by, its title and what it does."
+msgstr "Tureen 自身のツールと、承認済みで有効な外部 MCP サーバーのツールを一覧表示します: 呼び出しに使う名前、タイトル、その働き。"
 
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
@@ -5737,8 +5737,8 @@ msgid "Call a tool by its name"
 msgstr "ツールを名前で呼び出す"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "Tureen のツールの 1 つを、tureen tools list が示す名前で呼び出し、その結果を出力します。読み取り、ネットワークへのアクセス、有料ホストの利用を行う呼び出しは確認なしで実行されます。何かを変更する、プログラムを実行する、このコンピューターやローカルネットワークにアクセスする呼び出しは端末で確認され、端末がなければ拒否されます。ただし --yes でその種類が許可されている場合は除きます。"
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "tureen tools list が示す名前でツールを呼び出し、その結果を出力します。読み取り、ネットワークへのアクセス、有料ホストの利用を行う呼び出しは確認なしで実行され、外部 MCP サーバーのツールの呼び出しも同様です。何かを変更する、プログラムを実行する、このコンピューターやローカルネットワークにアクセスする呼び出しは端末で確認され、端末がなければ拒否されます。ただし --yes でその種類が許可されている場合は除きます。"
 
 #: src/cli/tools.py
 msgid "NAME"

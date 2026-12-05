@@ -5821,8 +5821,8 @@ msgid "List the tools, with what each does"
 msgstr "Показати інструменти й те, що робить кожен"
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools: the name to call each by, its title and what it does."
-msgstr "Показати інструменти Tureen: назву, за якою викликати кожен, його заголовок і що він робить."
+msgid "List Tureen’s own tools and the tools of outside MCP servers that are accepted and on: the name to call each by, its title and what it does."
+msgstr "Показати власні інструменти Tureen та прийняті й увімкнені інструменти зовнішніх серверів MCP: назву, за якою викликати кожен, його заголовок і що він робить."
 
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
@@ -5909,8 +5909,8 @@ msgid "Call a tool by its name"
 msgstr "Викликати інструмент за назвою"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "Викликати один з інструментів Tureen за назвою, яку показує tureen tools list, і вивести його результат. Виклик, що читає, звертається до мережі або використовує платний хост, виконується без запитання; виклик, що щось змінює, запускає програму або звертається до цього комп’ютера чи локальної мережі, запитують у терміналі, а без термінала відхиляють, якщо --yes не дозволяє його клас."
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Викликати інструмент за назвою, яку показує tureen tools list, і вивести його результат. Виклик, що читає, звертається до мережі або використовує платний хост, виконується без запитання, як і будь-який виклик інструмента зовнішнього сервера MCP; виклик, що щось змінює, запускає програму або звертається до цього комп’ютера чи локальної мережі, запитують у терміналі, а без термінала відхиляють, якщо --yes не дозволяє його клас."
 
 #: src/cli/tools.py
 msgid "NAME"

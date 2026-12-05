@@ -5827,8 +5827,8 @@ msgid "List the tools, with what each does"
 msgstr "Listar as ferramentas, com o que cada uma faz"
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools: the name to call each by, its title and what it does."
-msgstr "Listar as ferramentas do Tureen: o nome pelo qual se chama cada uma, o seu título e o que faz."
+msgid "List Tureen’s own tools and the tools of outside MCP servers that are accepted and on: the name to call each by, its title and what it does."
+msgstr "Listar as ferramentas próprias do Tureen e as dos servidores MCP externos que estão aceites e ligadas: o nome pelo qual se chama cada uma, o seu título e o que faz."
 
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
@@ -5915,8 +5915,8 @@ msgid "Call a tool by its name"
 msgstr "Chamar uma ferramenta pelo nome"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "Chamar uma das ferramentas do Tureen pelo nome, tal como tureen tools list o indica, e imprimir o resultado. Uma chamada que lê, chega à rede ou usa um host pago é executada sem perguntar; uma que altera algo, executa um programa ou chega a este computador ou à rede local é perguntada no terminal, ou recusada quando não há nenhum, a menos que --yes permita a sua classe."
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Chamar uma ferramenta pelo nome, tal como tureen tools list o indica, e imprimir o resultado. Uma chamada que lê, chega à rede ou usa um host pago é executada sem perguntar, tal como qualquer chamada de uma ferramenta de um servidor MCP externo; uma que altera algo, executa um programa ou chega a este computador ou à rede local é perguntada no terminal, ou recusada quando não há nenhum, a menos que --yes permita a sua classe."
 
 #: src/cli/tools.py
 msgid "NAME"

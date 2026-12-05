@@ -5650,8 +5650,8 @@ msgid "List the tools, with what each does"
 msgstr "도구와 각 도구가 하는 일 목록 표시"
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools: the name to call each by, its title and what it does."
-msgstr "Tureen의 도구 목록을 표시합니다: 각 도구를 부르는 이름, 제목, 하는 일."
+msgid "List Tureen’s own tools and the tools of outside MCP servers that are accepted and on: the name to call each by, its title and what it does."
+msgstr "Tureen 자체 도구와, 수락되고 켜져 있는 외부 MCP 서버의 도구 목록을 표시합니다: 각 도구를 부르는 이름, 제목, 하는 일."
 
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
@@ -5738,8 +5738,8 @@ msgid "Call a tool by its name"
 msgstr "이름으로 도구 호출"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "tureen tools list가 보여 주는 이름으로 Tureen 도구 하나를 호출하고 그 결과를 출력합니다. 읽기, 네트워크 접근, 유료 호스트 사용을 하는 호출은 묻지 않고 실행됩니다. 무언가를 바꾸거나, 프로그램을 실행하거나, 이 컴퓨터나 로컬 네트워크에 접근하는 호출은 터미널에서 묻고, 터미널이 없으면 거부합니다. 단, --yes가 그 종류를 허용하면 예외입니다."
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "tureen tools list가 보여 주는 이름으로 도구 하나를 호출하고 그 결과를 출력합니다. 읽기, 네트워크 접근, 유료 호스트 사용을 하는 호출은 묻지 않고 실행되며, 외부 MCP 서버 도구의 호출도 마찬가지입니다. 무언가를 바꾸거나, 프로그램을 실행하거나, 이 컴퓨터나 로컬 네트워크에 접근하는 호출은 터미널에서 묻고, 터미널이 없으면 거부합니다. 단, --yes가 그 종류를 허용하면 예외입니다."
 
 #: src/cli/tools.py
 msgid "NAME"

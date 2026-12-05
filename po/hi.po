@@ -5765,8 +5765,8 @@ msgid "List the tools, with what each does"
 msgstr "टूल की सूची दिखाएँ, साथ में हर एक क्या करता है"
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools: the name to call each by, its title and what it does."
-msgstr "Tureen के टूल की सूची दिखाएँ: हर एक को बुलाने का नाम, उसका शीर्षक और वह क्या करता है।"
+msgid "List Tureen’s own tools and the tools of outside MCP servers that are accepted and on: the name to call each by, its title and what it does."
+msgstr "Tureen के अपने टूल और बाहरी MCP सर्वरों के स्वीकार किए गए और चालू टूल की सूची दिखाएँ: हर एक को बुलाने का नाम, उसका शीर्षक और वह क्या करता है।"
 
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
@@ -5853,8 +5853,8 @@ msgid "Call a tool by its name"
 msgstr "किसी टूल को उसके नाम से कॉल करें"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "Tureen के किसी टूल को उसके नाम से कॉल करें, जैसा tureen tools list बताता है, और उसका परिणाम प्रिंट करें। जो कॉल पढ़ता है, नेटवर्क तक पहुँचता है या सशुल्क होस्ट का उपयोग करता है, वह बिना पूछे चलता है; जो कुछ बदलता है, कोई प्रोग्राम चलाता है या इस कंप्यूटर या लोकल नेटवर्क तक पहुँचता है, उसके बारे में टर्मिनल पर पूछा जाता है, या टर्मिनल न होने पर उसे अस्वीकार किया जाता है, जब तक --yes उसकी श्रेणी की अनुमति न दे।"
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "किसी टूल को उसके नाम से कॉल करें, जैसा tureen tools list बताता है, और उसका परिणाम प्रिंट करें। जो कॉल पढ़ता है, नेटवर्क तक पहुँचता है या सशुल्क होस्ट का उपयोग करता है, वह बिना पूछे चलता है, और बाहरी MCP सर्वर के टूल का हर कॉल भी; जो कुछ बदलता है, कोई प्रोग्राम चलाता है या इस कंप्यूटर या लोकल नेटवर्क तक पहुँचता है, उसके बारे में टर्मिनल पर पूछा जाता है, या टर्मिनल न होने पर उसे अस्वीकार किया जाता है, जब तक --yes उसकी श्रेणी की अनुमति न दे।"
 
 #: src/cli/tools.py
 msgid "NAME"

@@ -5845,8 +5845,8 @@ msgid "List the tools, with what each does"
 msgstr "Εμφάνιση των εργαλείων, με το τι κάνει το καθένα"
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools: the name to call each by, its title and what it does."
-msgstr "Εμφάνιση των εργαλείων του Tureen: το όνομα με το οποίο καλείται το καθένα, ο τίτλος του και τι κάνει."
+msgid "List Tureen’s own tools and the tools of outside MCP servers that are accepted and on: the name to call each by, its title and what it does."
+msgstr "Εμφάνιση των δικών εργαλείων του Tureen και των εργαλείων εξωτερικών διακομιστών MCP που έχουν γίνει αποδεκτά και είναι ενεργά: το όνομα με το οποίο καλείται το καθένα, ο τίτλος του και τι κάνει."
 
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
@@ -5933,8 +5933,8 @@ msgid "Call a tool by its name"
 msgstr "Κλήση ενός εργαλείου με το όνομά του"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "Κλήση ενός από τα εργαλεία του Tureen με το όνομά του, όπως το δίνει το tureen tools list, και εκτύπωση του αποτελέσματός του. Μια κλήση που διαβάζει, φτάνει στο δίκτυο ή χρησιμοποιεί πληρωμένο host εκτελείται χωρίς ερώτηση· μια κλήση που αλλάζει κάτι, εκτελεί πρόγραμμα ή φτάνει σε αυτόν τον υπολογιστή ή στο τοπικό δίκτυο ερωτάται στο τερματικό, ή απορρίπτεται όταν δεν υπάρχει τερματικό, εκτός αν το --yes επιτρέπει την κατηγορία της."
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Κλήση ενός εργαλείου με το όνομά του, όπως το δίνει το tureen tools list, και εκτύπωση του αποτελέσματός του. Μια κλήση που διαβάζει, φτάνει στο δίκτυο ή χρησιμοποιεί πληρωμένο host εκτελείται χωρίς ερώτηση, όπως και κάθε κλήση εργαλείου εξωτερικού διακομιστή MCP· μια κλήση που αλλάζει κάτι, εκτελεί πρόγραμμα ή φτάνει σε αυτόν τον υπολογιστή ή στο τοπικό δίκτυο ερωτάται στο τερματικό, ή απορρίπτεται όταν δεν υπάρχει τερματικό, εκτός αν το --yes επιτρέπει την κατηγορία της."
 
 #: src/cli/tools.py
 msgid "NAME"

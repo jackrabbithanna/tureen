@@ -473,10 +473,13 @@ or
 .PP
 .BR \-\-json .
 .SS "tureen tools list"
-List Tureen's tools: the name to call each by, its title and what it does.
+List Tureen's own tools and the tools of outside MCP servers that are accepted and on: the name to call each by,
+its title and what it does.
 .BR \-\-json .
 .SS "tureen tools call NAME"
-Call one of Tureen's tools by its name and print its result.
+Call a tool by its name, as
+.B "tureen tools list"
+gives it, and print its result.
 .TP
 .BI \-\-args " JSON"
 The arguments, a JSON object;
@@ -569,10 +572,15 @@ A call that the person typed is not asked about when it reads, reaches the netwo
 and
 .B image
 on a paid host run unasked.
-Any other call, a typed call that changes something or runs a program, or a call a model chooses
+A typed
+.B "tools call"
+of an outside MCP server's tool is not asked about, whatever its class and the server's trust level; the server
+and the tool must be switched on and the tool accepted, and Never Allow rules and the limits hold.
+Any other call, a typed call of Tureen's own tools that changes something or runs a program, or a call a model
+chooses
 .RB ( "chat \-\-tool" ),
 is decided as in the window, by the approval settings and the Always Allow rules, and asked about where they do not
-allow it.
+allow it; an outside tool's by its server's trust level.
 A call to an address on this computer or the local network is asked about every time.
 Refusals, rules made in the window with Never Allow, the models allowed for commands and the limits on a run always
 hold.

@@ -20,7 +20,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen search COLLECTION QUERY` | Prints the passages of a collection nearest a query |
 | `tureen models` | Lists the models commands may use, by host |
 | `tureen hosts list`, `hosts test [NAME]` | Lists the hosts; asks whether they answer |
-| `tureen tools list`, `tools call NAME` | Lists Tureen's tools; calls one |
+| `tureen tools list`, `tools call NAME` | Lists Tureen's tools, and the outside MCP servers' tools you accepted; calls one |
 | `tureen history list`, `show ID`, `export ID` | Lists, shows and exports sessions |
 | `tureen collections list`, `create`, `add`, `build`, `delete` | Manages the knowledge library's collections |
 | `tureen settings list`, `settings get KEY` | Reads the settings |
@@ -249,6 +249,8 @@ tureen tools call list_models --args '{"kind": "image"}'
 
 `--args` takes a JSON object, `@FILE` for a file's, or `-` for standard input's. Without it the tool is given no arguments. A tool that stores a file prints its handle; with `-o`, each file it stored is written too.
 
+The tools of [outside MCP servers](mcp-client.md) you accepted and left on are listed and called by their `server__tool` names, such as `tureen tools call example__echo`.
+
 ### history
 
 ```sh
@@ -325,8 +327,8 @@ The first Ctrl+C stops the run and waits for it to end; a second ends the comman
 
 Who chose a call decides whether it is asked about.
 
-- **The call you typed** (`tools call`, `search`, `models`, `decide`, `image`) is not asked about when it reads, reaches the network or uses a paid host.
-- **Any other call**, a call a model chooses (`chat --tool`) or a typed call that changes something or runs a program, is decided as in the window, by the approval settings and the **Always Allow** rules, and asked about where they do not allow it.
+- **The call you typed** (`tools call`, `search`, `models`, `decide`, `image`) is not asked about when it reads, reaches the network or uses a paid host. A typed `tools call` of an outside MCP server's tool is not asked about whatever it does or the server's trust level (see [A call you type](mcp-client.md#a-call-you-type)).
+- **Any other call**, a call a model chooses (`chat --tool`) or a typed call of Tureen's own tools that changes something or runs a program, is decided as in the window, by the approval settings and the **Always Allow** rules, and asked about where they do not allow it; an outside MCP server's tool, by its server's trust level.
 - **A call to an address on this computer or your local network** is asked about every time.
 - Refusals, **Never Allow** rules, the models allowed for commands and the limits on a run always hold.
 

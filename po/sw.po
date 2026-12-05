@@ -5818,8 +5818,8 @@ msgid "List the tools, with what each does"
 msgstr "Orodhesha zana, pamoja na kile kila moja inafanya"
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools: the name to call each by, its title and what it does."
-msgstr "Orodhesha zana za Tureen: jina la kuiita kila moja, kichwa chake na kile inachofanya."
+msgid "List Tureen’s own tools and the tools of outside MCP servers that are accepted and on: the name to call each by, its title and what it does."
+msgstr "Orodhesha zana za Tureen zenyewe na zana za seva za MCP za nje zilizokubaliwa na zilizowashwa: jina la kuiita kila moja, kichwa chake na kile inachofanya."
 
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
@@ -5906,8 +5906,8 @@ msgid "Call a tool by its name"
 msgstr "Ita zana kwa jina lake"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "Ita mojawapo ya zana za Tureen kwa jina lake, kama tureen tools list inavyolitoa, na uchapishe matokeo yake. Mwito unaosoma, unaofikia mtandao au unaotumia mwenyeji wa kulipia huendeshwa bila kuulizwa; ule unaobadilisha kitu, unaoendesha programu au unaofikia kompyuta hii au mtandao wa karibu huulizwa kwenye terminali, au hukataliwa kusipokuwa na terminali, isipokuwa --yes iruhusu aina yake."
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Ita zana kwa jina lake, kama tureen tools list inavyolitoa, na uchapishe matokeo yake. Mwito unaosoma, unaofikia mtandao au unaotumia mwenyeji wa kulipia huendeshwa bila kuulizwa, kama ilivyo kwa mwito wowote wa zana ya seva ya MCP ya nje; ule unaobadilisha kitu, unaoendesha programu au unaofikia kompyuta hii au mtandao wa karibu huulizwa kwenye terminali, au hukataliwa kusipokuwa na terminali, isipokuwa --yes iruhusu aina yake."
 
 #: src/cli/tools.py
 msgid "NAME"

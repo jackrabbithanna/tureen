@@ -5784,8 +5784,8 @@ msgid "List the tools, with what each does"
 msgstr "Araçları, her birinin ne yaptığıyla listele"
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools: the name to call each by, its title and what it does."
-msgstr "Tureen’in araçlarını listele: her birinin çağrıldığı ad, başlığı ve ne yaptığı."
+msgid "List Tureen’s own tools and the tools of outside MCP servers that are accepted and on: the name to call each by, its title and what it does."
+msgstr "Tureen’in kendi araçlarını ve dış MCP sunucularının kabul edilmiş ve açık araçlarını listele: her birinin çağrıldığı ad, başlığı ve ne yaptığı."
 
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
@@ -5872,8 +5872,8 @@ msgid "Call a tool by its name"
 msgstr "Bir aracı adıyla çağır"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "Tureen’in araçlarından birini, tureen tools list’in verdiği adıyla çağır ve sonucunu yazdır. Okuyan, ağa erişen ya da ücretli bir ana makine kullanan çağrı sorulmadan çalışır; bir şeyi değiştiren, bir program çalıştıran ya da bu bilgisayara veya yerel ağa erişen çağrı uçbirimde sorulur, uçbirim yoksa reddedilir; --yes sınıfına izin veriyorsa bu geçerli değildir."
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "Bir aracı, tureen tools list’in verdiği adıyla çağır ve sonucunu yazdır. Okuyan, ağa erişen ya da ücretli bir ana makine kullanan çağrı sorulmadan çalışır, dış bir MCP sunucusunun aracına yapılan her çağrı da öyle; bir şeyi değiştiren, bir program çalıştıran ya da bu bilgisayara veya yerel ağa erişen çağrı uçbirimde sorulur, uçbirim yoksa reddedilir; --yes sınıfına izin veriyorsa bu geçerli değildir."
 
 #: src/cli/tools.py
 msgid "NAME"

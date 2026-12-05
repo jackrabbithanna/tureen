@@ -30,17 +30,18 @@ def add(commands):
     actions = tools.add_subparsers(title=_('Commands'), metavar=_('COMMAND'))
     tools.set_defaults(run=None, parser=tools)
     listing = actions.add_parser('list', help=_('List the tools, with what each does'),
-                                 description=_('List Tureen’s tools: the name to call each by, its title and what it '
+                                 description=_('List Tureen’s own tools and the tools of outside MCP servers that '
+                                               'are accepted and on: the name to call each by, its title and what it '
                                                'does.'))
     listing.add_argument('--json', action='store_true', help=_('Print the call’s result as JSON'))
     listing.set_defaults(run=list_tools)
     call = actions.add_parser('call', help=_('Call a tool by its name'),
-                              description=_('Call one of Tureen’s tools by its name, as tureen tools list gives it, '
-                                            'and print its result. A call that reads, reaches the network or uses a '
-                                            'paid host runs without being asked about; one that changes something, '
-                                            'runs a program or reaches this computer or the local network is asked '
-                                            'about on the terminal, or refused when there is none, unless --yes '
-                                            'allows its class.'))
+                              description=_('Call a tool by its name, as tureen tools list gives it, and print its '
+                                            'result. A call that reads, reaches the network or uses a paid host runs '
+                                            'without being asked about, as does any call of an outside MCP server’s '
+                                            'tool; one that changes something, runs a program or reaches this '
+                                            'computer or the local network is asked about on the terminal, or '
+                                            'refused when there is none, unless --yes allows its class.'))
     call.add_argument('name', metavar=_('NAME'), help=_('The tool’s name'))
     call.add_argument('--args', dest='arguments', metavar=_('JSON'), action=_Once,
                       help=_('The arguments, a JSON object; @FILE reads them from a file, and - from standard input. '

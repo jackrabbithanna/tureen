@@ -53,7 +53,7 @@ While recipes exist, the Agents sidebar has a **Recipes** section listing them b
 
 - **Variables**: a row for each, by its type: an entry for text and numbers, a switch for yes or no, a list for a choice, and **Choose File…** for a file (at most 64 MiB). A text or number left empty takes the recipe's default, or the run is refused naming the variable.
 - **Roles**: each role the recipe uses. One the recipe binds says **Bound by the recipe**. For the others, choose a model here, or keep the binding from Preferences, which the row names. A model chosen here is kept as the session's own.
-- **Tools**: the tools the recipe needs. A tool it needs that is switched off in the session is said, and **Run** waits; nothing switches it on for you.
+- **Tools**: the tools the recipe needs. A tool it needs that is switched off in the session is said, and **Run** waits; nothing switches it on for you. An [outside MCP server's tool](mcp-client.md) that is off, not accepted or gone is said with which of these it is.
 - **Tightens** and **Changes**: what the recipe sets that differs from your settings (see [What a recipe may change](#what-a-recipe-may-change)).
 
 Then click **Run**. The run is drawn as an agent's run: a steps recipe's steps are headed **Step 1: …**, **Step 2: …** with the tool's title, and a prompt's turns as **Turn 1**, **Turn 2**. A steps recipe takes no message while it runs; **Pause** stops it between steps.
@@ -193,7 +193,6 @@ A prompt recipe:
 - Choosing a host and model for a recipe's run: a prompt recipe always uses the model bound to `orchestrator`, and `tureen recipe run` takes no `--host` or `--model`.
 - An editor for a recipe's steps beyond naming variables: export the JSON, edit it and import it again.
 - A form with some steps fixed and a prompt for the rest, recipes that call other recipes, branches and loops, and a date variable.
-- Tools from outside servers, which a recipe will be able to narrow to once they exist.
 - A time limit for a run.
 - Searching the **Recipes** section from the sidebar's search.
 - Running from cron or a systemd timer while logged out, or with lingering, has not been tried; see [Running on a schedule](command-line.md#running-on-a-schedule).

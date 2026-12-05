@@ -1,6 +1,6 @@
 # Tool calling playground
 
-The tool calling playground lets you test how a model uses function tools. You define the tools, the model calls them, and you supply the results by hand. Tureen never executes functions or connects to MCP servers, so you can safely test any tool definition.
+The tool calling playground lets you test how a model uses function tools. You define the tools, the model calls them, and you supply the results by hand. The playground never executes the functions you define or connects to an MCP server, so you can safely test any tool definition. Tools that do run, Tureen's own and those of [outside MCP servers](mcp-client.md), are chosen in the **Tools** list under **Options** instead.
 
 Tool calling is available in Chat tabs on every host type, for models that support it.
 

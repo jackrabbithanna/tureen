@@ -5642,8 +5642,8 @@ msgid "List the tools, with what each does"
 msgstr "列出工具及各自的作用"
 
 #: src/cli/tools.py
-msgid "List Tureen’s tools: the name to call each by, its title and what it does."
-msgstr "列出 Tureen 的工具：调用每个工具所用的名称、其标题及其作用。"
+msgid "List Tureen’s own tools and the tools of outside MCP servers that are accepted and on: the name to call each by, its title and what it does."
+msgstr "列出 Tureen 自己的工具，以及外部 MCP 服务器中已接受且已开启的工具：调用每个工具所用的名称、其标题及其作用。"
 
 #: src/cli/tools.py
 msgid "Print the call’s result as JSON"
@@ -5730,8 +5730,8 @@ msgid "Call a tool by its name"
 msgstr "按名称调用工具"
 
 #: src/cli/tools.py
-msgid "Call one of Tureen’s tools by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
-msgstr "按 tureen tools list 给出的名称调用 Tureen 的一个工具，并输出其结果。读取、访问网络或使用付费主机的调用无需询问即可运行；更改内容、运行程序或访问本机或局域网的调用会在终端上询问，没有终端时则被拒绝，除非 --yes 允许其类别。"
+msgid "Call a tool by its name, as tureen tools list gives it, and print its result. A call that reads, reaches the network or uses a paid host runs without being asked about, as does any call of an outside MCP server’s tool; one that changes something, runs a program or reaches this computer or the local network is asked about on the terminal, or refused when there is none, unless --yes allows its class."
+msgstr "按 tureen tools list 给出的名称调用一个工具，并输出其结果。读取、访问网络或使用付费主机的调用无需询问即可运行，外部 MCP 服务器工具的调用也是如此；更改内容、运行程序或访问本机或局域网的调用会在终端上询问，没有终端时则被拒绝，除非 --yes 允许其类别。"
 
 #: src/cli/tools.py
 msgid "NAME"
