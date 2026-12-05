@@ -571,12 +571,13 @@ DEFS.update({
 })
 
 # The folders granted to the agent (`engine.folders`): a folder as a call gives it and as a record shows it, its path
-# resolved. Environment values come in as text; a record shows a value kept in the keyring as `{"secret": true}`.
+# resolved. An environment value comes in as text, or as a server's secret one does (`{"secret": "<value>"}`, or
+# `{"secret": true}` to keep the one kept); a record shows a value kept in the keyring as `{"secret": true}`.
 FOLDER_TRUST = ('read_only', 'ask', 'trusted')
 FOLDER_PATH = {'type': 'string', 'minLength': 1, 'pattern': '^/'}
 FOLDER_BINDS = {'type': 'array', 'items': FOLDER_PATH, 'uniqueItems': True}
 FOLDER_GIVEN = {'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
-                'environment': {'type': 'object', 'additionalProperties': TEXT}, 'binds': FOLDER_BINDS}
+                'environment': SERVER_VALUES_IN, 'binds': FOLDER_BINDS}
 DEFS.update({
     'Folder': _object({'id': ID, 'path': FOLDER_PATH, 'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
                        'environment': SERVER_VALUES, 'binds': FOLDER_BINDS, 'addedBy': {'enum': list(ADDED_BY)},
@@ -709,7 +710,8 @@ CALLS = {
     'changes/list': 'list_changes', 'changes/revert': 'revert_changes',
     'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'storage/retry': 'retry_storage'}
 # The calls that carry a key or a secret value inwards: a refusal of their params never quotes what was sent.
-SECRET = {'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test'}
+SECRET = {'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test', 'folders/add',
+          'folders/update'}
 
 
 @lru_cache(maxsize=None)

@@ -1678,6 +1678,22 @@ msgid "Patterns of file names, beside Tureen’s own list, that the agent asks a
 msgstr "Μοτίβα ονομάτων αρχείων, πέρα από τη λίστα του ίδιου του Tureen, για τα οποία ο πράκτορας ρωτά πριν τα διαβάσει και των οποίων το περιεχόμενο δεν αναζητά ποτέ, όπως *.secret ή private/*."
 
 #: src/settings_registry.py
+msgid "Time for a command (seconds)"
+msgstr "Χρόνος για μια εντολή (δευτερόλεπτα)"
+
+#: src/settings_registry.py
+msgid "How long a command the agent runs may take before it is stopped, unless the agent asks for longer."
+msgstr "Πόσο μπορεί να διαρκέσει μια εντολή που εκτελεί ο πράκτορας πριν σταματήσει, εκτός αν ο πράκτορας ζητήσει περισσότερο."
+
+#: src/settings_registry.py
+msgid "Longest time for a command (seconds)"
+msgstr "Μέγιστος χρόνος για μια εντολή (δευτερόλεπτα)"
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command."
+msgstr "Ο μέγιστος χρόνος που μπορεί να ζητήσει ο πράκτορας για μία εντολή."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Εργαλεία απενεργοποιημένα για προγράμματα-πελάτες MCP"
 
@@ -8878,6 +8894,11 @@ msgstr "Ο διακομιστής δοκιμάστηκε ως άλλο πρόγ�
 msgid "No secret is kept for {name}; enter its value."
 msgstr "Δεν φυλάσσεται μυστικό για το {name}· εισαγάγετε την τιμή του."
 
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The secret value of {name} is at least {count} bytes long, on one line."
+msgstr "Η μυστική τιμή του {name} έχει μήκος τουλάχιστον {count} byte, σε μία γραμμή."
+
 #: src/engine/servers.py
 #, python-brace-format
 msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
@@ -8890,6 +8911,14 @@ msgstr "Δεν ήταν δυνατή η φύλαξη των μυστικών τ�
 #: src/engine/servers.py
 msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
 msgstr "Δεν ήταν δυνατή η αφαίρεση των μυστικών τιμών του διακομιστή από την κλειδοθήκη. Ξεκλειδώστε την κλειδοθήκη και δοκιμάστε ξανά."
+
+#: src/engine/folders.py
+msgid "Could not keep the folder’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "Δεν ήταν δυνατή η φύλαξη των μυστικών τιμών του φακέλου στην κλειδοθήκη. Ξεκλειδώστε την κλειδοθήκη και δοκιμάστε ξανά."
+
+#: src/engine/folders.py
+msgid "Could not remove the folder’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "Δεν ήταν δυνατή η αφαίρεση των μυστικών τιμών του φακέλου από την κλειδοθήκη. Ξεκλειδώστε την κλειδοθήκη και δοκιμάστε ξανά."
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -9001,6 +9030,11 @@ msgstr "Άλλος διακομιστής έχει ήδη αυτό το όνομ
 #, python-brace-format
 msgid "{name} changes which program a server runs, so a server may not be given it."
 msgstr "Το {name} αλλάζει το πρόγραμμα που εκτελεί ένας διακομιστής, οπότε δεν μπορεί να δοθεί σε διακομιστή."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{name} changes which program a command runs, so a folder may not give it."
+msgstr "Το {name} αλλάζει ποιο πρόγραμμα εκτελεί μια εντολή, οπότε ένας φάκελος δεν μπορεί να το δώσει."
 
 #: src/mcp/client.py
 #, python-brace-format

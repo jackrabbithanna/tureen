@@ -12,6 +12,7 @@ import unittest
 
 import engine_modes
 import test_engine
+from host_kit import MemoryKeys
 from src import agent_folders
 from src.agent_folders import FolderNotFound, FolderRefused
 from src.agent.loop import KIND, send_params
@@ -23,6 +24,7 @@ from src.engine.connection import Connection, hello
 from src.engine.errors import (ClientNotPermittedError, FolderNotFoundError, FolderRefusedError,
                                InvalidParamsError)
 from src.engine.server import Server
+from src.runtime import Runtime
 from src.tools.paths import TUREEN, Folders, Grant
 from test_agent_loop import TARGET, AgentCase
 from test_chat_run import answering, call, done, piece
@@ -151,6 +153,19 @@ class FolderCase(Places, test_engine.EngineCase):
         self.make_places()
         self.db.folders.environ = self.environ
 
+    def open(self):
+        """The runtime with keys in memory: no call here can reach the desktop's keyring."""
+        if not hasattr(self, 'keys'):
+            self.keys = MemoryKeys()
+        runtime = Runtime(self.folder, credentials=self.keys, kinds=self.kinds.values()).start()
+        self.addCleanup(runtime.stop)
+        self.engine = runtime.engine
+        self.db = runtime.context.storage.db
+        for host_id, name in test_engine.HOSTS:
+            if self.db.hosts.get_host(host_id) is None:
+                self.db.hosts.add_host(host_id, name, 'http://127.0.0.1:9', False)
+        return runtime
+
 
 class FolderCallTests(FolderCase):
     def test_a_folder_is_granted_changed_listed_and_forgotten(self):
@@ -184,7 +199,7 @@ class FolderCallTests(FolderCase):
             self.engine.add_folder({'path': self.home, 'homeConfirmed': True})
         self.assertEqual(raised.exception.data, {'reason': 'taken'})
         for params in ({'path': 'relative'}, {'path': self.work, 'trust': 'never_ask'},
-                       {'path': self.work, 'environment': {'A': {'secret': 'x'}}},
+                       {'path': self.work, 'environment': {'A': {'secret': ''}}},
                        {'path': self.work, 'binds': ['relative']}, {'id': made['id']}):
             with self.subTest(params=params), self.assertRaises(InvalidParamsError):
                 (self.engine.update_folder if 'id' in params else self.engine.add_folder)(params)

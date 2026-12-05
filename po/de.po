@@ -1687,6 +1687,22 @@ msgid "Patterns of file names, beside Tureen’s own list, that the agent asks a
 msgstr "Muster für Dateinamen, zusätzlich zu Tureens eigener Liste, bei denen der Agent vor dem Lesen fragt und deren Inhalt er nie durchsucht, etwa *.secret oder private/*."
 
 #: src/settings_registry.py
+msgid "Time for a command (seconds)"
+msgstr "Zeit für einen Befehl (Sekunden)"
+
+#: src/settings_registry.py
+msgid "How long a command the agent runs may take before it is stopped, unless the agent asks for longer."
+msgstr "Wie lange ein Befehl, den der Agent ausführt, dauern darf, bevor er gestoppt wird, sofern der Agent nicht mehr Zeit verlangt."
+
+#: src/settings_registry.py
+msgid "Longest time for a command (seconds)"
+msgstr "Längste Zeit für einen Befehl (Sekunden)"
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command."
+msgstr "Die meiste Zeit, die der Agent für einen Befehl verlangen darf."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Für MCP-Clients abgeschaltete Werkzeuge"
 
@@ -8886,6 +8902,11 @@ msgstr "Der Server wurde als ein anderes Programm getestet; testen Sie ihn erneu
 msgid "No secret is kept for {name}; enter its value."
 msgstr "Für {name} ist kein Geheimnis gespeichert; geben Sie seinen Wert ein."
 
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The secret value of {name} is at least {count} bytes long, on one line."
+msgstr "Der geheime Wert von {name} ist mindestens {count} Byte lang und steht in einer Zeile."
+
 #: src/engine/servers.py
 #, python-brace-format
 msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
@@ -8898,6 +8919,14 @@ msgstr "Die geheimen Werte des Servers konnten nicht im Schlüsselbund gespeiche
 #: src/engine/servers.py
 msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
 msgstr "Die geheimen Werte des Servers konnten nicht aus dem Schlüsselbund entfernt werden. Entsperren Sie den Schlüsselbund und versuchen Sie es erneut."
+
+#: src/engine/folders.py
+msgid "Could not keep the folder’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "Die geheimen Werte des Ordners konnten nicht im Schlüsselbund gespeichert werden. Entsperren Sie den Schlüsselbund und versuchen Sie es erneut."
+
+#: src/engine/folders.py
+msgid "Could not remove the folder’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "Die geheimen Werte des Ordners konnten nicht aus dem Schlüsselbund entfernt werden. Entsperren Sie den Schlüsselbund und versuchen Sie es erneut."
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -9009,6 +9038,11 @@ msgstr "Ein anderer Server hat bereits diesen Namen."
 #, python-brace-format
 msgid "{name} changes which program a server runs, so a server may not be given it."
 msgstr "{name} ändert, welches Programm ein Server ausführt; deshalb darf ein Server es nicht erhalten."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{name} changes which program a command runs, so a folder may not give it."
+msgstr "{name} ändert, welches Programm ein Befehl ausführt; deshalb darf ein Ordner es nicht vorgeben."
 
 #: src/mcp/client.py
 #, python-brace-format

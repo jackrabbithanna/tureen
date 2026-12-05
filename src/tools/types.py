@@ -166,8 +166,9 @@ class ToolContext:
     twice (`fetch_url` resolves a name once a round). A tool keys what it keeps there by its own name.
 
     `progress(params)`, given to `run` alone, tells the run how far the call has come: `progress`, a number, with
-    `total` and `message` where they are known (MCP's progress notice, as an outside server sends it). It may be
-    called from any thread, and as often as the tool likes: what reaches the run's log is thinned.
+    `total` and `message` where they are known (MCP's progress notice, as an outside server sends it), and `output`,
+    the latest of a command's output, which takes the place of the one before (`tools.runner`). It may be called from
+    any thread, and as often as the tool likes: what reaches the run's log is thinned.
 
     `folders` are the run's folders (`paths.Folders`): its working folder, the granted folders it may reach with their
     trust levels, and Tureen's own folders; `folders.where(path)` says where a path lies. The executor fills it from

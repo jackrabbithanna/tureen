@@ -110,7 +110,9 @@ confirmed it counts toward `limits.max_tool_calls` whatever came of it (`confirm
 lookups a run makes are bounded by the limit.
 
 Progress. A running tool may say how far its call has come (`ToolContext.progress`, an outside MCP server's progress
-notices): an `ACTIVITY_SNAPSHOT` of the type `progress`, one activity for the call, thinned to one a second.
+notices): an `ACTIVITY_SNAPSHOT` of the type `progress`, one activity for the call, thinned to one a second; one that
+carries the latest of a command's output (`output`, `tools.runner`, from a tool of the source `os` alone) to one each
+half second.
 
 A role with no model. A tool that asks a model by role raises `RoleUnbound` from its risk when the role has no binding
 the run may use. A run that asks roles (`asks_roles`: somebody can answer, and it is no command's, whose terminal
@@ -345,10 +347,13 @@ RAISED = 'raised'  # the tool raised
 NOT_A_RESULT = 'not_a_result'  # the tool returned something that is not a ToolResult
 # The media types what a tool stores as text, and as structured data, is kept under.
 # A call's progress in the run's log (`ToolContext.progress`): the activity's type, how often at most, and the most
-# of a message kept.
+# of a message kept; how often at most one that carries the latest of a command's output, and the most of it kept (its
+# end, in bytes of UTF-8), taken from a tool of the source `os` alone.
 PROGRESS = 'progress'
 PROGRESS_SECONDS = 1.0
 PROGRESS_WORDS = 200
+OUTPUT_SECONDS = 0.5
+OUTPUT_BYTES = 1024
 TEXT_MEDIA = 'text/plain'
 JSON_MEDIA = 'application/json'
 # What a call waits for.
@@ -790,11 +795,18 @@ def _storer(context, kept: Optional[list] = None):
 _SURROGATE = re.compile('[\ud800-\udfff]')
 
 
-def _progress(context, call_id: str) -> Callable[[dict], None]:
+def _end_of(text: str, most: int) -> str:
+    """The end of `text`, at most `most` bytes of it as UTF-8, whole characters."""
+    return text.encode('utf-8', 'replace')[-most:].decode('utf-8', 'ignore')
+
+
+def _progress(context, call_id: str, output: bool = False) -> Callable[[dict], None]:
     """`ToolContext.progress` for one call: an `ACTIVITY_SNAPSHOT` of the type `progress` in the run's log, one
     activity for the call, its content the call's id, `progress`, and `total` and `message` where given (the
     message the server's words, cleaned as outside text and cut); at most one each `PROGRESS_SECONDS`, and none once
-    the run has stopped."""
+    the run has stopped. For a tool of the source `os` (`output` true) alone, a notice's `output`, the latest of a
+    command's output, cleaned and its end kept, in place of the one before (`tools.runner`), at most one each
+    `OUTPUT_SECONDS`; any other tool's `output` is left out."""
     last = [0.0]
     lock = threading.Lock()
 
@@ -806,9 +818,11 @@ def _progress(context, call_id: str) -> Callable[[dict], None]:
             content['total'] = params['total']
         if isinstance(params.get('message'), str):
             content['message'] = _SURROGATE.sub(MARK, clean(params['message'][:PROGRESS_WORDS]))
+        if output and isinstance(params.get('output'), str):
+            content['output'] = _end_of(_SURROGATE.sub(MARK, clean(params['output'])), OUTPUT_BYTES)
         with lock:
             now = time.monotonic()
-            if now - last[0] < PROGRESS_SECONDS:
+            if now - last[0] < (OUTPUT_SECONDS if 'output' in content else PROGRESS_SECONDS):
                 return
             last[0] = now
             try:
@@ -1914,7 +1928,8 @@ class Executor:
             context.on_cancel(call.cancel)  # a stop of the run cancels it at once
         # The call's own context: the risk the policy checked, whose host and model the tool must use.
         own = replace(tool_context, risk=call.risk, store_artifact=_storer(context, call.stored),
-                      progress=_progress(context, call.written.call_id), call_id=call.written.call_id)
+                      progress=_progress(context, call.written.call_id, call.source == OS),
+                      call_id=call.written.call_id)
         following = call.question
 
         def work():

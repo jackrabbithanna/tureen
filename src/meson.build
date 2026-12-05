@@ -294,6 +294,7 @@ tureen_tools_sources = [
   'tools/os_write.py',
   'tools/files.py',
   'tools/paths.py',
+  'tools/runner.py',
   'tools/policy.py',
   'tools/questions.py',
   'tools/registry.py',

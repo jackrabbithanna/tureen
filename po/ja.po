@@ -1576,6 +1576,22 @@ msgid "Patterns of file names, beside Tureen’s own list, that the agent asks a
 msgstr "Tureen 独自のリストに加えて、エージェントが読み取る前に確認し、内容を決して検索しないファイル名のパターンです。例: *.secret や private/*。"
 
 #: src/settings_registry.py
+msgid "Time for a command (seconds)"
+msgstr "コマンドの制限時間（秒）"
+
+#: src/settings_registry.py
+msgid "How long a command the agent runs may take before it is stopped, unless the agent asks for longer."
+msgstr "エージェントが実行するコマンドを停止するまでの時間です。エージェントがより長い時間を求めた場合を除きます。"
+
+#: src/settings_registry.py
+msgid "Longest time for a command (seconds)"
+msgstr "コマンドの最長時間（秒）"
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command."
+msgstr "エージェントが 1 つのコマンドに求められる最長の時間です。"
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "MCP クライアントに対してオフにしたツール"
 
@@ -8645,6 +8661,11 @@ msgstr "サーバーは別のプログラムとしてテストされました。
 msgid "No secret is kept for {name}; enter its value."
 msgstr "{name} の秘密の値は保存されていません。値を入力してください。"
 
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The secret value of {name} is at least {count} bytes long, on one line."
+msgstr "{name} の秘密の値は {count} バイト以上で、1 行です。"
+
 #: src/engine/servers.py
 #, python-brace-format
 msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
@@ -8657,6 +8678,14 @@ msgstr "サーバーの秘密の値をキーリングに保存できませんで
 #: src/engine/servers.py
 msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
 msgstr "サーバーの秘密の値をキーリングから削除できませんでした。キーリングのロックを解除して再試行してください。"
+
+#: src/engine/folders.py
+msgid "Could not keep the folder’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "フォルダーの秘密の値をキーリングに保存できませんでした。キーリングのロックを解除して再試行してください。"
+
+#: src/engine/folders.py
+msgid "Could not remove the folder’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "フォルダーの秘密の値をキーリングから削除できませんでした。キーリングのロックを解除して再試行してください。"
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8768,6 +8797,11 @@ msgstr "別のサーバーがすでにこの名前を使っています。"
 #, python-brace-format
 msgid "{name} changes which program a server runs, so a server may not be given it."
 msgstr "{name} はサーバーが実行するプログラムを変えるため、サーバーに渡すことはできません。"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{name} changes which program a command runs, so a folder may not give it."
+msgstr "{name} はコマンドが実行するプログラムを変えるため、フォルダーでは指定できません。"
 
 #: src/mcp/client.py
 #, python-brace-format

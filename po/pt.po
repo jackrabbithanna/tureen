@@ -1675,6 +1675,22 @@ msgid "Patterns of file names, beside Tureen’s own list, that the agent asks a
 msgstr "Padrões de nomes de ficheiro, além da lista própria do Tureen, sobre os quais o agente pergunta antes de ler e cujo conteúdo nunca pesquisa, como *.secret ou private/*."
 
 #: src/settings_registry.py
+msgid "Time for a command (seconds)"
+msgstr "Tempo para um comando (segundos)"
+
+#: src/settings_registry.py
+msgid "How long a command the agent runs may take before it is stopped, unless the agent asks for longer."
+msgstr "Quanto tempo um comando executado pelo agente pode levar antes de ser parado, a menos que o agente peça mais."
+
+#: src/settings_registry.py
+msgid "Longest time for a command (seconds)"
+msgstr "Tempo máximo para um comando (segundos)"
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command."
+msgstr "O tempo máximo que o agente pode pedir para um comando."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Ferramentas desligadas para os clientes MCP"
 
@@ -8844,6 +8860,11 @@ msgstr "O servidor foi testado como outro programa; teste-o novamente para aceit
 msgid "No secret is kept for {name}; enter its value."
 msgstr "Nenhum segredo está guardado para {name}; introduza o seu valor."
 
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The secret value of {name} is at least {count} bytes long, on one line."
+msgstr "O valor secreto de {name} tem pelo menos {count} bytes, numa só linha."
+
 #: src/engine/servers.py
 #, python-brace-format
 msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
@@ -8856,6 +8877,14 @@ msgstr "Não foi possível guardar os valores secretos do servidor no porta-chav
 #: src/engine/servers.py
 msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
 msgstr "Não foi possível remover os valores secretos do servidor do porta-chaves. Desbloqueie o porta-chaves e tente novamente."
+
+#: src/engine/folders.py
+msgid "Could not keep the folder’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "Não foi possível guardar os valores secretos da pasta no porta-chaves. Desbloqueie o porta-chaves e tente novamente."
+
+#: src/engine/folders.py
+msgid "Could not remove the folder’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "Não foi possível remover os valores secretos da pasta do porta-chaves. Desbloqueie o porta-chaves e tente novamente."
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8967,6 +8996,11 @@ msgstr "Outro servidor já tem este nome."
 #, python-brace-format
 msgid "{name} changes which program a server runs, so a server may not be given it."
 msgstr "{name} muda o programa que um servidor executa, por isso não pode ser dado a um servidor."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{name} changes which program a command runs, so a folder may not give it."
+msgstr "{name} altera o programa que um comando executa, por isso uma pasta não pode fornecê-lo."
 
 #: src/mcp/client.py
 #, python-brace-format

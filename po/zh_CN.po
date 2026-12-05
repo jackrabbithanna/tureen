@@ -1571,6 +1571,22 @@ msgid "Patterns of file names, beside Tureen’s own list, that the agent asks a
 msgstr "除 Tureen 自带的列表外，智能体在读取前会先询问、且从不搜索其内容的文件名模式，例如 *.secret 或 private/*。"
 
 #: src/settings_registry.py
+msgid "Time for a command (seconds)"
+msgstr "命令的时间（秒）"
+
+#: src/settings_registry.py
+msgid "How long a command the agent runs may take before it is stopped, unless the agent asks for longer."
+msgstr "智能体运行的命令在被停止前可以持续的时间，除非智能体要求更长时间。"
+
+#: src/settings_registry.py
+msgid "Longest time for a command (seconds)"
+msgstr "命令的最长时间（秒）"
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command."
+msgstr "智能体可为一条命令要求的最长时间。"
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "对 MCP 客户端关闭的工具"
 
@@ -8631,6 +8647,11 @@ msgstr "服务器是作为另一个程序测试的；请再次测试以接受其
 msgid "No secret is kept for {name}; enter its value."
 msgstr "{name} 没有保存的机密值；请输入它的值。"
 
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The secret value of {name} is at least {count} bytes long, on one line."
+msgstr "{name} 的机密值至少 {count} 字节，且只占一行。"
+
 #: src/engine/servers.py
 #, python-brace-format
 msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
@@ -8643,6 +8664,14 @@ msgstr "无法将服务器的机密值保存到密钥环。请解锁密钥环后
 #: src/engine/servers.py
 msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
 msgstr "无法从密钥环移除服务器的机密值。请解锁密钥环后重试。"
+
+#: src/engine/folders.py
+msgid "Could not keep the folder’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "无法将文件夹的机密值保存到密钥环。请解锁密钥环后重试。"
+
+#: src/engine/folders.py
+msgid "Could not remove the folder’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "无法从密钥环中移除文件夹的机密值。请解锁密钥环后重试。"
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8754,6 +8783,11 @@ msgstr "已有另一个服务器使用此名称。"
 #, python-brace-format
 msgid "{name} changes which program a server runs, so a server may not be given it."
 msgstr "{name} 会改变服务器运行的程序，因此不能提供给服务器。"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{name} changes which program a command runs, so a folder may not give it."
+msgstr "{name} 会改变命令运行的程序，因此文件夹不能提供它。"
 
 #: src/mcp/client.py
 #, python-brace-format

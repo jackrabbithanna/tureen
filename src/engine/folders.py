@@ -5,15 +5,29 @@ Any client may list; only a window that is not marked may grant, change or forge
 outside servers. These are the calls that take and give a file path: a folder's, resolved as the daemon sees it. A
 folder that may not be granted is refused with `FolderRefusedError`, its reason in `data.reason`
 (`agent_folders.REASONS`): `home` asks for the second confirmation, which `folders/add` then carries as
-`homeConfirmed`. A folder's environment values come in as text only: a secret one, kept in the keyring, comes with
-the command's environment (WP-175)."""
+`homeConfirmed`.
+
+A folder's secret environment value crosses once, inwards (WP-175), as a server's does (`engine.servers`):
+`{"secret": "<value>"}` keeps it in the keyring (`credentials`, by the folder's id), and `{"secret": true}` in a change
+keeps the one kept. The row, every answer and every refusal hold only `{"secret": true}` in its place, and nothing here
+logs one; a command run in the folder is given it (`tools.runner`). A folder's id is made as its row is, so a new
+folder's secret values are kept just after it, and the folder is forgotten again when the keyring will not keep them.
+A secret no longer there, or no longer secret, leaves the keyring; a folder whose secrets the keyring will not remove
+is not forgotten. Forgetting a folder that has secret values clears every value the keyring keeps under its id (its
+`folder` attribute alone), and a new folder's values are kept after whatever was left under its id is cleared; a folder
+with none does not ask the keyring. A secret value is at least `SECRET_LEAST` bytes, on one
+line."""
+import logging
 from gettext import gettext as _
 from typing import Any, Optional
 
-from ..agent_folders import UNFIT, FolderNotFound, FolderRefused
+from ..agent_folders import SECRET, UNFIT, FolderNotFound, FolderRefused, check, secret_names
+from ..credentials import CredentialError
 from . import own
 from . import records as rec
-from .errors import FolderNotFoundError, FolderRefusedError, invalid
+from .errors import CredentialRefusedError, FolderNotFoundError, FolderRefusedError, invalid
+
+log = logging.getLogger(__name__)
 
 # A folder's fields as a call names them, and as its row does.
 FIELDS = {'trust': 'trust', 'network': 'network', 'environment': 'environment', 'binds': 'binds'}
@@ -32,8 +46,38 @@ def _refused(exc: FolderRefused):
     return FolderRefusedError(str(exc), {'reason': exc.reason})
 
 
+# The shortest secret value a folder keeps: a shorter one could not be told apart in a command's output (the runner
+# looks for none shorter, `tools.runner.HIDDEN_LEAST`).
+SECRET_LEAST = 4
+
+
 def _id(text: str) -> Optional[int]:
     return int(text) if text.isascii() and text.isdigit() else None
+
+
+def _secrets_given(fields: dict, old: Optional[dict]) -> dict:
+    """The secret values a call gives to keep, by name, its `environment` made as the row keeps it in their place. A
+    value `{"secret": true}` keeps the one kept, and is refused where none is."""
+    if 'environment' not in fields:
+        return {}
+    kept = secret_names(old) if old is not None else set()
+    values, given = {}, {}
+    for name, value in fields['environment'].items():
+        if isinstance(value, dict) and value.get('secret') is True:
+            if name not in kept:
+                raise invalid(_('No secret is kept for {name}; enter its value.').format(name=name),
+                              ('environment', name))
+            values[name] = SECRET
+        elif isinstance(value, dict):
+            secret = value['secret']
+            if len(secret.encode('utf-8')) < SECRET_LEAST or any(mark in secret for mark in '\0\n\r'):
+                raise invalid(_('The secret value of {name} is at least {count} bytes long, on one line.')
+                              .format(name=name, count=SECRET_LEAST), ('environment', name))
+            values[name], given[name] = SECRET, secret
+        else:
+            values[name] = value
+    fields['environment'] = values
+    return given
 
 
 class FolderCalls(own.Part):
@@ -49,12 +93,19 @@ class FolderCalls(own.Part):
         the home folder, or one that holds it, only with `homeConfirmed`."""
         params = own.params('folders/add', self._in(params))
         fields = {column: params[name] for name, column in FIELDS.items() if name in params}
+        given = _secrets_given(fields, None)
         store = self.folder_store
         try:
             row = self.write(lambda: store.add(params['path'], home_confirmed=params.get('homeConfirmed') is True,
                                                **fields))
         except FolderRefused as exc:
             raise _refused(exc) from None
+        try:
+            self._keep_folder_secrets(row['id'], given, fresh=True)
+        except CredentialRefusedError:
+            folder_id = row['id']
+            self.write(lambda: store.remove(folder_id))
+            raise
         return self._out(folder(row))
 
     def update_folder(self, params: Any) -> dict:
@@ -63,15 +114,30 @@ class FolderCalls(own.Part):
         found = _id(params['id'])
         fields = {column: params[name] for name, column in FIELDS.items() if name in params}
         store = self.folder_store
+        old = store.get(found) if found is not None else None
+        if found is None or old is None:
+            raise FolderNotFoundError(_('This folder is no longer granted.'), {'id': params['id']})
+        folder_id = found
+        given = _secrets_given(fields, old)
         try:
-            if found is None:
-                raise FolderNotFound(params['id'])
-            folder_id = found
-            row = self.write(lambda: store.update(folder_id, fields))
-        except FolderNotFound:
-            raise FolderNotFoundError(_('This folder is no longer granted.'), {'id': params['id']}) from None
+            check(fields)
         except FolderRefused as exc:
             raise _refused(exc) from None
+        self._keep_folder_secrets(folder_id, given)
+        # Refused, the values kept for names that had none are removed again; one that replaced a value kept stays.
+        new = [name for name in given if name not in secret_names(old)]
+        try:
+            row = self.write(lambda: store.update(folder_id, fields))
+        except FolderNotFound:
+            self._drop_folder_secrets(folder_id, new)
+            raise FolderNotFoundError(_('This folder is no longer granted.'), {'id': params['id']}) from None
+        except FolderRefused as exc:
+            self._drop_folder_secrets(folder_id, new)
+            raise _refused(exc) from None
+        except BaseException:
+            self._drop_folder_secrets(folder_id, new)
+            raise
+        self._drop_folder_secrets(folder_id, secret_names(old) - secret_names(row))
         return self._out(folder(row))
 
     def remove_folder(self, params: Any) -> dict:
@@ -81,4 +147,36 @@ class FolderCalls(own.Part):
         if found is None:
             return self._out({'removed': False})
         folder_id, store = found, self.folder_store
+        row = store.get(folder_id)
+        if row is None:
+            return self._out({'removed': False})
+        if secret_names(row):  # a folder with none does not ask the keyring, as a server with none does not
+            try:
+                self.storage.credentials.clear_folder_secrets(folder_id)  # every value kept under its id, by it alone
+            except CredentialError:
+                raise CredentialRefusedError(_('Could not remove the folder’s secret values from the keyring. Unlock '
+                                               'the keyring and retry.')) from None
         return self._out({'removed': bool(self.write(lambda: store.remove(folder_id)))})
+
+    def _keep_folder_secrets(self, folder_id: int, given: dict, fresh: bool = False) -> None:
+        """Keep the secret values given, in the keyring; refused, those kept here are removed again. `fresh`, for a
+        new folder: first whatever was left under its id (an id a forgotten folder had)."""
+        kept = []
+        try:
+            if fresh and given:
+                self.storage.credentials.clear_folder_secrets(folder_id)
+            for name, value in given.items():
+                self.storage.credentials.save_folder_secret(folder_id, name, value)
+                kept.append(name)
+        except CredentialError:
+            self._drop_folder_secrets(folder_id, kept)
+            raise CredentialRefusedError(_('Could not keep the folder’s secret values in the keyring. Unlock the '
+                                           'keyring and retry.')) from None
+
+    def _drop_folder_secrets(self, folder_id: int, names) -> None:
+        """Remove these secret values from the keyring; one it will not remove is logged by its name, and left."""
+        for name in names:
+            try:
+                self.storage.credentials.clear_folder_secrets(folder_id, name)
+            except CredentialError:
+                log.warning('The keyring kept the secret %s of the folder %s', name, folder_id)

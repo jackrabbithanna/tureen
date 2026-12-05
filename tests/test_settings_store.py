@@ -166,6 +166,8 @@ KEYS = {
     'mcp_client.idle_seconds': (600, {}, False, False),
     'mcp_client.max_tools': (40, {}, False, False),
     'agent.guarded_files': ([], {}, False, False),
+    'agent.command_seconds': (120, {}, False, False),
+    'agent.command_seconds_max': (3600, {}, False, False),
     'agent.system_prompt': (settings_registry.DEFAULT_AGENT_PROMPT, {}, False, False),
 }
 PAID = {'ollama': False, 'lmstudio': False, 'openai': False, 'inference_manager': False,

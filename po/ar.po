@@ -1631,6 +1631,22 @@ msgid "Patterns of file names, beside Tureen’s own list, that the agent asks a
 msgstr "أنماط لأسماء الملفات، إلى جانب قائمة Tureen الخاصة، يسأل الوكيل عنها قبل القراءة ولا يبحث في محتواها أبدًا، مثل *.secret أو private/*."
 
 #: src/settings_registry.py
+msgid "Time for a command (seconds)"
+msgstr "مدة الأمر (بالثواني)"
+
+#: src/settings_registry.py
+msgid "How long a command the agent runs may take before it is stopped, unless the agent asks for longer."
+msgstr "المدة التي يمكن أن يستغرقها أمر يشغّله الوكيل قبل إيقافه، ما لم يطلب الوكيل مدة أطول."
+
+#: src/settings_registry.py
+msgid "Longest time for a command (seconds)"
+msgstr "أطول مدة للأمر (بالثواني)"
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command."
+msgstr "أقصى مدة يمكن أن يطلبها الوكيل لأمر واحد."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "الأدوات المعطّلة لعملاء MCP"
 
@@ -8773,6 +8789,11 @@ msgstr "اختُبر الخادم بوصفه برنامجًا آخر؛ اختب�
 msgid "No secret is kept for {name}; enter its value."
 msgstr "لا يوجد سر محفوظ لـ {name}؛ أدخل قيمته."
 
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The secret value of {name} is at least {count} bytes long, on one line."
+msgstr "القيمة السرية لـ {name} طولها {count} بايت على الأقل، في سطر واحد."
+
 #: src/engine/servers.py
 #, python-brace-format
 msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
@@ -8785,6 +8806,14 @@ msgstr "تعذّر حفظ القيم السرية للخادم في حلقة ا�
 #: src/engine/servers.py
 msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
 msgstr "تعذّرت إزالة القيم السرية للخادم من حلقة المفاتيح. افتح قفل حلقة المفاتيح وأعد المحاولة."
+
+#: src/engine/folders.py
+msgid "Could not keep the folder’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "تعذّر حفظ القيم السرية للمجلد في حلقة المفاتيح. افتح قفل حلقة المفاتيح وأعد المحاولة."
+
+#: src/engine/folders.py
+msgid "Could not remove the folder’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "تعذّرت إزالة القيم السرية للمجلد من حلقة المفاتيح. افتح قفل حلقة المفاتيح وأعد المحاولة."
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8896,6 +8925,11 @@ msgstr "لخادم آخر هذا الاسم بالفعل."
 #, python-brace-format
 msgid "{name} changes which program a server runs, so a server may not be given it."
 msgstr "يغيّر {name} البرنامج الذي يشغّله الخادم، لذا لا يجوز إعطاؤه لخادم."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{name} changes which program a command runs, so a folder may not give it."
+msgstr "يغيّر {name} البرنامج الذي يشغّله الأمر، لذا لا يجوز للمجلد أن يعطيه."
 
 #: src/mcp/client.py
 #, python-brace-format

@@ -1664,6 +1664,22 @@ msgid "Patterns of file names, beside Tureen’s own list, that the agent asks a
 msgstr "Mitindo ya majina ya faili, pamoja na orodha ya Tureen yenyewe, ambayo wakala huuliza kuihusu kabla ya kusoma na ambayo kamwe hatafuti maudhui yake, kama *.secret au private/*."
 
 #: src/settings_registry.py
+msgid "Time for a command (seconds)"
+msgstr "Muda wa amri (sekunde)"
+
+#: src/settings_registry.py
+msgid "How long a command the agent runs may take before it is stopped, unless the agent asks for longer."
+msgstr "Muda ambao amri inayoendeshwa na wakala inaweza kuchukua kabla ya kusimamishwa, isipokuwa wakala aombe zaidi."
+
+#: src/settings_registry.py
+msgid "Longest time for a command (seconds)"
+msgstr "Muda mrefu zaidi wa amri (sekunde)"
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command."
+msgstr "Muda mwingi zaidi ambao wakala anaweza kuomba kwa amri moja."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Zana zilizozimwa kwa wateja wa MCP"
 
@@ -8841,6 +8857,11 @@ msgstr "Seva ilijaribiwa kama programu nyingine; ijaribu tena ili kukubali zana 
 msgid "No secret is kept for {name}; enter its value."
 msgstr "Hakuna siri iliyohifadhiwa kwa {name}; weka thamani yake."
 
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The secret value of {name} is at least {count} bytes long, on one line."
+msgstr "Thamani ya siri ya {name} ina urefu wa angalau baiti {count}, katika mstari mmoja."
+
 #: src/engine/servers.py
 #, python-brace-format
 msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
@@ -8853,6 +8874,14 @@ msgstr "Imeshindikana kuhifadhi thamani za siri za seva kwenye hifadhi ya funguo
 #: src/engine/servers.py
 msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
 msgstr "Imeshindikana kuondoa thamani za siri za seva kwenye hifadhi ya funguo. Fungua hifadhi ya funguo na ujaribu tena."
+
+#: src/engine/folders.py
+msgid "Could not keep the folder’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "Haikuwezekana kuhifadhi thamani za siri za folda kwenye hifadhi ya funguo. Fungua hifadhi ya funguo na ujaribu tena."
+
+#: src/engine/folders.py
+msgid "Could not remove the folder’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "Haikuwezekana kuondoa thamani za siri za folda kwenye hifadhi ya funguo. Fungua hifadhi ya funguo na ujaribu tena."
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8964,6 +8993,11 @@ msgstr "Seva nyingine tayari ina jina hili."
 #, python-brace-format
 msgid "{name} changes which program a server runs, so a server may not be given it."
 msgstr "{name} hubadilisha programu ambayo seva huendesha, kwa hivyo seva haiwezi kupewa."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{name} changes which program a command runs, so a folder may not give it."
+msgstr "{name} hubadilisha programu ambayo amri inaendesha, kwa hivyo folda haiwezi kuitoa."
 
 #: src/mcp/client.py
 #, python-brace-format

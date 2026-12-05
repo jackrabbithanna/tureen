@@ -1677,6 +1677,22 @@ msgid "Patterns of file names, beside Tureen’s own list, that the agent asks a
 msgstr "Patrones de nombres de archivo, además de la lista propia de Tureen, por los que el agente pregunta antes de leer y cuyo contenido nunca busca, como *.secret o private/*."
 
 #: src/settings_registry.py
+msgid "Time for a command (seconds)"
+msgstr "Tiempo para un comando (segundos)"
+
+#: src/settings_registry.py
+msgid "How long a command the agent runs may take before it is stopped, unless the agent asks for longer."
+msgstr "Cuánto puede tardar un comando que ejecuta el agente antes de detenerlo, salvo que el agente pida más."
+
+#: src/settings_registry.py
+msgid "Longest time for a command (seconds)"
+msgstr "Tiempo máximo para un comando (segundos)"
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command."
+msgstr "El tiempo máximo que el agente puede pedir para un comando."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Herramientas desactivadas para los clientes MCP"
 
@@ -8855,6 +8871,11 @@ msgstr "El servidor se probó como otro programa; pruébelo de nuevo para acepta
 msgid "No secret is kept for {name}; enter its value."
 msgstr "No se guarda ningún secreto para {name}; introduzca su valor."
 
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The secret value of {name} is at least {count} bytes long, on one line."
+msgstr "El valor secreto de {name} tiene al menos {count} bytes, en una sola línea."
+
 #: src/engine/servers.py
 #, python-brace-format
 msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
@@ -8867,6 +8888,14 @@ msgstr "No se pudieron guardar los valores secretos del servidor en el depósito
 #: src/engine/servers.py
 msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
 msgstr "No se pudieron eliminar los valores secretos del servidor del depósito de claves. Desbloquee el depósito de claves y reintente."
+
+#: src/engine/folders.py
+msgid "Could not keep the folder’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "No se pudieron guardar los valores secretos de la carpeta en el depósito de claves. Desbloquee el depósito de claves y reintente."
+
+#: src/engine/folders.py
+msgid "Could not remove the folder’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "No se pudieron quitar los valores secretos de la carpeta del depósito de claves. Desbloquee el depósito de claves y reintente."
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8978,6 +9007,11 @@ msgstr "Otro servidor ya tiene este nombre."
 #, python-brace-format
 msgid "{name} changes which program a server runs, so a server may not be given it."
 msgstr "{name} cambia el programa que ejecuta un servidor, así que no se le puede dar a un servidor."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{name} changes which program a command runs, so a folder may not give it."
+msgstr "{name} cambia qué programa ejecuta un comando, así que una carpeta no puede darlo."
 
 #: src/mcp/client.py
 #, python-brace-format

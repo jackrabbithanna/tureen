@@ -1661,6 +1661,22 @@ msgid "Patterns of file names, beside Tureen’s own list, that the agent asks a
 msgstr "Шаблони назв файлів, на додачу до власного списку Tureen, про які агент питає перед читанням і в чиєму вмісті ніколи не шукає, як-от *.secret або private/*."
 
 #: src/settings_registry.py
+msgid "Time for a command (seconds)"
+msgstr "Час для команди (секунди)"
+
+#: src/settings_registry.py
+msgid "How long a command the agent runs may take before it is stopped, unless the agent asks for longer."
+msgstr "Скільки може тривати команда, яку запускає агент, перш ніж її буде зупинено, якщо агент не попросить більше."
+
+#: src/settings_registry.py
+msgid "Longest time for a command (seconds)"
+msgstr "Найдовший час для команди (секунди)"
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command."
+msgstr "Найбільше часу, яке агент може попросити для однієї команди."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Інструменти, вимкнені для клієнтів MCP"
 
@@ -8839,6 +8855,11 @@ msgstr "Сервер перевірено як іншу програму; пер
 msgid "No secret is kept for {name}; enter its value."
 msgstr "Для {name} не збережено секрету; введіть його значення."
 
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The secret value of {name} is at least {count} bytes long, on one line."
+msgstr "Секретне значення {name} має щонайменше {count} байти й займає один рядок."
+
 #: src/engine/servers.py
 #, python-brace-format
 msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
@@ -8851,6 +8872,14 @@ msgstr "Не вдалося зберегти секретні значення �
 #: src/engine/servers.py
 msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
 msgstr "Не вдалося видалити секретні значення сервера з в’язки ключів. Розблокуйте в’язку ключів і повторіть спробу."
+
+#: src/engine/folders.py
+msgid "Could not keep the folder’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "Не вдалося зберегти секретні значення теки у в’язці ключів. Розблокуйте в’язку ключів і повторіть спробу."
+
+#: src/engine/folders.py
+msgid "Could not remove the folder’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "Не вдалося вилучити секретні значення теки з в’язки ключів. Розблокуйте в’язку ключів і повторіть спробу."
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8962,6 +8991,11 @@ msgstr "Інший сервер уже має цю назву."
 #, python-brace-format
 msgid "{name} changes which program a server runs, so a server may not be given it."
 msgstr "{name} змінює програму, яку запускає сервер, тому серверу не можна його передавати."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{name} changes which program a command runs, so a folder may not give it."
+msgstr "{name} змінює програму, яку запускає команда, тому тека не може його задавати."
 
 #: src/mcp/client.py
 #, python-brace-format

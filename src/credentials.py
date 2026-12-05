@@ -21,6 +21,9 @@ TOKEN_ATTRIBUTES = {'listener': 'mcp-http'}
 # schema of its own, named by the server's id, the part of its row (`environment` or `headers`) and the value's name.
 SERVER_SCHEMA = 'io.github.jackrabbithanna.Tureen.McpServerSecret'
 SERVER_PARTS = ('environment', 'headers')
+# A granted folder's secret environment values (step 7, WP-175), given to the commands run in it: under a schema of
+# their own, named by the folder's id and the value's name.
+FOLDER_SCHEMA = 'io.github.jackrabbithanna.Tureen.FolderSecret'
 
 
 def _state(error):
@@ -44,6 +47,9 @@ class CredentialStore:
         self.server_schema = Secret.Schema.new(SERVER_SCHEMA, Secret.SchemaFlags.NONE,
                                                {'server': Secret.SchemaAttributeType.STRING,
                                                 'part': Secret.SchemaAttributeType.STRING,
+                                                'name': Secret.SchemaAttributeType.STRING})
+        self.folder_schema = Secret.Schema.new(FOLDER_SCHEMA, Secret.SchemaFlags.NONE,
+                                               {'folder': Secret.SchemaAttributeType.STRING,
                                                 'name': Secret.SchemaAttributeType.STRING})
 
     validate = staticmethod(check_key)
@@ -175,6 +181,55 @@ class CredentialStore:
             Secret.password_clear_sync(self.server_schema, attributes, cancellable)
             # As for a host's key: clear() only removes unlocked items, so look for what is left without reading it.
             remaining = Secret.password_search_sync(self.server_schema, attributes, Secret.SearchFlags.ALL,
+                                                    cancellable)
+        except GLib.Error as error:
+            self.keyring = _state(error)
+            raise CredentialError('The keyring could not remove the values') from None
+        self.keyring = LOCKED if remaining else AVAILABLE
+        if remaining:
+            raise CredentialError('The keyring could not remove the values')
+
+    @staticmethod
+    def _folder_attributes(folder_id, name=None) -> dict:
+        attributes = {'folder': str(folder_id)}
+        if name is not None:
+            attributes['name'] = name
+        return attributes
+
+    def folder_secret(self, folder_id, name, cancellable=None):
+        """The environment value a granted folder's row marks secret under `name`, or None when the keyring keeps
+        none. CredentialError when the keyring could not be read, `keyring` then saying whether it is locked or
+        absent. No value is in a message."""
+        try:
+            found = Secret.password_lookup_sync(self.folder_schema, self._folder_attributes(folder_id, name),
+                                                cancellable)
+        except GLib.Error as error:
+            self.keyring = _state(error)
+            raise CredentialError('The keyring could not be read') from None
+        self.keyring = AVAILABLE
+        return found or None
+
+    def save_folder_secret(self, folder_id, name, value, cancellable=None):
+        """Keep a folder's secret value, in place of any kept under the same name; CredentialError when the keyring
+        could not keep it, `keyring` saying why."""
+        try:
+            saved = Secret.password_store_sync(self.folder_schema, self._folder_attributes(folder_id, name),
+                                               Secret.COLLECTION_DEFAULT, f'Tureen folder environment: {name}', value,
+                                               cancellable)
+            self.keyring = AVAILABLE if saved else LOCKED
+            if saved:
+                return
+        except GLib.Error as error:
+            self.keyring = _state(error)
+        raise CredentialError('The keyring could not keep the value')
+
+    def clear_folder_secrets(self, folder_id, name=None, cancellable=None):
+        """Remove a folder's secret values: every one, or the one under `name`. CredentialError when the keyring could
+        not remove them all (a locked item stays), `keyring` saying why."""
+        attributes = self._folder_attributes(folder_id, name)
+        try:
+            Secret.password_clear_sync(self.folder_schema, attributes, cancellable)
+            remaining = Secret.password_search_sync(self.folder_schema, attributes, Secret.SearchFlags.ALL,
                                                     cancellable)
         except GLib.Error as error:
             self.keyring = _state(error)

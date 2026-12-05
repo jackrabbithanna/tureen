@@ -55,6 +55,11 @@ MCP_MAX_TOOLS = 'mcp_client.max_tools'
 # `tools.os.SECRET_PATTERNS`), and whose content `grep` skips: added to it, never in its place. Global only, read at
 # each call (`tools.os`); Preferences shows it with the folders (WP-183).
 SECRET_PATTERNS = 'agent.guarded_files'
+# A command's time limit (step 7, WP-175): what it has unless its call asks for longer, and the most a call may ask
+# for. Global only, read as each command starts (`tools.runner.limit`); Preferences shows them with the folders
+# (WP-183).
+COMMAND_SECONDS = 'agent.command_seconds'
+COMMAND_SECONDS_MAX = 'agent.command_seconds_max'
 DESCRIPTORS = (
     DEFAULT_MODEL,
     Descriptor(NOTIFY_APPROVAL, 'switch', True,
@@ -115,6 +120,13 @@ DESCRIPTORS = (
                label=lambda: _('Files that hold secrets'),
                help=lambda: _('Patterns of file names, beside Tureen’s own list, that the agent asks about before '
                               'reading and whose content it never searches, such as *.secret or private/*.')),
+    Descriptor(COMMAND_SECONDS, 'number', 120, integer=True, minimum=1, maximum=86400,
+               label=lambda: _('Time for a command (seconds)'),
+               help=lambda: _('How long a command the agent runs may take before it is stopped, unless the agent '
+                              'asks for longer.')),
+    Descriptor(COMMAND_SECONDS_MAX, 'number', 3600, integer=True, minimum=1, maximum=86400,
+               label=lambda: _('Longest time for a command (seconds)'),
+               help=lambda: _('The most time the agent may ask for one command.')),
     Descriptor(AGENT_PROMPT, 'text', DEFAULT_AGENT_PROMPT,
                label=lambda: _('Agent instructions'),
                help=lambda: _('What an agent is told about its work, after the rules Tureen gives it.')),

@@ -1575,6 +1575,22 @@ msgid "Patterns of file names, beside Tureen’s own list, that the agent asks a
 msgstr "Tureen 자체 목록 외에, 에이전트가 읽기 전에 묻고 내용을 절대 검색하지 않는 파일 이름 패턴입니다. 예: *.secret 또는 private/*."
 
 #: src/settings_registry.py
+msgid "Time for a command (seconds)"
+msgstr "명령 시간(초)"
+
+#: src/settings_registry.py
+msgid "How long a command the agent runs may take before it is stopped, unless the agent asks for longer."
+msgstr "에이전트가 실행하는 명령이 중지되기 전까지 걸릴 수 있는 시간입니다. 에이전트가 더 긴 시간을 요청하면 예외입니다."
+
+#: src/settings_registry.py
+msgid "Longest time for a command (seconds)"
+msgstr "명령의 최장 시간(초)"
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command."
+msgstr "에이전트가 명령 하나에 요청할 수 있는 최대 시간입니다."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "MCP 클라이언트에 대해 끈 도구"
 
@@ -8646,6 +8662,11 @@ msgstr "서버가 다른 프로그램으로 테스트되었습니다. 도구를 
 msgid "No secret is kept for {name}; enter its value."
 msgstr "{name}에 대해 보관된 비밀 값이 없습니다. 값을 입력하세요."
 
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The secret value of {name} is at least {count} bytes long, on one line."
+msgstr "{name}의 비밀 값은 {count}바이트 이상이며 한 줄입니다."
+
 #: src/engine/servers.py
 #, python-brace-format
 msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
@@ -8658,6 +8679,14 @@ msgstr "서버의 비밀 값을 키링에 보관할 수 없습니다. 키링을 
 #: src/engine/servers.py
 msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
 msgstr "서버의 비밀 값을 키링에서 제거할 수 없습니다. 키링을 잠금 해제하고 다시 시도하세요."
+
+#: src/engine/folders.py
+msgid "Could not keep the folder’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "폴더의 비밀 값을 키링에 보관할 수 없습니다. 키링을 잠금 해제하고 다시 시도하세요."
+
+#: src/engine/folders.py
+msgid "Could not remove the folder’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "폴더의 비밀 값을 키링에서 제거할 수 없습니다. 키링을 잠금 해제하고 다시 시도하세요."
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8769,6 +8798,11 @@ msgstr "다른 서버가 이미 이 이름을 쓰고 있습니다."
 #, python-brace-format
 msgid "{name} changes which program a server runs, so a server may not be given it."
 msgstr "{name}은(는) 서버가 실행하는 프로그램을 바꾸므로 서버에 줄 수 없습니다."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{name} changes which program a command runs, so a folder may not give it."
+msgstr "{name}은(는) 명령이 실행하는 프로그램을 바꾸므로 폴더에서 지정할 수 없습니다."
 
 #: src/mcp/client.py
 #, python-brace-format

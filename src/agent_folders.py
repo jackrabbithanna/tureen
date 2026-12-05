@@ -9,8 +9,10 @@ refused: the path check keeps Tureen's folders outside it and protected (`tools.
 `reason` (`REASONS`) and words.
 
 **Trust levels** (S20): `read_only`, `ask`, `trusted`. **The network** is off unless the user turns it on.
-**Environment values** are a JSON object of names and text, or `{"secret": true}` for a value the keyring holds; this
-store keeps them and does nothing else with them (WP-175 builds the command's environment and its secret values).
+**Environment values** are a JSON object of names and text, or `{"secret": true}` for a value the keyring holds
+(`credentials`, by the folder's id; the engine's calls keep it there, `engine.folders`); a name that changes which
+program runs (`mcp_servers.DENIED`, as for a server) is refused. This store keeps them and does nothing else with them:
+`tools.runner` builds a command's environment from them (WP-175).
 **Binds** are full paths, kept and listed as given (WP-176 uses them, WP-183 suggests them).
 
 The path a row keeps is as the daemon sees it. Callers write on the writer thread.
@@ -23,6 +25,7 @@ import time
 from gettext import gettext as _
 from typing import Iterable, Mapping, Optional
 
+from .mcp_servers import DENIED
 from .settings_store import SET_BY
 from .store_common import Repository
 from .tools.paths import TRUST, Folders, Grant, home_folder, own_folders, within
@@ -78,7 +81,15 @@ def _environment(values) -> dict:
         if value != SECRET and not isinstance(value, str) or isinstance(value, str) and '\0' in value:
             raise FolderRefused(_('The value of {name} is text, or marked secret.').format(name=name), UNFIT,
                                 'environment')
+        if name in DENIED:
+            raise FolderRefused(_('{name} changes which program a command runs, so a folder may not give it.')
+                                .format(name=name), UNFIT, 'environment')
     return dict(values)
+
+
+def secret_names(row: dict) -> set:
+    """The names of a folder's environment values whose value is in the keyring."""
+    return {name for name, value in row['environment'].items() if value == SECRET}
 
 
 def _binds(paths) -> list:

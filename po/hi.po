@@ -1633,6 +1633,22 @@ msgid "Patterns of file names, beside Tureen’s own list, that the agent asks a
 msgstr "फ़ाइल नामों के पैटर्न, Tureen की अपनी सूची के अलावा, जिनके बारे में एजेंट पढ़ने से पहले पूछता है और जिनकी सामग्री में वह कभी नहीं खोजता, जैसे *.secret या private/*।"
 
 #: src/settings_registry.py
+msgid "Time for a command (seconds)"
+msgstr "किसी कमांड का समय (सेकंड)"
+
+#: src/settings_registry.py
+msgid "How long a command the agent runs may take before it is stopped, unless the agent asks for longer."
+msgstr "एजेंट द्वारा चलाई गई कमांड रोके जाने से पहले कितना समय ले सकती है, जब तक कि एजेंट अधिक समय न माँगे।"
+
+#: src/settings_registry.py
+msgid "Longest time for a command (seconds)"
+msgstr "किसी कमांड का सबसे लंबा समय (सेकंड)"
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command."
+msgstr "एक कमांड के लिए एजेंट अधिक से अधिक कितना समय माँग सकता है।"
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "MCP क्लाइंट के लिए बंद किए गए टूल"
 
@@ -8783,6 +8799,11 @@ msgstr "सर्वर का परीक्षण किसी दूसर�
 msgid "No secret is kept for {name}; enter its value."
 msgstr "{name} के लिए कोई गुप्त मान सहेजा नहीं गया है; उसका मान दर्ज करें।"
 
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The secret value of {name} is at least {count} bytes long, on one line."
+msgstr "{name} का गुप्त मान कम से कम {count} बाइट लंबा है, एक ही पंक्ति में।"
+
 #: src/engine/servers.py
 #, python-brace-format
 msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
@@ -8795,6 +8816,14 @@ msgstr "सर्वर के गुप्त मान कीरिंग म�
 #: src/engine/servers.py
 msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
 msgstr "सर्वर के गुप्त मान कीरिंग से हटाए नहीं जा सके। कीरिंग अनलॉक करें और फिर से प्रयास करें।"
+
+#: src/engine/folders.py
+msgid "Could not keep the folder’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "फ़ोल्डर के गुप्त मान कीरिंग में नहीं रखे जा सके। कीरिंग अनलॉक करें और फिर से प्रयास करें।"
+
+#: src/engine/folders.py
+msgid "Could not remove the folder’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "फ़ोल्डर के गुप्त मान कीरिंग से नहीं हटाए जा सके। कीरिंग अनलॉक करें और फिर से प्रयास करें।"
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8906,6 +8935,11 @@ msgstr "किसी दूसरे सर्वर का यह नाम प
 #, python-brace-format
 msgid "{name} changes which program a server runs, so a server may not be given it."
 msgstr "{name} यह बदलता है कि सर्वर कौन-सा प्रोग्राम चलाता है, इसलिए इसे किसी सर्वर को नहीं दिया जा सकता।"
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{name} changes which program a command runs, so a folder may not give it."
+msgstr "{name} बदलता है कि कोई कमांड कौन-सा प्रोग्राम चलाती है, इसलिए कोई फ़ोल्डर इसे नहीं दे सकता।"
 
 #: src/mcp/client.py
 #, python-brace-format
