@@ -7,7 +7,6 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 from types import MappingProxyType
-from unittest.mock import patch
 
 from src.settings_policy import ASKING
 from src.tools import policy
@@ -282,8 +281,8 @@ def rows():
         ('a missing limit: 20 for a tab', call(values={}, tool_calls=30), ('limit', MAX_TOOL_CALLS, 20, 0, 11)),
         ('a missing limit: 50 for mcp', call(values={}, tool_calls=30, profile='mcp'), by_setting()),
         ('an unknown value asks', call(values=settings(read='sometimes')), asks()),
-        # A trust level is a place, not read yet.
-        ('a trust level is not read', call(values=settings(read=NEVER), trust='always_ask'), by_setting()),
+        # A trust level is an outside tool's alone (`test_mcp_policy`): Tureen's own tools never read one.
+        ('a trust level is not read for an own tool', call(values=settings(read=NEVER), trust='ask'), by_setting()),
     ]
 
 
@@ -324,19 +323,15 @@ class PolicyTests(unittest.TestCase):
                 self.assertEqual(reason.endswith(OUTSIDE_MODELS), profile == 'mcp')
         self.assertIn('MCP Clients page', OUTSIDE_MODELS)
 
-    def test_an_outside_server_s_tool_is_refused_first_until_wp_155(self):
+    def test_an_outside_server_s_tool_has_its_trust_level_in_the_place_of_approval(self):
+        # WP-155 (`test_mcp_policy` has the whole table): `approval.network` is not read for it, its level is.
         fetch = Fetch()
         fetch.server_id = 'server'
         values = settings(network=NEVER)
-        for facts in ({}, {'typed': True, 'profile': 'cli'}, {'yes': frozenset({NETWORK}), 'profile': 'cli'}):
-            with self.subTest(facts=facts):
-                verdict = check(call(NETWORK, fetch, kind='tool', values=values, rules=[rule('r1')], **facts))
-                self.assertEqual((type(verdict), verdict.code), (Refuse, policy.OUTSIDE))
-                self.assertIn('outside MCP server', verdict.reason)
-        self.assertFalse(policy.OUTSIDE_CALLS)
-        with patch.object(policy, 'OUTSIDE_CALLS', True):  # as WP-155 will: the rest of the order applies
-            self.assertEqual(check(call(NETWORK, fetch, values=values)), Allow(BY_SETTING, key='approval.network'))
-        self.assertEqual(check(call(NETWORK, values=values)), Allow(BY_SETTING, key='approval.network'))
+        self.assertEqual(check(call(NETWORK, fetch, values=values, trust='ask')), Ask(
+            NETWORK, PLAIN, fetch, {}))
+        self.assertEqual(check(call(NETWORK, fetch, values=settings(), trust='never_ask')), Allow(policy.BY_TRUST))
+        self.assertEqual(check(call(NETWORK, values=values, trust='ask')), Allow(BY_SETTING, key='approval.network'))
 
     def test_bad_facts_are_refused(self):
         with self.assertRaises(ValueError):

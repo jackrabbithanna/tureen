@@ -16,8 +16,9 @@ def risk_words(risk) -> Optional[str]:
 
 
 def rule_words(rule: dict, tool_title: Callable, host_name: Callable, shown: Callable = str) -> str:
-    """What a rule says: `tool_title(name)` gives a tool's title, and `host_name(id)` a host's name. `shown` makes
-    each part that came from outside fit where it is shown (`timeline.plain` in a label)."""
+    """What a rule says: `tool_title(name)` gives a tool's title, and `host_name(id)` a host's name; an outside
+    server's tool (`mcp_tool`) is said by its own name there. `shown` makes each part that came from outside fit where
+    it is shown (`timeline.plain` in a label)."""
     allow = rule['effect'] == 'allow'
     kind = rule['kind']
     tool = shown(tool_title(rule['tool'])) if rule.get('tool') else ''
@@ -29,9 +30,10 @@ def rule_words(rule: dict, tool_title: Callable, host_name: Callable, shown: Cal
                  else _('Never allow {tool} to use {model} on {host}'))
         return words.format(tool=tool, model=shown(rule['model']), host=shown(host_name(rule['hostId'])))
     if kind == 'mcp_tool':
+        # The tool by its own name on its server, as the rule keeps it: never looked up among Tureen's tools' titles.
         words = (_('Always allow {tool} of an outside server') if allow
                  else _('Never allow {tool} of an outside server'))
-        return words.format(tool=tool)
+        return words.format(tool=shown(rule['tool']))
     if kind == 'command':
         words = (_('Always allow commands starting with {prefix}') if allow
                  else _('Never allow commands starting with {prefix}'))

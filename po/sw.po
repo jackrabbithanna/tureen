@@ -1936,6 +1936,11 @@ msgstr "Ruhusu {0} iendeshwe?"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
+msgstr "Ruhusu {0} ya seva ya nje {1} iendeshwe? Zana hii inatoka nje ya Tureen."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "Ruhusu {0} itumie {1} kwenye {2}?"
 
@@ -5992,6 +5997,11 @@ msgstr "Aina: {0}"
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "Anwani: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "From outside Tureen: the server {0}, its tool {1}"
+msgstr "Kutoka nje ya Tureen: seva {0}, zana yake {1}"
 
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"

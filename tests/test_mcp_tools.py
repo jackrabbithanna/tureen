@@ -4,10 +4,10 @@ cut and made unique, called by the server's own name; a model's `server.tool` re
 of a server that is on, accepted as they are now and not switched off registered, from the kept list as the engine
 opens; a call through the engine whose text, image and error come back as Tureen's, its progress in the run's log, its
 cancel sent as the protocol's; an idle connection ended and opened again by the next call; a server switched off or
-removed ended, its waiting call failing in words; the policy refusing every outside call until WP-155 unless a test
-allows them (`policy.OUTSIDE_CALLS`). In process, over a holder of connections of the test's own; and, in a daemon of
-the tests' own, `tureen tools list` and a typed `tureen tools call` over stdio in each form and over HTTP, while an MCP
-client of Tureen's own lists and calls none of them.
+removed ended, its waiting call failing in words; the typed calls run unasked under the policy (decision 6 of step 6,
+`test_mcp_policy` has the rest). In process, over a holder of connections of the test's own; and, in a daemon of
+the tests' own, `tureen tools list` and a typed `tureen tools call` over stdio in each form and over HTTP, a tool not
+marked read-only among them, while an MCP client of Tureen's own lists and calls none of them.
 
 The waits are generous where a slow machine must start Python in time. Every server ends by itself at its script's
 `life`; the tests end their connections and look at the end that no process of theirs is left. Every listener is on
@@ -18,7 +18,6 @@ import os
 import sys
 import time
 import unittest
-from unittest.mock import patch
 
 import test_daemon
 from engine_kind import until
@@ -28,7 +27,7 @@ from src.database import DatabaseManager
 from src.engine import events as ev
 from src.engine import records as rec
 from src.mcp import client
-from src.tools import ToolRegistry, ToolResult, policy
+from src.tools import ToolRegistry, ToolResult
 from src.tools import mcp as outside
 from src.tools.executor import CONTENT_BYTES
 from src.tools.registry import InvalidTool
@@ -273,15 +272,10 @@ class ResultTests(unittest.TestCase):
 
 class OutsideCase(ToolCase):
     """The engine of `ToolCase` with a holder of connections (`Holder`) attached to its outside tools, which keeps a
-    tool list it reads and registers it, as the daemon does; outside calls allowed unless a test says otherwise."""
-    allowed = True
+    tool list it reads and registers it, as the daemon does."""
 
     def setUp(self):
         self.records = 0
-        if self.allowed:
-            allowing = patch.object(policy, 'OUTSIDE_CALLS', True)
-            allowing.start()
-            self.addCleanup(allowing.stop)
         super().setUp()
 
     def open(self):
@@ -516,11 +510,13 @@ class CallTests(OutsideCase):
                 if ending == 'off':
                     self.engine.remove_server({'id': server_id})
 
-    def test_a_write_tool_is_checked_as_any_write(self):
+    def test_a_typed_call_of_a_tool_not_marked_read_only_runs_unasked(self):
+        # Decision 6 of step 6: typing it is the approval, whatever its class and its server's trust level.
         _server_id, record = self.add()
-        task = self.ran('scripted__change', {}, profile='cli', state=rec.FAILED)
-        self.assertEqual(self.failed(task['id'])[1], tool_run.NOBODY)
-        self.assertEqual(self.called(record), [])
+        task = self.ran('scripted__change', {}, profile='cli')
+        self.assertTrue(self.last(task['id'])['result']['text'].startswith('changed'))
+        self.assertEqual(ours(self.stored(task['id'])[-2][1])['allowedBy'], 'typed')
+        self.assertEqual(self.called(record), ['change'])
 
 
 # What the server says after a change: echo described otherwise, picture no longer read-only; and a tool that moves
@@ -595,26 +591,13 @@ class ChangedTests(OutsideCase):
         self.assertEqual(self.called(record), ['echo'])
 
 
-class RefusedTests(OutsideCase):
-    allowed = False
-
-    def test_until_wp_155_every_outside_call_is_refused_and_the_server_never_called(self):
-        _server_id, record = self.add()
-        for profile, state in (('cli', rec.FAILED), ('tab', rec.FAILED)):
-            with self.subTest(profile=profile):
-                task = self.ran('scripted__echo', {'q': 'hi'}, profile=profile, state=state)
-                message, code, _metadata = self.failed(task['id'])
-                self.assertEqual(code, tool_run.REFUSED)
-                self.assertIn('outside MCP server', message)
-        self.assertEqual(self.called(record), [])
-        self.assertFalse(policy.OUTSIDE_CALLS)
-
-    def test_an_outside_client_s_run_is_refused_an_outside_tool_whatever_the_switch(self):
-        _server_id, record = self.add()
-        with patch.object(policy, 'OUTSIDE_CALLS', True):
-            task = self.engine.send(tool_run.send_params('scripted__echo', {'q': 'hi'}), 'mcp')
-            self.reach(task['id'], rec.FAILED)
-            message, code, _metadata = self.failed(task['id'])
+class OutsideClientTests(OutsideCase):
+    def test_an_outside_client_s_run_is_refused_an_outside_tool_whatever_its_trust_level(self):
+        server_id, record = self.add()
+        self.engine.update_server({'id': server_id, 'trust': 'never_ask'})
+        task = self.engine.send(tool_run.send_params('scripted__echo', {'q': 'hi'}), 'mcp')
+        self.reach(task['id'], rec.FAILED)
+        message, _code, _metadata = self.failed(task['id'])
         self.assertEqual(message, 'The tool scripted__echo is switched off.')
         self.assertEqual(self.called(record), [])
 
@@ -622,9 +605,9 @@ class RefusedTests(OutsideCase):
 # In a daemon of the tests' own, through the command line.
 
 class DaemonTests(test_daemon.DaemonCase):
-    """A daemon of the application's kinds with outside calls allowed (`--outside-calls`), its store holding a scripted
-    server of each form over stdio and one over HTTP, their lists kept and accepted through the repository before it
-    starts: it registers them as it opens."""
+    """A daemon of the application's kinds under the real policy, its store holding a scripted server of each form
+    over stdio and one over HTTP at the trust level `ask`, their lists kept and accepted through the repository before
+    it starts: it registers them as it opens."""
 
     def setUp(self):
         super().setUp()
@@ -644,13 +627,10 @@ class DaemonTests(test_daemon.DaemonCase):
                                  ('web', {'transport': 'http', 'url': self.harness.url})):
                 server_id = store.add(dict(fields, name=name))['id']
                 store.keep_tool_list(server_id, {item['name']: (item, client.fingerprint(item)) for item in TOOLS})
-                store.accept(server_id, ['echo', 'picture'])
+                store.accept(server_id, ['echo', 'picture', 'change'])
                 self.ids[name] = server_id
         finally:
             db.close()
-
-    def command(self, grace=test_daemon.GRACE, *extra):
-        return super().command(grace, '--outside-calls', *extra)
 
     def tureen(self, *argv) -> tuple:
         """`tureen ARGV` in this process, a command that is not marked: (status, standard output, error)."""
@@ -664,16 +644,20 @@ class DaemonTests(test_daemon.DaemonCase):
         names = [item['name'] for item in json.loads(out)['tools']]
         outside_names = sorted(name for name in names if '__' in name)
         self.assertEqual(outside_names, sorted(f'{server}__{name}' for server in ('first', 'second', 'web')
-                                               for name in ('echo', 'picture')))
+                                               for name in ('echo', 'picture', 'change')))
         for server in ('first', 'second', 'web'):
             with self.subTest(server=server):
                 status, out, err = self.tureen('tools', 'call', f'{server}__echo', '--args', '{"q": "hi"}')
                 self.assertEqual(status, 0, err)
                 self.assertIn('echoed', out)
+        # A tool not marked read-only, typed, runs with no question at the trust level `ask` (decision 6).
+        status, out, err = self.tureen('tools', 'call', 'first__change')
+        self.assertEqual(status, 0, err)
+        self.assertIn('changed', out)
         recorded = [json.loads(line) for name in ('first', 'second')
                     for line in open(os.path.join(self.base, f'{name}-record'), encoding='utf-8') if line.strip()]
         self.assertEqual([line['params']['name'] for line in recorded if line.get('method') == 'tools/call'],
-                         ['echo', 'echo'])
+                         ['echo', 'change', 'echo'])
         self.assertEqual([body['params']['name'] for body in self.harness.bodies() if body.get('method') == 'tools/call'],
                          ['echo'])
         # An MCP client of Tureen's own lists none of them, and calls none.
@@ -688,7 +672,7 @@ class DaemonTests(test_daemon.DaemonCase):
         self.assertEqual([line['params']['name'] for line in
                           (json.loads(line) for line in open(os.path.join(self.base, 'first-record'),
                                                              encoding='utf-8') if line.strip())
-                          if line.get('method') == 'tools/call'], ['echo'])
+                          if line.get('method') == 'tools/call'], ['echo', 'change'])
 
 
 if __name__ == '__main__':

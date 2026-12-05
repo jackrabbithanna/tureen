@@ -90,6 +90,21 @@ class ApprovalCardTests(unittest.TestCase):
         card.stop_button.emit('clicked')
         self.assertEqual(self.stops, [True])
 
+    def test_an_outside_tool_s_question_names_its_server_and_its_name_there(self):
+        card = self.card()
+        message = 'Allow change of the outside server files to run? This tool comes from outside Tureen.'
+        card.draw(approval(message=message, risk='write',
+                           metadata={'asker': 'executor', 'tool': 'files__change', 'alwaysAsk': False, 'site': None,
+                                     'hostId': None, 'model': None, 'serverId': 'srv-1', 'server': 'files',
+                                     'serverTool': 'change' + HOSTILE}),
+                  {'name': 'files__change', 'arguments': '{}'}, {'title': 'change', 'ready': True})
+        pump_until(lambda: card.facts.get_text() != '', WAIT)
+        self.assertEqual(card.message.get_text(), message)
+        self.assertEqual(card.facts.get_text().split('\n'), [
+            _('Class: {0}').format(risk_words('write')),
+            _('From outside Tureen: the server {0}, its tool {1}').format('files', tl.plain('change' + HOSTILE))])
+        self.assertFalse(card.facts.get_use_markup())
+
     def test_a_choice_kept_is_marked_and_can_be_changed(self):
         card = self.card()
         said = {'title': 'Visit', 'ready': True, **chosen({'i-1': 'allow_once'}, 'i-1', OPTIONS)}

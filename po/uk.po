@@ -1934,6 +1934,11 @@ msgstr "Дозволити запуск {0}?"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
+msgstr "Дозволити запуск {0} зовнішнього сервера {1}? Цей інструмент походить ззовні Tureen."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "Дозволити {0} використати {1} на {2}?"
 
@@ -5995,6 +6000,11 @@ msgstr "Клас: {0}"
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "Адреса: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "From outside Tureen: the server {0}, its tool {1}"
+msgstr "Ззовні Tureen: сервер {0}, його інструмент {1}"
 
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"

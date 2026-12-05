@@ -18,9 +18,10 @@ takes an earlier one's name. The tool keeps the server's own name for the call (
 
 **A tool's words** are the server's, cleaned as outside text (`cli.output.clean`, a lone surrogate written as its
 mark): its title (the definition's, its annotations', else its name) and its description. **Its risk** is read from
-its kept definition, which is the one the user accepted, and never reaches the server: `network` where its
-annotations say `readOnlyHint`, `write` otherwise (decision 2). Until WP-155 the policy refuses every call of one all
-the same (`policy.OUTSIDE_CALLS`).
+its kept definition, which is the one the user accepted (a tool whose definition changed since is not registered),
+and never reaches the server: `network` where its annotations say `readOnlyHint`, `write` otherwise (decision 2).
+**Its trust level** (`OutsideTool.trust`), the tool's own where the user set one, else its server's, is read from the
+store at each call; the policy puts it where `approval.*` stands for Tureen's own tools (L5, `policy`).
 
 **A call** (`OutsideTools.call`) is MCP's `tools/call` by the tool's real name over the server's connection in the
 daemon (`mcp.client.Servers`, `attach`): started at the first call that needs it, under its start's time limit (its
@@ -131,6 +132,18 @@ class OutsideTool(Tool):
 
     def risk(self, args, ctx):
         return NETWORK if self.read_only_hint else WRITE
+
+    def trust(self) -> Optional[str]:
+        """The tool's own trust level where the user gave it one, else its server's: read from the store at each
+        call, so a change takes effect at the next (rules and lists are read live). None when neither can be read,
+        which the policy asks about."""
+        store = self.owner.store
+        own = next((switch['trust'] for switch in store.tool_switches(self.server_id)
+                    if switch['tool'] == self.real_name), None)
+        if own is not None:
+            return own
+        row = store.get(self.server_id)
+        return row['trust'] if row is not None else None
 
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
         return self.owner.call(self, args, ctx, cancel)

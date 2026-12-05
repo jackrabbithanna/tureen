@@ -1907,6 +1907,11 @@ msgstr "هل تسمح بتشغيل {0}؟"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
+msgstr "هل تسمح بتشغيل {0} من الخادم الخارجي {1}؟ تأتي هذه الأداة من خارج Tureen."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "هل تسمح لـ{0} باستخدام {1} على {2}؟"
 
@@ -5925,6 +5930,11 @@ msgstr "الفئة: {0}"
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "العنوان: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "From outside Tureen: the server {0}, its tool {1}"
+msgstr "من خارج Tureen: الخادم {0}، أداته {1}"
 
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"

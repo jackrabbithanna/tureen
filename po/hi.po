@@ -1905,6 +1905,11 @@ msgstr "{0} को चलने की अनुमति दें?"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
+msgstr "बाहरी सर्वर {1} के {0} को चलने की अनुमति दें? यह टूल Tureen के बाहर से आता है।"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "{0} को {2} पर {1} का उपयोग करने की अनुमति दें?"
 
@@ -5939,6 +5944,11 @@ msgstr "वर्ग: {0}"
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "पता: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "From outside Tureen: the server {0}, its tool {1}"
+msgstr "Tureen के बाहर से: सर्वर {0}, उसका टूल {1}"
 
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"

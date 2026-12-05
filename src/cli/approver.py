@@ -12,7 +12,8 @@ would have allowed it, or that a rule made in the window would, or that it needs
 
 **The question** is written to the terminal device and the answer read from it, so that both are on one device,
 under the output's lock, so that no line of standard error comes between. It is the daemon's own words (the
-interrupt's `message`, translated there), then the facts: the tool, its class in words, the address, the model and
+interrupt's `message`, translated there), then the facts: the tool, its class in words, an outside tool's server and
+its name there, the address, the model and
 host, that an always-ask call is asked every time, and the call's arguments as JSON, each string and the whole cut,
 saying so (`--trace` shows the whole call). Everything that came from outside is cleaned (`output.clean`): no escape
 sequence, carriage return, line separator or direction mark reaches the terminal; the message and each fact are kept
@@ -367,6 +368,9 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
             items.append((INDENT, _('Tool: {0}').format(one_line(tool))))
         if facts.get('risk'):
             items.append((INDENT, _('Class: {0}').format(class_words(facts['risk']))))
+        if facts.get('serverId'):
+            items.append((INDENT, _('From outside Tureen: the server {0}, its tool {1}').format(
+                one_line(facts.get('server') or facts['serverId']), one_line(facts.get('serverTool') or ''))))
         if facts.get('site'):
             items.append((INDENT, _('Address: {0}').format(one_line(facts['site']))))
         if facts.get('model'):

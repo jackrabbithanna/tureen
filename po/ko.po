@@ -1846,6 +1846,11 @@ msgstr "{0}을(를) 실행하도록 허용할까요?"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
+msgstr "외부 서버 {1}의 {0}을(를) 실행하도록 허용할까요? 이 도구는 Tureen 외부에서 왔습니다."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "{0}이(가) {2}에서 {1}을(를) 사용하도록 허용할까요?"
 
@@ -5824,6 +5829,11 @@ msgstr "클래스: {0}"
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "주소: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "From outside Tureen: the server {0}, its tool {1}"
+msgstr "Tureen 외부에서: 서버 {0}, 그 도구 {1}"
 
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"

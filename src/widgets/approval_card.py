@@ -118,7 +118,7 @@ def option_button(option: Option, large: bool = False) -> Gtk.Button:
 
 def fact_lines(fields: dict, host: Optional[str] = None) -> List[str]:
     """What the executor kept of the call an approval asks about, a line each, in the terminal's words: its class of
-    risk, the site it reaches, the model it asks and on which host (`host`, the host's name, else its id), and
+    risk, the outside server it comes from and its name there, the site it reaches, the model it asks and on which host (`host`, the host's name, else its id), and
     whether it is asked about every time. None for a limit."""
     if fields.get('reason') != ev.APPROVAL:
         return []
@@ -127,6 +127,9 @@ def fact_lines(fields: dict, host: Optional[str] = None) -> List[str]:
     risk = fields.get('risk')
     if isinstance(risk, str) and risk:
         lines.append(_('Class: {0}').format(risk_words(risk) or plain(risk)))
+    if ours.get('serverId'):
+        lines.append(_('From outside Tureen: the server {0}, its tool {1}').format(
+            plain(ours.get('server') or ours['serverId']), plain(ours.get('serverTool') or '')))
     if ours.get('site'):
         lines.append(_('Address: {0}').format(plain(ours['site'])))
     if ours.get('model'):

@@ -178,6 +178,11 @@ class Tool:
         the run's stop. ToolError, in words a model reads, ends the call. By default the risk as it was."""
         return risk
 
+    def trust(self) -> Optional[str]:
+        """An outside MCP server's tool's trust level as it stands now (`policy.TRUST`), which the policy reads in the
+        place of `approval.*` (L5); None for Tureen's own tools."""
+        return None
+
     def run(self, args: dict, ctx: ToolContext, cancel: Any) -> ToolResult:
         """Do the call. `cancel` is the run's stop: a `Gio.Cancellable`, or anything with `is_cancelled()`."""
         raise NotImplementedError

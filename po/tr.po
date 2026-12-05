@@ -1917,6 +1917,11 @@ msgstr "{0} çalıştırılsın mı?"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
+msgstr "Harici sunucu {1} üzerindeki {0} çalıştırılsın mı? Bu araç Tureen dışından geliyor."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "{0}, {2} üzerinde {1} kullanabilsin mi?"
 
@@ -5958,6 +5963,11 @@ msgstr "Sınıf: {0}"
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "Adres: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "From outside Tureen: the server {0}, its tool {1}"
+msgstr "Tureen dışından: sunucu {0}, aracı {1}"
 
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"

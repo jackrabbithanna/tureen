@@ -1950,6 +1950,11 @@ msgstr "Να επιτραπεί η εκτέλεση του {0};"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
+msgstr "Να επιτραπεί η εκτέλεση του {0} του εξωτερικού διακομιστή {1}; Αυτό το εργαλείο προέρχεται από έξω από το Tureen."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "Να επιτραπεί στο {0} να χρησιμοποιήσει το {1} στο {2};"
 
@@ -6019,6 +6024,11 @@ msgstr "Κατηγορία: {0}"
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "Διεύθυνση: {0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "From outside Tureen: the server {0}, its tool {1}"
+msgstr "Από έξω από το Tureen: ο διακομιστής {0}, το εργαλείο του {1}"
 
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"

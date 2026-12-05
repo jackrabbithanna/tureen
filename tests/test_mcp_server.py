@@ -39,7 +39,7 @@ from src.engine.errors import (ClientNotPermittedError, EngineError, InvalidPara
 from src.engine.server import Caller, Server
 from src.mcp import jsonrpc, server as mcp_server
 from src.settings_registry import MCP_TOOLS
-from src.tools import ToolResult, policy
+from src.tools import ToolResult
 from test_tool_run import NETWORK_CALL, PRIVATE_CALL, PRODUCT, ToolCase
 from tool_kit import KitTool, handle_tools
 
@@ -239,19 +239,18 @@ class ListTests(McpCase):
         self.assertEqual(tools, self.engine.list_tools()['tools'])
 
     def test_another_mcp_server_s_tool_is_never_listed_nor_called(self):
-        # An outside server's tool (step 6, `tools.mcp`), in the registry beside Tureen's own, with calls allowed.
+        # An outside server's tool (step 6, `tools.mcp`), in the registry beside Tureen's own.
         other = Outside()
         self.runtime.context.tools.replace('mcp:other', [other])
         self.addCleanup(self.runtime.context.tools.remove, 'mcp:other')
         client = self.client()
         self.assertIn('other__look', [tool['name'] for tool in self.engine.list_tools()['tools']])
         self.assertNotIn('other__look', [tool['name'] for tool in client.result('tools/list')['tools']])
-        with patch.object(policy, 'OUTSIDE_CALLS', True):
-            self.assertEqual(client.tool('other__look', {'key': 'a'})['error'],
-                             {'code': -32602, 'message': 'Unknown tool: other__look'})
-            # A run of the `mcp` profile started another way is refused it too, as switched off.
-            task = self.engine.send(tool_run.send_params('other__look', {'key': 'a'}), 'mcp')
-            self.reach(task['id'], rec.FAILED)
+        self.assertEqual(client.tool('other__look', {'key': 'a'})['error'],
+                         {'code': -32602, 'message': 'Unknown tool: other__look'})
+        # A run of the `mcp` profile started another way is refused it too, as switched off.
+        task = self.engine.send(tool_run.send_params('other__look', {'key': 'a'}), 'mcp')
+        self.reach(task['id'], rec.FAILED)
         self.assertEqual(self.failed(task['id'])[0], 'The tool other__look is switched off.')
         self.assertEqual(other.calls, [])
 

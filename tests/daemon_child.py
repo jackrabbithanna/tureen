@@ -24,8 +24,7 @@ gives (two numbers), and says its process and log, whether it probed the server'
 with `stored`, the server is kept in the store first and started from its row there, and with `tools` its tool list
 is read through the holder, so kept by the daemon, and its names said;
 `test/mcpEnd` ends it there and says how it ended. `test/mcpAccept` reads a stored server's tool list through the
-holder, accepts its tools (all, or those `tools` names) and says which are registered; with `--outside-calls` the
-policy lets outside servers' tools be called (`policy.OUTSIDE_CALLS`), which it refuses until WP-155.
+holder, accepts its tools (all, or those `tools` names) and says which are registered.
 Its notifications (`Daemon.notify_waiting`, `notifications`) go to the bus `--bus` names, a test's own with a fake
 notification service (`tests/notify_service.py`); without it, to no bus at all, so that no test's daemon ever reaches
 a desktop's.
@@ -583,7 +582,6 @@ def main(argv):
     parser.add_argument('--keyring', choices=('available', 'locked', 'absent'))
     parser.add_argument('--bus', default='')
     parser.add_argument('--http-token')
-    parser.add_argument('--outside-calls', action='store_true')
     options, rest = parser.parse_known_args(argv)
     if options.run_user:
         from src.engine import attach
@@ -593,9 +591,6 @@ def main(argv):
         daemon.Daemon.exit_asked = lambda self, caller, params: {'exiting': True, 'version': self.version,
                                                                  'working': 0}
     daemon.NOTIFY_BUS = options.bus
-    if options.outside_calls:  # the policy lets outside MCP servers' tools be called, as WP-155 will
-        from src.tools import policy
-        policy.OUTSIDE_CALLS = True
     if options.http_token:
         daemon.HTTP_TOKEN = lambda: options.http_token
     from src.runtime import Runtime

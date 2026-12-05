@@ -138,6 +138,12 @@ and the classes of the request's `yes` are handed to the policy at both checks, 
 `confirm`; the policy puts the always-ask mark before either, so a typed call whose name turns out local is asked
 about (or refused with nobody to ask). A typed call a person answered says `allowedBy: answer`: the answer let it run.
 
+An outside MCP server's tool (`Tool.server_id`) is checked with its own rules, `mcp_tool` ones matched by its
+server and its name there (`_own_name`), and its trust level read now (`Tool.trust`), which the policy puts in the
+place of `approval.*`; its question names the tool and its server in their own words, says it comes from outside
+Tureen, and keeps both in its facts (`serverId`, `server`, `serverTool`), by which "always" and "never" write an
+`mcp_tool` rule.
+
 Words a model reads are English and not translated; the questions and options shown to a person are.
 
 Decided, and not to change here: every call of a reply is checked before any tool starts, so a rule changed while
@@ -191,6 +197,17 @@ SESSION_ANSWERS = ('mcp',)
 # the window, is offered these answers alone (a yes covers the one call and makes no rule), and is asked no limit.
 ANSWERED_BY_CLIENT = ('mcp',)
 CLIENT_OPTIONS = (policy.ALLOW_ONCE, policy.REJECT_ONCE)
+
+
+def _own_name(tool: Tool) -> str:
+    """An outside MCP server's tool's name on its server (`tools.mcp.OutsideTool.real_name`): its rules name it so,
+    beside its server, as a server renamed or a registered name given again cannot move them to another tool."""
+    return getattr(tool, 'real_name', None) or tool.name
+
+
+def _server_name(tool: Tool) -> str:
+    """An outside tool's server's name, as the server list keeps it."""
+    return clean(str(getattr(tool, 'server_name', None) or tool.server_id))
 
 
 def outside_off(tool_context: ToolContext, name: str) -> bool:
@@ -1165,12 +1182,18 @@ class Executor:
         allowed = None
         if risk.host_id is not None and risk.model is not None:
             allowed = self._allowed(context, session, risk.host_id, risk.model)
-        rules = self.rules.matching(context.profile, tool=call.tool.name, host_id=risk.host_id, model=risk.model,
-                                    site=risk.site)
+        server_id = call.tool.server_id
+        if server_id is not None:  # an outside tool: its own rules, by its server and own name, and its trust level
+            rules = self.rules.matching(context.profile, tool=_own_name(call.tool), server_id=server_id)
+            trust = call.tool.trust()
+        else:
+            rules = self.rules.matching(context.profile, tool=call.tool.name, host_id=risk.host_id, model=risk.model,
+                                        site=risk.site)
+            trust = None
         return policy.Call(call.tool, risk, call.arguments, context.kind, context.profile, context.settings,
                            host_id=risk.host_id, model=risk.model, model_allowed=allowed, rules=rules,
                            answers=tuple(answers), tool_calls=made, spent=spent, raised_calls=int(found.raised_calls),
-                           raised_budget=found.raised_budget, can_ask=can_ask, switched_off=call.off,
+                           raised_budget=found.raised_budget, can_ask=can_ask, switched_off=call.off, trust=trust,
                            typed=typed(context, call.written, found.starts.values()),
                            yes=frozenset(context.request.get('yes') or ()))
 
@@ -1228,7 +1251,11 @@ class Executor:
     def _approval(self, context, call: _Call, verdict: policy.Ask) -> dict:
         """The approval interrupt for a call the policy asks about, with the facts a later stretch takes it up by."""
         title = call.tool.title or call.tool.name
-        if verdict.site and verdict.always_ask:
+        server_id = call.tool.server_id
+        if server_id is not None:
+            message = _('Allow {0} of the outside server {1} to run? This tool comes from outside Tureen.').format(
+                title, _server_name(call.tool))
+        elif verdict.site and verdict.always_ask:
             message = _('Allow {0} to reach {1}? This address is on this computer or your local network.').format(
                 title, verdict.site)
         elif verdict.site:
@@ -1245,6 +1272,8 @@ class Executor:
                    for option in offered]
         facts = {'asker': ASKER, 'tool': call.tool.name, 'alwaysAsk': verdict.always_ask, 'site': verdict.site,
                  'hostId': verdict.host_id, 'model': verdict.model}
+        if server_id is not None:  # the server and the tool in the server's own words, cleaned
+            facts.update({'serverId': server_id, 'server': _server_name(call.tool), 'serverTool': _own_name(call.tool)})
         if call.confirmed:
             facts['confirmed'] = True  # asked on the risk its tool confirmed
         return context.interrupt(ev.APPROVAL, message, call.written.call_id, ev.approval_schema(options), options,
@@ -1353,8 +1382,9 @@ class Executor:
     def _remember(self, context, call: _Call, asked: _Asked):
         """Write the rule an answer of "always" or "never" makes: a `site` rule for "always allow this site" and for
         "never" on a call that reaches a site, else a `tool` rule with the call's host and model, as the card showed
-        them. Only for a call that is still the call the card showed (`_same`): a rule is never written for facts
-        nobody was asked about. A "never" replaces an allow rule of the same key; an "always" never replaces a deny
+        them; for an outside MCP server's tool, an `mcp_tool` rule naming its server and its own name there, when it
+        is still that server's tool the card named. Only for a call that is still the call the card showed
+        (`_same`): a rule is never written for facts nobody was asked about. A "never" replaces an allow rule of the same key; an "always" never replaces a deny
         (`RuleDatabase.add(keep_deny=True)`, on the writer, which leaves the deny and logs). A rule that cannot be
         written is logged; the answer still holds for this call."""
         option, facts = asked.option, asked.facts
@@ -1366,8 +1396,16 @@ class Executor:
             return
         effect = 'deny' if option == policy.REJECT_ALWAYS else 'allow'
         tool = facts.get('tool') or call.written.name
-        if option == policy.ALLOW_SITE or (option == policy.REJECT_ALWAYS and facts.get('site')):
-            named: dict = {'kind': 'site', 'tool': tool, 'site': facts.get('site')}
+        assert call.tool is not None
+        server_id = call.tool.server_id
+        if server_id is not None or facts.get('serverId') is not None:
+            if (server_id, _own_name(call.tool)) != (facts.get('serverId'), facts.get('serverTool')):
+                log.info('No rule is written for %s in run %s: the tool is not the outside tool that was asked about',
+                         call.written.name, context.task_id)
+                return
+            named: dict = {'kind': 'mcp_tool', 'tool': _own_name(call.tool), 'server_id': server_id}
+        elif option == policy.ALLOW_SITE or (option == policy.REJECT_ALWAYS and facts.get('site')):
+            named = {'kind': 'site', 'tool': tool, 'site': facts.get('site')}
         else:
             named = {'kind': 'tool', 'tool': tool, 'host_id': facts.get('hostId'), 'model': facts.get('model')}
         profile = 'mcp' if context.profile == 'mcp' else ''

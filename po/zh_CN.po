@@ -1842,6 +1842,11 @@ msgstr "允许 {0} 运行吗？"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
+msgstr "允许外部服务器 {1} 的 {0} 运行吗？此工具来自 Tureen 之外。"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "允许 {0} 使用 {2} 上的 {1} 吗？"
 
@@ -5816,6 +5821,11 @@ msgstr "类别：{0}"
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
 msgstr "地址：{0}"
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "From outside Tureen: the server {0}, its tool {1}"
+msgstr "来自 Tureen 之外：服务器 {0}，其工具 {1}"
 
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Model: {0}"

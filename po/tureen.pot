@@ -1834,6 +1834,11 @@ msgstr ""
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr ""
 
@@ -5812,6 +5817,11 @@ msgstr ""
 
 #: src/cli/approver.py src/widgets/approval_card.py
 msgid "Address: {0}"
+msgstr ""
+
+#: src/cli/approver.py src/widgets/approval_card.py
+#, python-brace-format
+msgid "From outside Tureen: the server {0}, its tool {1}"
 msgstr ""
 
 #: src/cli/approver.py src/widgets/approval_card.py
