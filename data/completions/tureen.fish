@@ -102,6 +102,7 @@ complete -c tureen -n '__tureen_at ""' -a decide -d 'Ask a decision model questi
 complete -c tureen -n '__tureen_at ""' -a history -d 'List, show and export sessions'
 complete -c tureen -n '__tureen_at ""' -a hosts -d 'List and test the hosts'
 complete -c tureen -n '__tureen_at ""' -a image -d 'Make images from a prompt'
+complete -c tureen -n '__tureen_at ""' -a mcp -d 'Serve Tureen’s tools to an MCP client over standard input and output'
 complete -c tureen -n '__tureen_at ""' -a models -d 'List the models a command may use'
 complete -c tureen -n '__tureen_at ""' -a recipe -d 'List, show, run, import and export recipes'
 complete -c tureen -n '__tureen_at ""' -a rules -d 'List the remembered answers to approvals'

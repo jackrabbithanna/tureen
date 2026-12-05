@@ -163,6 +163,8 @@ A run's question is answered by Tureen's window, or by the command that started 
 
 A row opens its session read-only. **Keep in History** moves it into its section's history (not for a single tool call), and **Delete** removes it. A command's run that waits for the window, started with [`--ask-window`](command-line.md#approval), shows its question here on the same large card, and an answer here goes back to the command.
 
+The sessions of programs that use Tureen's tools over MCP are listed here too, **From an MCP client**, and a call of theirs that waits for an answer shows its question on the same card: see [MCP server](mcp-server.md#approval).
+
 The foot says how long the activity is kept, from the setting **Keep activity for (days)** (see [The activity](command-line.md#the-activity)).
 
 ## Session links and desktop actions

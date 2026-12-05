@@ -75,6 +75,7 @@ _tureen() {
         'history:list, show and export sessions'
         'hosts:list and test the hosts'
         'image:make images from a prompt'
+        'mcp:serve Tureen'\''s tools to an MCP client over standard input and output'
         'models:list the models a command may use'
         'recipe:list, show, run, import and export recipes'
         'rules:list the remembered answers to approvals'
@@ -102,6 +103,10 @@ _tureen_run=(
   '(--no-log)--save[keep this in the history]'
   '(--save)--no-log[keep nothing of this]'
 )
+
+_tureen__mcp() {
+  _message 'no arguments: an MCP client starts it'
+}
 
 _tureen__chat() {
   _arguments \
