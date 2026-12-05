@@ -116,6 +116,14 @@ OUTSIDE_MODELS = 'The user allows the models outside clients may use in Tureenâ€
 MAX_TOOL_CALLS = 'limits.max_tool_calls'
 COST_BUDGET = 'limits.cost_budget'
 MAX_TURNS = 'limits.max_turns'
+# The file tool whose failures are counted, path by path (step 7, WP-174, D1): after `EDIT_TRIES` edits of one path in
+# a row in a run whose old_text did not match (`EDIT_NO_MATCH`), the run stops and asks to allow as many again
+# (`edit_limit`); an edit of the path that is made starts the count again. Not a setting.
+EDIT_TOOL = 'edit'
+EDIT_FAILURES = 'edit_failures'
+EDIT_TRIES = 3
+# The code of an `edit` result whose old_text was not found, or found more than once: the failures counted.
+EDIT_NO_MATCH = 'no_match'
 DEFAULTS = {descriptor.key: descriptor for descriptor in DESCRIPTORS}
 
 
@@ -224,11 +232,13 @@ class Refuse:
 @dataclass(frozen=True)
 class Limit:
     """The run has reached a limit: `key`, its `value`, what was granted beyond it in the run (`raised`) and how
-    far this call would be over the two together (`over`). The run stops and asks to allow more."""
+    far this call would be over the two together (`over`). The run stops and asks to allow more. `path` is the file
+    whose edits failed, for `EDIT_FAILURES` alone."""
     key: str
     value: float
     raised: float
     over: float
+    path: Optional[str] = None
 
 
 Verdict = Union[Allow, Ask, Refuse, Limit]
@@ -314,6 +324,16 @@ def turn_limit(settings: dict, profile: str, turns: int, raised: float) -> Optio
     if value is None or turns + 1 <= value + raised:
         return None
     return Limit(MAX_TURNS, value, raised, turns + 1 - (value + raised))
+
+
+def edit_limit(failures: Mapping[str, int], raised: Mapping[str, float]) -> Optional[Limit]:
+    """Whether a run whose `edit` calls failed `failures` times, by the path each named, has reached `EDIT_TRIES`
+    failures of one path with what was granted beyond it for that path (`raised`): the first such path's limit."""
+    for path, count in failures.items():
+        more = raised.get(path, 0)
+        if count >= EDIT_TRIES + more:
+            return Limit(EDIT_FAILURES, EDIT_TRIES, more, count - (EDIT_TRIES + more), path)
+    return None
 
 
 def _ask(call: Call, risk: Risk, every: bool = False, line: Optional[commands.Line] = None) -> Verdict:

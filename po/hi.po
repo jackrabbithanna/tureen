@@ -1958,6 +1958,16 @@ msgstr "{0} को {1} पढ़ने की अनुमति दें? इ�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to change {1}? Its name matches a pattern of files that hold secrets."
+msgstr "{0} को {1} बदलने की अनुमति दें? इसका नाम ऐसी फ़ाइलों के पैटर्न से मेल खाता है जिनमें रहस्य होते हैं।"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The change comes from {0} on {1}; what the file holds is not sent to it."
+msgstr "यह बदलाव {1} पर {0} से आता है; फ़ाइल में जो है वह उसे नहीं भेजा जाता।"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "What it holds will be sent to {0} on {1}."
 msgstr "इसमें जो है वह {1} पर {0} को भेजा जाएगा।"
 
@@ -2009,6 +2019,11 @@ msgstr "यह रन टूल कॉल की अपनी सीमा त�
 #, python-brace-format
 msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
 msgstr "यह रन बारियों की अपनी सीमा तक पहुँच गया है: {0}। {1} और बारियों की अनुमति दें?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Edits of {0} have failed {1} times in this run. Allow {2} more tries?"
+msgstr "इस रन में {0} के संपादन {1} बार विफल हुए हैं। {2} और प्रयासों की अनुमति दें?"
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -2073,6 +2088,32 @@ msgstr "फ़ाइलों में खोजें"
 #: src/tools/os.py
 msgid "Read File"
 msgstr "फ़ाइल पढ़ें"
+
+#: src/tools/os_write.py
+msgid "Write File"
+msgstr "फ़ाइल लिखें"
+
+#: src/tools/os_write.py
+msgid "Edit File"
+msgstr "फ़ाइल संपादित करें"
+
+#: src/tools/os_write.py
+msgid "The text to replace is not in the file as it is now, so the edit would fail."
+msgstr "बदला जाने वाला पाठ फ़ाइल में अभी जैसा है उसमें नहीं है, इसलिए संपादन विफल होगा।"
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It would leave the file much smaller: {0} lines in place of {1}."
+msgstr "फ़ाइल बहुत छोटी हो जाएगी: {1} की जगह {0} पंक्तियाँ।"
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It only deletes lines: {0} removed, none added."
+msgstr "यह केवल पंक्तियाँ हटाता है: {0} हटाई गईं, कोई नहीं जोड़ी गई।"
+
+#: src/tools/os_write.py
+msgid "The file has other names (hard links): they will keep its old content."
+msgstr "फ़ाइल के अन्य नाम (हार्ड लिंक) हैं: उनमें उसकी पुरानी सामग्री बनी रहेगी।"
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
@@ -6065,6 +6106,11 @@ msgid "carry on, the limit of turns raised by {0}"
 msgstr "जारी रखें, बारियों की सीमा {0} बढ़ाकर"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, {0} more tries at the edit"
+msgstr "जारी रखें, संपादन के लिए {0} और प्रयास"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "जारी रखें"
 
@@ -8710,6 +8756,10 @@ msgstr "यह सर्वर हटा दिया गया।"
 #: src/engine/folders.py
 msgid "This folder is no longer granted."
 msgstr "यह फ़ोल्डर अब दिया हुआ नहीं है।"
+
+#: src/engine/changes.py
+msgid "There is no such change."
+msgstr "ऐसा कोई बदलाव नहीं है।"
 
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."

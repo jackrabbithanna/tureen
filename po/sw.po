@@ -1989,6 +1989,16 @@ msgstr "Ruhusu {0} isome {1}? Jina lake linalingana na mtindo wa faili zinazohif
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to change {1}? Its name matches a pattern of files that hold secrets."
+msgstr "Ruhusu {0} ibadilishe {1}? Jina lake linalingana na mtindo wa faili zinazohifadhi siri."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The change comes from {0} on {1}; what the file holds is not sent to it."
+msgstr "Badiliko linatoka kwa {0} kwenye {1}; kilichomo kwenye faili hakitumwi kwake."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "What it holds will be sent to {0} on {1}."
 msgstr "Kilichomo kitatumwa kwa {0} kwenye {1}."
 
@@ -2040,6 +2050,11 @@ msgstr "Uendeshaji huu umefikia kikomo chake cha miito ya zana: {0}. Ruhusu {1} 
 #, python-brace-format
 msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
 msgstr "Uendeshaji huu umefikia kikomo chake cha zamu: {0}. Ruhusu {1} zaidi?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Edits of {0} have failed {1} times in this run. Allow {2} more tries?"
+msgstr "Uhariri wa {0} umeshindwa mara {1} katika uendeshaji huu. Ruhusu majaribio {2} zaidi?"
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -2104,6 +2119,32 @@ msgstr "Tafuta ndani ya faili"
 #: src/tools/os.py
 msgid "Read File"
 msgstr "Soma faili"
+
+#: src/tools/os_write.py
+msgid "Write File"
+msgstr "Andika faili"
+
+#: src/tools/os_write.py
+msgid "Edit File"
+msgstr "Hariri faili"
+
+#: src/tools/os_write.py
+msgid "The text to replace is not in the file as it is now, so the edit would fail."
+msgstr "Maandishi ya kubadilishwa hayamo kwenye faili jinsi lilivyo sasa, kwa hivyo uhariri ungeshindwa."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It would leave the file much smaller: {0} lines in place of {1}."
+msgstr "Faili lingekuwa dogo sana: mistari {0} badala ya {1}."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It only deletes lines: {0} removed, none added."
+msgstr "Linafuta mistari tu: {0} imeondolewa, hakuna iliyoongezwa."
+
+#: src/tools/os_write.py
+msgid "The file has other names (hard links): they will keep its old content."
+msgstr "Faili lina majina mengine (viungo thabiti): yatabaki na maudhui yake ya zamani."
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
@@ -6118,6 +6159,11 @@ msgid "carry on, the limit of turns raised by {0}"
 msgstr "endelea, kikomo cha zamu kikiongezwa kwa {0}"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, {0} more tries at the edit"
+msgstr "endelea, majaribio {0} zaidi ya uhariri"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "endelea"
 
@@ -8768,6 +8814,10 @@ msgstr "Seva hii imeondolewa."
 #: src/engine/folders.py
 msgid "This folder is no longer granted."
 msgstr "Folda hii haijatolewa tena."
+
+#: src/engine/changes.py
+msgid "There is no such change."
+msgstr "Hakuna badiliko kama hilo."
 
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."

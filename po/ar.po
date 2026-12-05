@@ -1960,6 +1960,16 @@ msgstr "هل تسمح لـ{0} بقراءة {1}؟ يطابق اسمه نمطًا 
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to change {1}? Its name matches a pattern of files that hold secrets."
+msgstr "هل تسمح لـ{0} بتغيير {1}؟ يطابق اسمه نمطًا لملفات تحتوي على أسرار."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The change comes from {0} on {1}; what the file holds is not sent to it."
+msgstr "يأتي التغيير من {0} على {1}؛ ولا يُرسَل إليه ما يحتويه الملف."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "What it holds will be sent to {0} on {1}."
 msgstr "سيُرسَل ما يحتويه إلى {0} على {1}."
 
@@ -2011,6 +2021,11 @@ msgstr "بلغ هذا التشغيل حده من استدعاءات الأدوا
 #, python-brace-format
 msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
 msgstr "بلغ هذا التشغيل حده من الأدوار: {0}. هل تسمح بـ {1} أخرى؟"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Edits of {0} have failed {1} times in this run. Allow {2} more tries?"
+msgstr "فشلت تعديلات {0} {1} مرات في هذا التشغيل. هل تسمح بـ {2} محاولات أخرى؟"
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -2075,6 +2090,32 @@ msgstr "البحث في الملفات"
 #: src/tools/os.py
 msgid "Read File"
 msgstr "قراءة ملف"
+
+#: src/tools/os_write.py
+msgid "Write File"
+msgstr "كتابة ملف"
+
+#: src/tools/os_write.py
+msgid "Edit File"
+msgstr "تعديل ملف"
+
+#: src/tools/os_write.py
+msgid "The text to replace is not in the file as it is now, so the edit would fail."
+msgstr "النص المراد استبداله غير موجود في الملف كما هو الآن، لذا سيفشل التعديل."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It would leave the file much smaller: {0} lines in place of {1}."
+msgstr "سيصبح الملف أصغر بكثير: {0} سطرًا بدلًا من {1}."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It only deletes lines: {0} removed, none added."
+msgstr "يحذف أسطرًا فقط: أُزيل {0}، ولم يُضف أي سطر."
+
+#: src/tools/os_write.py
+msgid "The file has other names (hard links): they will keep its old content."
+msgstr "للملف أسماء أخرى (روابط صلبة): ستحتفظ بمحتواه القديم."
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
@@ -6051,6 +6092,11 @@ msgid "carry on, the limit of turns raised by {0}"
 msgstr "المتابعة، مع رفع حد الأدوار بمقدار {0}"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, {0} more tries at the edit"
+msgstr "المتابعة، مع {0} محاولات أخرى للتعديل"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "المتابعة"
 
@@ -8700,6 +8746,10 @@ msgstr "أُزيل هذا الخادم."
 #: src/engine/folders.py
 msgid "This folder is no longer granted."
 msgstr "لم يعد هذا المجلد ممنوحًا."
+
+#: src/engine/changes.py
+msgid "There is no such change."
+msgstr "لا يوجد تغيير كهذا."
 
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."

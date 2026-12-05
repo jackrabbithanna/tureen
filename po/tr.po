@@ -1970,6 +1970,16 @@ msgstr "{0}, {1} öğesini okuyabilsin mi? Adı, sır içeren dosyaların bir ka
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to change {1}? Its name matches a pattern of files that hold secrets."
+msgstr "{0}, {1} öğesini değiştirebilsin mi? Adı, sır içeren dosyaların bir kalıbıyla eşleşiyor."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The change comes from {0} on {1}; what the file holds is not sent to it."
+msgstr "Değişiklik {1} üzerindeki {0} modelinden geliyor; dosyanın içeriği ona gönderilmez."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "What it holds will be sent to {0} on {1}."
 msgstr "İçindekiler {1} üzerindeki {0} modeline gönderilecek."
 
@@ -2021,6 +2031,11 @@ msgstr "Bu çalıştırma araç çağrısı sınırına ulaştı: {0}. {1} tane 
 #, python-brace-format
 msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
 msgstr "Bu çalıştırma tur sınırına ulaştı: {0}. {1} tur daha izin verilsin mi?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Edits of {0} have failed {1} times in this run. Allow {2} more tries?"
+msgstr "{0} düzenlemeleri bu çalıştırmada {1} kez başarısız oldu. {2} deneme daha izin verilsin mi?"
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -2085,6 +2100,32 @@ msgstr "Dosyalarda ara"
 #: src/tools/os.py
 msgid "Read File"
 msgstr "Dosyayı oku"
+
+#: src/tools/os_write.py
+msgid "Write File"
+msgstr "Dosyaya yaz"
+
+#: src/tools/os_write.py
+msgid "Edit File"
+msgstr "Dosyayı düzenle"
+
+#: src/tools/os_write.py
+msgid "The text to replace is not in the file as it is now, so the edit would fail."
+msgstr "Değiştirilecek metin dosyanın şimdiki halinde yok, bu yüzden düzenleme başarısız olur."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It would leave the file much smaller: {0} lines in place of {1}."
+msgstr "Dosya çok küçülür: {1} satır yerine {0} satır."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It only deletes lines: {0} removed, none added."
+msgstr "Yalnızca satır siler: {0} satır kaldırıldı, hiç eklenmedi."
+
+#: src/tools/os_write.py
+msgid "The file has other names (hard links): they will keep its old content."
+msgstr "Dosyanın başka adları (sabit bağlantılar) var: bunlar eski içeriği korur."
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
@@ -6084,6 +6125,11 @@ msgid "carry on, the limit of turns raised by {0}"
 msgstr "devam et, tur sınırı {0} artırılarak"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, {0} more tries at the edit"
+msgstr "devam et, düzenleme için {0} deneme daha"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "devam et"
 
@@ -8729,6 +8775,10 @@ msgstr "Bu sunucu kaldırıldı."
 #: src/engine/folders.py
 msgid "This folder is no longer granted."
 msgstr "Bu klasöre artık izin verilmiyor."
+
+#: src/engine/changes.py
+msgid "There is no such change."
+msgstr "Böyle bir değişiklik yok."
 
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."

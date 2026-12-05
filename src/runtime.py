@@ -19,12 +19,14 @@ from .tool_run import ToolKind
 from .agent.loop import AgentKind
 from .agent.player import RecipeKind
 from .tools import os as os_tools
+from .tools import os_write
 from .tools import tureen as tureen_tools
 from .tools import web as web_tools
 from .engine import records as rec
 from .engine.engine import Engine
 from .engine.lock import FolderInUse, data_lock
 from .engine.run import RunKind
+from .writer import write_guarded
 
 log = logging.getLogger(__name__)
 
@@ -99,7 +101,11 @@ class Runtime:
                                      [*tureen_tools.tureen_tools(self._context), *web_tools.web_tools()])
         # The OS tools (step 7), listed nowhere and offered to no MCP client until the New Agent: a typed call reaches
         # them (`ToolRegistry.listed`).
-        self._context.tools.register(os_tools.SOURCE, os_tools.os_tools())
+        storage = self._context.storage
+        db = storage.db
+        self._context.tools.register(os_tools.SOURCE, [
+            *os_tools.os_tools(),
+            *os_write.write_tools(db.changes, lambda job: write_guarded(storage.writer, job, os_write.KEEP_SECONDS))])
         # And the outside MCP servers' tools the user accepted, from the lists kept: no server is started.
         self._context.outside_tools.register_all()
         kinds = [kind if isinstance(kind, RunKind) else kind(self._context) for kind in self.kinds]

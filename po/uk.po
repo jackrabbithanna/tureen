@@ -1987,6 +1987,16 @@ msgstr "Дозволити {0} прочитати {1}? Його назва ві�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to change {1}? Its name matches a pattern of files that hold secrets."
+msgstr "Дозволити {0} змінити {1}? Його назва відповідає шаблону файлів, що містять секрети."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The change comes from {0} on {1}; what the file holds is not sent to it."
+msgstr "Зміна надходить від {0} на {1}; вміст файлу йому не надсилається."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "What it holds will be sent to {0} on {1}."
 msgstr "Його вміст буде надіслано до {0} на {1}."
 
@@ -2038,6 +2048,11 @@ msgstr "Цей запуск досяг межі викликів інструм�
 #, python-brace-format
 msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
 msgstr "Цей запуск досяг межі ходів: {0}. Дозволити ще {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Edits of {0} have failed {1} times in this run. Allow {2} more tries?"
+msgstr "Редагування {0} не вдалися {1} разів у цьому запуску. Дозволити ще {2} спроб?"
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -2102,6 +2117,32 @@ msgstr "Шукати у файлах"
 #: src/tools/os.py
 msgid "Read File"
 msgstr "Прочитати файл"
+
+#: src/tools/os_write.py
+msgid "Write File"
+msgstr "Записати файл"
+
+#: src/tools/os_write.py
+msgid "Edit File"
+msgstr "Редагувати файл"
+
+#: src/tools/os_write.py
+msgid "The text to replace is not in the file as it is now, so the edit would fail."
+msgstr "Тексту для заміни немає у файлі в теперішньому вигляді, тож редагування не вдалося б."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It would leave the file much smaller: {0} lines in place of {1}."
+msgstr "Файл став би набагато меншим: {0} рядків замість {1}."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It only deletes lines: {0} removed, none added."
+msgstr "Лише видаляє рядки: {0} видалено, жодного не додано."
+
+#: src/tools/os_write.py
+msgid "The file has other names (hard links): they will keep its old content."
+msgstr "Файл має інші імена (жорсткі посилання): вони збережуть його старий вміст."
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
@@ -6121,6 +6162,11 @@ msgid "carry on, the limit of turns raised by {0}"
 msgstr "продовжити, збільшивши обмеження ходів на {0}"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, {0} more tries at the edit"
+msgstr "продовжити, ще {0} спроб редагування"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "продовжити"
 
@@ -8766,6 +8812,10 @@ msgstr "Цей сервер вилучено."
 #: src/engine/folders.py
 msgid "This folder is no longer granted."
 msgstr "Цю теку більше не надано."
+
+#: src/engine/changes.py
+msgid "There is no such change."
+msgstr "Такої зміни немає."
 
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."

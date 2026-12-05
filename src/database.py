@@ -11,6 +11,7 @@ from .agent_folders import AgentFolderDatabase
 from .artifact_store import ArtifactDatabase
 from .collections_store import MIGRATION as COLLECTIONS_MIGRATION
 from .connections import ConnectionProvider
+from .file_changes import FileChangeDatabase, migrate_file_changes
 from .host_store import HostDatabase
 from .knowledge_store import KnowledgeDatabase, MIGRATION as KNOWLEDGE_MIGRATION, MEDIA_MIGRATION
 from .legacy_tables import (DECISION_MIGRATION, IMAGE_MIGRATION, NoticeDatabase, drop_legacy, migrate_model_conversations,
@@ -84,6 +85,8 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     migrate_tool_names,
     # Version 25: the definition the user accepted of each outside tool, beside its fingerprint.
     migrate_accepted_definitions,
+    # Version 26: what the file tools changed, kept with the run so that it can be put back.
+    migrate_file_changes,
 ]
 
 
@@ -117,6 +120,7 @@ class DatabaseManager:
         self.recipes = RecipeDatabase(self.connections)
         self.servers = McpServerDatabase(self.connections, self.settings)
         self.folders = AgentFolderDatabase(self.connections, os.path.dirname(os.path.abspath(db_path)))
+        self.changes = FileChangeDatabase(self.connections, self.artifacts)
         try:
             self._prepare_upgrade()
             self._init_db()

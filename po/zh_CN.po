@@ -1895,6 +1895,16 @@ msgstr "允许 {0} 读取 {1} 吗？其名称与存放机密的文件模式相�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to change {1}? Its name matches a pattern of files that hold secrets."
+msgstr "允许 {0} 更改 {1} 吗？其名称与存放机密的文件模式相匹配。"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The change comes from {0} on {1}; what the file holds is not sent to it."
+msgstr "此更改来自 {1} 上的 {0}；文件内容不会发送给它。"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "What it holds will be sent to {0} on {1}."
 msgstr "其内容将发送到 {1} 上的 {0}。"
 
@@ -1946,6 +1956,11 @@ msgstr "本次运行已达到工具调用上限：{0}。再允许 {1} 次吗？"
 #, python-brace-format
 msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
 msgstr "本次运行已达到轮次上限：{0}。再允许 {1} 轮吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Edits of {0} have failed {1} times in this run. Allow {2} more tries?"
+msgstr "本次运行中对 {0} 的编辑已失败 {1} 次。再允许尝试 {2} 次吗？"
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -2010,6 +2025,32 @@ msgstr "在文件中搜索"
 #: src/tools/os.py
 msgid "Read File"
 msgstr "读取文件"
+
+#: src/tools/os_write.py
+msgid "Write File"
+msgstr "写入文件"
+
+#: src/tools/os_write.py
+msgid "Edit File"
+msgstr "编辑文件"
+
+#: src/tools/os_write.py
+msgid "The text to replace is not in the file as it is now, so the edit would fail."
+msgstr "要替换的文本不在文件当前的内容中，因此编辑会失败。"
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It would leave the file much smaller: {0} lines in place of {1}."
+msgstr "文件会大幅缩小：从 {1} 行变为 {0} 行。"
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It only deletes lines: {0} removed, none added."
+msgstr "只删除行：删除 {0} 行，未添加任何行。"
+
+#: src/tools/os_write.py
+msgid "The file has other names (hard links): they will keep its old content."
+msgstr "该文件还有其他名称（硬链接）：它们会保留旧内容。"
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
@@ -5942,6 +5983,11 @@ msgid "carry on, the limit of turns raised by {0}"
 msgstr "继续，轮次上限提高 {0}"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, {0} more tries at the edit"
+msgstr "继续，再尝试编辑 {0} 次"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "继续"
 
@@ -8558,6 +8604,10 @@ msgstr "此服务器已被移除。"
 #: src/engine/folders.py
 msgid "This folder is no longer granted."
 msgstr "此文件夹已不再被授予。"
+
+#: src/engine/changes.py
+msgid "There is no such change."
+msgstr "没有这样的更改。"
 
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."

@@ -98,6 +98,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'accept_server_tools', 'set_server_tool', 'server_log',
             # On the folders granted to the agent.
             'list_folders', 'add_folder', 'update_folder', 'remove_folder',
+            # On what the file tools changed.
+            'list_changes', 'revert_changes',
             # On Tureen's tools.
             'list_tools',
             # On the knowledge library.
@@ -128,6 +130,7 @@ NOT_MIRRORED = {
     'recipe_store': 'A view never opens the store.',
     'server_store': 'A view never opens the store.',
     'folder_store': 'A view never opens the store.',
+    'change_store': 'A view never opens the store.',
     'max_running': "The daemon's pool of workers.",
     'round_trip': 'A test mode of the in-process engine; over the socket every message is JSON.',
     'context': "The application's services the daemon made its engine with.",
@@ -452,6 +455,14 @@ class EngineClient:
 
     def remove_folder(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('folders/remove', params, timeout)
+
+    # On what the file tools changed (`engine.changes`).
+
+    def list_changes(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('changes/list', params, timeout)
+
+    def revert_changes(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('changes/revert', params, timeout)
 
     # On Tureen's tools (`engine.tools`).
 

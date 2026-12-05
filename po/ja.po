@@ -1900,6 +1900,16 @@ msgstr "{0} が {1} を読み取ることを許可しますか？この名前は
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to change {1}? Its name matches a pattern of files that hold secrets."
+msgstr "{0} が {1} を変更することを許可しますか？この名前は秘密を含むファイルのパターンに一致します。"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The change comes from {0} on {1}; what the file holds is not sent to it."
+msgstr "この変更は {1} の {0} から来ています。ファイルの内容はそこへ送信されません。"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "What it holds will be sent to {0} on {1}."
 msgstr "内容は {1} の {0} に送信されます。"
 
@@ -1951,6 +1961,11 @@ msgstr "この実行はツール呼び出しの上限に達しました: {0}。�
 #, python-brace-format
 msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
 msgstr "この実行はターンの上限に達しました: {0}。あと {1} ターン許可しますか？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Edits of {0} have failed {1} times in this run. Allow {2} more tries?"
+msgstr "この実行で {0} の編集が {1} 回失敗しました。あと {2} 回の試行を許可しますか？"
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -2015,6 +2030,32 @@ msgstr "ファイル内を検索"
 #: src/tools/os.py
 msgid "Read File"
 msgstr "ファイルを読む"
+
+#: src/tools/os_write.py
+msgid "Write File"
+msgstr "ファイルを書く"
+
+#: src/tools/os_write.py
+msgid "Edit File"
+msgstr "ファイルを編集"
+
+#: src/tools/os_write.py
+msgid "The text to replace is not in the file as it is now, so the edit would fail."
+msgstr "置き換えるテキストが現在のファイルにないため、編集は失敗します。"
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It would leave the file much smaller: {0} lines in place of {1}."
+msgstr "ファイルが大幅に小さくなります: {1} 行が {0} 行になります。"
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It only deletes lines: {0} removed, none added."
+msgstr "行を削除するだけです: {0} 行を削除し、追加はありません。"
+
+#: src/tools/os_write.py
+msgid "The file has other names (hard links): they will keep its old content."
+msgstr "このファイルには別の名前 (ハードリンク) があり、そちらには古い内容が残ります。"
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
@@ -5949,6 +5990,11 @@ msgid "carry on, the limit of turns raised by {0}"
 msgstr "続行 (ターンの上限を {0} 引き上げる)"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, {0} more tries at the edit"
+msgstr "続行 (編集をあと {0} 回試す)"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "続行"
 
@@ -8572,6 +8618,10 @@ msgstr "このサーバーは削除されました。"
 #: src/engine/folders.py
 msgid "This folder is no longer granted."
 msgstr "このフォルダーはもう許可されていません。"
+
+#: src/engine/changes.py
+msgid "There is no such change."
+msgstr "そのような変更はありません。"
 
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."

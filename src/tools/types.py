@@ -101,6 +101,7 @@ class ToolResult:
     cost: Optional[float] = None  # where the host reports it
     elapsed_seconds: float = 0.0
     error: Optional[str] = None  # words a model can read; is_error in MCP
+    code: Optional[str] = None  # with `error`, a short code for what failed, kept in the result's metadata as `code`
     usage: Optional[dict] = None  # the tokens a model the tool asked used: one `events.token_usage` entry
 
 
@@ -117,6 +118,15 @@ class RoleUnbound(ToolError):
     def __init__(self, words: str, role: str, kind: str):
         super().__init__(words)
         self.role, self.kind = role, kind
+
+
+@dataclass(frozen=True)
+class Preview:
+    """What a question about a call shows beyond the call's facts (`Tool.preview`): `facts` added to the question's
+    metadata as they are (a file tool's change under `change`), and `words`, sentences put after its message, shown to
+    a person and so translated."""
+    facts: dict
+    words: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -161,7 +171,10 @@ class ToolContext:
 
     `folders` are the run's folders (`paths.Folders`): its working folder, the granted folders it may reach with their
     trust levels, and Tureen's own folders; `folders.where(path)` says where a path lies. The executor fills it from
-    the run's request (`folder`, `allowedFolders`) and the granted folders (`agent_folders`)."""
+    the run's request (`folder`, `allowedFolders`) and the granted folders (`agent_folders`).
+
+    `call_id`, given to `run` alone, is the call's id in the run's log: what a file tool keeps a change under
+    (`file_changes`)."""
     profile: Optional[str] = None
     session_id: Optional[str] = None
     run_id: Optional[str] = None
@@ -176,6 +189,7 @@ class ToolContext:
     shared: Optional[dict] = None  # what the confirms of one reply's calls share
     progress: Optional[Callable[[dict], None]] = None  # how far the call has come, handed to `run`
     folders: Optional[Folders] = None  # the run's working folder and the folders it may reach
+    call_id: Optional[str] = None  # the call's id in the log, handed to `run`
 
 
 class Tool:
@@ -211,6 +225,13 @@ class Tool:
         stands. It may block, bounded (a few seconds), and has no cancel: the executor waits for it no longer than
         the run's stop. ToolError, in words a model reads, ends the call. By default the risk as it was."""
         return risk
+
+    def preview(self, args: dict, ctx: ToolContext, risk: Risk) -> Optional[Preview]:
+        """What a question about this call shows beyond its facts, as the question is put (`Preview`): a file tool's
+        change, its diff and warnings (`tools.os_write`). Called by the executor only for a call it asks about, on the
+        kind's thread; it may read files, never the network, and is quick. What it raises is logged, and the question
+        goes without it. None by default."""
+        return None
 
     def trust(self) -> Optional[str]:
         """An outside MCP server's tool's trust level as it stands now (`policy.TRUST`), which the policy reads in the

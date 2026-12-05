@@ -2003,6 +2003,16 @@ msgstr "Να επιτραπεί στο {0} να διαβάσει το {1}; Το 
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to change {1}? Its name matches a pattern of files that hold secrets."
+msgstr "Να επιτραπεί στο {0} να αλλάξει το {1}; Το όνομά του ταιριάζει με μοτίβο αρχείων που περιέχουν μυστικά."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The change comes from {0} on {1}; what the file holds is not sent to it."
+msgstr "Η αλλαγή προέρχεται από το {0} στο {1}· ό,τι περιέχει το αρχείο δεν του στέλνεται."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "What it holds will be sent to {0} on {1}."
 msgstr "Ό,τι περιέχει θα σταλεί στο {0} στο {1}."
 
@@ -2054,6 +2064,11 @@ msgstr "Αυτή η εκτέλεση έφτασε το όριο κλήσεων �
 #, python-brace-format
 msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
 msgstr "Αυτή η εκτέλεση έφτασε το όριο γύρων: {0}. Να επιτραπούν άλλοι {1};"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Edits of {0} have failed {1} times in this run. Allow {2} more tries?"
+msgstr "Οι επεξεργασίες του {0} απέτυχαν {1} φορές σε αυτή την εκτέλεση. Να επιτραπούν άλλες {2} προσπάθειες;"
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -2118,6 +2133,32 @@ msgstr "Αναζήτηση σε αρχεία"
 #: src/tools/os.py
 msgid "Read File"
 msgstr "Ανάγνωση αρχείου"
+
+#: src/tools/os_write.py
+msgid "Write File"
+msgstr "Εγγραφή αρχείου"
+
+#: src/tools/os_write.py
+msgid "Edit File"
+msgstr "Επεξεργασία αρχείου"
+
+#: src/tools/os_write.py
+msgid "The text to replace is not in the file as it is now, so the edit would fail."
+msgstr "Το κείμενο προς αντικατάσταση δεν υπάρχει στο αρχείο όπως είναι τώρα, οπότε η επεξεργασία θα αποτύγχανε."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It would leave the file much smaller: {0} lines in place of {1}."
+msgstr "Το αρχείο θα γινόταν πολύ μικρότερο: {0} γραμμές αντί για {1}."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It only deletes lines: {0} removed, none added."
+msgstr "Μόνο διαγράφει γραμμές: {0} αφαιρέθηκαν, καμία δεν προστέθηκε."
+
+#: src/tools/os_write.py
+msgid "The file has other names (hard links): they will keep its old content."
+msgstr "Το αρχείο έχει κι άλλα ονόματα (σκληρούς συνδέσμους): θα κρατήσουν το παλιό του περιεχόμενο."
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
@@ -6145,6 +6186,11 @@ msgid "carry on, the limit of turns raised by {0}"
 msgstr "συνέχεια, με το όριο γύρων αυξημένο κατά {0}"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, {0} more tries at the edit"
+msgstr "συνέχεια, με άλλες {0} προσπάθειες για την επεξεργασία"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "συνέχεια"
 
@@ -8805,6 +8851,10 @@ msgstr "Αυτός ο διακομιστής αφαιρέθηκε."
 #: src/engine/folders.py
 msgid "This folder is no longer granted."
 msgstr "Αυτός ο φάκελος δεν είναι πλέον παραχωρημένος."
+
+#: src/engine/changes.py
+msgid "There is no such change."
+msgstr "Δεν υπάρχει τέτοια αλλαγή."
 
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."

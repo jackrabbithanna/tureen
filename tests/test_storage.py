@@ -58,7 +58,7 @@ class StorageTests(unittest.TestCase):
         db = DatabaseManager(path)
         self.addCleanup(db.close)
         with db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 25)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 26)
         with sqlite3.connect(db.backup_path) as backup:
             self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 3)
             self.assertEqual(backup.execute('SELECT role, content FROM messages').fetchall(), [('assistant', 'saved')])

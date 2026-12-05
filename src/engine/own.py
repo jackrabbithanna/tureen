@@ -4,8 +4,8 @@ the records they share.
 
 Every record is plain JSON in lowerCamelCase: ids as text, times as RFC 3339 in UTC, a list's place as an opaque
 `cursor` (`nextCursor` absent at the end). Bytes cross as base64 in pieces (`artifacts/read`, `artifacts/write`),
-so that no line nears the socket's limits; no call takes or gives a file path but the granted folders' (`folders/*`),
-each a folder's path as the daemon sees it.
+so that no line nears the socket's limits; no call takes or gives a file path but the granted folders' (`folders/*`)
+and the file changes' (`changes/*`), each a path as the daemon sees it.
 """
 import base64
 import binascii
@@ -20,6 +20,7 @@ from jsonschema.exceptions import best_match
 
 from ..agent import recipe as recipe_forms
 from ..agent.presets import PRESETS as AGENT_PRESETS
+from ..file_changes import REASONS as CHANGE_REASONS
 from ..history import ACTIVITY_KINDS, CATEGORIES, DRAFT_MODES, LISTED
 from ..knowledge import PRESETS
 from ..providers import Capabilities
@@ -588,6 +589,22 @@ DEFS.update({
     'folders/remove#result': _object({'removed': FLAG}),
 })
 
+# What the file tools changed (`engine.changes`): a change as a record shows it, with what its file holds now, and
+# what putting back did. `id` names one change; `runId` all of a run's; `contextId` a session's.
+CHANGE_NAMED = _object({'id': ID, 'path': FOLDER_PATH})
+DEFS.update({
+    'FileChange': _object({'id': ID, 'runId': ID, 'toolCallId': NULL_TEXT, 'path': FOLDER_PATH, 'at': TIME,
+                           'created': FLAG, 'reverted': FLAG, 'canRevert': FLAG, 'changedSince': FLAG}),
+    'changes/list#params': {'oneOf': [_object({'runId': ID}), _object({'contextId': ID})]},
+    'changes/list#result': _object({'changes': {'type': 'array', 'items': _ref('FileChange')}}),
+    'changes/revert#params': {'oneOf': [_object({'id': ID}, {'force': FLAG}), _object({'runId': ID}, {'force': FLAG})]},
+    'changes/revert#result': _object({
+        'reverted': {'type': 'array', 'items': ID},
+        'changedSince': {'type': 'array', 'items': CHANGE_NAMED},
+        'refused': {'type': 'array', 'items': _object({'id': ID, 'path': FOLDER_PATH,
+                                                       'reason': {'enum': list(CHANGE_REASONS)}})}}),
+})
+
 # Tureen's tools (`engine.tools`), in MCP's shape: what a `tool` run may call. A tool's risk class is not here. With
 # `contextId`, an agent session's tools switched on (its settings', else its preset's); a session of another kind has
 # every tool.
@@ -686,6 +703,7 @@ CALLS = {
     'servers/accept': 'accept_server_tools', 'servers/setTool': 'set_server_tool', 'servers/log': 'server_log',
     'folders/list': 'list_folders', 'folders/add': 'add_folder', 'folders/update': 'update_folder',
     'folders/remove': 'remove_folder',
+    'changes/list': 'list_changes', 'changes/revert': 'revert_changes',
     'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'storage/retry': 'retry_storage'}
 # The calls that carry a key or a secret value inwards: a refusal of their params never quotes what was sent.
 SECRET = {'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test'}
@@ -861,6 +879,7 @@ class Part:
     recipe_store: Any
     server_store: Any
     folder_store: Any
+    change_store: Any
     artifact_store: Any
     host_store: Any
     connections: Any

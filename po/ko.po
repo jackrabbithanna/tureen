@@ -1899,6 +1899,16 @@ msgstr "{0}이(가) {1}을(를) 읽도록 허용할까요? 이름이 비밀을 �
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to change {1}? Its name matches a pattern of files that hold secrets."
+msgstr "{0}이(가) {1}을(를) 변경하도록 허용할까요? 이름이 비밀을 담은 파일의 패턴과 일치합니다."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The change comes from {0} on {1}; what the file holds is not sent to it."
+msgstr "이 변경은 {1}의 {0}에서 옵니다. 파일에 담긴 내용은 그쪽으로 보내지지 않습니다."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "What it holds will be sent to {0} on {1}."
 msgstr "담긴 내용은 {1}의 {0}(으)로 보내집니다."
 
@@ -1950,6 +1960,11 @@ msgstr "이 실행이 도구 호출 한도에 도달했습니다: {0}. {1}회 �
 #, python-brace-format
 msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
 msgstr "이 실행이 턴 한도에 도달했습니다: {0}. {1}턴 더 허용할까요?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Edits of {0} have failed {1} times in this run. Allow {2} more tries?"
+msgstr "이 실행에서 {0} 편집이 {1}번 실패했습니다. {2}번 더 시도를 허용할까요?"
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -2014,6 +2029,32 @@ msgstr "파일 내용 검색"
 #: src/tools/os.py
 msgid "Read File"
 msgstr "파일 읽기"
+
+#: src/tools/os_write.py
+msgid "Write File"
+msgstr "파일 쓰기"
+
+#: src/tools/os_write.py
+msgid "Edit File"
+msgstr "파일 편집"
+
+#: src/tools/os_write.py
+msgid "The text to replace is not in the file as it is now, so the edit would fail."
+msgstr "바꿀 텍스트가 지금의 파일에 없으므로 편집이 실패합니다."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It would leave the file much smaller: {0} lines in place of {1}."
+msgstr "파일이 크게 줄어듭니다: {1}줄 대신 {0}줄."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It only deletes lines: {0} removed, none added."
+msgstr "줄을 삭제하기만 합니다: {0}줄 삭제, 추가 없음."
+
+#: src/tools/os_write.py
+msgid "The file has other names (hard links): they will keep its old content."
+msgstr "이 파일에는 다른 이름(하드 링크)이 있으며, 그 이름들은 이전 내용을 유지합니다."
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
@@ -5950,6 +5991,11 @@ msgid "carry on, the limit of turns raised by {0}"
 msgstr "계속, 턴 한도를 {0} 늘림"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, {0} more tries at the edit"
+msgstr "계속, 편집을 {0}번 더 시도"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "계속"
 
@@ -8573,6 +8619,10 @@ msgstr "이 서버는 제거되었습니다."
 #: src/engine/folders.py
 msgid "This folder is no longer granted."
 msgstr "이 폴더는 더 이상 허용되지 않습니다."
+
+#: src/engine/changes.py
+msgid "There is no such change."
+msgstr "그런 변경이 없습니다."
 
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."

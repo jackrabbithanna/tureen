@@ -1997,6 +1997,16 @@ msgstr "Consentire a {0} di leggere {1}? Il suo nome corrisponde a un modello di
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to change {1}? Its name matches a pattern of files that hold secrets."
+msgstr "Consentire a {0} di modificare {1}? Il suo nome corrisponde a un modello di file che contengono segreti."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The change comes from {0} on {1}; what the file holds is not sent to it."
+msgstr "La modifica viene da {0} su {1}; ciò che il file contiene non gli viene inviato."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "What it holds will be sent to {0} on {1}."
 msgstr "Ciò che contiene sarà inviato a {0} su {1}."
 
@@ -2048,6 +2058,11 @@ msgstr "Questa esecuzione ha raggiunto il limite di chiamate a strumenti: {0}. C
 #, python-brace-format
 msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
 msgstr "Questa esecuzione ha raggiunto il limite di turni: {0}. Consentirne altri {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Edits of {0} have failed {1} times in this run. Allow {2} more tries?"
+msgstr "Le modifiche di {0} sono fallite {1} volte in questa esecuzione. Consentire altri {2} tentativi?"
 
 #: src/tools/executor.py
 #, python-brace-format
@@ -2112,6 +2127,32 @@ msgstr "Cerca nei file"
 #: src/tools/os.py
 msgid "Read File"
 msgstr "Leggi file"
+
+#: src/tools/os_write.py
+msgid "Write File"
+msgstr "Scrivi file"
+
+#: src/tools/os_write.py
+msgid "Edit File"
+msgstr "Modifica file"
+
+#: src/tools/os_write.py
+msgid "The text to replace is not in the file as it is now, so the edit would fail."
+msgstr "Il testo da sostituire non è nel file così com’è ora, quindi la modifica non riuscirebbe."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It would leave the file much smaller: {0} lines in place of {1}."
+msgstr "Il file diventerebbe molto più piccolo: {0} righe invece di {1}."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It only deletes lines: {0} removed, none added."
+msgstr "Elimina soltanto righe: {0} rimosse, nessuna aggiunta."
+
+#: src/tools/os_write.py
+msgid "The file has other names (hard links): they will keep its old content."
+msgstr "Il file ha altri nomi (collegamenti fisici): manterranno il vecchio contenuto."
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
@@ -6127,6 +6168,11 @@ msgid "carry on, the limit of turns raised by {0}"
 msgstr "continua, con il limite di turni aumentato di {0}"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, {0} more tries at the edit"
+msgstr "continua, con altri {0} tentativi per la modifica"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "continua"
 
@@ -8776,6 +8822,10 @@ msgstr "Questo server è stato rimosso."
 #: src/engine/folders.py
 msgid "This folder is no longer granted."
 msgstr "Questa cartella non è più concessa."
+
+#: src/engine/changes.py
+msgid "There is no such change."
+msgstr "Questa modifica non esiste."
 
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."

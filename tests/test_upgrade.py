@@ -183,9 +183,9 @@ class ReleaseUpgradeTests(UpgradeCase):
         self.assertGreater(size, 9 * 1024 * 1024)
         self.assertEqual(free, 0)
         db = self.open()
-        self.assertEqual(self.version(self.path), 25)
+        self.assertEqual(self.version(self.path), 26)
         # The backup holds the database as it was, old sessions and all.
-        self.assertIn('.pre-v25-', db.backup_path)
+        self.assertIn('.pre-v26-', db.backup_path)
         self.assertEqual(db.upgraded_from, 16)
         self.assertTrue(db.removed_old_sessions)
         # The warning is owed, naming the backup, until the user has read it.
@@ -255,7 +255,7 @@ class ReleaseUpgradeTests(UpgradeCase):
         before = self.read(self.path, kept)
         with patch.object(DatabaseManager, '_vacuum', side_effect=sqlite3.OperationalError('database or disk is full')):
             db = self.open()
-        self.assertEqual(self.version(self.path), 25)
+        self.assertEqual(self.version(self.path), 26)
         self.assertTrue(db.removed_old_sessions)
         self.assertTrue((self.folder / 'artifacts').is_dir())
         with db._get_conn() as conn:
@@ -289,22 +289,22 @@ class ReleaseUpgradeTests(UpgradeCase):
             self.assertEqual({name: conn.execute(f'SELECT count(*) FROM {name}').fetchone()[0] for name in OLD_TABLES}, rows)
         self.assertEqual(rows['chats'], 6)
         db = self.open()
-        self.assertEqual(self.version(self.path), 25)
+        self.assertEqual(self.version(self.path), 26)
         self.assertTrue(db.removed_old_sessions)
         self.assertEqual(db.notices.owed(), {'backup_path': db.backup_path})
 
     def test_a_database_from_a_newer_version_is_refused_and_left_alone(self):
         version_0_21_0(self.path)
         with sqlite3.connect(self.path) as conn:
-            conn.execute('PRAGMA user_version=26')
+            conn.execute('PRAGMA user_version=27')
         with self.assertRaisesRegex(DatabaseUpgradeError, 'newer'):
             DatabaseManager(str(self.path))
-        self.assertEqual(self.version(self.path), 26)
+        self.assertEqual(self.version(self.path), 27)
         self.assertEqual(list(self.folder.glob('*.bak')), [])
 
     def test_a_new_database_has_none_of_the_old_tables(self):
         db = self.open()
-        self.assertEqual(self.version(self.path), 25)
+        self.assertEqual(self.version(self.path), 26)
         self.assertEqual((db.backup_path, db.upgraded_from, db.removed_old_sessions), (None, 0, False))
         self.assertIsNone(db.notices.owed())
         with db._get_conn() as conn:
@@ -316,6 +316,33 @@ class ReleaseUpgradeTests(UpgradeCase):
             conn.execute('DROP TABLE removed_sessions_notice')
             conn.commit()
         self.assertIsNone(self.open().notices.owed())
+
+
+class FileChangesUpgradeTests(UpgradeCase):
+    """Version 26 (WP-174) keeps what the file tools changed: a database of version 25 gains the empty table, and its
+    runs keep their rows."""
+
+    def test_a_version_25_database_gains_the_file_changes_and_keeps_its_runs(self):
+        with contextlib.closing(database_at(self.path, 25)) as older:
+            with older._get_conn() as conn:
+                conn.execute("INSERT INTO sessions(id, kind, title, created_at, updated_at) "
+                             "VALUES ('s', 'agent', 'T', 1, 1)")
+                conn.execute("INSERT INTO runs(id, session_id, ordinal, kind, state, request, created_at, updated_at) "
+                             "VALUES ('r', 's', 1, 'agent', 'completed', '{}', 1, 1)")
+                self.assertIsNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='file_changes'").fetchone())
+                conn.commit()
+        self.assertEqual(self.version(self.path), 25)
+        db = self.open()
+        self.assertEqual((self.version(self.path), db.upgraded_from), (26, 25))
+        self.assertIn('.pre-v26-', db.backup_path)
+        self.assertEqual(db.changes.changes(run_id='r'), [])
+        change = db.changes.add('r', 'c1', '/made/by/test', db.changes.keep_file(b'before'), 0o644, 'a' * 64)
+        self.assertEqual(db.changes.before(db.changes.get(change)), b'before')
+        with db._get_conn() as conn:
+            self.assertEqual(conn.execute("SELECT count(*) FROM runs WHERE id='r'").fetchone()[0], 1)
+            conn.execute("DELETE FROM sessions WHERE id='s'")
+            conn.commit()
+        self.assertIsNone(db.changes.get(change))
 
 
 class DevelopmentUpgradeTests(UpgradeCase):
@@ -371,7 +398,7 @@ class DevelopmentUpgradeTests(UpgradeCase):
         files = sorted(str(path.relative_to(self.folder)) for path in (self.folder / 'artifacts').rglob('*') if path.is_file())
         self.assertEqual(len(files), 2)
         db = self.open()
-        self.assertIn('.pre-v25-', db.backup_path)
+        self.assertIn('.pre-v26-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 18)
         self.assertEqual((db.upgraded_from, db.removed_old_sessions), (18, True))
         self.assertEqual(db.notices.owed(), {'backup_path': db.backup_path})

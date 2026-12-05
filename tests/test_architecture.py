@@ -22,14 +22,14 @@ HEADLESS = ['agent/__init__.py', 'agent/context.py', 'agent/loop.py', 'agent/pla
             'engine/__init__.py', 'engine/attach.py', 'engine/calls.py', 'engine/client.py', 'engine/connection.py', 'engine/engine.py', 'engine/errors.py',
             'engine/artifacts.py', 'engine/drafts.py', 'engine/events.py', 'engine/feed.py', 'engine/lock.py', 'engine/own.py',
             'engine/ordering.py', 'engine/peer.py', 'engine/sessions.py', 'engine/hosts.py', 'engine/models.py', 'engine/names.py',
-            'engine/jobs.py', 'engine/notices.py', 'engine/settings.py', 'engine/rules.py', 'engine/recipes.py', 'engine/roles.py', 'engine/servers.py', 'engine/folders.py', 'engine/tools.py', 'engine/library.py', 'engine/imports.py',
+            'engine/jobs.py', 'engine/notices.py', 'engine/settings.py', 'engine/rules.py', 'engine/recipes.py', 'engine/roles.py', 'engine/servers.py', 'engine/folders.py', 'engine/changes.py', 'engine/tools.py', 'engine/library.py', 'engine/imports.py',
             'engine/upkeep.py', 'mcp/__init__.py', 'mcp/client.py', 'mcp/client_http.py', 'mcp/http.py', 'mcp/http_token.py', 'mcp/jsonrpc.py', 'mcp/server.py', 'knowledge_service.py', 'lanes.py', 'settings_registry.py', 'rule_words.py', 'allowed_entries.py', 'window_context.py',
             'directory.py', 'keys.py', 'image_files.py',
             'engine/reaper.py', 'engine/reader.py',
             'engine/records.py', 'engine/run.py', 'engine/schema/__init__.py', 'engine/server.py', 'engine/wire.py',
-            'tool_run.py', 'tools/__init__.py', 'tools/commands.py', 'tools/contain.py', 'tools/executor.py', 'tools/finding.py', 'tools/handles.py', 'tools/mcp.py', 'tools/os.py', 'tools/paths.py', 'tools/policy.py', 'tools/questions.py', 'tools/registry.py', 'tools/starting.py', 'tools/target.py', 'tools/tureen.py', 'tools/types.py', 'tools/web.py',
+            'tool_run.py', 'tools/__init__.py', 'tools/commands.py', 'tools/contain.py', 'tools/executor.py', 'tools/finding.py', 'tools/handles.py', 'tools/files.py', 'tools/mcp.py', 'tools/os.py', 'tools/os_write.py', 'tools/paths.py', 'tools/policy.py', 'tools/questions.py', 'tools/registry.py', 'tools/starting.py', 'tools/target.py', 'tools/tureen.py', 'tools/types.py', 'tools/web.py',
             'drafts.py', 'export.py', 'history.py', 'run_words.py', 'image_convert.py', 'knowledge.py', 'notifications.py', 'session_links.py', 'knowledge_store.py', 'library_repository.py',
-            'model_conversation.py', 'model_summary.py', 'records.py', 'recipe_store.py', 'mcp_servers.py', 'agent_folders.py', 'mcp_import.py', 'flatpak.py', 'rule_store.py', 'run_derived.py', 'runtime.py', 'run_store.py',
+            'model_conversation.py', 'model_summary.py', 'records.py', 'recipe_store.py', 'mcp_servers.py', 'agent_folders.py', 'file_changes.py', 'mcp_import.py', 'flatpak.py', 'rule_store.py', 'run_derived.py', 'runtime.py', 'run_store.py',
             'sending.py', 'services.py', 'settings_descriptors.py', 'settings_policy.py', 'settings_store.py', 'storage.py', 'store_common.py', 'structured.py', 'tool_calling.py',
             'vectors.py', 'web_import.py', 'web_store.py', 'window_state.py', 'writer.py',
             'providers/__init__.py', 'providers/base.py', 'providers/imaging.py', 'providers/inference_manager.py',
@@ -222,8 +222,8 @@ class ArchitectureTests(unittest.TestCase):
         from src.database import DatabaseManager
         self.assertEqual(DatabaseManager.__bases__, (object,))
         for name in ('database.py', 'host_store.py', 'knowledge_store.py', 'collections_store.py',
-                     'web_store.py', 'run_store.py', 'artifact_store.py', 'settings_store.py', 'rule_store.py', 'recipe_store.py', 'mcp_servers.py', 'agent_folders.py', 'legacy_tables.py',
-                     'history.py'):
+                     'web_store.py', 'run_store.py', 'artifact_store.py', 'settings_store.py', 'rule_store.py', 'recipe_store.py', 'mcp_servers.py', 'agent_folders.py', 'file_changes.py',
+                     'legacy_tables.py', 'history.py'):
             with self.subTest(module=name):
                 # Connections come from the shared provider, never from a repository.
                 self.assertNotIn('sqlite3.connect(', (ROOT / 'src' / name).read_text().replace(

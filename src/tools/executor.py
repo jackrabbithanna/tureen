@@ -37,10 +37,12 @@ How a reply's calls are settled, each step read from the run's log and from noth
    at once: each call waiting on it gets a refusal saying so, and `round.limit` is set. So it is when
    `limits.max_tool_calls` is 0, which allows no tool call: nothing is asked.
 3. The calls that need no answer run (up to `limits.parallel_tool_calls` at once, each on a thread of its own with its
-   own cancel, which a stop of the run sets off) and TOOL_CALL_RESULT is written for each in the order of the calls,
-   skipping the ones that wait. So the log holds a reply's results in call order, except that an asked call's result
-   comes in a later stretch. The interrupts are made then, once the tools have run, so a question's `expiresAt`
-   counts from when it is put: one for each call asked about, and the limit's last.
+   own cancel, which a stop of the run sets off; a call that names a file an earlier call of the reply writes, or
+   writes one an earlier call names, starts only once that call has ended, so they run in their order) and
+   TOOL_CALL_RESULT is written for each in the order of the calls, skipping the ones that wait. So the log holds a
+   reply's results in call order, except that an asked call's result comes in a later stretch. The interrupts are
+   made then, once the tools have run, so a question's `expiresAt` counts from when it is put: one for each call
+   asked about, and the limit's last.
 4. `resume`, in the next stretch, reads the answers (`context.asked()` and `context.resume`) and takes up only the
    calls its own interrupts named: an approval interrupt with the kept facts names its call by `toolCallId`, the
    limit's names its calls in `calls`. Calls a stretch left to the user (`Pending`) and interrupts a kind made itself
@@ -148,7 +150,13 @@ through its wrappers (`commands.unwrapped`, `policy.Call.command_denies`); "alwa
 a `command` rule for the prefix shown. Every question keeps the tool's `source` (`ToolSet.source`), by which an
 answer covers later calls; an answer kept before that takes the source its tool has now, and covers nothing when its
 tool is gone. A read's question (WP-173) names the model whose call it is and its host (`caller`), where what is read
-goes; one asked every time inside the folders (`Risk.ask_every`) says the name matches a secret pattern.
+goes; one asked every time inside the folders (`Risk.ask_every`) says the name matches a secret pattern. A write's
+question (WP-174) carries what its tool previews of the change (`Tool.preview`): its facts under `change` (the diff and
+its warnings) and its warnings' words after the message. `edit` calls whose old_text did not match are counted by the
+path each named, an edit of it that was made starting the count again: at `policy.EDIT_TRIES` in a row, the run's next
+request is held by a `tureen:limit` question (`request_limit`, the limit `edit_failures` with its `path`), raised as
+the others are, for that path. A write of a secret file is asked about every time as a read of one is, in words that
+name the model whose change it is; none of the file's lines are in its question.
 
 An outside MCP server's tool (`Tool.server_id`) is checked with its own rules, `mcp_tool` ones matched by its
 server and its name there (`_own_name`), and its trust level read now (`Tool.trust`), which the policy puts in the
@@ -203,8 +211,8 @@ from ..model_summary import amount as _amount
 from ..settings_registry import MCP_TOOLS
 from . import commands, handles, paths, policy, questions
 from .registry import OS, ToolSet
-from .types import (ARTIFACT_KINDS, READ, RISKS, WRITE, Caller, Risk, RoleUnbound, Tool, ToolContext, ToolError,
-                    ToolResult, as_risk)
+from .types import (ARTIFACT_KINDS, READ, RISKS, WRITE, Caller, Preview, Risk, RoleUnbound, Tool, ToolContext,
+                    ToolError, ToolResult, as_risk)
 
 log = logging.getLogger(__name__)
 
@@ -461,6 +469,7 @@ class _Log:
     raised_calls: float = 0
     raised_budget: float = 0
     raised_turns: float = 0
+    raised_edits: dict = field(default_factory=dict)  # a path: the failed edits of it allowed beyond the limit
     roles: dict = field(default_factory=dict)  # a role's name: the (host id, model) chosen for it in the run, the last
     made: int = 0
     spent: Optional[float] = None
@@ -539,7 +548,7 @@ def _ill_typed(result: ToolResult) -> Optional[str]:
         return 'summary'
     if result.error is not None and not isinstance(result.error, str):
         return 'error'
-    for key in ('artifact',):
+    for key in ('artifact', 'code'):
         if getattr(result, key) is not None and not isinstance(getattr(result, key), str):
             return key
     for key in ('host', 'model'):
@@ -674,6 +683,24 @@ def _picked(entry: Optional[dict]) -> Optional[tuple]:
             and remember in (REMEMBER_RUN, REMEMBER_SESSION)):
         return None
     return host_id, model, remember
+
+
+def _touched(call: '_Call') -> Optional[str]:
+    """The path a file tool's call names, as checked; None for any other call."""
+    risk = call.risk
+    return risk.where.path if risk is not None and risk.where is not None and risk.command is None else None
+
+
+def _same_file(call: '_Call', ahead: list) -> bool:
+    """Whether `call` must wait for one of `ahead`, the calls before it in the round that have not ended: one that
+    names the same file, one of the two a write."""
+    path = _touched(call)
+    return path is not None and any(_touched(other) == path and WRITE in (_class(other), _class(call))
+                                    for other in ahead)
+
+
+def _class(call: '_Call') -> Optional[str]:
+    return call.risk.risk_class if call.risk is not None else None
 
 
 def _answer_of(option: str, facts: dict) -> policy.Answer:
@@ -948,17 +975,49 @@ class Executor:
     def request_limit(self, context, turns: int) -> Optional[Round]:
         """Before a run's next request of its model, `turns` made: None while it may make one more, under
         `limits.max_turns` (`policy.turn_limit`) and, with what the run spent so far, its replies' and its tools',
-        under `limits.cost_budget` (`policy.budget_limit`), each with what was raised in the run. Else the limit's
-        question, which `resume` takes up as it does a limit of calls (a `Round` with `ask`), or, with nobody to ask,
-        the limit itself, at which the kind finishes the run (a `Round` with `limit`)."""
+        under `limits.cost_budget` (`policy.budget_limit`), each with what was raised in the run, and with fewer than
+        `policy.EDIT_TRIES` failed edits of any one path beyond what was raised for it (`policy.edit_limit`). Else the
+        limit's question, which `resume` takes up as it does a limit of calls (a `Round` with `ask`), or, with nobody to
+        ask, the limit itself, at which the kind finishes the run (a `Round` with `limit`)."""
         settings, found = dict(context.settings), self._read(context)
-        reached = policy.turn_limit(settings, context.profile, turns, found.raised_turns) or policy.budget_limit(
-            settings, context.profile, found.spent, found.raised_budget)
+        reached = (policy.turn_limit(settings, context.profile, turns, found.raised_turns)
+                   or policy.budget_limit(settings, context.profile, found.spent, found.raised_budget)
+                   or policy.edit_limit(self._edit_failures(context, found), found.raised_edits))
         if reached is None:
             return None
         if not can_ask(context) or asks_client(context.profile, context.request):
-            return Round(limit={'key': reached.key, 'value': reached.value})
+            limit = {'key': reached.key, 'value': reached.value}
+            return Round(limit=dict(limit, path=reached.path) if reached.path is not None else limit)
         return Round(ask=context.ask([self._limit(context, reached, [])]))
+
+    def _edit_failures(self, context, found: _Log) -> dict:
+        """How many `edit` calls of the run in a row did not match (`policy.EDIT_NO_MATCH`), by the path each named,
+        resolved against the run's folders as they are now (as given where it cannot be): an edit of the path that
+        was made starts its count again; other failures neither count nor start it again."""
+        counts: dict = {}
+        folders = None
+        for call_id, written in found.starts.items():
+            result = found.results.get(call_id)
+            if written.name != policy.EDIT_TOOL or result is None:
+                continue
+            ours = _ours(result)
+            missed = ours.get('ending') == ev.ENDED_ERROR and ours.get('code') == policy.EDIT_NO_MATCH
+            if not missed and ours.get('ending') != ev.ENDED_OK:
+                continue
+            arguments = _parsed(written.arguments)
+            path = arguments.get('path') if isinstance(arguments, dict) else None
+            if not isinstance(path, str):
+                continue
+            folders = folders or self._folders(context)
+            try:
+                path = folders.resolve(path)
+            except (paths.PathError, ValueError, OSError):
+                pass
+            if missed:
+                counts[path] = counts.get(path, 0) + 1
+            else:
+                counts.pop(path, None)
+        return counts
 
     def role(self, context, name: str) -> Optional[tuple]:
         """The (host id, model) the role `name` is bound to for the run, as a call naming it is resolved
@@ -1162,7 +1221,7 @@ class Executor:
         for call in waiting:
             if call.waits == _ROLE:
                 on_role.setdefault(call.role, []).append(call)
-        interrupts = [self._approval(context, call, call.verdict, caller) if call.waits == _APPROVAL
+        interrupts = [self._approval(context, call, call.verdict, caller, tool_context) if call.waits == _APPROVAL
                       else self._elicitation(context, call) if call.waits == _ELICIT
                       else self._role_question(context, call, on_role[call.role]) for call in waiting
                       if call.waits in (_APPROVAL, _ELICIT) or (call.waits == _ROLE and on_role[call.role][0] is call)]
@@ -1397,9 +1456,11 @@ class Executor:
 
     # Asking.
 
-    def _approval(self, context, call: _Call, verdict: policy.Ask, caller: Optional[Caller] = None) -> dict:
+    def _approval(self, context, call: _Call, verdict: policy.Ask, caller: Optional[Caller] = None,
+                  tool_context: Optional[ToolContext] = None) -> dict:
         """The approval interrupt for a call the policy asks about, with the facts a later stretch takes it up by. A
-        file tool's read names where what it reads goes: the model whose call it is (`caller`) and its host."""
+        file tool's read names where what it reads goes: the model whose call it is (`caller`) and its host. What its
+        tool previews of it (`Tool.preview`, a file tool's change) joins the facts, and its words the message."""
         title = call.tool.title or call.tool.name
         server_id = call.tool.server_id
         risk = verdict.risk
@@ -1410,7 +1471,9 @@ class Executor:
         elif risk is not None and risk.command is not None:
             message = _('Allow {0} to run the command {1}?').format(title, clean(risk.command))
         elif where is not None and verdict.risk_class in (READ, WRITE):
-            if verdict.risk_class == WRITE:
+            if verdict.risk_class == WRITE and risk is not None and risk.ask_every and where.inside:
+                words = _('Allow {0} to change {1}? Its name matches a pattern of files that hold secrets.')
+            elif verdict.risk_class == WRITE:
                 words = (_('Allow {0} to change {1}?') if where.inside
                          else _('Allow {0} to change {1}? It is outside the folders this run may use.'))
             elif risk is not None and risk.ask_every and where.inside:  # a read of a secret file (`tools.os`)
@@ -1421,6 +1484,9 @@ class Executor:
             message = words.format(title, clean(where.path))
             if verdict.risk_class == READ and caller is not None:
                 message += ' ' + _('What it holds will be sent to {0} on {1}.').format(
+                    clean(caller.model), clean(self._host_name(caller.host_id)))
+            elif risk is not None and risk.ask_every and caller is not None:
+                message += ' ' + _('The change comes from {0} on {1}; what the file holds is not sent to it.').format(
                     clean(caller.model), clean(self._host_name(caller.host_id)))
         elif verdict.site and verdict.always_ask:
             message = _('Allow {0} to reach {1}? This address is on this computer or your local network.').format(
@@ -1447,8 +1513,26 @@ class Executor:
             facts.update({'serverId': server_id, 'server': _server_name(call.tool), 'serverTool': _own_name(call.tool)})
         if call.confirmed:
             facts['confirmed'] = True  # asked on the risk its tool confirmed
+        preview = self._preview(context, call, tool_context) if tool_context is not None else None
+        if preview is not None:
+            facts.update(preview.facts)
+            message = ' '.join([message, *preview.words])
         return context.interrupt(ev.APPROVAL, message, call.written.call_id, ev.approval_schema(options), options,
                                  verdict.risk_class, metadata=facts)
+
+    @staticmethod
+    def _preview(context, call: _Call, tool_context: ToolContext) -> Optional[Preview]:
+        """What the call's tool previews of it for its question (`Tool.preview`); None for nothing, or when it
+        fails, which is logged."""
+        if type(call.tool).preview is Tool.preview or call.risk is None:
+            return None
+        try:
+            found = call.tool.preview(call.arguments, replace(tool_context, risk=call.risk,
+                                                              store_artifact=_storer(context)), call.risk)
+        except Exception:
+            log.warning('The tool %s could not preview its call', call.written.name, exc_info=True)
+            return None
+        return found if isinstance(found, Preview) else None
 
     def _elicitation(self, context, call: _Call) -> dict:
         """The `tureen:elicitation` interrupt of a call whose server asks a question (engine-protocol, "A server's
@@ -1630,6 +1714,10 @@ class Executor:
             amount = int(reached.value)
             message = _('This run has reached its limit of turns: {0}. Allow {1} more?').format(
                 int(reached.value + reached.raised), amount)
+        elif reached.key == policy.EDIT_FAILURES:
+            amount = int(reached.value)
+            message = _('Edits of {0} have failed {1} times in this run. Allow {2} more tries?').format(
+                clean(reached.path or ''), int(reached.value + reached.raised + reached.over), amount)
         else:
             amount = reached.value + reached.over
             message = _('This run has spent its budget of ${0}. Allow ${1} more?').format(
@@ -1638,6 +1726,8 @@ class Executor:
                    ev.permission_option(LIMIT_FINISH, _('Finish Here'), LIMIT_KINDS[LIMIT_FINISH])]
         limit = {'key': reached.key, 'value': reached.value, 'raised': reached.raised, 'over': reached.over,
                  'raise': amount}
+        if reached.path is not None:
+            limit['path'] = reached.path
         return context.interrupt(ev.LIMIT, message, None, ev.approval_schema(options), options,
                                  metadata={'asker': ASKER, 'limit': limit,
                                            'calls': [call.written.call_id for call in waiting]})
@@ -1780,7 +1870,13 @@ class Executor:
                 with done:
                     while waiting and len(running) < at_once:
                         context.check()  # no tool starts once the run is stopped
-                        call = waiting.pop(0)
+                        # A call that names a file an earlier call of the round writes, or that writes one an
+                        # earlier call names, waits for it: they run one after another, in their order.
+                        call = next((one for index, one in enumerate(waiting)
+                                     if not _same_file(one, [*running, *waiting[:index]])), None)
+                        if call is None:
+                            break
+                        waiting.remove(call)
                         self._start(context, call, tool_context, done)
                         running.append(call)
                     if running and all(call.outcome is None for call in running) and not context.stopping:
@@ -1818,7 +1914,7 @@ class Executor:
             context.on_cancel(call.cancel)  # a stop of the run cancels it at once
         # The call's own context: the risk the policy checked, whose host and model the tool must use.
         own = replace(tool_context, risk=call.risk, store_artifact=_storer(context, call.stored),
-                      progress=_progress(context, call.written.call_id))
+                      progress=_progress(context, call.written.call_id), call_id=call.written.call_id)
         following = call.question
 
         def work():
@@ -1888,6 +1984,8 @@ class Executor:
             figures['content'] = parts
         if outcome.error is not None:
             ending = ev.ENDED_CANCELLED if call.cancel.is_cancelled() else ev.ENDED_ERROR
+            if outcome.code is not None:
+                figures['code'] = outcome.code
             return self._ended(call, ending, str(outcome.error), outcome, **figures)
         words = outcome.summary or ''
         if outcome.structured is not None:
@@ -2007,6 +2105,10 @@ class Executor:
                                 found.raised_calls += amount
                             elif limit.get('key') == policy.MAX_TURNS:
                                 found.raised_turns += amount
+                            elif limit.get('key') == policy.EDIT_FAILURES:
+                                path = limit.get('path')
+                                if isinstance(path, str):
+                                    found.raised_edits[path] = found.raised_edits.get(path, 0) + amount
                             else:
                                 found.raised_budget += amount
                 found.answers.extend(found.latest)

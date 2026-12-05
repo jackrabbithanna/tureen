@@ -381,7 +381,7 @@ class SecretPatternTests(unittest.TestCase):
 class WhereTheyAreNotTests(OsCase):
     def test_no_list_no_conductor_run_and_no_chat_has_them_but_a_typed_call_does(self):
         registry = self.runtime.context.tools
-        self.assertEqual(registry.names(os_tools.SOURCE), NAMES)
+        self.assertEqual(registry.names(os_tools.SOURCE), [*NAMES, 'write', 'edit'])
         self.assertEqual(registry.source('read'), 'os')
         for params in ({}, {'preset': presets.CONDUCTOR}):
             listed = [tool['name'] for tool in self.engine.list_tools(params)['tools']]

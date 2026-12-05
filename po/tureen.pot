@@ -1887,6 +1887,16 @@ msgstr ""
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to change {1}? Its name matches a pattern of files that hold secrets."
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The change comes from {0} on {1}; what the file holds is not sent to it."
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "What it holds will be sent to {0} on {1}."
 msgstr ""
 
@@ -1937,6 +1947,11 @@ msgstr ""
 #: src/tools/executor.py
 #, python-brace-format
 msgid "This run has reached its limit of turns: {0}. Allow {1} more?"
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Edits of {0} have failed {1} times in this run. Allow {2} more tries?"
 msgstr ""
 
 #: src/tools/executor.py
@@ -2001,6 +2016,32 @@ msgstr ""
 
 #: src/tools/os.py
 msgid "Read File"
+msgstr ""
+
+#: src/tools/os_write.py
+msgid "Write File"
+msgstr ""
+
+#: src/tools/os_write.py
+msgid "Edit File"
+msgstr ""
+
+#: src/tools/os_write.py
+msgid "The text to replace is not in the file as it is now, so the edit would fail."
+msgstr ""
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It would leave the file much smaller: {0} lines in place of {1}."
+msgstr ""
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It only deletes lines: {0} removed, none added."
+msgstr ""
+
+#: src/tools/os_write.py
+msgid "The file has other names (hard links): they will keep its old content."
 msgstr ""
 
 #: src/widgets/tool_switches.py
@@ -5939,6 +5980,11 @@ msgid "carry on, the limit of turns raised by {0}"
 msgstr ""
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, {0} more tries at the edit"
+msgstr ""
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr ""
 
@@ -8556,6 +8602,10 @@ msgstr ""
 
 #: src/engine/folders.py
 msgid "This folder is no longer granted."
+msgstr ""
+
+#: src/engine/changes.py
+msgid "There is no such change."
 msgstr ""
 
 #: src/engine/servers.py

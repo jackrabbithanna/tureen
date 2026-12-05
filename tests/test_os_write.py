@@ -1,0 +1,718 @@
+"""The OS tools that change files (step 7, WP-174): `write` and `edit`, through the executor of a real engine with a
+scripted agent run whose working folder is a folder the test made under a temporary folder (granted at `ask`; the
+folder store's home folder is the test's own), as `test_os_read` runs the reading tools.
+
+D1's ladder on its own (`os_write.matched`): each rung and each failure, CRLF and the marks `read` shows. Then through
+the executor: a new file in new folders, a replaced file, a shrink and a delete-only edit (warned), the mode, CRLF and a
+file that is not UTF-8; `.git`, Tureen's own folder and a `read_only` folder refused, typed or not; an `ask` folder
+asked once a run, a `trusted` one not, a path outside and a link out asked every time, with the change in the
+question; a hard-linked file; a folder swapped for a link between the check and the write; two edits of one file in one
+reply, in order; three failed edits stop the run and ask. Then what is kept: put back one change and all of a run's
+(the last first), a file changed since (not without `force`), a file made (removed), Tureen's own folder re-checked,
+and the kept content swept with its session; `changes/list` and `changes/revert` in both modes, and over the socket a
+command and a marked connection refused the revert. Nothing here reaches beyond the test's own folders; no process is
+started."""
+import os
+import shutil
+import stat
+import tempfile
+import threading
+import time
+import unittest
+from unittest.mock import patch
+
+import engine_modes
+from src.cli.output import MARK
+from src.engine import records as rec
+from src.engine.calls import EngineService
+from src.engine.client import EngineClient
+from src.engine.connection import Connection, hello
+from src.engine.errors import ClientNotPermittedError, InvalidParamsError
+from src.engine.server import Server
+from src.file_changes import KEPT, MOVED, PROTECTED
+from src.tools import files, os_write
+from src.tools.executor import LIMIT_RAISE
+from src.tools.os_write import BLANK_ENDS, EXACT, INDENT, MISSING, TWICE, EditFailed, matched
+from src.writer import OrderedWriter, WriteRefused, write_guarded
+from engine_kind import until
+from test_mcp_server import McpCase
+from test_os_read import HOST_NAME, MODEL, OsCase, lines
+from test_socket import Checker
+from test_tool_executor import call, ours
+
+NAMES = ['ls', 'find', 'grep', 'read', 'write', 'edit']
+PATH_OPTIONS = ['allow_once', 'allow_run', 'reject_once']
+EVERY = ['allow_once', 'reject_once']
+
+
+def edit(path, old, new):
+    return call('edit', {'path': path, 'old_text': old, 'new_text': new})
+
+
+def write(path, content):
+    return call('write', {'path': path, 'content': content})
+
+
+class LadderTests(unittest.TestCase):
+    def test_each_rung_matches_once_and_says_which(self):
+        text = 'def f():\n    a = 1\n    b = 2\n\nend\n'
+        found = matched(text, 'a = 1', 'a = 3')
+        self.assertEqual((found.text, found.rung, found.line), (text.replace('a = 1', 'a = 3'), EXACT, 2))
+        found = matched(text, '\n\n    b = 2\n\n\n', '\n    b = 4\n\n')
+        self.assertEqual((found.text, found.rung), (text.replace('b = 2', 'b = 4'), BLANK_ENDS))
+        found = matched(text, 'a = 1\nb = 2\n', 'a = 1\nif b:\n    b = 5\n')
+        self.assertEqual((found.text, found.rung, found.line),
+                         ('def f():\n    a = 1\n    if b:\n        b = 5\n\nend\n', INDENT, 2))
+
+    def test_missing_gives_the_nearest_lines_and_how_to_fix_it(self):
+        text = ''.join(f'line {number}\n' for number in range(1, 30)) + '    total = price * count\n'
+        with self.assertRaises(EditFailed) as caught:
+            matched(text, 'total = price * amount\n', 'x')
+        words = str(caught.exception)
+        self.assertEqual(caught.exception.kind, MISSING)
+        self.assertIn('old_text was not found', words)
+        self.assertIn('30:     total = price * count', words)
+        self.assertIn('copy old_text from it exactly', words)
+
+    def test_twice_names_the_lines_and_says_to_add_context(self):
+        with self.assertRaises(EditFailed) as caught:
+            matched('x = 1\ny = 2\nx = 1\n', 'x = 1', 'x = 2')
+        self.assertEqual(caught.exception.kind, TWICE)
+        self.assertIn('appears 2 times in the file (at lines 1, 3)', str(caught.exception))
+        self.assertIn('put the same lines in new_text as well', str(caught.exception))
+        with self.assertRaises(EditFailed) as caught:
+            matched('  a\n  b\n    a\n    b\n', 'a\nb\n', 'c\n')
+        self.assertIn('with its indentation shifted', str(caught.exception))
+
+    def test_nothing_to_find_and_nothing_to_change_fail(self):
+        for old, new, kind in (('', 'x', os_write.EMPTY), ('a', 'a', os_write.SAME)):
+            with self.subTest(old=old), self.assertRaises(EditFailed) as caught:
+                matched('a\n', old, new)
+            self.assertEqual(caught.exception.kind, kind)
+
+    def test_crlf_is_kept_and_a_mixed_file_is_named(self):
+        found = matched('one\r\ntwo\r\nthree\r\n', 'two\nthree\n', 'TWO\nTHREE\n')
+        self.assertEqual(found.text, 'one\r\nTWO\r\nTHREE\r\n')
+        with self.assertRaises(EditFailed) as caught:
+            matched('one\r\ntwo\nthree\n', 'one\ntwo\n', 'x')
+        self.assertIn('CRLF and others with LF', str(caught.exception))
+
+    def test_a_mark_read_showed_is_not_matched_and_says_why(self):
+        with self.assertRaises(EditFailed) as caught:
+            matched('bell\x07here\n', f'bell{MARK}here', 'bell')
+        self.assertIn(f'read shows as {MARK}', str(caught.exception))
+        self.assertEqual(matched('bell\x07here\n', 'here', 'there').text, 'bell\x07there\n')
+
+
+    def test_the_blank_ends_rung_matches_whole_lines_only(self):
+        for text, old in (('max = 10\n', 'x = 1\n    '), ('a foo bar\n', '\nfoo')):
+            with self.subTest(old=old), self.assertRaises(EditFailed) as caught:
+                matched(text, old, 'y')
+            self.assertEqual(caught.exception.kind, MISSING)
+        found = matched('a\n\nb\nc\n', '\nb\n\n', '\n\n')  # blank throughout: the line goes, and its break
+        self.assertEqual((found.text, found.rung), ('a\n\nc\n', BLANK_ENDS))
+
+    def test_the_indentation_rung_keeps_new_text_s_depth_against_old_text_s(self):
+        found = matched('    if a:\n        x()\n', 'if a:\n    x()', '    y()')
+        self.assertEqual((found.text, found.rung), ('        y()\n', INDENT))
+        found = matched('a()\n    b()\n', '    a()\n        b()', '    c()\n    d()')
+        self.assertEqual((found.text, found.rung), ('c()\nd()\n', INDENT))
+        for text, old, new in (('a()\nb()\n', '    a()\n    b()', 'c()'),  # c() would go below depth 0
+                               ('\tif a:\n\t    x()\n', '    if a:\n        x()', 'y()')):  # tabs against spaces
+            with self.subTest(text=text), self.assertRaises(EditFailed) as caught:
+                matched(text, old, new)
+            self.assertEqual(caught.exception.kind, MISSING)
+
+    def test_a_secret_file_s_failure_shows_none_of_its_lines(self):
+        text = 'TOKEN=abc\n' * 3 + 'PASSWORD=hunter\n'
+        with self.assertRaises(EditFailed) as caught:
+            matched(text, 'PASSWORD=hunt\n', 'TOKEN=abc', shown=False)
+        words = str(caught.exception)
+        self.assertNotIn('hunter', words)
+        self.assertNotIn('nearest', words)
+        self.assertNotIn('already in the file', words)
+        self.assertIn('hold secrets', words)
+
+    def test_matching_stops_when_the_call_is_stopped(self):
+        stopped = type('Cancel', (), {'is_cancelled': lambda self: True})()
+        with self.assertRaises(os_write.Stopped):
+            matched('a\n' * 10, 'b', 'c', cancel=stopped)
+
+
+class FilesTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix='tureen-files-')
+        self.addCleanup(temp.cleanup)
+        self.folder = temp.name
+        self.parent = os.open(self.folder, os.O_RDONLY | os.O_DIRECTORY)
+        self.addCleanup(os.close, self.parent)
+
+    def test_the_temporary_name_stays_within_255_bytes(self):
+        names = []
+        rename = os.rename
+
+        def seen(source, target, **kwargs):
+            names.append(source)
+            return rename(source, target, **kwargs)
+        name = 'é' * 127  # 254 bytes
+        with patch.object(files.os, 'rename', side_effect=seen):
+            files.replace(self.parent, name, b'x')
+        temp, = names
+        raw = os.fsencode(temp)
+        self.assertTrue(raw.startswith(b'.') and raw.endswith(b'.tureen') and len(raw) <= 255, raw)
+        self.assertEqual(sorted(os.listdir(self.folder)), [name])
+
+    def test_a_failed_sync_after_the_rename_is_logged_not_raised(self):
+        with patch.object(files, '_sync_folder', side_effect=OSError(5, 'EIO')), self.assertLogs(files.log, 'WARNING'):
+            files.replace(self.parent, 'a.txt', b'new')
+        with open(os.path.join(self.folder, 'a.txt'), 'rb') as stream:
+            self.assertEqual(stream.read(), b'new')
+
+
+class GuardedWriteTests(unittest.TestCase):
+    def setUp(self):
+        self.writer = OrderedWriter()
+        self.addCleanup(lambda: self.writer.error is None and self.writer.flush().result(5))
+
+    def test_a_failing_job_is_handed_back_and_the_writer_runs_on(self):
+        def fails():
+            raise ValueError('no')
+        with self.assertRaises(ValueError):
+            write_guarded(self.writer, fails)
+        self.assertIsNone(self.writer.error)
+        self.assertEqual(write_guarded(self.writer, lambda: 7), 7)
+
+    def test_a_stopped_writer_refuses_at_once_and_a_late_job_never_runs(self):
+        held, ran = threading.Event(), []
+        self.writer.submit(lambda: held.wait(5))
+        with self.assertRaises(WriteRefused):
+            write_guarded(self.writer, lambda: ran.append(1), timeout=0.2)  # queued behind: abandoned
+        held.set()
+        self.writer.flush().result(5)
+        self.assertEqual(ran, [])
+        self.writer.submit(lambda: 1 / 0)  # a raw job that fails stops the writer
+        until(lambda: self.writer.error is not None, 5)
+        with self.assertRaises(WriteRefused):
+            write_guarded(self.writer, lambda: ran.append(2))
+        self.assertEqual(ran, [])
+
+
+class WriteCase(OsCase):
+    """`OsCase` with the writing tools offered too."""
+
+    def tools(self):
+        return self.runtime.context.tools.tool_set(NAMES)
+
+    def read_file(self, relative, folder=None):
+        with open(os.path.join(folder or self.work, relative), 'rb') as stream:
+            return stream.read()
+
+    def trusted(self):
+        """The working folder at `trusted`: a write runs unasked."""
+        folder, = [one for one in self.db.folders.folders() if one['path'] == self.work]
+        self.db.folders.update(folder['id'], {'trust': 'trusted'})
+
+    def limiting(self, turns=1):
+        """An action that checks the run's limits before a request, as the agent loop does, and asks when one is
+        reached."""
+        def action(context):
+            made = self.executor.request_limit(context, turns)
+            if made is not None:
+                self.rounds.append(made)
+                return made.ask
+            return None
+        return action
+
+    def all_changes(self):
+        with self.db._get_conn() as conn:
+            return [dict(row) for row in conn.execute('SELECT * FROM file_changes ORDER BY id')]
+
+
+class WriteTests(WriteCase):
+    def setUp(self):
+        super().setUp()
+        self.trusted()
+
+    def test_a_new_file_in_new_folders_is_made_and_kept_as_made(self):
+        said, = self.content(write('a/b/new.txt', 'one\ntwo\n'))
+        self.assertEqual(self.read_file('a/b/new.txt'), b'one\ntwo\n')
+        self.assertIn('a new file of 2 lines', said)
+        self.assertIn('+++ b/' + os.path.join(self.work, 'a/b/new.txt'), said)
+        change, = [row for row in self.all_changes()]
+        self.assertEqual((change['path'], change['before_mode'], change['before_artifact']),
+                         (os.path.join(self.work, 'a/b/new.txt'), None, None))
+
+    def test_a_replaced_file_gives_its_diff_and_keeps_what_it_held(self):
+        self.write('a.txt', 'one\ntwo\nthree\n')
+        task_id = self.run_script([[self.calling([write('a.txt', 'one\n2\nthree\n')])]], self.record())
+        said = self.results(task_id)[0][1]
+        self.assertIn('1 line added, 1 removed', said)
+        self.assertIn('-two\n+2', said)
+        change, = self.db.changes.changes(session_id=self.db.runs.get_run(task_id)['session_id'])
+        self.assertEqual(self.db.changes.before(change), b'one\ntwo\nthree\n')
+        self.assertEqual(self.content(write('a.txt', 'one\n2\nthree\n'))[0],
+                         f'{os.path.join(self.work, "a.txt")} already holds this content: nothing was written.')
+
+    def test_a_sharp_shrink_and_a_delete_only_edit_are_warned(self):
+        self.write('long.txt', lines(40))
+        said, = self.content(write('long.txt', lines(5)))
+        self.assertIn('The file shrinks sharply: from 40 lines to 5', said)
+        self.write('b.txt', 'keep\ndrop\nkeep too\n')
+        said, = self.content(edit('b.txt', 'drop\n', ''))
+        self.assertIn('This edit only deletes lines: 1 removed, none added', said)
+        self.assertEqual(self.read_file('b.txt'), b'keep\nkeep too\n')
+
+    def test_the_mode_and_crlf_are_kept(self):
+        path = self.write('run.sh', 'echo one\r\necho two\r\n')
+        os.chmod(path, 0o750)
+        self.content(edit('run.sh', 'echo two\n', 'echo 2\n'))
+        self.assertEqual((self.read_file('run.sh'), stat.S_IMODE(os.stat(path).st_mode)),
+                         (b'echo one\r\necho 2\r\n', 0o750))
+        said, = self.content(write('run.sh', 'echo three\n'))
+        self.assertEqual(self.read_file('run.sh'), b'echo three\r\n')
+        self.assertIn('CRLF', said)
+
+    def test_a_file_that_is_not_utf8_or_is_binary_is_not_edited(self):
+        self.write('latin.txt', 'caf\xe9\n'.encode('latin-1'))
+        self.write('blob.bin', b'\x00\x01\x02text')
+        for name in ('latin.txt', 'blob.bin'):
+            found, = self.ran(edit(name, 'caf', 'cafe'))
+            self.assertEqual(found.ending, 'error')
+        self.assertIn('is not UTF-8 text (byte 4 is not)', self.ran(edit('latin.txt', 'caf', 'x'))[0].content)
+        self.assertEqual(self.read_file('latin.txt'), 'caf\xe9\n'.encode('latin-1'))
+        self.assertEqual(self.all_changes(), [])
+
+    def test_a_hard_linked_file_is_replaced_and_its_other_name_keeps_the_old_content(self):
+        path = self.write('linked.txt', 'old\n')
+        twin = os.path.join(self.elsewhere, 'twin.txt')
+        os.link(path, twin)
+        said, = self.content(edit('linked.txt', 'old', 'new'))
+        self.assertIn('had 1 other name (hard links)', said)
+        self.assertEqual((self.read_file('linked.txt'), self.read_file('twin.txt', self.elsewhere)),
+                         (b'new\n', b'old\n'))
+
+    def test_a_folder_swapped_for_a_link_after_the_check_is_not_written_through(self):
+        self.write('sub/file.txt', 'inside\n')
+        self.write('sub/file.txt', 'outside\n', self.elsewhere)
+        tool = self.runtime.context.tools.get('write')
+        checked = tool.risk
+
+        def swap(args, ctx):
+            risk = checked(args, ctx)
+            shutil.rmtree(os.path.join(self.work, 'sub'))
+            os.symlink(os.path.join(self.elsewhere, 'sub'), os.path.join(self.work, 'sub'))
+            return risk
+        with patch.object(tool, 'risk', side_effect=swap):
+            found, = self.ran(write('sub/file.txt', 'changed\n'))
+        self.assertEqual(found.ending, 'error')
+        self.assertIn('changed after it was checked', found.content)
+        self.assertEqual(self.read_file('sub/file.txt', self.elsewhere), b'outside\n')
+        self.assertEqual(self.all_changes(), [])
+
+    def test_a_file_swapped_for_a_link_after_the_check_is_replaced_not_followed(self):
+        path = self.write('f.txt', 'inside\n')
+        target = self.write('f.txt', 'outside\n', self.elsewhere)
+        tool = self.runtime.context.tools.get('edit')
+        checked = tool.risk
+
+        def swap(args, ctx):
+            risk = checked(args, ctx)
+            os.unlink(path)
+            os.symlink(target, path)
+            return risk
+        with patch.object(tool, 'risk', side_effect=swap):
+            found, = self.ran(edit('f.txt', 'side', 'SIDE'))
+        self.assertEqual(found.ending, 'error')
+        self.assertIn('now a link', found.content)
+        self.assertEqual(self.read_file('f.txt', self.elsewhere), b'outside\n')
+
+    def test_two_edits_of_one_file_in_one_reply_run_in_their_order(self):
+        self.write('order.txt', 'a\n')
+        tool = self.runtime.context.tools.get('edit')
+        ran = tool.run
+        first = []
+
+        def slow(args, ctx, cancel):
+            if not first:
+                first.append(args['old_text'])
+                time.sleep(0.3)  # were they not in order, the second would run first and fail
+            return ran(args, ctx, cancel)
+        with patch.object(tool, 'run', side_effect=slow):
+            said = self.content(edit('order.txt', 'a', 'b'), edit('order.txt', 'b', 'c'), read_call('order.txt'))
+        self.assertEqual(self.read_file('order.txt'), b'c\n')
+        self.assertIn('c', said[2])
+
+    def test_unrelated_calls_run_beside_two_edits_of_one_file_in_order(self):
+        self.write('one.txt', 'a\n')
+        self.write('two.txt', 'a\n')
+        tool = self.runtime.context.tools.get('edit')
+        ran, journal, lock = tool.run, [], threading.Lock()
+
+        def logged(args, ctx, cancel):
+            key = f'{args["path"]}:{args["old_text"]}'
+            with lock:
+                journal.append(('enter', key))
+            if key == 'one.txt:a':
+                time.sleep(0.3)
+            try:
+                return ran(args, ctx, cancel)
+            finally:
+                with lock:
+                    journal.append(('leave', key))
+        with patch.object(tool, 'run', side_effect=logged):
+            self.content(edit('one.txt', 'a', 'b'), edit('one.txt', 'b', 'c'), edit('two.txt', 'a', 'z'))
+        self.assertLess(journal.index(('enter', 'two.txt:a')), journal.index(('leave', 'one.txt:a')))
+        self.assertLess(journal.index(('leave', 'one.txt:a')), journal.index(('enter', 'one.txt:b')))
+        self.assertEqual((self.read_file('one.txt'), self.read_file('two.txt')), (b'c\n', b'z\n'))
+
+    def test_a_change_too_large_to_diff_gives_its_counts(self):
+        self.write('big.txt', lines(os_write.DIFF_MOST_LINES + 10))
+        said, = self.content(write('big.txt', lines(os_write.DIFF_MOST_LINES + 12)))
+        self.assertIn('2 lines added, 0 removed', said)
+        self.assertIn('too large to show line by line', said)
+        self.assertNotIn('+line', said)
+
+    def test_a_change_that_cannot_be_kept_is_not_made_and_the_writer_runs_on(self):
+        self.write('a.txt', 'one\n')
+        def kept_files():
+            return {os.path.join(top, name) for top, _dirs, names in os.walk(self.folder) for name in names
+                    if os.sep + 'artifacts' + os.sep in os.path.join(top, name)}
+        before = kept_files()
+        with patch.object(self.db.changes, 'add', side_effect=RuntimeError('disk')):
+            found, = self.ran(edit('a.txt', 'one', 'two'))
+        self.assertEqual(found.ending, 'error')
+        self.assertIn('could not be kept first', found.content)
+        self.assertEqual(self.read_file('a.txt'), b'one\n')
+        self.assertIsNone(self.runtime.context.storage.writer.error)
+        self.assertEqual(kept_files() - before, set())
+        said, = self.content(edit('a.txt', 'one', 'two'))  # and the next change is made
+        self.assertEqual(self.read_file('a.txt'), b'two\n')
+
+
+def read_call(path):
+    return call('read', {'path': path})
+
+
+class AskingTests(WriteCase):
+    def setUp(self):
+        super().setUp()
+        self.locked = self.place('locked')
+        self.db.folders.add(self.locked, trust='read_only')
+        self.own = self.place('home/.local/share/tureen')
+
+    def test_git_tureen_s_own_and_a_read_only_folder_are_refused_typed_or_not(self):
+        os.makedirs(os.path.join(self.work, '.git'))
+        targets = (os.path.join(self.work, '.git', 'config'), os.path.join(self.own, 'x.txt'),
+                   os.path.join(self.locked, 'x.txt'))
+        record = dict(self.record(), allowedFolders=[self.locked])
+        settled, _stored, _items = self.one([*[write(path, 'x') for path in targets], edit(targets[0], 'a', 'b')],
+                                            record)
+        self.assertEqual([(one.ending, one.code) for one in settled],
+                         [('refused', 'protected'), ('refused', 'protected'), ('refused', 'read_only'),
+                          ('refused', 'protected')])
+        # Typed: the command line's call, which has no folders yet (WP-184), for the two that need none; and a run
+        # with folders whose calls are taken as typed, for all three.
+        for path in targets[:2]:
+            arguments = {'path': path, 'content': 'x'}
+            typed, = self.one([write(path, 'x')], {'kind': 'tool', 'name': 'write', 'arguments': arguments}, 'cli')[0]
+            self.assertEqual((typed.ending, typed.code), ('refused', 'protected'), path)
+        with patch('src.tools.executor.typed', return_value=True):
+            settled, _stored, _items = self.one([write(path, 'x') for path in targets], record)
+        self.assertEqual([(one.ending, one.code) for one in settled],
+                         [('refused', 'protected'), ('refused', 'protected'), ('refused', 'read_only')])
+        self.assertEqual([os.path.exists(path) for path in targets], [False] * 3)
+
+    def test_an_ask_folder_asks_once_a_run_with_the_change_and_a_trusted_one_does_not(self):
+        self.write('a.txt', lines(30))
+        task_id = self.run_script([[self.calling([write('a.txt', lines(3))])],
+                                   [self.resuming(), self.calling([edit('a.txt', 'line 2\n', '')])]],
+                                  self.record(), state=rec.AUTH_REQUIRED)
+        item, = self.asked(task_id)
+        facts = ours(item)
+        self.assertEqual((facts['path'], facts['trust'], [option['optionId'] for option in facts['options']]),
+                         (os.path.join(self.work, 'a.txt'), 'ask', PATH_OPTIONS))
+        change = facts['change']
+        self.assertEqual((change['created'], change['added'], change['removed'], change['warnings'], change['cut']),
+                         (False, 0, 27, ['shrinks'], False))
+        self.assertIn('-line 30', change['diff'])
+        self.assertIn('much smaller: 3 lines in place of 30', item['message'])
+        self.respond(task_id, 'allow_once')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual([(found['ending'], found.get('allowedBy')) for _i, _c, found in self.results(task_id)],
+                         [('ok', 'answer'), ('ok', 'answer')])
+        self.assertEqual(self.read_file('a.txt'), b'line 1\nline 3\n')
+        self.trusted()
+        found, = self.ran(write('b.txt', 'b\n'))
+        self.assertEqual((found.ending, found.metadata.get('allowedBy')), ('ok', 'trust'))
+
+    def artifacts(self, task_id):
+        with self.db._get_conn() as conn:
+            return [dict(row) for row in conn.execute('SELECT name, media_type FROM artifacts WHERE run_id=?',
+                                                       (task_id,))]
+
+    def test_a_long_change_is_cut_in_the_question_and_nothing_of_it_is_kept_after_a_no(self):
+        outside = os.path.join(self.elsewhere, 'big.txt')
+        task_id = self.run_script([[self.calling([write('big.txt', lines(400)), write(outside, lines(5))])],
+                                   [self.resuming()]], self.record(), state=rec.AUTH_REQUIRED)
+        change = ours(self.asked(task_id)[0])['change']
+        self.assertEqual((change['cut'], change['lines'], change['created'], change['added']), (True, 403, True, 400))
+        self.assertLessEqual(len(change['diff'].splitlines()), os_write.DIFF_LINES)
+        self.assertNotIn('whole', change)
+        self.respond(task_id, 'reject_once', 'reject_once')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(self.artifacts(task_id), [])
+        self.assertFalse(os.path.exists(outside))
+
+    def test_a_secret_file_is_asked_every_time_and_none_of_its_lines_reach_the_model(self):
+        self.trusted()
+        path = self.write('.env', 'KEY=made-up\nOTHER=two\n')
+        task_id = self.run_script([[self.calling([write('.env', 'KEY=changed\nOTHER=two\n')])], [self.resuming()]],
+                                  self.record(), state=rec.AUTH_REQUIRED)
+        item, = self.asked(task_id)
+        facts = ours(item)
+        self.assertEqual((facts['askEvery'], [o['optionId'] for o in facts['options']]), (True, EVERY))
+        self.assertEqual({key: facts['change'][key] for key in ('diff', 'added', 'removed', 'hidden')},
+                         {'diff': '', 'added': 1, 'removed': 1, 'hidden': 'secret'})
+        self.assertIn('matches a pattern of files that hold secrets', item['message'])
+        self.assertIn(f'The change comes from {MODEL} on {HOST_NAME}', item['message'])
+        self.assertNotIn('KEY', str(facts))
+        self.respond(task_id, 'allow_once')
+        self.reach(task_id, rec.COMPLETED)
+        (_id, said, found), = self.results(task_id)
+        self.assertEqual(found['ending'], 'ok')
+        self.assertIn('1 line added, 1 removed', said)
+        self.assertNotIn('KEY', said)
+        # Nothing a handle names: the kept content alone, which has none.
+        self.assertEqual(self.artifacts(task_id), [{'name': None, 'media_type': 'application/octet-stream'}])
+        self.assertEqual(self.read_file('.env'), b'KEY=changed\nOTHER=two\n')
+        arguments = {'path': path, 'old_text': 'KEY=nothing', 'new_text': 'KEY=x'}
+        typed, = self.one([call('edit', arguments)], {'kind': 'tool', 'name': 'edit', 'arguments': arguments}, 'cli')[0]
+        self.assertEqual(typed.ending, 'error')
+        self.assertNotIn('KEY', typed.content.replace(path, ''))
+        self.assertIn('hold secrets', typed.content)
+
+    def test_outside_is_asked_every_time_and_a_link_out_is_refused_typed_or_not(self):
+        outside = os.path.join(self.elsewhere, 'far.txt')
+        self.write('far.txt', 'far\n', self.elsewhere)
+        self.write('sub/x.txt', 'far\n', self.elsewhere)
+        os.symlink(outside, os.path.join(self.work, 'out.txt'))
+        os.symlink(os.path.join(self.elsewhere, 'sub'), os.path.join(self.work, 'sub'))
+        task_id = self.run_script([[self.calling([write(outside, 'near\n'), edit('out.txt', 'far', 'link'),
+                                                  write('sub/x.txt', 'link\n')])],
+                                   [self.resuming(), self.calling([write(outside, 'again\n')])],
+                                   [self.resuming()]], self.record(), state=rec.AUTH_REQUIRED)
+        asked = self.asked(task_id)
+        self.assertEqual([(ours(one)['outside'], ours(one)['path'], [o['optionId'] for o in ours(one)['options']])
+                          for one in asked], [(True, outside, EVERY)])
+        self.assertIn('outside the folders', asked[0]['message'])
+        first = self.settled[0]
+        self.assertEqual([one.ending for one in first], ['error', 'error'])  # the two through links; the third asks
+        self.assertIn(f'leads to {outside}, outside the folders this run may use', first[0].content)
+        self.assertIn(f'If {outside} is meant, name that path itself', first[0].content)
+        self.respond(task_id, 'allow_once')
+        self.reach(task_id, rec.AUTH_REQUIRED)
+        again, = self.asked(task_id)
+        self.assertEqual(ours(again)['path'], outside)
+        self.respond(task_id, 'reject_once')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(self.read_file('far.txt', self.elsewhere), b'near\n')
+        with patch('src.tools.executor.typed', return_value=True):
+            typed, = self.ran(edit('out.txt', 'near', 'typed'))
+        self.assertEqual(typed.ending, 'error')
+        self.assertEqual((self.read_file('far.txt', self.elsewhere), self.read_file('sub/x.txt', self.elsewhere)),
+                         (b'near\n', b'far\n'))
+        self.assertTrue(os.path.islink(os.path.join(self.work, 'out.txt')))
+
+    def test_a_link_that_stays_inside_is_asked_about_and_written_at_its_target(self):
+        target = self.write('real/target.txt', 'old\n')
+        os.symlink(target, os.path.join(self.work, 'alias.txt'))
+        task_id = self.run_script([[self.calling([edit('alias.txt', 'old', 'new')])], [self.resuming()]],
+                                  self.record(), state=rec.AUTH_REQUIRED)
+        item, = self.asked(task_id)
+        self.assertEqual((ours(item)['path'], ours(item)['outside']), (target, False))
+        self.respond(task_id, 'allow_once')
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(self.read_file('real/target.txt'), b'new\n')
+        self.assertTrue(os.path.islink(os.path.join(self.work, 'alias.txt')))
+
+    def test_three_edits_in_a_row_that_do_not_match_stop_the_run_and_ask(self):
+        self.trusted()
+        self.write('f.txt', 'alpha\n')
+        missing = os.path.join(self.work, 'none.txt')
+        replies = [edit('f.txt', 'beta', 'x'), edit('f.txt', 'gamma', 'x'), edit('f.txt', 'alpha', 'omega'),
+                   edit('f.txt', 'beta', 'x'), edit('f.txt', 'x', 'x'), edit('none.txt', 'a', 'b'),
+                   edit('none.txt', 'a', 'b'), edit('none.txt', 'a', 'b'), edit('f.txt', 'gamma', 'x')]
+        task_id = self.run_script([[*[self.calling([one]) for one in replies], self.limiting(),
+                                    self.calling([edit('f.txt', 'delta', 'x')]), self.limiting()],
+                                   [self.resuming(), self.calling([edit('f.txt', 'beta', 'x')]), self.limiting()]],
+                                  self.record(), state=rec.INPUT_REQUIRED)
+        item, = self.asked(task_id)
+        limit = ours(item)['limit']
+        self.assertEqual((limit['key'], limit['path'], limit['raise']),
+                         ('edit_failures', os.path.join(self.work, 'f.txt'), 3))
+        self.assertIn('have failed 3 times in this run', item['message'])
+        self.respond(task_id, LIMIT_RAISE)
+        self.reach(task_id, rec.COMPLETED)
+        self.assertEqual(self.read_file('f.txt'), b'omega\n')
+        found = [(one['ending'], one.get('code')) for _i, _c, one in self.results(task_id)]
+        self.assertEqual(found, [('error', 'no_match'), ('error', 'no_match'), ('ok', None), ('error', 'no_match'),
+                                 ('error', None), ('error', None), ('error', None), ('error', None),
+                                 ('error', 'no_match'), ('error', 'no_match'), ('error', 'no_match')])
+        self.assertFalse(os.path.exists(missing))
+
+
+class RevertTests(WriteCase):
+    def setUp(self):
+        super().setUp()
+        self.trusted()
+
+    def run_calls(self, *replies):
+        """One run whose replies are `replies`; its id."""
+        return self.run_script([[self.calling(list(calls)) for calls in replies]], self.record())
+
+    def test_a_change_is_put_back_and_all_of_a_run_s_go_last_first(self):
+        self.write('kept.txt', 'one\n')
+        task_id = self.run_calls([write('made.txt', 'first\n')], [edit('made.txt', 'first', 'second')],
+                                 [edit('kept.txt', 'one', 'two')])
+        listed = self.engine.list_changes({'runId': task_id})['changes']
+        self.assertEqual([(os.path.basename(one['path']), one['created'], one['canRevert'], one['changedSince'])
+                          for one in listed], [('made.txt', True, True, False), ('made.txt', False, True, False),
+                                               ('kept.txt', False, True, False)])
+        self.assertEqual(self.engine.revert_changes({'id': listed[2]['id']}),
+                         {'reverted': [listed[2]['id']], 'changedSince': [], 'refused': []})
+        self.assertEqual(self.read_file('kept.txt'), b'one\n')
+        answer = self.engine.revert_changes({'runId': task_id})
+        self.assertEqual(answer, {'reverted': [listed[1]['id'], listed[0]['id']], 'changedSince': [], 'refused': []})
+        self.assertFalse(os.path.exists(os.path.join(self.work, 'made.txt')))
+        self.assertEqual([one['reverted'] for one in self.engine.list_changes({'runId': task_id})['changes']],
+                         [True] * 3)
+        again = self.engine.revert_changes({'id': listed[0]['id']})
+        self.assertEqual(again['refused'], [{'id': listed[0]['id'], 'path': listed[0]['path'], 'reason': 'reverted'}])
+
+    def test_a_file_changed_since_is_put_back_only_when_told(self):
+        self.write('a.txt', 'one\n')
+        task_id = self.run_calls([edit('a.txt', 'one', 'two')], [write('new.txt', 'made\n')])
+        self.write('a.txt', 'someone else\n')
+        self.write('new.txt', 'theirs\n')
+        changes = self.engine.list_changes({'runId': task_id})['changes']
+        self.assertEqual([one['changedSince'] for one in changes], [True, True])
+        answer = self.engine.revert_changes({'runId': task_id})
+        self.assertEqual((answer['reverted'], sorted(one['path'] for one in answer['changedSince'])),
+                         ([], sorted(one['path'] for one in changes)))
+        self.assertEqual(self.read_file('a.txt'), b'someone else\n')
+        forced = self.engine.revert_changes({'runId': task_id, 'force': True})
+        self.assertEqual((forced['reverted'], forced['refused']),
+                         ([changes[0]['id']], [{'id': changes[1]['id'], 'path': changes[1]['path'], 'reason': KEPT}]))
+        self.assertEqual((self.read_file('a.txt'), self.read_file('new.txt')), (b'one\n', b'theirs\n'))
+
+    def test_putting_back_checks_the_path_again(self):
+        self.write('a.txt', 'one\n')
+        task_id = self.run_calls([edit('a.txt', 'one', 'two')], [edit('a.txt', 'two', 'three')])
+        _first, second = self.db.changes.changes(run_id=task_id)
+        answer = self.db.changes.revert(run_id=task_id, own=(self.work,))
+        self.assertEqual([one['reason'] for one in answer['refused']], [PROTECTED, PROTECTED])
+        # A folder on the way made a link: refused, nothing written through it.
+        os.rename(self.work, self.work + '-moved')
+        os.symlink(self.elsewhere, self.work)
+        try:
+            answer = self.db.changes.revert(change_id=second['id'], force=True)
+        finally:
+            os.unlink(self.work)
+            os.rename(self.work + '-moved', self.work)
+        self.assertEqual(answer['refused'], [{'id': str(second['id']), 'path': second['path'], 'reason': MOVED}])
+        self.assertEqual(os.listdir(self.elsewhere), [])
+        self.assertEqual(self.read_file('a.txt'), b'three\n')
+
+    def test_putting_back_one_change_puts_back_the_later_ones_of_its_file(self):
+        self.write('a.txt', 'A\n')
+        task_id = self.run_calls([edit('a.txt', 'A', 'B')], [edit('a.txt', 'B', 'C')])
+        first, second = self.engine.list_changes({'runId': task_id})['changes']
+        self.assertEqual([(one['changedSince'], one['canRevert']) for one in (first, second)], [(False, True)] * 2)
+        self.assertEqual(self.engine.revert_changes({'id': first['id']}),
+                         {'reverted': [second['id'], first['id']], 'changedSince': [], 'refused': []})
+        self.assertEqual(self.read_file('a.txt'), b'A\n')
+        self.assertEqual([one['reverted'] for one in self.engine.list_changes({'runId': task_id})['changes']],
+                         [True, True])
+        self.assertEqual(self.engine.revert_changes({'runId': task_id}),
+                         {'reverted': [], 'changedSince': [], 'refused': []})
+        self.assertEqual(self.read_file('a.txt'), b'A\n')
+
+    def test_a_path_that_is_no_longer_a_file_fails_and_a_large_one_is_not_read(self):
+        self.write('a.txt', 'one\n')
+        task_id = self.run_calls([edit('a.txt', 'one', 'two')])
+        change, = self.engine.list_changes({'runId': task_id})['changes']
+        with patch.object(files, 'FILE_BYTES', 2):
+            self.assertTrue(self.engine.list_changes({'runId': task_id})['changes'][0]['changedSince'])
+        os.unlink(os.path.join(self.work, 'a.txt'))
+        os.mkdir(os.path.join(self.work, 'a.txt'))
+        answer = self.engine.revert_changes({'id': change['id'], 'force': True})
+        self.assertEqual(answer['refused'], [{'id': change['id'], 'path': change['path'], 'reason': 'failed'}])
+
+    def test_the_kept_content_goes_with_its_session(self):
+        self.write('a.txt', 'one\n')
+        task_id = self.run_calls([edit('a.txt', 'one', 'two')])
+        change, = self.db.changes.changes(run_id=task_id)
+        artifact = self.db.artifacts.get(change['before_artifact'])
+        self.assertIsNotNone(artifact)
+        session_id = self.db.runs.get_run(task_id)['session_id']
+        self.engine.delete_session({'contextId': session_id})
+        self.assertEqual(self.db.changes.changes(run_id=task_id), [])
+        self.assertIsNone(self.db.artifacts.get(change['before_artifact']))
+        self.assertFalse(os.path.exists(self.db.artifacts._path(change['before_artifact'])))
+        self.assertEqual(self.read_file('a.txt'), b'two\n')
+
+    def test_an_unknown_change_is_invalid(self):
+        for change_id in ('x', '99999'):
+            with self.subTest(id=change_id), self.assertRaises(InvalidParamsError):
+                self.engine.revert_changes({'id': change_id})
+        self.assertEqual(self.engine.list_changes({'contextId': 'none'}), {'changes': []})
+
+
+class RevertAccessTests(WriteCase):
+    """Over the socket alone: a command and a marked connection may list the changes and may not put one back."""
+
+    def connect(self, marked, kind):
+        folder = tempfile.mkdtemp(prefix='tc')
+        self.addCleanup(shutil.rmtree, folder, True)
+        path = os.path.join(folder, 's')
+        inner = getattr(self.engine, 'inner', self.engine)
+        server = Server(path, EngineService(inner, f'unix:{path}', '0.0-test'), marks=lambda _sock: marked).start()
+        self.addCleanup(server.stop)
+        checker = Checker()
+        made = EngineClient(Connection.open(path, hello('test', '0', kind), tap=checker))
+        self.addCleanup(made.close)
+        return made, checker
+
+    def test_a_command_and_a_marked_connection_may_list_and_may_not_revert(self):
+        self.trusted()
+        self.write('a.txt', 'one\n')
+        task_id = self.run_script([[self.calling([edit('a.txt', 'one', 'two')])]], self.record())
+        change, = self.engine.list_changes({'runId': task_id})['changes']
+        for marked, kind, data in ((False, 'command', None), (True, 'command', {'reason': 'marked'}),
+                                   (True, 'window', {'reason': 'marked'})):
+            with self.subTest(marked=marked, kind=kind):
+                client, checker = self.connect(marked, kind)
+                self.assertEqual(client.list_changes({'runId': task_id})['changes'], [change])
+                for params in ({'id': change['id']}, {'runId': task_id, 'force': True}):
+                    with self.assertRaises(ClientNotPermittedError) as raised:
+                        client.revert_changes(params)
+                    self.assertEqual(raised.exception.data, data)
+                checker.assertClean(self)
+        self.assertEqual(self.read_file('a.txt'), b'two\n')
+
+
+class McpRevertTests(McpCase):
+    def test_an_mcp_client_has_no_call_on_the_changes(self):
+        client = self.client()
+        for method in ('changes/revert', 'changes/list'):
+            with self.subTest(method=method):
+                self.assertEqual(client.call(method, {'runId': 'x'})['error']['code'], -32601)
+        listed = [tool['name'] for tool in client.result('tools/list')['tools']]
+        self.assertFalse({'write', 'edit'} & set(listed))
+
+
+engine_modes.over_socket(globals(), WriteCase, {})
+
+
+if __name__ == '__main__':
+    unittest.main()
