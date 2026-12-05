@@ -12,6 +12,17 @@ it starts ends by itself at its own deadline too. What the script may hold, each
   progress notifications' params sent before, for the request's progress token) and `"stdout"` (lines written as they
   are before). Without one, `initialize` is answered with the revision asked and `ping` with `{}`; any other request
   with method not found. Notifications and responses are not answered.
+- `form`: which protocol it speaks when `answers` does not say. `first` (by default) is an older server, of
+  revisions up to 2025-11-25: `initialize` is answered with the revision asked, or `revision` when the script gives
+  one, and any request but `ping` before it is refused (-32600); `server/discover` is as `probe` says: `refuse`d as a
+  method not found (by default), `invalid` (-32602), or `silent` (never answered). `second` speaks only 2026-07-28:
+  every request must carry its revision and capabilities in `_meta` (else -32602), a revision not in `supported`
+  is -32022 naming them, `initialize` is a method not found, and each result has `resultType`, the server in `_meta`,
+  and on `server/discover` and `tools/list` the caching hints (`ttl` milliseconds, 60000 by default, `public`).
+  `both` is a dual-era server: each request in the form its shape says.
+- `tools`: what `tools/list` gives, in `page`s of that many (a `nextCursor` between them): a list of tools, or a
+  list of such lists, the next one taken at each read from the first page (the last kept); with `notify`, the
+  server says its list changed (`notifications/tools/list_changed`) once a read of one that is not the last ends.
 - `ask`: requests (`{"method", "params"}`) this server sends once `notifications/initialized` has come.
 - `exit`: exit at once with this code, reading nothing.
 - `stderr`, `stdout`: lines written at the start on standard error, and on standard output as they are (lines that
@@ -24,7 +35,7 @@ it starts ends by itself at its own deadline too. What the script may hold, each
 - `environ`, `record`: files to which this server writes its environment (JSON) as it starts, and every line it
   reads, one to a line.
 
-`Script` is the answering alone, so that WP-152 can teach it both forms and WP-153 put it behind an HTTP listener.
+`Script` is the answering alone, so that WP-153 can put it behind an HTTP listener.
 """
 import json
 import os
@@ -35,6 +46,11 @@ import threading
 import time
 
 LIFE = 30.0
+MODERN, LATEST = '2026-07-28', '2025-11-25'
+META_VERSION = 'io.modelcontextprotocol/protocolVersion'
+META_CAPABILITIES = 'io.modelcontextprotocol/clientCapabilities'
+SERVER_INFO = {'name': 'scripted', 'version': '1.0'}
+CACHED = ('server/discover', 'tools/list')
 DEADLINE = 70  # the exit status at the deadline
 CHILD = ('import os, signal, sys, time\n'
          'signal.alarm(int(float(sys.argv[1])) + 2)\n'
@@ -58,6 +74,12 @@ class Script:
     def __init__(self, script: dict):
         self.script = script
         self.answers = script.get('answers', {})
+        self.form = script.get('form', 'first')
+        self.supported = script.get('supported', [MODERN] if self.form == 'second' else [MODERN, LATEST])
+        self.initialized = False
+        tools = script.get('tools', [])
+        self.versions = tools if tools and all(isinstance(each, list) for each in tools) else [tools]
+        self.reads = 0  # reads of the tool list from its first page
 
     def take(self, message: dict) -> dict:
         """`{"send": [messages], "raw": [lines], "delay": seconds, "then": None | ("exit", code) | ("hang", None) |
@@ -75,6 +97,10 @@ class Script:
         spec = self.answers.get(method)
         if spec is None:
             spec = self._default(method, message.get('params') or {})
+            if 'notify' in spec:
+                made['send'].append({'jsonrpc': '2.0', 'id': message['id'], 'result': spec['result']})
+                made['send'].append({'jsonrpc': '2.0', 'method': 'notifications/tools/list_changed'})
+                return made
         made['delay'] = float(spec.get('delay', 0.0))
         made['raw'] = list(spec.get('stdout', []))
         token = ((message.get('params') or {}).get('_meta') or {}).get('progressToken')
@@ -94,14 +120,68 @@ class Script:
             made['send'].append({'jsonrpc': '2.0', 'id': message['id'], 'result': spec.get('result', {})})
         return made
 
-    @staticmethod
-    def _default(method: str, params: dict) -> dict:
+    def _default(self, method: str, params: dict) -> dict:
+        meta = params.get('_meta') if isinstance(params.get('_meta'), dict) else {}
+        modern = method == 'server/discover' or META_VERSION in meta or META_CAPABILITIES in meta
+        if self.form == 'first' or self.form == 'both' and not modern:
+            return self._first(method, params)
+        if method == 'initialize' or not modern:
+            return {'error': {'code': -32601, 'message': f'Method not found: {method}; this server speaks '
+                                                         f'{", ".join(self.supported)}'}}
+        version = meta.get(META_VERSION)
+        if not isinstance(version, str) or not isinstance(meta.get(META_CAPABILITIES), dict):
+            return {'error': {'code': -32602, 'message': '_meta lacks the revision or the capabilities'}}
+        if version not in self.supported:
+            return {'error': {'code': -32022, 'message': 'Unsupported protocol version',
+                              'data': {'supported': self.supported, 'requested': version}}}
+        if method == 'server/discover':
+            result: dict = {'supportedVersions': self.supported, 'capabilities': {'tools': {}}}
+        elif method == 'tools/list':
+            return self._complete(method, self._list(params))
+        else:
+            return {'error': {'code': -32601, 'message': f'Method not found: {method}'}}
+        return self._complete(method, {'result': result})
+
+    def _complete(self, method: str, spec: dict) -> dict:
+        if 'result' in spec:
+            spec['result'].update(resultType='complete', _meta={'io.modelcontextprotocol/serverInfo': SERVER_INFO})
+            if method in CACHED:
+                spec['result'].update(ttlMs=int(self.script.get('ttl', 60000)), cacheScope='public')
+        return spec
+
+    def _first(self, method: str, params: dict) -> dict:
+        if method == 'server/discover':
+            probe = self.script.get('probe', 'refuse')
+            if probe == 'silent':
+                return {'hang': True}
+            if probe == 'invalid':
+                return {'error': {'code': -32602, 'message': 'Invalid params'}}
         if method == 'initialize':
-            return {'result': {'protocolVersion': params.get('protocolVersion', '2025-11-25'), 'capabilities': {},
-                               'serverInfo': {'name': 'scripted', 'version': '1.0'}}}
+            self.initialized = True
+            return {'result': {'protocolVersion': self.script.get('revision', params.get('protocolVersion', LATEST)),
+                               'capabilities': {'tools': {'listChanged': bool(self.script.get('notify'))}},
+                               'serverInfo': SERVER_INFO}}
         if method == 'ping':
             return {'result': {}}
+        if method == 'tools/list' and self.initialized:
+            return self._list(params)
+        if not self.initialized and self.form != 'both':
+            return {'error': {'code': -32600, 'message': 'Received a request before initialization'}}
         return {'error': {'code': -32601, 'message': f'Method not found: {method}'}}
+
+    def _list(self, params: dict) -> dict:
+        cursor = params.get('cursor')
+        if cursor is None:
+            self.reads += 1
+        tools = self.versions[min(self.reads, len(self.versions)) - 1] if self.reads else []
+        start = int(cursor) if isinstance(cursor, str) and cursor.isdigit() else 0
+        size = int(self.script.get('page', 0)) or max(len(tools), 1)
+        result: dict = {'tools': tools[start:start + size]}
+        if start + size < len(tools):
+            result['nextCursor'] = str(start + size)
+        elif self.script.get('notify') and self.reads < len(self.versions):
+            return {'result': result, 'notify': True}
+        return {'result': result}
 
 
 def _deadline(life: float):

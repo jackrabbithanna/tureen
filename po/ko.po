@@ -8005,6 +8005,36 @@ msgstr "서버 {name}이(가) 시작을 마치기 전에 종료되었습니다({
 msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
 msgstr "서버 {name}이(가) 예기치 않게 종료되었습니다({status}). 대기 중인 호출이 실패했습니다."
 
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} refused to start the connection: {message}"
+msgstr "서버 {name}이(가) 연결 열기를 거부했습니다: {message}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} speaks only protocol revisions Tureen does not: {revisions}."
+msgstr "서버 {name}은(는) Tureen이 지원하지 않는 프로토콜 리비전만 사용합니다: {revisions}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered with the protocol revision {revision}, which Tureen does not speak."
+msgstr "서버 {name}이(가) Tureen이 지원하지 않는 프로토콜 리비전 {revision}(으)로 응답했습니다."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered {method} with a result Tureen does not take."
+msgstr "서버 {name}이(가) {method}에 Tureen이 받지 않는 결과로 응답했습니다."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} is larger than {size} KiB; it was not taken."
+msgstr "서버 {name}의 도구 목록이 {size}KiB보다 커서 가져오지 않았습니다."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} has more than {count} pages; it was not taken."
+msgstr "서버 {name}의 도구 목록이 {count}페이지를 넘어 가져오지 않았습니다."
+
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "그런 레시피가 없습니다."

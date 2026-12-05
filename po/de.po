@@ -8245,6 +8245,36 @@ msgstr "Der Server {name} wurde beendet, bevor er fertig gestartet war ({status}
 msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
 msgstr "Der Server {name} wurde unerwartet beendet ({status}); seine wartenden Aufrufe sind fehlgeschlagen."
 
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} refused to start the connection: {message}"
+msgstr "Der Server {name} hat den Aufbau der Verbindung abgelehnt: {message}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} speaks only protocol revisions Tureen does not: {revisions}."
+msgstr "Der Server {name} spricht nur Protokollrevisionen, die Tureen nicht spricht: {revisions}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered with the protocol revision {revision}, which Tureen does not speak."
+msgstr "Der Server {name} hat mit der Protokollrevision {revision} geantwortet, die Tureen nicht spricht."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered {method} with a result Tureen does not take."
+msgstr "Der Server {name} hat {method} mit einem Ergebnis beantwortet, das Tureen nicht annimmt."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} is larger than {size} KiB; it was not taken."
+msgstr "Die Werkzeugliste des Servers {name} ist größer als {size} KiB; sie wurde nicht übernommen."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} has more than {count} pages; it was not taken."
+msgstr "Die Werkzeugliste des Servers {name} hat mehr als {count} Seiten; sie wurde nicht übernommen."
+
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "Es gibt kein solches Rezept."

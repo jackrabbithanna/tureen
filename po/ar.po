@@ -8132,6 +8132,36 @@ msgstr "انتهى الخادم {name} قبل أن يُكمل بدء التشغ�
 msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
 msgstr "انتهى الخادم {name} على نحو غير متوقع ({status})؛ فشلت استدعاءاته المنتظرة."
 
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} refused to start the connection: {message}"
+msgstr "رفض الخادم {name} فتح الاتصال: {message}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} speaks only protocol revisions Tureen does not: {revisions}."
+msgstr "لا يتحدث الخادم {name} إلا بمراجعات للبروتوكول لا يتحدث بها Tureen: {revisions}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered with the protocol revision {revision}, which Tureen does not speak."
+msgstr "أجاب الخادم {name} بمراجعة البروتوكول {revision}، التي لا يتحدث بها Tureen."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered {method} with a result Tureen does not take."
+msgstr "أجاب الخادم {name} على {method} بنتيجة لا يقبلها Tureen."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} is larger than {size} KiB; it was not taken."
+msgstr "قائمة أدوات الخادم {name} أكبر من {size} كيلوبايت؛ لم تُؤخذ."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} has more than {count} pages; it was not taken."
+msgstr "قائمة أدوات الخادم {name} فيها أكثر من {count} صفحة؛ لم تُؤخذ."
+
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "لا توجد وصفة كهذه."

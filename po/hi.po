@@ -8142,6 +8142,36 @@ msgstr "सर्वर {name} शुरू होना पूरा करन�
 msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
 msgstr "सर्वर {name} अप्रत्याशित रूप से समाप्त हो गया ({status}); उसकी प्रतीक्षारत कॉल विफल हो गईं।"
 
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} refused to start the connection: {message}"
+msgstr "सर्वर {name} ने कनेक्शन खोलने से इनकार किया: {message}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} speaks only protocol revisions Tureen does not: {revisions}."
+msgstr "सर्वर {name} केवल वे प्रोटोकॉल संशोधन बोलता है जो Tureen नहीं बोलता: {revisions}।"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered with the protocol revision {revision}, which Tureen does not speak."
+msgstr "सर्वर {name} ने प्रोटोकॉल संशोधन {revision} के साथ उत्तर दिया, जिसे Tureen नहीं बोलता।"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered {method} with a result Tureen does not take."
+msgstr "सर्वर {name} ने {method} का उत्तर ऐसे परिणाम से दिया जिसे Tureen स्वीकार नहीं करता।"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} is larger than {size} KiB; it was not taken."
+msgstr "सर्वर {name} की टूल सूची {size} KiB से बड़ी है; इसे नहीं लिया गया।"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} has more than {count} pages; it was not taken."
+msgstr "सर्वर {name} की टूल सूची में {count} से अधिक पृष्ठ हैं; इसे नहीं लिया गया।"
+
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "ऐसी कोई रेसिपी नहीं है।"

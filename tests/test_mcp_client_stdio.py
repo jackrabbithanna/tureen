@@ -29,7 +29,7 @@ from src import mcp_servers
 from src.engine import attach as attaching
 from src.engine import reaper, wire
 from src.engine.connection import Connection, hello
-from src.mcp import client
+from src.mcp import client, jsonrpc
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / 'tests' / 'mcp_server_script.py'
@@ -64,9 +64,11 @@ class StdioCase(unittest.TestCase):
 
     def row(self, script: dict, **fields) -> dict:
         script = dict({'life': LIFE, 'record': self.path('record')}, **script)
+        # The first form remembered (WP-152), so that a start is the one exchange `initialize`.
         return dict({'id': str(uuid.uuid4()), 'name': 'scripted', 'transport': 'stdio', 'command': sys.executable,
                      'arguments': [str(SCRIPT), json.dumps(script)], 'working_folder': None, 'environment': {},
-                     'start_seconds': None}, **fields)
+                     'start_seconds': None, 'protocol_form': jsonrpc.LATEST, 'protocol_probed_at': time.time()},
+                    **fields)
 
     def connection(self, script: dict, row=None, **options) -> client.Connection:
         options = dict({'ending': ENDING, 'kill_seconds': 5.0, 'start_seconds': START}, **options)
@@ -107,7 +109,7 @@ class StdioCase(unittest.TestCase):
 class StartTests(StdioCase):
     def test_a_start_makes_the_first_exchange_and_requests_are_answered(self):
         made = self.start({})
-        self.assertEqual(made.result['protocolVersion'], client.REVISION)
+        self.assertEqual(made.result['protocolVersion'], jsonrpc.LATEST)
         self.assertEqual(made.request('ping', seconds=WAIT), {})
         self.assertEqual(made.close(), reaper.Ended(0, reaper.INPUT))
         first, initialized, ping = self.recorded()

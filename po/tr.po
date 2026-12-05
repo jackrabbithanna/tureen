@@ -8161,6 +8161,36 @@ msgstr "{name} sunucusu başlamayı bitirmeden sona erdi ({status})."
 msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
 msgstr "{name} sunucusu beklenmedik biçimde sona erdi ({status}); bekleyen çağrıları başarısız oldu."
 
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} refused to start the connection: {message}"
+msgstr "{name} sunucusu bağlantıyı açmayı reddetti: {message}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} speaks only protocol revisions Tureen does not: {revisions}."
+msgstr "{name} sunucusu yalnızca Tureen’in konuşmadığı protokol sürümlerini konuşuyor: {revisions}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered with the protocol revision {revision}, which Tureen does not speak."
+msgstr "{name} sunucusu, Tureen’in konuşmadığı {revision} protokol sürümüyle yanıt verdi."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered {method} with a result Tureen does not take."
+msgstr "{name} sunucusu {method} isteğini Tureen’in kabul etmediği bir sonuçla yanıtladı."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} is larger than {size} KiB; it was not taken."
+msgstr "{name} sunucusunun araç listesi {size} KiB’tan büyük; alınmadı."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} has more than {count} pages; it was not taken."
+msgstr "{name} sunucusunun araç listesi {count} sayfadan fazla; alınmadı."
+
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "Böyle bir tarif yok."

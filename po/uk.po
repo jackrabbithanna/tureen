@@ -8198,6 +8198,36 @@ msgstr "Сервер {name} завершився до завершення за�
 msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
 msgstr "Сервер {name} несподівано завершився ({status}); його виклики, що очікували, не вдалися."
 
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} refused to start the connection: {message}"
+msgstr "Сервер {name} відмовився відкрити з’єднання: {message}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} speaks only protocol revisions Tureen does not: {revisions}."
+msgstr "Сервер {name} говорить лише ревізіями протоколу, яких Tureen не підтримує: {revisions}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered with the protocol revision {revision}, which Tureen does not speak."
+msgstr "Сервер {name} відповів ревізією протоколу {revision}, якої Tureen не підтримує."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered {method} with a result Tureen does not take."
+msgstr "Сервер {name} відповів на {method} результатом, якого Tureen не приймає."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} is larger than {size} KiB; it was not taken."
+msgstr "Список інструментів сервера {name} більший за {size} КіБ; його не прийнято."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} has more than {count} pages; it was not taken."
+msgstr "Список інструментів сервера {name} має понад {count} сторінок; його не прийнято."
+
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "Такого рецепта немає."

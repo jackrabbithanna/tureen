@@ -8237,6 +8237,36 @@ msgstr "Ο διακομιστής {name} τερματίστηκε πριν ολ�
 msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
 msgstr "Ο διακομιστής {name} τερματίστηκε απροσδόκητα ({status})· οι κλήσεις του σε αναμονή απέτυχαν."
 
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} refused to start the connection: {message}"
+msgstr "Ο διακομιστής {name} αρνήθηκε να ανοίξει τη σύνδεση: {message}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} speaks only protocol revisions Tureen does not: {revisions}."
+msgstr "Ο διακομιστής {name} μιλά μόνο αναθεωρήσεις του πρωτοκόλλου που το Tureen δεν μιλά: {revisions}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered with the protocol revision {revision}, which Tureen does not speak."
+msgstr "Ο διακομιστής {name} απάντησε με την αναθεώρηση πρωτοκόλλου {revision}, που το Tureen δεν μιλά."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered {method} with a result Tureen does not take."
+msgstr "Ο διακομιστής {name} απάντησε στο {method} με αποτέλεσμα που το Tureen δεν δέχεται."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} is larger than {size} KiB; it was not taken."
+msgstr "Η λίστα εργαλείων του διακομιστή {name} ξεπερνά τα {size} KiB· δεν έγινε δεκτή."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} has more than {count} pages; it was not taken."
+msgstr "Η λίστα εργαλείων του διακομιστή {name} έχει περισσότερες από {count} σελίδες· δεν έγινε δεκτή."
+
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "Δεν υπάρχει τέτοια συνταγή."

@@ -154,7 +154,7 @@ class LifecycleTests(McpCase):
                                           'capabilities': {'tools': {'listChanged': False}, 'resources': {}},
                                           'serverInfo': {'name': 'tureen', 'title': 'Tureen', 'version': '0.0-test'}})
                 self.assertIn('tools', client.result('tools/list'))
-        self.assertEqual(mcp_server.SERVED, ('2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'))
+        self.assertEqual(jsonrpc.FIRST_FORM, ('2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'))
 
     def test_the_client_s_name_and_capabilities_are_kept(self):
         made = []

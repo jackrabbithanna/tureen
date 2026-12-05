@@ -8203,6 +8203,36 @@ msgstr "O servidor {name} terminou antes de acabar de iniciar ({status})."
 msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
 msgstr "O servidor {name} terminou inesperadamente ({status}); as suas chamadas em espera falharam."
 
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} refused to start the connection: {message}"
+msgstr "O servidor {name} recusou abrir a ligação: {message}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} speaks only protocol revisions Tureen does not: {revisions}."
+msgstr "O servidor {name} só fala revisões do protocolo que o Tureen não fala: {revisions}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered with the protocol revision {revision}, which Tureen does not speak."
+msgstr "O servidor {name} respondeu com a revisão do protocolo {revision}, que o Tureen não fala."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} answered {method} with a result Tureen does not take."
+msgstr "O servidor {name} respondeu a {method} com um resultado que o Tureen não aceita."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} is larger than {size} KiB; it was not taken."
+msgstr "A lista de ferramentas do servidor {name} tem mais de {size} KiB; não foi aceite."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The tool list of the server {name} has more than {count} pages; it was not taken."
+msgstr "A lista de ferramentas do servidor {name} tem mais de {count} páginas; não foi aceite."
+
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "Essa receita não existe."

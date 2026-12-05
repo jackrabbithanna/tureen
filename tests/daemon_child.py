@@ -20,7 +20,9 @@ A session whose id begins `gated:` works until a file `open` is made in the data
 `unanswered` with `unattended` when it was closed at once. `test/setting` sets a setting as the window's preferences do.
 `test/mcpStart` starts the scripted MCP server (`tests/mcp_server_script.py`) with the `script` given, as the server
 `id`, through the daemon's own holder of its stdio servers (`Daemon.servers`), with the waits of the ending `ending`
-gives (two numbers), and says its process and log;
+gives (two numbers), and says its process and log, whether it probed the server's form and the revision agreed;
+with `stored`, the server is kept in the store first and started from its row there, and with `tools` its tool list
+is read through the holder, so kept by the daemon, and its names said;
 `test/mcpEnd` ends it there and says how it ended.
 Its notifications (`Daemon.notify_waiting`, `notifications`) go to the bus `--bus` names, a test's own with a fake
 notification service (`tests/notify_service.py`); without it, to no bus at all, so that no test's daemon ever reaches
@@ -517,8 +519,18 @@ def methods(daemon):
                'working_folder': None, 'environment': {}, 'start_seconds': None}
         if 'ending' in params:  # the waits of the ending, a test's own
             daemon.servers.options.update(ending=tuple(params['ending']))
+        if params.get('stored'):  # kept in the store first, and started from its row as kept there
+            engine = daemon.runtime.engine
+            store = engine.server_store
+            if store.get(params['id']) is None:
+                fields = {key: row[key] for key in ('name', 'transport', 'command', 'arguments')}
+                engine.write(lambda: store.add(fields, params['id']))
+            row = store.get(params['id'])
         made = daemon.servers.connection(row)
-        return {'pid': made.pid, 'log': made.log.path}
+        found = {'pid': made.pid, 'log': made.log.path, 'probed': made.probed, 'revision': made.revision}
+        if params.get('tools'):  # and its tool list read, through the holder, and so kept
+            found['tools'] = sorted(daemon.servers.tools(row))
+        return found
 
     def mcp_end(_caller, params):
         ended = daemon.servers.end(params['id'])

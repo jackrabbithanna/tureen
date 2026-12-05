@@ -6,6 +6,7 @@ allows, which the engine's own protocol does not: members beside JSON-RPC's are 
 come with no id; `params` is an object, never an array (`params_of`). An error answering a line whose id could not be read is
 written with no id (`error_response`), since MCP's ids are never null.
 
+The revisions of both forms Tureen speaks, as a server and as a client (`FIRST_FORM`, `MODERN`, `SUPPORTED`).
 The second form's own (revision 2026-07-28): the keys a request's `_meta` carries its revision, capabilities and
 client by, and a result's its server by (`META_*`); the error a revision not served is answered with, and over HTTP
 the one a header that does not fit its body is.
@@ -33,6 +34,16 @@ META_VERSION = 'io.modelcontextprotocol/protocolVersion'
 META_CAPABILITIES = 'io.modelcontextprotocol/clientCapabilities'
 META_CLIENT = 'io.modelcontextprotocol/clientInfo'
 META_SERVER = 'io.modelcontextprotocol/serverInfo'
+# The revisions Tureen speaks, as a server and as a client, in one place. The first form's, opened by `initialize`,
+# latest first: a client's is agreed when it is one of them, and a server's answer taken.
+FIRST_FORM = ('2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05')
+LATEST = FIRST_FORM[0]
+# The second form's, carried by each request's `_meta`.
+MODERN = ('2026-07-28',)
+# Every revision, as `server/discover`'s `supportedVersions` and an unsupported revision's error (-32022) list them:
+# 2026-07-28 has both say "protocol versions the server supports", a dual-era server's among them (basic/versioning's
+# example lists 2026-07-28 and 2025-11-25).
+SUPPORTED = MODERN + FIRST_FORM
 # JSON-RPC's server range, which revision 2026-07-28 splits (basic/index, "Error Codes"): -32000 to -32019 is what
 # implementations used before, which a new one should not use at all; -32020 to -32099 is that revision's own, of which
 # it defines these alone.

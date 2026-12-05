@@ -10,10 +10,26 @@ a value the row marks secret is read from the keyring, and a server whose secret
 Its standard error goes to its log (`ServerLog`), one file for each server in the data folder, beside the daemon's
 own log, bounded; never parsed, never shown to a model. A reader thread takes its standard output: a line over the
 limit or one that is not JSON-RPC is counted (`bad_lines`) and noted in the log, and a server that sends only such
-lines fails its start. From launch to the end of the handshake it has `start_seconds` (S23); the handshake here is
-one fixed first exchange (`initialize`), which WP-152 replaces. Each request has a time limit of its own. The
-server's own requests go to `requested` (`ping` alone answered, by default) and its notifications to `noticed`;
-progress reaches the request that asked for it.
+lines fails its start. From launch to the end of the handshake it has `start_seconds` (S23). Each request has a
+time limit of its own. The server's own requests go to `requested` (`ping` alone answered, by default: Tureen declares
+no capability, so any other is refused as a method not found) and its notifications to `noticed`; progress reaches the
+request that asked for it.
+
+**The handshake, in both forms** (2026-07-28, basic/transports/stdio, "Backward Compatibility"). The probe,
+`server/discover` in the second form, has `PROBE_SECONDS` of the start's time: a `DiscoverResult`, or an error that
+revision defines (`jsonrpc.DEFINED`: an unsupported revision names those the server has), makes the connection the
+second form's, each request then carrying its revision, capabilities and client in `_meta` (`call`); any other error,
+or no answer in time, is an older server's, which is sent `initialize` (revision `jsonrpc.LATEST`, any revision of
+`jsonrpc.FIRST_FORM` it answers with taken) and `notifications/initialized`. The revision found is remembered with the
+server's entry (`remember`, C57) and used without a probe for `FORM_SECONDS`: the first form's `initialize` sent at
+once, the second's first request sent as it is. When the remembered form fails (`initialize` refused; the second
+form's first request refused or not answered) the server is probed again, once, and the form found remembered.
+
+**The tool list** (`tools`): `tools/list` read page by page, at most `PAGES_MOST` pages and `LIST_BYTES` of tools in
+all, failing in words past either; each definition kept by its name with its `fingerprint` (`keep`), and read again
+when it is no longer fresh: in the second form once the time-to-live its pages gave has passed (2026-07-28,
+server/utilities/caching: a hint, checked when the list is needed, not a timer), in either once the server says its
+list changed (`notifications/tools/list_changed`), which reads it again at once.
 
 A connection ends in one way (`close`, or the server going): every request still waiting fails with one error that
 says why, and the process is ended by `reaper.end` (decision 4): its input closed, then SIGTERM, then SIGKILL, to its
@@ -22,7 +38,10 @@ adopts orphans, reaps it when it ends. A server that crashed is not started agai
 daemon owns, starts it afresh at its next use, and ends every server side by side as the daemon stops. A running
 server does not keep the daemon up (PM7).
 """
+import hashlib
+import json
 import logging
+import math
 import os
 import queue
 import select
@@ -65,9 +84,21 @@ LOG_FOLDER = 'mcp-logs'
 LOG_BYTES = 1024 * 1024
 NOTES_MOST = 100
 EXCERPT = 200
-# The revision of the fixed first exchange (WP-152 replaces it with both forms).
-REVISION = '2025-11-25'
 CLIENT_NAME = 'tureen'
+DISCOVER, INITIALIZE, LIST = 'server/discover', 'initialize', 'tools/list'
+INITIALIZED, LIST_CHANGED = 'notifications/initialized', 'notifications/tools/list_changed'
+# How long the probe waits, within the start's own limit: an old server may say nothing to it at all.
+PROBE_SECONDS = 5.0
+# How long the form a server answered in is used without a probe (C57): 30 days.
+FORM_SECONDS = 30 * 24 * 3600.0
+# Reading the tool list: its time limit, the most pages taken, and the most bytes of tool definitions in all (each
+# as compact JSON); past either, the list is not taken.
+LIST_SECONDS = 60.0
+PAGES_MOST = 100
+LIST_BYTES = 4 * 1024 * 1024
+# What a tool's fingerprint covers (decision 3): its name, its description, its input schema and its hints.
+FINGERPRINTED = ('name', 'description', 'inputSchema', 'annotations')
+COMPLETE = 'complete'
 
 
 class ClientError(Exception):
@@ -168,6 +199,23 @@ def log_path(folder: str, server_id: str) -> str:
     return os.path.join(folder, LOG_FOLDER, f'{server_id}.log')
 
 
+def fingerprint(tool: dict) -> str:
+    """What the user accepts of a tool (decision 3): the SHA-256 of its `FINGERPRINTED` fields as canonical JSON (keys
+    sorted, no spaces, a field it lacks as null)."""
+    picked = {key: tool.get(key) for key in FINGERPRINTED}
+    text = json.dumps(picked, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
+    return hashlib.sha256(text.encode('utf-8', 'surrogatepass')).hexdigest()
+
+
+def _object(value) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def is_modern(revision: Optional[str]) -> bool:
+    """Whether a revision is the second form's."""
+    return revision in jsonrpc.MODERN
+
+
 class _Answer:
     """One request's answer, or the error it failed with, waited for."""
 
@@ -215,13 +263,17 @@ class Connection:
                  start_seconds: float = START_SECONDS, ending: tuple = reaper.ENDING_SECONDS,
                  kill_seconds: float = reaper.KILL_SECONDS, line_limit: int = LINE_LIMIT,
                  requested: Optional[Callable[[str, dict], Any]] = None,
-                 noticed: Optional[Callable[[str, Any], None]] = None):
+                 noticed: Optional[Callable[[str, Any], None]] = None,
+                 keep: Optional[Callable[[str, dict], None]] = None,
+                 remember: Optional[Callable[[str, str], None]] = None,
+                 probe_seconds: float = PROBE_SECONDS):
         self.server, self.name, self.id = server, server['name'], server['id']
         self.folder, self.secrets, self.version = folder, secrets, version
         self.environ = os.environ if environ is None else environ
         self.start_seconds, self.ending, self.kill_seconds = start_seconds, ending, kill_seconds
         self.requested = requested or _ping
         self.noticed = noticed
+        self.keep, self.remember, self.probe_seconds = keep, remember, probe_seconds
         self.requests = jsonrpc.Requests()
         self.incoming = jsonrpc.Incoming()
         self.lines = jsonrpc.LineReader(line_limit, skip=True)
@@ -229,7 +281,18 @@ class Connection:
         self.log: Optional[ServerLog] = None
         self.bad_lines = 0
         self.good_lines = 0
-        self.result: Optional[dict] = None  # the handshake's
+        self.result: Optional[dict] = None  # the handshake's: `initialize`'s or `server/discover`'s
+        self.revision: Optional[str] = None  # the one agreed, of either form
+        self.capabilities: dict = {}  # the server's, as its handshake gave them: read, not yet used
+        self.probed = False  # whether this connection probed the server's form
+        self._proven = False  # whether the form has been answered in on this connection
+        self._form_lock = threading.Lock()
+        self._tools: Optional[dict] = None  # name -> (definition, fingerprint), as last read
+        self._fresh_until = 0.0  # `time.monotonic()` up to which that list is fresh
+        self._tools_lock = threading.Lock()
+        self._rereads = threading.Semaphore(2)  # a read again under way, and one waiting behind it
+        self._changes = 0  # the server's notices that its list changed
+        self._listed = False  # whether its list has been asked for
         self.ended: Optional[reaper.Ended] = None
         self.error: Optional[ClientError] = None
         self.left: list = []  # the server's own children left running as it ended
@@ -316,11 +379,18 @@ class Connection:
         return self
 
     def _handshake(self, deadline: float):
-        params = {'protocolVersion': REVISION, 'capabilities': {},
-                  'clientInfo': {'name': CLIENT_NAME, 'version': self.version or '0'}}
+        """The first exchange in the form remembered, or found by a probe (see the module)."""
         try:
-            self.result = self.request('initialize', params, max(0.0, deadline - time.monotonic()), cancel=False)
-            self.notify('notifications/initialized', seconds=max(0.0, deadline - time.monotonic()))
+            remembered = self._remembered()
+            if remembered is None:
+                self._probe(deadline)
+            elif is_modern(remembered):
+                self.revision = remembered  # nothing to open: its first request proves it (`call`)
+            else:
+                try:
+                    self._initialize(deadline)
+                except RemoteError:
+                    self._probe(deadline)
         except RequestTimedOut:
             if self.bad_lines and not self.good_lines:
                 raise StartFailed(_('The server {name} wrote only lines that are not JSON-RPC messages, and did not '
@@ -328,6 +398,203 @@ class Connection:
                                   .format(name=self.name, seconds=f'{self.start_seconds:g}')) from None
             raise StartFailed(_('The server {name} did not finish starting within {seconds} seconds.')
                               .format(name=self.name, seconds=f'{self.start_seconds:g}')) from None
+        except RemoteError as error:
+            raise StartFailed(self._refused_words(error)) from None
+
+    def _refused_words(self, error: 'RemoteError') -> str:
+        return _('The server {name} refused to start the connection: {message}').format(name=self.name,
+                                                                                         message=error)
+
+    def _remembered(self) -> Optional[str]:
+        """The revision remembered with the server's entry, while it is to be used without a probe."""
+        revision, at = self.server.get('protocol_form'), self.server.get('protocol_probed_at')
+        if revision not in jsonrpc.SUPPORTED or not isinstance(at, (int, float)):
+            return None
+        return revision if 0 <= time.time() - at < FORM_SECONDS else None
+
+    def _probe(self, deadline: float):
+        """Ask `server/discover` in the second form (basic/transports/stdio, "Backward Compatibility"), and take the
+        form its answer says; the revision found is remembered."""
+        self.probed = True
+        seconds = max(0.0, min(self.probe_seconds, deadline - time.monotonic()))
+        versions: Any = None
+        try:
+            result = self.request(DISCOVER, self._meta(None, jsonrpc.MODERN[0]), seconds, cancel=False)
+        except RemoteError as error:
+            if error.code not in jsonrpc.DEFINED:
+                self._initialize(deadline)  # an older server's error
+                return self._remember()
+            if error.code != jsonrpc.UnsupportedProtocolVersionError.code:
+                raise
+            versions = error.data.get('supported') if isinstance(error.data, dict) else None
+        except RequestTimedOut:
+            self._initialize(deadline)  # an older server that does not answer what it does not know
+            return self._remember()
+        else:
+            if not isinstance(result, dict):
+                raise StartFailed(self._not_taken(DISCOVER))
+            versions = result.get('supportedVersions')
+            self.result = result
+            self.capabilities = _object(result.get('capabilities'))
+        versions = [version for version in versions if isinstance(version, str)] if isinstance(versions, list) else []
+        chosen = next((version for version in jsonrpc.MODERN if version in versions), None)
+        if chosen is not None:
+            self.revision, self._proven = chosen, True
+        elif any(version in jsonrpc.FIRST_FORM for version in versions):
+            self._initialize(deadline)
+        else:
+            raise StartFailed(_('The server {name} speaks only protocol revisions Tureen does not: {revisions}.')
+                              .format(name=self.name, revisions=', '.join(versions) or '—'))
+        self._remember()
+
+    def _initialize(self, deadline: float):
+        """The first form's opening: `initialize`, then `notifications/initialized`."""
+        params = {'protocolVersion': jsonrpc.LATEST, 'capabilities': {}, 'clientInfo': self._client()}
+        result = self.request(INITIALIZE, params, max(0.0, deadline - time.monotonic()), cancel=False)
+        revision = result.get('protocolVersion') if isinstance(result, dict) else None
+        if revision not in jsonrpc.FIRST_FORM:
+            raise StartFailed(_('The server {name} answered with the protocol revision {revision}, which Tureen does '
+                                'not speak.').format(name=self.name, revision=revision))
+        self.result, self.revision, self._proven = result, revision, True
+        self.capabilities = _object(result.get('capabilities'))
+        self.notify(INITIALIZED, seconds=max(0.0, deadline - time.monotonic()))
+
+    def _remember(self):
+        if self.remember is None or self.revision is None:
+            return
+        try:
+            self.remember(self.id, self.revision)
+        except Exception:
+            log.exception('The protocol form of the server %s could not be remembered', self.name)
+
+    def _client(self) -> dict:
+        return {'name': CLIENT_NAME, 'version': self.version or '0'}
+
+    def _meta(self, params: Any, revision: str) -> dict:
+        """A second-form request's params: its own, and in `_meta` its revision, no capability, and the client."""
+        made = dict(params or {})
+        made['_meta'] = dict(made.get('_meta') or {}, **{jsonrpc.META_VERSION: revision,
+                                                        jsonrpc.META_CAPABILITIES: {},
+                                                        jsonrpc.META_CLIENT: self._client()})
+        return made
+
+    def _not_taken(self, method: str) -> str:
+        return _('The server {name} answered {method} with a result Tureen does not take.').format(name=self.name,
+                                                                                                   method=method)
+
+    # Requests in the connection's form.
+
+    @property
+    def modern(self) -> bool:
+        return is_modern(self.revision)
+
+    def call(self, method: str, params: Any = None, seconds: float = CALL_SECONDS,
+             progress: Optional[Callable[[dict], None]] = None, cancel: bool = True) -> dict:
+        """A request in the connection's form (`request`): in the second, with its `_meta`, and its result one that
+        is complete. A form remembered and not yet answered in that fails here is probed again, once; a request
+        refused by an older server is then sent again in the first form."""
+        if not self.modern:
+            result = self.request(method, params, seconds, progress, cancel)
+            if not isinstance(result, dict):
+                raise ClientError(self._not_taken(method))
+            return result
+        assert self.revision is not None
+        try:
+            result = self.request(method, self._meta(params, self.revision), seconds, progress, cancel)
+        except (RemoteError, RequestTimedOut):
+            if self._proven or not self._probe_again():
+                raise
+            return self.call(method, params, seconds, progress, cancel)
+        self._proven = True
+        if not isinstance(result, dict) or result.get('resultType', COMPLETE) != COMPLETE:
+            raise ClientError(self._not_taken(method))
+        return result
+
+    def _probe_again(self) -> bool:
+        """The remembered second form failed: probe once, and remember what is found. Whether it is now the first."""
+        with self._form_lock:
+            if not self._proven:
+                if self.log is not None:
+                    self.log.note('the remembered protocol form failed; probing again')
+                try:
+                    self._probe(time.monotonic() + self.start_seconds)
+                except RemoteError as error:
+                    raise ClientError(self._refused_words(error)) from None
+                except RequestTimedOut:
+                    raise StartFailed(_('The server {name} did not finish starting within {seconds} seconds.')
+                                      .format(name=self.name, seconds=f'{self.start_seconds:g}')) from None
+            return not self.modern
+
+    # The tool list.
+
+    def tools(self, seconds: float = LIST_SECONDS) -> dict:
+        """The server's tools by name, each its definition as the server gave it: as last read while that is fresh,
+        else read again, and kept (`keep`) with each one's fingerprint. ClientError, in words, for a list over
+        `PAGES_MOST` pages or `LIST_BYTES`, or one Tureen cannot read."""
+        self._listed = True
+        with self._tools_lock:
+            if self._tools is None or time.monotonic() >= self._fresh_until:
+                changes = self._changes
+                self._tools, self._fresh_until = self._read_tools(seconds)
+                if self._changes != changes:
+                    self._fresh_until = 0.0  # it changed while it was read: read again when next needed
+                if self.keep is not None:
+                    self.keep(self.id, dict(self._tools))
+            return {name: definition for name, (definition, _print) in self._tools.items()}
+
+    def _read_tools(self, seconds: float) -> tuple:
+        deadline = time.monotonic() + seconds
+        found: dict = {}
+        size = 0
+        fresh = math.inf  # in the first form, until the server says its list changed
+        cursor: Optional[str] = None
+        for _page in range(PAGES_MOST):
+            result = self.call(LIST, {} if cursor is None else {'cursor': cursor},
+                               max(0.0, deadline - time.monotonic()))
+            listed, cursor = result.get('tools'), result.get('nextCursor')
+            if not isinstance(listed, list) or cursor is not None and not isinstance(cursor, str):
+                raise ClientError(self._not_taken(LIST))
+            for tool in listed:
+                size += len(json.dumps(tool, separators=(',', ':'), ensure_ascii=False).encode('utf-8',
+                                                                                             'surrogatepass'))
+                if size > LIST_BYTES:
+                    raise ClientError(_('The tool list of the server {name} is larger than {size} KiB; it was not '
+                                        'taken.').format(name=self.name, size=LIST_BYTES // 1024))
+                name = tool.get('name') if isinstance(tool, dict) else None
+                if not isinstance(name, str) or not name or name in found:
+                    self._note(f'a tool of the list was left out, unnamed or named twice: {str(tool)[:EXCERPT]!r}')
+                    continue
+                found[name] = (tool, fingerprint(tool))
+            if self.modern:
+                # 2026-07-28, server/utilities/caching: fresh for ttlMs from each page's receipt; one absent or
+                # below 0 is 0.
+                ttl = result.get('ttlMs')
+                ttl = ttl if isinstance(ttl, (int, float)) and not isinstance(ttl, bool) and ttl > 0 else 0
+                fresh = min(fresh, time.monotonic() + ttl / 1000)
+            if cursor is None:
+                return found, fresh
+        raise ClientError(_('The tool list of the server {name} has more than {count} pages; it was not taken.')
+                          .format(name=self.name, count=PAGES_MOST))
+
+    def _list_changed(self):
+        """The server's list changed: what was read is stale, and is read again now, on a thread of its own, when
+        it has been asked for before; a notice while a read is under way reads again after it."""
+        self._changes += 1
+        self._fresh_until = 0.0
+        if not self._listed or not self._rereads.acquire(blocking=False):
+            return
+        threading.Thread(target=self._read_again, name=f'TureenMcp-{self.name}-tools', daemon=True).start()
+
+    def _read_again(self):
+        try:
+            if self.alive:
+                self.tools()
+        except ClientError as error:
+            log.warning('The tool list of the server %s could not be read again: %s', self.name, error)
+        except Exception:
+            log.exception('The tool list of the server %s could not be read again', self.name)
+        finally:
+            self._rereads.release()
 
     # Writing.
 
@@ -476,7 +743,13 @@ class Connection:
             self.requests.progressed(message.params)
         elif message.method == jsonrpc.CANCELLED:
             self.incoming.cancel(message.params)
-        elif self.noticed is not None:
+        else:
+            if message.method == LIST_CHANGED:
+                self._list_changed()
+            self._noticed(message)
+
+    def _noticed(self, message: wire.Message):
+        if self.noticed is not None:
             try:
                 self.noticed(message.method or '', message.params)
             except Exception:
@@ -610,7 +883,9 @@ class Servers:
     """The daemon's live stdio connections, one for each server by its id. `connection(row)` gives the server's
     running connection, or starts one (afresh, after a crash), one start of a server at a time; `end(id)` ends one,
     a start under way included; `end_all` ends every one side by side, as the daemon stops, after which none is
-    started. The rest of a connection's life (idle closing, calls from runs) is WP-154's."""
+    started; `tools(row)` gives a server's tool list, read again and kept when it is no longer fresh. `options` go
+    to each `Connection`, `keep` and `remember` among them: the daemon's, which write on its writer thread. The rest of
+    a connection's life (idle closing, calls from runs) is WP-154's."""
 
     def __init__(self, folder: str, secrets=None, version: str = '',
                  start_seconds: Callable[[], float] = lambda: START_SECONDS, **options):
@@ -657,6 +932,10 @@ class Servers:
                 starting[1] -= 1
                 if starting[1] == 0 and self._starting.get(key) is starting:
                     del self._starting[key]
+
+    def tools(self, server: dict, seconds: float = LIST_SECONDS) -> dict:
+        """The server's tools by name (`Connection.tools`), from its running connection, started if need be."""
+        return self.connection(server).tools(seconds)
 
     def end(self, server_id: str) -> Optional[reaper.Ended]:
         with self._lock:

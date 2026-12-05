@@ -4,9 +4,9 @@
 Each request is served in the form its own shape says, so both may come on one connection, as the specification
 lets a server that speaks both (2026-07-28, basic/versioning, "Backward Compatibility"). A request whose `_meta`
 carries the second form's fields (`jsonrpc.META_VERSION`, `META_CAPABILITIES`, `META_CLIENT`), and `server/discover`
-always, is in the second form (revision 2026-07-28, `MODERN`), `initialize` among them, a method that revision removed
-(-32601); any other request is in the first (revisions 2024-11-05 to 2025-11-25, `SERVED`). Both forms' revisions are
-those the server supports (`SUPPORTED`), as `server/discover` and an unsupported revision's error list them.
+always, is in the second form (revision 2026-07-28, `jsonrpc.MODERN`), `initialize` among them, a method that revision removed
+(-32601); any other request is in the first (revisions 2024-11-05 to 2025-11-25, `jsonrpc.FIRST_FORM`). Both forms' revisions are
+those the server supports (`jsonrpc.SUPPORTED`), as `server/discover` and an unsupported revision's error list them.
 
 **The first form** opens with `initialize`, which agrees a revision: the client's when it is served, else the latest.
 It keeps the client's name and capabilities and offers tools, and resources to read back. `ping` is answered at any
@@ -113,15 +113,6 @@ from . import jsonrpc
 
 log = logging.getLogger(__name__)
 
-# The revisions of the first form this server speaks, latest first: a client's is agreed when it is one of them.
-SERVED = ('2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05')
-LATEST = SERVED[0]
-# The revisions of the second form, served request by request.
-MODERN = ('2026-07-28',)
-# Every revision served, as `server/discover`'s `supportedVersions` and an unsupported revision's error (-32022) list
-# them: 2026-07-28 has both say "protocol versions the server supports", a dual-era server's among them
-# (basic/versioning's example lists 2026-07-28 and 2025-11-25).
-SUPPORTED = MODERN + SERVED
 NAME, TITLE = 'tureen', 'Tureen'
 INITIALIZE, PING, LIST, CALL = 'initialize', 'ping', 'tools/list', 'tools/call'
 READ, RESOURCES, TEMPLATES = 'resources/read', 'resources/list', 'resources/templates/list'
@@ -372,8 +363,8 @@ def client_of(params: dict) -> str:
     version = meta.get(jsonrpc.META_VERSION)
     if not isinstance(version, str) or not version:
         raise InvalidParamsError(f'_meta["{jsonrpc.META_VERSION}"] is a string')
-    if version not in MODERN:
-        raise jsonrpc.UnsupportedProtocolVersionError(version, SUPPORTED)
+    if version not in jsonrpc.MODERN:
+        raise jsonrpc.UnsupportedProtocolVersionError(version, jsonrpc.SUPPORTED)
     if not isinstance(meta.get(jsonrpc.META_CAPABILITIES), dict):
         raise InvalidParamsError(f'_meta["{jsonrpc.META_CAPABILITIES}"] is an object')
     info = meta.get(jsonrpc.META_CLIENT)
@@ -599,7 +590,7 @@ class Connection:
             raise InvalidParamsError('capabilities is an object')
         if not isinstance(info, dict) or not all(isinstance(info.get(key), str) for key in ('name', 'version')):
             raise InvalidParamsError('clientInfo is an object with a name and a version')
-        self.agreed = asked if asked in SERVED else LATEST
+        self.agreed = asked if asked in jsonrpc.FIRST_FORM else jsonrpc.LATEST
         self.client, self.client_capabilities = dict(info), dict(capabilities)
         self.own = Lane(session_title(info['name']), TOO_MANY)
         log.info('MCP client %s %s, revision %s%s', info['name'], info['version'], self.agreed,
@@ -622,7 +613,7 @@ class Connection:
         if method not in MODERN_METHODS:
             raise MethodNotFoundError(f'No method {method}')
         if method == DISCOVER:
-            result: Optional[dict] = {'supportedVersions': list(SUPPORTED), 'capabilities': CAPABILITIES}
+            result: Optional[dict] = {'supportedVersions': list(jsonrpc.SUPPORTED), 'capabilities': CAPABILITIES}
         elif method == LIST:
             result = {'tools': self._tools()}
         elif method == RESOURCES:
