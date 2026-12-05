@@ -385,14 +385,15 @@ class ExchangeTests(StdioCase):
 
     def test_a_flood_of_the_servers_requests_starts_no_unbounded_threads(self):
         count = 400
-        before = threading.active_count()
         made = self.start({'ask': [{'method': 'roots/list'} for _number in range(count)]})
+        # This connection's own threads alone: those another test left ending in this process are not counted.
+        prefix = f'TureenMcp-{made.name}-'
         most = [0]
         sampling = threading.Event()
 
         def sample():
             while not sampling.is_set():
-                most[0] = max(most[0], threading.active_count())
+                most[0] = max(most[0], sum(1 for thread in threading.enumerate() if thread.name.startswith(prefix)))
                 time.sleep(0.001)
         sampler = threading.Thread(target=sample)
         sampler.start()
@@ -402,8 +403,9 @@ class ExchangeTests(StdioCase):
         finally:
             sampling.set()
             sampler.join(WAIT)
-        # The connection's three threads, the answers it runs at once, the sampler, and a margin.
-        self.assertLessEqual(most[0], before + 3 + client.INCOMING_MOST + 1 + 2)
+        # The connection's three threads, the answers it runs at once, and a margin.
+        self.assertLessEqual(most[0], 3 + client.INCOMING_MOST + 2)
+        self.assertGreater(most[0], 0)
         self.assertTrue(made.alive)
 
 
