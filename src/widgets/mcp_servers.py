@@ -37,9 +37,9 @@ from typing import Any, Callable, Optional
 from gi.repository import Adw, Gio, GLib, Gtk
 
 from .. import mcp_import
+from ..mcp_import import NAME_LENGTH
 from ..directory import REATTACHED
 from ..flatpak import in_flatpak, stdio_refused
-from ..mcp_servers import NAME_LENGTH
 from ..notifications import plain
 from .tool_switches import ToolSwitches
 

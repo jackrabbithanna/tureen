@@ -43,6 +43,7 @@ from gettext import gettext as _
 from typing import Iterable, Optional
 from urllib.parse import urlsplit
 
+from .mcp_import import NAME_LENGTH, RESERVED
 from .settings_store import SET_BY, SettingsChange
 from .store_common import Repository
 
@@ -51,9 +52,6 @@ TRUST = ('ask', 'ask_writes', 'never_ask')
 # A name: letters and digits, with single hyphens or underscores between them, so that `__` in `server__tool` is
 # always the join. At most 32 characters, which leaves the tool's part 30 of the 64 a provider takes.
 NAME = re.compile(r'[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*')
-NAME_LENGTH = 32
-# Tureen's own tools carry no prefix; the name is kept from any server all the same.
-RESERVED = 'tureen'
 SECRET = {'secret': True}
 # The environment values a stdio server's row may not set, since each changes which program runs, or what it loads
 # into itself, rather than what the server does (C19). From goose (block/goose v1.1.0,

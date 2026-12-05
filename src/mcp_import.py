@@ -28,7 +28,11 @@ from dataclasses import dataclass, field
 from gettext import gettext as _
 from typing import Any, Iterable, Optional
 
-from .mcp_servers import NAME_LENGTH, RESERVED
+# A server's name: at most 32 characters, which leaves the tool's part 30 of the 64 a provider takes, and never
+# Tureen's own, which its tools carry with no prefix (`mcp_servers` keeps the rule; the window reads it here, with no
+# store).
+NAME_LENGTH = 32
+RESERVED = 'tureen'
 
 # The most a file may hold.
 MOST_BYTES = 1024 * 1024
