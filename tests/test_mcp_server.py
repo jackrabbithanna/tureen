@@ -78,6 +78,7 @@ class Bare(KitTool):
 class Outside(KitTool):
     """Another MCP server's tool, as `tools.mcp` registers one."""
     name, title, server_id = 'other__look', 'Look elsewhere', 'other'
+    server_name, real_name, read_only_hint = 'other', 'look', True
     description = 'Read a value by its key, elsewhere.'
     input_schema = {'type': 'object', 'properties': {'key': {'type': 'string'}}}
 
