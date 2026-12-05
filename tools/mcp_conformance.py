@@ -1,7 +1,9 @@
 """The protocol's conformance suite (`@modelcontextprotocol/conformance`, pinned in `tools/conformance/package.json`)
-against Tureen's MCP listener over HTTP, at each revision Tureen serves, as CI's `conformance` job runs it (WP-141).
+against Tureen's MCP listener over HTTP, at each revision Tureen serves, as CI's `conformance` job runs it (WP-141);
+with `--client`, the suite's client scenarios against Tureen's MCP client (WP-161).
 
-    python3 tools/mcp_conformance.py [--suite BIN] [--expected FILE] [--results FOLDER] [--revision REVISION ...]
+    python3 tools/mcp_conformance.py [--client] [--suite BIN] [--expected FILE] [--results FOLDER]
+                                     [--revision REVISION ...]
 
 It starts a daemon of the application's kinds with the test kit's tools (`tests/daemon_child.py --app --kit`) on
 temporary folders, with a token of its own (`--http-token`) and MCP over HTTP on, on a free port of 127.0.0.1, and
@@ -15,6 +17,12 @@ Each entry of the expected-failures file is keyed by revision, then by `SCENARIO
 `SCENARIO:CHECK-ID` (that check alone), and gives its reason. A scenario that ended without writing its checks is
 read as one failed check named after the scenario, as the suite itself counts it.
 
+**With `--client`** no daemon is started: the suite's client scenarios are run at each revision (`client --suite all
+--spec-version REVISION`), each scenario's server the suite's own on a loopback port, and its client
+`tools/mcp_client_conformance.py`, which connects with Tureen's client (`src/mcp/client_http.py`) and does what the
+scenario asks. Their checks are held against `tools/conformance/expected-client-failures.json` in the same way. A
+client scenario's name may hold a slash (`auth/…`): its results are in a folder below.
+
 It needs Node and the suite (`npm ci` in `tools/conformance`), Python 3.11 with PyGObject and the requirements; no
 display, no keyring, no model and no network beyond the loopback port.
 """
@@ -23,6 +31,7 @@ import json
 import os
 import re
 import secrets
+import shlex
 import shutil
 import signal
 import socket
@@ -42,6 +51,8 @@ from src.engine.connection import Connection, hello  # noqa: E402
 HERE = ROOT / 'tools' / 'conformance'
 SUITE = HERE / 'node_modules' / '.bin' / 'conformance'
 EXPECTED = HERE / 'expected-failures.json'
+EXPECTED_CLIENT = HERE / 'expected-client-failures.json'
+CLIENT = ROOT / 'tools' / 'mcp_client_conformance.py'
 BEARER = HERE / 'bearer.mjs'
 REVISIONS = ('2025-11-25', '2026-07-28')
 # The daemon ends itself after this long whatever happens (daemon_child's alarm); the suite's run of one revision
@@ -51,7 +62,9 @@ SCENARIO_MS = 30000
 FAILED = 'FAILURE'
 # How severe a check's status is when its id repeats: the most severe wins, as in the suite; one unknown is a failure.
 SEVERITY = {'FAILURE': 0, 'WARNING': 1, 'SUCCESS': 2, 'INFO': 3, 'SKIPPED': 4}
-RESULT_DIR = re.compile(r'^server-(?P<scenario>.+)-\d{4}-\d{2}-\d{2}T[\d-]+Z$')
+# A scenario's results folder: its name (`server-` before it for a server scenario), then the time it began.
+RESULT_DIR = re.compile(r'^(?P<scenario>.+)-\d{4}-\d{2}-\d{2}T[\d-]+Z$')
+SERVER_PREFIX = 'server-'
 
 
 def free_port() -> int:
@@ -139,16 +152,35 @@ def run_suite(suite: str, url: str, token: str, revision: str, results: str) -> 
     return subprocess.run(command, stdin=subprocess.DEVNULL, env=env, timeout=SUITE_SECONDS).returncode
 
 
-def checks_of(results: str) -> dict:
-    """{scenario: {check id: (status, message)}} from the suite's results, a repeated id at its most severe."""
+def run_client_suite(suite: str, revision: str, results: str) -> int:
+    """The suite's client scenarios at `revision`, each against `CLIENT`, their checks written under `results`; its
+    exit code."""
+    program = shlex.join([sys.executable, str(CLIENT)])
+    command = [suite, 'client', '--command', program, '--suite', 'all', '--spec-version', revision,
+               '--timeout', str(SCENARIO_MS), '-o', results]
+    print(f'\n##### {revision}: {" ".join(command)}', flush=True)
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
+    return subprocess.run(command, stdin=subprocess.DEVNULL, env=env, timeout=SUITE_SECONDS).returncode
+
+
+def result_folders(results: str, prefix: str) -> list:
+    """(scenario, folder) of each scenario's results under `results`, at any depth, in order of their names."""
+    found = []
+    for folder, below, _files in os.walk(results):
+        named = RESULT_DIR.match(os.path.relpath(folder, results).replace(os.sep, '/'))
+        if named and named['scenario'].startswith(prefix):
+            found.append((named['scenario'][len(prefix):], folder))
+            below.clear()
+    return sorted(found)
+
+
+def checks_of(results: str, prefix: str = SERVER_PREFIX) -> dict:
+    """{scenario: {check id: (status, message)}} from the suite's results, a repeated id at its most severe: a server
+    scenario's folder has `prefix` before its name, a client scenario's none."""
     found: dict = {}
-    for entry in sorted(os.listdir(results)):
-        named = RESULT_DIR.match(entry)
-        if not named:
-            continue
-        scenario = named['scenario']
+    for scenario, folder in result_folders(results, prefix):
         checks = found.setdefault(scenario, {})
-        path = os.path.join(results, entry, 'checks.json')
+        path = os.path.join(folder, 'checks.json')
         if not os.path.exists(path):
             checks[scenario] = (FAILED, 'the scenario ended without writing its checks')
             continue
@@ -188,42 +220,68 @@ def judged(revision: str, found: dict, expected: dict) -> list:
     return wrong
 
 
+def server_checks(options, base: str, results: str, revisions: list) -> dict:
+    """{revision: checks_of(...)} of the server scenarios, against a daemon of its own; RuntimeError, OSError or
+    SubprocessError when the daemon or the suite could not be run."""
+    token, port = secrets.token_urlsafe(32), free_port()
+    url = f'http://127.0.0.1:{port}/mcp'
+    daemon = Daemon(base, token)
+    try:
+        daemon.attach()
+        daemon.serve_http(port)
+        print(f'Tureen serves MCP at {url} (daemon {daemon.process.pid})', flush=True)
+        found = {}
+        for revision in revisions:
+            folder = os.path.join(results, revision)
+            os.makedirs(folder)  # a folder of its own: the checks of an earlier run would be read too
+            run_suite(options.suite, url, token, revision, folder)
+            found[revision] = checks_of(folder)
+            if daemon.process.poll() is not None:
+                raise RuntimeError(f'The daemon ended during the run:\n{daemon.said()}')
+            if not found[revision]:
+                raise RuntimeError(f'The suite ran no scenario at {revision}')
+        return found
+    finally:
+        daemon.stop()
+        if daemon.process.returncode not in (0, -signal.SIGTERM):
+            print(f'The daemon ended with {daemon.process.returncode}', file=sys.stderr)
+
+
+def client_checks(options, results: str, revisions: list) -> dict:
+    """{revision: checks_of(...)} of the client scenarios, each run against `CLIENT`."""
+    found = {}
+    for revision in revisions:
+        folder = os.path.join(results, revision)
+        os.makedirs(folder)
+        run_client_suite(options.suite, revision, folder)
+        found[revision] = checks_of(folder, '')
+        if not found[revision]:
+            raise RuntimeError(f'The suite ran no client scenario at {revision}')
+    return found
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    parser.add_argument('--client', action='store_true', help='the client scenarios, against Tureen\'s client')
     parser.add_argument('--suite', default=str(SUITE), help='the conformance command (default: %(default)s)')
-    parser.add_argument('--expected', default=str(EXPECTED), help='the expected failures (default: %(default)s)')
+    parser.add_argument('--expected', help=f'the expected failures (default: {EXPECTED}, or with --client '
+                                           f'{EXPECTED_CLIENT})')
     parser.add_argument('--results', help='keep the suite\'s results in this folder, not there yet')
     parser.add_argument('--revision', action='append', choices=REVISIONS, help='a revision (default: both)')
     options = parser.parse_args(argv)
-    with open(options.expected, encoding='utf-8') as file:
+    with open(options.expected or (EXPECTED_CLIENT if options.client else EXPECTED), encoding='utf-8') as file:
         expected = json.load(file)
     revisions = options.revision or list(REVISIONS)
     with tempfile.TemporaryDirectory(prefix='tureen-conformance-') as base:
         results = os.path.abspath(options.results or os.path.join(base, 'results'))
-        token, port = secrets.token_urlsafe(32), free_port()
-        url = f'http://127.0.0.1:{port}/mcp'
-        daemon = Daemon(base, token)
         try:
-            daemon.attach()
-            daemon.serve_http(port)
-            print(f'Tureen serves MCP at {url} (daemon {daemon.process.pid})', flush=True)
-            found = {}
-            for revision in revisions:
-                folder = os.path.join(results, revision)
-                os.makedirs(folder)  # a folder of its own: the checks of an earlier run would be read too
-                run_suite(options.suite, url, token, revision, folder)
-                found[revision] = checks_of(folder)
-                if daemon.process.poll() is not None:
-                    raise RuntimeError(f'The daemon ended during the run:\n{daemon.said()}')
-                if not found[revision]:
-                    raise RuntimeError(f'The suite ran no scenario at {revision}')
+            if options.client:
+                found = client_checks(options, results, revisions)
+            else:
+                found = server_checks(options, base, results, revisions)
         except (OSError, RuntimeError, subprocess.SubprocessError) as error:
             print(f'The suite could not be run: {error}', file=sys.stderr)
             return 2
-        finally:
-            daemon.stop()
-            if daemon.process.returncode not in (0, -signal.SIGTERM):
-                print(f'The daemon ended with {daemon.process.returncode}', file=sys.stderr)
         wrong = []
         print('\n##### Against the expected failures')
         for revision in revisions:
