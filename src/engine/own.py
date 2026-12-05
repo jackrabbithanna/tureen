@@ -20,7 +20,6 @@ from jsonschema.exceptions import best_match
 
 from ..agent import recipe as recipe_forms
 from ..agent.presets import PRESETS as AGENT_PRESETS
-from ..file_changes import REASONS as CHANGE_REASONS
 from ..history import ACTIVITY_KINDS, CATEGORIES, DRAFT_MODES, LISTED
 from ..knowledge import PRESETS
 from ..providers import Capabilities
@@ -30,6 +29,10 @@ from .errors import invalid
 from .names import (CHANGES, COLLECTIONS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
                     RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED, SETTINGS_CHANGED, STORAGE_FAILED,
                     TOOLS_CHANGED)
+
+# Why a change was not put back (`file_changes.REASONS`, written out: the window's process loads this module and
+# must not load a store; a test holds the two together).
+CHANGE_REASONS = ('reverted', 'lost', 'protected', 'moved', 'kept', 'failed')
 
 # The bytes a client reads or writes in one piece, and the most one piece may hold: base64 makes a piece of the most
 # 11 MiB of text, under the 16 MiB line the daemon reads.

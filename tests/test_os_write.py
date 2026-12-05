@@ -714,5 +714,12 @@ class McpRevertTests(McpCase):
 engine_modes.over_socket(globals(), WriteCase, {})
 
 
+class ReasonsTests(unittest.TestCase):
+    def test_the_calls_reasons_are_the_stores(self):
+        from src import file_changes
+        from src.engine import own
+        self.assertEqual(own.CHANGE_REASONS, file_changes.REASONS)
+
+
 if __name__ == '__main__':
     unittest.main()
