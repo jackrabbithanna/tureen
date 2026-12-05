@@ -2192,6 +2192,42 @@ msgstr "Μόνο διαγράφει γραμμές: {0} αφαιρέθηκαν, 
 msgid "The file has other names (hard links): they will keep its old content."
 msgstr "Το αρχείο έχει κι άλλα ονόματα (σκληρούς συνδέσμους): θα κρατήσουν το παλιό του περιεχόμενο."
 
+#: src/tools/os_shell.py
+msgid "Run Command"
+msgstr "Εκτέλεση εντολής"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with no network."
+msgstr "Θα εκτελούνταν σε απομονωμένο περιβάλλον χωρίς δίκτυο."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with the network on."
+msgstr "Θα εκτελούνταν σε απομονωμένο περιβάλλον με το δίκτυο ενεργό."
+
+#: src/tools/os_shell.py
+msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
+msgstr "Θα εκτελούνταν σε αυτόν τον υπολογιστή, χωρίς απομόνωση: μπορεί να κάνει ό,τι μπορείτε κι εσείς, και αν σταματήσει, προγράμματα που ξεκίνησε μπορεί να συνεχίσουν να εκτελούνται."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is outside the folders this run may use."
+msgstr "Αναφέρει το {0}, που βρίσκεται έξω από τους φακέλους που μπορεί να χρησιμοποιήσει αυτή η εκτέλεση."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is protected: a .git folder or one of Tureen’s own folders."
+msgstr "Αναφέρει το {0}, που είναι προστατευμένο: ένας φάκελος .git ή ένας από τους φακέλους του ίδιου του Tureen."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{0} matches a pattern of files that hold secrets."
+msgstr "Το {0} ταιριάζει με μοτίβο αρχείων που περιέχουν μυστικά."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which Tureen cannot check."
+msgstr "Αναφέρει το {0}, που το Tureen δεν μπορεί να ελέγξει."
+
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "Μόνο σε εκτέλεση πράκτορα: ο διακομιστής του δεν το σημειώνει ως μόνο για ανάγνωση."

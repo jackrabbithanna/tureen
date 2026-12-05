@@ -2084,6 +2084,42 @@ msgstr "只删除行：删除 {0} 行，未添加任何行。"
 msgid "The file has other names (hard links): they will keep its old content."
 msgstr "该文件还有其他名称（硬链接）：它们会保留旧内容。"
 
+#: src/tools/os_shell.py
+msgid "Run Command"
+msgstr "运行命令"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with no network."
+msgstr "它将在没有网络的沙盒中运行。"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with the network on."
+msgstr "它将在开启网络的沙盒中运行。"
+
+#: src/tools/os_shell.py
+msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
+msgstr "它将在这台电脑上运行，不受隔离：它能做你能做的任何事，即使被停止，它启动的程序也可能继续运行。"
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is outside the folders this run may use."
+msgstr "它指向 {0}，该位置在此次运行可以使用的文件夹之外。"
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is protected: a .git folder or one of Tureen’s own folders."
+msgstr "它指向 {0}，该位置受保护：.git 文件夹或 Tureen 自身的文件夹之一。"
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{0} matches a pattern of files that hold secrets."
+msgstr "{0} 与存放机密的文件模式相匹配。"
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which Tureen cannot check."
+msgstr "它指向 {0}，Tureen 无法检查。"
+
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "仅限智能体运行：其服务器未将其标记为只读。"

@@ -2147,6 +2147,42 @@ msgstr "यह केवल पंक्तियाँ हटाता है: 
 msgid "The file has other names (hard links): they will keep its old content."
 msgstr "फ़ाइल के अन्य नाम (हार्ड लिंक) हैं: उनमें उसकी पुरानी सामग्री बनी रहेगी।"
 
+#: src/tools/os_shell.py
+msgid "Run Command"
+msgstr "कमांड चलाएँ"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with no network."
+msgstr "यह बिना नेटवर्क वाले सैंडबॉक्स में चलेगा।"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with the network on."
+msgstr "यह नेटवर्क चालू वाले सैंडबॉक्स में चलेगा।"
+
+#: src/tools/os_shell.py
+msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
+msgstr "यह इस कंप्यूटर पर चलेगा, सैंडबॉक्स के बिना: यह वह सब कर सकता है जो आप कर सकते हैं, और रोके जाने पर इसके शुरू किए गए प्रोग्राम चलते रह सकते हैं।"
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is outside the folders this run may use."
+msgstr "यह {0} का नाम लेता है, जो उन फ़ोल्डरों के बाहर है जिनका यह रन उपयोग कर सकता है।"
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is protected: a .git folder or one of Tureen’s own folders."
+msgstr "यह {0} का नाम लेता है, जो सुरक्षित है: एक .git फ़ोल्डर या Tureen के अपने फ़ोल्डरों में से एक।"
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{0} matches a pattern of files that hold secrets."
+msgstr "{0} ऐसी फ़ाइलों के पैटर्न से मेल खाता है जिनमें रहस्य होते हैं।"
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which Tureen cannot check."
+msgstr "यह {0} का नाम लेता है, जिसे Tureen जाँच नहीं सकता।"
+
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "केवल एजेंट रन में: उसका सर्वर इसे केवल-पढ़ने वाला चिह्नित नहीं करता।"

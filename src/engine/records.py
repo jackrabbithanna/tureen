@@ -681,7 +681,9 @@ KINDS: dict = {
                                      and all(_is_text(v[key]) for key in ('id', 'updatedAt') if key in v)),
                 'tools': _strings, 'thinking': CHAT['thinking'], 'system': CHAT['system'], 'recipeLayer': _object,
                 'namesAttachments': lambda v: v is True}, ()),
-    'tool': ({'name': _is_text, 'arguments': _object}, ('name',)),
+    # A tool run: one call of the tool `name` with its `arguments`; `folder` and `allowedFolders` as an agent's, the
+    # folders an OS tool's typed call works in (a typed `shell` runs in `folder`, step 7, decision 7).
+    'tool': ({'name': _is_text, 'arguments': _object, 'folder': _is_text, 'allowedFolders': _strings}, ('name',)),
 }
 
 

@@ -2088,6 +2088,42 @@ msgstr "줄을 삭제하기만 합니다: {0}줄 삭제, 추가 없음."
 msgid "The file has other names (hard links): they will keep its old content."
 msgstr "이 파일에는 다른 이름(하드 링크)이 있으며, 그 이름들은 이전 내용을 유지합니다."
 
+#: src/tools/os_shell.py
+msgid "Run Command"
+msgstr "명령 실행"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with no network."
+msgstr "네트워크가 없는 샌드박스에서 실행됩니다."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with the network on."
+msgstr "네트워크가 켜진 샌드박스에서 실행됩니다."
+
+#: src/tools/os_shell.py
+msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
+msgstr "격리되지 않은 채 이 컴퓨터에서 실행됩니다. 사용자가 할 수 있는 모든 일을 할 수 있으며, 중지해도 이 명령이 시작한 프로그램은 계속 실행될 수 있습니다."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is outside the folders this run may use."
+msgstr "{0}을(를) 가리킵니다. 이 실행이 사용할 수 있는 폴더 밖에 있습니다."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is protected: a .git folder or one of Tureen’s own folders."
+msgstr "{0}을(를) 가리킵니다. 보호된 위치입니다: .git 폴더 또는 Tureen 자체 폴더."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{0} matches a pattern of files that hold secrets."
+msgstr "{0}이(가) 비밀을 담은 파일의 패턴과 일치합니다."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which Tureen cannot check."
+msgstr "{0}을(를) 가리키지만 Tureen이 확인할 수 없습니다."
+
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "에이전트 실행에서만: 서버가 읽기 전용으로 표시하지 않습니다."

@@ -1,0 +1,301 @@
+"""Tureen's tool that runs a command (step 7, WP-177): `shell`, of the source `os` beside the file tools, of the
+`execute` class. Headless. Registered with them, listed nowhere until the New Agent, never offered to an outside MCP
+client: a call the user types reaches it, and tests.
+
+**Where it runs** is the mode the daemon decided as it started (`Engine.containment`, `tools.contain.decide`): contained,
+in the bubblewrap profile (`contain.form`) with the working folder's network switch, the home folder hidden as the
+global `agent.hide_home` says now (read from the store at each command, never a run's copy) and the folder's confirmed
+bind-backs; in "ask by rule", the command itself through `sh -c` (`runner.PLAIN`). In the Flatpak (`no_shell`), and
+where nothing decided the mode (an engine with no daemon around it), no command runs, and the words say why: an
+undecided mode is never taken as contained. A command runs in the run's working folder, which must be a granted
+folder; with none, it is refused in words. A folder the profile cannot hold (`contain.Refused`) is refused in its
+words.
+
+**Who asks** is the policy's (`policy.check`), from the call's risk: the command line, whether it is contained, and
+whether it has the network (contained, the folder's switch; not contained, always), with the working folder as where.
+Not contained, a command that the unasked list or a prefix rule could let through is looked at first: each word of
+each of its pieces after the program (`commands.parse`'s pieces; an option's value after `=`) is taken as a path
+against the working folder, `~` as the home folder, and resolved (`tools.paths`); one that lies outside the run's
+folders, is protected (`.git`, Tureen's own) or names a file that holds secrets (`tools.os.secret`, with the user's
+patterns) marks the call asked every time (`Risk.ask_every`), and so does a word that cannot be checked (`~name`, an
+option word holding a path with no `=`, a path that is not text). A word that names no file (`hello`, `-n`, `+%F`)
+resolves inside and changes nothing. A line the parser does not take apart (a redirection, a substitution …) is never
+let through unasked by the list or a rule, so nothing is looked for in it.
+
+**The question** says where the command would run (`preview`: the fact `where`, in English as the record keeps it, and
+the words a person reads), and for one not contained that it may not be fully stoppable (decision 3); for one asked
+every time, the word that made it so, and for a file that holds secrets the model and host what it prints goes to.
+
+**The result** is the runner's (`Ran.words`): how it ended, where it ran, for how long, and the end of its output,
+the whole kept as `text#n` (the result's artifact), which `read` pages. A command that did not end with exit code 0,
+or that was ended at its time limit or by a stop, is an error result with its output attached (the plan's tools
+section); `ToolResult.facts` keeps `where`, `contained`, `network`, `exitCode`, `signal`, `timedOut`, `cancelled`,
+`stoppable` and the processes `left`. Not contained, the result says a command may not be fully stoppable. Its time is
+`runner.limit` of the run's settings and the call's `timeout`; its environment the runner's (`runner.environment`)
+with the folder's own values, a secret one read from the keyring and replaced in the output.
+
+`runner.run` starts the command on the thread that calls `run`, the executor's thread for the call, and returns only
+once the command has ended: bubblewrap's `--die-with-parent` is tied to that thread, which so lives as long as the
+command. When the executor gives a call up at a stop, the thread goes on until the runner has ended the command.
+
+Words a model reads are English and not translated; a question's words are."""
+import os
+import posixpath
+from gettext import gettext as _
+from typing import Any, Callable, Optional
+
+from ..cli.output import clean
+from ..settings_registry import HIDE_HOME
+from . import commands, contain, paths, runner
+from . import os as reading
+from .types import EXECUTE, Preview, Risk, Tool, ToolContext, ToolError, ToolResult
+
+SOURCE = reading.SOURCE
+
+# What makes a call asked every time (`_named`): a word outside the folders, protected, naming a file that holds
+# secrets, or one that cannot be checked.
+OUTSIDE, PROTECTED, SECRET, UNSURE = 'outside', 'protected', 'secret', 'unsure'
+# What the result says of a command that was not contained (decision 3).
+NOT_STOPPABLE = ('It was not contained: a command outside the sandbox may not be fully stoppable, and programs it '
+                 'starts can outlive it.')
+
+
+def _working(ctx: ToolContext) -> tuple:
+    """(the run's folders, its working folder), or ToolError in words for a run with none."""
+    folders = ctx.folders if ctx.folders is not None else paths.Folders()
+    if folders.working is None:
+        raise ToolError('A command runs in the run\'s working folder, and this run has none, so no command can run. '
+                        'The run must be given a working folder.')
+    return folders, folders.working
+
+
+def _unready(mode: Any) -> Optional[str]:
+    """Why no command can run in `mode` (the daemon's `contain.Check`, or None), in words; None where one can."""
+    if mode is None:
+        return ('No command can run here: whether commands run in a sandbox has not been decided, as the daemon '
+                'decides it when it starts, and a command is never run as if it were contained.')
+    if getattr(mode, 'mode', None) == contain.NO_SHELL:
+        return ('No command can run here: Tureen runs as a Flatpak, where it cannot start its sandbox for commands, '
+                'so there is no shell. The file tools still work.')
+    if getattr(mode, 'mode', None) not in (contain.CONTAINED, contain.ASK_BY_RULE):
+        return 'No command can run here: the mode commands are in is not one Tureen knows.'
+    return None
+
+
+def _operand(word: str, home: str) -> tuple:
+    """(the path a word of a piece may name, or None for none; whether it cannot be checked)."""
+    if word in ('-', '--'):
+        return None, False
+    if word.startswith('-'):
+        name, has_value, value = word.partition('=')
+        if not has_value:
+            return None, any(mark in name for mark in ('/', '~'))  # `-f/etc/x`: a value the reader cannot part
+        word = value
+        if not word:
+            return None, False
+    if word.startswith('~'):
+        if word != '~' and not word.startswith('~/'):
+            return None, True  # another user's home folder
+        word = home + word[1:]
+    return word, False
+
+
+def _named(command: str, ctx: ToolContext) -> Optional[tuple]:
+    """(why the call is asked every time, the word or path that made it so) for the first such word of a command
+    line's pieces; None when none (see the module)."""
+    line = commands.parse(command)
+    if line.unknown:
+        return None
+    folders = ctx.folders if ctx.folders is not None else paths.Folders()
+    home = paths.home_folder()
+    extra = reading._added(ctx)
+    for words in line.pieces:
+        for word in words[1:]:
+            path, unsure = _operand(word, home)
+            if unsure:
+                return UNSURE, word
+            if path is None:
+                continue
+            try:
+                os.fsencode(path)
+                where = folders.where(path)
+            except (paths.PathError, UnicodeEncodeError, ValueError):
+                return UNSURE, word
+            if where.protected is not None:
+                return PROTECTED, where.path
+            if not where.inside:
+                return OUTSIDE, where.path
+            given = posixpath.normpath(posixpath.join(folders.working or '/', path))
+            if reading.secret(where.path, extra) or reading.secret(given, extra):
+                return SECRET, where.path
+    return None
+
+
+class Shell(Tool):
+    """`shell`: one command line, run in the working folder (see the module). `containment` gives the mode the daemon
+    decided (`Engine.containment`, None for none); `folders` is the store of granted folders (`agent_folders`), for
+    the working folder's row; `settings` the settings store, for the global `agent.hide_home`; `secrets` gives the
+    credential store a folder's secret values are read from; `hosts` names a model's host in a question."""
+    name = 'shell'
+    description = ('Run a command line in the working folder, through sh, with no terminal and no input, and get its '
+                   'exit code and the end of its output (standard output and error together, the last 200 lines or '
+                   '16 KiB); a longer output is kept whole as text#n, which read pages. Where it runs is said in the '
+                   'result: in a sandbox, where only the run\'s folders can be changed, .git is read-only and the '
+                   'network is off unless the folder turns it on; or, where there is no sandbox, on this computer. '
+                   'It is stopped at its time limit; timeout asks for longer, in seconds. Some commands are refused '
+                   'whatever is allowed (those that end the session, use another user\'s rights or erase disks).')
+    input_schema = {
+        'type': 'object',
+        'properties': {
+            'command': {'type': 'string', 'minLength': 1, 'description': 'The command line to run, as sh reads it.'},
+            'timeout': {'type': 'number', 'minimum': 1,
+                        'description': 'Seconds it may take, when it needs longer than the usual limit.'},
+        },
+        'required': ['command'],
+        'additionalProperties': False,
+    }
+    kind = 'text'
+
+    def __init__(self, containment: Optional[Callable[[], Any]] = None, folders: Any = None, settings: Any = None,
+                 secrets: Optional[Callable[[], Any]] = None, hosts: Any = None):
+        self.title = _('Run Command')
+        self.containment = containment or (lambda: None)
+        self.folders, self.settings, self.hosts = folders, settings, hosts
+        self.secrets = secrets or (lambda: None)
+
+    def _mode(self) -> Any:
+        try:
+            return self.containment()
+        except Exception:
+            return None
+
+    def risk(self, args, ctx):
+        command = args['command']
+        if not isinstance(command, str) or not command.strip():
+            raise ToolError('The command is empty.')
+        folders, working = _working(ctx)
+        mode = self._mode()
+        unready = _unready(mode)
+        if unready is not None:
+            raise ToolError(unready)
+        where = folders.where(working)
+        if not where.inside or where.grant is None:
+            raise ToolError(f'The working folder {clean(working)} is not a granted folder, so no command can run in '
+                            'it.')
+        contained = mode.mode == contain.CONTAINED
+        # Contained, the folder's switch; not contained, nothing holds the network back.
+        network = where.grant.network if contained else True
+        every = not contained and _named(command, ctx) is not None
+        return Risk(EXECUTE, where=where, command=command, contained=contained, network=network, ask_every=every)
+
+    def preview(self, args, ctx, risk):
+        if risk.command is None:
+            return None
+        if risk.contained:
+            where = contain.NETWORK if risk.network else contain.NO_NETWORK
+            words = [_('It would run in a sandbox with the network on.') + ' ' + contain.local_services()
+                     if risk.network else _('It would run in a sandbox with no network.')]
+        else:
+            where = runner.PLAIN.where
+            words = [_('It would run on this computer, not contained: it can do whatever you can, and if it is '
+                       'stopped, programs it started may keep running.')]
+        if risk.ask_every:
+            found = _named(risk.command, ctx)
+            if found is not None:
+                why, named = found
+                shown = clean(named)
+                if why == OUTSIDE:
+                    words.append(_('It names {0}, which is outside the folders this run may use.').format(shown))
+                elif why == PROTECTED:
+                    words.append(_('It names {0}, which is protected: a .git folder or one of Tureen’s own '
+                                   'folders.').format(shown))
+                elif why == SECRET:
+                    words.append(_('{0} matches a pattern of files that hold secrets.').format(shown))
+                    if ctx.caller is not None:
+                        words.append(_('What it holds will be sent to {0} on {1}.').format(
+                            clean(ctx.caller.model), clean(self._host_name(ctx.caller.host_id))))
+                else:
+                    words.append(_('It names {0}, which Tureen cannot check.').format(shown))
+        return Preview({'where': where, 'stoppable': risk.contained}, tuple(words))
+
+    def _host_name(self, host_id: str) -> str:
+        try:
+            host = self.hosts.get_host(host_id) if self.hosts is not None else None
+        except Exception:
+            host = None
+        return host['name'] if host and host.get('name') else host_id
+
+    def _hides_home(self, profile: Optional[str]) -> bool:
+        """`agent.hide_home` as the store has it now, its global layers alone; hidden where it cannot be read."""
+        if self.settings is None:
+            return True
+        try:
+            value = self.settings.resolve_global(HIDE_HOME, profile or 'tab')[0]
+        except Exception:
+            return True
+        return contain.hides_home({HIDE_HOME: value})
+
+    def run(self, args, ctx, cancel):
+        try:
+            risk = ctx.risk if ctx.risk is not None and ctx.risk.command is not None else self.risk(args, ctx)
+            folders, working = _working(ctx)
+        except ToolError as exc:
+            return ToolResult(error=str(exc))
+        mode = self._mode()
+        unready = _unready(mode)
+        if unready is not None:
+            return ToolResult(error=unready)
+        contained = mode.mode == contain.CONTAINED
+        if contained != risk.contained:
+            return ToolResult(error='The mode commands run in changed after this call was checked, so it was not '
+                                    'run. Call it again to have it checked anew.')
+        grant = risk.where.grant if risk.where is not None else None
+        row = None
+        if grant is not None and grant.folder_id is not None and self.folders is not None:
+            row = self.folders.get(grant.folder_id)
+            if row is None:
+                return ToolResult(error=f'The working folder {clean(working)} is no longer granted, so the command '
+                                        'was not run.')
+        # WP-178: a `git` command that would change the repository is refused here, with words naming the git tool.
+        # Until then `.git` is read-only in the sandbox, and such a command fails in git's own words.
+        if contained:
+            call = contain.Call(folders, paths.home_folder(), working, risk.network, self._hides_home(ctx.profile),
+                                tuple(row['binds']) if row is not None else ())
+            try:
+                form = contain.form(call, cancel=cancel)
+            except contain.Refused as exc:
+                return ToolResult(error=str(exc), code='uncontainable')
+        else:
+            form = runner.PLAIN
+        try:
+            variables, hidden = runner.environment(row, self.secrets())
+            ran = runner.run(risk.command, working, cwd=working, form=form,
+                             seconds=runner.limit(ctx.settings, args.get('timeout')), variables=variables,
+                             hidden=hidden, cancel=cancel, progress=ctx.progress, store=ctx.store_artifact)
+        except runner.NotRun as exc:
+            return ToolResult(error=str(exc), code=exc.reason)
+        return _result(ran, contained, risk.network)
+
+
+def _result(ran: runner.Ran, contained: bool, network: bool) -> ToolResult:
+    """The call's result from how the command went (see the module)."""
+    words = ran.words()
+    if not contained:
+        words += '\n' + NOT_STOPPABLE
+    facts = {'where': ran.where, 'contained': contained, 'network': network, 'exitCode': ran.code,
+             'signal': ran.signal, 'timedOut': ran.timed_out, 'cancelled': ran.cancelled, 'stoppable': contained,
+             'left': list(ran.left), 'seconds': round(ran.seconds, 3), 'outputBytes': ran.size}
+    if ran.timed_out or ran.cancelled or ran.failed or ran.code != 0:
+        code = ('timed_out' if ran.timed_out else 'cancelled' if ran.cancelled else 'unwatched' if ran.failed
+                else 'exit')
+        return ToolResult(error=words, code=code, artifact=ran.artifact, facts=facts)
+    return ToolResult(summary=words, artifact=ran.artifact, facts=facts)
+
+
+def shell_tools(containment: Optional[Callable[[], Any]] = None, folders: Any = None, settings: Any = None,
+                secrets: Optional[Callable[[], Any]] = None, hosts: Any = None) -> list:
+    """The OS tool that runs commands, registered under `SOURCE` with the file tools (see `Shell`)."""
+    return [Shell(containment, folders, settings, secrets, hosts)]
+
+
+__all__ = ['NOT_STOPPABLE', 'OUTSIDE', 'PROTECTED', 'SECRET', 'SOURCE', 'Shell', 'UNSURE', 'shell_tools']

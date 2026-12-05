@@ -91,7 +91,9 @@ ARTIFACT_KINDS = ('text', 'decision', 'image', 'passages')
 @dataclass
 class ToolResult:
     """The one result every tool returns. The model sees `summary` and `structured`, the timeline `content`
-    (MCP content parts), an MCP client `content`, `structured` and whether there is an `error`."""
+    (MCP content parts), an MCP client `content`, `structured` and whether there is an `error`. `facts` are what the
+    record keeps of the call beside its words, in the result's metadata as they are, whatever its ending, and no model
+    reads them (`shell`'s exit code and where it ran)."""
     artifact: Optional[str] = None  # the handle of what was stored, 'image#3'
     content: list = field(default_factory=list)
     structured: Optional[dict] = None
@@ -103,6 +105,7 @@ class ToolResult:
     error: Optional[str] = None  # words a model can read; is_error in MCP
     code: Optional[str] = None  # with `error`, a short code for what failed, kept in the result's metadata as `code`
     usage: Optional[dict] = None  # the tokens a model the tool asked used: one `events.token_usage` entry
+    facts: Optional[dict] = None  # kept in the result's metadata as `facts`, never read by a model
 
 
 class ToolError(ValueError):

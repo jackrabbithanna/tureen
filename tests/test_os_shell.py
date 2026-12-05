@@ -1,0 +1,464 @@
+"""The OS tool that runs commands (step 7, WP-177): `shell`, through the executor of a real engine with a scripted agent
+run whose working folder is a folder the test made under a temporary folder (granted at `ask`; the folder store's home
+folder is the test's own), and as a typed `tools/call` (a `tool` run of the `cli` profile with its `folder`).
+
+The mode is set on the engine as the daemon would (`Engine.containment`); none is decided in an engine with no daemon.
+Contained, the bubblewrap form is faked (`contain.form` gives `/bin/sh -c` with the sandbox's words) so that the policy's
+paths are proved where bubblewrap cannot start (inside `flatpak build`); `RealSandboxTests` runs the real form where it
+starts. Every command a test runs is harmless and short (`echo`, `ls` of the test's folder, `seq`, `sleep` of a few
+seconds, a script the test wrote that echoes), in the test's folder, and ends by itself; a command on the blocked list
+is only ever refused, the runner and the form patched to record any start, and found never started. A question about
+any other command is answered no. The keys are in memory (`host_kit.MemoryKeys`); no model is called, nothing is
+sent."""
+import os
+import shlex
+import shutil
+import stat
+import tempfile
+import threading
+import unittest
+from unittest.mock import patch
+
+from engine_kind import until
+from host_kit import MemoryKeys
+from src.agent import presets
+from src.agent.loop import AgentKind
+from src.agent_folders import SECRET as FOLDER_SECRET
+from src.chat_run import ChatKind
+from src.engine import reaper
+from src.engine import records as rec
+from src.settings_descriptors import SettingRefused
+from src.settings_registry import COMMAND_SECONDS, HIDE_HOME
+from src.tools import contain, os_shell, paths, runner
+from src.tools import os as os_tools
+from test_contain_real import TEMPORARY, _why_not
+from test_mcp_server import McpCase
+from test_os_read import HOST_NAME, MODEL, OsCase
+from test_tool_executor import call, ours
+
+EVERY = ['allow_once', 'reject_once']
+CONTAINED = contain.Check(contain.CONTAINED)
+BY_RULE = contain.Check(contain.ASK_BY_RULE, contain.SWITCHED_OFF, 'Commands are not contained.')
+NO_SHELL = contain.Check(contain.NO_SHELL, contain.FLATPAK, 'Tureen runs as a Flatpak.')
+SAY = '#!/bin/sh\necho said "$@"\n'
+
+
+def shell(command, **more):
+    return call('shell', {'command': command, **more})
+
+
+class ShellCase(OsCase):
+    """A scripted agent run in a working folder the test made, with `shell` and `read`; the keys in memory; the forms
+    a call asks for and the commands the runner starts recorded."""
+
+    def setUp(self):
+        super().setUp()
+        self.keys = MemoryKeys()
+        self.runtime.context.storage.credentials = self.keys
+        self.folder_id = self.db.folders.folders()[0]['id']
+        self.forms: list = []  # each `contain.Call` a contained command asked a form for
+        self.started: list = []  # each command line the runner was given
+        self.ran_with: list = []  # what each `runner.run` was given beside the line, and how it went
+        real_run = runner.run
+
+        def recorded(command, folder, **given):
+            self.started.append(command)
+            made = real_run(command, folder, **given)
+            self.ran_with.append((given, made))
+            return made
+        patcher = patch.object(runner, 'run', side_effect=recorded)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def open(self):
+        self.kit.pop('shell', None)  # the walk-throughs' stand-in leaves Tureen's own in place
+        return super().open()
+
+    def mode(self, check):
+        self.runtime.engine.containment = check
+
+    def faked(self):
+        """`contain.form` as the sandbox would give it, but `/bin/sh -c` on this computer: the words are the sandbox's."""
+        def form(made, system=None, cancel=None, budget=contain.MOST_BINDS):
+            self.forms.append(made)
+            return runner.Form(('/bin/sh', '-c'), contain.NETWORK if made.network else contain.NO_NETWORK)
+        return patch.object(contain, 'form', side_effect=form)
+
+    def no_form(self):
+        """`contain.form` that must not be reached."""
+        def form(made, **_given):
+            self.forms.append(made)
+            raise AssertionError('A form was asked for')
+        return patch.object(contain, 'form', side_effect=form)
+
+    def tools(self):
+        return self.runtime.context.tools.tool_set(['shell', 'read'])
+
+    def network(self, on=True):
+        self.db.folders.update(self.folder_id, {'network': on})
+
+    def script(self, name='say.sh', content=SAY):
+        path = self.write(name, content)
+        os.chmod(path, stat.S_IRWXU)
+        return path
+
+    def asking(self, *calls, record=None):
+        """The calls of one reply asked about: (the run, its questions)."""
+        task_id = self.run_script([[self.calling(list(calls))], [self.resuming()]], record or self.record(),
+                                  state=rec.AUTH_REQUIRED)
+        return task_id, self.asked(task_id)
+
+    def refused_all(self, task_id, count):
+        self.respond(task_id, *(['reject_once'] * count))
+        self.reach(task_id, rec.COMPLETED)
+        return [found for _id, _content, found in self.results(task_id)]
+
+    def typed(self, command, folder=True, **more):
+        arguments = {'command': command, **more}
+        record = {'kind': 'tool', 'name': 'shell', 'arguments': arguments}
+        if folder:
+            record['folder'] = self.work
+        settled, = self.one([call('shell', arguments)], record, 'cli')[0]
+        return settled
+
+
+class ContainedTests(ShellCase):
+    def setUp(self):
+        super().setUp()
+        self.mode(CONTAINED)
+
+    def test_a_contained_command_with_the_network_off_runs_unasked_in_its_folder(self):
+        with self.faked():
+            found, = self.ran(shell('echo inside; pwd'))
+        self.assertEqual((found.ending, found.metadata.get('allowedBy')), ('ok', 'contained'), found.content)
+        self.assertTrue(found.content.startswith(f'Exit code 0. It ran {contain.NO_NETWORK}, in {self.work}'),
+                        found.content)
+        self.assertEqual(found.content.splitlines()[-2:], ['inside', self.work])
+        self.assertNotIn(os_shell.NOT_STOPPABLE, found.content)
+        facts = found.metadata['facts']
+        self.assertEqual({key: facts[key] for key in ('where', 'contained', 'network', 'exitCode', 'timedOut',
+                                                      'cancelled', 'stoppable')},
+                         {'where': contain.NO_NETWORK, 'contained': True, 'network': False, 'exitCode': 0,
+                          'timedOut': False, 'cancelled': False, 'stoppable': True})
+        made, = self.forms
+        self.assertEqual((made.cwd, made.network, made.hide_home, made.binds, made.folders.working),
+                         (self.work, False, True, (), self.work))
+
+    def test_with_the_network_on_a_command_asks_and_its_question_says_where(self):
+        self.network()
+        self.script()
+        with self.faked():
+            task_id, (item,) = self.asking(shell('./say.sh hi'))
+            facts = ours(item)
+            self.assertEqual({key: facts.get(key) for key in ('command', 'contained', 'network', 'where', 'stoppable',
+                                                              'prefix')},
+                             {'command': './say.sh hi', 'contained': True, 'network': True,
+                              'where': contain.NETWORK, 'stoppable': True, 'prefix': ['./say.sh']})
+            self.assertIn('allow_always', [option['optionId'] for option in facts['options']])
+            self.assertIn('It would run in a sandbox with the network on.', item['message'])
+            self.assertIn(contain.local_services(), item['message'])
+            ending, = self.refused_all(task_id, 1)
+        self.assertEqual((ending['ending'], ending['code']), ('refused', 'rejected'))
+        self.assertEqual((self.started, self.forms), ([], []))
+        # The unasked list still lets a reading command through with the network on (WP-172's order).
+        with self.faked():
+            listed, = self.ran(shell('ls'))
+        self.assertEqual((listed.metadata.get('allowedBy'), listed.metadata['facts']['network']), ('unasked', True))
+
+    def test_the_global_hide_home_and_the_folder_s_bind_backs_reach_the_form(self):
+        bound = self.place('home/.cargo/bin')
+        self.db.folders.update(self.folder_id, {'binds': [bound]})
+        self.db.settings.set(HIDE_HOME, False)
+        with self.faked():
+            self.content(shell('true'))
+        made, = self.forms
+        self.assertEqual((made.hide_home, made.binds), (False, (bound,)))
+        # The setting is global alone: no request, session or recipe may set it, so no run carries a copy of its own.
+        with self.assertRaises(SettingRefused):
+            self.db.settings.resolve(HIDE_HOME, 'agent', request={HIDE_HOME: True})
+
+    def test_a_folder_the_sandbox_cannot_hold_is_refused_in_its_words(self):
+        words = f'Commands cannot run in {self.work}: it is too large to check. Use a smaller folder.'
+        with patch.object(contain, 'form', side_effect=contain.Refused(words, contain.TOO_LARGE)):
+            found, = self.ran(shell('echo never'))
+        self.assertEqual((found.ending, found.content, found.metadata.get('code')),
+                         ('error', words, 'uncontainable'))
+        self.assertEqual(self.started, [])
+
+    def test_a_folder_s_values_are_given_and_its_secret_one_hidden_in_all_it_prints(self):
+        value = 'made-up-value-7341'
+        self.db.folders.update(self.folder_id, {'environment': {'TOKEN': FOLDER_SECRET, 'PLAIN': 'shown'}})
+        self.keys.folder_secrets[(str(self.folder_id), 'TOKEN')] = value
+        with self.faked():
+            found, = self.ran(shell('echo "$TOKEN" "$PLAIN"; echo "x$TOKEN" | tr x y'))
+        self.assertEqual(found.ending, 'ok', found.content)
+        self.assertEqual(found.content.splitlines()[-2:], ['[hidden] shown', 'y[hidden]'])
+        for row in self.db.runs.list_runs()[0]:
+            self.assertNotIn(value, str(self.db.runs.read_events(row['id'])))
+        self.keys.unavailable = True
+        with self.faked():
+            locked, = self.ran(shell('echo "$TOKEN"'))
+        self.assertEqual((locked.ending, locked.metadata.get('code')), ('error', 'unread'))
+        self.assertIn('keyring is locked', locked.content)
+
+    def test_a_long_output_is_cut_and_kept_whole_for_read_and_a_failure_is_an_error_with_its_code(self):
+        with self.faked():
+            self.run_script([[self.calling([shell('seq 1 3000')]),
+                              self.calling([call('read', {'path': {'ref': 'text#1'}, 'offset': 2999})])]],
+                            self.record())
+            failed, = self.ran(shell('echo oops; exit 3'))
+        (long,), (paged,) = self.settled[:2]
+        self.assertEqual((long.ending, long.metadata['artifact']), ('ok', 'text#1'))
+        self.assertIn('The whole is kept as text#1', long.content)
+        self.assertEqual(long.content.splitlines()[-1], '3000')
+        self.assertNotIn('\n1\n', long.content)
+        self.assertEqual(paged.content.split('\n\n')[1].splitlines(), ['2999', '3000'])
+        self.assertEqual((failed.ending, failed.metadata.get('code'), failed.metadata['facts']['exitCode']),
+                         ('error', 'exit', 3))
+        self.assertTrue(failed.content.startswith('Exit code 3.'), failed.content)
+        self.assertIn('oops', failed.content)
+
+
+class AskByRuleTests(ShellCase):
+    def setUp(self):
+        super().setUp()
+        self.mode(BY_RULE)
+
+    def test_a_listed_command_runs_unasked_on_this_computer_and_says_it_may_not_be_stoppable(self):
+        self.write('a.txt', 'here')
+        with self.no_form():
+            found, = self.ran(shell('ls'))
+        self.assertEqual((found.ending, found.metadata.get('allowedBy')), ('ok', 'unasked'), found.content)
+        self.assertIn(f'It ran {runner.PLAIN.where}, in {self.work}', found.content)
+        self.assertIn('a.txt', found.content)
+        self.assertTrue(found.content.endswith(os_shell.NOT_STOPPABLE), found.content)
+        facts = found.metadata['facts']
+        self.assertEqual((facts['where'], facts['contained'], facts['network'], facts['stoppable']),
+                         (runner.PLAIN.where, False, True, False))
+        self.assertEqual(self.forms, [])
+
+    def test_a_prefix_rule_covers_a_command(self):
+        self.script()
+        self.db.rules.add('command', 'allow', prefix=['./say.sh'])
+        with self.no_form():
+            found, = self.ran(shell('./say.sh hi'))
+        self.assertEqual((found.ending, found.metadata.get('allowedBy')), ('ok', 'rule'), found.content)
+        self.assertEqual(found.content.splitlines()[-2], 'said hi')
+
+    def test_another_asks_and_its_question_says_it_runs_here_and_may_not_be_fully_stoppable(self):
+        self.script()
+        task_id, (item,) = self.asking(shell('./say.sh hi'))
+        facts = ours(item)
+        self.assertEqual({key: facts.get(key) for key in ('contained', 'network', 'where', 'stoppable', 'askEvery')},
+                         {'contained': False, 'network': True, 'where': runner.PLAIN.where, 'stoppable': False,
+                          'askEvery': None})
+        self.assertIn('It would run on this computer, not contained', item['message'])
+        self.assertIn('programs it started may keep running', item['message'])
+        ending, = self.refused_all(task_id, 1)
+        self.assertEqual(ending['code'], 'rejected')
+        self.assertEqual(self.started, [])
+
+    def test_an_unasked_command_naming_a_path_outside_in_git_or_secret_asks_every_time(self):
+        self.write('a.txt', 'inside')
+        self.write('x.txt', 'far', self.elsewhere)
+        self.write('.git/config', '[core]\n')
+        self.write('.env', 'KEY=made-up\n')
+        os.symlink(self.elsewhere, os.path.join(self.work, 'out'))
+        self.script()
+        self.db.rules.add('command', 'allow', prefix=['./say.sh'])
+        outside = os.path.join(self.elsewhere, 'x.txt')
+        commands = [f'cat {outside}', 'cat out/x.txt', 'cat .git/config', 'cat .env', f'./say.sh {outside}',
+                    f'wc --files0-from={outside}', 'cat ~nobody/x', 'grep -f/etc/x a.txt']
+        task_id, asked = self.asking(*(shell(command) for command in commands))
+        self.assertEqual([(ours(one)['command'], ours(one).get('askEvery'), [o['optionId'] for o in ours(one)['options']])
+                          for one in asked], [(command, True, EVERY) for command in commands])
+        messages = [one['message'] for one in asked]
+        self.assertIn(f'It names {outside}, which is outside the folders this run may use.', messages[0])
+        self.assertIn(f'It names {outside}, which is outside the folders this run may use.', messages[1])
+        self.assertIn('which is protected', messages[2])
+        self.assertIn('.env matches a pattern of files that hold secrets.', messages[3])
+        self.assertIn(f'What it holds will be sent to {MODEL} on {HOST_NAME}.', messages[3])
+        self.assertIn(f'It names {outside}', messages[4])
+        self.assertIn(f'It names {outside}', messages[5])
+        self.assertIn('which Tureen cannot check', messages[6])
+        self.assertIn('which Tureen cannot check', messages[7])
+        self.assertEqual({found['code'] for found in self.refused_all(task_id, len(commands))}, {'rejected'})
+        self.assertEqual(self.started, [])
+        # The same commands naming only what is inside run unasked.
+        inside, = self.ran(shell('cat a.txt'))
+        self.assertEqual((inside.metadata.get('allowedBy'), inside.content.splitlines()[-2]), ('unasked', 'inside'))
+
+    def test_a_blocked_command_is_refused_and_never_starts_in_any_mode_typed_or_not(self):
+        for check in (BY_RULE, CONTAINED):
+            self.mode(check)
+            for command in ('sudo true', 'reboot', 'systemctl poweroff', 'echo x | sudo tee y'):
+                with self.subTest(mode=check.mode, command=command), self.no_form():
+                    found, = self.ran(shell(command))
+                    self.assertEqual((found.ending, found.metadata.get('code')), ('refused', 'blocked'))
+                    typed = self.typed(command)
+                    self.assertEqual((typed.ending, typed.metadata.get('code')), ('refused', 'blocked'))
+        self.assertEqual((self.started, self.forms), ([], []))
+
+
+class TypedTests(ShellCase):
+    def test_a_typed_call_runs_unasked_and_contained_where_the_mode_is_contained(self):
+        self.mode(CONTAINED)
+        self.network()  # which would ask, were it not typed
+        with self.faked():
+            found = self.typed('echo typed')
+        self.assertEqual((found.ending, found.metadata.get('allowedBy')), ('ok', 'typed'), found.content)
+        self.assertEqual((found.metadata['facts']['contained'], found.metadata['facts']['where']),
+                         (True, contain.NETWORK))
+        made, = self.forms
+        self.assertEqual((made.cwd, made.network), (self.work, True))
+
+    def test_a_typed_call_in_ask_by_rule_runs_unasked_on_this_computer(self):
+        self.mode(BY_RULE)
+        self.script()
+        with self.no_form():
+            found = self.typed('./say.sh typed')
+        self.assertEqual((found.ending, found.metadata.get('allowedBy')), ('ok', 'typed'), found.content)
+        self.assertIn('said typed', found.content)
+        self.assertFalse(found.metadata['facts']['contained'])
+
+    def test_no_working_folder_no_command(self):
+        self.mode(CONTAINED)
+        with self.no_form():
+            found, = self.ran(shell('echo x'), folder=False)
+            typed = self.typed('echo x', folder=False)
+        for one in (found, typed):
+            self.assertEqual(one.ending, 'error')
+            self.assertIn('this run has none, so no command can run', one.content)
+        self.assertEqual(self.started, [])
+
+
+class ModeTests(ShellCase):
+    def test_no_mode_decided_and_the_flatpak_s_refuse_in_words_never_as_contained(self):
+        self.assertIsNone(self.runtime.engine.containment)  # an engine with no daemon decides none
+        for check, words in ((None, 'has not been decided'), (NO_SHELL, 'Tureen runs as a Flatpak')):
+            self.mode(check)
+            with self.subTest(mode=check), self.no_form():
+                found, = self.ran(shell('echo x'))
+                typed = self.typed('echo x')
+                for one in (found, typed):
+                    self.assertEqual(one.ending, 'error')
+                    self.assertIn(words, one.content)
+        self.assertEqual((self.started, self.forms), ([], []))
+
+    def test_a_folder_not_granted_runs_no_command(self):
+        self.mode(CONTAINED)
+        self.db.folders.remove(self.folder_id)
+        with self.no_form():
+            found, = self.ran(shell('echo x'))
+        self.assertEqual(found.ending, 'error')
+        self.assertIn('is not a granted folder', found.content)
+
+
+class TimeTests(ShellCase):
+    def setUp(self):
+        super().setUp()
+        self.mode(BY_RULE)
+
+    def test_the_time_limit_the_stop_the_progress_and_the_store_reach_the_runner(self):
+        for asked, setting, seconds in ((None, None, 120.0), (300, None, 300.0), (2, 5, 5.0), (99999, None, 3600.0)):
+            if setting is not None:
+                self.db.settings.set(COMMAND_SECONDS, setting)
+            with self.subTest(asked=asked, setting=setting):
+                found, = self.ran(shell('true', **({'timeout': asked} if asked else {})))
+                self.assertEqual(found.ending, 'ok', found.content)
+                given, _made = self.ran_with[-1]
+                self.assertEqual(given['seconds'], seconds)
+                self.assertTrue(all(given[key] is not None for key in ('cancel', 'progress', 'store')))
+                self.assertEqual((given['cwd'], given['form']), (self.work, runner.PLAIN))
+
+    def test_a_command_is_ended_at_its_time_limit(self):
+        self.db.settings.set(COMMAND_SECONDS, 1)
+        found, = self.ran(shell('sleep 4'))
+        self.assertEqual((found.ending, found.metadata.get('code')), ('error', 'timed_out'))
+        self.assertTrue(found.metadata['facts']['timedOut'])
+        self.assertIn('stopped at its time limit of 1 seconds', found.content)
+
+    def test_a_stop_of_the_run_ends_the_command(self):
+        spawned, children = threading.Event(), []
+        real_spawn = reaper.spawn
+
+        def seen(args, **options):
+            child = real_spawn(args, **options)
+            children.append(child)
+            spawned.set()
+            return child
+        with patch.object(reaper, 'spawn', side_effect=seen):
+            task = self.start([[self.calling([shell('sleep 4')])]], self.record())
+            self.assertTrue(spawned.wait(10))
+            self.engine.cancel_task({'id': task['id']})
+            self.reach(task['id'], rec.CANCELED)
+            until(lambda: self.ran_with, message='The runner did not return after the stop')
+        _given, made = self.ran_with[-1]
+        self.assertTrue(made.cancelled)
+        child, = children
+        self.assertIsNotNone(child.returncode)  # waited for by the runner's ending
+
+
+class WhereItIsNotTests(ShellCase):
+    def test_no_list_no_conductor_run_and_no_chat_has_it_but_a_typed_call_does(self):
+        registry = self.runtime.context.tools
+        self.assertEqual(registry.names(os_tools.SOURCE), ['ls', 'find', 'grep', 'read', 'write', 'edit', 'shell'])
+        self.assertEqual(registry.source('shell'), 'os')
+        for params in ({}, {'preset': presets.CONDUCTOR}):
+            self.assertNotIn('shell', [tool['name'] for tool in self.engine.list_tools(params)['tools']])
+        agent = AgentKind(self.runtime.context)
+        self.assertNotIn('shell', agent.tool_set({'preset': presets.CONDUCTOR}).every())
+        self.assertEqual(agent.refuse({'tools': ['shell']}, {}), 'There is no tool named shell.')
+        self.assertEqual(ChatKind(self.runtime.context).refuse({'toolNames': ['shell']}, {}),
+                         'There is no tool named shell.')
+
+
+class McpTests(McpCase):
+    def test_tureen_s_mcp_server_lists_it_not_and_refuses_a_call_of_it(self):
+        client = self.client()
+        self.assertNotIn('shell', [tool['name'] for tool in client.result('tools/list')['tools']])
+        with patch.object(runner, 'run', side_effect=AssertionError('started')):
+            self.assertEqual(client.tool('shell', {'command': 'echo x'})['error'],
+                             {'code': -32602, 'message': 'Unknown tool: shell'})
+        self.assertEqual(self.runs(), 0)
+
+
+class RealSandboxTests(ShellCase):
+    """The real profile, where bubblewrap starts (skipped with words where it cannot, as `test_contain_real`), in
+    folders the test made under `/var/tmp`, which the profile leaves in sight."""
+    why = None
+
+    @classmethod
+    def setUpClass(cls):
+        if RealSandboxTests.why is None:
+            RealSandboxTests.why = _why_not()
+        if RealSandboxTests.why:
+            raise unittest.SkipTest(RealSandboxTests.why)
+
+    def setUp(self):
+        root = os.path.realpath(tempfile.mkdtemp(prefix='tureen-os-shell-', dir=TEMPORARY))
+        self.addCleanup(shutil.rmtree, root, True)
+        with patch.object(tempfile, 'tempdir', root):
+            super().setUp()
+        self.mode(CONTAINED)
+        self.write('marker', 'home marker\n', self.home)
+        home = patch.object(paths, 'home_folder', return_value=self.home)
+        home.start()
+        self.addCleanup(home.stop)
+
+    def test_a_command_runs_contained_in_its_folder_and_sees_no_home_folder(self):
+        found, = self.ran(shell(f'echo inside; pwd; ls -A {shlex.quote(self.home)} | wc -l'))
+        self.assertEqual((found.ending, found.metadata.get('allowedBy')), ('ok', 'contained'), found.content)
+        self.assertIn(f'It ran {contain.NO_NETWORK}, in {self.work}', found.content)
+        self.assertEqual(found.content.splitlines()[-3:], ['inside', self.work, '0'])
+
+    def test_a_command_cannot_write_outside_its_folder(self):
+        target = os.path.join(self.elsewhere, 'made-outside.txt')
+        found, = self.ran(shell(f'touch {shlex.quote(target)}'))
+        self.assertEqual((found.ending, found.metadata.get('code')), ('error', 'exit'))
+        self.assertIn('Read-only file system', found.content)
+        self.assertFalse(os.path.lexists(target))
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -2149,6 +2149,42 @@ msgstr "يحذف أسطرًا فقط: أُزيل {0}، ولم يُضف أي سط
 msgid "The file has other names (hard links): they will keep its old content."
 msgstr "للملف أسماء أخرى (روابط صلبة): ستحتفظ بمحتواه القديم."
 
+#: src/tools/os_shell.py
+msgid "Run Command"
+msgstr "تشغيل أمر"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with no network."
+msgstr "سيعمل في صندوق عزل بلا شبكة."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with the network on."
+msgstr "سيعمل في صندوق عزل مع تشغيل الشبكة."
+
+#: src/tools/os_shell.py
+msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
+msgstr "سيعمل على هذا الحاسوب، دون عزل: يمكنه فعل كل ما يمكنك فعله، وإذا أُوقف فقد تبقى البرامج التي بدأها قيد التشغيل."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is outside the folders this run may use."
+msgstr "يذكر {0}، وهو خارج المجلدات التي يمكن لهذا التشغيل استخدامها."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is protected: a .git folder or one of Tureen’s own folders."
+msgstr "يذكر {0}، وهو محمي: مجلد .git أو أحد مجلدات Tureen الخاصة."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{0} matches a pattern of files that hold secrets."
+msgstr "يطابق {0} نمطًا لملفات تحتوي على أسرار."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which Tureen cannot check."
+msgstr "يذكر {0}، ولا يستطيع Tureen التحقق منه."
+
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "في تشغيل وكيل فقط: خادمها لا يصفها بأنها للقراءة فقط."

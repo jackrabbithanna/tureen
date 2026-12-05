@@ -1,5 +1,6 @@
 """The real sandbox (step 7, WP-176), where it starts: commands run through the runner (`tools.runner.run`) in the
-contained form (`tools.contain.form`), each in folders the test made under a temporary folder.
+contained form (`tools.contain.form`), each in folders the test made under a temporary folder; and the `shell` tool on it
+(WP-177), with no engine.
 
 Skipped, with words, where bubblewrap cannot start: decided by the file `/.flatpak-info` (inside `flatpak build`
 bubblewrap cannot start, D2; the suite's runner points `flatpak.in_flatpak` at a file of its own, so the file itself is
@@ -24,9 +25,11 @@ import threading
 import time
 import unittest
 import uuid
+from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
-from src.tools import contain, runner
+from src.tools import ToolContext, contain, os_shell, paths, runner
 from src.tools.contain import Call
 from src.tools.paths import Folders, Grant
 
@@ -295,6 +298,53 @@ class RealSandboxTests(unittest.TestCase):
             listener.accept()
         self.assertTrue(os.path.exists(path))
         self.assertFalse(os.path.lexists(os.path.join(self.work, 'moved.sock')))
+
+
+
+class ShellToolTests(unittest.TestCase):
+    """The `shell` tool (WP-177) on the real profile, with no engine: its `run` called with a context the test made,
+    the mode contained as the daemon would decide it, the home folder the test's own."""
+
+    @classmethod
+    def setUpClass(cls):
+        if RealSandboxTests.why is None:
+            RealSandboxTests.why = _why_not()
+        if RealSandboxTests.why:
+            raise unittest.SkipTest(RealSandboxTests.why)
+
+    def setUp(self):
+        self.root = os.path.realpath(tempfile.mkdtemp(prefix='tureen-contain-shell-', dir=TEMPORARY))
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.work, self.home, self.other, self.data = (os.path.join(self.root, name)
+                                                       for name in ('work', 'home', 'other', 'data'))
+        for folder in (self.work, self.home, self.other, self.data):
+            os.mkdir(folder)
+        Path(self.home, 'marker').write_text('home marker\n')
+        home = patch.object(paths, 'home_folder', return_value=self.home)
+        home.start()
+        self.addCleanup(home.stop)
+        self.tool = os_shell.Shell(lambda: contain.Check(contain.CONTAINED))
+        self.context = ToolContext(profile='tab', settings={},
+                                   folders=Folders(self.work, (Grant(self.work, 'ask'),), (self.data,)))
+
+    def run_tool(self, command):
+        risk = self.tool.risk({'command': command}, self.context)
+        self.assertEqual((risk.contained, risk.network, risk.ask_every), (True, False, False))
+        return self.tool.run({'command': command}, replace(self.context, risk=risk), None)
+
+    def test_a_command_runs_contained_in_its_folder_and_sees_no_home_folder(self):
+        found = self.run_tool(f'echo inside; pwd; ls -A {shlex.quote(self.home)} | wc -l')
+        self.assertIsNone(found.error, found.error)
+        self.assertIn(f'It ran {contain.NO_NETWORK}, in {self.work}', found.summary)
+        self.assertEqual(found.summary.splitlines()[-3:], ['inside', self.work, '0'])
+        self.assertEqual((found.facts['contained'], found.facts['where']), (True, contain.NO_NETWORK))
+
+    def test_a_command_cannot_write_outside_its_folder(self):
+        target = os.path.join(self.other, 'made-outside.txt')
+        found = self.run_tool(f'touch {shlex.quote(target)}')
+        self.assertEqual(found.code, 'exit')
+        self.assertIn('Read-only file system', found.error)
+        self.assertFalse(os.path.lexists(target))
 
 
 if __name__ == '__main__':

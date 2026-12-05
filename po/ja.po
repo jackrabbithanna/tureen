@@ -2089,6 +2089,42 @@ msgstr "行を削除するだけです: {0} 行を削除し、追加はありま
 msgid "The file has other names (hard links): they will keep its old content."
 msgstr "このファイルには別の名前 (ハードリンク) があり、そちらには古い内容が残ります。"
 
+#: src/tools/os_shell.py
+msgid "Run Command"
+msgstr "コマンドを実行"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with no network."
+msgstr "ネットワークなしのサンドボックスで実行されます。"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with the network on."
+msgstr "ネットワークがオンのサンドボックスで実行されます。"
+
+#: src/tools/os_shell.py
+msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
+msgstr "隔離されずにこのコンピューター上で実行されます。あなたができることは何でもでき、停止しても、それが起動したプログラムは動き続けることがあります。"
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is outside the folders this run may use."
+msgstr "{0} を指定しています。これはこの実行が使用できるフォルダーの外にあります。"
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is protected: a .git folder or one of Tureen’s own folders."
+msgstr "{0} を指定しています。これは保護されています（.git フォルダー、または Tureen 自身のフォルダー）。"
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{0} matches a pattern of files that hold secrets."
+msgstr "{0} は秘密を含むファイルのパターンに一致します。"
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which Tureen cannot check."
+msgstr "{0} を指定していますが、Tureen はこれを確認できません。"
+
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "エージェントの実行でのみ: そのサーバーは読み取り専用と示していません。"

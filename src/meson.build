@@ -291,6 +291,7 @@ tureen_tools_sources = [
   'tools/handles.py',
   'tools/mcp.py',
   'tools/os.py',
+  'tools/os_shell.py',
   'tools/os_write.py',
   'tools/files.py',
   'tools/paths.py',

@@ -179,7 +179,10 @@ class ExecutorCase(EngineCase):
 
     def open(self):
         runtime = super().open()
-        runtime.context.tools.register('kit', self.kit.values())
+        registry = runtime.context.tools
+        if 'shell' in self.kit:  # the walk-throughs' `shell` (`Push`) stands in for Tureen's own (`test_os_shell`)
+            registry.replace('os', [registry.get(name) for name in registry.names('os') if name != 'shell'])
+        registry.register('kit', self.kit.values())
         return runtime
 
     @property

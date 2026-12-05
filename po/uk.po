@@ -2176,6 +2176,42 @@ msgstr "Лише видаляє рядки: {0} видалено, жодного
 msgid "The file has other names (hard links): they will keep its old content."
 msgstr "Файл має інші імена (жорсткі посилання): вони збережуть його старий вміст."
 
+#: src/tools/os_shell.py
+msgid "Run Command"
+msgstr "Виконати команду"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with no network."
+msgstr "Вона виконувалася б у пісочниці без мережі."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with the network on."
+msgstr "Вона виконувалася б у пісочниці з увімкненою мережею."
+
+#: src/tools/os_shell.py
+msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
+msgstr "Вона виконувалася б на цьому комп’ютері, без ізоляції: вона може робити все, що можете ви, а якщо її зупинити, запущені нею програми можуть працювати далі."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is outside the folders this run may use."
+msgstr "Вона називає {0}, що поза теками, якими може користуватися цей запуск."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is protected: a .git folder or one of Tureen’s own folders."
+msgstr "Вона називає {0}, що захищено: тека .git або одна з власних тек Tureen."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{0} matches a pattern of files that hold secrets."
+msgstr "{0} відповідає шаблону файлів, що містять секрети."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which Tureen cannot check."
+msgstr "Вона називає {0}, що Tureen не може перевірити."
+
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "Лише в запуску агента: його сервер не позначає його як лише для читання."

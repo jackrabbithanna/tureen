@@ -121,6 +121,7 @@ src/tools/executor.py
 src/tools/finding.py
 src/tools/mcp.py
 src/tools/os.py
+src/tools/os_shell.py
 src/tools/os_write.py
 src/tools/starting.py
 src/tools/tureen.py

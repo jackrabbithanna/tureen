@@ -76,7 +76,7 @@ result as compact JSON; or the words of a refusal or an error). Its `metadata`, 
 call ended (`ending`, one of `events.ENDINGS`; `code` for a refusal or a fault) and carries what the tool gave
 beside it: `allowedBy`, `answer` (the option a person chose), `risk`, `site`, `alwaysAsk` (on a refused call that
 is asked about every time), `artifact` (the handle of what the tool stored, `text#1`) with `artifactUrl` (its
-`tureen:artifact/<id>`), `artifactUrls` (the URL of every artifact the tool stored, in order), `structured`, small `content` parts with no bytes, `host`, `model`, `cost`, `usage` (the tokens a model the tool asked used), `elapsedSeconds`, `limit`. What the
+`tureen:artifact/<id>`), `artifactUrls` (the URL of every artifact the tool stored, in order), `structured`, small `content` parts with no bytes, `host`, `model`, `cost`, `usage` (the tokens a model the tool asked used), `facts` (what a tool keeps for the record alone, on any ending: `shell`'s exit code), `elapsedSeconds`, `limit`. What the
 tools of a stretch spent is not the stretch's until the kind says so: `spent_by` adds it up for the kind's close.
 
 Artifacts and handles. A tool stores what it made with `ToolContext.store_artifact`, which writes the bytes and the
@@ -570,6 +570,12 @@ def _ill_typed(result: ToolResult) -> Optional[str]:
         _compact([content, result.structured])
     except (TypeError, ValueError, RecursionError):
         return 'content' if result.structured is None else 'structured'
+    if result.facts is not None:
+        try:
+            if not isinstance(result.facts, dict) or len(_compact(result.facts).encode('utf-8')) > CONTENT_BYTES:
+                return 'facts'
+        except (TypeError, ValueError, RecursionError):
+            return 'facts'
     if result.cost is not None and not _number(result.cost):
         return 'cost'
     if result.usage is not None:
@@ -1990,6 +1996,8 @@ class Executor:
             figures['cost'] = ev.cost(outcome.cost)
         if outcome.usage is not None:
             figures['usage'] = outcome.usage
+        if outcome.facts is not None:
+            figures['facts'] = outcome.facts
         parts = _small_parts(outcome.content)
         if parts is not None and outcome.summary:
             # A part whose text the summary already holds is not kept twice.
