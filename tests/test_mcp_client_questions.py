@@ -16,6 +16,7 @@ import threading
 import time
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import jsonschema
 
@@ -381,6 +382,22 @@ class HttpTests(HttpCase):
                 bodies = harness.bodies()
                 check_written(bodies)
                 self.assertEqual(answers_in(bodies), [ACCEPTED_ANSWER])
+
+    def test_a_question_paused_after_its_stream_is_read_on_holds_that_read_as_long_as_it_waits(self):
+        """The stream is read on while its question waits: the pause may come after that read began (a busy machine
+        orders the threads so), and the read then waits as long as the question does, not the call's time."""
+        harness = self.harness({'form': 'first', 'tools': TOOLS, 'calls': asking_calls(ASK)})
+        made = self.start(self.add(harness))
+        pause = made._pause
+
+        def late(request_id):
+            time.sleep(0.5)  # the stream's read is under way by now
+            pause(request_id)
+        answers = Answers(ACCEPTED_ANSWER, wait=2.5)
+        with patch.object(made, '_pause', late):
+            result = made.call('tools/call', {'name': 'echo', 'arguments': {}}, 1.5, asked=answers)
+        self.assertEqual(result['structuredContent'], {'answers': [ACCEPTED_ANSWER]})
+        self.assertEqual(answers_in(harness.bodies()), [ACCEPTED_ANSWER])
 
     def test_a_stream_that_drops_while_its_question_waits_is_taken_up_with_the_call_s_time_held(self):
         harness = self.harness({'form': 'first', 'tools': TOOLS, 'calls': asking_calls(ASK), 'drop_asking': True})

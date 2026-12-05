@@ -532,6 +532,7 @@ class HttpConnection(client.BaseConnection):
             held.response = held.connection.getresponse()
             if held.shut:  # cut at the deadline: what was read is not whole, whatever http.client made of it
                 raise socket.timeout('The answer did not come in time')
+            sock.settimeout(None)  # from here only the timer limits it (see `_Held`)
             return held
         except _Gone:
             held.close()
@@ -893,7 +894,10 @@ class _Gone(Exception):
 
 class _Held:
     """One HTTP request while it is open: its socket, shut by a timer at its deadline (so that a server that trickles
-    is cut off there), or at once by `shut_now` (a cancel, the ending); a socket taken after it is shut is refused."""
+    is cut off there), or at once by `shut_now` (a cancel, the ending); a socket taken after it is shut is refused.
+    Once the head of its answer is read, its socket blocks with no timeout of its own, so that a pause touches only
+    the timer: a socket's timeout set from another thread while a read is under way can make that read end as if the
+    stream had (CPython reads the timeout and the socket's blocking mode at separate moments)."""
 
     def __init__(self, deadline: float):
         self.connection: Optional[http.client.HTTPConnection] = None
@@ -912,18 +916,12 @@ class _Held:
         return timer
 
     def pause(self):
-        """Its time stops while a question of the server's waits for an answer: no timer, and no socket timeout."""
+        """Its time stops while a question of the server's waits for an answer: no timer."""
         with self._lock:
             if self.shut or self._paused is not None:
                 return
             self._timer.cancel()
             self._paused = max(0.0, self._deadline - time.monotonic())
-            sock = self._sock
-        if sock is not None:
-            try:
-                sock.settimeout(None)
-            except OSError:
-                pass
 
     def go_on(self):
         """Its time counts again, from what was left as it stopped."""
@@ -933,12 +931,6 @@ class _Held:
             left, self._paused = self._paused, None
             self._deadline = time.monotonic() + left
             self._timer = self._timed(left)
-            sock = self._sock
-        if sock is not None:
-            try:
-                sock.settimeout(max(0.05, left))
-            except OSError:
-                pass
 
     def take(self, sock: socket.socket) -> bool:
         with self._lock:
