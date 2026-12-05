@@ -18,6 +18,10 @@ A session whose id begins `gated:` works until a file `open` is made in the data
 `pauses:` says a word and waits for an answer; one whose id begins `asks:` asks a question that expires
 (`approval.wait_seconds`, which `test/setting` sets), and once moved on finishes saying how: `answered`, or
 `unanswered` with `unattended` when it was closed at once. `test/setting` sets a setting as the window's preferences do.
+`test/mcpStart` starts the scripted MCP server (`tests/mcp_server_script.py`) with the `script` given, as the server
+`id`, through the daemon's own holder of its stdio servers (`Daemon.servers`), with the waits of the ending `ending`
+gives (two numbers), and says its process and log;
+`test/mcpEnd` ends it there and says how it ended.
 Its notifications (`Daemon.notify_waiting`, `notifications`) go to the bus `--bus` names, a test's own with a fake
 notification service (`tests/notify_service.py`); without it, to no bus at all, so that no test's daemon ever reaches
 a desktop's.
@@ -506,6 +510,20 @@ def methods(daemon):
             keys.refusing = None if state == 'available' else state
         return {'reads': keys.token_reads, 'kept': keys.token is not None}
 
+    def mcp_start(_caller, params):
+        row = {'id': params['id'], 'name': params.get('name', 'scripted'), 'transport': 'stdio',
+               'command': sys.executable, 'arguments': [str(ROOT / 'tests' / 'mcp_server_script.py'),
+                                                        json.dumps(params['script'])],
+               'working_folder': None, 'environment': {}, 'start_seconds': None}
+        if 'ending' in params:  # the waits of the ending, a test's own
+            daemon.servers.options.update(ending=tuple(params['ending']))
+        made = daemon.servers.connection(row)
+        return {'pid': made.pid, 'log': made.log.path}
+
+    def mcp_end(_caller, params):
+        ended = daemon.servers.end(params['id'])
+        return {'code': ended.code, 'stage': ended.stage} if ended is not None else None
+
     def role(_caller, params):
         # A role the user added, which no call adds.
         daemon.runtime.context.storage.db.settings.add_role(params['name'], params.get('kind', 'chat'))
@@ -516,7 +534,8 @@ def methods(daemon):
             Method('test/hold', READ, hold), Method('test/failWrites', WRITE, fail_writes),
             Method('test/askExit', READ, ask_exit), Method('test/command', READ, command),
             Method('test/job', WRITE, job), Method('test/setting', WRITE, setting),
-            Method('test/keyring', WRITE, keyring)]
+            Method('test/keyring', WRITE, keyring), Method('test/mcpStart', WRITE, mcp_start),
+            Method('test/mcpEnd', WRITE, mcp_end)]
 
 
 def main(argv):

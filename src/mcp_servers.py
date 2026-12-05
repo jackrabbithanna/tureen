@@ -8,7 +8,9 @@ it, so a row there before is taken as it is, with both off.
 
 A server's name is the prefix of its tools' names (`server__tool`, at most 64 characters in all): letters and digits,
 with single hyphens or underscores between them, never `tureen`, and no other server's, case aside. A secret
-environment value or header is `{"secret": true}` in its row; its value is in the keyring (`credentials`), never here.
+environment value or header is `{"secret": true}` in its row; its value is in the keyring (`credentials`), never here. An
+environment value that changes which program runs (`DENIED`: `LD_PRELOAD`, `PYTHONPATH` and their like) is refused;
+`PATH` is not.
 Changing a server's command, arguments or address makes it another program (S21): its rules, its tools' rows and its
 tool list with the accepted fingerprints are removed, and its protocol form is forgotten, in the same transaction.
 
@@ -39,6 +41,23 @@ NAME_LENGTH = 32
 # Tureen's own tools carry no prefix; the name is kept from any server all the same.
 RESERVED = 'tureen'
 SECRET = {'secret': True}
+# The environment values a stdio server's row may not set, since each changes which program runs, or what it loads
+# into itself, rather than what the server does (C19). From goose (block/goose v1.1.0,
+# crates/goose/src/agents/extension.rs, `DISALLOWED_KEYS`), its names for Linux and macOS: the dynamic linker's, and
+# Python's, Node's, Ruby's, Java's and Go's. Its `PATH` is left out: decision 7 lets a row set it. Its Windows names
+# (`PATHEXT`, `SystemRoot`, `windir`, `APPINIT_DLLS`, `SESSIONNAME`, `ComSpec`, `TEMP`, `TMP`, `LOCALAPPDATA`,
+# `USERPROFILE`, `HOMEDRIVE`, `HOMEPATH`) name nothing that changes a program here and are left out too.
+DENIED_GOOSE = ('LD_LIBRARY_PATH', 'LD_PRELOAD', 'LD_AUDIT', 'LD_DEBUG', 'LD_BIND_NOW', 'LD_ASSUME_KERNEL',
+                'DYLD_LIBRARY_PATH', 'DYLD_INSERT_LIBRARIES', 'DYLD_FRAMEWORK_PATH',
+                'PYTHONPATH', 'PYTHONHOME', 'NODE_OPTIONS', 'RUBYOPT', 'GEM_PATH', 'GEM_HOME', 'CLASSPATH',
+                'GO111MODULE', 'GOROOT')
+# Added here, of the same kind: a script every non-interactive bash or sh runs first (`BASH_ENV`, `ENV`); Python's
+# startup code beside its path (`PYTHONSTARTUP` runs only interactively, `PYTHONUSERBASE` adds a folder of modules);
+# Node's and Perl's folders of modules and Perl's options; the options every Java program reads; glibc's character
+# conversion modules, which it loads as code.
+DENIED_HERE = ('BASH_ENV', 'ENV', 'PYTHONUSERBASE', 'NODE_PATH', 'PERL5LIB', 'PERL5OPT', 'PERLLIB',
+               'JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'GCONV_PATH')
+DENIED = frozenset(DENIED_GOOSE + DENIED_HERE)
 ENVIRONMENT_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
 HEADER_NAME = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
 # What a server's row holds that a caller gives, and those of them that belong to one transport alone.
@@ -105,6 +124,9 @@ def _values(values, field: str, names: re.Pattern) -> dict:
                                  else _('{name} is not a valid name for a header.')).format(name=name), field)
         if value != SECRET and not isinstance(value, str) or isinstance(value, str) and '\0' in value:
             raise ServerRefused(_('The value of {name} is text, or marked secret.').format(name=name), field)
+        if field == 'environment' and name in DENIED:
+            raise ServerRefused(_('{name} changes which program a server runs, so a server may not be given it.')
+                                .format(name=name), field)
         if field == 'headers' and isinstance(value, str) and ('\r' in value or '\n' in value):
             raise ServerRefused(_('The value of the header {name} is on one line.').format(name=name), field)
     return dict(values)

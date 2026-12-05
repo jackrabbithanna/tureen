@@ -7931,6 +7931,80 @@ msgstr "다른 서버의 이름이 이미 {name}입니다."
 msgid "Another server already has this name."
 msgstr "다른 서버가 이미 이 이름을 쓰고 있습니다."
 
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} changes which program a server runs, so a server may not be given it."
+msgstr "{name}은(는) 서버가 실행하는 프로그램을 바꾸므로 서버에 줄 수 없습니다."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "signal {number}"
+msgstr "시그널 {number}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "exit status {code}"
+msgstr "종료 상태 {code}"
+
+#: src/mcp/client.py
+msgid "did not end"
+msgstr "종료되지 않음"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret value {value} of the server {name} could not be read; the server was not started."
+msgstr "키링이 잠겨 있거나 연결할 수 없어 서버 {name}의 비밀 값 {value}을(를) 읽지 못했습니다. 서버를 시작하지 않았습니다."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The secret value {value} of the server {name} is not in the keyring; the server was not started."
+msgstr "서버 {name}의 비밀 값 {value}이(가) 키링에 없습니다. 서버를 시작하지 않았습니다."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The command {command} was not found. The PATH searched was {path}."
+msgstr "명령 {command}을(를) 찾지 못했습니다. 검색한 PATH는 {path}입니다."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} could not be started: {reason}"
+msgstr "서버 {name}을(를) 시작할 수 없습니다: {reason}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
+msgstr "서버 {name}이(가) JSON-RPC 메시지가 아닌 줄만 썼고 {seconds}초 안에 시작을 마치지 못했습니다."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not finish starting within {seconds} seconds."
+msgstr "서버 {name}이(가) {seconds}초 안에 시작을 마치지 못했습니다."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not answer {method} within {seconds} seconds."
+msgstr "서버 {name}이(가) {seconds}초 안에 {method}에 응답하지 않았습니다."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The connection to the server {name} was closed."
+msgstr "서버 {name}과(와)의 연결이 닫혔습니다."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} closed its output and stopped answering."
+msgstr "서버 {name}이(가) 출력을 닫고 응답을 멈췄습니다."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended before it finished starting ({status})."
+msgstr "서버 {name}이(가) 시작을 마치기 전에 종료되었습니다({status})."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
+msgstr "서버 {name}이(가) 예기치 않게 종료되었습니다({status}). 대기 중인 호출이 실패했습니다."
+
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "그런 레시피가 없습니다."

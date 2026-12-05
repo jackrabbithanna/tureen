@@ -8163,6 +8163,80 @@ msgstr "Άλλος διακομιστής ονομάζεται ήδη {name}."
 msgid "Another server already has this name."
 msgstr "Άλλος διακομιστής έχει ήδη αυτό το όνομα."
 
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} changes which program a server runs, so a server may not be given it."
+msgstr "Το {name} αλλάζει το πρόγραμμα που εκτελεί ένας διακομιστής, οπότε δεν μπορεί να δοθεί σε διακομιστή."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "signal {number}"
+msgstr "σήμα {number}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "exit status {code}"
+msgstr "κωδικός εξόδου {code}"
+
+#: src/mcp/client.py
+msgid "did not end"
+msgstr "δεν τερματίστηκε"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret value {value} of the server {name} could not be read; the server was not started."
+msgstr "Η κλειδοθήκη είναι κλειδωμένη ή μη προσβάσιμη, οπότε η μυστική τιμή {value} του διακομιστή {name} δεν διαβάστηκε· ο διακομιστής δεν ξεκίνησε."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The secret value {value} of the server {name} is not in the keyring; the server was not started."
+msgstr "Η μυστική τιμή {value} του διακομιστή {name} δεν βρίσκεται στην κλειδοθήκη· ο διακομιστής δεν ξεκίνησε."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The command {command} was not found. The PATH searched was {path}."
+msgstr "Η εντολή {command} δεν βρέθηκε. Το PATH που αναζητήθηκε ήταν {path}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} could not be started: {reason}"
+msgstr "Ο διακομιστής {name} δεν ήταν δυνατό να ξεκινήσει: {reason}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
+msgstr "Ο διακομιστής {name} έγραψε μόνο γραμμές που δεν είναι μηνύματα JSON-RPC και δεν ολοκλήρωσε την εκκίνηση μέσα σε {seconds} δευτερόλεπτα."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not finish starting within {seconds} seconds."
+msgstr "Ο διακομιστής {name} δεν ολοκλήρωσε την εκκίνηση μέσα σε {seconds} δευτερόλεπτα."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not answer {method} within {seconds} seconds."
+msgstr "Ο διακομιστής {name} δεν απάντησε στο {method} μέσα σε {seconds} δευτερόλεπτα."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The connection to the server {name} was closed."
+msgstr "Η σύνδεση με τον διακομιστή {name} έκλεισε."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} closed its output and stopped answering."
+msgstr "Ο διακομιστής {name} έκλεισε την έξοδό του και σταμάτησε να απαντά."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended before it finished starting ({status})."
+msgstr "Ο διακομιστής {name} τερματίστηκε πριν ολοκληρώσει την εκκίνηση ({status})."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
+msgstr "Ο διακομιστής {name} τερματίστηκε απροσδόκητα ({status})· οι κλήσεις του σε αναμονή απέτυχαν."
+
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "Δεν υπάρχει τέτοια συνταγή."

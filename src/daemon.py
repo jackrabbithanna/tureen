@@ -54,6 +54,10 @@ lock for the client waiting to show (`attach.read_status`); why it could not ope
 (`attach.read_failure`). Both are removed as it takes the data folder's lock.
 
 It logs to standard error when that is the journal, and otherwise to `daemon.log` in the data folder.
+
+The outside MCP servers it starts over stdio (step 6, `mcp.client.Servers`) are its own: a running one does not keep
+it up (PM7), and every stop ends them all, side by side, within its deadline (`SERVERS_SECONDS`). Each one's log is in
+`mcp-logs` in the data folder.
 """
 import argparse
 import ctypes
@@ -81,9 +85,10 @@ from .engine import records as rec
 from .engine.calls import EngineService
 from .engine.errors import ClientNotPermittedError, CredentialRefusedError, UnsupportedOperationError
 from .engine.server import READ, WRITE, Caller, Method, Server, Service, check_path, own_folder
+from .mcp import client as mcp_client
 from .mcp import http as mcp_http
 from .mcp.http_token import HttpToken
-from .settings_registry import MCP_HTTP, MCP_HTTP_PORT
+from .settings_registry import MCP_HTTP, MCP_HTTP_PORT, MCP_START_SECONDS
 
 if TYPE_CHECKING:
     from .runtime import Runtime
@@ -97,6 +102,8 @@ LOOK_SECONDS = 0.1
 LOCK_PATIENCE = 0.5
 # The most a stop may take before the process ends regardless.
 STOP_DEADLINE = 30.0
+# The most a stop waits for its stdio servers to end: each one's waits (`reaper.end`), side by side, and a margin.
+SERVERS_SECONDS = sum(reaper.ENDING_SECONDS) + reaper.KILL_SECONDS + 1.0
 # With writes held and nobody attached: how often they are tried again, and when the daemon gives them up.
 WRITES_RETRY_SECONDS = 60.0
 WRITES_HELD_SECONDS = 600.0
@@ -483,6 +490,7 @@ class Daemon:
         self.door: Optional[mcp_http.Door] = None
         self.http_token: Optional[HttpToken] = None
         self.reaper: Optional[reaper.Reaper] = None
+        self.servers: Optional[mcp_client.Servers] = None
         self.passed = False
         self._stopping = threading.Lock()
         self._stopped = False
@@ -551,6 +559,8 @@ class Daemon:
                 log.exception('The sessions not to be kept could not be read')
             self.adopts = peer.adopt_orphans()
             self.reaper = reaper.Reaper(self.reap_seconds).start()
+            self.servers = mcp_client.Servers(self.data, runtime.context.credentials, self.version,
+                                              start_seconds=self._start_seconds)
             self.life = Life(self._idle, self.grace, waits=runtime.engine.held_by_questions)
             life = self.life
             self.notices = notifications.Notices(runtime.engine, notifications.Sender(NOTIFY_BUS),
@@ -603,6 +613,8 @@ class Daemon:
                 self.door.stop()
             if self.server is not None:
                 self.server.stop()
+            if self.servers is not None:
+                self.servers.end_all()
             if not runtime.stopped:
                 try:
                     runtime.stop()
@@ -632,6 +644,17 @@ class Daemon:
         log.error('Exiting with %d writes of the store not made, held %.0f s with no client attached: %s',
                   writer.waiting, now - self._held_since, writer.error or 'still writing')
         return True
+
+    def _start_seconds(self) -> float:
+        """`mcp_client.start_seconds` as the settings say now."""
+        assert self.runtime is not None
+        try:
+            found = self.runtime.engine.get_settings({'keys': [MCP_START_SECONDS]})['values'][MCP_START_SECONDS]
+            return float(found['value'])
+        except Exception:
+            log.exception('The setting %s could not be read; %s s it is', MCP_START_SECONDS,
+                          mcp_client.START_SECONDS)
+            return mcp_client.START_SECONDS
 
     def _socket_in_use(self) -> bool:
         """With the lock held, a socket file left at the path is stale and removed, unless something listens on
@@ -817,6 +840,10 @@ class Daemon:
             self.life.end()
         if self.door is not None:
             self.door.stop()  # its calls stopped before the engine's runs are closed
+        ending = None
+        if self.servers is not None:
+            ending = threading.Thread(target=self.servers.end_all, name='TureenMcpServersEnding', daemon=True)
+            ending.start()  # beside the engine's stop
         interrupted = None
         if later is not None:
             self.code = TAKEN_OVER
@@ -832,6 +859,8 @@ class Daemon:
                 log.exception('The engine could not be stopped')
         if self.server is not None:
             self.server.stop()
+        if ending is not None:
+            ending.join(SERVERS_SECONDS)
         if self.runtime is not None:
             self.runtime.quit()
         return False

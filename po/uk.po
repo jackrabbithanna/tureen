@@ -8124,6 +8124,80 @@ msgstr "Інший сервер уже має назву {name}."
 msgid "Another server already has this name."
 msgstr "Інший сервер уже має цю назву."
 
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} changes which program a server runs, so a server may not be given it."
+msgstr "{name} змінює програму, яку запускає сервер, тому серверу не можна його передавати."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "signal {number}"
+msgstr "сигнал {number}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "exit status {code}"
+msgstr "код виходу {code}"
+
+#: src/mcp/client.py
+msgid "did not end"
+msgstr "не завершився"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret value {value} of the server {name} could not be read; the server was not started."
+msgstr "Сховище ключів заблоковане або недоступне, тому секретне значення {value} сервера {name} не вдалося прочитати; сервер не запущено."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The secret value {value} of the server {name} is not in the keyring; the server was not started."
+msgstr "Секретного значення {value} сервера {name} немає у сховищі ключів; сервер не запущено."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The command {command} was not found. The PATH searched was {path}."
+msgstr "Команду {command} не знайдено. Переглянутий PATH: {path}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} could not be started: {reason}"
+msgstr "Не вдалося запустити сервер {name}: {reason}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
+msgstr "Сервер {name} писав лише рядки, які не є повідомленнями JSON-RPC, і не завершив запуск за {seconds} с."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not finish starting within {seconds} seconds."
+msgstr "Сервер {name} не завершив запуск за {seconds} с."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not answer {method} within {seconds} seconds."
+msgstr "Сервер {name} не відповів на {method} за {seconds} с."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The connection to the server {name} was closed."
+msgstr "З’єднання із сервером {name} закрито."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} closed its output and stopped answering."
+msgstr "Сервер {name} закрив свій вивід і перестав відповідати."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended before it finished starting ({status})."
+msgstr "Сервер {name} завершився до завершення запуску ({status})."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
+msgstr "Сервер {name} несподівано завершився ({status}); його виклики, що очікували, не вдалися."
+
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "Такого рецепта немає."

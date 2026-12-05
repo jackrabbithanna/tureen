@@ -7930,6 +7930,80 @@ msgstr "別のサーバーがすでに {name} という名前です。"
 msgid "Another server already has this name."
 msgstr "別のサーバーがすでにこの名前を使っています。"
 
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} changes which program a server runs, so a server may not be given it."
+msgstr "{name} はサーバーが実行するプログラムを変えるため、サーバーに渡すことはできません。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "signal {number}"
+msgstr "シグナル {number}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "exit status {code}"
+msgstr "終了ステータス {code}"
+
+#: src/mcp/client.py
+msgid "did not end"
+msgstr "終了しませんでした"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret value {value} of the server {name} could not be read; the server was not started."
+msgstr "キーリングがロックされているか接続できないため、サーバー {name} の秘密の値 {value} を読み取れませんでした。サーバーは起動されていません。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The secret value {value} of the server {name} is not in the keyring; the server was not started."
+msgstr "サーバー {name} の秘密の値 {value} がキーリングにありません。サーバーは起動されていません。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The command {command} was not found. The PATH searched was {path}."
+msgstr "コマンド {command} が見つかりませんでした。検索した PATH は {path} です。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} could not be started: {reason}"
+msgstr "サーバー {name} を起動できませんでした: {reason}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
+msgstr "サーバー {name} は JSON-RPC メッセージではない行しか書かず、{seconds} 秒以内に起動を完了しませんでした。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not finish starting within {seconds} seconds."
+msgstr "サーバー {name} は {seconds} 秒以内に起動を完了しませんでした。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not answer {method} within {seconds} seconds."
+msgstr "サーバー {name} は {seconds} 秒以内に {method} に応答しませんでした。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The connection to the server {name} was closed."
+msgstr "サーバー {name} への接続は閉じられました。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} closed its output and stopped answering."
+msgstr "サーバー {name} は出力を閉じ、応答しなくなりました。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended before it finished starting ({status})."
+msgstr "サーバー {name} は起動を完了する前に終了しました ({status})。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
+msgstr "サーバー {name} が予期せず終了しました ({status})。待機中の呼び出しは失敗しました。"
+
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "そのようなレシピはありません。"

@@ -1,0 +1,681 @@
+"""Tureen as a client of an outside MCP server over stdio (step 6): the daemon starts the server's program and talks
+JSON-RPC to it over its standard input and output, one message to a line (`jsonrpc`). Headless, and no GLib.
+
+A `Connection` is one running server. It is started through `reaper.spawn`, never through a shell, with the row's
+command, arguments and working folder, a command without a slash looked for in the `PATH` the server is given (the
+daemon's own unless the row sets one, decision 7; one not found names it). Its environment is `PASSED` from the
+daemon's own and then the row's values (C19), nothing else of the daemon's, so a server never sees a provider's key;
+a value the row marks secret is read from the keyring, and a server whose secret cannot be read is not started.
+
+Its standard error goes to its log (`ServerLog`), one file for each server in the data folder, beside the daemon's
+own log, bounded; never parsed, never shown to a model. A reader thread takes its standard output: a line over the
+limit or one that is not JSON-RPC is counted (`bad_lines`) and noted in the log, and a server that sends only such
+lines fails its start. From launch to the end of the handshake it has `start_seconds` (S23); the handshake here is
+one fixed first exchange (`initialize`), which WP-152 replaces. Each request has a time limit of its own. The
+server's own requests go to `requested` (`ping` alone answered, by default) and its notifications to `noticed`;
+progress reaches the request that asked for it.
+
+A connection ends in one way (`close`, or the server going): every request still waiting fails with one error that
+says why, and the process is ended by `reaper.end` (decision 4): its input closed, then SIGTERM, then SIGKILL, to its
+one PID. A child of the server's own is never signalled; one left running is noted in the log, and the daemon, which
+adopts orphans, reaps it when it ends. A server that crashed is not started again by itself: `Servers`, which the
+daemon owns, starts it afresh at its next use, and ends every server side by side as the daemon stops. A running
+server does not keep the daemon up (PM7).
+"""
+import logging
+import os
+import queue
+import select
+import shutil
+import threading
+import time
+from gettext import gettext as _
+from typing import Any, Callable, Optional
+
+from ..engine import reaper, wire
+from ..engine.errors import EngineError, InvalidRequestError, MethodNotFoundError
+from ..keys import CredentialError
+from . import jsonrpc
+
+log = logging.getLogger(__name__)
+
+# What a server is given of the daemon's own environment (the official SDK's list), before its row's values.
+PASSED = ('HOME', 'PATH', 'SHELL', 'TERM', 'USER', 'LOGNAME')
+# A value the row keeps in the keyring (as `mcp_servers.SECRET`, which this headless module does not import).
+SECRET = {'secret': True}
+# The time limits when nobody gives one: a start (`mcp_client.start_seconds`) and a request (`call_seconds`).
+START_SECONDS = 60.0
+CALL_SECONDS = 300.0
+# The longest line taken from a server, its newline included; a longer one is left out, counted and noted.
+LINE_LIMIT = 16 * 1024 * 1024
+READ_BYTES = 64 * 1024
+# How often a reading thread looks whether its connection has ended, and whether the server's process has gone.
+LOOK_SECONDS = 0.25
+# How long a server that has gone is looked at for its exit status before its waiting calls fail.
+STATUS_SECONDS = 0.5
+# The server's requests being answered at once; one more is refused. The refusals waiting to be sent; one more
+# request is dropped. How long an answer or a refusal may take to write, and a cancel.
+INCOMING_MOST = 16
+REFUSALS_MOST = 64
+REPLY_SECONDS = 30.0
+CANCEL_SECONDS = 1.0
+# The log of one server: a file up to LOG_BYTES, then moved to `.1` (the one kept before it is dropped) and begun
+# again, so at most twice that on disk. The lines of output that are not messages, noted up to NOTES_MOST each start.
+LOG_FOLDER = 'mcp-logs'
+LOG_BYTES = 1024 * 1024
+NOTES_MOST = 100
+EXCERPT = 200
+# The revision of the fixed first exchange (WP-152 replaces it with both forms).
+REVISION = '2025-11-25'
+CLIENT_NAME = 'tureen'
+
+
+class ClientError(Exception):
+    """A server could not be started or reached, or a request of it failed: the words say why."""
+
+
+class StartFailed(ClientError):
+    """The server did not start: not found, not run, a secret not read, or no handshake in time."""
+
+
+class ConnectionLost(ClientError):
+    """The connection ended, and every request waiting on it failed with this one error."""
+
+
+class RequestTimedOut(ClientError):
+    """The server did not answer a request within its time limit."""
+
+
+class RemoteError(ClientError):
+    """The server answered a request with an error: its own code, message and data."""
+
+    def __init__(self, error: dict):
+        super().__init__(str(error.get('message', '')))
+        self.code = error.get('code')
+        self.data = error.get('data')
+
+
+def status_words(code: Optional[int]) -> str:
+    if code is None:
+        return _('did not end')
+    if code is not None and code < 0:
+        return _('signal {number}').format(number=-code)
+    return _('exit status {code}').format(code=code)
+
+
+def environment(server: dict, secrets, environ) -> dict:
+    """What a server is given: `PASSED` from `environ`, then its row's values, a secret one read from `secrets` (a
+    credential store, or None for no keyring). StartFailed for a secret that cannot be read."""
+    made = {name: environ[name] for name in PASSED if name in environ}
+    for name, value in server.get('environment', {}).items():
+        if value == SECRET:
+            try:
+                if secrets is None:
+                    raise CredentialError('No keyring')
+                value = secrets.server_secret(server['id'], 'environment', name)
+            except CredentialError:
+                raise StartFailed(_('The keyring is locked or could not be reached, so the secret value {value} of '
+                                    'the server {name} could not be read; the server was not started.')
+                                  .format(value=name, name=server['name'])) from None
+            if value is None:
+                raise StartFailed(_('The secret value {value} of the server {name} is not in the keyring; the server '
+                                    'was not started.').format(value=name, name=server['name']))
+        made[name] = value
+    return made
+
+
+class ServerLog:
+    """One server's log: what it writes on its standard error, as it is, and Tureen's notes; mode 600, bounded
+    (`LOG_BYTES`, one older file kept)."""
+
+    def __init__(self, path: str, most: int = LOG_BYTES):
+        self.path, self.most = path, most
+        self._lock = threading.Lock()
+        os.makedirs(os.path.dirname(path), 0o700, exist_ok=True)
+        self._file = self._open()
+
+    def _open(self):
+        fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_CLOEXEC, 0o600)
+        os.fchmod(fd, 0o600)
+        return os.fdopen(fd, 'ab', buffering=0)
+
+    def write(self, data: bytes):
+        data = data[-self.most:]
+        with self._lock:
+            if self._file is None:
+                return
+            try:
+                if self._file.tell() + len(data) > self.most:
+                    self._file.close()
+                    os.replace(self.path, self.path + '.1')
+                    self._file = self._open()
+                self._file.write(data)
+            except OSError:
+                log.warning('The log %s could not be written', self.path, exc_info=True)
+
+    def note(self, text: str):
+        self.write(f'[tureen {time.strftime("%Y-%m-%d %H:%M:%S")}] {text}\n'.encode('utf-8', 'replace'))
+
+    def close(self):
+        with self._lock:
+            if self._file is not None:
+                self._file.close()
+                self._file = None
+
+
+def log_path(folder: str, server_id: str) -> str:
+    """Where a server's log is, in the daemon's data folder."""
+    return os.path.join(folder, LOG_FOLDER, f'{server_id}.log')
+
+
+class _Answer:
+    """One request's answer, or the error it failed with, waited for."""
+
+    def __init__(self) -> None:
+        self.done = threading.Event()
+        self.message: Optional[wire.Message] = None
+        self.error: Optional[BaseException] = None
+
+    def take(self, message: wire.Message):
+        self.message = message
+        self.done.set()
+
+    def fail(self, error: BaseException):
+        self.error = error
+        self.done.set()
+
+    def result(self) -> Any:
+        if self.error is not None:
+            raise self.error
+        assert self.message is not None
+        if self.message.error is not None:
+            raise RemoteError(self.message.error if isinstance(self.message.error, dict) else {})
+        return self.message.result
+
+
+def _ping(method: str, params: dict) -> Any:
+    """The server's requests a connection answers when nobody else does: `ping` alone."""
+    if method == 'ping':
+        return {}
+    raise MethodNotFoundError(f'Method not found: {method}')
+
+
+def _alive(pid: int) -> bool:
+    try:
+        with open(f'/proc/{pid}/stat', encoding='utf-8', errors='replace') as file:
+            return file.read().rsplit(')', 1)[1].split()[0] not in ('Z', 'X')
+    except (OSError, IndexError):
+        return False
+
+
+class Connection:
+    """One outside MCP server over stdio: `start`, `request`, `notify`, `close`. See the module."""
+
+    def __init__(self, server: dict, folder: str, secrets=None, version: str = '', environ=None,
+                 start_seconds: float = START_SECONDS, ending: tuple = reaper.ENDING_SECONDS,
+                 kill_seconds: float = reaper.KILL_SECONDS, line_limit: int = LINE_LIMIT,
+                 requested: Optional[Callable[[str, dict], Any]] = None,
+                 noticed: Optional[Callable[[str, Any], None]] = None):
+        self.server, self.name, self.id = server, server['name'], server['id']
+        self.folder, self.secrets, self.version = folder, secrets, version
+        self.environ = os.environ if environ is None else environ
+        self.start_seconds, self.ending, self.kill_seconds = start_seconds, ending, kill_seconds
+        self.requested = requested or _ping
+        self.noticed = noticed
+        self.requests = jsonrpc.Requests()
+        self.incoming = jsonrpc.Incoming()
+        self.lines = jsonrpc.LineReader(line_limit, skip=True)
+        self.child: Optional[reaper.Child] = None
+        self.log: Optional[ServerLog] = None
+        self.bad_lines = 0
+        self.good_lines = 0
+        self.result: Optional[dict] = None  # the handshake's
+        self.ended: Optional[reaper.Ended] = None
+        self.error: Optional[ClientError] = None
+        self.left: list = []  # the server's own children left running as it ended
+        self._noted = 0
+        self._starting = False
+        self._write_lock = threading.Lock()
+        self._end_lock = threading.Lock()
+        self._over = threading.Event()  # the ending has begun: nothing more is written
+        self._stop = threading.Event()  # the ending is done: the reading threads stop
+        self._threads: list = []
+        self._refusals: queue.Queue = queue.Queue(REFUSALS_MOST)
+        self.dropped = 0  # the server's requests dropped unanswered
+
+    @property
+    def pid(self) -> Optional[int]:
+        return self.child.pid if self.child is not None else None
+
+    @property
+    def alive(self) -> bool:
+        return self.child is not None and not self._over.is_set()
+
+    # Starting.
+
+    def _executable(self, env: dict) -> str:
+        """The program to run: the command itself when it holds a slash, else the first found in the PATH given,
+        looking only in its entries that are full paths (an empty or relative one would mean the daemon's folder)."""
+        command = self.server['command']
+        if '/' in command:
+            return command
+        path = env.get('PATH', os.defpath)
+        searched = os.pathsep.join(entry for entry in path.split(os.pathsep) if os.path.isabs(entry))
+        found = shutil.which(command, path=searched) if searched else None
+        if found is None or not os.path.isabs(found):
+            raise StartFailed(_('The command {command} was not found. The PATH searched was {path}.')
+                              .format(command=command, path=path))
+        return found
+
+    def start(self) -> 'Connection':
+        """Start the server and make the first exchange, within `start_seconds` from launch; StartFailed (and the
+        process ended) if it does not. A connection closed before or while it starts ends what it started, and
+        start raises the error it was closed with."""
+        assert self.child is None, 'a connection starts once'
+        env = environment(self.server, self.secrets, self.environ)
+        executable = self._executable(env)
+        command = self.server['command']
+        began = time.monotonic()
+        with self._end_lock:  # a close waits for the launch, and a launch never follows a close
+            if self._over.is_set():
+                assert self.error is not None
+                raise self.error
+            self.log = ServerLog(log_path(self.folder, self.id))
+            try:
+                self.child = reaper.spawn([command, *self.server.get('arguments', [])], executable=executable,
+                                          stdin=reaper.PIPE, stdout=reaper.PIPE, stderr=reaper.PIPE,
+                                          bufsize=0, env=env, cwd=self.server.get('working_folder') or None,
+                                          start_new_session=True)
+            except OSError as error:
+                self.log.note(f'{command} could not be started: {error}')
+                self.log.close()
+                reason = f'{error.strerror}: {error.filename}' if error.filename else str(error.strerror or error)
+                raise StartFailed(_('The server {name} could not be started: {reason}')
+                                  .format(name=self.name, reason=reason)) from None
+            self._starting = True
+        try:
+            assert self.child.stdin is not None
+            os.set_blocking(self.child.stdin.fileno(), False)
+            self.log.note(f'process {self.child.pid} started')
+            for target, name in ((self._read, 'output'), (self._errors, 'errors'), (self._refuse, 'refusals')):
+                thread = threading.Thread(target=target, name=f'TureenMcp-{self.name}-{name}', daemon=True)
+                self._threads.append(thread)
+                thread.start()
+            self._handshake(began + self.start_seconds)
+        except ClientError as error:
+            self._finish(error if isinstance(error, StartFailed) else StartFailed(str(error)))
+            self.join()
+            assert self.error is not None
+            raise self.error from None
+        except BaseException:
+            self._finish(StartFailed(self._closed_words()))
+            self.join()
+            raise
+        finally:
+            self._starting = False
+        return self
+
+    def _handshake(self, deadline: float):
+        params = {'protocolVersion': REVISION, 'capabilities': {},
+                  'clientInfo': {'name': CLIENT_NAME, 'version': self.version or '0'}}
+        try:
+            self.result = self.request('initialize', params, max(0.0, deadline - time.monotonic()), cancel=False)
+            self.notify('notifications/initialized', seconds=max(0.0, deadline - time.monotonic()))
+        except RequestTimedOut:
+            if self.bad_lines and not self.good_lines:
+                raise StartFailed(_('The server {name} wrote only lines that are not JSON-RPC messages, and did not '
+                                    'finish starting within {seconds} seconds.')
+                                  .format(name=self.name, seconds=f'{self.start_seconds:g}')) from None
+            raise StartFailed(_('The server {name} did not finish starting within {seconds} seconds.')
+                              .format(name=self.name, seconds=f'{self.start_seconds:g}')) from None
+
+    # Writing.
+
+    def request(self, method: str, params: Any = None, seconds: float = CALL_SECONDS,
+                progress: Optional[Callable[[dict], None]] = None, cancel: bool = True) -> Any:
+        """Send a request and wait `seconds` for its answer: its result, or RemoteError, RequestTimedOut (the server
+        told it is cancelled, with `cancel`) or the error the connection ended with. The time limit holds from the
+        call, a write of another's that is stuck included."""
+        answer = _Answer()
+        message = self.requests.make(method, params, answer.take, answer.fail, progress)
+        deadline = time.monotonic() + seconds
+        try:
+            self._send(message, deadline, seconds)
+        except ClientError:
+            self.requests.cancel(message['id'])
+            raise
+        if not answer.done.wait(max(0.0, deadline - time.monotonic())):
+            told = self.requests.cancel(message['id'], 'timed out')
+            if told is not None and cancel:
+                try:
+                    self._send(told, time.monotonic() + CANCEL_SECONDS, CANCEL_SECONDS)
+                except ClientError:
+                    pass
+            if told is None:
+                answer.done.wait(LOOK_SECONDS * 4)  # it was answered, or failed, at the last moment
+            else:
+                raise self._timed_out(method, seconds)
+        return answer.result()
+
+    def notify(self, method: str, params: Any = None, seconds: float = CALL_SECONDS):
+        self._send(jsonrpc.notification(method, params), time.monotonic() + seconds, seconds)
+
+    def _timed_out(self, method: str, seconds: float) -> RequestTimedOut:
+        return RequestTimedOut(_('The server {name} did not answer {method} within {seconds} seconds.')
+                               .format(name=self.name, method=method, seconds=f'{seconds:g}'))
+
+    def _send(self, message: dict, deadline: float, seconds: float):
+        """Write one line by `deadline` (`seconds` from its call): the write lock is waited for no longer, so that a
+        write stuck on a server that does not read keeps no other call past its own time limit. A line part written
+        when time runs out ends the connection."""
+        line = jsonrpc.encode(message)
+        what = message.get('method') or 'a response'
+        if not self._write_lock.acquire(timeout=max(0.0, deadline - time.monotonic())):
+            raise self._timed_out(what, seconds)
+        try:
+            if self._over.is_set() or self.child is None or self.child.stdin is None:
+                raise self.error or ConnectionLost(self._closed_words())
+            fd = self.child.stdin.fileno()
+            writable = select.poll()
+            writable.register(fd, select.POLLOUT)
+            view = memoryview(line)
+            while view:
+                if self._over.is_set():
+                    raise self.error or ConnectionLost(self._closed_words())
+                try:
+                    view = view[os.write(fd, view):]
+                    continue
+                except BlockingIOError:
+                    pass
+                except OSError:
+                    break  # its input is closed: the reading thread finds out why
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    if len(view) < len(line):
+                        threading.Thread(target=self.close, daemon=True).start()
+                    raise self._timed_out(what, seconds)
+                writable.poll(min(left, LOOK_SECONDS) * 1000)
+            if not view:
+                return
+        finally:
+            self._write_lock.release()
+        self._lost()
+        raise self.error or ConnectionLost(self._closed_words())
+
+    # Reading.
+
+    def _readable(self, fd: int):
+        """Each look for what `fd` gives: True when there is something to read (or its end), within LOOK_SECONDS."""
+        looked = select.poll()
+        looked.register(fd, select.POLLIN | select.POLLHUP | select.POLLERR)
+        return lambda: bool(looked.poll(LOOK_SECONDS * 1000))
+
+    def _read(self):
+        assert self.child is not None and self.child.stdout is not None
+        stream = self.child.stdout
+        fd = stream.fileno()
+        ready = self._readable(fd)
+        try:
+            while not self._stop.is_set():
+                if not ready():
+                    if not self._over.is_set() and reaper.poll(self.child) is not None:
+                        self._lost()  # gone, though something of its own holds its output open
+                    continue
+                try:
+                    data = os.read(fd, READ_BYTES)
+                except OSError:
+                    data = b''
+                if not data:
+                    self._lost()
+                    break
+                skipped = self.lines.skipped
+                for line in self.lines.feed(data):
+                    self._take(line)
+                for _number in range(self.lines.skipped - skipped):
+                    self._bad(None)
+        except Exception:
+            log.exception('The output of the server %s could not be read', self.name)
+            self._lost()
+        finally:
+            stream.close()
+
+    def _errors(self):
+        assert self.child is not None and self.child.stderr is not None and self.log is not None
+        stream = self.child.stderr
+        fd = stream.fileno()
+        ready = self._readable(fd)
+        try:
+            while not self._stop.is_set():
+                if not ready():
+                    continue
+                try:
+                    data = os.read(fd, READ_BYTES)
+                except OSError:
+                    data = b''
+                if not data:
+                    break
+                self.log.write(data)
+        finally:
+            stream.close()
+
+    def _take(self, line: bytes):
+        if not line.strip():
+            return
+        try:
+            message = jsonrpc.parse(line)
+        except EngineError:
+            self._bad(line)
+            return
+        self.good_lines += 1
+        if message.kind == jsonrpc.RESPONSE:
+            if message.id is None or not self.requests.answered(message):
+                self._note(f'a response to no request waiting: {line[:EXCERPT]!r}')
+        elif message.kind == jsonrpc.REQUEST:
+            self._incoming(message)
+        elif message.method == jsonrpc.PROGRESS:
+            self.requests.progressed(message.params)
+        elif message.method == jsonrpc.CANCELLED:
+            self.incoming.cancel(message.params)
+        elif self.noticed is not None:
+            try:
+                self.noticed(message.method or '', message.params)
+            except Exception:
+                log.exception('A notice of the server %s could not be taken', self.name)
+
+    def _bad(self, line: Optional[bytes]):
+        self.bad_lines += 1
+        if self.bad_lines == 1:
+            log.warning('The server %s writes lines that are not JSON-RPC messages; see its log', self.name)
+        if line is None:
+            self._note(f'a line over the limit of {self.lines.limit} bytes on standard output was left out')
+        else:
+            self._note(f'a line on standard output is not a JSON-RPC message: {line[:EXCERPT]!r}')
+
+    def _note(self, text: str):
+        if self.log is None or self._noted > NOTES_MOST:
+            return
+        self._noted += 1
+        self.log.note(text if self._noted <= NOTES_MOST else 'further such lines are not noted')
+
+    def _incoming(self, message: wire.Message):
+        """A request of the server's: answered on a thread of its own, at most INCOMING_MOST at once. One past
+        them, or with an id in use, is refused through the one thread that sends refusals (`_refuse`); past
+        REFUSALS_MOST refusals waiting to be sent, a request is dropped unanswered, and that is noted."""
+        if len(self.incoming) >= INCOMING_MOST or not self.incoming.begin(message.id, lambda: None):
+            refused = InvalidRequestError('Too many requests at once, or one whose id is in use')
+            try:
+                self._refusals.put_nowait(jsonrpc.error_response(message.id, refused))
+            except queue.Full:
+                self.dropped += 1
+                if self.dropped == 1:
+                    log.warning('The server %s sends requests faster than they are refused; some are dropped',
+                                self.name)
+                self._note(f'a request of the server, {message.method}, was dropped unanswered')
+            return
+        threading.Thread(target=self._answer, args=(message,), name=f'TureenMcp-{self.name}-asked',
+                         daemon=True).start()
+
+    def _refuse(self):
+        while not self._stop.is_set():
+            try:
+                reply = self._refusals.get(timeout=LOOK_SECONDS)
+            except queue.Empty:
+                continue
+            self._reply(reply)
+
+    def _answer(self, message: wire.Message):
+        try:
+            reply = jsonrpc.response(message.id, self.requested(message.method or '', jsonrpc.params_of(message)))
+        except EngineError as error:
+            reply = jsonrpc.error_response(message.id, error)
+        except Exception:
+            log.exception('A request of the server %s could not be answered', self.name)
+            reply = jsonrpc.error_response(message.id, EngineError('Internal error'))
+        if self.incoming.end(message.id):
+            self._reply(reply)
+
+    def _reply(self, reply: dict):
+        try:
+            self._send(reply, time.monotonic() + REPLY_SECONDS, REPLY_SECONDS)
+        except ClientError:
+            pass
+
+    # Ending.
+
+    def _closed_words(self) -> str:
+        return _('The connection to the server {name} was closed.').format(name=self.name)
+
+    def _lost(self):
+        """The server's output ended, or the server went: its waiting calls fail, saying so, and it is ended."""
+        if self._over.is_set() or self.child is None:
+            return
+        end = time.monotonic() + STATUS_SECONDS
+        code = reaper.poll(self.child)
+        while code is None and time.monotonic() < end:
+            time.sleep(0.02)
+            code = reaper.poll(self.child)
+        if code is None:
+            words = _('The server {name} closed its output and stopped answering.').format(name=self.name)
+        elif self._starting:
+            words = _('The server {name} ended before it finished starting ({status}).').format(
+                name=self.name, status=status_words(code))
+        else:
+            words = _('The server {name} ended unexpectedly ({status}); its waiting calls failed.').format(
+                name=self.name, status=status_words(code))
+        self._finish(StartFailed(words) if self._starting else ConnectionLost(words))
+
+    def close(self) -> Optional[reaper.Ended]:
+        """End the connection and its process (see the module): how the process ended. Before its start has
+        launched anything, nothing is launched after."""
+        ended = self._finish(ConnectionLost(self._closed_words()))
+        self.join()
+        return ended
+
+    def join(self, seconds: float = LOOK_SECONDS * 4):
+        for thread in self._threads:
+            if thread is not threading.current_thread():
+                thread.join(seconds)
+
+    def _finish(self, error: ClientError) -> Optional[reaper.Ended]:
+        """The one ending (see the module), once; the reading threads stop at its end, whatever happens in it."""
+        with self._end_lock:
+            if self._over.is_set():
+                return self.ended
+            self.error = error
+            self._over.set()
+            try:
+                waiting = self.requests.fail_all(error)
+                self.incoming.cancel_all()
+                if self.child is None:
+                    return None
+                with self._write_lock:
+                    pass  # a write under way has given up
+                # Its children while it is still held unreaped, so that the number is still its own.
+                children = reaper.children_of(self.child.pid) if self.child.returncode is None else []
+                self.ended = reaper.end(self.child, self.ending, self.kill_seconds)
+                self.left = [pid for pid in children if _alive(pid)]
+            finally:
+                self._stop.set()
+        if self.log is not None:
+            self.log.note(f'process {self.child.pid} ended ({status_words(self.ended.code)}, at {self.ended.stage}); '
+                          f'{waiting} calls were waiting: {error}')
+            for pid in self.left:
+                self.log.note(f'process {pid}, which the server started, was left running; Tureen reaps it when it ends')
+            self.log.close()
+        log.info('The server %s (process %s) ended at %s: %s', self.name, self.child.pid, self.ended.stage, error)
+        return self.ended
+
+
+class Servers:
+    """The daemon's live stdio connections, one for each server by its id. `connection(row)` gives the server's
+    running connection, or starts one (afresh, after a crash), one start of a server at a time; `end(id)` ends one,
+    a start under way included; `end_all` ends every one side by side, as the daemon stops, after which none is
+    started. The rest of a connection's life (idle closing, calls from runs) is WP-154's."""
+
+    def __init__(self, folder: str, secrets=None, version: str = '',
+                 start_seconds: Callable[[], float] = lambda: START_SECONDS, **options):
+        self.folder, self.secrets, self.version = folder, secrets, version
+        self.start_seconds = start_seconds
+        self.options = options
+        self._lock = threading.Lock()
+        self._live: dict = {}  # id -> Connection, a starting one included
+        self._starting: dict = {}  # id -> [the lock held while it starts, how many hold or wait for it]
+        self._ended = False
+
+    def _closed(self, server: dict) -> ConnectionLost:
+        return ConnectionLost(_('The connection to the server {name} was closed.').format(name=server['name']))
+
+    def connection(self, server: dict) -> Connection:
+        key = server['id']
+        with self._lock:
+            starting = self._starting.setdefault(key, [threading.Lock(), 0])
+            starting[1] += 1
+        try:
+            with starting[0]:
+                with self._lock:
+                    if self._ended:
+                        raise self._closed(server)
+                    found = self._live.get(key)
+                    if found is not None and found.alive:
+                        return found
+                seconds = server.get('start_seconds') or self.start_seconds()  # not under the lock: it reads settings
+                made = Connection(server, self.folder, self.secrets, self.version, start_seconds=seconds,
+                                  **self.options)
+                with self._lock:
+                    if self._ended:
+                        raise self._closed(server)
+                    self._live[key] = made
+                try:
+                    return made.start()
+                except BaseException:
+                    with self._lock:
+                        if self._live.get(key) is made:
+                            del self._live[key]
+                    raise
+        finally:
+            with self._lock:
+                starting[1] -= 1
+                if starting[1] == 0 and self._starting.get(key) is starting:
+                    del self._starting[key]
+
+    def end(self, server_id: str) -> Optional[reaper.Ended]:
+        with self._lock:
+            found = self._live.pop(server_id, None)
+        return found.close() if found is not None else None
+
+    def end_all(self) -> dict:
+        """End every server side by side; their endings by id."""
+        with self._lock:
+            self._ended = True
+            live, self._live = self._live, {}
+        endings: dict = {}
+
+        def ending(server_id, connection):
+            endings[server_id] = connection.close()
+        threads = [threading.Thread(target=ending, args=item, name='TureenMcpEnding', daemon=True)
+                   for item in live.items()]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()  # each bounded by its ending's waits
+        return endings

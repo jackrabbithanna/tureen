@@ -1,2 +1,2 @@
-"""The Model Context Protocol: Tureen's server (`server`) and the JSON-RPC both it and step 6's client speak
-(`jsonrpc`)."""
+"""The Model Context Protocol: Tureen's server (`server`), its client of outside servers (`client`, step 6), and the
+JSON-RPC both speak (`jsonrpc`)."""

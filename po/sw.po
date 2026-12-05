@@ -8126,6 +8126,80 @@ msgstr "Seva nyingine tayari inaitwa {name}."
 msgid "Another server already has this name."
 msgstr "Seva nyingine tayari ina jina hili."
 
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} changes which program a server runs, so a server may not be given it."
+msgstr "{name} hubadilisha programu ambayo seva huendesha, kwa hivyo seva haiwezi kupewa."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "signal {number}"
+msgstr "ishara {number}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "exit status {code}"
+msgstr "hali ya kutoka {code}"
+
+#: src/mcp/client.py
+msgid "did not end"
+msgstr "haikukoma"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret value {value} of the server {name} could not be read; the server was not started."
+msgstr "Kifunga-funguo kimefungwa au hakifikiki, kwa hivyo thamani ya siri {value} ya seva {name} haikuweza kusomwa; seva haikuanzishwa."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The secret value {value} of the server {name} is not in the keyring; the server was not started."
+msgstr "Thamani ya siri {value} ya seva {name} haimo kwenye kifunga-funguo; seva haikuanzishwa."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The command {command} was not found. The PATH searched was {path}."
+msgstr "Amri {command} haikupatikana. PATH iliyotafutwa ilikuwa {path}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} could not be started: {reason}"
+msgstr "Seva {name} haikuweza kuanzishwa: {reason}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
+msgstr "Seva {name} iliandika mistari ambayo si ujumbe wa JSON-RPC pekee, na haikumaliza kuanza ndani ya sekunde {seconds}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not finish starting within {seconds} seconds."
+msgstr "Seva {name} haikumaliza kuanza ndani ya sekunde {seconds}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not answer {method} within {seconds} seconds."
+msgstr "Seva {name} haikujibu {method} ndani ya sekunde {seconds}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The connection to the server {name} was closed."
+msgstr "Muunganisho na seva {name} ulifungwa."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} closed its output and stopped answering."
+msgstr "Seva {name} ilifunga matokeo yake na ikaacha kujibu."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended before it finished starting ({status})."
+msgstr "Seva {name} ilikoma kabla ya kumaliza kuanza ({status})."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
+msgstr "Seva {name} ilikoma bila kutarajiwa ({status}); simu zake zilizokuwa zikisubiri zilishindwa."
+
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "Hakuna mapishi kama hayo."

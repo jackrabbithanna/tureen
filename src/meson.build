@@ -304,6 +304,7 @@ install_data(tureen_agent_sources, install_dir: moduledir / 'agent')
 
 tureen_mcp_sources = [
   'mcp/__init__.py',
+  'mcp/client.py',
   'mcp/http.py',
   'mcp/http_token.py',
   'mcp/jsonrpc.py',

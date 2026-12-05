@@ -1,0 +1,180 @@
+"""A scripted MCP server for the client's tests (step 6): reads JSON-RPC lines on standard input and answers from the
+script a test gives it. It starts no real server and reaches no network.
+
+    python3 tests/mcp_server_script.py SCRIPT
+
+SCRIPT is a path to a JSON file, or the JSON itself (text beginning with `{`). It ends by itself at the script's
+`life` (seconds, `LIFE` by default) whatever happens, by an alarm and a timer that each call `os._exit`, and any child
+it starts ends by itself at its own deadline too. What the script may hold, each optional:
+
+- `answers`: method → how a request of it is answered: `{"result": …}`, `{"error": {…}}`, `{"exit": code}` (exit
+  at once, unanswered), `{"hang": true}` (never answered), `{"deaf": true}` (answered, and then nothing more is read: its input fills), with `"delay"` seconds before, `"progress"` (a list of
+  progress notifications' params sent before, for the request's progress token) and `"stdout"` (lines written as they
+  are before). Without one, `initialize` is answered with the revision asked and `ping` with `{}`; any other request
+  with method not found. Notifications and responses are not answered.
+- `ask`: requests (`{"method", "params"}`) this server sends once `notifications/initialized` has come.
+- `exit`: exit at once with this code, reading nothing.
+- `stderr`, `stdout`: lines written at the start on standard error, and on standard output as they are (lines that
+  are not messages); `long`: a line of that many bytes written on standard output at the start.
+- `hang`: read everything and answer nothing.
+- `ignore_close`: stay when standard input closes (until the deadline); `ignore_term`: ignore SIGTERM.
+- `child`: start a child of its own, `{"life": seconds, "pid": path, "ended": path, "inherit": bool}`: it writes its
+  number to `pid`, and `ended` only when it ends by itself at its `life` (never when signalled); with `inherit` it
+  holds this server's standard output and error open, as `npx`'s `node` does.
+- `environ`, `record`: files to which this server writes its environment (JSON) as it starts, and every line it
+  reads, one to a line.
+
+`Script` is the answering alone, so that WP-152 can teach it both forms and WP-153 put it behind an HTTP listener.
+"""
+import json
+import os
+import signal
+import subprocess
+import sys
+import threading
+import time
+
+LIFE = 30.0
+DEADLINE = 70  # the exit status at the deadline
+CHILD = ('import os, signal, sys, time\n'
+         'signal.alarm(int(float(sys.argv[1])) + 2)\n'
+         'open(sys.argv[2], "w").write(str(os.getpid()))\n'
+         'time.sleep(float(sys.argv[1]))\n'
+         'open(sys.argv[3], "w").write("ended")\n'
+         'os._exit(0)\n')
+
+
+def load(text: str) -> dict:
+    if text.lstrip().startswith('{'):
+        return json.loads(text)
+    with open(text, encoding='utf-8') as file:
+        return json.load(file)
+
+
+class Script:
+    """What a script answers: `take(message)` gives the messages to send, in order, and what to do after them
+    (None, `('exit', code)` or `('hang', None)`); `delay` and `raw` lines are the transport's to honour."""
+
+    def __init__(self, script: dict):
+        self.script = script
+        self.answers = script.get('answers', {})
+
+    def take(self, message: dict) -> dict:
+        """`{"send": [messages], "raw": [lines], "delay": seconds, "then": None | ("exit", code) | ("hang", None) |
+        ("deaf", None)}`"""
+        made: dict = {'send': [], 'raw': [], 'delay': 0.0, 'then': None}
+        method = message.get('method')
+        if method is None:
+            return made  # a response to this server's own request
+        if 'id' not in message:
+            if method == 'notifications/initialized':
+                made['send'] = [{'jsonrpc': '2.0', 'id': f'asked-{number}', 'method': asked['method'],
+                                 **({'params': asked['params']} if 'params' in asked else {})}
+                                for number, asked in enumerate(self.script.get('ask', []))]
+            return made
+        spec = self.answers.get(method)
+        if spec is None:
+            spec = self._default(method, message.get('params') or {})
+        made['delay'] = float(spec.get('delay', 0.0))
+        made['raw'] = list(spec.get('stdout', []))
+        token = ((message.get('params') or {}).get('_meta') or {}).get('progressToken')
+        for params in spec.get('progress', []):
+            if token is not None:
+                made['send'].append({'jsonrpc': '2.0', 'method': 'notifications/progress',
+                                     'params': dict(params, progressToken=token)})
+        if spec.get('deaf'):
+            made['then'] = ('deaf', None)
+        if 'exit' in spec:
+            made['then'] = ('exit', int(spec['exit']))
+        elif spec.get('hang'):
+            made['then'] = ('hang', None)
+        elif 'error' in spec:
+            made['send'].append({'jsonrpc': '2.0', 'id': message['id'], 'error': spec['error']})
+        else:
+            made['send'].append({'jsonrpc': '2.0', 'id': message['id'], 'result': spec.get('result', {})})
+        return made
+
+    @staticmethod
+    def _default(method: str, params: dict) -> dict:
+        if method == 'initialize':
+            return {'result': {'protocolVersion': params.get('protocolVersion', '2025-11-25'), 'capabilities': {},
+                               'serverInfo': {'name': 'scripted', 'version': '1.0'}}}
+        if method == 'ping':
+            return {'result': {}}
+        return {'error': {'code': -32601, 'message': f'Method not found: {method}'}}
+
+
+def _deadline(life: float):
+    signal.signal(signal.SIGALRM, lambda *_: os._exit(DEADLINE))
+    signal.alarm(int(life) + 1)
+    timer = threading.Timer(life, os._exit, (DEADLINE,))
+    timer.daemon = True
+    timer.start()
+
+
+def _write(line: str):
+    sys.stdout.buffer.write(line.encode('utf-8') + b'\n')
+    sys.stdout.buffer.flush()
+
+
+def _child(spec: dict):
+    out = None if spec.get('inherit') else subprocess.DEVNULL
+    subprocess.Popen([sys.executable, '-c', CHILD, str(spec.get('life', 3.0)), spec['pid'], spec['ended']],
+                     stdin=subprocess.DEVNULL, stdout=out, stderr=out)
+
+
+def main(text: str):
+    script = load(text)
+    _deadline(float(script.get('life', LIFE)))
+    if 'exit' in script:
+        os._exit(int(script['exit']))
+    if script.get('ignore_term'):
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    if 'environ' in script:
+        with open(script['environ'], 'w', encoding='utf-8') as file:
+            json.dump(dict(os.environ), file)
+    if 'child' in script:
+        _child(script['child'])
+    for line in script.get('stderr', []):
+        sys.stderr.write(line + '\n')
+    sys.stderr.flush()
+    for line in script.get('stdout', []):
+        _write(line)
+    if script.get('long'):
+        _write('x' * int(script['long']))
+    record = open(script['record'], 'a', encoding='utf-8') if 'record' in script else None
+    answering = Script(script)
+    for raw in sys.stdin.buffer:
+        line = raw.decode('utf-8', 'replace').rstrip('\n')
+        if record is not None:
+            record.write(line + '\n')
+            record.flush()
+        if script.get('hang'):
+            continue
+        try:
+            message = json.loads(line)
+        except ValueError:
+            continue
+        made = answering.take(message) if isinstance(message, dict) else {'send': [], 'raw': [], 'delay': 0,
+                                                                          'then': None}
+        time.sleep(made['delay'])
+        for out in made['raw']:
+            _write(out)
+        for out in made['send']:
+            _write(json.dumps(out))
+        if made['then'] is not None:
+            what, code = made['then']
+            if what == 'exit':
+                os._exit(code)
+            if what == 'deaf':
+                while True:
+                    time.sleep(1.0)
+    # Standard input closed.
+    if script.get('ignore_close'):
+        while True:
+            time.sleep(1.0)
+    os._exit(0)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1])

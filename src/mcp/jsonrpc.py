@@ -168,17 +168,30 @@ class Incoming:
 class Requests:
     """This side's requests waiting for their responses. `make` gives a request a fresh id and keeps who waits for
     it; `answered` hands a response to that one, once (False for a response to no request of ours); `cancel` forgets
-    one and gives the notification that cancels it."""
+    one and gives the notification that cancels it.
+
+    For a client (step 6): a request made with `progress` carries its id as its progress token, and `progressed`
+    hands each `notifications/progress` for it to that function; `fail_all` takes every waiting request away as the
+    connection drops, handing each its `failed` the one error that says so, and refuses with that error every request
+    made after it."""
 
     def __init__(self) -> None:
         self._ids = itertools.count(1)
         self._lock = threading.Lock()
-        self._waiting: dict = {}  # id -> what takes its response
+        self._waiting: dict = {}  # id -> (what takes its response, what takes its failure, what takes its progress)
+        self._failed: Optional[BaseException] = None
 
-    def make(self, method: str, params: Any, answered: Callable[[wire.Message], None]) -> dict:
+    def make(self, method: str, params: Any, answered: Callable[[wire.Message], None],
+             failed: Optional[Callable[[BaseException], None]] = None,
+             progress: Optional[Callable[[dict], None]] = None) -> dict:
         with self._lock:
+            if self._failed is not None:
+                raise self._failed
             request_id = next(self._ids)
-            self._waiting[request_id] = answered
+            self._waiting[request_id] = (answered, failed, progress)
+        if progress is not None:
+            params = dict(params or {})
+            params['_meta'] = dict(params.get('_meta') or {}, progressToken=request_id)
         return request(request_id, method, params)
 
     def answered(self, message: wire.Message) -> bool:
@@ -186,7 +199,17 @@ class Requests:
             taker = self._waiting.pop(message.id, None)
         if taker is None:
             return False
-        taker(message)
+        taker[0](message)
+        return True
+
+    def progressed(self, params: Any) -> bool:
+        """Hand a progress notification to the request whose token it names; False for none waiting."""
+        token = params.get('progressToken') if isinstance(params, dict) else None
+        with self._lock:
+            taker = self._waiting.get(token) if is_id(token) else None
+        if taker is None or taker[2] is None:
+            return False
+        taker[2](params)
         return True
 
     def cancel(self, request_id, reason: Optional[str] = None) -> Optional[dict]:
@@ -194,3 +217,19 @@ class Requests:
             if self._waiting.pop(request_id, None) is None:
                 return None
         return cancelled(request_id, reason)
+
+    def fail_all(self, error: BaseException) -> int:
+        """Fail every waiting request with `error`, and every one made from now on; how many were waiting."""
+        with self._lock:
+            if self._failed is None:
+                self._failed = error
+            waiting = list(self._waiting.values())
+            self._waiting.clear()
+        for _answered, failed, _progress in waiting:
+            if failed is not None:
+                failed(error)
+        return len(waiting)
+
+    def __len__(self):
+        with self._lock:
+            return len(self._waiting)

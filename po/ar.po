@@ -8058,6 +8058,80 @@ msgstr "يوجد خادم آخر اسمه {name} بالفعل."
 msgid "Another server already has this name."
 msgstr "لخادم آخر هذا الاسم بالفعل."
 
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} changes which program a server runs, so a server may not be given it."
+msgstr "يغيّر {name} البرنامج الذي يشغّله الخادم، لذا لا يجوز إعطاؤه لخادم."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "signal {number}"
+msgstr "الإشارة {number}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "exit status {code}"
+msgstr "حالة الخروج {code}"
+
+#: src/mcp/client.py
+msgid "did not end"
+msgstr "لم ينتهِ"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret value {value} of the server {name} could not be read; the server was not started."
+msgstr "سلسلة المفاتيح مقفلة أو تعذّر الوصول إليها، لذا تعذّرت قراءة القيمة السرية {value} للخادم {name}؛ لم يُشغَّل الخادم."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The secret value {value} of the server {name} is not in the keyring; the server was not started."
+msgstr "القيمة السرية {value} للخادم {name} غير موجودة في سلسلة المفاتيح؛ لم يُشغَّل الخادم."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The command {command} was not found. The PATH searched was {path}."
+msgstr "لم يُعثر على الأمر {command}. كان PATH الذي جرى البحث فيه {path}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} could not be started: {reason}"
+msgstr "تعذّر تشغيل الخادم {name}: {reason}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
+msgstr "كتب الخادم {name} أسطرًا ليست رسائل JSON-RPC فقط، ولم يُكمل بدء التشغيل خلال {seconds} ثانية."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not finish starting within {seconds} seconds."
+msgstr "لم يُكمل الخادم {name} بدء التشغيل خلال {seconds} ثانية."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not answer {method} within {seconds} seconds."
+msgstr "لم يُجب الخادم {name} عن {method} خلال {seconds} ثانية."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The connection to the server {name} was closed."
+msgstr "أُغلق الاتصال بالخادم {name}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} closed its output and stopped answering."
+msgstr "أغلق الخادم {name} مخرجاته وتوقف عن الإجابة."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended before it finished starting ({status})."
+msgstr "انتهى الخادم {name} قبل أن يُكمل بدء التشغيل ({status})."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
+msgstr "انتهى الخادم {name} على نحو غير متوقع ({status})؛ فشلت استدعاءاته المنتظرة."
+
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "لا توجد وصفة كهذه."

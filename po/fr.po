@@ -8171,6 +8171,80 @@ msgstr "Un autre serveur s’appelle déjà {name}."
 msgid "Another server already has this name."
 msgstr "Un autre serveur porte déjà ce nom."
 
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} changes which program a server runs, so a server may not be given it."
+msgstr "{name} change le programme qu’un serveur exécute ; un serveur ne peut donc pas le recevoir."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "signal {number}"
+msgstr "signal {number}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "exit status {code}"
+msgstr "code de sortie {code}"
+
+#: src/mcp/client.py
+msgid "did not end"
+msgstr "ne s’est pas arrêté"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret value {value} of the server {name} could not be read; the server was not started."
+msgstr "Le trousseau est verrouillé ou injoignable : la valeur secrète {value} du serveur {name} n’a pas pu être lue ; le serveur n’a pas été démarré."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The secret value {value} of the server {name} is not in the keyring; the server was not started."
+msgstr "La valeur secrète {value} du serveur {name} n’est pas dans le trousseau ; le serveur n’a pas été démarré."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The command {command} was not found. The PATH searched was {path}."
+msgstr "La commande {command} est introuvable. PATH parcouru : {path}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} could not be started: {reason}"
+msgstr "Le serveur {name} n’a pas pu être démarré : {reason}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
+msgstr "Le serveur {name} n’a écrit que des lignes qui ne sont pas des messages JSON-RPC et n’a pas fini de démarrer en {seconds} secondes."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not finish starting within {seconds} seconds."
+msgstr "Le serveur {name} n’a pas fini de démarrer en {seconds} secondes."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not answer {method} within {seconds} seconds."
+msgstr "Le serveur {name} n’a pas répondu à {method} en {seconds} secondes."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The connection to the server {name} was closed."
+msgstr "La connexion au serveur {name} a été fermée."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} closed its output and stopped answering."
+msgstr "Le serveur {name} a fermé sa sortie et ne répond plus."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended before it finished starting ({status})."
+msgstr "Le serveur {name} s’est arrêté avant d’avoir fini de démarrer ({status})."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
+msgstr "Le serveur {name} s’est arrêté de façon inattendue ({status}) ; ses appels en attente ont échoué."
+
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "Cette recette n’existe pas."

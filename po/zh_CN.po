@@ -7916,6 +7916,80 @@ msgstr "已有另一个服务器名为 {name}。"
 msgid "Another server already has this name."
 msgstr "已有另一个服务器使用此名称。"
 
+#: src/mcp_servers.py
+#, python-brace-format
+msgid "{name} changes which program a server runs, so a server may not be given it."
+msgstr "{name} 会改变服务器运行的程序，因此不能提供给服务器。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "signal {number}"
+msgstr "信号 {number}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "exit status {code}"
+msgstr "退出状态 {code}"
+
+#: src/mcp/client.py
+msgid "did not end"
+msgstr "未结束"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The keyring is locked or could not be reached, so the secret value {value} of the server {name} could not be read; the server was not started."
+msgstr "密钥环已锁定或无法访问，因此无法读取服务器 {name} 的秘密值 {value}；服务器未启动。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The secret value {value} of the server {name} is not in the keyring; the server was not started."
+msgstr "服务器 {name} 的秘密值 {value} 不在密钥环中；服务器未启动。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The command {command} was not found. The PATH searched was {path}."
+msgstr "未找到命令 {command}。搜索的 PATH 为 {path}。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} could not be started: {reason}"
+msgstr "无法启动服务器 {name}：{reason}"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} wrote only lines that are not JSON-RPC messages, and did not finish starting within {seconds} seconds."
+msgstr "服务器 {name} 只写出了不是 JSON-RPC 消息的行，并且未在 {seconds} 秒内完成启动。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not finish starting within {seconds} seconds."
+msgstr "服务器 {name} 未在 {seconds} 秒内完成启动。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} did not answer {method} within {seconds} seconds."
+msgstr "服务器 {name} 未在 {seconds} 秒内回应 {method}。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The connection to the server {name} was closed."
+msgstr "与服务器 {name} 的连接已关闭。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} closed its output and stopped answering."
+msgstr "服务器 {name} 关闭了其输出并停止回应。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended before it finished starting ({status})."
+msgstr "服务器 {name} 在完成启动前就结束了（{status}）。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} ended unexpectedly ({status}); its waiting calls failed."
+msgstr "服务器 {name} 意外结束（{status}）；其等待中的调用已失败。"
+
 #: src/engine/recipes.py
 msgid "There is no such recipe."
 msgstr "没有这样的配方。"
