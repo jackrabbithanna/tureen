@@ -165,6 +165,11 @@ KEYS = {
     'mcp_client.call_seconds': (300, {}, False, False),
     'mcp_client.idle_seconds': (600, {}, False, False),
     'mcp_client.max_tools': (40, {}, False, False),
+    'agent.guarded_files': ([], {}, False, False),
+    'agent.command_seconds': (120, {}, False, False),
+    'agent.command_seconds_max': (3600, {}, False, False),
+    'agent.contain': (True, {}, False, False),
+    'agent.hide_home': (True, {}, False, False),
     'agent.system_prompt': (settings_registry.DEFAULT_AGENT_PROMPT, {}, False, False),
 }
 PAID = {'ollama': False, 'lmstudio': False, 'openai': False, 'inference_manager': False,
@@ -228,7 +233,7 @@ class MigrationTests(Fixture):
         self.assertEqual(self.version(self.path), 17)
 
     def test_a_new_database_has_the_tables_and_indexes_as_the_page_writes_them(self):
-        self.assertEqual(self.version(self.path), 25)
+        self.assertEqual(self.version(self.path), 26)
         with self.db._get_conn() as conn:
             stored = schema(conn)
             for statement in statements(PAGE_SQL) + statements(ARTIFACT_INDEXES):
@@ -262,9 +267,9 @@ class MigrationTests(Fixture):
     def test_an_upgrade_from_version_17_names_every_host_and_writes_the_defaults(self):
         self.version_17(['Local Ollama', 'local  ollama', 'LM Studio (10.0.0.136)', '本地', '', 'Local-Ollama'])
         db = self.open()
-        self.assertIn('.pre-v25-', db.backup_path)
+        self.assertIn('.pre-v26-', db.backup_path)
         self.assertEqual(self.version(db.backup_path), 17)
-        self.assertEqual(self.version(self.path), 25)
+        self.assertEqual(self.version(self.path), 26)
         names = [db.settings.short_name(f'h{index}') for index in range(6)]
         self.assertEqual(names, ['local-ollama', 'local-ollama-2', 'lm-studio-10-0-0-136', 'host', 'host-2', 'local-ollama-3'])
         for name in names:
@@ -295,8 +300,8 @@ class MigrationTests(Fixture):
     def test_version_21_adds_the_orchestrator_once_whatever_path_the_database_took(self):
         self.version_20()
         upgraded = self.open()
-        self.assertIn('.pre-v25-', upgraded.backup_path)
-        self.assertEqual(self.version(self.path), 25)
+        self.assertIn('.pre-v26-', upgraded.backup_path)
+        self.assertEqual(self.version(self.path), 26)
         roles = self.roles_of(upgraded)
         self.assertEqual([role for role in roles if role[0] == 'orchestrator'], [('orchestrator', 'chat', None, None, 1)])
         fresh = DatabaseManager(str(Path(self.temp.name) / 'fresh.db'))

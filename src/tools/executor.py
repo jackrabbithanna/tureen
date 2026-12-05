@@ -37,10 +37,12 @@ How a reply's calls are settled, each step read from the run's log and from noth
    at once: each call waiting on it gets a refusal saying so, and `round.limit` is set. So it is when
    `limits.max_tool_calls` is 0, which allows no tool call: nothing is asked.
 3. The calls that need no answer run (up to `limits.parallel_tool_calls` at once, each on a thread of its own with its
-   own cancel, which a stop of the run sets off) and TOOL_CALL_RESULT is written for each in the order of the calls,
-   skipping the ones that wait. So the log holds a reply's results in call order, except that an asked call's result
-   comes in a later stretch. The interrupts are made then, once the tools have run, so a question's `expiresAt`
-   counts from when it is put: one for each call asked about, and the limit's last.
+   own cancel, which a stop of the run sets off; a call that names a file an earlier call of the reply writes, or
+   writes one an earlier call names, starts only once that call has ended, so they run in their order) and
+   TOOL_CALL_RESULT is written for each in the order of the calls, skipping the ones that wait. So the log holds a
+   reply's results in call order, except that an asked call's result comes in a later stretch. The interrupts are
+   made then, once the tools have run, so a question's `expiresAt` counts from when it is put: one for each call
+   asked about, and the limit's last.
 4. `resume`, in the next stretch, reads the answers (`context.asked()` and `context.resume`) and takes up only the
    calls its own interrupts named: an approval interrupt with the kept facts names its call by `toolCallId`, the
    limit's names its calls in `calls`. Calls a stretch left to the user (`Pending`) and interrupts a kind made itself
@@ -74,7 +76,7 @@ result as compact JSON; or the words of a refusal or an error). Its `metadata`, 
 call ended (`ending`, one of `events.ENDINGS`; `code` for a refusal or a fault) and carries what the tool gave
 beside it: `allowedBy`, `answer` (the option a person chose), `risk`, `site`, `alwaysAsk` (on a refused call that
 is asked about every time), `artifact` (the handle of what the tool stored, `text#1`) with `artifactUrl` (its
-`tureen:artifact/<id>`), `artifactUrls` (the URL of every artifact the tool stored, in order), `structured`, small `content` parts with no bytes, `host`, `model`, `cost`, `usage` (the tokens a model the tool asked used), `elapsedSeconds`, `limit`. What the
+`tureen:artifact/<id>`), `artifactUrls` (the URL of every artifact the tool stored, in order), `structured`, small `content` parts with no bytes, `host`, `model`, `cost`, `usage` (the tokens a model the tool asked used), `facts` (what a tool keeps for the record alone, on any ending: `shell`'s exit code), `elapsedSeconds`, `limit`. What the
 tools of a stretch spent is not the stretch's until the kind says so: `spent_by` adds it up for the kind's close.
 
 Artifacts and handles. A tool stores what it made with `ToolContext.store_artifact`, which writes the bytes and the
@@ -108,7 +110,9 @@ confirmed it counts toward `limits.max_tool_calls` whatever came of it (`confirm
 lookups a run makes are bounded by the limit.
 
 Progress. A running tool may say how far its call has come (`ToolContext.progress`, an outside MCP server's progress
-notices): an `ACTIVITY_SNAPSHOT` of the type `progress`, one activity for the call, thinned to one a second.
+notices): an `ACTIVITY_SNAPSHOT` of the type `progress`, one activity for the call, thinned to one a second; one that
+carries the latest of a command's output (`output`, `tools.runner`, from a tool of the source `os` alone) to one each
+half second.
 
 A role with no model. A tool that asks a model by role raises `RoleUnbound` from its risk when the role has no binding
 the run may use. A run that asks roles (`asks_roles`: somebody can answer, and it is no command's, whose terminal
@@ -137,6 +141,24 @@ daemon's mark on a command's `tool` run, and the first call of the run that is t
 and the classes of the request's `yes` are handed to the policy at both checks, the first and the one after
 `confirm`; the policy puts the always-ask mark before either, so a typed call whose name turns out local is asked
 about (or refused with nobody to ask). A typed call a person answered says `allowedBy: answer`: the answer let it run.
+
+An OS tool's call (step 7, WP-172) says in its risk the path it names (`Risk.where`) or the command it runs
+(`Risk.command`, contained or not, with the network or not). Its question keeps those facts beside the others (`_work`:
+`path`, `folder`, `trust`, `outside`, `protected`, `command`, `contained`, `network`, `askEvery` where the tool set
+`Risk.ask_every`, and for a command the `prefix` "always" would remember), and a later stretch compares them as it
+compares a site (`_compared`). A command is checked with its tool's rules and, for the words of each of its pieces,
+the `command` rules `matching` finds (`policy.Call.command_rules`), and the deny ones for each command it runs seen
+through its wrappers (`commands.unwrapped`, `policy.Call.command_denies`); "always" and "never" on its question write
+a `command` rule for the prefix shown. Every question keeps the tool's `source` (`ToolSet.source`), by which an
+answer covers later calls; an answer kept before that takes the source its tool has now, and covers nothing when its
+tool is gone. A read's question (WP-173) names the model whose call it is and its host (`caller`), where what is read
+goes; one asked every time inside the folders (`Risk.ask_every`) says the name matches a secret pattern. A write's
+question (WP-174) carries what its tool previews of the change (`Tool.preview`): its facts under `change` (the diff and
+its warnings) and its warnings' words after the message. `edit` calls whose old_text did not match are counted by the
+path each named, an edit of it that was made starting the count again: at `policy.EDIT_TRIES` in a row, the run's next
+request is held by a `tureen:limit` question (`request_limit`, the limit `edit_failures` with its `path`), raised as
+the others are, for that path. A write of a secret file is asked about every time as a read of one is, in words that
+name the model whose change it is; none of the file's lines are in its question.
 
 An outside MCP server's tool (`Tool.server_id`) is checked with its own rules, `mcp_tool` ones matched by its
 server and its name there (`_own_name`), and its trust level read now (`Tool.trust`), which the policy puts in the
@@ -189,9 +211,10 @@ from ..cli.output import MARK, clean
 from ..engine import events as ev
 from ..model_summary import amount as _amount
 from ..settings_registry import MCP_TOOLS
-from . import handles, policy, questions
-from .registry import ToolSet
-from .types import ARTIFACT_KINDS, READ, RISKS, Caller, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk
+from . import commands, handles, paths, policy, questions
+from .registry import OS, ToolSet
+from .types import (ARTIFACT_KINDS, READ, RISKS, WRITE, Caller, Preview, Risk, RoleUnbound, Tool, ToolContext,
+                    ToolError, ToolResult, as_risk)
 
 log = logging.getLogger(__name__)
 
@@ -324,10 +347,13 @@ RAISED = 'raised'  # the tool raised
 NOT_A_RESULT = 'not_a_result'  # the tool returned something that is not a ToolResult
 # The media types what a tool stores as text, and as structured data, is kept under.
 # A call's progress in the run's log (`ToolContext.progress`): the activity's type, how often at most, and the most
-# of a message kept.
+# of a message kept; how often at most one that carries the latest of a command's output, and the most of it kept (its
+# end, in bytes of UTF-8), taken from a tool of the source `os` alone.
 PROGRESS = 'progress'
 PROGRESS_SECONDS = 1.0
 PROGRESS_WORDS = 200
+OUTPUT_SECONDS = 0.5
+OUTPUT_BYTES = 1024
 TEXT_MEDIA = 'text/plain'
 JSON_MEDIA = 'application/json'
 # What a call waits for.
@@ -433,6 +459,7 @@ class _Call:
     stored: list = field(default_factory=list)  # the URL of each artifact its tool stored, in order
     question: Any = None  # the server's question it waits on (`questions.Question`), or follows once answered
     began: Optional[float] = None  # when its tool first ran, for how long it took
+    source: Optional[str] = None  # the source its tool was registered under (`ToolSet.source`)
 
 
 @dataclass
@@ -447,6 +474,7 @@ class _Log:
     raised_calls: float = 0
     raised_budget: float = 0
     raised_turns: float = 0
+    raised_edits: dict = field(default_factory=dict)  # a path: the failed edits of it allowed beyond the limit
     roles: dict = field(default_factory=dict)  # a role's name: the (host id, model) chosen for it in the run, the last
     made: int = 0
     spent: Optional[float] = None
@@ -525,7 +553,7 @@ def _ill_typed(result: ToolResult) -> Optional[str]:
         return 'summary'
     if result.error is not None and not isinstance(result.error, str):
         return 'error'
-    for key in ('artifact',):
+    for key in ('artifact', 'code'):
         if getattr(result, key) is not None and not isinstance(getattr(result, key), str):
             return key
     for key in ('host', 'model'):
@@ -542,6 +570,12 @@ def _ill_typed(result: ToolResult) -> Optional[str]:
         _compact([content, result.structured])
     except (TypeError, ValueError, RecursionError):
         return 'content' if result.structured is None else 'structured'
+    if result.facts is not None:
+        try:
+            if not isinstance(result.facts, dict) or len(_compact(result.facts).encode('utf-8')) > CONTENT_BYTES:
+                return 'facts'
+        except (TypeError, ValueError, RecursionError):
+            return 'facts'
     if result.cost is not None and not _number(result.cost):
         return 'cost'
     if result.usage is not None:
@@ -662,9 +696,60 @@ def _picked(entry: Optional[dict]) -> Optional[tuple]:
     return host_id, model, remember
 
 
+def _touched(call: '_Call') -> Optional[str]:
+    """The path a file tool's call names, as checked; None for any other call."""
+    risk = call.risk
+    return risk.where.path if risk is not None and risk.where is not None and risk.command is None else None
+
+
+def _same_file(call: '_Call', ahead: list) -> bool:
+    """Whether `call` must wait for one of `ahead`, the calls before it in the round that have not ended: one that
+    names the same file, one of the two a write."""
+    path = _touched(call)
+    return path is not None and any(_touched(other) == path and WRITE in (_class(other), _class(call))
+                                    for other in ahead)
+
+
+def _class(call: '_Call') -> Optional[str]:
+    return call.risk.risk_class if call.risk is not None else None
+
+
 def _answer_of(option: str, facts: dict) -> policy.Answer:
     return policy.Answer(option, facts.get('tool', ''), facts.get('risk', ''), facts.get('hostId'), facts.get('model'),
-                         facts.get('site'))
+                         facts.get('site'), facts.get('source'), facts.get('path'), facts.get('folder'),
+                         facts.get('command'), facts.get('contained'), facts.get('network'))
+
+
+def _work(risk: Risk) -> dict:
+    """What an OS tool's call keeps in its question beside its class (step 7, WP-172), as the card shows it and a
+    later stretch compares it: the path it names, or for a command the folder it runs in (`path`), the granted folder
+    that holds that (`folder`, None outside) with its trust level, whether it is `outside` the run's folders and why it
+    is `protected`; the `command` with whether it is `contained` and has the `network`."""
+    facts: dict = {}
+    where = risk.where
+    if where is not None:
+        facts.update({'path': where.path, 'folder': where.grant.path if where.grant is not None else None,
+                      'trust': where.trust, 'outside': not where.inside, 'protected': where.protected})
+    if risk.command is not None:
+        facts.update({'command': risk.command, 'contained': risk.contained, 'network': risk.network})
+    if risk.ask_every:
+        facts['askEvery'] = True
+    return facts
+
+
+def _compared(risk: Risk) -> tuple:
+    """What a call's risk is compared by with the facts its question kept (`_same`, `_kept`), beside its class,
+    always-ask mark, site, host and model: its path and folder, its command and how it runs."""
+    where = risk.where
+    ran = risk.command is not None
+    return (where.path if where is not None else None,
+            where.grant.path if where is not None and where.grant is not None else None,
+            risk.command, risk.contained if ran else None, risk.network if ran else None, risk.ask_every)
+
+
+def _kept_work(facts: dict) -> tuple:
+    return (facts.get('path'), facts.get('folder'), facts.get('command'), facts.get('contained'),
+            facts.get('network'), bool(facts.get('askEvery')))
 
 
 def _money(value: float) -> str:
@@ -716,11 +801,18 @@ def _storer(context, kept: Optional[list] = None):
 _SURROGATE = re.compile('[\ud800-\udfff]')
 
 
-def _progress(context, call_id: str) -> Callable[[dict], None]:
+def _end_of(text: str, most: int) -> str:
+    """The end of `text`, at most `most` bytes of it as UTF-8, whole characters."""
+    return text.encode('utf-8', 'replace')[-most:].decode('utf-8', 'ignore')
+
+
+def _progress(context, call_id: str, output: bool = False) -> Callable[[dict], None]:
     """`ToolContext.progress` for one call: an `ACTIVITY_SNAPSHOT` of the type `progress` in the run's log, one
     activity for the call, its content the call's id, `progress`, and `total` and `message` where given (the
     message the server's words, cleaned as outside text and cut); at most one each `PROGRESS_SECONDS`, and none once
-    the run has stopped."""
+    the run has stopped. For a tool of the source `os` (`output` true) alone, a notice's `output`, the latest of a
+    command's output, cleaned and its end kept, in place of the one before (`tools.runner`), at most one each
+    `OUTPUT_SECONDS`; any other tool's `output` is left out."""
     last = [0.0]
     lock = threading.Lock()
 
@@ -732,9 +824,11 @@ def _progress(context, call_id: str) -> Callable[[dict], None]:
             content['total'] = params['total']
         if isinstance(params.get('message'), str):
             content['message'] = _SURROGATE.sub(MARK, clean(params['message'][:PROGRESS_WORDS]))
+        if output and isinstance(params.get('output'), str):
+            content['output'] = _end_of(_SURROGATE.sub(MARK, clean(params['output'])), OUTPUT_BYTES)
         with lock:
             now = time.monotonic()
-            if now - last[0] < PROGRESS_SECONDS:
+            if now - last[0] < (OUTPUT_SECONDS if 'output' in content else PROGRESS_SECONDS):
                 return
             last[0] = now
             try:
@@ -834,12 +928,13 @@ def spent_by(settled: Iterable[Settled]) -> tuple:
 class Executor:
     """Made once from the application's parts: `settings` (a `SettingsDatabase`), `rules` (a `RuleDatabase`),
     `runs` (the `RunDatabase`, for the session's settings and the run's log as stored), the app's `services`,
-    handed to each tool, `hosts` (a `HostDatabase`, for a host's name on a question) and `connection` (a host
-    record's connection, for the host's lists of models as the catalog holds them). Holds no run's state."""
+    handed to each tool, `hosts` (a `HostDatabase`, for a host's name on a question), `connection` (a host
+    record's connection, for the host's lists of models as the catalog holds them) and `folders` (an
+    `AgentFolderDatabase`, for the folders a run may reach). Holds no run's state."""
 
-    def __init__(self, settings, rules, runs, services=None, hosts=None, connection=None):
+    def __init__(self, settings, rules, runs, services=None, hosts=None, connection=None, folders=None):
         self.settings, self.rules, self.runs, self.services, self.hosts = settings, rules, runs, services, hosts
-        self.connection = connection
+        self.connection, self.folders = connection, folders
 
     def run_calls(self, context, tools: ToolSet, calls: Iterable[Any], parent: Optional[str] = None,
                   caller: Optional[Caller] = None, answerer: Optional[Callable] = None) -> Round:
@@ -900,17 +995,49 @@ class Executor:
     def request_limit(self, context, turns: int) -> Optional[Round]:
         """Before a run's next request of its model, `turns` made: None while it may make one more, under
         `limits.max_turns` (`policy.turn_limit`) and, with what the run spent so far, its replies' and its tools',
-        under `limits.cost_budget` (`policy.budget_limit`), each with what was raised in the run. Else the limit's
-        question, which `resume` takes up as it does a limit of calls (a `Round` with `ask`), or, with nobody to ask,
-        the limit itself, at which the kind finishes the run (a `Round` with `limit`)."""
+        under `limits.cost_budget` (`policy.budget_limit`), each with what was raised in the run, and with fewer than
+        `policy.EDIT_TRIES` failed edits of any one path beyond what was raised for it (`policy.edit_limit`). Else the
+        limit's question, which `resume` takes up as it does a limit of calls (a `Round` with `ask`), or, with nobody to
+        ask, the limit itself, at which the kind finishes the run (a `Round` with `limit`)."""
         settings, found = dict(context.settings), self._read(context)
-        reached = policy.turn_limit(settings, context.profile, turns, found.raised_turns) or policy.budget_limit(
-            settings, context.profile, found.spent, found.raised_budget)
+        reached = (policy.turn_limit(settings, context.profile, turns, found.raised_turns)
+                   or policy.budget_limit(settings, context.profile, found.spent, found.raised_budget)
+                   or policy.edit_limit(self._edit_failures(context, found), found.raised_edits))
         if reached is None:
             return None
         if not can_ask(context) or asks_client(context.profile, context.request):
-            return Round(limit={'key': reached.key, 'value': reached.value})
+            limit = {'key': reached.key, 'value': reached.value}
+            return Round(limit=dict(limit, path=reached.path) if reached.path is not None else limit)
         return Round(ask=context.ask([self._limit(context, reached, [])]))
+
+    def _edit_failures(self, context, found: _Log) -> dict:
+        """How many `edit` calls of the run in a row did not match (`policy.EDIT_NO_MATCH`), by the path each named,
+        resolved against the run's folders as they are now (as given where it cannot be): an edit of the path that
+        was made starts its count again; other failures neither count nor start it again."""
+        counts: dict = {}
+        folders = None
+        for call_id, written in found.starts.items():
+            result = found.results.get(call_id)
+            if written.name != policy.EDIT_TOOL or result is None:
+                continue
+            ours = _ours(result)
+            missed = ours.get('ending') == ev.ENDED_ERROR and ours.get('code') == policy.EDIT_NO_MATCH
+            if not missed and ours.get('ending') != ev.ENDED_OK:
+                continue
+            arguments = _parsed(written.arguments)
+            path = arguments.get('path') if isinstance(arguments, dict) else None
+            if not isinstance(path, str):
+                continue
+            folders = folders or self._folders(context)
+            try:
+                path = folders.resolve(path)
+            except (paths.PathError, ValueError, OSError):
+                pass
+            if missed:
+                counts[path] = counts.get(path, 0) + 1
+            else:
+                counts.pop(path, None)
+        return counts
 
     def role(self, context, name: str) -> Optional[tuple]:
         """The (host id, model) the role `name` is bound to for the run, as a call naming it is resolved
@@ -1014,7 +1141,8 @@ class Executor:
                                    settings=dict(context.settings), services=self.services,
                                    store_artifact=_storer(context), read_artifact=context.read_artifact,
                                    is_allowed=lambda host_id, model: self._allowed(context, session, host_id, model),
-                                   caller=caller, resolve_role=lambda name: self._role(context, session, name, found))
+                                   caller=caller, resolve_role=lambda name: self._role(context, session, name, found),
+                                   folders=self._folders(context))
         found_handle = lookup(context)
         somebody = can_ask(context)
         # A call already asked about was answered by whoever could (a window, after its command went): the answer
@@ -1023,6 +1151,9 @@ class Executor:
         ask_role = asks_roles(context.profile, context.request)
         # A limit is not put to an outside client's user: a raise is the user of Tureen's alone (WP-137).
         no_raise = asks_client(context.profile, context.request)
+        # An answer kept before answers named their tool's source (step 7) takes the source its tool has now.
+        found.answers[:] = [answer if answer.source is not None else replace(answer, source=tools.source(answer.tool))
+                            for answer in found.answers]
         earlier = found.answers[:len(found.answers) - len(found.latest)]
         used: list = []
         reached: Optional[policy.Limit] = None
@@ -1110,7 +1241,7 @@ class Executor:
         for call in waiting:
             if call.waits == _ROLE:
                 on_role.setdefault(call.role, []).append(call)
-        interrupts = [self._approval(context, call, call.verdict) if call.waits == _APPROVAL
+        interrupts = [self._approval(context, call, call.verdict, caller, tool_context) if call.waits == _APPROVAL
                       else self._elicitation(context, call) if call.waits == _ELICIT
                       else self._role_question(context, call, on_role[call.role]) for call in waiting
                       if call.waits in (_APPROVAL, _ELICIT) or (call.waits == _ROLE and on_role[call.role][0] is call)]
@@ -1132,8 +1263,8 @@ class Executor:
         cannot be had ends it `error` with the code `risk`: in the tool's own words when it raised `ToolError`, else
         saying it could not say what the call may do. A role with no model the run may use (`RoleUnbound`) is asked
         about when `ask_role` (the call waits on `_ROLE`), and ends the call so otherwise. A call to a tool the set has switched off,
-        or an outside client's to one switched off for them (`outside_off`) or to another MCP server's tool (which
-        Tureen's MCP server never offers), is checked as any and marked so (`off`), and the policy refuses it
+        or an outside client's to one switched off for them (`outside_off`) or to another MCP server's tool or an OS
+        tool (which Tureen's MCP server never offers), is checked as any and marked so (`off`), and the policy refuses it
         (`policy.SWITCHED_OFF`); a name the set does not hold is an unknown tool, but for an outside tool's
         `server.tool`, read as the set's tool of that server and own name (`ToolSet.repaired`). A call its writer filled (`Written.filled`) has no handle in its text
         replaced: what was put in is not read again."""
@@ -1162,9 +1293,9 @@ class Executor:
         except handles.HandleError as exc:
             call.settled = self._ended(call, ev.ENDED_INVALID, str(exc), code=ARGUMENTS)
             return
-        call.tool, call.arguments = checked.tool, resolved
+        call.tool, call.arguments, call.source = checked.tool, resolved, tools.source(name)
         call.off = (tools.is_off(name) or outside_off(tool_context, name)
-                    or tool_context.profile == 'mcp' and checked.tool.server_id is not None)
+                    or tool_context.profile == 'mcp' and (checked.tool.server_id is not None or call.source == OS))
         try:
             call.risk = as_risk(checked.tool.risk(resolved, tool_context))
         except RoleUnbound as exc:
@@ -1277,12 +1408,21 @@ class Executor:
             rules = self.rules.matching(context.profile, tool=call.tool.name, host_id=risk.host_id, model=risk.model,
                                         site=risk.site)
             trust = None
+        pieces: tuple = ()
+        denies: tuple = ()
+        if risk.command is not None:  # a command: the rules for the words of each of its pieces, as well as made out,
+            line = commands.parse(risk.command)  # and the deny rules for each command it runs through its wrappers
+            pieces = tuple(tuple(self.rules.matching(context.profile, command=list(words))) for words in line.guessed)
+            denies = tuple(rule for words in commands.unwrapped(line)
+                           for rule in self.rules.matching(context.profile, command=list(words))
+                           if rule['effect'] == 'deny')
         return policy.Call(call.tool, risk, call.arguments, context.kind, context.profile, context.settings,
                            host_id=risk.host_id, model=risk.model, model_allowed=allowed, rules=rules,
                            answers=tuple(answers), tool_calls=made, spent=spent, raised_calls=int(found.raised_calls),
                            raised_budget=found.raised_budget, can_ask=can_ask, switched_off=call.off, trust=trust,
                            typed=typed(context, call.written, found.starts.values()),
-                           yes=frozenset(context.request.get('yes') or ()))
+                           yes=frozenset(context.request.get('yes') or ()), source=call.source,
+                           command_rules=pieces, command_denies=denies)
 
     def _allowed(self, context, session: Optional[dict], host_id: str, model: str) -> bool:
         """Whether the run may use `model` on `host_id`: allowed by the profile's list, the session's and the
@@ -1306,17 +1446,18 @@ class Executor:
     @staticmethod
     def _same(call: _Call, facts: dict) -> bool:
         """Whether the call is still the call that was asked about: its risk worked out again has the class, mark,
-        site, host and model the interrupt kept."""
+        site, host and model the interrupt kept, and the path, folder and command (`_compared`)."""
         risk = call.risk
         assert risk is not None
-        return ((risk.risk_class, risk.always_ask, risk.site, risk.host_id, risk.model)
+        return ((risk.risk_class, risk.always_ask, risk.site, risk.host_id, risk.model, *_compared(risk))
                 == (facts.get('risk'), bool(facts.get('alwaysAsk')), facts.get('site'), facts.get('hostId'),
-                    facts.get('model')))
+                    facts.get('model'), *_kept_work(facts)))
 
     @staticmethod
     def _kept(risk: Risk, facts: dict) -> bool:
-        return ((risk.risk_class, risk.site, risk.host_id, risk.model)
-                == (facts.get('risk'), facts.get('site'), facts.get('hostId'), facts.get('model')))
+        return ((risk.risk_class, risk.site, risk.host_id, risk.model, *_compared(risk))
+                == (facts.get('risk'), facts.get('site'), facts.get('hostId'), facts.get('model'),
+                    *_kept_work(facts)))
 
     def _shown(self, call: _Call, facts: dict) -> bool:
         """Whether a call answered is, by the risk its tool gives without the network, the call that was asked about:
@@ -1335,13 +1476,38 @@ class Executor:
 
     # Asking.
 
-    def _approval(self, context, call: _Call, verdict: policy.Ask) -> dict:
-        """The approval interrupt for a call the policy asks about, with the facts a later stretch takes it up by."""
+    def _approval(self, context, call: _Call, verdict: policy.Ask, caller: Optional[Caller] = None,
+                  tool_context: Optional[ToolContext] = None) -> dict:
+        """The approval interrupt for a call the policy asks about, with the facts a later stretch takes it up by. A
+        file tool's read names where what it reads goes: the model whose call it is (`caller`) and its host. What its
+        tool previews of it (`Tool.preview`, a file tool's change) joins the facts, and its words the message."""
         title = call.tool.title or call.tool.name
         server_id = call.tool.server_id
+        risk = verdict.risk
+        where = risk.where if risk is not None else None
         if server_id is not None:
             message = _('Allow {0} of the outside server {1} to run? This tool comes from outside Tureen.').format(
                 title, _server_name(call.tool))
+        elif risk is not None and risk.command is not None:
+            message = _('Allow {0} to run the command {1}?').format(title, clean(risk.command))
+        elif where is not None and verdict.risk_class in (READ, WRITE):
+            if verdict.risk_class == WRITE and risk is not None and risk.ask_every and where.inside:
+                words = _('Allow {0} to change {1}? Its name matches a pattern of files that hold secrets.')
+            elif verdict.risk_class == WRITE:
+                words = (_('Allow {0} to change {1}?') if where.inside
+                         else _('Allow {0} to change {1}? It is outside the folders this run may use.'))
+            elif risk is not None and risk.ask_every and where.inside:  # a read of a secret file (`tools.os`)
+                words = _('Allow {0} to read {1}? Its name matches a pattern of files that hold secrets.')
+            else:
+                words = (_('Allow {0} to read {1}?') if where.inside
+                         else _('Allow {0} to read {1}? It is outside the folders this run may use.'))
+            message = words.format(title, clean(where.path))
+            if verdict.risk_class == READ and caller is not None:
+                message += ' ' + _('What it holds will be sent to {0} on {1}.').format(
+                    clean(caller.model), clean(self._host_name(caller.host_id)))
+            elif risk is not None and risk.ask_every and caller is not None:
+                message += ' ' + _('The change comes from {0} on {1}; what the file holds is not sent to it.').format(
+                    clean(caller.model), clean(self._host_name(caller.host_id)))
         elif verdict.site and verdict.always_ask:
             message = _('Allow {0} to reach {1}? This address is on this computer or your local network.').format(
                 title, verdict.site)
@@ -1358,13 +1524,35 @@ class Executor:
                                         policy.OPTION_KINDS[option])
                    for option in offered]
         facts = {'asker': ASKER, 'tool': call.tool.name, 'alwaysAsk': verdict.always_ask, 'site': verdict.site,
-                 'hostId': verdict.host_id, 'model': verdict.model}
+                 'hostId': verdict.host_id, 'model': verdict.model, 'source': call.source}
+        if risk is not None:  # an OS tool's: where it works, what it runs, and the prefix "always" would remember
+            facts.update(_work(risk))
+            if risk.command is not None:
+                facts['prefix'] = list(verdict.prefix) if verdict.prefix else None
         if server_id is not None:  # the server and the tool in the server's own words, cleaned
             facts.update({'serverId': server_id, 'server': _server_name(call.tool), 'serverTool': _own_name(call.tool)})
         if call.confirmed:
             facts['confirmed'] = True  # asked on the risk its tool confirmed
+        preview = self._preview(context, call, tool_context) if tool_context is not None else None
+        if preview is not None:
+            facts.update(preview.facts)
+            message = ' '.join([message, *preview.words])
         return context.interrupt(ev.APPROVAL, message, call.written.call_id, ev.approval_schema(options), options,
                                  verdict.risk_class, metadata=facts)
+
+    @staticmethod
+    def _preview(context, call: _Call, tool_context: ToolContext) -> Optional[Preview]:
+        """What the call's tool previews of it for its question (`Tool.preview`); None for nothing, or when it
+        fails, which is logged."""
+        if type(call.tool).preview is Tool.preview or call.risk is None:
+            return None
+        try:
+            found = call.tool.preview(call.arguments, replace(tool_context, risk=call.risk,
+                                                              store_artifact=_storer(context)), call.risk)
+        except Exception:
+            log.warning('The tool %s could not preview its call', call.written.name, exc_info=True)
+            return None
+        return found if isinstance(found, Preview) else None
 
     def _elicitation(self, context, call: _Call) -> dict:
         """The `tureen:elicitation` interrupt of a call whose server asks a question (engine-protocol, "A server's
@@ -1546,6 +1734,10 @@ class Executor:
             amount = int(reached.value)
             message = _('This run has reached its limit of turns: {0}. Allow {1} more?').format(
                 int(reached.value + reached.raised), amount)
+        elif reached.key == policy.EDIT_FAILURES:
+            amount = int(reached.value)
+            message = _('Edits of {0} have failed {1} times in this run. Allow {2} more tries?').format(
+                clean(reached.path or ''), int(reached.value + reached.raised + reached.over), amount)
         else:
             amount = reached.value + reached.over
             message = _('This run has spent its budget of ${0}. Allow ${1} more?').format(
@@ -1554,6 +1746,8 @@ class Executor:
                    ev.permission_option(LIMIT_FINISH, _('Finish Here'), LIMIT_KINDS[LIMIT_FINISH])]
         limit = {'key': reached.key, 'value': reached.value, 'raised': reached.raised, 'over': reached.over,
                  'raise': amount}
+        if reached.path is not None:
+            limit['path'] = reached.path
         return context.interrupt(ev.LIMIT, message, None, ev.approval_schema(options), options,
                                  metadata={'asker': ASKER, 'limit': limit,
                                            'calls': [call.written.call_id for call in waiting]})
@@ -1569,8 +1763,9 @@ class Executor:
         """Write the rule an answer of "always" or "never" makes: a `site` rule for "always allow this site" and for
         "never" on a call that reaches a site, else a `tool` rule with the call's host and model, as the card showed
         them; for an outside MCP server's tool, an `mcp_tool` rule naming its server and its own name there, when it
-        is still that server's tool the card named. Only for a call that is still the call the card showed
-        (`_same`): a rule is never written for facts nobody was asked about. A "never" replaces an allow rule of the same key; an "always" never replaces a deny
+        is still that server's tool the card named; for a command, a `command` rule for the prefix its question
+        showed (`prefix`), and none for a path or a command offered none. Only for a call that is still the call the
+        card showed (`_same`): a rule is never written for facts nobody was asked about. A "never" replaces an allow rule of the same key; an "always" never replaces a deny
         (`RuleDatabase.add(keep_deny=True)`, on the writer, which leaves the deny and logs). A rule that cannot be
         written is logged; the answer still holds for this call."""
         option, facts = asked.option, asked.facts
@@ -1590,6 +1785,15 @@ class Executor:
                          call.written.name, context.task_id)
                 return
             named: dict = {'kind': 'mcp_tool', 'tool': _own_name(call.tool), 'server_id': server_id}
+        elif call.risk.command is not None or call.risk.where is not None:
+            # A command's rule is for the prefix its question showed, the line's own; a path has no rule.
+            shown = facts.get('prefix')
+            found = commands.prefix(commands.parse(call.risk.command)) if call.risk.command is not None else None
+            if not shown or found is None or list(found) != shown:
+                log.info('No rule is written for %s in run %s: its question offered no prefix', call.written.name,
+                         context.task_id)
+                return
+            named = {'kind': 'command', 'prefix': list(found)}
         elif option == policy.ALLOW_SITE or (option == policy.REJECT_ALWAYS and facts.get('site')):
             named = {'kind': 'site', 'tool': tool, 'site': facts.get('site')}
         else:
@@ -1686,7 +1890,13 @@ class Executor:
                 with done:
                     while waiting and len(running) < at_once:
                         context.check()  # no tool starts once the run is stopped
-                        call = waiting.pop(0)
+                        # A call that names a file an earlier call of the round writes, or that writes one an
+                        # earlier call names, waits for it: they run one after another, in their order.
+                        call = next((one for index, one in enumerate(waiting)
+                                     if not _same_file(one, [*running, *waiting[:index]])), None)
+                        if call is None:
+                            break
+                        waiting.remove(call)
                         self._start(context, call, tool_context, done)
                         running.append(call)
                     if running and all(call.outcome is None for call in running) and not context.stopping:
@@ -1724,7 +1934,8 @@ class Executor:
             context.on_cancel(call.cancel)  # a stop of the run cancels it at once
         # The call's own context: the risk the policy checked, whose host and model the tool must use.
         own = replace(tool_context, risk=call.risk, store_artifact=_storer(context, call.stored),
-                      progress=_progress(context, call.written.call_id))
+                      progress=_progress(context, call.written.call_id, call.source == OS),
+                      call_id=call.written.call_id)
         following = call.question
 
         def work():
@@ -1785,6 +1996,8 @@ class Executor:
             figures['cost'] = ev.cost(outcome.cost)
         if outcome.usage is not None:
             figures['usage'] = outcome.usage
+        if outcome.facts is not None:
+            figures['facts'] = outcome.facts
         parts = _small_parts(outcome.content)
         if parts is not None and outcome.summary:
             # A part whose text the summary already holds is not kept twice.
@@ -1794,6 +2007,8 @@ class Executor:
             figures['content'] = parts
         if outcome.error is not None:
             ending = ev.ENDED_CANCELLED if call.cancel.is_cancelled() else ev.ENDED_ERROR
+            if outcome.code is not None:
+                figures['code'] = outcome.code
             return self._ended(call, ending, str(outcome.error), outcome, **figures)
         words = outcome.summary or ''
         if outcome.structured is not None:
@@ -1913,6 +2128,10 @@ class Executor:
                                 found.raised_calls += amount
                             elif limit.get('key') == policy.MAX_TURNS:
                                 found.raised_turns += amount
+                            elif limit.get('key') == policy.EDIT_FAILURES:
+                                path = limit.get('path')
+                                if isinstance(path, str):
+                                    found.raised_edits[path] = found.raised_edits.get(path, 0) + amount
                             else:
                                 found.raised_budget += amount
                 found.answers.extend(found.latest)
@@ -1932,6 +2151,13 @@ class Executor:
     def _session(self, context) -> Optional[dict]:
         row = self.runs.get_session(context.context_id)
         return row['settings'] if row else None
+
+    def _folders(self, context) -> paths.Folders:
+        """The run's folders: its request's working folder and further folders, with the granted folders' trust
+        levels (`paths.run_folders`); with no store of folders, none granted."""
+        store = self.folders
+        return paths.run_folders(context.request.get('folder'), context.request.get('allowedFolders') or (),
+                                 store.grants() if store is not None else (), store.own() if store is not None else ())
 
 
 __all__ = ['ANSWERED_BY_CLIENT', 'ANSWERED_BY_REQUEST', 'ANSWERED_BY_WINDOW', 'APPROVERS', 'CLIENT_OPTIONS', 'Executor',

@@ -1,10 +1,11 @@
-"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, outside MCP servers, tools and knowledge: the
+"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, outside MCP servers, granted folders, tools and knowledge: the
 JSON Schema of each one's params and result and of each notice, the check the engine makes of what it is sent, and
 the records they share.
 
 Every record is plain JSON in lowerCamelCase: ids as text, times as RFC 3339 in UTC, a list's place as an opaque
 `cursor` (`nextCursor` absent at the end). Bytes cross as base64 in pieces (`artifacts/read`, `artifacts/write`),
-so that no line nears the socket's limits; no call takes or gives a file path.
+so that no line nears the socket's limits; no call takes or gives a file path but the granted folders' (`folders/*`)
+and the file changes' (`changes/*`), each a path as the daemon sees it.
 """
 import base64
 import binascii
@@ -28,6 +29,10 @@ from .errors import invalid
 from .names import (CHANGES, COLLECTIONS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
                     RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED, SETTINGS_CHANGED, STORAGE_FAILED,
                     TOOLS_CHANGED)
+
+# Why a change was not put back (`file_changes.REASONS`, written out: the window's process loads this module and
+# must not load a store; a test holds the two together).
+CHANGE_REASONS = ('reverted', 'lost', 'protected', 'moved', 'kept', 'failed')
 
 # The bytes a client reads or writes in one piece, and the most one piece may hold: base64 makes a piece of the most
 # 11 MiB of text, under the 16 MiB line the daemon reads.
@@ -565,6 +570,49 @@ DEFS.update({
     TOOLS_CHANGED: _object({'serverIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
 
+# The folders granted to the agent (`engine.folders`): a folder as a call gives it and as a record shows it, its path
+# resolved. An environment value comes in as text, or as a server's secret one does (`{"secret": "<value>"}`, or
+# `{"secret": true}` to keep the one kept); a record shows a value kept in the keyring as `{"secret": true}`.
+FOLDER_TRUST = ('read_only', 'ask', 'trusted')
+FOLDER_PATH = {'type': 'string', 'minLength': 1, 'pattern': '^/'}
+FOLDER_BINDS = {'type': 'array', 'items': FOLDER_PATH, 'uniqueItems': True}
+FOLDER_GIVEN = {'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
+                'environment': SERVER_VALUES_IN, 'binds': FOLDER_BINDS}
+DEFS.update({
+    'Folder': _object({'id': ID, 'path': FOLDER_PATH, 'trust': {'enum': list(FOLDER_TRUST)}, 'network': FLAG,
+                       'environment': SERVER_VALUES, 'binds': FOLDER_BINDS, 'addedBy': {'enum': list(ADDED_BY)},
+                       'addedRef': NULL_TEXT, 'addedAt': TIME}),
+    'folders/list#params': _object({}),
+    # `containment`: the mode commands are in, as the daemon's start-up check decided it (`tools.contain`), once known.
+    'Containment': _object({'mode': {'enum': ['contained', 'ask_by_rule', 'no_shell']}, 'cause': NULL_TEXT,
+                            'sentence': TEXT, 'landlock': COUNT}),
+    'folders/list#result': _object({'folders': {'type': 'array', 'items': _ref('Folder')}},
+                                   {'containment': _ref('Containment')}),
+    # `homeConfirmed`: the user confirmed a second time that the home folder, or one that holds it, is granted.
+    'folders/add#params': _object({'path': FOLDER_PATH}, {**FOLDER_GIVEN, 'homeConfirmed': FLAG}),
+    'folders/add#result': _ref('Folder'),
+    'folders/update#params': {**_object({'id': ID}, FOLDER_GIVEN), 'minProperties': 2},
+    'folders/update#result': _ref('Folder'),
+    'folders/remove#params': _object({'id': ID}),
+    'folders/remove#result': _object({'removed': FLAG}),
+})
+
+# What the file tools changed (`engine.changes`): a change as a record shows it, with what its file holds now, and
+# what putting back did. `id` names one change; `runId` all of a run's; `contextId` a session's.
+CHANGE_NAMED = _object({'id': ID, 'path': FOLDER_PATH})
+DEFS.update({
+    'FileChange': _object({'id': ID, 'runId': ID, 'toolCallId': NULL_TEXT, 'path': FOLDER_PATH, 'at': TIME,
+                           'created': FLAG, 'reverted': FLAG, 'canRevert': FLAG, 'changedSince': FLAG}),
+    'changes/list#params': {'oneOf': [_object({'runId': ID}), _object({'contextId': ID})]},
+    'changes/list#result': _object({'changes': {'type': 'array', 'items': _ref('FileChange')}}),
+    'changes/revert#params': {'oneOf': [_object({'id': ID}, {'force': FLAG}), _object({'runId': ID}, {'force': FLAG})]},
+    'changes/revert#result': _object({
+        'reverted': {'type': 'array', 'items': ID},
+        'changedSince': {'type': 'array', 'items': CHANGE_NAMED},
+        'refused': {'type': 'array', 'items': _object({'id': ID, 'path': FOLDER_PATH,
+                                                       'reason': {'enum': list(CHANGE_REASONS)}})}}),
+})
+
 # Tureen's tools (`engine.tools`), in MCP's shape: what a `tool` run may call. A tool's risk class is not here. With
 # `contextId`, an agent session's tools switched on (its settings', else its preset's); a session of another kind has
 # every tool.
@@ -661,9 +709,13 @@ CALLS = {
     'servers/list': 'list_servers', 'servers/get': 'get_server', 'servers/add': 'add_server',
     'servers/update': 'update_server', 'servers/remove': 'remove_server', 'servers/test': 'test_server',
     'servers/accept': 'accept_server_tools', 'servers/setTool': 'set_server_tool', 'servers/log': 'server_log',
+    'folders/list': 'list_folders', 'folders/add': 'add_folder', 'folders/update': 'update_folder',
+    'folders/remove': 'remove_folder',
+    'changes/list': 'list_changes', 'changes/revert': 'revert_changes',
     'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'storage/retry': 'retry_storage'}
 # The calls that carry a key or a secret value inwards: a refusal of their params never quotes what was sent.
-SECRET = {'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test'}
+SECRET = {'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test', 'folders/add',
+          'folders/update'}
 
 
 @lru_cache(maxsize=None)
@@ -835,6 +887,9 @@ class Part:
     rule_store: Any
     recipe_store: Any
     server_store: Any
+    folder_store: Any
+    containment: Any
+    change_store: Any
     artifact_store: Any
     host_store: Any
     connections: Any

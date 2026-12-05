@@ -14,7 +14,8 @@ class MemoryKeys(CredentialStore):
     """Keys kept in a dictionary; `unavailable` makes it refuse as a locked keyring does. MCP over HTTP's token is
     kept in `token`; `refusing` (`credentials.LOCKED` or `ABSENT`) makes its reads and writes fail as a keyring found so
     does, saying so in `keyring`. An outside MCP server's secret values are kept in `server_secrets`, by (server id,
-    part, name), and refused alike with `unavailable` or `refusing`."""
+    part, name), and refused alike with `unavailable` or `refusing`; a granted folder's in `folder_secrets`, by (folder
+    id as text, name), refused alike."""
 
     def __init__(self, saved=None):
         super().__init__()
@@ -24,6 +25,7 @@ class MemoryKeys(CredentialStore):
         self.refusing: Optional[str] = None
         self.token_reads = 0
         self.server_secrets: dict = {}
+        self.folder_secrets: dict = {}
 
     def http_token(self, cancellable=None):
         self.token_reads += 1
@@ -62,6 +64,19 @@ class MemoryKeys(CredentialStore):
         for key in [key for key in self.server_secrets
                     if key[0] == server_id and part in (None, key[1]) and name in (None, key[2])]:
             del self.server_secrets[key]
+
+    def folder_secret(self, folder_id, name, cancellable=None):
+        self._server_refused('The keyring could not be read')
+        return self.folder_secrets.get((str(folder_id), name))
+
+    def save_folder_secret(self, folder_id, name, value, cancellable=None):
+        self._server_refused('The keyring could not keep the value')
+        self.folder_secrets[(str(folder_id), name)] = value
+
+    def clear_folder_secrets(self, folder_id, name=None, cancellable=None):
+        self._server_refused('The keyring could not remove the values')
+        for key in [key for key in self.folder_secrets if key[0] == str(folder_id) and name in (None, key[1])]:
+            del self.folder_secrets[key]
 
     def save(self, reference, key, cancellable=None):
         if self.unavailable:

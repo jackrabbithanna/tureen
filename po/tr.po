@@ -1637,6 +1637,46 @@ msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Tureen’in verdiği kurallardan sonra bir ajana işi hakkında söylenenler."
 
 #: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "Sır içeren dosyalar"
+
+#: src/settings_registry.py
+msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
+msgstr "Tureen’in kendi listesine ek olarak, ajanın okumadan önce sorduğu ve içeriğinde asla arama yapmadığı dosya adı kalıpları; örneğin *.secret veya private/*."
+
+#: src/settings_registry.py
+msgid "Time for a command (seconds)"
+msgstr "Bir komut için süre (saniye)"
+
+#: src/settings_registry.py
+msgid "How long a command the agent runs may take before it is stopped, unless the agent asks for longer."
+msgstr "Ajanın çalıştırdığı bir komutun durdurulmadan önce ne kadar sürebileceği; ajan daha uzun süre istemedikçe."
+
+#: src/settings_registry.py
+msgid "Longest time for a command (seconds)"
+msgstr "Bir komut için en uzun süre (saniye)"
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command."
+msgstr "Ajanın tek bir komut için isteyebileceği en uzun süre."
+
+#: src/settings_registry.py
+msgid "Contain commands"
+msgstr "Komutları yalıt"
+
+#: src/settings_registry.py
+msgid "Run the agent’s commands in a sandbox, where only their folders can be changed and the network is off unless a folder turns it on. Switched off, each command asks before it runs, by your rules."
+msgstr "Aracının komutlarını, yalnızca kendi klasörlerinin değiştirilebildiği ve bir klasör açmadıkça ağın kapalı olduğu bir korumalı alanda çalıştırır. Kapalıyken her komut, kurallarınıza göre, çalışmadan önce sorar."
+
+#: src/settings_registry.py
+msgid "Hide the home folder from commands"
+msgstr "Ev klasörünü komutlardan gizle"
+
+#: src/settings_registry.py
+msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "Korumalı alandaki komutlar, bir projenin araçları için geri bağlanan klasörler dışında boş bir ev klasörü görür. Kapatıldığında, Tureen’in kendi klasörleri dışında orada saklanan anahtarlar ve parolalar dahil hepsini okuyabilir, ağı açık bir klasörde bunları dışarı gönderebilirler."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "MCP istemcileri için kapatılan araçlar"
 
@@ -1932,6 +1972,51 @@ msgstr "Harici sunucu {1} üzerindeki {0} çalıştırılsın mı? Bu araç Ture
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to run the command {1}?"
+msgstr "{0}, {1} komutunu çalıştırabilsin mi?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}?"
+msgstr "{0}, {1} öğesini değiştirebilsin mi?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? It is outside the folders this run may use."
+msgstr "{0}, {1} öğesini değiştirebilsin mi? Bu çalıştırmanın kullanabileceği klasörlerin dışında."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}?"
+msgstr "{0}, {1} öğesini okuyabilsin mi?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? It is outside the folders this run may use."
+msgstr "{0}, {1} öğesini okuyabilsin mi? Bu çalıştırmanın kullanabileceği klasörlerin dışında."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "{0}, {1} öğesini okuyabilsin mi? Adı, sır içeren dosyaların bir kalıbıyla eşleşiyor."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? Its name matches a pattern of files that hold secrets."
+msgstr "{0}, {1} öğesini değiştirebilsin mi? Adı, sır içeren dosyaların bir kalıbıyla eşleşiyor."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The change comes from {0} on {1}; what the file holds is not sent to it."
+msgstr "Değişiklik {1} üzerindeki {0} modelinden geliyor; dosyanın içeriği ona gönderilmez."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "İçindekiler {1} üzerindeki {0} modeline gönderilecek."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "{0}, {2} üzerinde {1} kullanabilsin mi?"
 
@@ -1981,6 +2066,11 @@ msgstr "Bu çalıştırma tur sınırına ulaştı: {0}. {1} tur daha izin veril
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Edits of {0} have failed {1} times in this run. Allow {2} more tries?"
+msgstr "{0} düzenlemeleri bu çalıştırmada {1} kez başarısız oldu. {2} deneme daha izin verilsin mi?"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "Bu çalıştırma ${0} tutarındaki bütçesini harcadı. ${1} daha izin verilsin mi?"
 
@@ -2026,6 +2116,84 @@ msgstr "Harici araç {0} artık yok: sunucusu {1} onu artık listelemiyor."
 #, python-brace-format
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "Harici araç {0} artık yok: {1} adında harici sunucu yok."
+
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "Klasörü listele"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "Dosya bul"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "Dosyalarda ara"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "Dosyayı oku"
+
+#: src/tools/os_write.py
+msgid "Write File"
+msgstr "Dosyaya yaz"
+
+#: src/tools/os_write.py
+msgid "Edit File"
+msgstr "Dosyayı düzenle"
+
+#: src/tools/os_write.py
+msgid "The text to replace is not in the file as it is now, so the edit would fail."
+msgstr "Değiştirilecek metin dosyanın şimdiki halinde yok, bu yüzden düzenleme başarısız olur."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It would leave the file much smaller: {0} lines in place of {1}."
+msgstr "Dosya çok küçülür: {1} satır yerine {0} satır."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It only deletes lines: {0} removed, none added."
+msgstr "Yalnızca satır siler: {0} satır kaldırıldı, hiç eklenmedi."
+
+#: src/tools/os_write.py
+msgid "The file has other names (hard links): they will keep its old content."
+msgstr "Dosyanın başka adları (sabit bağlantılar) var: bunlar eski içeriği korur."
+
+#: src/tools/os_shell.py
+msgid "Run Command"
+msgstr "Komut çalıştır"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with no network."
+msgstr "Ağı olmayan bir korumalı alanda çalışırdı."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with the network on."
+msgstr "Ağı açık bir korumalı alanda çalışırdı."
+
+#: src/tools/os_shell.py
+msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
+msgstr "Bu bilgisayarda, yalıtılmadan çalışırdı: sizin yapabildiğiniz her şeyi yapabilir ve durdurulursa başlattığı programlar çalışmaya devam edebilir."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is outside the folders this run may use."
+msgstr "{0} öğesini adlandırıyor; bu, bu çalıştırmanın kullanabileceği klasörlerin dışında."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is protected: a .git folder or one of Tureen’s own folders."
+msgstr "{0} öğesini adlandırıyor; bu korumalı: bir .git klasörü ya da Tureen’in kendi klasörlerinden biri."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{0} matches a pattern of files that hold secrets."
+msgstr "{0}, sır içeren dosyaların bir kalıbıyla eşleşiyor."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which Tureen cannot check."
+msgstr "{0} öğesini adlandırıyor; Tureen bunu denetleyemiyor."
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
@@ -6025,6 +6193,11 @@ msgid "carry on, the limit of turns raised by {0}"
 msgstr "devam et, tur sınırı {0} artırılarak"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, {0} more tries at the edit"
+msgstr "devam et, düzenleme için {0} deneme daha"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "devam et"
 
@@ -7883,6 +8056,94 @@ msgstr "Bir adres (HTTP)"
 msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
 msgstr "Flatpak içinde Tureen MCP sunucularına yalnızca HTTP üzerinden ulaşır: stdio ile başlatılan bir sunucu korumalı alanın dışında çalışırdı."
 
+#: src/tools/contain.py
+msgid "Tureen runs as a Flatpak, where it cannot start its own sandbox for commands, so the agent has no shell tool there. The file tools still work."
+msgstr "Tureen bir Flatpak olarak çalışıyor; orada komutlar için kendi korumalı alanını başlatamaz, bu yüzden ajanın orada shell aracı yok. Dosya araçları çalışmaya devam eder."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because bubblewrap is not installed at /usr/bin/bwrap. Install the bubblewrap package to run them in a sandbox."
+msgstr "bubblewrap /usr/bin/bwrap konumunda kurulu olmadığı için komutlar yalıtılamıyor. Onları korumalı alanda çalıştırmak için bubblewrap paketini kurun."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because this system has user namespaces turned off (user.max_user_namespaces or kernel.unprivileged_userns_clone is 0)."
+msgstr "Bu sistemde kullanıcı ad alanları kapalı olduğu için komutlar yalıtılamıyor (user.max_user_namespaces veya kernel.unprivileged_userns_clone 0)."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot be contained because AppArmor does not allow {0} to create user namespaces. Install the AppArmor profile for this path to run commands in a sandbox."
+msgstr "AppArmor {0} için kullanıcı ad alanı oluşturmaya izin vermediği için komutlar yalıtılamıyor. Komutları korumalı alanda çalıştırmak için bu yolun AppArmor profilini kurun."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "Korumalı alan başlamadığı için komutlar yalıtılamıyor. bubblewrap’in kendi iletisi Tureen’in günlüğünde."
+
+#: src/tools/contain.py
+msgid "Until then, each command asks before it runs, by your rules."
+msgstr "O zamana kadar her komut, kurallarınıza göre, çalışmadan önce sorar."
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
+msgstr "Ağ açıkken bu klasördeki komutlar bu bilgisayardaki ve yerel ağdaki hizmetlere de ulaşabilir; bunların arasında bir model sunucusu da vardır."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is, holds or lies inside {path}, which the sandbox keeps out of their reach."
+msgstr "Komutlar, klasörleri arasında {folder} varken çalışamaz: bu klasör, korumalı alanın onların erişiminden uzak tuttuğu {path} yolunun kendisi, onu içeriyor ya da onun içinde."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is or lies inside a .git folder, which commands may not change."
+msgstr "Komutlar, klasörleri arasında {folder} varken çalışamaz: bu klasör, komutların değiştiremeyeceği bir .git klasörü ya da onun içinde."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it holds {own}, Tureen’s own data or settings, which a command could move out of hiding. Grant a narrower folder, or make this one read-only."
+msgstr "Komutlar, klasörleri arasında {folder} varken çalışamaz: bu klasör, bir komutun saklandığı yerden çıkarabileceği {own} klasörünü, Tureen’in kendi verilerini ya da ayarlarını içeriyor. Daha dar bir klasör verin ya da bunu salt okunur yapın."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: they hold more sockets than the sandbox can cover."
+msgstr "Komutlar, klasörleri arasında {folder} varken çalışamaz: klasörler, korumalı alanın kapatabileceğinden fazla soket içeriyor."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: {path} cannot be listed, so what it holds cannot be checked."
+msgstr "Komutlar, klasörleri arasında {folder} varken çalışamaz: {path} listelenemiyor, bu yüzden içindekiler denetlenemiyor."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run: {path} is no longer the folder that was granted, because a link stands in its place."
+msgstr "Komutlar çalışamaz: {path} artık izin verilen klasör değil, çünkü yerinde bir bağlantı duruyor."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: give a full path, with no . or .. in it and no / at its end."
+msgstr "{path} geri bağlanamaz: içinde . ya da .. olmayan ve sonunda / bulunmayan tam bir yol verin."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: a folder bound back for a project’s tools lies inside your home folder."
+msgstr "{path} geri bağlanamaz: bir projenin araçları için geri bağlanan klasör ev klasörünüzün içinde olmalıdır."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: it is, holds or lies inside Tureen’s own data or settings."
+msgstr "{path} geri bağlanamaz: Tureen’in kendi verileri ya da ayarlarıyla aynı, onları içeriyor ya da onların içinde."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
+msgstr "Komutlar {path} içinde çalışamaz: dışarıdaki dosyalara bağlı dosyalar için denetlenemeyecek kadar büyük. Daha küçük bir klasör verin."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds files that also have names outside it, in too many places to keep them from being changed. Grant a smaller folder, or remove the links."
+msgstr "Komutlar {path} içinde çalışamaz: dışarıda da adı olan dosyaları, değiştirilmelerini önlemek için fazla sayıda yerde barındırıyor. Daha küçük bir klasör verin ya da bağlantıları kaldırın."
+
+#: src/tools/contain.py
+msgid "Commands are not contained, because containing them is switched off. Each command asks before it runs, by your rules."
+msgstr "Yalıtım kapalı olduğu için komutlar yalıtılmıyor. Her komut, kurallarınıza göre, çalışmadan önce sorar."
+
 #: src/widgets/mcp_servers.py
 msgid "Connected"
 msgstr "Bağlandı"
@@ -8642,6 +8903,14 @@ msgstr "{field}: başka bir tarifin adı {name}."
 msgid "This server was removed."
 msgstr "Bu sunucu kaldırıldı."
 
+#: src/engine/folders.py
+msgid "This folder is no longer granted."
+msgstr "Bu klasöre artık izin verilmiyor."
+
+#: src/engine/changes.py
+msgid "There is no such change."
+msgstr "Böyle bir değişiklik yok."
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "MCP sunucularını yalnızca Tureen’in arka plan hizmeti başlatır; bu sunucu başlatılmadı."
@@ -8664,6 +8933,11 @@ msgstr "Sunucu başka bir program olarak test edildi; araçlarını kabul etmek 
 msgid "No secret is kept for {name}; enter its value."
 msgstr "{name} için saklanan bir gizli değer yok; değerini girin."
 
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The secret value of {name} is at least {count} bytes long, on one line."
+msgstr "{name} için gizli değer en az {count} bayt uzunluğundadır ve tek satırdadır."
+
 #: src/engine/servers.py
 #, python-brace-format
 msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
@@ -8676,6 +8950,14 @@ msgstr "Sunucunun gizli değerleri anahtarlıkta saklanamadı. Anahtarlığın k
 #: src/engine/servers.py
 msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
 msgstr "Sunucunun gizli değerleri anahtarlıktan kaldırılamadı. Anahtarlığın kilidini açıp yeniden deneyin."
+
+#: src/engine/folders.py
+msgid "Could not keep the folder’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "Klasörün gizli değerleri anahtarlıkta saklanamadı. Anahtarlığın kilidini açıp yeniden deneyin."
+
+#: src/engine/folders.py
+msgid "Could not remove the folder’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "Klasörün gizli değerleri anahtarlıktan kaldırılamadı. Anahtarlığın kilidini açıp yeniden deneyin."
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8734,6 +9016,38 @@ msgstr "Her argüman metindir."
 msgid "The working folder is a full path, beginning with /."
 msgstr "Çalışma klasörü / ile başlayan tam bir yoldur."
 
+#: src/agent_folders.py
+msgid "A folder is a full path, beginning with /."
+msgstr "Klasör / ile başlayan tam bir yoldur."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "There is no folder at {path}."
+msgstr "{path} konumunda klasör yok."
+
+#: src/agent_folders.py
+msgid "The whole file system cannot be granted; choose a folder inside it."
+msgstr "Dosya sisteminin tamamına izin verilemez; içinde bir klasör seçin."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
+msgstr "{path}, Tureen’in kendi verilerini ya da ayarlarını içerir; bir ajan bunlara ulaşamaz."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds your whole home folder, so an agent could reach every file of yours. Confirm it to grant it all the same."
+msgstr "{path}, ev klasörünüzün tamamını içerir; bu yüzden bir ajan dosyalarınızın her birine ulaşabilir. Yine de izin vermek için onaylayın."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} is already granted."
+msgstr "{path} için zaten izin verilmiş."
+
+#: src/agent_folders.py
+msgid "The trust level is one of read_only, ask and trusted."
+msgstr "Güven düzeyi read_only, ask ya da trusted değerlerinden biridir."
+
 #: src/mcp_servers.py
 msgid "The trust level is one of ask, ask_writes and never_ask."
 msgstr "Güven düzeyi ask, ask_writes ya da never_ask değerlerinden biridir."
@@ -8755,6 +9069,11 @@ msgstr "Başka bir sunucu zaten bu ada sahip."
 #, python-brace-format
 msgid "{name} changes which program a server runs, so a server may not be given it."
 msgstr "{name}, bir sunucunun çalıştırdığı programı değiştirir; bu yüzden bir sunucuya verilemez."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{name} changes which program a command runs, so a folder may not give it."
+msgstr "{name}, bir komutun çalıştırdığı programı değiştirir; bu nedenle bir klasör onu veremez."
 
 #: src/mcp/client.py
 #, python-brace-format

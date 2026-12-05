@@ -1,0 +1,261 @@
+"""The folders the user grants the agent (step 7, WP-171): each folder's row (`agent_folders`: its path, trust level,
+network switch and environment values) and the folders bound back into its sandbox (`agent_folder_binds`).
+
+**A folder is kept resolved,** every link followed, and must be a folder when it is granted. Refused: `/`; Tureen's
+own folders and anything inside them (`tools.paths.own_folders`: its data, configuration, state, cache and runtime
+folders, and the folder of this store); and the home folder, or a folder that holds it, without `home_confirmed`,
+the second confirmation that says what it means. A folder that holds one of Tureen's own (`~/.local/share`) is not
+refused: the path check keeps Tureen's folders outside it and protected (`tools.paths`). Each refusal has its own
+`reason` (`REASONS`) and words.
+
+**Trust levels** (S20): `read_only`, `ask`, `trusted`. **The network** is off unless the user turns it on.
+**Environment values** are a JSON object of names and text, or `{"secret": true}` for a value the keyring holds
+(`credentials`, by the folder's id; the engine's calls keep it there, `engine.folders`); a name that changes which
+program runs (`mcp_servers.DENIED`, as for a server) is refused. This store keeps them and does nothing else with them:
+`tools.runner` builds a command's environment from them (WP-175).
+**Binds** are the folders the user confirmed to bind back into the sandbox, read-only (C32: a row is a confirmed one;
+a suggestion is no row, `tools.contain.suggest`): each a full path as `normpath` leaves it, strictly inside the home
+folder, and not one of Tureen's own folders, nor holding nor inside one. WP-176's profile uses them.
+
+The path a row keeps is as the daemon sees it. Callers write on the writer thread.
+"""
+import json
+import os
+import re
+import sqlite3
+import time
+from gettext import gettext as _
+from typing import Iterable, Mapping, Optional
+
+from .mcp_servers import DENIED
+from .settings_store import SET_BY
+from .store_common import Repository
+from .tools.paths import (BIND_FORM, BIND_HOME, BIND_OWN, TRUST, Folders, Grant, bind_fault, home_folder, own_folders,
+                          within)
+
+SECRET = {'secret': True}
+ENVIRONMENT_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
+# What a caller may change of a folder; its path stays.
+FIELDS = ('trust', 'network', 'environment', 'binds')
+# Why a folder is refused, as `FolderRefused.reason` gives it.
+NOT_ABSOLUTE, MISSING, ROOT, OWN, HOME, TAKEN, UNFIT = 'notAbsolute', 'missing', 'root', 'own', 'home', 'taken', 'unfit'
+REASONS = (NOT_ABSOLUTE, MISSING, ROOT, OWN, HOME, TAKEN, UNFIT)
+
+
+class FolderRefused(ValueError):
+    """A folder that cannot be kept as given: the words say why, `reason` is one of `REASONS`, `field` names what."""
+
+    def __init__(self, message: str, reason: str, field: str = 'path'):
+        super().__init__(message)
+        self.reason, self.field = reason, field
+
+
+class FolderNotFound(KeyError):
+    """No folder of that id."""
+
+
+def check_path(path, home_confirmed: bool = False, environ: Optional[Mapping[str, str]] = None,
+               data: Optional[str] = None) -> str:
+    """`path` resolved, when it may be granted (see the module); FolderRefused, in words, when not. `environ` gives
+    the home folder and Tureen's own folders (`os.environ` when None), `data` the store's folder."""
+    if not isinstance(path, str) or '\0' in path or not os.path.isabs(path):
+        raise FolderRefused(_('A folder is a full path, beginning with /.'), NOT_ABSOLUTE)
+    found = os.path.realpath(path)
+    if not os.path.isdir(found):
+        raise FolderRefused(_('There is no folder at {path}.').format(path=found), MISSING)
+    if found == '/':
+        raise FolderRefused(_('The whole file system cannot be granted; choose a folder inside it.'), ROOT)
+    if any(within(found, own) for own in own_folders(environ, data)):
+        raise FolderRefused(_('{path} holds Tureen’s own data or settings, which an agent may not reach.')
+                            .format(path=found), OWN)
+    if not home_confirmed and within(home_folder(environ), found):
+        raise FolderRefused(_('{path} holds your whole home folder, so an agent could reach every file of yours. '
+                              'Confirm it to grant it all the same.').format(path=found), HOME)
+    return found
+
+
+def _environment(values) -> dict:
+    if not isinstance(values, dict):
+        raise FolderRefused('environment is an object', UNFIT, 'environment')
+    for name, value in values.items():
+        if not isinstance(name, str) or not ENVIRONMENT_NAME.fullmatch(name):
+            raise FolderRefused(_('{name} is not a valid name for an environment value.').format(name=name), UNFIT,
+                                'environment')
+        if value != SECRET and not isinstance(value, str) or isinstance(value, str) and '\0' in value:
+            raise FolderRefused(_('The value of {name} is text, or marked secret.').format(name=name), UNFIT,
+                                'environment')
+        if name in DENIED:
+            raise FolderRefused(_('{name} changes which program a command runs, so a folder may not give it.')
+                                .format(name=name), UNFIT, 'environment')
+    return dict(values)
+
+
+def secret_names(row: dict) -> set:
+    """The names of a folder's environment values whose value is in the keyring."""
+    return {name for name, value in row['environment'].items() if value == SECRET}
+
+
+def _binds(paths, environ: Optional[Mapping[str, str]] = None, data: Optional[str] = None) -> list:
+    """Folders bound back into the sandbox (C32): each a full path as `normpath` leaves it, strictly inside the
+    home folder, and neither one of Tureen's own folders nor holding nor inside one (`tools.paths.bind_fault`)."""
+    if not isinstance(paths, list):
+        raise FolderRefused('binds are full paths', UNFIT, 'binds')
+    home, own = home_folder(environ), own_folders(environ, data)
+    for path in paths:
+        fault = bind_fault(path, home, own)
+        if fault == BIND_FORM:
+            raise FolderRefused(_('{path} cannot be bound back: give a full path, with no . or .. in it and no / at '
+                                  'its end.').format(path=path), UNFIT, 'binds')
+        if fault == BIND_HOME:
+            raise FolderRefused(_('{path} cannot be bound back: a folder bound back for a project’s tools lies '
+                                  'inside your home folder.').format(path=path), UNFIT, 'binds')
+        if fault == BIND_OWN:
+            raise FolderRefused(_('{path} cannot be bound back: it is, holds or lies inside Tureen’s own data or '
+                                  'settings.').format(path=path), UNFIT, 'binds')
+    return sorted(set(paths))
+
+
+def check(changes: dict, environ: Optional[Mapping[str, str]] = None, data: Optional[str] = None) -> dict:
+    """What `changes` gives of `FIELDS`, checked; FolderRefused for the first that does not fit. `environ` and `data`
+    give the home folder and Tureen's own folders, for the binds (as `check_path`)."""
+    unknown = set(changes) - set(FIELDS)
+    if unknown:
+        raise FolderRefused(f'No field {sorted(unknown)[0]}', UNFIT, sorted(unknown)[0])
+    made = dict(changes)
+    if 'trust' in made and made['trust'] not in TRUST:
+        raise FolderRefused(_('The trust level is one of read_only, ask and trusted.'), UNFIT, 'trust')
+    if 'network' in made and not isinstance(made['network'], bool):
+        raise FolderRefused('network is true or false', UNFIT, 'network')
+    if 'environment' in made:
+        made['environment'] = _environment(made['environment'])
+    if 'binds' in made:
+        made['binds'] = _binds(made['binds'], environ, data)
+    return made
+
+
+def _row(row, binds: Iterable[str]) -> dict:
+    found = dict(row)
+    found['network'] = bool(found['network'])
+    found['environment'] = json.loads(found['environment'])
+    found['binds'] = sorted(binds)
+    return found
+
+
+def _text(value) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
+
+
+class AgentFolderDatabase(Repository):
+    """The folder tables over the shared connections. `data` is the folder of the store, one of Tureen's own;
+    `environ` gives the home folder and Tureen's other folders (`os.environ` when None; a test sets its own)."""
+
+    def __init__(self, connections, data: Optional[str] = None):
+        super().__init__(connections)
+        self.data = data
+        self.environ: Optional[Mapping[str, str]] = None
+
+    # Reading.
+
+    def folders(self) -> list:
+        """Every granted folder, by path."""
+        with self._get_conn() as conn:
+            rows = conn.execute('SELECT * FROM agent_folders ORDER BY path').fetchall()
+            binds: dict = {}
+            for folder_id, path in conn.execute('SELECT folder_id, path FROM agent_folder_binds'):
+                binds.setdefault(folder_id, []).append(path)
+        return [_row(row, binds.get(row['id'], ())) for row in rows]
+
+    def get(self, folder_id: int) -> Optional[dict]:
+        with self._get_conn() as conn:
+            return self._get(conn, folder_id)
+
+    @staticmethod
+    def _get(conn, folder_id: int) -> Optional[dict]:
+        row = conn.execute('SELECT * FROM agent_folders WHERE id=?', (folder_id,)).fetchone()
+        if row is None:
+            return None
+        binds = [found[0] for found in conn.execute('SELECT path FROM agent_folder_binds WHERE folder_id=?',
+                                                    (folder_id,))]
+        return _row(row, binds)
+
+    def own(self) -> tuple:
+        """Tureen's own folders, resolved (`tools.paths.own_folders`)."""
+        return own_folders(self.environ, self.data)
+
+    def grants(self) -> list:
+        """Every granted folder as `tools.paths` takes it."""
+        return [Grant(row['path'], row['trust'], row['id'], row['network']) for row in self.folders()]
+
+    def holding(self, path: str) -> Optional[dict]:
+        """The granted folder that holds `path` once resolved, the deepest where folders nest; None for a path no
+        folder holds, or one in Tureen's own folders."""
+        found = Folders(granted=tuple(self.grants()), own=self.own()).where(path).grant
+        return self.get(found.folder_id) if found is not None and found.folder_id is not None else None
+
+    def check_path(self, path, home_confirmed: bool = False) -> str:
+        """`check_path` with this store's folder and environment, and that no folder is granted at it already."""
+        found = check_path(path, home_confirmed, self.environ, self.data)
+        with self._get_conn() as conn:
+            if conn.execute('SELECT 1 FROM agent_folders WHERE path=?', (found,)).fetchone():
+                raise FolderRefused(_('{path} is already granted.').format(path=found), TAKEN)
+        return found
+
+    # Writing.
+
+    def add(self, path, trust: str = 'ask', network: bool = False, environment: Optional[dict] = None,
+            binds: Optional[list] = None, home_confirmed: bool = False, added_by: str = 'preferences',
+            added_ref: Optional[str] = None, at: Optional[float] = None) -> dict:
+        """Grant a folder, resolved (see the module); its row. FolderRefused, in words, for one that may not be
+        granted or does not fit."""
+        if added_by not in SET_BY:
+            raise ValueError(f'Unknown origin {added_by!r}')
+        made = check({'trust': trust, 'network': network, 'environment': environment or {}, 'binds': binds or []},
+                     self.environ, self.data)
+        at = time.time() if at is None else at
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            found = self.check_path(path, home_confirmed)
+            try:
+                folder_id = conn.execute('''INSERT INTO agent_folders(path, trust, network, environment, added_by,
+                                            added_ref, added_at) VALUES (?, ?, ?, ?, ?, ?, ?)''',
+                                         (found, made['trust'], int(made['network']), _text(made['environment']),
+                                          added_by, added_ref, at)).lastrowid
+            except sqlite3.IntegrityError:
+                raise FolderRefused(_('{path} is already granted.').format(path=found), TAKEN) from None
+            conn.executemany('INSERT INTO agent_folder_binds(folder_id, path) VALUES (?, ?)',
+                             [(folder_id, bind) for bind in made['binds']])
+            row = self._get(conn, folder_id)
+            conn.commit()
+        assert row is not None
+        return row
+
+    def update(self, folder_id: int, changes: dict) -> dict:
+        """Change what `changes` gives of a folder (`FIELDS`; `binds` given whole); its row. FolderNotFound for an id
+        no folder has; FolderRefused as `add`."""
+        made = check(changes, self.environ, self.data)
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            if self._get(conn, folder_id) is None:
+                raise FolderNotFound(folder_id)
+            columns = {field: (int(value) if field == 'network' else _text(value) if field == 'environment' else value)
+                       for field, value in made.items() if field != 'binds'}
+            if columns:
+                conn.execute(f'UPDATE agent_folders SET {", ".join(f"{field}=?" for field in columns)} WHERE id=?',
+                             (*columns.values(), folder_id))
+            if 'binds' in made:
+                conn.execute('DELETE FROM agent_folder_binds WHERE folder_id=?', (folder_id,))
+                conn.executemany('INSERT INTO agent_folder_binds(folder_id, path) VALUES (?, ?)',
+                                 [(folder_id, bind) for bind in made['binds']])
+            row = self._get(conn, folder_id)
+            conn.commit()
+        assert row is not None
+        return row
+
+    def remove(self, folder_id: int) -> bool:
+        """Forget a granted folder, with its binds; whether there was one."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            conn.execute('DELETE FROM agent_folder_binds WHERE folder_id=?', (folder_id,))
+            removed = conn.execute('DELETE FROM agent_folders WHERE id=?', (folder_id,)).rowcount > 0
+            conn.commit()
+        return removed

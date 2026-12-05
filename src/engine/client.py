@@ -96,6 +96,10 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On outside MCP servers.
             'list_servers', 'get_server', 'add_server', 'update_server', 'remove_server', 'test_server',
             'accept_server_tools', 'set_server_tool', 'server_log',
+            # On the folders granted to the agent.
+            'list_folders', 'add_folder', 'update_folder', 'remove_folder',
+            # On what the file tools changed.
+            'list_changes', 'revert_changes',
             # On Tureen's tools.
             'list_tools',
             # On the knowledge library.
@@ -125,6 +129,8 @@ NOT_MIRRORED = {
     'rule_store': 'A view never opens the store.',
     'recipe_store': 'A view never opens the store.',
     'server_store': 'A view never opens the store.',
+    'folder_store': 'A view never opens the store.',
+    'change_store': 'A view never opens the store.',
     'max_running': "The daemon's pool of workers.",
     'round_trip': 'A test mode of the in-process engine; over the socket every message is JSON.',
     'context': "The application's services the daemon made its engine with.",
@@ -139,6 +145,7 @@ NOT_MIRRORED = {
     'reachable': "The engine's own, as a question is asked and a connection closes: whether somebody can be told.",
     'notifier': "The daemon's: who tells a person that a run waits, with nobody attached.",
     'teller': "The daemon's: whether a person could be told by a notification now, before anything is asked.",
+    'containment': "The daemon's start-up check of the commands' mode; a client reads it in `folders/list`.",
     'window_reachable': "The engine's own, as an outside client's run would ask: whether a person at a window can be "
                         "asked now.",
     'held_by_questions': "The daemon's own measure of its life, as `idle` is.",
@@ -435,6 +442,28 @@ class EngineClient:
 
     def server_log(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('servers/log', params, timeout)
+
+    # On the folders granted to the agent (`engine.folders`).
+
+    def list_folders(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('folders/list', params or {}, timeout)
+
+    def add_folder(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('folders/add', params, timeout)
+
+    def update_folder(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('folders/update', params, timeout)
+
+    def remove_folder(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('folders/remove', params, timeout)
+
+    # On what the file tools changed (`engine.changes`).
+
+    def list_changes(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('changes/list', params, timeout)
+
+    def revert_changes(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('changes/revert', params, timeout)
 
     # On Tureen's tools (`engine.tools`).
 

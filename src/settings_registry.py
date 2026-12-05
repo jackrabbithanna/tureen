@@ -51,6 +51,21 @@ MCP_START_SECONDS = 'mcp_client.start_seconds'
 MCP_CALL_SECONDS = 'mcp_client.call_seconds'
 MCP_IDLE_SECONDS = 'mcp_client.idle_seconds'
 MCP_MAX_TOOLS = 'mcp_client.max_tools'
+# Patterns of file names an OS tool's `read` always asks about, beside the shipped list (step 7, WP-173, C9:
+# `tools.os.SECRET_PATTERNS`), and whose content `grep` skips: added to it, never in its place. Global only, read at
+# each call (`tools.os`); Preferences shows it with the folders (WP-183).
+SECRET_PATTERNS = 'agent.guarded_files'
+# A command's time limit (step 7, WP-175): what it has unless its call asks for longer, and the most a call may ask
+# for. Global only, read as each command starts (`tools.runner.limit`); Preferences shows them with the folders
+# (WP-183).
+COMMAND_SECONDS = 'agent.command_seconds'
+COMMAND_SECONDS_MAX = 'agent.command_seconds_max'
+# Containing commands (step 7, WP-176): whether the agent's commands run in the sandbox, read by the daemon as it
+# starts and when it changes (`tools.contain.decide`; off: "ask by rule", said so); and whether the sandbox hides the
+# home folder, read as each command starts (`tools.contain.hides_home`; off: it is seen read-only, Tureen's own folders
+# hidden all the same). Global only; Preferences shows them with the folders (WP-183).
+CONTAIN = 'agent.contain'
+HIDE_HOME = 'agent.hide_home'
 DESCRIPTORS = (
     DEFAULT_MODEL,
     Descriptor(NOTIFY_APPROVAL, 'switch', True,
@@ -107,6 +122,28 @@ DESCRIPTORS = (
     Descriptor(MCP_MAX_TOOLS, 'number', 40, integer=True, minimum=1, maximum=500,
                label=lambda: _('Most outside tools in a run'),
                help=lambda: _('How many tools of outside MCP servers one run may offer its model.')),
+    Descriptor(SECRET_PATTERNS, 'names', [],
+               label=lambda: _('Files that hold secrets'),
+               help=lambda: _('Patterns of file names, beside Tureen’s own list, that the agent asks about before '
+                              'reading and whose content it never searches, such as *.secret or private/*.')),
+    Descriptor(COMMAND_SECONDS, 'number', 120, integer=True, minimum=1, maximum=86400,
+               label=lambda: _('Time for a command (seconds)'),
+               help=lambda: _('How long a command the agent runs may take before it is stopped, unless the agent '
+                              'asks for longer.')),
+    Descriptor(COMMAND_SECONDS_MAX, 'number', 3600, integer=True, minimum=1, maximum=86400,
+               label=lambda: _('Longest time for a command (seconds)'),
+               help=lambda: _('The most time the agent may ask for one command.')),
+    Descriptor(CONTAIN, 'switch', True,
+               label=lambda: _('Contain commands'),
+               help=lambda: _('Run the agent’s commands in a sandbox, where only their folders can be changed and the '
+                              'network is off unless a folder turns it on. Switched off, each command asks before it '
+                              'runs, by your rules.')),
+    Descriptor(HIDE_HOME, 'switch', True,
+               label=lambda: _('Hide the home folder from commands'),
+               help=lambda: _('Commands in the sandbox see an empty home folder, apart from the folders bound back for '
+                              'a project’s tools. Switched off, they can read it all but Tureen’s own folders, the '
+                              'keys and passwords kept there included, and in a folder with the network on they '
+                              'can send them out.')),
     Descriptor(AGENT_PROMPT, 'text', DEFAULT_AGENT_PROMPT,
                label=lambda: _('Agent instructions'),
                help=lambda: _('What an agent is told about its work, after the rules Tureen gives it.')),

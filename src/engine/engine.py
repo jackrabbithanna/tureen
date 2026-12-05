@@ -45,6 +45,8 @@ from .errors import (ClientNotPermittedError, ContentTypeNotSupportedError, Engi
 from .feed import DELETED, ENDS, FINISHED, STOPPED, UNCLOSED, UNSUBSCRIBED, Feed, Outbox, key_of, replay_after
 from .artifacts import ArtifactCalls
 from .drafts import DraftCalls
+from .changes import ChangeCalls
+from .folders import FolderCalls
 from .hosts import HostCalls
 from .imports import ImportCalls
 from .jobs import JobCalls
@@ -1064,13 +1066,15 @@ class _Timers:
 
 
 class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls, RuleCalls,
-             RoleCalls, RecipeCalls, ServerCalls, ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
+             RoleCalls, RecipeCalls, ServerCalls, FolderCalls, ChangeCalls, ToolCalls, LibraryCalls, ImportCalls,
+             NoticeCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
     Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, recipes, outside MCP
-    servers, tools, the knowledge library and the store itself are its too (`sessions`, `drafts`, `artifacts`, `hosts`,
-    `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `servers`, `tools`, `library`, `imports`, `upkeep`, and
-    their notices, `notices`). The calls on hosts, models and the library need
+    servers, granted folders, file changes, tools, the knowledge library and the store itself are its too (`sessions`,
+    `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `servers`, `folders`,
+    `changes`, `tools`,
+    `library`, `imports`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
     `context`, the application's services the window or daemon made the storage with, and `tools/list` lists its tools;
     the library's work runs as this engine's jobs."""
 
@@ -1081,7 +1085,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         stores = storage.db
         self.run_store, self.settings_store, self.artifact_store = stores.runs, stores.settings, stores.artifacts
         self.connections, self.host_store, self.rule_store = stores.connections, stores.hosts, stores.rules
-        self.recipe_store, self.server_store = stores.recipes, stores.servers
+        self.recipe_store, self.server_store, self.folder_store = stores.recipes, stores.servers, stores.folders
+        self.change_store = stores.changes
         self.max_running = max_running
         self.queue_limit = queue_limit
         # A test mode: every argument, result and delivered item goes through JSON and back.
@@ -1108,6 +1113,10 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         # daemon's: a notification service there, and `notify.approval` on), before anything is asked
         # (`window_reachable`). None for an engine with no daemon around it.
         self.teller: Optional[Callable[[], bool]] = None
+        # The mode commands are in (step 7, WP-176): the daemon's start-up check (`tools.contain.decide`, a `Check`),
+        # set as it starts and again when `agent.contain` changes; `folders/list` gives it. None for an engine with no
+        # daemon around it, where nothing decided it.
+        self.containment: Any = None
         self._ids = itertools.count(1)
         self._queue: queue.Queue = queue.Queue()
         self._workers: list = []

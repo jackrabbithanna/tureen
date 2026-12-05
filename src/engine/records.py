@@ -660,10 +660,13 @@ KINDS: dict = {
     # An agent's loop (`agent`): its orchestrator's `target`, or the role `orchestrator` when it names none; `system`,
     # the editable part of its system prompt in place of its preset's setting; `preset`, the preset its session
     # started from (`agent.presets`, which the kind checks, so that a command need not load it); `tools`, the registered tools switched on, by name. The daemon fills the last
-    # three from the session when the request leaves them out (`agent.loop.AgentKind.fill`). `folder` and
-    # `environment` are taken for the agent's later parts and not read yet.
+    # three from the session when the request leaves them out (`agent.loop.AgentKind.fill`). `folder` is the run's
+    # working folder and `allowedFolders` its further folders, each a full path (one that is not is not used), filled
+    # from the session as the tools are; what they let the run reach is the granted folders' (`tools.paths`).
+    # `environment` is taken and unused: a command's environment is fixed by the daemon and the folder's own values,
+    # never a request's (step 7).
     'agent': ({'target': _is_target, 'system': CHAT['system'], 'thinking': CHAT['thinking'], 'tools': _strings,
-               'preset': _is_text, 'folder': _is_text,
+               'preset': _is_text, 'folder': _is_text, 'allowedFolders': _strings,
                'environment': lambda v: isinstance(v, dict) and all(isinstance(i, str) for i in v.values())}, ()),
     # A recipe's run (`agent.player`): a stored recipe by its `recipeId` or its `recipeName`, or a `document` carried
     # whole, exactly one of the three, and its variables' `values` (a file variable's, `attachment#k`: the k-th file
@@ -678,7 +681,9 @@ KINDS: dict = {
                                      and all(_is_text(v[key]) for key in ('id', 'updatedAt') if key in v)),
                 'tools': _strings, 'thinking': CHAT['thinking'], 'system': CHAT['system'], 'recipeLayer': _object,
                 'namesAttachments': lambda v: v is True}, ()),
-    'tool': ({'name': _is_text, 'arguments': _object}, ('name',)),
+    # A tool run: one call of the tool `name` with its `arguments`; `folder` and `allowedFolders` as an agent's, the
+    # folders an OS tool's typed call works in (a typed `shell` runs in `folder`, step 7, decision 7).
+    'tool': ({'name': _is_text, 'arguments': _object, 'folder': _is_text, 'allowedFolders': _strings}, ('name',)),
 }
 
 

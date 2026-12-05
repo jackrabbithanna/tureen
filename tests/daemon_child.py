@@ -53,7 +53,8 @@ keyring, and `--keyring locked` or `absent` says the keyring was last found so, 
 nor kept until `test/keyring` says otherwise. With `--fail-open` its engine cannot open
 the data folder, as a database that cannot be upgraded; with `--migrate SECONDS` opening it says what an upgrade
 says, as it would, and takes that long. With `--kit` the test tools (`tool_kit.kit_tools`) are registered beside the
-product's as it starts, and `test/rule` adds a rule to its store as the window's answers would (`RuleStore.add`'s
+product's as it starts (with `--kit-preset`, also in the preset a new agent session and a command's recipe run
+use), and `test/rule` adds a rule to its store as the window's answers would (`RuleStore.add`'s
 arguments, as `{args, named}`). With `--models` every host also makes decisions and images (`models_patched`):
 `decide` answers with `decided.json` in the data folder when there is one, else the fixture's answer, and writes
 what it was sent to `decide-call.json` there; `generate_image` answers with two images when the prompt holds `two`,
@@ -303,11 +304,16 @@ def keys_in_memory(keyring: Optional[str] = None):
     Runtime.__init__ = kept_in_memory
 
 
-def as_the_application(fail_open: bool, migrate: float = 0.0, kit: bool = False):
+def as_the_application(fail_open: bool, migrate: float = 0.0, kit: bool = False, kit_preset: bool = False):
     """The application's kinds, over providers patched in this process: no host is asked anything. With `kit`, the
-    test tools beside the product's."""
+    test tools beside the product's; with `kit_preset`, in Conductor's preset too."""
     from provider_fixture import provider_patch
     from src.runtime import Runtime
+    if kit_preset:
+        from src.agent import presets
+        conductor = presets.PRESETS[presets.CONDUCTOR]
+        presets.PRESETS[presets.CONDUCTOR] = presets.Preset(conductor.name, (*conductor.sources, 'kit'),
+                                                            conductor.prompt)
     if kit:
         from tool_kit import kit_tools
         begun = Runtime.start
@@ -575,6 +581,7 @@ def main(argv):
     parser.add_argument('--app', action='store_true')
     parser.add_argument('--fail-open', action='store_true')
     parser.add_argument('--kit', action='store_true')
+    parser.add_argument('--kit-preset', dest='kit_preset', action='store_true')
     parser.add_argument('--models', action='store_true')
     parser.add_argument('--version', default='0.0-test')
     parser.add_argument('--migrate', type=float, default=0.0)
@@ -616,7 +623,7 @@ def main(argv):
         data = rest[rest.index('--data') + 1]
     keys_in_memory(options.keyring)
     if options.app or options.fail_open:
-        as_the_application(options.fail_open, options.migrate, options.kit)
+        as_the_application(options.fail_open, options.migrate, options.kit, options.kit_preset)
         if options.models:
             models_patched()
     kinds = None if options.app or options.fail_open else socket_daemon.kinds()

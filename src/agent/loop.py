@@ -440,10 +440,10 @@ class AgentKind(RunKind):
             raise rec.InvalidRequest('tools: a tool is named more than once', ('tools',))
 
     def fill(self, record, session):
-        """The run's preset, tools, system prompt and thinking, fixed as it starts: the request's; else, in an
-        agent's session of the same preset, the session's settings' (`presets.requested`); else the preset's, its
+        """The run's preset, tools, system prompt, thinking and folders, fixed as it starts: the request's; else, in
+        an agent's session of the same preset, the session's settings' (`presets.requested`); else the preset's, its
         default tools (the system prompt is then left out, and the preset's setting is read from the run's settings),
-        and thinking off."""
+        thinking off, and no folder. The folders are taken together: a request that names one names the run's."""
         given = presets.requested(session['settings']) if session is not None and session['kind'] == KIND else {}
         name = record.get('preset') or given.get('preset') or presets.CONDUCTOR
         if given.get('preset', presets.CONDUCTOR) != name:
@@ -456,10 +456,12 @@ class AgentKind(RunKind):
             filled['system'] = given['system']
         if 'thinking' not in filled:
             filled['thinking'] = given.get('thinking', False)  # off unless the request or the session says
+        if 'folder' not in filled and 'allowedFolders' not in filled:  # the folders go together
+            filled.update({field: given[field] for field in ('folder', 'allowedFolders') if field in given})
         return filled
 
     def refuse(self, record, settings):
-        registered = set(self.app.tools.names())
+        registered = set(self.app.tools.listed())
         for name in record.get('tools') or []:
             if name not in registered:
                 return _('There is no tool named {0}.').format(name)
@@ -480,9 +482,10 @@ class AgentKind(RunKind):
 
     def tool_set(self, record):
         """The run's set: the tools its record switches on that are registered now, and every other registered tool
-        switched off. A name no longer registered is left out, and a call to it is settled as unknown."""
+        switched off; of the tools listed (`ToolRegistry.listed`), so never the OS tools until the New Agent (WP-180).
+        A name no longer registered or not listed is left out, and a call to it is settled as unknown."""
         registry = self.app.tools
-        registered = registry.names()
+        registered = registry.listed()
         on = [name for name in presets.run_tools(record, registry) if name in registered]
         return registry.tool_set(on, off=[name for name in registered if name not in on])
 

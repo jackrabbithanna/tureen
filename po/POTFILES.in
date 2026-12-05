@@ -9,6 +9,7 @@ src/agent/recipe.py
 src/agent/saving.py
 src/agent/stuck.py
 src/agent/summary.py
+src/agent_folders.py
 src/ai_bubble.ui
 src/attach_failure.py
 src/bubbles.py
@@ -45,6 +46,8 @@ src/database.py
 src/decision.py
 src/decision_run.py
 src/engine/drafts.py
+src/engine/changes.py
+src/engine/folders.py
 src/engine/engine.py
 src/engine/hosts.py
 src/engine/imports.py
@@ -113,9 +116,13 @@ src/tab.py
 src/tab.ui
 src/tool_calling.py
 src/tool_run.py
+src/tools/contain.py
 src/tools/executor.py
 src/tools/finding.py
 src/tools/mcp.py
+src/tools/os.py
+src/tools/os_shell.py
+src/tools/os_write.py
 src/tools/starting.py
 src/tools/tureen.py
 src/tools/web.py

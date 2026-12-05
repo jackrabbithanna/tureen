@@ -1567,6 +1567,46 @@ msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Tureen이 주는 규칙 다음에 에이전트에게 작업에 대해 알려 주는 내용입니다."
 
 #: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "비밀을 담은 파일"
+
+#: src/settings_registry.py
+msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
+msgstr "Tureen 자체 목록 외에, 에이전트가 읽기 전에 묻고 내용을 절대 검색하지 않는 파일 이름 패턴입니다. 예: *.secret 또는 private/*."
+
+#: src/settings_registry.py
+msgid "Time for a command (seconds)"
+msgstr "명령 시간(초)"
+
+#: src/settings_registry.py
+msgid "How long a command the agent runs may take before it is stopped, unless the agent asks for longer."
+msgstr "에이전트가 실행하는 명령이 중지되기 전까지 걸릴 수 있는 시간입니다. 에이전트가 더 긴 시간을 요청하면 예외입니다."
+
+#: src/settings_registry.py
+msgid "Longest time for a command (seconds)"
+msgstr "명령의 최장 시간(초)"
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command."
+msgstr "에이전트가 명령 하나에 요청할 수 있는 최대 시간입니다."
+
+#: src/settings_registry.py
+msgid "Contain commands"
+msgstr "명령 격리"
+
+#: src/settings_registry.py
+msgid "Run the agent’s commands in a sandbox, where only their folders can be changed and the network is off unless a folder turns it on. Switched off, each command asks before it runs, by your rules."
+msgstr "에이전트의 명령을 샌드박스에서 실행합니다. 그 안에서는 해당 폴더만 바꿀 수 있고, 폴더가 켜지 않는 한 네트워크는 꺼져 있습니다. 끄면 각 명령은 실행 전에 규칙에 따라 묻습니다."
+
+#: src/settings_registry.py
+msgid "Hide the home folder from commands"
+msgstr "명령에서 홈 폴더 숨기기"
+
+#: src/settings_registry.py
+msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "샌드박스 안의 명령에는 프로젝트 도구를 위해 다시 바인드한 폴더를 빼고 빈 홈 폴더가 보입니다. 끄면 Tureen 자체 폴더를 빼고 그곳에 보관된 키와 비밀번호까지 모두 읽을 수 있고, 네트워크가 켜진 폴더에서는 그것을 밖으로 보낼 수 있습니다."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "MCP 클라이언트에 대해 끈 도구"
 
@@ -1861,6 +1901,51 @@ msgstr "외부 서버 {1}의 {0}을(를) 실행하도록 허용할까요? 이 �
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to run the command {1}?"
+msgstr "{0}이(가) 명령 {1}을(를) 실행하도록 허용할까요?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}?"
+msgstr "{0}이(가) {1}을(를) 변경하도록 허용할까요?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? It is outside the folders this run may use."
+msgstr "{0}이(가) {1}을(를) 변경하도록 허용할까요? 이 실행이 사용할 수 있는 폴더 밖에 있습니다."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}?"
+msgstr "{0}이(가) {1}을(를) 읽도록 허용할까요?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? It is outside the folders this run may use."
+msgstr "{0}이(가) {1}을(를) 읽도록 허용할까요? 이 실행이 사용할 수 있는 폴더 밖에 있습니다."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "{0}이(가) {1}을(를) 읽도록 허용할까요? 이름이 비밀을 담은 파일의 패턴과 일치합니다."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? Its name matches a pattern of files that hold secrets."
+msgstr "{0}이(가) {1}을(를) 변경하도록 허용할까요? 이름이 비밀을 담은 파일의 패턴과 일치합니다."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The change comes from {0} on {1}; what the file holds is not sent to it."
+msgstr "이 변경은 {1}의 {0}에서 옵니다. 파일에 담긴 내용은 그쪽으로 보내지지 않습니다."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "담긴 내용은 {1}의 {0}(으)로 보내집니다."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "{0}이(가) {2}에서 {1}을(를) 사용하도록 허용할까요?"
 
@@ -1910,6 +1995,11 @@ msgstr "이 실행이 턴 한도에 도달했습니다: {0}. {1}턴 더 허용�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Edits of {0} have failed {1} times in this run. Allow {2} more tries?"
+msgstr "이 실행에서 {0} 편집이 {1}번 실패했습니다. {2}번 더 시도를 허용할까요?"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "이 실행이 예산 ${0}을(를) 모두 사용했습니다. ${1}을(를) 더 허용할까요?"
 
@@ -1955,6 +2045,84 @@ msgstr "외부 도구 {0}이(가) 없어졌습니다: 서버 {1}이(가) 더 이
 #, python-brace-format
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "외부 도구 {0}이(가) 없어졌습니다: {1}(이)라는 외부 서버가 없습니다."
+
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "폴더 목록"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "파일 찾기"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "파일 내용 검색"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "파일 읽기"
+
+#: src/tools/os_write.py
+msgid "Write File"
+msgstr "파일 쓰기"
+
+#: src/tools/os_write.py
+msgid "Edit File"
+msgstr "파일 편집"
+
+#: src/tools/os_write.py
+msgid "The text to replace is not in the file as it is now, so the edit would fail."
+msgstr "바꿀 텍스트가 지금의 파일에 없으므로 편집이 실패합니다."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It would leave the file much smaller: {0} lines in place of {1}."
+msgstr "파일이 크게 줄어듭니다: {1}줄 대신 {0}줄."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It only deletes lines: {0} removed, none added."
+msgstr "줄을 삭제하기만 합니다: {0}줄 삭제, 추가 없음."
+
+#: src/tools/os_write.py
+msgid "The file has other names (hard links): they will keep its old content."
+msgstr "이 파일에는 다른 이름(하드 링크)이 있으며, 그 이름들은 이전 내용을 유지합니다."
+
+#: src/tools/os_shell.py
+msgid "Run Command"
+msgstr "명령 실행"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with no network."
+msgstr "네트워크가 없는 샌드박스에서 실행됩니다."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with the network on."
+msgstr "네트워크가 켜진 샌드박스에서 실행됩니다."
+
+#: src/tools/os_shell.py
+msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
+msgstr "격리되지 않은 채 이 컴퓨터에서 실행됩니다. 사용자가 할 수 있는 모든 일을 할 수 있으며, 중지해도 이 명령이 시작한 프로그램은 계속 실행될 수 있습니다."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is outside the folders this run may use."
+msgstr "{0}을(를) 가리킵니다. 이 실행이 사용할 수 있는 폴더 밖에 있습니다."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is protected: a .git folder or one of Tureen’s own folders."
+msgstr "{0}을(를) 가리킵니다. 보호된 위치입니다: .git 폴더 또는 Tureen 자체 폴더."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{0} matches a pattern of files that hold secrets."
+msgstr "{0}이(가) 비밀을 담은 파일의 패턴과 일치합니다."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which Tureen cannot check."
+msgstr "{0}을(를) 가리키지만 Tureen이 확인할 수 없습니다."
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
@@ -5891,6 +6059,11 @@ msgid "carry on, the limit of turns raised by {0}"
 msgstr "계속, 턴 한도를 {0} 늘림"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, {0} more tries at the edit"
+msgstr "계속, 편집을 {0}번 더 시도"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "계속"
 
@@ -7729,6 +7902,94 @@ msgstr "주소 (HTTP)"
 msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
 msgstr "Flatpak에서 Tureen은 HTTP로만 MCP 서버에 연결합니다. stdio로 시작한 서버는 샌드박스 밖에서 실행되기 때문입니다."
 
+#: src/tools/contain.py
+msgid "Tureen runs as a Flatpak, where it cannot start its own sandbox for commands, so the agent has no shell tool there. The file tools still work."
+msgstr "Tureen이 Flatpak으로 실행 중이며, 그곳에서는 명령용 자체 샌드박스를 시작할 수 없으므로 에이전트에 shell 도구가 없습니다. 파일 도구는 계속 작동합니다."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because bubblewrap is not installed at /usr/bin/bwrap. Install the bubblewrap package to run them in a sandbox."
+msgstr "bubblewrap이 /usr/bin/bwrap에 설치되어 있지 않아 명령을 격리할 수 없습니다. 샌드박스에서 실행하려면 bubblewrap 패키지를 설치하세요."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because this system has user namespaces turned off (user.max_user_namespaces or kernel.unprivileged_userns_clone is 0)."
+msgstr "이 시스템에서 사용자 네임스페이스가 꺼져 있어 명령을 격리할 수 없습니다(user.max_user_namespaces 또는 kernel.unprivileged_userns_clone이 0입니다)."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot be contained because AppArmor does not allow {0} to create user namespaces. Install the AppArmor profile for this path to run commands in a sandbox."
+msgstr "AppArmor가 {0}의 사용자 네임스페이스 생성을 허용하지 않아 명령을 격리할 수 없습니다. 명령을 샌드박스에서 실행하려면 이 경로용 AppArmor 프로필을 설치하세요."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "샌드박스가 시작되지 않아 명령을 격리할 수 없습니다. bubblewrap 자체의 메시지는 Tureen 로그에 있습니다."
+
+#: src/tools/contain.py
+msgid "Until then, each command asks before it runs, by your rules."
+msgstr "그때까지 각 명령은 실행 전에 규칙에 따라 묻습니다."
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
+msgstr "네트워크가 켜져 있으면 이 폴더의 명령은 이 컴퓨터와 로컬 네트워크의 서비스(모델 서버 포함)에도 닿을 수 있습니다."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is, holds or lies inside {path}, which the sandbox keeps out of their reach."
+msgstr "{folder}이(가) 폴더에 포함되어 있으면 명령을 실행할 수 없습니다: 이 폴더는 {path} 자체이거나 그것을 담고 있거나 그 안에 있으며, 샌드박스는 그곳을 명령이 닿지 않게 합니다."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is or lies inside a .git folder, which commands may not change."
+msgstr "{folder}이(가) 폴더에 포함되어 있으면 명령을 실행할 수 없습니다: 이 폴더는 .git 폴더이거나 그 안에 있으며, 명령은 이를 바꿀 수 없습니다."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it holds {own}, Tureen’s own data or settings, which a command could move out of hiding. Grant a narrower folder, or make this one read-only."
+msgstr "{folder}이(가) 폴더에 포함되어 있으면 명령을 실행할 수 없습니다: Tureen 자체 데이터나 설정인 {own}을(를) 담고 있어, 명령이 이를 숨겨진 곳에서 옮길 수 있습니다. 더 좁은 폴더를 허용하거나 이 폴더를 읽기 전용으로 만드세요."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: they hold more sockets than the sandbox can cover."
+msgstr "{folder}이(가) 폴더에 포함되어 있으면 명령을 실행할 수 없습니다: 샌드박스가 가릴 수 있는 것보다 많은 소켓이 있습니다."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: {path} cannot be listed, so what it holds cannot be checked."
+msgstr "{folder}이(가) 폴더에 포함되어 있으면 명령을 실행할 수 없습니다: {path}의 목록을 볼 수 없어 내용을 확인할 수 없습니다."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run: {path} is no longer the folder that was granted, because a link stands in its place."
+msgstr "명령을 실행할 수 없습니다: {path} 자리에 링크가 있어 더 이상 허용된 폴더가 아닙니다."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: give a full path, with no . or .. in it and no / at its end."
+msgstr "{path}을(를) 다시 바인드할 수 없습니다: . 이나 .. 이 없고 끝에 / 가 없는 전체 경로를 입력하세요."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: a folder bound back for a project’s tools lies inside your home folder."
+msgstr "{path}을(를) 다시 바인드할 수 없습니다: 프로젝트 도구를 위해 다시 바인드하는 폴더는 홈 폴더 안에 있어야 합니다."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: it is, holds or lies inside Tureen’s own data or settings."
+msgstr "{path}을(를) 다시 바인드할 수 없습니다: Tureen 자체 데이터나 설정이거나, 그것을 담고 있거나, 그 안에 있습니다."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
+msgstr "{path}에서 명령을 실행할 수 없습니다: 바깥 파일과 연결된 파일을 확인하기에는 너무 큽니다. 더 작은 폴더를 허용하세요."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds files that also have names outside it, in too many places to keep them from being changed. Grant a smaller folder, or remove the links."
+msgstr "{path}에서 명령을 실행할 수 없습니다: 바깥에도 이름이 있는 파일이 너무 많은 곳에 있어 변경을 막을 수 없습니다. 더 작은 폴더를 허용하거나 링크를 제거하세요."
+
+#: src/tools/contain.py
+msgid "Commands are not contained, because containing them is switched off. Each command asks before it runs, by your rules."
+msgstr "명령 격리가 꺼져 있어 명령이 격리되지 않습니다. 각 명령은 실행 전에 규칙에 따라 묻습니다."
+
 #: src/widgets/mcp_servers.py
 msgid "Connected"
 msgstr "연결됨"
@@ -8486,6 +8747,14 @@ msgstr "{field}: 다른 레시피의 이름이 {name}입니다."
 msgid "This server was removed."
 msgstr "이 서버는 제거되었습니다."
 
+#: src/engine/folders.py
+msgid "This folder is no longer granted."
+msgstr "이 폴더는 더 이상 허용되지 않습니다."
+
+#: src/engine/changes.py
+msgid "There is no such change."
+msgstr "그런 변경이 없습니다."
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "MCP 서버는 Tureen의 백그라운드 서비스만 시작합니다. 이 서버는 시작되지 않았습니다."
@@ -8508,6 +8777,11 @@ msgstr "서버가 다른 프로그램으로 테스트되었습니다. 도구를 
 msgid "No secret is kept for {name}; enter its value."
 msgstr "{name}에 대해 보관된 비밀 값이 없습니다. 값을 입력하세요."
 
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The secret value of {name} is at least {count} bytes long, on one line."
+msgstr "{name}의 비밀 값은 {count}바이트 이상이며 한 줄입니다."
+
 #: src/engine/servers.py
 #, python-brace-format
 msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
@@ -8520,6 +8794,14 @@ msgstr "서버의 비밀 값을 키링에 보관할 수 없습니다. 키링을 
 #: src/engine/servers.py
 msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
 msgstr "서버의 비밀 값을 키링에서 제거할 수 없습니다. 키링을 잠금 해제하고 다시 시도하세요."
+
+#: src/engine/folders.py
+msgid "Could not keep the folder’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "폴더의 비밀 값을 키링에 보관할 수 없습니다. 키링을 잠금 해제하고 다시 시도하세요."
+
+#: src/engine/folders.py
+msgid "Could not remove the folder’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "폴더의 비밀 값을 키링에서 제거할 수 없습니다. 키링을 잠금 해제하고 다시 시도하세요."
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8578,6 +8860,38 @@ msgstr "각 인수는 텍스트입니다."
 msgid "The working folder is a full path, beginning with /."
 msgstr "작업 폴더는 /로 시작하는 전체 경로입니다."
 
+#: src/agent_folders.py
+msgid "A folder is a full path, beginning with /."
+msgstr "폴더는 /로 시작하는 전체 경로입니다."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "There is no folder at {path}."
+msgstr "{path}에 폴더가 없습니다."
+
+#: src/agent_folders.py
+msgid "The whole file system cannot be granted; choose a folder inside it."
+msgstr "파일 시스템 전체는 허용할 수 없습니다. 그 안의 폴더를 고르세요."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
+msgstr "{path}에는 Tureen 자체의 데이터나 설정이 있어 에이전트가 접근할 수 없습니다."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds your whole home folder, so an agent could reach every file of yours. Confirm it to grant it all the same."
+msgstr "{path}에는 홈 폴더 전체가 들어 있어 에이전트가 모든 파일에 접근할 수 있습니다. 그래도 허용하려면 확인하세요."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} is already granted."
+msgstr "{path}은(는) 이미 허용되었습니다."
+
+#: src/agent_folders.py
+msgid "The trust level is one of read_only, ask and trusted."
+msgstr "신뢰 수준은 read_only, ask, trusted 중 하나입니다."
+
 #: src/mcp_servers.py
 msgid "The trust level is one of ask, ask_writes and never_ask."
 msgstr "신뢰 수준은 ask, ask_writes, never_ask 중 하나입니다."
@@ -8599,6 +8913,11 @@ msgstr "다른 서버가 이미 이 이름을 쓰고 있습니다."
 #, python-brace-format
 msgid "{name} changes which program a server runs, so a server may not be given it."
 msgstr "{name}은(는) 서버가 실행하는 프로그램을 바꾸므로 서버에 줄 수 없습니다."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{name} changes which program a command runs, so a folder may not give it."
+msgstr "{name}은(는) 명령이 실행하는 프로그램을 바꾸므로 폴더에서 지정할 수 없습니다."
 
 #: src/mcp/client.py
 #, python-brace-format

@@ -1670,6 +1670,46 @@ msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Τι λέγεται σε έναν πράκτορα για τη δουλειά του, μετά τους κανόνες που του δίνει το Tureen."
 
 #: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "Αρχεία που περιέχουν μυστικά"
+
+#: src/settings_registry.py
+msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
+msgstr "Μοτίβα ονομάτων αρχείων, πέρα από τη λίστα του ίδιου του Tureen, για τα οποία ο πράκτορας ρωτά πριν τα διαβάσει και των οποίων το περιεχόμενο δεν αναζητά ποτέ, όπως *.secret ή private/*."
+
+#: src/settings_registry.py
+msgid "Time for a command (seconds)"
+msgstr "Χρόνος για μια εντολή (δευτερόλεπτα)"
+
+#: src/settings_registry.py
+msgid "How long a command the agent runs may take before it is stopped, unless the agent asks for longer."
+msgstr "Πόσο μπορεί να διαρκέσει μια εντολή που εκτελεί ο πράκτορας πριν σταματήσει, εκτός αν ο πράκτορας ζητήσει περισσότερο."
+
+#: src/settings_registry.py
+msgid "Longest time for a command (seconds)"
+msgstr "Μέγιστος χρόνος για μια εντολή (δευτερόλεπτα)"
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command."
+msgstr "Ο μέγιστος χρόνος που μπορεί να ζητήσει ο πράκτορας για μία εντολή."
+
+#: src/settings_registry.py
+msgid "Contain commands"
+msgstr "Απομόνωση εντολών"
+
+#: src/settings_registry.py
+msgid "Run the agent’s commands in a sandbox, where only their folders can be changed and the network is off unless a folder turns it on. Switched off, each command asks before it runs, by your rules."
+msgstr "Εκτέλεση των εντολών του πράκτορα σε sandbox, όπου μόνο οι φάκελοί τους μπορούν να αλλάξουν και το δίκτυο είναι κλειστό εκτός αν ένας φάκελος το ενεργοποιήσει. Απενεργοποιημένο, κάθε εντολή ρωτά πριν εκτελεστεί, σύμφωνα με τους κανόνες σας."
+
+#: src/settings_registry.py
+msgid "Hide the home folder from commands"
+msgstr "Απόκρυψη του προσωπικού φακέλου από τις εντολές"
+
+#: src/settings_registry.py
+msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "Οι εντολές στο απομονωμένο περιβάλλον βλέπουν έναν κενό προσωπικό φάκελο, εκτός από τους φακέλους που προσαρτώνται ξανά για τα εργαλεία ενός έργου. Απενεργοποιημένο, μπορούν να τον διαβάσουν όλο εκτός από τους φακέλους του Tureen, μαζί με τα κλειδιά και τους κωδικούς που φυλάσσονται εκεί, και σε φάκελο με ενεργό δίκτυο μπορούν να τα στείλουν έξω."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Εργαλεία απενεργοποιημένα για προγράμματα-πελάτες MCP"
 
@@ -1965,6 +2005,51 @@ msgstr "Να επιτραπεί η εκτέλεση του {0} του εξωτε
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to run the command {1}?"
+msgstr "Να επιτραπεί στο {0} να εκτελέσει την εντολή {1};"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}?"
+msgstr "Να επιτραπεί στο {0} να αλλάξει το {1};"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? It is outside the folders this run may use."
+msgstr "Να επιτραπεί στο {0} να αλλάξει το {1}; Βρίσκεται έξω από τους φακέλους που μπορεί να χρησιμοποιήσει αυτή η εκτέλεση."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}?"
+msgstr "Να επιτραπεί στο {0} να διαβάσει το {1};"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? It is outside the folders this run may use."
+msgstr "Να επιτραπεί στο {0} να διαβάσει το {1}; Βρίσκεται έξω από τους φακέλους που μπορεί να χρησιμοποιήσει αυτή η εκτέλεση."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "Να επιτραπεί στο {0} να διαβάσει το {1}; Το όνομά του ταιριάζει με μοτίβο αρχείων που περιέχουν μυστικά."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? Its name matches a pattern of files that hold secrets."
+msgstr "Να επιτραπεί στο {0} να αλλάξει το {1}; Το όνομά του ταιριάζει με μοτίβο αρχείων που περιέχουν μυστικά."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The change comes from {0} on {1}; what the file holds is not sent to it."
+msgstr "Η αλλαγή προέρχεται από το {0} στο {1}· ό,τι περιέχει το αρχείο δεν του στέλνεται."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "Ό,τι περιέχει θα σταλεί στο {0} στο {1}."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "Να επιτραπεί στο {0} να χρησιμοποιήσει το {1} στο {2};"
 
@@ -2014,6 +2099,11 @@ msgstr "Αυτή η εκτέλεση έφτασε το όριο γύρων: {0}.
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Edits of {0} have failed {1} times in this run. Allow {2} more tries?"
+msgstr "Οι επεξεργασίες του {0} απέτυχαν {1} φορές σε αυτή την εκτέλεση. Να επιτραπούν άλλες {2} προσπάθειες;"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "Αυτή η εκτέλεση εξάντλησε τον προϋπολογισμό της των ${0}. Να επιτραπούν ακόμη ${1};"
 
@@ -2059,6 +2149,84 @@ msgstr "Το εξωτερικό εργαλείο {0} δεν υπάρχει πι�
 #, python-brace-format
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "Το εξωτερικό εργαλείο {0} δεν υπάρχει πια: κανένας εξωτερικός διακομιστής δεν ονομάζεται {1}."
+
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "Εμφάνιση φακέλου"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "Εύρεση αρχείων"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "Αναζήτηση σε αρχεία"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "Ανάγνωση αρχείου"
+
+#: src/tools/os_write.py
+msgid "Write File"
+msgstr "Εγγραφή αρχείου"
+
+#: src/tools/os_write.py
+msgid "Edit File"
+msgstr "Επεξεργασία αρχείου"
+
+#: src/tools/os_write.py
+msgid "The text to replace is not in the file as it is now, so the edit would fail."
+msgstr "Το κείμενο προς αντικατάσταση δεν υπάρχει στο αρχείο όπως είναι τώρα, οπότε η επεξεργασία θα αποτύγχανε."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It would leave the file much smaller: {0} lines in place of {1}."
+msgstr "Το αρχείο θα γινόταν πολύ μικρότερο: {0} γραμμές αντί για {1}."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It only deletes lines: {0} removed, none added."
+msgstr "Μόνο διαγράφει γραμμές: {0} αφαιρέθηκαν, καμία δεν προστέθηκε."
+
+#: src/tools/os_write.py
+msgid "The file has other names (hard links): they will keep its old content."
+msgstr "Το αρχείο έχει κι άλλα ονόματα (σκληρούς συνδέσμους): θα κρατήσουν το παλιό του περιεχόμενο."
+
+#: src/tools/os_shell.py
+msgid "Run Command"
+msgstr "Εκτέλεση εντολής"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with no network."
+msgstr "Θα εκτελούνταν σε απομονωμένο περιβάλλον χωρίς δίκτυο."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with the network on."
+msgstr "Θα εκτελούνταν σε απομονωμένο περιβάλλον με το δίκτυο ενεργό."
+
+#: src/tools/os_shell.py
+msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
+msgstr "Θα εκτελούνταν σε αυτόν τον υπολογιστή, χωρίς απομόνωση: μπορεί να κάνει ό,τι μπορείτε κι εσείς, και αν σταματήσει, προγράμματα που ξεκίνησε μπορεί να συνεχίσουν να εκτελούνται."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is outside the folders this run may use."
+msgstr "Αναφέρει το {0}, που βρίσκεται έξω από τους φακέλους που μπορεί να χρησιμοποιήσει αυτή η εκτέλεση."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is protected: a .git folder or one of Tureen’s own folders."
+msgstr "Αναφέρει το {0}, που είναι προστατευμένο: ένας φάκελος .git ή ένας από τους φακέλους του ίδιου του Tureen."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{0} matches a pattern of files that hold secrets."
+msgstr "Το {0} ταιριάζει με μοτίβο αρχείων που περιέχουν μυστικά."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which Tureen cannot check."
+msgstr "Αναφέρει το {0}, που το Tureen δεν μπορεί να ελέγξει."
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
@@ -6086,6 +6254,11 @@ msgid "carry on, the limit of turns raised by {0}"
 msgstr "συνέχεια, με το όριο γύρων αυξημένο κατά {0}"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, {0} more tries at the edit"
+msgstr "συνέχεια, με άλλες {0} προσπάθειες για την επεξεργασία"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "συνέχεια"
 
@@ -7959,6 +8132,94 @@ msgstr "Μια διεύθυνση (HTTP)"
 msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
 msgstr "Στο Flatpak, το Tureen φτάνει σε διακομιστές MCP μόνο μέσω HTTP: ένας διακομιστής που ξεκινά μέσω stdio θα εκτελούνταν έξω από το sandbox."
 
+#: src/tools/contain.py
+msgid "Tureen runs as a Flatpak, where it cannot start its own sandbox for commands, so the agent has no shell tool there. The file tools still work."
+msgstr "Το Tureen εκτελείται ως Flatpak, όπου δεν μπορεί να ξεκινήσει δικό του sandbox για εντολές, οπότε ο πράκτορας δεν έχει εκεί εργαλείο shell. Τα εργαλεία αρχείων εξακολουθούν να λειτουργούν."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because bubblewrap is not installed at /usr/bin/bwrap. Install the bubblewrap package to run them in a sandbox."
+msgstr "Οι εντολές δεν μπορούν να απομονωθούν επειδή το bubblewrap δεν είναι εγκατεστημένο στο /usr/bin/bwrap. Εγκαταστήστε το πακέτο bubblewrap για να εκτελούνται σε sandbox."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because this system has user namespaces turned off (user.max_user_namespaces or kernel.unprivileged_userns_clone is 0)."
+msgstr "Οι εντολές δεν μπορούν να απομονωθούν επειδή αυτό το σύστημα έχει απενεργοποιημένους τους χώρους ονομάτων χρηστών (το user.max_user_namespaces ή το kernel.unprivileged_userns_clone είναι 0)."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot be contained because AppArmor does not allow {0} to create user namespaces. Install the AppArmor profile for this path to run commands in a sandbox."
+msgstr "Οι εντολές δεν μπορούν να απομονωθούν επειδή το AppArmor δεν επιτρέπει στο {0} να δημιουργεί χώρους ονομάτων χρηστών. Εγκαταστήστε το προφίλ AppArmor για αυτή τη διαδρομή για να εκτελούνται οι εντολές σε sandbox."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "Οι εντολές δεν μπορούν να απομονωθούν επειδή το sandbox δεν ξεκίνησε. Το αρχείο καταγραφής του Tureen έχει το ίδιο το μήνυμα του bubblewrap."
+
+#: src/tools/contain.py
+msgid "Until then, each command asks before it runs, by your rules."
+msgstr "Μέχρι τότε, κάθε εντολή ρωτά πριν εκτελεστεί, σύμφωνα με τους κανόνες σας."
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
+msgstr "Με το δίκτυο ενεργό, οι εντολές σε αυτόν τον φάκελο μπορούν επίσης να φτάσουν σε υπηρεσίες αυτού του υπολογιστή και του τοπικού δικτύου, ανάμεσά τους έναν διακομιστή μοντέλων."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is, holds or lies inside {path}, which the sandbox keeps out of their reach."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν με τον {folder} στους φακέλους τους: είναι, περιέχει ή βρίσκεται μέσα στο {path}, που το απομονωμένο περιβάλλον κρατά μακριά τους."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is or lies inside a .git folder, which commands may not change."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν με τον {folder} στους φακέλους τους: είναι ή βρίσκεται μέσα σε φάκελο .git, που οι εντολές δεν επιτρέπεται να αλλάξουν."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it holds {own}, Tureen’s own data or settings, which a command could move out of hiding. Grant a narrower folder, or make this one read-only."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν με τον {folder} στους φακέλους τους: περιέχει το {own}, τα δεδομένα ή τις ρυθμίσεις του Tureen, που μια εντολή θα μπορούσε να βγάλει από την κρυψώνα τους. Δώστε έναν στενότερο φάκελο ή κάντε αυτόν μόνο για ανάγνωση."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: they hold more sockets than the sandbox can cover."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν με τον {folder} στους φακέλους τους: περιέχουν περισσότερες υποδοχές (sockets) από όσες μπορεί να καλύψει το απομονωμένο περιβάλλον."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: {path} cannot be listed, so what it holds cannot be checked."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν με τον {folder} στους φακέλους τους: το {path} δεν μπορεί να απαριθμηθεί, οπότε το περιεχόμενό του δεν μπορεί να ελεγχθεί."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run: {path} is no longer the folder that was granted, because a link stands in its place."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν: το {path} δεν είναι πια ο φάκελος που δόθηκε, γιατί στη θέση του υπάρχει ένας σύνδεσμος."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: give a full path, with no . or .. in it and no / at its end."
+msgstr "Το {path} δεν μπορεί να προσαρτηθεί ξανά: δώστε πλήρη διαδρομή, χωρίς . ή .. και χωρίς / στο τέλος."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: a folder bound back for a project’s tools lies inside your home folder."
+msgstr "Το {path} δεν μπορεί να προσαρτηθεί ξανά: ένας φάκελος που προσαρτάται ξανά για τα εργαλεία ενός έργου βρίσκεται μέσα στον προσωπικό σας φάκελο."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: it is, holds or lies inside Tureen’s own data or settings."
+msgstr "Το {path} δεν μπορεί να προσαρτηθεί ξανά: είναι, περιέχει ή βρίσκεται μέσα στα δεδομένα ή στις ρυθμίσεις του Tureen."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν στο {path}: είναι πολύ μεγάλος για να ελεγχθεί για αρχεία συνδεδεμένα με αρχεία εκτός του. Παραχωρήστε έναν μικρότερο φάκελο."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds files that also have names outside it, in too many places to keep them from being changed. Grant a smaller folder, or remove the links."
+msgstr "Οι εντολές δεν μπορούν να εκτελεστούν στο {path}: περιέχει αρχεία που έχουν και ονόματα εκτός του, σε υπερβολικά πολλά σημεία για να προστατευτούν από αλλαγές. Παραχωρήστε έναν μικρότερο φάκελο ή αφαιρέστε τους συνδέσμους."
+
+#: src/tools/contain.py
+msgid "Commands are not contained, because containing them is switched off. Each command asks before it runs, by your rules."
+msgstr "Οι εντολές δεν απομονώνονται, επειδή η απομόνωση είναι απενεργοποιημένη. Κάθε εντολή ρωτά πριν εκτελεστεί, σύμφωνα με τους κανόνες σας."
+
 #: src/widgets/mcp_servers.py
 msgid "Connected"
 msgstr "Συνδεδεμένος"
@@ -8718,6 +8979,14 @@ msgstr "{field}: μια άλλη συνταγή ονομάζεται {name}."
 msgid "This server was removed."
 msgstr "Αυτός ο διακομιστής αφαιρέθηκε."
 
+#: src/engine/folders.py
+msgid "This folder is no longer granted."
+msgstr "Αυτός ο φάκελος δεν είναι πλέον παραχωρημένος."
+
+#: src/engine/changes.py
+msgid "There is no such change."
+msgstr "Δεν υπάρχει τέτοια αλλαγή."
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "Μόνο η υπηρεσία παρασκηνίου του Tureen ξεκινά διακομιστές MCP· αυτός δεν ξεκίνησε."
@@ -8740,6 +9009,11 @@ msgstr "Ο διακομιστής δοκιμάστηκε ως άλλο πρόγ�
 msgid "No secret is kept for {name}; enter its value."
 msgstr "Δεν φυλάσσεται μυστικό για το {name}· εισαγάγετε την τιμή του."
 
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The secret value of {name} is at least {count} bytes long, on one line."
+msgstr "Η μυστική τιμή του {name} έχει μήκος τουλάχιστον {count} byte, σε μία γραμμή."
+
 #: src/engine/servers.py
 #, python-brace-format
 msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
@@ -8752,6 +9026,14 @@ msgstr "Δεν ήταν δυνατή η φύλαξη των μυστικών τ�
 #: src/engine/servers.py
 msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
 msgstr "Δεν ήταν δυνατή η αφαίρεση των μυστικών τιμών του διακομιστή από την κλειδοθήκη. Ξεκλειδώστε την κλειδοθήκη και δοκιμάστε ξανά."
+
+#: src/engine/folders.py
+msgid "Could not keep the folder’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "Δεν ήταν δυνατή η φύλαξη των μυστικών τιμών του φακέλου στην κλειδοθήκη. Ξεκλειδώστε την κλειδοθήκη και δοκιμάστε ξανά."
+
+#: src/engine/folders.py
+msgid "Could not remove the folder’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "Δεν ήταν δυνατή η αφαίρεση των μυστικών τιμών του φακέλου από την κλειδοθήκη. Ξεκλειδώστε την κλειδοθήκη και δοκιμάστε ξανά."
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8810,6 +9092,38 @@ msgstr "Κάθε όρισμα είναι κείμενο."
 msgid "The working folder is a full path, beginning with /."
 msgstr "Ο φάκελος εργασίας είναι πλήρης διαδρομή, που αρχίζει με /."
 
+#: src/agent_folders.py
+msgid "A folder is a full path, beginning with /."
+msgstr "Ένας φάκελος είναι πλήρης διαδρομή, που αρχίζει με /."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "There is no folder at {path}."
+msgstr "Δεν υπάρχει φάκελος στο {path}."
+
+#: src/agent_folders.py
+msgid "The whole file system cannot be granted; choose a folder inside it."
+msgstr "Δεν μπορεί να παραχωρηθεί ολόκληρο το σύστημα αρχείων· επιλέξτε έναν φάκελο μέσα του."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
+msgstr "Το {path} περιέχει τα δεδομένα ή τις ρυθμίσεις του ίδιου του Tureen, στα οποία ένας πράκτορας δεν επιτρέπεται να φτάσει."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds your whole home folder, so an agent could reach every file of yours. Confirm it to grant it all the same."
+msgstr "Το {path} περιέχει ολόκληρο τον προσωπικό σας φάκελο, οπότε ένας πράκτορας θα μπορούσε να φτάσει σε κάθε αρχείο σας. Επιβεβαιώστε το για να τον παραχωρήσετε παρ’ όλα αυτά."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} is already granted."
+msgstr "Το {path} έχει ήδη παραχωρηθεί."
+
+#: src/agent_folders.py
+msgid "The trust level is one of read_only, ask and trusted."
+msgstr "Το επίπεδο εμπιστοσύνης είναι read_only, ask ή trusted."
+
 #: src/mcp_servers.py
 msgid "The trust level is one of ask, ask_writes and never_ask."
 msgstr "Το επίπεδο εμπιστοσύνης είναι ask, ask_writes ή never_ask."
@@ -8831,6 +9145,11 @@ msgstr "Άλλος διακομιστής έχει ήδη αυτό το όνομ
 #, python-brace-format
 msgid "{name} changes which program a server runs, so a server may not be given it."
 msgstr "Το {name} αλλάζει το πρόγραμμα που εκτελεί ένας διακομιστής, οπότε δεν μπορεί να δοθεί σε διακομιστή."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{name} changes which program a command runs, so a folder may not give it."
+msgstr "Το {name} αλλάζει ποιο πρόγραμμα εκτελεί μια εντολή, οπότε ένας φάκελος δεν μπορεί να το δώσει."
 
 #: src/mcp/client.py
 #, python-brace-format

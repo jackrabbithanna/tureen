@@ -1653,6 +1653,46 @@ msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Що агентові кажуть про його роботу, після правил, які дає йому Tureen."
 
 #: src/settings_registry.py
+msgid "Files that hold secrets"
+msgstr "Файли із секретами"
+
+#: src/settings_registry.py
+msgid "Patterns of file names, beside Tureen’s own list, that the agent asks about before reading and whose content it never searches, such as *.secret or private/*."
+msgstr "Шаблони назв файлів, на додачу до власного списку Tureen, про які агент питає перед читанням і в чиєму вмісті ніколи не шукає, як-от *.secret або private/*."
+
+#: src/settings_registry.py
+msgid "Time for a command (seconds)"
+msgstr "Час для команди (секунди)"
+
+#: src/settings_registry.py
+msgid "How long a command the agent runs may take before it is stopped, unless the agent asks for longer."
+msgstr "Скільки може тривати команда, яку запускає агент, перш ніж її буде зупинено, якщо агент не попросить більше."
+
+#: src/settings_registry.py
+msgid "Longest time for a command (seconds)"
+msgstr "Найдовший час для команди (секунди)"
+
+#: src/settings_registry.py
+msgid "The most time the agent may ask for one command."
+msgstr "Найбільше часу, яке агент може попросити для однієї команди."
+
+#: src/settings_registry.py
+msgid "Contain commands"
+msgstr "Ізолювати команди"
+
+#: src/settings_registry.py
+msgid "Run the agent’s commands in a sandbox, where only their folders can be changed and the network is off unless a folder turns it on. Switched off, each command asks before it runs, by your rules."
+msgstr "Запускати команди агента в пісочниці, де можна змінювати лише їхні теки, а мережу вимкнено, якщо тека її не вмикає. Якщо вимкнено, кожна команда питає перед запуском, за вашими правилами."
+
+#: src/settings_registry.py
+msgid "Hide the home folder from commands"
+msgstr "Ховати домашню теку від команд"
+
+#: src/settings_registry.py
+msgid "Commands in the sandbox see an empty home folder, apart from the folders bound back for a project’s tools. Switched off, they can read it all but Tureen’s own folders, the keys and passwords kept there included, and in a folder with the network on they can send them out."
+msgstr "Команди в пісочниці бачать порожню домашню теку, крім тек, підключених назад для інструментів проєкту. Якщо вимкнено, вони можуть прочитати її всю, крім власних тек Tureen, разом із ключами й паролями, що там зберігаються, а в теці з увімкненою мережею можуть надіслати їх назовні."
+
+#: src/settings_registry.py
 msgid "Tools switched off for MCP clients"
 msgstr "Інструменти, вимкнені для клієнтів MCP"
 
@@ -1949,6 +1989,51 @@ msgstr "Дозволити запуск {0} зовнішнього сервер�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to run the command {1}?"
+msgstr "Дозволити {0} виконати команду {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}?"
+msgstr "Дозволити {0} змінити {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? It is outside the folders this run may use."
+msgstr "Дозволити {0} змінити {1}? Це поза теками, якими може користуватися цей запуск."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}?"
+msgstr "Дозволити {0} прочитати {1}?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? It is outside the folders this run may use."
+msgstr "Дозволити {0} прочитати {1}? Це поза теками, якими може користуватися цей запуск."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to read {1}? Its name matches a pattern of files that hold secrets."
+msgstr "Дозволити {0} прочитати {1}? Його назва відповідає шаблону файлів, що містять секрети."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to change {1}? Its name matches a pattern of files that hold secrets."
+msgstr "Дозволити {0} змінити {1}? Його назва відповідає шаблону файлів, що містять секрети."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "The change comes from {0} on {1}; what the file holds is not sent to it."
+msgstr "Зміна надходить від {0} на {1}; вміст файлу йому не надсилається."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "What it holds will be sent to {0} on {1}."
+msgstr "Його вміст буде надіслано до {0} на {1}."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to use {1} on {2}?"
 msgstr "Дозволити {0} використати {1} на {2}?"
 
@@ -1998,6 +2083,11 @@ msgstr "Цей запуск досяг межі ходів: {0}. Дозволи�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Edits of {0} have failed {1} times in this run. Allow {2} more tries?"
+msgstr "Редагування {0} не вдалися {1} разів у цьому запуску. Дозволити ще {2} спроб?"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "This run has spent its budget of ${0}. Allow ${1} more?"
 msgstr "Цей запуск витратив свій бюджет у ${0}. Дозволити ще ${1}?"
 
@@ -2043,6 +2133,84 @@ msgstr "Зовнішнього інструмента {0} більше нема�
 #, python-brace-format
 msgid "The outside tool {0} is gone: no outside server is named {1}."
 msgstr "Зовнішнього інструмента {0} більше немає: жоден зовнішній сервер не називається {1}."
+
+#: src/tools/os.py
+msgid "List Folder"
+msgstr "Список теки"
+
+#: src/tools/os.py
+msgid "Find Files"
+msgstr "Знайти файли"
+
+#: src/tools/os.py
+msgid "Search Files"
+msgstr "Шукати у файлах"
+
+#: src/tools/os.py
+msgid "Read File"
+msgstr "Прочитати файл"
+
+#: src/tools/os_write.py
+msgid "Write File"
+msgstr "Записати файл"
+
+#: src/tools/os_write.py
+msgid "Edit File"
+msgstr "Редагувати файл"
+
+#: src/tools/os_write.py
+msgid "The text to replace is not in the file as it is now, so the edit would fail."
+msgstr "Тексту для заміни немає у файлі в теперішньому вигляді, тож редагування не вдалося б."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It would leave the file much smaller: {0} lines in place of {1}."
+msgstr "Файл став би набагато меншим: {0} рядків замість {1}."
+
+#: src/tools/os_write.py
+#, python-brace-format
+msgid "It only deletes lines: {0} removed, none added."
+msgstr "Лише видаляє рядки: {0} видалено, жодного не додано."
+
+#: src/tools/os_write.py
+msgid "The file has other names (hard links): they will keep its old content."
+msgstr "Файл має інші імена (жорсткі посилання): вони збережуть його старий вміст."
+
+#: src/tools/os_shell.py
+msgid "Run Command"
+msgstr "Виконати команду"
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with no network."
+msgstr "Вона виконувалася б у пісочниці без мережі."
+
+#: src/tools/os_shell.py
+msgid "It would run in a sandbox with the network on."
+msgstr "Вона виконувалася б у пісочниці з увімкненою мережею."
+
+#: src/tools/os_shell.py
+msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
+msgstr "Вона виконувалася б на цьому комп’ютері, без ізоляції: вона може робити все, що можете ви, а якщо її зупинити, запущені нею програми можуть працювати далі."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is outside the folders this run may use."
+msgstr "Вона називає {0}, що поза теками, якими може користуватися цей запуск."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which is protected: a .git folder or one of Tureen’s own folders."
+msgstr "Вона називає {0}, що захищено: тека .git або одна з власних тек Tureen."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "{0} matches a pattern of files that hold secrets."
+msgstr "{0} відповідає шаблону файлів, що містять секрети."
+
+#: src/tools/os_shell.py
+#, python-brace-format
+msgid "It names {0}, which Tureen cannot check."
+msgstr "Вона називає {0}, що Tureen не може перевірити."
 
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
@@ -6062,6 +6230,11 @@ msgid "carry on, the limit of turns raised by {0}"
 msgstr "продовжити, збільшивши обмеження ходів на {0}"
 
 #: src/cli/approver.py
+#, python-brace-format
+msgid "carry on, {0} more tries at the edit"
+msgstr "продовжити, ще {0} спроб редагування"
+
+#: src/cli/approver.py
 msgid "carry on"
 msgstr "продовжити"
 
@@ -7918,6 +8091,94 @@ msgstr "Адреса (HTTP)"
 msgid "In the Flatpak, Tureen reaches MCP servers over HTTP only: a server started over stdio would run outside the sandbox."
 msgstr "У Flatpak Tureen досягає MCP-серверів лише через HTTP: сервер, запущений через stdio, працював би поза пісочницею."
 
+#: src/tools/contain.py
+msgid "Tureen runs as a Flatpak, where it cannot start its own sandbox for commands, so the agent has no shell tool there. The file tools still work."
+msgstr "Tureen працює як Flatpak, де не може запустити власну пісочницю для команд, тому агент не має там інструмента shell. Інструменти для файлів і далі працюють."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because bubblewrap is not installed at /usr/bin/bwrap. Install the bubblewrap package to run them in a sandbox."
+msgstr "Команди не можна ізолювати, бо bubblewrap не встановлено в /usr/bin/bwrap. Встановіть пакет bubblewrap, щоб виконувати їх у пісочниці."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because this system has user namespaces turned off (user.max_user_namespaces or kernel.unprivileged_userns_clone is 0)."
+msgstr "Команди не можна ізолювати, бо в цій системі вимкнено простори імен користувачів (user.max_user_namespaces або kernel.unprivileged_userns_clone дорівнює 0)."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot be contained because AppArmor does not allow {0} to create user namespaces. Install the AppArmor profile for this path to run commands in a sandbox."
+msgstr "Команди не можна ізолювати, бо AppArmor не дозволяє {0} створювати простори імен користувачів. Встановіть профіль AppArmor для цього шляху, щоб виконувати команди в пісочниці."
+
+#: src/tools/contain.py
+msgid "Commands cannot be contained because the sandbox did not start. Tureen’s log has bubblewrap’s own message."
+msgstr "Команди не можна ізолювати, бо пісочниця не запустилася. Журнал Tureen містить власне повідомлення bubblewrap."
+
+#: src/tools/contain.py
+msgid "Until then, each command asks before it runs, by your rules."
+msgstr "Доти кожна команда питає перед запуском, за вашими правилами."
+
+#: src/tools/contain.py
+msgid "With the network on, commands in this folder can also reach services on this computer and on the local network, a model server among them."
+msgstr "Коли мережу ввімкнено, команди в цій теці також можуть дістатися служб цього комп’ютера й локальної мережі, серед них сервера моделей."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is, holds or lies inside {path}, which the sandbox keeps out of their reach."
+msgstr "Команди не можуть виконуватися, коли серед їхніх тек є {folder}: вона є, містить або лежить у {path}, яку пісочниця тримає поза їхньою досяжністю."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it is or lies inside a .git folder, which commands may not change."
+msgstr "Команди не можуть виконуватися, коли серед їхніх тек є {folder}: вона є текою .git або лежить у ній, а команди не можуть її змінювати."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: it holds {own}, Tureen’s own data or settings, which a command could move out of hiding. Grant a narrower folder, or make this one read-only."
+msgstr "Команди не можуть виконуватися, коли серед їхніх тек є {folder}: вона містить {own}, власні дані або налаштування Tureen, які команда могла б винести зі схованки. Надайте вужчу теку або зробіть цю лише для читання."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: they hold more sockets than the sandbox can cover."
+msgstr "Команди не можуть виконуватися, коли серед їхніх тек є {folder}: вони містять більше сокетів, ніж пісочниця може закрити."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run with {folder} among their folders: {path} cannot be listed, so what it holds cannot be checked."
+msgstr "Команди не можуть виконуватися, коли серед їхніх тек є {folder}: вміст {path} неможливо переглянути, тож неможливо перевірити, що в ній."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run: {path} is no longer the folder that was granted, because a link stands in its place."
+msgstr "Команди не можуть виконуватися: {path} більше не є наданою текою, бо на її місці стоїть посилання."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: give a full path, with no . or .. in it and no / at its end."
+msgstr "{path} не можна підключити назад: укажіть повний шлях, без . чи .. і без / у кінці."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: a folder bound back for a project’s tools lies inside your home folder."
+msgstr "{path} не можна підключити назад: тека, підключена назад для інструментів проєкту, має лежати у вашій домашній теці."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} cannot be bound back: it is, holds or lies inside Tureen’s own data or settings."
+msgstr "{path} не можна підключити назад: вона є, містить або лежить у власних даних чи налаштуваннях Tureen."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it is too large to check for files linked to files outside it. Grant a smaller folder."
+msgstr "Команди не можуть працювати в {path}: тека завелика, щоб перевірити її на файли, пов’язані з файлами поза нею. Надайте меншу теку."
+
+#: src/tools/contain.py
+#, python-brace-format
+msgid "Commands cannot run in {path}: it holds files that also have names outside it, in too many places to keep them from being changed. Grant a smaller folder, or remove the links."
+msgstr "Команди не можуть працювати в {path}: вона містить файли, що мають імена й поза нею, у забагатьох місцях, щоб уберегти їх від змін. Надайте меншу теку або вилучіть посилання."
+
+#: src/tools/contain.py
+msgid "Commands are not contained, because containing them is switched off. Each command asks before it runs, by your rules."
+msgstr "Команди не ізольовано, бо ізоляцію вимкнено. Кожна команда питає перед запуском, за вашими правилами."
+
 #: src/widgets/mcp_servers.py
 msgid "Connected"
 msgstr "Під’єднано"
@@ -8679,6 +8940,14 @@ msgstr "{field}: інший рецепт має назву {name}."
 msgid "This server was removed."
 msgstr "Цей сервер вилучено."
 
+#: src/engine/folders.py
+msgid "This folder is no longer granted."
+msgstr "Цю теку більше не надано."
+
+#: src/engine/changes.py
+msgid "There is no such change."
+msgstr "Такої зміни немає."
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "MCP-сервери запускає лише фонова служба Tureen; цей сервер не запущено."
@@ -8701,6 +8970,11 @@ msgstr "Сервер перевірено як іншу програму; пер
 msgid "No secret is kept for {name}; enter its value."
 msgstr "Для {name} не збережено секрету; введіть його значення."
 
+#: src/engine/folders.py
+#, python-brace-format
+msgid "The secret value of {name} is at least {count} bytes long, on one line."
+msgstr "Секретне значення {name} має щонайменше {count} байти й займає один рядок."
+
 #: src/engine/servers.py
 #, python-brace-format
 msgid "The secret {name} is kept for the server as it was saved, not for another command or address; enter its value to test this one."
@@ -8713,6 +8987,14 @@ msgstr "Не вдалося зберегти секретні значення �
 #: src/engine/servers.py
 msgid "Could not remove the server’s secret values from the keyring. Unlock the keyring and retry."
 msgstr "Не вдалося видалити секретні значення сервера з в’язки ключів. Розблокуйте в’язку ключів і повторіть спробу."
+
+#: src/engine/folders.py
+msgid "Could not keep the folder’s secret values in the keyring. Unlock the keyring and retry."
+msgstr "Не вдалося зберегти секретні значення теки у в’язці ключів. Розблокуйте в’язку ключів і повторіть спробу."
+
+#: src/engine/folders.py
+msgid "Could not remove the folder’s secret values from the keyring. Unlock the keyring and retry."
+msgstr "Не вдалося вилучити секретні значення теки з в’язки ключів. Розблокуйте в’язку ключів і повторіть спробу."
 
 #: src/mcp_servers.py
 #, python-brace-format
@@ -8771,6 +9053,38 @@ msgstr "Кожен аргумент — це текст."
 msgid "The working folder is a full path, beginning with /."
 msgstr "Робоча тека — це повний шлях, що починається з /."
 
+#: src/agent_folders.py
+msgid "A folder is a full path, beginning with /."
+msgstr "Тека — це повний шлях, що починається з /."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "There is no folder at {path}."
+msgstr "У {path} немає теки."
+
+#: src/agent_folders.py
+msgid "The whole file system cannot be granted; choose a folder inside it."
+msgstr "Не можна надати всю файлову систему; виберіть теку всередині неї."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds Tureen’s own data or settings, which an agent may not reach."
+msgstr "{path} містить власні дані або налаштування Tureen, до яких агент не має доступу."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} holds your whole home folder, so an agent could reach every file of yours. Confirm it to grant it all the same."
+msgstr "{path} містить усю вашу домашню теку, тож агент зміг би дістатися до кожного вашого файла. Підтвердьте це, щоб усе одно надати її."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{path} is already granted."
+msgstr "{path} уже надано."
+
+#: src/agent_folders.py
+msgid "The trust level is one of read_only, ask and trusted."
+msgstr "Рівень довіри — read_only, ask або trusted."
+
 #: src/mcp_servers.py
 msgid "The trust level is one of ask, ask_writes and never_ask."
 msgstr "Рівень довіри — ask, ask_writes або never_ask."
@@ -8792,6 +9106,11 @@ msgstr "Інший сервер уже має цю назву."
 #, python-brace-format
 msgid "{name} changes which program a server runs, so a server may not be given it."
 msgstr "{name} змінює програму, яку запускає сервер, тому серверу не можна його передавати."
+
+#: src/agent_folders.py
+#, python-brace-format
+msgid "{name} changes which program a command runs, so a folder may not give it."
+msgstr "{name} змінює програму, яку запускає команда, тому тека не може його задавати."
 
 #: src/mcp/client.py
 #, python-brace-format

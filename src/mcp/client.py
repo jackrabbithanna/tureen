@@ -863,8 +863,13 @@ class BaseConnection:
         except Exception:
             log.exception('A request of the server %s could not be answered', self.name)
             reply = jsonrpc.error_response(message.id, EngineError('Internal error'))
-        if self.incoming.end(message.id):
-            self._reply(reply)
+        # Its place among the INCOMING_MOST is kept until its answer is written: given up before, a server that
+        # reads slowly would have a thread waiting to write for every request it sent.
+        try:
+            if message.id in self.incoming:  # not cancelled meanwhile
+                self._reply(reply)
+        finally:
+            self.incoming.end(message.id)
 
     def _elicited(self, params: Any, related) -> dict:
         """A first-form question (see the module): its answer, given by the request it belongs to."""

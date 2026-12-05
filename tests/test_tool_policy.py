@@ -137,6 +137,20 @@ def rows():
         ('once_per_run after an answer to another tool of the class',
          call(NETWORK, values=settings(network=ONCE_PER_RUN), answers=(answer(ALLOW_ONCE, NETWORK, tool='other'),)),
          ('allow', BY_ANSWER, 'approval.network', (), ALLOW_ONCE)),
+        # An earlier yes covers a call only of the same source (step 7): one tool's answer never crosses to another
+        # source's tool, nor an answer whose tool's source is not known to a call whose is.
+        ('once_per_run after an answer to the same source', call(
+            WRITE, values=settings(write=ONCE_PER_RUN), source='kit',
+            answers=(answer(ALLOW_ONCE, WRITE, tool='other', source='kit'),)),
+         ('allow', BY_ANSWER, 'approval.write', (), ALLOW_ONCE)),
+        ('once_per_run not after an answer to another source', call(
+            WRITE, values=settings(write=ONCE_PER_RUN), source='kit',
+            answers=(answer(ALLOW_ONCE, WRITE, tool='other', source='tureen'),)), asks(WRITE)),
+        ('once_per_run not after an answer of no source', call(
+            WRITE, values=settings(write=ONCE_PER_RUN), source='kit', answers=(answer(ALLOW_ONCE, WRITE),)),
+         asks(WRITE)),
+        ('allow_run not for the same tool of another source', call(
+            source='kit', answers=(answer(ALLOW_RUN, source='os'),)), asks()),
         ('once_per_run after an answer for another class',
          call(WRITE, values=settings(write=ONCE_PER_RUN), answers=(answer(ALLOW_ONCE, NETWORK),)), asks(WRITE)),
         ('once_per_run after a no', call(WRITE, values=settings(write=ONCE_PER_RUN),
@@ -195,16 +209,14 @@ def rows():
                                                values=settings(network=NEVER)), refused(NOBODY)),
         ('always-ask on localhost', call(tool=VISIT, arguments={'url': 'http://localhost:8080/'}),
          asks(NETWORK, BARE, True, 'localhost')),
-        # The call the user typed: not asked about in the classes decision 3 covers (paid, network, read), whoever could
-        # be asked; refusals, limits and the always-ask mark come first. A typed write or execute is checked as any.
-        *((f'typed {risk} under always', call(risk, **TYPED), BY_TYPING) for risk in (PAID, NETWORK, READ)),
-        *((f'typed {risk} under always asks', call(risk, **TYPED), asks(risk, TERMINAL)) for risk in (WRITE, EXECUTE)),
-        *((f'typed {risk} with nobody to ask', call(risk, can_ask=False, **TYPED), refused(NOBODY))
-          for risk in (WRITE, EXECUTE)),
-        ('typed write under never', call(WRITE, values=settings(write=NEVER), **TYPED), by_setting(WRITE)),
-        ('typed write with yes write', call(WRITE, can_ask=False, yes=frozenset({WRITE}), **TYPED), by_yes(WRITE)),
+        # The call the user typed: not asked about whatever its class (decision 6 of step 7: typing is the approval, a
+        # write and an execute included), whoever could be asked; refusals, limits and the always-ask mark come first.
+        *((f'typed {risk} under always', call(risk, **TYPED), BY_TYPING) for risk in RISKS),
+        *((f'typed {risk} with nobody to ask', call(risk, can_ask=False, **TYPED), BY_TYPING) for risk in RISKS),
+        ('typed write under never', call(WRITE, values=settings(write=NEVER), **TYPED), BY_TYPING),
+        ('typed write with yes write', call(WRITE, can_ask=False, yes=frozenset({WRITE}), **TYPED), BY_TYPING),
         ('typed execute with yes execute', call(EXECUTE, can_ask=False, yes=frozenset({EXECUTE}), **TYPED),
-         refused(NOBODY)),
+         BY_TYPING),
         ('typed with nobody to ask', call(PAID, can_ask=False, **TYPED), BY_TYPING),
         ('typed beats an allow rule', call(NETWORK, rules=(rule(1),), **TYPED), BY_TYPING),
         ('typed switched off', call(switched_off=True, **TYPED), refused(SWITCHED_OFF)),
@@ -379,7 +391,8 @@ class PolicyTests(unittest.TestCase):
                 imported.update(alias.name for alias in node.names)
             elif isinstance(node, ast.ImportFrom):
                 imported.add('.' * node.level + (node.module or ''))
-        self.assertEqual(imported, {'dataclasses', 'typing', '..settings_descriptors', '..settings_policy', '.types'})
+        self.assertEqual(imported, {'dataclasses', 'typing', '..settings_descriptors', '..settings_policy', '.types',
+                                    '.'})  # `from . import commands`, which reads text alone
         called = {node.func.id for node in ast.walk(tree)
                   if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)}
         self.assertFalse(called & {'open', 'exec', 'eval', '__import__'})
