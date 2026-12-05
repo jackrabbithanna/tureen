@@ -1392,10 +1392,10 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                 del self._feeds[run.task_id]
             self._asking.pop(run.task_id, None)
             self._starters.pop(run.task_id, None)
-        self.released(run)
+        self._released(run)
 
     @staticmethod
-    def released(run: _Run):
+    def _released(run: _Run):
         """Tell the run's kind that the run has ended (`RunKind.released`)."""
         if run.kind is None:
             return
@@ -2050,7 +2050,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             except Exception:
                 log.exception('A run could not be stopped before its session was deleted')
                 run.terminal = True
-            self.released(run)  # a run that ended in time was let go already; once more is nothing
+            self._released(run)  # a run that ended in time was let go already; once more is nothing
         found = self.write(lambda: self.run_store.delete_session(context_id))
         with self._lock:
             feeds = [feed for feed in self._feeds.values() if feed.context_id == context_id]
